@@ -24,40 +24,27 @@ require_once __DIR__.'/LocalAutoload.php';
 final class BuildEditions
 {
     /** @var list<string> */
-    public const array EDITIONS = ['cms', 'store', 'store-enterprise', 'agency'];
+    public const array EDITIONS = ['cms', 'agency'];
 
     /** @var list<string> */
     private const array BASE_PACKAGES = [
         'site',
-        'trust',
-        'setup',
-        'system',
         'render',
         'blocks',
         'content',
         'publication',
         'media',
+        'seo',
         'forms',
+        'bundle',
+    ];
+
+    /** @var list<string> */
+    private const array CORE_MODULE_PACKAGES = [
+        'trust',
+        'setup',
+        'system',
         'extensions',
-        'migrate',
-    ];
-
-    /** @var list<string> */
-    private const array BASE_COMMERZ = [
-        'axiomasoft/commerz-catalog',
-        'axiomasoft/commerz',
-        'axiomasoft/commerz-inventory',
-        'axiomasoft/commerz-pricing',
-        'axiomasoft/commerz-sales',
-        'axiomasoft/commerz-shipping',
-    ];
-
-    /** @var list<string> */
-    private const array ENTERPRISE_COMMERZ = [
-        'axiomasoft/commerz-b2b',
-        'axiomasoft/commerz-promotions',
-        'axiomasoft/commerz-stored-value',
-        'axiomasoft/commerz-subscriptions',
     ];
 
     /** @var list<string> */
@@ -257,14 +244,8 @@ final class BuildEditions
         foreach (self::BASE_PACKAGES as $pkg) {
             self::copyPackage($repoRoot.'/packages/'.$pkg, $appDir.'/packages/'.$pkg);
         }
-        if ($edition === 'store' || $edition === 'store-enterprise') {
-            self::copyPackage($repoRoot.'/products/store/core', $appDir.'/products/store/core');
-            self::copyPackage($repoRoot.'/products/store/cms-bridge', $appDir.'/products/store/cms-bridge');
-        }
-        if ($edition === 'store-enterprise') {
-            foreach (['promotions', 'b2b', 'subscriptions', 'stored-value'] as $addon) {
-                self::copyPackage($repoRoot.'/products/store/'.$addon, $appDir.'/products/store/'.$addon);
-            }
+        foreach (self::CORE_MODULE_PACKAGES as $pkg) {
+            self::copyPackage($repoRoot.'/core/'.$pkg, $appDir.'/core/'.$pkg);
         }
         if ($edition === 'agency' && is_dir($repoRoot.'/themes')) {
             self::copyTree($repoRoot.'/themes', $appDir.'/themes');
@@ -469,36 +450,12 @@ final class BuildEditions
         }
         if ($edition === 'cms' || $edition === 'agency') {
             foreach ($installedNames as $name) {
-                if (str_starts_with($name, 'axiomasoft/commerz') || str_starts_with($name, 'axiomasoft/chatom')) {
+                if (str_starts_with($name, 'axiomasoft/commerz') || str_starts_with($name, 'axiomasoft/chatom') || str_starts_with($name, 'flexstore/') || str_starts_with($name, 'flexchat/')) {
                     throw new RuntimeException("Unexpected package '{$name}' in {$edition}");
                 }
             }
             if ($edition === 'agency' && ! isset($map['symfony/yaml'])) {
                 throw new RuntimeException('agency edition requires symfony/yaml.');
-            }
-        }
-        if ($edition === 'store') {
-            foreach (self::BASE_COMMERZ as $required) {
-                if (! isset($map[$required])) {
-                    throw new RuntimeException("Missing base commerce package '{$required}' in store edition.");
-                }
-            }
-            foreach (self::ENTERPRISE_COMMERZ as $forbidden) {
-                if (isset($map[$forbidden])) {
-                    throw new RuntimeException("Enterprise commerce addon '{$forbidden}' leaked into base store edition.");
-                }
-            }
-            foreach ($installedNames as $name) {
-                if (str_starts_with($name, 'axiomasoft/chatom')) {
-                    throw new RuntimeException("Chat package '{$name}' leaked into store edition.");
-                }
-            }
-        }
-        if ($edition === 'store-enterprise') {
-            foreach (array_merge(self::BASE_COMMERZ, self::ENTERPRISE_COMMERZ) as $required) {
-                if (! isset($map[$required])) {
-                    throw new RuntimeException("Missing commerce package '{$required}' in store-enterprise edition.");
-                }
             }
         }
     }
@@ -528,13 +485,6 @@ final class BuildEditions
             if ($edition === 'cms' || $edition === 'agency') {
                 if (str_starts_with($rel, 'vendor/axiomasoft/commerz') || str_starts_with($rel, 'products/store/') || str_starts_with($rel, 'vendor/axiomasoft/chatom') || str_starts_with($rel, 'products/chat/')) {
                     throw new RuntimeException("Cross-edition leakage in {$edition}: {$rel}");
-                }
-            }
-            if ($edition === 'store') {
-                foreach (['promotions', 'b2b', 'subscriptions', 'stored-value'] as $addon) {
-                    if (str_starts_with($rel, "vendor/axiomasoft/commerz-{$addon}/") || str_starts_with($rel, "products/store/{$addon}/")) {
-                        throw new RuntimeException("Enterprise addon leaked into base store: {$rel}");
-                    }
                 }
             }
             $sha = hash_file('sha256', $item->getPathname());

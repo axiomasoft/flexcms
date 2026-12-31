@@ -15,10 +15,9 @@ use FlexCMS\Foundation\Audit\Data\AuditEntry;
 use FlexCMS\Foundation\Audit\Enums\ActorType;
 use FlexCMS\Foundation\Context\Contracts\Principal;
 use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Foundation\Data\Data\DataScope;
 use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
-use FlexCMS\Foundation\Messaging\Contracts\Outbox;
 use FlexCMS\Media\Usage\PlacementRepository;
+use FlexCMS\Outbox\Contracts\EventPublisherInterface;
 use FlexCMS\Publication\Contracts\CatalogRouteAdapter;
 use FlexCMS\Publication\Contracts\ReleaseRepository;
 use FlexCMS\Publication\Contracts\SnapshotVerifier;
@@ -55,7 +54,7 @@ class PublishRelease
         private readonly ?DocumentRepository $documentRows = null,
         private readonly ?CompareImpact $compareImpact = null,
         private readonly ?CandidateStore $candidates = null,
-        private readonly ?Outbox $outbox = null,
+        private readonly ?EventPublisherInterface $eventPublisher = null,
         private readonly ?PlacementRepository $placements = null,
         private readonly ?SnapshotVerifier $snapshotVerifier = null,
         private readonly PublicationAuthorizer $authorizer = new PublicationAuthorizer,
@@ -219,18 +218,7 @@ class PublishRelease
             ));
 
             // 8. Append outbox event `publication.released` v1 on the SAME connection & transaction
-            if ($this->outbox instanceof Outbox) {
-                $dataScope = new DataScope(
-                    deploymentId: $scopeCtx->deploymentId,
-                    accountId: $scopeCtx->tenantId,
-                    workspaceId: $scopeCtx->workspaceId,
-                    bindingId: $scopeCtx->bindingId,
-                    bindingGeneration: $scopeCtx->bindingGeneration,
-                    accountIncarnation: $scopeCtx->accountIncarnation,
-                    restoreEpoch: $scopeCtx->restoreEpoch,
-                    principalKind: $principal->principalType()->value,
-                    principalId: $principal->principalId(),
-                );
+            if ($this->eventPublisher instanceof EventPublisherInterface) {
                 $event = new PublicationReleased(
                     installationId: $scopeCtx->installationId,
                     siteId: $scopeCtx->siteId,
@@ -238,9 +226,9 @@ class PublishRelease
                     releaseNo: $nextReleaseNo,
                     manifestHash: $candidate->manifest->manifestHash,
                 );
-                $this->outbox->append($connection, $event->envelope(
-                    scope: $dataScope,
-                    messageId: $eventId,
+                $this->eventPublisher->publish($connection, $event->toEventEnvelope(
+                    scope: $scopeCtx,
+                    eventId: $eventId,
                     correlationId: $operationKey,
                     occurredAt: $now,
                 ));
@@ -503,18 +491,7 @@ class PublishRelease
                 workspaceId: null,
             ));
 
-            if ($this->outbox instanceof Outbox) {
-                $dataScope = new DataScope(
-                    deploymentId: $scopeCtx->deploymentId,
-                    accountId: $scopeCtx->tenantId,
-                    workspaceId: $scopeCtx->workspaceId,
-                    bindingId: $scopeCtx->bindingId,
-                    bindingGeneration: $scopeCtx->bindingGeneration,
-                    accountIncarnation: $scopeCtx->accountIncarnation,
-                    restoreEpoch: $scopeCtx->restoreEpoch,
-                    principalKind: $principal->principalType()->value,
-                    principalId: $principal->principalId(),
-                );
+            if ($this->eventPublisher instanceof EventPublisherInterface) {
                 $event = new PublicationReleased(
                     installationId: $scopeCtx->installationId,
                     siteId: $scopeCtx->siteId,
@@ -522,9 +499,9 @@ class PublishRelease
                     releaseNo: $nextReleaseNo,
                     manifestHash: $candidate->manifest->manifestHash,
                 );
-                $this->outbox->append($connection, $event->envelope(
-                    scope: $dataScope,
-                    messageId: $eventId,
+                $this->eventPublisher->publish($connection, $event->toEventEnvelope(
+                    scope: $scopeCtx,
+                    eventId: $eventId,
                     correlationId: $input->operationKey,
                     occurredAt: $now,
                 ));

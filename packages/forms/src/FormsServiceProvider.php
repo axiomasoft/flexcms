@@ -9,9 +9,9 @@ use FlexCMS\Forms\Http\ContactFormController;
 use FlexCMS\Forms\Http\SubmitFormController;
 use FlexCMS\Forms\Operations\SubmitFormOperation;
 use FlexCMS\Forms\Retention\RetentionPruner;
-use FlexCMS\Foundation\Messaging\Contracts\Outbox;
 use FlexCMS\Foundation\Scheduling\Data\WakeupHandlerDefinition;
 use FlexCMS\Notifications\Inbox\Contracts\NotificationCenter;
+use FlexCMS\Outbox\Contracts\EventPublisherInterface;
 use FlexCMS\Panels\Registry\PanelContributionRegistry;
 use FlexCMS\Publication\PublicBlockPresenterRegistry;
 use FlexCMS\Webhooks\Contracts\WebhookHttpTransport;
@@ -41,7 +41,7 @@ final class FormsServiceProvider extends ServiceProvider
             webhookSigner: $app->bound(WebhookSigner::class) ? $app->make(WebhookSigner::class) : null,
             webhookTransport: $app->bound(WebhookHttpTransport::class) ? $app->make(WebhookHttpTransport::class) : null,
             clock: $app->bound(ClockInterface::class) ? $app->make(ClockInterface::class) : null,
-            outbox: $app->bound(Outbox::class) ? $app->make(Outbox::class) : null,
+            eventPublisher: $app->bound(EventPublisherInterface::class) ? $app->make(EventPublisherInterface::class) : null,
         ));
         $this->app->bind(ReceiveSubmission::class, static fn (Application $app): ReceiveSubmission => new ReceiveSubmission(
             submit: $app->make(SubmitFormOperation::class),

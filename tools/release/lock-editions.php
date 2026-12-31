@@ -17,8 +17,6 @@ final class LockEditions
     /** @var list<string> */
     public const array EDITIONS = [
         'cms',
-        'store',
-        'store-enterprise',
         'agency',
     ];
 

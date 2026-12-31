@@ -9,6 +9,8 @@
         "ext-pdo": "*",
         "php": ">=8.5 <8.7",
         "flexcms/foundation": "^2.0",
+        "flexcms/kernel": "^2.0",
+        "flexcms/outbox": "^2.0",
         "illuminate/contracts": "^13.0",
         "illuminate/database": "^13.0",
         "illuminate/support": "^13.0",

@@ -1,0 +1,48 @@
+{
+    "name": "flexcms/chat",
+    "description": "Consolidated FlexCMS chat module over Chatom with standalone support and ChatomMigrationResolver",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.5 <8.7",
+        "axiomasoft/azguard-filament": "^2.0",
+        "axiomasoft/chatom": "^1.0",
+        "axiomasoft/chatom-attachments": "^1.0",
+        "axiomasoft/chatom-forum": "^1.0",
+        "axiomasoft/chatom-poll": "^1.0",
+        "axiomasoft/chatom-voice-message": "^1.0",
+        "axiomasoft/chatom-webhooks": "^1.0",
+        "axiomasoft/packman": "^0.1",
+        "axiomasoft/packman-modules": "^0.1",
+        "axiomasoft/packman-schema": "^0.1",
+        "filament/filament": "^5.0",
+        "flexcms/access": "^2.0",
+        "flexcms/foundation": "^2.0",
+        "flexcms/panels": "^2.0",
+        "flexcms/schema": "^2.0"
+    },
+    "suggest": {
+        "flexcms/site": "Optional CMS site channel integration (enables SiteCapabilities hook and flexcms/site:tenant prerequisite set)."
+    },
+    "autoload": {
+        "psr-4": {
+            "FlexCMS\\Chat\\": "src/",
+            "FlexCMS\\Chat\\Blocks\\": "blocks/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "FlexCMS\\Chat\\ChatServiceProvider"
+            ]
+        },
+        "packman": {
+            "module": "FlexCMS\\Chat\\ChatModule"
+        },
+        "flexcms": {
+            "layer": "cms"
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

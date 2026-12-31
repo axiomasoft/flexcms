@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d13412ebb7bbc4ad06a902a74141216d",
+    "content-hash": "fecb9cd2caa228c530f5a166e3b97f06",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -1166,793 +1166,6 @@
                 "laravel",
                 "webhooks"
             ],
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
-        },
-        {
-            "name": "axiomasoft/commerz",
-            "version": "0.1.20261226",
-            "dist": {
-                "type": "path",
-                "url": "extra/vendors/commerz/packages/core",
-                "reference": "546c88e1a2a597dc1899458ece00de1bccaadb1c"
-            },
-            "require": {
-                "axiomasoft/packman": "^0.1.2",
-                "axiomasoft/packman-panels": "^0.1.2",
-                "axiomasoft/packman-plugins": "^0.1.2",
-                "axiomasoft/packman-schema": "^0.1.2",
-                "brick/math": "^0.14.2 || ^0.15 || ^0.16 || ^0.17 || ^1.0",
-                "illuminate/console": "^13.0",
-                "illuminate/contracts": "^13.0",
-                "illuminate/database": "^13.0",
-                "illuminate/support": "^13.0",
-                "php": ">=8.5 <8.7"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Commerz\\CommerzServiceProvider"
-                    ]
-                },
-                "packman": {
-                    "schema-version": 1,
-                    "package-type": "domain",
-                    "stability": "stable",
-                    "error-prefix": "commerz",
-                    "owns": [
-                        "Configuration",
-                        "Context",
-                        "CustomFields",
-                        "Diagnostics",
-                        "Errors",
-                        "Facades",
-                        "Identity",
-                        "Internal",
-                        "Laravel",
-                        "Links",
-                        "Measures",
-                        "Metadata",
-                        "Money",
-                        "Operations",
-                        "Outbox",
-                        "Pagination",
-                        "Panels",
-                        "Plugins",
-                        "Ports",
-                        "Quotes",
-                        "Schema",
-                        "Sellable",
-                        "Stores",
-                        "Time",
-                        "Webhooks"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Commerz\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "Commerz\\Tests\\": "tests/"
-                }
-            },
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Dmitry Vostrikov",
-                    "email": "dv.vostrikov@gmail.com"
-                }
-            ],
-            "description": "Embeddable commerce domain core: money, context, ports, plugins, stores, outbox.",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
-        },
-        {
-            "name": "axiomasoft/commerz-b2b",
-            "version": "0.1.20261226",
-            "dist": {
-                "type": "path",
-                "url": "extra/vendors/commerz/packages/b2b",
-                "reference": "a21d0c8d895ea38e9a0cc45f85ffa410c47ea766"
-            },
-            "require": {
-                "axiomasoft/commerz": "^0.1",
-                "axiomasoft/packman": "^0.1.2",
-                "axiomasoft/packman-panels": "^0.1.2",
-                "axiomasoft/packman-plugins": "^0.1.2",
-                "axiomasoft/packman-schema": "^0.1.2",
-                "brick/math": "^0.14.2 || ^0.15 || ^0.16 || ^0.17 || ^1.0",
-                "illuminate/contracts": "^13.0",
-                "illuminate/database": "^13.0",
-                "illuminate/support": "^13.0",
-                "php": ">=8.5 <8.7"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Commerz\\B2b\\B2bServiceProvider"
-                    ]
-                },
-                "packman": {
-                    "schema-version": 1,
-                    "package-type": "addon",
-                    "stability": "stable",
-                    "error-prefix": "b2b",
-                    "owns": [
-                        "Approvals",
-                        "BusinessUnits",
-                        "Configuration",
-                        "Diagnostics",
-                        "Errors",
-                        "Facades",
-                        "Internal",
-                        "Laravel",
-                        "Panels",
-                        "PaymentTerms",
-                        "Plugins",
-                        "Quotes",
-                        "Schema"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Commerz\\B2b\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "Commerz\\B2b\\Tests\\": "tests/"
-                }
-            },
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Dmitry Vostrikov",
-                    "email": "dv.vostrikov@gmail.com"
-                }
-            ],
-            "description": "Commerz B2B: business unit hierarchies, associates, approval flows, payment terms, credit limits, and 3-stage negotiated quotes.",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
-        },
-        {
-            "name": "axiomasoft/commerz-catalog",
-            "version": "0.1.20261226",
-            "dist": {
-                "type": "path",
-                "url": "extra/vendors/commerz/packages/catalog",
-                "reference": "01dd05a96dee9f00a22de4d95090a5dca72edca0"
-            },
-            "require": {
-                "axiomasoft/commerz": "^0.1",
-                "axiomasoft/packman": "^0.1.2",
-                "axiomasoft/packman-panels": "^0.1.2",
-                "axiomasoft/packman-plugins": "^0.1.2",
-                "axiomasoft/packman-schema": "^0.1.2",
-                "brick/math": "^0.14.2 || ^0.15 || ^0.16 || ^0.17 || ^1.0",
-                "illuminate/contracts": "^13.0",
-                "illuminate/database": "^13.0",
-                "illuminate/support": "^13.0",
-                "php": ">=8.5 <8.7"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Commerz\\Catalog\\CatalogServiceProvider"
-                    ]
-                },
-                "packman": {
-                    "schema-version": 1,
-                    "package-type": "addon",
-                    "stability": "stable",
-                    "error-prefix": "catalog",
-                    "owns": [
-                        "Attributes",
-                        "Brands",
-                        "Categories",
-                        "Collections",
-                        "Common",
-                        "Configuration",
-                        "Diagnostics",
-                        "Errors",
-                        "Facades",
-                        "Internal",
-                        "Laravel",
-                        "Listings",
-                        "Media",
-                        "Options",
-                        "Panels",
-                        "Plugins",
-                        "Products",
-                        "ProductTypes",
-                        "Projection",
-                        "Relations",
-                        "Routes",
-                        "Schema",
-                        "Search",
-                        "Variants"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Commerz\\Catalog\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "Commerz\\Catalog\\Tests\\": "tests/"
-                }
-            },
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Dmitry Vostrikov",
-                    "email": "dv.vostrikov@gmail.com"
-                }
-            ],
-            "description": "Commerz catalog: products, variants, attributes, categories, listings.",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
-        },
-        {
-            "name": "axiomasoft/commerz-inventory",
-            "version": "0.1.20261226",
-            "dist": {
-                "type": "path",
-                "url": "extra/vendors/commerz/packages/inventory",
-                "reference": "461dd8b9bb8e4838f29694f334b75316b83abf39"
-            },
-            "require": {
-                "axiomasoft/commerz": "^0.1",
-                "axiomasoft/packman": "^0.1.2",
-                "axiomasoft/packman-panels": "^0.1.2",
-                "axiomasoft/packman-plugins": "^0.1.2",
-                "axiomasoft/packman-schema": "^0.1.2",
-                "illuminate/console": "^13.0",
-                "illuminate/contracts": "^13.0",
-                "illuminate/database": "^13.0",
-                "illuminate/support": "^13.0",
-                "php": ">=8.5 <8.7"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Commerz\\Inventory\\InventoryServiceProvider"
-                    ]
-                },
-                "packman": {
-                    "schema-version": 1,
-                    "package-type": "addon",
-                    "stability": "stable",
-                    "error-prefix": "inventory",
-                    "owns": [
-                        "Allocation",
-                        "Availability",
-                        "Common",
-                        "Configuration",
-                        "Diagnostics",
-                        "Errors",
-                        "Facades",
-                        "Internal",
-                        "Items",
-                        "Laravel",
-                        "Locations",
-                        "Movements",
-                        "Panels",
-                        "Plugins",
-                        "Reservations",
-                        "Schema",
-                        "Sources",
-                        "Stock",
-                        "Transfers"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Commerz\\Inventory\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "Commerz\\Inventory\\Tests\\": "tests/"
-                }
-            },
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Dmitry Vostrikov",
-                    "email": "dv.vostrikov@gmail.com"
-                }
-            ],
-            "description": "Commerz inventory: stock locations, levels, reservations, transfers.",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
-        },
-        {
-            "name": "axiomasoft/commerz-pricing",
-            "version": "0.1.20261226",
-            "dist": {
-                "type": "path",
-                "url": "extra/vendors/commerz/packages/pricing",
-                "reference": "279756c39d4fb2e6fcb43dc38c5a985953e3a507"
-            },
-            "require": {
-                "axiomasoft/commerz": "^0.1",
-                "axiomasoft/packman": "^0.1.2",
-                "axiomasoft/packman-panels": "^0.1.2",
-                "axiomasoft/packman-plugins": "^0.1.2",
-                "axiomasoft/packman-schema": "^0.1.2",
-                "brick/math": "^0.14.2 || ^0.15 || ^0.16 || ^0.17 || ^1.0",
-                "illuminate/contracts": "^13.0",
-                "illuminate/database": "^13.0",
-                "illuminate/support": "^13.0",
-                "php": ">=8.5 <8.7"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Commerz\\Pricing\\PricingServiceProvider"
-                    ]
-                },
-                "packman": {
-                    "schema-version": 1,
-                    "package-type": "addon",
-                    "stability": "stable",
-                    "error-prefix": "pricing",
-                    "owns": [
-                        "Calculation",
-                        "Common",
-                        "Configuration",
-                        "Diagnostics",
-                        "Errors",
-                        "Facades",
-                        "Internal",
-                        "Laravel",
-                        "Markets",
-                        "Panels",
-                        "Plugins",
-                        "PriceLists",
-                        "Prices",
-                        "Schema",
-                        "Taxes"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Commerz\\Pricing\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "Commerz\\Pricing\\Tests\\": "tests/"
-                }
-            },
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Dmitry Vostrikov",
-                    "email": "dv.vostrikov@gmail.com"
-                }
-            ],
-            "description": "Commerz pricing: price lists, resolution and tax.",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
-        },
-        {
-            "name": "axiomasoft/commerz-promotions",
-            "version": "0.1.20261226",
-            "dist": {
-                "type": "path",
-                "url": "extra/vendors/commerz/packages/promotions",
-                "reference": "b2a033a87ac6006232f7c0c7d98add7d75adafd0"
-            },
-            "require": {
-                "axiomasoft/commerz": "^0.1",
-                "axiomasoft/packman": "^0.1.2",
-                "axiomasoft/packman-panels": "^0.1.2",
-                "axiomasoft/packman-plugins": "^0.1.2",
-                "axiomasoft/packman-schema": "^0.1.2",
-                "illuminate/console": "^13.0",
-                "illuminate/contracts": "^13.0",
-                "illuminate/database": "^13.0",
-                "illuminate/support": "^13.0",
-                "php": ">=8.5 <8.7"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Commerz\\Promotions\\PromotionsServiceProvider"
-                    ]
-                },
-                "packman": {
-                    "schema-version": 1,
-                    "package-type": "addon",
-                    "stability": "stable",
-                    "error-prefix": "promotions",
-                    "owns": [
-                        "Campaigns",
-                        "Common",
-                        "Configuration",
-                        "Coupons",
-                        "Definitions",
-                        "Diagnostics",
-                        "Errors",
-                        "Evaluation",
-                        "Facades",
-                        "Internal",
-                        "Laravel",
-                        "Panels",
-                        "Plugins",
-                        "Rules",
-                        "Schema",
-                        "Usage"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Commerz\\Promotions\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "Commerz\\Promotions\\Tests\\": "tests/"
-                }
-            },
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Dmitry Vostrikov",
-                    "email": "dv.vostrikov@gmail.com"
-                }
-            ],
-            "description": "Commerz promotions: discounts, coupons, usage limits.",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
-        },
-        {
-            "name": "axiomasoft/commerz-sales",
-            "version": "0.1.20261226",
-            "dist": {
-                "type": "path",
-                "url": "extra/vendors/commerz/packages/sales",
-                "reference": "1807c0c87cc4fa1f7ad63a3b6a6e019d9643dc69"
-            },
-            "require": {
-                "axiomasoft/commerz": "^0.1",
-                "axiomasoft/packman": "^0.1.2",
-                "axiomasoft/packman-panels": "^0.1.2",
-                "axiomasoft/packman-plugins": "^0.1.2",
-                "axiomasoft/packman-schema": "^0.1.2",
-                "illuminate/console": "^13.0",
-                "illuminate/contracts": "^13.0",
-                "illuminate/database": "^13.0",
-                "illuminate/support": "^13.0",
-                "php": ">=8.5 <8.7"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Commerz\\Sales\\SalesServiceProvider"
-                    ]
-                },
-                "packman": {
-                    "schema-version": 1,
-                    "package-type": "addon",
-                    "stability": "stable",
-                    "error-prefix": "sales",
-                    "owns": [
-                        "Carts",
-                        "Checkout",
-                        "Common",
-                        "Configuration",
-                        "Diagnostics",
-                        "Errors",
-                        "Exchanges",
-                        "Facades",
-                        "Fulfillments",
-                        "Gateways",
-                        "Internal",
-                        "Laravel",
-                        "Numbering",
-                        "OrderChanges",
-                        "Orders",
-                        "Panels",
-                        "Payments",
-                        "Plugins",
-                        "Refunds",
-                        "Returns",
-                        "Schema"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Commerz\\Sales\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "Commerz\\Sales\\Tests\\": "tests/"
-                }
-            },
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Dmitry Vostrikov",
-                    "email": "dv.vostrikov@gmail.com"
-                }
-            ],
-            "description": "Commerz sales: cart, checkout, orders, payments, fulfillment, returns.",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
-        },
-        {
-            "name": "axiomasoft/commerz-shipping",
-            "version": "0.1.20261226",
-            "dist": {
-                "type": "path",
-                "url": "extra/vendors/commerz/packages/shipping",
-                "reference": "3024ea4c93dfa1a8906527f3194289dd479f4f87"
-            },
-            "require": {
-                "axiomasoft/commerz": "^0.1",
-                "axiomasoft/packman": "^0.1.2",
-                "axiomasoft/packman-panels": "^0.1.2",
-                "axiomasoft/packman-plugins": "^0.1.2",
-                "axiomasoft/packman-schema": "^0.1.2",
-                "brick/math": "^0.14.2 || ^0.15 || ^0.16 || ^0.17 || ^1.0",
-                "illuminate/contracts": "^13.0",
-                "illuminate/database": "^13.0",
-                "illuminate/support": "^13.0",
-                "php": ">=8.5 <8.7"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Commerz\\Shipping\\ShippingServiceProvider"
-                    ]
-                },
-                "packman": {
-                    "schema-version": 1,
-                    "package-type": "addon",
-                    "stability": "stable",
-                    "error-prefix": "shipping",
-                    "owns": [
-                        "Bookings",
-                        "Carriers",
-                        "Common",
-                        "Configuration",
-                        "Diagnostics",
-                        "Errors",
-                        "Facades",
-                        "Internal",
-                        "Laravel",
-                        "Methods",
-                        "Options",
-                        "Packing",
-                        "Panels",
-                        "PickupPoints",
-                        "Plugins",
-                        "Rates",
-                        "Schema",
-                        "Zones"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Commerz\\Shipping\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "Commerz\\Shipping\\Tests\\": "tests/"
-                }
-            },
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Dmitry Vostrikov",
-                    "email": "dv.vostrikov@gmail.com"
-                }
-            ],
-            "description": "Commerz shipping: zones, methods, rates, delivery options.",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
-        },
-        {
-            "name": "axiomasoft/commerz-stored-value",
-            "version": "0.1.20261226",
-            "dist": {
-                "type": "path",
-                "url": "extra/vendors/commerz/packages/stored-value",
-                "reference": "190586280e379a2d4cc2e93736a9f9340906c0d7"
-            },
-            "require": {
-                "axiomasoft/commerz": "^0.1",
-                "axiomasoft/packman": "^0.1.2",
-                "axiomasoft/packman-panels": "^0.1.2",
-                "axiomasoft/packman-plugins": "^0.1.2",
-                "axiomasoft/packman-schema": "^0.1.2",
-                "illuminate/console": "^13.0",
-                "illuminate/contracts": "^13.0",
-                "illuminate/database": "^13.0",
-                "illuminate/support": "^13.0",
-                "php": ">=8.5 <8.7"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Commerz\\StoredValue\\StoredValueServiceProvider"
-                    ]
-                },
-                "packman": {
-                    "schema-version": 1,
-                    "package-type": "addon",
-                    "stability": "stable",
-                    "error-prefix": "stored-value",
-                    "owns": [
-                        "Configuration",
-                        "Diagnostics",
-                        "Errors",
-                        "Facades",
-                        "GiftCards",
-                        "Internal",
-                        "Laravel",
-                        "Ledger",
-                        "Panels",
-                        "Plugins",
-                        "Schema",
-                        "Tender",
-                        "Wallets"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Commerz\\StoredValue\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "Commerz\\StoredValue\\Tests\\": "tests/"
-                }
-            },
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Dmitry Vostrikov",
-                    "email": "dv.vostrikov@gmail.com"
-                }
-            ],
-            "description": "Commerz stored value: gift cards, customer wallets (store credit), immutable double-entry ledger, and post-tax tender settlement.",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
-        },
-        {
-            "name": "axiomasoft/commerz-subscriptions",
-            "version": "0.1.20261226",
-            "dist": {
-                "type": "path",
-                "url": "extra/vendors/commerz/packages/subscriptions",
-                "reference": "a617ddcd3a077d0ef7a07e650d86574e06c324a4"
-            },
-            "require": {
-                "axiomasoft/commerz": "^0.1",
-                "axiomasoft/packman": "^0.1.2",
-                "axiomasoft/packman-panels": "^0.1.2",
-                "axiomasoft/packman-plugins": "^0.1.2",
-                "axiomasoft/packman-schema": "^0.1.2",
-                "brick/math": "^0.14.2 || ^0.15 || ^0.16 || ^0.17 || ^1.0",
-                "illuminate/console": "^13.0",
-                "illuminate/contracts": "^13.0",
-                "illuminate/database": "^13.0",
-                "illuminate/support": "^13.0",
-                "php": ">=8.5 <8.7"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Commerz\\Subscriptions\\SubscriptionsServiceProvider"
-                    ]
-                },
-                "packman": {
-                    "schema-version": 1,
-                    "package-type": "addon",
-                    "stability": "stable",
-                    "error-prefix": "subscriptions",
-                    "owns": [
-                        "Billing",
-                        "Configuration",
-                        "Diagnostics",
-                        "Errors",
-                        "Facades",
-                        "Internal",
-                        "Laravel",
-                        "Lifecycle",
-                        "Panels",
-                        "Plugins",
-                        "Renewals",
-                        "Schema"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Commerz\\Subscriptions\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "Commerz\\Subscriptions\\Tests\\": "tests/"
-                }
-            },
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Dmitry Vostrikov",
-                    "email": "dv.vostrikov@gmail.com"
-                }
-            ],
-            "description": "Commerz subscriptions: recurring subscription contracts, billing cycles, retry dunning policy, Outbox order listener, and automatic renewal orders.",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -4326,68 +3539,12 @@
             "published-time": "2026-12-18T12:04:14+00:00"
         },
         {
-            "name": "flexchat/chat",
-            "version": "dev-eco/P08",
-            "dist": {
-                "type": "path",
-                "url": "products/chat",
-                "reference": "1399df4dcf97783dba332e5e39cd048afe8620b2"
-            },
-            "require": {
-                "axiomasoft/azguard-filament": "^2.0",
-                "axiomasoft/chatom": "^1.0",
-                "axiomasoft/chatom-attachments": "^1.0",
-                "axiomasoft/chatom-forum": "^1.0",
-                "axiomasoft/chatom-poll": "^1.0",
-                "axiomasoft/chatom-voice-message": "^1.0",
-                "axiomasoft/chatom-webhooks": "^1.0",
-                "axiomasoft/packman": "^0.1",
-                "axiomasoft/packman-modules": "^0.1",
-                "axiomasoft/packman-schema": "^0.1",
-                "filament/filament": "^5.0",
-                "flexcms/access": "^2.0",
-                "flexcms/foundation": "^2.0",
-                "flexcms/panels": "^2.0",
-                "flexcms/schema": "^2.0",
-                "flexcms/site": "self.version",
-                "php": ">=8.5 <8.7"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "FlexChat\\ChatServiceProvider"
-                    ]
-                },
-                "packman": {
-                    "module": "FlexChat\\ChatModule"
-                },
-                "flexcms": {
-                    "layer": "product"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "FlexChat\\": "src/",
-                    "FlexChat\\Blocks\\": "blocks/"
-                }
-            },
-            "license": [
-                "proprietary"
-            ],
-            "description": "Consolidated FlexChat product module over Chatom with ChatomMigrationResolver",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
-        },
-        {
             "name": "flexcms/access",
             "version": "2.0.0",
             "dist": {
                 "type": "path",
                 "url": "core/access",
-                "reference": "a7ee60600ed2f02bed93e5d0b689101bab033745"
+                "reference": "7f72c573346971f3c4b70750af64dc9688760a5d"
             },
             "require": {
                 "axiomasoft/azguard": "^2.0",
@@ -4498,7 +3655,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/admin-kit",
-                "reference": "1ccd2412051c10f13a6db9c8792f5e02b6fdaeea"
+                "reference": "1cf3acf951e3dda387294a366256eea07df14126"
             },
             "require": {
                 "axiomasoft/azguard-filament": "^2.0",
@@ -4545,7 +3702,7 @@
         },
         {
             "name": "flexcms/blocks",
-            "version": "dev-eco/P08",
+            "version": "dev-eco/P09",
             "dist": {
                 "type": "path",
                 "url": "packages/blocks",
@@ -4619,7 +3776,7 @@
         },
         {
             "name": "flexcms/bundle",
-            "version": "dev-eco/P08",
+            "version": "dev-eco/P09",
             "dist": {
                 "type": "path",
                 "url": "packages/bundle",
@@ -4669,8 +3826,66 @@
             }
         },
         {
+            "name": "flexcms/chat",
+            "version": "dev-eco/P09",
+            "dist": {
+                "type": "path",
+                "url": "packages/chat",
+                "reference": "ae7485a3271f2fffddf84ae7ce9ac131f013810c"
+            },
+            "require": {
+                "axiomasoft/azguard-filament": "^2.0",
+                "axiomasoft/chatom": "^1.0",
+                "axiomasoft/chatom-attachments": "^1.0",
+                "axiomasoft/chatom-forum": "^1.0",
+                "axiomasoft/chatom-poll": "^1.0",
+                "axiomasoft/chatom-voice-message": "^1.0",
+                "axiomasoft/chatom-webhooks": "^1.0",
+                "axiomasoft/packman": "^0.1",
+                "axiomasoft/packman-modules": "^0.1",
+                "axiomasoft/packman-schema": "^0.1",
+                "filament/filament": "^5.0",
+                "flexcms/access": "^2.0",
+                "flexcms/foundation": "^2.0",
+                "flexcms/panels": "^2.0",
+                "flexcms/schema": "^2.0",
+                "php": ">=8.5 <8.7"
+            },
+            "suggest": {
+                "flexcms/site": "Optional CMS site channel integration (enables SiteCapabilities hook and flexcms/site:tenant prerequisite set)."
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "FlexCMS\\Chat\\ChatServiceProvider"
+                    ]
+                },
+                "packman": {
+                    "module": "FlexCMS\\Chat\\ChatModule"
+                },
+                "flexcms": {
+                    "layer": "cms"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "FlexCMS\\Chat\\": "src/",
+                    "FlexCMS\\Chat\\Blocks\\": "blocks/"
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "Consolidated FlexCMS chat module over Chatom with standalone support and ChatomMigrationResolver",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
             "name": "flexcms/content",
-            "version": "dev-eco/P08",
+            "version": "dev-eco/P09",
             "dist": {
                 "type": "path",
                 "url": "packages/content",
@@ -4725,7 +3940,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/custom-fields",
-                "reference": "6b096fac88a4597fd01541faea7a86ebd02967f9"
+                "reference": "df1df51ad13eca917c964000fa370752479bff2e"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4735,6 +3950,8 @@
                 "ext-mbstring": "*",
                 "ext-pdo": "*",
                 "flexcms/foundation": "^2.0",
+                "flexcms/kernel": "^2.0",
+                "flexcms/outbox": "^2.0",
                 "illuminate/contracts": "^13.0",
                 "illuminate/database": "^13.0",
                 "illuminate/support": "^13.0",
@@ -4808,7 +4025,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/dam",
-                "reference": "a04811c714c46a84eaa919c6c156207ff62ca71c"
+                "reference": "1238bdbbfe3f459b118322137716ee13ffca6738"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4903,7 +4120,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/extensions",
-                "reference": "80107175b8b323a22bcf832024f161b87ee6d9e4"
+                "reference": "cc7f746c6a3efc40ba269c0de2d99f3aed3e64d3"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4949,11 +4166,11 @@
         },
         {
             "name": "flexcms/forms",
-            "version": "dev-eco/P08",
+            "version": "dev-eco/P09",
             "dist": {
                 "type": "path",
                 "url": "packages/forms",
-                "reference": "8f45c5484424cddb8e387049723664651e712137"
+                "reference": "df7b3b3085ad041697e916db0694bbc1db1c2e15"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4963,8 +4180,10 @@
                 "flexcms/access": "^2.0",
                 "flexcms/content": "self.version",
                 "flexcms/foundation": "^2.0",
+                "flexcms/kernel": "^2.0",
                 "flexcms/notifications": "^2.0",
                 "flexcms/operations": "^2.0",
+                "flexcms/outbox": "^2.0",
                 "flexcms/publication": "self.version",
                 "flexcms/render": "self.version",
                 "flexcms/scheduler": "^2.0",
@@ -5007,7 +4226,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/foundation",
-                "reference": "7429754b1824af52db884530a804fdb382c8b26d"
+                "reference": "6010596bd866a7007c20ae63d34c88bd73977ec9"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5017,6 +4236,8 @@
                 "axiomasoft/tenant": "^1.0",
                 "ext-ctype": "*",
                 "ext-filter": "*",
+                "flexcms/kernel": "^2.0",
+                "flexcms/outbox": "^2.0",
                 "illuminate/auth": "^13.0",
                 "illuminate/console": "^13.0",
                 "illuminate/contracts": "^13.0",
@@ -5149,7 +4370,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/identity",
-                "reference": "66b50f0d960fe9606df25c068f97e858c48ec54c"
+                "reference": "27f71ba45700052ad64c565b2cb6421de833f18e"
             },
             "require": {
                 "axiomasoft/azguard": "^2.0",
@@ -5197,7 +4418,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/import-export",
-                "reference": "94319194558052519513a420c9028bea49e2820d"
+                "reference": "3c96f016ceca44ecdf064da40d55d20b90bac136"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5266,7 +4487,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/kernel",
-                "reference": "77579cca31d409fa10df0ee919667b9fda574c63"
+                "reference": "f70d5f6b4f805b184b7bae12c8d60ff9157c21e6"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -5302,7 +4523,7 @@
         },
         {
             "name": "flexcms/media",
-            "version": "dev-eco/P08",
+            "version": "dev-eco/P09",
             "dist": {
                 "type": "path",
                 "url": "packages/media",
@@ -5351,64 +4572,12 @@
             }
         },
         {
-            "name": "flexcms/migrate",
-            "version": "dev-eco/P08",
-            "dist": {
-                "type": "path",
-                "url": "packages/migrate",
-                "reference": "9923c6b7ee1e5a1cce87d597e49e75cac1d5538c"
-            },
-            "require": {
-                "axiomasoft/packman": "^0.1",
-                "axiomasoft/packman-modules": "^0.1",
-                "axiomasoft/packman-schema": "^0.1",
-                "ext-simplexml": "*",
-                "flexcms/access": "^2.0",
-                "flexcms/bundle": "self.version",
-                "flexcms/content": "self.version",
-                "flexcms/dam": "^2.0",
-                "flexcms/forms": "self.version",
-                "flexcms/foundation": "^2.0",
-                "flexcms/media": "self.version",
-                "flexcms/publication": "self.version",
-                "flexcms/site": "self.version",
-                "php": ">=8.5 <8.7"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "FlexCMS\\Migrate\\MigrateServiceProvider"
-                    ]
-                },
-                "packman": {
-                    "module": "FlexCMS\\Migrate\\MigrateModule"
-                },
-                "flexcms": {
-                    "layer": "cms"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "FlexCMS\\Migrate\\": "src/"
-                }
-            },
-            "license": [
-                "proprietary"
-            ],
-            "description": "FlexCMS graph SiteBundle v2 exporter/importer and resumable WordPress WXR, Bitrix, and 1C CommerceML importers",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
-        },
-        {
             "name": "flexcms/notifications",
             "version": "2.0.0",
             "dist": {
                 "type": "path",
                 "url": "core/notifications",
-                "reference": "a22830101d6f793056c7348428e98120b71c653f"
+                "reference": "a43811fa6053b94ee38f9fe3cf7d505a9b1e4bfe"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5485,7 +4654,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/operations",
-                "reference": "06f02e635184fbf896fe810acf04e1b89a46c964"
+                "reference": "876947ce9c21c740777dd125c1263989be62a078"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5589,7 +4758,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/outbox",
-                "reference": "bc3e427638464b0f8113416bfcb2f7ff639c11b4"
+                "reference": "33307c002e6bab86d633cfbb4df63639dcd62e31"
             },
             "require": {
                 "ext-hash": "*",
@@ -5629,7 +4798,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/panels",
-                "reference": "ce8ee3141859b27060d0cf20fa965f039b172dd1"
+                "reference": "55092f1a56dfb2117a477abaac2e673d70e8b5de"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5701,11 +4870,11 @@
         },
         {
             "name": "flexcms/publication",
-            "version": "dev-eco/P08",
+            "version": "dev-eco/P09",
             "dist": {
                 "type": "path",
                 "url": "packages/publication",
-                "reference": "d964f3aa70b6ebfb7ac90406f00e11e7cc2e0502"
+                "reference": "8c8cb5b10aa2d44a3eac14c45a127d51c2e70469"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5715,8 +4884,10 @@
                 "flexcms/access": "^2.0",
                 "flexcms/content": "self.version",
                 "flexcms/foundation": "^2.0",
+                "flexcms/kernel": "^2.0",
                 "flexcms/media": "self.version",
                 "flexcms/operations": "^2.0",
+                "flexcms/outbox": "^2.0",
                 "flexcms/render": "self.version",
                 "flexcms/search": "^2.0",
                 "flexcms/site": "self.version",
@@ -5759,7 +4930,7 @@
         },
         {
             "name": "flexcms/render",
-            "version": "dev-eco/P08",
+            "version": "dev-eco/P09",
             "dist": {
                 "type": "path",
                 "url": "packages/render",
@@ -5806,7 +4977,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/runtime",
-                "reference": "17e71e2b804a173add6528d2983b9bb46b07a1b5"
+                "reference": "b13b24ef8f5f8b393ee808709fa81542c034f164"
             },
             "require": {
                 "axiomasoft/packman-schema": "^0.1",
@@ -5864,7 +5035,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/scheduler",
-                "reference": "0292cc4bac6b30bb3cdac4cafe4da7d76870d514"
+                "reference": "9b6ec9295519ad3afbbd89d21ce6274c2832acf2"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5935,7 +5106,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/schema",
-                "reference": "5bda56c6985e9d479ae3f6f74793227b25ee4883"
+                "reference": "b49a428daaffb995f14796ba4f55102c94e37ca9"
             },
             "require": {
                 "axiomasoft/packman-schema": "^0.1",
@@ -5980,7 +5151,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/sdk",
-                "reference": "33e36e7e30304e358b98c736961aa1199e274ddd"
+                "reference": "5a2274141bc279404b916f0035f7beb4aa2755aa"
             },
             "require": {
                 "ext-json": "*",
@@ -6012,7 +5183,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/search",
-                "reference": "d00fa1479f0562af77cde2c7802a4317d22b9993"
+                "reference": "403ce565694965bea45566716446830effd5fb9f"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -6091,7 +5262,7 @@
         },
         {
             "name": "flexcms/seo",
-            "version": "dev-eco/P08",
+            "version": "dev-eco/P09",
             "dist": {
                 "type": "path",
                 "url": "packages/seo",
@@ -6146,7 +5317,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/setup",
-                "reference": "c5744593aac1d591c68f708d1a8b3df49b0ba3ae"
+                "reference": "9c070019191b8b0bc9244da39a8f589b7c14218b"
             },
             "require": {
                 "axiomasoft/packman-modules": "^0.1",
@@ -6188,7 +5359,7 @@
         },
         {
             "name": "flexcms/site",
-            "version": "dev-eco/P08",
+            "version": "dev-eco/P09",
             "dist": {
                 "type": "path",
                 "url": "packages/site",
@@ -6247,7 +5418,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/system",
-                "reference": "e71633df704fef5791eace184f6fe80872124b98"
+                "reference": "7cacfaab36be2fb66dbeb876d751b0c25cafa6e6"
             },
             "require": {
                 "axiomasoft/packman-schema": "^0.1",
@@ -6291,7 +5462,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/tools",
-                "reference": "4d8b20c7be8153f60154f9b1fb0cfb6e13ea8b4b"
+                "reference": "312afc02aed63931527f8419ca4079908dfb7e85"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -6389,7 +5560,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/trust",
-                "reference": "b385bb19f4e83be6ff8933a4bd2d7b55073b9d32"
+                "reference": "cb6ec8293367baddb859bbe21146129c86a19ff2"
             },
             "require": {
                 "axiomasoft/packman-schema": "^0.1",
@@ -6432,7 +5603,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/webhooks",
-                "reference": "036fc4fa6fee359173bb21a91006ba2c063735e8"
+                "reference": "53d3226ea84295887482a1c7316177a24a6d3913"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -6440,7 +5611,9 @@
                 "axiomasoft/packman-schema": "^0.1",
                 "ext-filter": "*",
                 "flexcms/foundation": "^2.0",
+                "flexcms/kernel": "^2.0",
                 "flexcms/operations": "^2.0",
+                "flexcms/outbox": "^2.0",
                 "illuminate/auth": "^13.0",
                 "illuminate/console": "^13.0",
                 "illuminate/contracts": "^13.0",
@@ -6529,7 +5702,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/wire",
-                "reference": "685a8809a67bac00baee262dd5b0488a754e5004"
+                "reference": "6bfc8b4516bf91782f3358c8d6a5cef472a2f94b"
             },
             "require": {
                 "ext-curl": "*",
@@ -6572,7 +5745,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/workflow",
-                "reference": "ee1f309522016ad9d2b718bd21c1561b8235cf0a"
+                "reference": "7d0472bd14b6defce3868d0a8e438b80249d2f95"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -6635,282 +5808,6 @@
                 "MIT"
             ],
             "description": "Optional durable workflow engine binding for CoreX modules.",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
-        },
-        {
-            "name": "flexstore/cms-bridge",
-            "version": "dev-eco/P08",
-            "dist": {
-                "type": "path",
-                "url": "products/store/cms-bridge",
-                "reference": "2512226bf89198de9398b0f7c8af4cc031f9a3d5"
-            },
-            "require": {
-                "axiomasoft/packman-modules": "^0.1",
-                "flexcms/bundle": "self.version",
-                "flexcms/content": "self.version",
-                "flexcms/foundation": "^2.0",
-                "flexcms/publication": "self.version",
-                "flexcms/setup": "^2.0",
-                "flexcms/site": "self.version",
-                "flexcms/system": "^2.0",
-                "flexcms/trust": "^2.0",
-                "flexstore/store-core": "self.version",
-                "php": ">=8.5 <8.7"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "FlexStore\\CmsBridge\\StoreCmsBridgeServiceProvider"
-                    ]
-                },
-                "packman": {
-                    "module": "FlexStore\\CmsBridge\\StoreCmsBridgeModule"
-                },
-                "flexcms": {
-                    "layer": "product"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "FlexStore\\CmsBridge\\": "src/",
-                    "FlexStore\\CmsBridge\\Blocks\\": "blocks/"
-                }
-            },
-            "license": [
-                "proprietary"
-            ],
-            "description": "FlexCMS integration bridge for FlexStore Core (OfferGrid block, /shop route, health and setup adapters)",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
-        },
-        {
-            "name": "flexstore/store-b2b",
-            "version": "dev-eco/P08",
-            "dist": {
-                "type": "path",
-                "url": "products/store/b2b",
-                "reference": "2d5b0e4bc1e07b9b2d86de6779505b07532f0c25"
-            },
-            "require": {
-                "axiomasoft/commerz-b2b": "^0.1",
-                "axiomasoft/packman-modules": "^0.1",
-                "flexcms/panels": "^2.0",
-                "flexstore/store-core": "self.version",
-                "php": ">=8.5 <8.7"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "FlexStore\\B2b\\B2bServiceProvider"
-                    ]
-                },
-                "packman": {
-                    "module": "FlexStore\\B2b\\B2bModule"
-                },
-                "flexcms": {
-                    "layer": "product"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "FlexStore\\B2b\\": "src/"
-                }
-            },
-            "license": [
-                "proprietary"
-            ],
-            "description": "Optional B2B addon wrapping axiomasoft/commerz-b2b for store-enterprise",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
-        },
-        {
-            "name": "flexstore/store-core",
-            "version": "dev-eco/P08",
-            "dist": {
-                "type": "path",
-                "url": "products/store/core",
-                "reference": "a73cb42cf1af67994970b81380f6cd5ca454e03f"
-            },
-            "require": {
-                "axiomasoft/azguard-filament": "^2.0",
-                "axiomasoft/commerz": "^0.1",
-                "axiomasoft/commerz-catalog": "^0.1",
-                "axiomasoft/commerz-inventory": "^0.1",
-                "axiomasoft/commerz-pricing": "^0.1",
-                "axiomasoft/commerz-sales": "^0.1",
-                "axiomasoft/commerz-shipping": "^0.1",
-                "axiomasoft/packman-modules": "^0.1",
-                "axiomasoft/packman-plugins": "^0.1",
-                "axiomasoft/packman-schema": "^0.1",
-                "filament/filament": "^5.0",
-                "flexcms/access": "^2.0",
-                "flexcms/foundation": "^2.0",
-                "flexcms/panels": "^2.0",
-                "flexcms/schema": "^2.0",
-                "php": ">=8.5 <8.7"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "FlexStore\\Core\\StoreCoreServiceProvider"
-                    ]
-                },
-                "packman": {
-                    "module": "FlexStore\\Core\\StoreCoreModule"
-                },
-                "flexcms": {
-                    "layer": "product"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "FlexStore\\Core\\": "src/"
-                }
-            },
-            "license": [
-                "proprietary"
-            ],
-            "description": "Independent FlexStore commerce core (zero FlexCMS dependencies)",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
-        },
-        {
-            "name": "flexstore/store-promotions",
-            "version": "dev-eco/P08",
-            "dist": {
-                "type": "path",
-                "url": "products/store/promotions",
-                "reference": "64d4e69ee56e65a1d18544446c23b62fc4a49704"
-            },
-            "require": {
-                "axiomasoft/commerz-promotions": "^0.1",
-                "axiomasoft/packman-modules": "^0.1",
-                "flexcms/panels": "^2.0",
-                "flexstore/store-core": "self.version",
-                "php": ">=8.5 <8.7"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "FlexStore\\Promotions\\PromotionsServiceProvider"
-                    ]
-                },
-                "packman": {
-                    "module": "FlexStore\\Promotions\\PromotionsModule"
-                },
-                "flexcms": {
-                    "layer": "product"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "FlexStore\\Promotions\\": "src/"
-                }
-            },
-            "license": [
-                "proprietary"
-            ],
-            "description": "Optional promotions addon wrapping axiomasoft/commerz-promotions for store-enterprise",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
-        },
-        {
-            "name": "flexstore/store-stored-value",
-            "version": "dev-eco/P08",
-            "dist": {
-                "type": "path",
-                "url": "products/store/stored-value",
-                "reference": "9ed505b9641a5fce9a59cd48418a7edcf758329c"
-            },
-            "require": {
-                "axiomasoft/commerz-stored-value": "^0.1",
-                "axiomasoft/packman-modules": "^0.1",
-                "flexcms/panels": "^2.0",
-                "flexstore/store-core": "self.version",
-                "php": ">=8.5 <8.7"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "FlexStore\\StoredValue\\StoredValueServiceProvider"
-                    ]
-                },
-                "packman": {
-                    "module": "FlexStore\\StoredValue\\StoredValueModule"
-                },
-                "flexcms": {
-                    "layer": "product"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "FlexStore\\StoredValue\\": "src/"
-                }
-            },
-            "license": [
-                "proprietary"
-            ],
-            "description": "Optional stored-value addon wrapping axiomasoft/commerz-stored-value for store-enterprise",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
-        },
-        {
-            "name": "flexstore/store-subscriptions",
-            "version": "dev-eco/P08",
-            "dist": {
-                "type": "path",
-                "url": "products/store/subscriptions",
-                "reference": "b24cba5396074993b1b741ddbf916684c340e174"
-            },
-            "require": {
-                "axiomasoft/commerz-subscriptions": "^0.1",
-                "axiomasoft/packman-modules": "^0.1",
-                "flexcms/panels": "^2.0",
-                "flexstore/store-core": "self.version",
-                "php": ">=8.5 <8.7"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "FlexStore\\Subscriptions\\SubscriptionsServiceProvider"
-                    ]
-                },
-                "packman": {
-                    "module": "FlexStore\\Subscriptions\\SubscriptionsModule"
-                },
-                "flexcms": {
-                    "layer": "product"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "FlexStore\\Subscriptions\\": "src/"
-                }
-            },
-            "license": [
-                "proprietary"
-            ],
-            "description": "Optional subscriptions addon wrapping axiomasoft/commerz-subscriptions for store-enterprise",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -14559,7 +13456,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/testing",
-                "reference": "39be94d362cd5cf0b3df7c1c710a479fe11d2650"
+                "reference": "1501ef8f611929d356ac18509110617cd48deeba"
             },
             "require": {
                 "ext-json": "*",
@@ -18319,23 +17216,16 @@
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
-        "flexchat/chat": 20,
         "flexcms/blocks": 20,
         "flexcms/bundle": 20,
+        "flexcms/chat": 20,
         "flexcms/content": 20,
         "flexcms/forms": 20,
         "flexcms/media": 20,
-        "flexcms/migrate": 20,
         "flexcms/publication": 20,
         "flexcms/render": 20,
         "flexcms/seo": 20,
-        "flexcms/site": 20,
-        "flexstore/cms-bridge": 20,
-        "flexstore/store-b2b": 20,
-        "flexstore/store-core": 20,
-        "flexstore/store-promotions": 20,
-        "flexstore/store-stored-value": 20,
-        "flexstore/store-subscriptions": 20
+        "flexcms/site": 20
     },
     "prefer-stable": true,
     "prefer-lowest": false,

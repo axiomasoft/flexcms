@@ -23,9 +23,10 @@ use FlexCMS\Foundation\Context\Contracts\Principal;
 use FlexCMS\Foundation\Context\Enums\PrincipalType;
 use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Foundation\Context\ScopeDimension;
-use FlexCMS\Foundation\Messaging\Contracts\Outbox;
-use FlexCMS\Foundation\Messaging\Data\MessageEnvelope;
+use FlexCMS\Kernel\Events\EventEnvelope;
 use FlexCMS\Media\Usage\PlacementRepository;
+use FlexCMS\Outbox\Contracts\EventPublisherInterface;
+use FlexCMS\Outbox\Contracts\OutboxPublishReceipt;
 use FlexCMS\Publication\CompareImpact;
 use FlexCMS\Publication\Contracts\ReleaseRepository;
 use FlexCMS\Publication\Data\ChangeSet;
@@ -87,7 +88,7 @@ abstract class PublicationTestCase extends TestCase
     /** @var list<AuditEntry> */
     protected array $auditEntries = [];
 
-    /** @var list<MessageEnvelope> */
+    /** @var list<EventEnvelope> */
     protected array $outboxEnvelopes = [];
 
     protected bool $dropOutbox = false;
@@ -120,7 +121,7 @@ abstract class PublicationTestCase extends TestCase
 
         $root = dirname(__DIR__, 3);
         $this->runMigration($root.'/core/foundation/database/migrations/tenant/2026_10_01_010050_create_sys_audit_log.php');
-        $this->runMigration($root.'/core/foundation/database/migrations/tenant/2026_10_01_010120_create_sys_outbox_messages.php');
+        $this->runMigration($root.'/core/foundation/database/migrations/tenant/2026_10_01_010120_create_sys_outbox_events.php');
         $this->runMigration($root.'/packages/content/database/migrations/tenant/2026_12_30_000100_create_cms_content_tables.php');
         $this->runMigration($root.'/packages/media/database/migrations/2026_12_30_000100_create_cms_med_tables.php');
         $this->runMigration($root.'/packages/publication/database/migrations/tenant/2026_12_30_000200_create_pub_release_tables.php');
@@ -277,25 +278,32 @@ abstract class PublicationTestCase extends TestCase
         };
     }
 
-    protected function makeOutbox(): Outbox
+    protected function makeOutbox(): EventPublisherInterface
     {
         $bucket = &$this->outboxEnvelopes;
         $dropFlag = &$this->dropOutbox;
 
-        return new class($bucket, $dropFlag) implements Outbox
+        return new class($bucket, $dropFlag) implements EventPublisherInterface
         {
-            /** @param list<MessageEnvelope> $envelopes */
+            /** @param list<EventEnvelope> $envelopes */
             public function __construct(
                 private array &$envelopes,
                 private bool &$drop,
             ) {}
 
-            public function append(ConnectionInterface $connection, MessageEnvelope $envelope): void
+            public function publish(ConnectionInterface $db, EventEnvelope $envelope, array $consumers = []): OutboxPublishReceipt
             {
-                if ($this->drop) {
-                    return;
+                if (! $this->drop) {
+                    $this->envelopes[] = $envelope;
                 }
-                $this->envelopes[] = $envelope;
+
+                return new OutboxPublishReceipt(
+                    eventId: $envelope->eventId,
+                    createdAtRaw: $envelope->occurredAt->format(DATE_ATOM),
+                    occurredAtMs: $envelope->occurredAt->getTimestamp() * 1000,
+                    signaled: false,
+                    consumers: $consumers,
+                );
             }
         };
     }
@@ -417,7 +425,7 @@ abstract class PublicationTestCase extends TestCase
             releases: new ReleaseRows($c),
             compareImpact: new CompareImpact($this->noopDocumentRepo(), new CollectReferences),
             candidates: new CandidateStore(new CacheRepository(new ArrayStore)),
-            outbox: $this->makeOutbox(),
+            eventPublisher: $this->makeOutbox(),
             placements: new PlacementRepository($c),
             auditLogger: $this->makeAuditLogger(),
         );

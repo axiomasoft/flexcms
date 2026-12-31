@@ -37,25 +37,6 @@
     },
     "version": "1.0.0"
   },
-  "commerz": {
-    "url": "https://github.com/axiomasoft/commerz.git",
-    "commit": "3362217dc81972ea02c4e8b0540b8c93ea2132ad",
-    "ecosystem": "composer",
-    "packages": {
-      "core": "axiomasoft/commerz",
-      "catalog": "axiomasoft/commerz-catalog",
-      "pricing": "axiomasoft/commerz-pricing",
-      "inventory": "axiomasoft/commerz-inventory",
-      "shipping": "axiomasoft/commerz-shipping",
-      "sales": "axiomasoft/commerz-sales",
-      "full": "axiomasoft/commerz-full",
-      "promotions": "axiomasoft/commerz-promotions",
-      "b2b": "axiomasoft/commerz-b2b",
-      "subscriptions": "axiomasoft/commerz-subscriptions",
-      "stored-value": "axiomasoft/commerz-stored-value"
-    },
-    "version": "0.1.20261226"
-  },
   "chatom": {
     "url": "https://github.com/axiomasoft/chatom.git",
     "commit": "1c2b8683c5615abc02d233c62c744be8ec956e67",
@@ -108,7 +89,6 @@
       "scheduler": "flexcms/scheduler",
       "schema": "flexcms/schema",
       "search": "flexcms/search",
-      "search-meilisearch": "flexcms/search-meilisearch",
       "tenancy": "flexcms/tenancy",
       "tools": "flexcms/tools",
       "webhooks": "flexcms/webhooks",

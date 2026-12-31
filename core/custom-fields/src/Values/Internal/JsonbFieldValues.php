@@ -34,7 +34,8 @@ use FlexCMS\Foundation\Data\Data\RecordRef;
 use FlexCMS\Foundation\Data\Data\WriteToken;
 use FlexCMS\Foundation\Data\Enums\FieldUse;
 use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
-use FlexCMS\Foundation\Messaging\Contracts\Outbox;
+use FlexCMS\Foundation\Messaging\Internal\MessageEnvelopeMapper;
+use FlexCMS\Outbox\Contracts\EventPublisherInterface;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Query\Builder;
@@ -51,7 +52,7 @@ final readonly class JsonbFieldValues implements FieldValues
     public function __construct(
         private DatabaseManager $databases, private WorkScopeRunner $runner, private CurrentWorkScope $current,
         private SchemaHeads $heads, private DataScopeAuthorizer $access, private FieldTypes $types,
-        private FieldConversions $conversions, private Outbox $outbox, private ClockInterface $clock,
+        private FieldConversions $conversions, private EventPublisherInterface $eventPublisher, private ClockInterface $clock,
     ) {}
 
     public function read(DataScope $scope, RecordRef $record, FieldSelection $selection): FieldValueSnapshot
@@ -244,7 +245,8 @@ final readonly class JsonbFieldValues implements FieldValues
             $db->table('sys_attribute_write_tokens')->insert([...$receiptKey, 'request_digest' => $digest, 'schema_revision' => $mapping->schema->revision->value,
                 'document_revision' => $revision->value, 'message_id' => $messageId, 'receipt_id' => $receiptId]);
             $event = new FieldValuesChanged(scope: $scope, subject: $record, fieldIds: $selection->fields, schemaRevision: $mapping->schema->revision->value, valueRevision: $revision->value);
-            $this->outbox->append(connection: $db, message: $event->envelope(messageId: $messageId, occurredAt: $this->clock->now(), correlationId: $receiptId, causationId: $token->operationKey));
+            $message = $event->envelope(messageId: $messageId, occurredAt: $this->clock->now(), correlationId: $receiptId, causationId: $token->operationKey);
+            $this->eventPublisher->publish($db, MessageEnvelopeMapper::toEventEnvelope($message));
 
             return new FieldWriteReceipt(record: $record, schemaRevision: $mapping->schema->revision, valueRevision: $revision, messageId: $messageId, operationKey: $token->operationKey, receiptId: $receiptId);
         });

@@ -8,7 +8,6 @@ use Composer\InstalledVersions;
 use FilesystemIterator;
 use FlexCMS\Release\Support\ProfileBootPlan;
 use FlexCMS\Site\SiteModule;
-use FlexStore\Core\StoreCoreServiceProvider;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use ZipArchive;
@@ -87,9 +86,6 @@ final class CompileProfile
             }
         }
         $providers = array_values(array_intersect_key($map, $providers));
-        if ($profile === 'store' || $profile === 'store-enterprise') {
-            $providers[] = StoreCoreServiceProvider::class;
-        }
         if (! class_exists(InstalledVersions::class)) {
             require_once $root.'/vendor/autoload.php';
         }

@@ -11,8 +11,6 @@ use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\Data\ReleaseInputs;
 use FlexCMS\Render\RenderModule;
 use FlexCMS\Render\Themes\BuildTokens;
-use FlexStore\CmsBridge\Blocks\OfferGrid\Definition;
-use Packman\Modules\Data\Lifecycle\ModuleManifest;
 
 /**
  * Host CLI for compiling block definitions, theme layers, overrides, and Themeply CSS into a release bundle.
@@ -333,14 +331,6 @@ $sources = [
     ),
 ];
 
-if ($profile === 'store') {
-    require_once $sourceRoot.'/products/store/cms-bridge/blocks/OfferGrid/Definition.php';
-    $sources[] = new BlockPackageSource(
-        ModuleManifest::make('flexstore/cms-bridge')->components([Definition::class]),
-        $sourceRoot.'/products/store/cms-bridge', 'FlexStore\\CmsBridge\\Blocks\\',
-    );
-}
-
 $includeStudio = ($profile === 'studio') && ($releaseId !== 'b1') && is_dir($sourceRoot.'/studio/s1');
 
 $inputs = new ReleaseInputs(
@@ -352,7 +342,6 @@ $inputs = new ReleaseInputs(
     projects: [],
     allowedRoots: [
         $sourceRoot.'/packages/blocks',
-        ...($profile === 'store' ? [$sourceRoot.'/products/store/cms-bridge'] : []),
         $sourceRoot.'/themes',
         $sourceRoot.'/studio',
     ],

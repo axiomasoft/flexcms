@@ -15,7 +15,6 @@ use FlexCMS\Render\Data\BlockPackageSource;
 use FlexCMS\Render\Data\ReleaseInputs;
 use FlexCMS\Setup\ReleaseFiles;
 use FlexCMS\Trust\Verify\Data\TrustRoots;
-use FlexStore\CmsBridge\Blocks\OfferGrid\Definition as OfferGrid;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 use Tests\Support\Publisher\PublisherKeyring;
 
@@ -68,11 +67,6 @@ function composeHost(ProfileBootPlan $plan, callable $copyTree, string $theme, s
         new BlockPackageSource(ModuleManifest::make('flexcms/extensions')->components([Notice::class]),
             "$root/core/extensions", 'FlexCMS\\Extensions\\Blocks\\'),
     ];
-    if ($plan->profile === 'store') {
-        require_once $root.'/products/store/cms-bridge/blocks/OfferGrid/Definition.php';
-        $sources[] = new BlockPackageSource(ModuleManifest::make('flexstore/cms-bridge')->components([OfferGrid::class]),
-            "$root/products/store/cms-bridge", 'FlexStore\\CmsBridge\\Blocks\\');
-    }
     $themes = ["$root/themes/agency", "$root/themes/showcase"];
     $policy = new BlockCompilePolicy(
         $plan->profile === 'store' ? [] : ['Commerz\\', 'FlexStore\\Storefront\\'],

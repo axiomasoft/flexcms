@@ -35,7 +35,6 @@ final class PackageDependencyArchTest extends TestCase
         'schema',
         'sdk',
         'search',
-        'search-meilisearch',
         'setup',
         'system',
         'tenancy',
@@ -194,7 +193,7 @@ final class PackageDependencyArchTest extends TestCase
         }
 
         sort($corePackages, SORT_STRING);
-        self::assertSame(self::EXPECTED_CORE_PACKAGES, $corePackages, 'core/* must contain exactly the 29 target platform/foundation packages.');
+        self::assertSame(self::EXPECTED_CORE_PACKAGES, $corePackages, 'core/* must contain exactly the 28 target platform/foundation packages.');
     }
 
     public function test_bootstrapper_and_trust_verify_have_zero_framework_imports(): void
@@ -290,15 +289,20 @@ final class PackageDependencyArchTest extends TestCase
         self::assertSame([], array_values(array_unique($violations)), 'extra/vendors/* must not import legacy Core'.'X\\*, FlexCMS\\*, FlexStore\\*, FlexChat\\*, FlexCrm\\*, or App\\*.');
     }
 
-    public function test_migrate_package_has_zero_import_export_imports(): void
+    public function test_migrate_removed_and_chat_package_is_isolated_from_extracted_and_site(): void
     {
         $root = dirname(__DIR__, 2);
-        $src = $root.'/packages/migrate/src';
+        self::assertDirectoryDoesNotExist($root.'/packages/migrate');
+        self::assertDirectoryDoesNotExist($root.'/core/search-meilisearch');
+        self::assertDirectoryDoesNotExist($root.'/products/store');
+        self::assertDirectoryDoesNotExist($root.'/products/chat');
+
+        $src = $root.'/packages/chat/src';
         self::assertDirectoryExists($src);
 
         $parser = (new ParserFactory)->createForNewestSupportedVersion();
         $finder = new NodeFinder;
-        $forbidden = ['FlexCMS\\ImportExport\\'];
+        $forbidden = ['FlexStore\\', 'Commerz\\', 'FlexChat\\', 'FlexCMS\\Site\\'];
         $violations = [];
         $files = self::phpFiles($src);
         self::assertNotEmpty($files);
@@ -309,10 +313,7 @@ final class PackageDependencyArchTest extends TestCase
             array_push($violations, ...self::findForbiddenImports($parser, $finder, $source, $rel, $forbidden));
         }
 
-        self::assertSame([], array_values(array_unique($violations)), 'packages/migrate must never import FlexCMS\\ImportExport\\*.');
-
-        $synthetic = "<?php\nuse FlexCMS\\ImportExport\\Importer;\nfinal class Bad { public function x(): void { new \\FlexCMS\\ImportExport\\Importer(); } }\n";
-        self::assertNotEmpty(self::findForbiddenImports($parser, $finder, $synthetic, 'synthetic.php', $forbidden));
+        self::assertSame([], array_values(array_unique($violations)), 'packages/chat must never import FlexStore\\*, Commerz\\*, FlexChat\\*, or FlexCMS\\Site\\*.');
     }
 
     public function test_bundle_package_has_zero_import_export_and_migrate_imports(): void
@@ -346,8 +347,6 @@ final class PackageDependencyArchTest extends TestCase
             'core/*/composer.json',
             'packages/*/composer.json',
             'bootstrapper/composer.json',
-            'products/chat/composer.json',
-            'products/store/*/composer.json',
         ];
         $result = [];
 
@@ -447,6 +446,9 @@ final class PackageDependencyArchTest extends TestCase
             $line = $nameNode->getStartLine();
 
             foreach ($forbiddenExternal as $prefix) {
+                if ($prefix === 'Chatom\\' && $sourcePkg === 'flexcms/chat') {
+                    continue;
+                }
                 if (str_starts_with($fqcn, $prefix)) {
                     $violations[] = "{$label}:{$line} [{$sourceLayer}] -> {$fqcn}";
 

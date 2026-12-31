@@ -84,7 +84,6 @@ parameters:
         - core/testing/src
         - core/wire/src
         - core/search/src/Data/ScopedSearchDocument.php
-        - core/search-meilisearch/src/Security/TenantTokenSigner.php
         - core/tools/src/Attributes
         - core/tools/src/Contracts/McpPromptProvider.php
         - core/tools/src/Contracts/McpResourceProvider.php
@@ -100,6 +99,8 @@ parameters:
         - packages/blocks/src
         - packages/blocks/blocks
         - packages/bundle/src
+        - packages/chat/src
+        - packages/chat/blocks
         - packages/content/src
         - core/extensions/src
         - core/extensions/blocks
@@ -110,20 +111,10 @@ parameters:
         - packages/forms/src
         - packages/forms/blocks
         - packages/media/src
-        - packages/migrate/src
         - packages/publication/src
         - packages/render/src
         - packages/seo/src
         - packages/site/src
-        - products/chat/src
-        - products/chat/blocks
-        - products/store/core/src
-        - products/store/cms-bridge/src
-        - products/store/cms-bridge/blocks
-        - products/store/promotions/src
-        - products/store/b2b/src
-        - products/store/subscriptions/src
-        - products/store/stored-value/src
         - tools/release
         - tests/Arch
         - tests/Feature/Access
@@ -136,7 +127,6 @@ parameters:
         - tests/Feature/Filament
         - tests/Feature/Forms
         - tests/Feature/Media
-        - tests/Feature/Migrate
         - tests/Feature/Modules
         - tests/Feature/Operations
         - tests/Feature/Publication
@@ -149,7 +139,6 @@ parameters:
         - tests/Feature/Seo
         - tests/Feature/Setup
         - tests/Feature/Site
-        - tests/Feature/Store
         - tests/Feature/System
         - tests/Feature/Trust
         - tests/Feature/Performance

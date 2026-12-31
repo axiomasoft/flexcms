@@ -11,6 +11,8 @@ use FlexCMS\Foundation\Messaging\Contracts\MessageContractRegistry;
 use FlexCMS\Foundation\Messaging\Data\ConsumerId;
 use FlexCMS\Foundation\Messaging\Data\MessageEnvelope;
 use FlexCMS\Foundation\Messaging\Exceptions\InboxRefused;
+use FlexCMS\Outbox\Classic\ClassicOutboxDriver;
+use FlexCMS\Outbox\Classic\ClassicOutboxSchema;
 use Illuminate\Database\ConnectionInterface;
 use Override;
 use Packman\Attributes\Internal;
@@ -23,7 +25,7 @@ final readonly class SqlInbox implements Inbox
         private CurrentWorkScope $current,
         private MessageContractRegistry $contracts,
         private ClockInterface $clock,
-        private string $table = 'sys_inbox_messages',
+        private string $table = ClassicOutboxSchema::RECEIPTS_TABLE,
     ) {}
 
     #[Override]
@@ -40,22 +42,18 @@ final readonly class SqlInbox implements Inbox
         }
         $contract->validateFact($message);
         ReferenceWrites::enlist(connection: $connection, scope: $message->scope, producer: 'flexcms/foundation', kind: 'inbox', witness: ['package' => $contract->owner, 'subject' => $message->subjectData(), 'consumer' => $consumer->name]);
-        $key = [...MessageReceiptIdentity::logical($message->scope), 'consumer' => $consumer->name, 'source' => $message->source, 'message_id' => $message->messageId];
-        $digest = $message->digest();
-        $inserted = $connection->table($this->table)->insertOrIgnoreReturning([
-            ...$key, ...MessageReceiptIdentity::fence($message->scope), 'name' => $message->name,
-            'contract_version' => $message->contractVersion, 'consumer_version' => $consumer->version,
-            'digest' => $digest, 'processed_at' => $this->clock->now(),
-        ], ['message_id'], array_keys($key));
 
-        if ($inserted->isNotEmpty()) {
-            return true;
+        $eventId = MessageEnvelopeMapper::toEventId($message->messageId);
+        if ($this->table === ClassicOutboxSchema::RECEIPTS_TABLE) {
+            return (new ClassicOutboxDriver)->recordReceipt($connection, $consumer->name, $eventId);
         }
 
-        if ($connection->table($this->table)->where($key)->value('digest') !== $digest) {
-            throw new InboxRefused('Conflicting fact for this logical consumer receipt.');
-        }
+        $affected = $connection->table($this->table)->insertOrIgnore([
+            'consumer' => $consumer->name,
+            'event_id' => $eventId,
+            'received_at' => $this->clock->now(),
+        ]);
 
-        return false;
+        return $affected === 1;
     }
 }

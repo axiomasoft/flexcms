@@ -18,6 +18,7 @@ use Filament\Tables\TablesServiceProvider;
 use Filament\Widgets\WidgetsServiceProvider;
 use FlexCMS\Access\AccessServiceProvider;
 use FlexCMS\Blocks\BlocksServiceProvider;
+use FlexCMS\Chat\ChatServiceProvider;
 use FlexCMS\Content\ContentServiceProvider;
 use FlexCMS\Dam\MediaServiceProvider as CoreMediaServiceProvider;
 use FlexCMS\Extensions\ExtensionsServiceProvider;
@@ -27,7 +28,6 @@ use FlexCMS\Foundation\Modules\ModulesServiceProvider;
 use FlexCMS\Identity\AzGuard\AdminAzGuardPanelProvider;
 use FlexCMS\Identity\IdentityServiceProvider;
 use FlexCMS\Media\MediaServiceProvider as CmsMediaServiceProvider;
-use FlexCMS\Migrate\MigrateServiceProvider;
 use FlexCMS\Operations\OperationsServiceProvider;
 use FlexCMS\Panels\PanelsServiceProvider;
 use FlexCMS\Publication\PublicationServiceProvider;
@@ -87,7 +87,7 @@ $candidates = [
     PublicationServiceProvider::class,
     CmsFormsServiceProvider::class,
     ExtensionsServiceProvider::class,
-    MigrateServiceProvider::class,
+    ChatServiceProvider::class,
 ];
 
 return array_values(array_filter(

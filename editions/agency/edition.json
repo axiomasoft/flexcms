@@ -24,7 +24,7 @@
         "flexcms/seo",
         "flexcms/forms",
         "flexcms/extensions",
-        "flexcms/migrate"
+        "flexcms/bundle"
     ],
     "schemaSets": [
         "flexcms/identity:tenant",
@@ -39,6 +39,6 @@
         "flexcms/publication:tenant",
         "flexcms/forms:tenant",
         "flexcms/extensions:tenant",
-        "flexcms/migrate:tenant"
+        "flexcms/bundle:tenant"
     ]
 }

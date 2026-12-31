@@ -145,7 +145,9 @@ final class PlatformDistVerifier
             }
             if (preg_match('~^(?:packman|azguard|vaulter|tenant|chatom|commerz|corex)/~', $pkgName) === 1
                 || str_starts_with($pkgName, 'axioma-studio/')
-                || str_starts_with($pkgName, 'axiomasoft/commerz')) {
+                || str_starts_with($pkgName, 'axiomasoft/commerz')
+                || str_starts_with($pkgName, 'flexstore/')
+                || str_starts_with($pkgName, 'flexchat/')) {
                 throw new RuntimeException("Forbidden package found in manifest.json: '{$pkgName}'.");
             }
 

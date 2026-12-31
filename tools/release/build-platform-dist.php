@@ -651,7 +651,9 @@ final class PlatformDistBuilder
     {
         if (preg_match('~^(?:packman|azguard|vaulter|tenant|chatom|commerz|corex)/~', $name) === 1
             || str_starts_with($name, 'axioma-studio/')
-            || str_starts_with($name, 'axiomasoft/commerz')) {
+            || str_starts_with($name, 'axiomasoft/commerz')
+            || str_starts_with($name, 'flexstore/')
+            || str_starts_with($name, 'flexchat/')) {
             throw new RuntimeException("Forbidden package in platform-dist: '{$name}'.");
         }
     }

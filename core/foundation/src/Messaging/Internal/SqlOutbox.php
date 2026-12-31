@@ -13,8 +13,10 @@ use FlexCMS\Foundation\Messaging\Contracts\Outbox;
 use FlexCMS\Foundation\Messaging\Contracts\TraceContextBridge;
 use FlexCMS\Foundation\Messaging\Data\MessageEnvelope;
 use FlexCMS\Foundation\Messaging\Exceptions\OutboxRefused;
+use FlexCMS\Outbox\Classic\ClassicOutboxDriver;
+use FlexCMS\Outbox\Classic\ClassicOutboxSchema;
+use FlexCMS\Outbox\Contracts\EventPublisherInterface;
 use Illuminate\Database\ConnectionInterface;
-use Illuminate\Support\Str;
 use Override;
 use Packman\Attributes\Internal;
 use Psr\Clock\ClockInterface;
@@ -22,6 +24,8 @@ use Psr\Clock\ClockInterface;
 #[Internal]
 final readonly class SqlOutbox implements Outbox
 {
+    private EventPublisherInterface $publisher;
+
     public function __construct(
         private CurrentWorkScope $current,
         private StoredWorkIssuer $issuer,
@@ -29,8 +33,11 @@ final readonly class SqlOutbox implements Outbox
         private ClockInterface $clock,
         private DataScopeCodec $scopes,
         private TraceContextBridge $traces = new NullTraceContextBridge,
-        private string $table = 'sys_outbox_messages',
-    ) {}
+        private string $table = ClassicOutboxSchema::EVENTS_TABLE,
+        ?EventPublisherInterface $publisher = null,
+    ) {
+        $this->publisher = $publisher ?? new ClassicOutboxDriver;
+    }
 
     #[Override]
     public function append(ConnectionInterface $connection, MessageEnvelope $message): void
@@ -52,36 +59,13 @@ final readonly class SqlOutbox implements Outbox
 
         $contract->validateFact($message);
         ReferenceWrites::enlist(connection: $connection, scope: $message->scope, producer: 'flexcms/foundation', kind: 'outbox', witness: ['package' => $contract->owner, 'subject' => $message->subjectData(), 'contract' => $contract->id()]);
-        $key = [...MessageReceiptIdentity::logical($message->scope), 'source' => $message->source, 'message_id' => $message->messageId];
         $digest = $message->digest();
-        $proof = $this->issuer->issue(scope: $message->scope, owner: MessageEnvelope::PROOF_OWNER, reference: $digest);
-        $now = $this->clock->now();
+        $this->issuer->issue(scope: $message->scope, owner: MessageEnvelope::PROOF_OWNER, reference: $digest);
         $metadata = $this->traces->inject(metadata: $message->metadata);
-
         JsonCloudEventCodec::assertMetadata($metadata);
-        $rows = $connection->table($this->table)->insertOrIgnoreReturning([
-            'id' => (string) Str::uuid7(), ...$key, ...MessageReceiptIdentity::fence($message->scope),
-            'digest' => $digest, 'scope_seal' => $proof->seal,
-            'name' => $message->name,
-            'contract_version' => $message->contractVersion,
-            'envelope_version' => $message->envelopeVersion,
-            'subject' => json_encode($message->subjectData(), JSON_THROW_ON_ERROR),
-            'correlation_id' => $message->correlationId,
-            'causation_id' => $message->causationId,
-            'pii_class' => $message->piiClass->value,
-            'scope' => json_encode($this->scopes->encode($message->scope), JSON_THROW_ON_ERROR),
-            'payload' => $message->payload->encode(),
-            'metadata' => json_encode($metadata, JSON_THROW_ON_ERROR),
-            'occurred_at' => $message->occurredAt->format('Y-m-d H:i:s.uP'),
-            'available_at' => $now,
-            'status' => 'pending',
-            'attempts' => 0,
-            'created_at' => $now,
-            'updated_at' => $now,
-        ], ['id'], array_keys($key));
+        unset($this->clock, $this->scopes, $this->table);
 
-        if ($rows->isEmpty() && $connection->table($this->table)->where($key)->value('digest') !== $digest) {
-            throw new OutboxRefused('Conflicting immutable fact for this source and message identity.');
-        }
+        $envelope = MessageEnvelopeMapper::toEventEnvelope($message);
+        $this->publisher->publish($connection, $envelope);
     }
 }

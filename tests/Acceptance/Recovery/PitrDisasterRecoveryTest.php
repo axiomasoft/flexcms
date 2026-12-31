@@ -9,6 +9,7 @@ use DateTimeZone;
 use FlexCMS\Dam\Console\ReplayTombstonesCommand;
 use FlexCMS\Dam\Data\AssetUpload;
 use FlexCMS\Dam\Revocation\TombstoneReplayer;
+use FlexCMS\Outbox\Classic\ClassicOutboxSchema;
 use FlexCMS\System\Control\IndependentControlStore;
 use FlexCMS\System\Recovery\Data\OperatorApproval;
 use FlexCMS\System\Recovery\Data\RecordedRestriction;
@@ -19,7 +20,6 @@ use FlexCMS\System\Recovery\Data\RestrictionReceipt;
 use FlexCMS\System\Recovery\ReconcileRecovery;
 use FlexCMS\System\Recovery\RecoveryReadiness;
 use FlexCMS\System\Recovery\VerifyRestoredSet;
-use FlexStore\Core\Events\OrderPlacedConsumer;
 use Illuminate\Console\Command;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
@@ -32,7 +32,7 @@ require_once __DIR__.'/RecoveryTestHarness.php';
 
 /**
  * J8-B: Full PITR recovery cycle across two independent PG 17 clusters
- * (`pg-app` :55431 and `pg-control` :55432):
+ * (`pg-app` :55431 and `pg-control` :55432) backed by `core/outbox` (`sys_outbox_events`):
  *   close -> drain -> VerifyRestoredSet -> RotateRestoreEpoch (e1 -> e2)
  *   -> ReplayRestrictions (intent + confirmed + TombstoneReplayer)
  *   -> reopen -> VerifyOutcomes (GET-only reconcile, 0 replayed POSTs)
@@ -40,12 +40,11 @@ require_once __DIR__.'/RecoveryTestHarness.php';
  */
 final class PitrDisasterRecoveryTest extends RecoveryTestHarness
 {
-    public function test_j8b_pitr_recovery_on_two_pg17_clusters_preserves_order_and_revocation(): void
+    public function test_j8b_pitr_recovery_on_two_pg17_clusters_preserves_events_and_revocation(): void
     {
         $appConn = DB::connection('pgsql');
         $ctrlConn = DB::connection('control');
 
-        // 1. Verify physical independence of pg-app (:55431) and pg-control (:55432)
         $appSys = $this->clusterIdentity($appConn);
         $ctrlSys = $this->clusterIdentity($ctrlConn);
         self::assertNotSame($appSys['id'], $ctrlSys['id'], 'pg-app and pg-control MUST be independent clusters.');
@@ -70,8 +69,7 @@ final class PitrDisasterRecoveryTest extends RecoveryTestHarness
             self::assertSame('system.control_aliases_app_cluster', $e->getMessage());
         }
 
-        // 2. Seed B0 baseline: signed release b0, media asset, journal base checkpoint
-        $b0 = $this->createSignedRelease('b0', 1, [1, 2], [1, 2]);
+        $b0 = $this->createSignedRelease('b0', 1, [1, 2], [1, 2], profile: 'store');
         $assets = $this->assetManager();
         $siteCtx = $this->siteContext(self::EPOCH_1);
         $jpeg = $this->makeJpeg();
@@ -97,25 +95,27 @@ final class PitrDisasterRecoveryTest extends RecoveryTestHarness
 
         $startLsn = $this->currentLsn($appConn);
 
-        // 3. Place Order #3 (already delivered) and Order #4 (external receipt committed in e1)
-        $receiver = new SignedInMemoryReceiver(self::KEY_ID, self::REPLY_SECRET, self::SOURCE);
-        $dispatcher = $this->bindReceiver($receiver);
+        // Emit two durable outbox events (classic sys_outbox_events) and record external receipts in e1
+        $receiver = new SignedInMemoryReceiver;
+        $driver = $this->outboxDriver();
         $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 
-        $order3 = $this->placeOrder('j8b-order-3', 'guest-j8b-3');
-        $relay3 = $dispatcher->relay(batch: 10, now: $now->modify('+5 seconds'));
-        self::assertSame(1, $relay3['delivered'], json_encode($relay3, JSON_THROW_ON_ERROR));
+        $ev3 = $this->publishDomainEvent('publication.released', (string) Str::uuid7(), self::EPOCH_1);
+        $claimed = $driver->claimNext($appConn, 'j8b-relay', 10, 30);
+        self::assertCount(1, $claimed);
+        self::assertTrue($driver->ack($appConn, $ev3['eventId'], 'j8b-relay'));
+        self::assertTrue($driver->recordReceipt($appConn, 'recovery-receiver', $ev3['eventId']));
+        $receiver->seedExternalReceipt($ev3['eventId'], $ev3['entityId'], $ev3['payloadSha256']);
+        $receiver->postRequests++;
 
-        $order4 = $this->placeOrder('j8b-order-4', 'guest-j8b-4');
-        // Deliver Order #4 directly to external receiver in e1 without marking local outbox delivered
-        $event4Body = OrderPlacedConsumer::canonicalEventBody(self::SOURCE, $order4['eventId'], self::SCOPE_REF, $order4['orderId'], true);
-        $receiver->seedExternalReceipt($order4['eventId'], $order4['orderId'], hash('sha256', $event4Body));
-        $receiver->postRequests++; // counts original e1 delivery
+        $ev4 = $this->publishDomainEvent('publication.released', (string) Str::uuid7(), self::EPOCH_1);
+        $receiver->seedExternalReceipt($ev4['eventId'], $ev4['entityId'], $ev4['payloadSha256']);
+        $receiver->postRequests++;
 
         $commitLsn = $this->currentLsn($appConn);
         $targetLsn = $commitLsn;
 
-        // 4. Record media revocation AFTER B0 in external RestrictionJournal (intent + confirmed pair)
+        // Record media revocation AFTER B0 in external RestrictionJournal
         $changeId = (string) Str::uuid7();
         $journal->begin(new RestrictionIntent(
             installationId: self::INSTALL_ID,
@@ -143,10 +143,8 @@ final class PitrDisasterRecoveryTest extends RecoveryTestHarness
         self::assertSame(3, $externalCp->position);
         $archivedLsn = $this->currentLsn($appConn);
 
-        // Confirm asset is still active in restored DB snapshot prior to replay
         self::assertFalse($assets->isRevoked($siteCtx, $asset->id));
 
-        // 5. Execute strict J8-B recovery chain via ReconcileRecovery
         $intent = new RecoveryIntent(
             operationId: 'j8b-op-01',
             installationId: self::INSTALL_ID,
@@ -190,7 +188,6 @@ final class PitrDisasterRecoveryTest extends RecoveryTestHarness
         $app = $this->app();
         $tombstoneFile = $this->workDir.'/state/external-tombstones.json';
         $postsBeforeReconcile = $receiver->postRequests;
-        $reconciledTime = $now->modify('+5 seconds');
 
         $report = (new ReconcileRecovery)->handle(
             intent: $intent,
@@ -232,13 +229,13 @@ final class PitrDisasterRecoveryTest extends RecoveryTestHarness
                     return 0;
                 },
             ],
-            storeVerifier: static function () use ($dispatcher, $receiver, $order3, $order4, $postsBeforeReconcile, $reconciledTime): array {
-                $r3 = $dispatcher->reconcile($order3['eventId'], $order3['orderId'], $reconciledTime);
-                $r4 = $dispatcher->reconcile($order4['eventId'], $order4['orderId'], $reconciledTime);
+            storeVerifier: static function () use ($receiver, $ev3, $ev4, $postsBeforeReconcile): array {
+                $r3 = $receiver->reconcile($ev3['eventId'], $ev3['entityId'], self::EPOCH_2);
+                $r4 = $receiver->reconcile($ev4['eventId'], $ev4['entityId'], self::EPOCH_2);
 
                 return [
-                    'localOrderIds' => [$order3['orderId'], $order4['orderId']],
-                    'externalOrderIds' => [$order3['orderId'], $order4['orderId']],
+                    'localOrderIds' => [$ev3['entityId'], $ev4['entityId']],
+                    'externalOrderIds' => [$ev3['entityId'], $ev4['entityId']],
                     'externalEffects' => count($receiver->receipts),
                     'replayedPosts' => $receiver->postRequests - $postsBeforeReconcile,
                     'reconciliations' => [$r3, $r4],
@@ -252,18 +249,15 @@ final class PitrDisasterRecoveryTest extends RecoveryTestHarness
         self::assertLessThanOrEqual(1800.0, $report->rtoSeconds);
         self::assertGreaterThanOrEqual(0, VerifyRestoredSet::compareLsn($targetLsn, $startLsn));
 
-        // Verify used_epochs contains BOTH e1 and e2 permanently on pg-control
         self::assertNotNull($report->route);
         self::assertSame([self::EPOCH_1, self::EPOCH_2], $report->route->usedEpochs);
         self::assertSame(4, $report->route->controlRevision);
         self::assertSame('open', $report->route->mode);
 
-        // Verify Orders #3 & #4 intact and ZERO replayed POSTs
-        self::assertSame(2, $appConn->table('cmz_orders')->whereIn('id', [$order3['orderId'], $order4['orderId']])->count());
+        self::assertSame(2, $appConn->table(ClassicOutboxSchema::EVENTS_TABLE)->whereIn('event_id', [$ev3['eventId'], $ev4['eventId']])->count());
         self::assertSame(0, $receiver->postRequests - $postsBeforeReconcile);
         self::assertSame(2, $receiver->getRequests);
 
-        // Verify revoked asset stays revoked (410 semantics) and tombstone exists with replayed_at for e2
         self::assertTrue($assets->isRevoked($siteCtx, $asset->id));
         self::assertSame(
             1,
@@ -274,10 +268,9 @@ final class PitrDisasterRecoveryTest extends RecoveryTestHarness
                 ->count(),
         );
 
-        // RecoveryReadiness requires operator approval
         $gate = new RecoveryReadiness;
         self::assertFalse($gate->assess($report, new OperatorApproval(false, '', 0.0, true))->trafficAllowed);
-        $decision = $gate->assess($report, new OperatorApproval(true, 'op-j8b', 0.0, true, ['media410' => true, 'ordersIntact' => true]));
+        $decision = $gate->assess($report, new OperatorApproval(true, 'op-j8b', 0.0, true, ['media410' => true, 'outboxIntact' => true]));
         self::assertTrue($decision->trafficAllowed, implode(',', $decision->blockingReasons));
     }
 }

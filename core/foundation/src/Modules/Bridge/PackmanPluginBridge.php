@@ -9,7 +9,7 @@ use Packman\Plugins\Contracts\Registry\PluginInspector;
 
 /**
  * Read-only bridge adapting Packman\Plugins contributions (used by azguard, vaulter,
- * chatom, commerz, e.g. OutboxConsumer slots) into the unified CoreX module registry
+ * chatom, e.g. OutboxConsumer slots) into the unified CoreX module registry
  * without modifying extra/vendors/*.
  */
 final class PackmanPluginBridge

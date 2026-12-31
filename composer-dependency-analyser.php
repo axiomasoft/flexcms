@@ -53,6 +53,8 @@ return $config
         __DIR__.'/packages/blocks/src',
         __DIR__.'/packages/blocks/blocks',
         __DIR__.'/packages/bundle/src',
+        __DIR__.'/packages/chat/src',
+        __DIR__.'/packages/chat/blocks',
         __DIR__.'/packages/content/src',
         __DIR__.'/core/extensions/src',
         __DIR__.'/core/extensions/blocks',
@@ -63,20 +65,10 @@ return $config
         __DIR__.'/packages/forms/src',
         __DIR__.'/packages/forms/blocks',
         __DIR__.'/packages/media/src',
-        __DIR__.'/packages/migrate/src',
         __DIR__.'/packages/publication/src',
         __DIR__.'/packages/render/src',
         __DIR__.'/packages/seo/src',
         __DIR__.'/packages/site/src',
-        __DIR__.'/products/chat/src',
-        __DIR__.'/products/chat/blocks',
-        __DIR__.'/products/store/core/src',
-        __DIR__.'/products/store/cms-bridge/src',
-        __DIR__.'/products/store/cms-bridge/blocks',
-        __DIR__.'/products/store/promotions/src',
-        __DIR__.'/products/store/b2b/src',
-        __DIR__.'/products/store/subscriptions/src',
-        __DIR__.'/products/store/stored-value/src',
         __DIR__.'/tools/release',
     ], isDev: false)
     ->addPathsToScan([
@@ -102,7 +94,6 @@ return $config
         'ext-libxml',
         'ext-pdo',
         'ext-posix',
-        'ext-simplexml',
         'ext-tokenizer',
         'ext-uri',
         'ext-zend-opcache',
@@ -127,13 +118,6 @@ return $config
         'symfony/http-kernel',
         'symfony/process',
     ], [ErrorType::SHADOW_DEPENDENCY])
-    // Runtime-only embedded suite packages and optional Store addons wired via module manifests.
-    ->ignoreErrorsOnPackages([
-        'flexstore/store-b2b',
-        'flexstore/store-promotions',
-        'flexstore/store-stored-value',
-        'flexstore/store-subscriptions',
-    ], [ErrorType::UNUSED_DEPENDENCY])
     // Optional test-guard hooks guarded by class_exists() in runtime bootstrap.
     ->ignoreErrorsOnPaths([
         __DIR__.'/core/runtime/src/Bootstrap/AppBootstrap.php',
@@ -144,11 +128,9 @@ return $config
         'flexcms/import-export',
         'flexcms/scheduler',
     ], [ErrorType::PROD_DEPENDENCY_ONLY_IN_DEV])
-    // Optional brick/money, Meilisearch SDK, and ext-redis adapters (suggested via composer.json, absent in offline builds).
+    // Optional brick/money and ext-redis adapters (suggested via composer.json, absent in offline builds).
     ->ignoreErrorsOnPaths([
         __DIR__.'/core/intl/src',
-        __DIR__.'/core/search-meilisearch/src/Internal/MeilisearchIndexAdapter.php',
-        __DIR__.'/core/search-meilisearch/src/Laravel/MeilisearchDriverFactory.php',
         __DIR__.'/core/wire/src/Signing/RedisNonceReplayStore.php',
         __DIR__.'/core/outbox/src/DirtySet/PhpRedisDirtySetClient.php',
     ], [ErrorType::UNKNOWN_CLASS])

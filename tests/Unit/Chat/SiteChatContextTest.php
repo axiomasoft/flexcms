@@ -32,12 +32,12 @@ use Chatom\Spaces\Data\SpaceView;
 use Chatom\Support\Data\Page;
 use DateTimeImmutable;
 use DomainException;
-use FlexChat\Blocks\ChatWidget\Definition as ChatWidgetDefinition;
-use FlexChat\ChatManager;
-use FlexChat\ChatThreadRef;
-use FlexChat\Internal\ChatomGateway;
-use FlexChat\SiteChatContext;
-use FlexChat\SiteSpaceRepository;
+use FlexCMS\Chat\Blocks\ChatWidget\Definition as ChatWidgetDefinition;
+use FlexCMS\Chat\ChatManager;
+use FlexCMS\Chat\ChatThreadRef;
+use FlexCMS\Chat\Internal\ChatomGateway;
+use FlexCMS\Chat\SiteChatContext;
+use FlexCMS\Chat\SiteSpaceRepository;
 use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Foundation\Context\ScopeDimension;
 use FlexCMS\Render\Internal\TemplateGuard;
@@ -223,7 +223,7 @@ final class SiteChatContextTest extends TestCase
     public function test_chat_widget_view_passes_template_guard_and_required_slots(): void
     {
         $definition = ChatWidgetDefinition::describe();
-        $viewPath = dirname(__DIR__, 3).'/products/chat/blocks/ChatWidget/'.$definition['variants']['default']['view'];
+        $viewPath = dirname(__DIR__, 3).'/packages/chat/blocks/ChatWidget/'.$definition['variants']['default']['view'];
         $source = (string) file_get_contents($viewPath);
 
         TemplateGuard::assertSafeTemplate($source, 'blocks/ChatWidget/views/default.blade.php');

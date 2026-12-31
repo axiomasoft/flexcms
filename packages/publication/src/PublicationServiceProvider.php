@@ -17,11 +17,11 @@ use FlexCMS\Extensions\DisablePackage;
 use FlexCMS\Extensions\ReadGrant;
 use FlexCMS\Foundation\Audit\Contracts\AuditLogger;
 use FlexCMS\Foundation\Messaging\Contracts\MessageContractRegistry;
-use FlexCMS\Foundation\Messaging\Contracts\Outbox;
 use FlexCMS\Foundation\Scheduling\Contracts\WakeupScheduler;
 use FlexCMS\Foundation\Scheduling\Data\WakeupHandlerDefinition;
 use FlexCMS\Media\Usage\PlacementRepository;
 use FlexCMS\Operations\Invocation\LocalOperationExecutor;
+use FlexCMS\Outbox\Contracts\EventPublisherInterface;
 use FlexCMS\Panels\Registry\PanelContributionRegistry;
 use FlexCMS\Publication\Adapters\DisableExtensionCoordinator;
 use FlexCMS\Publication\Adapters\ExtensionDisplay;
@@ -206,7 +206,7 @@ final class PublicationServiceProvider extends ServiceProvider
             documentRows: $app->bound(DocumentRepository::class) ? $app->make(DocumentRepository::class) : null,
             compareImpact: $app->bound(CompareImpact::class) ? $app->make(CompareImpact::class) : null,
             candidates: $app->make(CandidateStore::class),
-            outbox: $app->bound(Outbox::class) ? $app->make(Outbox::class) : null,
+            eventPublisher: $app->bound(EventPublisherInterface::class) ? $app->make(EventPublisherInterface::class) : null,
             placements: $app->bound(PlacementRepository::class) ? $app->make(PlacementRepository::class) : null,
             snapshotVerifier: $app->bound(SnapshotVerifier::class) ? $app->make(SnapshotVerifier::class) : null,
             authorizer: $app->make(PublicationAuthorizer::class),
@@ -218,7 +218,7 @@ final class PublicationServiceProvider extends ServiceProvider
             documentRows: $app->bound(DocumentRepository::class) ? $app->make(DocumentRepository::class) : null,
             compareImpact: $app->bound(CompareImpact::class) ? $app->make(CompareImpact::class) : null,
             candidates: $app->make(CandidateStore::class),
-            outbox: $app->bound(Outbox::class) ? $app->make(Outbox::class) : null,
+            eventPublisher: $app->bound(EventPublisherInterface::class) ? $app->make(EventPublisherInterface::class) : null,
             placements: $app->bound(PlacementRepository::class) ? $app->make(PlacementRepository::class) : null,
             snapshotVerifier: $app->bound(SnapshotVerifier::class) ? $app->make(SnapshotVerifier::class) : null,
             authorizer: $app->make(PublicationAuthorizer::class),

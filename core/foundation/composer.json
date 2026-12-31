@@ -29,6 +29,8 @@
         "illuminate/events": "^13.0",
         "illuminate/queue": "^13.0",
         "illuminate/support": "^13.0",
+        "flexcms/kernel": "^2.0",
+        "flexcms/outbox": "^2.0",
         "laravel/framework": "^13.0",
         "psr/clock": "^1.0",
         "axiomasoft/packman": "^0.1",

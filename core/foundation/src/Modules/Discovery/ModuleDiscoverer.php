@@ -325,8 +325,17 @@ final readonly class ModuleDiscoverer
         if ($layer === 'cms' || $layer === 'product') {
             return DiscoverySource::Official;
         }
-        if (str_starts_with($composerName, 'flexcms/') || str_starts_with($composerName, 'flexstore/') || str_starts_with($composerName, 'flexchat/')) {
-            return DiscoverySource::Official;
+        $officialPrefixes = ['flexcms/'];
+        if (function_exists('app') && app()->bound('config')) {
+            $configured = config('flex-modules.official_prefixes', ['flexcms/']);
+            if (is_array($configured)) {
+                $officialPrefixes = array_values(array_filter($configured, 'is_string'));
+            }
+        }
+        foreach ($officialPrefixes as $prefix) {
+            if ($prefix !== '' && str_starts_with($composerName, $prefix)) {
+                return DiscoverySource::Official;
+            }
         }
         if (str_starts_with($composerName, 'studio/')) {
             return DiscoverySource::Studio;

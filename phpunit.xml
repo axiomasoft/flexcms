@@ -40,7 +40,6 @@
             <directory>tests/Feature/Forms</directory>
             <directory>tests/Feature/Modules</directory>
             <directory>tests/Feature/Bundle</directory>
-            <directory>tests/Feature/Migrate</directory>
             <file>tests/Feature/Schema/SchemaGroupExecutorTest.php</file>
             <file>tests/Feature/Schema/TransactionalDdlRollbackTest.php</file>
             <file>tests/Feature/OperationParityTest.php</file>
@@ -51,14 +50,8 @@
             <directory>tests/Feature/Blocks</directory>
             <directory>tests/Feature/Render</directory>
         </testsuite>
-        <testsuite name="feature-store">
-            <directory>tests/Feature/Store</directory>
-        </testsuite>
         <testsuite name="feature-chat">
             <directory>tests/Feature/Chat</directory>
-        </testsuite>
-        <testsuite name="feature-migrate">
-            <directory>tests/Feature/Migrate</directory>
         </testsuite>
         <testsuite name="acceptance-recovery">
             <directory>tests/Acceptance/Recovery</directory>
@@ -97,10 +90,8 @@
             <directory>tests/Feature/Extensions</directory>
             <directory>tests/Feature/Filament</directory>
             <directory>tests/Feature/Forms</directory>
-            <directory>tests/Feature/Store</directory>
             <directory>tests/Feature/Chat</directory>
             <directory>tests/Feature/Bundle</directory>
-            <directory>tests/Feature/Migrate</directory>
             <directory>tests/Acceptance/Recovery</directory>
             <file>tests/Feature/PublishReleaseTest.php</file>
             <file>tests/Feature/PublicationRaceTest.php</file>
@@ -123,15 +114,12 @@
             <directory>bootstrapper/src</directory>
             <directory>core</directory>
             <directory>packages</directory>
-            <directory>products</directory>
         </include>
         <exclude>
             <directory>core/*/database/migrations</directory>
             <directory>core/*/tests</directory>
             <directory>packages/*/database/migrations</directory>
             <directory>packages/*/tests</directory>
-            <directory>products/*/database/migrations</directory>
-            <directory>products/*/*/database/migrations</directory>
         </exclude>
     </source>
     <php>

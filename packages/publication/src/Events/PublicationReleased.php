@@ -12,6 +12,10 @@ use FlexCMS\Foundation\Messaging\Data\MessageEnvelope;
 use FlexCMS\Foundation\Messaging\Data\MessagePayload;
 use FlexCMS\Foundation\Messaging\Enums\MessageClass;
 use FlexCMS\Foundation\Messaging\Enums\PiiClass;
+use FlexCMS\Kernel\Events\EventEnvelope;
+use FlexCMS\Kernel\Json\JcsCanonicalizer;
+use FlexCMS\Kernel\Json\JcsDigest;
+use FlexCMS\Publication\Internal\ScopeContext;
 
 final readonly class PublicationReleased
 {
@@ -63,6 +67,50 @@ final readonly class PublicationReleased
             piiClass: PiiClass::None,
             subject: new RecordRef(entity: 'cms.site', id: $this->siteId),
             correlationId: $correlationId,
+        );
+    }
+
+    public function toEventEnvelope(
+        ScopeContext $scope,
+        string $eventId,
+        string $correlationId,
+        DateTimeImmutable $occurredAt,
+    ): EventEnvelope {
+        $payload = [
+            'installationId' => $this->installationId,
+            'siteId' => $this->siteId,
+            'restoreEpoch' => $scope->restoreEpoch,
+            'previousReleaseNo' => $this->previousReleaseNo,
+            'releaseNo' => $this->releaseNo,
+            'manifestHash' => $this->manifestHash,
+        ];
+        $canonical = (new JcsCanonicalizer)->canonicalize(json_encode(
+            $payload,
+            JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION,
+        ));
+
+        return new EventEnvelope(
+            eventId: $eventId,
+            eventType: self::CONTRACT_NAME,
+            schemaVersion: self::CONTRACT_VERSION,
+            occurredAt: $occurredAt,
+            producerCell: 'flexcms.publication',
+            routingScope: 'intra_account',
+            accountId: $scope->tenantId,
+            scopeId: $scope->siteId,
+            originScopeType: 'site',
+            originScopeId: $scope->siteId,
+            actorType: 'system',
+            actorId: null,
+            activeRoleId: null,
+            orderingKey: 'cms.site:'.$this->siteId,
+            orderingSeq: max(1, $this->releaseNo),
+            revision: max(0, $this->releaseNo),
+            payloadSha256: JcsDigest::ofCanonical($canonical)->value,
+            traceparent: null,
+            causationId: null,
+            correlationId: $correlationId,
+            payload: $payload,
         );
     }
 }

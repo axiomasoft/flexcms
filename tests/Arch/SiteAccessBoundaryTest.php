@@ -39,7 +39,7 @@ final class SiteAccessBoundaryTest extends TestCase
     {
         $root = dirname(__DIR__, 2);
         $checked = [];
-        foreach (['app', 'packages', 'products'] as $directory) {
+        foreach (['app', 'packages'] as $directory) {
             foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root.'/'.$directory)) as $file) {
                 if (! $file instanceof \SplFileInfo) {
                     continue;

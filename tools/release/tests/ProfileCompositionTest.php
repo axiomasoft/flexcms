@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace FlexCMS\Release;
 
-use Commerz\Sales\Checkout\Contracts\Checkout;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -62,7 +61,6 @@ final class ProfileCompositionTest extends TestCase
         self::assertSame(['flexcms/dam', 'flexcms/'.$input->profile], $actual['modules']);
         self::assertSame($input->profile === 'store', isset($plan->writers['price']));
         self::assertSame($input->profile === 'studio', class_exists(Yaml::class));
-        self::assertSame($input->profile === 'store', interface_exists(Checkout::class));
     }
 
     public function test_discovery_changes_actual_load_without_lock_drift(): void

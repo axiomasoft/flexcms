@@ -63,7 +63,7 @@ case "${cmd}" in
         ensure_pg
         if [[ $# -eq 0 ]]; then
             echo "==> Running PostgreSQL 17 test suites inside ${IMAGE}"
-            docker_exec vendor/bin/phpunit --testsuite=filament,feature-cms,feature-studio,feature-chat,feature-store,acceptance-journeys,performance
+            docker_exec vendor/bin/phpunit --testsuite=filament,feature-cms,feature-studio,feature-chat,acceptance-journeys,performance
         else
             echo "==> Running targeted PostgreSQL 17 PHPUnit inside ${IMAGE}: $*"
             docker_exec vendor/bin/phpunit "$@"

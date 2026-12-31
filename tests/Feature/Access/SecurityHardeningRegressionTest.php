@@ -16,12 +16,13 @@ use FlexCMS\Forms\FormsRepository;
 use FlexCMS\Forms\Operations\SubmitFormOperation;
 use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Foundation\Context\ScopeDimension;
-use FlexCMS\Foundation\Messaging\Contracts\Outbox;
-use FlexCMS\Foundation\Messaging\Data\MessageEnvelope;
 use FlexCMS\Identity\Models\StaffUser;
+use FlexCMS\Kernel\Events\EventEnvelope;
 use FlexCMS\Media\Delivery\MediaController;
 use FlexCMS\Media\Delivery\MediaSiteContextResolver;
 use FlexCMS\Operations\Invocation\Data\OperationContext;
+use FlexCMS\Outbox\Contracts\EventPublisherInterface;
+use FlexCMS\Outbox\Contracts\OutboxPublishReceipt;
 use FlexCMS\Publication\Contracts\ReleaseRepository;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Redirects\RedirectManager;
@@ -282,14 +283,16 @@ final class SecurityHardeningRegressionTest extends TestCase
         );
 
         $queued = [];
-        $outbox = new class($queued) implements Outbox
+        $outbox = new class($queued) implements EventPublisherInterface
         {
-            /** @param list<MessageEnvelope> $queued */
+            /** @param list<EventEnvelope> $queued */
             public function __construct(private array &$queued) {}
 
-            public function append(ConnectionInterface $connection, MessageEnvelope $message): void
+            public function publish(ConnectionInterface $db, EventEnvelope $envelope, array $consumers = []): OutboxPublishReceipt
             {
-                $this->queued[] = $message;
+                $this->queued[] = $envelope;
+
+                return new OutboxPublishReceipt($envelope->eventId, $envelope->occurredAt->format(DATE_ATOM), 0, false, $consumers);
             }
         };
 
@@ -300,7 +303,7 @@ final class SecurityHardeningRegressionTest extends TestCase
             signatures: ['v1,'.base64_encode(hash_hmac('sha256', 'payload', 'secret', true))],
         ));
 
-        $op = new SubmitFormOperation(forms: $repo, webhookSigner: $signer, outbox: $outbox);
+        $op = new SubmitFormOperation(forms: $repo, webhookSigner: $signer, eventPublisher: $outbox);
         $opCtx = OperationContext::full(
             principal: GuestPrincipal::instance(),
             scope: $ctx->scope,
@@ -331,7 +334,7 @@ final class SecurityHardeningRegressionTest extends TestCase
 
         self::assertFalse($result->replayed);
         self::assertCount(1, $queued);
-        self::assertSame('forms.webhook.dispatch', $queued[0]->name);
+        self::assertSame('forms.webhook.dispatch', $queued[0]->eventType);
 
         // SSRF check: private/loopback webhook destination rejected on direct transport path
         $repo->createForm(

@@ -4,12 +4,12 @@
 declare(strict_types=1);
 
 /**
- * Verifies and syncs the 7 flat read-only upstream vendors inside extra/vendors/
+ * Verifies and syncs the 6 flat read-only upstream vendors inside extra/vendors/
  * against extra/manifest.json (zero Packagist, zero CI tokens required).
  *
  * Usage:
  *   php scripts/sync-vendors.php --verify [--root=<dir>] [--manifest=<path>]
- *   php scripts/sync-vendors.php [--root=<dir>] [--manifest=<path>] [--packman-dir=<dir>] [--azguard-dir=<dir>] [--chatom-dir=<dir>] [--vaulter-dir=<dir>] [--tenant-dir=<dir>] [--commerz-dir=<dir>] [--themeon-dir=<dir>]
+ *   php scripts/sync-vendors.php [--root=<dir>] [--manifest=<path>] [--packman-dir=<dir>] [--azguard-dir=<dir>] [--chatom-dir=<dir>] [--vaulter-dir=<dir>] [--tenant-dir=<dir>] [--themeply-dir=<dir>]
  */
 $defaultRoot = dirname(__DIR__);
 $opts = getopt('', [
@@ -21,8 +21,7 @@ $opts = getopt('', [
     'chatom-dir:',
     'vaulter-dir:',
     'tenant-dir:',
-    'commerz-dir:',
-    'themeon-dir:',
+    'themeply-dir:',
 ]);
 
 $root = isset($opts['root']) && is_string($opts['root'])
@@ -99,69 +98,30 @@ try {
         echo "    Synced {$vendorName}@".substr($ref, 0, 12).' ('.count($digests)." packages)\n";
     }
 
-    if (isset($opts['commerz-dir']) && is_string($opts['commerz-dir'])) {
-        $commerzDir = rtrim($opts['commerz-dir'], '/');
-        $commerzSpec = $vendors['commerz'];
-        $commerzRef = (string) $commerzSpec['commit'];
-        $commerzStage = $tmpBase.'/commerz';
-        $commerzExport = $tmpBase.'/commerz-src';
-        mkdir($commerzExport, 0755, true);
-        $commerzTar = $tmpBase.'/commerz.tar';
-        runCmd(['git', '-C', $commerzDir, 'archive', '--format=tar', '-o', $commerzTar, $commerzRef]);
-        runCmd(['tar', '-xf', $commerzTar, '-C', $commerzExport]);
-        $commerzLicense = $commerzExport.'/LICENSE';
-        if (! is_file($commerzLicense) || ! str_contains((string) file_get_contents($commerzLicense), 'MIT')) {
-            throw new RuntimeException('Commerz LICENSE missing or not MIT');
-        }
-        $commerzDigests = [];
-        foreach ($commerzSpec['packages'] as $dirName => $canonicalName) {
-            $src = $commerzExport.'/'.$commerzSpec['subdir'].'/'.$dirName;
-            if (! is_dir($src) || ! is_file($src.'/composer.json')) {
-                throw new RuntimeException("Missing Commerz package: {$dirName}");
-            }
-            $dst = $commerzStage.'/'.$commerzSpec['subdir'].'/'.$dirName;
-            mkdir($dst, 0755, true);
-            copyPackageRuntime($src, $dst, $commerzLicense);
-            sanitizeVendorComposer($dst.'/composer.json', (string) $canonicalName);
-            $commerzDigests[(string) $canonicalName] = computeTreeDigest($dst);
-        }
-        copy($commerzLicense, $commerzStage.'/LICENSE');
-        $commerzDst = $root.'/extra/vendors/commerz';
-        if (is_dir($commerzDst)) {
-            removeDir($commerzDst);
-        }
-        moveDir($commerzStage, $commerzDst);
-        ksort($commerzDigests);
-        $manifest['vendors']['commerz']['digests'] = $commerzDigests;
-        echo '    Synced commerz@'.substr($commerzRef, 0, 12).' ('.count($commerzDigests)." packages)\n";
-    }
-
-    if (isset($opts['themeon-dir']) && is_string($opts['themeon-dir'])) {
-        $themeonDir = rtrim($opts['themeon-dir'], '/');
+    if (isset($opts['themeply-dir']) && is_string($opts['themeply-dir'])) {
+        $themeplyDir = rtrim($opts['themeply-dir'], '/');
         $themeSpec = $vendors['themeply'];
         $themeRef = (string) $themeSpec['commit'];
         $themeStage = $tmpBase.'/themeply';
         mkdir($themeStage.'/packages/css', 0755, true);
 
-        $lockBytes = runCmd(['git', '-C', $themeonDir, 'show', $themeRef.':pnpm-lock.yaml']);
+        $lockBytes = runCmd(['git', '-C', $themeplyDir, 'show', $themeRef.':pnpm-lock.yaml']);
         if (hash('sha256', $lockBytes) !== $themeSpec['lockSha256']) {
             throw new RuntimeException('Themeply pnpm-lock.yaml SHA-256 mismatch at '.$themeRef);
         }
         file_put_contents($themeStage.'/pnpm-lock.yaml', $lockBytes);
 
-        $themeLicense = runCmd(['git', '-C', $themeonDir, 'show', $themeRef.':LICENSE']);
+        $themeLicense = runCmd(['git', '-C', $themeplyDir, 'show', $themeRef.':LICENSE']);
         if (! str_contains($themeLicense, 'MIT')) {
             throw new RuntimeException('Themeply LICENSE is not MIT');
         }
         file_put_contents($themeStage.'/LICENSE', $themeLicense);
 
-        $pkgJson = runCmd(['git', '-C', $themeonDir, 'show', $themeRef.':packages/css/package.json']);
+        $pkgJson = runCmd(['git', '-C', $themeplyDir, 'show', $themeRef.':packages/css/package.json']);
         file_put_contents($themeStage.'/packages/css/package.json', $pkgJson);
 
-        $distSrc = is_dir($themeonDir.'/packages/css/dist')
-            ? $themeonDir.'/packages/css/dist'
-            : $root.'/tests/Fixtures/themeply/packages/css/dist';
-        if (! is_file($distSrc.'/reset.css')) {
+        $distSrc = $themeplyDir.'/packages/css/dist';
+        if (! is_dir($distSrc) || ! is_file($distSrc.'/reset.css')) {
             throw new RuntimeException("Missing pre-built Themeply reset.css in {$distSrc}");
         }
         copyDir($distSrc, $themeStage.'/packages/css/dist');
@@ -196,7 +156,7 @@ function verifyVendors(string $root, array $manifest): int
 {
     $errors = [];
 
-    $expectedVendors = ['azguard', 'chatom', 'commerz', 'packman', 'tenant', 'themeply', 'vaulter'];
+    $expectedVendors = ['azguard', 'chatom', 'packman', 'tenant', 'themeply', 'vaulter'];
     $extraDir = $root.'/extra';
     if (! is_dir($extraDir)) {
         $errors[] = "Missing extra directory: {$extraDir}";
@@ -214,6 +174,10 @@ function verifyVendors(string $root, array $manifest): int
         }
     }
 
+    if (is_dir($root.'/extra/vendors/commerz')) {
+        $errors[] = 'Extracted vendor extra/vendors/commerz must not exist in flexcms.';
+    }
+
     $vendors = $manifest['vendors'] ?? null;
     if (! is_array($vendors)) {
         $errors[] = 'Manifest missing top-level vendors map';
@@ -228,7 +192,7 @@ function verifyVendors(string $root, array $manifest): int
             $errors[] = 'Missing required packman/packages/plugins/composer.json';
         }
 
-        foreach (['packman', 'azguard', 'chatom', 'vaulter', 'tenant', 'commerz'] as $vRepo) {
+        foreach (['packman', 'azguard', 'chatom', 'vaulter', 'tenant'] as $vRepo) {
             if (! isset($vendors[$vRepo]) || ! is_array($vendors[$vRepo])) {
                 continue;
             }
@@ -274,7 +238,7 @@ function verifyVendors(string $root, array $manifest): int
         return 1;
     }
 
-    echo "OK: All 7 read-only vendors verified (packman, azguard, chatom, vaulter, tenant, commerz, themeply; packman/plugins present; zero nested legacy directories).\n";
+    echo "OK: All 6 read-only vendors verified (packman, azguard, chatom, vaulter, tenant, themeply; packman/plugins present; commerz excluded; zero nested legacy directories).\n";
 
     return 0;
 }
@@ -288,8 +252,8 @@ function checkPackage(string $dir, string $canonicalName, ?string $expectedDiges
         return;
     }
     $raw = (string) file_get_contents($dir.'/composer.json');
-    if (preg_match('/"(?:packman|azguard|vaulter|tenant|chatom|commerz)\/|axioma-studio\//i', $raw) === 1) {
-        $errors[] = "Forbidden legacy aliased vendor prefix in {$dir}/composer.json";
+    if (preg_match('/"(?:packman|azguard|vaulter|tenant|chatom|commerz)\/|axioma-studio\/|axiomasoft\/commerz/i', $raw) === 1) {
+        $errors[] = "Forbidden legacy or extracted vendor prefix in {$dir}/composer.json";
     }
     $data = json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
     if (($data['name'] ?? null) !== $canonicalName) {

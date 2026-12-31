@@ -7,7 +7,6 @@ namespace FlexCMS\Forms\Operations;
 use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
-use FlexCMS\Access\Enums\PrincipalKind;
 use FlexCMS\Forms\Data\FormDefinition;
 use FlexCMS\Forms\Data\SubmissionResult;
 use FlexCMS\Forms\Events\FormSubmissionReceived;
@@ -16,13 +15,10 @@ use FlexCMS\Forms\FormsRepository;
 use FlexCMS\Forms\Internal\FormScope;
 use FlexCMS\Foundation\Context\Data\AccountRef;
 use FlexCMS\Foundation\Context\Data\TenantContext;
-use FlexCMS\Foundation\Data\Data\DataScope;
 use FlexCMS\Foundation\Data\Data\JsonDocument;
-use FlexCMS\Foundation\Data\Data\RecordRef;
-use FlexCMS\Foundation\Messaging\Contracts\Outbox;
-use FlexCMS\Foundation\Messaging\Data\MessageEnvelope;
-use FlexCMS\Foundation\Messaging\Data\MessagePayload;
-use FlexCMS\Foundation\Messaging\Enums\PiiClass;
+use FlexCMS\Kernel\Events\EventEnvelope;
+use FlexCMS\Kernel\Json\JcsCanonicalizer;
+use FlexCMS\Kernel\Json\JcsDigest;
 use FlexCMS\Notifications\Delivery\Data\RecipientReference;
 use FlexCMS\Notifications\Inbox\Contracts\NotificationCenter;
 use FlexCMS\Notifications\Inbox\Data\EntityReference;
@@ -31,6 +27,8 @@ use FlexCMS\Notifications\Inbox\Data\NotificationInput;
 use FlexCMS\Operations\Errors\Enums\OperationsErrorCode;
 use FlexCMS\Operations\Invocation\Data\OperationContext;
 use FlexCMS\Operations\Invocation\LocalOperationExecutor;
+use FlexCMS\Outbox\Contracts\EventPublisherInterface;
+use FlexCMS\Outbox\Contracts\OutboxPublishReceipt;
 use FlexCMS\Webhooks\Contracts\WebhookHttpTransport;
 use FlexCMS\Webhooks\Contracts\WebhookSigner;
 use FlexCMS\Webhooks\Data\ValidatedWebhookRequest;
@@ -62,7 +60,7 @@ final readonly class SubmitFormOperation
         private ?ClockInterface $clock = null,
         private ?Closure $rateLimitGuard = null,
         private ?LocalOperationExecutor $executor = null,
-        private ?Outbox $outbox = null,
+        private ?EventPublisherInterface $eventPublisher = null,
     ) {}
 
     /**
@@ -210,7 +208,7 @@ final readonly class SubmitFormOperation
         }
 
         $notified = $this->dispatchNotification($formScope, $form, $persisted['submissionId'], $opCtx);
-        $webhookSent = $this->dispatchWebhook($formScope, $form, $persisted['submissionId'], $opCtx, $now);
+        $webhookSent = $this->dispatchWebhook($formScope, $form, $persisted['submissionId'], $now);
 
         if (function_exists('event')) {
             event(new FormSubmissionReceived(
@@ -476,7 +474,6 @@ final readonly class SubmitFormOperation
         FormScope $scope,
         FormDefinition $form,
         string $submissionId,
-        OperationContext $opCtx,
         DateTimeImmutable $now,
     ): bool {
         if ($form->webhookEvent === null || $form->webhookEvent === '') {
@@ -519,52 +516,52 @@ final readonly class SubmitFormOperation
 
         // Prefer asynchronous Outbox dispatch so public form requests never block on third-party HTTP.
         if (! $this->webhookTransport instanceof WebhookHttpTransport) {
-            if (! $this->outbox instanceof Outbox) {
+            if (! $this->eventPublisher instanceof EventPublisherInterface) {
                 return false;
             }
 
-            $scopePrincipalKind = match ($opCtx->principalKind()) {
-                PrincipalKind::AiAgent => 'agent',
-                PrincipalKind::ApiKey => 'api_key',
-                PrincipalKind::Staff,
-                PrincipalKind::Customer => 'user',
-                default => 'service',
-            };
-            $scopePrincipalId = $opCtx->principal->principalId();
-            if ($scopePrincipalId === '') {
-                $scopePrincipalId = 'guest';
-            }
-
-            $envelope = new MessageEnvelope(
-                messageId: 'frm-wh-'.$submissionId,
-                source: 'urn:flex:forms',
-                name: 'forms.webhook.dispatch',
-                contractVersion: 1,
+            $payload = [
+                'deliveryId' => $deliveryId,
+                'canonicalHost' => $destination->host,
+                'url' => $canonicalUrl,
+                'body' => $rawBody,
+                'signatureHeaders' => $signed->toArray(),
+                'effectKey' => $effectKey,
+                'submissionId' => $submissionId,
+            ];
+            $canonical = (new JcsCanonicalizer)->canonicalize(json_encode(
+                $payload,
+                JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION,
+            ));
+            $envelope = new EventEnvelope(
+                eventId: Str::isUuid($submissionId) ? strtolower($submissionId) : (string) Str::uuid7(),
+                eventType: 'forms.webhook.dispatch',
+                schemaVersion: 1,
                 occurredAt: $now,
-                scope: new DataScope(
-                    deploymentId: $scope->installationId,
-                    accountId: $scope->tenantId,
-                    workspaceId: null,
-                    bindingId: $scope->siteId,
-                    bindingGeneration: 1,
-                    accountIncarnation: $scope->tenantId,
-                    restoreEpoch: $scope->restoreEpoch,
-                    principalKind: $scopePrincipalKind,
-                    principalId: $scopePrincipalId,
-                ),
-                payload: new MessagePayload([
-                    'deliveryId' => $deliveryId,
-                    'canonicalHost' => $destination->host,
-                    'url' => $canonicalUrl,
-                    'body' => $rawBody,
-                    'signatureHeaders' => $signed->toArray(),
-                    'effectKey' => $effectKey,
-                ]),
-                piiClass: PiiClass::None,
-                subject: new RecordRef(entity: 'frm.submission', id: $submissionId),
+                producerCell: 'flexcms.forms',
+                routingScope: 'intra_account',
+                accountId: $scope->tenantId,
+                scopeId: $scope->siteId,
+                originScopeType: 'site',
+                originScopeId: $scope->siteId,
+                actorType: 'system',
+                actorId: null,
+                activeRoleId: null,
+                orderingKey: 'frm.submission:'.$submissionId,
+                orderingSeq: 1,
+                revision: 0,
+                payloadSha256: JcsDigest::ofCanonical($canonical)->value,
+                traceparent: null,
+                causationId: null,
                 correlationId: $submissionId,
+                payload: $payload,
             );
-            $this->outbox->append($this->forms->connection(), $envelope);
+            $conn = $this->forms->connection();
+            if ($conn->transactionLevel() === 0) {
+                $conn->transaction(fn (): OutboxPublishReceipt => $this->eventPublisher->publish($conn, $envelope));
+            } else {
+                $this->eventPublisher->publish($conn, $envelope);
+            }
 
             return true;
         }

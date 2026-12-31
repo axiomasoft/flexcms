@@ -52,8 +52,6 @@ final class Psr4UniquenessArchTest extends TestCase
             'bootstrapper/composer.json',
             'core/*/composer.json',
             'packages/*/composer.json',
-            'products/chat/composer.json',
-            'products/store/*/composer.json',
             'extra/vendors/*/packages/*/composer.json',
             'extra/vendors/tenant/php/*/composer.json',
         ];

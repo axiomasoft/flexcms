@@ -25,10 +25,6 @@ use FlexCMS\Search\Integration\Intl\Contracts\LocalizedSearchValues;
 use FlexCMS\Search\Integration\Intl\Contracts\SavedViewLabelReader;
 use FlexCMS\Search\Integration\Intl\Internal\SearchIntlOptions;
 use FlexCMS\Search\Integration\Intl\SearchIntlServiceProvider;
-use FlexCMS\SearchMeilisearch\Contracts\MeilisearchCredentialProvider;
-use FlexCMS\SearchMeilisearch\Enums\MeilisearchAccess;
-use FlexCMS\SearchMeilisearch\Exceptions\InvalidMeilisearchConfiguration;
-use FlexCMS\SearchMeilisearch\SearchMeilisearchServiceProvider;
 use FlexCMS\Testing\GuardedPostgresProvisioner;
 use FlexCMS\Tools\Contracts\ToolCatalogue;
 use FlexCMS\Tools\Contracts\ToolInvoker;
@@ -56,7 +52,6 @@ final class CorePackagesSmokeTest extends TestCase
         'custom-fields',
         'intl',
         'search',
-        'search-meilisearch',
         'notifications',
         'webhooks',
         'import-export',
@@ -87,7 +82,7 @@ final class CorePackagesSmokeTest extends TestCase
         foreach (self::TARGET_CORE_PACKAGES as $pkg) {
             self::assertFileExists("{$root}/core/{$pkg}/composer.json", "Missing core/{$pkg}/composer.json");
         }
-        self::assertDirectoryDoesNotExist("{$root}/core/chat", 'core/chat must be removed after consolidation into products/chat.');
+        self::assertDirectoryDoesNotExist("{$root}/core/chat", 'core/chat must be removed after consolidation into packages/chat.');
 
         foreach (self::EXCLUDED_CRM_PACKAGES as $pkg) {
             self::assertDirectoryDoesNotExist("{$root}/core/{$pkg}", "CRM-only package core/{$pkg} must not be absorbed.");
@@ -131,11 +126,6 @@ final class CorePackagesSmokeTest extends TestCase
 
         self::assertServiceProvider(SchedulerServiceProvider::class);
         self::assertTrue(class_exists(SchedulerModule::class));
-
-        self::assertServiceProvider(SearchMeilisearchServiceProvider::class);
-        self::assertTrue(interface_exists(MeilisearchCredentialProvider::class));
-        self::assertTrue(class_exists(InvalidMeilisearchConfiguration::class));
-        self::assertNotEmpty(MeilisearchAccess::cases());
 
         self::assertTrue(interface_exists(ModuleContract::class));
         self::assertTrue(class_exists(LtreePathCodec::class));

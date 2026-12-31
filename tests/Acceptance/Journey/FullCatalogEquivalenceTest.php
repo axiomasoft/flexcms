@@ -63,7 +63,8 @@ final class FullCatalogEquivalenceTest extends TestCase
         'packages/publication/database/migrations/tenant/2026_12_30_000200_create_pub_release_tables.php',
         'core/extensions/database/migrations/2026_12_30_000300_create_ext_tables.php',
         'packages/forms/database/migrations/2026_12_30_000400_create_frm_tables.php',
-        'packages/migrate/database/migrations/2026_12_30_000500_create_mig_tables.php',
+        'packages/bundle/database/migrations/2026_12_31_000200_create_bnd_tables.php',
+        'packages/chat/database/migrations/2026_12_26_000100_create_cht_site_spaces.php',
     ];
 
     /** @var list<string> */

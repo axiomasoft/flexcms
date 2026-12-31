@@ -10,7 +10,6 @@ use FlexCMS\ImportExport\Data\FieldVisibilityProfile;
 use FlexCMS\Intl\IntlDeferredServiceProvider;
 use FlexCMS\Intl\Locale\LocaleContext;
 use FlexCMS\Search\Data\ScopedSearchDocument;
-use FlexCMS\SearchMeilisearch\Security\TenantTokenSigner;
 use FlexCMS\Webhooks\Internal\StandardWebhookVerifier;
 use Illuminate\Contracts\Support\DeferrableProvider;
 use PHPUnit\Framework\TestCase;
@@ -43,18 +42,11 @@ final class CoreStandardizationTest extends TestCase
         self::assertTrue($ref->implementsInterface(DeferrableProvider::class));
     }
 
-    public function test_search_document_and_meilisearch_tenant_token_signer(): void
+    public function test_search_document_preserves_locale_and_visibility(): void
     {
         $doc = new ScopedSearchDocument('doc-1', '01950000-0000-7000-8000-000000000100', 'ru', 'public', ['title' => 'Hello']);
         self::assertSame('ru', $doc->toArray()['locale']);
         self::assertSame('public', $doc->toArray()['visibility']);
-
-        $signer = new TenantTokenSigner;
-        $now = 1700000000;
-        $token = $signer->sign('key-uid', 'secret-123', 'pages_*', '01950000-0000-7000-8000-000000000100', 'ru', ['public'], 300, $now);
-        $claims = $signer->verify($token, 'secret-123', $now + 10);
-        self::assertSame('key-uid', $claims['apiKeyUid']);
-        self::assertArrayHasKey('searchRules', $claims);
     }
 
     public function test_standard_webhook_verifier_and_import_export_visibility_profile(): void

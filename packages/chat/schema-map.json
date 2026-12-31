@@ -1,0 +1,31 @@
+{
+    "id": "flexcms/chat:tenant",
+    "package": "flexcms/chat",
+    "name": "tenant",
+    "version": 1,
+    "scope": "tenant",
+    "lifecycle": "module",
+    "connection": "app",
+    "drivers": [
+        "pgsql"
+    ],
+    "requires": [],
+    "prerequisiteSets": [
+        "flexcms/site:tenant"
+    ],
+    "migrations": [
+        {
+            "migration": "2026_12_26_000100_create_cht_site_spaces",
+            "sha256": "786b49641b5a50a6d56d8cc732240f53cafd1652891b0872eece5d5ff8fab543",
+            "tables": [
+                "cht_site_spaces"
+            ],
+            "alteredTables": [],
+            "hasTablesFalse": true,
+            "extendsClass": "PackmanMigration",
+            "indexes": [
+                "cht_site_spaces_tenant_ix"
+            ]
+        }
+    ]
+}

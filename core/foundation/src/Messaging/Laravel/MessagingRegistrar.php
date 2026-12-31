@@ -30,6 +30,9 @@ use FlexCMS\Foundation\Messaging\Internal\SqlDeliveryHealth;
 use FlexCMS\Foundation\Messaging\Internal\SqlInbox;
 use FlexCMS\Foundation\Messaging\Internal\SqlOutbox;
 use FlexCMS\Foundation\Messaging\Internal\SqlOutboxRelay;
+use FlexCMS\Outbox\Classic\ClassicOutboxDriver;
+use FlexCMS\Outbox\Classic\ClassicOutboxSchema;
+use FlexCMS\Outbox\Contracts\EventPublisherInterface;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
@@ -47,6 +50,10 @@ final class MessagingRegistrar implements PackageRegistrar
     #[Override]
     public function register(Application $app): void
     {
+        $app->singletonIf(
+            EventPublisherInterface::class,
+            static fn (): EventPublisherInterface => new ClassicOutboxDriver,
+        );
         $app->singleton(
             MessageContractRegistry::class,
             static fn (): ArrayMessageContractRegistry => new ArrayMessageContractRegistry(contracts: []),
@@ -66,7 +73,8 @@ final class MessagingRegistrar implements PackageRegistrar
                 contracts: $app->make(MessageContractRegistry::class),
                 clock: $app->make(ClockInterface::class),
                 traces: $app->make(TraceContextBridge::class),
-                table: 'sys_outbox_messages',
+                table: ClassicOutboxSchema::EVENTS_TABLE,
+                publisher: $app->make(EventPublisherInterface::class),
             ),
         );
         $app->scoped(
@@ -87,7 +95,7 @@ final class MessagingRegistrar implements PackageRegistrar
                 current: $app->make(CurrentWorkScope::class),
                 contracts: $app->make(MessageContractRegistry::class),
                 clock: $app->make(ClockInterface::class),
-                table: 'sys_inbox_messages',
+                table: ClassicOutboxSchema::RECEIPTS_TABLE,
             ),
         );
         $app->scoped(
@@ -95,7 +103,7 @@ final class MessagingRegistrar implements PackageRegistrar
             static fn (Application $app): SqlDeliveryHealth => new SqlDeliveryHealth(
                 connection: $app->make(ConnectionInterface::class),
                 clock: $app->make(ClockInterface::class),
-                table: 'sys_outbox_messages',
+                table: ClassicOutboxSchema::EVENTS_TABLE,
             ),
         );
         $app->singleton(PubSub::class, static fn (Application $app): PubSub => $app->make(match ($app->make(CoreOptions::class)->pubsubDriver) {

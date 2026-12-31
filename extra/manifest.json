@@ -107,39 +107,6 @@
                 "axiomasoft/tenant-postgres": "cb324a7c62c7576f28a2992c5df220c956df7b8ad9fbba5a4caad45f16b5d497"
             }
         },
-        "commerz": {
-            "url": "https://github.com/axiomasoft/commerz.git",
-            "commit": "3362217dc81972ea02c4e8b0540b8c93ea2132ad",
-            "version": "0.1.20261226",
-            "license": "MIT",
-            "subdir": "packages",
-            "packages": {
-                "core": "axiomasoft/commerz",
-                "catalog": "axiomasoft/commerz-catalog",
-                "pricing": "axiomasoft/commerz-pricing",
-                "inventory": "axiomasoft/commerz-inventory",
-                "shipping": "axiomasoft/commerz-shipping",
-                "sales": "axiomasoft/commerz-sales",
-                "full": "axiomasoft/commerz-full",
-                "promotions": "axiomasoft/commerz-promotions",
-                "b2b": "axiomasoft/commerz-b2b",
-                "subscriptions": "axiomasoft/commerz-subscriptions",
-                "stored-value": "axiomasoft/commerz-stored-value"
-            },
-            "digests": {
-                "axiomasoft/commerz": "094908a259361a496565f29af745a7f730ff13b5364b87328be907110a7068d5",
-                "axiomasoft/commerz-b2b": "dab5959661af205e4236eb582ea75931d4829c60321c6fd75c2925ab6d230aeb",
-                "axiomasoft/commerz-catalog": "ce77bb836a03d0f2c3693a4d965f88cac26b15e4076ef580ff0bf3e1f9034605",
-                "axiomasoft/commerz-full": "d89fbfb03eb1f5de552c5e3be1a82696a464e15381dea777e2d5ec0cd4299671",
-                "axiomasoft/commerz-inventory": "80b07f5e212d2f72b73728c6d72628a1105fdea87c21a3cb7eacaa21d39973fe",
-                "axiomasoft/commerz-pricing": "2f8519c7dc9f6a7fab236f500f94830db8b035f9194204bd32b37ec47a29cb09",
-                "axiomasoft/commerz-promotions": "15d87dbc3f26b61ea922abcdaf9e70e3f6207655e50252fbafb8ef676d84be16",
-                "axiomasoft/commerz-sales": "bb3bd51c0a37f276c1158e34e83f597e310c1dfa55283d2498f082e0a56e3ff2",
-                "axiomasoft/commerz-shipping": "d42f56ce041896f5e188b731d4da98591235e014a2134560d74eeed8bde55ed7",
-                "axiomasoft/commerz-stored-value": "948b65c879d8e929458a75384b921f305e7cd0cbd97b2014e9db8feeb8a65876",
-                "axiomasoft/commerz-subscriptions": "393369316dc0415b6794b918590c11fd4508d2a6140cf91333457bcb118191fb"
-            }
-        },
         "themeply": {
             "url": "https://github.com/axiomasoft/themeon.git",
             "commit": "cd643b9987e0d7e1d6b18907e7c7459954d9b4b6",
@@ -163,7 +130,6 @@
                 "custom-fields",
                 "intl",
                 "search",
-                "search-meilisearch",
                 "notifications",
                 "webhooks",
                 "import-export",
@@ -173,9 +139,6 @@
                 "panels",
                 "operations",
                 "tools"
-            ],
-            "temporary_packages": [
-                "chat"
             ],
             "excluded_crm_packages": [
                 "tasks",

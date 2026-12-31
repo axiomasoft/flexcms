@@ -30,14 +30,11 @@ final class InternalEncapsulationArchTest extends TestCase
         $violations = [];
 
         $targets = [];
-        foreach (['packages/*', 'products/store/*'] as $pattern) {
-            $dirs = glob($root.'/'.$pattern, GLOB_ONLYDIR);
-            foreach ($dirs !== false ? $dirs : [] as $dir) {
-                $rel = str_replace('\\', '/', substr($dir, strlen($root) + 1));
-                $targets[$rel] = $dir.'/src';
-            }
+        $dirs = glob($root.'/packages/*', GLOB_ONLYDIR);
+        foreach ($dirs !== false ? $dirs : [] as $dir) {
+            $rel = str_replace('\\', '/', substr($dir, strlen($root) + 1));
+            $targets[$rel] = $dir.'/src';
         }
-        $targets['products/chat'] = $root.'/products/chat/src';
 
         foreach ($targets as $pkg => $src) {
             if (! is_dir($src)) {
@@ -94,7 +91,7 @@ final class InternalEncapsulationArchTest extends TestCase
     private static function discoverNamespaceOwners(string $root): array
     {
         $owners = [];
-        foreach (['core/*/composer.json', 'packages/*/composer.json', 'products/store/*/composer.json', 'products/chat/composer.json'] as $pattern) {
+        foreach (['core/*/composer.json', 'packages/*/composer.json'] as $pattern) {
             $files = glob($root.'/'.$pattern);
             foreach ($files !== false ? $files : [] as $composerPath) {
                 $decoded = json_decode((string) file_get_contents($composerPath), true, flags: JSON_THROW_ON_ERROR);

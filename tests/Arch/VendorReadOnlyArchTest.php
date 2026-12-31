@@ -12,17 +12,17 @@ final class VendorReadOnlyArchTest extends TestCase
     private const array EXPECTED_VENDORS = [
         'azguard',
         'chatom',
-        'commerz',
         'packman',
         'tenant',
         'themeply',
         'vaulter',
     ];
 
-    public function test_all_seven_vendors_match_manifest_sha256_and_packman_plugins_exists(): void
+    public function test_all_six_vendors_match_manifest_sha256_and_packman_plugins_exists(): void
     {
         $root = dirname(__DIR__, 2);
         self::assertDirectoryDoesNotExist($root.'/extra/corex');
+        self::assertDirectoryDoesNotExist($root.'/extra/vendors/commerz');
         self::assertFileExists($root.'/extra/vendors/packman/packages/plugins/composer.json');
 
         $manifestPath = $root.'/extra/manifest.json';

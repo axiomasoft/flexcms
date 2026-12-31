@@ -4,56 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Acceptance\Recovery;
 
-use Commerz\Catalog\CatalogServiceProvider;
-use Commerz\Catalog\Facades\Catalog;
-use Commerz\Catalog\Listings\Data\PublishProduct;
-use Commerz\Catalog\Products\Data\CreateProduct;
-use Commerz\Catalog\ProductTypes\Data\CreateProductType;
-use Commerz\Catalog\Variants\Data\CreateVariant;
-use Commerz\CommerzServiceProvider;
-use Commerz\Context\CommerceContext;
-use Commerz\Facades\Commerz;
-use Commerz\Identity\IdempotencyKey;
-use Commerz\Identity\SellableRef;
-use Commerz\Inventory\Facades\Inventory;
-use Commerz\Inventory\InventoryServiceProvider;
-use Commerz\Inventory\Items\Data\CreateStockItem;
-use Commerz\Inventory\Items\Data\LinkSellable;
-use Commerz\Inventory\Locations\Data\CreateLocation;
-use Commerz\Inventory\Sources\Data\AssignSource;
-use Commerz\Inventory\Stock\Data\ReceiveStock;
-use Commerz\Measures\LocalizedText;
-use Commerz\Money\Currency;
-use Commerz\Money\Money;
-use Commerz\Ports\Delivery\Data\Address;
-use Commerz\Ports\Delivery\Data\PickupPointDestination;
-use Commerz\Ports\Delivery\Enums\DeliveryMode;
-use Commerz\Pricing\Facades\Pricing;
-use Commerz\Pricing\PriceLists\Data\CreatePriceList;
-use Commerz\Pricing\Prices\Data\SetPrice;
-use Commerz\Pricing\PricingServiceProvider;
-use Commerz\Pricing\Taxes\Data\DefineTaxClass;
-use Commerz\Pricing\Taxes\Data\DefineTaxZone;
-use Commerz\Pricing\Taxes\Data\SetTaxRate;
-use Commerz\Pricing\Taxes\Data\TaxZoneMember;
-use Commerz\Sales\Carts\Data\AddCartLine;
-use Commerz\Sales\Carts\Data\CreateCart;
-use Commerz\Sales\Carts\Data\SelectDelivery;
-use Commerz\Sales\Checkout\Data\ConfirmOffer;
-use Commerz\Sales\Checkout\Data\QuoteOffer;
-use Commerz\Sales\Facades\Sales;
-use Commerz\Sales\SalesServiceProvider;
-use Commerz\Shipping\Facades\Shipping;
-use Commerz\Shipping\Methods\Data\CreateMethod;
-use Commerz\Shipping\Methods\Data\ZoneRate;
-use Commerz\Shipping\PickupPoints\Data\UpsertPickupPoint;
-use Commerz\Shipping\Rates\Data\RateSpec;
-use Commerz\Shipping\ShippingServiceProvider;
-use Commerz\Shipping\Zones\Data\CreateZone;
-use Commerz\Shipping\Zones\Data\ZoneMember;
-use Commerz\Stores\Data\ChannelId;
-use Commerz\Stores\Data\CreateChannel;
-use Commerz\Stores\Data\CreateStore;
 use DateTimeImmutable;
 use DateTimeZone;
 use FlexCMS\Dam\Dam\SqlAssetManager;
@@ -72,19 +22,17 @@ use FlexCMS\Foundation\Context\Laravel\ScopeOptions;
 use FlexCMS\Foundation\Context\ScopeDimension;
 use FlexCMS\Foundation\Data\Contracts\DataScopeCodec;
 use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Kernel\Events\EventEnvelope;
+use FlexCMS\Kernel\Json\JcsCanonicalizer;
+use FlexCMS\Kernel\Json\JcsDigest;
+use FlexCMS\Outbox\Classic\ClassicOutboxDriver;
+use FlexCMS\Outbox\Classic\ClassicOutboxSchema;
+use FlexCMS\Outbox\Contracts\OutboxPublishReceipt;
 use FlexCMS\System\Control\IndependentControlStore;
 use FlexCMS\System\Recovery\RestrictionJournal;
 use FlexCMS\Trust\Verify\CanonicalJson;
 use FlexCMS\Trust\Verify\Data\TrustKey;
 use FlexCMS\Trust\Verify\Data\TrustRoots;
-use FlexStore\Core\Contracts\StoreInstallationProvider;
-use FlexStore\Core\Data\DemoRefs;
-use FlexStore\Core\Events\ExchangeTransport;
-use FlexStore\Core\Events\OrderPlacedConsumer;
-use FlexStore\Core\Events\OutboxDispatcher;
-use FlexStore\Core\Events\SignedExchange;
-use FlexStore\Core\StoreCoreServiceProvider;
-use FlexStore\Core\Support\StrictJson;
 use Illuminate\Cache\CacheServiceProvider;
 use Illuminate\Config\Repository;
 use Illuminate\Container\Container;
@@ -123,6 +71,7 @@ use Vaulter\Schema\IdStrategyResolver;
 
 /**
  * Dual-cluster PG 17 harness (`pg-app` :55431 + `pg-control` :55432) for J8-A and J8-B recovery tests.
+ * Uses pure platform/CMS tables and `core/outbox` (`sys_outbox_events` / `sys_outbox_receipts`).
  */
 abstract class RecoveryTestHarness extends TestCase
 {
@@ -144,17 +93,13 @@ abstract class RecoveryTestHarness extends TestCase
 
     public const string EPOCH_2 = '2222222222222222222222222222222222222222222222222222222222222222';
 
-    public const string KEY_ID = 'store-s1-v1';
+    public const string KEY_ID = 'cms-s1-v1';
 
     public const string SEND_SECRET = 'send-secret-distinct-alpha-012345';
 
     public const string REPLY_SECRET = 'reply-secret-distinct-beta-678901';
 
-    public const string SOURCE = 'i1/s1/retail';
-
-    public const string SCOPE_REF = 's1';
-
-    protected const int UNIT_PRICE_MINOR = 149900;
+    public const string SOURCE = 'i1/s1/cms';
 
     protected string $appSchema = '';
 
@@ -171,12 +116,6 @@ abstract class RecoveryTestHarness extends TestCase
     protected ?TrustRoots $trustRoots = null;
 
     protected ?string $releaseSecretKey = null;
-
-    protected ?ChannelId $channelId = null;
-
-    protected ?SellableRef $sellableRef = null;
-
-    protected ?DemoRefs $demoRefs = null;
 
     /** @var array{php: string, laravel: int, postgresql: int, os: string, architecture: string} */
     protected array $platform = [
@@ -231,114 +170,12 @@ abstract class RecoveryTestHarness extends TestCase
             'filesystems' => ['default' => 'local', 'disks' => ['local' => ['driver' => 'local', 'root' => $this->workDir.'/objects', 'throw' => false]]],
             'vaulter' => ['database' => ['connection' => 'pgsql', 'prefix' => 'v_']],
             'vaulter-media' => ['disk' => 'local', 'dedup' => ['scope' => 'tenant'], 'gc' => ['grace_hours' => 0, 'orphan_grace_hours' => 0]],
-            'commerz' => ['connection' => 'pgsql', 'table_prefix' => 'cmz_', 'stock' => 'inventory'],
-            'commerz-sales' => ['checkout' => ['require_delivery' => true, 'multi_seller_split' => false], 'orders' => ['payment_due_minutes' => null]],
-            'store' => [
-                'testMode' => true,
-                'sandbox_mode' => true,
-                'salesOpen' => true,
-                'store' => 'shop1',
-                'seller' => 'seller1',
-                'channel' => 'retail',
-                'currency' => 'RUB',
-                'locale' => 'ru',
-                'default_locale' => 'ru',
-                'sku' => 'J10-MUG',
-                'slug' => 'shop/cup',
-                'pickup' => ['provider' => 'local', 'code' => 'p1'],
-                'installation' => ['installation_id' => self::INSTALL_ID, 'restore_epoch' => self::EPOCH_1],
-                'receiver' => [
-                    'enabled' => true,
-                    'paused' => false,
-                    'testMode' => true,
-                    'receiverId' => 'receiver-1',
-                    'source' => self::SOURCE,
-                    'scopeRef' => self::SCOPE_REF,
-                    'baseUrl' => 'http://127.0.0.1:18080',
-                    'keyId' => self::KEY_ID,
-                    'sendSecret' => self::SEND_SECRET,
-                    'replySecret' => self::REPLY_SECRET,
-                    'timeoutSeconds' => 5,
-                    'clockSkewSeconds' => 300,
-                ],
-            ],
         ]));
 
         $app->register(EventServiceProvider::class);
         $app->register(FilesystemServiceProvider::class);
         $app->register(DatabaseServiceProvider::class);
         $app->register(CacheServiceProvider::class);
-        $app->register(CommerzServiceProvider::class);
-        $app->register(CatalogServiceProvider::class);
-        $app->register(PricingServiceProvider::class);
-        $app->register(InventoryServiceProvider::class);
-        $app->register(ShippingServiceProvider::class);
-        $app->register(SalesServiceProvider::class);
-        $app->register(StoreCoreServiceProvider::class);
-        $app->singleton(StoreInstallationProvider::class, static fn (): StoreInstallationProvider => new class implements StoreInstallationProvider
-        {
-            public function findInstallation(ConnectionInterface $db, ?string $installationId = null, bool $lock = false): ?object
-            {
-                $q = $db->table('sys_installations')->useWritePdo();
-                if ($installationId !== null) {
-                    $q->where('installation_id', $installationId);
-                }
-                if ($lock) {
-                    $q->lockForUpdate();
-                }
-                $row = $q->first(['installation_id', 'restore_epoch']);
-                if (! is_object($row) || ! is_string($row->installation_id ?? null) || ! is_string($row->restore_epoch ?? null)) {
-                    return null;
-                }
-
-                return (object) ['installation_id' => $row->installation_id, 'restore_epoch' => $row->restore_epoch];
-            }
-
-            public function findCompletedStep(ExecutionContext $context, string $step): ?object
-            {
-                $row = DB::connection('pgsql')->table('stp_steps')->useWritePdo()
-                    ->where('installation_id', $context->installationId)
-                    ->where('site_id', $context->scope->scopeId)
-                    ->where('step', $step)
-                    ->where('stage', 'done')
-                    ->first(['postcondition_digest', 'result_refs']);
-                if (! is_object($row) || ! is_string($row->postcondition_digest ?? null) || ! is_string($row->result_refs ?? null)) {
-                    return null;
-                }
-
-                return (object) [
-                    'postcondition_digest' => $row->postcondition_digest,
-                    'result_refs' => $row->result_refs,
-                ];
-            }
-
-            public function findCompletedStepsForSites(ConnectionInterface $db, string $installationId, array $siteIds, string $step, bool $sharedLock = false): array
-            {
-                if ($siteIds === []) {
-                    return [];
-                }
-                $q = $db->table('stp_steps')->useWritePdo()
-                    ->where('installation_id', $installationId)
-                    ->whereIn('site_id', $siteIds)
-                    ->where('step', $step)
-                    ->where('stage', 'done');
-                if ($sharedLock) {
-                    $q->sharedLock();
-                }
-                $out = [];
-                foreach ($q->get(['site_id', 'postcondition_digest', 'result_refs']) as $row) {
-                    if (is_string($row->postcondition_digest ?? null) && is_string($row->result_refs ?? null)) {
-                        $out[] = (object) [
-                            'site_id' => is_string($row->site_id ?? null) ? $row->site_id : '',
-                            'postcondition_digest' => $row->postcondition_digest,
-                            'result_refs' => $row->result_refs,
-                        ];
-                    }
-                }
-
-                return $out;
-            }
-        });
         $app->singleton(Factory::class, static fn (Application $a): FilesystemManager => $a->make('filesystem'));
 
         Container::setInstance($app);
@@ -357,7 +194,7 @@ abstract class RecoveryTestHarness extends TestCase
         // Install real CoreX scope control schema on independent pg-control cluster
         ScopeControlSchema::install($ctrlConn);
 
-        // Run real migrations on pg-app cluster
+        // Run real platform & CMS migrations on pg-app cluster
         $migrator = new Migrator(
             new DatabaseMigrationRepository($app->make('db'), 'migrations'),
             $app->make('db'),
@@ -374,14 +211,8 @@ abstract class RecoveryTestHarness extends TestCase
             $root.'/extra/vendors/vaulter/packages/media/database/migrations',
             $root.'/core/dam/database/migrations/tenant',
             $root.'/packages/media/database/migrations',
-            $root.'/extra/vendors/commerz/packages/core/database/migrations',
-            $root.'/extra/vendors/commerz/packages/catalog/database/migrations',
-            $root.'/extra/vendors/commerz/packages/pricing/database/migrations',
-            $root.'/extra/vendors/commerz/packages/inventory/database/migrations',
-            $root.'/extra/vendors/commerz/packages/shipping/database/migrations',
-            $root.'/extra/vendors/commerz/packages/sales/database/migrations',
-            $root.'/products/store/core/database/migrations',
         ]);
+        (new ClassicOutboxSchema)->install($appConn);
 
         // Wire DatabaseScopeControl against pg-control cluster
         $clock = $this->clock();
@@ -451,7 +282,7 @@ abstract class RecoveryTestHarness extends TestCase
             1,
         ));
 
-        $this->seedInstallationAndCatalog();
+        $this->seedInstallation();
     }
 
     protected function tearDown(): void
@@ -517,7 +348,7 @@ abstract class RecoveryTestHarness extends TestCase
             isolationMode: IsolationMode::Single,
             scope: new ScopeDimension(self::TENANT_ID, 'site', self::SITE_ID),
             locale: 'ru',
-            channel: 'retail',
+            channel: 'web',
             restoreEpoch: $epoch,
             appId: '01950000-0000-7000-8000-000000000002',
         );
@@ -535,10 +366,6 @@ abstract class RecoveryTestHarness extends TestCase
     }
 
     /**
-     * Builds a signed runnable release tree (`vendor/autoload.php`, `artisan`, `composer.lock`,
-     * `pnpm-lock.yaml`, `bootstrap/plan.json`, `bootstrap/registry.json`, `bootstrap/schema-plan.json`,
-     * `public/build/manifest.json`, and `database/migrations/0001.php`) passing `StagingTree::verifyExistingTree`.
-     *
      * @param  array{0: int, 1: int}  $readRange
      * @param  array{0: int, 1: int}  $writeRange
      * @return array{treeDir: string, manifestPath: string, schemaPlanDigest: string}
@@ -549,6 +376,7 @@ abstract class RecoveryTestHarness extends TestCase
         array $readRange = [1, 2],
         array $writeRange = [1, 2],
         string $migrationContent = '<?php return true;',
+        string $profile = 'cms',
     ): array {
         $attemptDir = $this->workDir.'/releases/'.$releaseId;
         $treeDir = $attemptDir.'/tree';
@@ -587,7 +415,7 @@ abstract class RecoveryTestHarness extends TestCase
             'issuer' => 'flexcms',
             'kid' => 'rel-2026-01',
             'product' => 'flexcms',
-            'profile' => 'store',
+            'profile' => $profile,
             'releaseId' => $releaseId,
             'sequence' => $sequence,
             'sourceCommit' => str_repeat('c', 40),
@@ -626,74 +454,58 @@ abstract class RecoveryTestHarness extends TestCase
     }
 
     /**
-     * Places a real Commerz ConfirmedCheckout order and returns [orderId, eventId].
+     * Publishes a canonical EventEnvelope into `sys_outbox_events` via `ClassicOutboxDriver`.
      *
-     * @return array{orderId: string, eventId: string}
+     * @return array{entityId: string, eventId: string, payloadSha256: string}
      */
-    protected function placeOrder(string $idemKey, string $guestToken): array
+    protected function publishDomainEvent(string $eventType, string $entityId, string $restoreEpoch = self::EPOCH_1): array
     {
-        $channelId = $this->channelId ?? throw new \LogicException;
-        $sellable = $this->sellableRef ?? throw new \LogicException;
-        $commerceCtx = CommerceContext::for($channelId, Currency::of('RUB'), 'ru');
-
-        $cart = Sales::carts()->create(new CreateCart($commerceCtx));
-        $cart = Sales::carts()->addLine(new AddCartLine($cart->id, $sellable, 1));
-        $cart = Sales::carts()->selectDelivery(new SelectDelivery(
-            cart: $cart->id,
-            methodCode: 'pickup',
-            mode: DeliveryMode::LocalPickup,
-            pickupPoint: new PickupPointDestination(
-                pointId: 'p1',
-                provider: 'local',
-                mode: DeliveryMode::LocalPickup,
-                address: new Address('RU', city: 'Тестград', lines: ['ул. Примерная, д. 1']),
-                name: 'Пункт выдачи',
-            ),
+        $conn = DB::connection('pgsql');
+        $eventId = (string) Str::uuid7();
+        $payload = [
+            'source' => self::SOURCE,
+            'eventId' => $eventId,
+            'entityId' => $entityId,
+            'restoreEpoch' => $restoreEpoch,
+        ];
+        $canonical = (new JcsCanonicalizer)->canonicalize(json_encode(
+            $payload,
+            JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION,
         ));
+        $digest = JcsDigest::ofCanonical($canonical)->value;
+        $envelope = new EventEnvelope(
+            eventId: $eventId,
+            eventType: $eventType,
+            schemaVersion: 1,
+            occurredAt: new DateTimeImmutable('now', new DateTimeZone('UTC')),
+            producerCell: 'flexcms.recovery-test',
+            routingScope: 'intra_account',
+            accountId: self::TENANT_ID,
+            scopeId: self::SITE_ID,
+            originScopeType: 'site',
+            originScopeId: self::SITE_ID,
+            actorType: 'system',
+            actorId: null,
+            activeRoleId: null,
+            orderingKey: 'site:'.self::SITE_ID,
+            orderingSeq: 1,
+            revision: 0,
+            payloadSha256: $digest,
+            traceparent: null,
+            causationId: null,
+            correlationId: $entityId,
+            payload: $payload,
+        );
 
-        $subjectHash = hash('sha256', $guestToken);
-        DB::table('str_cart_access')->insert([
-            'installation_id' => self::INSTALL_ID,
-            'site_id' => self::SITE_ID,
-            'cart_id' => $cart->id->value,
-            'subject_hash' => $subjectHash,
-            'restore_epoch' => self::EPOCH_1,
-            'generation' => 1,
-        ]);
+        $driver = new ClassicOutboxDriver;
+        $conn->transaction(static fn (ConnectionInterface $tx): OutboxPublishReceipt => $driver->publish($tx, $envelope));
 
-        $offer = Sales::confirmedCheckout()->quote(new QuoteOffer(
-            cart: $cart->id,
-            expectedVersion: $cart->version,
-            scopeRef: self::INSTALL_ID.'/'.self::SITE_ID,
-            subjectRef: $subjectHash,
-            testMode: true,
-            ttlSeconds: 900,
-            aliases: [(string) $sellable => 'v1'],
-            sellerRef: 'seller1',
-            saleTermsVersion: 'demo-1',
-            rulesVersion: 'retail-1',
-        ));
+        return ['entityId' => $entityId, 'eventId' => $eventId, 'payloadSha256' => $digest];
+    }
 
-        $receipt = Sales::confirmedCheckout()->confirm(new ConfirmOffer(
-            cart: $cart->id,
-            offerId: $offer->offerId,
-            cartVersion: $cart->version,
-            termsHash: $offer->termsHash,
-            expectedTotal: Money::ofMinor(self::UNIT_PRICE_MINOR, Currency::of('RUB')),
-            idempotencyKey: IdempotencyKey::of($idemKey),
-            scopeRef: self::INSTALL_ID.'/'.self::SITE_ID,
-            subjectRef: $subjectHash,
-            testMode: true,
-            aliases: [(string) $sellable => 'v1'],
-            sellerRef: 'seller1',
-            saleTermsVersion: 'demo-1',
-            rulesVersion: 'retail-1',
-        ));
-        self::assertTrue($receipt->isPlaced());
-        $orderId = $receipt->orderId !== null ? $receipt->orderId->value : throw new \LogicException;
-        $eventId = $receipt->eventId ?? throw new \LogicException;
-
-        return ['orderId' => $orderId, 'eventId' => $eventId];
+    protected function outboxDriver(): ClassicOutboxDriver
+    {
+        return new ClassicOutboxDriver;
     }
 
     protected function assetManager(): SqlAssetManager
@@ -746,16 +558,6 @@ abstract class RecoveryTestHarness extends TestCase
         return new RestrictionJournal($this->workDir.'/c10', str_repeat('s', 32));
     }
 
-    protected function bindReceiver(SignedInMemoryReceiver $receiver): OutboxDispatcher
-    {
-        $this->app()->instance(ExchangeTransport::class, $receiver);
-        $this->app()->forgetInstance(SignedExchange::class);
-        $this->app()->forgetInstance(OrderPlacedConsumer::class);
-        $this->app()->forgetInstance(OutboxDispatcher::class);
-
-        return $this->app()->make(OutboxDispatcher::class);
-    }
-
     /** @return array{db: string, id: string} */
     protected function clusterIdentity(ConnectionInterface $connection): array
     {
@@ -780,8 +582,10 @@ abstract class RecoveryTestHarness extends TestCase
     protected function loadRecoveryGoldenVector(): array
     {
         $raw = (string) file_get_contents(dirname(__DIR__, 3).'/tests/Fixtures/golden-vectors/recovery-and-sitebundle.json');
+        /** @var array<string, mixed> $decoded */
+        $decoded = json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
 
-        return StrictJson::decodeObject($raw, 65536, 12);
+        return $decoded;
     }
 
     protected function makeJpeg(): string
@@ -794,12 +598,12 @@ abstract class RecoveryTestHarness extends TestCase
         return (string) ob_get_clean();
     }
 
-    private function seedInstallationAndCatalog(): void
+    private function seedInstallation(): void
     {
         $now = '2026-12-30T00:00:00+00:00';
         DB::table('sys_installations')->insert([
             'installation_id' => self::INSTALL_ID,
-            'edition' => 'store',
+            'edition' => 'cms',
             'activation_id' => (string) Str::uuid7(),
             'deployment_id' => self::DEPLOYMENT_ID,
             'account_id' => self::ACCOUNT_ID,
@@ -814,60 +618,6 @@ abstract class RecoveryTestHarness extends TestCase
             'restriction_digest' => null,
             'updated_at' => $now,
         ]);
-
-        $rub = Currency::of('RUB');
-        $ru = static fn (string $t): LocalizedText => LocalizedText::of('ru', $t);
-        $store = Commerz::stores()->create(new CreateStore('shop1', 'Магазин', $rub));
-        $channel = Commerz::channels()->create(new CreateChannel($store->id, 'retail', 'Розница', [$rub], ['ru'], pricesIncludeTax: true));
-        $type = Catalog::productTypes()->create(new CreateProductType('mugs', $ru('Кружки')));
-        $product = Catalog::products()->create(new CreateProduct($type->id, 'cup-j10', $ru('Кружка J10')));
-        $variant = Catalog::variants()->create(new CreateVariant($product->id, 'J10-MUG', weightGrams: 400));
-        Catalog::listings()->publish(new PublishProduct($product->id, $channel->id));
-        $priceList = Pricing::priceLists()->create(new CreatePriceList('retail', 'Розница', $rub, [$channel->id]));
-        Pricing::prices()->set(new SetPrice($priceList->id, $variant->sellable, Money::ofMinor(self::UNIT_PRICE_MINOR, $rub)));
-        Pricing::taxes()->defineClass(new DefineTaxClass('standard', 'Основной'));
-        Pricing::taxes()->defineZone(new DefineTaxZone('ru', 'Россия', [new TaxZoneMember('RU')]));
-        Pricing::taxes()->setRate(new SetTaxRate('standard', 'ru', 0, 'demo'));
-        $zone = Shipping::zones()->create(new CreateZone('ru', 'Россия', [ZoneMember::country('RU')]));
-        Shipping::pickupPoints()->upsert(new UpsertPickupPoint('local', 'p1', $ru('ПВЗ'), new Address('RU', city: 'Москва', lines: ['ул. Тест, 1']), DeliveryMode::LocalPickup));
-        $rate = new ZoneRate($zone->id, $rub, new RateSpec('flat', ['amount' => Money::zero($rub)]), taxIncluded: true);
-        $method = Shipping::methods()->create(new CreateMethod('pickup', $ru('Самовывоз'), 'manual', [$channel->id], [$rate], mode: DeliveryMode::LocalPickup));
-        $location = Inventory::locations()->create(new CreateLocation('msk', 'Склад'));
-        Inventory::sources()->assign(new AssignSource($channel->id, $location->id, 100));
-        $item = Inventory::items()->create(new CreateStockItem($variant->sku));
-        Inventory::items()->link(new LinkSellable($variant->sellable, $item->id, 1));
-        Inventory::stock()->receive(new ReceiveStock($item->id, $location->id, 10));
-
-        $refs = [
-            'channel' => $channel->id->value,
-            'testMode' => true,
-        ];
-        DB::table('stp_steps')->insert([
-            'installation_id' => self::INSTALL_ID,
-            'operation_id' => (string) Str::uuid7(),
-            'step' => 'storefront.v1',
-            'site_id' => self::SITE_ID,
-            'input_hash' => str_repeat('1', 64),
-            'attempt' => 1,
-            'stage' => 'done',
-            'postcondition_digest' => StrictJson::digest($refs),
-            'result_refs' => json_encode($refs, JSON_THROW_ON_ERROR),
-            'updated_at' => $now,
-        ]);
-
-        $this->channelId = $channel->id;
-        $this->sellableRef = $variant->sellable;
-        $this->demoRefs = new DemoRefs(
-            store: $store->id->value,
-            channel: $channel->id->value,
-            product: $product->id->value,
-            v1: (string) $variant->sellable,
-            priceList: $priceList->id->value,
-            item: $item->id->value,
-            location: $location->id->value,
-            method: $method->id->value,
-            testMode: true,
-        );
     }
 
     private function removeDir(string $dir): void
@@ -890,7 +640,7 @@ abstract class RecoveryTestHarness extends TestCase
     }
 }
 
-final class SignedInMemoryReceiver implements ExchangeTransport
+final class SignedInMemoryReceiver
 {
     public int $postRequests = 0;
 
@@ -899,18 +649,12 @@ final class SignedInMemoryReceiver implements ExchangeTransport
     /** @var array<string, array{eventId: string, orderId: string, receiptId: string, eventSha256: string}> */
     public array $receipts = [];
 
-    public function __construct(
-        private readonly string $keyId,
-        private readonly string $replySecret,
-        private readonly string $source,
-    ) {}
-
-    public function seedExternalReceipt(string $eventId, string $orderId, string $eventSha256): string
+    public function seedExternalReceipt(string $eventId, string $entityId, string $eventSha256): string
     {
         $receiptId = (string) Str::uuid7();
         $this->receipts[$eventId] = [
             'eventId' => $eventId,
-            'orderId' => $orderId,
+            'orderId' => $entityId,
             'receiptId' => $receiptId,
             'eventSha256' => $eventSha256,
         ];
@@ -918,80 +662,21 @@ final class SignedInMemoryReceiver implements ExchangeTransport
         return $receiptId;
     }
 
-    public function send(string $method, string $url, array $headers, string $body, int $timeoutSeconds): array
+    /** @return array{eventId: string, orderId: string, receiptId?: string, epoch?: string, status: string, code?: string} */
+    public function reconcile(string $eventId, string $entityId, string $epoch): array
     {
-        $upper = strtoupper($method);
-        $parsedPath = parse_url($url, PHP_URL_PATH);
-        $path = is_string($parsedPath) ? $parsedPath : '';
-        $parts = explode('/', trim($path, '/'));
-        $eventId = end($parts);
-        $ts = (int) ($headers['X-Timestamp'] ?? time());
-        $deliveryId = $headers['X-Delivery-Id'] ?? '';
-        $attemptId = $headers['X-Attempt-Id'] ?? '';
-
-        if ($upper === 'POST') {
-            $this->postRequests++;
-            $decoded = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
-            $orderId = is_array($decoded) && is_string($decoded['orderId'] ?? null) ? $decoded['orderId'] : '';
-            $eventSha = hash('sha256', $body);
-            if (! isset($this->receipts[$eventId])) {
-                $this->receipts[$eventId] = [
-                    'eventId' => $eventId,
-                    'orderId' => $orderId,
-                    'receiptId' => (string) Str::uuid7(),
-                    'eventSha256' => $eventSha,
-                ];
-            }
-            $rec = $this->receipts[$eventId];
-            $replyBody = json_encode([
-                'source' => $this->source,
-                'eventId' => $rec['eventId'],
-                'eventSha256' => $rec['eventSha256'],
-                'receiptId' => $rec['receiptId'],
-            ], JSON_THROW_ON_ERROR);
-
-            return $this->signedResponse(201, $upper, $path, $ts, $deliveryId, $attemptId, $replyBody);
-        }
-
         $this->getRequests++;
         $rec = $this->receipts[$eventId] ?? null;
-        if ($rec === null) {
-            $replyBody = json_encode(['source' => $this->source, 'eventId' => $eventId, 'found' => false], JSON_THROW_ON_ERROR);
-
-            return $this->signedResponse(404, $upper, $path, $ts, $deliveryId, $attemptId, $replyBody);
+        if ($rec === null || $rec['orderId'] !== $entityId) {
+            return ['eventId' => $eventId, 'orderId' => $entityId, 'status' => 'missing', 'code' => 'missing_receipt'];
         }
 
-        $replyBody = json_encode([
-            'source' => $this->source,
-            'eventId' => $rec['eventId'],
-            'eventSha256' => $rec['eventSha256'],
-            'receiptId' => $rec['receiptId'],
-        ], JSON_THROW_ON_ERROR);
-
-        return $this->signedResponse(200, $upper, $path, $ts, $deliveryId, $attemptId, $replyBody);
-    }
-
-    /**
-     * @return array{status: int, headers: array<string, string>, body: string}
-     */
-    private function signedResponse(int $status, string $method, string $path, int $ts, string $deliveryId, string $attemptId, string $body): array
-    {
-        $sig = SignedExchange::sign(
-            SignedExchange::signingString($this->keyId, $method, $path, (string) $status, $ts, $deliveryId, $attemptId, hash('sha256', $body)),
-            $this->replySecret,
-        );
-
         return [
-            'status' => $status,
-            'headers' => [
-                'Content-Type' => 'application/json',
-                'X-Key-Id' => $this->keyId,
-                'X-Timestamp' => (string) $ts,
-                'X-Delivery-Id' => $deliveryId,
-                'X-Attempt-Id' => $attemptId,
-                'X-Signature' => $sig,
-            ],
-            'body' => $body,
+            'eventId' => $eventId,
+            'orderId' => $entityId,
+            'receiptId' => $rec['receiptId'],
+            'epoch' => $epoch,
+            'status' => 'delivered',
         ];
     }
 }

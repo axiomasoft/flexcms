@@ -31,11 +31,9 @@ final class TableOwnershipArchTest extends TestCase
         'intl_' => 'core/intl',
         'frm_' => 'forms',
         'ext_' => 'core/extensions',
-        'str_' => 'products/store/core',
-        'cht_' => 'products/chat',
+        'cht_' => 'chat',
         'seo_' => 'seo',
         'bnd_' => 'bundle',
-        'mig_' => 'migrate',
     ];
 
     /** @var array<string, string> */
@@ -75,11 +73,6 @@ final class TableOwnershipArchTest extends TestCase
         foreach ($packageDirs !== false ? $packageDirs : [] as $dir) {
             $targets[basename($dir)] = $dir.'/src';
         }
-        $storeDirs = glob($root.'/products/store/*', GLOB_ONLYDIR);
-        foreach ($storeDirs !== false ? $storeDirs : [] as $dir) {
-            $targets['products/store/'.basename($dir)] = $dir.'/src';
-        }
-        $targets['products/chat'] = $root.'/products/chat/src';
 
         foreach ($targets as $pkg => $src) {
             if (! is_dir($src)) {

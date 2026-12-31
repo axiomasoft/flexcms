@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Tests\Acceptance\Journey;
 
 use AzGuard\Filament\AzGuardPlugin;
-use FlexChat\ChatModule;
 use FlexCMS\Access\Enums\PrincipalKind;
 use FlexCMS\Blocks\BlocksModule;
 use FlexCMS\Bundle\SiteBundle\BundleManifestV2;
 use FlexCMS\Bundle\SiteBundle\IdRemapper;
+use FlexCMS\Chat\ChatModule;
 use FlexCMS\Content\Blueprints\Compiler\CompileType;
 use FlexCMS\Content\Blueprints\Field;
 use FlexCMS\Content\Blueprints\TypeDefinition;
@@ -60,9 +60,6 @@ use FlexCMS\Trust\Verify\Data\VerificationPurpose;
 use FlexCMS\Trust\Verify\EnvelopeVerifier;
 use FlexCMS\Trust\Verify\SequenceGuard;
 use FlexCMS\Trust\Verify\TrustException;
-use FlexStore\Core\Events\OrderPlacedConsumer;
-use FlexStore\Core\Events\SignedExchange;
-use FlexStore\Core\Filament\StoreCorePanelContribution;
 use Illuminate\Container\Container;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\Connection;
@@ -70,10 +67,6 @@ use Illuminate\Events\Dispatcher;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Str;
-use PhpParser\Node\Name\FullyQualified;
-use PhpParser\NodeFinder;
-use PhpParser\NodeTraverser;
-use PhpParser\NodeVisitor\NameResolver;
 use PhpParser\ParserFactory;
 use PHPUnit\Framework\TestCase;
 use stdClass;
@@ -160,10 +153,12 @@ final class PlatformEndToEndJourneysTest extends TestCase
         }
 
         $legacyDirs = [
-            'extra/corex', 'tools/schema', 'installer', 'profiles',
+            'extra/corex', 'extra/vendors/commerz', 'tools/schema', 'installer', 'profiles',
             'packages/delivery', 'packages/sites', 'packages/media-publication',
-            'packages/studio-pickup', 'packages/storefront', 'packages/chat',
-            'core/chat', 'app/Bridge', 'app/Publication', 'app/Compat/LegacySites',
+            'packages/studio-pickup', 'packages/storefront', 'packages/migrate',
+            'core/chat', 'core/search-meilisearch', 'products/chat', 'products/store',
+            'editions/store', 'editions/store-enterprise',
+            'app/Bridge', 'app/Publication', 'app/Compat/LegacySites',
         ];
         $legacyRemaining = 0;
         foreach ($legacyDirs as $rel) {
@@ -173,8 +168,8 @@ final class PlatformEndToEndJourneysTest extends TestCase
         }
 
         $editionsBuilt = count(array_filter(
-            ['cms', 'store', 'store-enterprise', 'agency'],
-            static fn (string $e): bool => is_file($root.'/editions/'.$e.'/composer.lock') && is_file($root.'/editions/'.$e.'/edition.json'),
+            ['cms', 'agency', 'platform-core'],
+            static fn (string $e): bool => is_file($root.'/editions/'.$e.'/composer.json'),
         ));
 
         $report = [
@@ -483,8 +478,7 @@ final class PlatformEndToEndJourneysTest extends TestCase
             ->register(MediaPanelContribution::contribution())
             ->register(ExtensionsPanelContribution::contribution())
             ->register(SystemPanelContribution::contribution())
-            ->register(FormsPanelContribution::contribution())
-            ->register(StoreCorePanelContribution::contribution());
+            ->register(FormsPanelContribution::contribution());
         self::assertCount(7, $registry->navigationMenu());
         self::assertTrue(class_exists(AzGuardPlugin::class));
         self::assertNotSame(StaffUser::AUTH_GUARD, Customer::AUTH_GUARD);
@@ -583,63 +577,35 @@ final class PlatformEndToEndJourneysTest extends TestCase
         self::record('J07', $start, ['conflict409' => $got409, 'mismatch422' => $got422, 'aiForbiddenBlocked' => $blockedCount], true);
     }
 
-    public function test_j08_flexstore_hmac_outbox_and_isolation(): void
+    public function test_j08_extracted_repos_receipts_and_six_base_vendors(): void
     {
         $start = hrtime(true);
         $root = dirname(__DIR__, 3);
 
-        // Verify 9-line HMAC signing string and 7-field canonical payload
-        $str = SignedExchange::signingString('k1', 'GET', '/v1/events/1', '-', 1735516800, 'd1', 'a1', str_repeat('a', 64));
-        self::assertCount(9, explode("\n", $str));
-
-        $body = OrderPlacedConsumer::canonicalEventBody('i1/s1/retail', '01950000-0000-7000-8000-000000004001', 's1', '01950000-0000-7000-8000-000000004010', true);
-        /** @var array<string, mixed> $decoded */
-        $decoded = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
-        self::assertSame(['source', 'eventId', 'type', 'version', 'testMode', 'scopeRef', 'orderId'], array_keys($decoded));
-
-        // Verify products/store/core has zero CMS-layer FlexCMS\* AST imports/references (ignoring doc comments)
-        $cmsPrefixes = [];
-        $cmsFiles = glob($root.'/packages/*/composer.json');
-        foreach ($cmsFiles !== false ? $cmsFiles : [] as $cmsComposer) {
-            $cmsData = json_decode((string) file_get_contents($cmsComposer), true, flags: JSON_THROW_ON_ERROR);
-            if (! is_array($cmsData) || (($cmsData['extra']['flexcms']['layer'] ?? null) !== 'cms')) {
-                continue;
-            }
-            $psr4 = $cmsData['autoload']['psr-4'] ?? [];
-            if (is_array($psr4)) {
-                foreach (array_keys($psr4) as $prefix) {
-                    if (is_string($prefix) && $prefix !== '') {
-                        $cmsPrefixes[] = $prefix;
-                    }
-                }
-            }
+        // Verify all 3 extraction receipts exist and reference pre-extraction-p09
+        foreach (['flexstore', 'flexcms-bitrix-migrate', 'flexcms-search-meilisearch'] as $repo) {
+            $receiptPath = $root.'/docs/extraction-receipts/'.$repo.'.json';
+            self::assertFileExists($receiptPath);
+            /** @var array{tag: string, head_sha: string, archive_sha256: string} $receipt */
+            $receipt = json_decode((string) file_get_contents($receiptPath), true, flags: JSON_THROW_ON_ERROR);
+            self::assertSame('pre-extraction-p09', $receipt['tag']);
+            self::assertMatchesRegularExpression('/^[0-9a-f]{40}$/', $receipt['head_sha']);
+            self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $receipt['archive_sha256']);
         }
-        $parser = (new ParserFactory)->createForNewestSupportedVersion();
-        $finder = new NodeFinder;
-        $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root.'/products/store/core/src', \FilesystemIterator::SKIP_DOTS));
-        $violations = 0;
-        foreach ($it as $file) {
-            if (! $file instanceof \SplFileInfo || ! $file->isFile() || $file->getExtension() !== 'php') {
-                continue;
-            }
-            $ast = $parser->parse((string) file_get_contents($file->getPathname()));
-            if ($ast === null) {
-                continue;
-            }
-            $nodes = (new NodeTraverser(new NameResolver))->traverse($ast);
-            foreach ($finder->findInstanceOf($nodes, FullyQualified::class) as $nameNode) {
-                $fqcn = $nameNode->toString();
-                foreach ($cmsPrefixes as $cmsPrefix) {
-                    if (str_starts_with($fqcn, $cmsPrefix)) {
-                        $violations++;
-                        break;
-                    }
-                }
-            }
-        }
-        self::assertSame(0, $violations);
 
-        self::record('J08', $start, ['hmacLines' => 9, 'payloadFields' => 7, 'flexCmsInStoreCore' => $violations], true);
+        // Verify exactly 6 base vendors remain and commerz/extracted repos are removed
+        $vendors = glob($root.'/extra/vendors/*', GLOB_ONLYDIR);
+        self::assertIsArray($vendors);
+        $vendorNames = array_map('basename', $vendors);
+        sort($vendorNames, SORT_STRING);
+        self::assertSame(['azguard', 'chatom', 'packman', 'tenant', 'themeply', 'vaulter'], $vendorNames);
+        self::assertDirectoryDoesNotExist($root.'/products/store');
+        self::assertDirectoryDoesNotExist($root.'/packages/migrate');
+        self::assertDirectoryDoesNotExist($root.'/core/search-meilisearch');
+        self::assertDirectoryExists($root.'/packages/chat');
+        self::assertTrue(class_exists(ParserFactory::class));
+
+        self::record('J08', $start, ['baseVendors' => 6, 'extractionReceipts' => 3], true);
     }
 
     public function test_j09_extensions_forms_and_chat_permissions(): void

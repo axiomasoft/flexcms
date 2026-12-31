@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Filament;
 
-use FlexChat\Filament\ChatPanelContribution;
+use FlexCMS\Chat\Filament\ChatPanelContribution;
 use FlexCMS\Content\Filament\ContentPanelContribution;
 use FlexCMS\Extensions\Filament\ExtensionsPanelContribution;
 use FlexCMS\Forms\Filament\FormsPanelContribution;
@@ -14,7 +14,6 @@ use FlexCMS\Panels\Registry\PanelContributionRegistry;
 use FlexCMS\Publication\Filament\PublicationPanelContribution;
 use FlexCMS\Site\Filament\SitePanelContribution;
 use FlexCMS\System\Filament\SystemPanelContribution;
-use FlexStore\Core\Filament\StoreCorePanelContribution;
 use PHPUnit\Framework\TestCase;
 
 final class AdminPanelProgressiveDisclosureTest extends TestCase
@@ -35,8 +34,7 @@ final class AdminPanelProgressiveDisclosureTest extends TestCase
 
         $activeModules = array_map(static fn (PanelContribution $c): string => $c->moduleId, $registry->activeContributions());
         self::assertNotContains('flexcms/forms', $activeModules);
-        self::assertNotContains('flexstore/store-core', $activeModules);
-        self::assertNotContains('flexchat/chat', $activeModules);
+        self::assertNotContains('flexcms/chat', $activeModules);
     }
 
     public function test_enabling_sites_locales_and_optional_modules_reveals_switchers_and_groups(): void
@@ -45,18 +43,15 @@ final class AdminPanelProgressiveDisclosureTest extends TestCase
             ->setActiveSitesCount(2)
             ->setActiveLocalesCount(2)
             ->enableFeature('forms')
-            ->enableFeature('store')
             ->enableFeature('chat');
 
         self::assertTrue($registry->shouldShowSiteSwitcher());
         self::assertTrue($registry->shouldShowLocaleSwitcher());
 
         $ids = array_column($registry->navigationMenu(), 'id');
-        self::assertContains('catalog', $ids);
-        self::assertContains('orders', $ids);
         self::assertContains('forms', $ids);
         self::assertContains('chat', $ids);
-        self::assertCount(11, $ids);
+        self::assertCount(9, $ids);
     }
 
     private function makeRegistry(): PanelContributionRegistry
@@ -69,7 +64,6 @@ final class AdminPanelProgressiveDisclosureTest extends TestCase
             ->register(ExtensionsPanelContribution::contribution())
             ->register(SystemPanelContribution::contribution())
             ->register(FormsPanelContribution::contribution())
-            ->register(StoreCorePanelContribution::contribution())
             ->register(ChatPanelContribution::contribution());
     }
 }

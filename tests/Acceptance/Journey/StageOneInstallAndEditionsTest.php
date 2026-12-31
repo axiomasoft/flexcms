@@ -167,7 +167,7 @@ final class StageOneInstallAndEditionsTest extends TestCase
     public static function editions(): iterable
     {
         yield 'cms' => ['cms'];
-        yield 'store' => ['store'];
+        yield 'agency' => ['agency'];
     }
 
     #[DataProvider('editions')]

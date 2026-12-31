@@ -14,8 +14,8 @@ use Filament\Navigation\NavigationGroup;
 use Filament\Pages\Page;
 use Filament\Panel;
 use Filament\Resources\Resource;
-use FlexChat\Filament\ChatPanelContribution;
-use FlexChat\Filament\ChatSpaceResource;
+use FlexCMS\Chat\Filament\ChatPanelContribution;
+use FlexCMS\Chat\Filament\ChatSpaceResource;
 use FlexCMS\Content\Filament\BlueprintsPage;
 use FlexCMS\Content\Filament\ContentPanelContribution;
 use FlexCMS\Content\Filament\MenusPage;
@@ -49,9 +49,6 @@ use FlexCMS\System\Filament\DoctorPage;
 use FlexCMS\System\Filament\RecoveryPage;
 use FlexCMS\System\Filament\SystemPanelContribution;
 use FlexCMS\System\Filament\UpdatesPage;
-use FlexStore\Core\Filament\CatalogResource;
-use FlexStore\Core\Filament\OrderResource;
-use FlexStore\Core\Filament\StoreCorePanelContribution;
 use Illuminate\Config\Repository;
 use Illuminate\Container\Container;
 use Illuminate\Filesystem\Filesystem;
@@ -130,7 +127,6 @@ final class AdminPanelPluginArchitectureTest extends TestCase
         $registry->register(ExtensionsPanelContribution::contribution());
         $registry->register(SystemPanelContribution::contribution());
         $registry->register(FormsPanelContribution::contribution());
-        $registry->register(StoreCorePanelContribution::contribution());
         $registry->register(ChatPanelContribution::contribution());
 
         $activeIds = array_map(static fn (PanelContribution $c): string => $c->moduleId, $registry->activeContributions());
@@ -143,11 +139,10 @@ final class AdminPanelPluginArchitectureTest extends TestCase
             'flexcms/system',
         ], $activeIds);
 
-        $registry->enableFeature('forms')->enableFeature('store')->enableFeature('chat');
+        $registry->enableFeature('forms')->enableFeature('chat');
         $fullIds = array_map(static fn (PanelContribution $c): string => $c->moduleId, $registry->activeContributions());
         self::assertContains('flexcms/forms', $fullIds);
-        self::assertContains('flexstore/store-core', $fullIds);
-        self::assertContains('flexchat/chat', $fullIds);
+        self::assertContains('flexcms/chat', $fullIds);
     }
 
     public function test_every_surface_uses_azguard_concerns_and_keeps_methods(): void
@@ -188,8 +183,6 @@ final class AdminPanelPluginArchitectureTest extends TestCase
             FormResource::class,
             SubmissionResource::class,
             ExtensionResource::class,
-            CatalogResource::class,
-            OrderResource::class,
             ChatSpaceResource::class,
         ];
 

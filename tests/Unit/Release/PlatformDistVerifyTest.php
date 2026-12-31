@@ -374,7 +374,7 @@ final class PlatformDistVerifyTest extends TestCase
         $this->writeFile($repo.'/packages/bundle/src/Marker.php', "<?php\n");
 
         $vendors = [];
-        foreach (['packman', 'azguard', 'tenant', 'vaulter', 'chatom', 'commerz'] as $v) {
+        foreach (['packman', 'azguard', 'tenant', 'vaulter', 'chatom'] as $v) {
             $pkgDir = $repo."/extra/vendors/{$v}/packages/core";
             $this->writeJson($pkgDir.'/composer.json', [
                 'name' => "axiomasoft/{$v}",

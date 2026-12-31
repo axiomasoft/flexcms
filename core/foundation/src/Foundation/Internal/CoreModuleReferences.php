@@ -39,10 +39,10 @@ final readonly class CoreModuleReferences implements ModuleReferences
             'sys_department_user' => [$tenant, []],
             'sys_pubsub_messages' => [$tenant, ['channel']],
             'sys_pubsub_cursors' => [$tenant, ['channel']],
-            'sys_outbox_messages' => [$tenant, ['source', 'contract_version', 'status'], fn (array $row, string $id): LifecycleBlocker => new LifecycleBlocker(
-                owner: $this->owner(), resourceKind: 'sys_outbox_messages', resourceId: $id, scope: $scope, requiredAction: in_array($row['status'], ['published'], true) ? 'retain-original-receipt' : 'drain-original-message',
+            'sys_outbox_events' => [$tenant, ['event_type', 'status'], fn (array $row, string $id): LifecycleBlocker => new LifecycleBlocker(
+                owner: $this->owner(), resourceKind: 'sys_outbox_events', resourceId: $id, scope: $scope, requiredAction: in_array($row['status'], ['sent'], true) ? 'retain-original-receipt' : 'drain-original-message',
             )],
-            'sys_inbox_messages' => [$tenant, ['source', 'consumer', 'contract_version'], fn (array $row, string $id): LifecycleBlocker => new LifecycleBlocker(owner: $this->owner(), resourceKind: 'sys_inbox_messages', resourceId: $id, scope: $scope, requiredAction: 'retain-original-receipt')],
+            'sys_outbox_receipts' => [$tenant, ['consumer', 'event_id'], fn (array $row, string $id): LifecycleBlocker => new LifecycleBlocker(owner: $this->owner(), resourceKind: 'sys_outbox_receipts', resourceId: $id, scope: $scope, requiredAction: 'retain-original-receipt')],
         ], module: $module, scope: $scope, after: $after);
     }
 }

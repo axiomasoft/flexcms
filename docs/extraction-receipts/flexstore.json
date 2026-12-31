@@ -1,0 +1,49 @@
+{
+    "format": "flexcms.extraction-receipt.v1",
+    "repo": "flexstore",
+    "url": "https://github.com/axiomasoft/flexstore.git",
+    "tag": "pre-extraction-p09",
+    "source_repo": "axiomasoft/flexcms",
+    "source_commit": "61eb36ff9fa465b408d6948f93dcb45918c1e477",
+    "extraction_method": "git-filter-branch",
+    "path_filters": [
+        "products/store/",
+        "packages/migrate/src/Importers/CommerceMl1cImporter.php",
+        "editions/store/",
+        "editions/store-enterprise/",
+        "tests/Feature/Store/",
+        "tests/Unit/Store/"
+    ],
+    "head_sha": "a564ca394981b647d58cc04110c4951fbf0121aa",
+    "tree_sha": "b6e1afc171482de16fdf884d5e71aad372076ec7",
+    "commit_count": 17,
+    "file_count": 107,
+    "archive_sha256": "3df7a933ea0388bc31d72f5ed73312de81d63d2e2174c124c36ddac6fb02a57c",
+    "sha256": "3df7a933ea0388bc31d72f5ed73312de81d63d2e2174c124c36ddac6fb02a57c",
+    "verified_against_dist": {
+        "dist_version": "3.0.0",
+        "profile": "pipeline",
+        "manifest_sha256": "ef1aecd46efb87f1b756be93fc7af5b83de4a17e69f40da30032fa46364c6695",
+        "verified_dependencies": [
+            "flexcms/access",
+            "flexcms/bundle",
+            "flexcms/content",
+            "flexcms/foundation",
+            "flexcms/panels",
+            "flexcms/publication",
+            "flexcms/schema",
+            "flexcms/setup",
+            "flexcms/site",
+            "flexcms/system",
+            "flexcms/trust"
+        ],
+        "status": "verified"
+    },
+    "upstream_vendors": {
+        "commerz": {
+            "url": "https://github.com/axiomasoft/commerz.git",
+            "commit": "3362217dc81972ea02c4e8b0540b8c93ea2132ad",
+            "version": "0.1.20261226"
+        }
+    }
+}

@@ -9,24 +9,6 @@ use PHPUnit\Framework\TestCase;
 final class EditionIsolationTest extends TestCase
 {
     /** @var list<string> */
-    private const array BASE_COMMERZ = [
-        'axiomasoft/commerz-catalog',
-        'axiomasoft/commerz',
-        'axiomasoft/commerz-inventory',
-        'axiomasoft/commerz-pricing',
-        'axiomasoft/commerz-sales',
-        'axiomasoft/commerz-shipping',
-    ];
-
-    /** @var list<string> */
-    private const array ENTERPRISE_COMMERZ = [
-        'axiomasoft/commerz-b2b',
-        'axiomasoft/commerz-promotions',
-        'axiomasoft/commerz-stored-value',
-        'axiomasoft/commerz-subscriptions',
-    ];
-
-    /** @var list<string> */
     private const array FORBIDDEN_SAAS_TENANCY = [
         'flexcms/tenancy',
         'axiomasoft/tenant-laravel',
@@ -50,12 +32,15 @@ final class EditionIsolationTest extends TestCase
         'shipmonk/composer-dependency-analyser',
     ];
 
-    public function test_all_four_editions_satisfy_k01_isolation_and_lockfile_integrity(): void
+    public function test_cms_and_agency_editions_satisfy_k01_isolation_and_store_editions_extracted(): void
     {
         $root = dirname(__DIR__, 2);
+        self::assertDirectoryDoesNotExist($root.'/editions/store');
+        self::assertDirectoryDoesNotExist($root.'/editions/store-enterprise');
+
         $locks = self::readJson($root.'/config/platform/locks.json');
 
-        foreach (['cms', 'store', 'store-enterprise', 'agency'] as $edition) {
+        foreach (['cms', 'agency'] as $edition) {
             $dir = $root.'/editions/'.$edition;
             self::assertFileExists($dir.'/composer.json');
             self::assertFileExists($dir.'/composer.lock');
@@ -72,35 +57,16 @@ final class EditionIsolationTest extends TestCase
             $violations = self::validateEdition($edition, $composer, $lock, $meta);
             self::assertSame([], $violations, "Edition isolation violations in {$edition}: ".implode('; ', $violations));
         }
-
-        // Verify products/store/core has zero CMS-layer FlexCMS or FlexChat requirements.
-        $cmsPackages = [];
-        $cmsFiles = glob($root.'/packages/*/composer.json');
-        foreach ($cmsFiles !== false ? $cmsFiles : [] as $cmsComposer) {
-            $cmsData = self::readJson($cmsComposer);
-            if (is_string($cmsData['name'] ?? null)) {
-                $cmsPackages[$cmsData['name']] = true;
-            }
-        }
-        $storeCoreComposer = self::readJson($root.'/products/store/core/composer.json');
-        $storeCoreReq = is_array($storeCoreComposer['require'] ?? null) ? array_keys($storeCoreComposer['require']) : [];
-        foreach ($storeCoreReq as $pkg) {
-            if (! is_string($pkg)) {
-                continue;
-            }
-            self::assertArrayNotHasKey($pkg, $cmsPackages, "products/store/core must not require CMS package {$pkg}.");
-            self::assertStringStartsNotWith('flexchat/', $pkg);
-        }
     }
 
-    public function test_negative_controls_reject_commerce_tenancy_examples_and_dev_leaks(): void
+    public function test_negative_controls_reject_commerce_tenancy_migrate_examples_and_dev_leaks(): void
     {
         $baseComposer = [
             'name' => 'flexcms/cms',
             'require' => ['php' => '>=8.5 <8.7', 'axiomasoft/tenant' => '1.0.0'],
         ];
         $baseLock = ['packages' => [['name' => 'axiomasoft/tenant']]];
-        $baseMeta = ['edition' => 'cms', 'commerce' => false, 'tenancy' => false, 'packages' => ['flexcms/site']];
+        $baseMeta = ['edition' => 'cms', 'commerce' => false, 'tenancy' => false, 'packages' => ['flexcms/site', 'flexcms/bundle']];
 
         // 1. axiomasoft/commerz in cms
         $c1 = $baseComposer;
@@ -123,6 +89,11 @@ final class EditionIsolationTest extends TestCase
         // 5. axiomasoft/tenant-postgres in cms
         $l5 = ['packages' => [['name' => 'axiomasoft/tenant-postgres']]];
         self::assertNotEmpty(self::validateEdition('cms', $baseComposer, $l5, $baseMeta));
+
+        // 6. flexcms/migrate in cms
+        $m6 = $baseMeta;
+        $m6['packages'][] = 'flexcms/migrate';
+        self::assertNotEmpty(self::validateEdition('cms', $baseComposer, $baseLock, $m6));
     }
 
     /**
@@ -172,45 +143,19 @@ final class EditionIsolationTest extends TestCase
 
         if ($edition === 'cms' || $edition === 'agency') {
             foreach ($all as $name) {
-                if (str_starts_with($name, 'axiomasoft/commerz') || str_starts_with($name, 'flexstore/') || str_starts_with($name, 'axiomasoft/chatom') || str_starts_with($name, 'flexchat/')) {
+                if (str_starts_with($name, 'axiomasoft/commerz')
+                    || str_starts_with($name, 'flexstore/')
+                    || str_starts_with($name, 'axiomasoft/chatom')
+                    || str_starts_with($name, 'flexchat/')
+                    || $name === 'flexcms/migrate') {
                     $violations[] = "unexpected package in {$edition}: {$name}";
                 }
             }
+            if (! isset($allMap['flexcms/bundle'])) {
+                $violations[] = "{$edition} missing flexcms/bundle";
+            }
             if ($edition === 'agency' && ! isset($allMap['symfony/yaml'])) {
                 $violations[] = 'agency missing symfony/yaml';
-            }
-        }
-
-        if ($edition === 'store') {
-            foreach (array_merge(self::BASE_COMMERZ, ['flexstore/store-core', 'flexstore/cms-bridge']) as $required) {
-                if (! isset($allMap[$required])) {
-                    $violations[] = "store missing {$required}";
-                }
-            }
-            foreach (self::ENTERPRISE_COMMERZ as $forbidden) {
-                if (isset($allMap[$forbidden])) {
-                    $violations[] = "store contains enterprise addon {$forbidden}";
-                }
-            }
-            foreach ($all as $name) {
-                if (str_starts_with($name, 'axiomasoft/chatom') || str_starts_with($name, 'flexchat/')) {
-                    $violations[] = "store contains chat package {$name}";
-                }
-            }
-        }
-
-        if ($edition === 'store-enterprise') {
-            foreach (array_merge(self::BASE_COMMERZ, self::ENTERPRISE_COMMERZ, [
-                'flexstore/store-core',
-                'flexstore/cms-bridge',
-                'flexstore/store-promotions',
-                'flexstore/store-b2b',
-                'flexstore/store-subscriptions',
-                'flexstore/store-stored-value',
-            ]) as $required) {
-                if (! isset($allMap[$required])) {
-                    $violations[] = "store-enterprise missing {$required}";
-                }
             }
         }
 

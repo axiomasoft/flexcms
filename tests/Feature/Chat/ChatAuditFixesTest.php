@@ -19,14 +19,14 @@ use Chatom\Spaces\Data\SpaceId;
 use Chatom\Spaces\Data\SpaceView;
 use Chatom\Support\Data\Page;
 use DateTimeImmutable;
-use FlexChat\ChatManager;
-use FlexChat\ChatModule;
-use FlexChat\Contracts\ChatGateway;
-use FlexChat\Filament\ChatSpaceResource;
-use FlexChat\Schema\ChatomMigrationResolver;
-use FlexChat\SiteSpaceRepository;
 use FlexCMS\Access\Contracts\AccessChecker;
 use FlexCMS\Access\Principal;
+use FlexCMS\Chat\ChatManager;
+use FlexCMS\Chat\ChatModule;
+use FlexCMS\Chat\Contracts\ChatGateway;
+use FlexCMS\Chat\Filament\ChatSpaceResource;
+use FlexCMS\Chat\Schema\ChatomMigrationResolver;
+use FlexCMS\Chat\SiteSpaceRepository;
 use FlexCMS\Foundation\Context\ContextStateHolder;
 use FlexCMS\Foundation\Context\Contracts\Principal as PrincipalContract;
 use FlexCMS\Foundation\Context\ExecutionContext;
@@ -93,7 +93,7 @@ final class ChatAuditFixesTest extends TestCase
         DB::statement("SET search_path TO {$this->schemaName}");
 
         /** @var object $migration */
-        $migration = require dirname(__DIR__, 3).'/products/chat/database/migrations/2026_12_26_000100_create_cht_site_spaces.php';
+        $migration = require dirname(__DIR__, 3).'/packages/chat/database/migrations/2026_12_26_000100_create_cht_site_spaces.php';
         if (method_exists($migration, 'up')) {
             $migration->up();
         }
@@ -179,7 +179,7 @@ final class ChatAuditFixesTest extends TestCase
 
     public function test_bug2_and_bug3_chat_space_resource_uses_chat_manager_and_separates_read_write_permissions(): void
     {
-        $source = (string) file_get_contents(dirname(__DIR__, 3).'/products/chat/src/Filament/ChatSpaceResource.php');
+        $source = (string) file_get_contents(dirname(__DIR__, 3).'/packages/chat/src/Filament/ChatSpaceResource.php');
         self::assertStringNotContainsString('SiteChatChannelService', $source);
         self::assertStringContainsString('ChatManager', $source);
         self::assertArrayHasKey(AuthorizesResource::class, class_uses_recursive(ChatSpaceResource::class));

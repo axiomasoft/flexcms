@@ -97,7 +97,8 @@ final class AuthoringAndReleaseJourneyTest extends PublicationTestCase
         self::assertTrue($placements->isPlacementActive($ctx->installationId, $ctx->scope->scopeId, $placementId, self::FILE_ID, 1));
         self::assertCount(1, $this->auditEntries);
         self::assertCount(1, $this->outboxEnvelopes);
-        self::assertSame('publication.released.v1', $this->outboxEnvelopes[0]->contract());
+        self::assertSame('publication.released', $this->outboxEnvelopes[0]->eventType);
+        self::assertSame(1, $this->outboxEnvelopes[0]->schemaVersion);
 
         // Step 5: Create d3 ("Обновление"), seal r2; verify readers still see r1 BEFORE PublishRelease
         $d3 = $saver->handle($ctx, new DocumentDraftPatch($docId, 'ru', 2, 'j02-d3', [
