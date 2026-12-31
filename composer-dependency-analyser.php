@@ -7,7 +7,7 @@ use ShipMonk\ComposerDependencyAnalyser\Config\ErrorType;
 
 $config = new Configuration;
 
-return $config
+$config
     ->addPathsToScan([
         __DIR__.'/app',
         __DIR__.'/core/access/src',
@@ -128,11 +128,9 @@ return $config
         'flexcms/import-export',
         'flexcms/scheduler',
     ], [ErrorType::PROD_DEPENDENCY_ONLY_IN_DEV])
-    // Optional brick/money and ext-redis adapters (suggested via composer.json, absent in offline builds).
+    // Optional brick/money adapter (suggested via composer.json, absent in offline builds).
     ->ignoreErrorsOnPaths([
         __DIR__.'/core/intl/src',
-        __DIR__.'/core/wire/src/Signing/RedisNonceReplayStore.php',
-        __DIR__.'/core/outbox/src/DirtySet/PhpRedisDirtySetClient.php',
     ], [ErrorType::UNKNOWN_CLASS])
     // Non-PSR-4 release/test fixture helpers loaded explicitly at runtime by CLI/test suites.
     ->ignoreErrorsOnPaths([
@@ -151,3 +149,20 @@ return $config
         __DIR__.'/tools/release/sign-test.php',
         __DIR__.'/tools/release/verify.php',
     ], [ErrorType::UNKNOWN_CLASS]);
+
+// Optional runtime-guarded extensions (absent in Docker QA image, preinstalled on GitHub Actions runners).
+foreach (['ext-apcu' => 'apcu', 'ext-pcntl' => 'pcntl'] as $extPackage => $extName) {
+    if (extension_loaded($extName)) {
+        $config->ignoreErrorsOnExtensions([$extPackage], [ErrorType::SHADOW_DEPENDENCY]);
+    }
+}
+if (extension_loaded('redis')) {
+    $config->ignoreErrorsOnExtensions(['ext-redis'], [ErrorType::SHADOW_DEPENDENCY]);
+} else {
+    $config->ignoreErrorsOnPaths([
+        __DIR__.'/core/wire/src/Signing/RedisNonceReplayStore.php',
+        __DIR__.'/core/outbox/src/DirtySet/PhpRedisDirtySetClient.php',
+    ], [ErrorType::UNKNOWN_CLASS]);
+}
+
+return $config;
