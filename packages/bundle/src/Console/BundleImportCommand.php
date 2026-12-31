@@ -24,8 +24,7 @@ final class BundleImportCommand extends Command
 
     public function handle(SiteBundleImporter $importer): int
     {
-        $rawArchive = $this->argument('archive');
-        $archivePath = is_string($rawArchive) ? trim($rawArchive) : '';
+        $archivePath = trim($this->argument('archive'));
         if ($archivePath === '' || ! is_file($archivePath)) {
             return $this->failWith("SiteBundle archive not found: {$archivePath}");
         }
