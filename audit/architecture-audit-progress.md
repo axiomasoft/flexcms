@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** `core/tenancy`, `core/trust`
+**Next node:** Domain 3
 
 ## Coverage
 
@@ -14,9 +14,9 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 | 1 | core/sdk | audited | `OperationContext`, `Attributes/*`, `Settings/*`, `Entity/*`, `Access/*` | backlog-logged | 3ca971b3 |
 | 1 | core/extensions | audited | `ApplyPackage`, `ClaimRequest`, `RequestInstall`, `DisablePackage`, `PackageStore`, `ReadGrant`, `Access`, `HandlerPolicy`, `EnsureHandler`, `RunRequests` | improved, backlog-logged | 3ca971b3, 09b34064 |
 | 2 | core/access | audited | `PanelAccessChecker`, `CoreXAccessContextMapper`, `ModuleManifestPermissionSource`, `ScopedFieldPolicy`, `Principal`, `AuthOptions` | improved | 09b34064 |
-| 2 | core/identity | audited | `StaffUser`, `Customer`, `AdminAzGuardPanelProvider`, `StaffPanelRequestGuard`, `IdentityServiceProvider` | improved | 09b34064 |
-| 2 | core/tenancy | pending | | | |
-| 2 | core/trust | pending | | | |
+| 2 | core/identity | audited | `StaffUser`, `Customer`, `AdminAzGuardPanelProvider`, `StaffPanelRequestGuard`, `IdentityServiceProvider` | improved | 09b34064, B1SHA |
+| 2 | core/tenancy | audited | `TenantRuntimeManager`, `ResolveTenantFromHost`, `HostAccountResolver`, `AccountStatusGate`, `IdTokenVerifier`, `JwksKeySet` | sound, backlog-logged | B1SHA |
+| 2 | core/trust | audited | `EnvelopeVerifier`, `ReceiptVerifier`, `ReleaseVerifier`, `TrustRoots`, root rotation, sequence guard | sound, backlog-logged | B1SHA |
 | 3 | core/custom-fields | pending | | | |
 | 3 | core/workflow | pending | | | |
 | 3 | core/intl | pending | | | |
@@ -78,7 +78,7 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Guarded by `tests/Feature/Access/AssembledAuthorizationTest.php` (real catalog, real grants, PostgreSQL).
 - Sound: guests denied first, API key abilities intersected with grants, AI agents require a delegating user, staff and customer guards and cookies kept apart, `AuthOptions` validation, scoped container lifetimes under Octane.
 
-**Request context: packages/site, core/foundation** (A1SHA)
+**Request context: packages/site, core/foundation** (9bed4fb3)
 - Fixed: no route entered a site context, so public routes answered 404 or 403 and staff routes never saw signed-in staff (wrong guard and cookie).
 - Fixed: two ambient contexts could disagree. `ContextStateHolder` is now the only one that is written.
 - Fixed: the request tenant was the installation id, while the installer, media, chat and events use the site's account id.
@@ -86,3 +86,16 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Fixed: approval batches were readable and decidable by any staff member; now they need the batch's site and `cms.publication.publish`. Private media needs the site of the request.
 - Guarded by `tests/Feature/Site/SiteRequestContextTest.php` (assembled route table, PostgreSQL).
 - Logged: `/admin` itself still answers 500 (R-12); content endpoints cannot resolve the block registry (R-13).
+
+**Grants inside a transaction: core/identity** (B1SHA)
+- Fixed: AzGuard denies every check while its own connection has an open transaction, and staff operations re-check permission inside theirs, so `CreatePage`, `SaveDraft`, `PublishRelease` and similar writes were always denied. Grants now use a second connection to the same database (`AuthorityConnection`). It opens only when a check needs it; plan for up to one extra PostgreSQL connection per staff worker.
+- Consequence: a grant written inside an operation's transaction is a separate commit, and a check does not see uncommitted staff changes.
+
+**core/tenancy**
+- Not in `bootstrap/providers.php` and used by no other package: an optional SaaS package.
+- Sound: host taken only from the validated request, generation-fenced host cache, session and guard dropped on entry and exit, fail-closed account status, one-time state/nonce/PKCE, algorithm allow-list, JWKS refetch cooldown.
+- Logged: token expiry not required and poisoned JWKS cache (R-15).
+
+**core/trust**
+- Sound: strict envelope fields, format/role/issuer binding, domain-separated Ed25519, receipts bound to installation, product, profile and domain, monotonic sequence guard, dual-signature root rotation.
+- Logged: root validity window is stored but not enforced (A-03).

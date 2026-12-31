@@ -86,10 +86,17 @@ Standard verification (`QA`): `composer analyse && composer lint:check && compos
 - **Target:** a bearer-token guard that returns an agent `Principal` with a delegating user; ignore the header.
 - **Accept:** a valid token lists tools; a staff session is not accepted; the header cannot change the recorded agent.
 
+### R-15 (P1) OIDC: require token expiry and never cache a bad key set
+- **Files:** `core/tenancy/src`, `IdTokenVerifier`, `JwksKeySet::fetch()`, `JwksKeySet::parseKeySet()`.
+- **Problem:** an ID token without `exp` is accepted, and `azp` is not checked when the token has several audiences. `fetch()` caches the body before parsing it, so one broken answer blocks login until the TTL ends.
+- **Target:** reject a missing `exp`; with more than one audience require `azp` to equal the client id; parse first and cache only a non-empty valid key set.
+- **Accept:** unit cases for no `exp`, two audiences without `azp`, and an empty JWKS answer followed by a good one that logs in.
+- **Verify:** `vendor/bin/phpunit --filter 'IdTokenVerifier|JwksKeySet'`
+
 ## Architectural Proposals (Needs Decision)
 
 ### A-01 (P0) How a deployment learns its installation id
-- **Done in A1SHA:** typed `ConfiguredInstallation` from `config/flexcms.php`; `TrustHostsMiddleware` attached to every content, publication and forms route, protected media and the panel; one active context (`ContextStateHolder`, mirrored to the container); tenant is the site's account; queued jobs no longer inherit the previous job's site.
+- **Done in 9bed4fb3:** typed `ConfiguredInstallation` from `config/flexcms.php`; `TrustHostsMiddleware` attached to every content, publication and forms route, protected media and the panel; one active context (`ContextStateHolder`, mirrored to the container); tenant is the site's account; queued jobs no longer inherit the previous job's site.
 - **Open:** `Host::application()` sets the id for the installer's own pool from `topology.json`. A deployment served by any other front controller must set `FLEXCMS_INSTALLATION_ID`; without it every site route and `/admin` answers 421.
 - **Options:** (a) the installer writes the variable to the deployment's environment file; (b) every front controller boots through `Host::application()`.
 - **Recommended:** (b), so credentials and identity come from one protected directory.
@@ -100,3 +107,9 @@ Standard verification (`QA`): `composer analyse && composer lint:check && compos
 - **Facts:** no consumer in `core/`, `packages/` or `app/` for `CascadeEvaluator`, `CrmSettingsHierarchy`, `ModuleSettingsContributor`, `SettingOverrideLayer`, `Entity*`, `PermissionCatalogContributor`, `RolePresetGrant`, `Expose{Rest,Wire,Mcp}`, `MoneyString`, `DateRangeValue`, `RetentionProfile` and others. `SettingsScopeLevel` (7 CRM levels), `CmsSettingsHierarchy` and `CrmSettingsHierarchy` describe the same idea in two incompatible ways.
 - **Trade-off:** removal is breaking for out-of-tree users that cannot be seen from this repository.
 - **Recommended:** confirm external use, then move CRM-only types to the CRM product and keep the string-based `SettingsScopeHierarchy` as the single model.
+
+### A-03 (P1) Enforce the validity window of trust roots
+- **Affected:** `core/trust` (`TrustRoots`, `EnvelopeVerifier`), `bootstrapper`, release tooling.
+- **Facts:** `validFrom` and `validUntil` are parsed and stored, but nothing checks them after rotation, so an expired root keeps verifying.
+- **Trade-off:** strict enforcement can lock out an offline installation that missed a rotation.
+- **Recommended:** refuse new releases and receipts signed under an expired root; keep verifying artifacts already installed; report it in `flex:doctor` 30 days ahead.

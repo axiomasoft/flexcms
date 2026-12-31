@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Identity;
 
 use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Identity\AzGuard\AuthorityConnection;
 use Flex\Identity\Http\StaffPanelRequestGuard;
 use Flex\Identity\Models\Customer;
 use Flex\Identity\Models\StaffUser;
@@ -32,14 +33,7 @@ final class IdentityServiceProvider extends ServiceProvider
         });
 
         $config = $this->app->make(ConfigRepository::class);
-        $defaultConnection = $config->get('database.default');
-        if (
-            $config->get('azguard.storages.default.connection') === null
-            && (! is_string($defaultConnection) || ! $config->has('database.connections.'.$defaultConnection))
-            && $config->has('database.connections.pgsql')
-        ) {
-            $config->set('azguard.storages.default.connection', 'pgsql');
-        }
+        AuthorityConnection::register($this->app, $config);
         if (! $config->has('auth.guards.'.StaffUser::AUTH_GUARD)) {
             $config->set('auth.guards.'.StaffUser::AUTH_GUARD, [
                 'driver' => 'session',

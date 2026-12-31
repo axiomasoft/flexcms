@@ -12,6 +12,7 @@ use Flex\Access\Principal;
 use Flex\Extensions\ExtensionsModule;
 use Flex\Forms\FormsModule;
 use Flex\Identity\Models\StaffUser;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\AssembledAppTestCase;
 
@@ -47,6 +48,7 @@ final class AssembledAuthorizationTest extends AssembledAppTestCase
 
         self::assertSame(AccessDecision::Allow, $this->decide($staff, $entity, $action), 'signed-in staff model');
         self::assertSame(AccessDecision::Allow, $this->decide($reference, $entity, $action), 'staff referenced by id');
+        DB::transaction(fn () => self::assertSame(AccessDecision::Allow, $this->decide($staff, $entity, $action), 're-check inside the operation transaction'));
 
         $this->enterSite($this->createSite('other'));
         self::assertSame(AccessDecision::Deny, $this->decide($staff, $entity, $action), 'grant must not reach another site');
