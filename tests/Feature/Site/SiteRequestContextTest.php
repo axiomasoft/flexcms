@@ -8,6 +8,7 @@ use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Identity\Models\StaffUser;
+use Flex\Media\Delivery\MediaSiteContextResolver;
 use Flex\Site\Http\TrustHostsMiddleware;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Context;
@@ -77,6 +78,15 @@ final class SiteRequestContextTest extends AssembledAppTestCase
         self::assertSame($this->siteId, $context->scope->scopeId);
         self::assertSame('main', $context->tenantId, 'tenant is the account that owns the site');
         self::assertSame($context, $this->app->make(ExecutionContext::class));
+    }
+
+    public function test_media_urls_resolve_the_site_by_handle(): void
+    {
+        $context = $this->app->make(MediaSiteContextResolver::class)->resolveByHandle('main');
+        self::assertSame($this->siteId, $context?->scope->scopeId);
+        self::assertSame('main', $context->tenantId);
+
+        $this->get('https://main.example.test/files/unknown/logo.png')->assertStatus(404);
     }
 
     public function test_queued_job_never_inherits_the_context_of_the_previous_job(): void

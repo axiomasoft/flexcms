@@ -14,9 +14,9 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 | 1 | core/sdk | audited | `OperationContext`, `Attributes/*`, `Settings/*`, `Entity/*`, `Access/*` | backlog-logged | 3ca971b3 |
 | 1 | core/extensions | audited | `ApplyPackage`, `ClaimRequest`, `RequestInstall`, `DisablePackage`, `PackageStore`, `ReadGrant`, `Access`, `HandlerPolicy`, `EnsureHandler`, `RunRequests` | improved, backlog-logged | 3ca971b3, 09b34064 |
 | 2 | core/access | audited | `PanelAccessChecker`, `CoreXAccessContextMapper`, `ModuleManifestPermissionSource`, `ScopedFieldPolicy`, `Principal`, `AuthOptions` | improved | 09b34064 |
-| 2 | core/identity | audited | `StaffUser`, `Customer`, `AdminAzGuardPanelProvider`, `StaffPanelRequestGuard`, `IdentityServiceProvider` | improved | 09b34064, B1SHA |
-| 2 | core/tenancy | audited | `TenantRuntimeManager`, `ResolveTenantFromHost`, `HostAccountResolver`, `AccountStatusGate`, `IdTokenVerifier`, `JwksKeySet` | sound, backlog-logged | B1SHA |
-| 2 | core/trust | audited | `EnvelopeVerifier`, `ReceiptVerifier`, `ReleaseVerifier`, `TrustRoots`, root rotation, sequence guard | sound, backlog-logged | B1SHA |
+| 2 | core/identity | audited | `StaffUser`, `Customer`, `AdminAzGuardPanelProvider`, `StaffPanelRequestGuard`, `IdentityServiceProvider` | improved | 09b34064, a875acd1 |
+| 2 | core/tenancy | audited | `TenantRuntimeManager`, `ResolveTenantFromHost`, `HostAccountResolver`, `AccountStatusGate`, `IdTokenVerifier`, `JwksKeySet` | sound, backlog-logged | a875acd1 |
+| 2 | core/trust | audited | `EnvelopeVerifier`, `ReceiptVerifier`, `ReleaseVerifier`, `TrustRoots`, root rotation, sequence guard | sound, backlog-logged | a875acd1 |
 | 3 | core/custom-fields | pending | | | |
 | 3 | core/workflow | pending | | | |
 | 3 | core/intl | pending | | | |
@@ -87,9 +87,14 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Guarded by `tests/Feature/Site/SiteRequestContextTest.php` (assembled route table, PostgreSQL).
 - Logged: `/admin` itself still answers 500 (R-12); content endpoints cannot resolve the block registry (R-13).
 
-**Grants inside a transaction: core/identity** (B1SHA)
+**Grants inside a transaction: core/identity** (a875acd1)
 - Fixed: AzGuard denies every check while its own connection has an open transaction, and staff operations re-check permission inside theirs, so `CreatePage`, `SaveDraft`, `PublishRelease` and similar writes were always denied. Grants now use a second connection to the same database (`AuthorityConnection`). It opens only when a check needs it; plan for up to one extra PostgreSQL connection per staff worker.
 - Consequence: a grant written inside an operation's transaction is a separate commit, and a check does not see uncommitted staff changes.
+
+**Media delivery and schema settings: packages/site, config** (B2SHA)
+- Fixed: `SiteDirectory` had no implementation, so every `/media/*` and `/files/*` URL answered 500.
+- Fixed: `corex-operations.schema` is mandatory and was set nowhere, so `flex:schema` and every operations or webhook store failed to construct. `config/corex-operations.php` now declares it.
+- Logged: `flex:schema` and the installer still stop at the missing host profile (A-04).
 
 **core/tenancy**
 - Not in `bootstrap/providers.php` and used by no other package: an optional SaaS package.

@@ -113,3 +113,12 @@ Standard verification (`QA`): `composer analyse && composer lint:check && compos
 - **Facts:** `validFrom` and `validUntil` are parsed and stored, but nothing checks them after rotation, so an expired root keeps verifying.
 - **Trade-off:** strict enforcement can lock out an offline installation that missed a rotation.
 - **Recommended:** refuse new releases and receipts signed under an expired root; keep verifying artifacts already installed; report it in `flex:doctor` 30 days ahead.
+
+### A-04 (P0) Nothing provides the verified host profile, so no database can be installed or migrated
+- **Affected:** `core/setup` (`SetupSchemaCommand`, `RunInstall`, `Host`), `core/system` (`DeploymentHealth`), release tooling.
+- **Facts:** `Flex\Setup\Contracts\ProfileRuntimeContext` has no implementation or binding in `core/`, `packages/`, `app/` or `bootstrap/`. `flex:schema` answers `missing_boot_plan`; `RunInstall::handle()` resolves it first; it also reads `bootstrap/registry.json`, which this tree does not contain.
+- **Options:** (a) the release build writes a signed profile file, and `core/setup` binds a file-backed implementation; (b) derive the profile at runtime from the compiled module registry.
+- **Trade-off:** (a) keeps the pinned schema-map and lock digests that `flex:schema` verifies; (b) is simpler but verifies nothing.
+- **Recommended:** (a), plus an unpinned development profile that is refused when `app.env` is `production`.
+- **Also:** `Host::application()` replaces connection credentials after config is loaded, so it must set `corex-operations.schema.{budget,tenant}.database` from the same specs.
+- **Accept:** `flex:schema --mode=apply` followed by `--mode=compare` reports `matches: true` on two empty databases.
