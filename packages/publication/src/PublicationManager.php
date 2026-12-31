@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Flex\Publication;
 
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Media\Publication\PreparedPlacement;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\ChangeSet;
@@ -16,7 +18,6 @@ use Flex\Publication\Data\ReleaseReceipt;
 use Flex\Publication\Data\ReleaseRef;
 use Flex\Publication\Data\ReleaseSummary;
 use Flex\Publication\Data\RenderedPageResponse;
-use Flex\Publication\Internal\ScopeContext;
 use Flex\Publication\Queries\ReadPublishedPage;
 use Flex\Publication\Queries\ResolvePage;
 
@@ -35,27 +36,26 @@ final readonly class PublicationManager
         private ReservedSubtreeRegistry $reservedSubtrees,
     ) {}
 
-    public function currentHead(object $scope): ReleaseRef
+    public function currentHead(ExecutionContext $scope): ReleaseRef
     {
         return $this->releases->head($scope);
     }
 
-    public function loadManifest(object $scope, ?int $releaseNo = null): ?Manifest
+    public function loadManifest(ExecutionContext $scope, ?int $releaseNo = null): ?Manifest
     {
-        $ctx = ScopeContext::from($scope);
         $ref = $releaseNo === null
-            ? $this->releases->head($ctx)
-            : new ReleaseRef($ctx->installationId, $ctx->siteId, $releaseNo);
+            ? $this->releases->head($scope)
+            : new ReleaseRef($scope->installationId, $scope->scope->scopeId, $releaseNo);
 
         if ($ref->releaseNo === null) {
             return null;
         }
 
-        return $this->releases->load($ctx, $ref);
+        return $this->releases->load($scope, $ref);
     }
 
     /** @return list<ReleaseSummary> */
-    public function history(object $scope): array
+    public function history(ExecutionContext $scope): array
     {
         return array_map(
             static fn (array $row): ReleaseSummary => ReleaseSummary::fromRow($row),
@@ -64,22 +64,22 @@ final readonly class PublicationManager
     }
 
     public function prepare(
-        object $scope,
-        object $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         ChangeSet $changeSet,
         string $sessionId,
     ): ReleaseCandidate {
         return $this->prepare->handle($scope, $viewer, $changeSet, $sessionId);
     }
 
-    public function publish(object $scope, object $viewer, PublishInput $input): ReleaseReceipt
+    public function publish(ExecutionContext $scope, Principal $viewer, PublishInput $input): ReleaseReceipt
     {
         return $this->publish->handle($scope, $viewer, $input);
     }
 
     public function publishChanges(
-        object $scope,
-        object $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         ChangeSet $changeSet,
         string $sessionId,
         ?string $operationKey = null,
@@ -99,8 +99,8 @@ final readonly class PublicationManager
      * @param  list<PreparedPlacement>  $grants
      */
     public function rollbackTo(
-        object $scope,
-        object $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         int $targetReleaseNo,
         string $sessionId,
         array $grants = [],
@@ -135,12 +135,12 @@ final readonly class PublicationManager
         return $this->publishChanges($scope, $viewer, $changeSet, $sessionId, $operationKey);
     }
 
-    public function resolve(object $scope, ?object $viewer, PageRequest $request): PageView
+    public function resolve(ExecutionContext $scope, ?Principal $viewer, PageRequest $request): PageView
     {
         return $this->resolvePage->handle($scope, $viewer, $request);
     }
 
-    public function renderPageResponse(object $scope, ?object $viewer, string $rawUri, string $requestHost = ''): RenderedPageResponse
+    public function renderPageResponse(ExecutionContext $scope, ?Principal $viewer, string $rawUri, string $requestHost = ''): RenderedPageResponse
     {
         return $this->reader->renderResponse($scope, $viewer, $rawUri, $requestHost);
     }

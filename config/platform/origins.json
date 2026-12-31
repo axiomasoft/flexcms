@@ -916,8 +916,8 @@
         "path": "core/runtime",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "416f2c845e2e8ea9e5aef05be9cb02b5701711325b383a16bc2370c75bd9479d",
-        "sha1": "fe0a0ed5e78a13321c7ee742472eb31ed65c5962",
+        "sha256": "0114bb0ff159ab61268bcfdc2c9fb1fb2e49700c51e0183ef385e5a2cc76361c",
+        "sha1": "cbec5d656ad3ebb30f1790eb61cfd9f0802cd619",
         "license": "MIT",
         "requires": {
             "axiomasoft/packman-schema": "^0.1",
@@ -938,7 +938,7 @@
             "laravel/framework": "^13.0",
             "php": ">=8.5 <8.7"
         },
-        "bytes": 138995
+        "bytes": 139034
     },
     "flexcms/scheduler": {
         "url": "https://github.com/axiomasoft/corex.git",

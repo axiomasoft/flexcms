@@ -13,7 +13,6 @@ use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Contracts\SnapshotVerifier;
 use Flex\Publication\Exceptions\PublicationException;
-use Flex\Publication\Internal\ScopeContext;
 use Flex\Publication\Support\SnapshotNormalizer;
 
 final readonly class StudioPoints implements SnapshotVerifier
@@ -36,14 +35,10 @@ final readonly class StudioPoints implements SnapshotVerifier
         return ($this->prepareCallback)($scope, $viewer, $key, $revision);
     }
 
-    public function confirm(object $scope, object $viewer, string $collectionName, array $snapshotData): array
+    public function confirm(ExecutionContext $scope, Principal $viewer, string $collectionName, array $snapshotData): array
     {
-        if (! $viewer instanceof Principal) {
-            return ['status' => 'denied', 'reason' => 'invalid_scope', 'actualDigest' => ''];
-        }
-        $ctx = ScopeContext::from($scope)->toExecutionContext();
         try {
-            $verified = SnapshotNormalizer::verifyAndNormalize($ctx, $snapshotData, $collectionName);
+            $verified = SnapshotNormalizer::verifyAndNormalize($scope, $snapshotData, $collectionName);
         } catch (PublicationException $e) {
             return [
                 'status' => $e->httpStatus === 403 ? 'denied' : 'source_changed',
@@ -60,7 +55,7 @@ final readonly class StudioPoints implements SnapshotVerifier
         }
 
         $key = new CollectionKey(collection: $collectionName, filters: ['collectionKey' => (string) $verified['collectionKey']]);
-        $check = ($this->confirmCallback)($ctx, $viewer, new ExpectedSourceDigest($key, $verified['sourceDigest']));
+        $check = ($this->confirmCallback)($scope, $viewer, new ExpectedSourceDigest($key, $verified['sourceDigest']));
 
         $result = ['status' => $check->status];
         if ($check->reason !== null) {

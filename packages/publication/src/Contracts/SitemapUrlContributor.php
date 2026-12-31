@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Contracts;
 
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Data\Manifest;
 
 /**
@@ -22,5 +23,5 @@ interface SitemapUrlContributor
      *     targetKey?: string,
      * }>
      */
-    public function contribute(object $scope, Manifest $manifest): array;
+    public function contribute(ExecutionContext $scope, Manifest $manifest): array;
 }

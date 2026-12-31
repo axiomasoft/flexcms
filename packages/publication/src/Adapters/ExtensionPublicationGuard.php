@@ -16,7 +16,6 @@ use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\ExpectedHead;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Exceptions\PublicationException;
-use Flex\Publication\Internal\ScopeContext;
 use Flex\Render\Data\BlockRegistry;
 
 final readonly class ExtensionPublicationGuard implements PublicationGuard
@@ -28,14 +27,13 @@ final readonly class ExtensionPublicationGuard implements PublicationGuard
         private ?BlockRegistry $blocks = null,
     ) {}
 
-    public function assertCanAdvance(object $scope, ExpectedHead $expected, Manifest $manifest): void
+    public function assertCanAdvance(ExecutionContext $scope, ExpectedHead $expected, Manifest $manifest): void
     {
         if (! $this->blocks instanceof BlockRegistry || ! isset($this->blocks->blocks['extension.notice'])) {
             return;
         }
 
-        $ctx = ScopeContext::from($scope)->toExecutionContext();
-        $before = $this->releases->load($ctx, $this->releases->head($ctx));
+        $before = $this->releases->load($scope, $this->releases->head($scope));
         $sameBindings = $before instanceof Manifest && $before->activeExtensions === $manifest->activeExtensions;
         $bindings = array_values(array_filter(
             $manifest->activeExtensions,
@@ -47,10 +45,10 @@ final readonly class ExtensionPublicationGuard implements PublicationGuard
                 if ($sameBindings && ($before->nodes[$id][$locale] ?? null) === $number) {
                     continue;
                 }
-                $key = new RevisionKey(new DocumentKey($ctx, $id, $locale), $number);
-                $body = $this->documents->read($ctx, $key)->body;
+                $key = new RevisionKey(new DocumentKey($scope, $id, $locale), $number);
+                $body = $this->documents->read($scope, $key)->body;
                 if ($body instanceof PageBody) {
-                    $this->checkSlots($ctx, $body->slots, $bindings);
+                    $this->checkSlots($scope, $body->slots, $bindings);
                 }
             }
         }

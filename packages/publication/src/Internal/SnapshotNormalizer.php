@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Internal;
 
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Exceptions\PublicationException;
 
 /**
@@ -42,12 +43,11 @@ final class SnapshotNormalizer
      *     canonical: array<string, mixed>
      * }
      */
-    public static function verifyAndNormalize(object $scope, array $snapshotData, string $collectionName = ''): array
+    public static function verifyAndNormalize(ExecutionContext $scope, array $snapshotData, string $collectionName = ''): array
     {
-        $ctx = ScopeContext::from($scope);
         if (
-            ($snapshotData['installationId'] ?? null) !== $ctx->installationId
-            || ($snapshotData['siteId'] ?? null) !== $ctx->siteId
+            ($snapshotData['installationId'] ?? null) !== $scope->installationId
+            || ($snapshotData['siteId'] ?? null) !== $scope->scope->scopeId
         ) {
             throw new PublicationException(
                 'snapshot_scope_mismatch',
@@ -58,7 +58,7 @@ final class SnapshotNormalizer
         }
 
         $locale = $snapshotData['locale'] ?? null;
-        if (! is_string($locale) || $locale !== $ctx->locale) {
+        if (! is_string($locale) || $locale !== $scope->locale) {
             throw new PublicationException(
                 'snapshot_locale_mismatch',
                 422,
@@ -270,10 +270,10 @@ final class SnapshotNormalizer
         $actualDigest = hash('sha256', json_encode([
             'city' => $city,
             'collection' => $key,
-            'installationId' => $ctx->installationId,
+            'installationId' => $scope->installationId,
             'items' => $items,
-            'locale' => $ctx->locale,
-            'siteId' => $ctx->siteId,
+            'locale' => $scope->locale,
+            'siteId' => $scope->scope->scopeId,
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
         if (! hash_equals($expectedDigest, $actualDigest)) {
             throw new PublicationException(
@@ -301,9 +301,9 @@ final class SnapshotNormalizer
             'revision' => $revision,
             'canonical' => [
                 'revision' => $revision,
-                'installationId' => $ctx->installationId,
-                'siteId' => $ctx->siteId,
-                'locale' => $ctx->locale,
+                'installationId' => $scope->installationId,
+                'siteId' => $scope->scope->scopeId,
+                'locale' => $scope->locale,
                 'schemaVersion' => $schemaVersion,
                 'collection' => $key,
                 'city' => $city,

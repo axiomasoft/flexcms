@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Seo;
 
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Data\ReleaseRef;
@@ -16,7 +17,7 @@ final readonly class RobotsGenerator
 {
     public function __construct(private ReleaseRepository $releases) {}
 
-    public function generate(object $scope, ?ReleaseRef $ref = null): string
+    public function generate(ExecutionContext $scope, ?ReleaseRef $ref = null): string
     {
         $targetRef = $ref ?? $this->releases->head($scope);
         $manifest = $targetRef->releaseNo === null ? null : $this->releases->load($scope, $targetRef);

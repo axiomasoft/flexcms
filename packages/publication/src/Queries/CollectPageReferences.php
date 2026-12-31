@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace Flex\Publication\Queries;
 
 use AzGuard\Kernel\Identity\SubjectRef;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\BlockSnapshotRegistry;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Internal\CanonicalJson;
-use Flex\Publication\Internal\ScopeContext;
 use Throwable;
 
 /**
@@ -61,14 +62,13 @@ final class CollectPageReferences
      *     }>
      * }
      */
-    public function plan(object $scope, ?object $viewer, int|string $releaseNo, array $placements): array
+    public function plan(ExecutionContext $scope, ?Principal $viewer, int|string $releaseNo, array $placements): array
     {
-        $ctx = ScopeContext::from($scope);
-        $subject = ($viewer !== null && method_exists($viewer, 'subject')) ? $viewer->subject() : null;
+        $subject = ($viewer instanceof Principal && method_exists($viewer, 'subject')) ? $viewer->subject() : null;
         $subjectKey = $subject instanceof SubjectRef ? $subject->key() : 'guest';
-        $kindEnum = ($viewer !== null && method_exists($viewer, 'kind')) ? $viewer->kind() : null;
+        $kindEnum = ($viewer instanceof Principal && method_exists($viewer, 'kind')) ? $viewer->kind() : null;
         $kind = is_object($kindEnum) && property_exists($kindEnum, 'value') && is_string($kindEnum->value) ? $kindEnum->value : 'guest';
-        $version = ($viewer !== null && property_exists($viewer, 'version') && is_int($viewer->version)) ? $viewer->version : '';
+        $version = ($viewer instanceof Principal && property_exists($viewer, 'version') && is_int($viewer->version)) ? $viewer->version : '';
         $viewerKey = $kind.':'.$subjectKey.':'.$version;
 
         $groups = [];
@@ -94,12 +94,13 @@ final class CollectPageReferences
             $entityPrefix = is_string($placement['entityPrefix'] ?? null) ? $placement['entityPrefix'] : '';
 
             $groupKey = CanonicalJson::hash([
-                $ctx->physicalKey(),
-                $ctx->installationId,
-                $ctx->siteId,
-                $ctx->restoreEpoch,
-                $ctx->locale,
-                $ctx->channel,
+                $scope->tenantId,
+                $scope->appId,
+                $scope->installationId,
+                $scope->scope->scopeId,
+                $scope->restoreEpoch,
+                $scope->locale,
+                $scope->channel,
                 $releaseNo,
                 $viewerKey,
                 $source,
@@ -167,8 +168,8 @@ final class CollectPageReferences
      * }
      */
     public function collect(
-        object $scope,
-        ?object $viewer,
+        ExecutionContext $scope,
+        ?Principal $viewer,
         Manifest $manifest,
         array $placements,
         ?callable $customLoader = null,
@@ -201,7 +202,7 @@ final class CollectPageReferences
                         $registry = app(BlockSnapshotRegistry::class);
                     }
                     $provider = $registry?->forSource($group['source']);
-                    if ($provider !== null && $viewer !== null) {
+                    if ($provider !== null && $viewer instanceof Principal) {
                         $providerCalls++;
                         $loadedItems = $provider->loadGroupItems($scope, $viewer, $manifest, $group);
                         if ($loadedItems === null) {

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Cache;
 
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Kernel\Runtime\Resettable;
 use Flex\Publication\Contracts\PageCache;
 use Flex\Publication\Internal\CanonicalJson;
-use Flex\Publication\Internal\ScopeContext;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Support\Facades\Cache;
@@ -38,48 +38,47 @@ final class LaravelPageCache implements PageCache, Resettable
      * Builds a deterministic cache key scoped to (installation, site, epoch, release_no, path, locale).
      */
     public static function buildKey(
-        object $scope,
+        ExecutionContext $scope,
         int $releaseNo,
         string $path,
         string $locale,
         string $representation = 'html',
         int $contractVersion = 1,
     ): string {
-        $ctx = ScopeContext::from($scope);
-
         return 'pub:page:'.CanonicalJson::hash([
-            $ctx->physicalKey(),
-            $ctx->installationId,
-            $ctx->siteId,
-            $ctx->restoreEpoch,
+            $scope->tenantId,
+            $scope->appId,
+            $scope->installationId,
+            $scope->scope->scopeId,
+            $scope->restoreEpoch,
             $releaseNo,
             $path,
             $locale,
-            $ctx->channel,
+            $scope->channel,
             $representation,
             $contractVersion,
         ]);
     }
 
-    public function switchRelease(object $scope, int $releaseNo): void
+    public function switchRelease(ExecutionContext $scope, int $releaseNo): void
     {
         $ttl = $this->boundedTtl();
         $this->store()->put($this->releasePointerKey($scope), $releaseNo, $ttl);
     }
 
-    public function activeRelease(object $scope): ?int
+    public function activeRelease(ExecutionContext $scope): ?int
     {
         $value = $this->store()->get($this->releasePointerKey($scope));
 
         return is_int($value) ? $value : null;
     }
 
-    public function switchGeneration(object $scope, int $generation): void
+    public function switchGeneration(ExecutionContext $scope, int $generation): void
     {
         $this->switchRelease($scope, $generation);
     }
 
-    public function activeGeneration(object $scope): ?int
+    public function activeGeneration(ExecutionContext $scope): ?int
     {
         return $this->activeRelease($scope);
     }
@@ -128,14 +127,12 @@ final class LaravelPageCache implements PageCache, Resettable
         $this->localKeys = [];
     }
 
-    private function releasePointerKey(object $scope): string
+    private function releasePointerKey(ExecutionContext $scope): string
     {
-        $ctx = ScopeContext::from($scope);
-
         return 'pub:rel-ptr:'.CanonicalJson::hash([
-            $ctx->installationId,
-            $ctx->siteId,
-            $ctx->restoreEpoch,
+            $scope->installationId,
+            $scope->scope->scopeId,
+            $scope->restoreEpoch,
         ]);
     }
 

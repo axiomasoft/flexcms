@@ -7,6 +7,8 @@ namespace Flex\Publication\Queries;
 use Closure;
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\Editing\ResolveField;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\BlockSnapshotRegistry;
 use Flex\Publication\Cache\CachePolicyRegistry;
 use Flex\Publication\Contracts\ExtensionGate;
@@ -22,7 +24,6 @@ use Flex\Publication\Enums\CacheEnvelope;
 use Flex\Publication\Internal\CanonicalJson;
 use Flex\Publication\Internal\PublicationAuthorizer;
 use Flex\Publication\Internal\ReleaseStore;
-use Flex\Publication\Internal\ScopeContext;
 use Flex\Publication\Redirects\RedirectManager;
 use Flex\Publication\Seo\SeoGraphBuilder;
 use Flex\Render\Data\BlockRegistry;
@@ -88,15 +89,15 @@ final class ReadPublishedPage
     }
 
     public function renderResponse(
-        object $scope,
-        ?object $viewer,
+        ExecutionContext $scope,
+        ?Principal $viewer,
         string $rawUri,
         string $requestHost = '',
     ): RenderedPageResponse {
         return RenderedPageResponse::fromArray($this->handle($scope, $viewer, $rawUri, $requestHost));
     }
 
-    public function renderViewResponse(object $scope, PageView $view): RenderedPageResponse
+    public function renderViewResponse(ExecutionContext $scope, PageView $view): RenderedPageResponse
     {
         return RenderedPageResponse::fromArray($this->render($scope, $view));
     }
@@ -105,8 +106,8 @@ final class ReadPublishedPage
      * @return array<string, mixed>
      */
     public function handle(
-        object $scope,
-        ?object $viewer,
+        ExecutionContext $scope,
+        ?Principal $viewer,
         string $rawUri,
         string $requestHost = '',
     ): array {
@@ -122,15 +123,15 @@ final class ReadPublishedPage
      *
      * @return array<string, mixed>
      */
-    public function renderView(object $scope, PageView $view): array
+    public function renderView(ExecutionContext $scope, PageView $view): array
     {
         return $this->render($scope, $view);
     }
 
     /** @param Closure(array<string, mixed>): Response $respond */
     public function respond(
-        object $scope,
-        ?object $viewer,
+        ExecutionContext $scope,
+        ?Principal $viewer,
         string $rawUri,
         string $requestHost,
         Closure $respond,
@@ -138,9 +139,7 @@ final class ReadPublishedPage
         $view = $this->resolvePage->handle($scope, $viewer, new PageRequest($rawUri, $requestHost, 'html'));
         $next = fn (): Response => $respond($this->render($scope, $view));
 
-        $exec = ScopeContext::from($scope)->toExecutionContext();
-
-        return $this->publicBlocks?->respond($exec, $view, $next) ?? $next();
+        return $this->publicBlocks?->respond($scope, $view, $next) ?? $next();
     }
 
     /**
@@ -183,9 +182,8 @@ final class ReadPublishedPage
     }
 
     /** @return array<string, mixed> */
-    private function render(object $scope, PageView $view): array
+    private function render(ExecutionContext $scope, PageView $view): array
     {
-        $ctx = ScopeContext::from($scope);
         if ($view->isRedirect()) {
             return [
                 'status' => $view->status,
@@ -222,7 +220,7 @@ final class ReadPublishedPage
                 .'<p><a href="/">Back to home</a></p>'
                 .'</section>';
             $html = $this->renderSiteLayout(
-                locale: $ctx->locale,
+                locale: $scope->locale,
                 canonicalUrl: '',
                 seo: ['title' => $errorTitle, 'index' => false],
                 styles: [],
@@ -232,7 +230,7 @@ final class ReadPublishedPage
                 theme: $view->theme !== '' ? $view->theme : 'agency',
                 generation: $view->generation,
                 blocks: [],
-                siteId: $ctx->siteId,
+                siteId: $scope->scope->scopeId,
                 tokens: [],
             );
             $out = [
@@ -271,13 +269,12 @@ final class ReadPublishedPage
             ];
         }
 
-        $exec = $ctx->toExecutionContext();
         $rendered = $this->renderPage->handle(
-            $exec,
+            $scope,
             new PagePresentation(
                 pageId: (string) $view->nodeId,
                 theme: $view->theme,
-                blocks: $this->publicBlocks?->present($exec, $view) ?? $view->presentations,
+                blocks: $this->publicBlocks?->present($scope, $view) ?? $view->presentations,
                 registry: $view->pinnedRegistry ?? $this->registry,
             ),
             RenderMode::Public,
@@ -303,7 +300,7 @@ final class ReadPublishedPage
             theme: $view->theme,
             generation: $view->generation,
             blocks: $view->blocks,
-            siteId: $ctx->siteId,
+            siteId: $scope->scope->scopeId,
             tokens: $tokens,
             globals: $view->globals,
         );

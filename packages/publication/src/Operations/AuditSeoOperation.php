@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Flex\Publication\Operations;
 
 use Flex\Content\Contracts\DocumentRepository;
+use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\RevisionKey;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\Manifest;
-use Flex\Publication\Internal\ContentBridge;
 use Flex\Publication\Redirects\RedirectManager;
 use Flex\Tools\Attributes\McpExposure;
 use Flex\Tools\Attributes\ToolAnnotations;
@@ -57,10 +57,9 @@ final readonly class AuditSeoOperation
         if ($manifest instanceof Manifest) {
             foreach ($manifest->documents as $nodeId => $locales) {
                 foreach ($locales as $locale => $revision) {
-                    $rev = ContentBridge::readRevision(
-                        $this->documents,
+                    $rev = $this->documents->read(
                         $ctx,
-                        new RevisionKey(ContentBridge::documentKey($ctx, $nodeId, $locale), $revision),
+                        new RevisionKey(new DocumentKey($ctx, $nodeId, $locale), $revision),
                     );
                     if (! $rev->body instanceof PageBody) {
                         continue;

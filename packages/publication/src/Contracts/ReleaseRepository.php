@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Publication\Contracts;
 
 use DateTimeImmutable;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Data\ExpectedHead;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Data\PublishedGrantKey;
@@ -20,21 +21,21 @@ interface ReleaseRepository
 {
     public function db(): ConnectionInterface;
 
-    public function ensureHead(object $scope): void;
+    public function ensureHead(ExecutionContext $scope): void;
 
-    public function head(object $scope): ReleaseRef;
+    public function head(ExecutionContext $scope): ReleaseRef;
 
-    public function lockHead(object $scope): ReleaseRef;
+    public function lockHead(ExecutionContext $scope): ReleaseRef;
 
-    public function sharedLockHead(object $scope): void;
+    public function sharedLockHead(ExecutionContext $scope): void;
 
-    public function load(object $scope, ReleaseRef $ref): ?Manifest;
+    public function load(ExecutionContext $scope, ReleaseRef $ref): ?Manifest;
 
     /** @return ?array<string, mixed> */
-    public function findReceiptByOperationKey(object $scope, string $operationKey): ?array;
+    public function findReceiptByOperationKey(ExecutionContext $scope, string $operationKey): ?array;
 
     public function insertRelease(
-        object $scope,
+        ExecutionContext $scope,
         Manifest $manifest,
         string $operationKey,
         string $inputHash,
@@ -44,30 +45,30 @@ interface ReleaseRepository
         DateTimeImmutable $createdAt,
     ): void;
 
-    public function insertRoutes(object $scope, int $releaseNo, RouteMap $routeMap): void;
+    public function insertRoutes(ExecutionContext $scope, int $releaseNo, RouteMap $routeMap): void;
 
-    public function advance(object $scope, ExpectedHead $expected, Manifest $manifest): bool;
+    public function advance(ExecutionContext $scope, ExpectedHead $expected, Manifest $manifest): bool;
 
     /** @return ?array{release_no: int, locale: string, kind: string, owner: string, target: string, canonical_path: ?string} */
     public function resolveRoute(
-        object $scope,
+        ExecutionContext $scope,
         string $locale,
         string $normalizedPath,
         ?int $pinnedReleaseNo = null,
     ): ?array;
 
-    public function containsPlacementInActiveHead(object $scope, PublishedGrantKey $key): bool;
+    public function containsPlacementInActiveHead(ExecutionContext $scope, PublishedGrantKey $key): bool;
 
-    public function isPlacementRetained(object $scope, string $grantId, int $version): bool;
-
-    /** @return list<array<string, mixed>> */
-    public function listReleases(object $scope): array;
+    public function isPlacementRetained(ExecutionContext $scope, string $grantId, int $version): bool;
 
     /** @return list<array<string, mixed>> */
-    public function listRoutesForRelease(object $scope, int $releaseNo): array;
+    public function listReleases(ExecutionContext $scope): array;
+
+    /** @return list<array<string, mixed>> */
+    public function listRoutesForRelease(ExecutionContext $scope, int $releaseNo): array;
 
     public function issuePreviewToken(
-        object $scope,
+        ExecutionContext $scope,
         string $documentId,
         string $locale,
         int $draftVersion,
@@ -77,5 +78,5 @@ interface ReleaseRepository
     ): string;
 
     /** @return ?array{installation_id: string, site_id: string, document_id: string, locale: string, draft_version: int, issued_by: string, expires_at: string} */
-    public function consumePreviewToken(object $scope, string $tokenHash, ?DateTimeImmutable $now = null): ?array;
+    public function consumePreviewToken(ExecutionContext $scope, string $tokenHash, ?DateTimeImmutable $now = null): ?array;
 }

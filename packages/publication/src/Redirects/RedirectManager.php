@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Redirects;
 
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Exceptions\PublicationException;
-use Flex\Publication\Internal\ScopeContext;
 use Flex\Publication\Routes\CompileRoutes;
 
 /**
@@ -17,7 +17,7 @@ final readonly class RedirectManager
     public function __construct(private RedirectRepository $repository) {}
 
     /** @return ?array{id: string, locale: string, sourcePath: string, targetPath: string, statusCode: int, active: bool} */
-    public function match(object $scope, string $rawPath, ?string $locale = null): ?array
+    public function match(ExecutionContext $scope, string $rawPath, ?string $locale = null): ?array
     {
         $normalized = CompileRoutes::normalizeRequestPath($rawPath)['normalized'];
 
@@ -25,13 +25,13 @@ final readonly class RedirectManager
     }
 
     /** @return list<array{id: string, locale: string, sourcePath: string, targetPath: string, statusCode: int, active: bool}> */
-    public function all(object $scope, ?string $locale = null): array
+    public function all(ExecutionContext $scope, ?string $locale = null): array
     {
         return $this->repository->listAll($scope, $locale);
     }
 
     public function save(
-        object $scope,
+        ExecutionContext $scope,
         string $sourcePath,
         ?string $targetPath,
         int $statusCode = 301,
@@ -42,8 +42,7 @@ final readonly class RedirectManager
             throw new PublicationException('invalid_redirect_status', 422, 'Redirect status code must be 301, 302, 307, 308, or 410.');
         }
 
-        $ctx = ScopeContext::from($scope);
-        $loc = $locale ?? $ctx->locale;
+        $loc = $locale ?? $scope->locale;
         $normalized = CompileRoutes::normalizeRequestPath($sourcePath)['normalized'];
         $target = '';
 
@@ -72,10 +71,10 @@ final readonly class RedirectManager
             }
         }
 
-        $this->repository->upsert($ctx, $normalized, $target, $statusCode, $active, $loc);
+        $this->repository->upsert($scope, $normalized, $target, $statusCode, $active, $loc);
     }
 
-    public function remove(object $scope, string $sourcePath, ?string $locale = null): void
+    public function remove(ExecutionContext $scope, string $sourcePath, ?string $locale = null): void
     {
         $normalized = CompileRoutes::normalizeRequestPath($sourcePath)['normalized'];
         $this->repository->delete($scope, $normalized, $locale);
@@ -91,10 +90,9 @@ final readonly class RedirectManager
      *     rewrites: list<array{locale: string, sourcePath: string, fromTarget: string, toTarget: string}>,
      * }
      */
-    public function compressChains(object $scope, ?string $locale = null): array
+    public function compressChains(ExecutionContext $scope, ?string $locale = null): array
     {
-        $ctx = ScopeContext::from($scope);
-        $all = $this->repository->listAll($ctx, $locale);
+        $all = $this->repository->listAll($scope, $locale);
 
         /** @var array<string, array<string, array{id: string, locale: string, sourcePath: string, targetPath: string, statusCode: int, active: bool}>> $byLocale */
         $byLocale = [];
@@ -144,7 +142,7 @@ final readonly class RedirectManager
                 }
 
                 if ($hops > 0 && $cursor !== $row['targetPath']) {
-                    $this->repository->upsert($ctx, $sourcePath, $cursor, $row['statusCode'], true, $loc);
+                    $this->repository->upsert($scope, $sourcePath, $cursor, $row['statusCode'], true, $loc);
                     $rewrites[] = [
                         'locale' => $loc,
                         'sourcePath' => $sourcePath,

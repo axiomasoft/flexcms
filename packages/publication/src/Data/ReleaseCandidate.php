@@ -6,8 +6,8 @@ namespace Flex\Publication\Data;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Contracts\CatalogRouteAdapter;
-use Flex\Publication\Internal\ScopeContext;
 
 readonly class ReleaseCandidate
 {
@@ -22,7 +22,7 @@ readonly class ReleaseCandidate
     public function __construct(
         public string $candidateId,
         public string $impactRef,
-        public ScopeContext $scope,
+        public ExecutionContext $scope,
         public string $ownerId,
         public string $permissionVersion,
         public string $release,
@@ -69,7 +69,7 @@ readonly class ReleaseCandidate
         return [
             'candidateId' => $this->candidateId,
             'impactRef' => $this->impactRef,
-            'scope' => $this->scope->toArray(),
+            'scope' => $this->scope->toScalarProjection(),
             'ownerId' => $this->ownerId,
             'permissionVersion' => $this->permissionVersion,
             'release' => $this->release,
@@ -98,7 +98,7 @@ readonly class ReleaseCandidate
         foreach ($rawScope as $k => $v) {
             $scopeMap[(string) $k] = $v;
         }
-        $scope = ScopeContext::fromArray($scopeMap);
+        $scope = ExecutionContext::fromScalarProjection($scopeMap);
 
         $revisionHashes = [];
         if (is_array($data['revisionHashes'] ?? null)) {

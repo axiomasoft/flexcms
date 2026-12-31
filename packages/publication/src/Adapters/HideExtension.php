@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Adapters;
 
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\FallbackRequest;
 use Flex\Publication\Data\PublishInput;
@@ -22,7 +24,7 @@ final readonly class HideExtension
         private PublicationAuthorizer $authorizer = new PublicationAuthorizer,
     ) {}
 
-    public function handle(object $scope, ?object $viewer, FallbackRequest $request): ReleaseReceipt
+    public function handle(ExecutionContext $scope, ?Principal $viewer, FallbackRequest $request): ReleaseReceipt
     {
         $principal = $this->authorizer->assertAllowed($scope, $viewer, 'disable');
 
@@ -57,7 +59,7 @@ final readonly class HideExtension
             );
         }
 
-        if (! is_object($viewer)) {
+        if (! $viewer instanceof Principal) {
             throw new PublicationException('authentication_required', 401, 'Authenticated viewer is required.');
         }
         $candidate = $this->prepareFallback->handle($scope, $viewer, $request);

@@ -20,7 +20,7 @@ final readonly class PipelineHooks
     /** @var Closure(): int */
     private Closure $monotonicClockNsFn;
 
-    /** @var Closure(ScopeContext, OperationRequestEnvelope, CompiledOperationSpec): object */
+    /** @var Closure(ScopeContext, OperationRequestEnvelope, CompiledOperationSpec): ScopeContext */
     private Closure $contextFactoryFn;
 
     /**
@@ -43,8 +43,8 @@ final readonly class PipelineHooks
      * @param  Closure(ScopeContext, CompiledOperationSpec, array<array-key, mixed>): array<array-key, mixed>  $flsReadProjectorFn
      * @param  Closure(ScopeContext, CompiledOperationSpec): void  $dirtySetSignalerFn
      * @param  (Closure(): int)|null  $monotonicClockNsFn  Defaults to `hrtime(true)`.
-     * @param  (Closure(ScopeContext, OperationRequestEnvelope, CompiledOperationSpec): object)|null  $contextFactoryFn
-     *                                                                                                                   Builds the scenario execution context passed as the 2nd argument of `execute()`; defaults to the ScopeContext.
+     * @param  (Closure(ScopeContext, OperationRequestEnvelope, CompiledOperationSpec): ScopeContext)|null  $contextFactoryFn
+     *                                                                                                                         Builds the scenario execution context passed as the 2nd argument of `execute()`; defaults to the ScopeContext.
      */
     public function __construct(
         private Closure $schemaValidatorFn,
@@ -66,7 +66,7 @@ final readonly class PipelineHooks
     ) {
         $this->monotonicClockNsFn = $monotonicClockNsFn ?? static fn (): int => (int) hrtime(true);
         $this->contextFactoryFn = $contextFactoryFn
-            ?? static fn (ScopeContext $scope, OperationRequestEnvelope $envelope, CompiledOperationSpec $spec): object => $scope;
+            ?? static fn (ScopeContext $scope, OperationRequestEnvelope $envelope, CompiledOperationSpec $spec): ScopeContext => $scope;
     }
 
     /**
@@ -174,7 +174,7 @@ final readonly class PipelineHooks
     }
 
     #[\NoDiscard]
-    public function contextFactory(ScopeContext $scope, OperationRequestEnvelope $envelope, CompiledOperationSpec $spec): object
+    public function contextFactory(ScopeContext $scope, OperationRequestEnvelope $envelope, CompiledOperationSpec $spec): ScopeContext
     {
         return ($this->contextFactoryFn)($scope, $envelope, $spec);
     }

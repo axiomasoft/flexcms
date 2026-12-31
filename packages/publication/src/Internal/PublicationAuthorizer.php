@@ -8,6 +8,7 @@ use Flex\Access\Contracts\AccessChecker;
 use Flex\Access\Contracts\AccessDecider;
 use Flex\Content\Documents\Revision;
 use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Exceptions\PublicationException;
 use Illuminate\Contracts\Auth\Guard;
 
@@ -22,8 +23,8 @@ final class PublicationAuthorizer
     ) {}
 
     public function assertAllowed(
-        object $scope,
-        ?object $viewer,
+        ExecutionContext $scope,
+        ?Principal $viewer,
         string $right = 'publish',
     ): Principal {
         $principal = $this->resolvePrincipal($viewer);
@@ -46,8 +47,8 @@ final class PublicationAuthorizer
      * @param  list<Revision>  $affectedRevisions
      */
     public function assertDocumentsAllowed(
-        object $scope,
-        ?object $viewer,
+        ExecutionContext $scope,
+        ?Principal $viewer,
         array $affectedRevisions,
         string $right = 'publish',
     ): Principal {
@@ -71,18 +72,16 @@ final class PublicationAuthorizer
         return $principal;
     }
 
-    public function assertPublicReadContext(object $scope, ?object $viewer): void
+    public function assertPublicReadContext(ExecutionContext $scope, ?Principal $viewer): void
     {
-        $ctx = ScopeContext::from($scope);
-        if ($ctx->installationId === '' || $ctx->siteId === '') {
+        if ($scope->installationId === '' || $scope->scope->scopeId === '') {
             throw new PublicationException('hidden', 404, 'Site context is missing.');
         }
     }
 
-    public function assertWorkerContext(object $scope, ?object $viewer): void
+    public function assertWorkerContext(ExecutionContext $scope, ?Principal $viewer): void
     {
-        $ctx = ScopeContext::from($scope);
-        if ($ctx->installationId === '' || $ctx->siteId === '') {
+        if ($scope->installationId === '' || $scope->scope->scopeId === '') {
             throw new PublicationException('hidden', 404, 'Worker site context is missing.');
         }
     }
@@ -90,16 +89,15 @@ final class PublicationAuthorizer
     /**
      * @return array{principal: Principal, permissionVersion: string}
      */
-    public function lockAndVerify(object $scope, ?object $viewer, string $right = 'publish'): array
+    public function lockAndVerify(ExecutionContext $scope, ?Principal $viewer, string $right = 'publish'): array
     {
         $principal = $this->assertAllowed($scope, $viewer, $right);
-        $ctx = ScopeContext::from($scope);
         $permVersion = CanonicalJson::hash([
-            'installationId' => $ctx->installationId,
-            'siteId' => $ctx->siteId,
+            'installationId' => $scope->installationId,
+            'siteId' => $scope->scope->scopeId,
             'principalId' => $principal->principalId(),
             'right' => $right,
-            'version' => $ctx->version,
+            'restoreEpoch' => $scope->restoreEpoch,
         ]);
 
         return [
@@ -108,12 +106,12 @@ final class PublicationAuthorizer
         ];
     }
 
-    public function snapshotPermissionVersion(object $scope, ?object $viewer, string $right = 'publish'): string
+    public function snapshotPermissionVersion(ExecutionContext $scope, ?Principal $viewer, string $right = 'publish'): string
     {
         return $this->lockAndVerify($scope, $viewer, $right)['permissionVersion'];
     }
 
-    private function resolvePrincipal(?object $viewer): ?Principal
+    private function resolvePrincipal(?Principal $viewer): ?Principal
     {
         if ($viewer instanceof Principal) {
             return $viewer;

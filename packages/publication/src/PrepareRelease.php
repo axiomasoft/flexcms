@@ -8,11 +8,13 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\Documents\CollectReferences;
+use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\MenuBody;
 use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Documents\ValidateDocument;
 use Flex\Content\Exceptions\ContentException;
+use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Contracts\CatalogRouteAdapter;
 use Flex\Publication\Contracts\ReleaseRepository;
@@ -26,13 +28,11 @@ use Flex\Publication\Data\RouteMap;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Internal\CandidateStore;
 use Flex\Publication\Internal\CanonicalJson;
-use Flex\Publication\Internal\ContentBridge;
 use Flex\Publication\Internal\EffectiveValuesResolver;
 use Flex\Publication\Internal\PublicationAuthorizer;
 use Flex\Publication\Internal\PublicationMediaVerifier;
 use Flex\Publication\Internal\PublicationSnapshotBuilder;
 use Flex\Publication\Internal\ReleaseStore;
-use Flex\Publication\Internal\ScopeContext;
 use Flex\Publication\Routes\CompileRoutes;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Data\ThemeSelection;
@@ -179,12 +179,11 @@ class PrepareRelease
         $candidateId = 'manifest-'.substr(CanonicalJson::hash([$manifest->manifestHash, $impact->impactHash]), 0, 16).'-r'.$nextReleaseNo;
         $impactRef = 'impact-'.substr($impact->impactHash, 0, 16).'-r'.$nextReleaseNo;
         $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
-        $scopeCtx = ScopeContext::from($ctx);
 
         $candidate = new ReleaseCandidate(
             candidateId: $candidateId,
             impactRef: $impactRef,
-            scope: $scopeCtx,
+            scope: $ctx,
             ownerId: $ownerId,
             permissionVersion: hash('sha256', $ownerId.':'.$ctx->scope->scopeId),
             release: $release,
@@ -205,7 +204,7 @@ class PrepareRelease
             manifest: $manifest,
             impact: $impact,
             routeMap: $routeMap,
-            inputHash: self::computeInputHash($scopeCtx, $purpose, $head->releaseNo, $docRevMap, $impactRef, $candidateId),
+            inputHash: self::computeInputHash($ctx, $purpose, $head->releaseNo, $docRevMap, $impactRef, $candidateId),
             preparedAt: $now,
             expiresAt: $now->modify("+{$ttlSeconds} seconds"),
             sessionId: $sessionId,
@@ -218,13 +217,12 @@ class PrepareRelease
     }
 
     public function handle(
-        object $scope,
-        object $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         ChangeSet $changeSet,
         string $sessionId = 'default',
         int $ttlSeconds = 600,
     ): ReleaseCandidate {
-        $ctx = ScopeContext::from($scope);
         $principal = $this->authorizer->assertAllowed($scope, $viewer, 'publish');
         $permVersion = $this->authorizer->snapshotPermissionVersion($scope, $viewer, 'publish');
 
@@ -305,7 +303,7 @@ class PrepareRelease
         foreach ($afterRevs as $nodeId => $locales) {
             foreach ($locales as $locale => $rev) {
                 try {
-                    ContentBridge::validateDocument($this->validateDocument, $scope, $viewer, $rev->toDraftDocument(0), $sharedValuesByLocale[$locale] ?? [], $effectiveLocked, $effectiveThemeDefaults);
+                    $this->validateDocument->handle($scope, $viewer, $rev->toDraftDocument(0), $sharedValuesByLocale[$locale] ?? [], $effectiveLocked, $effectiveThemeDefaults);
                 } catch (ContentException $e) {
                     throw new PublicationException($e->errorCode, $e->httpStatus, "Validation failed for {$nodeId} ({$locale}): {$e->getMessage()}", ['nodeId' => $nodeId, 'locale' => $locale], $e);
                 }
@@ -395,9 +393,9 @@ class PrepareRelease
         ];
 
         $manifest = Manifest::create(
-            installationId: $ctx->installationId,
-            siteId: $ctx->siteId,
-            locale: $ctx->locale,
+            installationId: $scope->installationId,
+            siteId: $scope->scope->scopeId,
+            locale: $scope->locale,
             releaseNo: $nextReleaseNo,
             baseReleaseNo: $head->releaseNo,
             release: $changeSet->release,
@@ -424,7 +422,7 @@ class PrepareRelease
         $candidate = new ReleaseCandidate(
             candidateId: $candidateId,
             impactRef: $impactRef,
-            scope: $ctx,
+            scope: $scope,
             ownerId: $principal->principalId(),
             permissionVersion: $permVersion,
             release: $changeSet->release,
@@ -435,7 +433,7 @@ class PrepareRelease
             manifest: $manifest,
             impact: $impact,
             routeMap: $routeMap,
-            inputHash: self::computeInputHash($ctx, $changeSet->purpose, $head->releaseNo, $explicitRevisionsMap, $impactRef, $candidateId),
+            inputHash: self::computeInputHash($scope, $changeSet->purpose, $head->releaseNo, $explicitRevisionsMap, $impactRef, $candidateId),
             preparedAt: $now,
             expiresAt: $now->modify("+{$ttlSeconds} seconds"),
             sessionId: $sessionId,
@@ -450,23 +448,21 @@ class PrepareRelease
     }
 
     /** @param array<string, array<string, int>> $revisions */
-    public static function computeInputHash(object $scope, string $purpose, ?int $baseReleaseNo, array $revisions, string $impactRef, string $manifestRef): string
+    public static function computeInputHash(ExecutionContext $scope, string $purpose, ?int $baseReleaseNo, array $revisions, string $impactRef, string $manifestRef): string
     {
-        $ctx = ScopeContext::from($scope);
-
         return CanonicalJson::hash([
             'baseReleaseNo' => $baseReleaseNo,
             'impactRef' => $impactRef,
-            'installationId' => $ctx->installationId,
+            'installationId' => $scope->installationId,
             'manifestRef' => $manifestRef,
             'purpose' => $purpose,
             'revisions' => $revisions,
-            'siteId' => $ctx->siteId,
+            'siteId' => $scope->scope->scopeId,
         ]);
     }
 
     /** @return array{registry: BlockRegistry, releaseDigest: string, themeDigest: string, registryChecksum: string} */
-    public function verifyReleaseAndTheme(object $scope, string $release, string $theme): array
+    public function verifyReleaseAndTheme(ExecutionContext $scope, string $release, string $theme): array
     {
         $store = $this->releaseStore ?? (function_exists('app') && app()->bound(ReleaseStore::class) ? app(ReleaseStore::class) : null);
         if ($store !== null && $store->isInvalidated($release)) {
@@ -495,7 +491,7 @@ class PrepareRelease
         }
 
         try {
-            $layers = $this->buildLayers->handle(ScopeContext::from($scope)->toExecutionContext(), new ThemeSelection($theme), $registry);
+            $layers = $this->buildLayers->handle($scope, new ThemeSelection($theme), $registry);
         } catch (\DomainException $e) {
             throw new PublicationException('theme_layer_error', 422, $e->getMessage(), ['theme' => $theme, 'release' => $release], $e);
         }
@@ -522,7 +518,7 @@ class PrepareRelease
      * @param  array<string, array<string, int>>  $docMap
      * @return array<string, array<string, Revision>>
      */
-    private function loadRevisions(object $scope, array $docMap): array
+    private function loadRevisions(ExecutionContext $scope, array $docMap): array
     {
         $out = [];
         $nodeIds = array_keys($docMap);
@@ -532,7 +528,7 @@ class PrepareRelease
             ksort($locales, SORT_STRING);
             foreach ($locales as $locale => $revNum) {
                 try {
-                    $out[$nodeId][$locale] = ContentBridge::readRevision($this->documentRows, $scope, new RevisionKey(ContentBridge::documentKey($scope, $nodeId, $locale), $revNum));
+                    $out[$nodeId][$locale] = $this->documentRows->read($scope, new RevisionKey(new DocumentKey($scope, $nodeId, $locale), $revNum));
                 } catch (ContentException $e) {
                     throw new PublicationException($e->errorCode === 'hidden' ? 'missing_revision' : $e->errorCode, $e->errorCode === 'hidden' ? 404 : $e->httpStatus, "Unable to load revision {$nodeId}/{$locale}#{$revNum}: {$e->getMessage()}", ['nodeId' => $nodeId, 'locale' => $locale, 'revision' => $revNum], $e);
                 }

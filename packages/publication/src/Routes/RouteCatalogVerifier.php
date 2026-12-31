@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Routes;
 
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Contracts\CatalogRouteAdapter;
 use Flex\Publication\Data\RouteContribution;
 use Flex\Publication\Data\RouteEntry;
@@ -23,7 +24,7 @@ final class RouteCatalogVerifier
      * @param  list<string>  $reservedSubtrees
      */
     public static function verifyEntityGroup(
-        object $scope,
+        ExecutionContext $scope,
         CatalogRouteAdapter $adapter,
         string $locale,
         string $entityType,
@@ -148,7 +149,7 @@ final class RouteCatalogVerifier
      * @param  list<string>  $reservedSubtrees
      */
     public static function reverifyBeforeCommit(
-        object $scope,
+        ExecutionContext $scope,
         array $entries,
         array $catalogVerifications,
         CatalogRouteAdapter $adapter,
@@ -227,7 +228,7 @@ final class RouteCatalogVerifier
      * @return array<string, bool>
      */
     private static function loadKnownSlugs(
-        object $scope,
+        ExecutionContext $scope,
         CatalogRouteAdapter $adapter,
         string $entityType,
         string $entityId,
@@ -282,7 +283,7 @@ final class RouteCatalogVerifier
      * @return ?array{slug: string, resolved: array{kind: string, slug: string, canonicalSlug: string, entityId: string}}
      */
     private static function matchAdapterSlug(
-        object $scope,
+        ExecutionContext $scope,
         CatalogRouteAdapter $adapter,
         string $normalizedPath,
         string $locale,

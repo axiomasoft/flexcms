@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Publication\Queries;
 
 use Flex\Content\Contracts\DocumentRepository;
+use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\GlobalBody;
 use Flex\Content\Documents\InternalLink;
 use Flex\Content\Documents\MenuBody;
@@ -12,11 +13,12 @@ use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\Placement;
 use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Documents\SectionBody;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\BlockSnapshotRegistry;
 use Flex\Publication\Contracts\BlockSnapshotProvider;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Exceptions\PublicationException;
-use Flex\Publication\Internal\ContentBridge;
 use Flex\Publication\Routes\CompileRoutes;
 use Flex\Render\Data\BlockPresentation;
 use Flex\Render\Formatting\SafeRichTextRenderer;
@@ -43,8 +45,8 @@ final readonly class PageResponseAssembler
      * }
      */
     public function assembleBlocks(
-        object $scope,
-        object $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         Manifest $manifest,
         string $locale,
         string $nodeId,
@@ -273,7 +275,7 @@ final readonly class PageResponseAssembler
     /**
      * @return list<array{menuId: string, label: string, href: string, targetNodeId: ?string, openInNewTab?: bool, children?: list<array{label: string, href: string, targetNodeId: ?string, openInNewTab?: bool}>}>
      */
-    public function buildPinnedMenus(object $scope, Manifest $manifest, string $locale): array
+    public function buildPinnedMenus(ExecutionContext $scope, Manifest $manifest, string $locale): array
     {
         $canonicalPathByNode = [];
         foreach ($manifest->routes as $route) {
@@ -282,8 +284,8 @@ final readonly class PageResponseAssembler
             }
         }
 
-        $nonMenuIds = array_fill_keys(ContentBridge::sectionIds($this->documentRows, $scope), true);
-        foreach (ContentBridge::pageKeys($this->documentRows, $scope) as $pageKey) {
+        $nonMenuIds = array_fill_keys($this->documentRows->sectionIds($scope), true);
+        foreach ($this->documentRows->pageKeys($scope) as $pageKey) {
             $nonMenuIds[$pageKey->nodeId] = true;
         }
 
@@ -294,10 +296,9 @@ final readonly class PageResponseAssembler
             if (! isset($manifest->documents[$nodeId][$locale]) || isset($nonMenuIds[$nodeId])) {
                 continue;
             }
-            $rev = ContentBridge::readRevision(
-                $this->documentRows,
+            $rev = $this->documentRows->read(
                 $scope,
-                new RevisionKey(ContentBridge::documentKey($scope, $nodeId, $locale), $manifest->documents[$nodeId][$locale]),
+                new RevisionKey(new DocumentKey($scope, $nodeId, $locale), $manifest->documents[$nodeId][$locale]),
             );
             if (! $rev->body instanceof MenuBody) {
                 continue;
@@ -360,10 +361,10 @@ final readonly class PageResponseAssembler
      *
      * @return array<string, array<string, mixed>>
      */
-    public function buildPinnedGlobals(object $scope, Manifest $manifest, string $locale): array
+    public function buildPinnedGlobals(ExecutionContext $scope, Manifest $manifest, string $locale): array
     {
-        $nonGlobalIds = array_fill_keys(ContentBridge::sectionIds($this->documentRows, $scope), true);
-        foreach (ContentBridge::pageKeys($this->documentRows, $scope) as $pageKey) {
+        $nonGlobalIds = array_fill_keys($this->documentRows->sectionIds($scope), true);
+        foreach ($this->documentRows->pageKeys($scope) as $pageKey) {
             $nonGlobalIds[$pageKey->nodeId] = true;
         }
 
@@ -375,10 +376,9 @@ final readonly class PageResponseAssembler
             if (! isset($manifest->documents[$nodeId][$locale]) || isset($nonGlobalIds[$nodeId])) {
                 continue;
             }
-            $rev = ContentBridge::readRevision(
-                $this->documentRows,
+            $rev = $this->documentRows->read(
                 $scope,
-                new RevisionKey(ContentBridge::documentKey($scope, $nodeId, $locale), $manifest->documents[$nodeId][$locale]),
+                new RevisionKey(new DocumentKey($scope, $nodeId, $locale), $manifest->documents[$nodeId][$locale]),
             );
             if ($rev->body instanceof GlobalBody) {
                 $key = $rev->body->handle !== '' ? $rev->body->handle : $nodeId;

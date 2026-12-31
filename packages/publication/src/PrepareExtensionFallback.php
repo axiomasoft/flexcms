@@ -7,9 +7,12 @@ namespace Flex\Publication;
 use DateTimeImmutable;
 use DateTimeZone;
 use Flex\Content\Contracts\DocumentRepository;
+use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Documents\Slot;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\BeforeAfter;
 use Flex\Publication\Data\ChangeSet;
@@ -21,9 +24,7 @@ use Flex\Publication\Data\RouteMap;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Internal\CandidateStore;
 use Flex\Publication\Internal\CanonicalJson;
-use Flex\Publication\Internal\ContentBridge;
 use Flex\Publication\Internal\PublicationAuthorizer;
-use Flex\Publication\Internal\ScopeContext;
 
 /**
  * Prepares a strictly bounded fallback PublicationCandidate when an administrator disables
@@ -44,12 +45,11 @@ final class PrepareExtensionFallback
     ) {}
 
     public function handle(
-        object $scope,
-        object $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         FallbackRequest $request,
         int $ttlSeconds = 300,
     ): ReleaseCandidate {
-        $ctx = ScopeContext::from($scope);
         $principal = $this->authorizer->assertAllowed($scope, $viewer, 'extensions_disable');
         $permVersion = $this->authorizer->snapshotPermissionVersion($scope, $viewer, 'extensions_disable');
 
@@ -75,10 +75,9 @@ final class PrepareExtensionFallback
         $revHashes = [];
         foreach ($active->documents as $nodeId => $locales) {
             foreach ($locales as $locale => $revNum) {
-                $rev = ContentBridge::readRevision(
-                    $this->documentRows,
+                $rev = $this->documentRows->read(
                     $scope,
-                    new RevisionKey(ContentBridge::documentKey($scope, $nodeId, $locale), $revNum),
+                    new RevisionKey(new DocumentKey($scope, $nodeId, $locale), $revNum),
                 );
                 $revs[$nodeId][$locale] = $rev;
                 $revHashes[$nodeId][$locale] = $rev->documentHash;
@@ -224,7 +223,7 @@ final class PrepareExtensionFallback
         $candidate = new ReleaseCandidate(
             candidateId: $candidateId,
             impactRef: $impactRef,
-            scope: $ctx,
+            scope: $scope,
             ownerId: $principal->principalId(),
             permissionVersion: $permVersion,
             release: $active->release,

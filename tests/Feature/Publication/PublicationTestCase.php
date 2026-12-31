@@ -38,7 +38,6 @@ use Flex\Publication\Data\RouteContributions;
 use Flex\Publication\Internal\CandidateStore;
 use Flex\Publication\Internal\CanonicalJson;
 use Flex\Publication\Internal\ReleaseRows;
-use Flex\Publication\Internal\ScopeContext;
 use Flex\Publication\PublishRelease;
 use Flex\Publication\Queries\ResolvePage;
 use Flex\Publication\Routes\CompileRoutes;
@@ -391,7 +390,7 @@ abstract class PublicationTestCase extends TestCase
         return new ReleaseCandidate(
             candidateId: $candidateId,
             impactRef: $impactRef,
-            scope: ScopeContext::from($ctx),
+            scope: $ctx,
             ownerId: self::AUTHOR_ID,
             permissionVersion: str_repeat('b', 64),
             release: 'b1',
