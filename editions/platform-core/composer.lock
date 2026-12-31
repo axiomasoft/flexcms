@@ -2829,9 +2829,9 @@
             "description": "CoreX application foundation \u2014 tenant context, settings, audit and messaging on Packman modules and schema.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/ef76277f813b596518e16055317fe844053a02b33cfa70cca2abd83136de6f7d.zip",
+                "url": "file:///dist/6a79ad84ddcc930112e6e9191e89c6ff7fe2a5907686d21ac10f2b6e1d3eec07.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "e5a10b677017a420413989cfd3485debb273d01a"
+                "shasum": "de23d1ed19ad5b983b2c27e6bfdf9f8171304f3c"
             },
             "extra": {
                 "laravel": {
@@ -2955,9 +2955,9 @@
             "description": "Product-neutral platform kernel providing scope descriptors, single-RTT tenant SQL transactions, migration and local port guards, declarative state machines, event/port contracts, ltree codec, and zero-float money arithmetic.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/4713f0d0c4a8e594fcd8a32d0bad8dde7711a29ec41044382cf8f0e649559cea.zip",
+                "url": "file:///dist/04d8a6e182b88d93c4555dc5fc03d20b6dcaa8d8303ff3f427a7c8a261ecd41e.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "e940aa3afcf31777a77b4e909605d261b10c4605"
+                "shasum": "78cdf5c0a329e216ba7ae2825b441d961a32fafc"
             },
             "extra": {
                 "flexcms": {
@@ -3243,9 +3243,9 @@
             "description": "CoreX PostgreSQL 17 schema introspection, static analysis, planning, locking, and execution engine.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/cf6486c4d6af8ae7f35d480b04e34fb52d5c53b702da56695d9fa04ef7a68f30.zip",
+                "url": "file:///dist/648fc47c0888039ca6f250ea40678d84624982a5ce233f024db06dfed0c6d58a.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "6c4f2182a440ef5a0393e25fbabaa64cda6d1f5c"
+                "shasum": "7ab136e4ed79605c264727d57645a8c438744c6a"
             },
             "extra": {
                 "laravel": {
