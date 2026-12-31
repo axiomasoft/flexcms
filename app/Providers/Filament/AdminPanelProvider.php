@@ -24,6 +24,7 @@ use Flex\Panels\Registries\NavigationRegistry;
 use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Panels\Search\FlexGlobalSearchProvider;
 use Flex\Panels\Support\ThemeplyOklchPalette;
+use Flex\Site\Http\TrustHostsMiddleware;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -93,6 +94,7 @@ final class AdminPanelProvider extends PanelProvider
             ->widgets([
                 SiteOverviewWidget::class,
             ])
+            ->middleware(class_exists(TrustHostsMiddleware::class) ? [TrustHostsMiddleware::class] : [], isPersistent: true)
             ->middleware([
                 UsePanelSessionCookie::class,
                 ApplySitePanelColors::class,

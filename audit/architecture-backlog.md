@@ -1,0 +1,285 @@
+# Architecture Backlog
+
+Priorities: `P0` broken or unsafe in production, `P1` structural, `P2` hygiene. Mark finished items `DONE <sha>`.
+
+Standard verification (`QA`): `composer analyse && composer lint:check && composer refactor:check && composer deps && composer test:unit && composer test:arch`
+
+## Target Architecture
+
+The package reviews found few weak classes. The structural problem is that several concepts have two or three implementations, and the one described in `AGENTS.md` is often not the one that runs. Each item below names the single survivor. Do not add a new abstraction where the survivor can be extended.
+
+Counts come from a static name search and from booting the assembled app on 2026-12-31. Repeat the search before deleting anything.
+
+### Execution order
+
+1. **T-01**, first, because its gate exposes composition faults that package tests cannot see.
+2. **Working product:** R-29 with R-10, then R-12, R-13, R-07, A-01.
+3. **One model each:** T-02, T-06, T-03, T-04 (with R-24), T-05. Order matters: T-06 removes the duplicate callers that T-03 and T-04 would otherwise have to migrate.
+4. **Remaining P1:** R-28, R-01, R-08, R-11, R-14, R-15, R-16, R-18, R-19, R-20, R-21, R-22, A-03.
+5. **P2:** the rest, A-02 included.
+
+Decisions: where an item lists options, its **Recommended** option is accepted, except for removal of public SDK types (A-02), which needs the owner's confirmation.
+
+### T-01 (P0) Every package belongs to a composition that is booted in tests
+- **Facts:** 15 of 38 packages are not registered in `bootstrap/providers.php`. Some of them are libraries used by registered code (`kernel`, `outbox`, `wire`, `sdk`, `admin-kit`), the others never boot. About 47,000 of 212,000 lines under `src/` cannot be reached from the registered providers. Every P0 of this audit lived in the gap between green package tests and an app that nobody assembled.
+- **Target:** `extra.flexcms` in each `composer.json` states `library` or `module`. One typed composition per edition (`platform-core`, `cms`, `agency`) lists its modules; `bootstrap/providers.php` is built from it. Settle A-05 here.
+- **Gate 1:** an assembled test per edition resolves every container binding in `Flex\`. A short allowlist names bindings that need a request or a signed-in user, with a reason for each.
+- **Gate 2:** an arch test fails when a module is in no composition, and when a class is reachable from no provider, module, command, route, migration or public contract.
+- **Known failures now:** `ScheduledReleasePlanner` (no `WakeupScheduler`), `PipelineHooks` (unbound closures), 15 content and publication services while no block release is active: they must fail with a clear domain error, not a container error.
+- **Accept:** both gates run in CI for all three editions.
+
+### T-02 (P0) One ambient context
+- **Facts:** CMS code runs on `ExecutionContext`; platform packages run on `DataScope` built from `TenantContextResolver`. The two are not connected: `ContextRegistrar` binds the resolver without `ContextStateHolder`, and in the assembled app it returns the constant account `00000000-0000-7000-8000-000000000000`. Notifications, search, scheduler and custom fields would therefore see one account and no site, whatever site is active. `packages/publication` adds a third type, `Internal\ScopeContext`, and has 171 untyped `object $scope`-style parameters; `packages/forms` has 19 and `core/extensions` 22.
+- **Survivor:** `ExecutionContext` is the only ambient context. `DataScope` stays as its durable projection for stored work and messages, built by one factory.
+- **Change:** a `TenantContextResolver` that reads `ContextStateHolder` (tenant is the account, site is the workspace) and fails closed when nothing is bound, except in explicitly unscoped console work. Replace every `object $scope`, `$ctx` and `$viewer` with `ExecutionContext` and `Principal`; delete `Publication\Internal\ScopeContext`, `ContentBridge` shims and `Forms\Internal\FormScope`.
+- **Risk:** stored rows keyed by the constant account. No installation could be completed before this branch, so no data migration is needed; state this in the commit.
+- **Accept:** an assembled test writes a notification, a setting and a scheduled wakeup on site A, and none is visible on site B. An arch test forbids untyped context parameters.
+
+### T-03 (P1) One operation path for HTTP, CLI, MCP and the panel
+- **Facts:** `OperationBus` and `Flex\Runtime\Operations\OperationPipeline` have no caller outside their own packages. The registry lists no operation for `v1` or `v2`, so `api/v2` serves only discovery and bulk endpoints. The CMS operations (`cms.*`) are plain classes that `CmsMcpServerFactory` calls directly; `forms` and `seo` declare operations that only the module compiler reads. HTTP routes and Livewire call the services directly. There are three classes named `OperationContext` and two `Operation` declarations.
+- **Survivor:** `core/operations`: `OperationRegistry`, `OperationBus` and its invocation context.
+- **Change:** one attribute on the handler class declares id, input, output, ability, idempotency and exposure. The module compiler feeds the registry from it. MCP, `api/v2`, CLI and approvals become thin adapters over `OperationBus`. Start with the 13 existing content and publication operations. Authorization, idempotency and audit then run in one place.
+- **Remove:** `Flex\Runtime\Operations\*` after moving anything the bus lacks (deadline admission, field projection), the SDK `Operation` attribute and `OperationContext`, unless the owner reports external users.
+- **Keep:** direct service calls inside one transaction in the editor. The bus is for boundaries.
+- **Accept:** `OperationParityTest` runs the same operation through MCP, HTTP and CLI and gets the same result, denial and audit entry.
+
+### T-04 (P0) Published events are never delivered
+- **Facts:** publication and forms write to `sys_outbox_events` in the business transaction, which is right. Nothing reads the table: `corex:messaging:relay` is not scheduled and stops with an error because no `DurableMessagePublisher` is bound; `ClassicOutboxDispatcher` and `WarmPublishedPage` have no caller. Rows stay `pending`, and pruning removes only `sent` rows, so the table grows without limit.
+- **Survivor:** `ClassicOutboxDriver` for storage and `ClassicOutboxDispatcher` for delivery. A broker publisher becomes one more consumer for `distributed`.
+- **Trap:** the dispatcher acknowledges the event after one consumer. With two consumers the second never sees it. Delivery must run every subscribed consumer, record one receipt per consumer, and acknowledge only when all have receipts; a retry skips consumers that already have one.
+- **Change:** modules declare consumers (event name, version, handler class). One command, `flex:events:work --once`, runs from the scheduler every minute and as a daemon where available. Each handler runs inside the event's `ExecutionContext` (T-02). An event nobody subscribes to is acknowledged. Exhausted events stay `failed` and appear in `flex:doctor`.
+- **First consumers:** `WarmPublishedPage`, form notifications and webhooks (R-24), search indexing of published pages.
+- **Accept:** in the assembled app, publishing a page warms it; with one of two consumers failing, the other runs once and only the failed one is retried.
+
+### T-05 (P1) One module registry and one module state
+- **Facts:** two registries are compiled: Packman's `bootstrap/cache/modules.php` (6 modules) and `bootstrap/cache/flex-modules.php` (19). Two lifecycles write module state. `DatabaseModuleStateStore` reads `state_epoch`, a column that no migration creates, inserts without the required `id` and `version`, and uses the states `degraded` and `available`, which the table's check constraint rejects. It cannot work on a real database. `EnsureModuleActive` and `TransactionalModuleManager` have no production caller. This is also why the installer's module step cannot pass.
+- **Survivor:** Flex's registry for composition, Packman's `ModuleLifecycle` and `mod_modules` for state, because `core/extensions` already uses it.
+- **Change:** feed Packman's registry from the same discovery so both know the same modules; implement `ModuleStateStore` as a read view over Packman's state; delete the second writer. Decide per module whether it can be switched off: modules of the composition are always on and need no row, extensions have one. The installer then checks the composition and does not read `mod_modules` for `flexcms/site`.
+- **Accept:** disabling an extension blocks its routes, operations and event consumers on the next request; the tests run on the real schema and not on a hand-made table.
+
+### T-06 (P1) Remove parallel implementations in the CMS packages
+- **Publishing:** `PublishRelease` holds two complete transactions, `handle()` and `publishCandidate()`. Only tests call the second; `PrepareRelease::prepareFromDocuments()` has no caller at all. Keep one path, move the CAS, rollback and idempotency tests to it, then delete the other together with the test hooks in the production signature (`$afterRoutesHook`, `$beforeCasHook` and so on; inject a boundary observer instead). First list the checks that only one path performs and keep all of them.
+- **Drafts:** `Content\SaveDraft` and `Content\Editing\SaveDraft`, and the same pair of `SealRevision`. Keep one public service each.
+- **Screens:** `pages-list` next to `pages`, `redirects-legacy` next to `redirects`, `extensions-manage` next to `extensions`, and three ways into the page editor (`pages/{id}/edit`, `pages/{id}/visual`, `admin/content/editor/{id}`). Keep the resource and one editor; move missing actions over first.
+- **Unreached code:** the blueprint proposal import chain (`ProposalDiffBuilder`, `ProposalPhpAstVerifier`, `ProposalImporter`), `HistoricalSnapshotLoader`, `InspectorEvaluator`. Connect it to a command or delete it.
+- **Size:** `EditPage` (1,103 lines) and `CompareImpact` (986) are split by responsibility only after the duplicates are gone.
+- **Accept:** one entry point per use case, `EditPage` holds no business rules, and no behaviour covered by a test is lost.
+
+## Ready for Implementation (Routine / Localized)
+
+### R-01 (P1) Settings DTOs overwrite each other per module
+- **Files:** `core/panels/src/Registries/SettingsFormRegistry.php` (`registerDto`), `PanelContributionRegistry.php` (feeds `settingsDtoClasses`).
+- **Problem:** `registerDto` is keyed by module id, so only the last class of `settingsDtoClasses` survives.
+- **Target:** key by `(moduleId, dtoClass)`; reads by module id return a list; registering the same pair again is a no-op (Octane replay).
+- **Accept:** a module declaring two DTOs renders both sections; replaying the contribution leaves the count unchanged.
+- **Verify:** `vendor/bin/phpunit tests/Unit/Core/Panels` and QA.
+
+### R-02 (P2) Remove the hard-coded module menu
+- **Files:** `core/panels/src/Registries/PanelContributionRegistry.php::navigationMenu()`, `navigationForPanel()`; `AdminPanelProvider::navigationGroups()`.
+- **Problem:** `navigationMenu()` names store/forms/chat inside a surface-agnostic package and only tests call it; `navigationGroups()` rebuilds a registry that already exists.
+- **Target:** delete `navigationMenu()`, assert on `NavigationRegistry::filamentNavigationItems()` in `AdminPanelProgressiveDisclosureTest` and `PlatformEndToEndJourneysTest`; read groups from the shared `NavigationRegistry`.
+- **Verify:** `composer test:pg:filament` and QA.
+
+### R-03 (P2) Index surface features by class
+- **File:** `core/panels/src/Registries/PanelContributionRegistry.php::isSurfaceFeatureEnabled()`.
+- **Target:** build `array<class-string, string>` in `register()` in place of scanning every contribution per check. Same result when a class is contributed twice (first wins).
+- **Verify:** `vendor/bin/phpunit tests/Unit/Core/Panels` and QA.
+
+### R-04 (P2) `make:admin-page` leaves the page unreachable; `make:module` offers an unknown layer
+- **Files:** `core/admin-kit/src/Console/MakeAdminPageCommand.php`, `MakeModuleCommand.php`.
+- **Target:** print or generate the `PanelContribution` entry (`pages` and `navItems` with `NavTarget::page()`); limit `--layer` to `foundation|platform|cms`.
+- **Accept:** an invalid layer exits non-zero with the allowed list; a generated page appears in `filamentNavigationItems()`.
+
+### R-05 (P2) Escape LIKE wildcards and derive the settings URL in global search
+- **Files:** `core/panels/src/Search/FlexGlobalSearchProvider.php`, `core/panels/src/Data/SettingsContribution.php`.
+- **Target:** escape `\`, `%`, `_` before building the pattern; take the settings URL from `NavTarget`, not the literal `/admin/settings`.
+- **Accept:** searching `%` matches only literal percent signs; the panel path can change without breaking results.
+
+### R-06 (P2) Flaky `RestrictionJournalHardeningTest`
+- **Test:** `test_advance_epoch_serializes_with_lock_and_preserves_chain_on_concurrent_begin`; it failed intermittently before any audit change ("Cannot advance restriction journal epoch on unverified checkpoint").
+- **Target:** replace timing assumptions with an explicit barrier between the two processes. First rule out a real race in `core/system`.
+- **Accept:** 50 consecutive runs pass.
+
+### R-07 (P0) The extension worker rejects every request
+- **Files:** `core/extensions/src/Console/RunRequests.php`, `ApplyPackage.php`, `ExtensionsServiceProvider.php`.
+- **Problem:** `RunRequests` calls `ApplyPackage::handle($claim)` without an actor or a context, so `Access::write()` throws `forbidden` and the request is marked `rejected`. `ApplyPackage::$handler` is nullable and unbound, so it is always `null`; the declarative block module is never enabled and `ReadGrant` then hides the block.
+- **Target:** act for the person who asked: `Principal::staff($claim->subject_id)`; refuse a claim without `subject_id`. Run each claim inside `ExecutionContextRunner::run()` with an `ExecutionContext` built from the claim (`installation_id`, `site_id`, `restore_epoch`). Make `EnsureHandler` a required dependency. Make `--installation` and `--epoch` required, or read both from the installation identity (A-01).
+- **Edge cases:** requester deactivated or grant removed between request and apply gives `rejected/forbidden`; a lost lease must not write.
+- **Accept:** a feature test with the real `AccessChecker` (see `AssembledAuthorizationTest`) takes a signed package from `requested` to `enabled` through the command, and `ReadGrant::forRender()` then returns `allowed: true`.
+
+### R-08 (P1) Typed configuration for the extension package store
+- **File:** `core/extensions/src/PackageStore.php` (`getenv` for `FLEXCMS_EXTENSION_STORAGE`, `_CATALOG`, `_TRUST`).
+- **Target:** add `config/flex-extensions.php` and a readonly `PackageStoreOptions(storageRoot, ?catalogRoot, trustFile)` bound in the provider. Keep every path and permission check.
+- **Accept:** no `getenv` in `core/extensions/src`; works with cached config.
+
+### R-09 (done) The AzGuard audit table is never migrated (f47ce323)
+- Solved together with R-27: `flex:schema` installs the table with the release schema.
+- **Open:** `AssembledAppTestCase` still migrates vendor paths by hand. Let it install through the schema sets, so tests and installations use the same schema.
+
+### R-10 (P0) The first administrator receives no grants
+- **File:** `core/setup/src/RunInstall.php`, `Step::Role` (it only checks `canAccessPanel` and reports `site.read`, `site.manage`).
+- **Target:** grant the installer's administrator an owner role on the created site through `AzGuard::panel('admin')->for($staff)->grantRole(..., on: site)`, idempotently. Declare the role in `AdminAzGuardPanelProvider` with every catalog permission.
+- **Accept:** after installation the administrator can create a page; running the step again adds no second grant. Until then use `azguard:permissions:grant`.
+
+### R-11 (P1) Remove undeclared legacy permission fallbacks
+- **Files:** `core/extensions/src/Access.php`, `Filament/Purchases.php`, `packages/publication/src/Internal/PublicationAuthorizer.php`.
+- **Problem:** they fall back to entity `sit.node`, which no module declares, so it can never allow.
+- **Target:** one lookup per check; delete the `sit.node` branches.
+- **Verify:** `vendor/bin/phpunit tests/Feature/Extensions tests/Feature/Publication` and QA.
+
+### R-12 (P0) `/admin` answers 500 in the assembled app
+- **File:** `core/panels/src/PanelsServiceProvider.php`; the panel is configured in `app/Providers/Filament/AdminPanelProvider.php`.
+- **Problem:** `PackmanFilamentPlugin::guardPanel('admin')` requires a Packman panel named `admin`, and none is registered. Every panel request throws `Filament panel "admin" references unknown guard panel "admin"`. The existing Filament tests never request the panel over HTTP.
+- **Target:** register a Packman `PanelProvider` with id `admin` for `StaffUser` and guard `staff` under the tag `packman.panels.providers`; it admits only staff for whom `mayAct()` is true. Keep `enforce(true)` on both plugins.
+- **Accept:** in `SiteRequestContextTest`, `GET https://main.example.test/admin/login` answers 200, an unknown host answers 421, and a signed-in staff member with a site grant sees the pages list.
+
+### R-13 (P0) The shipped `agency` theme cannot be compiled
+- **Done in 7f9a708a:** `flex:blocks:compile`, `BlockReleases`, `BlockSources`, `packages/render/config/flex-render.php`; the active release is bound as `BlockRegistry`.
+- **Files:** `themes/agency/blocks/studio.pickup-points/`, `themes/agency/theme.json`, `themes/showcase/theme.json`.
+- **Problem:** the theme overrides `studio.pickup-points`, a block that exists only in the demo project, so the build stops with `unknown_block_override`. `showcase` inherits from `agency`. The compiler is right to refuse it.
+- **Target:** move the override and its `defaults` entry into the demo project; keep only the token palette in the shipped themes. Add `flex:blocks:compile` to the release build with a pinned `FLEXCMS_THEMEPLY_PATH` and `FLEXCMS_THEMEPLY_SHA256`.
+- **Edge case:** without an active release content and public pages still answer 500; answer 503 `release_unavailable` instead.
+- **Accept:** `flex:blocks:compile r1` succeeds with the default theme list, and a page published in the assembled app renders.
+- **Verify:** `vendor/bin/phpunit tests/Feature/Render/BlockReleaseCommandTest.php`
+
+### R-14 (P1) The HTTP MCP endpoint has no way to authenticate
+- **File:** `packages/publication/src/Http/McpHttpController.php`.
+- **Problem:** `mcp/v1` has no session and no token guard, so it always answers 401. It also takes the agent identity from the `X-Agent-Client-Id` header without checking it.
+- **Target:** a bearer-token guard that returns an agent `Principal` with a delegating user; ignore the header.
+- **Accept:** a valid token lists tools; a staff session is not accepted; the header cannot change the recorded agent.
+
+### R-15 (P1) OIDC: require token expiry and never cache a bad key set
+- **Files:** `core/tenancy/src`, `IdTokenVerifier`, `JwksKeySet::fetch()`, `JwksKeySet::parseKeySet()`.
+- **Problem:** an ID token without `exp` is accepted, and `azp` is not checked when the token has several audiences. `fetch()` caches the body before parsing it, so one broken answer blocks login until the TTL ends.
+- **Target:** reject a missing `exp`; with more than one audience require `azp` to equal the client id; parse first and cache only a non-empty valid key set.
+- **Accept:** unit cases for no `exp`, two audiences without `azp`, and an empty JWKS answer followed by a good one that logs in.
+- **Verify:** `vendor/bin/phpunit --filter 'IdTokenVerifier|JwksKeySet'`
+
+### R-16 (P1) Make an approved batch executable once, and store only a token digest
+- **Files:** `core/workflow/src/Approvals/ApprovalBatchRepository.php`, `packages/publication/src/Http/ApprovalBatchController.php`, the MCP tools that create batches.
+- **Problem:** no code reads an approved batch, so approving changes nothing. `elicitation_token` is stored in plain text.
+- **Target:** `consume(batchId, payloadHash)` moves `approved` to `executed` in one conditional update inside the transaction of the approved operation; the token column holds `hash('sha256', $token)`; schedule `expirePending()`.
+- **Edge cases:** second consumption, changed payload, expiry between approval and execution, another site.
+- **Accept:** an approved MCP write runs exactly once; a changed payload hash is refused; no plain token in the table.
+- **Verify:** `vendor/bin/phpunit tests/Feature/Tools/CmsMcpAndCliTest.php`
+
+### R-17 (P2) Remove or connect `LocaleContext`
+- **Files:** `core/intl/src` (`LocaleContext`, `IntlServiceProvider`).
+- **Problem:** it is a singleton fixed to `en`, has no consumer and ignores `ExecutionContext::$locale`.
+- **Target:** delete it and its binding; formatters take the locale from `ExecutionContext`.
+- **Accept:** no reference remains; `composer analyse` and `composer test:arch` pass.
+
+### R-18 (P1) Verify a block release when it is activated, not on every request
+- **Files:** `packages/render/src/Data/BlockRegistry.php`, `packages/render/src/Release/BlockReleases.php`, `packages/publication/src/Cache/PersistentReleaseStore.php`, `packages/render/src/RenderPage.php`.
+- **Problem:** under PHP-FPM each request that needs the registry hashes every template source, compiled view and public asset, and `RenderPage` hashes the compiled views again.
+- **Target:** `flex:blocks:compile` verifies fully; the runtime loads the OPcache-backed file and checks only its checksum; `flex:doctor` runs the full verification.
+- **Edge cases:** retained older releases, a release edited on disk, preview mode.
+- **Accept:** a public request reads no file outside the views it renders; tampering is still reported by `flex:doctor`.
+- **Verify:** `vendor/bin/phpunit tests/Unit/Render tests/Feature/Render`
+
+### R-19 (P1) Permission checks must not skip themselves
+- **Files:** `packages/content/src/Editing/SaveDraft.php` and `SealRevision.php` (`assertAuthorized`), `packages/content/src/Internal/ContentAuthorizer.php`, `packages/seo/src/Operations/UpdateSeoMetaOperation.php`, `packages/chat/src/ChatManager.php`.
+- **Problem:** the check is skipped when no `AccessChecker` is given, and in `SaveDraft`, `SealRevision` and `ChatManager` also when the principal is null.
+- **Target:** `AccessChecker` and `Principal` are required parameters. Internal callers without a user pass an explicit system principal.
+- **Edge cases:** bundle import, scheduled publication, chat threads opened by the system.
+- **Accept:** calling any of these without a principal is a type error; no `instanceof AccessChecker` remains in an authorization path.
+- **Verify:** `composer analyse && composer test:unit`
+
+### R-20 (P1) Bundle import: atomic, restartable, bounded
+- **Files:** `packages/bundle/src/SiteBundle/SiteBundleImporter.php`, `SiteBundleExporter.php`.
+- **Problem:** sections are committed one by one and new ids are drawn on each run, so a failed import leaves a half-filled site and a retry collides with it. All media blobs are held in memory, with no limit on their unpacked size.
+- **Target:** persist the id map with the job and skip finished sections on restart; stream blobs through a temporary file; refuse an archive whose declared sizes exceed a configured limit before reading it.
+- **Accept:** a process killed after `documents` completes on retry without duplicates; an oversized archive is refused before any write.
+- **Verify:** `vendor/bin/phpunit --filter Bundle`
+
+### R-21 (P1) `StageOne` can hang on a verbose child process
+- **File:** `bootstrapper/src/StageOne.php`.
+- **Problem:** it reads all of stdout before stderr. A child that writes more than one pipe buffer to stderr blocks, and the installer waits forever holding the release lock.
+- **Target:** read both pipes with `stream_select`, cap the captured size and add an overall deadline that terminates the child.
+- **Accept:** a child writing 1 MiB to stderr finishes; a sleeping child ends with `stage1_timeout`.
+- **Verify:** `vendor/bin/phpunit --filter StageOne`
+
+### R-22 (P1) Framework caches are shared between releases
+- **File:** `core/setup/src/Host.php` (`application()`).
+- **Problem:** the services, packages and config caches live in shared storage, so a new release can start with the previous release's package manifest and cached config. Cache and queue are also fixed to `array` and `sync`.
+- **Target:** put the caches in a directory named after the release id; read cache and queue drivers from the host document, with today's values as defaults.
+- **Accept:** after switching releases, a provider added by the new release is loaded.
+
+### R-23 (P2) One setting for topology and one for the app id
+- **Files:** `config/runtime.php`, `config/topology.php`, `config/flexcms.php`.
+- **Problem:** `FLEX_TOPOLOGY` feeds `runtime.topology` and `topology.mode`; `runtime.app_id` (`site`) and `flexcms.app_id` name different things alike.
+- **Target:** keep `runtime.topology` and `flexcms.app_id`; `config/topology.php` keeps only routes and profiles.
+- **Accept:** one reader per setting; `composer analyse` passes.
+
+### R-24 (P1) Deliver form notifications and webhooks through the outbox
+- **Files:** `packages/forms/src` (submission handler), `core/outbox` publisher port.
+- **Problem:** notification and webhook are sent synchronously after the submission commits. A crash in between loses them, and replaying the submission does not send them again.
+- **Target:** write one outbox message in the submission transaction; an idempotent consumer sends the notification and webhook.
+- **Edge cases:** replayed submission, notifications package not registered (A-05).
+- **Accept:** a failure right after commit still delivers exactly one notification.
+- **Verify:** `vendor/bin/phpunit --filter Form`
+
+### R-25 (P2) One rendering path and no service location in publication
+- **Files:** `packages/publication/src` (`ResolvePage`, `ReadPublishedPage`, `ReleaseStore`), `packages/content/src/Filament` pages.
+- **Problem:** `ResolvePage` has a second path that loads revisions directly when the registry is missing and returns unrendered blocks. Dependencies are nullable and fetched with `app()`.
+- **Target:** require the dependencies in constructors and delete the second path. `app()` stays only where Filament creates the object.
+- **Accept:** no `function_exists('app')` in `packages/publication/src` or `packages/render/src`; without a block release the answer is 503.
+- **Verify:** `composer analyse && composer test:unit`
+
+### R-26 (P2) Let packages declare their Octane state
+- **File:** `config/octane.php`.
+- **Problem:** the `flush` list names package classes by hand, so a new stateful service is easily forgotten.
+- **Target:** each provider registers its stateful services with the existing worker state registry; the config lists only that registry.
+- **Verify:** `composer test:octane`
+
+### R-27 (done) Central module schema sets cannot be installed (f47ce323)
+- **Confirmed:** AzGuard writes its audit row in the same transaction as the grant, so on an installed release every grant failed with `relation "azg_audit_log" does not exist`.
+- **Cause:** module migrations record their tables in `mod_records`, which the tenant scope creates, and the central scope runs first.
+- **Done:** `TenantModuleSchemaSets` installs module sets that packages declare as central in the tenant scope; the scope order is unchanged. `config/azguard.php` keeps grants and their audit log in one scope.
+- **Verified:** `ReleaseProfileTest` installs every registered set, grants a permission and finds its audit row.
+- **Limit:** FlexCMS installs both scopes into one database. If they are ever split, the chat add-on tables would be separated from the Chatom core tables; that needs `mod_records` in the central scope, upstream in Packman.
+
+### R-28 (P1) Build the release profile in the release pipeline
+- **Affected:** `tools/release/*`, CI, `config/platform/schema-map.json`, `core/setup/src/ReleaseFiles.php`.
+- **Facts:** `tools/release/build-editions.php` still writes its own `plan.json` without a release id, and pins the old schema map, which names packages that no longer exist. `ReleaseFiles` also lists removed directories.
+- **Change:** run `flex:release:profile` with two empty PostgreSQL databases before the archive is built, ship its three files, then remove the old map and its readers.
+- **Accept:** a built archive installs its schema with `flex:schema` and no file from `config/platform/schema-map.json` is read.
+
+### R-29 (P0) Prove the whole installer on an assembled release
+- **Affected:** `bootstrapper`, `core/setup`.
+- **Facts:** the schema step and the default site step are tested; the other steps (secrets, roles, first administrator, publication, probes) have not run together since the packages were restructured.
+- **Known faults, from reading `RunInstall`:** the administrator is created without `installation_id`, which is a required column; the module step expects a `flexcms/site` row in `mod_modules`, and its own action does not write one. The administrator also gets no role (R-10).
+- **Accept:** one test takes a built archive and two empty databases to `ready: true`.
+
+## Architectural Proposals (Needs Decision)
+
+### A-01 (P0) How a deployment learns its installation id
+- **Done in 9bed4fb3:** typed `ConfiguredInstallation` from `config/flexcms.php`; `TrustHostsMiddleware` attached to every content, publication and forms route, protected media and the panel; one active context (`ContextStateHolder`, mirrored to the container); tenant is the site's account; queued jobs no longer inherit the previous job's site.
+- **Open:** `Host::application()` sets the id for the installer's own pool from `topology.json`. A deployment served by any other front controller must set `FLEXCMS_INSTALLATION_ID`; without it every site route and `/admin` answers 421.
+- **Options:** (a) the installer writes the variable to the deployment's environment file; (b) every front controller boots through `Host::application()`.
+- **Recommended:** (b), so credentials and identity come from one protected directory.
+- **Also decide:** `FLEXCMS_RESTORE_EPOCH` must follow `sys_installations.restore_epoch` after `RotateRestoreEpoch`; then reject queued contexts of an older epoch through `ExecutionContextRunner::hydrate()`.
+
+### A-02 (P1) Reduce `core/sdk` to contracts that have a consumer
+- **Affected:** `core/sdk`, any external module built on it.
+- **Facts:** no consumer in `core/`, `packages/` or `app/` for `CascadeEvaluator`, `CrmSettingsHierarchy`, `ModuleSettingsContributor`, `SettingOverrideLayer`, `Entity*`, `PermissionCatalogContributor`, `RolePresetGrant`, `Expose{Rest,Wire,Mcp}`, `MoneyString`, `DateRangeValue`, `RetentionProfile` and others. `SettingsScopeLevel` (7 CRM levels), `CmsSettingsHierarchy` and `CrmSettingsHierarchy` describe the same idea in two incompatible ways.
+- **Trade-off:** removal is breaking for out-of-tree users that cannot be seen from this repository.
+- **Recommended:** confirm external use, then move CRM-only types to the CRM product and keep the string-based `SettingsScopeHierarchy` as the single model.
+
+### A-03 (P1) Enforce the validity window of trust roots
+- **Affected:** `core/trust` (`TrustRoots`, `EnvelopeVerifier`), `bootstrapper`, release tooling.
+- **Facts:** `validFrom` and `validUntil` are parsed and stored, but nothing checks them after rotation, so an expired root keeps verifying.
+- **Trade-off:** strict enforcement can lock out an offline installation that missed a rotation.
+- **Recommended:** refuse new releases and receipts signed under an expired root; keep verifying artifacts already installed; report it in `flex:doctor` 30 days ahead.
+
+### A-04 (done) Host profile for installation and schema changes (dc968761)
+- **Decision:** signed release profile. The signed release manifest already pins `bootstrap/plan.json` (`packageSetDigest`), so that file is the profile; there is no second signature.
+- **Done:** `flex:release:profile {release}` records the schema on two empty databases and writes `plan.json`, `registry.json` and `schema-map.json`. `ReleaseProfile` checks the file against `PROFILE_PLAN_SHA256`; production refuses a profile without that digest.
+- **Verified:** build, then `apply` and `compare` on two other empty databases report `matches: true` (`tests/Feature/Setup/ReleaseProfileTest.php`).
+- **Follow-ups:** R-28, R-29.
+
+### A-05 (P1) Decide which platform packages the default CMS composition contains
+- **Affected:** `bootstrap/providers.php`, `packages/forms`, `packages/publication`, editions.
+- **Facts:** without `core/notifications` and `core/webhooks`, a form submission notifies nobody and reports only `notificationDispatched: false`. `ScheduledReleasePlanner` is bound but cannot be constructed without `core/scheduler`.
+- **Trade-off:** registering them adds tables, workers and configuration to small sites; leaving them out needs visible behaviour.
+- **Recommended:** register scheduler and notifications in the `cms` edition; bind their consumers only when the port is bound; let `flex:doctor` list every feature that is switched off.

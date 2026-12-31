@@ -39,9 +39,11 @@ final readonly class SetupSiteDirectoryAdapter implements SiteDirectoryPort
             ['installation_id' => $installationId, 'site_id' => $siteId],
             [
                 'app_id' => ExecutionContext::defaultAppIdForInstallation($installationId),
-                'slug' => 'default',
+                'account_id' => 'main',
+                'handle' => 'main',
                 'title' => $domain,
                 'default_locale' => 'ru',
+                'enabled_locales' => ['ru'],
                 'is_active' => true,
             ],
         );

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Tools;
 
 use FilesystemIterator;
+use Flex\Access\Contracts\AccessChecker;
 use Flex\Access\Enums\PrincipalKind;
 use Flex\Access\Principal as AccessPrincipal;
 use Flex\AdminKit\Components\MediaPickerField;
@@ -288,7 +289,24 @@ final class CmsMcpAndCliTest extends TestCase
             }
         });
 
-        $controller = new ApprovalBatchController(new ApprovalBatchRepository($conn));
+        $access = self::createStub(AccessChecker::class);
+        $access->method('allowed')->willReturnOnConsecutiveCalls(false, true, true);
+        $controller = new ApprovalBatchController(new ApprovalBatchRepository($conn), $access);
+        $inSite = static function (Request $request, string $site) use ($ctx, $tenantId): Request {
+            $request->attributes->set(ExecutionContext::class, new ExecutionContext(
+                $ctx->installationId, $tenantId, IsolationMode::Single, new ScopeDimension($tenantId, 'site', $site),
+                $ctx->locale, 'web', $ctx->restoreEpoch, $ctx->appId,
+            ));
+
+            return $request;
+        };
+        $approve = static fn (string $site): Request => $inSite(Request::create("/admin/approvals/{$batchId}/decide", 'POST', [
+            'token' => $token,
+            'decision' => 'approve',
+            'confirmationSource' => 'admin_ui',
+        ]), $site);
+        self::assertSame(404, $controller->decide($approve((string) Str::uuid7()), $batchId)->getStatusCode(), 'batch of another site');
+        self::assertSame(403, $controller->decide($approve($siteId), $batchId)->getStatusCode(), 'staff without publish permission');
         $chatReject = $controller->decide(
             Request::create("/admin/approvals/{$batchId}/decide", 'POST', [
                 'token' => $token,
@@ -299,14 +317,12 @@ final class CmsMcpAndCliTest extends TestCase
         );
         self::assertSame(403, $chatReject->getStatusCode());
 
-        $staffApprove = $controller->decide(
-            Request::create("/admin/approvals/{$batchId}/decide", 'POST', [
-                'token' => $token,
-                'decision' => 'approve',
-                'confirmationSource' => 'admin_ui',
-            ]),
-            $batchId,
-        );
+        $expiresAt = $conn->table('sys_workflow_approvals')->where('id', $batchId)->value('expires_at');
+        $conn->table('sys_workflow_approvals')->where('id', $batchId)->update(['expires_at' => $conn->raw('created_at')]);
+        self::assertSame(410, $controller->decide($approve($siteId), $batchId)->getStatusCode(), 'expired batch');
+        $conn->table('sys_workflow_approvals')->where('id', $batchId)->update(['expires_at' => $expiresAt]);
+
+        $staffApprove = $controller->decide($approve($siteId), $batchId);
         self::assertSame(200, $staffApprove->getStatusCode());
         $approvedRow = $conn->table('sys_workflow_approvals')->where('id', $batchId)->first();
         self::assertNotNull($approvedRow);

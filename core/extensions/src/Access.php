@@ -6,12 +6,9 @@ namespace Flex\Extensions;
 
 use Closure;
 use Flex\Access\Contracts\AccessChecker;
-use Flex\Access\Enums\PrincipalKind;
-use Flex\Access\Principal as AccessPrincipal;
 use Flex\Extensions\Exceptions\ExtensionException;
 use Flex\Extensions\Internal\ExtensionScope;
 use Flex\Foundation\Context\Contracts\Principal;
-use Flex\Identity\Models\StaffUser;
 use Flex\System\Contracts\InstallationMarkerReader;
 use Flex\System\Release\WriteBarrier;
 use Illuminate\Contracts\Auth\Guard;
@@ -20,16 +17,15 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Fail-closed authorization gate for per-site extension mutations (`install`, `disable`, `manage`).
- * Never bypasses {@see AccessChecker} for any principal or {@see StaffUser}.
+ * Never bypasses {@see AccessChecker} for any principal.
  */
 final class Access
 {
     public static function check(object $scope, ?object $actor, string $right): string
     {
-        $resolved = $actor;
-        if ($resolved === null && function_exists('app') && app()->bound(Guard::class)) {
-            $user = app(Guard::class)->user();
-            $resolved = is_object($user) ? $user : null;
+        $principal = $actor;
+        if ($principal === null && function_exists('app') && app()->bound(Guard::class)) {
+            $principal = app(Guard::class)->user();
         }
 
         $extScope = ExtensionScope::from($scope);
@@ -37,7 +33,6 @@ final class Access
             throw new ExtensionException('forbidden', 403);
         }
 
-        $principal = self::toPrincipal($resolved);
         if (! $principal instanceof Principal) {
             throw new ExtensionException('forbidden', 403);
         }
@@ -101,21 +96,5 @@ final class Access
 
             return $work($activeRelease);
         });
-    }
-
-    private static function toPrincipal(?object $actor): ?Principal
-    {
-        if ($actor instanceof Principal) {
-            return $actor;
-        }
-
-        if ($actor instanceof StaffUser && $actor->is_active && $actor->revoked_at === null) {
-            $key = $actor->getKey();
-            if (is_string($key) && $key !== '') {
-                return new AccessPrincipal(PrincipalKind::Staff, $key);
-            }
-        }
-
-        return null;
     }
 }

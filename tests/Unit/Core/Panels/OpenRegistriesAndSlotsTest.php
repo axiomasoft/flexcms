@@ -10,6 +10,7 @@ use Flex\Foundation\Settings\Exceptions\SettingSecretDowngradeException;
 use Flex\Panels\Concerns\ScopesToActiveScope;
 use Flex\Panels\Contracts\FormSlotHandler;
 use Flex\Panels\Contracts\ScopedSearchProvider;
+use Flex\Panels\Data\PanelContribution;
 use Flex\Panels\Data\ScopePath;
 use Flex\Panels\Data\ScopeRef;
 use Flex\Panels\Data\SearchResultItem;
@@ -19,6 +20,7 @@ use Flex\Panels\Data\SlotState;
 use Flex\Panels\Enums\SlotConsistency;
 use Flex\Panels\Exceptions\SlotVersionConflictException;
 use Flex\Panels\Registries\AppPlacementRegistry;
+use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Panels\Registries\SearchProviderRegistry;
 use Flex\Panels\Registries\SettingsFormRegistry;
 use Flex\Panels\Registries\SlotRegistry;
@@ -26,6 +28,7 @@ use Flex\Sdk\Placements\AppPlacementDescriptor;
 use Flex\Sdk\Placements\PlacementSlot;
 use Flex\Sdk\Placements\PlacementSurfaceMode;
 use Flex\Sdk\Settings\SettingsDtoContract;
+use Illuminate\Container\Container;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -161,6 +164,52 @@ final class OpenRegistriesAndSlotsTest extends TestCase
         self::assertSame('inst-1', $first['value'] ?? null);
         self::assertSame('articles.workspace_id', $second['column'] ?? null);
         self::assertSame('ws-site-a', $second['value'] ?? null);
+
+        // A model that does not list its scope columns as fillable is scoped just the same.
+        $unlisted = self::makeEloquentBuilder(new GuardedScopedModel);
+        WorkspaceScopedResource::applyActiveScope($unlisted, $ctxA);
+        self::assertSame(
+            ['articles.installation_id', 'articles.workspace_id'],
+            array_column($unlisted->getQuery()->wheres, 'column'),
+        );
+    }
+
+    public function test_active_scope_sees_no_rows_without_context_and_skips_only_columns_declared_null(): void
+    {
+        $previous = Container::getInstance();
+        Container::setInstance(new Container);
+
+        try {
+            $builder = self::makeEloquentBuilder(new CustomScopedModel);
+            WorkspaceScopedResource::applyActiveScope($builder);
+            self::assertSame(['1 = 0'], array_column($builder->getQuery()->wheres, 'sql'));
+        } finally {
+            Container::setInstance($previous);
+        }
+
+        $builder = self::makeEloquentBuilder(new CustomScopedModel);
+        InstallationWideResource::applyActiveScope($builder, self::makeContext('site-a'));
+        self::assertSame(['articles.installation_id'], array_column($builder->getQuery()->wheres, 'column'));
+    }
+
+    public function test_replayed_module_contribution_never_duplicates_a_slot(): void
+    {
+        $slots = new SlotRegistry;
+        $contribution = new PanelContribution(
+            moduleId: 'acme/reviews',
+            slots: [new SlotContribution(slot: 'content.document.form.tabs', component: 'ReviewsTab', id: 'reviews')],
+            requiredFeature: 'reviews',
+            panels: ['admin'],
+        );
+
+        // Octane flushes PanelContributionRegistry per request while SlotRegistry lives as long as the worker.
+        (new PanelContributionRegistry(slots: $slots))->register($contribution);
+        (new PanelContributionRegistry(slots: $slots))->register($contribution);
+
+        self::assertCount(1, $slots->slotsFor('content.document.form.tabs'));
+        self::assertCount(1, $slots->slotsFor('content.document.form.tabs', panelId: 'admin'));
+        self::assertSame([], $slots->slotsFor('content.document.form.tabs', panelId: 'partners'));
+        self::assertSame([], $slots->slotsFor('content.document.form.tabs', featureChecker: static fn (string $f): bool => $f !== 'reviews'));
     }
 
     public function test_app_placement_registry_loads_aot_snapshot_and_emits_ui_bootstrap_v1(): void
@@ -365,6 +414,23 @@ final class CustomScopedModel extends Model
     protected $table = 'articles';
 
     protected $fillable = ['installation_id', 'workspace_id', 'title'];
+}
+
+final class GuardedScopedModel extends Model
+{
+    protected $table = 'articles';
+
+    protected $guarded = [];
+}
+
+final class InstallationWideResource
+{
+    use ScopesToActiveScope;
+
+    public static function scopeColumn(): null
+    {
+        return null;
+    }
 }
 
 final class WorkspaceScopedResource

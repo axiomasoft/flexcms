@@ -3544,7 +3544,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/access",
-                "reference": "95d898e1afdfe06dd0bd738cc79fd7dbe4a8bd02"
+                "reference": "3e654c28afdb49b23f62e670641e5e6402f7095e"
             },
             "require": {
                 "axiomasoft/azguard": "^2.0",
@@ -3553,6 +3553,7 @@
                 "axiomasoft/packman": "^0.1",
                 "axiomasoft/packman-modules": "^0.1.1",
                 "axiomasoft/packman-schema": "^0.1.1",
+                "axiomasoft/tenant": "^1.0",
                 "ext-mbstring": "*",
                 "flexcms/foundation": "^2.0",
                 "illuminate/auth": "^13.0",
@@ -3655,16 +3656,19 @@
             "dist": {
                 "type": "path",
                 "url": "core/admin-kit",
-                "reference": "3c47d0eb61a08b13cde035a3f9147d0a76a591fd"
+                "reference": "bd6ecc7b4466ad5abff2b5afdc9e8cae7a643e8f"
             },
             "require": {
                 "axiomasoft/azguard-filament": "^2.0",
                 "axiomasoft/packman-filament": "^0.1",
                 "filament/filament": "^5.0",
+                "flexcms/access": "^2.0",
                 "flexcms/dam": "^2.0",
                 "flexcms/foundation": "^2.0",
+                "flexcms/kernel": "^2.0",
                 "flexcms/panels": "^2.0",
                 "flexcms/sdk": "^2.0",
+                "illuminate/auth": "^13.0",
                 "illuminate/console": "^13.0",
                 "illuminate/contracts": "^13.0",
                 "illuminate/support": "^13.0",
@@ -4370,7 +4374,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/identity",
-                "reference": "f3a410e4be3ed81bc10e3a763d5f64dc8caf9eaa"
+                "reference": "08961d5e180f966b6cdd8ccb4f384060053b7531"
             },
             "require": {
                 "axiomasoft/azguard": "^2.0",
@@ -4380,6 +4384,7 @@
                 "axiomasoft/packman-modules": "^0.1",
                 "axiomasoft/packman-schema": "^0.1",
                 "filament/filament": "^5.0",
+                "flexcms/foundation": "^2.0",
                 "flexcms/panels": "^2.0",
                 "laravel/framework": "^13.0",
                 "php": ">=8.5 <8.7"
@@ -4934,11 +4939,13 @@
             "dist": {
                 "type": "path",
                 "url": "packages/render",
-                "reference": "aa08cdd99aea5a8d68bf824abd901c87950d6cef"
+                "reference": "9cc40d2a8e7cd5195791d259e1fb06bab66e5531"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
                 "axiomasoft/packman-modules": "^0.1",
+                "flexcms/foundation": "^2.0",
+                "flexcms/kernel": "^2.0",
                 "illuminate/support": "^13.0",
                 "illuminate/view": "^13.0",
                 "php": ">=8.5 <8.7"

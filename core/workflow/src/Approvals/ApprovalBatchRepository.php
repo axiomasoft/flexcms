@@ -128,13 +128,13 @@ final readonly class ApprovalBatchRepository
             <<<'SQL'
             UPDATE sys_workflow_approvals
             SET status = ?, decided_by = ?::uuid, decided_at = ?
-            WHERE id = ?::uuid AND status = 'pending'
+            WHERE id = ?::uuid AND status = 'pending' AND expires_at > ?
             SQL,
-            [$status, $decidedBy, $now, $batchId],
+            [$status, $decidedBy, $now, $batchId, $now],
         );
 
         if ($changed !== 1) {
-            throw new RuntimeException("ApprovalBatch [{$batchId}] is not pending or does not exist.");
+            throw new RuntimeException("ApprovalBatch [{$batchId}] is not pending, has expired or does not exist.");
         }
     }
 

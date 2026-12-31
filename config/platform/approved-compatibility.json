@@ -1,0 +1,16 @@
+{
+    "0001_01_01_000103_add_wrapped_dek_to_v_blobs_table": {
+        "sha256": "49deae25d6f48b7d8b02b2d54424d71369e558a2c70d89f149c6816f5b8a74fd",
+        "codes": [
+            "incompatible_type_change"
+        ],
+        "reason": "Approved in the previous schema map with the same hash."
+    },
+    "2026_12_30_000200_add_app_id_to_site_sites": {
+        "sha256": "8862ceddc7c32b2067591655a2b498cda22467cbb22a7ade25f0f358a3fa6fe0",
+        "codes": [
+            "incompatible_not_null"
+        ],
+        "reason": "Every row is backfilled before SET NOT NULL, and no earlier release was ever installed."
+    }
+}

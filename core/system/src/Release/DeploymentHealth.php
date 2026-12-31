@@ -7,7 +7,6 @@ namespace Flex\System\Release;
 use Flex\Foundation\Context\Contracts\PhysicalBindingVerifier;
 use Flex\Foundation\Context\Contracts\ScopeAuthority;
 use Flex\Foundation\Context\Contracts\TenantContextResolver;
-use Flex\Schema\Data\SchemaComposition;
 use Flex\Schema\Data\SchemaDiff;
 use Flex\Setup\Contracts\ProfileRuntimeContext;
 use Flex\Setup\Fpm;
@@ -61,8 +60,12 @@ final readonly class DeploymentHealth
             $errors[] = $code;
         };
 
+        $check('composition', function (): bool {
+            $this->plan->assertConsistent();
+
+            return true;
+        });
         $check('cli', fn (): bool => $release !== '' && $profile === $host['profile']
-            && $this->plan->schemaModules() === SchemaComposition::CURRENT
             && in_array($profile, ['cms', 'store'], true) && $tree === realpath($root.'/current') && is_link($root.'/current')
             && $this->barrier->resolveBarrierFile() === $file && is_readable(dirname($file)));
         $check('host', static fn (): bool => $host['tree'] === $tree && $release === $host['release'] && $pin === $host['plan']);

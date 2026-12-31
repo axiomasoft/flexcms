@@ -7,12 +7,15 @@ namespace Flex\AdminKit;
 use Filament\Facades\Filament;
 use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
+use Flex\Access\Contracts\AccessChecker;
 use Flex\AdminKit\Assets\AdminAssetRegistry;
 use Flex\AdminKit\Console\MakeAdminPageCommand;
 use Flex\AdminKit\Console\MakeModuleCommand;
 use Flex\AdminKit\Console\PublishAdminAssetsCommand;
 use Flex\AdminKit\Foundation\FormSlotCoordinator;
+use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
+use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Panels\Registries\SlotRegistry;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Events\Dispatcher;
@@ -39,6 +42,9 @@ final class AdminKitServiceProvider extends ServiceProvider
             slots: $app->make(SlotRegistry::class),
             container: $app,
             events: $app->bound(Dispatcher::class) ? $app->make(Dispatcher::class) : null,
+            featureChecker: static fn (string $feature): bool => $app->make(PanelContributionRegistry::class)->hasFeature($feature),
+            permissionChecker: static fn (string $permission): bool => self::currentPrincipalMay($app, $permission),
+            panelId: self::currentPanelId($app),
         ));
     }
 
@@ -73,6 +79,25 @@ final class AdminKitServiceProvider extends ServiceProvider
                 MakeAdminPageCommand::class,
             ]);
         }
+    }
+
+    /** Asks the same authority as the operation behind a slot, so a slot is offered exactly when its save may succeed. */
+    private static function currentPrincipalMay(Container $container, string $permission): bool
+    {
+        $principal = match (true) {
+            $container->bound(Principal::class) => $container->make(Principal::class),
+            $container->bound('auth') => $container->make('auth')->guard()->user(),
+            default => null,
+        };
+        $separator = strrpos($permission, '.');
+
+        return $principal instanceof Principal
+            && $separator !== false
+            && $container->make(AccessChecker::class)->allowed(
+                $principal,
+                substr($permission, 0, $separator),
+                substr($permission, $separator + 1),
+            );
     }
 
     private static function currentPanelId(Container $container): string

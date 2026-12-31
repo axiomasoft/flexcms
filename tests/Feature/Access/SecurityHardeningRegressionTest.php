@@ -14,6 +14,8 @@ use Flex\Extensions\Exceptions\ExtensionException;
 use Flex\Forms\Exceptions\FormException;
 use Flex\Forms\FormsRepository;
 use Flex\Forms\Operations\SubmitFormOperation;
+use Flex\Foundation\Context\ConfiguredInstallation;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
 use Flex\Identity\Models\StaffUser;
@@ -86,6 +88,7 @@ final class SecurityHardeningRegressionTest extends TestCase
             CREATE TABLE site_sites (
                 installation_id uuid NOT NULL,
                 site_id         uuid NOT NULL,
+                account_id      varchar(128) NOT NULL DEFAULT 'main',
                 default_locale  varchar(16) NOT NULL,
                 is_active       boolean NOT NULL DEFAULT true,
                 PRIMARY KEY (installation_id, site_id)
@@ -197,8 +200,8 @@ final class SecurityHardeningRegressionTest extends TestCase
 
         $middleware = new TrustHostsMiddleware(
             resolver: new ResolveSite($dbManager),
-            installationId: $installationId,
-            restoreEpoch: str_repeat('b', 64),
+            installation: new ConfiguredInstallation($installationId, restoreEpoch: str_repeat('b', 64)),
+            context: $holder = new ContextStateHolder,
         );
 
         $badReq = Request::create('https://evil.attacker.test/', 'GET');
@@ -215,6 +218,7 @@ final class SecurityHardeningRegressionTest extends TestCase
         self::assertSame(200, $goodResp->getStatusCode());
         self::assertInstanceOf(ExecutionContext::class, $boundCtx);
         self::assertSame($siteId, $boundCtx->scope->scopeId);
+        self::assertSame($boundCtx, $holder->current());
     }
 
     public function test_extensions_access_denies_staff_user_without_explicit_rbac_grant(): void

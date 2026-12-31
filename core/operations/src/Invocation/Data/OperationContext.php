@@ -9,6 +9,7 @@ use Flex\Access\GuestPrincipal;
 use Flex\Access\Principal as AccessPrincipal;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\Enums\PrincipalType;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
 use Flex\Operations\Invocation\Enums\ExecutionMode;
 use InvalidArgumentException;
@@ -59,6 +60,12 @@ final readonly class OperationContext
             agentClientId: $agentClientId,
             delegatingUserId: $delegatingUserId,
         );
+    }
+
+    /** Anonymous visitor acting inside the given site. */
+    public static function guest(ExecutionContext $context): self
+    {
+        return self::full(GuestPrincipal::instance(), $context->scope, $context->locale, $context->channel);
     }
 
     public static function localFastRead(

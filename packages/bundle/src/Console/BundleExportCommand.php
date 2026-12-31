@@ -25,8 +25,7 @@ final class BundleExportCommand extends Command
             return $this->failWith('ExecutionContext is not bound for the target site.');
         }
 
-        $rawOutput = $this->argument('output');
-        $outputPath = is_string($rawOutput) ? trim($rawOutput) : '';
+        $outputPath = trim($this->argument('output'));
         if ($outputPath === '') {
             return $this->failWith('Output archive path is required.');
         }

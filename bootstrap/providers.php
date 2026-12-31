@@ -18,6 +18,7 @@ use Filament\Tables\TablesServiceProvider;
 use Filament\Widgets\WidgetsServiceProvider;
 use Flex\Access\AccessServiceProvider;
 use Flex\Blocks\BlocksServiceProvider;
+use Flex\Bundle\BundleServiceProvider;
 use Flex\Chat\ChatServiceProvider;
 use Flex\Content\ContentServiceProvider;
 use Flex\Dam\MediaServiceProvider as CoreMediaServiceProvider;
@@ -34,6 +35,7 @@ use Flex\Publication\PublicationServiceProvider;
 use Flex\Render\RenderServiceProvider;
 use Flex\Runtime\RuntimeServiceProvider;
 use Flex\Schema\SchemaServiceProvider;
+use Flex\Seo\SeoServiceProvider;
 use Flex\Setup\SetupServiceProvider;
 use Flex\Site\SiteServiceProvider;
 use Flex\System\SystemServiceProvider;
@@ -85,6 +87,8 @@ $candidates = [
     CmsMediaServiceProvider::class,
     ContentServiceProvider::class,
     PublicationServiceProvider::class,
+    SeoServiceProvider::class,
+    BundleServiceProvider::class,
     CmsFormsServiceProvider::class,
     ExtensionsServiceProvider::class,
     ChatServiceProvider::class,

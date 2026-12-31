@@ -1,0 +1,167 @@
+# Architecture Audit Progress
+
+Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
+Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
+
+**Next node:** none, all domains audited. Follow the execution order under *Target Architecture* in the backlog, starting with T-01.
+
+## Coverage
+
+| Domain | Package | Status | Inspected entrypoints / symbols | Verdict | Commits |
+|---|---|---|---|---|---|
+| 1 | core/panels | audited | `NavigationRegistry`, `SlotRegistry`, `PanelContributionRegistry`, `NavTarget`, `ScopesToActiveScope`, `FlexGlobalSearchProvider`, `SettingsFormRegistry`, `AppPlacementRegistry` | improved | 3ca971b3 |
+| 1 | core/admin-kit | audited | `FormSlotCoordinator`, `AdminKitServiceProvider`, `AdminAssetRegistry`, `JsonSchemaSettingsForm`, `FlexPage`/`FlexResource`, `Make*Command` | improved | 3ca971b3 |
+| 1 | core/sdk | audited | `OperationContext`, `Attributes/*`, `Settings/*`, `Entity/*`, `Access/*` | backlog-logged | 3ca971b3 |
+| 1 | core/extensions | audited | `ApplyPackage`, `ClaimRequest`, `RequestInstall`, `DisablePackage`, `PackageStore`, `ReadGrant`, `Access`, `HandlerPolicy`, `EnsureHandler`, `RunRequests` | improved, backlog-logged | 3ca971b3, 09b34064 |
+| 2 | core/access | audited | `PanelAccessChecker`, `CoreXAccessContextMapper`, `ModuleManifestPermissionSource`, `ScopedFieldPolicy`, `Principal`, `AuthOptions` | improved | 09b34064 |
+| 2 | core/identity | audited | `StaffUser`, `Customer`, `AdminAzGuardPanelProvider`, `StaffPanelRequestGuard`, `IdentityServiceProvider` | improved | 09b34064, a875acd1 |
+| 2 | core/tenancy | audited | `TenantRuntimeManager`, `ResolveTenantFromHost`, `HostAccountResolver`, `AccountStatusGate`, `IdTokenVerifier`, `JwksKeySet` | sound, backlog-logged | a875acd1 |
+| 2 | core/trust | audited | `EnvelopeVerifier`, `ReceiptVerifier`, `ReleaseVerifier`, `TrustRoots`, root rotation, sequence guard | sound, backlog-logged | a875acd1 |
+| 3 | core/custom-fields | audited | `JsonbFieldValues`, `ShadowBackfill`, `FieldBindingsRegistrar` | sound, backlog-logged | dfaaac82 |
+| 3 | core/workflow | audited | `StartIntentWorker`, `ApprovalBatchRepository` | improved, backlog-logged | dfaaac82 |
+| 3 | core/intl | audited | `LocaleContext`, `IntlServiceProvider` | backlog-logged | dfaaac82 |
+| 3 | core/import-export | audited | `SqlImportExportFactory`, `SqlTransferExecutor`, `DatabaseExportRunner` | sound | dfaaac82 |
+| 3 | core/notifications | audited | `SqlNotificationCenter`, `DeliveryCoordinator`, `DeliveryStore` | sound, backlog-logged | dfaaac82 |
+| 4 | packages/blocks | audited | `BlocksModule`, `blocks/*/Definition.php` | sound | 7f9a708a |
+| 4 | packages/bundle | audited | `SiteBundleExporter`, `SiteBundleImporter`, `BundleJobRepository`, `BundleServiceProvider` | improved, backlog-logged | 7f9a708a |
+| 4 | packages/chat | audited | `ChatManager`, `ChatServiceProvider`, `ChatSpaceResource` | sound, backlog-logged | 7f9a708a |
+| 4 | packages/seo | audited | `SeoServiceProvider`, `UpdateSeoMetaOperation`, `SeoMetaRepository` | improved, backlog-logged | 7f9a708a |
+| 4 | packages/content | audited | `ContentRoutes`, `CreatePage`, `SaveDraft`, `ContentAuthorizer`, `PageMetadataInput` | improved, backlog-logged | 9bed4fb3, 7f9a708a |
+| 4 | packages/publication | audited | `PublishRelease`, `ResolvePage`, `ReadPublishedPage`, `ReleaseRows`, `ReleaseStore`, `PersistentReleaseStore`, `PublicationServiceProvider` | improved, backlog-logged | 9bed4fb3, 7f9a708a |
+| 4 | packages/render | audited | `CompileBlocks`, `RegistryCacheWriter`, `BlockRegistry`, `RenderPage`, `RenderServiceProvider` | improved, backlog-logged | 7f9a708a |
+| 4 | packages/site | audited | `TrustHostsMiddleware`, `ResolveSite`, `SiteRoutes`, `SiteDirectory`, `SiteServiceProvider` | improved | 9bed4fb3, 92ab0ecc |
+| 4 | studio | audited | empty directory; loaded by `BlockSources` | sound | 7f9a708a |
+| 5 | bootstrapper/src | audited | `StageOne`, `HttpTransport`, `ReleaseLock`, `Preflight` | sound, backlog-logged | 7f9a708a |
+| 5 | core/setup | audited | `Host`, `InstallIntent`, `PlanInstall`, `RunInstall`, `RunStep`, `VerifiedInstall`, `SetupSchemaCommand` | backlog-logged | 7f9a708a |
+| 5 | app | audited | `AdminPanelProvider`, `SiteOverviewWidget` | backlog-logged | 7f9a708a |
+| 5 | config | audited | `database`, `octane`, `runtime`, `topology`, `settings`, `platform/schema-map.json` | improved, backlog-logged | 92ab0ecc, 7f9a708a |
+| – | core/{dam,foundation,kernel,operations,outbox,runtime,scheduler,schema,search,system,testing,tools,webhooks,wire}, packages/{forms,media} | baseline | hardened before this audit; opened only where another node leads there | – | 3b6205f2 |
+
+## Cross-cutting patterns
+
+- **Declared but not enforced.** Contribution DTOs carried `permission`, `panels`, `requiredFeature`, or nav items that no consumer read. When auditing a declarative contract, grep for a reader of every property.
+- **Fail-open inference.** Scoping guessed columns from `$fillable` and skipped the constraint when context was missing. Scoping is now declared and closed by default.
+- **Two ambient context channels.** `ExecutionContextRunner`/`ContextStateHolder` versus the container-bound `ExecutionContext`. See backlog A-01.
+- **Per-request registry feeding worker-lifetime registries.** `PanelContributionRegistry` is flushed by Octane, its targets are not, so every feed must be idempotent by key.
+
+- **Test doubles hide wiring.** Every suite stubbed `AccessChecker`, so nobody saw that the real one denied everything. Each core port needs one test on the assembled app.
+- **Nullable constructor defaults.** The container passes `null` for an unbound `?Foo $foo = null` even when `Foo` is instantiable. Make a needed dependency non-null.
+- **Interfaces nobody implements.** `SiteDirectory`, `BlockRegistry` and `ProfileRuntimeContext` were consumed but never bound. Resolve every controller, command dependency and service in the assembled app after wiring changes: a sweep of 215 classes found three such faults in one run.
+
+## Audit log
+
+### Domain 1
+
+**core/panels, core/admin-kit** (3ca971b3)
+- Fixed: contributed `navItems` never reached Filament; slot `permission`, module feature and `panels` were ignored; slots were appended again on every Octane request; scoping failed open; resource nav targets passed parameters into Filament's `name` argument.
+- Sound: `AdminAssetRegistry` (path safety, atomic publish, SRI), `WorkerStateRegistry`, `UsePanelSessionCookie` under Octane, `JsonSchemaSettingsForm` secret handling, `NavigationRegistry` topological sort, `SearchProviderRegistry`, `AppPlacementRegistry`.
+
+**core/sdk**
+- Sound: validating readonly value objects, zero I/O, `OperationContext` boundary validation, `#[Operation]` invariants (a mutation must declare idempotency).
+- Logged: about 28 public symbols have no consumer in `core/`, `packages/` or `app/`, and there are three parallel settings-level models (A-02).
+
+**core/extensions**
+- Fixed: `ExtensionResource` listed packages of every installation.
+- Fixed: `Access` accepted staff through its own identity mapping and used `core/identity` without declaring it.
+- Logged: the worker cannot complete any request (R-07); environment reads in `PackageStore` (R-08).
+- Sound: lease CAS and fencing in `ClaimRequest`, digest and signature verification, DDL rejection, atomic store writes in `PackageStore`.
+
+### Domain 2
+
+**core/access, core/identity** (09b34064)
+- Fixed: in the assembled app the real `AccessChecker` denied every operation, for five independent reasons:
+  1. it required an entry in the Packman entity registry, which compiles to zero entities;
+  2. permissions declared by modules never reached the AzGuard catalog, and content, publication and media declared none;
+  3. `StaffUser` was not a `Principal`;
+  4. staff grants are stored under `staff_user` but were looked up under `staff` or `user`;
+  5. without tenant isolation, grants are stored under the global tenant but were looked up under the installation id.
+- Fixed: deactivated staff are denied at the access decision, on every channel (`RevocablePrincipal`).
+- Guarded by `tests/Feature/Access/AssembledAuthorizationTest.php` (real catalog, real grants, PostgreSQL).
+- Sound: guests denied first, API key abilities intersected with grants, AI agents require a delegating user, staff and customer guards and cookies kept apart, `AuthOptions` validation, scoped container lifetimes under Octane.
+
+**Request context: packages/site, core/foundation** (9bed4fb3)
+- Fixed: no route entered a site context, so public routes answered 404 or 403 and staff routes never saw signed-in staff (wrong guard and cookie).
+- Fixed: two ambient contexts could disagree. `ContextStateHolder` is now the only one that is written.
+- Fixed: the request tenant was the installation id, while the installer, media, chat and events use the site's account id.
+- Fixed: a queued job without a context inherited the previous job's site.
+- Fixed: approval batches were readable and decidable by any staff member; now they need the batch's site and `cms.publication.publish`. Private media needs the site of the request.
+- Guarded by `tests/Feature/Site/SiteRequestContextTest.php` (assembled route table, PostgreSQL).
+- Logged: `/admin` itself still answers 500 (R-12); content endpoints cannot resolve the block registry (R-13).
+
+**Grants inside a transaction: core/identity** (a875acd1)
+- Fixed: AzGuard denies every check while its own connection has an open transaction, and staff operations re-check permission inside theirs, so `CreatePage`, `SaveDraft`, `PublishRelease` and similar writes were always denied. Grants now use a second connection to the same database (`AuthorityConnection`). It opens only when a check needs it; plan for up to one extra PostgreSQL connection per staff worker.
+- Consequence: a grant written inside an operation's transaction is a separate commit, and a check does not see uncommitted staff changes.
+
+**Media delivery and schema settings: packages/site, config** (92ab0ecc)
+- Fixed: `SiteDirectory` had no implementation, so every `/media/*` and `/files/*` URL answered 500.
+- Fixed: `corex-operations.schema` is mandatory and was set nowhere, so `flex:schema` and every operations or webhook store failed to construct. `config/corex-operations.php` now declares it.
+- `flex:schema` stopped at the missing host profile; fixed with A-04, see Domain 5.
+
+**core/tenancy**
+- Not in `bootstrap/providers.php` and used by no other package: an optional SaaS package.
+- Sound: host taken only from the validated request, generation-fenced host cache, session and guard dropped on entry and exit, fail-closed account status, one-time state/nonce/PKCE, algorithm allow-list, JWKS refetch cooldown.
+- Logged: token expiry not required and poisoned JWKS cache (R-15).
+
+**core/trust**
+- Sound: strict envelope fields, format/role/issuer binding, domain-separated Ed25519, receipts bound to installation, product, profile and domain, monotonic sequence guard, dual-signature root rotation.
+- Logged: root validity window is stored but not enforced (A-03).
+
+### Domain 3
+
+**core/workflow** (dfaaac82)
+- Fixed: an expired approval batch could still be approved, because nothing calls `expirePending()`. The decision itself now requires `expires_at` in the future, and the endpoint answers 410.
+- Sound: `StartIntentWorker` claims by compare-and-swap, keeps an effect ledger, checks digests and handles unknown outcomes.
+- Logged: an approval has no effect, and its token is stored in plain text (R-16).
+
+**core/custom-fields**
+- Sound: field-level authorization on read and write, a hidden record is reported as unavailable, optimistic document revisions, idempotent write receipts, one SQL snapshot per batch, bounded and resumable backfill with verification before the switch.
+
+**core/import-export**
+- Sound: bounded batches, fenced checkpoints, target lookup before each write, source drift refused. `SqlImportExportFactory` passes the runtime guard on both paths; only the reference store is optional.
+
+**core/notifications**
+- Sound: idempotent `notify` by request digest, delivery outcomes without proof are never resent, visibility checked again at send time, bounded inbox scans.
+
+**core/intl**
+- Logged: `LocaleContext` is always `en` and nothing uses it (R-17).
+
+**Composition**
+- Custom fields, workflow, intl, import-export, notifications, scheduler, search and webhooks are not registered in `bootstrap/providers.php`; their providers boot cleanly when added. Consumers treat them as optional and skip work silently (A-05).
+
+### Domain 4
+
+**packages/render, content, publication** (7f9a708a)
+- Fixed: production had no way to compile blocks and nothing bound `BlockRegistry`; only tests called `CompileBlocks`. `flex:blocks:compile {release}` now builds an immutable release from module blocks, themes and studio overrides and activates it; the provider binds the active release. A failed build keeps the previous one.
+- Fixed: `PageMetadataInput` could not be constructed. The route owner now supplies the slug rules, and an invalid slug answers 422.
+- Guarded by `tests/Feature/Render/BlockReleaseCommandTest.php`: compile, bind, create a page through the real route with a stored grant, read the public site.
+- Not covered: publishing a page and rendering it in the assembled app.
+- Sound: compiled release is checksummed and published atomically, head advanced by compare-and-swap with receipts, events and audit in one transaction, public cache only for strictly static pages, manifest memo keyed by restore epoch.
+- Logged: shipped `agency` theme cannot be compiled (R-13); integrity hashing on every request (R-18); permission checks that skip when no checker or principal is given (R-19).
+
+**packages/seo, packages/bundle** (7f9a708a)
+- Fixed: neither provider was registered, so their panels, settings and commands did not exist.
+- Logged: bundle import is not atomic and archives are held in memory (R-20).
+
+**packages/blocks, packages/chat**
+- Sound: blocks are plain declarative definitions; the chat gateway checks the space on every call and the resource passes the acting principal.
+
+### Domain 5
+
+**bootstrapper/src**
+- Sound: no framework imports, TLS verification on, redirects off, response size limit, minimal child environment, strict hand-off result.
+- Logged: possible pipe deadlock in `StageOne` (R-21).
+
+**core/setup, app, config**
+- Sound: private file and lock checks, runtime role without DDL rights, step journal with input and result digests.
+- Fixed (A-04, dc968761): nothing provided the host profile, so no database could be installed or migrated. The release build now records it, and hosts verify it by digest.
+- Fixed on the way: Packman loaded its migrations on its own beside the pinned schema; the grant tables were created on a second connection, which the executor rejects; an index rebuilt inside one migration counted as a duplicate; the default site step wrote a column that does not exist.
+- Incompatible schema changes now need a reviewed entry in `config/platform/approved-compatibility.json`, bound to the hash of the migration.
+- Fixed (R-27, f47ce323): module sets declared as central could not be installed. The audit log table was one of them, so every permission grant failed on an installed release.
+- Logged: the release pipeline does not build the profile yet (R-28); the full installer is unproven (R-29); stale caches shared between releases (R-22); duplicate topology and app id settings (R-23).
+
+### Cross-package review (2026-12-31)
+
+- Method: dependency graph from source references, reachability from the registered providers, and a probe that boots the app and resolves every `Flex\` binding.
+- Package boundaries hold: no package imports another package's `Internal` namespace. The only real cycle is `runtime` and `testing`: `AppBootstrap` and `CellBootstrap` use the destructive-command guard from `core/testing`. Move the guard to `runtime`.
+- Main finding: duplicated concepts, not weak classes. Context, operations, events, module state and publishing each have more than one implementation. Targets are T-01 to T-06 in the backlog.
+- Not measured: test quality inside packages, and the behaviour of `modular-box` and `distributed`, which no test assembles.

@@ -10,6 +10,8 @@ use AzGuard\Kernel\Identity\SubjectRef;
 use Carbon\CarbonInterface;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
+use Flex\Foundation\Context\Contracts\RevocablePrincipal;
+use Flex\Foundation\Context\Enums\PrincipalType;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 
 /**
@@ -26,7 +28,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
  * @property int $version
  * @property CarbonInterface|null $revoked_at
  */
-final class StaffUser extends Authenticatable implements AzGuardSubject, FilamentUser
+final class StaffUser extends Authenticatable implements AzGuardSubject, FilamentUser, RevocablePrincipal
 {
     use HasAzGuard;
 
@@ -73,11 +75,25 @@ final class StaffUser extends Authenticatable implements AzGuardSubject, Filamen
 
     public function canAccessPanel(Panel $panel): bool
     {
+        return $panel->getId() === 'admin' && $this->mayAct();
+    }
+
+    public function mayAct(): bool
+    {
         $attributes = $this->getAttributes();
 
-        return $panel->getId() === 'admin'
-            && ($attributes['is_active'] ?? false) === true
+        return ($attributes['is_active'] ?? false) === true
             && ($attributes['revoked_at'] ?? null) === null;
+    }
+
+    public function principalType(): PrincipalType
+    {
+        return PrincipalType::User;
+    }
+
+    public function principalId(): string
+    {
+        return (string) $this->getKey();
     }
 
     public function azguardDefaultPanel(): string

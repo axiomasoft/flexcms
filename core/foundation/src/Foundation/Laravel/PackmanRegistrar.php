@@ -109,7 +109,8 @@ final class PackmanRegistrar implements PackageRegistrar
         $frame->attaching = true;
 
         try {
-            if (! $app->make(ModuleLifecycle::class) instanceof GuardedModuleLifecycle) {
+            $resolved = $app->make($binding);
+            if (! $resolved instanceof GuardedModuleLifecycle) {
                 $app->extend($binding, $decorate);
             }
         } finally {

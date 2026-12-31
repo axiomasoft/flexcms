@@ -179,6 +179,12 @@ final readonly class MediaController
             return $this->emptyResponse(404);
         }
 
+        // Grants are checked for the site of the request, so they must not open another site's file.
+        $current = $request->attributes->get(ExecutionContext::class);
+        if ($current instanceof ExecutionContext && ! $current->scope->equals($ctx->scope)) {
+            return $this->emptyResponse(404);
+        }
+
         $principal = $this->resolvePrincipal($request);
         if (! $principal instanceof Principal) {
             return $this->emptyResponse(403);

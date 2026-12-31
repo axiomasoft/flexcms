@@ -13,6 +13,7 @@ use Flex\Publication\Routes\CompileRoutes;
 use Flex\Publication\Search\PublishedPageSearchService;
 use Flex\Publication\Seo\RobotsGenerator;
 use Flex\Publication\Seo\SitemapGenerator;
+use Flex\Site\Http\SiteRoutes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
@@ -39,17 +40,17 @@ final readonly class PublicationRoutes
 
     public static function registerLazy(Router $router): void
     {
-        $router->get('sitemap.xml', [self::class, 'sitemapEndpoint'])->name('publication.sitemap');
-        $router->get('robots.txt', [self::class, 'robotsEndpoint'])->name('publication.robots');
-        $router->get('api/v1/page', ReadPage::class)->name('publication.api.page');
-        $router->get('api/v1/site', [self::class, 'apiV1SiteEndpoint'])->name('publication.api.site');
-        $router->get('api/v1/pages', [self::class, 'apiV1PagesEndpoint'])->name('publication.api.pages');
-        $router->get('api/v1/redirects', [self::class, 'apiV1RedirectsEndpoint'])->name('publication.api.redirects');
-        $router->get('api/v1/search', [self::class, 'apiV1SearchEndpoint'])->name('publication.api.search');
-        $router->post('mcp/v1', McpHttpController::class)->name('publication.mcp.v1');
-        $router->get('admin/approvals/{batchId}', [ApprovalBatchController::class, 'show'])->name('publication.approvals.show');
-        $router->post('admin/approvals/{batchId}/decide', [ApprovalBatchController::class, 'decide'])->name('publication.approvals.decide');
-        $router->fallback(PublicPageController::class)->name('publication.public.page');
+        $router->get('sitemap.xml', [self::class, 'sitemapEndpoint'])->middleware(SiteRoutes::DELIVERY)->name('publication.sitemap');
+        $router->get('robots.txt', [self::class, 'robotsEndpoint'])->middleware(SiteRoutes::DELIVERY)->name('publication.robots');
+        $router->get('api/v1/page', ReadPage::class)->middleware(SiteRoutes::DELIVERY)->name('publication.api.page');
+        $router->get('api/v1/site', [self::class, 'apiV1SiteEndpoint'])->middleware(SiteRoutes::DELIVERY)->name('publication.api.site');
+        $router->get('api/v1/pages', [self::class, 'apiV1PagesEndpoint'])->middleware(SiteRoutes::DELIVERY)->name('publication.api.pages');
+        $router->get('api/v1/redirects', [self::class, 'apiV1RedirectsEndpoint'])->middleware(SiteRoutes::DELIVERY)->name('publication.api.redirects');
+        $router->get('api/v1/search', [self::class, 'apiV1SearchEndpoint'])->middleware(SiteRoutes::DELIVERY)->name('publication.api.search');
+        $router->post('mcp/v1', McpHttpController::class)->middleware(SiteRoutes::DELIVERY)->name('publication.mcp.v1');
+        $router->get('admin/approvals/{batchId}', [ApprovalBatchController::class, 'show'])->middleware(SiteRoutes::STAFF)->name('publication.approvals.show');
+        $router->post('admin/approvals/{batchId}/decide', [ApprovalBatchController::class, 'decide'])->middleware(SiteRoutes::STAFF)->name('publication.approvals.decide');
+        $router->fallback(PublicPageController::class)->middleware(SiteRoutes::DELIVERY)->name('publication.public.page');
     }
 
     public function sitemapEndpoint(Request $request): Response

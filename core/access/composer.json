@@ -22,6 +22,7 @@
         "axiomasoft/azguard": "^2.0",
         "axiomasoft/azguard-scopes": "^2.0",
         "axiomasoft/azguard-audit": "^2.0",
+        "axiomasoft/tenant": "^1.0",
         "illuminate/auth": "^13.0",
         "illuminate/contracts": "^13.0",
         "illuminate/database": "^13.0",

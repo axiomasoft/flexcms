@@ -24,7 +24,7 @@ final class MigrationStaticAnalyzer
      *     createdTables: list<string>,
      *     alteredTables: list<string>,
      *     droppedTables: list<string>,
-     *     createdIndexes: list<array{name: string, table: string}>,
+     *     createdIndexes: list<array{name: string, table: string, replaces?: true}>,
      *     unrecognizedEffects: list<string>,
      *     issues: list<array{code: string, message: string, detail?: string}>,
      * }
@@ -59,7 +59,7 @@ final class MigrationStaticAnalyzer
      *     createdTables: list<string>,
      *     alteredTables: list<string>,
      *     droppedTables: list<string>,
-     *     createdIndexes: list<array{name: string, table: string}>,
+     *     createdIndexes: list<array{name: string, table: string, replaces?: true}>,
      *     unrecognizedEffects: list<string>,
      *     issues: list<array{code: string, message: string, detail?: string}>,
      * }
@@ -83,6 +83,7 @@ final class MigrationStaticAnalyzer
         $alteredTables = [];
         $droppedTables = [];
         $createdIndexes = [];
+        $droppedIndexes = [];
         $unrecognizedEffects = [];
         $issues = [];
 
@@ -138,6 +139,7 @@ final class MigrationStaticAnalyzer
                 alteredTables: $alteredTables,
                 droppedTables: $droppedTables,
                 createdIndexes: $createdIndexes,
+                droppedIndexes: $droppedIndexes,
                 unrecognizedEffects: $unrecognizedEffects,
                 issues: $issues,
             );
@@ -254,7 +256,8 @@ final class MigrationStaticAnalyzer
      * @param  list<string>  $createdTables
      * @param  list<string>  $alteredTables
      * @param  list<string>  $droppedTables
-     * @param  list<array{name: string, table: string}>  $createdIndexes
+     * @param  list<array{name: string, table: string, replaces?: true}>  $createdIndexes
+     * @param  array<string, true>  $droppedIndexes  Indexes dropped so far and not created again
      * @param  list<string>  $unrecognizedEffects
      * @param  list<array{code: string, message: string, detail?: string}>  $issues
      */
@@ -267,6 +270,7 @@ final class MigrationStaticAnalyzer
         array &$alteredTables,
         array &$droppedTables,
         array &$createdIndexes,
+        array &$droppedIndexes,
         array &$unrecognizedEffects,
         array &$issues,
     ): void {
@@ -340,6 +344,7 @@ final class MigrationStaticAnalyzer
                         alteredTables: $alteredTables,
                         droppedTables: $droppedTables,
                         createdIndexes: $createdIndexes,
+                        droppedIndexes: $droppedIndexes,
                         unrecognizedEffects: $unrecognizedEffects,
                         issues: $issues,
                     );
@@ -425,7 +430,7 @@ final class MigrationStaticAnalyzer
                 } elseif (($method === 'statement' || $method === 'unprepared') && $args !== []) {
                     $sql = $this->concatStringArg($args[0], $stringVars);
                     if ($sql !== null && trim(str_replace('__expr__', '', $sql)) !== '') {
-                        $this->analyzeSqlString($sql, $createdTables, $alteredTables, $droppedTables, $createdIndexes, $issues);
+                        $this->analyzeSqlString($sql, $createdTables, $alteredTables, $droppedTables, $createdIndexes, $droppedIndexes, $issues);
                         if (str_contains($sql, '__expr__') && ! $this->sqlTargetResolved($sql)) {
                             $unrecognizedEffects[] = 'dynamic_sql_statement';
                         }
@@ -537,7 +542,8 @@ final class MigrationStaticAnalyzer
      * @param  list<string>  $createdTables
      * @param  list<string>  $alteredTables
      * @param  list<string>  $droppedTables
-     * @param  list<array{name: string, table: string}>  $createdIndexes
+     * @param  list<array{name: string, table: string, replaces?: true}>  $createdIndexes
+     * @param  array<string, true>  $droppedIndexes  Indexes dropped so far and not created again
      * @param  list<array{code: string, message: string, detail?: string}>  $issues
      */
     private function analyzeSqlString(
@@ -546,6 +552,7 @@ final class MigrationStaticAnalyzer
         array &$alteredTables,
         array &$droppedTables,
         array &$createdIndexes,
+        array &$droppedIndexes,
         array &$issues,
     ): void {
         $tokens = SqlTokenLexer::tokenize($sql);
@@ -666,10 +673,12 @@ final class MigrationStaticAnalyzer
                         }
                         $tbl = isset($stmt[$tblIdx]) ? trim($stmt[$tblIdx]['value'], '"') : '';
                         if ($indexName !== null && $tbl !== '' && ! str_contains($tbl, '__expr__')) {
-                            $createdIndexes[] = [
-                                'name' => $indexName,
-                                'table' => $tbl,
-                            ];
+                            $entry = ['name' => $indexName, 'table' => $tbl];
+                            if (isset($droppedIndexes[$indexName])) {
+                                $entry['replaces'] = true;
+                                unset($droppedIndexes[$indexName]);
+                            }
+                            $createdIndexes[] = $entry;
                         }
                     }
                 }
@@ -698,6 +707,13 @@ final class MigrationStaticAnalyzer
                 ];
 
                 continue;
+            }
+
+            if ($first === 'DROP' && ($words[1] ?? '') === 'INDEX') {
+                $idx = ($words[2] ?? '') === 'IF' && ($words[3] ?? '') === 'EXISTS' ? 4 : 2;
+                if (isset($stmt[$idx]) && count($stmt) === $idx + 1) {
+                    $droppedIndexes[trim($stmt[$idx]['value'], '"')] = true;
+                }
             }
 
             if ($first === 'DROP' && ($words[1] ?? '') === 'TABLE') {

@@ -42,7 +42,7 @@ final class ResolveSite
         if ($appId !== null && $appId !== '' && $hasAppIdColumn) {
             $row = $conn->selectOne(
                 <<<'SQL'
-                SELECT b.site_id, b.binding_id, b.host, b.path_prefix, b.locale, s.default_locale, s.app_id
+                SELECT b.site_id, s.account_id, b.binding_id, b.host, b.path_prefix, b.locale, s.default_locale, s.app_id
                   FROM site_bindings b
                   JOIN site_sites s
                     ON s.installation_id = b.installation_id AND s.site_id = b.site_id
@@ -65,7 +65,7 @@ final class ResolveSite
             $selectAppId = $hasAppIdColumn ? ', s.app_id' : '';
             $row = $conn->selectOne(
                 <<<SQL
-                SELECT b.site_id, b.binding_id, b.host, b.path_prefix, b.locale, s.default_locale{$selectAppId}
+                SELECT b.site_id, s.account_id, b.binding_id, b.host, b.path_prefix, b.locale, s.default_locale{$selectAppId}
                   FROM site_bindings b
                   JOIN site_sites s
                     ON s.installation_id = b.installation_id AND s.site_id = b.site_id
@@ -87,6 +87,7 @@ final class ResolveSite
 
         if (! is_object($row)
             || ! is_string($row->site_id ?? null)
+            || ! is_string($row->account_id ?? null)
             || ! is_string($row->binding_id ?? null)
             || ! is_string($row->host ?? null)
             || ! is_string($row->path_prefix ?? null)
@@ -106,6 +107,7 @@ final class ResolveSite
 
         return new BindingMatch(
             installationId: $installationId,
+            accountId: $row->account_id,
             siteId: $row->site_id,
             bindingId: $row->binding_id,
             host: $row->host,

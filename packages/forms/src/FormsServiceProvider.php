@@ -14,6 +14,7 @@ use Flex\Notifications\Inbox\Contracts\NotificationCenter;
 use Flex\Outbox\Contracts\EventPublisherInterface;
 use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Publication\PublicBlockPresenterRegistry;
+use Flex\Site\Http\SiteRoutes;
 use Flex\Webhooks\Contracts\WebhookHttpTransport;
 use Flex\Webhooks\Contracts\WebhookSigner;
 use Illuminate\Contracts\Foundation\Application;
@@ -73,9 +74,10 @@ final class FormsServiceProvider extends ServiceProvider
 
         if ($this->app->bound('router')) {
             Route::post('api/v1/forms/{handle}/submit', SubmitFormController::class)
+                ->middleware(SiteRoutes::DELIVERY)
                 ->name('forms.api.submit');
             Route::post('forms/contact/{token}', ContactFormController::class)
-                ->middleware('web')
+                ->middleware(SiteRoutes::VISITOR)
                 ->name('forms.contact.submit');
         }
     }

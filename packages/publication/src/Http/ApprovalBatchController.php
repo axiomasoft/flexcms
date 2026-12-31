@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Http;
 
+use DateTimeImmutable;
+use Flex\Access\Contracts\AccessChecker;
 use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\Enums\PrincipalType;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Tools\Mcp\Laravel\ElicitationUrlIssuer;
 use Flex\Workflow\Approvals\ApprovalBatch;
 use Flex\Workflow\Approvals\ApprovalBatchRepository;
@@ -26,12 +30,13 @@ final readonly class ApprovalBatchController
 
     public function __construct(
         private ApprovalBatchRepository $approvals,
+        private AccessChecker $access,
     ) {}
 
     public function show(Request $request, string $batchId): JsonResponse
     {
-        $staffId = $this->requireAuthenticatedStaff();
-        if ($staffId === null) {
+        $staff = $this->authenticatedStaff();
+        if (! $staff instanceof Principal) {
             return $this->problem(401, 'authentication_required', 'Staff authentication is required to review approvals.');
         }
 
@@ -40,9 +45,9 @@ final readonly class ApprovalBatchController
             return $this->problem(400, 'missing_elicitation_token', 'Elicitation token is required.');
         }
 
-        $batch = $this->approvals->findByToken(trim($token));
-        if (! $batch instanceof ApprovalBatch || $batch->id !== $batchId) {
-            return $this->problem(404, 'approval_batch_not_found', 'Approval batch not found.');
+        $batch = $this->reviewableBatch($request, $staff, $batchId, trim($token));
+        if ($batch instanceof JsonResponse) {
+            return $batch;
         }
 
         return new JsonResponse([
@@ -63,8 +68,8 @@ final readonly class ApprovalBatchController
 
     public function decide(Request $request, string $batchId): JsonResponse
     {
-        $staffId = $this->requireAuthenticatedStaff();
-        if ($staffId === null) {
+        $staff = $this->authenticatedStaff();
+        if (! $staff instanceof Principal) {
             return $this->problem(401, 'authentication_required', 'Staff authentication is required to decide approvals.');
         }
 
@@ -84,43 +89,58 @@ final readonly class ApprovalBatchController
             return $this->problem(422, 'invalid_decision', "Decision must be 'approve' or 'reject'.");
         }
 
-        $batch = $this->approvals->findByToken(trim($token));
-        if (! $batch instanceof ApprovalBatch || $batch->id !== $batchId) {
-            return $this->problem(404, 'approval_batch_not_found', 'Approval batch not found.');
+        $batch = $this->reviewableBatch($request, $staff, $batchId, trim($token));
+        if ($batch instanceof JsonResponse) {
+            return $batch;
         }
         if ($batch->status !== 'pending') {
             return $this->problem(409, 'approval_batch_already_decided', "Approval batch is already '{$batch->status}'.");
         }
 
+        if ($batch->expiresAt <= new DateTimeImmutable) {
+            return $this->problem(410, 'approval_batch_expired', 'Approval batch has expired.');
+        }
+
         if ($decision === 'approve') {
-            $this->approvals->approve($batch->id, $staffId);
+            $this->approvals->approve($batch->id, $staff->principalId());
         } else {
-            $this->approvals->reject($batch->id, $staffId);
+            $this->approvals->reject($batch->id, $staff->principalId());
         }
 
         return new JsonResponse([
             'batchId' => $batch->id,
             'status' => $decision === 'approve' ? 'approved' : 'rejected',
-            'decidedBy' => $staffId,
+            'decidedBy' => $staff->principalId(),
         ], 200, self::SECURITY_HEADERS);
     }
 
-    private function requireAuthenticatedStaff(): ?string
+    private function authenticatedStaff(): ?Principal
     {
         $user = Auth::guard()->user();
-        if (! is_object($user)) {
-            return null;
-        }
-        if ($user instanceof Principal) {
-            if ($user->principalType()->value === 'agent') {
-                return null;
-            }
 
-            return $user->principalId();
-        }
-        $id = $user->getAuthIdentifier();
+        return $user instanceof Principal && $user->principalType() === PrincipalType::User ? $user : null;
+    }
 
-        return is_scalar($id) && (string) $id !== '' ? (string) $id : null;
+    /**
+     * Finds the batch by its token, only when it belongs to the site of this request and the staff
+     * member may publish there. Returns the problem to answer with otherwise.
+     */
+    private function reviewableBatch(Request $request, Principal $staff, string $batchId, string $token): ApprovalBatch|JsonResponse
+    {
+        $context = $request->attributes->get(ExecutionContext::class);
+        $batch = $this->approvals->findByToken($token);
+        if (! $context instanceof ExecutionContext
+            || ! $batch instanceof ApprovalBatch
+            || $batch->id !== $batchId
+            || $batch->scopeType !== $context->scope->scopeType
+            || $batch->scopeId !== $context->scope->scopeId) {
+            return $this->problem(404, 'approval_batch_not_found', 'Approval batch not found.');
+        }
+        if (! $this->access->allowed($staff, 'cms.publication', 'publish')) {
+            return $this->problem(403, 'forbidden', 'Publishing permission is required for this approval batch.');
+        }
+
+        return $batch;
     }
 
     private function problem(int $status, string $code, string $detail): JsonResponse

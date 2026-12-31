@@ -1,0 +1,117 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support;
+
+use Flex\Foundation\Context\ContextStateHolder;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Identity\Models\StaffUser;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Testing\TestCase;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Tenant\Enums\IsolationMode;
+
+/**
+ * Boots the application exactly as deployed (no container doubles) on an isolated PostgreSQL schema
+ * with identity, authorization and site tables.
+ */
+abstract class AssembledAppTestCase extends TestCase
+{
+    protected const string SCHEMA = 'assembled_app_test';
+
+    protected string $installationId = '';
+
+    protected string $siteId = '';
+
+    public function createApplication(): Application
+    {
+        $root = dirname(__DIR__, 2);
+        /** @var Application $app */
+        $app = require $root.'/bootstrap/app.php';
+        $app->make(Kernel::class)->bootstrap();
+        $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('t', 32)));
+        $app['config']->set('cache.default', 'array');
+        $app['config']->set('database.default', 'pgsql');
+        $app['config']->set('database.connections.pgsql', ['search_path' => self::SCHEMA] + TestEnvironment::pgConnectionConfig());
+
+        return $app;
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        DB::statement('DROP SCHEMA IF EXISTS '.self::SCHEMA.' CASCADE');
+        DB::statement('CREATE SCHEMA '.self::SCHEMA);
+        $root = dirname(__DIR__, 2);
+        foreach ([
+            'vendor/axiomasoft/azguard/database/migrations',
+            'vendor/axiomasoft/azguard-audit/database/migrations',
+            'core/identity/database/migrations',
+            'packages/site/database/migrations',
+        ] as $path) {
+            self::assertDirectoryExists($root.'/'.$path);
+            self::assertSame(0, Artisan::call('migrate', ['--path' => $root.'/'.$path, '--realpath' => true, '--force' => true]), Artisan::output());
+        }
+
+        $this->installationId = (string) Str::uuid7();
+        $this->siteId = $this->createSite('main');
+    }
+
+    protected function tearDown(): void
+    {
+        DB::statement('DROP SCHEMA IF EXISTS '.self::SCHEMA.' CASCADE');
+        parent::tearDown();
+    }
+
+    protected function enterSite(string $siteId): void
+    {
+        $this->app->make(ContextStateHolder::class)->bind(new ExecutionContext(
+            installationId: $this->installationId,
+            tenantId: $this->installationId,
+            isolationMode: IsolationMode::Single,
+            scope: new ScopeDimension($this->installationId, 'site', $siteId),
+            locale: 'ru',
+            channel: 'web',
+            restoreEpoch: str_repeat('0', 64),
+            appId: ExecutionContext::defaultAppIdForInstallation($this->installationId),
+        ));
+    }
+
+    protected function createStaff(): StaffUser
+    {
+        $id = (string) Str::uuid7();
+
+        return StaffUser::query()->create([
+            'id' => $id,
+            'installation_id' => $this->installationId,
+            'email' => $id.'@example.test',
+            'name' => 'Staff',
+            'is_active' => true,
+        ]);
+    }
+
+    protected function createSite(string $handle): string
+    {
+        $id = (string) Str::uuid7();
+        DB::table('site_sites')->insert([
+            'installation_id' => $this->installationId,
+            'site_id' => $id,
+            'app_id' => ExecutionContext::defaultAppIdForInstallation($this->installationId),
+            'account_id' => 'main',
+            'handle' => $handle,
+            'title' => $handle,
+            'default_locale' => 'ru',
+            'enabled_locales' => '["ru"]',
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $id;
+    }
+}

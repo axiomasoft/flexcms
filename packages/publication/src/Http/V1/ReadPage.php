@@ -35,15 +35,19 @@ final readonly class ReadPage
     public function __invoke(Request $request): JsonResponse
     {
         $ctx = $request->attributes->get(ExecutionContext::class);
-        $opCtx = $request->attributes->get(OperationContext::class);
 
-        if (! $ctx instanceof ExecutionContext || ! $opCtx instanceof OperationContext) {
+        if (! $ctx instanceof ExecutionContext) {
             return new JsonResponse([
                 'type' => 'urn:flex:problem:forbidden',
                 'title' => 'Forbidden',
                 'status' => 403,
                 'code' => 'forbidden',
             ], 403, self::SECURITY_HEADERS + ['Content-Type' => 'application/problem+json']);
+        }
+
+        $opCtx = $request->attributes->get(OperationContext::class);
+        if (! $opCtx instanceof OperationContext) {
+            $opCtx = OperationContext::guest($ctx);
         }
 
         $rawPath = $request->query('path', '/');

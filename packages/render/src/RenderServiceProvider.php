@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Flex\Render;
 
 use Flex\Render\Assets\CollectAssets;
+use Flex\Render\Console\CompileBlocksCommand;
+use Flex\Render\Data\BlockRegistry;
+use Flex\Render\Release\BlockReleases;
 use Flex\Render\Themes\BuildLayers;
 use Flex\Render\Themes\BuildTokens;
 use Flex\Render\Themes\CheckOverride;
@@ -19,6 +22,12 @@ final class RenderServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->mergeConfigFrom(__DIR__.'/../config/flex-render.php', 'flex-render');
+        $this->app->singletonIf(BlockReleases::class, static fn (Application $app): BlockReleases => BlockReleases::forApplication($app->basePath()));
+        // Consumers check bound(): without a compiled release there is no registry to run on.
+        if ($this->app->make(BlockReleases::class)->hasActive()) {
+            $this->app->singletonIf(BlockRegistry::class, static fn (Application $app): BlockRegistry => $app->make(BlockReleases::class)->active());
+        }
         $this->app->singleton(BlockDataSourceRegistry::class);
         $this->app->singletonIf(BlockCompilePolicy::class, static fn (): BlockCompilePolicy => new BlockCompilePolicy);
         $this->app->bind(CompileBlocks::class, static fn (Application $app): CompileBlocks => new CompileBlocks(
@@ -38,6 +47,8 @@ final class RenderServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Render owns no migrations, routes, or runtime directory scans.
+        if ($this->app->runningInConsole()) {
+            $this->commands([CompileBlocksCommand::class]);
+        }
     }
 }

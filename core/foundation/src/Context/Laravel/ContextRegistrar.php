@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Foundation\Context\Laravel;
 
 use Flex\Foundation\Config\Data\CoreOptions;
+use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\CentralWorkRunner;
 use Flex\Foundation\Context\Contracts\CurrentWorkScope;
@@ -35,6 +36,7 @@ use Flex\Foundation\Context\Internal\RequiredPhysicalBindingVerifier;
 use Flex\Foundation\Context\Internal\StoredWorkOrigins;
 use Flex\Foundation\Context\Internal\VerifiedWorkScope;
 use Flex\Foundation\Context\Internal\WorkProcessHealth;
+use Flex\Foundation\Context\UnboundContext;
 use Flex\Kernel\Runtime\WorkerStateRegistry;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Config\Repository;
@@ -78,7 +80,20 @@ final class ContextRegistrar implements PackageRegistrar
         ));
         $app->singletonIf(WorkerStateRegistry::class);
         $app->singletonIf(OctaneLifecycleSubscriber::class);
-        $app->singleton(ContextStateHolder::class);
+        $app->singleton(ConfiguredInstallation::class, static fn (Application $app): ConfiguredInstallation => ConfiguredInstallation::fromConfig(
+            $app->make(Repository::class)->get('flexcms'),
+        ));
+        // The holder owns the active context; the container instance mirrors it for injection.
+        $app->singleton(ContextStateHolder::class, static fn (): ContextStateHolder => new ContextStateHolder(
+            static function (ExecutionContext|UnboundContext $context): void {
+                $container = Container::getInstance();
+                if ($context instanceof ExecutionContext) {
+                    $container->instance(ExecutionContext::class, $context);
+                } else {
+                    $container->forgetInstance(ExecutionContext::class);
+                }
+            },
+        ));
         $app->afterResolving(ContextStateHolder::class, static function (ContextStateHolder $holder, Application $app): void {
             if ($app->bound(WorkerStateRegistry::class)) {
                 $app->make(WorkerStateRegistry::class)->register($holder);
@@ -144,6 +159,8 @@ final class ContextRegistrar implements PackageRegistrar
                 $current = $holder->current();
                 if ($current instanceof ExecutionContext) {
                     $context->addHidden(ExecutionContextRunner::LARAVEL_CONTEXT_KEY, $current->toScalarProjection());
+                } else {
+                    $context->forgetHidden(ExecutionContextRunner::LARAVEL_CONTEXT_KEY);
                 }
             });
             Context::hydrated(static function (LogContextRepository $context): void {
@@ -152,9 +169,10 @@ final class ContextRegistrar implements PackageRegistrar
                     return;
                 }
                 $payload = $context->getHidden(ExecutionContextRunner::LARAVEL_CONTEXT_KEY);
-                if (is_array($payload)) {
-                    $container->make(ContextStateHolder::class)->bind(ExecutionContext::fromScalarProjection($payload));
-                }
+                // A job without a payload must not inherit the context of the job before it.
+                $container->make(ContextStateHolder::class)->restore(
+                    is_array($payload) ? ExecutionContext::fromScalarProjection($payload) : UnboundContext::instance(),
+                );
             });
         }
         $events->listen(QueryExecuted::class, static function (QueryExecuted $event): void {

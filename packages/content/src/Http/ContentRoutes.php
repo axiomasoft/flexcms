@@ -23,6 +23,7 @@ use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Site\Http\ResolveSite;
+use Flex\Site\Http\SiteRoutes;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Auth;
@@ -67,14 +68,14 @@ final readonly class ContentRoutes
      */
     public static function registerLazy(Router $router): void
     {
-        $router->post('admin/content/pages', [self::class, 'createPageEndpoint'])->middleware('web')->name('content.pages.create');
-        $router->post('admin/content/pages/{nodeId}/resume', [self::class, 'resumePageEndpoint'])->middleware('web')->name('content.pages.resume');
-        $router->patch('admin/content/drafts/{nodeId}', [self::class, 'saveDraftEndpoint'])->middleware('web')->name('content.drafts.save');
-        $router->post('admin/content/preview/select', [self::class, 'resolveSelectionEndpoint'])->middleware('web')->name('content.preview.select');
-        $router->post('admin/content/preview/{nodeId}', [self::class, 'issuePreviewEndpoint'])->middleware('web')->name('content.preview.issue');
-        $router->get('preview/{ticket}', [self::class, 'renderPreviewEndpoint'])->middleware('web')->name('content.preview.render');
-        $router->post('admin/content/publish/{nodeId}', [self::class, 'publishGateEndpoint'])->middleware('web')->name('content.publish.gate');
-        $router->get('admin/content/editor/{nodeId}', [self::class, 'editorPageEndpoint'])->middleware('web')->name('content.editor.open');
+        $router->post('admin/content/pages', [self::class, 'createPageEndpoint'])->middleware(SiteRoutes::STAFF)->name('content.pages.create');
+        $router->post('admin/content/pages/{nodeId}/resume', [self::class, 'resumePageEndpoint'])->middleware(SiteRoutes::STAFF)->name('content.pages.resume');
+        $router->patch('admin/content/drafts/{nodeId}', [self::class, 'saveDraftEndpoint'])->middleware(SiteRoutes::STAFF)->name('content.drafts.save');
+        $router->post('admin/content/preview/select', [self::class, 'resolveSelectionEndpoint'])->middleware(SiteRoutes::STAFF)->name('content.preview.select');
+        $router->post('admin/content/preview/{nodeId}', [self::class, 'issuePreviewEndpoint'])->middleware(SiteRoutes::STAFF)->name('content.preview.issue');
+        $router->get('preview/{ticket}', [self::class, 'renderPreviewEndpoint'])->middleware(SiteRoutes::STAFF)->name('content.preview.render');
+        $router->post('admin/content/publish/{nodeId}', [self::class, 'publishGateEndpoint'])->middleware(SiteRoutes::STAFF)->name('content.publish.gate');
+        $router->get('admin/content/editor/{nodeId}', [self::class, 'editorPageEndpoint'])->middleware(SiteRoutes::STAFF)->name('content.editor.open');
     }
 
     public function createPageEndpoint(Request $request): Response

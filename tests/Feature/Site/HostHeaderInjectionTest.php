@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Site;
 
+use Flex\Foundation\Context\ConfiguredInstallation;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Site\Exceptions\InvalidHostException;
 use Flex\Site\Exceptions\MisdirectedHostException;
 use Flex\Site\Http\HostNormalizer;
@@ -144,7 +146,7 @@ final class HostHeaderInjectionTest extends TestCase
         }
 
         // Duplicate Host header MUST raise 400
-        $middleware = new TrustHostsMiddleware($resolver, $this->installId);
+        $middleware = new TrustHostsMiddleware($resolver, new ConfiguredInstallation($this->installId), new ContextStateHolder);
         $dupReq = Request::create('https://example.com/');
         $dupReq->headers->set('Host', ['example.com', 'evil.example'], true);
         try {

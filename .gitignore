@@ -4,3 +4,9 @@
 .phpunit.result.cache
 /bootstrap/cache/*.php
 /.codegraph/
+/bootstrap/cache/flex-blocks/
+/storage/framework/flex-blocks/
+/public/assets/
+/bootstrap/plan.json
+/bootstrap/registry.json
+/bootstrap/schema-map.json

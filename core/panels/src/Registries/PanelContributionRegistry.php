@@ -382,21 +382,7 @@ final class PanelContributionRegistry implements Resettable
     /** @return list<SlotContribution> */
     public function slotsFor(string $slotName, ?string $panelId = null): array
     {
-        $slots = [];
-        foreach ($this->activeContributions($panelId) as $contribution) {
-            foreach ($contribution->slots as $slot) {
-                if ($slot->slot !== $slotName) {
-                    continue;
-                }
-                if ($slot->requiredFeature !== null && ! $this->hasFeature($slot->requiredFeature)) {
-                    continue;
-                }
-                $slots[] = $slot;
-            }
-        }
-        usort($slots, static fn (SlotContribution $a, SlotContribution $b): int => $b->priority <=> $a->priority);
-
-        return $slots;
+        return $this->slots->slotsFor($slotName, featureChecker: $this->hasFeature(...), panelId: $panelId);
     }
 
     /** @return list<SavedViewPreset> */
@@ -492,6 +478,11 @@ final class PanelContributionRegistry implements Resettable
         }
         if ($pages !== []) {
             $panel->pages(array_values(array_unique($pages)));
+        }
+
+        $navigationItems = $this->navigation->filamentNavigationItems($panel->getId());
+        if ($navigationItems !== []) {
+            $panel->navigationItems($navigationItems);
         }
 
         $validWidgets = [];
