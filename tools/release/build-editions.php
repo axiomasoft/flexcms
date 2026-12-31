@@ -615,6 +615,8 @@ final class BuildEditions
         $pathEnv = getenv('PATH');
         $composerHome = getenv('COMPOSER_HOME');
         $composerCache = getenv('COMPOSER_CACHE_DIR');
+        $composerCacheFiles = getenv('COMPOSER_CACHE_FILES_DIR');
+        $xdgCacheHome = getenv('XDG_CACHE_HOME');
         $homeEnv = getenv('HOME');
         $env = [
             'PATH' => ($pathEnv !== false && $pathEnv !== '') ? $pathEnv : '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
@@ -624,6 +626,12 @@ final class BuildEditions
             'COMPOSER_CACHE_DIR' => ($composerCache !== false && $composerCache !== '') ? $composerCache : '/tmp/composer-cache',
             'HOME' => ($homeEnv !== false && $homeEnv !== '') ? $homeEnv : '/tmp',
         ];
+        if ($composerCacheFiles !== false && $composerCacheFiles !== '') {
+            $env['COMPOSER_CACHE_FILES_DIR'] = $composerCacheFiles;
+        }
+        if ($xdgCacheHome !== false && $xdgCacheHome !== '') {
+            $env['XDG_CACHE_HOME'] = $xdgCacheHome;
+        }
         $descriptors = [
             0 => ['pipe', 'r'],
             1 => ['pipe', 'w'],

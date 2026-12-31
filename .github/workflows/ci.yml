@@ -472,8 +472,12 @@ jobs:
       - name: Build pair and compare deterministic edition releases
         run: |
           set -euo pipefail
-          export COMPOSER_HOME="$(composer config home)"
-          export COMPOSER_CACHE_DIR="$(composer config cache-dir)"
+          export COMPOSER_HOME="$(composer config home --absolute)"
+          export COMPOSER_CACHE_DIR="$(composer config cache-dir --absolute)"
+          export COMPOSER_CACHE_FILES_DIR="$(composer config cache-files-dir --absolute)"
+          echo "COMPOSER_HOME=${COMPOSER_HOME} COMPOSER_CACHE_DIR=${COMPOSER_CACHE_DIR} COMPOSER_CACHE_FILES_DIR=${COMPOSER_CACHE_FILES_DIR}"
+          ls -la "${COMPOSER_CACHE_FILES_DIR}/voku/portable-ascii" || true
+          composer config -l | grep -iE 'home|cache' || true
           trap 'rm -rf /tmp/ci-a /tmp/ci-b' EXIT
           php tools/release/build-editions.php /tmp/ci-a
           php tools/release/build-editions.php /tmp/ci-b
