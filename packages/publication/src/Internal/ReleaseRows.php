@@ -108,8 +108,9 @@ class ReleaseRows implements ReleaseRepository
             return null;
         }
 
+        $epochKey = $ctx->restoreEpoch.':'.$ctx->physicalKey();
         if ($this->manifestMemo instanceof ManifestMemo) {
-            $cached = $this->manifestMemo->get($ctx->installationId, $ctx->siteId, $ref->releaseNo);
+            $cached = $this->manifestMemo->get($ctx->installationId, $ctx->siteId, $epochKey, $ref->releaseNo);
             if ($cached instanceof Manifest) {
                 return $cached;
             }
@@ -131,7 +132,7 @@ class ReleaseRows implements ReleaseRepository
             throw new PublicationException('corrupt_manifest', 500, 'Stored manifest_hash mismatch.');
         }
 
-        $this->manifestMemo?->put($ctx->installationId, $ctx->siteId, $ref->releaseNo, $manifest);
+        $this->manifestMemo?->put($ctx->installationId, $ctx->siteId, $epochKey, $ref->releaseNo, $manifest);
 
         return $manifest;
     }

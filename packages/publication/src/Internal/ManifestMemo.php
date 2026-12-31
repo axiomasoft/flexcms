@@ -25,14 +25,14 @@ final class ManifestMemo
         $this->cache = new BoundedCache($maxEntries);
     }
 
-    public function get(string $installationId, string $siteId, int $releaseNo): ?Manifest
+    public function get(string $installationId, string $siteId, string $epochKey, int $releaseNo): ?Manifest
     {
-        return $this->cache->get(self::key($installationId, $siteId, $releaseNo));
+        return $this->cache->get(self::key($installationId, $siteId, $epochKey, $releaseNo));
     }
 
-    public function put(string $installationId, string $siteId, int $releaseNo, Manifest $manifest): void
+    public function put(string $installationId, string $siteId, string $epochKey, int $releaseNo, Manifest $manifest): void
     {
-        $this->cache->put(self::key($installationId, $siteId, $releaseNo), $manifest);
+        $this->cache->put(self::key($installationId, $siteId, $epochKey, $releaseNo), $manifest);
     }
 
     public function clear(): void
@@ -45,8 +45,8 @@ final class ManifestMemo
         return $this->cache->count();
     }
 
-    private static function key(string $installationId, string $siteId, int $releaseNo): string
+    private static function key(string $installationId, string $siteId, string $epochKey, int $releaseNo): string
     {
-        return $installationId.'|'.$siteId.'|'.$releaseNo;
+        return $installationId.'|'.$siteId.'|'.$epochKey.'|'.$releaseNo;
     }
 }

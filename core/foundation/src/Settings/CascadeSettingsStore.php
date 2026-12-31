@@ -324,7 +324,7 @@ final readonly class CascadeSettingsStore
      * CRITICAL (ADR-006): `forGuest` is applied strictly AFTER resolving the most
      * specific effective row so a non-public/secret override NEVER falls back to `global`.
      *
-     * @param  list<array{0: string, 1: ?string, 2: ?string, 3?: ?string}>|null  $scopeChain
+     * @param  array<array-key, array{0: string, 1: ?string, 2: ?string, 3?: ?string}>|null  $scopeChain
      */
     public function get(
         string $namespace,
@@ -335,7 +335,7 @@ final readonly class CascadeSettingsStore
         ?string $scopeKey = null,
         ?array $scopeChain = null,
     ): mixed {
-        $levels = $scopeChain ?? $this->defaultChain($tenantId, $scopeId, $scopeKey);
+        $levels = array_values($scopeChain ?? $this->defaultChain($tenantId, $scopeId, $scopeKey));
         if ($levels === []) {
             return null;
         }
@@ -395,7 +395,15 @@ final readonly class CascadeSettingsStore
             $bestTenant = is_string($best->tenant_id ?? null) ? $best->tenant_id : null;
             $bestScope = is_string($best->scope_id ?? null) ? $best->scope_id : null;
             $bestScopeKey = is_string($best->scope_key ?? null) ? $best->scope_key : null;
-            $aad = SettingsSecretCipher::buildAad($bestTenant, $bestType, $bestScope, $bestScopeKey, $namespace, $settingKey);
+            $callerEntry = $levels[$bestRank] ?? [$bestType, $bestTenant, $bestScope, $bestScopeKey];
+            $aad = SettingsSecretCipher::buildAad(
+                $callerEntry[1],
+                $callerEntry[0],
+                $callerEntry[2],
+                $callerEntry[3] ?? null,
+                $namespace,
+                $settingKey,
+            );
 
             return $this->cipher->decrypt($decoded, $aad);
         }
@@ -406,7 +414,7 @@ final readonly class CascadeSettingsStore
     /**
      * Returns guest-safe autoloaded settings merged via cascade (filtered AFTER merge).
      *
-     * @param  list<array{0: string, 1: ?string, 2: ?string, 3?: ?string}>|null  $scopeChain
+     * @param  array<array-key, array{0: string, 1: ?string, 2: ?string, 3?: ?string}>|null  $scopeChain
      * @return array<string, mixed>
      */
     public function publicAutoload(?string $tenantId = null, ?string $scopeId = null, ?array $scopeChain = null): array
@@ -417,7 +425,7 @@ final readonly class CascadeSettingsStore
     /**
      * Returns autoloaded settings merged via cascade (filtered for guests AFTER merge).
      *
-     * @param  list<array{0: string, 1: ?string, 2: ?string, 3?: ?string}>|null  $scopeChain
+     * @param  array<array-key, array{0: string, 1: ?string, 2: ?string, 3?: ?string}>|null  $scopeChain
      * @return array<string, mixed>
      */
     public function autoload(
@@ -426,7 +434,7 @@ final readonly class CascadeSettingsStore
         bool $guestOnly = false,
         ?array $scopeChain = null,
     ): array {
-        $levels = $scopeChain ?? $this->defaultChain($tenantId, $scopeId, null);
+        $levels = array_values($scopeChain ?? $this->defaultChain($tenantId, $scopeId, null));
         if ($levels === []) {
             return [];
         }
@@ -693,8 +701,8 @@ final readonly class CascadeSettingsStore
     ): string {
         return implode("\0", [
             $scopeType,
-            $tenantId === null ? '~' : '='.$tenantId,
-            $scopeId === null ? '~' : '='.$scopeId,
+            $tenantId === null ? '~' : '='.strtolower($tenantId),
+            $scopeId === null ? '~' : '='.strtolower($scopeId),
             $scopeKey === null ? '~' : '='.$scopeKey,
         ]);
     }

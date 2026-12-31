@@ -10,6 +10,7 @@ use Flex\Content\Documents\ImageUse;
 use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Exceptions\ContentException;
 use Flex\Content\Filament\EditPage;
+use Flex\Content\Internal\ContentAuthorizer;
 use Flex\Dam\Contracts\AssetPicker;
 use Flex\Dam\Data\AssetPlacementUse;
 use Flex\Dam\Data\AssetRecord;
@@ -30,6 +31,7 @@ final readonly class MediaPickerController
         private ?RevokeAsset $revoke = null,
         private ?AccessChecker $accessChecker = null,
         private ?PrepareImages $prepareImages = null,
+        private ?ContentAuthorizer $authorizer = null,
     ) {}
 
     public function openImagePicker(EditPage $page, string $instance, string $fieldId): void
@@ -133,6 +135,10 @@ final readonly class MediaPickerController
             }
 
             if (! $sourceWide) {
+                $sameDocument = $use->ownerId !== '' && $use->ownerId === $page->nodeId;
+                if (! $sameDocument && ! ($this->authorizer instanceof ContentAuthorizer && $this->authorizer->can($scope, $viewer, 'publish', $use->ownerId))) {
+                    throw new ContentException('forbidden', 403, 'Publish permission on target document required to revoke this image use.');
+                }
                 $picker->revokeUse($scope, $placementId);
 
                 return;

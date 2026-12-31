@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Core\Foundation;
 
 use Flex\Foundation\Settings\CascadeSettingsStore;
+use Flex\Foundation\Settings\SettingsSecretCipher;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
@@ -106,6 +107,57 @@ final class CascadeSettingsQueryCountTest extends TestCase
 
         self::assertSame(1, $queryCount);
         self::assertSame(['site.brand' => 'GlobalBrand'], $result);
+    }
+
+    public function test_get_and_autoload_match_uppercase_caller_uuids_against_lowercase_pg_rows_and_preserve_secret_aad(): void
+    {
+        $tenantLower = '01950000-0000-7000-8000-0000000000aa';
+        $siteLower = '01950000-0000-7000-8000-0000000000bb';
+        $tenantUpper = strtoupper($tenantLower);
+        $siteUpper = strtoupper($siteLower);
+
+        $cipher = new SettingsSecretCipher('k1', ['k1' => str_repeat('x', 32)]);
+        $aad = SettingsSecretCipher::buildAad($tenantUpper, 'site', $siteUpper, null, 'smtp', 'password');
+        $encrypted = $cipher->encrypt('super-secret', $aad);
+
+        $rows = [
+            (object) [
+                'scope_type' => 'site',
+                'tenant_id' => $tenantLower,
+                'scope_id' => $siteLower,
+                'scope_key' => null,
+                'namespace' => 'smtp',
+                'setting_key' => 'password',
+                'autoload' => false,
+                'is_secret' => true,
+                'public_safe' => false,
+                'value_json' => json_encode($encrypted, JSON_THROW_ON_ERROR),
+            ],
+            (object) [
+                'scope_type' => 'site',
+                'tenant_id' => $tenantLower,
+                'scope_id' => $siteLower,
+                'scope_key' => null,
+                'namespace' => 'site',
+                'setting_key' => 'title',
+                'autoload' => true,
+                'is_secret' => false,
+                'public_safe' => true,
+                'value_json' => json_encode('CaseSafeTitle', JSON_THROW_ON_ERROR),
+            ],
+        ];
+        $queryCount = 0;
+        $conn = $this->makeFakeConnection($rows, $queryCount);
+        $store = new CascadeSettingsStore($conn, cipher: $cipher);
+        $chain = [
+            ['global', null, null, null],
+            ['tenant', $tenantUpper, null, null],
+            ['site', $tenantUpper, $siteUpper, null],
+        ];
+
+        self::assertSame('super-secret', $store->get('smtp', 'password', forGuest: false, scopeChain: $chain));
+        self::assertSame(['site.title' => 'CaseSafeTitle'], $store->autoload(guestOnly: true, scopeChain: $chain));
+        self::assertSame(2, $queryCount);
     }
 
     /** @param list<\stdClass> $rows */

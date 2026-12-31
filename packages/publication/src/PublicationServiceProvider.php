@@ -299,6 +299,7 @@ final class PublicationServiceProvider extends ServiceProvider
             })($app),
             snapshotRegistry: $app->make(BlockSnapshotRegistry::class),
             cachePolicy: $app->make(CachePolicyRegistry::class),
+            resolvePage: $app->make(ResolvePage::class),
         ));
 
         $this->app->bind(PublicPageController::class, static fn (Application $app): PublicPageController => new PublicPageController(

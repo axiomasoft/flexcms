@@ -260,7 +260,11 @@ final class AdminAssetRegistry
         // Write manifest atomically via temp file + fsync + rename.
         AtomicFile::writePhpReturn($manifestPath, $manifest, fileMode: 0644, dirMode: 0755);
 
+        clearstatcache(true, $manifestPath);
+        $rawMtime = @filemtime($manifestPath);
         $this->loadedManifest = $manifest;
+        $this->loadedManifestMtime = $rawMtime !== false ? $rawMtime : null;
+        $this->panelAssetsCache = [];
         $this->collectGarbage($publicDir, $activeHashDirs, $gracePeriodSeconds, $nowTimestamp ?? time());
 
         return $manifest;

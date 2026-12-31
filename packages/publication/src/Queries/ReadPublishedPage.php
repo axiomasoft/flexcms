@@ -23,6 +23,7 @@ use Flex\Publication\Internal\CanonicalJson;
 use Flex\Publication\Internal\PublicationAuthorizer;
 use Flex\Publication\Internal\ReleaseStore;
 use Flex\Publication\Internal\ScopeContext;
+use Flex\Publication\Redirects\RedirectManager;
 use Flex\Publication\Seo\SeoGraphBuilder;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Data\PagePresentation;
@@ -61,23 +62,29 @@ final class ReadPublishedPage
         private readonly ?PublicBlockPresenter $publicBlocks = null,
         private readonly ?BlockSnapshotRegistry $snapshotRegistry = null,
         ?PageCacheClassifier $cachePolicy = null,
+        ?FieldPolicy $fieldPolicy = null,
+        ?RedirectManager $redirects = null,
+        ?ResolvePage $resolvePage = null,
     ) {
         $this->cachePolicy = $cachePolicy ?? CachePolicyRegistry::defaults();
-        $fieldPolicy = function_exists('app') && app()->bound(FieldPolicy::class) ? app(FieldPolicy::class) : null;
-        $registry = $this->snapshotRegistry ?? (function_exists('app') && app()->bound(BlockSnapshotRegistry::class) ? app(BlockSnapshotRegistry::class) : null);
-        $this->resolvePage = new ResolvePage(
-            releases: $this->releases,
-            documentRows: $this->documentRows,
-            registry: $this->registry,
-            cache: $this->cache,
-            resolveField: $this->resolveField,
-            extensionGate: $this->extensionGate,
-            authorizer: $this->authorizer,
-            releaseStore: $this->releaseStore,
-            collectReferences: new CollectPageReferences($registry),
-            fieldPolicy: $fieldPolicy,
-            snapshotRegistry: $registry,
-        );
+        if ($resolvePage instanceof ResolvePage) {
+            $this->resolvePage = $resolvePage;
+        } else {
+            $this->resolvePage = new ResolvePage(
+                releases: $this->releases,
+                documentRows: $this->documentRows,
+                registry: $this->registry,
+                cache: $this->cache,
+                resolveField: $this->resolveField,
+                extensionGate: $this->extensionGate,
+                authorizer: $this->authorizer,
+                releaseStore: $this->releaseStore,
+                collectReferences: new CollectPageReferences($this->snapshotRegistry),
+                fieldPolicy: $fieldPolicy,
+                snapshotRegistry: $this->snapshotRegistry,
+                redirects: $redirects,
+            );
+        }
     }
 
     public function renderResponse(

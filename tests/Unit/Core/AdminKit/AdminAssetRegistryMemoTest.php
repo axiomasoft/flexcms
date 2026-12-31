@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Core\AdminKit;
 
+use Flex\AdminKit\Assets\AdminAsset;
 use Flex\AdminKit\Assets\AdminAssetRegistry;
 use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
 use Flex\Foundation\Modules\Data\CompiledModules;
@@ -94,5 +95,71 @@ final class AdminAssetRegistryMemoTest extends TestCase
             @unlink($tmpDir.'/flex-admin-assets.php');
             @rmdir($tmpDir);
         }
+    }
+
+    public function test_publish_updates_memoized_manifest_and_clears_panel_cache_within_same_second(): void
+    {
+        $tmpDir = sys_get_temp_dir().'/flexcms-asset-pub-'.bin2hex(random_bytes(5));
+        $pkgDir = $tmpDir.'/pkg';
+        $publicDir = $tmpDir.'/public';
+        $manifestPath = $tmpDir.'/flex-admin-assets.php';
+        mkdir($pkgDir.'/assets', 0700, true);
+        mkdir($publicDir, 0700, true);
+
+        try {
+            $cssFile = $pkgDir.'/assets/app.css';
+            file_put_contents($cssFile, '@layer flex { .a { color: red; } }');
+
+            $registry = new AdminAssetRegistry($manifestPath);
+            $registry->register(
+                new AdminAsset(
+                    moduleId: 'flexcms/test',
+                    id: 'styles',
+                    type: AdminAsset::TYPE_STYLE,
+                    source: 'assets/app.css',
+                    panelIds: ['admin'],
+                ),
+                $pkgDir,
+            );
+
+            $registry->publish($publicDir, $manifestPath, nowTimestamp: 1_700_000_000);
+            $assetsV1 = $registry->assetsForPanel('admin', ['flexcms/test']);
+            self::assertCount(1, $assetsV1);
+
+            $mtimeBefore = filemtime($manifestPath);
+            file_put_contents($cssFile, '@layer flex { .a { color: blue; } }');
+            $registry->publish($publicDir, $manifestPath, nowTimestamp: 1_700_000_000);
+            if ($mtimeBefore !== false) {
+                touch($manifestPath, $mtimeBefore);
+            }
+
+            $assetsV2 = $registry->assetsForPanel('admin', ['flexcms/test']);
+            self::assertCount(1, $assetsV2);
+            self::assertNotSame($assetsV1[0]['href'], $assetsV2[0]['href']);
+            self::assertNotSame($assetsV1[0]['integrity'], $assetsV2[0]['integrity']);
+        } finally {
+            $this->removeDirectory($tmpDir);
+        }
+    }
+
+    private function removeDirectory(string $dir): void
+    {
+        if (! is_dir($dir)) {
+            return;
+        }
+        $it = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::CHILD_FIRST,
+        );
+        foreach ($it as $item) {
+            if ($item instanceof \SplFileInfo) {
+                if ($item->isDir()) {
+                    @rmdir($item->getPathname());
+                } else {
+                    @unlink($item->getPathname());
+                }
+            }
+        }
+        @rmdir($dir);
     }
 }

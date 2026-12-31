@@ -2690,9 +2690,9 @@
             "description": "Filament 5 and Livewire 4 AdminKit layer with SRI HEAD_END assets, MediaPickerField, JsonSchemaSettingsForm, and FormSlotCoordinator.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/6505b0e6058b72c437a6219a1b1b22a60ac7188ccdc38b084eeac73cd2f36460.zip",
+                "url": "file:///dist/689af7a004945e4cf3dd0dbe550ab9b0391399d239f45ad4615e6529b3ad524f.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "9a2f6f3eead0727041cc795b3c416a47428417fc"
+                "shasum": "12cf02644ecf5e708384d9737f90df18d69e4e05"
             },
             "extra": {
                 "laravel": {
@@ -2829,9 +2829,9 @@
             "description": "CoreX application foundation \u2014 tenant context, settings, audit and messaging on Packman modules and schema.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/0609111db2004148868f819a8ea78593d992c91e6f172c574a0521176ff6bb63.zip",
+                "url": "file:///dist/f2f72aeca3432df846bd209ab526dfc01c830092f3918b08d581b5e056195af1.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "3e3fa14b4ac6f62059a8de9315b1de793665db0e"
+                "shasum": "2ad8e4373fd55af9ab96395cc87e6974f2f74d87"
             },
             "extra": {
                 "laravel": {

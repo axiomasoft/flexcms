@@ -556,7 +556,7 @@ final class EditPage extends Component
 
     public function reviewImageUses(string $fileId): void
     {
-        $this->withSite(fn (ExecutionContext $s, Principal $v) => $this->media()->reviewImageUses($this, $s, $v, $fileId));
+        $this->withAllowed('publish', fn (ExecutionContext $s, Principal $v) => $this->media()->reviewImageUses($this, $s, $v, $fileId));
     }
 
     public function revokeImageUse(string $grantId, bool $sourceWide = false): void
@@ -572,7 +572,7 @@ final class EditPage extends Component
             return [];
         }
         $uses = [];
-        $this->withSite(function (ExecutionContext $s, Principal $v) use (&$uses): void {
+        $this->withAllowed('publish', function (ExecutionContext $s, Principal $v) use (&$uses): void {
             $uses = $this->media()->reviewedImageUses($this, $s, $v);
         });
 

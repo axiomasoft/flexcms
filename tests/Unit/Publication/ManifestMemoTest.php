@@ -127,9 +127,15 @@ final class ManifestMemoTest extends TestCase
         self::assertSame(0, $memo->count());
         $repo->load($ctx, $ref2);
         self::assertSame(3, $queries);
+
+        // Changing restoreEpoch for the same releaseNo must miss the cache and reload from DB.
+        $restoredCtx = $this->makeContext(restoreEpoch: str_repeat('b', 64));
+        $reloaded = $repo->load($restoredCtx, $ref2);
+        self::assertSame($manifest2->manifestHash, $reloaded?->manifestHash);
+        self::assertSame(4, $queries);
     }
 
-    private function makeContext(): ExecutionContext
+    private function makeContext(?string $restoreEpoch = null): ExecutionContext
     {
         return new ExecutionContext(
             installationId: '01950000-0000-7000-8000-000000000001',
@@ -138,7 +144,7 @@ final class ManifestMemoTest extends TestCase
             scope: new ScopeDimension('tenant-1', 'site', 'site-1'),
             locale: 'en',
             channel: 'web',
-            restoreEpoch: str_repeat('a', 64),
+            restoreEpoch: $restoreEpoch ?? str_repeat('a', 64),
             appId: 'app-cms',
         );
     }

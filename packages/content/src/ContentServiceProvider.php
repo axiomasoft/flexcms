@@ -191,6 +191,7 @@ final class ContentServiceProvider extends ServiceProvider
             revoke: $app->bound(RevokeAsset::class) ? $app->make(RevokeAsset::class) : null,
             accessChecker: $app->bound(AccessChecker::class) ? $app->make(AccessChecker::class) : null,
             prepareImages: $app->bound(PrepareImages::class) ? $app->make(PrepareImages::class) : null,
+            authorizer: $app->make(ContentAuthorizer::class),
         ));
         $this->app->scoped(SavePageSeoOperation::class, static fn (Application $app): SavePageSeoOperation => new SavePageSeoOperation(
             connection: $app->make(ConnectionInterface::class),

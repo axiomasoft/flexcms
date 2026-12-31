@@ -43,11 +43,42 @@ final class MediaPickerControllerTest extends TestCase
         $controller = new MediaPickerController(picker: $picker);
 
         $page = new EditPage;
+        $page->nodeId = 'doc-1';
         $page->reviewedImage = 'asset-1';
 
         $controller->revokeImageUse($page, $this->makeContext(), $this->makePrincipal(), 'place-1', sourceWide: false);
 
         self::assertSame(['place-1'], $picker->revokedPlacements);
+    }
+
+    public function test_revoke_single_use_on_other_document_fails_closed_with_403(): void
+    {
+        $picker = new FakeAssetPicker([
+            new AssetPlacementUse(
+                placementId: 'place-other',
+                fileVersion: 1,
+                ownerKind: 'page',
+                ownerId: 'doc-other',
+                slotKey: 'hero',
+                locale: 'ru',
+                revoked: false,
+            ),
+        ]);
+        $controller = new MediaPickerController(picker: $picker);
+
+        $page = new EditPage;
+        $page->nodeId = 'doc-1';
+        $page->reviewedImage = 'asset-1';
+
+        try {
+            $controller->revokeImageUse($page, $this->makeContext(), $this->makePrincipal(), 'place-other', sourceWide: false);
+            self::fail('Expected 403 ContentException when revoking a placement owned by another document without authorizer.');
+        } catch (ContentException $e) {
+            self::assertSame(403, $e->httpStatus);
+            self::assertSame('forbidden', $e->errorCode);
+        }
+
+        self::assertSame([], $picker->revokedPlacements);
     }
 
     public function test_source_wide_revoke_fails_closed_without_dam_revoke_permission(): void
