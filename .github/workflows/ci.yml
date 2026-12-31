@@ -328,6 +328,7 @@ jobs:
         uses: $/.github/actions/setup-php
         with:
           php-version: ${{ matrix.php }}
+          composer-install-args: ${{ matrix.php == '8.6' && '--ignore-platform-req=php+' || '' }}
 
       - name: Run CMS, Studio, Chat, Filament, and performance test suites
         run: vendor/bin/phpunit --testsuite=filament,feature-cms,feature-studio,feature-chat,performance
@@ -412,6 +413,7 @@ jobs:
         uses: $/.github/actions/setup-php
         with:
           php-version: ${{ matrix.php }}
+          composer-install-args: ${{ matrix.php == '8.6' && '--ignore-platform-req=php+' || '' }}
 
       - name: Run acceptance journeys, Filament, and performance test suites
         run: vendor/bin/phpunit --testsuite=filament,acceptance-journeys,performance

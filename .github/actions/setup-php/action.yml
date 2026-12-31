@@ -14,6 +14,10 @@ inputs:
     description: Whether to run composer install after caching
     required: false
     default: 'true'
+  composer-install-args:
+    description: Optional extra flags passed to composer install (e.g. --ignore-platform-req=php+ on PHP 8.6)
+    required: false
+    default: ''
 
 runs:
   using: composite
@@ -52,4 +56,6 @@ runs:
     - name: Install Composer dependencies
       if: ${{ inputs.install-composer == 'true' }}
       shell: bash
-      run: composer install --prefer-dist --no-interaction --no-progress --no-scripts
+      env:
+        COMPOSER_INSTALL_ARGS: ${{ inputs.composer-install-args }}
+      run: composer install --prefer-dist --no-interaction --no-progress --no-scripts ${COMPOSER_INSTALL_ARGS}
