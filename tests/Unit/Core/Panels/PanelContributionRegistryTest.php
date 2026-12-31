@@ -7,7 +7,6 @@ namespace Tests\Unit\Core\Panels;
 use Closure;
 use Filament\Panel;
 use Flex\Extensions\Filament\ExtensionResource;
-use Flex\Extensions\Filament\ExtensionsPage;
 use Flex\Forms\Filament\FormResource;
 use Flex\Forms\Filament\FormsPanelContribution;
 use Flex\Forms\Filament\SubmissionResource;
@@ -92,7 +91,7 @@ final class PanelContributionRegistryTest extends TestCase
         $registry->applyToPanel($panel);
 
         self::assertContains(ExtensionResource::class, $panel->getResources());
-        self::assertContains(ExtensionsPage::class, $panel->getPages());
+        self::assertContains(DoctorPage::class, $panel->getPages());
         self::assertContains(MediaLibraryPage::class, $panel->getPages());
 
         self::assertCount(2, $registry->slotsFor('content.document.form.tabs'));
@@ -349,7 +348,7 @@ final class FirstMultiProvider implements ContributesToPanel
         return new PanelContribution(
             moduleId: 'vendor/multi',
             resources: [ExtensionResource::class],
-            pages: [ExtensionsPage::class],
+            pages: [DoctorPage::class],
             settings: [new SettingsContribution(key: 'multi.first', category: 'multi', label: 'First')],
             slots: [new SlotContribution(slot: 'content.document.form.tabs', component: 'FirstTab', priority: 10)],
             navItems: [new NavItemContribution(id: 'multi.one', groupId: 'content', labelKey: 'multi::one', target: NavTarget::spa('/multi/1'))],

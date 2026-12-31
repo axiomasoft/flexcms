@@ -8,13 +8,34 @@ use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Support\Icons\Heroicon;
+use Flex\Content\Editing\EditorSlotCoordinator;
 use Flex\Content\Filament\PageResource;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Panels\Data\SlotContribution;
+use Flex\Panels\Data\SlotState;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
 
 final class EditPageRecord extends EditRecord
 {
+    public const string SLOT_REGION = EditorSlotCoordinator::SLOT_REGION;
+
+    public const string SLOT_FORM_TABS = EditorSlotCoordinator::SLOT_FORM_TABS;
+
+    /** @var list<string> */
+    public const array SLOT_REGIONS = EditorSlotCoordinator::SLOT_REGIONS;
+
     protected static string $resource = PageResource::class;
+
+    protected string $view = 'content::filament.edit-page-record';
+
+    #[Locked]
+    public string $nodeId = '';
+
+    #[Locked]
+    public string $locale = 'ru';
 
     public ?int $expectedLockVersion = null;
 
@@ -25,25 +46,121 @@ final class EditPageRecord extends EditRecord
         parent::mount($record);
 
         $current = $this->getRecord();
+        $handle = $current->getAttribute('handle');
+        $docId = $current->getAttribute('document_id');
+        $this->nodeId = is_string($handle) && $handle !== ''
+            ? $handle
+            : (is_string($docId) ? $docId : '');
+
+        $requestedLocale = request()->query('locale');
+        if (is_string($requestedLocale) && $requestedLocale !== '') {
+            $this->locale = $requestedLocale;
+        } elseif (app()->bound(ExecutionContext::class)) {
+            $this->locale = app(ExecutionContext::class)->locale;
+        }
+
         $version = $current->getAttribute('lock_version');
         $this->expectedLockVersion = is_int($version) ? $version : 1;
+    }
+
+    public function editorNodeId(): string
+    {
+        if ($this->nodeId !== '') {
+            return $this->nodeId;
+        }
+
+        $record = $this->getRecord();
+        $handle = $record->getAttribute('handle');
+        if (is_string($handle) && $handle !== '') {
+            return $handle;
+        }
+        $docId = $record->getAttribute('document_id');
+
+        return is_string($docId) ? $docId : '';
+    }
+
+    /** @return list<SlotContribution> */
+    public function mountedSlots(): array
+    {
+        return (new EditorSlotCoordinator)->mountedSlots();
+    }
+
+    /**
+     * Hydrates all mounted `FormSlotHandler` slots for the active page document.
+     *
+     * @param  array<string, mixed>  $hostData
+     * @return array{
+     *     contributions: list<SlotContribution>,
+     *     schemas: array<string, list<mixed>>,
+     *     states: array<string, SlotState>,
+     * }
+     */
+    public function hydrateSlots(ExecutionContext $ctx, array $hostData = []): array
+    {
+        return (new EditorSlotCoordinator)->hydrateForDocument($ctx, $this->editorNodeId(), $this->locale, $hostData);
+    }
+
+    /**
+     * Persists the host draft and any dirty `Atomic` slots inside a single DB transaction.
+     *
+     * @param  array<string, mixed>  $formData
+     * @param  callable(array<string, mixed>): mixed  $persistHost
+     * @param  array<string, int>  $expectedSlotVersions
+     * @return array{hostResult: mixed, persistedSlots: list<string>, outboxSlots: list<string>}
+     */
+    public function persistDraftWithSlots(
+        ConnectionInterface $connection,
+        ExecutionContext $ctx,
+        array $formData,
+        callable $persistHost,
+        array $expectedSlotVersions = [],
+    ): array {
+        return (new EditorSlotCoordinator)->persistForDocument(
+            connection: $connection,
+            ctx: $ctx,
+            nodeId: $this->editorNodeId(),
+            locale: $this->locale,
+            formData: $formData,
+            persistHost: $persistHost,
+            expectedSlotVersions: $expectedSlotVersions,
+        );
     }
 
     /** @return list<Action> */
     protected function getHeaderActions(): array
     {
-        $record = $this->getRecord();
-        $docId = $record->getAttribute('document_id');
-        if (! is_string($docId) || $docId === '') {
-            return [];
-        }
+        $nodeId = $this->editorNodeId();
 
         return [
-            Action::make('open_visual_editor')
-                ->label('Visual Editor')
-                ->icon(Heroicon::OutlinedPencilSquare)
-                ->url('/admin/content/editor/'.rawurlencode($docId)),
+            Action::make('view_any')
+                ->label(self::t('admin.common.actions.back'))
+                ->icon(Heroicon::OutlinedDocumentText)
+                ->color('gray')
+                ->url(PageResource::getUrl('index')),
+            Action::make('view')
+                ->label(self::t('admin.pages.actions.preview'))
+                ->icon(Heroicon::OutlinedEye)
+                ->color('info')
+                ->action(fn () => $this->dispatch('content-editor-preview', nodeId: $nodeId, locale: $this->locale)),
+            Action::make('update')
+                ->label(self::t('admin.common.actions.save'))
+                ->icon(Heroicon::OutlinedCheckCircle)
+                ->color('primary')
+                ->action(fn () => $this->dispatch('content-editor-save', nodeId: $nodeId, locale: $this->locale)),
         ];
+    }
+
+    /** @return list<Action> */
+    protected function getFormActions(): array
+    {
+        return [];
+    }
+
+    private static function t(string $key): string
+    {
+        $value = __($key);
+
+        return is_string($value) ? $value : $key;
     }
 
     protected function beforeSave(): void

@@ -17,8 +17,6 @@ final class ContentPanelContribution implements ContributesToPanel
                 PageResource::class,
             ],
             pages: [
-                PagesPage::class,
-                PageEditorPage::class,
                 MenusPage::class,
                 SectionsPage::class,
                 BlueprintsPage::class,

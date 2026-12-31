@@ -19,7 +19,6 @@ final class PublicationPanelContribution implements ContributesToPanel
             ],
             pages: [
                 PublicationPage::class,
-                RedirectsPage::class,
             ],
             clusters: [
                 PublicationCluster::class,

@@ -6,6 +6,7 @@ namespace Flex\Content\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesResource;
 use BackedEnum;
+use Filament\Actions\EditAction;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -73,12 +74,16 @@ final class PageResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table->columns([
-            TextColumn::make('handle')->searchable()->weight('medium'),
-            TextColumn::make('kind')->badge(),
-            TextColumn::make('blueprint_key')->default('—'),
-            TextColumn::make('lock_version')->label('Lock Version')->numeric(),
-        ]);
+        return $table
+            ->columns([
+                TextColumn::make('handle')->searchable()->weight('medium'),
+                TextColumn::make('kind')->badge(),
+                TextColumn::make('blueprint_key')->default('—'),
+                TextColumn::make('lock_version')->label('Lock Version')->numeric(),
+            ])
+            ->recordActions([
+                EditAction::make(),
+            ]);
     }
 
     /** @return array<string, PageRegistration> */

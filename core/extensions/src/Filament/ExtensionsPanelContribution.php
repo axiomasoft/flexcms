@@ -16,9 +16,6 @@ final class ExtensionsPanelContribution implements ContributesToPanel
             resources: [
                 ExtensionResource::class,
             ],
-            pages: [
-                ExtensionsPage::class,
-            ],
         );
     }
 }

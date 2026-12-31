@@ -28,7 +28,6 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
-use Livewire\Livewire;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -75,7 +74,6 @@ final readonly class ContentRoutes
         $router->post('admin/content/preview/{nodeId}', [self::class, 'issuePreviewEndpoint'])->middleware(SiteRoutes::STAFF)->name('content.preview.issue');
         $router->get('preview/{ticket}', [self::class, 'renderPreviewEndpoint'])->middleware(SiteRoutes::STAFF)->name('content.preview.render');
         $router->post('admin/content/publish/{nodeId}', [self::class, 'publishGateEndpoint'])->middleware(SiteRoutes::STAFF)->name('content.publish.gate');
-        $router->get('admin/content/editor/{nodeId}', [self::class, 'editorPageEndpoint'])->middleware(SiteRoutes::STAFF)->name('content.editor.open');
     }
 
     public function createPageEndpoint(Request $request): Response
@@ -103,7 +101,7 @@ final readonly class ContentRoutes
                 /** @var array<string, mixed> $payload */
                 return $payload;
             });
-            $url = '/admin/content/editor/'.$nodeId.'?locale='.rawurlencode($locale);
+            $url = '/admin/pages/'.rawurlencode($nodeId).'/edit?locale='.rawurlencode($locale);
 
             return $request->expectsJson()
                 ? response()->json(['nodeId' => $nodeId, 'editorUrl' => $url], 201, IssuePreview::SECURITY_HEADERS)
@@ -153,7 +151,7 @@ final readonly class ContentRoutes
             }
             $receipt = $this->saveDraft->handle($scope, $viewer,
                 new DraftPatch($nodeId, $locale, 0, app(BlockRegistry::class)->releaseId, $operationKey, $normalizedOps), $initial);
-            $url = '/admin/content/editor/'.$nodeId.'?locale='.rawurlencode($locale);
+            $url = '/admin/pages/'.rawurlencode($nodeId).'/edit?locale='.rawurlencode($locale);
 
             return $request->expectsJson()
                 ? response()->json($receipt->toArray() + ['editorUrl' => $url], 200, IssuePreview::SECURITY_HEADERS)
@@ -274,38 +272,6 @@ final readonly class ContentRoutes
             $target = $this->resolveSelection->handle($scope, $viewer, $selection);
 
             return response()->json($target->toArray(), 200, IssuePreview::SECURITY_HEADERS);
-        });
-    }
-
-    public function editorPageEndpoint(Request $request, string $nodeId): Response
-    {
-        return $this->guarded('editor.open', 'preview', $nodeId, static function (ExecutionContext $scope) use ($request, $nodeId): Response {
-            $locale = is_string($request->query('locale')) && $request->query('locale') !== ''
-                ? $request->query('locale')
-                : $scope->locale;
-            $theme = is_string($request->query('theme')) && $request->query('theme') !== ''
-                ? $request->query('theme')
-                : 'agency';
-            $siteAlias = is_string($request->query('siteAlias')) && $request->query('siteAlias') !== ''
-                ? $request->query('siteAlias')
-                : null;
-
-            $editor = Livewire::mount('content.edit-page', [
-                'nodeId' => $nodeId,
-                'locale' => $locale,
-                'theme' => $theme,
-                'siteAlias' => $siteAlias,
-            ]);
-
-            /** @var view-string $viewName */
-            $viewName = 'content::filament.editor-shell';
-            $html = view($viewName, [
-                'nodeId' => $nodeId,
-                'locale' => $locale,
-                'editor' => $editor,
-            ])->render();
-
-            return response($html, 200, IssuePreview::SECURITY_HEADERS + ['Content-Type' => 'text/html; charset=UTF-8']);
         });
     }
 

@@ -19,12 +19,9 @@ use Flex\Chat\Filament\ChatSpaceResource;
 use Flex\Content\Filament\BlueprintsPage;
 use Flex\Content\Filament\ContentPanelContribution;
 use Flex\Content\Filament\MenusPage;
-use Flex\Content\Filament\PageEditorPage;
 use Flex\Content\Filament\PageResource;
-use Flex\Content\Filament\PagesPage;
 use Flex\Content\Filament\SectionsPage;
 use Flex\Extensions\Filament\ExtensionResource;
-use Flex\Extensions\Filament\ExtensionsPage;
 use Flex\Extensions\Filament\ExtensionsPanelContribution;
 use Flex\Forms\Filament\FormResource;
 use Flex\Forms\Filament\FormsPanelContribution;
@@ -43,7 +40,6 @@ use Flex\Publication\Filament\Clusters\PublicationCluster;
 use Flex\Publication\Filament\PublicationPage;
 use Flex\Publication\Filament\PublicationPanelContribution;
 use Flex\Publication\Filament\RedirectResource;
-use Flex\Publication\Filament\RedirectsPage;
 use Flex\Site\Filament\SitePanelContribution;
 use Flex\System\Filament\DoctorPage;
 use Flex\System\Filament\RecoveryPage;
@@ -151,15 +147,11 @@ final class AdminPanelPluginArchitectureTest extends TestCase
         $pages = [
             FlexDashboard::class,
             SettingsOverviewPage::class,
-            PagesPage::class,
-            PageEditorPage::class,
             MenusPage::class,
             SectionsPage::class,
             BlueprintsPage::class,
             PublicationPage::class,
-            RedirectsPage::class,
             MediaLibraryPage::class,
-            ExtensionsPage::class,
             DoctorPage::class,
             UpdatesPage::class,
             RecoveryPage::class,
@@ -193,7 +185,9 @@ final class AdminPanelPluginArchitectureTest extends TestCase
 
         self::assertArrayHasKey(AuthorizesWidget::class, class_uses_recursive(SiteOverviewWidget::class));
         self::assertSame(NavigationRegistry::GROUP_SYSTEM, ExtensionResource::getNavigationGroup());
-        self::assertSame(NavigationRegistry::GROUP_SYSTEM, ExtensionsPage::getNavigationGroup());
+        self::assertSame('pages', (new \ReflectionProperty(PageResource::class, 'slug'))->getValue());
+        self::assertSame('redirects', (new \ReflectionProperty(RedirectResource::class, 'slug'))->getValue());
+        self::assertSame('extensions', (new \ReflectionProperty(ExtensionResource::class, 'slug'))->getValue());
     }
 
     public function test_admin_panel_provider_enables_both_packman_and_azguard_enforce_true(): void
