@@ -173,7 +173,7 @@ Standard verification (`QA`): `composer analyse && composer lint:check && compos
 - **Target:** each provider registers its stateful services with the existing worker state registry; the config lists only that registry.
 - **Verify:** `composer test:octane`
 
-### R-27 (done) Central module schema sets cannot be installed
+### R-27 (done) Central module schema sets cannot be installed (f47ce323)
 - **Confirmed:** AzGuard writes its audit row in the same transaction as the grant, so on an installed release every grant failed with `relation "azg_audit_log" does not exist`.
 - **Cause:** module migrations record their tables in `mod_records`, which the tenant scope creates, and the central scope runs first.
 - **Done:** `TenantModuleSchemaSets` installs module sets that packages declare as central in the tenant scope; the scope order is unchanged. `config/azguard.php` keeps grants and their audit log in one scope.

@@ -156,5 +156,5 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Fixed (A-04, dc968761): nothing provided the host profile, so no database could be installed or migrated. The release build now records it, and hosts verify it by digest.
 - Fixed on the way: Packman loaded its migrations on its own beside the pinned schema; the grant tables were created on a second connection, which the executor rejects; an index rebuilt inside one migration counted as a duplicate; the default site step wrote a column that does not exist.
 - Incompatible schema changes now need a reviewed entry in `config/platform/approved-compatibility.json`, bound to the hash of the migration.
-- Fixed (R-27): module sets declared as central could not be installed. The audit log table was one of them, so every permission grant failed on an installed release.
+- Fixed (R-27, f47ce323): module sets declared as central could not be installed. The audit log table was one of them, so every permission grant failed on an installed release.
 - Logged: the release pipeline does not build the profile yet (R-28); the full installer is unproven (R-29); stale caches shared between releases (R-22); duplicate topology and app id settings (R-23).
