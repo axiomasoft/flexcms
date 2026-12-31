@@ -9,9 +9,11 @@ use Flex\Extensions\Contracts\ExtensionGrantRepository;
 use Flex\Extensions\Filament\ExtensionsPanelContribution;
 use Flex\Extensions\Internal\CompositeModuleDiscovery;
 use Flex\Extensions\Internal\StoredExtensionGrantRepository;
+use Flex\Extensions\Packman\EnsureHandler;
 use Flex\Extensions\Packman\HandlerPolicy;
 use Flex\Panels\Registries\PanelContributionRegistry;
 use Illuminate\Contracts\Auth\Access\Gate;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 use Packman\Modules\Contracts\Definition\ModuleDiscovery;
 use Packman\Modules\Contracts\Lifecycle\ModuleActivationGate;
@@ -25,6 +27,12 @@ final class ExtensionsServiceProvider extends ServiceProvider
         $this->app->bind(ExtensionGrantRepository::class, StoredExtensionGrantRepository::class);
         $this->app->bind('flexcms.recovery.extension_grants', StoredExtensionGrantRepository::class);
         $this->app->bindIf(DisablePackageAction::class, DisablePackage::class);
+        $this->app->singleton(EnsureHandler::class);
+        $this->app->bind(ApplyPackage::class, static fn (Application $app): ApplyPackage => new ApplyPackage(
+            leases: $app->make(ClaimRequest::class),
+            store: $app->make(PackageStore::class),
+            handler: $app->make(EnsureHandler::class),
+        ));
         $this->app->extend(ModuleDiscovery::class, static fn (ModuleDiscovery $modules): ModuleDiscovery => new CompositeModuleDiscovery($modules));
         $this->app->tag(HandlerPolicy::class, ModuleActivationGate::class);
 

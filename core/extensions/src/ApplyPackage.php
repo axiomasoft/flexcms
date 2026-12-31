@@ -17,7 +17,7 @@ final readonly class ApplyPackage
     public function __construct(
         private ClaimRequest $leases,
         private PackageStore $store,
-        private ?EnsureHandler $handler = null,
+        private EnsureHandler $handler,
     ) {}
 
     /**
@@ -40,7 +40,9 @@ final readonly class ApplyPackage
             $installationId = $claim->installation_id ?? null;
             $siteId = $claim->site_id ?? null;
             $restoreEpoch = $claim->restore_epoch ?? null;
-            if (! is_string($installationId) || ! is_string($siteId) || ! is_string($restoreEpoch)) {
+            $subjectId = $claim->subject_id ?? null;
+            if (! is_string($installationId) || ! is_string($siteId) || ! is_string($restoreEpoch)
+                || ! is_string($subjectId) || $subjectId === '') {
                 throw new ExtensionException('forbidden', 403);
             }
 
@@ -140,18 +142,16 @@ final readonly class ApplyPackage
         }, $conn);
         $claim->stage = 'prepared';
 
-        if ($this->handler instanceof EnsureHandler) {
-            $this->handler->handle($claim, $conn);
-            if (function_exists('event')) {
-                event('extensions.handler.ready', [$claim->operation_key]);
-            }
+        $this->handler->handle($claim, $conn);
+        if (function_exists('event')) {
+            event('extensions.handler.ready', [$claim->operation_key]);
         }
 
         // A worker that lost lease ownership never enables or updates a shared grant.
         Access::write($scope, $actor, 'install', function (string $release) use ($scope, $claim, $purchase, $packageId, $version, $digest, $publisher, $entitlementId, $conn): void {
             $this->lock($claim, $conn);
             $confirmed = Catalog::confirm($scope, $claim, $release, $conn);
-            $handlerEnabled = $this->handler instanceof EnsureHandler ? $this->handler->enabled() : true;
+            $handlerEnabled = $this->handler->enabled();
             if (! $handlerEnabled
                 || ($confirmed->entitlement_id ?? null) !== ($purchase->entitlement_id ?? null)
                 || ($confirmed->package_id ?? null) !== $packageId
