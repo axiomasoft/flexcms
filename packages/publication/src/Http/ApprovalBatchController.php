@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Http;
 
+use DateTimeImmutable;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\Enums\PrincipalType;
@@ -94,6 +95,10 @@ final readonly class ApprovalBatchController
         }
         if ($batch->status !== 'pending') {
             return $this->problem(409, 'approval_batch_already_decided', "Approval batch is already '{$batch->status}'.");
+        }
+
+        if ($batch->expiresAt <= new DateTimeImmutable) {
+            return $this->problem(410, 'approval_batch_expired', 'Approval batch has expired.');
         }
 
         if ($decision === 'approve') {

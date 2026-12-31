@@ -93,6 +93,20 @@ Standard verification (`QA`): `composer analyse && composer lint:check && compos
 - **Accept:** unit cases for no `exp`, two audiences without `azp`, and an empty JWKS answer followed by a good one that logs in.
 - **Verify:** `vendor/bin/phpunit --filter 'IdTokenVerifier|JwksKeySet'`
 
+### R-16 (P1) Make an approved batch executable once, and store only a token digest
+- **Files:** `core/workflow/src/Approvals/ApprovalBatchRepository.php`, `packages/publication/src/Http/ApprovalBatchController.php`, the MCP tools that create batches.
+- **Problem:** no code reads an approved batch, so approving changes nothing. `elicitation_token` is stored in plain text.
+- **Target:** `consume(batchId, payloadHash)` moves `approved` to `executed` in one conditional update inside the transaction of the approved operation; the token column holds `hash('sha256', $token)`; schedule `expirePending()`.
+- **Edge cases:** second consumption, changed payload, expiry between approval and execution, another site.
+- **Accept:** an approved MCP write runs exactly once; a changed payload hash is refused; no plain token in the table.
+- **Verify:** `vendor/bin/phpunit tests/Feature/Tools/CmsMcpAndCliTest.php`
+
+### R-17 (P2) Remove or connect `LocaleContext`
+- **Files:** `core/intl/src` (`LocaleContext`, `IntlServiceProvider`).
+- **Problem:** it is a singleton fixed to `en`, has no consumer and ignores `ExecutionContext::$locale`.
+- **Target:** delete it and its binding; formatters take the locale from `ExecutionContext`.
+- **Accept:** no reference remains; `composer analyse` and `composer test:arch` pass.
+
 ## Architectural Proposals (Needs Decision)
 
 ### A-01 (P0) How a deployment learns its installation id
@@ -122,3 +136,9 @@ Standard verification (`QA`): `composer analyse && composer lint:check && compos
 - **Recommended:** (a), plus an unpinned development profile that is refused when `app.env` is `production`.
 - **Also:** `Host::application()` replaces connection credentials after config is loaded, so it must set `corex-operations.schema.{budget,tenant}.database` from the same specs.
 - **Accept:** `flex:schema --mode=apply` followed by `--mode=compare` reports `matches: true` on two empty databases.
+
+### A-05 (P1) Decide which platform packages the default CMS composition contains
+- **Affected:** `bootstrap/providers.php`, `packages/forms`, `packages/publication`, editions.
+- **Facts:** without `core/notifications` and `core/webhooks`, a form submission notifies nobody and reports only `notificationDispatched: false`. `ScheduledReleasePlanner` is bound but cannot be constructed without `core/scheduler`.
+- **Trade-off:** registering them adds tables, workers and configuration to small sites; leaving them out needs visible behaviour.
+- **Recommended:** register scheduler and notifications in the `cms` edition; bind their consumers only when the port is bound; let `flex:doctor` list every feature that is switched off.

@@ -290,7 +290,7 @@ final class CmsMcpAndCliTest extends TestCase
         });
 
         $access = self::createStub(AccessChecker::class);
-        $access->method('allowed')->willReturnOnConsecutiveCalls(false, true);
+        $access->method('allowed')->willReturnOnConsecutiveCalls(false, true, true);
         $controller = new ApprovalBatchController(new ApprovalBatchRepository($conn), $access);
         $inSite = static function (Request $request, string $site) use ($ctx, $tenantId): Request {
             $request->attributes->set(ExecutionContext::class, new ExecutionContext(
@@ -316,6 +316,11 @@ final class CmsMcpAndCliTest extends TestCase
             $batchId,
         );
         self::assertSame(403, $chatReject->getStatusCode());
+
+        $expiresAt = $conn->table('sys_workflow_approvals')->where('id', $batchId)->value('expires_at');
+        $conn->table('sys_workflow_approvals')->where('id', $batchId)->update(['expires_at' => $conn->raw('created_at')]);
+        self::assertSame(410, $controller->decide($approve($siteId), $batchId)->getStatusCode(), 'expired batch');
+        $conn->table('sys_workflow_approvals')->where('id', $batchId)->update(['expires_at' => $expiresAt]);
 
         $staffApprove = $controller->decide($approve($siteId), $batchId);
         self::assertSame(200, $staffApprove->getStatusCode());

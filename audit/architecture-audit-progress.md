@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** Domain 3
+**Next node:** Domain 4
 
 ## Coverage
 
@@ -17,11 +17,11 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 | 2 | core/identity | audited | `StaffUser`, `Customer`, `AdminAzGuardPanelProvider`, `StaffPanelRequestGuard`, `IdentityServiceProvider` | improved | 09b34064, a875acd1 |
 | 2 | core/tenancy | audited | `TenantRuntimeManager`, `ResolveTenantFromHost`, `HostAccountResolver`, `AccountStatusGate`, `IdTokenVerifier`, `JwksKeySet` | sound, backlog-logged | a875acd1 |
 | 2 | core/trust | audited | `EnvelopeVerifier`, `ReceiptVerifier`, `ReleaseVerifier`, `TrustRoots`, root rotation, sequence guard | sound, backlog-logged | a875acd1 |
-| 3 | core/custom-fields | pending | | | |
-| 3 | core/workflow | pending | | | |
-| 3 | core/intl | pending | | | |
-| 3 | core/import-export | pending | | | |
-| 3 | core/notifications | pending | | | |
+| 3 | core/custom-fields | audited | `JsonbFieldValues`, `ShadowBackfill`, `FieldBindingsRegistrar` | sound, backlog-logged | B3SHA |
+| 3 | core/workflow | audited | `StartIntentWorker`, `ApprovalBatchRepository` | improved, backlog-logged | B3SHA |
+| 3 | core/intl | audited | `LocaleContext`, `IntlServiceProvider` | backlog-logged | B3SHA |
+| 3 | core/import-export | audited | `SqlImportExportFactory`, `SqlTransferExecutor`, `DatabaseExportRunner` | sound | B3SHA |
+| 3 | core/notifications | audited | `SqlNotificationCenter`, `DeliveryCoordinator`, `DeliveryStore` | sound, backlog-logged | B3SHA |
 | 4 | packages/blocks | pending | | | |
 | 4 | packages/bundle | pending | | | |
 | 4 | packages/chat | pending | | | |
@@ -91,7 +91,7 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Fixed: AzGuard denies every check while its own connection has an open transaction, and staff operations re-check permission inside theirs, so `CreatePage`, `SaveDraft`, `PublishRelease` and similar writes were always denied. Grants now use a second connection to the same database (`AuthorityConnection`). It opens only when a check needs it; plan for up to one extra PostgreSQL connection per staff worker.
 - Consequence: a grant written inside an operation's transaction is a separate commit, and a check does not see uncommitted staff changes.
 
-**Media delivery and schema settings: packages/site, config** (B2SHA)
+**Media delivery and schema settings: packages/site, config** (92ab0ecc)
 - Fixed: `SiteDirectory` had no implementation, so every `/media/*` and `/files/*` URL answered 500.
 - Fixed: `corex-operations.schema` is mandatory and was set nowhere, so `flex:schema` and every operations or webhook store failed to construct. `config/corex-operations.php` now declares it.
 - Logged: `flex:schema` and the installer still stop at the missing host profile (A-04).
@@ -104,3 +104,25 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 **core/trust**
 - Sound: strict envelope fields, format/role/issuer binding, domain-separated Ed25519, receipts bound to installation, product, profile and domain, monotonic sequence guard, dual-signature root rotation.
 - Logged: root validity window is stored but not enforced (A-03).
+
+### Domain 3
+
+**core/workflow** (B3SHA)
+- Fixed: an expired approval batch could still be approved, because nothing calls `expirePending()`. The decision itself now requires `expires_at` in the future, and the endpoint answers 410.
+- Sound: `StartIntentWorker` claims by compare-and-swap, keeps an effect ledger, checks digests and handles unknown outcomes.
+- Logged: an approval has no effect, and its token is stored in plain text (R-16).
+
+**core/custom-fields**
+- Sound: field-level authorization on read and write, a hidden record is reported as unavailable, optimistic document revisions, idempotent write receipts, one SQL snapshot per batch, bounded and resumable backfill with verification before the switch.
+
+**core/import-export**
+- Sound: bounded batches, fenced checkpoints, target lookup before each write, source drift refused. `SqlImportExportFactory` passes the runtime guard on both paths; only the reference store is optional.
+
+**core/notifications**
+- Sound: idempotent `notify` by request digest, delivery outcomes without proof are never resent, visibility checked again at send time, bounded inbox scans.
+
+**core/intl**
+- Logged: `LocaleContext` is always `en` and nothing uses it (R-17).
+
+**Composition**
+- Custom fields, workflow, intl, import-export, notifications, scheduler, search and webhooks are not registered in `bootstrap/providers.php`; their providers boot cleanly when added. Consumers treat them as optional and skip work silently (A-05).
