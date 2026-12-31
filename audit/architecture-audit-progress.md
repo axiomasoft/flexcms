@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** Domain 4
+**Next node:** none, all domains audited. Start with the P0 items in the backlog: A-04, R-13, R-12, R-10, R-09, R-07.
 
 ## Coverage
 
@@ -17,24 +17,24 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 | 2 | core/identity | audited | `StaffUser`, `Customer`, `AdminAzGuardPanelProvider`, `StaffPanelRequestGuard`, `IdentityServiceProvider` | improved | 09b34064, a875acd1 |
 | 2 | core/tenancy | audited | `TenantRuntimeManager`, `ResolveTenantFromHost`, `HostAccountResolver`, `AccountStatusGate`, `IdTokenVerifier`, `JwksKeySet` | sound, backlog-logged | a875acd1 |
 | 2 | core/trust | audited | `EnvelopeVerifier`, `ReceiptVerifier`, `ReleaseVerifier`, `TrustRoots`, root rotation, sequence guard | sound, backlog-logged | a875acd1 |
-| 3 | core/custom-fields | audited | `JsonbFieldValues`, `ShadowBackfill`, `FieldBindingsRegistrar` | sound, backlog-logged | B3SHA |
-| 3 | core/workflow | audited | `StartIntentWorker`, `ApprovalBatchRepository` | improved, backlog-logged | B3SHA |
-| 3 | core/intl | audited | `LocaleContext`, `IntlServiceProvider` | backlog-logged | B3SHA |
-| 3 | core/import-export | audited | `SqlImportExportFactory`, `SqlTransferExecutor`, `DatabaseExportRunner` | sound | B3SHA |
-| 3 | core/notifications | audited | `SqlNotificationCenter`, `DeliveryCoordinator`, `DeliveryStore` | sound, backlog-logged | B3SHA |
-| 4 | packages/blocks | pending | | | |
-| 4 | packages/bundle | pending | | | |
-| 4 | packages/chat | pending | | | |
-| 4 | packages/seo | pending | | | |
-| 4 | packages/content | pending | | | |
-| 4 | packages/publication | pending | | | |
-| 4 | packages/render | pending | | | |
-| 4 | packages/site | pending | | | |
-| 4 | studio | pending | | | |
-| 5 | bootstrapper/src | pending | | | |
-| 5 | core/setup | pending | | | |
-| 5 | app | pending | | | |
-| 5 | config | pending | | | |
+| 3 | core/custom-fields | audited | `JsonbFieldValues`, `ShadowBackfill`, `FieldBindingsRegistrar` | sound, backlog-logged | dfaaac82 |
+| 3 | core/workflow | audited | `StartIntentWorker`, `ApprovalBatchRepository` | improved, backlog-logged | dfaaac82 |
+| 3 | core/intl | audited | `LocaleContext`, `IntlServiceProvider` | backlog-logged | dfaaac82 |
+| 3 | core/import-export | audited | `SqlImportExportFactory`, `SqlTransferExecutor`, `DatabaseExportRunner` | sound | dfaaac82 |
+| 3 | core/notifications | audited | `SqlNotificationCenter`, `DeliveryCoordinator`, `DeliveryStore` | sound, backlog-logged | dfaaac82 |
+| 4 | packages/blocks | audited | `BlocksModule`, `blocks/*/Definition.php` | sound | B4SHA |
+| 4 | packages/bundle | audited | `SiteBundleExporter`, `SiteBundleImporter`, `BundleJobRepository`, `BundleServiceProvider` | improved, backlog-logged | B4SHA |
+| 4 | packages/chat | audited | `ChatManager`, `ChatServiceProvider`, `ChatSpaceResource` | sound, backlog-logged | B4SHA |
+| 4 | packages/seo | audited | `SeoServiceProvider`, `UpdateSeoMetaOperation`, `SeoMetaRepository` | improved, backlog-logged | B4SHA |
+| 4 | packages/content | audited | `ContentRoutes`, `CreatePage`, `SaveDraft`, `ContentAuthorizer`, `PageMetadataInput` | improved, backlog-logged | 9bed4fb3, B4SHA |
+| 4 | packages/publication | audited | `PublishRelease`, `ResolvePage`, `ReadPublishedPage`, `ReleaseRows`, `ReleaseStore`, `PersistentReleaseStore`, `PublicationServiceProvider` | improved, backlog-logged | 9bed4fb3, B4SHA |
+| 4 | packages/render | audited | `CompileBlocks`, `RegistryCacheWriter`, `BlockRegistry`, `RenderPage`, `RenderServiceProvider` | improved, backlog-logged | B4SHA |
+| 4 | packages/site | audited | `TrustHostsMiddleware`, `ResolveSite`, `SiteRoutes`, `SiteDirectory`, `SiteServiceProvider` | improved | 9bed4fb3, 92ab0ecc |
+| 4 | studio | audited | empty directory; loaded by `BlockSources` | sound | B4SHA |
+| 5 | bootstrapper/src | audited | `StageOne`, `HttpTransport`, `ReleaseLock`, `Preflight` | sound, backlog-logged | B4SHA |
+| 5 | core/setup | audited | `Host`, `InstallIntent`, `PlanInstall`, `RunInstall`, `RunStep`, `VerifiedInstall`, `SetupSchemaCommand` | backlog-logged | B4SHA |
+| 5 | app | audited | `AdminPanelProvider`, `SiteOverviewWidget` | backlog-logged | B4SHA |
+| 5 | config | audited | `database`, `octane`, `runtime`, `topology`, `settings`, `platform/schema-map.json` | improved, backlog-logged | 92ab0ecc, B4SHA |
 | – | core/{dam,foundation,kernel,operations,outbox,runtime,scheduler,schema,search,system,testing,tools,webhooks,wire}, packages/{forms,media} | baseline | hardened before this audit; opened only where another node leads there | – | 3b6205f2 |
 
 ## Cross-cutting patterns
@@ -46,6 +46,7 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 
 - **Test doubles hide wiring.** Every suite stubbed `AccessChecker`, so nobody saw that the real one denied everything. Each core port needs one test on the assembled app.
 - **Nullable constructor defaults.** The container passes `null` for an unbound `?Foo $foo = null` even when `Foo` is instantiable. Make a needed dependency non-null.
+- **Interfaces nobody implements.** `SiteDirectory`, `BlockRegistry` and `ProfileRuntimeContext` were consumed but never bound. Resolve every controller, command dependency and service in the assembled app after wiring changes: a sweep of 215 classes found three such faults in one run.
 
 ## Audit log
 
@@ -107,7 +108,7 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 
 ### Domain 3
 
-**core/workflow** (B3SHA)
+**core/workflow** (dfaaac82)
 - Fixed: an expired approval batch could still be approved, because nothing calls `expirePending()`. The decision itself now requires `expires_at` in the future, and the endpoint answers 410.
 - Sound: `StartIntentWorker` claims by compare-and-swap, keeps an effect ledger, checks digests and handles unknown outcomes.
 - Logged: an approval has no effect, and its token is stored in plain text (R-16).
@@ -126,3 +127,30 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 
 **Composition**
 - Custom fields, workflow, intl, import-export, notifications, scheduler, search and webhooks are not registered in `bootstrap/providers.php`; their providers boot cleanly when added. Consumers treat them as optional and skip work silently (A-05).
+
+### Domain 4
+
+**packages/render, content, publication** (B4SHA)
+- Fixed: production had no way to compile blocks and nothing bound `BlockRegistry`; only tests called `CompileBlocks`. `flex:blocks:compile {release}` now builds an immutable release from module blocks, themes and studio overrides and activates it; the provider binds the active release. A failed build keeps the previous one.
+- Fixed: `PageMetadataInput` could not be constructed. The route owner now supplies the slug rules, and an invalid slug answers 422.
+- Guarded by `tests/Feature/Render/BlockReleaseCommandTest.php`: compile, bind, create a page through the real route with a stored grant, read the public site.
+- Not covered: publishing a page and rendering it in the assembled app.
+- Sound: compiled release is checksummed and published atomically, head advanced by compare-and-swap with receipts, events and audit in one transaction, public cache only for strictly static pages, manifest memo keyed by restore epoch.
+- Logged: shipped `agency` theme cannot be compiled (R-13); integrity hashing on every request (R-18); permission checks that skip when no checker or principal is given (R-19).
+
+**packages/seo, packages/bundle** (B4SHA)
+- Fixed: neither provider was registered, so their panels, settings and commands did not exist.
+- Logged: bundle import is not atomic and archives are held in memory (R-20).
+
+**packages/blocks, packages/chat**
+- Sound: blocks are plain declarative definitions; the chat gateway checks the space on every call and the resource passes the acting principal.
+
+### Domain 5
+
+**bootstrapper/src**
+- Sound: no framework imports, TLS verification on, redirects off, response size limit, minimal child environment, strict hand-off result.
+- Logged: possible pipe deadlock in `StageOne` (R-21).
+
+**core/setup, app, config**
+- Sound: private file and lock checks, runtime role without DDL rights, step journal with input and result digests.
+- Logged: no host profile exists, so installation and `flex:schema` cannot run (A-04); stale caches shared between releases (R-22); duplicate topology and app id settings (R-23).

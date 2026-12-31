@@ -74,11 +74,14 @@ Standard verification (`QA`): `composer analyse && composer lint:check && compos
 - **Target:** register a Packman `PanelProvider` with id `admin` for `StaffUser` and guard `staff` under the tag `packman.panels.providers`; it admits only staff for whom `mayAct()` is true. Keep `enforce(true)` on both plugins.
 - **Accept:** in `SiteRequestContextTest`, `GET https://main.example.test/admin/login` answers 200, an unknown host answers 421, and a signed-in staff member with a site grant sees the pages list.
 
-### R-13 (P0) The compiled block registry is never bound
-- **Files:** `packages/render/src/RenderServiceProvider.php`, new `config/flex-render.php`.
-- **Problem:** nothing binds `Flex\Render\Data\BlockRegistry`, so resolving `ContentRoutes`, `SaveDraft` or the editor throws `BindingResolutionException`; publication silently runs without a registry wherever it checks `bound()`.
-- **Target:** when the configured cache file exists, bind a singleton from `BlockRegistry::fromCacheFile(cacheFile, rootMap, bladeCacheDir, publicAssetsDir)`. The release builder must also record `rootMap`, which the cache file does not contain. Leave it unbound when no release is compiled, and let `ContentRoutes` answer 503 in that case.
-- **Accept:** a staff member with `cms.document.write` creates a page through `POST /admin/content/pages` in the assembled app.
+### R-13 (P0) The shipped `agency` theme cannot be compiled
+- **Done in B4SHA:** `flex:blocks:compile`, `BlockReleases`, `BlockSources`, `packages/render/config/flex-render.php`; the active release is bound as `BlockRegistry`.
+- **Files:** `themes/agency/blocks/studio.pickup-points/`, `themes/agency/theme.json`, `themes/showcase/theme.json`.
+- **Problem:** the theme overrides `studio.pickup-points`, a block that exists only in the demo project, so the build stops with `unknown_block_override`. `showcase` inherits from `agency`. The compiler is right to refuse it.
+- **Target:** move the override and its `defaults` entry into the demo project; keep only the token palette in the shipped themes. Add `flex:blocks:compile` to the release build with a pinned `FLEXCMS_THEMEPLY_PATH` and `FLEXCMS_THEMEPLY_SHA256`.
+- **Edge case:** without an active release content and public pages still answer 500; answer 503 `release_unavailable` instead.
+- **Accept:** `flex:blocks:compile r1` succeeds with the default theme list, and a page published in the assembled app renders.
+- **Verify:** `vendor/bin/phpunit tests/Feature/Render/BlockReleaseCommandTest.php`
 
 ### R-14 (P1) The HTTP MCP endpoint has no way to authenticate
 - **File:** `packages/publication/src/Http/McpHttpController.php`.
@@ -107,6 +110,48 @@ Standard verification (`QA`): `composer analyse && composer lint:check && compos
 - **Target:** delete it and its binding; formatters take the locale from `ExecutionContext`.
 - **Accept:** no reference remains; `composer analyse` and `composer test:arch` pass.
 
+### R-18 (P1) Verify a block release when it is activated, not on every request
+- **Files:** `packages/render/src/Data/BlockRegistry.php`, `packages/render/src/Release/BlockReleases.php`, `packages/publication/src/Cache/PersistentReleaseStore.php`, `packages/render/src/RenderPage.php`.
+- **Problem:** under PHP-FPM each request that needs the registry hashes every template source, compiled view and public asset, and `RenderPage` hashes the compiled views again.
+- **Target:** `flex:blocks:compile` verifies fully; the runtime loads the OPcache-backed file and checks only its checksum; `flex:doctor` runs the full verification.
+- **Edge cases:** retained older releases, a release edited on disk, preview mode.
+- **Accept:** a public request reads no file outside the views it renders; tampering is still reported by `flex:doctor`.
+- **Verify:** `vendor/bin/phpunit tests/Unit/Render tests/Feature/Render`
+
+### R-19 (P1) Permission checks must not skip themselves
+- **Files:** `packages/content/src/Editing/SaveDraft.php` and `SealRevision.php` (`assertAuthorized`), `packages/content/src/Internal/ContentAuthorizer.php`, `packages/seo/src/Operations/UpdateSeoMetaOperation.php`, `packages/chat/src/ChatManager.php`.
+- **Problem:** the check is skipped when no `AccessChecker` is given, and in `SaveDraft`, `SealRevision` and `ChatManager` also when the principal is null.
+- **Target:** `AccessChecker` and `Principal` are required parameters. Internal callers without a user pass an explicit system principal.
+- **Edge cases:** bundle import, scheduled publication, chat threads opened by the system.
+- **Accept:** calling any of these without a principal is a type error; no `instanceof AccessChecker` remains in an authorization path.
+- **Verify:** `composer analyse && composer test:unit`
+
+### R-20 (P1) Bundle import: atomic, restartable, bounded
+- **Files:** `packages/bundle/src/SiteBundle/SiteBundleImporter.php`, `SiteBundleExporter.php`.
+- **Problem:** sections are committed one by one and new ids are drawn on each run, so a failed import leaves a half-filled site and a retry collides with it. All media blobs are held in memory, with no limit on their unpacked size.
+- **Target:** persist the id map with the job and skip finished sections on restart; stream blobs through a temporary file; refuse an archive whose declared sizes exceed a configured limit before reading it.
+- **Accept:** a process killed after `documents` completes on retry without duplicates; an oversized archive is refused before any write.
+- **Verify:** `vendor/bin/phpunit --filter Bundle`
+
+### R-21 (P1) `StageOne` can hang on a verbose child process
+- **File:** `bootstrapper/src/StageOne.php`.
+- **Problem:** it reads all of stdout before stderr. A child that writes more than one pipe buffer to stderr blocks, and the installer waits forever holding the release lock.
+- **Target:** read both pipes with `stream_select`, cap the captured size and add an overall deadline that terminates the child.
+- **Accept:** a child writing 1 MiB to stderr finishes; a sleeping child ends with `stage1_timeout`.
+- **Verify:** `vendor/bin/phpunit --filter StageOne`
+
+### R-22 (P1) Framework caches are shared between releases
+- **File:** `core/setup/src/Host.php` (`application()`).
+- **Problem:** the services, packages and config caches live in shared storage, so a new release can start with the previous release's package manifest and cached config. Cache and queue are also fixed to `array` and `sync`.
+- **Target:** put the caches in a directory named after the release id; read cache and queue drivers from the host document, with today's values as defaults.
+- **Accept:** after switching releases, a provider added by the new release is loaded.
+
+### R-23 (P2) One setting for topology and one for the app id
+- **Files:** `config/runtime.php`, `config/topology.php`, `config/flexcms.php`.
+- **Problem:** `FLEX_TOPOLOGY` feeds `runtime.topology` and `topology.mode`; `runtime.app_id` (`site`) and `flexcms.app_id` name different things alike.
+- **Target:** keep `runtime.topology` and `flexcms.app_id`; `config/topology.php` keeps only routes and profiles.
+- **Accept:** one reader per setting; `composer analyse` passes.
+
 ## Architectural Proposals (Needs Decision)
 
 ### A-01 (P0) How a deployment learns its installation id
@@ -134,6 +179,7 @@ Standard verification (`QA`): `composer analyse && composer lint:check && compos
 - **Options:** (a) the release build writes a signed profile file, and `core/setup` binds a file-backed implementation; (b) derive the profile at runtime from the compiled module registry.
 - **Trade-off:** (a) keeps the pinned schema-map and lock digests that `flex:schema` verifies; (b) is simpler but verifies nothing.
 - **Recommended:** (a), plus an unpinned development profile that is refused when `app.env` is `production`.
+- **Also:** `config/platform/schema-map.json` lists sets of packages that no longer exist (`flexcms/sites`, `flexcms/delivery`) and misses content, publication, site, seo, bundle and others; regenerate it from the registered schema sets.
 - **Also:** `Host::application()` replaces connection credentials after config is loaded, so it must set `corex-operations.schema.{budget,tenant}.database` from the same specs.
 - **Accept:** `flex:schema --mode=apply` followed by `--mode=compare` reports `matches: true` on two empty databases.
 
