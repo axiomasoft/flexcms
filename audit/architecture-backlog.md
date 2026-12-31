@@ -152,6 +152,27 @@ Standard verification (`QA`): `composer analyse && composer lint:check && compos
 - **Target:** keep `runtime.topology` and `flexcms.app_id`; `config/topology.php` keeps only routes and profiles.
 - **Accept:** one reader per setting; `composer analyse` passes.
 
+### R-24 (P1) Deliver form notifications and webhooks through the outbox
+- **Files:** `packages/forms/src` (submission handler), `core/outbox` publisher port.
+- **Problem:** notification and webhook are sent synchronously after the submission commits. A crash in between loses them, and replaying the submission does not send them again.
+- **Target:** write one outbox message in the submission transaction; an idempotent consumer sends the notification and webhook.
+- **Edge cases:** replayed submission, notifications package not registered (A-05).
+- **Accept:** a failure right after commit still delivers exactly one notification.
+- **Verify:** `vendor/bin/phpunit --filter Form`
+
+### R-25 (P2) One rendering path and no service location in publication
+- **Files:** `packages/publication/src` (`ResolvePage`, `ReadPublishedPage`, `ReleaseStore`), `packages/content/src/Filament` pages.
+- **Problem:** `ResolvePage` has a second path that loads revisions directly when the registry is missing and returns unrendered blocks. Dependencies are nullable and fetched with `app()`.
+- **Target:** require the dependencies in constructors and delete the second path. `app()` stays only where Filament creates the object.
+- **Accept:** no `function_exists('app')` in `packages/publication/src` or `packages/render/src`; without a block release the answer is 503.
+- **Verify:** `composer analyse && composer test:unit`
+
+### R-26 (P2) Let packages declare their Octane state
+- **File:** `config/octane.php`.
+- **Problem:** the `flush` list names package classes by hand, so a new stateful service is easily forgotten.
+- **Target:** each provider registers its stateful services with the existing worker state registry; the config lists only that registry.
+- **Verify:** `composer test:octane`
+
 ## Architectural Proposals (Needs Decision)
 
 ### A-01 (P0) How a deployment learns its installation id
