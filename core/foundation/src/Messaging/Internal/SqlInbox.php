@@ -11,6 +11,7 @@ use FlexCMS\Foundation\Messaging\Contracts\MessageContractRegistry;
 use FlexCMS\Foundation\Messaging\Data\ConsumerId;
 use FlexCMS\Foundation\Messaging\Data\MessageEnvelope;
 use FlexCMS\Foundation\Messaging\Exceptions\InboxRefused;
+use FlexCMS\Foundation\Messaging\Support\MessageEnvelopeMapper;
 use FlexCMS\Outbox\Classic\ClassicOutboxDriver;
 use FlexCMS\Outbox\Classic\ClassicOutboxSchema;
 use Illuminate\Database\ConnectionInterface;

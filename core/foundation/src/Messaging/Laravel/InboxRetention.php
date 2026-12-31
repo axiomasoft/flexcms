@@ -7,7 +7,7 @@ namespace FlexCMS\Foundation\Messaging\Laravel;
 use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
 use FlexCMS\Foundation\Data\Data\DataScope;
 use FlexCMS\Foundation\Messaging\Data\ConsumerId;
-use FlexCMS\Foundation\Messaging\Internal\MessageEnvelopeMapper;
+use FlexCMS\Foundation\Messaging\Support\MessageEnvelopeMapper;
 use FlexCMS\Outbox\Classic\ClassicOutboxSchema;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Spi;

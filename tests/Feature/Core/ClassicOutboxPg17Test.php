@@ -4,8 +4,32 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Core;
 
+use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Context\Contracts\StoredWorkIssuer;
+use FlexCMS\Foundation\Context\Data\AccountRef;
+use FlexCMS\Foundation\Context\Data\AdmissionTicket;
+use FlexCMS\Foundation\Context\Data\ProviderAttempt;
+use FlexCMS\Foundation\Context\Data\StoredWorkProof;
+use FlexCMS\Foundation\Context\Data\TenantContext;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Data\Data\RecordRef;
+use FlexCMS\Foundation\Data\Internal\ArrayDataScopeCodec;
+use FlexCMS\Foundation\Foundation\Contracts\ReferenceAdmission;
+use FlexCMS\Foundation\Foundation\Contracts\ReferenceOwners;
+use FlexCMS\Foundation\Foundation\Data\ModuleRef;
+use FlexCMS\Foundation\Messaging\Contracts\TraceContextBridge;
+use FlexCMS\Foundation\Messaging\Data\MessageContract;
+use FlexCMS\Foundation\Messaging\Data\MessageEnvelope;
+use FlexCMS\Foundation\Messaging\Data\MessagePayload;
+use FlexCMS\Foundation\Messaging\Enums\MessageClass;
+use FlexCMS\Foundation\Messaging\Enums\PiiClass;
+use FlexCMS\Foundation\Messaging\Internal\ArrayMessageContractRegistry;
+use FlexCMS\Foundation\Messaging\Internal\SqlOutbox;
+use FlexCMS\Foundation\Messaging\Internal\SqlOutboxRelay;
+use FlexCMS\Foundation\Observability\Data\OperationContext;
 use FlexCMS\Kernel\Events\EventEnvelope;
 use FlexCMS\Kernel\Identifiers\UuidV7;
 use FlexCMS\Kernel\Json\JcsCanonicalizer;
@@ -14,12 +38,17 @@ use FlexCMS\Outbox\Classic\ClassicOutboxDispatcher;
 use FlexCMS\Outbox\Classic\ClassicOutboxDriver;
 use FlexCMS\Outbox\Classic\ClassicOutboxEvent;
 use FlexCMS\Outbox\Classic\ClassicOutboxSchema;
+use Illuminate\Container\Container;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\Connection;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\DatabaseTransactionsManager;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Foundation\Application;
+use LogicException;
+use Override;
 use PHPUnit\Framework\TestCase;
+use Psr\Clock\ClockInterface;
 use RuntimeException;
 use Tests\Support\TestEnvironment;
 
@@ -142,6 +171,231 @@ final class ClassicOutboxPg17Test extends TestCase
             [$eA1->eventId],
         );
         self::assertSame(1, $driver->purgeSent($conn, 86_400));
+    }
+
+    public function test_sql_outbox_append_relay_lease_and_mark_published_round_trip(): void
+    {
+        $conn = $this->conn;
+        self::assertInstanceOf(Connection::class, $conn);
+
+        $expectedScope = new DataScope(
+            deploymentId: '01950000-0000-7000-8000-000000000001',
+            accountId: '01950000-0000-7000-8000-000000000010',
+            workspaceId: '01950000-0000-7000-8000-000000000020',
+            bindingId: '01950000-0000-7000-8000-000000000100',
+            bindingGeneration: 7,
+            accountIncarnation: '01950000-0000-7000-8000-000000000011',
+            restoreEpoch: str_repeat('d', 64),
+            principalKind: 'user',
+            principalId: 'usr-42',
+        );
+        $now = new DateTimeImmutable('2026-12-31T02:03:04.123456Z', new DateTimeZone('UTC'));
+        $seal = str_repeat('f', 64);
+        $traceparent = '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01';
+        $tracestate = 'vendor=roundtrip';
+
+        $driver = new ClassicOutboxDriver(schema: $this->schema, maxAttempts: 3);
+        $scopes = new ArrayDataScopeCodec;
+        $contracts = new ArrayMessageContractRegistry([
+            new MessageContract(
+                name: 'order.placed',
+                version: 2,
+                class: MessageClass::IntegrationEvent,
+                owner: 'flexcms/foundation',
+                maxPiiClass: PiiClass::None,
+                channel: 'orders',
+            ),
+        ]);
+        $assertedCount = 0;
+        $current = new class($expectedScope, $assertedCount) implements CurrentWorkScope
+        {
+            public function __construct(
+                private readonly DataScope $expected,
+                private int &$assertedCount,
+            ) {}
+
+            #[Override]
+            public function assert(DataScope $scope, ?ConnectionInterface $connection = null): TenantContext
+            {
+                $this->assertedCount++;
+                ClassicOutboxPg17Test::assertSame($this->expected->deploymentId, $scope->deploymentId);
+                ClassicOutboxPg17Test::assertSame($this->expected->accountId, $scope->accountId);
+                ClassicOutboxPg17Test::assertSame($this->expected->workspaceId, $scope->workspaceId);
+                ClassicOutboxPg17Test::assertSame($this->expected->bindingId, $scope->bindingId);
+                ClassicOutboxPg17Test::assertSame($this->expected->bindingGeneration, $scope->bindingGeneration);
+                ClassicOutboxPg17Test::assertSame($this->expected->accountIncarnation, $scope->accountIncarnation);
+                ClassicOutboxPg17Test::assertSame($this->expected->restoreEpoch, $scope->restoreEpoch);
+                ClassicOutboxPg17Test::assertSame($this->expected->principalKind, $scope->principalKind);
+                ClassicOutboxPg17Test::assertSame($this->expected->principalId, $scope->principalId);
+
+                return new TenantContext(new AccountRef(
+                    id: $scope->accountId,
+                    slug: 'roundtrip',
+                    status: 'active',
+                    features: [],
+                    limits: [],
+                ));
+            }
+        };
+        $issuer = new class($seal) implements StoredWorkIssuer
+        {
+            public function __construct(private readonly string $seal) {}
+
+            #[Override]
+            public function issue(DataScope $scope, string $owner, string $reference): StoredWorkProof
+            {
+                return new StoredWorkProof(owner: $owner, reference: $reference, seal: $this->seal);
+            }
+        };
+        $traces = new class($traceparent, $tracestate) implements TraceContextBridge
+        {
+            public function __construct(
+                private readonly string $traceparent,
+                private readonly string $tracestate,
+            ) {}
+
+            #[Override]
+            public function inject(array $metadata): array
+            {
+                return [
+                    ...$metadata,
+                    'traceparent' => $this->traceparent,
+                    'tracestate' => $this->tracestate,
+                ];
+            }
+
+            #[Override]
+            public function linkedConsumer(array $metadata, OperationContext $operation, Closure $work): mixed
+            {
+                return $work();
+            }
+        };
+        $clock = new class($now) implements ClockInterface
+        {
+            public function __construct(private readonly DateTimeImmutable $now) {}
+
+            #[Override]
+            public function now(): DateTimeImmutable
+            {
+                return $this->now;
+            }
+        };
+
+        $outbox = new SqlOutbox(
+            current: $current,
+            issuer: $issuer,
+            contracts: $contracts,
+            scopes: $scopes,
+            traces: $traces,
+            publisher: $driver,
+        );
+        $relay = new SqlOutboxRelay(
+            connection: $conn,
+            clock: $clock,
+            scopes: $scopes,
+            current: $current,
+            leaseSeconds: 30,
+            maxAttempts: 3,
+            backoffCapSeconds: 60,
+            driver: $driver,
+        );
+
+        $message = new MessageEnvelope(
+            messageId: 'opaque-roundtrip-1',
+            source: 'urn:flex:orders',
+            name: 'order.placed',
+            contractVersion: 2,
+            occurredAt: $now,
+            scope: $expectedScope,
+            payload: new MessagePayload(['order' => '42', 'ok' => true]),
+            piiClass: PiiClass::None,
+            subject: new RecordRef('cms.order', '42'),
+            correlationId: 'corr-rt-1',
+            causationId: 'cause-rt-1',
+        );
+
+        $previous = Container::getInstance();
+        $app = new Application(dirname(__DIR__, 3));
+        $app->instance(ReferenceOwners::class, new class implements ReferenceOwners
+        {
+            #[Override]
+            public function resolve(DataScope $scope, string $producer, string $kind, array $witness): array
+            {
+                return [];
+            }
+        });
+        $app->instance(ReferenceAdmission::class, new class implements ReferenceAdmission
+        {
+            #[Override]
+            public function enlist(DataScope $scope, ConnectionInterface $connection, ModuleRef $target, ModuleRef ...$also): void {}
+
+            #[Override]
+            public function reserve(DataScope $scope, ProviderAttempt $attempt, ModuleRef $target, ModuleRef ...$also): AdmissionTicket
+            {
+                throw new LogicException('Not used in outbox round-trip test.');
+            }
+        });
+
+        Container::setInstance($app);
+        try {
+            $conn->transaction(static function (Connection $tx) use ($outbox, $message): void {
+                $outbox->append($tx, $message);
+            });
+        } finally {
+            Container::setInstance($previous);
+        }
+
+        $leased = $relay->lease('relay-worker-1', 10);
+        self::assertCount(1, $leased);
+        $env = $leased[0]->envelope;
+
+        self::assertSame($expectedScope->deploymentId, $env->scope->deploymentId);
+        self::assertSame($expectedScope->accountId, $env->scope->accountId);
+        self::assertSame($expectedScope->workspaceId, $env->scope->workspaceId);
+        self::assertSame($expectedScope->bindingId, $env->scope->bindingId);
+        self::assertSame($expectedScope->bindingGeneration, $env->scope->bindingGeneration);
+        self::assertSame($expectedScope->accountIncarnation, $env->scope->accountIncarnation);
+        self::assertSame($expectedScope->restoreEpoch, $env->scope->restoreEpoch);
+        self::assertSame($expectedScope->principalKind, $env->scope->principalKind);
+        self::assertSame($expectedScope->principalId, $env->scope->principalId);
+        self::assertSame(['tracestate' => $tracestate, 'traceparent' => $traceparent], $env->metadata);
+        self::assertSame($message->messageId, $env->messageId);
+        self::assertSame($message->source, $env->source);
+        self::assertSame($message->name, $env->name);
+        self::assertSame($message->contractVersion, $env->contractVersion);
+        self::assertSame($message->correlationId, $env->correlationId);
+        self::assertSame($message->causationId, $env->causationId);
+        self::assertSame($seal, $env->seal);
+        self::assertSame($message->piiClass, $env->piiClass);
+        self::assertSame($message->subjectData(), $env->subjectData());
+        self::assertSame($now->format('Y-m-d\TH:i:s.u\Z'), $env->occurredAt->format('Y-m-d\TH:i:s.u\Z'));
+        self::assertSame(['ok' => true, 'order' => '42'], json_decode($env->payload->encode(), true, flags: JSON_THROW_ON_ERROR));
+
+        $relay->markPublished($leased[0]);
+        self::assertSame(2, $assertedCount);
+
+        $row = $conn->selectOne(
+            "SELECT status, lease_owner FROM \"{$this->schema}\".sys_outbox_events WHERE event_id = CAST(? AS uuid)",
+            [$leased[0]->rowId],
+            false,
+        );
+        self::assertNotNull($row);
+        /** @var array<string, mixed> $rowData */
+        $rowData = is_array($row) ? $row : get_object_vars($row);
+        self::assertSame('sent', $rowData['status']);
+        self::assertNull($rowData['lease_owner']);
+        self::assertSame([], $relay->lease('relay-worker-1', 10));
+
+        // Events without `_messaging.scope` fall back safely to a synthetic DataScope.
+        $rawEvent = self::envelope('raw-stream', 1, ['raw' => true]);
+        $conn->transaction(static function (Connection $tx) use ($driver, $rawEvent): void {
+            $driver->publish($tx, $rawEvent);
+        });
+        $fallbackLeased = $relay->lease('relay-worker-2', 10);
+        self::assertCount(1, $fallbackLeased);
+        self::assertSame($rawEvent->eventId, $fallbackLeased[0]->envelope->messageId);
+        self::assertSame('service', $fallbackLeased[0]->envelope->scope->principalKind);
+        self::assertSame('outbox-relay', $fallbackLeased[0]->envelope->scope->principalId);
     }
 
     /** @param array<string, mixed> $payload */

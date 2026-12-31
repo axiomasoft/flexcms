@@ -2,23 +2,26 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Messaging\Internal;
+namespace FlexCMS\Foundation\Messaging\Support;
 
 use FlexCMS\Foundation\Messaging\Data\MessageEnvelope;
 use FlexCMS\Kernel\Events\EventEnvelope;
 use FlexCMS\Kernel\Json\JcsCanonicalizer;
 use FlexCMS\Kernel\Json\JcsDigest;
 use Illuminate\Support\Str;
-use Packman\Attributes\Internal;
+use Packman\Attributes\Spi;
+use Packman\Attributes\SpiKind;
 
 /**
  * Projects legacy CoreX Messaging envelopes onto canonical {@see EventEnvelope}
  * instances backed by `core/outbox` (`sys_outbox_events` / `sys_outbox_receipts`).
  */
-#[Internal]
+#[Spi(kind: SpiKind::Call, since: '1.0')]
 final class MessageEnvelopeMapper
 {
     private const string NAMESPACE_UUID = '6ba7b810-9dad-11d1-80b4-00c04fd430c8';
+
+    private const string TRACEPARENT_PATTERN = '/\A00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}\z/D';
 
     public static function toEventId(string $messageId): string
     {
@@ -51,19 +54,43 @@ final class MessageEnvelopeMapper
         return self::toEventId('account:'.$accountId);
     }
 
-    public static function toEventEnvelope(MessageEnvelope $message): EventEnvelope
-    {
+    /**
+     * @param  array<string, scalar|null>|null  $metadata
+     * @param  array<string, scalar|null>|null  $encodedScope
+     */
+    public static function toEventEnvelope(
+        MessageEnvelope $message,
+        ?array $metadata = null,
+        ?array $encodedScope = null,
+        ?string $seal = null,
+    ): EventEnvelope {
         /** @var array<string, mixed> $decoded */
         $decoded = json_decode($message->payload->encode(), true, flags: JSON_THROW_ON_ERROR);
-        $payload = $decoded;
-        $payload['_messaging'] = [
+        $effectiveMetadata = $metadata ?? $message->metadata;
+        $effectiveSeal = $seal ?? $message->seal;
+
+        $messagingMeta = [
             'message_id' => $message->messageId,
             'source' => $message->source,
             'contract_version' => $message->contractVersion,
             'pii_class' => $message->piiClass->value,
             'subject' => $message->subjectData(),
-            'metadata' => $message->metadata,
+            'correlation_id' => $message->correlationId,
+            'occurred_at' => $message->occurredAt->format('Y-m-d\\TH:i:s.u\\Z'),
+            'metadata' => $effectiveMetadata,
         ];
+        if ($message->causationId !== null) {
+            $messagingMeta['causation_id'] = $message->causationId;
+        }
+        if ($effectiveSeal !== null) {
+            $messagingMeta['seal'] = $effectiveSeal;
+        }
+        if ($encodedScope !== null) {
+            $messagingMeta['scope'] = $encodedScope;
+        }
+
+        $payload = $decoded;
+        $payload['_messaging'] = $messagingMeta;
 
         $jcs = new JcsCanonicalizer;
         $raw = json_encode(
@@ -75,6 +102,12 @@ final class MessageEnvelopeMapper
 
         $subject = $message->subjectData();
         $orderingKey = substr($subject['entity'].':'.($subject['id'] ?? $message->scope->bindingId), 0, 128);
+
+        $traceparentCandidate = $effectiveMetadata['traceparent'] ?? null;
+        $traceparent = is_string($traceparentCandidate)
+            && preg_match(self::TRACEPARENT_PATTERN, $traceparentCandidate) === 1
+            ? $traceparentCandidate
+            : null;
 
         return new EventEnvelope(
             eventId: self::toEventId($message->messageId),
@@ -94,7 +127,7 @@ final class MessageEnvelopeMapper
             orderingSeq: 1,
             revision: 0,
             payloadSha256: $digest,
-            traceparent: null,
+            traceparent: $traceparent,
             causationId: $message->causationId,
             correlationId: $message->correlationId,
             payload: $payload,

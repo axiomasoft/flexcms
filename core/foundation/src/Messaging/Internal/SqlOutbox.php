@@ -13,13 +13,12 @@ use FlexCMS\Foundation\Messaging\Contracts\Outbox;
 use FlexCMS\Foundation\Messaging\Contracts\TraceContextBridge;
 use FlexCMS\Foundation\Messaging\Data\MessageEnvelope;
 use FlexCMS\Foundation\Messaging\Exceptions\OutboxRefused;
+use FlexCMS\Foundation\Messaging\Support\MessageEnvelopeMapper;
 use FlexCMS\Outbox\Classic\ClassicOutboxDriver;
-use FlexCMS\Outbox\Classic\ClassicOutboxSchema;
 use FlexCMS\Outbox\Contracts\EventPublisherInterface;
 use Illuminate\Database\ConnectionInterface;
 use Override;
 use Packman\Attributes\Internal;
-use Psr\Clock\ClockInterface;
 
 #[Internal]
 final readonly class SqlOutbox implements Outbox
@@ -30,10 +29,8 @@ final readonly class SqlOutbox implements Outbox
         private CurrentWorkScope $current,
         private StoredWorkIssuer $issuer,
         private MessageContractRegistry $contracts,
-        private ClockInterface $clock,
         private DataScopeCodec $scopes,
         private TraceContextBridge $traces = new NullTraceContextBridge,
-        private string $table = ClassicOutboxSchema::EVENTS_TABLE,
         ?EventPublisherInterface $publisher = null,
     ) {
         $this->publisher = $publisher ?? new ClassicOutboxDriver;
@@ -60,12 +57,16 @@ final readonly class SqlOutbox implements Outbox
         $contract->validateFact($message);
         ReferenceWrites::enlist(connection: $connection, scope: $message->scope, producer: 'flexcms/foundation', kind: 'outbox', witness: ['package' => $contract->owner, 'subject' => $message->subjectData(), 'contract' => $contract->id()]);
         $digest = $message->digest();
-        $this->issuer->issue(scope: $message->scope, owner: MessageEnvelope::PROOF_OWNER, reference: $digest);
+        $proof = $this->issuer->issue(scope: $message->scope, owner: MessageEnvelope::PROOF_OWNER, reference: $digest);
         $metadata = $this->traces->inject(metadata: $message->metadata);
         JsonCloudEventCodec::assertMetadata($metadata);
-        unset($this->clock, $this->scopes, $this->table);
 
-        $envelope = MessageEnvelopeMapper::toEventEnvelope($message);
+        $envelope = MessageEnvelopeMapper::toEventEnvelope(
+            message: $message,
+            metadata: $metadata,
+            encodedScope: $this->scopes->encode($message->scope),
+            seal: $proof->seal,
+        );
         $this->publisher->publish($connection, $envelope);
     }
 }

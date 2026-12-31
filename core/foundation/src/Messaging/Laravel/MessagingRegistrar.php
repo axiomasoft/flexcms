@@ -67,13 +67,11 @@ final class MessagingRegistrar implements PackageRegistrar
         $app->scoped(
             Outbox::class,
             static fn (Application $app): SqlOutbox => new SqlOutbox(
-                scopes: $app->make(DataScopeCodec::class),
                 current: $app->make(CurrentWorkScope::class),
                 issuer: $app->make(StoredWorkIssuer::class),
                 contracts: $app->make(MessageContractRegistry::class),
-                clock: $app->make(ClockInterface::class),
+                scopes: $app->make(DataScopeCodec::class),
                 traces: $app->make(TraceContextBridge::class),
-                table: ClassicOutboxSchema::EVENTS_TABLE,
                 publisher: $app->make(EventPublisherInterface::class),
             ),
         );

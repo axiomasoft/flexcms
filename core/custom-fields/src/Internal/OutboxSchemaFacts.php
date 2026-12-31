@@ -9,7 +9,7 @@ use FlexCMS\CustomFields\Schemas\Events\FieldSchemaChanged;
 use FlexCMS\CustomFields\Schemas\Events\FieldSchemaChangeRequested;
 use FlexCMS\Foundation\Data\Data\DataScope;
 use FlexCMS\Foundation\Data\Data\EntityHandle;
-use FlexCMS\Foundation\Messaging\Internal\MessageEnvelopeMapper;
+use FlexCMS\Foundation\Messaging\Support\MessageEnvelopeMapper;
 use FlexCMS\Outbox\Contracts\EventPublisherInterface;
 use Illuminate\Database\ConnectionInterface;
 use InvalidArgumentException;

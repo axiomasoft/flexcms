@@ -37,6 +37,6 @@ final class MessagingFixtures
 
     public static function outbox(CurrentWorkScope $current, StoredWorkIssuer $issuer, MessageContractRegistry $contracts, ClockInterface $clock, DataScopeCodec $scopes, ?TraceContextBridge $traces = null): Outbox
     {
-        return new SqlOutbox(scopes: $scopes, current: $current, issuer: $issuer, contracts: $contracts, clock: $clock, traces: $traces ?? new NullTraceContextBridge);
+        return new SqlOutbox(current: $current, issuer: $issuer, contracts: $contracts, scopes: $scopes, traces: $traces ?? new NullTraceContextBridge);
     }
 }

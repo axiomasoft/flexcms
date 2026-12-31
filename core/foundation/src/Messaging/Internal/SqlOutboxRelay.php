@@ -132,21 +132,40 @@ final readonly class SqlOutboxRelay implements OutboxRelay
         $piiClass = PiiClass::tryFrom($piiRaw) ?? PiiClass::None;
         $contractVersion = is_int($meta['contract_version'] ?? null) ? $meta['contract_version'] : 1;
         $subjectRaw = is_array($meta['subject'] ?? null) ? $meta['subject'] : ['entity' => $event->scopeType];
+        /** @var array<string, scalar|null> $metadata */
         $metadata = is_array($meta['metadata'] ?? null) ? $meta['metadata'] : [];
         JsonCloudEventCodec::assertMetadata($metadata);
-        unset($this->scopes);
 
-        $scope = new DataScope(
-            deploymentId: $event->installationId,
-            accountId: $event->installationId,
-            workspaceId: null,
-            bindingId: $event->scopeId,
-            bindingGeneration: 1,
-            accountIncarnation: $event->installationId,
-            restoreEpoch: str_repeat('0', 64),
-            principalKind: 'service',
-            principalId: 'outbox-relay',
-        );
+        if (is_array($meta['scope'] ?? null)) {
+            /** @var array<string, mixed> $encodedScope */
+            $encodedScope = $meta['scope'];
+            $scope = $this->scopes->decode($encodedScope);
+        } else {
+            $scope = new DataScope(
+                deploymentId: $event->installationId,
+                accountId: $event->installationId,
+                workspaceId: null,
+                bindingId: $event->scopeId,
+                bindingGeneration: 1,
+                accountIncarnation: $event->installationId,
+                restoreEpoch: str_repeat('0', 64),
+                principalKind: 'service',
+                principalId: 'outbox-relay',
+            );
+        }
+
+        $occurredAt = is_string($meta['occurred_at'] ?? null) && $meta['occurred_at'] !== ''
+            ? $this->date($meta['occurred_at'])
+            : $this->date($event->createdAtRaw);
+        $correlationId = is_string($meta['correlation_id'] ?? null) && $meta['correlation_id'] !== ''
+            ? $meta['correlation_id']
+            : $event->eventId;
+        $causationId = is_string($meta['causation_id'] ?? null) && $meta['causation_id'] !== ''
+            ? $meta['causation_id']
+            : null;
+        $seal = is_string($meta['seal'] ?? null) && $meta['seal'] !== ''
+            ? $meta['seal']
+            : null;
 
         $subject = isset($subjectRaw['entity']) && is_string($subjectRaw['entity'])
             ? JsonCloudEventCodec::subject(json_encode($subjectRaw, JSON_THROW_ON_ERROR))
@@ -157,13 +176,15 @@ final readonly class SqlOutboxRelay implements OutboxRelay
             source: $source,
             name: $event->eventType,
             contractVersion: $contractVersion,
-            occurredAt: $this->date($event->createdAtRaw),
+            occurredAt: $occurredAt,
             scope: $scope,
             payload: new MessagePayload($payload),
             piiClass: $piiClass,
             subject: $subject,
-            correlationId: $event->eventId,
+            correlationId: $correlationId,
+            causationId: $causationId,
             metadata: $metadata,
+            seal: $seal,
         );
     }
 

@@ -34,7 +34,7 @@ use FlexCMS\Foundation\Data\Data\RecordRef;
 use FlexCMS\Foundation\Data\Data\WriteToken;
 use FlexCMS\Foundation\Data\Enums\FieldUse;
 use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
-use FlexCMS\Foundation\Messaging\Internal\MessageEnvelopeMapper;
+use FlexCMS\Foundation\Messaging\Support\MessageEnvelopeMapper;
 use FlexCMS\Outbox\Contracts\EventPublisherInterface;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\DatabaseManager;
