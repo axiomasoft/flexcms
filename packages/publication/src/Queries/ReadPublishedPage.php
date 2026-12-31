@@ -138,7 +138,9 @@ final class ReadPublishedPage
         $view = $this->resolvePage->handle($scope, $viewer, new PageRequest($rawUri, $requestHost, 'html'));
         $next = fn (): Response => $respond($this->render($scope, $view));
 
-        return $this->publicBlocks?->respond($scope, $view, $next) ?? $next();
+        $exec = ScopeContext::from($scope)->toExecutionContext();
+
+        return $this->publicBlocks?->respond($exec, $view, $next) ?? $next();
     }
 
     /**
@@ -269,12 +271,13 @@ final class ReadPublishedPage
             ];
         }
 
+        $exec = $ctx->toExecutionContext();
         $rendered = $this->renderPage->handle(
-            $scope,
+            $exec,
             new PagePresentation(
                 pageId: (string) $view->nodeId,
                 theme: $view->theme,
-                blocks: $this->publicBlocks?->present($scope, $view) ?? $view->presentations,
+                blocks: $this->publicBlocks?->present($exec, $view) ?? $view->presentations,
                 registry: $view->pinnedRegistry ?? $this->registry,
             ),
             RenderMode::Public,

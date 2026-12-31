@@ -12,10 +12,10 @@ use Flex\Forms\Data\SubmissionResult;
 use Flex\Forms\Events\FormSubmissionReceived;
 use Flex\Forms\Exceptions\FormException;
 use Flex\Forms\FormsRepository;
-use Flex\Forms\Internal\FormScope;
 use Flex\Foundation\Context\Data\AccountRef;
 use Flex\Foundation\Context\Data\TenantContext;
 use Flex\Foundation\Context\Data\WorkspaceRef;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Data\Data\JsonDocument;
 use Flex\Kernel\Events\EventEnvelope;
 use Flex\Kernel\Json\JcsCanonicalizer;
@@ -72,7 +72,7 @@ final readonly class SubmitFormOperation
      * @param  array<string, mixed>  $payload
      */
     public function handle(
-        object $scope,
+        ExecutionContext $scope,
         OperationContext $opCtx,
         string $handle,
         array $payload,
@@ -112,15 +112,14 @@ final readonly class SubmitFormOperation
             unset($payload['_hp']);
         }
 
-        $formScope = FormScope::from($scope);
-
         // Rate limit check before DB write.
-        $rateKey = 'forms:'.$formScope->installationId.':'.$formScope->siteId.':'.$handle.':'.$senderHash;
+        $siteId = $scope->scope->scopeId;
+        $rateKey = 'forms:'.$scope->installationId.':'.$siteId.':'.$handle.':'.$senderHash;
         if (! $this->allowRate($rateKey)) {
             throw new FormException('rate_limited', 429, 'Too many form submissions.');
         }
 
-        $form = $this->forms->findFormByHandle($formScope, $handle);
+        $form = $this->forms->findFormByHandle($scope, $handle);
         if (! $form instanceof FormDefinition || ! $form->isActive) {
             throw new FormException('form_not_found', 404, "Form '{$handle}' not found or inactive.");
         }
@@ -135,7 +134,7 @@ final readonly class SubmitFormOperation
         $conn = $this->forms->connection();
 
         /** @var array{submissionId: string, status: string, replayed: bool} $persisted */
-        $persisted = $conn->transaction(static function () use ($conn, $formScope, $form, $senderHash, $opKey, $inputHash, $canonicalJson, $timestamp): array {
+        $persisted = $conn->transaction(static function () use ($conn, $scope, $siteId, $form, $senderHash, $opKey, $inputHash, $canonicalJson, $timestamp): array {
             $id = (string) Str::uuid7();
             $inserted = $conn->select(
                 <<<'SQL'
@@ -151,8 +150,8 @@ final readonly class SubmitFormOperation
                 SQL,
                 [
                     $id,
-                    $formScope->installationId,
-                    $formScope->siteId,
+                    $scope->installationId,
+                    $siteId,
                     $form->id,
                     $senderHash,
                     $opKey,
@@ -171,8 +170,8 @@ final readonly class SubmitFormOperation
             }
 
             $existing = $conn->table('frm_submissions')
-                ->where('installation_id', $formScope->installationId)
-                ->where('site_id', $formScope->siteId)
+                ->where('installation_id', $scope->installationId)
+                ->where('site_id', $siteId)
                 ->where('form_id', $form->id)
                 ->where('sender_hash', $senderHash)
                 ->where('operation_key', $opKey)
@@ -212,13 +211,13 @@ final readonly class SubmitFormOperation
             );
         }
 
-        $notified = $this->dispatchNotification($formScope, $form, $persisted['submissionId'], $opCtx);
-        $webhookSent = $this->dispatchWebhook($formScope, $form, $persisted['submissionId'], $now);
+        $notified = $this->dispatchNotification($scope, $form, $persisted['submissionId'], $opCtx);
+        $webhookSent = $this->dispatchWebhook($scope, $form, $persisted['submissionId'], $now);
 
         if (function_exists('event')) {
             event(new FormSubmissionReceived(
-                installationId: $formScope->installationId,
-                siteId: $formScope->siteId,
+                installationId: $scope->installationId,
+                siteId: $siteId,
                 receipt: $persisted['submissionId'],
                 pageId: $form->handle,
                 formId: $form->id,
@@ -425,7 +424,7 @@ final readonly class SubmitFormOperation
     }
 
     private function dispatchNotification(
-        FormScope $scope,
+        ExecutionContext $scope,
         FormDefinition $form,
         string $submissionId,
         OperationContext $opCtx,
@@ -441,8 +440,8 @@ final readonly class SubmitFormOperation
 
         $tenant = new TenantContext(
             account: new AccountRef($scope->tenantId, $scope->tenantId, 'active', [], []),
-            workspace: $scope->siteId !== ''
-                ? new WorkspaceRef($scope->siteId, $scope->siteId, 'site', '/'.$scope->siteId, null)
+            workspace: $scope->scope->scopeId !== ''
+                ? new WorkspaceRef($scope->scope->scopeId, $scope->scope->scopeId, 'site', '/'.$scope->scope->scopeId, null)
                 : null,
             boxed: true,
         );
@@ -487,7 +486,7 @@ final readonly class SubmitFormOperation
     }
 
     private function dispatchWebhook(
-        FormScope $scope,
+        ExecutionContext $scope,
         FormDefinition $form,
         string $submissionId,
         DateTimeImmutable $now,
@@ -516,7 +515,7 @@ final readonly class SubmitFormOperation
         $rawBody = json_encode([
             'event' => $form->webhookEvent,
             'installationId' => $scope->installationId,
-            'siteId' => $scope->siteId,
+            'siteId' => $scope->scope->scopeId,
             'formId' => $form->id,
             'formHandle' => $form->handle,
             'submissionId' => $submissionId,
@@ -557,9 +556,9 @@ final readonly class SubmitFormOperation
                 producerCell: 'flexcms.forms',
                 routingScope: 'intra_account',
                 accountId: $scope->tenantId,
-                scopeId: $scope->siteId,
+                scopeId: $scope->scope->scopeId,
                 originScopeType: 'site',
-                originScopeId: $scope->siteId,
+                originScopeId: $scope->scope->scopeId,
                 actorType: 'system',
                 actorId: null,
                 activeRoleId: null,

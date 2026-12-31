@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Publication\Contracts;
 
 use Closure;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Data\PageView;
 use Flex\Render\Data\BlockPresentation;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,8 +18,8 @@ interface PublicBlockPresenter
      *
      * @param  Closure(): Response  $next
      */
-    public function respond(object $site, PageView $page, Closure $next): Response;
+    public function respond(ExecutionContext $site, PageView $page, Closure $next): Response;
 
     /** @return list<BlockPresentation> */
-    public function present(object $site, PageView $page): array;
+    public function present(ExecutionContext $site, PageView $page): array;
 }

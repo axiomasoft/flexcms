@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Flex\Publication\Adapters;
 
 use Flex\Extensions\ReadGrant;
+use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Publication\Contracts\ExtensionGate;
+use Flex\Publication\Internal\ScopeContext;
 
 final readonly class ExtensionGateAdapter implements ExtensionGate
 {
@@ -17,7 +19,11 @@ final readonly class ExtensionGateAdapter implements ExtensionGate
     /** @return array<string, mixed>|null */
     public function palette(object $site, ?object $viewer, string $id): ?array
     {
-        return $this->grants->palette($site, $viewer, $id);
+        return $this->grants->palette(
+            ScopeContext::from($site)->toExecutionContext(),
+            $viewer instanceof Principal ? $viewer : null,
+            $id,
+        );
     }
 
     /** @return array{allowed: bool, reason: string, grantVersion: int, fallback: bool} */
@@ -27,6 +33,6 @@ final readonly class ExtensionGateAdapter implements ExtensionGate
             return $this->prior->forRender($scope, $package, $grantVersion);
         }
 
-        return $this->grants->forRender($scope, $package, $grantVersion);
+        return $this->grants->forRender(ScopeContext::from($scope)->toExecutionContext(), $package, $grantVersion);
     }
 }

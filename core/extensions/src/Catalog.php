@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Flex\Extensions;
 
 use Flex\Extensions\Exceptions\ExtensionException;
-use Flex\Extensions\Internal\ExtensionScope;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -13,33 +13,33 @@ use Illuminate\Support\Facades\DB;
 /** Confirmed local catalogue. Network availability never grants a purchase. */
 final class Catalog
 {
-    public static function purchases(object $scope, ?ConnectionInterface $db = null): Builder
+    public static function purchases(ExecutionContext $scope, ?ConnectionInterface $db = null): Builder
     {
-        $ext = ExtensionScope::from($scope);
         $conn = $db ?? DB::connection();
 
         return $conn->table('ext_purchases')
-            ->where('installation_id', $ext->installationId)
+            ->where('installation_id', $scope->installationId)
             ->where('status', 'active')
             ->whereNull('revoked_at')
             ->whereRaw('(expires_at is null or expires_at > clock_timestamp())')
-            ->where(static function (Builder $query) use ($ext): void {
-                $query->whereNull('site_id')->orWhere('site_id', $ext->siteId);
+            ->where(static function (Builder $query) use ($scope): void {
+                $query->whereNull('site_id')->orWhere('site_id', $scope->scope->scopeId);
             });
     }
 
-    public static function grant(object $scope, string $package, ?ConnectionInterface $db = null): Builder
+    public static function grant(ExecutionContext $scope, string $package, ?ConnectionInterface $db = null): Builder
     {
-        $ext = ExtensionScope::from($scope);
         $conn = $db ?? DB::connection();
 
         return $conn->table('ext_scope_grants')
-            ->where($ext->scopeColumns())
+            ->where('installation_id', $scope->installationId)
+            ->where('scope_type', $scope->scope->scopeType)
+            ->where('scope_id', $scope->scope->scopeId)
             ->where('package_id', $package);
     }
 
     public static function confirm(
-        object $scope,
+        ExecutionContext $scope,
         \stdClass $request,
         ?string $release = null,
         ?ConnectionInterface $db = null,

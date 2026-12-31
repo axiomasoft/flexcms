@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Publication;
 
 use Closure;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Contracts\PublicBlockPresenter;
 use Flex\Publication\Data\PageView;
 use Flex\Render\Data\BlockPresentation;
@@ -43,7 +44,7 @@ final class PublicBlockPresenterRegistry implements PublicBlockPresenter
         return isset($this->byType[$blockType]);
     }
 
-    public function respond(object $site, PageView $page, Closure $next): Response
+    public function respond(ExecutionContext $site, PageView $page, Closure $next): Response
     {
         $pipeline = $next;
         foreach (array_reverse($this->activePresenters($page)) as $presenter) {
@@ -55,7 +56,7 @@ final class PublicBlockPresenterRegistry implements PublicBlockPresenter
     }
 
     /** @return list<BlockPresentation> */
-    public function present(object $site, PageView $page): array
+    public function present(ExecutionContext $site, PageView $page): array
     {
         $current = $page;
         $presentations = $page->presentations;

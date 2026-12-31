@@ -8,9 +8,8 @@ use Closure;
 use Flex\Access\GuestPrincipal;
 use Flex\Forms\Data\FormDefinition;
 use Flex\Forms\Exceptions\FormException;
-use Flex\Forms\Internal\FormScope;
 use Flex\Forms\Operations\SubmitFormOperation;
-use Flex\Foundation\Context\ScopeDimension;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Kernel\Encoding\Base64Url;
 use Flex\Operations\Invocation\Data\OperationContext;
 use Flex\Publication\Contracts\ReleaseRepository;
@@ -33,20 +32,19 @@ final class ReceiveSubmission
      * @param  Closure(int): (string|false)  $readBody
      * @return array{receipt: string}
      */
-    public function handle(object $site, string $token, int $bytes, Closure $readBody): array
+    public function handle(ExecutionContext $site, string $token, int $bytes, Closure $readBody): array
     {
         if (! request()->hasSession()) {
             throw new FormException('forbidden', 403);
         }
-        $scope = FormScope::from($site);
-        $permit = $this->permit($scope, $token);
+        $permit = $this->permit($site, $token);
         app(PublishedForm::class)->assertCurrent($site, $permit);
         if ($bytes < 0 || $bytes > 16384) {
             throw new FormException('size', 413);
         }
         $appKey = config('app.key');
         $keyMaterial = is_string($appKey) ? $appKey : '';
-        $limit = 'forms:'.hash_hmac('sha256', $scope->installationId.':'.$scope->siteId.':'.(request()->ip() ?? 'unknown'), $keyMaterial);
+        $limit = 'forms:'.hash_hmac('sha256', $site->installationId.':'.$site->scope->scopeId.':'.(request()->ip() ?? 'unknown'), $keyMaterial);
         if (RateLimiter::tooManyAttempts($limit, 10)) {
             throw new FormException('rate', 429);
         }
@@ -84,9 +82,9 @@ final class ReceiveSubmission
         }
 
         $repo = $this->forms ?? new FormsRepository;
-        $form = $repo->findFormByHandle($scope, $permit['form']);
+        $form = $repo->findFormByHandle($site, $permit['form']);
         if (! $form instanceof FormDefinition) {
-            $form = $repo->createForm($scope, $permit['form'], $permit['form'], [
+            $form = $repo->createForm($site, $permit['form'], $permit['form'], [
                 'fields' => [
                     'text' => ['type' => 'string', 'required' => true, 'maxLength' => 4000],
                     'reply' => ['type' => 'email', 'required' => true, 'maxLength' => 254],
@@ -97,13 +95,13 @@ final class ReceiveSubmission
         $op = $this->submit ?? new SubmitFormOperation($repo);
         $opCtx = OperationContext::full(
             principal: GuestPrincipal::instance(),
-            scope: new ScopeDimension($scope->tenantId, 'site', $scope->siteId),
-            locale: $scope->locale,
+            scope: $site->scope,
+            locale: $site->locale,
             channel: 'web',
         );
 
         $result = $op->handle(
-            scope: $scope,
+            scope: $site,
             opCtx: $opCtx,
             handle: $form->handle,
             payload: [
@@ -138,7 +136,7 @@ final class ReceiveSubmission
     }
 
     /** @return array{generation: int, page: string, locale: string, revision: int, form: string, sender: string, key: string} */
-    private function permit(FormScope $scope, string $token): array
+    private function permit(ExecutionContext $scope, string $token): array
     {
         if (strlen($token) > 4096) {
             throw new FormException('hidden', 404);
@@ -152,7 +150,7 @@ final class ReceiveSubmission
         $sender = request()->session()->get('forms.sender');
         if (! is_array($permit)
             || ($permit['installation'] ?? null) !== $scope->installationId
-            || ($permit['site'] ?? null) !== $scope->siteId
+            || ($permit['site'] ?? null) !== $scope->scope->scopeId
             || ($permit['epoch'] ?? null) !== $scope->restoreEpoch
             || ! is_string($sender)
             || ($permit['sender'] ?? null) !== hash('sha256', $sender)

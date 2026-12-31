@@ -8,6 +8,8 @@ use Examples\PickupDemo\Blocks\PickupPoints\Definition as PickupDefinition;
 use FilesystemIterator;
 use Flex\Blocks\BlocksModule;
 use Flex\Blocks\TextMedia\Definition as TextMediaDefinition;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
 use Flex\Render\BlockCompilePolicy;
 use Flex\Render\CompileBlocks;
 use Flex\Render\Data\BlockPackageSource;
@@ -18,7 +20,6 @@ use Flex\Render\Data\ReleaseInputs;
 use Flex\Render\RenderMode;
 use Flex\Render\RenderPage;
 use Flex\Render\ResolveVariant;
-use Flex\Render\SiteContext;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 use PhpBench\Attributes\AfterMethods;
 use PhpBench\Attributes\BeforeMethods;
@@ -26,6 +27,7 @@ use PhpBench\Attributes\Iterations;
 use PhpBench\Attributes\Revs;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use Tenant\Enums\IsolationMode;
 
 #[BeforeMethods('setUp')]
 #[AfterMethods('tearDown')]
@@ -37,7 +39,7 @@ final class RenderPageBench
 
     private ?ResolveVariant $resolveVariant = null;
 
-    private ?SiteContext $scope = null;
+    private ?ExecutionContext $scope = null;
 
     private ?PagePresentation $presentation = null;
 
@@ -59,7 +61,16 @@ final class RenderPageBench
 
         $this->renderPage = new RenderPage;
         $this->resolveVariant = new ResolveVariant;
-        $this->scope = new SiteContext(siteId: 's1', locale: 'ru', installationId: 'i1');
+        $this->scope = new ExecutionContext(
+            installationId: 'i1',
+            tenantId: 't1',
+            isolationMode: IsolationMode::Single,
+            scope: new ScopeDimension('t1', 'site', 's1'),
+            locale: 'ru',
+            channel: 'web',
+            restoreEpoch: str_repeat('0', 64),
+            appId: ExecutionContext::defaultAppIdForInstallation('i1'),
+        );
 
         $points = [
             (object) [
@@ -234,7 +245,7 @@ final class RenderPageBench
         return $this->resolveVariant ?? throw new \LogicException('Benchmark not initialized.');
     }
 
-    private function scope(): SiteContext
+    private function scope(): ExecutionContext
     {
         return $this->scope ?? throw new \LogicException('Benchmark not initialized.');
     }

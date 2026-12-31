@@ -433,8 +433,16 @@ final class PlatformEndToEndJourneysTest extends TestCase
         $view->heading = 'P12';
         $view->text = 'Zero JS';
         $view->image = null;
-        $scope = new stdClass;
-        $scope->siteId = 's1';
+        $scope = new ExecutionContext(
+            installationId: 'i1',
+            tenantId: 't1',
+            isolationMode: IsolationMode::Single,
+            scope: new ScopeDimension('t1', 'site', 's1'),
+            locale: 'ru',
+            channel: 'web',
+            restoreEpoch: str_repeat('0', 64),
+            appId: ExecutionContext::defaultAppIdForInstallation('i1'),
+        );
         $page = (new RenderPage)->handle($scope, new PagePresentation('p1', 'base', [new BlockPresentation('b1', 'core.text-media', 'default', 'main', $view)], $reloaded), RenderMode::Public);
         self::assertSame(0, $page->catalogScans);
         self::assertSame([], $page->assets->scripts);

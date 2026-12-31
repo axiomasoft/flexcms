@@ -495,7 +495,7 @@ class PrepareRelease
         }
 
         try {
-            $layers = $this->buildLayers->handle($scope, new ThemeSelection($theme), $registry);
+            $layers = $this->buildLayers->handle(ScopeContext::from($scope)->toExecutionContext(), new ThemeSelection($theme), $registry);
         } catch (\DomainException $e) {
             throw new PublicationException('theme_layer_error', 422, $e->getMessage(), ['theme' => $theme, 'release' => $release], $e);
         }

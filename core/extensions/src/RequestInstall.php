@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace Flex\Extensions;
 
 use Flex\Extensions\Exceptions\ExtensionException;
-use Flex\Extensions\Internal\ExtensionScope;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -18,8 +19,8 @@ final class RequestInstall
      * @param  array<string, mixed>  $input
      */
     public function handle(
-        object $scope,
-        ?object $actor,
+        ExecutionContext $scope,
+        ?Principal $actor,
         array $input,
         ?ConnectionInterface $db = null,
     ): string {
@@ -68,14 +69,13 @@ final class RequestInstall
      * @return array<string, mixed>
      */
     public static function intent(
-        object $scope,
-        ?object $actor,
+        ExecutionContext $scope,
+        ?Principal $actor,
         array $input,
         string $action,
         string $release,
     ): array {
-        $ext = ExtensionScope::from($scope);
-        $subjectId = Access::check($ext, $actor, $action === 'disable' ? 'disable' : 'install');
+        $subjectId = Access::check($scope, $actor, $action === 'disable' ? 'disable' : 'install');
         $inputRelease = $input['release'] ?? $release;
         if (($input['action'] ?? $action) !== $action || ($inputRelease !== $release)) {
             throw new ExtensionException('stale', 409);
@@ -96,14 +96,16 @@ final class RequestInstall
             throw new ExtensionException('invalid', 422);
         }
 
-        return $ext->columns() + [
+        return [
+            'installation_id' => $scope->installationId,
+            'site_id' => $scope->scope->scopeId,
             'action' => $action,
             'operation_key' => $operation,
             'package_id' => $package,
             'desired_version' => $version,
             'expected_ver' => $expected,
             'input_hash' => hash('sha256', json_encode($input, JSON_THROW_ON_ERROR)),
-            'restore_epoch' => $ext->restoreEpoch,
+            'restore_epoch' => $scope->restoreEpoch,
             'available_at' => DB::raw('clock_timestamp()'),
             'subject_id' => self::isUuid($subjectId) ? $subjectId : null,
             'entitlement_id' => is_string($entitlement) && self::isUuid($entitlement) ? $entitlement : null,

@@ -7,8 +7,8 @@ namespace Flex\Extensions;
 use Closure;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Extensions\Exceptions\ExtensionException;
-use Flex\Extensions\Internal\ExtensionScope;
 use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\System\Contracts\InstallationMarkerReader;
 use Flex\System\Release\WriteBarrier;
 use Illuminate\Contracts\Auth\Guard;
@@ -21,15 +21,14 @@ use Illuminate\Support\Facades\DB;
  */
 final class Access
 {
-    public static function check(object $scope, ?object $actor, string $right): string
+    public static function check(ExecutionContext $scope, ?Principal $actor, string $right): string
     {
         $principal = $actor;
-        if ($principal === null && function_exists('app') && app()->bound(Guard::class)) {
+        if (! $principal instanceof Principal && function_exists('app') && app()->bound(Guard::class)) {
             $principal = app(Guard::class)->user();
         }
 
-        $extScope = ExtensionScope::from($scope);
-        if ($extScope->installationId === '' || $extScope->siteId === '') {
+        if ($scope->installationId === '' || $scope->scope->scopeId === '') {
             throw new ExtensionException('forbidden', 403);
         }
 
@@ -61,8 +60,8 @@ final class Access
      * @return T
      */
     public static function write(
-        object $scope,
-        ?object $actor,
+        ExecutionContext $scope,
+        ?Principal $actor,
         string $right,
         Closure $work,
         ?ConnectionInterface $db = null,
@@ -70,17 +69,16 @@ final class Access
         (new WriteBarrier)->assertWritable();
         self::check($scope, $actor, $right);
 
-        $extScope = ExtensionScope::from($scope);
         $conn = $db ?? DB::connection();
 
-        return $conn->transaction(static function () use ($extScope, $actor, $right, $work, $conn) {
+        return $conn->transaction(static function () use ($scope, $actor, $right, $work, $conn) {
             $activeRelease = 'b1';
             if (function_exists('app') && app()->bound(InstallationMarkerReader::class)) {
                 $installation = app(InstallationMarkerReader::class)->findInstallation(
                     db: $conn,
-                    installationId: $extScope->installationId,
+                    installationId: $scope->installationId,
                     lock: true,
-                    restoreEpoch: $extScope->restoreEpoch,
+                    restoreEpoch: $scope->restoreEpoch,
                     stage: 'ready',
                 );
                 $release = $installation !== null && property_exists($installation, 'active_release')
@@ -92,7 +90,7 @@ final class Access
                 $activeRelease = $release;
             }
 
-            self::check($extScope, $actor, $right);
+            self::check($scope, $actor, $right);
 
             return $work($activeRelease);
         });

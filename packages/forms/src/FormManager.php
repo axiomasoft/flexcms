@@ -10,6 +10,7 @@ use Flex\Forms\Data\FormDefinition;
 use Flex\Forms\Data\SubmissionResult;
 use Flex\Forms\Operations\SubmitFormOperation;
 use Flex\Forms\Retention\RetentionPruner;
+use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Operations\Invocation\Data\OperationContext;
 
@@ -31,7 +32,7 @@ final readonly class FormManager
      * @param  array<string, mixed>  $notifyConfig
      */
     public function createForm(
-        object $scope,
+        ExecutionContext $scope,
         string $handle,
         string $title,
         array $schemaJson,
@@ -51,7 +52,7 @@ final readonly class FormManager
     }
 
     /** @return list<FormDefinition> */
-    public function listForms(object $scope): array
+    public function listForms(ExecutionContext $scope): array
     {
         return $this->repository->listForms($scope);
     }
@@ -76,12 +77,12 @@ final readonly class FormManager
     }
 
     /** @return list<\stdClass> */
-    public function listSubmissions(?object $scope = null, ?object $actor = null): array
+    public function listSubmissions(?ExecutionContext $scope = null, ?Principal $actor = null): array
     {
         return $this->inbox->index($scope, $actor);
     }
 
-    public function deleteSubmission(string $receipt, ?object $scope = null, ?object $actor = null): void
+    public function deleteSubmission(string $receipt, ?ExecutionContext $scope = null, ?Principal $actor = null): void
     {
         $this->inbox->delete($receipt, $scope, $actor);
     }

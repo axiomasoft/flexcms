@@ -6,6 +6,8 @@ namespace Tests\Unit\Render;
 
 use DomainException;
 use Flex\Blocks\BlocksModule;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
 use Flex\Render\CompileBlocks;
 use Flex\Render\Data\BlockPackageSource;
 use Flex\Render\Data\BlockPresentation;
@@ -15,6 +17,7 @@ use Flex\Render\RenderMode;
 use Flex\Render\RenderPage;
 use PHPUnit\Framework\TestCase;
 use stdClass;
+use Tenant\Enums\IsolationMode;
 
 final class RenderPagePerformanceAndTamperTest extends TestCase
 {
@@ -88,8 +91,16 @@ final class RenderPagePerformanceAndTamperTest extends TestCase
         }
 
         $presentation = new PagePresentation('page-20', 'base', $blocks, $registry);
-        $scope = new stdClass;
-        $scope->siteId = 'site-perf';
+        $scope = new ExecutionContext(
+            installationId: 'i1',
+            tenantId: 't1',
+            isolationMode: IsolationMode::Single,
+            scope: new ScopeDimension('t1', 'site', 'site-perf'),
+            locale: 'ru',
+            channel: 'web',
+            restoreEpoch: str_repeat('0', 64),
+            appId: ExecutionContext::defaultAppIdForInstallation('i1'),
+        );
 
         $renderer = new RenderPage;
         $rendered = $renderer->handle($scope, $presentation, RenderMode::Public);
