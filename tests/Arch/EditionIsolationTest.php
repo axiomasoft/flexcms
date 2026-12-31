@@ -59,6 +59,83 @@ final class EditionIsolationTest extends TestCase
         }
     }
 
+    public function test_platform_core_edition_lock_is_deterministic_mit_only_and_cms_free(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $dir = $root.'/editions/platform-core';
+        self::assertFileExists($dir.'/composer.json');
+        self::assertFileExists($dir.'/composer.lock');
+        self::assertFileExists($dir.'/edition.json');
+
+        $locks = self::readJson($root.'/config/platform/locks.json');
+        $expectedSha = $locks['platform-core'] ?? null;
+        self::assertIsString($expectedSha);
+        self::assertSame($expectedSha, hash_file('sha256', $dir.'/composer.lock'), 'Lockfile SHA drift for platform-core');
+
+        $composer = self::readJson($dir.'/composer.json');
+        $lock = self::readJson($dir.'/composer.lock');
+        $meta = self::readJson($dir.'/edition.json');
+
+        self::assertSame('flexcms/platform-core', $composer['name'] ?? null);
+        self::assertSame('MIT', $composer['license'] ?? null);
+        self::assertSame('platform-core', $meta['edition'] ?? null);
+        self::assertFalse($meta['commerce'] ?? null);
+        self::assertFalse($meta['tenancy'] ?? null);
+        self::assertFalse($meta['chat'] ?? null);
+
+        $forbiddenCms = [
+            'flexcms/site',
+            'flexcms/content',
+            'flexcms/publication',
+            'flexcms/blocks',
+            'flexcms/render',
+            'flexcms/media',
+            'flexcms/seo',
+            'flexcms/chat',
+            'flexcms/forms',
+            'flexcms/bundle',
+            'flexcms/migrate',
+            'flexcms/tenancy',
+            'axiomasoft/tenant-postgres',
+            'axiomasoft/tenant-panels',
+            'firebase/php-jwt',
+        ];
+
+        $packages = is_array($lock['packages'] ?? null) ? $lock['packages'] : [];
+        self::assertNotEmpty($packages);
+
+        $violations = [];
+        foreach ($packages as $entry) {
+            if (! is_array($entry) || ! is_string($entry['name'] ?? null)) {
+                continue;
+            }
+            $name = $entry['name'];
+            if (str_starts_with($name, 'examples/')) {
+                $violations[] = "examples package leaked: {$name}";
+            }
+            if (in_array($name, self::FORBIDDEN_DEV_PACKAGES, true)) {
+                $violations[] = "dev package in prod: {$name}";
+            }
+            if (str_starts_with($name, 'axiomasoft/commerz')
+                || str_starts_with($name, 'flexstore/')
+                || str_starts_with($name, 'axiomasoft/chatom')
+                || str_starts_with($name, 'flexchat/')) {
+                $violations[] = "unexpected extracted/chat package in platform-core: {$name}";
+            }
+            if (in_array($name, $forbiddenCms, true)) {
+                $violations[] = "forbidden cms/tenancy package in platform-core: {$name}";
+            }
+            if (str_starts_with($name, 'flexcms/') || str_starts_with($name, 'axiomasoft/')) {
+                $license = $entry['license'] ?? null;
+                if ($license !== ['MIT']) {
+                    $violations[] = "non-MIT license for {$name} in platform-core";
+                }
+            }
+        }
+
+        self::assertSame([], $violations, 'platform-core isolation violations: '.implode('; ', $violations));
+    }
+
     public function test_negative_controls_reject_commerce_tenancy_migrate_examples_and_dev_leaks(): void
     {
         $baseComposer = [

@@ -1,15 +1,17 @@
-# FlexCMS Operations, Recovery, Release & Commerce Playbook
+# FlexCMS Operations, Recovery & Release Playbook
 
 ## 1. Two-Cluster Database Topology & Off-DB State
 
 Production deployments separate transactional application state from control/audit state across **two physically distinct PostgreSQL 17 clusters** (verified via `pg_control_system().system_identifier`):
 
-- **`app` cluster:** CMS content, releases, media metadata, forms, store orders, catalog.
+- **`app` cluster:** CMS content, releases, media metadata, SEO revisions, forms, chat, runtime apps, and outbox events.
 - **`control` cluster:** `scp_routes`, `scp_tickets`, `scp_provider_observations`, `restore_epoch`, and the external `RestrictionJournal` (revocation ledger that survives `app` PITR restores).
 - **Off-DB durable files:**
   - `shared/proofs/topology.json` — pinned `systemIdentifier`, `database`, and `recoveryGroup` for `app` and `control` (`IndependentControlStore` fails closed if `control` aliases `app`).
   - `shared/studio/` — studio customization tree (persists autonomously even after update subscription expires; perpetual `runGrant` is decoupled from `updatesUntil`, with zero PHP encoders on customer VPS).
   - `bootstrap/cache/flex-modules.php` — offline-compiled module manifest.
+  - `bootstrap/cache/flex-topology.php` — global `RuntimeTopology` and compiled `OperationBus` route table.
+  - `bootstrap/cache/flex-admin-assets.php` — compiled AdminKit asset manifest with SRI digests.
 
 ---
 
@@ -20,7 +22,7 @@ Used when a newly deployed release fails readiness checks (expand-only migration
 1. Keep `WriteBarrier` closed (`503` on mutations).
 2. Run `EmergencySwitch` to repoint the active release symlink to the previous verified Ed25519-signed release.
 3. Reload `php-fpm` and queue workers.
-4. Verify orders remain intact, `restore_epoch` is **unchanged**, and `SequenceGuard` floor is **never** lowered.
+4. Verify domain records remain intact, `restore_epoch` is **unchanged**, and `SequenceGuard` floor is **never** lowered.
 5. Reopen `WriteBarrier` once `php artisan flex:doctor` and readiness probes pass.
 
 ### B. Physical PITR Recovery (RTO ≤ 30 min)
@@ -29,30 +31,30 @@ Used when the `app` PostgreSQL cluster must be restored to an earlier point in t
 2. Verify restored cluster topology with `VerifyRestoredSet` (checks `topology.json`, `system_identifier`, and WAL continuity — halts on WAL gaps).
 3. Rotate `restore_epoch` (`e1 → e2`) on the `control` cluster so in-flight jobs carrying `e1` fail fast with `stale_epoch_job`, and invalidate stale caches, sessions, and leases.
 4. Replay the external two-phase `RestrictionJournal` (`intent` + `confirmed`; **confirmed-without-intent halts recovery**) AND run `php artisan corex:media:replay-tombstones` so revoked media and disabled extensions remain blocked (`410 Gone`) after rollback.
-5. Reconcile external commerce/payment receipts via **`GET`-only** `VerifyOutcomes` (zero replayed `POST`s; messages exceeding 3 delivery attempts move to `available_at = 'infinity'` / `needs_review`).
+5. Reconcile external outbound receipts via **`GET`-only** `VerifyOutcomes` (zero replayed `POST`s; messages exceeding 3 delivery attempts move to `available_at = 'infinity'` / `needs_review`).
 6. Reopen traffic **only** after explicit `OperatorApproval`.
 
 ---
 
-## 3. Commerce Checkout & Signed Outbox Protocol (`products/store/core`)
+## 3. Outbox & Wire Delivery Protocol (`core/outbox` + `core/wire`)
 
-- **`ConfirmedCheckout`:** Runs all 6 transactional `T2` checks under `SaleTermsGuard` and persists 6 sticky terminal rejection codes in `cmz_checkout_offers`.
-- **Signed Outbox Relay:** Signs outbound payloads with 9-line canonical HMAC using **distinct** `sendSecret` and `replySecret`. On attempt ≥ 2, strictly performs `GET` reconciliation before any retry; after attempt 3, marks `available_at = 'infinity'` for operator review.
-- **RF Commerce & 1C CommerceML Migration Invariants:**
-  - **Duplicate SKU Quarantine:** Never crash or silently merge duplicate SKUs during 1C import — quarantine collisions into the import loss/quarantine report while continuing valid rows.
-  - **Fractional Quantities:** Reject/quarantine fractional stock quantities rather than silently rounding into integer `ReserveLine` inventory units.
-  - **Active Reservation Preservation:** Incremental stock updates must preserve unexported active `axiomasoft/commerz-inventory` reservations and persist source-scoped incremental cursors (never overwriting historical archive imports).
-  - **VAT / Fiscal Reconciliation:** When fiscalizing discounted baskets (e.g. `7/107` or `20/120` VAT), reconcile line-sum VAT rounding deltas against receipt totals before issuing 54-FZ fiscal receipts; keep synthetic-data-only mode until legal FZ-152 / 54-FZ sign-off.
+- **`ClassicOutboxDriver` (`classic` / `modular-box`):** stores events in `sys_outbox_events` with ordered stream delivery, lease expiration/reaping, after-`COMMIT` wakeup hints, and consumer deduplication via `sys_outbox_receipts`.
+- **`PartitionedPgOutboxDriver` (`distributed` / `modular-box`):** daily partitioned tables, DirtySet fan-out, `FencedConsumer`, `WorkerLeaseManager`, and `IntentWorker` for crash-safe remote effects.
+- **`WireCommandStore` (`core/wire`):** portable PostgreSQL 17+ SQL idempotency ledger with non-blocking `pg_try_advisory_xact_lock`, InitPlan RLS, RFC 8785 JCS canonicalization, and advisory-locked `purge()`.
 
 ---
 
-## 4. Deterministic 4-Edition Releases
+## 4. Deterministic 3-Edition Releases & Signed `platform-dist`
 
-Four offline editions are built deterministically (`make release-check` verifies bit-for-bit identical `tree` and `application.zip` SHA-256 across two independent builds):
+Three offline editions are maintained inside this repository (commerce, Bitrix migration, and Meilisearch live in their extracted external repositories verified by `docs/extraction-receipts/*.json`):
 
-| Edition | Commerce | Enterprise Addons | Tenancy | Notes |
+| Edition | License | SaaS Tenancy | Extracted Commerce | Notes |
 |---|:---:|:---:|:---:|---|
-| `editions/cms` | 0 | 0 | 0 | Core CMS (`12` `flexcms/*` packages, zero `commerz/*`) |
-| `editions/store` | 6 base `commerz/*` | 0 | 0 | CMS + `flexstore/store-core` + `flexstore/cms-bridge` |
-| `editions/store-enterprise` | 6 base + 4 addons | `promotions`, `b2b`, `subscriptions`, `stored-value` | 0 | Optional `chat` capability |
-| `editions/agency` | 0 (default) | 0 | 0 | CMS + `symfony/yaml` for multi-site agency workflows |
+| `editions/platform-core` | `MIT` | 0 (`tenant-laravel` only for contracts) | 0 | Foundation/platform subset for downstream consumers |
+| `editions/cms` | `proprietary` | 0 | 0 | Core CMS + built-in `seo`, `forms`, `bundle` |
+| `editions/agency` | `proprietary` | 0 | 0 | Core CMS + `symfony/yaml` for multi-site agency workflows |
+
+Signed distribution bundles are built hermetically from `git archive <commit>` and verified offline:
+1. Build (unsigned determinism check): `php tools/release/build-platform-dist.php --source-commit=HEAD --mode=build --output=<dir>`
+2. Sign & build (`ECO_SIGNING_KEY` / `trust/keys.json`): `php tools/release/build-platform-dist.php --source-commit=HEAD`
+3. Verify: `php tools/release/verify-platform-dist.php --dir build/platform-dist --profile=pipeline`
