@@ -60,6 +60,7 @@ final readonly class RunInstall
         $plan->boundary('after.preflight');
         $this->schema->apply($plan);
         $this->steps->handle($plan, Step::Marker, fn () => $this->marker->create($plan), fn (): array => $this->marker->verify($plan));
+        Host::syncRestoreEpoch($plan->binding->restoreEpoch, $plan->intent->location->privateDir);
         $this->steps->handle($plan, Step::Route, fn () => $this->route->ensure($plan), fn (): array => $this->route->verify($plan));
         $ready = isset($this->steps->history($plan)['ready']);
         $previousResolver = app()->bound(TenantContextResolver::class) ? app(TenantContextResolver::class) : null;
@@ -170,9 +171,7 @@ final readonly class RunInstall
         Auth::guard()->setUser($adminUser);
         Auth::guard(StaffUser::AUTH_GUARD)->setUser($adminUser);
 
-        $restoreEpoch = is_string($plan->intent->state->postconditionDigest) && preg_match('/^[0-9a-f]{64}$/', $plan->intent->state->postconditionDigest) === 1
-            ? $plan->intent->state->postconditionDigest
-            : hash('sha256', $plan->digest);
+        $restoreEpoch = $plan->binding->restoreEpoch;
 
         $ctx = new ExecutionContext(
             installationId: $plan->installation,

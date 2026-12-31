@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Flex\Setup;
 
+use Flex\Foundation\Context\ConfiguredInstallation;
+use Flex\Trust\Clients\Data\InstallLocation;
 use Flex\Trust\Clients\PrivateState;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
@@ -11,10 +13,92 @@ use Ramsey\Uuid\Uuid;
 
 final class Host
 {
+    public const string RESTORE_EPOCH_FILE = 'restore-epoch';
+
     public static function id(string $type, string $source): string
     {
         return Uuid::isValid($source) && in_array($type, ['installation', 'activation', 'operation'], true)
             ? strtolower($source) : Uuid::uuid5(Uuid::NAMESPACE_URL, "flexcms/$type/$source")->toString();
+    }
+
+    public static function discoverPrivateDir(string $appRoot): ?string
+    {
+        foreach (['FLEXCMS_PRIVATE_DIR', 'FLEXCMS_CLOSED_POOL'] as $envName) {
+            $value = getenv($envName);
+            if (is_string($value) && $value !== '') {
+                return rtrim($value, '/');
+            }
+        }
+
+        $root = rtrim($appRoot, '/');
+        $candidates = [
+            dirname($root).'/private',
+            dirname($root, 2).'/private',
+        ];
+        if (basename(dirname($root, 2)) === 'staging') {
+            $candidates[] = dirname($root, 3);
+        }
+
+        foreach ($candidates as $candidate) {
+            if (is_file($candidate.'/host.json') && is_file($candidate.'/topology.json')) {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+
+    public static function fromPrivateDir(string $privateDir): Application
+    {
+        $private = rtrim($privateDir, '/');
+        $host = json_decode(InstallIntent::file($private.'/host.json'), true, flags: JSON_THROW_ON_ERROR);
+        InstallFailure::check(is_array($host), 'host_invalid');
+        /** @var array<string, mixed> $host */
+        $location = new InstallLocation(dirname($private));
+        $key = trim(InstallIntent::file($location->appKeyPath()));
+
+        return self::application($private, $host, $key);
+    }
+
+    /** @param array<mixed> $topology */
+    public static function readRestoreEpoch(string $privateDir, array $topology = []): string
+    {
+        $path = rtrim($privateDir, '/').'/'.self::RESTORE_EPOCH_FILE;
+        if (file_exists($path) || is_link($path)) {
+            $epoch = trim(InstallIntent::file($path));
+            InstallFailure::check(preg_match('/\A[0-9a-f]{64}\z/D', $epoch) === 1, 'restore_epoch');
+
+            return $epoch;
+        }
+
+        $fromTopology = $topology['restoreEpoch'] ?? null;
+        if (is_string($fromTopology) && preg_match('/\A[0-9a-f]{64}\z/D', $fromTopology) === 1) {
+            return $fromTopology;
+        }
+
+        return ConfiguredInstallation::INITIAL_EPOCH;
+    }
+
+    public static function syncRestoreEpoch(string $restoreEpoch, ?string $privateDir = null): void
+    {
+        InstallFailure::check(preg_match('/\A[0-9a-f]{64}\z/D', $restoreEpoch) === 1, 'restore_epoch');
+
+        if ($privateDir !== null && $privateDir !== '' && is_dir($privateDir)) {
+            $path = rtrim($privateDir, '/').'/'.self::RESTORE_EPOCH_FILE;
+            (new PrivateState)->atomicWriteAndVerify($path, $restoreEpoch."\n", 0600);
+        }
+
+        putenv('FLEXCMS_RESTORE_EPOCH='.$restoreEpoch);
+
+        if (function_exists('app')) {
+            $app = app();
+            if ($app->bound('config')) {
+                $app->make('config')->set('flexcms.restore_epoch', $restoreEpoch);
+            }
+            if ($app->bound(ConfiguredInstallation::class)) {
+                $app->forgetInstance(ConfiguredInstallation::class);
+            }
+        }
     }
 
     public static function boot(InstallIntent $intent): Application
@@ -68,11 +152,17 @@ final class Host
                 InstallFailure::check(@mkdir("$storage/$dir", 0700, true), 'storage');
             }
         }
+        $topology = json_decode(InstallIntent::file($private.'/topology.json'), true, flags: JSON_THROW_ON_ERROR);
+        InstallFailure::check(is_array($topology), 'topology_invalid');
+        $installation = is_string($topology['installation'] ?? null) ? $topology['installation'] : '';
+        InstallFailure::check($installation !== '', 'topology_installation');
+        $restoreEpoch = self::readRestoreEpoch($private, $topology);
         $envVars = [
             'PROFILE' => is_string($host['profile'] ?? null) ? $host['profile'] : '',
             'PROFILE_PLAN_SHA256' => is_string($host['plan'] ?? null) ? $host['plan'] : '',
             'SITES_DEPLOYMENT' => is_string($host['deployment'] ?? null) ? $host['deployment'] : '',
             'SITES_TOPOLOGY' => $private.'/topology.json',
+            'FLEXCMS_RESTORE_EPOCH' => $restoreEpoch,
             'APP_SERVICES_CACHE' => "$storage/bootstrap/services.php",
             'APP_PACKAGES_CACHE' => "$storage/bootstrap/packages.php",
             'APP_CONFIG_CACHE' => "$storage/bootstrap/config.php",
@@ -84,18 +174,16 @@ final class Host
         }
         $tree = is_string($host['tree'] ?? null) ? $host['tree'] : '';
         $domain = is_string($host['domain'] ?? null) ? $host['domain'] : '';
-        $topology = json_decode(InstallIntent::file($private.'/topology.json'), true, flags: JSON_THROW_ON_ERROR);
-        $installation = is_array($topology) && is_string($topology['installation'] ?? null) ? $topology['installation'] : '';
-        InstallFailure::check($installation !== '', 'topology_installation');
         $app = require $tree.'/bootstrap/app.php';
         if (! $app instanceof Application) {
             throw new InstallFailure('bootstrap_app');
         }
         $app->useStoragePath($storage);
-        $app->afterBootstrapping(LoadConfiguration::class, static function (Application $app) use ($private, $host, $domain, $key, $ddl, $storage, $installation): void {
+        $app->afterBootstrapping(LoadConfiguration::class, static function (Application $app) use ($private, $host, $domain, $key, $ddl, $storage, $installation, $restoreEpoch): void {
             $config = $app['config'];
             $deployment = is_string($host['deployment'] ?? null) ? $host['deployment'] : '';
-            $config->set(['flexcms.installation_id' => $installation, 'flexcms.topology_path' => $private.'/topology.json',
+            $config->set(['flexcms.installation_id' => $installation, 'flexcms.restore_epoch' => $restoreEpoch,
+                'flexcms.topology_path' => $private.'/topology.json',
                 'flexcms.release.write_barrier_file' => $private.'/write-barrier.json',
                 'app.key' => $key, 'app.url' => 'https://'.$domain, 'app.debug' => false,
                 'corex.scope.deployment_id' => $deployment, 'corex.scope.control_connection' => 'control',

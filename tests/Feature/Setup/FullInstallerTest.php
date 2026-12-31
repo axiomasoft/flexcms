@@ -61,6 +61,21 @@ final class FullInstallerTest extends TestCase
 
     protected function tearDown(): void
     {
+        foreach ([
+            'FLEXCMS_RESTORE_EPOCH',
+            'FLEXCMS_PRIVATE_DIR',
+            'FLEXCMS_CLOSED_POOL',
+            'PROFILE',
+            'PROFILE_PLAN_SHA256',
+            'SITES_DEPLOYMENT',
+            'SITES_TOPOLOGY',
+            'APP_SERVICES_CACHE',
+            'APP_PACKAGES_CACHE',
+            'APP_CONFIG_CACHE',
+            'LARAVEL_STORAGE_PATH',
+        ] as $envName) {
+            putenv($envName);
+        }
         $fs = new Filesystem;
         if ($this->root !== '' && is_dir($this->root)) {
             $fs->deleteDirectory($this->root);
@@ -454,14 +469,22 @@ final class FullInstallerTest extends TestCase
 
         // 9. Verify persisted state on the two installed PostgreSQL databases
         $pdo = $this->pdo('app', self::INST_APP_DB);
-        $installRow = $this->queryRow($pdo, 'SELECT installation_id, stage, active_release, account_id FROM sys_installations');
+        $installRow = $this->queryRow($pdo, 'SELECT installation_id, stage, active_release, account_id, restore_epoch FROM sys_installations');
         self::assertSame('ready', $installRow['stage']);
         self::assertSame($releaseId, $installRow['active_release']);
+        $initialEpoch = $installRow['restore_epoch'];
+        self::assertIsString($initialEpoch);
+        self::assertSame(1, preg_match('/\A[0-9a-f]{64}\z/D', $initialEpoch));
 
         $expectedInstallationId = Host::id('installation', $installationId);
         $expectedAccountId = Host::id('account', $expectedInstallationId);
         self::assertSame($expectedInstallationId, $installRow['installation_id']);
         self::assertSame($expectedAccountId, $installRow['account_id']);
+
+        $epochFile = $location->privateDir.'/'.Host::RESTORE_EPOCH_FILE;
+        self::assertFileExists($epochFile);
+        self::assertSame(0600, fileperms($epochFile) & 0777);
+        self::assertSame($initialEpoch, trim((string) file_get_contents($epochFile)));
 
         $userRow = $this->queryRow($pdo, 'SELECT installation_id, email, is_active FROM users');
         self::assertSame($expectedInstallationId, $userRow['installation_id']);
@@ -477,6 +500,160 @@ final class FullInstallerTest extends TestCase
 
         $headRow = $this->queryRow($pdo, 'SELECT release_no FROM pub_release_heads');
         self::assertSame(1, is_numeric($headRow['release_no'] ?? null) ? (int) $headRow['release_no'] : -1);
+
+        // 10. Verify production boot through Host::fromPrivateDir() without FLEXCMS_CLOSED_POOL or env identity
+        self::assertSame($location->privateDir, Host::discoverPrivateDir($treeDir));
+
+        $cleanEnv = [
+            'PATH' => (string) getenv('PATH'),
+            'FLEXCMS_CLOSED_POOL' => false,
+            'FLEXCMS_INSTALLATION_ID' => false,
+            'FLEXCMS_RESTORE_EPOCH' => false,
+            'FLEXCMS_PRIVATE_DIR' => false,
+        ];
+
+        $probeScript = <<<'PHP'
+            $treeDir = $argv[1];
+            $expectedInstall = $argv[2];
+            $expectedEpoch = $argv[3];
+            $domain = $argv[4];
+            require $treeDir.'/vendor/autoload.php';
+            if (is_file($treeDir.'/bootstrap/local-autoload.php')) {
+                require_once $treeDir.'/bootstrap/local-autoload.php';
+            }
+            $private = Flex\Setup\Host::discoverPrivateDir($treeDir);
+            if ($private === null) {
+                throw new RuntimeException('discoverPrivateDir returned null');
+            }
+            $app = Flex\Setup\Host::fromPrivateDir($private);
+            $kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
+            $kernel->bootstrap();
+            $cfg = $app->make(Flex\Foundation\Context\ConfiguredInstallation::class);
+            $results = [
+                'installationId' => $cfg->installationId,
+                'restoreEpoch' => $cfg->restoreEpoch,
+                'home' => $kernel->handle(Illuminate\Http\Request::create('https://'.$domain.'/'))->getStatusCode(),
+                'adminLogin' => $kernel->handle(Illuminate\Http\Request::create('https://'.$domain.'/admin/login'))->getStatusCode(),
+                'foreign' => $kernel->handle(Illuminate\Http\Request::create('https://foreign.invalid/'))->getStatusCode(),
+                'envEndpoint' => $kernel->handle(Illuminate\Http\Request::create('https://'.$domain.'/_environment'))->getStatusCode(),
+            ];
+            echo json_encode($results, JSON_THROW_ON_ERROR);
+            PHP;
+        $httpProbe = new Process([PHP_BINARY, '-r', $probeScript, $treeDir, $expectedInstallationId, $initialEpoch, $domain], $treeDir, $cleanEnv);
+        $httpProbe->setTimeout(60);
+        $httpProbe->run();
+        self::assertTrue($httpProbe->isSuccessful(), "Host HTTP probe failed:\n".$httpProbe->getOutput()."\n".$httpProbe->getErrorOutput());
+        $httpResults = json_decode(trim($httpProbe->getOutput()), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame([
+            'installationId' => $expectedInstallationId,
+            'restoreEpoch' => $initialEpoch,
+            'home' => 200,
+            'adminLogin' => 200,
+            'foreign' => 421,
+            'envEndpoint' => 404,
+        ], $httpResults);
+
+        // Verify `artisan` boots through Host::fromPrivateDir() without flags or env identity
+        $artisanProbe = new Process([PHP_BINARY, $treeDir.'/artisan', 'flex:extensions:run', '--once'], $treeDir, $cleanEnv);
+        $artisanProbe->setTimeout(60);
+        $artisanProbe->run();
+        self::assertTrue($artisanProbe->isSuccessful(), "artisan Host probe failed:\n".$artisanProbe->getOutput()."\n".$artisanProbe->getErrorOutput());
+        self::assertStringContainsString('idle', $artisanProbe->getOutput());
+
+        // 11. Verify RotateRestoreEpoch syncs restore-epoch file + env, and fresh boot rejects stale queued context
+        $rotatedEpoch = str_repeat('c', 64);
+        $rotateScript = <<<'PHP'
+            $treeDir = $argv[1];
+            $expectedInstall = $argv[2];
+            $prevEpoch = $argv[3];
+            $newEpoch = $argv[4];
+            require $treeDir.'/vendor/autoload.php';
+            if (is_file($treeDir.'/bootstrap/local-autoload.php')) {
+                require_once $treeDir.'/bootstrap/local-autoload.php';
+            }
+            $private = Flex\Setup\Host::discoverPrivateDir($treeDir);
+            $app = Flex\Setup\Host::fromPrivateDir($private);
+            $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+            $db = $app->make(Illuminate\Database\DatabaseManager::class)->connection('pgsql');
+            $row = $db->table('sys_installations')->where('installation_id', $expectedInstall)->first();
+            $closed = new Flex\System\Recovery\Data\ClosedRoute(
+                deploymentId: $row->deployment_id,
+                accountId: $row->account_id,
+                previousBindingId: $row->binding_id,
+                previousBindingGeneration: (int) $row->binding_generation,
+                previousAccountIncarnation: $row->account_incarnation,
+                previousRestoreEpoch: $prevEpoch,
+                closingRevision: 2,
+                closedRevision: 3,
+                unresolvedTickets: 0,
+            );
+            $reservation = new Flex\System\Recovery\Data\EpochReservation(
+                operationId: '01950000-0000-7000-8000-000000000999',
+                installationId: $expectedInstall,
+                accountId: $row->account_id,
+                deploymentId: $row->deployment_id,
+                bindingId: '01950000-0000-7000-8000-000000000998',
+                bindingGeneration: ((int) $row->binding_generation) + 1,
+                accountIncarnation: '01950000-0000-7000-8000-000000000997',
+                restoreEpoch: $newEpoch,
+                requiredRestrictionPosition: 0,
+            );
+            (new Flex\System\Recovery\RotateRestoreEpoch)->apply($db, $closed, $reservation, null, $private);
+            echo json_encode([
+                'env' => getenv('FLEXCMS_RESTORE_EPOCH'),
+                'configured' => $app->make(Flex\Foundation\Context\ConfiguredInstallation::class)->restoreEpoch,
+                'file' => trim((string) file_get_contents($private.'/'.Flex\Setup\Host::RESTORE_EPOCH_FILE)),
+            ], JSON_THROW_ON_ERROR);
+            PHP;
+        $rotateProc = new Process([PHP_BINARY, '-r', $rotateScript, $treeDir, $expectedInstallationId, $initialEpoch, $rotatedEpoch], $treeDir, $cleanEnv);
+        $rotateProc->setTimeout(60);
+        $rotateProc->run();
+        self::assertTrue($rotateProc->isSuccessful(), "RotateRestoreEpoch probe failed:\n".$rotateProc->getOutput()."\n".$rotateProc->getErrorOutput());
+        $rotateResult = json_decode(trim($rotateProc->getOutput()), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame([
+            'env' => $rotatedEpoch,
+            'configured' => $rotatedEpoch,
+            'file' => $rotatedEpoch,
+        ], $rotateResult);
+        self::assertSame(0600, fileperms($epochFile) & 0777);
+
+        $staleHydrateScript = <<<'PHP'
+            $treeDir = $argv[1];
+            $installId = $argv[2];
+            $staleEpoch = $argv[3];
+            $expectedEpoch = $argv[4];
+            require $treeDir.'/vendor/autoload.php';
+            if (is_file($treeDir.'/bootstrap/local-autoload.php')) {
+                require_once $treeDir.'/bootstrap/local-autoload.php';
+            }
+            $private = Flex\Setup\Host::discoverPrivateDir($treeDir);
+            $app = Flex\Setup\Host::fromPrivateDir($private);
+            $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+            $cfg = $app->make(Flex\Foundation\Context\ConfiguredInstallation::class);
+            $runner = $app->make(Flex\Foundation\Context\ExecutionContextRunner::class);
+            $staleCtx = new Flex\Foundation\Context\ExecutionContext(
+                installationId: $installId,
+                tenantId: $installId,
+                isolationMode: Tenant\Enums\IsolationMode::Single,
+                scope: new Flex\Foundation\Context\ScopeDimension($installId, 'site', $installId),
+                locale: 'ru',
+                channel: 'web',
+                restoreEpoch: $staleEpoch,
+                appId: Flex\Foundation\Context\ExecutionContext::defaultAppIdForInstallation($installId),
+            );
+            $rejected = false;
+            try {
+                $runner->hydrate($runner->dehydrate($staleCtx), $cfg->restoreEpoch);
+            } catch (Flex\Foundation\Context\Exceptions\StaleEpochJobException) {
+                $rejected = true;
+            }
+            echo json_encode(['epoch' => $cfg->restoreEpoch, 'rejected' => $rejected], JSON_THROW_ON_ERROR);
+            PHP;
+        $staleProc = new Process([PHP_BINARY, '-r', $staleHydrateScript, $treeDir, $expectedInstallationId, $initialEpoch, $rotatedEpoch], $treeDir, $cleanEnv);
+        $staleProc->setTimeout(60);
+        $staleProc->run();
+        self::assertTrue($staleProc->isSuccessful(), "Stale hydrate probe failed:\n".$staleProc->getOutput()."\n".$staleProc->getErrorOutput());
+        self::assertSame(['epoch' => $rotatedEpoch, 'rejected' => true], json_decode(trim($staleProc->getOutput()), true, flags: JSON_THROW_ON_ERROR));
     }
 
     /**

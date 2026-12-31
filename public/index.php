@@ -3,9 +3,7 @@
 declare(strict_types=1);
 
 use Flex\Setup\Host;
-use Flex\Setup\InstallIntent;
 use Flex\Setup\ProbeInstall;
-use Flex\Trust\Clients\Data\InstallLocation;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 
@@ -25,12 +23,11 @@ if (is_string($closedPool) && $closedPool !== '') {
         echo json_encode(ProbeInstall::environment($root), JSON_THROW_ON_ERROR);
         exit(0);
     }
+}
 
-    /** @var array<string, mixed> $host */
-    $host = json_decode(InstallIntent::file($closedPool.'/host.json'), true, flags: JSON_THROW_ON_ERROR);
-    $location = new InstallLocation(dirname($closedPool));
-    $key = trim(InstallIntent::file($location->appKeyPath()));
-    $app = Host::application($closedPool, $host, $key);
+$privateDir = Host::discoverPrivateDir($root);
+if ($privateDir !== null) {
+    $app = Host::fromPrivateDir($privateDir);
     $app->handleRequest(Request::capture());
     exit(0);
 }
