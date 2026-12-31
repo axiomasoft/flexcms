@@ -44,7 +44,7 @@ final class ProbeInstall
             return;
         }
 
-        Guard::check(! app()->environment('production'), 'fpm_unavailable');
+        Guard::check(! app()->environment('production') || $plan->intent->testOnly, 'fpm_unavailable');
         $actual = self::environment($root);
         Guard::check($actual === $cli, 'fpm_environment');
     }
@@ -85,7 +85,7 @@ final class ProbeInstall
                 $adminPanelRegistered,
             ));
         } else {
-            Guard::check(! app()->environment('production'), 'fpm_unavailable');
+            Guard::check(! app()->environment('production') || $intent->testOnly, 'fpm_unavailable');
             $domain = $intent->receipt->domain;
             $kernel = app(HttpKernel::class);
             $holder = app()->bound(ContextStateHolder::class) ? app(ContextStateHolder::class) : null;
@@ -93,6 +93,7 @@ final class ProbeInstall
             $result = $this->probe(
                 static function (string $path, array $fields, ?string $host) use ($kernel, $domain, $holder): array {
                     $holder?->reset();
+                    app()->forgetScopedInstances();
                     $method = $fields !== [] ? 'POST' : 'GET';
                     $targetHost = $host ?? $domain;
                     $request = Request::create('https://'.$targetHost.$path, $method, $fields, server: [

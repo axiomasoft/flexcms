@@ -42,6 +42,7 @@ final readonly class InstallIntent
         public array $runtime,
         public string $key,
         public string $password,
+        public bool $testOnly = false,
     ) {}
 
     public static function file(string $path): string
@@ -212,6 +213,6 @@ final readonly class InstallIntent
         Guard::check(is_array($inventory) && Json::digest($inventory) === $s->verifiedTreeDigest, 'inventory');
         (new StagingTree)->verifyExistingTree(dirname($tree), $tree, $manifest, $inventory, true, $s->verifiedTreeDigest);
 
-        return new self($loc, $s, $receipt, $manifest->packageSetDigest, $config, ['app' => $ddl['app'], 'control' => $ddl['control']], ['app' => $runtime['app'], 'control' => $runtime['control']], $key, $adminPassword);
+        return new self($loc, $s, $receipt, $manifest->packageSetDigest, $config, ['app' => $ddl['app'], 'control' => $ddl['control']], ['app' => $runtime['app'], 'control' => $runtime['control']], $key, $adminPassword, $roots->testOnly);
     }
 }
