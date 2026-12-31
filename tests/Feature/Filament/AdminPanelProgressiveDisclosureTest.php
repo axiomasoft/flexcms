@@ -42,8 +42,8 @@ final class AdminPanelProgressiveDisclosureTest extends TestCase
         $registry = $this->makeRegistry()
             ->setActiveSitesCount(2)
             ->setActiveLocalesCount(2)
-            ->enableFeature('forms')
-            ->enableFeature('chat');
+            ->installFeature('forms')
+            ->installFeature('chat');
 
         self::assertTrue($registry->shouldShowSiteSwitcher());
         self::assertTrue($registry->shouldShowLocaleSwitcher());

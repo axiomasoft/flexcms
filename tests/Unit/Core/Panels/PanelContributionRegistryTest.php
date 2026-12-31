@@ -268,17 +268,21 @@ final class PanelContributionRegistryTest extends TestCase
         self::assertSame(0, $innerGate->calls);
 
         // Feature ON at runtime: nav visible and delegated to inner gate.
-        $registry->enableFeature('forms');
+        $registry->installFeature('forms');
         self::assertTrue($registry->isSurfaceFeatureEnabled(FormResource::class, 'admin'));
         self::assertTrue(FormResource::shouldRegisterNavigation());
         $allowed = $gated->authorizeResource(FormResource::class, 'viewAny', null, $plugin);
         self::assertTrue($allowed->allowed());
         self::assertSame(1, $innerGate->calls);
 
-        // Toggle OFF again: immediately denied.
-        $registry->disableFeature('forms');
+        // Override OFF for a request: immediately denied, while installed feature persists after reset.
+        $registry->overrideFeatures([]);
         self::assertFalse(FormResource::shouldRegisterNavigation());
         self::assertTrue($gated->authorizeResource(FormResource::class, 'viewAny', null, $plugin)->denied());
+
+        $registry->reset();
+        self::assertTrue($registry->hasFeature('forms'));
+        self::assertTrue(FormResource::shouldRegisterNavigation());
     }
 
     private static function makePackmanPlugin(string $guardPanel): PackmanFilamentPlugin

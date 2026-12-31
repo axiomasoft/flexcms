@@ -163,6 +163,85 @@ final class OctaneSafetyArchTest extends TestCase
         self::assertSame([], $violations, 'Singleton bindings must not capture boot-time Application/Container instances inside constructors.');
     }
 
+    public function test_no_scoped_binding_registers_into_worker_state_registry_via_after_resolving(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $parser = (new ParserFactory)->createForNewestSupportedVersion();
+        $finder = new NodeFinder;
+        $violations = [];
+        $scanned = 0;
+
+        foreach (['core/*/src', 'packages/*/src'] as $pattern) {
+            $dirs = glob($root.'/'.$pattern, GLOB_ONLYDIR);
+            foreach ($dirs !== false ? $dirs : [] as $dir) {
+                $it = new \RecursiveIteratorIterator(
+                    new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS),
+                );
+                foreach ($it as $file) {
+                    if (! $file instanceof \SplFileInfo || ! $file->isFile() || $file->getExtension() !== 'php') {
+                        continue;
+                    }
+                    $base = $file->getFilename();
+                    if (! str_ends_with($base, 'ServiceProvider.php') && ! str_ends_with($base, 'Registrar.php')) {
+                        continue;
+                    }
+                    $scanned++;
+                    $rel = str_replace('\\', '/', substr($file->getPathname(), strlen($root) + 1));
+                    $ast = $parser->parse((string) file_get_contents($file->getPathname()));
+                    if ($ast === null) {
+                        continue;
+                    }
+
+                    $scopedClasses = [];
+                    foreach ($finder->findInstanceOf($ast, Node\Expr\MethodCall::class) as $call) {
+                        if (! $call->name instanceof Node\Identifier || $call->name->toString() !== 'scoped') {
+                            continue;
+                        }
+                        $firstArg = $call->args[0] ?? null;
+                        if ($firstArg instanceof Node\Arg
+                            && $firstArg->value instanceof Node\Expr\ClassConstFetch
+                            && $firstArg->value->class instanceof Node\Name
+                            && $firstArg->value->name instanceof Node\Identifier
+                            && $firstArg->value->name->toString() === 'class') {
+                            $scopedClasses[$firstArg->value->class->getLast()] = true;
+                        }
+                    }
+
+                    if ($scopedClasses === []) {
+                        continue;
+                    }
+
+                    foreach ($finder->findInstanceOf($ast, Node\Expr\MethodCall::class) as $call) {
+                        if (! $call->name instanceof Node\Identifier || $call->name->toString() !== 'afterResolving') {
+                            continue;
+                        }
+                        $firstArg = $call->args[0] ?? null;
+                        $secondArg = $call->args[1] ?? null;
+                        if (! $firstArg instanceof Node\Arg
+                            || ! $firstArg->value instanceof Node\Expr\ClassConstFetch
+                            || ! $firstArg->value->class instanceof Node\Name
+                            || ! $secondArg instanceof Node\Arg
+                            || ! $secondArg->value instanceof Node\Expr\Closure) {
+                            continue;
+                        }
+                        $targetClass = $firstArg->value->class->getLast();
+                        if (! isset($scopedClasses[$targetClass])) {
+                            continue;
+                        }
+                        foreach ($finder->findInstanceOf($secondArg->value->stmts, Node\Expr\MethodCall::class) as $innerCall) {
+                            if ($innerCall->name instanceof Node\Identifier && $innerCall->name->toString() === 'register') {
+                                $violations[] = "{$rel}:{$innerCall->getStartLine()} scoped binding {$targetClass} must not register into WorkerStateRegistry via afterResolving";
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        self::assertGreaterThan(10, $scanned);
+        self::assertSame([], $violations, 'Scoped bindings are dropped at request end and must not be registered in singleton WorkerStateRegistry.');
+    }
+
     public function test_octane_lifecycle_subscriber_covers_all_required_octane_events(): void
     {
         foreach (self::REQUIRED_OCTANE_EVENTS as $eventClass) {

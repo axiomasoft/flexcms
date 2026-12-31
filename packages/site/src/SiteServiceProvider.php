@@ -7,7 +7,6 @@ namespace Flex\Site;
 use AzGuard\Scopes\Contracts\AssignmentScopeMembership;
 use AzGuard\Scopes\ModelAssignmentScopeDefinition;
 use Flex\Identity\Contracts\AdminPanelPluginContributor;
-use Flex\Kernel\Runtime\WorkerStateRegistry;
 use Flex\Panels\Registry\PanelContributionRegistry;
 use Flex\Setup\Contracts\SiteDirectoryPort;
 use Flex\Site\Adapters\SetupSiteDirectoryAdapter;
@@ -34,11 +33,6 @@ final class SiteServiceProvider extends ServiceProvider
         ]);
 
         $this->app->scoped(SiteCapabilities::class);
-        $this->app->afterResolving(SiteCapabilities::class, static function (SiteCapabilities $capabilities, Application $app): void {
-            if ($app->bound(WorkerStateRegistry::class)) {
-                $app->make(WorkerStateRegistry::class)->register($capabilities);
-            }
-        });
         $this->app->singleton(SiteMembership::class);
         $this->app->bind(AssignmentScopeMembership::class, SiteMembership::class);
         $this->app->singleton(

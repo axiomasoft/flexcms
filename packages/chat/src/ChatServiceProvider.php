@@ -91,7 +91,7 @@ final class ChatServiceProvider extends ServiceProvider
 
         if (class_exists(PanelContributionRegistry::class)) {
             $this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry): void {
-                $registry->enableFeature('chat');
+                $registry->installFeature('chat');
                 $registry->register(ChatPanelContribution::contribution());
             });
         }

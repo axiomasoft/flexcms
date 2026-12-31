@@ -163,7 +163,7 @@ final class AdminPanelSmokeTest extends TestCase
             $app->singleton(AzGuardPlugin::class, static fn (): AzGuardPlugin => new AzGuardPlugin($app['config']));
 
             $registry = new PanelContributionRegistry;
-            $registry->setEnabledFeatures($features);
+            $registry->overrideFeatures($features);
             foreach ($contributions as $contribution) {
                 $registry->register($contribution);
             }

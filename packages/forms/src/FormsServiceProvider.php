@@ -61,6 +61,7 @@ final class FormsServiceProvider extends ServiceProvider
 
         if (class_exists(PanelContributionRegistry::class)) {
             $this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry): void {
+                $registry->installFeature('forms');
                 $registry->register(FormsPanelContribution::contribution());
             });
         }

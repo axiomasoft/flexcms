@@ -97,6 +97,7 @@ final class OctaneWorkerIsolationTest extends TestCase
             $localTx = new LocalWorkTransactions;
             $siteCaps = new SiteCapabilities;
             $panelRegistry = new PanelContributionRegistry;
+            $panelRegistry->installFeature('chat');
             $panelRegistry->register(new PanelContribution(moduleId: 'boot/demo'));
 
             $cache = new CacheRepository(new ArrayStore);
@@ -188,7 +189,10 @@ final class OctaneWorkerIsolationTest extends TestCase
                         self::assertInstanceOf(UnboundContext::class, $holder->current());
                         self::assertSame([], $siteCaps->all());
                         self::assertSame(1, $panelRegistry->getActiveSitesCount());
-                        self::assertSame([], $panelRegistry->enabledFeatures());
+                        self::assertSame(['chat'], $panelRegistry->installedFeatures());
+                        self::assertSame(['chat'], $panelRegistry->enabledFeatures());
+                        self::assertTrue($panelRegistry->hasFeature('chat'));
+                        self::assertFalse($panelRegistry->hasFeature('forms'));
                         self::assertSame(0, $persistentRelease->memoryCount());
                         self::assertSame(0, $ticketStore->memoryCount());
                         // Boot-time panel contribution is ALWAYS preserved across resets.
@@ -197,7 +201,7 @@ final class OctaneWorkerIsolationTest extends TestCase
                         $holder->bind($ctx);
                         $siteCaps->enable("cap-{$ctx->tenantId}-{$i}");
                         $panelRegistry->setActiveSitesCount($isTenantA ? 3 : 7);
-                        $panelRegistry->setEnabledFeatures($isTenantA ? ['forms'] : ['chat']);
+                        $panelRegistry->overrideFeatures($isTenantA ? ['forms'] : ['chat']);
 
                         $response = $middleware->handle(
                             Request::create('/blog'),
@@ -229,11 +233,36 @@ final class OctaneWorkerIsolationTest extends TestCase
             self::assertSame(0, $persistentRelease->invalidationMemoryCount());
             self::assertSame(0, $ticketStore->memoryCount());
             self::assertCount(1, $panelRegistry->allContributions());
+            self::assertTrue($panelRegistry->hasFeature('chat'));
+            self::assertFalse($panelRegistry->hasFeature('forms'));
+            self::assertSame(['chat'], $panelRegistry->enabledFeatures());
             // Durable backing store survives worker RAM flush.
             self::assertInstanceOf(BlockRegistry::class, $persistentRelease->find('rel-250'));
         } finally {
             Container::setInstance($previous);
             $this->removeTree($tmpDir);
+        }
+    }
+
+    public function test_boot_installed_features_persist_across_three_reset_cycles_while_overrides_clear(): void
+    {
+        $registry = new PanelContributionRegistry;
+        $registry->installFeature('chat')->installFeature('forms');
+
+        for ($cycle = 1; $cycle <= 3; $cycle++) {
+            self::assertSame(['chat', 'forms'], $registry->installedFeatures());
+            self::assertSame(['chat', 'forms'], $registry->enabledFeatures());
+            self::assertTrue($registry->hasFeature('chat'));
+            self::assertTrue($registry->hasFeature('forms'));
+
+            $registry->overrideFeatures($cycle === 2 ? ['custom'] : []);
+            self::assertSame($cycle === 2, $registry->hasFeature('custom'));
+            self::assertFalse($registry->hasFeature('chat'));
+
+            $registry->reset();
+            self::assertTrue($registry->hasFeature('chat'));
+            self::assertTrue($registry->hasFeature('forms'));
+            self::assertFalse($registry->hasFeature('custom'));
         }
     }
 

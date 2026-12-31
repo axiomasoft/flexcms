@@ -92,4 +92,23 @@ final class WorkerStateRegistryTest extends TestCase
         self::assertFalse(WorkerRuntimeKind::Unknown->isLongRunning());
         self::assertSame(WorkerRuntimeKind::Octane, WorkerRuntimeKind::detect(isOctaneBound: true));
     }
+
+    public function test_ephemeral_resettable_instances_are_garbage_collected_and_never_leak(): void
+    {
+        $registry = new WorkerStateRegistry;
+
+        for ($i = 0; $i < 250; $i++) {
+            $ephemeral = new class implements Resettable
+            {
+                public function reset(): void {}
+            };
+            $registry->register($ephemeral);
+            unset($ephemeral);
+        }
+
+        gc_collect_cycles();
+
+        self::assertSame(0, $registry->count());
+        self::assertSame([], $registry->registeredNames());
+    }
 }

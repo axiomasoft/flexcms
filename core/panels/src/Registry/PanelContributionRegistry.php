@@ -49,8 +49,11 @@ final class PanelContributionRegistry implements Resettable
 
     private int $activeLocalesCount = 1;
 
-    /** @var list<string> */
-    private array $enabledFeatures = [];
+    /** @var array<string, true> composition-time installed features; never cleared by reset() */
+    private array $installedFeatures = [];
+
+    /** @var array<string, true>|null per-request feature override; cleared to null by reset() */
+    private ?array $featureOverrides = null;
 
     public function __construct(
         ?NavigationRegistry $navigation = null,
@@ -69,7 +72,7 @@ final class PanelContributionRegistry implements Resettable
     {
         $this->activeSitesCount = 1;
         $this->activeLocalesCount = 1;
-        $this->enabledFeatures = [];
+        $this->featureOverrides = null;
     }
 
     public function navigation(): NavigationRegistry
@@ -217,29 +220,30 @@ final class PanelContributionRegistry implements Resettable
         return $this->activeLocalesCount;
     }
 
+    public function installFeature(string $feature): self
+    {
+        $this->installedFeatures[$feature] = true;
+
+        return $this;
+    }
+
+    /** @return list<string> */
+    public function installedFeatures(): array
+    {
+        return array_keys($this->installedFeatures);
+    }
+
     /** @param list<string> $features */
-    public function setEnabledFeatures(array $features): self
+    public function overrideFeatures(array $features): self
     {
-        $this->enabledFeatures = array_values(array_unique($features));
+        $this->featureOverrides = array_fill_keys(array_values(array_unique($features)), true);
 
         return $this;
     }
 
-    public function enableFeature(string $feature): self
+    public function clearFeatureOverrides(): self
     {
-        if (! in_array($feature, $this->enabledFeatures, true)) {
-            $this->enabledFeatures[] = $feature;
-        }
-
-        return $this;
-    }
-
-    public function disableFeature(string $feature): self
-    {
-        $this->enabledFeatures = array_values(array_filter(
-            $this->enabledFeatures,
-            static fn (string $enabled): bool => $enabled !== $feature,
-        ));
+        $this->featureOverrides = null;
 
         return $this;
     }
@@ -247,12 +251,14 @@ final class PanelContributionRegistry implements Resettable
     /** @return list<string> */
     public function enabledFeatures(): array
     {
-        return $this->enabledFeatures;
+        return array_keys($this->featureOverrides ?? $this->installedFeatures);
     }
 
     public function hasFeature(string $feature): bool
     {
-        return in_array($feature, $this->enabledFeatures, true);
+        return $this->featureOverrides !== null
+            ? isset($this->featureOverrides[$feature])
+            : isset($this->installedFeatures[$feature]);
     }
 
     public function isSurfaceFeatureEnabled(string $surfaceClass, ?string $panelId = null): bool

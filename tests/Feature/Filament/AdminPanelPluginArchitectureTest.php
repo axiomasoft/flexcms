@@ -139,7 +139,7 @@ final class AdminPanelPluginArchitectureTest extends TestCase
             'flexcms/system',
         ], $activeIds);
 
-        $registry->enableFeature('forms')->enableFeature('chat');
+        $registry->installFeature('forms')->installFeature('chat');
         $fullIds = array_map(static fn (PanelContribution $c): string => $c->moduleId, $registry->activeContributions());
         self::assertContains('flexcms/forms', $fullIds);
         self::assertContains('flexcms/chat', $fullIds);

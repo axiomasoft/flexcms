@@ -6,34 +6,35 @@ namespace Flex\Kernel\Runtime;
 
 use Closure;
 use Throwable;
+use WeakMap;
 
 /**
  * Central registry of Resettable services and flush callbacks executed at every
  * long-running worker cycle boundary.
  *
  * Guarantees:
- * - Deduplicates service registrations by object ID (no redundant resets).
+ * - Deduplicates service registrations weakly via WeakMap so scoped/ephemeral
+ *   instances can be garbage-collected and never leak across worker cycles.
  * - Runs all registered resetters in deterministic registration order.
  * - Isolates exceptions per resetter so a single failure never prevents subsequent
  *   tenant/request state from being cleared.
  */
 final class WorkerStateRegistry
 {
-    /** @var array<int, array{name: string, service: Resettable}> */
-    private array $services = [];
+    /** @var WeakMap<Resettable, string> */
+    private WeakMap $services;
 
     /** @var list<array{name: string, callback: Closure(): void}> */
     private array $callbacks = [];
 
+    public function __construct()
+    {
+        $this->services = new WeakMap;
+    }
+
     public function register(Resettable $service, ?string $name = null): self
     {
-        $id = spl_object_id($service);
-        if (! isset($this->services[$id])) {
-            $this->services[$id] = [
-                'name' => $name ?? $service::class,
-                'service' => $service,
-            ];
-        }
+        $this->services[$service] ??= $name ?? $service::class;
 
         return $this;
     }
@@ -53,7 +54,7 @@ final class WorkerStateRegistry
 
     public function unregister(Resettable $service): void
     {
-        unset($this->services[spl_object_id($service)]);
+        unset($this->services[$service]);
     }
 
     public function count(): int
@@ -67,8 +68,8 @@ final class WorkerStateRegistry
     public function registeredNames(): array
     {
         $names = [];
-        foreach ($this->services as $entry) {
-            $names[] = $entry['name'];
+        foreach ($this->services as $name) {
+            $names[] = $name;
         }
         foreach ($this->callbacks as $entry) {
             $names[] = $entry['name'];
@@ -83,12 +84,12 @@ final class WorkerStateRegistry
         $resetCount = 0;
         $errors = [];
 
-        foreach ($this->services as $entry) {
+        foreach ($this->services as $service => $name) {
             try {
-                $entry['service']->reset();
+                $service->reset();
                 $resetCount++;
             } catch (Throwable $e) {
-                $errors[] = $entry['name'].': '.$e->getMessage();
+                $errors[] = $name.': '.$e->getMessage();
             }
         }
 
