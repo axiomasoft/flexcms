@@ -39,7 +39,7 @@ final readonly class ShadowBackfill
         $ledger = $db->table('sys_attribute_backfills')->where('operation_id', $claim->id);
         $scan = (clone $ledger)->where('partition_id', 'scan')->sole();
 
-        if (! $scan->exhausted) {
+        if ($scan->exhausted !== true) {
             $this->page(db: $db, scope: $scope, claim: $claim, plan: $plan, checkpoint: $scan);
 
             return 'backfill';
@@ -84,7 +84,7 @@ final readonly class ShadowBackfill
         }
         $verified = (clone $ledger)->where('partition_id', 'verify')->sole();
 
-        if ($verified->exhausted) {
+        if ($verified->exhausted === true) {
             return true;
         }
 
@@ -184,7 +184,7 @@ final readonly class ShadowBackfill
             $checkpoint = $ledger->sole();
         }
 
-        if ($checkpoint->exhausted) {
+        if ($checkpoint->exhausted === true) {
             return true;
         }
         $this->range(query: $rows, checkpoint: $checkpoint);

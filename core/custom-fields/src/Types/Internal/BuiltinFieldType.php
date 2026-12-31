@@ -95,7 +95,7 @@ final readonly class BuiltinFieldType implements FieldType
             }
             $translations = get_object_vars($value);
             foreach (array_keys($translations) as $locale) {
-                if (preg_match('/\A[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*\z/D', $locale) !== 1) {
+                if (preg_match('/\A[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*\z/D', (string) $locale) !== 1) {
                     throw new InvalidArgumentException('Invalid field locale.');
                 }
             }

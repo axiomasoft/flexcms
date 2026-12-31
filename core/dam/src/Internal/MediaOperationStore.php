@@ -490,7 +490,7 @@ final readonly class MediaOperationStore
             ->whereIn('file_id', $this->connection->table('med_files')->select('id')->where('account_id', $this->blobs->accountId()))
             ->orderBy('id')
             ->limit($limit)
-            ->pluck('file_id')->map(TypedValue::text(...))
+            ->pluck('file_id')->map(static fn (mixed $value): string => TypedValue::text($value))
             ->all());
     }
 

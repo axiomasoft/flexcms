@@ -66,7 +66,7 @@ final class OperationBusRegistrar implements PackageRegistrar
         $app->singletonIf(
             OperationBus::class,
             static function (Application $app): OperationBus {
-                $invoker = $app->make(OperationInvoker::class);
+                $invoker = self::resolveInvoker($app);
                 if ($invoker instanceof OperationBusInvokerAdapter) {
                     return $invoker->bus();
                 }
@@ -93,6 +93,11 @@ final class OperationBusRegistrar implements PackageRegistrar
 
     #[Override]
     public function boot(Application $app): void {}
+
+    private static function resolveInvoker(Application $app): OperationInvoker
+    {
+        return $app->make(OperationInvoker::class);
+    }
 
     private static function buildBus(Application $app, OperationInvoker $inner): OperationBus
     {

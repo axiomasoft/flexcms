@@ -24,7 +24,7 @@ final class RunIndexWorker extends Command
         $generation = filter_var($this->argument('generation'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $name = $this->argument('entity');
 
-        if ($generation === false || $limit === false) {
+        if ($generation === false || $limit === false || ! is_string($name) || $name === '') {
             return self::INVALID;
         }
         $scope = $scopes->forCurrentPrincipal($context->current());

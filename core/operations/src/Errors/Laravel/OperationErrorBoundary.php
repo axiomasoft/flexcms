@@ -25,6 +25,7 @@ final readonly class OperationErrorBoundary
         private ErrorMapping $errors,
     ) {}
 
+    /** @param Closure(Request): mixed $next */
     public function handle(Request $request, Closure $next): mixed
     {
         $metadata = InvocationMetadataFactory::fromRequest(request: $request, version: 'v2');

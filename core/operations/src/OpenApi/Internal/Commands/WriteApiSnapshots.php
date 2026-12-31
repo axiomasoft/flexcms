@@ -52,7 +52,7 @@ final class WriteApiSnapshots extends Command
 
         $directory = $this->argument('directory');
 
-        if (! is_string($directory) || $directory === '') {
+        if ($directory === '') {
             throw new RuntimeException('Snapshot directory is required.');
         }
 

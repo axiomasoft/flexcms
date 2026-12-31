@@ -33,6 +33,7 @@ use Flex\Foundation\Context\Exceptions\ScopeContextMismatch;
 use Flex\Foundation\Context\Laravel\DatabaseScopeControl;
 use Flex\Foundation\Data\Data\DataScope;
 use Illuminate\Container\Container;
+use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\Str;
@@ -188,9 +189,9 @@ final readonly class VerifiedWorkScope implements CurrentWorkScope, DataScopeFac
     {
         $health = ($this->application)()->make(WorkProcessHealth::class);
         $health->check();
-        $manager = ($this->application)()->make(TenancyManager::class);
+        $manager = $this->tenancyManager();
         $previous = $manager->context();
-        $database = ($this->application)()->make(DatabaseManager::class);
+        $database = $this->databaseManager();
         $outerName = $database->getDefaultConnection();
         // A central process may retain a tenant-only default alias. Only an active
         // tenant frame can open it. A cached central connection can still own a transaction.
@@ -231,7 +232,7 @@ final readonly class VerifiedWorkScope implements CurrentWorkScope, DataScopeFac
             }
             $binding = ($this->application)()->make(ScopeAuthority::class)->resolve($account);
             $binding->assertScope($scope);
-            $manager = ($this->application)()->make(TenancyManager::class);
+            $manager = $this->tenancyManager();
             $invoke = function () use ($scope, $binding, $durable, $work, $transactions, $admission, $ticket): mixed {
                 $context = ($this->application)()->make(TenantContextResolver::class)->current();
                 $this->checkLogical(context: $context, account: $scope->accountId, workspace: $scope->workspaceId);
@@ -291,6 +292,16 @@ final readonly class VerifiedWorkScope implements CurrentWorkScope, DataScopeFac
                 $transactions->leave($admission, $ticket, $success);
             }
         }
+    }
+
+    private function tenancyManager(): TenancyManager
+    {
+        return ($this->application)()->make(TenancyManager::class);
+    }
+
+    private function databaseManager(): DatabaseManager
+    {
+        return ($this->application)()->make(DatabaseManager::class);
     }
 
     private function binding(TenantContext $context): PhysicalBinding

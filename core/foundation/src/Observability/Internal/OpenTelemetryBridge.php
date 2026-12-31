@@ -8,9 +8,6 @@ use Closure;
 use Error;
 use Flex\Foundation\Observability\Contracts\TracePropagation;
 use Flex\Foundation\Observability\Data\OperationContext;
-use OpenTelemetry\API\Trace\Propagation\TraceContextPropagator;
-use OpenTelemetry\API\Trace\Span;
-use OpenTelemetry\API\Trace\SpanKind;
 use Packman\Attributes\Internal;
 use Throwable;
 
@@ -27,6 +24,12 @@ final readonly class OpenTelemetryBridge implements TracePropagation
 {
     public const string SEMCONV_SCHEMA_URL = 'https://opentelemetry.io/schemas/1.32.0';
 
+    private const string PROPAGATOR_CLASS = 'OpenTelemetry\\API\\Trace\\Propagation\\TraceContextPropagator';
+
+    private const string SPAN_CLASS = 'OpenTelemetry\\API\\Trace\\Span';
+
+    private const string SPAN_KIND_CLASS = 'OpenTelemetry\\API\\Trace\\SpanKind';
+
     public function __construct(
         private ?object $tracer = null,
         private ?object $meter = null,
@@ -38,17 +41,19 @@ final readonly class OpenTelemetryBridge implements TracePropagation
      */
     public function inject(array $metadata): array
     {
-        if ($this->tracer === null || ! class_exists(TraceContextPropagator::class)) {
+        if ($this->tracer === null || ! class_exists(self::PROPAGATOR_CLASS)) {
             return $metadata;
         }
 
         try {
+            /** @var array<string, mixed> $carrier */
             $carrier = [];
-            TraceContextPropagator::getInstance()->inject($carrier);
-
-            if (! is_array($carrier)) {
+            $propagator = $this->staticCall(self::PROPAGATOR_CLASS, 'getInstance');
+            if (! is_object($propagator) || ! method_exists($propagator, 'inject')) {
                 return $metadata;
             }
+            $propagator->inject($carrier);
+
             foreach (['traceparent', 'tracestate'] as $key) {
                 $value = $carrier[$key] ?? null;
 
@@ -147,6 +152,20 @@ final readonly class OpenTelemetryBridge implements TracePropagation
         return $callback(...$arguments);
     }
 
+    private function staticCall(string $class, string $method, mixed ...$arguments): mixed
+    {
+        if (! class_exists($class) || ! method_exists($class, $method)) {
+            return null;
+        }
+
+        $callback = [$class, $method];
+        if (! is_callable($callback)) {
+            throw new Error("Method {$class}::{$method} is not accessible.");
+        }
+
+        return $callback(...$arguments);
+    }
+
     /**
      * @param  array<string, scalar|null>  $metadata
      */
@@ -170,11 +189,13 @@ final readonly class OpenTelemetryBridge implements TracePropagation
             }
         }
 
-        if ($carrier !== [] && class_exists(TraceContextPropagator::class)) {
-            $extracted = TraceContextPropagator::getInstance()->extract($carrier);
-            $remote = Span::fromContext($extracted)->getContext();
+        if ($carrier !== [] && class_exists(self::PROPAGATOR_CLASS) && class_exists(self::SPAN_CLASS)) {
+            $propagator = $this->staticCall(self::PROPAGATOR_CLASS, 'getInstance');
+            $extracted = is_object($propagator) ? $this->call($propagator, 'extract', $carrier) : null;
+            $span = $extracted !== null ? $this->staticCall(self::SPAN_CLASS, 'fromContext', $extracted) : null;
+            $remote = is_object($span) ? $this->call($span, 'getContext') : null;
 
-            if ($remote->isValid()) {
+            if (is_object($remote) && $this->call($remote, 'isValid') === true) {
                 $linked = $this->call($builder, 'addLink', $remote);
 
                 if (is_object($linked)) {
@@ -183,10 +204,13 @@ final readonly class OpenTelemetryBridge implements TracePropagation
             }
         }
 
-        $kinded = $this->call($builder, 'setSpanKind', SpanKind::KIND_CONSUMER);
+        $kindConst = self::SPAN_KIND_CLASS.'::KIND_CONSUMER';
+        if (defined($kindConst)) {
+            $kinded = $this->call($builder, 'setSpanKind', constant($kindConst));
 
-        if (is_object($kinded)) {
-            $builder = $kinded;
+            if (is_object($kinded)) {
+                $builder = $kinded;
+            }
         }
 
         $span = $this->call($builder, 'startSpan');

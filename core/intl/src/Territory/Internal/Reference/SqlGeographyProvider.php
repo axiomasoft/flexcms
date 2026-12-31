@@ -219,8 +219,8 @@ final readonly class SqlGeographyProvider implements GeographyProvider
             'sourceId' => $row->source_id,
             'kind' => $row->kind,
             'names' => json_decode(TypedValue::text($row->names), true),
-            'countryKey' => $row->country_key ? json_decode(TypedValue::text($row->country_key), true) : null,
-            'coordinates' => $row->coordinates ? json_decode(TypedValue::text($row->coordinates), true) : null,
+            'countryKey' => is_string($row->country_key ?? null) && $row->country_key !== '' ? json_decode($row->country_key, true) : null,
+            'coordinates' => is_string($row->coordinates ?? null) && $row->coordinates !== '' ? json_decode($row->coordinates, true) : null,
             'timezones' => json_decode(TypedValue::text($row->timezones), true),
             'provenance' => json_decode(TypedValue::text($row->provenance), true),
         ];

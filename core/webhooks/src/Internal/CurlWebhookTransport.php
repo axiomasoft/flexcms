@@ -20,7 +20,7 @@ final class CurlWebhookTransport implements WebhookHttpTransport
 
     public function send(ValidatedWebhookRequest $request): WebhookHttpResult
     {
-        $startedAt = hrtime(true);
+        $startedAt = (int) hrtime(true);
 
         if (! function_exists('curl_init')) {
             return $this->failure(errorCode: WebhookFailureReason::TransportFailure, startedAt: $startedAt);

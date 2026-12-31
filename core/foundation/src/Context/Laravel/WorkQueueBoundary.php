@@ -147,6 +147,7 @@ final class WorkQueueBoundary implements Resettable
         }
     }
 
+    /** @param Closure(object, string): mixed $callback */
     public function invoke(Job $job, Closure $callback): mixed
     {
         $key = array_key_last($this->frames);
@@ -166,7 +167,12 @@ final class WorkQueueBoundary implements Resettable
                 throw new ScopeContextMismatch('Invalid declared work handler.');
             }
 
-            return $callback(($this->application)()->make($class), $method);
+            $handler = ($this->application)()->make($class);
+            if (! is_object($handler)) {
+                throw new ScopeContextMismatch('Declared work handler must resolve to an object.');
+            }
+
+            return $callback($handler, $method);
         };
 
         try {

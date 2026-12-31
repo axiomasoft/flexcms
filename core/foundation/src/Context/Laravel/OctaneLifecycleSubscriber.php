@@ -121,36 +121,26 @@ final class OctaneLifecycleSubscriber
     private function resetResolvedFrameworkState(ContainerContract $container): void
     {
         if ($container->resolved('auth')) {
-            $auth = $container->make('auth');
-            if (is_object($auth) && method_exists($auth, 'forgetGuards')) {
-                $auth->forgetGuards();
-            }
+            $container->make('auth')->forgetGuards();
         }
 
         if ($container->resolved('session')) {
             $session = $container->make('session');
-            if (is_object($session) && method_exists($session, 'getDrivers')) {
-                $drivers = $session->getDrivers();
-                if (is_iterable($drivers)) {
-                    foreach ($drivers as $driver) {
-                        if (! is_object($driver)) {
-                            continue;
-                        }
-                        if (method_exists($driver, 'flush')) {
-                            $driver->flush();
-                        }
-                        if (method_exists($driver, 'setId')) {
-                            $driver->setId(null);
-                        }
-                        if (method_exists($driver, 'setExists')) {
-                            $driver->setExists(false);
-                        }
-                    }
+            foreach ($session->getDrivers() as $driver) {
+                if (! is_object($driver)) {
+                    continue;
+                }
+                if (method_exists($driver, 'flush')) {
+                    $driver->flush();
+                }
+                if (method_exists($driver, 'setId')) {
+                    $driver->setId(null);
+                }
+                if (method_exists($driver, 'setExists')) {
+                    $driver->setExists(false);
                 }
             }
-            if (is_object($session) && method_exists($session, 'forgetDrivers')) {
-                $session->forgetDrivers();
-            }
+            $session->forgetDrivers();
         }
     }
 }

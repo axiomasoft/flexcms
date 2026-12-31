@@ -55,7 +55,8 @@ final readonly class LocalTenantStorage implements TenantStorage
             }
 
             if ($file->isFile()) {
-                $size += $file->getSize();
+                $fileSize = $file->getSize();
+                $size += $fileSize !== false ? $fileSize : 0;
             }
         }
 

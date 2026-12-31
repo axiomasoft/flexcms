@@ -54,7 +54,7 @@ final readonly class PostgresDdlExecutor
             $qualified = IndexCatalogue::identifier(SchemaValue::text($spec['namespace'])).'.';
             $name = IndexCatalogue::identifier(SchemaValue::text($spec['name']));
 
-            if ($object !== null && ($retire !== null || ! $object->indisvalid || ! $object->indisready || ! $object->indislive)) {
+            if ($object !== null && ($retire !== null || $object->indisvalid !== true || $object->indisready !== true || $object->indislive !== true)) {
                 $session->assertOwner();
                 $this->guardDispatch(db: $db, scope: $scope, claim: $claim);
                 $db->statement('DROP INDEX CONCURRENTLY '.$qualified.$name);
@@ -81,7 +81,7 @@ final readonly class PostgresDdlExecutor
                 }
                 $actual = IndexCatalogue::inspect(db: $db, spec: $spec);
 
-                if (($retire === null && ($actual === null || ! $actual->indisready || ! $actual->indisvalid || ! $actual->indislive))
+                if (($retire === null && ($actual === null || $actual->indisready !== true || $actual->indisvalid !== true || $actual->indislive !== true))
                     || ($retire !== null && $actual !== null)) {
                     throw new SchemaConflict('index-acknowledgement-mismatch');
                 }

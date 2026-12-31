@@ -114,7 +114,7 @@ final readonly class SqlOutboxRelay implements OutboxRelay
     #[Override]
     public function releaseWithBackoff(LeasedMessage $message, Throwable $error): void
     {
-        $delay = min($this->backoffCapSeconds, 2 ** $message->attempt);
+        $delay = min($this->backoffCapSeconds, (int) (2 ** $message->attempt));
         if (! $this->driver->fail($this->connection, $message->rowId, $message->leaseOwner, get_debug_type($error), $delay)) {
             throw OutboxLeaseLost::superseded($message->envelope->messageId);
         }

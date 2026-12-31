@@ -27,6 +27,7 @@ final class RequestLocaleScope
         return $this->stack[array_key_last($this->stack)];
     }
 
+    /** @param callable(): mixed $callback */
     public function run(LocaleResolution $resolution, callable $callback): mixed
     {
         $this->push(resolution: $resolution);
