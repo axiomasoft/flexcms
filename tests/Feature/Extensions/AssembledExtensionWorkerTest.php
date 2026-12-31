@@ -1,0 +1,440 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Extensions;
+
+use AzGuard\AzGuard;
+use AzGuard\Kernel\Identity\AssignmentScopeRef;
+use Flex\Extensions\ApplyPackage;
+use Flex\Extensions\ClaimRequest;
+use Flex\Extensions\Exceptions\ExtensionException;
+use Flex\Extensions\Packman\HandlerPolicy;
+use Flex\Extensions\ReadGrant;
+use Flex\Extensions\RequestInstall;
+use Flex\Foundation\Context\ConfiguredInstallation;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Context\Data\PhysicalBinding;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ExecutionContextRunner;
+use Flex\Foundation\Context\Laravel\DatabaseScopeControl;
+use Flex\Foundation\Context\Laravel\WorkAuthentication;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Identity\Models\StaffUser;
+use Illuminate\Filesystem\Filesystem;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Symfony\Component\Process\Process;
+use Tenant\Data\Context\Purpose;
+use Tenant\Enums\IsolationMode;
+use Tests\Support\AssembledAppTestCase;
+use Tests\Support\Publisher\PublisherKeyring;
+use Tests\Support\TestEnvironment;
+
+require_once dirname(__DIR__, 2).'/Support/Publisher/PublisherKeyring.php';
+
+/**
+ * End-to-end R-07 verification of `flex:extensions:run` on the assembled application
+ * with real AccessChecker, AzGuard, StaffUser, ExecutionContextRunner, EnsureHandler,
+ * GuardedModuleLifecycle (`mod_modules`), DatabaseScopeControl (`pg-control`), and PackageStore.
+ */
+final class AssembledExtensionWorkerTest extends AssembledAppTestCase
+{
+    private const string EPOCH = '1111111111111111111111111111111111111111111111111111111111111111';
+
+    private string $tempDir = '';
+
+    private string $storageDir = '';
+
+    private string $trustFile = '';
+
+    private string $topologyFile = '';
+
+    private string $controlSchema = '';
+
+    private string $deploymentId = '';
+
+    private string $entitlementId = '';
+
+    private ?PublisherKeyring $keys = null;
+
+    public static function setUpBeforeClass(): void
+    {
+        parent::setUpBeforeClass();
+        $root = dirname(__DIR__, 3);
+        if (! is_file($root.'/bootstrap/cache/modules.php')) {
+            $process = new Process([PHP_BINARY, $root.'/artisan', 'modules:compile'], $root);
+            $process->setTimeout(60);
+            $process->run();
+            self::assertTrue($process->isSuccessful(), "modules:compile failed:\n".$process->getOutput()."\n".$process->getErrorOutput());
+        }
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $root = dirname(__DIR__, 3);
+        $this->controlSchema = 'assembled_ext_ctrl_'.bin2hex(random_bytes(4));
+        $this->deploymentId = (string) Str::uuid7();
+        $this->entitlementId = (string) Str::uuid7();
+
+        $this->tempDir = sys_get_temp_dir().'/flex-ext-worker-'.bin2hex(random_bytes(6));
+        $this->storageDir = $this->tempDir.'/storage';
+        $this->trustFile = $this->tempDir.'/trust.json';
+        $this->topologyFile = $this->tempDir.'/topology.json';
+        mkdir($this->storageDir, 0700, true);
+        chmod($this->storageDir, 0700);
+
+        $this->keys = PublisherKeyring::deterministicTestFixture();
+        file_put_contents($this->trustFile, json_encode($this->keys->trustRoots()->toArray(), JSON_THROW_ON_ERROR));
+
+        $ctrlDbConfig = TestEnvironment::pgConnectionConfig('control');
+        $this->app['config']->set('database.connections.control', ['search_path' => $this->controlSchema] + $ctrlDbConfig);
+
+        /** @var object{cluster: string, db: string} $appIdentity */
+        $appIdentity = DB::connection('pgsql')->selectOne('SELECT system_identifier::text AS cluster, current_database() AS db FROM pg_control_system()');
+        /** @var object{cluster: string, db: string} $ctrlIdentity */
+        $ctrlIdentity = DB::connection('control')->selectOne('SELECT system_identifier::text AS cluster, current_database() AS db FROM pg_control_system()');
+
+        file_put_contents($this->topologyFile, json_encode([
+            'deployment' => $this->deploymentId,
+            'installation' => $this->installationId,
+            'appDatabase' => $appIdentity->db,
+            'appCluster' => $appIdentity->cluster,
+            'appRecovery' => 'app-recovery-1',
+            'controlDatabase' => $ctrlIdentity->db,
+            'controlCluster' => $ctrlIdentity->cluster,
+            'controlRecovery' => 'control-recovery-1',
+        ], JSON_THROW_ON_ERROR));
+        chmod($this->topologyFile, 0600);
+
+        $this->app['config']->set('corex.scope.deployment_id', $this->deploymentId);
+        $this->app['config']->set('corex.scope.control_connection', 'control');
+        $this->app['config']->set('corex-operations.schema.tenant.database', $appIdentity->db);
+        $this->app['config']->set('corex-operations.schema.budget.database', $ctrlIdentity->db);
+        $this->app['config']->set('flexcms.installation_id', $this->installationId);
+        $this->app['config']->set('flexcms.restore_epoch', self::EPOCH);
+        $this->app['config']->set('flexcms.topology_path', $this->topologyFile);
+        $this->app['config']->set('flexcms.profile', 'cms');
+        $this->app->instance(ConfiguredInstallation::class, new ConfiguredInstallation($this->installationId, restoreEpoch: self::EPOCH));
+
+        putenv('FLEXCMS_EXTENSION_STORAGE='.$this->storageDir);
+        putenv('FLEXCMS_EXTENSION_TRUST='.$this->trustFile);
+        putenv('FLEXCMS_EXTENSION_CATALOG');
+
+        // Prepare isolated control schema with scp_routes/scp_tickets.
+        DB::connection('control')->statement('DROP SCHEMA IF EXISTS '.$this->controlSchema.' CASCADE');
+        DB::connection('control')->statement('CREATE SCHEMA '.$this->controlSchema);
+        self::assertSame(0, Artisan::call('migrate', [
+            '--database' => 'control',
+            '--path' => $root.'/core/system/database/migrations/control/2026_12_15_000010_install_scp_control.php',
+            '--realpath' => true,
+            '--force' => true,
+        ]), Artisan::output());
+
+        // Migrate app-side tables required by extensions, installation marker, and Packman module lifecycle.
+        foreach ([
+            'core/extensions/database/migrations',
+            'core/system/database/migrations/tenant',
+            'core/foundation/database/migrations/tenant',
+            'extra/vendors/packman/packages/modules/database/migrations/tenant',
+        ] as $path) {
+            self::assertSame(0, Artisan::call('migrate', [
+                '--path' => $root.'/'.$path,
+                '--realpath' => true,
+                '--force' => true,
+            ]), Artisan::output());
+        }
+
+        // Register open physical binding for the boxed account used by SingleAccountResolver.
+        $boxedAccount = $this->app->make(TenantContextResolver::class)->current()->account;
+        $bindingId = (string) Str::uuid7();
+        $accountIncarnation = (string) Str::uuid7();
+        $this->app->make(DatabaseScopeControl::class)->register(
+            $boxedAccount->id,
+            new PhysicalBinding(
+                deploymentId: $this->deploymentId,
+                bindingId: $bindingId,
+                bindingGeneration: 1,
+                accountIncarnation: $accountIncarnation,
+                restoreEpoch: self::EPOCH,
+                mode: 'open',
+                controlRevision: 1,
+            ),
+        );
+
+        DB::table('sys_installations')->insert([
+            'installation_id' => $this->installationId,
+            'edition' => 'cms',
+            'activation_id' => (string) Str::uuid7(),
+            'deployment_id' => $this->deploymentId,
+            'account_id' => $boxedAccount->id,
+            'binding_id' => $bindingId,
+            'binding_generation' => 1,
+            'account_incarnation' => $accountIncarnation,
+            'restore_epoch' => self::EPOCH,
+            'desired_release' => 'r1',
+            'active_release' => 'r1',
+            'stage' => 'ready',
+            'updated_at' => now(),
+        ]);
+    }
+
+    protected function tearDown(): void
+    {
+        putenv('FLEXCMS_EXTENSION_STORAGE');
+        putenv('FLEXCMS_EXTENSION_CATALOG');
+        putenv('FLEXCMS_EXTENSION_TRUST');
+        if ($this->controlSchema !== '') {
+            DB::connection('control')->statement('DROP SCHEMA IF EXISTS '.$this->controlSchema.' CASCADE');
+        }
+        if ($this->tempDir !== '') {
+            (new Filesystem)->deleteDirectory($this->tempDir);
+        }
+        parent::tearDown();
+    }
+
+    public function test_worker_takes_signed_package_from_requested_to_enabled_and_read_grant_allows_render(): void
+    {
+        $staff = $this->createStaffWithInstallGrant();
+        [$digest, $ctx] = $this->seedSignedPackageAndRequest($staff, 'op-worker-enable-1');
+
+        self::assertSame(0, Artisan::call('flex:extensions:run', [
+            '--once' => true,
+            '--installation' => $this->installationId,
+            '--epoch' => self::EPOCH,
+        ]), Artisan::output());
+
+        $req = DB::table('ext_requests')->where('operation_key', 'op-worker-enable-1')->first();
+        self::assertNotNull($req);
+        self::assertSame('enabled', $req->stage);
+        self::assertNull($req->lease_owner);
+
+        self::assertSame('active', DB::table('ext_packages')->where('package_id', 'pickup.terms')->value('status'));
+        $grant = DB::table('ext_scope_grants')->where('package_id', 'pickup.terms')->first();
+        self::assertNotNull($grant);
+        self::assertTrue((bool) $grant->enabled);
+        self::assertSame(1, $grant->grant_version);
+
+        $moduleState = DB::table('mod_modules')->where('name', HandlerPolicy::MODULE)->value('state');
+        self::assertSame('enabled', $moduleState);
+
+        $ref = ReadGrant::reference('pickup.terms', $digest, 1);
+        $decision = $this->app->make(ReadGrant::class)->forRender($ctx, $ref, 1, $this->keyring()->trustRoots());
+        self::assertSame([
+            'allowed' => true,
+            'fallback' => false,
+            'grantVersion' => 1,
+            'reason' => 'allowed',
+        ], $decision);
+    }
+
+    public function test_worker_reads_installation_and_epoch_from_configured_installation(): void
+    {
+        $staff = $this->createStaffWithInstallGrant();
+        $this->seedSignedPackageAndRequest($staff, 'op-worker-configured-1');
+
+        self::assertSame(0, Artisan::call('flex:extensions:run', ['--once' => true]), Artisan::output());
+
+        $req = DB::table('ext_requests')->where('operation_key', 'op-worker-configured-1')->first();
+        self::assertNotNull($req);
+        self::assertSame('enabled', $req->stage);
+    }
+
+    public function test_worker_rejects_when_requester_deactivated_after_request(): void
+    {
+        $staff = $this->createStaffWithInstallGrant();
+        [$digest, $ctx] = $this->seedSignedPackageAndRequest($staff, 'op-worker-deactivated-1');
+
+        $staff->forceFill(['is_active' => false])->save();
+
+        self::assertSame(1, Artisan::call('flex:extensions:run', [
+            '--once' => true,
+            '--installation' => $this->installationId,
+            '--epoch' => self::EPOCH,
+        ]));
+
+        $req = DB::table('ext_requests')->where('operation_key', 'op-worker-deactivated-1')->first();
+        self::assertNotNull($req);
+        self::assertSame('rejected', $req->stage);
+        self::assertSame('forbidden', $req->error_code);
+        self::assertSame(0, DB::table('ext_scope_grants')->count());
+
+        $ref = ReadGrant::reference('pickup.terms', $digest, 1);
+        self::assertFalse($this->app->make(ReadGrant::class)->forRender($ctx, $ref, 1, $this->keyring()->trustRoots())['allowed']);
+    }
+
+    public function test_worker_rejects_when_grant_revoked_after_request(): void
+    {
+        $staff = $this->createStaffWithInstallGrant();
+        $this->seedSignedPackageAndRequest($staff, 'op-worker-revoked-1');
+
+        $this->app->make(AzGuard::class)
+            ->panel('admin')
+            ->for($staff)
+            ->revokePermission('extensions.install', on: AssignmentScopeRef::of('site', $this->siteId));
+
+        self::assertSame(1, Artisan::call('flex:extensions:run', [
+            '--once' => true,
+            '--installation' => $this->installationId,
+            '--epoch' => self::EPOCH,
+        ]));
+
+        $req = DB::table('ext_requests')->where('operation_key', 'op-worker-revoked-1')->first();
+        self::assertNotNull($req);
+        self::assertSame('rejected', $req->stage);
+        self::assertSame('forbidden', $req->error_code);
+        self::assertSame(0, DB::table('ext_scope_grants')->count());
+    }
+
+    public function test_worker_rejects_claim_without_subject_id(): void
+    {
+        $staff = $this->createStaffWithInstallGrant();
+        $this->seedSignedPackageAndRequest($staff, 'op-worker-nosubject-1');
+
+        DB::table('ext_requests')
+            ->where('operation_key', 'op-worker-nosubject-1')
+            ->update(['subject_id' => null]);
+
+        self::assertSame(1, Artisan::call('flex:extensions:run', [
+            '--once' => true,
+            '--installation' => $this->installationId,
+            '--epoch' => self::EPOCH,
+        ]));
+
+        $req = DB::table('ext_requests')->where('operation_key', 'op-worker-nosubject-1')->first();
+        self::assertNotNull($req);
+        self::assertSame('rejected', $req->stage);
+        self::assertSame('forbidden', $req->error_code);
+        self::assertSame(0, DB::table('ext_scope_grants')->count());
+    }
+
+    public function test_worker_refuses_to_run_without_installation_identity(): void
+    {
+        $this->app->instance(ConfiguredInstallation::class, new ConfiguredInstallation(''));
+
+        self::assertSame(1, Artisan::call('flex:extensions:run', ['--once' => true]));
+        self::assertStringContainsString('missing_installation_or_epoch', Artisan::output());
+    }
+
+    public function test_lost_lease_does_not_write_grant_or_mark_rejected(): void
+    {
+        $staff = $this->createStaffWithInstallGrant();
+        [, $ctx] = $this->seedSignedPackageAndRequest($staff, 'op-worker-leaselost-1');
+
+        $claim = $this->app->make(ClaimRequest::class)->next($this->installationId, self::EPOCH);
+        self::assertInstanceOf(\stdClass::class, $claim);
+
+        self::assertIsInt($claim->lease_no);
+        // Simulate another worker stealing the lease before ApplyPackage runs.
+        DB::table('ext_requests')
+            ->where('operation_key', 'op-worker-leaselost-1')
+            ->update([
+                'lease_no' => $claim->lease_no + 1,
+                'lease_owner' => (string) Str::uuid7(),
+            ]);
+
+        $runner = $this->app->make(ExecutionContextRunner::class);
+        $workAuth = $this->app->make(WorkAuthentication::class);
+        $apply = $this->app->make(ApplyPackage::class);
+
+        try {
+            $runner->run($ctx, new Purpose('extensions:apply'), static function (ExecutionContext $activeCtx) use ($apply, $claim, $staff, $workAuth): void {
+                $workAuth->run($staff, static function () use ($apply, $claim, $activeCtx, $staff): void {
+                    $apply->handle($claim, $activeCtx, $staff);
+                });
+            });
+            self::fail('Expected ExtensionException(lease_lost).');
+        } catch (ExtensionException $e) {
+            self::assertSame('lease_lost', $e->errorCode);
+        }
+
+        $req = DB::table('ext_requests')->where('operation_key', 'op-worker-leaselost-1')->first();
+        self::assertNotNull($req);
+        self::assertSame('claimed', $req->stage);
+        self::assertSame(0, DB::table('ext_scope_grants')->count());
+    }
+
+    private function createStaffWithInstallGrant(): StaffUser
+    {
+        $this->enterSite($this->siteId);
+        $staff = $this->createStaff();
+        $this->app->make(AzGuard::class)
+            ->panel('admin')
+            ->for($staff)
+            ->grantPermission('extensions.install', on: AssignmentScopeRef::of('site', $this->siteId));
+
+        return $staff;
+    }
+
+    /** @return array{0: string, 1: ExecutionContext} */
+    private function seedSignedPackageAndRequest(StaffUser $staff, string $operationKey): array
+    {
+        $keyring = $this->keyring();
+        $bytes = $keyring->signEnvelope('block_data', [
+            'format' => 'block-data.v1',
+            'kid' => $keyring->keyForRole('block_data')['kid'],
+            'publisher' => 'issuer-test',
+            'packageId' => 'pickup.terms',
+            'version' => '1.0.0',
+            'renderer' => 'notice.v1',
+            'hostContract' => 'extension.v1',
+            'allowedProfiles' => ['cms', 'store'],
+            'fields' => [['key' => 'caption', 'type' => 'plainText', 'required' => true, 'maxLength' => 80]],
+            'values' => ['caption' => 'Покажите номер заказа при выдаче'],
+            'fallback' => 'pickup-info-link',
+            'permissions' => [],
+        ]);
+        $digest = hash('sha256', $bytes);
+        file_put_contents($this->storageDir.'/'.$digest.'.json', $bytes);
+        chmod($this->storageDir.'/'.$digest.'.json', 0600);
+
+        DB::table('ext_purchases')->updateOrInsert(
+            ['installation_id' => $this->installationId, 'package_id' => 'pickup.terms'],
+            [
+                'entitlement_id' => $this->entitlementId,
+                'receipt_digest' => $digest,
+                'status' => 'active',
+                'site_id' => $this->siteId,
+                'publisher' => 'issuer-test',
+                'version' => '1.0.0',
+                'profile' => 'cms',
+                'expires_at' => null,
+                'revoked_at' => null,
+            ],
+        );
+
+        $ctx = new ExecutionContext(
+            installationId: $this->installationId,
+            tenantId: $this->installationId,
+            isolationMode: IsolationMode::Single,
+            scope: new ScopeDimension($this->installationId, 'site', $this->siteId),
+            locale: 'ru',
+            channel: 'cli',
+            restoreEpoch: self::EPOCH,
+            appId: ExecutionContext::defaultAppIdForInstallation($this->installationId),
+        );
+
+        $this->app->make(ExecutionContextRunner::class)->run($ctx, new Purpose('extensions:request'), function (ExecutionContext $activeCtx) use ($staff, $digest, $operationKey): void {
+            $this->app->make(RequestInstall::class)->handle($activeCtx, $staff, [
+                'action' => 'install',
+                'operation' => $operationKey,
+                'package' => 'pickup.terms',
+                'purchase' => $this->entitlementId,
+                'version' => '1.0.0',
+                'digest' => $digest,
+                'expected' => 0,
+                'release' => 'r1',
+            ]);
+        });
+
+        return [$digest, $ctx];
+    }
+
+    private function keyring(): PublisherKeyring
+    {
+        return $this->keys ?? throw new \LogicException('Keyring not initialized.');
+    }
+}

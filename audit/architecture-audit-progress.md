@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** R-07 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, R-12, and R-13 are done).
+**Next node:** A-01 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, R-12, R-13, and R-07 are done).
 
 ## Coverage
 
@@ -197,3 +197,11 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Registered `flex:blocks:compile` via `RuntimeConfigGate::allowBuildCommand()` and wired `modules:compile` (with `APP_ENV=testing`) + `flex:blocks:compile` into `tools/release/build-editions.php` for both `cms` and `agency`; updated `FullInstallerTest` to verify the pre-compiled release directly from `application.zip`.
 - Added `BlockReleaseUnavailableException::render()` returning `503 release_unavailable` (problem+json for API/content/MCP, HTML for public pages) and required `BlockRegistry` in `PublicationServiceProvider`'s `ReadPage::class` binding so `/api/v1/page` fails closed with `503 release_unavailable` when no release is active.
 - Verified by `BlockReleaseCommandTest` (5/5, 89 assertions), `FullInstallerTest`, reproducible builds (`editions/cms` and `editions/agency` bit-for-bit identical via `compare-editions.php`), `phpbench` (16/16), `route:cache`/`route:clear`, `vendor-verify`, full `qa` (402 unit, 66 arch, 14 integration, 3 octane), and full `pg` (212/212, 6,023 assertions).
+
+### R-07: Extension worker runs under requester staff principal with required EnsureHandler (28c8615c)
+
+- Made `EnsureHandler` required in `ApplyPackage` (bound explicitly in `ExtensionsServiceProvider`) and refused claims without non-empty `subject_id`.
+- Updated `RunRequests` (`flex:extensions:run`) to resolve `--installation`/`--epoch` with fallback to `ConfiguredInstallation` (failing with `missing_installation_or_epoch` when missing/invalid), build `ExecutionContext` from the claim, resolve requesting `StaffUser` (scoped to `installation_id`, implementing `RevocablePrincipal` so deactivation revocation is enforced), and execute inside `ExecutionContextRunner::run(..., new Purpose('extensions:apply'))` + `WorkAuthentication::run()`.
+- Bound `SetupPhysicalBindingVerifier` as `PhysicalBindingVerifier` in `SetupServiceProvider` so `GuardedModuleLifecycle` and `DeploymentHealth` verify topology in non-tenancy editions.
+- Updated isolated Capsule tests (`ExtensionTestCase`, `ExtensionDataNoDdlTest`, `ExtensionEnableNoAutoPublishTest`, `ExtensionLeaseCasTest`) to pass `EnsureHandler`, refreshed edition dist pins, and added `tests/Feature/Extensions/AssembledExtensionWorkerTest.php` (7/7, 127 assertions, zero container doubles on real PG17 app + control clusters).
+- Verified by reproducible builds (`editions/cms` 18,090 files & `editions/agency` 18,115 files bit-for-bit identical via `compare-editions.php`), `route:cache`/`route:clear`, `vendor-verify`, full `qa` (402 unit, 66 arch, 14 integration, 3 octane), and full `pg` (219/219, 6,151 assertions).

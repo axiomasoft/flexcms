@@ -5,7 +5,12 @@ declare(strict_types=1);
 namespace Tests\Feature\Extensions;
 
 use Flex\Access\Contracts\AccessChecker;
+use Flex\Extensions\ClaimRequest;
+use Flex\Extensions\Packman\HandlerPolicy;
 use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Context\Data\AccountRef;
+use Flex\Foundation\Context\Data\TenantContext;
 use Flex\Foundation\Context\Enums\PrincipalType;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
@@ -16,6 +21,11 @@ use Illuminate\Events\Dispatcher;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Facade;
+use Packman\Modules\Contracts\Lifecycle\ModuleActivationGate;
+use Packman\Modules\Contracts\Lifecycle\ModuleLifecycle;
+use Packman\Modules\Data\Lifecycle\ModuleStatus;
+use Packman\Modules\Enums\Lifecycle\DisableReason;
+use Packman\Modules\Enums\Lifecycle\ModuleState;
 use PHPUnit\Framework\TestCase;
 use Tenant\Enums\IsolationMode;
 use Tests\Support\Publisher\PublisherKeyring;
@@ -82,6 +92,67 @@ abstract class ExtensionTestCase extends TestCase
             public function canOnRecord(Principal $p, string $action, object $record): bool
             {
                 return true;
+            }
+        });
+
+        $boxedContext = new TenantContext(
+            account: new AccountRef(self::TENANT_ID, 'boxed', 'active', [], []),
+            workspace: null,
+            boxed: true,
+        );
+        $app->singleton(ClaimRequest::class);
+        $app->singleton(HandlerPolicy::class);
+        $app->instance(TenantContextResolver::class, new readonly class($boxedContext) implements TenantContextResolver
+        {
+            public function __construct(private TenantContext $context) {}
+
+            public function current(): TenantContext
+            {
+                return $this->context;
+            }
+        });
+        $app->singleton(ModuleActivationGate::class, static fn (Application $c): ModuleActivationGate => $c->make(HandlerPolicy::class));
+        $app->singleton(ModuleLifecycle::class, static fn (): ModuleLifecycle => new class implements ModuleLifecycle
+        {
+            private ModuleState $state = ModuleState::Available;
+
+            public function enable(string $module, string $edition = 'standard', bool $cascade = false): void
+            {
+                if ($module === HandlerPolicy::MODULE) {
+                    $this->state = ModuleState::Enabled;
+                }
+            }
+
+            public function disable(string $module, DisableReason $reason, bool $cascade = false): void
+            {
+                if ($module === HandlerPolicy::MODULE) {
+                    $this->state = ModuleState::Disabled;
+                }
+            }
+
+            public function uninstall(string $module, bool $keepData = true): void
+            {
+                if ($module === HandlerPolicy::MODULE) {
+                    $this->state = ModuleState::Purged;
+                }
+            }
+
+            public function upgrade(string $module): void {}
+
+            public function repair(string $module): void {}
+
+            public function status(string $module): ModuleStatus
+            {
+                $dbVersion = $this->state === ModuleState::Available ? null : '1.0.0';
+
+                return new ModuleStatus(
+                    name: $module,
+                    state: $this->state,
+                    codeVersion: '1.0.0',
+                    dbVersion: $dbVersion,
+                    pendingUpgrade: false,
+                    edition: 'standard',
+                );
             }
         });
 

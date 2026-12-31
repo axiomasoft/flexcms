@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Setup;
 
+use Flex\Foundation\Context\Contracts\PhysicalBindingVerifier;
 use Flex\Schema\Contracts\VendorMigrationResolver;
 use Flex\Setup\Contracts\ProfileRuntimeContext;
 use Flex\Setup\Http\ClosedInstallController;
@@ -23,6 +24,7 @@ final class SetupServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(SetupStepRepository::class);
+        $this->app->scoped(PhysicalBindingVerifier::class, SetupPhysicalBindingVerifier::class);
 
         $config = $this->app->make(Repository::class);
         $legacyTags = $config->get('corex-schema.legacy_resolver_tags', []);
