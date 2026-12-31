@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Tenancy\Membership\Internal\Transport;
 
+use Flex\Kernel\Encoding\Base64Url;
 use Flex\Tenancy\Membership\Exceptions\CentralUnauthorized;
 use Packman\Attributes\Internal;
 
@@ -46,13 +47,10 @@ final readonly class JwsVerifier
 
     private static function decode(string $value): string
     {
-        if ($value === '' || preg_match('/^[a-zA-Z0-9_-]+$/D', $value) !== 1 || strlen($value) % 4 === 1) {
-            throw new CentralUnauthorized('Invalid JWS base64url.');
-        }
-        $decoded = base64_decode(strtr($value, '-_', '+/'), true);
+        $decoded = Base64Url::decodeStrict($value);
 
-        if ($decoded === false || rtrim(strtr(base64_encode($decoded), '+/', '-_'), '=') !== $value) {
-            throw new CentralUnauthorized('Noncanonical JWS base64url.');
+        if ($decoded === null) {
+            throw new CentralUnauthorized('Invalid or noncanonical JWS base64url.');
         }
 
         return $decoded;

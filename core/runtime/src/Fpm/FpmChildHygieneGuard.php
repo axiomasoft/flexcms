@@ -25,6 +25,8 @@ final class FpmChildHygieneGuard
 {
     private const string DEFAULT_SCOPED_KEY_PATTERN = '/\A[a-z0-9_.:-]+:(?:t|tenant):[^:]+:(?:g|gen|generation):[^:]+:/i';
 
+    private static ?string $lastCleanApcuSignature = null;
+
     private string $tmpBaseDir;
 
     private ?string $baselineCwd = null;
@@ -188,6 +190,11 @@ final class FpmChildHygieneGuard
         return preg_match($pattern, $key) === 1;
     }
 
+    public static function resetApcuSnapshotCache(): void
+    {
+        self::$lastCleanApcuSignature = null;
+    }
+
     /**
      * Scans live APCu user entries (when APCu is enabled) and returns true if any entry
      * lacks an explicit (tenant, generation) key and is not on the explicit shared allowlist.
@@ -199,6 +206,31 @@ final class FpmChildHygieneGuard
         string $scopedKeyPattern = self::DEFAULT_SCOPED_KEY_PATTERN,
     ): bool {
         if (! function_exists('apcu_enabled') || ! apcu_enabled() || ! function_exists('apcu_cache_info')) {
+            return false;
+        }
+
+        $summary = apcu_cache_info(true);
+        if (! is_array($summary)) {
+            return false;
+        }
+
+        $numEntries = is_int($summary['num_entries'] ?? null) ? $summary['num_entries'] : 0;
+        if ($numEntries === 0) {
+            self::$lastCleanApcuSignature = null;
+
+            return false;
+        }
+
+        $memSize = is_int($summary['mem_size'] ?? null) ? $summary['mem_size'] : 0;
+        $numInserts = is_int($summary['num_inserts'] ?? null) ? $summary['num_inserts'] : 0;
+        $signature = hash('sha256', implode('|', [
+            (string) $numEntries,
+            (string) $memSize,
+            (string) $numInserts,
+            $scopedKeyPattern,
+            implode("\0", $allowedSharedPrefixes),
+        ]));
+        if (self::$lastCleanApcuSignature === $signature) {
             return false;
         }
 
@@ -231,9 +263,13 @@ final class FpmChildHygieneGuard
                 continue;
             }
             if (! self::isScopedCacheKey($key, $scopedKeyPattern)) {
+                self::$lastCleanApcuSignature = null;
+
                 return true;
             }
         }
+
+        self::$lastCleanApcuSignature = $signature;
 
         return false;
     }

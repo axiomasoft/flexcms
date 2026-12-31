@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Cache;
 
+use Flex\Kernel\Runtime\Resettable;
+use Flex\Kernel\Support\AtomicFile;
+use Flex\Kernel\Support\BoundedCache;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Data\BlockSpec;
 use Flex\Render\Data\CompatibilityEntry;
@@ -18,15 +21,19 @@ use JsonException;
  * Combines Laravel Cache with atomically written, checksum-verified disk metadata so
  * retained previous-release registries survive across PHP-FPM requests (T11-R1-08).
  */
-final class PersistentReleaseStore
+final class PersistentReleaseStore implements Resettable
 {
     public const int DEFAULT_TTL_SECONDS = 86400 * 30;
 
-    /** @var array<string, BlockRegistry> */
-    private array $memory = [];
+    public const int DEFAULT_MAX_MEMORY_REGISTRIES = 64;
 
-    /** @var array<string, string> */
-    private array $invalidatedMemory = [];
+    public const int DEFAULT_MAX_MEMORY_INVALIDATIONS = 256;
+
+    /** @var BoundedCache<string, BlockRegistry> */
+    private BoundedCache $memory;
+
+    /** @var BoundedCache<string, string> */
+    private BoundedCache $invalidatedMemory;
 
     /** @var array<string, true> */
     private array $trackedIds = [];
@@ -38,14 +45,18 @@ final class PersistentReleaseStore
         ?string $storageDir = null,
         private readonly int $ttlSeconds = self::DEFAULT_TTL_SECONDS,
         private readonly ?string $storeName = null,
+        int $maxMemoryRegistries = self::DEFAULT_MAX_MEMORY_REGISTRIES,
+        int $maxMemoryInvalidations = self::DEFAULT_MAX_MEMORY_INVALIDATIONS,
     ) {
         $this->storageDir = $storageDir ?? self::defaultStorageDir();
+        $this->memory = new BoundedCache($maxMemoryRegistries);
+        $this->invalidatedMemory = new BoundedCache($maxMemoryInvalidations);
     }
 
     public function register(BlockRegistry $registry): void
     {
         $id = $registry->releaseId;
-        $this->memory[$id] = $registry;
+        $this->memory->put($id, $registry);
         $this->trackedIds[$id] = true;
 
         $envelope = $this->encodeEnvelope($registry);
@@ -55,7 +66,7 @@ final class PersistentReleaseStore
 
     public function invalidate(string $releaseId, string $reason = 'release_invalidated'): void
     {
-        $this->invalidatedMemory[$releaseId] = $reason;
+        $this->invalidatedMemory->put($releaseId, $reason);
         $this->trackedIds[$releaseId] = true;
 
         $payload = [
@@ -73,20 +84,21 @@ final class PersistentReleaseStore
 
     public function invalidationReason(string $releaseId): ?string
     {
-        if (isset($this->invalidatedMemory[$releaseId])) {
-            return $this->invalidatedMemory[$releaseId];
+        $inMemory = $this->invalidatedMemory->get($releaseId);
+        if ($inMemory !== null) {
+            return $inMemory;
         }
 
         $cached = $this->cacheStore()?->get($this->invalidationCacheKey($releaseId));
         if (is_array($cached) && is_string($cached['reason'] ?? null)) {
-            $this->invalidatedMemory[$releaseId] = $cached['reason'];
+            $this->invalidatedMemory->put($releaseId, $cached['reason']);
 
             return $cached['reason'];
         }
 
         $disk = $this->readDiskFile($this->invalidationDiskPath($releaseId));
         if (is_array($disk) && is_string($disk['reason'] ?? null)) {
-            $this->invalidatedMemory[$releaseId] = $disk['reason'];
+            $this->invalidatedMemory->put($releaseId, $disk['reason']);
             $this->cacheStore()?->put($this->invalidationCacheKey($releaseId), $disk, $this->boundedTtl());
 
             return $disk['reason'];
@@ -97,8 +109,9 @@ final class PersistentReleaseStore
 
     public function find(string $releaseId): ?BlockRegistry
     {
-        if (isset($this->memory[$releaseId])) {
-            return $this->memory[$releaseId];
+        $inMemory = $this->memory->get($releaseId);
+        if ($inMemory instanceof BlockRegistry) {
+            return $inMemory;
         }
 
         $envelope = $this->cacheStore()?->get($this->releaseCacheKey($releaseId));
@@ -114,7 +127,7 @@ final class PersistentReleaseStore
             return null;
         }
 
-        $this->memory[$releaseId] = $registry;
+        $this->memory->put($releaseId, $registry);
         $this->trackedIds[$releaseId] = true;
 
         return $registry;
@@ -122,7 +135,9 @@ final class PersistentReleaseStore
 
     public function forget(string $releaseId): void
     {
-        unset($this->memory[$releaseId], $this->invalidatedMemory[$releaseId]);
+        $this->memory->forget($releaseId);
+        $this->invalidatedMemory->forget($releaseId);
+        unset($this->trackedIds[$releaseId]);
         $this->cacheStore()?->forget($this->releaseCacheKey($releaseId));
         $this->cacheStore()?->forget($this->invalidationCacheKey($releaseId));
         @unlink($this->releaseDiskPath($releaseId));
@@ -132,16 +147,39 @@ final class PersistentReleaseStore
     public function clear(): void
     {
         $ids = array_unique([
-            ...array_keys($this->memory),
-            ...array_keys($this->invalidatedMemory),
+            ...$this->memory->keys(),
+            ...$this->invalidatedMemory->keys(),
             ...array_keys($this->trackedIds),
         ]);
         foreach ($ids as $id) {
             $this->forget($id);
         }
-        $this->memory = [];
-        $this->invalidatedMemory = [];
+        $this->flushMemory();
         $this->trackedIds = [];
+    }
+
+    /**
+     * Clears only in-process RAM caches without deleting durable cache or disk entries.
+     */
+    public function flushMemory(): void
+    {
+        $this->memory->clear();
+        $this->invalidatedMemory->clear();
+    }
+
+    public function memoryCount(): int
+    {
+        return $this->memory->count();
+    }
+
+    public function invalidationMemoryCount(): int
+    {
+        return $this->invalidatedMemory->count();
+    }
+
+    public function reset(): void
+    {
+        $this->flushMemory();
     }
 
     public function storageDir(): string
@@ -254,19 +292,15 @@ final class PersistentReleaseStore
         }
 
         try {
-            $json = json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
-        } catch (JsonException) {
-            return;
-        }
-
-        $tmp = $path.'.'.getmypid().'.'.bin2hex(random_bytes(4)).'.tmp';
-        if (@file_put_contents($tmp, $json, LOCK_EX) === false) {
-            @unlink($tmp);
-
-            return;
-        }
-        if (! @rename($tmp, $path)) {
-            @unlink($tmp);
+            AtomicFile::writeJson(
+                path: $path,
+                payload: $payload,
+                flags: JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES,
+                fileMode: 0644,
+                dirMode: 0755,
+            );
+        } catch (JsonException|\RuntimeException) {
+            // Non-fatal fallback: Laravel cache / in-memory cache still hold the entry.
         }
     }
 

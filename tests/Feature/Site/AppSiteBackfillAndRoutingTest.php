@@ -9,6 +9,7 @@ use Flex\Site\Exceptions\MisdirectedHostException;
 use Flex\Site\Http\ResolveSite;
 use Illuminate\Container\Container;
 use Illuminate\Database\Capsule\Manager as Capsule;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Facade;
@@ -131,10 +132,21 @@ final class AppSiteBackfillAndRoutingTest extends TestCase
         }
 
         // Host -> App -> Site -> 421 Misdirected Request.
+        $infoSchemaQueries = 0;
+        $conn->listen(static function (QueryExecuted $query) use (&$infoSchemaQueries): void {
+            if (str_contains(strtolower($query->sql), 'information_schema.columns')) {
+                $infoSchemaQueries++;
+            }
+        });
+
         $resolver = new ResolveSite($capsule->getDatabaseManager());
         $match = $resolver->resolve($installId, 'site.example', '/', $expectedAppId);
         self::assertSame($siteId, $match->siteId);
         self::assertSame($expectedAppId, $match->appId);
+
+        $matchSecond = $resolver->resolve($installId, 'site.example', '/', $expectedAppId);
+        self::assertSame($siteId, $matchSecond->siteId);
+        self::assertSame(1, $infoSchemaQueries, 'information_schema.columns must be queried at most once per connection.');
 
         $this->expectException(MisdirectedHostException::class);
         $resolver->resolve($installId, 'site.example', '/', $otherAppId);

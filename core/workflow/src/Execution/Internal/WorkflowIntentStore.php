@@ -11,6 +11,7 @@ use Flex\Foundation\Context\Data\ProviderObservation;
 use Flex\Foundation\Context\Enums\ProviderObservationKind;
 use Flex\Foundation\Data\Contracts\DataScopeCodec;
 use Flex\Foundation\Data\Data\DataScope;
+use Flex\Kernel\Support\TypedValue;
 use Flex\Workflow\Data\CaptureResult;
 use Flex\Workflow\Data\EngineProvider;
 use Flex\Workflow\Data\TriggerRequest;
@@ -85,11 +86,11 @@ final readonly class WorkflowIntentStore
             throw new LogicException('The conflicting workflow owner row disappeared.');
         }
 
-        if (! hash_equals(Value::text($existing->payload_hash), $digest)) {
+        if (! hash_equals(TypedValue::text($existing->payload_hash), $digest)) {
             return new CaptureResult(CaptureStatus::Conflict);
         }
 
-        return new CaptureResult(status: CaptureStatus::Existing, intentRef: Value::text($existing->id), digest: $digest);
+        return new CaptureResult(status: CaptureStatus::Existing, intentRef: TypedValue::text($existing->id), digest: $digest);
     }
 
     public static function proofReference(string $id, string $digest, string $effectKey): string
@@ -116,11 +117,11 @@ final readonly class WorkflowIntentStore
             $claims = [];
 
             foreach ($due as $row) {
-                $prior = Value::text($row->state);
+                $prior = TypedValue::text($row->state);
                 $first = $prior === 'pending' || $prior === 'retry-scheduled';
                 $state = $first ? 'claimed' : $prior;
-                $token = $first ? (string) Str::uuid7() : Value::text($row->claim_token);
-                $attempt = Value::integer($row->attempt) + (int) $first;
+                $token = $first ? (string) Str::uuid7() : TypedValue::text($row->claim_token);
+                $attempt = TypedValue::integer($row->attempt) + (int) $first;
                 $claim = (string) Str::uuid7();
                 $changes = [
                     'state' => $state, 'claim_token' => $token, 'worker_claim' => $claim,
@@ -137,15 +138,15 @@ final readonly class WorkflowIntentStore
     /** @param array<string, mixed> $changes */
     public function compareAndSet(Connection $db, DataScope $scope, object $row, string $expectedState, array $changes): bool
     {
-        return $this->scoped(db: $db, scope: $scope)->where('id', Value::text(Value::field(row: $row, name: 'id')))
-            ->where('state', $expectedState)->where('worker_claim', Value::text(Value::field(row: $row, name: 'worker_claim')))
-            ->where('claim_token', Value::text(Value::field(row: $row, name: 'claim_token')))->where('lease_until', '>', self::time($this->clock->now()))
+        return $this->scoped(db: $db, scope: $scope)->where('id', TypedValue::text(TypedValue::field(row: $row, name: 'id')))
+            ->where('state', $expectedState)->where('worker_claim', TypedValue::text(TypedValue::field(row: $row, name: 'worker_claim')))
+            ->where('claim_token', TypedValue::text(TypedValue::field(row: $row, name: 'claim_token')))->where('lease_until', '>', self::time($this->clock->now()))
             ->update($changes + ['updated_at' => self::time($this->clock->now())]) === 1;
     }
 
     public static function instanceConflict(object $row, ProviderObservation $observation, ?string $firstProviderRef): bool
     {
-        $instance = Value::field(row: $row, name: 'provider_instance');
+        $instance = TypedValue::field(row: $row, name: 'provider_instance');
 
         return in_array($observation->kind, [ProviderObservationKind::Accepted, ProviderObservationKind::Confirmed], true)
             && (($firstProviderRef !== null && ! hash_equals($firstProviderRef, $observation->reference))

@@ -10,9 +10,9 @@ use Flex\Foundation\Context\Data\OperationKey;
 use Flex\Foundation\Data\Data\DataScope;
 use Flex\Foundation\Data\Data\EntityHandle;
 use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Kernel\Support\TypedValue;
 use Flex\Search\Index\Contracts\IndexDriver;
 use Flex\Search\Index\Data\IndexTarget;
-use Flex\Search\Internal\Value;
 use Flex\Search\Rebuild\Contracts\RebuildWorker;
 use Flex\Search\Rebuild\Contracts\SearchRebuilds;
 use Flex\Search\Rebuild\Data\GenerationRef;
@@ -69,10 +69,10 @@ final readonly class RebuildJournal implements RebuildWorker, SearchRebuilds
             if ($run->state !== 'planned' || $lane->rebuild_id !== null || $lane->active_generation !== $run->from_generation) {
                 throw new LogicException('Search rebuild plan conflicts with the current generation.');
             }
-            $entity = new EntityHandle(Value::text($lane->entity));
+            $entity = new EntityHandle(TypedValue::text($lane->entity));
             $this->enlist(db: $db, scope: $scope, lane: $lane);
             $this->checkWitnesses(scope: $scope, entity: $entity, run: $run);
-            $dest = Value::integer($lane->last_generation) + 1;
+            $dest = TypedValue::integer($lane->last_generation) + 1;
             $allocation = (string) Str::uuid7();
             $uid = IndexTarget::uidFor(scope: $scope, entity: $entity, backend: $this->store->backend, cluster: $this->store->cluster, generation: $dest, allocationId: $allocation);
             $db->table('srch_generations')->insert(['lane_key' => $lane->lane_key, 'generation' => $dest, 'cluster' => $this->store->cluster,
@@ -112,7 +112,7 @@ final readonly class RebuildJournal implements RebuildWorker, SearchRebuilds
                 throw new LogicException('Search destination scan has not completed.');
             }
             $this->enlist(db: $db, scope: $scope, lane: $lane);
-            $this->checkWitnesses(scope: $scope, entity: new EntityHandle(Value::text($lane->entity)), run: $run);
+            $this->checkWitnesses(scope: $scope, entity: new EntityHandle(TypedValue::text($lane->entity)), run: $run);
             LaneStore::one(self::run(db: $db, lane: $lane, id: $ref->id)->where('state', 'catching-up')->update(['state' => 'barrier', 'barrier_seq' => $lane->last_allocated_seq]));
             LaneStore::one($db->table('srch_lanes')->where('lane_key', $lane->lane_key)->where('rebuild_id', $ref->id)
                 ->whereNull('freeze_seq')->update(['freeze_seq' => $lane->last_allocated_seq]));
@@ -136,7 +136,7 @@ final readonly class RebuildJournal implements RebuildWorker, SearchRebuilds
         $lane = $db->table(LaneStore::LANES)->useWritePdo()->where($this->store->identity($scope))->whereIn('lane_key',
             $db->table(LaneStore::RUNS)->select('lane_key')->where('rebuild_id', $ref->id))->firstOrFail();
         $gen = LaneStore::generation(db: $db, lane: $lane, number: $status->destination)->useWritePdo()->firstOrFail();
-        $entity = new EntityHandle(Value::text($lane->entity));
+        $entity = new EntityHandle(TypedValue::text($lane->entity));
 
         if ($status->state !== 'barrier' || $gen->state !== 'catching-up' || $gen->confirmed_seq !== $lane->freeze_seq
             || ! ($this->driver)()->canary($this->store->target(scope: $scope, entity: $entity, generation: $gen))) {
@@ -171,10 +171,10 @@ final readonly class RebuildJournal implements RebuildWorker, SearchRebuilds
             }
 
             if ($run->from_generation !== null) {
-                $previous = LaneStore::generation(db: $db, lane: $lane, number: Value::integer($run->from_generation))->firstOrFail();
+                $previous = LaneStore::generation(db: $db, lane: $lane, number: TypedValue::integer($run->from_generation))->firstOrFail();
 
                 if ($previous->state === 'active') {
-                    LaneStore::one(LaneStore::generation(db: $db, lane: $lane, number: Value::integer($run->from_generation))->where('state', 'active')->update(['state' => 'retained', 'retain_until' => $this->clock->now()->modify('+'.$this->retentionSeconds.' seconds')->format('Y-m-d H:i:s.uP')]));
+                    LaneStore::one(LaneStore::generation(db: $db, lane: $lane, number: TypedValue::integer($run->from_generation))->where('state', 'active')->update(['state' => 'retained', 'retain_until' => $this->clock->now()->modify('+'.$this->retentionSeconds.' seconds')->format('Y-m-d H:i:s.uP')]));
                 } elseif (! in_array($previous->state, ['quarantined', 'failed'], true)) {
                     throw new LogicException('Search source generation is no longer current.');
                 }
@@ -184,7 +184,7 @@ final readonly class RebuildJournal implements RebuildWorker, SearchRebuilds
             LaneStore::one($db->table('srch_lanes')->where('lane_key', $lane->lane_key)->where('rebuild_id', $ref->id)
                 ->where('active_generation', $run->from_generation)->where('freeze_seq', $run->barrier_seq)->update([
                     'active_generation' => $status->destination, 'writer_generation' => $status->destination,
-                    'next_seq' => Value::integer($run->barrier_seq) + 1, 'rebuild_id' => null, 'freeze_seq' => null]));
+                    'next_seq' => TypedValue::integer($run->barrier_seq) + 1, 'rebuild_id' => null, 'freeze_seq' => null]));
             LaneStore::one(self::run(db: $db, lane: $lane, id: $ref->id)->where('state', 'barrier')->update(['state' => 'published']));
             $requests = $db->table('srch_rebuilds')->where('lane_key', $lane->lane_key)->where('state', 'requested');
             (clone $requests)->where('mapping_digest', $run->mapping_digest)->update(['state' => 'satisfied']);
@@ -209,7 +209,7 @@ final readonly class RebuildJournal implements RebuildWorker, SearchRebuilds
             if ($lane->rebuild_id !== $ref->id || ! in_array($run->state, ['scanning', 'catching-up', 'barrier'], true)) {
                 throw new LogicException('Search rebuild cannot be cancelled.');
             }
-            LaneStore::one(LaneStore::generation(db: $db, lane: $lane, number: Value::integer($run->to_generation))->whereIn('state', ['allocated', 'scanning', 'catching-up'])
+            LaneStore::one(LaneStore::generation(db: $db, lane: $lane, number: TypedValue::integer($run->to_generation))->whereIn('state', ['allocated', 'scanning', 'catching-up'])
                 ->update(['state' => $run->rollback_of === null ? 'retired' : 'retained']));
             self::release(db: $db, lane: $lane, id: $ref->id, state: 'cancelled');
 
@@ -222,8 +222,8 @@ final readonly class RebuildJournal implements RebuildWorker, SearchRebuilds
         $next = 1;
 
         if ($lane->active_generation !== null) {
-            $old = LaneStore::generation(db: $db, lane: $lane, number: Value::integer($lane->active_generation))->firstOrFail();
-            $next = Value::integer($old->confirmed_seq) + 1;
+            $old = LaneStore::generation(db: $db, lane: $lane, number: TypedValue::integer($lane->active_generation))->firstOrFail();
+            $next = TypedValue::integer($old->confirmed_seq) + 1;
         }
         LaneStore::one($db->table('srch_lanes')->where('lane_key', $lane->lane_key)->where('rebuild_id', $id)
             ->update(['rebuild_id' => null, 'freeze_seq' => null, 'next_seq' => $next]));
@@ -241,27 +241,27 @@ final readonly class RebuildJournal implements RebuildWorker, SearchRebuilds
             $existing = $db->table(LaneStore::RUNS)->where('lane_key', $lane->lane_key)->where('rollback_of', $ref->id)->where('operation_key', $key)->first();
 
             if ($existing !== null) {
-                return new RebuildRef(Value::text($existing->rebuild_id));
+                return new RebuildRef(TypedValue::text($existing->rebuild_id));
             }
 
             if ($run->state !== 'published' || $run->from_generation === null || $lane->rebuild_id !== null
-                || $lane->active_generation !== $run->to_generation || Value::integer($lane->active_generation) !== $expected->value) {
+                || $lane->active_generation !== $run->to_generation || TypedValue::integer($lane->active_generation) !== $expected->value) {
                 throw new LogicException('Search rollback conflicts with the active pointer.');
             }
             $this->enlist(db: $db, scope: $scope, lane: $lane);
-            $dest = LaneStore::generation(db: $db, lane: $lane, number: Value::integer($run->from_generation))->where('state', 'retained')->lockForUpdate()->firstOrFail();
-            [$mapping, $policy] = ($this->projection)()->witnesses($scope, new EntityHandle(Value::text($lane->entity)));
+            $dest = LaneStore::generation(db: $db, lane: $lane, number: TypedValue::integer($run->from_generation))->where('state', 'retained')->lockForUpdate()->firstOrFail();
+            [$mapping, $policy] = ($this->projection)()->witnesses($scope, new EntityHandle(TypedValue::text($lane->entity)));
 
             if ($dest->mapping_digest !== $mapping || $dest->policy_digest !== $policy || $dest->retain_until === null
-                || new DateTimeImmutable(Value::text($dest->retain_until)) <= $this->clock->now()
-                || $db->table(LaneStore::DIRTY)->where('lane_key', $lane->lane_key)->where('seq', '>', $dest->confirmed_seq)->count() !== Value::integer($lane->last_allocated_seq) - Value::integer($dest->confirmed_seq)) {
+                || new DateTimeImmutable(TypedValue::text($dest->retain_until)) <= $this->clock->now()
+                || $db->table(LaneStore::DIRTY)->where('lane_key', $lane->lane_key)->where('seq', '>', $dest->confirmed_seq)->count() !== TypedValue::integer($lane->last_allocated_seq) - TypedValue::integer($dest->confirmed_seq)) {
                 throw new LogicException('Search rollback requires a new full rebuild.');
             }
             $id = (string) Str::uuid7();
             $db->table('srch_rebuilds')->insert(['rebuild_id' => $id, 'operation_key' => $key, 'rollback_of' => $ref->id, 'lane_key' => $lane->lane_key,
                 'from_generation' => $lane->active_generation, 'to_generation' => $dest->generation, 'mapping_digest' => $mapping, 'policy_digest' => $policy,
                 'state' => 'catching-up', 'start_seq' => $lane->last_allocated_seq]);
-            LaneStore::one(LaneStore::generation(db: $db, lane: $lane, number: Value::integer($dest->generation))->where('state', 'retained')->update(['state' => 'catching-up']));
+            LaneStore::one(LaneStore::generation(db: $db, lane: $lane, number: TypedValue::integer($dest->generation))->where('state', 'retained')->update(['state' => 'catching-up']));
             LaneStore::one($db->table('srch_lanes')->where('lane_key', $lane->lane_key)->whereNull('rebuild_id')->update(['rebuild_id' => $id]));
 
             return new RebuildRef($id);
@@ -271,7 +271,7 @@ final readonly class RebuildJournal implements RebuildWorker, SearchRebuilds
     private function enlist(ConnectionInterface $db, DataScope $scope, stdClass $lane): void
     {
         ReferenceWrites::enlist(connection: $db, scope: $scope, producer: 'flexcms/search', kind: 'search-lane', witness: [
-            'entity' => Value::text($lane->entity), 'backend' => $this->store->backend,
+            'entity' => TypedValue::text($lane->entity), 'backend' => $this->store->backend,
         ]);
     }
 
@@ -282,13 +282,13 @@ final readonly class RebuildJournal implements RebuildWorker, SearchRebuilds
 
     private function status(stdClass $run): RebuildStatus
     {
-        return new RebuildStatus(ref: new RebuildRef(Value::text($run->rebuild_id)), destination: Value::integer($run->to_generation), previous: self::nullableInt($run->from_generation),
-            barrier: self::nullableInt($run->barrier_seq), state: Value::text($run->state));
+        return new RebuildStatus(ref: new RebuildRef(TypedValue::text($run->rebuild_id)), destination: TypedValue::integer($run->to_generation), previous: self::nullableInt($run->from_generation),
+            barrier: self::nullableInt($run->barrier_seq), state: TypedValue::text($run->state));
     }
 
     private static function nullableInt(mixed $number): ?int
     {
-        return $number === null ? null : Value::integer($number);
+        return $number === null ? null : TypedValue::integer($number);
     }
 
     private function checkWitnesses(DataScope $scope, EntityHandle $entity, stdClass $run): void

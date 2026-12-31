@@ -17,84 +17,26 @@ parameters:
         - app
         - core/access/src
         - core/admin-kit/src
-        - core/foundation/src/Context/ScopeDimension.php
-        - core/foundation/src/Context/ExecutionContext.php
-        - core/foundation/src/Context/ContextCacheKey.php
-        - core/foundation/src/Context/UnboundContext.php
-        - core/foundation/src/Context/Exceptions/StaleEpochJobException.php
-        - core/foundation/src/Context/ContextStateHolder.php
-        - core/foundation/src/Context/ExecutionContextRunner.php
-        - core/foundation/src/Context/TenantDatabaseProfile.php
-        - core/foundation/src/Modules
-        - core/foundation/src/Settings/CascadeSettingsStore.php
-        - core/foundation/src/Settings/SettingsSchemaRegistry.php
-        - core/foundation/src/Settings/SettingsSecretCipher.php
-        - core/foundation/src/Settings/Console/RotateSettingsSecretsCommand.php
-        - core/foundation/src/Settings/Exceptions/SettingSecretDowngradeException.php
-        - core/foundation/src/Settings/Exceptions/SettingVersionConflictException.php
-        - core/custom-fields/src/Enums/FieldVisibility.php
-        - core/custom-fields/src/Schemas/JsonSchemaExporter.php
-        - core/import-export/src/Data/FieldVisibilityProfile.php
-        - core/intl/src/Locale/LocaleContext.php
-        - core/intl/src/IntlDeferredServiceProvider.php
-        - core/dam/src/Console
-        - core/dam/src/Contracts/AssetConversionResolver.php
-        - core/dam/src/Contracts/AssetManager.php
-        - core/dam/src/Contracts/AssetUsageProvider.php
-        - core/dam/src/Contracts/DeletionBlocker.php
-        - core/dam/src/Contracts/ImageProcessor.php
-        - core/dam/src/Dam
-        - core/dam/src/Data/AssetConversionRecord.php
-        - core/dam/src/Data/AssetPage.php
-        - core/dam/src/Data/AssetRecord.php
-        - core/dam/src/Data/AssetUpload.php
-        - core/dam/src/Data/AssetUsage.php
-        - core/dam/src/Data/GcReport.php
-        - core/dam/src/Data/ImageProbeResult.php
-        - core/dam/src/Data/ReplayReport.php
-        - core/dam/src/Data/TombstoneReceipt.php
-        - core/dam/src/Data/TransformSpec.php
-        - core/dam/src/Data/TransformedAsset.php
-        - core/dam/src/Enums
-        - core/dam/src/Events
-        - core/dam/src/Exceptions/MediaNotFoundException.php
-        - core/dam/src/Exceptions/MediaProcessingException.php
-        - core/dam/src/Exceptions/MediaRevokedException.php
-        - core/dam/src/Exceptions/MediaSecurityException.php
-        - core/dam/src/Gc
-        - core/dam/src/MediaServiceProvider.php
-        - core/dam/src/Processing
-        - core/dam/src/Revocation
-        - core/dam/src/Security
-        - core/operations/src/Definition/Enums/OperationAudience.php
-        - core/operations/src/Invocation/Data/OperationContext.php
-        - core/operations/src/Invocation/Enums/ExecutionMode.php
-        - core/operations/src/Invocation/Laravel/OperationContextResolver.php
-        - core/operations/src/Invocation/LocalOperationExecutor.php
-        - core/operations/src/OperationBus.php
-        - core/operations/src/Bus
-        - core/operations/src/Exceptions
-        - core/operations/src/Idempotency/Internal/SqlIdempotencyStore.php
+        - core/foundation/src
+        - core/custom-fields/src
+        - core/import-export/src
+        - core/intl/src
+        - core/dam/src
+        - core/notifications/src
+        - core/operations/src
         - core/panels/src
         - core/runtime/src
         - core/kernel/src
         - core/outbox/src
+        - core/scheduler/src
         - core/schema/src
         - core/sdk/src
         - core/testing/src
         - core/wire/src
-        - core/search/src/Data/ScopedSearchDocument.php
-        - core/tools/src/Attributes
-        - core/tools/src/Contracts/McpPromptProvider.php
-        - core/tools/src/Contracts/McpResourceProvider.php
-        - core/tools/src/Exceptions/AiActionForbiddenException.php
-        - core/tools/src/Internal/AiAgentPolicyGuard.php
-        - core/tools/src/Mcp/McpServer.php
-        - core/tools/src/Mcp/Laravel/ElicitationUrlIssuer.php
-        - core/tools/src/Mcp/Laravel/McpToolEndpoint.php
-        - core/webhooks/src/Internal/WebhookCircuitBreaker.php
-        - core/webhooks/src/Internal/StandardWebhookVerifier.php
-        - core/workflow/src/Approvals
+        - core/search/src
+        - core/tools/src
+        - core/webhooks/src
+        - core/workflow/src
         - bootstrapper/src
         - packages/blocks/src
         - packages/blocks/blocks
@@ -158,3 +100,12 @@ parameters:
         - '**/Generated/**'
         - 'tests/Feature/Content/ContentTestCase.php'
         - 'tests/Feature/Publication/PublicationTestCase.php'
+        # Optional brick/money adapter (suggested in core/intl/composer.json, absent in offline builds).
+        - 'core/intl/src/Currency/Contracts/CurrencyConverter.php'
+        - 'core/intl/src/Currency/Internal/BrickCurrencyConverter.php'
+        - 'core/intl/src/Currency/Internal/BrickCurrencyMetadata.php'
+        - 'core/intl/src/Currency/Laravel/ConversionPolicy.php'
+        - 'core/intl/src/Currency/Laravel/ConversionReceipt.php'
+        - 'core/intl/src/Formatting/Contracts/MoneyFormatter.php'
+        - 'core/intl/src/Formatting/Internal/PlainMoneyFormatter.php'
+        - 'core/intl/src/Money/Laravel/MoneyCast.php'

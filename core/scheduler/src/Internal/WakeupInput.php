@@ -10,6 +10,7 @@ use Flex\Foundation\Data\Contracts\DataScopeCodec;
 use Flex\Foundation\Data\Data\DataScope;
 use Flex\Foundation\Data\Data\JsonDocument;
 use Flex\Foundation\Scheduling\Data\WakeupRequest;
+use Flex\Kernel\Support\TypedValue;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Query\Builder;
 use Packman\Attributes\Internal;
@@ -60,7 +61,7 @@ final readonly class WakeupInput
 
     public static function instant(mixed $value): DateTimeImmutable
     {
-        return new DateTimeImmutable(Value::text($value), new DateTimeZone('UTC'))->setTimezone(new DateTimeZone('UTC'));
+        return new DateTimeImmutable(TypedValue::text($value), new DateTimeZone('UTC'))->setTimezone(new DateTimeZone('UTC'));
     }
 
     /** @param array<string, mixed> $data */
@@ -100,7 +101,7 @@ final readonly class WakeupInput
             throw new RuntimeException('Wakeup payload exceeds 64KiB.');
         }
 
-        return Value::map((array) $value);
+        return TypedValue::map((array) $value);
     }
 
     private static function canonical(mixed $value, int $depth): mixed

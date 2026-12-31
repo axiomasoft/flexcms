@@ -14,8 +14,8 @@ use ZipArchive;
 /**
  * Pure-PHP deterministic offline Composer dist repository builder.
  *
- * Packs all 17 Tier-1 `core/*` packages and all 6 read-only PHP vendors in
- * `extra/vendors/{packman,azguard,vaulter,tenant,commerz,chatom}` into content-addressed
+ * Packs all `core/*` packages and the 5 read-only base PHP vendors in
+ * `extra/vendors/{packman,azguard,vaulter,tenant,chatom}` into content-addressed
  * ZIP archives with fixed DOS mtimes and Unix permissions. Never packs `examples/*`,
  * never follows symlinks, and never modifies `extra/vendors/*`.
  */
@@ -104,7 +104,7 @@ final class EditionDistBuilder
             );
         }
 
-        // 2. All 6 read-only PHP vendors under extra/vendors/*
+        // 2. All 5 read-only base PHP vendors under extra/vendors/*
         $vendors = is_array($manifest['vendors'] ?? null) ? $manifest['vendors'] : [];
         foreach (self::PHP_VENDORS as $vendorKey) {
             $spec = is_array($vendors[$vendorKey] ?? null) ? $vendors[$vendorKey] : null;
@@ -178,12 +178,24 @@ final class EditionDistBuilder
         if (isset($origins[$canonicalName])) {
             throw new RuntimeException("Duplicate package in dist: {$canonicalName}");
         }
-        if (preg_match('~^(?:packman|azguard|vaulter|tenant|chatom|commerz|corex)/~', $canonicalName) === 1
-            || str_starts_with($canonicalName, 'axioma-studio/')
-            || str_starts_with($canonicalName, 'axiomasoft/commerz')
-            || str_starts_with($canonicalName, 'flexstore/')
-            || str_starts_with($canonicalName, 'flexchat/')) {
-            throw new RuntimeException("Forbidden legacy or extracted vendor prefix: {$canonicalName}");
+        if (preg_match('~^(?:packman|azguard|vaulter|tenant|chatom|corex)/~', $canonicalName) === 1
+            || str_starts_with($canonicalName, 'axioma-studio/')) {
+            throw new RuntimeException("Forbidden legacy vendor prefix: {$canonicalName}");
+        }
+        if (str_starts_with($canonicalName, 'axiomasoft/')) {
+            $short = substr($canonicalName, strlen('axiomasoft/'));
+            $allowed = false;
+            foreach (self::PHP_VENDORS as $vendor) {
+                if ($short === $vendor || str_starts_with($short, $vendor.'-')) {
+                    $allowed = true;
+                    break;
+                }
+            }
+            if (! $allowed) {
+                throw new RuntimeException("Unlisted vendor package: {$canonicalName}");
+            }
+        } elseif (! str_starts_with($canonicalName, 'flexcms/')) {
+            throw new RuntimeException("External package forbidden in dist: {$canonicalName}");
         }
         if (str_starts_with($relPath, 'examples/')) {
             throw new RuntimeException("Refusing to pack examples/: {$relPath}");

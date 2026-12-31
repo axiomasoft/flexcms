@@ -174,8 +174,24 @@ function verifyVendors(string $root, array $manifest): int
         }
     }
 
-    if (is_dir($root.'/extra/vendors/commerz')) {
-        $errors[] = 'Extracted vendor extra/vendors/commerz must not exist in flexcms.';
+    $vendorsDir = $root.'/extra/vendors';
+    if (is_dir($vendorsDir)) {
+        $vendorEntries = scandir($vendorsDir);
+        if ($vendorEntries !== false) {
+            $actualDirs = [];
+            foreach ($vendorEntries as $entry) {
+                if ($entry === '.' || $entry === '..') {
+                    continue;
+                }
+                if (is_dir($vendorsDir.'/'.$entry)) {
+                    $actualDirs[] = $entry;
+                }
+            }
+            sort($actualDirs, SORT_STRING);
+            if ($actualDirs !== $expectedVendors) {
+                $errors[] = 'Unexpected directories inside extra/vendors/: expected ['.implode(', ', $expectedVendors).'], got ['.implode(', ', $actualDirs).'].';
+            }
+        }
     }
 
     $vendors = $manifest['vendors'] ?? null;
@@ -238,7 +254,7 @@ function verifyVendors(string $root, array $manifest): int
         return 1;
     }
 
-    echo "OK: All 6 read-only vendors verified (packman, azguard, chatom, vaulter, tenant, themeply; packman/plugins present; commerz excluded; zero nested legacy directories).\n";
+    echo "OK: All 6 read-only vendors verified (packman, azguard, chatom, vaulter, tenant, themeply; packman/plugins present; zero unexpected or legacy directories).\n";
 
     return 0;
 }
@@ -252,8 +268,8 @@ function checkPackage(string $dir, string $canonicalName, ?string $expectedDiges
         return;
     }
     $raw = (string) file_get_contents($dir.'/composer.json');
-    if (preg_match('/"(?:packman|azguard|vaulter|tenant|chatom|commerz)\/|axioma-studio\/|axiomasoft\/commerz/i', $raw) === 1) {
-        $errors[] = "Forbidden legacy or extracted vendor prefix in {$dir}/composer.json";
+    if (preg_match('/"(?:packman|azguard|vaulter|tenant|chatom)\/|axioma-studio\//i', $raw) === 1) {
+        $errors[] = "Forbidden legacy vendor prefix in {$dir}/composer.json";
     }
     $data = json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
     if (($data['name'] ?? null) !== $canonicalName) {

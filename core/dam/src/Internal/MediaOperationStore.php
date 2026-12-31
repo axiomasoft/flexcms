@@ -29,6 +29,7 @@ use Flex\Foundation\Data\Laravel\JsonDocuments;
 use Flex\Foundation\Foundation\Contracts\ReferenceAdmission;
 use Flex\Foundation\Foundation\Data\ModuleRef;
 use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Kernel\Support\TypedValue;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Str;
@@ -92,7 +93,7 @@ final readonly class MediaOperationStore
         if ($row === null) {
             return;
         }
-        $this->runner->runStored(scope: $this->conversionScope($row), proof: new StoredWorkProof(owner: 'corex.media.purge', reference: 'purge:'.$fileId, seal: Value::text($row->scope_seal)), work: function () use ($fileId): void {
+        $this->runner->runStored(scope: $this->conversionScope($row), proof: new StoredWorkProof(owner: 'corex.media.purge', reference: 'purge:'.$fileId, seal: TypedValue::text($row->scope_seal)), work: function () use ($fileId): void {
             $claim = $this->claimPurge($fileId);
 
             if ($claim !== null) {
@@ -127,16 +128,16 @@ final readonly class MediaOperationStore
                 return null;
             }
 
-            $epoch = (Value::integer($operation->claim_epoch)) + 1;
+            $epoch = (TypedValue::integer($operation->claim_epoch)) + 1;
             $this->connection->table('med_operations')->where('id', $operation->id)->update([
                 'state' => 'claimed',
                 'claim_epoch' => $epoch,
-                'attempts' => (Value::integer($operation->attempts)) + 1,
+                'attempts' => (TypedValue::integer($operation->attempts)) + 1,
                 'lease_until' => $this->clock->now()->add(new DateInterval('PT5M')),
                 'updated_at' => $this->clock->now(),
             ]);
 
-            return new PurgeClaim(operationId: Value::integer($operation->id), fileId: Value::text($file->id), epoch: $epoch, fileVersion: Value::integer($file->version), scope: $scope);
+            return new PurgeClaim(operationId: TypedValue::integer($operation->id), fileId: TypedValue::text($file->id), epoch: $epoch, fileVersion: TypedValue::integer($file->version), scope: $scope);
         });
     }
 
@@ -147,7 +148,7 @@ final readonly class MediaOperationStore
             $file = $this->connection->table('med_files')->where($this->conversionIdentity($claim->scope))->where('id', $claim->fileId)->where('account_id', $this->blobs->accountId())->lockForUpdate()->first();
             $operation = $this->connection->table('med_operations')->where('id', $claim->operationId)->lockForUpdate()->first();
 
-            if ($file === null || $operation === null || ! $this->notYetDue($operation->lease_until) || $file->state !== 'deleting' || Value::integer($file->version) !== $claim->fileVersion || $operation->state !== 'claimed' || Value::integer($operation->claim_epoch) !== $claim->epoch) {
+            if ($file === null || $operation === null || ! $this->notYetDue($operation->lease_until) || $file->state !== 'deleting' || TypedValue::integer($file->version) !== $claim->fileVersion || $operation->state !== 'claimed' || TypedValue::integer($operation->claim_epoch) !== $claim->epoch) {
                 return;
             }
 
@@ -155,14 +156,14 @@ final readonly class MediaOperationStore
             $released = [];
             foreach ($conversions as $conversion) {
                 if ($conversion->blob_id !== null) {
-                    $key = Value::text($conversion->id);
-                    $this->blobs->unpin(blobId: Value::text($conversion->blob_id), ownerType: 'corex.media.conversion', referenceKey: $key);
+                    $key = TypedValue::text($conversion->id);
+                    $this->blobs->unpin(blobId: TypedValue::text($conversion->blob_id), ownerType: 'corex.media.conversion', referenceKey: $key);
                     $released[] = [$conversion->blob_id, 'corex.media.conversion', $key];
                 }
             }
 
             if ($file->blob_id !== null) {
-                $this->blobs->unpin(blobId: Value::text($file->blob_id), ownerType: 'corex.media.file', referenceKey: $claim->fileId);
+                $this->blobs->unpin(blobId: TypedValue::text($file->blob_id), ownerType: 'corex.media.file', referenceKey: $claim->fileId);
                 $released[] = [$file->blob_id, 'corex.media.file', $claim->fileId];
             }
             $this->connection->table('med_conversions')->where('file_id', $claim->fileId)->update(['blob_id' => null, 'state' => 'deleted']);
@@ -254,7 +255,7 @@ final readonly class MediaOperationStore
             return new ConversionStatus(ConversionState::Unknown);
         }
 
-        return new ConversionStatus(state: $state, blobRef: $op->blob_receipt, sha256: Value::text($output->sha256), width: Value::integer($output->width), height: Value::integer($output->height));
+        return new ConversionStatus(state: $state, blobRef: $op->blob_receipt, sha256: TypedValue::text($output->sha256), width: TypedValue::integer($output->width), height: TypedValue::integer($output->height));
     }
 
     public function enqueueConversion(string $fileId, string $profileKey, string $profileDigest, int $sourceVersion): string
@@ -310,13 +311,13 @@ final readonly class MediaOperationStore
 
         $scope = $this->conversionScope($row);
 
-        if (! hash_equals($this->conversionKey(scope: $scope, fileId: $fileId, profileKey: $profileKey, profileDigest: Value::text($row->profile_digest), sourceVersion: Value::integer($row->source_version)), $operationKey)) {
+        if (! hash_equals($this->conversionKey(scope: $scope, fileId: $fileId, profileKey: $profileKey, profileDigest: TypedValue::text($row->profile_digest), sourceVersion: TypedValue::integer($row->source_version)), $operationKey)) {
             return null;
         }
 
         return [
             $scope,
-            new StoredWorkProof(owner: self::ConversionOwner, reference: Value::text($row->operation_key), seal: Value::text($row->scope_seal)),
+            new StoredWorkProof(owner: self::ConversionOwner, reference: TypedValue::text($row->operation_key), seal: TypedValue::text($row->scope_seal)),
         ];
     }
 
@@ -362,17 +363,17 @@ final readonly class MediaOperationStore
             $scope = $this->conversionScope($operation);
             $this->current->assert(scope: $scope, connection: $this->connection);
             $token = (string) Str::uuid7();
-            $epoch = (Value::integer($operation->claim_epoch)) + 1;
+            $epoch = (TypedValue::integer($operation->claim_epoch)) + 1;
             $this->connection->table('med_operations')->where('id', $operation->id)->update([
                 'state' => 'claimed',
                 'claim_epoch' => $epoch,
                 'claim_token' => $token,
-                'attempts' => (Value::integer($operation->attempts)) + 1,
+                'attempts' => (TypedValue::integer($operation->attempts)) + 1,
                 'lease_until' => $this->clock->now()->add(new DateInterval('PT5M')),
                 'updated_at' => $this->clock->now(),
             ]);
 
-            return new ConversionClaim(operationId: Value::integer($operation->id), scope: $scope, token: $token, conversionId: Value::integer($conversion->id), fileId: Value::text($file->id), epoch: $epoch, fileVersion: Value::integer($file->version), sourceBlobId: Value::text($file->blob_id), accountId: Value::text($file->account_id), sourceMimeType: Value::text($file->mime_type), sourceHash: Value::text($file->sha256), sourceSize: Value::integer($file->size_bytes), profileKey: $profileKey, profileDigest: Value::text($conversion->profile_digest));
+            return new ConversionClaim(operationId: TypedValue::integer($operation->id), scope: $scope, token: $token, conversionId: TypedValue::integer($conversion->id), fileId: TypedValue::text($file->id), epoch: $epoch, fileVersion: TypedValue::integer($file->version), sourceBlobId: TypedValue::text($file->blob_id), accountId: TypedValue::text($file->account_id), sourceMimeType: TypedValue::text($file->mime_type), sourceHash: TypedValue::text($file->sha256), sourceSize: TypedValue::integer($file->size_bytes), profileKey: $profileKey, profileDigest: TypedValue::text($conversion->profile_digest));
         });
     }
 
@@ -383,7 +384,7 @@ final readonly class MediaOperationStore
             $conversion = $this->connection->table('med_conversions')->where('id', $claim->conversionId)->lockForUpdate()->first();
             $operation = $this->connection->table('med_operations')->where('id', $claim->operationId)->lockForUpdate()->first();
 
-            if ($file === null || $conversion === null || $operation === null || $file->state !== 'ready' || Value::integer($file->version) !== $claim->fileVersion || $conversion->state !== 'pending' || $operation->state !== 'claimed' || Value::integer($operation->claim_epoch) !== $claim->epoch
+            if ($file === null || $conversion === null || $operation === null || $file->state !== 'ready' || TypedValue::integer($file->version) !== $claim->fileVersion || $conversion->state !== 'pending' || $operation->state !== 'claimed' || TypedValue::integer($operation->claim_epoch) !== $claim->epoch
                 || $operation->claim_token !== $claim->token || ! $this->notYetDue($operation->lease_until)) {
                 return false;
             }
@@ -472,7 +473,7 @@ final readonly class MediaOperationStore
 
     private function conversionScope(object $operation): DataScope
     {
-        return $this->codec->decode(JsonDocuments::map(new JsonDocument(Value::text(Value::field(row: $operation, name: 'conversion_scope')))));
+        return $this->codec->decode(JsonDocuments::map(new JsonDocument(TypedValue::text(TypedValue::field(row: $operation, name: 'conversion_scope')))));
     }
 
     /** @return list<string> */
@@ -489,7 +490,7 @@ final readonly class MediaOperationStore
             ->whereIn('file_id', $this->connection->table('med_files')->select('id')->where('account_id', $this->blobs->accountId()))
             ->orderBy('id')
             ->limit($limit)
-            ->pluck('file_id')->map(Value::text(...))
+            ->pluck('file_id')->map(static fn (mixed $value): string => TypedValue::text($value))
             ->all());
     }
 
@@ -511,17 +512,17 @@ final readonly class MediaOperationStore
             ->orderBy('id')
             ->limit($limit)
             ->get()
-            ->map(static fn (object $operation): ConversionOperationRequest => new ConversionOperationRequest(fileId: Value::text($operation->file_id), profileKey: Value::text($operation->profile_key), operationKey: Value::text($operation->operation_key)))
+            ->map(static fn (object $operation): ConversionOperationRequest => new ConversionOperationRequest(fileId: TypedValue::text($operation->file_id), profileKey: TypedValue::text($operation->profile_key), operationKey: TypedValue::text($operation->operation_key)))
             ->all());
     }
 
     private function claimable(object $operation): bool
     {
-        if (Value::field(row: $operation, name: 'state') === 'claimed') {
-            return Value::field(row: $operation, name: 'lease_until') !== null && ! $this->notYetDue(Value::field(row: $operation, name: 'lease_until'));
+        if (TypedValue::field(row: $operation, name: 'state') === 'claimed') {
+            return TypedValue::field(row: $operation, name: 'lease_until') !== null && ! $this->notYetDue(TypedValue::field(row: $operation, name: 'lease_until'));
         }
 
-        return in_array(Value::field(row: $operation, name: 'state'), ['pending', 'unknown'], true) && ! $this->notYetDue(Value::field(row: $operation, name: 'next_attempt_at'));
+        return in_array(TypedValue::field(row: $operation, name: 'state'), ['pending', 'unknown'], true) && ! $this->notYetDue(TypedValue::field(row: $operation, name: 'next_attempt_at'));
     }
 
     private function due(Builder $query, DateTimeImmutable $now): void

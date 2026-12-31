@@ -4,15 +4,16 @@
     "type": "packman-module",
     "license": "MIT",
     "require": {
-        "php": ">=8.5 <8.7",
-        "ext-filter": "*",
-        "flexcms/foundation": "^2.0",
         "axiomasoft/packman": "^0.1",
         "axiomasoft/packman-modules": "^0.1.1",
         "axiomasoft/packman-schema": "^0.1",
+        "ext-filter": "*",
+        "flexcms/foundation": "^2.0",
+        "flexcms/kernel": "^2.0",
         "illuminate/contracts": "^13.0",
         "illuminate/database": "^13.0",
         "illuminate/support": "^13.0",
+        "php": ">=8.5 <8.7",
         "psr/clock": "^1.0"
     },
     "autoload": {

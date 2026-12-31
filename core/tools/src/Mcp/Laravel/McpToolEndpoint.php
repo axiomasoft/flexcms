@@ -32,6 +32,7 @@ use Flex\Tools\Errors\Enums\ToolsErrorCode;
 use Flex\Tools\Exceptions\AiActionForbiddenException;
 use Flex\Tools\Internal\AiAgentPolicyGuard;
 use Illuminate\Database\Connection;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -47,6 +48,8 @@ use Throwable;
 #[Spi(kind: SpiKind::Call, since: '2.0.0')]
 final readonly class McpToolEndpoint
 {
+    public const int MAX_REQUEST_BYTES = 1_048_576;
+
     private const string PROTOCOL = '2025-11-25';
 
     /**
@@ -65,7 +68,7 @@ final readonly class McpToolEndpoint
         private ProblemRegistry $problems,
         private ProblemProjection $projection,
         private AiAgentPolicyGuard $aiGuard = new AiAgentPolicyGuard,
-        private ?Connection $auditConnection = null,
+        private Connection|ConnectionResolverInterface|null $auditConnection = null,
         private array $resourceProviders = [],
         private array $promptProviders = [],
     ) {}
@@ -77,8 +80,12 @@ final readonly class McpToolEndpoint
         try {
             $context = $this->contexts->resolve(request: $request, metadata: $metadata);
 
+            $content = $request->getContent();
+            if (strlen($content) > self::MAX_REQUEST_BYTES) {
+                return $this->error(id: null, code: -32600, message: 'Request payload too large.');
+            }
+
             try {
-                $content = $request->getContent();
                 JsonCanonical::assertWellFormed(json: $content);
                 $envelope = json_decode($content);
             } catch (InvalidArgumentException) {
@@ -120,6 +127,7 @@ final readonly class McpToolEndpoint
                     ],
                     'serverInfo' => ['name' => 'CoreX Tools', 'version' => '2.0.0'],
                 ]),
+                'ping' => $this->result(id: $id, result: (object) []),
                 'tools/list' => $this->result(id: $id, result: ['tools' => $this->tools($context)]),
                 'tools/call' => $this->call(context: $context, id: $id, params: (array) $params),
                 'resources/list' => $this->result(id: $id, result: ['resources' => $this->resources()]),
@@ -279,9 +287,24 @@ final readonly class McpToolEndpoint
         return null;
     }
 
+    private function auditConnection(): ?Connection
+    {
+        if ($this->auditConnection instanceof Connection) {
+            return $this->auditConnection;
+        }
+        if ($this->auditConnection instanceof ConnectionResolverInterface) {
+            $resolved = $this->auditConnection->connection();
+
+            return $resolved instanceof Connection ? $resolved : null;
+        }
+
+        return null;
+    }
+
     private function recordDualIdentityAudit(ClientRequestContext $context, string $toolName, string $category): void
     {
-        if (! $this->auditConnection instanceof Connection) {
+        $auditConnection = $this->auditConnection();
+        if (! $auditConnection instanceof Connection) {
             return;
         }
 
@@ -289,7 +312,7 @@ final readonly class McpToolEndpoint
             return;
         }
 
-        $this->auditConnection->insert(
+        $auditConnection->insert(
             <<<'SQL'
             INSERT INTO sys_audit_log (
                 id, occurred_at, actor_type, actor_kind, actor_id,
@@ -388,8 +411,8 @@ final readonly class McpToolEndpoint
         return $this->error(id: $id, code: -32602, message: "Prompt not found: '{$name}'.");
     }
 
-    /** @param array<string,mixed> $result */
-    private function result(int|string $id, array $result): JsonResponse
+    /** @param array<string,mixed>|object $result */
+    private function result(int|string $id, array|object $result): JsonResponse
     {
         return new JsonResponse(['jsonrpc' => '2.0', 'id' => $id, 'result' => $result]);
     }

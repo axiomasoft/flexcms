@@ -11,6 +11,7 @@ use Flex\Foundation\Context\Contracts\CurrentWorkScope;
 use Flex\Foundation\Context\Contracts\ProviderEffectLedger;
 use Flex\Foundation\Context\Data\ProviderEffectRef;
 use Flex\Foundation\Data\Data\DataScope;
+use Flex\Kernel\Support\TypedValue;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Query\Builder;
 use InvalidArgumentException;
@@ -82,16 +83,36 @@ final readonly class WebhookRetention
         $bodyCutoff = $now->sub(new DateInterval('PT'.$this->bodyRetentionSeconds.'S'));
         $historyCutoff = $now->sub(new DateInterval('PT'.$this->historyRetentionSeconds.'S'));
 
-        $bodyIds = $this->terminal(scope: $scope, now: $now)
-            ->where('body', '!=', '')
-            ->where(function (Builder $query) use ($bodyCutoff, $now): void {
-                $query->where('expires_at', '<=', $now)
-                    ->orWhere('created_at', '<=', $bodyCutoff);
-            })
-            ->orderBy('id')
-            ->limit($limit)
-            ->get(['id', 'effect_key', 'endpoint_snapshot', 'provider_ticket']);
-        $bodyIds = $this->settledDeliveryIds(scope: $scope, rows: $bodyIds);
+        $bodyIds = [];
+        $afterId = null;
+        for ($page = 0; $page < 10 && count($bodyIds) < $limit; $page++) {
+            $query = $this->terminal(scope: $scope, now: $now)
+                ->where('body', '!=', '')
+                ->where(function (Builder $query) use ($bodyCutoff, $now): void {
+                    $query->where('expires_at', '<=', $now)
+                        ->orWhere('created_at', '<=', $bodyCutoff);
+                });
+            if ($afterId !== null) {
+                $query->where('id', '>', $afterId);
+            }
+            $batch = $query->orderBy('id')
+                ->limit($limit)
+                ->get(['id', 'effect_key', 'endpoint_snapshot', 'provider_ticket']);
+            if ($batch->isEmpty()) {
+                break;
+            }
+            $last = $batch->last();
+            $afterId = TypedValue::text(TypedValue::field(row: $last, name: 'id'), strictString: true);
+            foreach ($this->settledDeliveryIds(scope: $scope, rows: $batch) as $id) {
+                $bodyIds[] = $id;
+                if (count($bodyIds) >= $limit) {
+                    break;
+                }
+            }
+            if ($batch->count() < $limit) {
+                break;
+            }
+        }
         $bodies = $bodyIds === []
             ? 0
             : $this->connection->table(self::Deliveries)->whereIn('id', $bodyIds)->update([
@@ -99,12 +120,37 @@ final readonly class WebhookRetention
                 'expires_at' => $now,
             ]);
 
-        $historyIds = $this->terminal(scope: $scope, now: $now)
-            ->where('created_at', '<=', $historyCutoff)
-            ->orderBy('id')
-            ->limit($limit)
-            ->get(['id', 'effect_key', 'endpoint_snapshot', 'provider_ticket']);
-        $historyIds = $this->settledDeliveryIds(scope: $scope, rows: $historyIds);
+        $historyIds = [];
+        $historyAfterId = null;
+        for ($page = 0; $page < 10 && count($historyIds) < $limit; $page++) {
+            $query = $this->terminal(scope: $scope, now: $now)
+                ->where('created_at', '<=', $historyCutoff)
+                ->whereExists(static function (Builder $sub): void {
+                    $sub->selectRaw('1')
+                        ->from(self::Attempts.' as a')
+                        ->whereColumn('a.delivery_id', self::Deliveries.'.id');
+                });
+            if ($historyAfterId !== null) {
+                $query->where('id', '>', $historyAfterId);
+            }
+            $batch = $query->orderBy('id')
+                ->limit($limit)
+                ->get(['id', 'effect_key', 'endpoint_snapshot', 'provider_ticket']);
+            if ($batch->isEmpty()) {
+                break;
+            }
+            $last = $batch->last();
+            $historyAfterId = TypedValue::text(TypedValue::field(row: $last, name: 'id'), strictString: true);
+            foreach ($this->settledDeliveryIds(scope: $scope, rows: $batch) as $id) {
+                $historyIds[] = $id;
+                if (count($historyIds) >= $limit) {
+                    break;
+                }
+            }
+            if ($batch->count() < $limit) {
+                break;
+            }
+        }
         $attemptIds = $historyIds === []
             ? []
             : $this->connection->table(self::Attempts)
@@ -132,10 +178,10 @@ final readonly class WebhookRetention
     {
         $ids = [];
         foreach ($rows as $row) {
-            if (DatabaseValue::field(row: $row, name: 'provider_ticket') !== null) {
+            if (TypedValue::field(row: $row, name: 'provider_ticket') !== null) {
                 $effect = new ProviderEffectRef(
                     accountId: $scope->accountId, accountIncarnation: $scope->accountIncarnation, workspaceId: $scope->workspaceId, owner: WebhookWork::Owner,
-                    providerNamespace: 'webhook.'.hash('sha256', DatabaseValue::text(DatabaseValue::field(row: $row, name: 'endpoint_snapshot'))), effectKey: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'effect_key')),
+                    providerNamespace: 'webhook.'.hash('sha256', TypedValue::text(TypedValue::field(row: $row, name: 'endpoint_snapshot'), strictString: true)), effectKey: TypedValue::text(TypedValue::field(row: $row, name: 'effect_key'), strictString: true),
                 );
                 $status = ($this->providerLedger)()->inspect($effect);
 
@@ -144,7 +190,7 @@ final readonly class WebhookRetention
                 }
             }
 
-            $ids[] = DatabaseValue::text(DatabaseValue::field(row: $row, name: 'id'));
+            $ids[] = TypedValue::text(TypedValue::field(row: $row, name: 'id'), strictString: true);
         }
 
         return $ids;
@@ -165,7 +211,7 @@ final readonly class WebhookRetention
     private function terminal(DataScope $scope, DateTimeImmutable $now): Builder
     {
         return $this->scoped($scope)
-            ->whereIn('status', ['succeeded', 'dead'])
+            ->whereIn('status', ['succeeded', 'dead', 'quarantined', 'unknown'])
             ->where(function (Builder $query) use ($now): void {
                 $query->whereNull('lease_until')->orWhere('lease_until', '<=', $now);
             });

@@ -22,6 +22,10 @@ interface LifecycleInventory
     /** Immutable composition, physical membership, contributions and retention witness under a durable exclusion. */
     public function revision(DataScope $operator, ModuleRef $target): string;
 
-    /** Run a probe as the authorized inventory principal in the exact verified scope. */
+    /**
+     * Run a probe as the authorized inventory principal in the exact verified scope.
+     *
+     * @param  Closure(): mixed  $operation
+     */
     public function run(DataScope $scope, Closure $operation): mixed;
 }

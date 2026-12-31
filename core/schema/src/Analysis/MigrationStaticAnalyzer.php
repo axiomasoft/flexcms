@@ -549,12 +549,54 @@ final class MigrationStaticAnalyzer
         array &$issues,
     ): void {
         $tokens = SqlTokenLexer::tokenize($sql);
+        foreach ($tokens as $tok) {
+            if ($tok['type'] === 'unterminated') {
+                $issues[] = [
+                    'code' => 'opaque_sql',
+                    'message' => 'Unterminated SQL literal, identifier, dollar-quote, or comment cannot be safely analyzed.',
+                    'detail' => $tok['value'],
+                ];
+            }
+        }
         foreach (SqlTokenLexer::splitStatements($tokens) as $stmt) {
             if ($stmt === []) {
                 continue;
             }
             $first = $stmt[0]['upper'];
             $words = array_map(static fn (array $t): string => $t['upper'], $stmt);
+
+            if (in_array($first, ['DO', 'EXECUTE', 'CALL'], true)) {
+                $issues[] = [
+                    'code' => 'opaque_sql',
+                    'message' => "Opaque SQL statement '{$first}' cannot be safely analyzed.",
+                    'detail' => implode(' ', array_slice($words, 0, 4)),
+                ];
+
+                continue;
+            }
+
+            if ($first === 'CREATE') {
+                $orReplace = ($words[1] ?? '') === 'OR' && ($words[2] ?? '') === 'REPLACE';
+                $target = $words[$orReplace ? 3 : 1] ?? '';
+                if ($target === 'PROCEDURE' || $target === 'RULE') {
+                    $issues[] = [
+                        'code' => 'opaque_sql',
+                        'message' => "Opaque SQL statement 'CREATE {$target}' cannot be safely analyzed.",
+                        'detail' => implode(' ', array_slice($words, 0, 5)),
+                    ];
+
+                    continue;
+                }
+                if ($target === 'FUNCTION' && ! $this->isSafeReadOnlyTriggerFunction($stmt, $words, $orReplace)) {
+                    $issues[] = [
+                        'code' => 'opaque_sql',
+                        'message' => "Opaque SQL statement 'CREATE FUNCTION' cannot be safely analyzed.",
+                        'detail' => implode(' ', array_slice($words, 0, 5)),
+                    ];
+
+                    continue;
+                }
+            }
 
             if (in_array($first, ['BEGIN', 'COMMIT', 'ROLLBACK'], true)
                 || ($first === 'START' && ($words[1] ?? '') === 'TRANSACTION')) {
@@ -1003,6 +1045,11 @@ final class MigrationStaticAnalyzer
     private function sqlTargetResolved(string $sql): bool
     {
         $tokens = SqlTokenLexer::tokenize($sql);
+        foreach ($tokens as $tok) {
+            if ($tok['type'] === 'unterminated') {
+                return false;
+            }
+        }
         foreach (SqlTokenLexer::splitStatements($tokens) as $stmt) {
             if ($stmt === []) {
                 continue;
@@ -1016,6 +1063,54 @@ final class MigrationStaticAnalyzer
         }
 
         return false;
+    }
+
+    /**
+     * @param  list<array{type: string, value: string, upper: string}>  $stmt
+     * @param  list<string>  $words
+     */
+    private function isSafeReadOnlyTriggerFunction(array $stmt, array $words, bool $orReplace): bool
+    {
+        if ($orReplace) {
+            return false;
+        }
+
+        $returnsPos = array_search('RETURNS', $words, true);
+        if ($returnsPos === false || ($words[$returnsPos + 1] ?? '') !== 'TRIGGER') {
+            return false;
+        }
+
+        $asPos = array_search('AS', $words, true);
+        if ($asPos === false) {
+            return false;
+        }
+
+        $bodies = [];
+        for ($j = $asPos + 1, $sn = count($stmt); $j < $sn; $j++) {
+            if ($stmt[$j]['type'] === 'string') {
+                $bodies[] = $stmt[$j]['value'];
+            }
+        }
+        if ($bodies === []) {
+            return false;
+        }
+
+        $forbidden = [
+            'EXECUTE', 'DROP', 'TRUNCATE', 'ALTER', 'DELETE', 'UPDATE', 'INSERT',
+            'COPY', 'CALL', 'VACUUM', 'CLUSTER', 'GRANT', 'REVOKE', 'SET', 'DO', 'CREATE',
+        ];
+        foreach ($bodies as $body) {
+            foreach (SqlTokenLexer::tokenize($body) as $tok) {
+                if ($tok['type'] === 'unterminated') {
+                    return false;
+                }
+                if (($tok['type'] === 'word' || $tok['type'] === 'ident') && in_array($tok['upper'], $forbidden, true)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     /** @param list<PhpToken> $body */

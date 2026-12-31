@@ -6,6 +6,7 @@ namespace Tests\Unit\Publication;
 
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
+use Flex\Kernel\Runtime\Resettable;
 use Flex\Publication\Cache\LaravelPageCache;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Repository;
@@ -74,6 +75,41 @@ final class LaravelPageCacheTest extends TestCase
         $cache->switchRelease($siteA, 5);
         self::assertSame(5, $cache->activeRelease($siteA));
         self::assertSame(9, $cache->activeRelease($siteB));
+    }
+
+    public function test_reset_clears_local_keys_and_repeated_put_skips_redundant_index_write(): void
+    {
+        $writes = 0;
+        $store = new class($writes) extends ArrayStore
+        {
+            public function __construct(private int &$writes)
+            {
+                parent::__construct();
+            }
+
+            /** @param mixed $value */
+            public function put($key, $value, $seconds): bool
+            {
+                if ($key === 'pub:page-cache:index') {
+                    $this->writes++;
+                }
+
+                return parent::put($key, $value, $seconds);
+            }
+        };
+        $repo = new Repository($store);
+        $cache = new LaravelPageCache($repo, ttlSeconds: 600);
+        self::assertInstanceOf(Resettable::class, $cache);
+
+        $scope = $this->scope('site-a', str_repeat('a', 64));
+        $key = LaravelPageCache::buildKey($scope, releaseNo: 1, path: '/home', locale: 'ru');
+
+        $cache->put($key, ['html' => '<h1>1</h1>']);
+        $cache->put($key, ['html' => '<h1>2</h1>']);
+        self::assertSame(1, $writes);
+
+        $cache->reset();
+        self::assertSame([$key], $cache->keys());
     }
 
     private function scope(string $siteId, string $epoch, string $channel = 'web'): ExecutionContext

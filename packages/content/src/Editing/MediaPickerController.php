@@ -4,22 +4,36 @@ declare(strict_types=1);
 
 namespace Flex\Content\Editing;
 
+use Flex\Access\Contracts\AccessChecker;
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\ImageUse;
 use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Exceptions\ContentException;
 use Flex\Content\Filament\EditPage;
+use Flex\Content\Internal\ContentAuthorizer;
+use Flex\Dam\Contracts\AssetPicker;
+use Flex\Dam\Data\AssetPlacementUse;
+use Flex\Dam\Data\AssetRecord;
+use Flex\Dam\Data\AssetUpload;
 use Flex\Dam\Revocation\RevokeAsset;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Media\Filament\MediaPicker;
 use Illuminate\Http\UploadedFile;
 
 /**
- * Coordinates image picker, upload, asset pagination, use review, and revocation flows for EditPage.
+ * Coordinates image picker, upload, asset pagination, use review, and revocation flows for EditPage
+ * through the module-independent `Flex\Dam\Contracts\AssetPicker` port.
  */
-final class MediaPickerController
+final readonly class MediaPickerController
 {
+    public function __construct(
+        private ?AssetPicker $picker = null,
+        private ?RevokeAsset $revoke = null,
+        private ?AccessChecker $accessChecker = null,
+        private ?PrepareImages $prepareImages = null,
+        private ?ContentAuthorizer $authorizer = null,
+    ) {}
+
     public function openImagePicker(EditPage $page, string $instance, string $fieldId): void
     {
         $field = $this->imageField($page, $instance, $fieldId);
@@ -35,13 +49,17 @@ final class MediaPickerController
     /** @return array{items: list<array{fileId: string, version: int, thumbnail: ?string}>, next: ?string} */
     public function imageSourcePage(EditPage $page, ExecutionContext $scope, Principal $viewer): array
     {
-        return app(MediaPicker::class)->page($scope, $page->imageAfter)->toLegacyArray();
+        return $this->requirePicker()->page($scope, $page->imageAfter)->toLegacyArray();
     }
 
     /** @return list<object> */
     public function prepareImages(ExecutionContext $scope, Principal $viewer, string $nodeId, string $locale, int $revision): array
     {
-        return app(PrepareImages::class)->handle(
+        if (! $this->prepareImages instanceof PrepareImages) {
+            throw new ContentException('media_unavailable', 501, 'Image preparation service is not available.');
+        }
+
+        return $this->prepareImages->handle(
             $scope,
             $viewer,
             new RevisionKey(new DocumentKey($scope, $nodeId, $locale), $revision),
@@ -52,8 +70,8 @@ final class MediaPickerController
     {
         [$instance, $fieldId] = $page->imageTarget ?? throw new ContentException('image_target', 422, 'Open an image field.');
         $this->imageField($page, $instance, $fieldId);
-        $asset = app(MediaPicker::class)->find($scope, $fileId);
-        if ($asset === null) {
+        $asset = $this->requirePicker()->find($scope, $fileId);
+        if (! $asset instanceof AssetRecord) {
             throw new ContentException('image_target', 404, 'Image asset not found.');
         }
         $image = new ImageUse($asset->id, $page->imageDecorative ? '' : $page->imageAlt, $page->imageDecorative);
@@ -73,11 +91,13 @@ final class MediaPickerController
         if (! is_string($bytes)) {
             throw new ContentException('upload', 422, 'Unable to read uploaded file.');
         }
-        $asset = app(MediaPicker::class)->upload(
+        $asset = $this->requirePicker()->upload(
             $scope,
-            'panel-'.hash('sha256', $bytes),
-            $file->getClientOriginalName(),
-            $bytes,
+            new AssetUpload(
+                requestKey: 'panel-'.hash('sha256', $bytes),
+                originalName: $file->getClientOriginalName(),
+                bytes: $bytes,
+            ),
         );
         $page->uploadedImage = $asset->id;
         $page->mediaFile = null;
@@ -85,7 +105,7 @@ final class MediaPickerController
 
     public function reviewImageUses(EditPage $page, ExecutionContext $scope, Principal $viewer, string $fileId): void
     {
-        app(MediaPicker::class)->uses($scope, $fileId);
+        $this->requirePicker()->uses($scope, $fileId);
         $page->reviewedImage = $fileId;
     }
 
@@ -96,7 +116,10 @@ final class MediaPickerController
             return [];
         }
 
-        return app(MediaPicker::class)->uses($scope, $page->reviewedImage);
+        return array_map(
+            static fn (AssetPlacementUse $use): array => $use->toLegacyArray(),
+            $this->requirePicker()->uses($scope, $page->reviewedImage),
+        );
     }
 
     public function revokeImageUse(EditPage $page, ExecutionContext $scope, Principal $viewer, string $placementId, bool $sourceWide = false): void
@@ -104,21 +127,50 @@ final class MediaPickerController
         if ($page->reviewedImage === null) {
             throw new ContentException('image_use', 404, 'Review current uses before revoking.');
         }
-        $picker = app(MediaPicker::class);
-        $uses = $this->reviewedImageUses($page, $scope, $viewer);
+        $picker = $this->requirePicker();
+        $uses = $picker->uses($scope, $page->reviewedImage);
         foreach ($uses as $use) {
-            if ($use['placement']['id'] !== $placementId) {
+            if ($use->placementId !== $placementId) {
                 continue;
             }
-            app(RevokeAsset::class)->revoke(
-                $picker->contextFor($scope),
+
+            if (! $sourceWide) {
+                $sameDocument = $use->ownerId !== '' && $use->ownerId === $page->nodeId;
+                if (! $sameDocument && ! ($this->authorizer instanceof ContentAuthorizer && $this->authorizer->can($scope, $viewer, 'publish', $use->ownerId))) {
+                    throw new ContentException('forbidden', 403, 'Publish permission on target document required to revoke this image use.');
+                }
+                $picker->revokeUse($scope, $placementId);
+
+                return;
+            }
+
+            if (! $this->accessChecker instanceof AccessChecker
+                || ! $this->accessChecker->allowed($viewer, RevokeAsset::PERMISSION_ENTITY, RevokeAsset::PERMISSION_ACTION)) {
+                throw new ContentException('forbidden', 403, 'Media revocation permission required.');
+            }
+            if (! $this->revoke instanceof RevokeAsset) {
+                throw new ContentException('media_unavailable', 501, 'Media revocation service is not available.');
+            }
+
+            $this->revoke->revoke(
+                $scope,
                 $page->reviewedImage,
-                $sourceWide ? 'panel_revoke_asset' : 'panel_revoke_use',
+                'panel_revoke_asset',
+                revokedBy: $viewer->principalId(),
             );
 
             return;
         }
         throw new ContentException('image_use', 404, 'Review current uses before revoking.');
+    }
+
+    private function requirePicker(): AssetPicker
+    {
+        if (! $this->picker instanceof AssetPicker) {
+            throw new ContentException('media_unavailable', 501, 'Media picker is not available.');
+        }
+
+        return $this->picker;
     }
 
     /** @return array<string, mixed> */

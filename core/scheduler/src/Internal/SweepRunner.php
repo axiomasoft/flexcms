@@ -26,6 +26,8 @@ use Flex\Foundation\Scheduling\Data\SweepResult;
 use Flex\Foundation\Scheduling\Data\WakeupDelivery;
 use Flex\Foundation\Scheduling\Data\WakeupRequest;
 use Flex\Foundation\Scheduling\Data\WakeupWindow;
+use Flex\Kernel\Retry\EqualJitterBackoff;
+use Flex\Kernel\Support\TypedValue;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Query\Builder;
@@ -151,7 +153,7 @@ final readonly class SweepRunner implements DueWakeupSweeper
             $rows = $query->lock($db->getDriverName() === 'pgsql' ? 'for update skip locked' : true)->get();
             $claims = [];
             foreach ($rows as $row) {
-                $attempt = Value::integer($row->attempt);
+                $attempt = TypedValue::integer($row->attempt);
                 $update = $db->table('sys_wakeup_requests')->where('id', $row->id);
 
                 if ($row->status === 'cancel-requested' || $attempt >= $this->maxAttempts) {
@@ -161,8 +163,8 @@ final readonly class SweepRunner implements DueWakeupSweeper
 
                     continue;
                 }
-                $claim = new WakeupClaim(id: Value::text($row->id), token: (string) Str::uuid7(), generation: Value::integer($row->generation) + 1,
-                    attempt: $attempt + 1, scope: Value::text($row->data_scope), digest: Value::text($row->request_digest), seal: Value::text($row->scope_seal), workspace: Value::text($row->workspace_scope_key),
+                $claim = new WakeupClaim(id: TypedValue::text($row->id), token: (string) Str::uuid7(), generation: TypedValue::integer($row->generation) + 1,
+                    attempt: $attempt + 1, scope: TypedValue::text($row->data_scope), digest: TypedValue::text($row->request_digest), seal: TypedValue::text($row->scope_seal), workspace: TypedValue::text($row->workspace_scope_key),
                     deadline: $now->add(new DateInterval("PT{$this->leaseSeconds}S")));
                 $update->update(['status' => 'running', 'claim_token' => $claim->token, 'generation' => $claim->generation,
                     'attempt' => $claim->attempt, 'lease_until' => WakeupInput::time($claim->deadline),
@@ -182,7 +184,7 @@ final readonly class SweepRunner implements DueWakeupSweeper
             if (! is_array($fields) || array_any(array_keys($fields), static fn (int|string $key): bool => is_int($key))) {
                 throw InvalidScopePayload::missing('scope');
             }
-            $scope = $this->codec->decode(Value::map($fields));
+            $scope = $this->codec->decode(TypedValue::map($fields));
             $this->assertOwner(owner: $owner, scope: $scope);
 
             if (WakeupInput::workspace($scope) !== $claim->workspace) {
@@ -215,8 +217,17 @@ final readonly class SweepRunner implements DueWakeupSweeper
             return $db->transaction(function () use ($db, $context, $scope, $claim): string {
                 $row = $claim->row($db)->lockForUpdate()->first();
 
-                if ($row === null || $row->lease_until === null || WakeupInput::instant($row->lease_until) <= $this->clock->now()) {
+                if ($row === null || $row->lease_until === null) {
                     return 'skipped';
+                }
+
+                if ($row->status === 'running' && WakeupInput::instant($row->lease_until) <= $this->clock->now()) {
+                    $newLeaseUntil = WakeupInput::time($this->clock->now()->add(new DateInterval("PT{$this->leaseSeconds}S")));
+                    $claim->row($db)->where('status', 'running')->update([
+                        'lease_until' => $newLeaseUntil,
+                        'updated_at' => WakeupInput::time($this->clock->now()),
+                    ]);
+                    $row->lease_until = $newLeaseUntil;
                 }
 
                 if ($row->status === 'cancel-requested') {
@@ -231,10 +242,10 @@ final readonly class SweepRunner implements DueWakeupSweeper
                 }
 
                 try {
-                    $envelope = json_decode(Value::text($row->payload), flags: JSON_THROW_ON_ERROR);
+                    $envelope = json_decode(TypedValue::text($row->payload), flags: JSON_THROW_ON_ERROR);
                     $metadata = $envelope instanceof stdClass ? ($envelope->_corex ?? null) : null;
                     $data = $envelope instanceof stdClass ? ($envelope->data ?? null) : null;
-                    $payload = $this->handlers->inspectPayload(kind: Value::text($row->kind), payload: [
+                    $payload = $this->handlers->inspectPayload(kind: TypedValue::text($row->kind), payload: [
                         '_corex' => $metadata instanceof stdClass ? ['schema' => $metadata->schema ?? null, 'extension' => (array) ($metadata->extension ?? null)] : null,
                         'data' => $data instanceof stdClass || $data === [] ? (array) $data : null,
                     ]);
@@ -286,7 +297,7 @@ final readonly class SweepRunner implements DueWakeupSweeper
             $now = $this->clock->now();
             $stamp = WakeupInput::time($now);
             $retry = $claim->attempt < $this->maxAttempts;
-            $delay = min(300, 2 ** min(9, $claim->attempt));
+            $delay = EqualJitterBackoff::delaySeconds(max(1, $claim->attempt), 2_000, 300_000);
             $changed = $this->active(db: $db, claim: $claim, stamp: $stamp)->update(['status' => $retry ? 'retry-scheduled' : 'exhausted',
                 'retry_at' => $retry ? WakeupInput::time($now->add(new DateInterval("PT{$delay}S"))) : null,
                 'failure_code' => 'handler-failed', 'lease_until' => null, 'claim_token' => null, 'updated_at' => $stamp]);
@@ -312,18 +323,18 @@ final readonly class SweepRunner implements DueWakeupSweeper
     /** @param array<string,mixed> $data */
     private function request(object $row, DataScope $scope, array $data): WakeupRequest
     {
-        $start = Value::field(row: $row, name: 'window_start');
-        $end = Value::field(row: $row, name: 'window_end');
-        $period = Value::field(row: $row, name: 'period');
+        $start = TypedValue::field(row: $row, name: 'window_start');
+        $end = TypedValue::field(row: $row, name: 'window_end');
+        $period = TypedValue::field(row: $row, name: 'period');
 
         if (($start === null) !== ($end === null) || ($start === null) !== ($period === null)) {
             throw new RuntimeException('Incomplete wakeup window.');
         }
-        $window = $start === null ? null : new WakeupWindow(start: WakeupInput::instant($start), end: WakeupInput::instant($end), period: Value::text($period));
-        $kind = Value::text(Value::field(row: $row, name: 'kind'));
+        $window = $start === null ? null : new WakeupWindow(start: WakeupInput::instant($start), end: WakeupInput::instant($end), period: TypedValue::text($period));
+        $kind = TypedValue::text(TypedValue::field(row: $row, name: 'kind'));
 
-        return new WakeupRequest(scope: $scope, kind: $kind, handlerVersion: $this->handlers->definition($kind)->version ?? '', requestKey: Value::text(Value::field(row: $row, name: 'request_key')),
-            fireAt: WakeupInput::instant(Value::field(row: $row, name: 'fire_at')), window: $window, payload: new JsonDocument(json_encode((object) $data, JSON_THROW_ON_ERROR)));
+        return new WakeupRequest(scope: $scope, kind: $kind, handlerVersion: $this->handlers->definition($kind)->version ?? '', requestKey: TypedValue::text(TypedValue::field(row: $row, name: 'request_key')),
+            fireAt: WakeupInput::instant(TypedValue::field(row: $row, name: 'fire_at')), window: $window, payload: new JsonDocument(json_encode((object) $data, JSON_THROW_ON_ERROR)));
     }
 
     private function assertOwner(DataScope $owner, DataScope $scope): void

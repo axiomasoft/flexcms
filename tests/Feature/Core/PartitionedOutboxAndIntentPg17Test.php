@@ -149,6 +149,90 @@ final class PartitionedOutboxAndIntentPg17Test extends TestCase
         self::assertTrue($leaseMgr->release($conn, $lease));
     }
 
+    public function test_sparse_stream_routing_zero_consumer_closure_and_same_holder_lease_denial(): void
+    {
+        $conn = $this->conn;
+        self::assertInstanceOf(Connection::class, $conn);
+
+        $writer = new OutboxWriter(schema: $this->schema);
+        $driver = new PartitionedPgOutboxDriver($writer);
+        $accountId = UuidV7::generate();
+
+        // R3-F5: zero-consumer event is closed immediately upon publish.
+        $zeroEnv = $writer->buildEnvelope(
+            eventId: UuidV7::generate(),
+            eventType: 'audit.recorded',
+            producerCell: 'app',
+            routingScope: 'cross_plane',
+            accountId: $accountId,
+            scopeId: null,
+            originScopeType: 'account',
+            originScopeId: 'acct-1',
+            actorType: 'system',
+            actorId: null,
+            activeRoleId: null,
+            orderingKey: 'stream-zero',
+            orderingSeq: 1,
+            revision: 1,
+            traceparent: null,
+            payload: ['n' => 0],
+        );
+        $conn->transaction(static function (Connection $tx) use ($driver, $zeroEnv): void {
+            $driver->publish($tx, $zeroEnv, []);
+        });
+        $zeroRow = $conn->selectOne("SELECT published_at FROM \"{$this->schema}\".events WHERE event_id = CAST(? AS uuid)", [$zeroEnv->eventId]);
+        self::assertInstanceOf(stdClass::class, $zeroRow);
+        self::assertNotNull($zeroRow->published_at);
+
+        // R3-F6: same holder cannot re-acquire a live lease or bump fencing_token.
+        $leaseMgr = new WorkerLeaseManager($this->schema);
+        $lease1 = $leaseMgr->acquire($conn, 'consumer:b', 'same-holder', 30);
+        self::assertNotNull($lease1);
+        self::assertNull($leaseMgr->acquire($conn, 'consumer:b', 'same-holder', 30));
+        self::assertTrue($leaseMgr->isFenceValid($conn, $lease1));
+
+        // R3-F1: consumer B routed only to seq 1 and seq 3 (skipping seq 2) acks both cleanly.
+        $e1 = $writer->buildEnvelope(UuidV7::generate(), 'cms.changed', 'app', 'cross_plane', $accountId, null, 'account', 'acct-1', 'system', null, null, 'stream-sparse', 1, 1, null, ['n' => 1]);
+        $e2 = $writer->buildEnvelope(UuidV7::generate(), 'cms.only_a', 'app', 'cross_plane', $accountId, null, 'account', 'acct-1', 'system', null, null, 'stream-sparse', 2, 2, null, ['n' => 2]);
+        $e3 = $writer->buildEnvelope(UuidV7::generate(), 'cms.changed', 'app', 'cross_plane', $accountId, null, 'account', 'acct-1', 'system', null, null, 'stream-sparse', 3, 3, null, ['n' => 3]);
+        $conn->transaction(static function (Connection $tx) use ($driver, $e1, $e2, $e3): void {
+            $driver->publish($tx, $e1, ['a', 'b']);
+            $driver->publish($tx, $e2, ['a']);
+            $driver->publish($tx, $e3, ['a', 'b']);
+        });
+
+        $receivedB = [];
+        $handlerB = new class($receivedB) implements ConsumerHandlerInterface
+        {
+            /** @param list<string> $received */
+            public function __construct(public array &$received) {}
+
+            public function consumerName(): string
+            {
+                return 'b';
+            }
+
+            public function handle(ConsumedDelivery $delivery): void
+            {
+                $this->received[] = $delivery->eventId;
+            }
+        };
+
+        $consumer = new FencedConsumer(schema: $this->schema);
+        // Pass 1 claims & acks seq 1 only (seq 3 held back by head-of-stream SQL guard without deferrals).
+        $resB1 = $consumer->consumeBatch($conn, $handlerB, 'same-holder', 10, $lease1);
+        self::assertSame(1, $resB1->ackedCount);
+        self::assertSame(0, $resB1->deferredCount);
+
+        // Pass 2 claims & acks seq 3 directly even though seq 2 was routed only to consumer A.
+        $resB2 = $consumer->consumeBatch($conn, $handlerB, 'same-holder', 10, $lease1);
+        self::assertSame(1, $resB2->ackedCount);
+        self::assertSame(0, $resB2->deferredCount);
+        self::assertSame([$e1->eventId, $e3->eventId], $receivedB);
+
+        self::assertTrue($leaseMgr->release($conn, $lease1));
+    }
+
     public function test_intent_worker_lease_epoch_uncertain_reconcile_and_effects_store(): void
     {
         $conn = $this->conn;
@@ -214,12 +298,28 @@ final class PartitionedOutboxAndIntentPg17Test extends TestCase
         self::assertInstanceOf(stdClass::class, $staleOkRow);
         self::assertFalse((bool) $staleOkRow->ok);
 
-        // 4. Reconcile uncertain using original operation_id transitions to 'completed'.
+        // 4. R3-F4: failing uncertain intent gets future available_at so it does not starve submittingIntent.
+        $availRow = $conn->selectOne(
+            "SELECT available_at > pg_catalog.clock_timestamp() AS delayed FROM \"{$this->schema}\".integration_intents WHERE id = CAST(? AS uuid)",
+            [$enqueued->id],
+        );
+        self::assertInstanceOf(stdClass::class, $availRow);
+        self::assertTrue((bool) $availRow->delayed);
+
         $transport->shouldFail = false;
+        // First reconcile picks up the expired submittingIntent (available_at <= now), NOT the backed-off enqueued intent.
+        $reconciledOther = $worker->reconcileUncertain($conn, limit: 1);
+        self::assertSame(1, $reconciledOther->completedCount);
+
+        // Move enqueued's available_at into the past and reconcile using original operation_id.
+        $conn->update(
+            "UPDATE \"{$this->schema}\".integration_intents SET available_at = pg_catalog.clock_timestamp() - interval '5 seconds' WHERE id = CAST(? AS uuid)",
+            [$enqueued->id],
+        );
         $reconciled = $worker->reconcileUncertain($conn, limit: 1);
         self::assertSame(1, $reconciled->completedCount);
         self::assertSame($enqueued->operationId, $transport->seenOperationIds[0]);
-        self::assertSame($enqueued->operationId, $transport->seenOperationIds[1]);
+        self::assertSame($enqueued->operationId, $transport->seenOperationIds[2]);
 
         // 5. RemoteCustodyEffectStore 3-phase flow on `effects`.
         $effectStore = new RemoteCustodyEffectStore(schema: $this->schema);

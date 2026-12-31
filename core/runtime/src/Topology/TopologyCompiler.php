@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Runtime\Topology;
 
+use Flex\Kernel\Support\AtomicFile;
 use Flex\Runtime\Bootstrap\AppBootstrap;
 use Flex\Runtime\Enums\RuntimeTopology;
 use Flex\Sdk\Attributes\AllowInTransaction;
@@ -113,16 +114,13 @@ final readonly class TopologyCompiler
             throw new RuntimeException('Compiled topology artifact must be strictly closure-free.');
         }
 
-        $dir = dirname($targetPath);
-        if (! is_dir($dir) && ! mkdir($dir, 0775, true) && ! is_dir($dir)) {
-            throw new RuntimeException(sprintf('Unable to create topology cache directory "%s".', $dir));
-        }
-
-        $tmp = $targetPath.'.tmp.'.bin2hex(random_bytes(4));
-        if (file_put_contents($tmp, $source, LOCK_EX) === false || ! rename($tmp, $targetPath)) {
-            @unlink($tmp);
-            throw new RuntimeException(sprintf('Unable to write compiled topology file "%s".', $targetPath));
-        }
+        AtomicFile::write(
+            path: $targetPath,
+            contents: $source,
+            fileMode: 0644,
+            dirMode: 0775,
+            invalidateOpcache: true,
+        );
     }
 
     public static function isClosureFree(string $phpSource): bool

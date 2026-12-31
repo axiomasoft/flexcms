@@ -7,6 +7,7 @@
         "php": ">=8.5 <8.7",
         "ext-filter": "*",
         "flexcms/foundation": "^2.0",
+        "flexcms/kernel": "^2.0",
         "flexcms/sdk": "^2.0",
         "axiomasoft/packman": "^0.1",
         "axiomasoft/packman-panels": "^0.1",

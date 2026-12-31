@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Flex\Runtime;
 
 use Closure;
+use Flex\Kernel\Support\AtomicFile;
 use InvalidArgumentException;
-use RuntimeException;
 
 final readonly class ProgressHeartbeat
 {
@@ -36,18 +36,16 @@ final readonly class ProgressHeartbeat
     public function mark(string $role): void
     {
         $file = $this->file($role);
-        if (! is_dir($this->directory) && ! @mkdir($this->directory, 0700, true) && ! is_dir($this->directory)) {
-            throw new RuntimeException('Cannot create progress heartbeat directory.');
-        }
-        $payload = json_encode([
-            'boot_id' => ($this->bootId)(),
-            'monotonic_ns' => ($this->monotonicNs)(),
-        ], JSON_THROW_ON_ERROR);
-        $tmp = $file.'.'.bin2hex(random_bytes(6)).'.tmp';
-        if (@file_put_contents($tmp, $payload, LOCK_EX) === false || ! @rename($tmp, $file)) {
-            @unlink($tmp);
-            throw new RuntimeException('Cannot write progress heartbeat.');
-        }
+        AtomicFile::writeJson(
+            path: $file,
+            payload: [
+                'boot_id' => ($this->bootId)(),
+                'monotonic_ns' => ($this->monotonicNs)(),
+            ],
+            flags: JSON_THROW_ON_ERROR,
+            fileMode: 0600,
+            dirMode: 0700,
+        );
     }
 
     public function isFresh(string $role, int $maxAgeSeconds = 120): bool

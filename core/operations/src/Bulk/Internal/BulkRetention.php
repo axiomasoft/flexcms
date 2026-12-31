@@ -11,6 +11,7 @@ use Flex\Foundation\Data\Contracts\DataScopeCodec;
 use Flex\Foundation\Data\Data\DataScope;
 use Flex\Foundation\Foundation\Contracts\ReferenceAdmission;
 use Flex\Foundation\Foundation\Data\ModuleRef;
+use Flex\Kernel\Support\TypedValue;
 use Flex\Operations\Bulk\Laravel\BulkReferences;
 use Flex\Operations\Validation\Laravel\JsonCanonical;
 use Illuminate\Database\Connection;
@@ -92,7 +93,7 @@ final readonly class BulkRetention
         foreach ($removeRows as $row) {
             if ($this->trusted(row: $row, scope: $scope)) {
                 $this->enlist(scope: $scope, row: $row);
-                $removeIds[] = DatabaseValue::text(DatabaseValue::field(row: $row, name: 'id'));
+                $removeIds[] = TypedValue::text(TypedValue::field(row: $row, name: 'id'));
             }
         }
 
@@ -117,7 +118,7 @@ final readonly class BulkRetention
             foreach ($clearRows as $row) {
                 if ($this->trusted(row: $row, scope: $scope)) {
                     $this->enlist(scope: $scope, row: $row);
-                    $clearIds[] = DatabaseValue::text(DatabaseValue::field(row: $row, name: 'id'));
+                    $clearIds[] = TypedValue::text(TypedValue::field(row: $row, name: 'id'));
                 }
             }
         }
@@ -143,7 +144,7 @@ final readonly class BulkRetention
             return;
         }
 
-        $stamp = JsonCanonical::decode(DatabaseValue::text(DatabaseValue::field(row: $row, name: 'extension_stamp')));
+        $stamp = JsonCanonical::decode(TypedValue::text(TypedValue::field(row: $row, name: 'extension_stamp')));
 
         if (! is_array($stamp)) {
             throw new InvalidArgumentException('Bulk retention owner stamp is invalid.');
@@ -201,11 +202,11 @@ final readonly class BulkRetention
 
     private function trusted(object $row, DataScope $scope): bool
     {
-        if (DatabaseValue::field(row: $row, name: 'result_ref') === null) {
+        if (TypedValue::field(row: $row, name: 'result_ref') === null) {
             return true;
         }
 
-        $decoded = JsonCanonical::decode(DatabaseValue::text(DatabaseValue::field(row: $row, name: 'result_ref')));
+        $decoded = JsonCanonical::decode(TypedValue::text(TypedValue::field(row: $row, name: 'result_ref')));
 
         if (! is_array($decoded)) {
             return false;
@@ -228,7 +229,7 @@ final readonly class BulkRetention
             return false;
         }
 
-        if (! is_string($operationId) || ! hash_equals(DatabaseValue::text(DatabaseValue::field(row: $row, name: 'id')), $operationId)) {
+        if (! is_string($operationId) || ! hash_equals(TypedValue::text(TypedValue::field(row: $row, name: 'id')), $operationId)) {
             return false;
         }
 

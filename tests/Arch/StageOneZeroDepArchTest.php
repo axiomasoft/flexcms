@@ -23,9 +23,9 @@ final class StageOneZeroDepArchTest extends TestCase
         'Livewire\\',
         'AzGuard\\',
         'Vaulter\\',
-        'Commerz\\',
+        'Tenant\\',
+        'Chatom\\',
         'Flex\\',
-        'FlexStore\\',
         'App\\',
     ];
 

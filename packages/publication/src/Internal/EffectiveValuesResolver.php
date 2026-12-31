@@ -8,31 +8,36 @@ use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\SectionBody;
 use Flex\Content\Editing\ResolveField;
 use Flex\Publication\BlockSnapshotRegistry;
+use Flex\Publication\Contracts\BlockSnapshotProvider;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Themes\BuildLayers;
 
 /**
- * Single effective-value resolver shared by PreparePublication, CompareImpact, Publish, and ReadPublishedPage
+ * Single effective-value resolver shared by PrepareRelease, CompareImpact, PublishRelease, and ReadPublishedPage
  * (T11-R1-09): resolves theme inheritance defaults, full acyclic shared-section preset chains,
  * and field precedence (locked > local > shared > theme > schema) identically everywhere.
  */
 final class EffectiveValuesResolver
 {
     /** @var array<string, array<string, mixed>> */
-    public const array SCHEMA_DEFAULTS = [];
+    private array $schemaDefaultsCache = [];
+
+    public function __construct(
+        private readonly ?BlockSnapshotRegistry $snapshots = null,
+    ) {}
 
     /** @return array<string, mixed> */
-    public static function schemaDefaultsFor(string $blockType): array
+    public function schemaDefaults(string $blockType): array
     {
-        $defaults = [];
-        if (function_exists('app') && app()->bound(BlockSnapshotRegistry::class)) {
-            $provider = app(BlockSnapshotRegistry::class)->forBlock($blockType);
-            if ($provider !== null) {
-                $defaults = array_replace($defaults, $provider->schemaDefaults($blockType));
-            }
+        if (array_key_exists($blockType, $this->schemaDefaultsCache)) {
+            return $this->schemaDefaultsCache[$blockType];
         }
 
-        return $defaults;
+        $provider = $this->snapshots?->forBlock($blockType);
+
+        return $this->schemaDefaultsCache[$blockType] = $provider instanceof BlockSnapshotProvider
+            ? $provider->schemaDefaults($blockType)
+            : [];
     }
 
     /**
@@ -166,7 +171,7 @@ final class EffectiveValuesResolver
      * @param  array<string, mixed>  $schemaDefaults
      * @return array{present: true, value: mixed, source: string, locked: bool}|array{present: false}
      */
-    public static function resolveFieldValue(
+    public function resolveField(
         ResolveField $resolveField,
         string $blockType,
         string $field,
@@ -177,7 +182,7 @@ final class EffectiveValuesResolver
         ?callable $accepts = null,
         array $schemaDefaults = [],
     ): array {
-        $schema = array_replace(self::schemaDefaultsFor($blockType), $schemaDefaults);
+        $schema = array_replace($this->schemaDefaults($blockType), $schemaDefaults);
         $validator = $accepts ?? static fn (mixed $v): bool => true;
 
         return $resolveField->handle(

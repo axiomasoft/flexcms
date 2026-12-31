@@ -216,7 +216,7 @@ CREATE INDEX IF NOT EXISTS idx_integration_intents_submitting
     WHERE state = 'submitting';
 
 CREATE INDEX IF NOT EXISTS idx_integration_intents_uncertain
-    ON {$qSchema}.integration_intents (updated_at ASC)
+    ON {$qSchema}.integration_intents (available_at ASC, created_at ASC)
     WHERE state = 'uncertain';
 
 CREATE TABLE IF NOT EXISTS {$qSchema}.carrier_audit (

@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Flex\AdminKit\Assets;
 
 use Flex\AdminKit\Contracts\WithAdminAssets;
+use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
+use Flex\Foundation\Modules\Data\ModuleDescriptor;
+use Flex\Kernel\Support\AtomicFile;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -39,6 +42,28 @@ final class AdminAssetRegistry
      * }>|null
      */
     private ?array $loadedManifest = null;
+
+    private ?string $loadedManifestStat = null;
+
+    /**
+     * @var array<string, list<array{
+     *     moduleId: string,
+     *     id: string,
+     *     type: string,
+     *     href: string,
+     *     integrity: string,
+     *     panelIds: list<string>,
+     *     cspNonce: bool,
+     *     priority: int,
+     *     hashDir: string,
+     * }>>
+     */
+    private array $panelAssetsCache = [];
+
+    /** @var list<string>|null */
+    private ?array $compiledModuleIds = null;
+
+    private bool $compiledModuleIdsLoaded = false;
 
     public function __construct(
         private readonly ?string $manifestPath = null,
@@ -212,9 +237,7 @@ final class AdminAssetRegistry
             if (! is_dir($destDir) && ! mkdir($destDir, 0755, true) && ! is_dir($destDir)) {
                 throw new RuntimeException("Unable to create admin asset directory '{$destDir}'.");
             }
-            if (file_put_contents($destFile, $contents, LOCK_EX) === false) {
-                throw new RuntimeException("Unable to write published admin asset '{$destFile}'.");
-            }
+            AtomicFile::write($destFile, $contents, fileMode: 0644, dirMode: 0755);
 
             $manifestKey = $asset->moduleId.':'.$asset->id;
             $href = '/vendor/flex-admin/'.$moduleSlug.'/'.$hashDirName.'/'.$fileName;
@@ -232,22 +255,12 @@ final class AdminAssetRegistry
             $activeHashDirs[$moduleSlug][$hashDirName] = true;
         }
 
-        // Write manifest atomically via temp file + rename.
-        $manifestDir = dirname($manifestPath);
-        if (! is_dir($manifestDir) && ! mkdir($manifestDir, 0755, true) && ! is_dir($manifestDir)) {
-            throw new RuntimeException("Unable to create admin asset manifest directory '{$manifestDir}'.");
-        }
-        $tmpPath = $manifestDir.'/.flex-admin-assets-'.bin2hex(random_bytes(8)).'.tmp';
-        $payload = "<?php\n\ndeclare(strict_types=1);\n\nreturn ".var_export($manifest, true).";\n";
-        if (file_put_contents($tmpPath, $payload, LOCK_EX) === false) {
-            throw new RuntimeException("Unable to write temporary admin asset manifest '{$tmpPath}'.");
-        }
-        if (! rename($tmpPath, $manifestPath)) {
-            @unlink($tmpPath);
-            throw new RuntimeException("Unable to atomically replace admin asset manifest '{$manifestPath}'.");
-        }
+        // Write manifest atomically via temp file + fsync + rename.
+        AtomicFile::writePhpReturn($manifestPath, $manifest, fileMode: 0644, dirMode: 0755);
 
         $this->loadedManifest = $manifest;
+        $this->loadedManifestStat = self::fileStatSignature($manifestPath);
+        $this->panelAssetsCache = [];
         $this->collectGarbage($publicDir, $activeHashDirs, $gracePeriodSeconds, $nowTimestamp ?? time());
 
         return $manifest;
@@ -268,13 +281,23 @@ final class AdminAssetRegistry
      */
     public function loadManifest(?string $manifestPath = null): array
     {
-        if ($manifestPath === null && $this->loadedManifest !== null) {
-            return $this->loadedManifest;
-        }
-
         $path = $manifestPath ?? $this->manifestPath();
         if (! is_file($path)) {
+            if ($manifestPath === null) {
+                $this->loadedManifest = null;
+                $this->loadedManifestStat = null;
+                $this->panelAssetsCache = [];
+            }
+
             return [];
+        }
+
+        $statSig = null;
+        if ($manifestPath === null) {
+            $statSig = self::fileStatSignature($path);
+            if ($this->loadedManifest !== null && $statSig === $this->loadedManifestStat) {
+                return $this->loadedManifest;
+            }
         }
 
         $raw = require $path;
@@ -319,9 +342,55 @@ final class AdminAssetRegistry
 
         if ($manifestPath === null) {
             $this->loadedManifest = $normalized;
+            $this->loadedManifestStat = $statSig;
+            $this->panelAssetsCache = [];
         }
 
         return $normalized;
+    }
+
+    private static function fileStatSignature(string $path): ?string
+    {
+        clearstatcache(true, $path);
+        $st = @stat($path);
+        if (! is_array($st)) {
+            return null;
+        }
+
+        return $st['ino'].':'.$st['mtime'].':'.$st['size'];
+    }
+
+    /**
+     * Resolves compiled module IDs once per worker lifetime (compiled registry changes only on deploy).
+     *
+     * @return list<string>|null
+     */
+    public function resolveCompiledModuleIds(?CompiledRegistryStore $store): ?array
+    {
+        if ($this->compiledModuleIdsLoaded) {
+            return $this->compiledModuleIds;
+        }
+
+        $this->compiledModuleIdsLoaded = true;
+        if (! $store instanceof CompiledRegistryStore || ! is_file($store->path())) {
+            $this->compiledModuleIds = null;
+
+            return null;
+        }
+
+        $this->compiledModuleIds = array_map(
+            static fn (ModuleDescriptor $m): string => $m->name,
+            $store->load()->modules,
+        );
+
+        return $this->compiledModuleIds;
+    }
+
+    public function resetCompiledModulesCache(): void
+    {
+        $this->compiledModuleIds = null;
+        $this->compiledModuleIdsLoaded = false;
+        $this->panelAssetsCache = [];
     }
 
     /**
@@ -340,8 +409,14 @@ final class AdminAssetRegistry
      */
     public function assetsForPanel(string $panelId, ?array $compiledModuleIds = null): array
     {
+        $manifest = $this->loadManifest();
+        $cacheKey = $panelId.'|'.($compiledModuleIds === null ? '*' : implode(',', $compiledModuleIds));
+        if (isset($this->panelAssetsCache[$cacheKey])) {
+            return $this->panelAssetsCache[$cacheKey];
+        }
+
         $items = [];
-        foreach ($this->loadManifest() as $entry) {
+        foreach ($manifest as $entry) {
             if (! in_array($panelId, $entry['panelIds'], true)) {
                 continue;
             }
@@ -360,7 +435,7 @@ final class AdminAssetRegistry
             return strcmp($a['moduleId'].':'.$a['id'], $b['moduleId'].':'.$b['id']);
         });
 
-        return $items;
+        return $this->panelAssetsCache[$cacheKey] = $items;
     }
 
     /**

@@ -11,10 +11,10 @@ use Flex\Foundation\Context\Contracts\TenantDatabaseLifecycle;
 use Flex\Foundation\Context\Data\AccountRef;
 use Flex\Foundation\Context\Enums\ImpersonationRestrictedAction;
 use Flex\Foundation\Messaging\Events\DomainEvent;
+use Flex\Kernel\Support\TypedValue;
 use Flex\Tenancy\Account\Events\AccountSuspended;
 use Flex\Tenancy\Account\Events\GraceStarted;
 use Flex\Tenancy\Account\Events\TrialStarted;
-use Flex\Tenancy\Account\Internal\DatabaseValue;
 use Flex\Tenancy\Account\Internal\Models\Account;
 use Flex\Tenancy\Account\Internal\PendingPool;
 use Flex\Tenancy\Laravel\Support\AccountLifecyclePolicy;
@@ -125,7 +125,7 @@ final readonly class AccountLifecycle
                 ->update(['status' => 'trial', 'trial_ends_at' => $trialEndsAt, 'updated_at' => $this->clock->now()]);
 
             $slug = $this->db()->table('root_accounts')->where('id', $account->id)->value('slug');
-            $slug = DatabaseValue::text($slug ?? '');
+            $slug = TypedValue::text($slug ?? '', strictString: true);
 
             $this->db()->table('root_domains')->insert([
                 'id' => (string) Str::uuid7(),
@@ -300,7 +300,7 @@ final readonly class AccountLifecycle
         if ($status === null) {
             throw new RuntimeException("Account [{$accountId}] not found in root_accounts.");
         }
-        $this->fsm->assertTransition(from: DatabaseValue::text($status), to: $to);
+        $this->fsm->assertTransition(from: TypedValue::text($status, strictString: true), to: $to);
     }
 
     private function assertAccountIntegrity(string $accountId): void
@@ -353,7 +353,7 @@ final readonly class AccountLifecycle
             throw new RuntimeException("Account [{$accountId}] not found in root_accounts.");
         }
 
-        return DatabaseValue::text($status);
+        return TypedValue::text($status, strictString: true);
     }
 
     private function fresh(string $accountId): AccountRef
@@ -365,9 +365,9 @@ final readonly class AccountLifecycle
         }
 
         return new AccountRef(
-            id: DatabaseValue::text($row->id),
-            slug: DatabaseValue::text($row->slug ?? ''),
-            status: DatabaseValue::text($row->status),
+            id: TypedValue::text($row->id, strictString: true),
+            slug: TypedValue::text($row->slug ?? '', strictString: true),
+            status: TypedValue::text($row->status, strictString: true),
             features: [],
             limits: [],
         );

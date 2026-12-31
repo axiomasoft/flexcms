@@ -173,6 +173,38 @@ final class ClassicOutboxPg17Test extends TestCase
         self::assertSame(1, $driver->purgeSent($conn, 86_400));
     }
 
+    public function test_classic_outbox_dispatcher_scales_retry_backoff_with_attempt_count(): void
+    {
+        $conn = $this->conn;
+        self::assertInstanceOf(Connection::class, $conn);
+
+        $driver = new ClassicOutboxDriver(schema: $this->schema, maxAttempts: 5);
+        $dispatcher = new ClassicOutboxDispatcher($driver);
+        $ev = self::envelope('stream-backoff', 1, ['n' => 1]);
+        $conn->transaction(static function (Connection $tx) use ($driver, $ev): void {
+            $driver->publish($tx, $ev);
+        });
+
+        $conn->update(
+            "UPDATE \"{$this->schema}\".sys_outbox_events SET attempts = 4 WHERE event_id = CAST(? AS uuid)",
+            [$ev->eventId],
+        );
+
+        $res = $dispatcher->dispatchBatch($conn, 'consumer-1', 'worker-b', static function (): never {
+            throw new RuntimeException('boom');
+        });
+        self::assertSame(1, $res->failedCount);
+
+        // Attempt 5: B = 2s * 2^4 = 32s, Equal Jitter [16s, 32s] -> strictly > 10s (attempt 1 would be <= 2s).
+        $row = $conn->selectOne(
+            "SELECT EXTRACT(EPOCH FROM (available_at - pg_catalog.clock_timestamp())) AS delay_secs FROM \"{$this->schema}\".sys_outbox_events WHERE event_id = CAST(? AS uuid)",
+            [$ev->eventId],
+        );
+        self::assertInstanceOf(\stdClass::class, $row);
+        self::assertIsNumeric($row->delay_secs);
+        self::assertGreaterThan(10.0, (float) $row->delay_secs);
+    }
+
     public function test_sql_outbox_append_relay_lease_and_mark_published_round_trip(): void
     {
         $conn = $this->conn;

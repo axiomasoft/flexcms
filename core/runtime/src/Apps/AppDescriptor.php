@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Runtime\Apps;
 
+use Flex\Kernel\Support\Slug;
 use InvalidArgumentException;
 use Tenant\Enums\IsolationMode;
 
@@ -15,7 +16,7 @@ use Tenant\Enums\IsolationMode;
  */
 final readonly class AppDescriptor
 {
-    public const string SLUG_PATTERN = '/\A[a-z](?:[a-z0-9]|-(?=[a-z0-9])){1,47}\z/D';
+    public const string SLUG_PATTERN = Slug::APP_WIRE_PATTERN;
 
     /**
      * @param  list<string>  $modules
@@ -57,7 +58,7 @@ final readonly class AppDescriptor
      */
     public function wirePrefix(): string
     {
-        return str_replace('-', '_', $this->slug);
+        return Slug::toWirePrefix($this->slug);
     }
 
     /**
@@ -67,22 +68,6 @@ final readonly class AppDescriptor
      */
     public static function assertNoWirePrefixCollision(array $slugs): void
     {
-        /** @var array<string, string> $seen */
-        $seen = [];
-        foreach ($slugs as $slug) {
-            if ($slug === '') {
-                throw new InvalidArgumentException('App slug must be non-empty.');
-            }
-            $prefix = str_replace('-', '_', strtolower($slug));
-            if (isset($seen[$prefix]) && $seen[$prefix] !== $slug) {
-                throw new InvalidArgumentException(sprintf(
-                    'App identifier wire-prefix collision between "%s" and "%s" (both normalize to "%s").',
-                    $seen[$prefix],
-                    $slug,
-                    $prefix,
-                ));
-            }
-            $seen[$prefix] = $slug;
-        }
+        Slug::assertNoWirePrefixCollision($slugs);
     }
 }

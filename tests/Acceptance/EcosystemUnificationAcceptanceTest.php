@@ -55,8 +55,8 @@ use Flex\Outbox\Writer\PartitionedPgOutboxDriver;
 use Flex\Panels\Data\SlotContext;
 use Flex\Panels\Exceptions\SlotVersionConflictException;
 use Flex\Panels\Registries\NavigationRegistry;
+use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Panels\Registries\SlotRegistry;
-use Flex\Panels\Registry\PanelContributionRegistry;
 use Flex\Release\BuildSetup;
 use Flex\Release\SetupSources;
 use Flex\Runtime\Bootstrap\AppBootstrap;
@@ -210,10 +210,11 @@ final class EcosystemUnificationAcceptanceTest extends TestCase
                     continue;
                 }
                 $name = $pkg['name'];
-                self::assertStringStartsNotWith('axiomasoft/commerz', $name);
-                self::assertStringStartsNotWith('flexstore/', $name);
                 self::assertStringStartsNotWith('examples/', $name);
                 self::assertNotSame('phpunit/phpunit', $name);
+                if (str_starts_with($name, 'axiomasoft/')) {
+                    self::assertMatchesRegularExpression('/^axiomasoft\/(?:azguard|packman|tenant|vaulter)(?:-|$)/', $name);
+                }
             }
         }
 
@@ -776,21 +777,12 @@ final class EcosystemUnificationAcceptanceTest extends TestCase
         }
     }
 
-    public function test_j07_flexstore_extracted_and_builtin_chat_with_six_vendors(): void
+    public function test_j07_builtin_chat_and_six_base_vendors(): void
     {
         $root = dirname(__DIR__, 2);
-        $receipt = self::readJson($root.'/docs/extraction-receipts/flexstore.json');
-        self::assertSame('pre-extraction-p09', $receipt['tag'] ?? null);
-        self::assertIsString($receipt['head_sha'] ?? null);
-        self::assertMatchesRegularExpression('/^[0-9a-f]{40}$/', $receipt['head_sha']);
-        self::assertIsString($receipt['archive_sha256'] ?? null);
-        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $receipt['archive_sha256']);
-        $verified = is_array($receipt['verified_against_dist'] ?? null) ? $receipt['verified_against_dist'] : [];
-        self::assertSame('verified', $verified['status'] ?? null);
 
-        foreach (['products/store', 'products/chat', 'extra/vendors/commerz', 'editions/store', 'editions/store-enterprise'] as $removed) {
-            self::assertDirectoryDoesNotExist($root.'/'.$removed, "Expected {$removed} to be removed.");
-        }
+        self::assertDirectoryDoesNotExist($root.'/products');
+        self::assertSame(['agency', 'cms', 'platform-core'], array_values(array_map('basename', glob($root.'/editions/*', GLOB_ONLYDIR) ?: [])));
 
         self::assertDirectoryExists($root.'/packages/chat');
         $chat = new ChatModule;
@@ -806,22 +798,9 @@ final class EcosystemUnificationAcceptanceTest extends TestCase
         self::assertSame(['azguard', 'chatom', 'packman', 'tenant', 'themeply', 'vaulter'], $names);
     }
 
-    public function test_j08_bitrix_meilisearch_extracted_wp_dropped_and_bundle_v2(): void
+    public function test_j08_builtin_seo_and_bundle_v2_without_legacy_importers(): void
     {
         $root = dirname(__DIR__, 2);
-        foreach (['flexcms-bitrix-migrate', 'flexcms-search-meilisearch'] as $repo) {
-            $receipt = self::readJson($root.'/docs/extraction-receipts/'.$repo.'.json');
-            self::assertSame('pre-extraction-p09', $receipt['tag'] ?? null);
-            self::assertIsString($receipt['head_sha'] ?? null);
-            self::assertMatchesRegularExpression('/^[0-9a-f]{40}$/', $receipt['head_sha']);
-            self::assertIsString($receipt['archive_sha256'] ?? null);
-            self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $receipt['archive_sha256']);
-            $verified = is_array($receipt['verified_against_dist'] ?? null) ? $receipt['verified_against_dist'] : [];
-            self::assertSame('verified', $verified['status'] ?? null);
-        }
-
-        self::assertDirectoryDoesNotExist($root.'/packages/migrate');
-        self::assertDirectoryDoesNotExist($root.'/core/search-meilisearch');
         self::assertDirectoryExists($root.'/packages/seo');
         self::assertDirectoryExists($root.'/packages/bundle');
 

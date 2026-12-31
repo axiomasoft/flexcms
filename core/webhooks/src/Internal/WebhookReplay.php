@@ -17,6 +17,7 @@ use Flex\Foundation\Data\Laravel\JsonDocuments;
 use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Kernel\Support\TypedValue;
 use Flex\Operations\Definition\Data\Operation;
 use Flex\Operations\Definition\Enums\OperationMode;
 use Flex\Operations\Errors\Enums\OperationsErrorCode;
@@ -143,7 +144,7 @@ final readonly class WebhookReplay
         $conflicts = 0;
 
         foreach ($page as $row) {
-            $id = DatabaseValue::text(DatabaseValue::field(row: $row, name: 'id'));
+            $id = TypedValue::text(TypedValue::field(row: $row, name: 'id'), strictString: true);
             $selected[] = $id;
 
             try {
@@ -172,8 +173,8 @@ final readonly class WebhookReplay
             orderingId: self::RangeOrdering,
             values: [
                 $upper->format('Y-m-d\TH:i:s.uP'),
-                $this->instant(DatabaseValue::field(row: $last, name: 'created_at'))->format('Y-m-d\TH:i:s.uP'),
-                DatabaseValue::text(DatabaseValue::field(row: $last, name: 'id')),
+                $this->instant(TypedValue::field(row: $last, name: 'created_at'))->format('Y-m-d\TH:i:s.uP'),
+                TypedValue::text(TypedValue::field(row: $last, name: 'id'), strictString: true),
             ],
         );
 
@@ -184,9 +185,9 @@ final readonly class WebhookReplay
     private function replayLocked(DataScope $scope, object $row, bool $explicit, ?string $auditReason): array
     {
         $now = $this->clock->now();
-        $status = DatabaseValue::text(DatabaseValue::field(row: $row, name: 'status'));
+        $status = TypedValue::text(TypedValue::field(row: $row, name: 'status'), strictString: true);
 
-        if ($status === 'sending' && DatabaseValue::field(row: $row, name: 'lease_until') !== null && $this->instant(DatabaseValue::field(row: $row, name: 'lease_until')) > $now) {
+        if ($status === 'sending' && TypedValue::field(row: $row, name: 'lease_until') !== null && $this->instant(TypedValue::field(row: $row, name: 'lease_until')) > $now) {
             throw new ApiError(errorCode: OperationsErrorCode::Conflict, status: 409, message: 'Webhook delivery has an active lease.', category: ErrorCategory::Conflict);
         }
 
@@ -194,12 +195,12 @@ final readonly class WebhookReplay
             throw new ApiError(errorCode: OperationsErrorCode::Conflict, status: 409, message: 'Only a terminal webhook delivery can be replayed.', category: ErrorCategory::Conflict);
         }
 
-        if (DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'replay_count')) >= 3) {
+        if (TypedValue::integer(TypedValue::field(row: $row, name: 'replay_count')) >= 3) {
             throw new ApiError(errorCode: OperationsErrorCode::Conflict, status: 409, message: 'Webhook replay cycle limit is three.', category: ErrorCategory::Conflict);
         }
 
-        if ($this->instant(DatabaseValue::field(row: $row, name: 'expires_at')) <= $now
-            || $this->instant(DatabaseValue::field(row: $row, name: 'created_at'))->modify('+7 days') <= $now) {
+        if ($this->instant(TypedValue::field(row: $row, name: 'expires_at')) <= $now
+            || $this->instant(TypedValue::field(row: $row, name: 'created_at'))->modify('+7 days') <= $now) {
             throw new ApiError(errorCode: WebhooksErrorCode::WebhookReplayExpired, status: 410, message: 'Webhook replay body has expired.', category: ErrorCategory::Conflict);
         }
 
@@ -212,40 +213,41 @@ final readonly class WebhookReplay
         }
 
         $subscription = $this->connection->table('sys_api_webhook_subscriptions')
-            ->where('id', DatabaseValue::text(DatabaseValue::field(row: $row, name: 'subscription_id')))
+            ->where(WebhookDeliveryScope::logical($scope))
+            ->where('id', TypedValue::text(TypedValue::field(row: $row, name: 'subscription_id'), strictString: true))
             ->first();
 
         if ($subscription === null
-            || DatabaseValue::text($subscription->status) !== 'active'
-            || DatabaseValue::integer($subscription->revision) !== DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'subscription_revision'))
-            || ! hash_equals(DatabaseValue::text($subscription->endpoint_url), DatabaseValue::text(DatabaseValue::field(row: $row, name: 'endpoint_snapshot')))
-            || ! hash_equals(DatabaseValue::text($subscription->topic), DatabaseValue::text(DatabaseValue::field(row: $row, name: 'topic')))
-            || DatabaseValue::integer($subscription->topic_version) !== DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'topic_version'))
-            || ! hash_equals(DatabaseValue::text($subscription->major), DatabaseValue::text(DatabaseValue::field(row: $row, name: 'major')))) {
+            || TypedValue::text($subscription->status, strictString: true) !== 'active'
+            || TypedValue::integer($subscription->revision) !== TypedValue::integer(TypedValue::field(row: $row, name: 'subscription_revision'))
+            || ! hash_equals(TypedValue::text($subscription->endpoint_url, strictString: true), TypedValue::text(TypedValue::field(row: $row, name: 'endpoint_snapshot'), strictString: true))
+            || ! hash_equals(TypedValue::text($subscription->topic, strictString: true), TypedValue::text(TypedValue::field(row: $row, name: 'topic'), strictString: true))
+            || TypedValue::integer($subscription->topic_version) !== TypedValue::integer(TypedValue::field(row: $row, name: 'topic_version'))
+            || ! hash_equals(TypedValue::text($subscription->major, strictString: true), TypedValue::text(TypedValue::field(row: $row, name: 'major'), strictString: true))) {
             throw new ApiError(errorCode: WebhooksErrorCode::WebhookEndpointChanged, status: 409, message: 'Webhook destination is no longer current.', category: ErrorCategory::Conflict);
         }
 
         try {
-            $topic = $this->topics->get(name: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'topic')), version: DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'topic_version')));
+            $topic = $this->topics->get(name: TypedValue::text(TypedValue::field(row: $row, name: 'topic'), strictString: true), version: TypedValue::integer(TypedValue::field(row: $row, name: 'topic_version')));
 
-            if (! hash_equals($topic->major, DatabaseValue::text(DatabaseValue::field(row: $row, name: 'major')))) {
+            if (! hash_equals($topic->major, TypedValue::text(TypedValue::field(row: $row, name: 'major'), strictString: true))) {
                 throw new ApiError(errorCode: OperationsErrorCode::Conflict, status: 409, message: 'Webhook topic is no longer available.', category: ErrorCategory::Conflict);
             }
         } catch (ApiError) {
             throw new ApiError(errorCode: OperationsErrorCode::Conflict, status: 409, message: 'Webhook topic is no longer available.', category: ErrorCategory::Conflict);
         }
 
-        if (! hash_equals(DatabaseValue::text(DatabaseValue::field(row: $row, name: 'body_hash')), hash('sha256', DatabaseValue::text(DatabaseValue::field(row: $row, name: 'body'))))) {
+        if (! hash_equals(TypedValue::text(TypedValue::field(row: $row, name: 'body_hash'), strictString: true), hash('sha256', TypedValue::text(TypedValue::field(row: $row, name: 'body'), strictString: true)))) {
             throw new ApiError(errorCode: OperationsErrorCode::Conflict, status: 409, message: 'Webhook replay body no longer matches its receipt.', category: ErrorCategory::Conflict);
         }
 
-        $original = DatabaseValue::text(DatabaseValue::field(row: $row, name: 'id'));
+        $original = TypedValue::text(TypedValue::field(row: $row, name: 'id'), strictString: true);
 
-        if (DatabaseValue::field(row: $row, name: 'replay_of') !== null) {
+        if (TypedValue::field(row: $row, name: 'replay_of') !== null) {
             throw new ApiError(errorCode: OperationsErrorCode::Conflict, status: 409, message: 'Replay requires the original webhook delivery.', category: ErrorCategory::Conflict);
         }
 
-        $attempt = DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'replay_count'));
+        $attempt = TypedValue::integer(TypedValue::field(row: $row, name: 'replay_count'));
         $changed = $this->scopedDeliveries($scope)->where('id', $original)->where('status', $status)
             ->where('replay_count', $attempt)->whereNull('lease_owner')
             ->update(['replay_count' => $attempt + 1]);
@@ -255,13 +257,13 @@ final readonly class WebhookReplay
         }
 
         $id = (string) Str::uuid7();
-        $subscriptionId = DatabaseValue::text(DatabaseValue::field(row: $row, name: 'subscription_id'));
-        $source = DatabaseValue::text(DatabaseValue::field(row: $row, name: 'event_source'));
-        $event = DatabaseValue::text(DatabaseValue::field(row: $row, name: 'event_id'));
+        $subscriptionId = TypedValue::text(TypedValue::field(row: $row, name: 'subscription_id'), strictString: true);
+        $source = TypedValue::text(TypedValue::field(row: $row, name: 'event_source'), strictString: true);
+        $event = TypedValue::text(TypedValue::field(row: $row, name: 'event_id'), strictString: true);
         $key = WebhookWork::key(scope: $scope, subscription: $subscriptionId, source: $source, event: $event, replay: $id);
         $digest = WebhookWork::digest(
-            endpoint: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'endpoint_snapshot')), bodyHash: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'body_hash')),
-            topic: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'topic')), version: DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'topic_version')), subscriptionRevision: DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'subscription_revision')), major: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'major')),
+            endpoint: TypedValue::text(TypedValue::field(row: $row, name: 'endpoint_snapshot'), strictString: true), bodyHash: TypedValue::text(TypedValue::field(row: $row, name: 'body_hash'), strictString: true),
+            topic: TypedValue::text(TypedValue::field(row: $row, name: 'topic'), strictString: true), version: TypedValue::integer(TypedValue::field(row: $row, name: 'topic_version')), subscriptionRevision: TypedValue::integer(TypedValue::field(row: $row, name: 'subscription_revision')), major: TypedValue::text(TypedValue::field(row: $row, name: 'major'), strictString: true),
         );
         $proof = $this->issuer->issue(scope: $scope, owner: WebhookWork::Owner, reference: WebhookWork::reference(id: $id, key: $key, digest: $digest));
         $this->connection->table('sys_api_webhook_deliveries')->insert([
@@ -269,32 +271,32 @@ final readonly class WebhookReplay
             ...WebhookDeliveryScope::fence($scope),
             'id' => $id,
             'subscription_id' => $subscriptionId,
-            'subscription_revision' => DatabaseValue::field(row: $row, name: 'subscription_revision'),
+            'subscription_revision' => TypedValue::field(row: $row, name: 'subscription_revision'),
             'event_id' => $event,
             'event_source' => $source,
             'replay_id' => $id,
             'replay_of' => $original,
             'effect_key' => $key,
             'scope_seal' => $proof->seal,
-            'topic' => DatabaseValue::field(row: $row, name: 'topic'),
-            'topic_version' => DatabaseValue::field(row: $row, name: 'topic_version'),
-            'major' => DatabaseValue::field(row: $row, name: 'major'),
-            'endpoint_snapshot' => DatabaseValue::field(row: $row, name: 'endpoint_snapshot'),
+            'topic' => TypedValue::field(row: $row, name: 'topic'),
+            'topic_version' => TypedValue::field(row: $row, name: 'topic_version'),
+            'major' => TypedValue::field(row: $row, name: 'major'),
+            'endpoint_snapshot' => TypedValue::field(row: $row, name: 'endpoint_snapshot'),
             'scope' => JsonCanonical::encode($this->scopes->encode($scope)),
-            'body' => DatabaseValue::field(row: $row, name: 'body'),
-            'body_hash' => DatabaseValue::field(row: $row, name: 'body_hash'),
+            'body' => TypedValue::field(row: $row, name: 'body'),
+            'body_hash' => TypedValue::field(row: $row, name: 'body_hash'),
             'status' => 'pending',
             'attempt' => 0,
             'replay_count' => 0,
             'next_attempt_at' => $now,
             'created_at' => $now,
-            'expires_at' => DatabaseValue::field(row: $row, name: 'expires_at'),
+            'expires_at' => TypedValue::field(row: $row, name: 'expires_at'),
         ]);
 
         $context = [
             'previous_status' => $status,
             'replay_id' => $id,
-            'replay_count' => DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'replay_count')) + 1,
+            'replay_count' => TypedValue::integer(TypedValue::field(row: $row, name: 'replay_count')) + 1,
         ];
 
         if ($auditReason !== null) {
@@ -307,7 +309,7 @@ final readonly class WebhookReplay
             actorType: ActorType::tryFrom($scope->principalKind) ?? ActorType::System,
             actorId: $scope->principalId,
             entityType: 'webhook_delivery',
-            entityId: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'id')),
+            entityId: TypedValue::text(TypedValue::field(row: $row, name: 'id'), strictString: true),
             context: JsonDocuments::capture($context),
             occurredAt: $now,
             workspaceId: $scope->workspaceId,
@@ -315,7 +317,7 @@ final readonly class WebhookReplay
 
         return [
             'attempt' => 0,
-            'body_hash' => DatabaseValue::text(DatabaseValue::field(row: $row, name: 'body_hash')),
+            'body_hash' => TypedValue::text(TypedValue::field(row: $row, name: 'body_hash'), strictString: true),
             'id' => $id,
             'replay_of' => $original,
             'replay_count' => $attempt + 1,
@@ -403,7 +405,7 @@ final readonly class WebhookReplay
             return DateTimeImmutable::createFromInterface($value);
         }
 
-        return new DateTimeImmutable(DatabaseValue::text($value));
+        return new DateTimeImmutable(TypedValue::text($value, strictString: true));
     }
 }
 

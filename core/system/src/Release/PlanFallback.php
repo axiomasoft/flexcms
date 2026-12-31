@@ -7,10 +7,12 @@ namespace Flex\System\Release;
 use DateTimeImmutable;
 use Flex\Bootstrapper\Data\VerifiedFallback;
 use Flex\Bootstrapper\EmergencySwitch;
+use Flex\Kernel\Support\AtomicFile;
 use Flex\System\Release\Data\CompatibilityReport;
 use Flex\System\Release\Data\PointerState;
 use Flex\Trust\Verify\CanonicalJson;
 use Flex\Trust\Verify\Data\TrustRoots;
+use RuntimeException;
 
 final readonly class PlanFallback
 {
@@ -50,20 +52,15 @@ final readonly class PlanFallback
             'writeBarrierVerified' => $writeBarrierVerified,
         ])."\n";
 
-        $pid = getmypid();
-        $tmp = $proofPath.'.tmp.'.($pid !== false ? $pid : 0).'.'.bin2hex(random_bytes(4));
-        $fp = fopen($tmp, 'wb');
-        if ($fp === false) {
-            throw new ReleaseException('plan_fallback', 'proof_write_failed', 'Unable to open fallback proof temp file.');
-        }
-        fwrite($fp, $proofPayload);
-        fflush($fp);
-        fsync($fp);
-        fclose($fp);
-        chmod($tmp, 0600);
-        if (! rename($tmp, $proofPath)) {
-            @unlink($tmp);
-            throw new ReleaseException('plan_fallback', 'proof_rename_failed', 'Unable to atomically persist fallback proof.');
+        try {
+            AtomicFile::write(
+                path: $proofPath,
+                contents: $proofPayload,
+                fileMode: 0600,
+                dirMode: 0700,
+            );
+        } catch (RuntimeException $e) {
+            throw new ReleaseException('plan_fallback', 'proof_write_failed', 'Unable to atomically persist fallback proof.', [], $e);
         }
 
         $switch = new EmergencySwitch(trustRoots: $trustRoots);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Operations\Pagination\Internal;
 
+use Flex\Kernel\Encoding\Base64Url;
 use Flex\Operations\Errors\Enums\OperationsErrorCode;
 use Flex\Operations\Errors\Exceptions\ApiError;
 use Flex\Operations\Pagination\Contracts\CursorCodec;
@@ -117,7 +118,7 @@ final readonly class SignedCursorCodec implements CursorCodec
 
         $now = $this->clock->now()->getTimestamp();
 
-        if ($payload->expiresAt < $now || $payload->issuedAt > $now) {
+        if ($payload->expiresAt < $now || $payload->issuedAt > $now + 30) {
             $this->invalid();
         }
 
@@ -306,18 +307,12 @@ final readonly class SignedCursorCodec implements CursorCodec
 
     private function base64UrlEncode(string $value): string
     {
-        return rtrim(strtr(base64_encode($value), '+/', '-_'), '=');
+        return Base64Url::encode($value);
     }
 
     private function base64UrlDecode(string $value): ?string
     {
-        if ($value === '' || preg_match('/\A[A-Za-z0-9_-]+\z/D', $value) !== 1) {
-            return null;
-        }
-
-        $decoded = base64_decode(strtr($value, '-_', '+/').str_repeat('=', (4 - strlen($value) % 4) % 4), true);
-
-        return $decoded === false ? null : $decoded;
+        return Base64Url::decodeStrict($value);
     }
 
     private function invalid(): never

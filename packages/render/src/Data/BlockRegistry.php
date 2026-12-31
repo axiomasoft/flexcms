@@ -59,11 +59,16 @@ final readonly class BlockRegistry
         return $meta;
     }
 
+    public function compiledView(RenderMode $mode, string $logicalKey): CompiledViewMeta
+    {
+        return CompiledViewMeta::fromArray($this->compiledViewMeta($mode, $logicalKey));
+    }
+
     public function compiledViewFile(RenderMode $mode, string $logicalKey): string
     {
-        $meta = $this->compiledViewMeta($mode, $logicalKey);
+        $meta = $this->compiledView($mode, $logicalKey);
 
-        return PathGuard::resolveTrustedRelativeFile($this->bladeCacheDir, $meta['path']);
+        return PathGuard::resolveTrustedRelativeFile($this->bladeCacheDir, $meta->path);
     }
 
     /**

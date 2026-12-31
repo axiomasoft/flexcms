@@ -16,12 +16,12 @@ use Flex\Dam\Exceptions\MediaAccessDenied;
 use Flex\Dam\Exceptions\MediaOperationConflict;
 use Flex\Dam\Internal\MediaBlobs;
 use Flex\Dam\Internal\MediaOperationStore;
-use Flex\Dam\Internal\Value;
 use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
 use Flex\Foundation\Data\Data\FieldSelection;
 use Flex\Foundation\Data\Data\RecordRef;
 use Flex\Foundation\Data\Enums\FieldUse;
 use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Kernel\Support\TypedValue;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Internal;
 use Psr\Clock\ClockInterface;
@@ -52,7 +52,7 @@ final readonly class SqlMediaAttachments implements MediaAttachments
                 throw new MediaOperationConflict('Media file is unavailable.');
             }
 
-            if (! $this->policy->allows(context: $context, action: MediaAction::Attach, subject: new MediaSubject(file: new MediaFileRef(id: Value::text($file->id), kind: Value::text($file->kind), mimeType: Value::text($file->mime_type), sizeBytes: Value::integer($file->size_bytes), sha256: Value::text($file->sha256), state: $file->state), attachment: $input))) {
+            if (! $this->policy->allows(context: $context, action: MediaAction::Attach, subject: new MediaSubject(file: new MediaFileRef(id: TypedValue::text($file->id), kind: TypedValue::text($file->kind), mimeType: TypedValue::text($file->mime_type), sizeBytes: TypedValue::integer($file->size_bytes), sha256: TypedValue::text($file->sha256), state: $file->state), attachment: $input))) {
                 throw new MediaAccessDenied('Media attachment is denied.');
             }
 
@@ -84,7 +84,7 @@ final readonly class SqlMediaAttachments implements MediaAttachments
                 throw new MediaOperationConflict('Media file is unavailable.');
             }
 
-            if (! $this->policy->allows(context: $context, action: MediaAction::Detach, subject: new MediaSubject(file: new MediaFileRef(id: Value::text($file->id), kind: Value::text($file->kind), mimeType: Value::text($file->mime_type), sizeBytes: Value::integer($file->size_bytes), sha256: Value::text($file->sha256), state: Value::text($file->state)), attachment: $input))) {
+            if (! $this->policy->allows(context: $context, action: MediaAction::Detach, subject: new MediaSubject(file: new MediaFileRef(id: TypedValue::text($file->id), kind: TypedValue::text($file->kind), mimeType: TypedValue::text($file->mime_type), sizeBytes: TypedValue::integer($file->size_bytes), sha256: TypedValue::text($file->sha256), state: TypedValue::text($file->state)), attachment: $input))) {
                 throw new MediaAccessDenied('Media detachment is denied.');
             }
             $this->connection->table('med_relations')->where([
@@ -107,15 +107,15 @@ final readonly class SqlMediaAttachments implements MediaAttachments
 
         $file = $this->connection->table('med_files')->where($this->operations->conversionIdentity($this->operations->currentConversionScope()))->where('id', $fileId)->where('account_id', $context->tenant->account->id)->first();
 
-        if ($file === null || ! $this->policy->allows(context: $context, action: MediaAction::Read, subject: new MediaSubject(new MediaFileRef(id: Value::text($file->id), kind: Value::text($file->kind), mimeType: Value::text($file->mime_type), sizeBytes: Value::integer($file->size_bytes), sha256: Value::text($file->sha256), state: Value::text($file->state))))) {
+        if ($file === null || ! $this->policy->allows(context: $context, action: MediaAction::Read, subject: new MediaSubject(new MediaFileRef(id: TypedValue::text($file->id), kind: TypedValue::text($file->kind), mimeType: TypedValue::text($file->mime_type), sizeBytes: TypedValue::integer($file->size_bytes), sha256: TypedValue::text($file->sha256), state: TypedValue::text($file->state))))) {
             throw new MediaAccessDenied('Media usage lookup is denied.');
         }
 
         $scope = $this->operations->currentConversionScope();
         $visible = [];
         foreach ($this->connection->table('med_relations')->where($this->operations->conversionIdentity($scope))->where('file_id', $fileId)->lazyById(100) as $row) {
-            $record = new RecordRef(entity: Value::text($row->entity_handle), id: Value::text($row->entity_id));
-            $input = new AttachmentInput(fileId: $fileId, entityHandle: $record->entity, entityId: $record->id, slot: Value::text($row->slot));
+            $record = new RecordRef(entity: TypedValue::text($row->entity_handle), id: TypedValue::text($row->entity_id));
+            $input = new AttachmentInput(fileId: $fileId, entityHandle: $record->entity, entityId: $record->id, slot: TypedValue::text($row->slot));
 
             if ($this->records->authorize(scope: $scope, record: $record, fields: new FieldSelection([]), use: FieldUse::Read)->allowed
                 && $this->policy->allows(context: $context, action: MediaAction::Read, subject: new MediaSubject(attachment: $input))) {

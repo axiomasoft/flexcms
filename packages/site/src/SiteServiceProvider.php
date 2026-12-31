@@ -7,7 +7,7 @@ namespace Flex\Site;
 use AzGuard\Scopes\Contracts\AssignmentScopeMembership;
 use AzGuard\Scopes\ModelAssignmentScopeDefinition;
 use Flex\Identity\Contracts\AdminPanelPluginContributor;
-use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Setup\Contracts\SiteDirectoryPort;
 use Flex\Site\Adapters\SetupSiteDirectoryAdapter;
 use Flex\Site\AzGuard\SiteAdminPanelPluginContributor;
@@ -32,7 +32,7 @@ final class SiteServiceProvider extends ServiceProvider
             'site' => Site::class,
         ]);
 
-        $this->app->singleton(SiteCapabilities::class);
+        $this->app->scoped(SiteCapabilities::class);
         $this->app->singleton(SiteMembership::class);
         $this->app->bind(AssignmentScopeMembership::class, SiteMembership::class);
         $this->app->singleton(

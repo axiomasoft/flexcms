@@ -8,6 +8,7 @@ use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
 use Flex\Operations\Bus\BusInTransactionGuard;
 use Flex\Operations\Bus\CompiledTopologyRouteResolver;
+use Flex\Operations\Bus\Internal\ScopedBusHolder;
 use Flex\Operations\Bus\LocalBusTransport;
 use Flex\Operations\Bus\OperationBusInvokerAdapter;
 use Flex\Operations\Bus\OperationRouteResolver;
@@ -48,7 +49,11 @@ final class OperationBusRegistrar implements PackageRegistrar
             static function (Application $app): BusInTransactionGuard {
                 $topology = 'classic';
                 if ($app->bound('config')) {
-                    $configured = $app->make('config')->get('topology.mode', 'classic');
+                    $config = $app->make('config');
+                    $configured = $config->get('runtime.topology');
+                    if (! is_string($configured) || $configured === '') {
+                        $configured = $config->get('topology.mode', 'classic');
+                    }
                     if (is_string($configured) && $configured !== '') {
                         $topology = $configured;
                     }
@@ -63,29 +68,35 @@ final class OperationBusRegistrar implements PackageRegistrar
             },
         );
 
-        $app->singletonIf(
-            OperationBus::class,
-            static function (Application $app): OperationBus {
-                $invoker = $app->make(OperationInvoker::class);
-                if ($invoker instanceof OperationBusInvokerAdapter) {
-                    return $invoker->bus();
-                }
+        $app->scoped(ScopedBusHolder::class);
 
-                return self::buildBus($app, $invoker);
-            },
-        );
+        if (! $app->bound(OperationBus::class)) {
+            $app->scoped(
+                OperationBus::class,
+                static function (Application $app): OperationBus {
+                    $holder = $app->make(ScopedBusHolder::class);
+                    if ($holder->bus instanceof OperationBus) {
+                        return $holder->bus;
+                    }
+                    $invoker = self::resolveInvoker($app);
+                    if ($invoker instanceof OperationBusInvokerAdapter) {
+                        return $invoker->bus();
+                    }
+
+                    return $holder->bus = self::buildBus($app, $invoker);
+                },
+            );
+        }
 
         $app->extend(OperationInvoker::class, static function (OperationInvoker $inner, Application $app): OperationInvoker {
             if ($inner instanceof OperationBusInvokerAdapter) {
                 return $inner;
             }
 
-            if ($app->resolved(OperationBus::class)) {
-                $bus = $app->make(OperationBus::class);
-            } else {
-                $bus = self::buildBus($app, $inner);
-                $app->instance(OperationBus::class, $bus);
-            }
+            $holder = $app->make(ScopedBusHolder::class);
+            $bus = $holder->bus instanceof OperationBus
+                ? $holder->bus
+                : ($holder->bus = self::buildBus($app, $inner));
 
             return self::buildAdapter($app, $bus, $inner);
         });
@@ -93,6 +104,11 @@ final class OperationBusRegistrar implements PackageRegistrar
 
     #[Override]
     public function boot(Application $app): void {}
+
+    private static function resolveInvoker(Application $app): OperationInvoker
+    {
+        return $app->make(OperationInvoker::class);
+    }
 
     private static function buildBus(Application $app, OperationInvoker $inner): OperationBus
     {

@@ -22,7 +22,11 @@ final class VendorReadOnlyArchTest extends TestCase
     {
         $root = dirname(__DIR__, 2);
         self::assertDirectoryDoesNotExist($root.'/extra/corex');
-        self::assertDirectoryDoesNotExist($root.'/extra/vendors/commerz');
+        $vendorDirs = glob($root.'/extra/vendors/*', GLOB_ONLYDIR);
+        self::assertIsArray($vendorDirs);
+        $vendorNames = array_map('basename', $vendorDirs);
+        sort($vendorNames, SORT_STRING);
+        self::assertSame(self::EXPECTED_VENDORS, $vendorNames);
         self::assertFileExists($root.'/extra/vendors/packman/packages/plugins/composer.json');
 
         $manifestPath = $root.'/extra/manifest.json';

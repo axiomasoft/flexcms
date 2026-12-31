@@ -18,7 +18,8 @@
         "illuminate/http": "^13.0",
         "illuminate/support": "^13.0",
         "illuminate/validation": "^13.0",
-        "symfony/http-kernel": "^7.2|^8.0"
+        "symfony/http-kernel": "^7.2|^8.0",
+        "flexcms/access": "^2.0"
     },
     "suggest": {
         "flexcms/import-export": "Optional bounded import/export adapter for durable bulk operations",

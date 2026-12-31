@@ -133,12 +133,13 @@ final class ImpactNoHistoricalLeakTest extends PublicationTestCase
     public function test_j03_shared_section_inheritance_progression_4_6_to_4_8_to_8_8(): void
     {
         $resolveField = new ResolveField;
+        $effective = new EffectiveValuesResolver;
         $accepts = static fn (mixed $v): bool => $v === null || (is_int($v) && $v >= 1 && $v <= 24);
 
         // Step 1: weekly = 6; page A overrides locally to 4; page B inherits 6 -> 4/6
         $weeklyV1 = EffectiveValuesResolver::resolveSectionsForLocale(['weekly' => ['limit' => 6]]);
-        $pageA = EffectiveValuesResolver::resolveFieldValue($resolveField, 'core.grid', 'limit', ['limit' => 4], $weeklyV1['weekly']['values'], [], [], $accepts);
-        $pageB = EffectiveValuesResolver::resolveFieldValue($resolveField, 'core.grid', 'limit', [], $weeklyV1['weekly']['values'], [], [], $accepts);
+        $pageA = $effective->resolveField($resolveField, 'core.grid', 'limit', ['limit' => 4], $weeklyV1['weekly']['values'], [], [], $accepts);
+        $pageB = $effective->resolveField($resolveField, 'core.grid', 'limit', [], $weeklyV1['weekly']['values'], [], [], $accepts);
         self::assertTrue($pageA['present']);
         self::assertSame(4, $pageA['value']);
         self::assertSame('local', $pageA['source']);
@@ -148,8 +149,8 @@ final class ImpactNoHistoricalLeakTest extends PublicationTestCase
 
         // Step 2: weekly updated to 8; page A stays 4, page B becomes 8 -> 4/8
         $weeklyV2 = EffectiveValuesResolver::resolveSectionsForLocale(['weekly' => ['limit' => 8]]);
-        $pageA2 = EffectiveValuesResolver::resolveFieldValue($resolveField, 'core.grid', 'limit', ['limit' => 4], $weeklyV2['weekly']['values'], [], [], $accepts);
-        $pageB2 = EffectiveValuesResolver::resolveFieldValue($resolveField, 'core.grid', 'limit', [], $weeklyV2['weekly']['values'], [], [], $accepts);
+        $pageA2 = $effective->resolveField($resolveField, 'core.grid', 'limit', ['limit' => 4], $weeklyV2['weekly']['values'], [], [], $accepts);
+        $pageB2 = $effective->resolveField($resolveField, 'core.grid', 'limit', [], $weeklyV2['weekly']['values'], [], [], $accepts);
         self::assertTrue($pageA2['present']);
         self::assertSame(4, $pageA2['value']);
         self::assertSame('local', $pageA2['source']);
@@ -158,7 +159,7 @@ final class ImpactNoHistoricalLeakTest extends PublicationTestCase
         self::assertSame('shared', $pageB2['source']);
 
         // Explicit null override is distinct from reset and stays null (does not fall through to 8)
-        $pageANull = EffectiveValuesResolver::resolveFieldValue($resolveField, 'core.grid', 'limit', ['limit' => null], $weeklyV2['weekly']['values'], [], [], $accepts);
+        $pageANull = $effective->resolveField($resolveField, 'core.grid', 'limit', ['limit' => null], $weeklyV2['weekly']['values'], [], [], $accepts);
         self::assertTrue($pageANull['present']);
         self::assertNull($pageANull['value']);
         self::assertSame('local', $pageANull['source']);
@@ -172,7 +173,7 @@ final class ImpactNoHistoricalLeakTest extends PublicationTestCase
 
         $localAfterReset = ['limit' => 4];
         unset($localAfterReset['limit']);
-        $pageA3 = EffectiveValuesResolver::resolveFieldValue($resolveField, 'core.grid', 'limit', $localAfterReset, $weeklyV2['weekly']['values'], [], [], $accepts);
+        $pageA3 = $effective->resolveField($resolveField, 'core.grid', 'limit', $localAfterReset, $weeklyV2['weekly']['values'], [], [], $accepts);
         self::assertTrue($pageA3['present']);
         self::assertSame(8, $pageA3['value']);
         self::assertSame('shared', $pageA3['source']);

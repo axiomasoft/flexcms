@@ -8,7 +8,7 @@ use Flex\AdminKit\Components\JsonSchemaSettingsForm;
 use Flex\AdminKit\Foundation\FlexPage;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Settings\CascadeSettingsStore;
-use Flex\Panels\Registries\SettingsSchemaRegistry;
+use Flex\Panels\Registries\SettingsFormRegistry;
 use Flex\Seo\Settings\SeoSettingsDto;
 use Illuminate\Database\DatabaseManager;
 
@@ -56,7 +56,7 @@ final class SeoOverviewPage extends FlexPage
         }
 
         $ctx = app()->bound(ExecutionContext::class) ? app(ExecutionContext::class) : null;
-        $registry = app()->bound(SettingsSchemaRegistry::class) ? app(SettingsSchemaRegistry::class) : null;
+        $registry = app()->bound(SettingsFormRegistry::class) ? app(SettingsFormRegistry::class) : null;
         $hydrated = JsonSchemaSettingsForm::hydrateForScope(
             store: app(CascadeSettingsStore::class),
             connection: app(DatabaseManager::class)->connection(),
@@ -65,7 +65,7 @@ final class SeoOverviewPage extends FlexPage
             scopeType: $ctx instanceof ExecutionContext ? 'site' : 'global',
             tenantId: $ctx instanceof ExecutionContext ? $ctx->tenantId : null,
             scopeId: $ctx instanceof ExecutionContext ? $ctx->scope->scopeId : null,
-            registry: $registry,
+            formRegistry: $registry,
         );
 
         $this->settingsState = $hydrated['state'];
@@ -79,7 +79,7 @@ final class SeoOverviewPage extends FlexPage
     public function saveSettings(): array
     {
         $ctx = app()->bound(ExecutionContext::class) ? app(ExecutionContext::class) : null;
-        $registry = app()->bound(SettingsSchemaRegistry::class) ? app(SettingsSchemaRegistry::class) : null;
+        $registry = app()->bound(SettingsFormRegistry::class) ? app(SettingsFormRegistry::class) : null;
 
         $saved = JsonSchemaSettingsForm::saveOverrides(
             store: app(CascadeSettingsStore::class),

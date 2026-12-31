@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Render;
 
 use DomainException;
+use Flex\Render\Data\ResolvedVariant;
 
 /**
  * Resolves the exact block view variant across site-bound layers in C5 priority order.
@@ -13,15 +14,14 @@ final class ResolveVariant
 {
     /**
      * @param  array<string, array<string, array<string, mixed>>>  $layers  Layers already bound to site and release.
-     * @param  array<string,bool>  $allowFallback  Declared variants, indexed by name.
-     * @return array{layer:string,variant:string,view:string,fallback:bool}
+     * @param  array<string, bool>  $allowFallback  Declared variants, indexed by name.
      */
-    public function handle(
+    public function resolve(
         array $layers,
         array $allowFallback,
         int $contract,
         ?string $requested,
-    ): array {
+    ): ResolvedVariant {
         $first = $requested ?? 'default';
 
         if (! array_key_exists($first, $allowFallback)) {
@@ -47,15 +47,29 @@ final class ResolveVariant
                     throw new DomainException('assets_unavailable');
                 }
 
-                return [
-                    'layer' => $layer,
-                    'variant' => $variant,
-                    'view' => (string) $candidate['path'],
-                    'fallback' => $first !== $variant,
-                ];
+                return new ResolvedVariant(
+                    layer: $layer,
+                    variant: $variant,
+                    view: (string) $candidate['path'],
+                    fallback: $first !== $variant,
+                );
             }
         }
 
         throw new DomainException('variant_missing');
+    }
+
+    /**
+     * @param  array<string, array<string, array<string, mixed>>>  $layers  Layers already bound to site and release.
+     * @param  array<string,bool>  $allowFallback  Declared variants, indexed by name.
+     * @return array{layer:string,variant:string,view:string,fallback:bool}
+     */
+    public function handle(
+        array $layers,
+        array $allowFallback,
+        int $contract,
+        ?string $requested,
+    ): array {
+        return $this->resolve($layers, $allowFallback, $contract, $requested)->toArray();
     }
 }

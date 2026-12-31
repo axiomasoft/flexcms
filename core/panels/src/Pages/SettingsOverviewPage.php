@@ -13,7 +13,7 @@ use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Settings\CascadeSettingsStore;
 use Flex\Panels\Clusters\SettingsCluster;
 use Flex\Panels\Data\SettingsContribution;
-use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Registries\PanelContributionRegistry;
 
 final class SettingsOverviewPage extends Page
 {

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Flex\System\Recovery;
 
+use Flex\Kernel\Support\AtomicFile;
 use Flex\System\Recovery\Data\AuthenticatedCheckpoint;
 use Flex\System\Recovery\Data\RecordedRestriction;
 use Flex\System\Recovery\Data\RestrictionIntent;
 use Flex\System\Recovery\Data\RestrictionReceipt;
 use Flex\Trust\Verify\CanonicalJson;
+use RuntimeException;
 
 /**
  * Independent external C10 restriction journal (`restriction.v1`).
@@ -46,39 +48,60 @@ final class RestrictionJournal
             throw new RecoveryException('restriction_journal', 'invalid_base_checkpoint', 'Invalid base checkpoint position or digest.');
         }
 
-        $dir = $this->installDir($installationId);
-        if (! is_dir($dir)) {
-            mkdir($dir, 0700, true);
-        }
+        return $this->withLock($installationId, function () use ($installationId, $restoreEpoch, $position, $digest): AuthenticatedCheckpoint {
+            $basePath = $this->basePath($installationId);
+            if (is_file($basePath) || is_link($basePath)) {
+                throw new RecoveryException(
+                    'restriction_journal',
+                    'base_checkpoint_exists',
+                    'Restriction journal base checkpoint already exists for this installation.',
+                );
+            }
 
-        $cp = $this->makeCheckpoint($installationId, $restoreEpoch, $position, $digest);
-        $this->atomicWriteJson($this->basePath($installationId), [
-            'installationId' => $installationId,
-            'restoreEpoch' => $restoreEpoch,
-            'position' => $position,
-            'digest' => $digest,
-            'mac' => $cp->mac,
-        ]);
-        $this->writeCheckpoint($cp);
+            $cp = $this->makeCheckpoint($installationId, $restoreEpoch, $position, $digest);
+            $this->atomicWriteJson($basePath, [
+                'installationId' => $installationId,
+                'restoreEpoch' => $restoreEpoch,
+                'position' => $position,
+                'digest' => $digest,
+                'mac' => $cp->mac,
+            ]);
+            $this->writeCheckpoint($cp);
 
-        return $cp;
+            return $cp;
+        });
     }
 
     public function advanceEpoch(string $installationId, string $newRestoreEpoch, int $verifiedPosition, string $verifiedDigest): AuthenticatedCheckpoint
     {
         $this->assertValidEpoch($newRestoreEpoch);
-        $current = $this->checkpoint($installationId);
-        if ($current->position !== $verifiedPosition || ! hash_equals($current->digest, $verifiedDigest)) {
-            throw new RecoveryException(
-                'restriction_journal',
-                'checkpoint_mismatch',
-                'Cannot advance restriction journal epoch on unverified checkpoint.',
-            );
-        }
-        $updated = $this->makeCheckpoint($installationId, $newRestoreEpoch, $verifiedPosition, $verifiedDigest);
-        $this->writeCheckpoint($updated);
 
-        return $updated;
+        return $this->withLock($installationId, function () use ($installationId, $newRestoreEpoch, $verifiedPosition, $verifiedDigest): AuthenticatedCheckpoint {
+            $current = $this->checkpoint($installationId);
+            if ($current->position !== $verifiedPosition || ! hash_equals($current->digest, $verifiedDigest)) {
+                throw new RecoveryException(
+                    'restriction_journal',
+                    'checkpoint_mismatch',
+                    'Cannot advance restriction journal epoch on unverified checkpoint.',
+                );
+            }
+
+            foreach ($this->loadAllRecords($installationId) as $rec) {
+                if ($rec->position > $verifiedPosition) {
+                    throw new RecoveryException(
+                        'restriction_journal',
+                        'restriction_uncheckpointed_entry',
+                        "Cannot advance restriction journal epoch with uncheckpointed entry at position {$rec->position}.",
+                        ['position' => $rec->position, 'verifiedPosition' => $verifiedPosition],
+                    );
+                }
+            }
+
+            $updated = $this->makeCheckpoint($installationId, $newRestoreEpoch, $verifiedPosition, $verifiedDigest);
+            $this->writeCheckpoint($updated);
+
+            return $updated;
+        });
     }
 
     public function begin(RestrictionIntent $intent): RecordedRestriction
@@ -675,12 +698,14 @@ final class RestrictionJournal
         }
     }
 
+    public function installationDirectory(string $installationId): string
+    {
+        return rtrim($this->storageDir, '/').'/'.hash('sha256', $installationId);
+    }
+
     private function installDir(string $installationId): string
     {
-        $sanitized = preg_replace('/[^A-Za-z0-9._-]/', '_', $installationId);
-        $safe = is_string($sanitized) && $sanitized !== '' ? $sanitized : 'inst';
-
-        return rtrim($this->storageDir, '/').'/'.$safe;
+        return $this->installationDirectory($installationId);
     }
 
     private function checkpointPath(string $installationId): string
@@ -729,24 +754,15 @@ final class RestrictionJournal
     /** @param array<string, mixed> $data */
     private function atomicWriteJson(string $path, array $data): void
     {
-        $dir = dirname($path);
-        if (! is_dir($dir)) {
-            mkdir($dir, 0700, true);
-        }
-        $pid = getmypid();
-        $tmp = $path.'.tmp.'.($pid !== false ? $pid : 0).'.'.bin2hex(random_bytes(4));
-        $fp = fopen($tmp, 'wb');
-        if ($fp === false) {
-            throw new RecoveryException('restriction_journal', 'write_failed', 'Unable to write restriction journal file.');
-        }
-        fwrite($fp, CanonicalJson::encode($data)."\n");
-        fflush($fp);
-        fsync($fp);
-        fclose($fp);
-        chmod($tmp, 0600);
-        if (! rename($tmp, $path)) {
-            @unlink($tmp);
-            throw new RecoveryException('restriction_journal', 'rename_failed', 'Unable to commit restriction journal file.');
+        try {
+            AtomicFile::write(
+                path: $path,
+                contents: CanonicalJson::encode($data)."\n",
+                fileMode: 0600,
+                dirMode: 0700,
+            );
+        } catch (RuntimeException $e) {
+            throw new RecoveryException('restriction_journal', 'write_failed', 'Unable to commit restriction journal file.', [], $e);
         }
     }
 }

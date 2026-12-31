@@ -70,6 +70,8 @@ final class ApplySchema
             );
         }
 
+        $this->assertCanonicalGroupOrder($plan);
+
         $this->groupExecutor->assertBaselinesPresent($plan);
         $this->compare->assertTargetIdentity($plan);
         $db = $this->db->connection($plan->connection);
@@ -152,6 +154,31 @@ final class ApplySchema
             );
         } finally {
             $this->lockGuard->release($db, $plan, $lockKey, $lockOwnerPid, $outerLockAcquired, $completedNormally);
+        }
+    }
+
+    private function assertCanonicalGroupOrder(SchemaPlan $plan): void
+    {
+        $ranks = array_flip(PlanSchema::CANONICAL_BUCKET_ORDER);
+        $lastRank = -1;
+        foreach ($plan->groups as $index => $group) {
+            $key = $group['scope'].':'.$group['lifecycle'];
+            if (! isset($ranks[$key])) {
+                throw new SchemaPlanException(
+                    'invalid_group_order',
+                    "SchemaPlan group #{$index} has unsupported scope/lifecycle '{$key}'.",
+                    ['index' => $index, 'bucket' => $key],
+                );
+            }
+            $rank = $ranks[$key];
+            if ($rank <= $lastRank) {
+                throw new SchemaPlanException(
+                    'invalid_group_order',
+                    "SchemaPlan group #{$index} ('{$key}') violates canonical Dedicated -> Central -> Tenant order.",
+                    ['index' => $index, 'bucket' => $key],
+                );
+            }
+            $lastRank = $rank;
         }
     }
 }

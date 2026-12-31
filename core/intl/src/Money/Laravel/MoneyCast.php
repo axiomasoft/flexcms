@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Flex\Intl\Money\Laravel;
 
 use Brick\Money\Money;
-use Flex\Intl\Money\Internal\Value;
+use Flex\Kernel\Support\TypedValue;
 use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
@@ -39,7 +39,7 @@ final readonly class MoneyCast implements CastsAttributes
             return null;
         }
 
-        return Money::ofMinor(Value::integer($minor), Value::text($currency));
+        return Money::ofMinor(TypedValue::integer($minor), TypedValue::text($currency));
     }
 
     /**

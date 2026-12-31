@@ -11,15 +11,14 @@ use Flex\Publication\Data\ReleaseReceipt;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Internal\PublicationAuthorizer;
 use Flex\Publication\PrepareExtensionFallback;
-use Flex\Publication\Publish;
 use Flex\Publication\PublishRelease;
 
 final readonly class HideExtension
 {
     public function __construct(
         private PrepareExtensionFallback $prepareFallback,
-        private Publish|PublishRelease $publish,
-        private ?ReleaseRepository $generations = null,
+        private PublishRelease $publish,
+        private ReleaseRepository $releases,
         private PublicationAuthorizer $authorizer = new PublicationAuthorizer,
     ) {}
 
@@ -27,8 +26,7 @@ final readonly class HideExtension
     {
         $principal = $this->authorizer->assertAllowed($scope, $viewer, 'disable');
 
-        $releases = $this->generations ?? app(ReleaseRepository::class);
-        $prior = $releases->findReceiptByOperationKey($scope, $request->operationKey);
+        $prior = $this->releases->findReceiptByOperationKey($scope, $request->operationKey);
         if ($prior !== null) {
             if ($prior['subject_id'] !== $principal->principalId()) {
                 throw new PublicationException('receipt_owner_mismatch', 403, 'Receipt belongs to a different principal.');

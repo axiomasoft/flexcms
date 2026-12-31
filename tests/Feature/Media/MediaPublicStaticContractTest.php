@@ -7,6 +7,7 @@ namespace Tests\Feature\Media;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Dam\Data\AssetUpload;
 use Flex\Dam\Enums\AssetVisibility;
+use Flex\Dam\Exceptions\MediaSecurityException;
 use Flex\Dam\Security\SvgSanitizer;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\Enums\PrincipalType;
@@ -117,6 +118,25 @@ final class MediaPublicStaticContractTest extends MediaTestCase
         self::assertSame(404, $foreignResp->getStatusCode());
         self::assertSame('', $foreignResp->getContent());
 
+        // Invalid or mismatched non-converted versions MUST return 404 (never poison immutable cache).
+        self::assertSame(404, $controller->servePublic(Request::create('/media/p/s1/'.$publicAsset->shortId.'/v1abc-'.$specHash.'/logo-400w.svg'), 's1', $publicAsset->shortId, '1abc', $specHash, 'logo-400w.svg')->getStatusCode());
+        self::assertSame(404, $controller->servePublic(Request::create('/media/p/s1/'.$publicAsset->shortId.'/v0-'.$specHash.'/logo-400w.svg'), 's1', $publicAsset->shortId, '0', $specHash, 'logo-400w.svg')->getStatusCode());
+        self::assertSame(404, $controller->servePublic(Request::create('/media/p/s1/'.$publicAsset->shortId.'/v999-'.$specHash.'/logo-400w.svg'), 's1', $publicAsset->shortId, '999', $specHash, 'logo-400w.svg')->getStatusCode());
+
+        // Alias supports weak ETag / 304 without `immutable`, and returns 410 once revoked.
+        $aliasOk = $controller->serveAlias(Request::create('/files/s1/'.$publicAsset->slug.'.svg'), 's1', $publicAsset->slug.'.svg');
+        self::assertSame(200, $aliasOk->getStatusCode());
+        $aliasEtag = (string) $aliasOk->headers->get('ETag');
+        self::assertStringStartsWith('W/"alias-', $aliasEtag);
+        self::assertStringNotContainsString('immutable', strtolower((string) $aliasOk->headers->get('Cache-Control')));
+
+        $alias304Req = Request::create('/files/s1/'.$publicAsset->slug.'.svg');
+        $alias304Req->headers->set('If-None-Match', $aliasEtag);
+        self::assertSame(304, $controller->serveAlias($alias304Req, 's1', $publicAsset->slug.'.svg')->getStatusCode());
+
+        $this->revoker()->revoke($ctxA, $publicAsset->id, 'test-revoke');
+        self::assertSame(410, $controller->serveAlias($alias304Req, 's1', $publicAsset->slug.'.svg')->getStatusCode());
+
         // 2. Protected & Private: guest gets 403 with 0 bytes.
         $protGuest = $controller->serveProtected(Request::create('/media/s/s1/'.$protectedAsset->shortId.'/v1-'.$specHash.'/contract-200w.jpg'), 's1', $protectedAsset->shortId, '1', $specHash, 'contract-200w.jpg');
         self::assertSame(403, $protGuest->getStatusCode());
@@ -150,5 +170,40 @@ final class MediaPublicStaticContractTest extends MediaTestCase
         $missingBlobResp = $controller->servePrivate($privReq, 's1', $privateAsset->shortId, 'invoice.pdf');
         self::assertSame(503, $missingBlobResp->getStatusCode());
         self::assertSame('', $missingBlobResp->getContent());
+    }
+
+    public function test_upload_request_key_is_idempotent_for_identical_bytes_and_conflicts_on_mismatch(): void
+    {
+        $ctx = $this->ctx($this->siteAId);
+        $assets = $this->assetManager();
+        $pdfA = "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n";
+        $pdfB = "%PDF-1.4\n2 0 obj\n<<>>\nendobj\n%%EOF\n";
+
+        $first = $assets->upload($ctx, new AssetUpload(
+            requestKey: 'idem-pdf-1',
+            originalName: 'doc.pdf',
+            bytes: $pdfA,
+            declaredMimeType: 'application/pdf',
+        ));
+        $replay = $assets->upload($ctx, new AssetUpload(
+            requestKey: 'idem-pdf-1',
+            originalName: 'doc.pdf',
+            bytes: $pdfA,
+            declaredMimeType: 'application/pdf',
+        ));
+        self::assertSame($first->id, $replay->id);
+
+        try {
+            $assets->upload($ctx, new AssetUpload(
+                requestKey: 'idem-pdf-1',
+                originalName: 'doc.pdf',
+                bytes: $pdfB,
+                declaredMimeType: 'application/pdf',
+            ));
+            self::fail('Expected 409 idempotency_conflict when reusing requestKey with different bytes.');
+        } catch (MediaSecurityException $e) {
+            self::assertSame(409, $e->statusCode);
+            self::assertSame('idempotency_conflict', $e->reason);
+        }
     }
 }

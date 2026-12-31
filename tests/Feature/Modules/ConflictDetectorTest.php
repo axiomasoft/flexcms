@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Modules;
 
 use Closure;
-use Flex\Foundation\Modules\Bridge\PackmanPluginBridge;
 use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
 use Flex\Foundation\Modules\Compiler\ConflictDetector;
 use Flex\Foundation\Modules\Compiler\DependencyGraphSolver;
@@ -157,14 +156,6 @@ final class ConflictDetectorTest extends TestCase
 
         $compiled = (new ModuleCompiler)->compile([$site, $core]);
         self::assertSame(['flexcms/foundation', 'flexcms/sites'], array_map(static fn (ModuleDescriptor $m): string => $m->name, $compiled->modules));
-
-        $bridge = new PackmanPluginBridge;
-        $bridge->syncContributions($compiled);
-        $outbox = $bridge->contributionsForSlot('OutboxConsumer');
-        self::assertCount(2, $outbox);
-        self::assertSame('sites-sync', $outbox[0]['id']);
-        self::assertSame('core-relay', $outbox[1]['id']);
-        self::assertTrue($bridge->hasSlotContribution('OutboxConsumer', 'core-relay'));
     }
 
     /** @param Closure(): mixed $fn */

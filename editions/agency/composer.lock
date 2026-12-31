@@ -2536,9 +2536,9 @@
             "description": "CoreX authorization, record visibility, role matrices and direct grants on AzGuard.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/d86b8efe4ca8ac4059551d62c86313bc8d4bb88eaf0fea7dd9ea20f17b6c0490.zip",
+                "url": "file:///dist/d58f4a7ad4e1a8b0de2ce4d86a60bbb24bce86a56da88a4a1f901bdcae9a40f5.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "a90b7e15a51c7ab4cf2bef93ef245d0e763ddb78"
+                "shasum": "b599aff6ec8ee9cbd9f3f81777f1aea759a7df35"
             },
             "extra": {
                 "laravel": {
@@ -2624,9 +2624,9 @@
             "description": "Tenant-scoped private media lifecycle primitives for CoreX.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/f96faea80dd6ca43dea21512d0254083927f0c565100541c3c760c1d2d9fe7a7.zip",
+                "url": "file:///dist/6170a130d515a797712a77a9704924ca9b951497aea9acf6bd2f548c43fda463.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "17a8b1ed2b85518c0ea8c5b254eef3324c709552"
+                "shasum": "5dc13279096f129d8003b036841bfc9b804e0471"
             },
             "extra": {
                 "laravel": {
@@ -2672,16 +2672,18 @@
             ],
             "name": "flexcms/dam",
             "require": {
-                "php": ">=8.5 <8.7",
-                "flexcms/foundation": "^2.0",
-                "enshrined/svg-sanitize": "^1.1.1",
-                "laravel/framework": "^13.0",
-                "psr/clock": "^1.0",
                 "axiomasoft/packman": "^0.1",
                 "axiomasoft/packman-modules": "^0.1.1",
                 "axiomasoft/packman-schema": "^0.1",
                 "axiomasoft/vaulter-core": "^1.0",
-                "axiomasoft/vaulter-media": "^1.0"
+                "axiomasoft/vaulter-media": "^1.0",
+                "enshrined/svg-sanitize": "^1.1.1",
+                "flexcms/foundation": "^2.0",
+                "flexcms/kernel": "^2.0",
+                "laravel/framework": "^13.0",
+                "php": ">=8.5 <8.7",
+                "psr/clock": "^1.0",
+                "flexcms/access": "^2.0"
             },
             "require-dev": {
                 "ext-pdo": "*",
@@ -2712,9 +2714,9 @@
             "description": "CoreX application foundation \u2014 tenant context, settings, audit and messaging on Packman modules and schema.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/9b9cf72c30eacfa5848e7f6ce8c8299ff50904eb78fb1e023a811c0480c1516c.zip",
+                "url": "file:///dist/6a79ad84ddcc930112e6e9191e89c6ff7fe2a5907686d21ac10f2b6e1d3eec07.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "3958ffeb2d9bbb4353b608ef8fe226dd210a718c"
+                "shasum": "de23d1ed19ad5b983b2c27e6bfdf9f8171304f3c"
             },
             "extra": {
                 "laravel": {
@@ -2793,9 +2795,9 @@
                 "psr/clock": "^1.0",
                 "axiomasoft/packman": "^0.1",
                 "axiomasoft/packman-modules": "^0.1.1",
-                "axiomasoft/packman-plugins": "^0.1",
                 "axiomasoft/packman-schema": "^0.1",
-                "axiomasoft/tenant": "^1.0"
+                "axiomasoft/tenant": "^1.0",
+                "flexcms/sdk": "^2.0"
             },
             "require-dev": {
                 "ext-pdo": "*",
@@ -2838,9 +2840,9 @@
             "description": "Product-neutral platform kernel providing scope descriptors, single-RTT tenant SQL transactions, migration and local port guards, declarative state machines, event/port contracts, ltree codec, and zero-float money arithmetic.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/91277068ad506cbe9941bfb08323a8574f432ff5048b76cf988646d21806c168.zip",
+                "url": "file:///dist/04d8a6e182b88d93c4555dc5fc03d20b6dcaa8d8303ff3f427a7c8a261ecd41e.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "f976f50e373431110fa9c98c574a0a280a29b8e2"
+                "shasum": "78cdf5c0a329e216ba7ae2825b441d961a32fafc"
             },
             "extra": {
                 "flexcms": {
@@ -2875,9 +2877,9 @@
             "description": "Opt-in module operation dispatch, trusted context contracts and OpenAPI projection for Laravel.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/9e78c9ccbcdc753ceb7468f5c1bc2268eca6b51b1d7965674cbe6f8e6e79e56f.zip",
+                "url": "file:///dist/87208897b79b29d4f7e455c8943cac0ae1faa820301394d907ab6ebc44c5209e.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "8dd61013466e263702535787f7d8ecdab73d38a3"
+                "shasum": "ab6f6dd602d3c931fdb4ccfe9c1a14a28a1c9527"
             },
             "extra": {
                 "branch-alias": {
@@ -2919,10 +2921,13 @@
             ],
             "name": "flexcms/operations",
             "require": {
+                "axiomasoft/packman": "^0.1",
+                "axiomasoft/packman-modules": "^0.1.1",
+                "axiomasoft/packman-schema": "^0.1",
                 "ext-filter": "*",
                 "ext-mbstring": "*",
-                "php": ">=8.5 <8.7",
                 "flexcms/foundation": "^2.0",
+                "flexcms/kernel": "^2.0",
                 "illuminate/auth": "^13.0",
                 "illuminate/console": "^13.0",
                 "illuminate/contracts": "^13.0",
@@ -2930,11 +2935,12 @@
                 "illuminate/http": "^13.0",
                 "illuminate/support": "^13.0",
                 "illuminate/validation": "^13.0",
+                "php": ">=8.5 <8.7",
                 "psr/clock": "^1.0",
                 "symfony/http-kernel": "^7.2|^8.0",
-                "axiomasoft/packman": "^0.1",
-                "axiomasoft/packman-modules": "^0.1.1",
-                "axiomasoft/packman-schema": "^0.1"
+                "flexcms/access": "^2.0",
+                "flexcms/sdk": "^2.0",
+                "flexcms/wire": "^2.0"
             },
             "require-dev": {
                 "ext-curl": "*",
@@ -2966,9 +2972,9 @@
             "description": "Product-neutral dual-mode transactional outbox (classic sys_outbox_events/receipts and partitioned PG with Dirty-Set coordinator, fenced consumer, and 3-phase remote custody intent worker).",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/a8d7ba5402ea52a40a245f2015d15b9ff8b7e8a5ae6db6fa8882e7a46a4227fb.zip",
+                "url": "file:///dist/c83c8ae7cd078ba209381c9d9a3062cea650da438a2108ac722f466793caa6e1.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "390aa6fa2cf353146bdd551250325884c3a128c4"
+                "shasum": "b33b18dd7166d402cf50c057364d24ad70e69286"
             },
             "extra": {
                 "flexcms": {
@@ -3003,9 +3009,9 @@
             "description": "Trusted CoreX context integration for Packman panels and saved views.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/ebc83ce0f9900ffdc0e870fcf6d3e933da4d35449f6a5a9d16936e0b123c7f49.zip",
+                "url": "file:///dist/fbfcb968af332131094daddb4b9c4d53489d4f984b63292c584a58aa4187bd9f.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "6e0ecf9ac3e4de6236ece150c8a2411e087c22b8"
+                "shasum": "5b8c8722687873f80e39ae51009412f8655139a1"
             },
             "extra": {
                 "laravel": {
@@ -3038,6 +3044,7 @@
                 "php": ">=8.5 <8.7",
                 "ext-filter": "*",
                 "flexcms/foundation": "^2.0",
+                "flexcms/kernel": "^2.0",
                 "flexcms/sdk": "^2.0",
                 "axiomasoft/packman": "^0.1",
                 "axiomasoft/packman-panels": "^0.1",
@@ -3066,9 +3073,9 @@
             "description": "CoreX PostgreSQL 17 schema introspection, static analysis, planning, locking, and execution engine.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/cf6486c4d6af8ae7f35d480b04e34fb52d5c53b702da56695d9fa04ef7a68f30.zip",
+                "url": "file:///dist/648fc47c0888039ca6f250ea40678d84624982a5ce233f024db06dfed0c6d58a.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "6c4f2182a440ef5a0393e25fbabaa64cda6d1f5c"
+                "shasum": "7ab136e4ed79605c264727d57645a8c438744c6a"
             },
             "extra": {
                 "laravel": {
@@ -3105,12 +3112,12 @@
                     "Flex\\Sdk\\": "src/"
                 }
             },
-            "description": "Ring-1 zero-I/O platform SDK: ModuleContract, operation attributes, scalar OperationContext, ltree codec, settings hierarchies, placements, and pure value objects.",
+            "description": "Ring-1 zero-I/O platform SDK: WithPlacements facet, operation attributes, scalar OperationContext, ltree codec, settings hierarchies, placements, and pure value objects.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/5a623aabe2f79a14bec1f2b4f2fb48f152446f07420e49aab8bc5e351e6a5ac0.zip",
+                "url": "file:///dist/946c4566811e99c4b76ed26cbe0a5c95957c6640348850c52f85651700a680d9.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "36a25d7092a7ff1b356f4fa227044ea1aec86eca"
+                "shasum": "892524dc55abfef521fb2dcd430561a11cbbf18c"
             },
             "extra": {
                 "flexcms": {
@@ -3137,9 +3144,9 @@
             "description": "Guarded tool runtime for CoreX operations: schemas, contract hash and MCP projection.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/0609932ff0da4f4c607a94226e4ef06ab3f5a42b97f8175ff618cd0d332dc7c6.zip",
+                "url": "file:///dist/0e4784edf2e3d1afa2ae00380ea82b754e3b07373edbb10b689814250b21b1c2.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "193ab2d6a5cdd00db32975a01d1811b6edf6ce4b"
+                "shasum": "a82aa520ca893ec30dd82330d0ca56dc6e3e82d8"
             },
             "extra": {
                 "branch-alias": {
@@ -3187,7 +3194,8 @@
                 "illuminate/http": "^13.0",
                 "illuminate/support": "^13.0",
                 "illuminate/validation": "^13.0",
-                "symfony/http-kernel": "^7.2|^8.0"
+                "symfony/http-kernel": "^7.2|^8.0",
+                "flexcms/access": "^2.0"
             },
             "require-dev": {
                 "ext-curl": "*",
@@ -3222,9 +3230,9 @@
             "description": "Signed cross-cell RPC, canonical JSON and PostgreSQL command idempotency.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/dc40c3e7311da5742669b4a0943407026dfe703cadb26f7bef688013737a1cc5.zip",
+                "url": "file:///dist/b90346753f73340774ba80ce23a063392cba165f5decb88ba09c638cb46d978a.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "38f37994e86577376fffc62aee5d1b2e5e2c215f"
+                "shasum": "0648b2464c670ae44118754bf8758025ebf38f47"
             },
             "extra": {
                 "flexcms": {

@@ -688,7 +688,7 @@ final readonly class PointRows
             $lower = strtolower($extraKey);
             if (in_array($lower, Field::FORBIDDEN_SHIPPING_NAMES, true)
                 || str_starts_with($lower, 'shipping_')
-                || str_starts_with($lower, 'commerz_')
+                || str_starts_with($lower, 'commerce_')
                 || str_starts_with($lower, 'checkout_')) {
                 throw new PickupDomainException(
                     'shipping_coupling_forbidden',

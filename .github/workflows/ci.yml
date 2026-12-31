@@ -189,6 +189,9 @@ jobs:
       - name: Run arch, unit, and template test suites
         run: vendor/bin/phpunit --testsuite=arch,unit,templates
 
+      - name: Run Octane & long-running worker isolation suite
+        run: composer test:octane
+
       - name: Verify standalone Stage-0 BuildSetup artifact isolation
         run: |
           set -euo pipefail

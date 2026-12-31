@@ -6,11 +6,11 @@ namespace Flex\Search\Internal\Index;
 
 use Flex\Foundation\Context\Data\ProviderEffectRef;
 use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Kernel\Support\TypedValue;
 use Flex\Search\Index\Data\IndexBatch;
 use Flex\Search\Index\Data\IndexDocument;
 use Flex\Search\Index\Data\IndexTarget;
 use Flex\Search\Index\Enums\IndexAction;
-use Flex\Search\Internal\Value;
 use Flex\Search\Projection\Data\ProjectedValues;
 use LogicException;
 use Packman\Attributes\Internal;
@@ -39,15 +39,15 @@ final readonly class Submission
 
     public static function restore(IndexTarget $target, stdClass $row): self
     {
-        $raw = json_decode(Value::text($row->documents), true, flags: JSON_THROW_ON_ERROR);
+        $raw = json_decode(TypedValue::text($row->documents), true, flags: JSON_THROW_ON_ERROR);
 
         if (! is_array($raw) || ! array_is_list($raw)) {
             throw new LogicException('Invalid stored index submission.');
         }
         $documents = [];
         foreach ($raw as $entry) {
-            $entry = Value::map($entry);
-            $values = Value::map($entry['values']);
+            $entry = TypedValue::map($entry);
+            $values = TypedValue::map($entry['values']);
             $checked = [];
             foreach ($values as $key => $value) {
                 if (! is_string($value) && ! is_bool($value) && ! is_int($value) && $value !== null) {
@@ -55,12 +55,12 @@ final readonly class Submission
                 }
                 $checked[$key] = $value;
             }
-            $documents[] = new IndexDocument(record: new RecordRef(entity: $target->entity->value, id: Value::text($entry['id'])), values: new ProjectedValues($checked));
+            $documents[] = new IndexDocument(record: new RecordRef(entity: $target->entity->value, id: TypedValue::text($entry['id'])), values: new ProjectedValues($checked));
         }
-        $batch = new IndexBatch(target: $target, submissionId: Value::text($row->submission_id), action: IndexAction::from(Value::text($row->action)), documents: $documents);
+        $batch = new IndexBatch(target: $target, submissionId: TypedValue::text($row->submission_id), action: IndexAction::from(TypedValue::text($row->action)), documents: $documents);
 
         if ($row->batch_digest !== self::digest($batch) || $row->uid !== $target->uid || $row->deployment_id !== $target->scope->deploymentId
-            || $row->binding_id !== $target->scope->bindingId || Value::integer($row->binding_generation) !== $target->scope->bindingGeneration
+            || $row->binding_id !== $target->scope->bindingId || TypedValue::integer($row->binding_generation) !== $target->scope->bindingGeneration
             || $row->restore_epoch !== $target->scope->restoreEpoch) {
             throw new LogicException('Index submission differs from its immutable namespace.');
         }

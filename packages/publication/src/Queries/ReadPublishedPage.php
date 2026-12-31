@@ -8,18 +8,22 @@ use Closure;
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\Editing\ResolveField;
 use Flex\Publication\BlockSnapshotRegistry;
+use Flex\Publication\Cache\CachePolicyRegistry;
 use Flex\Publication\Contracts\ExtensionGate;
 use Flex\Publication\Contracts\FieldPolicy;
 use Flex\Publication\Contracts\PageCache;
+use Flex\Publication\Contracts\PageCacheClassifier;
 use Flex\Publication\Contracts\PublicBlockPresenter;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\PageRequest;
 use Flex\Publication\Data\PageView;
+use Flex\Publication\Data\RenderedPageResponse;
 use Flex\Publication\Enums\CacheEnvelope;
 use Flex\Publication\Internal\CanonicalJson;
 use Flex\Publication\Internal\PublicationAuthorizer;
 use Flex\Publication\Internal\ReleaseStore;
 use Flex\Publication\Internal\ScopeContext;
+use Flex\Publication\Redirects\RedirectManager;
 use Flex\Publication\Seo\SeoGraphBuilder;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Data\PagePresentation;
@@ -41,19 +45,9 @@ final class ReadPublishedPage
 
     public const string PRIVATE_CACHE_CONTROL = 'private, no-store';
 
-    /** @var list<string> */
-    private const array DYNAMIC_BLOCK_PREFIXES = [
-        'forms.',
-        'store.',
-        'shop.',
-        'commerce.',
-        'cart.',
-        'checkout.',
-        'chat.',
-        'pickup.',
-    ];
-
     private readonly ResolvePage $resolvePage;
+
+    private readonly PageCacheClassifier $cachePolicy;
 
     public function __construct(
         private readonly ReleaseRepository $releases,
@@ -67,22 +61,44 @@ final class ReadPublishedPage
         private readonly ?ReleaseStore $releaseStore = null,
         private readonly ?PublicBlockPresenter $publicBlocks = null,
         private readonly ?BlockSnapshotRegistry $snapshotRegistry = null,
+        ?PageCacheClassifier $cachePolicy = null,
+        ?FieldPolicy $fieldPolicy = null,
+        ?RedirectManager $redirects = null,
+        ?ResolvePage $resolvePage = null,
     ) {
-        $fieldPolicy = function_exists('app') && app()->bound(FieldPolicy::class) ? app(FieldPolicy::class) : null;
-        $registry = $this->snapshotRegistry ?? (function_exists('app') && app()->bound(BlockSnapshotRegistry::class) ? app(BlockSnapshotRegistry::class) : null);
-        $this->resolvePage = new ResolvePage(
-            releases: $this->releases,
-            documentRows: $this->documentRows,
-            registry: $this->registry,
-            cache: $this->cache,
-            resolveField: $this->resolveField,
-            extensionGate: $this->extensionGate,
-            authorizer: $this->authorizer,
-            releaseStore: $this->releaseStore,
-            collectReferences: new CollectPageReferences($registry),
-            fieldPolicy: $fieldPolicy,
-            snapshotRegistry: $registry,
-        );
+        $this->cachePolicy = $cachePolicy ?? CachePolicyRegistry::defaults();
+        if ($resolvePage instanceof ResolvePage) {
+            $this->resolvePage = $resolvePage;
+        } else {
+            $this->resolvePage = new ResolvePage(
+                releases: $this->releases,
+                documentRows: $this->documentRows,
+                registry: $this->registry,
+                cache: $this->cache,
+                resolveField: $this->resolveField,
+                extensionGate: $this->extensionGate,
+                authorizer: $this->authorizer,
+                releaseStore: $this->releaseStore,
+                collectReferences: new CollectPageReferences($this->snapshotRegistry),
+                fieldPolicy: $fieldPolicy,
+                snapshotRegistry: $this->snapshotRegistry,
+                redirects: $redirects,
+            );
+        }
+    }
+
+    public function renderResponse(
+        object $scope,
+        ?object $viewer,
+        string $rawUri,
+        string $requestHost = '',
+    ): RenderedPageResponse {
+        return RenderedPageResponse::fromArray($this->handle($scope, $viewer, $rawUri, $requestHost));
+    }
+
+    public function renderViewResponse(object $scope, PageView $view): RenderedPageResponse
+    {
+        return RenderedPageResponse::fromArray($this->render($scope, $view));
     }
 
     /**
@@ -133,70 +149,7 @@ final class ReadPublishedPage
      */
     public static function classifyCacheEnvelope(PageView $view, string $fragmentsHtml): CacheEnvelope
     {
-        if ($view->status !== 200 || $view->generation === null || ($view->owner !== null && $view->owner !== 'cms.content')) {
-            return CacheEnvelope::Interactive;
-        }
-
-        if ($view->closedFields !== []) {
-            return CacheEnvelope::Interactive;
-        }
-
-        if (
-            str_contains($fragmentsHtml, 'name="_token"')
-            || str_contains($fragmentsHtml, 'csrf-token')
-            || str_contains($fragmentsHtml, 'data-csrf')
-        ) {
-            return CacheEnvelope::Interactive;
-        }
-
-        $hasLiveTaggedBlock = false;
-
-        foreach ($view->blocks as $block) {
-            $status = (string) ($block['status'] ?? 'ok');
-            if ($status !== 'ok' || ($block['fallbackActive'] ?? false) === true) {
-                return CacheEnvelope::Interactive;
-            }
-            if (($block['revocable'] ?? false) === true || ($block['cacheable'] ?? true) === false) {
-                return CacheEnvelope::Interactive;
-            }
-
-            $type = strtolower((string) ($block['type'] ?? ''));
-            if (
-                str_starts_with($type, 'forms.')
-                || str_starts_with($type, 'cart.')
-                || str_starts_with($type, 'checkout.')
-                || str_starts_with($type, 'chat.')
-            ) {
-                return CacheEnvelope::Interactive;
-            }
-
-            if (($block['dynamic'] ?? false) === true) {
-                $hasLiveTaggedBlock = true;
-            }
-
-            foreach (self::DYNAMIC_BLOCK_PREFIXES as $prefix) {
-                if (str_starts_with($type, $prefix)) {
-                    $hasLiveTaggedBlock = true;
-                    break;
-                }
-            }
-
-            $data = is_array($block['data'] ?? null) ? $block['data'] : [];
-            if (is_array($data['items'] ?? null) && $data['items'] !== [] && $type !== '') {
-                foreach ($data['items'] as $item) {
-                    if (is_array($item) && (isset($item['price']) || isset($item['sku']) || isset($item['status']))) {
-                        $hasLiveTaggedBlock = true;
-                        break;
-                    }
-                }
-            }
-        }
-
-        if (str_contains($fragmentsHtml, 'data-dynamic')) {
-            $hasLiveTaggedBlock = true;
-        }
-
-        return $hasLiveTaggedBlock ? CacheEnvelope::LiveTagged : CacheEnvelope::ReleaseSnapshot;
+        return CachePolicyRegistry::defaults()->classify($view, $fragmentsHtml);
     }
 
     /**
@@ -231,9 +184,9 @@ final class ReadPublishedPage
     private function render(object $scope, PageView $view): array
     {
         $ctx = ScopeContext::from($scope);
-        if ($view->status === 301) {
+        if ($view->isRedirect()) {
             return [
-                'status' => 301,
+                'status' => $view->status,
                 'code' => $view->code,
                 'location' => $view->location,
                 'headers' => $view->headers,
@@ -353,7 +306,7 @@ final class ReadPublishedPage
         );
 
         $etag = self::computeEtag($view, $fullHtml);
-        $envelope = self::classifyCacheEnvelope($view, $rendered->html);
+        $envelope = $this->cachePolicy->classify($view, $rendered->html) ?? CacheEnvelope::Interactive;
         $cacheable = $envelope->allowsSharedCache();
         $headers = $view->headers + [
             'X-Content-Type-Options' => 'nosniff',

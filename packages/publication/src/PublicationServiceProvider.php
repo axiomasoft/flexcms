@@ -19,17 +19,20 @@ use Flex\Foundation\Audit\Contracts\AuditLogger;
 use Flex\Foundation\Messaging\Contracts\MessageContractRegistry;
 use Flex\Foundation\Scheduling\Contracts\WakeupScheduler;
 use Flex\Foundation\Scheduling\Data\WakeupHandlerDefinition;
+use Flex\Kernel\Runtime\Resettable;
+use Flex\Kernel\Runtime\WorkerStateRegistry;
 use Flex\Media\Usage\PlacementRepository;
 use Flex\Operations\Invocation\LocalOperationExecutor;
 use Flex\Outbox\Contracts\EventPublisherInterface;
-use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Publication\Adapters\DisableExtensionCoordinator;
 use Flex\Publication\Adapters\ExtensionDisplay;
 use Flex\Publication\Adapters\ExtensionGateAdapter;
 use Flex\Publication\Adapters\ExtensionPublicationGuard;
-use Flex\Publication\Adapters\GenerationPublicationHeadReader;
 use Flex\Publication\Adapters\HideExtension;
 use Flex\Publication\Adapters\PublishHome;
+use Flex\Publication\Adapters\ReleaseHeadReaderAdapter;
+use Flex\Publication\Cache\CachePolicyRegistry;
 use Flex\Publication\Cache\LaravelPageCache;
 use Flex\Publication\Cache\PersistentReleaseStore;
 use Flex\Publication\Console\IntrospectCommand;
@@ -37,7 +40,6 @@ use Flex\Publication\Console\McpServeCommand;
 use Flex\Publication\Console\ThemeAuditCommand;
 use Flex\Publication\Contracts\ExtensionGate;
 use Flex\Publication\Contracts\FieldPolicy;
-use Flex\Publication\Contracts\GenerationRepository;
 use Flex\Publication\Contracts\PageCache;
 use Flex\Publication\Contracts\PublicationGuard;
 use Flex\Publication\Contracts\ReleaseRepository;
@@ -54,6 +56,8 @@ use Flex\Publication\Http\V1\PageMapper;
 use Flex\Publication\Http\V1\ReadPage;
 use Flex\Publication\Internal\CandidateStore;
 use Flex\Publication\Internal\DecoratingMessageContractRegistry;
+use Flex\Publication\Internal\EffectiveValuesResolver;
+use Flex\Publication\Internal\ManifestMemo;
 use Flex\Publication\Internal\PublicationAuthorizer;
 use Flex\Publication\Internal\ReleaseRows;
 use Flex\Publication\Internal\ReleaseStore;
@@ -111,6 +115,7 @@ final class PublicationServiceProvider extends ServiceProvider
         });
 
         $this->app->singleton(PublicationAuthorizer::class);
+        $this->app->singleton(CachePolicyRegistry::class);
         $this->app->singleton(CompileRoutes::class);
         $this->app->singleton(Redirects\RedirectRepository::class);
         $this->app->singleton(Redirects\RedirectManager::class);
@@ -134,14 +139,29 @@ final class PublicationServiceProvider extends ServiceProvider
 
             return new PersistentReleaseStore(cache: $cacheRepo);
         });
+        $this->app->afterResolving(PersistentReleaseStore::class, static function (PersistentReleaseStore $store, Application $app): void {
+            if ($app->bound(WorkerStateRegistry::class)) {
+                $app->make(WorkerStateRegistry::class)->register($store);
+            }
+        });
         $this->app->singleton(ReleaseStore::class, static fn (Application $app): ReleaseStore => new ReleaseStore(
             persistent: $app->make(PersistentReleaseStore::class),
         ));
+        $this->app->afterResolving(ReleaseStore::class, static function (ReleaseStore $store, Application $app): void {
+            if ($app->bound(WorkerStateRegistry::class)) {
+                $app->make(WorkerStateRegistry::class)->register($store);
+            }
+        });
         $this->app->singleton(BlockSnapshotRegistry::class);
         $this->app->singleton(BlockApiProjectorRegistry::class);
         $this->app->singleton(ReservedSubtreeRegistry::class);
         $this->app->singleton(PublicBlockPresenterRegistry::class);
         $this->app->singleton(CandidateStore::class, static fn (): CandidateStore => new CandidateStore);
+        $this->app->afterResolving(CandidateStore::class, static function (CandidateStore $store, Application $app): void {
+            if ($app->bound(WorkerStateRegistry::class)) {
+                $app->make(WorkerStateRegistry::class)->register($store);
+            }
+        });
         $this->app->singletonIf(PageCache::class, static function (Application $app): PageCache {
             $storeName = config('publication.page_cache_store');
             $rawTtl = config('publication.page_cache_ttl', LaravelPageCache::DEFAULT_TTL_SECONDS);
@@ -156,20 +176,32 @@ final class PublicationServiceProvider extends ServiceProvider
                 storeName: is_string($storeName) && $storeName !== '' ? $storeName : null,
             );
         });
+        $this->app->afterResolving(PageCache::class, static function (PageCache $cache, Application $app): void {
+            if ($cache instanceof Resettable && $app->bound(WorkerStateRegistry::class)) {
+                $app->make(WorkerStateRegistry::class)->register($cache);
+            }
+        });
 
+        $this->app->singleton(ManifestMemo::class);
         $this->app->scoped(ReleaseRows::class, static function (Application $app): ReleaseRows {
             /** @var iterable<PublicationGuard> $guards */
             $guards = $app->tagged(PublicationGuard::class);
 
-            return new ReleaseRows(guards: $guards);
+            return new ReleaseRows(
+                guards: $guards,
+                manifestMemo: $app->make(ManifestMemo::class),
+            );
         });
         $this->app->bind(ReleaseRepository::class, static fn (Application $app): ReleaseRepository => $app->make(ReleaseRows::class));
-        $this->app->bind(GenerationRepository::class, static fn (Application $app): GenerationRepository => $app->make(ReleaseRows::class));
 
+        $this->app->bind(EffectiveValuesResolver::class, static fn (Application $app): EffectiveValuesResolver => new EffectiveValuesResolver(
+            snapshots: $app->bound(BlockSnapshotRegistry::class) ? $app->make(BlockSnapshotRegistry::class) : null,
+        ));
         $this->app->bind(CompareImpact::class, static fn (Application $app): CompareImpact => new CompareImpact(
             documentRows: $app->make(DocumentRepository::class),
             collectReferences: $app->make(CollectReferences::class),
             resolveField: $app->make(ResolveField::class),
+            effectiveValues: $app->make(EffectiveValuesResolver::class),
         ));
 
         $this->app->bind(PrepareRelease::class, static fn (Application $app): PrepareRelease => new PrepareRelease(
@@ -186,34 +218,8 @@ final class PublicationServiceProvider extends ServiceProvider
             snapshotVerifier: $app->bound(SnapshotVerifier::class) ? $app->make(SnapshotVerifier::class) : null,
             releaseStore: $app->make(ReleaseStore::class),
         ));
-        $this->app->bind(PreparePublication::class, static fn (Application $app): PreparePublication => new PreparePublication(
-            releases: $app->make(ReleaseRepository::class),
-            documentRows: $app->make(DocumentRepository::class),
-            compareImpact: $app->make(CompareImpact::class),
-            compileRoutes: $app->make(CompileRoutes::class),
-            validateDocument: $app->make(ValidateDocument::class),
-            registry: $app->make(BlockRegistry::class),
-            candidates: $app->make(CandidateStore::class),
-            authorizer: $app->make(PublicationAuthorizer::class),
-            collectReferences: $app->make(CollectReferences::class),
-            buildLayers: new BuildLayers,
-            snapshotVerifier: $app->bound(SnapshotVerifier::class) ? $app->make(SnapshotVerifier::class) : null,
-            releaseStore: $app->make(ReleaseStore::class),
-        ));
 
         $this->app->bind(PublishRelease::class, static fn (Application $app): PublishRelease => new PublishRelease(
-            releases: $app->make(ReleaseRepository::class),
-            documentRows: $app->bound(DocumentRepository::class) ? $app->make(DocumentRepository::class) : null,
-            compareImpact: $app->bound(CompareImpact::class) ? $app->make(CompareImpact::class) : null,
-            candidates: $app->make(CandidateStore::class),
-            eventPublisher: $app->bound(EventPublisherInterface::class) ? $app->make(EventPublisherInterface::class) : null,
-            placements: $app->bound(PlacementRepository::class) ? $app->make(PlacementRepository::class) : null,
-            snapshotVerifier: $app->bound(SnapshotVerifier::class) ? $app->make(SnapshotVerifier::class) : null,
-            authorizer: $app->make(PublicationAuthorizer::class),
-            preparer: $app->bound(BlockRegistry::class) ? $app->make(PrepareRelease::class) : null,
-            auditLogger: $app->bound(AuditLogger::class) ? $app->make(AuditLogger::class) : null,
-        ));
-        $this->app->bind(Publish::class, static fn (Application $app): Publish => new Publish(
             releases: $app->make(ReleaseRepository::class),
             documentRows: $app->bound(DocumentRepository::class) ? $app->make(DocumentRepository::class) : null,
             compareImpact: $app->bound(CompareImpact::class) ? $app->make(CompareImpact::class) : null,
@@ -261,6 +267,8 @@ final class PublicationServiceProvider extends ServiceProvider
             fieldPolicy: $app->bound(FieldPolicy::class) ? $app->make(FieldPolicy::class) : null,
             snapshotRegistry: $app->make(BlockSnapshotRegistry::class),
             accessChecker: $app->bound(AccessChecker::class) ? $app->make(AccessChecker::class) : null,
+            redirects: $app->bound(Redirects\RedirectManager::class) ? $app->make(Redirects\RedirectManager::class) : null,
+            effectiveValues: $app->make(EffectiveValuesResolver::class),
         ));
 
         $this->app->singleton(PageMapper::class, static fn (Application $app): PageMapper => new PageMapper(
@@ -296,6 +304,8 @@ final class PublicationServiceProvider extends ServiceProvider
                 return $app->bound(Contracts\PublicBlockPresenter::class) ? $app->make(Contracts\PublicBlockPresenter::class) : null;
             })($app),
             snapshotRegistry: $app->make(BlockSnapshotRegistry::class),
+            cachePolicy: $app->make(CachePolicyRegistry::class),
+            resolvePage: $app->make(ResolvePage::class),
         ));
 
         $this->app->bind(PublicPageController::class, static fn (Application $app): PublicPageController => new PublicPageController(
@@ -362,12 +372,17 @@ final class PublicationServiceProvider extends ServiceProvider
         }
 
         $this->app->singletonIf(ExtensionDisplay::class);
+        $this->app->afterResolving(ExtensionDisplay::class, static function (ExtensionDisplay $display, Application $app): void {
+            if ($app->bound(WorkerStateRegistry::class)) {
+                $app->make(WorkerStateRegistry::class)->register($display);
+            }
+        });
         $this->app->singletonIf(ExtensionGate::class, static fn (Application $app): ExtensionGate => $app->make(ExtensionDisplay::class));
 
         $this->app->bindIf(HideExtension::class, static fn (Application $app): HideExtension => new HideExtension(
             prepareFallback: $app->make(PrepareExtensionFallback::class),
-            publish: $app->make(Publish::class),
-            generations: $app->make(GenerationRepository::class),
+            publish: $app->make(PublishRelease::class),
+            releases: $app->make(ReleaseRepository::class),
             authorizer: $app->make(PublicationAuthorizer::class),
         ));
 
@@ -385,12 +400,12 @@ final class PublicationServiceProvider extends ServiceProvider
             );
             $this->app->bind(
                 PublicationHeadReader::class,
-                static fn (Application $app): PublicationHeadReader => new GenerationPublicationHeadReader(
-                    $app->make(GenerationRepository::class),
+                static fn (Application $app): PublicationHeadReader => new ReleaseHeadReaderAdapter(
+                    $app->make(ReleaseRepository::class),
                 ),
             );
             $this->app->scoped(ExtensionPublicationGuard::class, static fn (Application $app): ExtensionPublicationGuard => new ExtensionPublicationGuard(
-                generations: $app->make(GenerationRepository::class),
+                releases: $app->make(ReleaseRepository::class),
                 documents: $app->make(DocumentRepository::class),
                 grants: $app->make(ReadGrant::class),
                 blocks: $app->bound(BlockRegistry::class) ? $app->make(BlockRegistry::class) : null,
@@ -441,7 +456,7 @@ final class PublicationServiceProvider extends ServiceProvider
             typeGenerator: $app->make(BlueprintTypeGenerator::class),
         ));
         $this->app->singleton(CmsMcpPromptProvider::class);
-        $this->app->singleton(CmsMcpServerFactory::class, static fn (Application $app): CmsMcpServerFactory => new CmsMcpServerFactory(
+        $this->app->scoped(CmsMcpServerFactory::class, static fn (Application $app): CmsMcpServerFactory => new CmsMcpServerFactory(
             app: $app,
         ));
         $this->app->bind(McpHttpController::class, static fn (Application $app): McpHttpController => new McpHttpController(

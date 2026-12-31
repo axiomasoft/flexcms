@@ -53,4 +53,16 @@ MD;
         self::assertFalse(SafeRichTextRenderer::isSafeUrl("java\nscript:alert(1)"));
         self::assertTrue(SafeRichTextRenderer::isSafeUrl('mailto:info@example.test'));
     }
+
+    public function test_hostile_unclosed_link_does_not_trigger_catastrophic_backtracking(): void
+    {
+        $hostile = '[a]('.str_repeat('(a)', 5000);
+        $start = hrtime(true);
+        $html = SafeRichTextRenderer::toSafeHtml($hostile);
+        $elapsedMs = (hrtime(true) - $start) / 1_000_000.0;
+
+        self::assertLessThan(200.0, $elapsedMs);
+        self::assertStringContainsString('[a](', $html);
+        self::assertStringNotContainsString('<a ', $html);
+    }
 }

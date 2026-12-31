@@ -6,9 +6,11 @@ namespace Flex\System\Release;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Flex\Kernel\Support\AtomicFile;
 use Flex\System\Release\Data\ReleaseIntent;
 use Flex\System\Release\Data\ReleaseProgress;
 use Flex\Trust\Verify\CanonicalJson;
+use RuntimeException;
 
 final readonly class ReleaseJournal
 {
@@ -40,20 +42,15 @@ final readonly class ReleaseJournal
             'phases' => $phases,
         ];
 
-        $pid = getmypid();
-        $tmp = $file.'.tmp.'.($pid !== false ? $pid : 0).'.'.bin2hex(random_bytes(4));
-        $fp = fopen($tmp, 'wb');
-        if ($fp === false) {
-            throw new ReleaseException('journal', 'journal_write_failed', 'Unable to open release journal temp file.');
-        }
-        fwrite($fp, CanonicalJson::encode($doc)."\n");
-        fflush($fp);
-        fsync($fp);
-        fclose($fp);
-        chmod($tmp, 0600);
-        if (! rename($tmp, $file)) {
-            @unlink($tmp);
-            throw new ReleaseException('journal', 'journal_rename_failed', 'Unable to commit release journal.');
+        try {
+            AtomicFile::write(
+                path: $file,
+                contents: CanonicalJson::encode($doc)."\n",
+                fileMode: 0600,
+                dirMode: 0700,
+            );
+        } catch (RuntimeException $e) {
+            throw new ReleaseException('journal', 'journal_write_failed', 'Unable to commit release journal.', [], $e);
         }
     }
 

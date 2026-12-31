@@ -41,6 +41,7 @@ final class FullCatalogEquivalenceTest extends TestCase
     private const array APP_MIGRATIONS = [
         'core/foundation/database/migrations/tenant/2026_10_01_010040_create_sys_settings.php',
         'core/foundation/database/migrations/tenant/2026_12_30_010045_harden_sys_settings.php',
+        'core/foundation/database/migrations/tenant/2026_12_31_010050_add_sys_settings_lookup_indexes.php',
         'core/runtime/database/migrations/2026_12_30_000100_create_rt_apps_tables.php',
         'extra/vendors/vaulter/packages/media/database/migrations/0001_01_01_000101_create_v_blobs_table.php',
         'extra/vendors/vaulter/packages/media/database/migrations/0001_01_01_000102_create_v_blob_references_table.php',

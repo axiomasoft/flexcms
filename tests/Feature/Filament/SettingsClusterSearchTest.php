@@ -7,7 +7,7 @@ namespace Tests\Feature\Filament;
 use DomainException;
 use Flex\Panels\Data\SettingsContribution;
 use Flex\Panels\Pages\SettingsOverviewPage;
-use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Seo\Admin\SeoPanelContribution;
 use Flex\Site\Filament\SitePanelContribution;
 use Illuminate\Container\Container;

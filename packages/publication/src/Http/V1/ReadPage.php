@@ -73,9 +73,9 @@ final readonly class ReadPage
             policy: $policy,
         );
 
-        if (! $result['decision']->isAllowed()) {
-            $status = $result['decision']->httpStatus();
-            $code = $result['decision']->errorCode() ?? 'forbidden';
+        if (! $result->read->isAllowed()) {
+            $status = $result->read->decision->httpStatus();
+            $code = $result->read->decision->errorCode() ?? 'forbidden';
 
             return new JsonResponse([
                 'type' => 'urn:flex:problem:'.str_replace('_', '-', $code),
@@ -85,7 +85,7 @@ final readonly class ReadPage
             ], $status, self::SECURITY_HEADERS + ['Content-Type' => 'application/problem+json']);
         }
 
-        $view = $result['view'];
+        $view = $result->view;
         if (! $view instanceof PageView) {
             return new JsonResponse([
                 'type' => 'urn:flex:problem:not-found',
@@ -95,8 +95,8 @@ final readonly class ReadPage
             ], 404, self::SECURITY_HEADERS + ['Content-Type' => 'application/problem+json']);
         }
 
-        if ($view->status === 301) {
-            return new JsonResponse(null, 301, $view->headers + self::SECURITY_HEADERS);
+        if ($view->isRedirect()) {
+            return new JsonResponse(null, $view->status, $view->headers + self::SECURITY_HEADERS);
         }
 
         if ($view->status === 410) {

@@ -17,6 +17,8 @@ final class JsonCanonical
 
     public const int SAFE_INTEGER_MIN = -9007199254740991;
 
+    public const int MAX_DEPTH = 512;
+
     public static function assertWellFormed(string $json): void
     {
         self::decode($json);
@@ -84,21 +86,29 @@ final class JsonCanonical
         }
     }
 
-    private static function parseValue(string $json, int &$index): void
+    private static function parseValue(string $json, int &$index, int $depth = 0): void
     {
+        if ($depth > self::MAX_DEPTH) {
+            throw new InvalidArgumentException('JSON nesting depth exceeded.');
+        }
+
         self::skipWhitespace(json: $json, index: $index);
         $char = $json[$index] ?? '';
 
         match ($char) {
-            '{' => self::parseObject(json: $json, index: $index),
-            '[' => self::parseArray(json: $json, index: $index),
+            '{' => self::parseObject(json: $json, index: $index, depth: $depth + 1),
+            '[' => self::parseArray(json: $json, index: $index, depth: $depth + 1),
             '"' => self::parseString(json: $json, index: $index),
             default => self::parsePrimitive(json: $json, index: $index),
         };
     }
 
-    private static function parseObject(string $json, int &$index): void
+    private static function parseObject(string $json, int &$index, int $depth): void
     {
+        if ($depth > self::MAX_DEPTH) {
+            throw new InvalidArgumentException('JSON nesting depth exceeded.');
+        }
+
         $index++;
         self::skipWhitespace(json: $json, index: $index);
 
@@ -126,7 +136,7 @@ final class JsonCanonical
             }
 
             $index++;
-            self::parseValue(json: $json, index: $index);
+            self::parseValue(json: $json, index: $index, depth: $depth);
             self::skipWhitespace(json: $json, index: $index);
 
             if (($json[$index] ?? '') === ',') {
@@ -145,8 +155,12 @@ final class JsonCanonical
         }
     }
 
-    private static function parseArray(string $json, int &$index): void
+    private static function parseArray(string $json, int &$index, int $depth): void
     {
+        if ($depth > self::MAX_DEPTH) {
+            throw new InvalidArgumentException('JSON nesting depth exceeded.');
+        }
+
         $index++;
         self::skipWhitespace(json: $json, index: $index);
 
@@ -157,7 +171,7 @@ final class JsonCanonical
         }
 
         while (true) {
-            self::parseValue(json: $json, index: $index);
+            self::parseValue(json: $json, index: $index, depth: $depth);
             self::skipWhitespace(json: $json, index: $index);
 
             if (($json[$index] ?? '') === ',') {
@@ -235,9 +249,7 @@ final class JsonCanonical
 
     private static function parsePrimitive(string $json, int &$index): void
     {
-        $remaining = substr($json, $index);
-
-        if (preg_match('/^(true|false|null|-?\d+(?:\.\d+)?(?:[eE][+\-]?\d+)?)/', $remaining, $matches) !== 1) {
+        if (preg_match('/\G(true|false|null|-?\d+(?:\.\d+)?(?:[eE][+\-]?\d+)?)/', $json, $matches, 0, $index) !== 1) {
             throw new InvalidArgumentException('Malformed JSON primitive.');
         }
 

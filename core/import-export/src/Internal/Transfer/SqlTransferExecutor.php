@@ -32,7 +32,7 @@ use Flex\ImportExport\Exceptions\ImportUnavailable;
 use Flex\ImportExport\Internal\SessionIdentity;
 use Flex\ImportExport\Internal\SessionRuntime;
 use Flex\ImportExport\Internal\TransferReferences;
-use Flex\ImportExport\Internal\Value;
+use Flex\Kernel\Support\TypedValue;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Str;
 use Override;
@@ -236,11 +236,11 @@ final readonly class SqlTransferExecutor implements TransferRunner
     private function currentManifest(object $job, DataScope $scope, StepToken $token): SourceManifest
     {
         $manifest = $this->source->describe($scope);
-        $pinned = Value::map(json_decode(Value::text(Value::field(row: $job, name: 'source_manifest')), true, flags: JSON_THROW_ON_ERROR));
-        $current = Value::map(json_decode(json_encode($manifest, JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR));
+        $pinned = TypedValue::map(json_decode(TypedValue::text(TypedValue::field(row: $job, name: 'source_manifest')), true, flags: JSON_THROW_ON_ERROR));
+        $current = TypedValue::map(json_decode(json_encode($manifest, JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR));
 
         if ($manifest->sha256 !== $token->sourceHash || $manifest->schemaHash !== $token->schemaHash
-            || ($this->runtime !== null && ! Value::sameMap(left: array_intersect_key($pinned, $current), right: $current))) {
+            || ($this->runtime !== null && ! TypedValue::sameMap(left: array_intersect_key($pinned, $current), right: $current))) {
             throw new ImportUnavailable('Source changed; transfer resume is refused.');
         }
 
@@ -264,25 +264,25 @@ final readonly class SqlTransferExecutor implements TransferRunner
             return null;
         }
 
-        if (! hash_equals(Value::text(Value::field(row: $row, name: 'digest')), $this->stepDigest($token))) {
+        if (! hash_equals(TypedValue::text(TypedValue::field(row: $row, name: 'digest')), $this->stepDigest($token))) {
             throw new ImportUnavailable('Transfer step digest has changed.');
         }
-        $raw = Value::nullableText(Value::field(row: $row, name: 'receipt'));
+        $raw = TypedValue::nullableText(TypedValue::field(row: $row, name: 'receipt'));
 
         if ($raw === null) {
             return null;
         }
 
-        $data = Value::map(json_decode($raw, true, flags: JSON_THROW_ON_ERROR));
-        $cursor = Value::map($data['cursor'] ?? null);
+        $data = TypedValue::map(json_decode($raw, true, flags: JSON_THROW_ON_ERROR));
+        $cursor = TypedValue::map($data['cursor'] ?? null);
 
         return new TransferReceipt(
-            state: Value::text($data['state'] ?? null),
-            cursor: new SourceCursor(ordinal: Value::text($cursor['ordinal'] ?? null), boundaryByteOffset: Value::nullableText($cursor['boundaryByteOffset'] ?? null), sourceHash: Value::text($cursor['sourceHash'] ?? null)),
-            checkpointSequence: Value::text($data['checkpointSequence'] ?? null),
-            stats: array_map(Value::integer(...), Value::map($data['stats'] ?? null)),
+            state: TypedValue::text($data['state'] ?? null),
+            cursor: new SourceCursor(ordinal: TypedValue::text($cursor['ordinal'] ?? null), boundaryByteOffset: TypedValue::nullableText($cursor['boundaryByteOffset'] ?? null), sourceHash: TypedValue::text($cursor['sourceHash'] ?? null)),
+            checkpointSequence: TypedValue::text($data['checkpointSequence'] ?? null),
+            stats: array_map(TypedValue::integer(...), TypedValue::map($data['stats'] ?? null)),
             gaps: [],
-            errorCode: Value::nullableText($data['errorCode'] ?? null),
+            errorCode: TypedValue::nullableText($data['errorCode'] ?? null),
         );
     }
 
@@ -300,17 +300,17 @@ final readonly class SqlTransferExecutor implements TransferRunner
             return;
         }
 
-        $ordinal = Value::integer($cursor->ordinal);
+        $ordinal = TypedValue::integer($cursor->ordinal);
         foreach ($batch->rows as $row) {
-            if (Value::integer($row->ordinal) <= $ordinal) {
+            if (TypedValue::integer($row->ordinal) <= $ordinal) {
                 throw new ImportUnavailable('Transfer source batch is not advancing.');
             }
-            $ordinal = Value::integer($row->ordinal);
+            $ordinal = TypedValue::integer($row->ordinal);
         }
 
-        if ($batch->next->sourceHash !== $manifest->sha256 || Value::integer($batch->next->ordinal) !== $ordinal
+        if ($batch->next->sourceHash !== $manifest->sha256 || TypedValue::integer($batch->next->ordinal) !== $ordinal
             || ($batch->remaining && $batch->rows === [])
-            || ($batch->next->boundaryByteOffset !== null && Value::integer($batch->next->boundaryByteOffset) > $manifest->length)) {
+            || ($batch->next->boundaryByteOffset !== null && TypedValue::integer($batch->next->boundaryByteOffset) > $manifest->length)) {
             throw new ImportUnavailable('Transfer source checkpoint is inconsistent.');
         }
 
@@ -318,7 +318,7 @@ final readonly class SqlTransferExecutor implements TransferRunner
         $query = $this->connection->table('xfer_steps')->where('job_id', $transfer->id)->where('step_key', $token->stepKey);
         $previous = $query->value('batch_hash');
 
-        if ($previous !== null && ! hash_equals(Value::text($previous), $digest)) {
+        if ($previous !== null && ! hash_equals(TypedValue::text($previous), $digest)) {
             throw new ImportUnavailable('The admitted transfer batch has changed.');
         }
 
@@ -410,11 +410,11 @@ final readonly class SqlTransferExecutor implements TransferRunner
 
     private function assertFence(object $job, DataScope $scope, StepToken $token): void
     {
-        if (in_array(Value::field(row: $job, name: 'state'), ['completed', 'cancelled', 'failed'], true)) {
+        if (in_array(TypedValue::field(row: $job, name: 'state'), ['completed', 'cancelled', 'failed'], true)) {
             throw new ImportUnavailable('Terminal transfers cannot execute another step.');
         }
 
-        if (Value::text(Value::field(row: $job, name: 'checkpoint_seq')) !== $token->checkpointSequence || Value::text(Value::field(row: $job, name: 'claim_epoch')) !== $token->epoch || Value::field(row: $job, name: 'source_hash') !== $token->sourceHash || Value::field(row: $job, name: 'mapping_hash') !== $token->mappingHash || Value::field(row: $job, name: 'schema_hash') !== $token->schemaHash || Value::field(row: $job, name: 'restore_epoch') !== $token->restoreEpoch || ! hash_equals($this->mapping->sha256, $token->mappingHash) || ! hash_equals($this->mapping->schemaHash, $token->schemaHash)) {
+        if (TypedValue::text(TypedValue::field(row: $job, name: 'checkpoint_seq')) !== $token->checkpointSequence || TypedValue::text(TypedValue::field(row: $job, name: 'claim_epoch')) !== $token->epoch || TypedValue::field(row: $job, name: 'source_hash') !== $token->sourceHash || TypedValue::field(row: $job, name: 'mapping_hash') !== $token->mappingHash || TypedValue::field(row: $job, name: 'schema_hash') !== $token->schemaHash || TypedValue::field(row: $job, name: 'restore_epoch') !== $token->restoreEpoch || ! hash_equals($this->mapping->sha256, $token->mappingHash) || ! hash_equals($this->mapping->schemaHash, $token->schemaHash)) {
             throw new ImportUnavailable('Transfer checkpoint token does not match the current job.');
         }
 
@@ -424,32 +424,32 @@ final readonly class SqlTransferExecutor implements TransferRunner
     {
         SessionIdentity::assertScope(job: $job, scope: $scope);
 
-        if (! $this->authorizer->authorize(scope: $scope, record: new RecordRef(entity: 'import-export.transfer', id: Value::text(Value::field(row: $job, name: 'id'))), fields: new FieldSelection([]), use: FieldUse::Write)->allowed) {
+        if (! $this->authorizer->authorize(scope: $scope, record: new RecordRef(entity: 'import-export.transfer', id: TypedValue::text(TypedValue::field(row: $job, name: 'id'))), fields: new FieldSelection([]), use: FieldUse::Write)->allowed) {
             throw new ImportUnavailable('Transfer access is denied by the current policy.');
         }
     }
 
     private function cursor(object $job): SourceCursor
     {
-        $value = json_decode(Value::text(Value::field(row: $job, name: 'cursor')), true, 16, JSON_THROW_ON_ERROR);
+        $value = json_decode(TypedValue::text(TypedValue::field(row: $job, name: 'cursor')), true, 16, JSON_THROW_ON_ERROR);
 
         if (! is_array($value) || ! isset($value['ordinal']) || ! array_key_exists('boundaryByteOffset', $value)) {
             throw new ImportUnavailable('Transfer checkpoint cursor is invalid.');
         }
 
-        return new SourceCursor(ordinal: Value::text($value['ordinal']), boundaryByteOffset: Value::nullableText($value['boundaryByteOffset']), sourceHash: Value::text(Value::field(row: $job, name: 'source_hash')));
+        return new SourceCursor(ordinal: TypedValue::text($value['ordinal']), boundaryByteOffset: TypedValue::nullableText($value['boundaryByteOffset']), sourceHash: TypedValue::text(TypedValue::field(row: $job, name: 'source_hash')));
     }
 
     /** @return array<string, int> */
     private function stats(object $job): array
     {
-        $value = json_decode(Value::text(Value::field(row: $job, name: 'stats')), true, 16, JSON_THROW_ON_ERROR);
+        $value = json_decode(TypedValue::text(TypedValue::field(row: $job, name: 'stats')), true, 16, JSON_THROW_ON_ERROR);
 
         if (! is_array($value) || ($value !== [] && array_is_list($value))) {
             throw new ImportUnavailable('Transfer statistics are invalid.');
         }
 
-        return array_map(static fn (mixed $count): int => is_int($count) && $count >= 0 ? $count : 0, Value::map($value));
+        return array_map(static fn (mixed $count): int => is_int($count) && $count >= 0 ? $count : 0, TypedValue::map($value));
     }
 
     private function recordResult(string $jobId, string $ordinal, TargetResult $result, string $payloadHash, string $epoch, string $key): void
@@ -469,7 +469,7 @@ final readonly class SqlTransferExecutor implements TransferRunner
     private function lockReference(DataScope $scope, string $jobId, CanonicalRecord $record): bool
     {
         $inserted = $this->connection->table('xfer_refs')->insertOrIgnore([
-            'id' => Value::text(Str::uuid()), 'job_id' => $jobId, 'logical_scope' => $this->logicalScope($scope), 'entity' => $record->entity,
+            'id' => TypedValue::text(Str::uuid()), 'job_id' => $jobId, 'logical_scope' => $this->logicalScope($scope), 'entity' => $record->entity,
             'external_system' => $record->externalSystem, 'external_id' => $record->externalId,
             'source_revision' => $record->sourceRevision, 'source_updated_at' => $record->sourceUpdatedAt,
             'payload_hash' => $record->payloadHash, 'state' => 'running', 'created_at' => $this->clock->now(), 'updated_at' => $this->clock->now(),
@@ -512,7 +512,7 @@ final readonly class SqlTransferExecutor implements TransferRunner
         $this->connection->table('xfer_rows')->updateOrInsert(
             attributes: ['job_id' => $jobId, 'ordinal' => $ordinal],
             values: [
-                'id' => Value::text(Str::uuid()),
+                'id' => TypedValue::text(Str::uuid()),
                 'external_identity_hash' => hash('sha256', $jobId.'|'.$ordinal),
                 'operation_key' => $operationKey ?? hash('sha256', $jobId.'|'.$ordinal),
                 'payload_hash' => $payloadHash,

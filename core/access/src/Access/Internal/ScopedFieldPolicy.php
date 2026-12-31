@@ -6,6 +6,7 @@ namespace Flex\Access\Access\Internal;
 
 use Closure;
 use Flex\Access\Contracts\AccessChecker;
+use Flex\Access\Contracts\AccessDecider;
 use Flex\Access\Exceptions\ExactVisibilityUnavailable;
 use Flex\Access\Laravel\ScopeResolver;
 use Flex\Foundation\Context\Contracts\CurrentWorkScope;
@@ -56,7 +57,7 @@ final readonly class ScopedFieldPolicy implements DataScopeAuthorizer, FieldUseS
 
         if ($row instanceof Model) {
             foreach ($this->actions(fields: $fields, use: $use) as $action) {
-                $allowed = $this->checker instanceof PanelAccessChecker
+                $allowed = $this->checker instanceof AccessDecider
                     ? $this->checker->decide(p: $principal, entityKey: $record->entity, action: $action, record: $row)->isAllowed()
                     : $this->checker->canOnRecord(p: $principal, action: $action, record: $row);
                 if (! $allowed) {
@@ -84,7 +85,7 @@ final readonly class ScopedFieldPolicy implements DataScopeAuthorizer, FieldUseS
         $corpus = $model->newQuery()->toBase();
 
         foreach ($actions as $action) {
-            $allowed = $this->checker instanceof PanelAccessChecker
+            $allowed = $this->checker instanceof AccessDecider
                 ? $this->checker->decide(p: $principal, entityKey: $entity->value, action: $action)->isAllowed()
                 : $this->checker->allowed(p: $principal, entityKey: $entity->value, action: $action);
             if (! $allowed) {

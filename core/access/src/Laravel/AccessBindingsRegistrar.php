@@ -8,6 +8,7 @@ use Flex\Access\Access\Internal\CoreXAccessContextMapper;
 use Flex\Access\Access\Internal\PanelAccessChecker;
 use Flex\Access\Access\Internal\ScopedFieldPolicy;
 use Flex\Access\Contracts\AccessChecker;
+use Flex\Access\Contracts\AccessDecider;
 use Flex\Access\Sources\ModuleManifestPermissionSource;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\TenancyManager;
@@ -43,6 +44,7 @@ final class AccessBindingsRegistrar implements PackageRegistrar
 
         $app->scoped(PanelAccessChecker::class);
         $app->alias(PanelAccessChecker::class, AccessChecker::class);
+        $app->alias(PanelAccessChecker::class, AccessDecider::class);
         $app->alias(PanelAccessChecker::class, ScopeResolver::class);
     }
 

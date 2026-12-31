@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Flex\Site\Capabilities;
 
-final class SiteCapabilities
+use Flex\Kernel\Runtime\Resettable;
+
+final class SiteCapabilities implements Resettable
 {
     /** @var array<string, true> */
     private array $enabled = [];
@@ -34,5 +36,10 @@ final class SiteCapabilities
         sort($keys, SORT_STRING);
 
         return $keys;
+    }
+
+    public function reset(): void
+    {
+        $this->enabled = [];
     }
 }

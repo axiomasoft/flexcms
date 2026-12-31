@@ -23,7 +23,7 @@ require_once __DIR__.'/PlatformDistCrypto.php';
  * - Builds strictly from `git archive <source_commit>` and refuses dirty working trees.
  * - Packs both `core/*` (plus `bootstrapper/` when present) and `packages/*`, plus the
  *   5 base Composer vendors (`packman`, `azguard`, `tenant`, `vaulter`, `chatom`).
- * - Excludes `commerz` and verifies `themeply` provenance with zero fixture fallback.
+ * - Verifies `themeply` provenance with zero fixture fallback.
  * - Enforces per-layer license allowlist and monotonic SemVer `dist_version`.
  * - Stamps `"version"`, strips `"repositories"`, and writes atomically (tmp + rename).
  * - Separates unsigned deterministic `build` from Ed25519 `sign` over RFC 8785 JCS.
@@ -46,8 +46,12 @@ final class PlatformDistBuilder
     ];
 
     /** @var list<string> */
-    private const array EXCLUDED_VENDORS = [
-        'commerz',
+    private const array ALLOWED_AXIOMASOFT_VENDORS = [
+        'packman',
+        'azguard',
+        'tenant',
+        'vaulter',
+        'chatom',
     ];
 
     /** @var list<string> */
@@ -295,7 +299,6 @@ final class PlatformDistBuilder
                 ],
                 'composer_vendors' => $discovered['composerVendors'],
                 'npm_vendors' => $npmVendors,
-                'excluded_vendors' => self::EXCLUDED_VENDORS,
                 'packages' => $manifestPackages,
             ];
             $manifestBytes = json_encode(
@@ -596,7 +599,7 @@ final class PlatformDistBuilder
             ];
         }
 
-        // 4. Exactly 5 base Composer vendors (commerz is explicitly excluded)
+        // 4. Exactly 5 base Composer vendors
         foreach (self::BASE_COMPOSER_VENDORS as $vendorKey) {
             $spec = is_array($vendors[$vendorKey] ?? null) ? $vendors[$vendorKey] : null;
             if ($spec === null) {
@@ -649,12 +652,27 @@ final class PlatformDistBuilder
 
     private static function assertAllowedPackageName(string $name): void
     {
-        if (preg_match('~^(?:packman|azguard|vaulter|tenant|chatom|commerz|corex)/~', $name) === 1
-            || str_starts_with($name, 'axioma-studio/')
-            || str_starts_with($name, 'axiomasoft/commerz')
-            || str_starts_with($name, 'flexstore/')
-            || str_starts_with($name, 'flexchat/')) {
-            throw new RuntimeException("Forbidden package in platform-dist: '{$name}'.");
+        if (preg_match('~^(?:packman|azguard|vaulter|tenant|chatom|corex)/~', $name) === 1
+            || str_starts_with($name, 'axioma-studio/')) {
+            throw new RuntimeException("Forbidden legacy package in platform-dist: '{$name}'.");
+        }
+        if (str_starts_with($name, 'axiomasoft/')) {
+            $short = substr($name, strlen('axiomasoft/'));
+            $allowed = false;
+            foreach (self::ALLOWED_AXIOMASOFT_VENDORS as $vendor) {
+                if ($short === $vendor || str_starts_with($short, $vendor.'-')) {
+                    $allowed = true;
+                    break;
+                }
+            }
+            if (! $allowed) {
+                throw new RuntimeException("Unlisted vendor package in platform-dist: '{$name}'.");
+            }
+
+            return;
+        }
+        if (! str_starts_with($name, 'flexcms/')) {
+            throw new RuntimeException("External package forbidden in platform-dist: '{$name}'.");
         }
     }
 

@@ -68,19 +68,22 @@ final readonly class MediaController
             return $this->emptyResponse(404);
         }
 
-        $requestedVersion = (int) $version;
-        if ($requestedVersion < 1) {
+        if (preg_match('/\A[1-9][0-9]*\z/', $version) !== 1) {
             return $this->emptyResponse(404);
         }
+        $requestedVersion = (int) $version;
 
         $conversion = $this->conversions?->findReady($ctx, $asset->id, $requestedVersion, $specHash);
+        if (! $conversion instanceof AssetConversionRecord && $requestedVersion !== $asset->version) {
+            return $this->emptyResponse(404);
+        }
         $blobId = $conversion instanceof AssetConversionRecord ? $conversion->blobId : $asset->blobId;
         if ($blobId === null) {
             return $this->emptyResponse(503);
         }
 
         $storageKey = $this->assets->blobStorageKey($blobId);
-        if ($storageKey === null) {
+        if ($storageKey === null || ! $this->isSafeStorageKey($storageKey)) {
             return $this->emptyResponse(503);
         }
 
@@ -88,7 +91,7 @@ final readonly class MediaController
         $sizeBytes = $conversion instanceof AssetConversionRecord ? $conversion->sizeBytes : $asset->sizeBytes;
 
         $headers = $this->baseHeaders($mimeType, $sizeBytes, self::PUBLIC_CACHE_CONTROL, $storageKey);
-        $etag = sprintf('"%s-v%d-%s"', $asset->shortId, $asset->version, $specHash);
+        $etag = sprintf('"%s-v%d-%s"', $asset->shortId, $requestedVersion, $specHash);
         $headers['ETag'] = $etag;
 
         $ifNoneMatch = trim((string) $request->headers->get('If-None-Match', ''));
@@ -128,12 +131,19 @@ final readonly class MediaController
         }
 
         $storageKey = $this->assets->blobStorageKey($asset->blobId);
-        if ($storageKey === null) {
+        if ($storageKey === null || ! $this->isSafeStorageKey($storageKey)) {
             return $this->emptyResponse(503);
         }
 
         // Public stable alias MUST NOT carry `immutable`.
         $headers = $this->baseHeaders($asset->mimeType, $asset->sizeBytes, self::ALIAS_CACHE_CONTROL, $storageKey);
+        $etag = sprintf('W/"alias-%s-v%d"', $asset->shortId, $asset->version);
+        $headers['ETag'] = $etag;
+
+        $ifNoneMatch = trim((string) $request->headers->get('If-None-Match', ''));
+        if ($ifNoneMatch !== '' && hash_equals($etag, $ifNoneMatch)) {
+            return new Response('', 304, $headers);
+        }
 
         return new Response('', 200, $headers);
     }
@@ -201,7 +211,7 @@ final readonly class MediaController
         }
 
         $storageKey = $this->assets->blobStorageKey($asset->blobId);
-        if ($storageKey === null) {
+        if ($storageKey === null || ! $this->isSafeStorageKey($storageKey)) {
             return $this->emptyResponse(503);
         }
 
@@ -238,6 +248,15 @@ final readonly class MediaController
         }
 
         return $headers;
+    }
+
+    private function isSafeStorageKey(string $storageKey): bool
+    {
+        if ($storageKey === '' || str_contains($storageKey, '\\') || preg_match('/[\x00-\x1F\x7F]/', $storageKey) === 1) {
+            return false;
+        }
+
+        return preg_match('#(?:^|/)\.\.(?:/|$)#', $storageKey) !== 1;
     }
 
     private function emptyResponse(int $status): Response

@@ -184,6 +184,65 @@ final class MigrationStaticAnalyzerTest extends TestCase
         self::assertContains('heavy_table_lock_forbidden', $codes);
     }
 
+    public function test_detects_sql_smuggling_drops_and_opaque_procedural_sql(): void
+    {
+        $payloads = [
+            "COMMENT ON TABLE t IS \$\$it's\$\$; DROP TABLE users; -- '",
+            "COMMENT ON TABLE t IS E'\\''; DROP TABLE users; -- '",
+            "/* /* */ ' */ DROP TABLE users; -- '",
+        ];
+        foreach ($payloads as $sql) {
+            $exported = var_export($sql, true);
+            $src = "<?php\nuse Illuminate\\Database\\Migrations\\Migration;\nuse Illuminate\\Support\\Facades\\DB;\nreturn new class extends Migration { public function up(): void { DB::statement({$exported}); } };\n";
+            $codes = array_column($this->analyzer()->analyzeSource($src)['issues'], 'code');
+            self::assertContains('incompatible_drop', $codes, "Expected incompatible_drop for: {$sql}");
+        }
+
+        foreach ([
+            "DO \$\$ BEGIN EXECUTE 'DROP TABLE x'; END \$\$",
+            'EXECUTE stmt_name',
+            'CREATE PROCEDURE p() LANGUAGE sql AS $$ SELECT 1 $$',
+            'CREATE RULE r AS ON INSERT TO t DO NOTHING',
+            'CREATE OR REPLACE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END; $$',
+            'CREATE FUNCTION f() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$',
+            "CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS \$\$ BEGIN EXECUTE 'DROP TABLE x'; RETURN NEW; END; \$\$",
+            "SELECT 'unterminated",
+            '/* /* unclosed */',
+            'SELECT $$unclosed',
+        ] as $sql) {
+            $exported = var_export($sql, true);
+            $src = "<?php\nuse Illuminate\\Database\\Migrations\\Migration;\nuse Illuminate\\Support\\Facades\\DB;\nreturn new class extends Migration { public function up(): void { DB::statement({$exported}); } };\n";
+            $codes = array_column($this->analyzer()->analyzeSource($src)['issues'], 'code');
+            self::assertContains('opaque_sql', $codes, "Expected opaque_sql for: {$sql}");
+        }
+    }
+
+    public function test_allows_readonly_create_trigger_function(): void
+    {
+        $src = <<<'PHP'
+        <?php
+        use Illuminate\Database\Migrations\Migration;
+        use Illuminate\Support\Facades\DB;
+
+        return new class extends Migration {
+            public function up(): void {
+                DB::statement(<<<'SQL'
+        CREATE FUNCTION pub_check_redirect() RETURNS trigger LANGUAGE plpgsql AS $fn$
+        BEGIN
+            IF NOT EXISTS (SELECT 1 FROM pub_routes r WHERE r.kind = 'canonical') THEN
+                RAISE EXCEPTION 'missing_canonical' USING ERRCODE = '23514';
+            END IF;
+            RETURN NEW;
+        END;
+        $fn$;
+        SQL);
+            }
+        };
+        PHP;
+
+        self::assertSame([], $this->analyzer()->analyzeSource($src)['issues']);
+    }
+
     private function analyzer(): MigrationStaticAnalyzer
     {
         return $this->analyzer ?? throw new \LogicException('Fixture not initialized.');

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Panels\Concerns;
 
-use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Registries\PanelContributionRegistry;
 
 /**
  * Dynamically hides navigation items when the owning module's required feature flag is disabled,

@@ -6,6 +6,7 @@ namespace Flex\Forms;
 
 use Closure;
 use Flex\Forms\Internal\FormScope;
+use Flex\Kernel\Encoding\Base64Url;
 use Flex\Publication\Contracts\PublicBlockPresenter;
 use Flex\Publication\Data\PageView;
 use Flex\Render\Data\BlockPresentation;
@@ -71,7 +72,7 @@ final class PresentForm implements PublicBlockPresenter
                 'key' => bin2hex(random_bytes(32)),
                 'expires' => time() + 1800,
             ];
-            $token = rtrim(strtr(base64_encode(Crypt::encryptString(json_encode($permit, JSON_THROW_ON_ERROR))), '+/', '-_'), '=');
+            $token = Base64Url::encode(Crypt::encryptString(json_encode($permit, JSON_THROW_ON_ERROR)));
             $result[] = new BlockPresentation(
                 $block->instanceId,
                 $block->blockKey,

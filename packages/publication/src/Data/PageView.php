@@ -13,6 +13,9 @@ use Flex\Render\Data\BlockRegistry;
  */
 final readonly class PageView
 {
+    /** @var list<int> */
+    public const array REDIRECT_STATUSES = [301, 302, 307, 308];
+
     public ?int $releaseNo;
 
     public ?string $releaseLabel;
@@ -60,6 +63,11 @@ final readonly class PageView
     ) {
         $this->releaseNo = $generation;
         $this->releaseLabel = $generationLabel ?? ($generation !== null ? 'r'.$generation : null);
+    }
+
+    public function isRedirect(): bool
+    {
+        return in_array($this->status, self::REDIRECT_STATUSES, true);
     }
 
     /** @return array<string, mixed> */

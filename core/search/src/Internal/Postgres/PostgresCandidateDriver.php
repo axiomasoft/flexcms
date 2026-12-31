@@ -91,7 +91,10 @@ final class PostgresCandidateDriver implements ExactCandidateDriver
 
         foreach ($ordering as $i => [$column, $descending]) {
             $query->addSelect($column.' as srch_sort_'.$i);
-            $query->orderBy(new NullRank($column))->orderBy($column, $descending ? 'desc' : 'asc');
+            $query->orders[] = [
+                'type' => 'Raw',
+                'sql' => $query->getGrammar()->wrap($column).($descending ? ' desc nulls last' : ' asc nulls last'),
+            ];
         }
 
         if ($request->position !== null) {

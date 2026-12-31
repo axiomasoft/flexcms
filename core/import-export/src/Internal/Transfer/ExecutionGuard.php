@@ -25,7 +25,7 @@ final readonly class ExecutionGuard
 
     public static function production(TransferLimits $limits): self
     {
-        $monotonic = static fn (): int => hrtime(true);
+        $monotonic = static fn (): int => (int) hrtime(true);
 
         return new self(
             limits: $limits,

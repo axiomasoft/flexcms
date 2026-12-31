@@ -38,7 +38,7 @@ use Flex\Panels\Data\PanelContribution;
 use Flex\Panels\Pages\FlexDashboard;
 use Flex\Panels\Pages\SettingsOverviewPage;
 use Flex\Panels\Registries\NavigationRegistry;
-use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Publication\Filament\Clusters\PublicationCluster;
 use Flex\Publication\Filament\PublicationPage;
 use Flex\Publication\Filament\PublicationPanelContribution;
@@ -139,7 +139,7 @@ final class AdminPanelPluginArchitectureTest extends TestCase
             'flexcms/system',
         ], $activeIds);
 
-        $registry->enableFeature('forms')->enableFeature('chat');
+        $registry->installFeature('forms')->installFeature('chat');
         $fullIds = array_map(static fn (PanelContribution $c): string => $c->moduleId, $registry->activeContributions());
         self::assertContains('flexcms/forms', $fullIds);
         self::assertContains('flexcms/chat', $fullIds);

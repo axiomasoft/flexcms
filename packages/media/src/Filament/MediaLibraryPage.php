@@ -16,6 +16,8 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Flex\Dam\Contracts\AssetManager;
+use Flex\Dam\Data\AssetPlacementUse;
+use Flex\Dam\Data\AssetUpload;
 use Flex\Dam\Revocation\RevokeAsset;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Panels\Registries\NavigationRegistry;
@@ -114,9 +116,11 @@ final class MediaLibraryPage extends Page implements HasTable
 
                     app(MediaPicker::class)->upload(
                         app(ExecutionContext::class),
-                        (string) Str::uuid(),
-                        $name,
-                        $bytes,
+                        new AssetUpload(
+                            requestKey: (string) Str::uuid(),
+                            originalName: $name,
+                            bytes: $bytes,
+                        ),
                     );
 
                     Notification::make()
@@ -151,7 +155,10 @@ final class MediaLibraryPage extends Page implements HasTable
                     ->modalHeading(self::trans('admin.media.grants'))
                     ->modalContent(function (array $record): Htmlable {
                         $fileId = is_string($record['fileId'] ?? null) ? $record['fileId'] : '';
-                        $uses = app(MediaPicker::class)->uses(app(ExecutionContext::class), $fileId);
+                        $uses = array_map(
+                            static fn (AssetPlacementUse $use): array => $use->toLegacyArray(),
+                            app(MediaPicker::class)->uses(app(ExecutionContext::class), $fileId),
+                        );
                         $content = View::file(__DIR__.'/../../resources/views/filament/media-uses-modal.blade.php', ['uses' => $uses]);
                         if (! $content instanceof Htmlable) {
                             throw new \LogicException('Expected Htmlable view.');

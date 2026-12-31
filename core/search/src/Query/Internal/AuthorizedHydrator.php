@@ -8,6 +8,7 @@ use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
 use Flex\Foundation\Data\Data\FieldSelection;
 use Flex\Foundation\Data\Enums\FieldUse;
 use Flex\Search\Errors\Exceptions\SearchWitnessChanged;
+use Flex\Search\Projection\Contracts\BatchSearchProjectionContributor;
 use Flex\Search\Projection\Contracts\SearchProjectionContributor;
 use Flex\Search\Projection\Contracts\SearchSource;
 use Flex\Search\Projection\Data\ProjectedValues;
@@ -64,6 +65,10 @@ final readonly class AuthorizedHydrator
             $textMapping[$field] = $plan->fields[$field]->physicalId ?? $field;
         }
         $textFields = new ProjectionSelection(array_values($textMapping));
+        $active = [];
+        $batchRefs = [];
+        /** @var array<string, true> $unionSelectedMap */
+        $unionSelectedMap = [];
         foreach ($allowed as $id => $candidate) {
             $ref = $candidate->record;
             $row = $rows[$id] ?? null;
@@ -83,15 +88,56 @@ final readonly class AuthorizedHydrator
                 }
             }
             $selected = array_values(array_unique([...$read, ...$query->searchFields, ...array_column($plan->filters, 'field')]));
+            $active[$id] = ['candidate' => $candidate, 'row' => $row, 'read' => $read, 'selected' => $selected];
+            if ($selected !== []) {
+                $batchRefs[] = $ref;
+                foreach ($selected as $field) {
+                    $unionSelectedMap[$field] = true;
+                }
+            }
+        }
+
+        $unionSelected = array_keys($unionSelectedMap);
+        $batchedProjections = null;
+        if ($batchRefs !== [] && $this->projection instanceof BatchSearchProjectionContributor) {
+            $batchedProjections = $this->projection->projectMany(
+                context: $context,
+                records: new RecordRefs($batchRefs),
+                selection: new ProjectionSelection($unionSelected),
+            );
+        }
+
+        foreach ($active as $id => $entry) {
+            $candidate = $entry['candidate'];
+            $ref = $candidate->record;
+            $row = $entry['row'];
+            $read = $entry['read'];
+            $selected = $entry['selected'];
             $values = array_intersect_key($row->values->values, array_flip($selected));
 
             if ($selected !== []) {
-                $part = $this->projection->project(context: $context, record: $ref, selection: new ProjectionSelection($selected));
-                foreach ($part->values as $field => $value) {
-                    if (! in_array($field, $selected, true) || (array_key_exists($field, $values) && $values[$field] !== $value)) {
-                        throw SearchWitnessChanged::changed();
+                if ($batchedProjections !== null) {
+                    $part = $batchedProjections[$id] ?? new ProjectedValues([]);
+                    foreach ($part->values as $field => $value) {
+                        if (! isset($unionSelectedMap[$field])) {
+                            throw SearchWitnessChanged::changed();
+                        }
+                        if (! in_array($field, $selected, true)) {
+                            continue;
+                        }
+                        if (array_key_exists($field, $values) && $values[$field] !== $value) {
+                            throw SearchWitnessChanged::changed();
+                        }
+                        $values[$field] = $value;
                     }
-                    $values[$field] = $value;
+                } else {
+                    $part = $this->projection->project(context: $context, record: $ref, selection: new ProjectionSelection($selected));
+                    foreach ($part->values as $field => $value) {
+                        if (! in_array($field, $selected, true) || (array_key_exists($field, $values) && $values[$field] !== $value)) {
+                            throw SearchWitnessChanged::changed();
+                        }
+                        $values[$field] = $value;
+                    }
                 }
             }
 

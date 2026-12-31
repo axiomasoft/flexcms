@@ -74,7 +74,7 @@ foreach ([
 }
 check($digests['packageSetDigest'] === hash_file('sha256', "$out/plan.json"), 'exported plan');
 $platform = ['php' => '8.5', 'laravel' => 13, 'postgresql' => 17, 'os' => 'linux', 'architecture' => php_uname('m')];
-$product = $plan->profile === 'store' ? 'flexstore' : 'flexcms';
+$product = 'flexcms';
 $key = $keys->keyForRole('release');
 $digest = asString(hash_file('sha256', $archive), 'unreadable archive');
 $releaseId = asString($plan->release['id'] ?? null, 'missing release id');

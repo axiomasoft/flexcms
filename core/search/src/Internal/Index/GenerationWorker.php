@@ -17,6 +17,7 @@ use Flex\Foundation\Data\Data\DataScope;
 use Flex\Foundation\Data\Data\EntityHandle;
 use Flex\Foundation\Data\Data\RecordRef;
 use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Kernel\Support\TypedValue;
 use Flex\Search\Index\Contracts\IndexDriver;
 use Flex\Search\Index\Contracts\IndexWorker;
 use Flex\Search\Index\Data\IndexBatch;
@@ -24,7 +25,6 @@ use Flex\Search\Index\Data\IndexDocument;
 use Flex\Search\Index\Data\IndexReceipt;
 use Flex\Search\Index\Enums\IndexAction;
 use Flex\Search\Index\Enums\IndexOutcome;
-use Flex\Search\Internal\Value;
 use Flex\Search\Projection\Data\ProjectedValues;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
@@ -69,7 +69,7 @@ final readonly class GenerationWorker implements IndexWorker
             if ($row === null) {
                 ReferenceWrites::enlist(connection: $db, scope: $scope, producer: 'flexcms/search', kind: 'generation', witness: ['entity' => $entity->value, 'generation' => $generation]);
 
-                if ($gen->state === 'retained' && $gen->retain_until !== null && new DateTimeImmutable(Value::text($gen->retain_until)) <= $this->clock->now()) {
+                if ($gen->state === 'retained' && $gen->retain_until !== null && new DateTimeImmutable(TypedValue::text($gen->retain_until)) <= $this->clock->now()) {
                     LaneStore::one(LaneStore::generation(db: $db, lane: $lane, number: $generation)->where('state', 'retained')->where('claim_epoch', $gen->claim_epoch)->update(['state' => 'retired']));
 
                     return true;
@@ -79,11 +79,11 @@ final readonly class GenerationWorker implements IndexWorker
             }
 
             if ($row->state === 'unknown' || ($row->state === 'sending' && $row->lease_until !== null
-                && new DateTimeImmutable(Value::text($row->lease_until)) > $this->clock->now())) {
+                && new DateTimeImmutable(TypedValue::text($row->lease_until)) > $this->clock->now())) {
                 return false;
             }
 
-            if ($row->state === 'planned' && ! $this->canSend(lane: $lane, gen: $gen, action: IndexAction::from(Value::text($row->action)))) {
+            if ($row->state === 'planned' && ! $this->canSend(lane: $lane, gen: $gen, action: IndexAction::from(TypedValue::text($row->action)))) {
                 LaneStore::one(self::query(db: $db, row: $row)->where('state', 'planned')->update(['state' => 'cancelled']));
 
                 return true;
@@ -118,7 +118,7 @@ final readonly class GenerationWorker implements IndexWorker
             return true;
         }
         $receipt = $work->row->task_ref ?? $status->firstProviderRef;
-        $outcome = $status->state === 'conflicting' ? IndexOutcome::Unknown : ($this->driver)()->lookup($work->batch, $receipt === null ? null : new IndexReceipt(Value::text($receipt)));
+        $outcome = $status->state === 'conflicting' ? IndexOutcome::Unknown : ($this->driver)()->lookup($work->batch, $receipt === null ? null : new IndexReceipt(TypedValue::text($receipt)));
 
         if ($outcome === IndexOutcome::Pending) {
             return false;
@@ -128,7 +128,7 @@ final readonly class GenerationWorker implements IndexWorker
             IndexOutcome::Failed => ProviderObservationKind::Permanent,
             IndexOutcome::Unknown => ProviderObservationKind::Unknown,
         };
-        $this->effects->observe(ticket: $status->ticket, observation: new ProviderObservation(kind: $kind, reference: $receipt === null ? $work->batch->submissionId : Value::text($receipt), observer: Submission::OWNER));
+        $this->effects->observe(ticket: $status->ticket, observation: new ProviderObservation(kind: $kind, reference: $receipt === null ? $work->batch->submissionId : TypedValue::text($receipt), observer: Submission::OWNER));
         $latest = $this->effects->inspect($work->effect());
 
         if ($latest?->state === 'conflicting') {
@@ -182,14 +182,14 @@ final readonly class GenerationWorker implements IndexWorker
 
             // A durable control reservation may precede a rolled-back local sending transition.
             if ($prior !== null) {
-                if ($prior->ownerRef !== $work->batch->submissionId || $prior->claimToken !== Value::text($row->claim_epoch)
+                if ($prior->ownerRef !== $work->batch->submissionId || $prior->claimToken !== TypedValue::text($row->claim_epoch)
                     || $prior->digest !== $row->batch_digest || $prior->observation !== null || $prior->state !== 'outstanding') {
                     throw new LogicException('Index control reservation is no longer usable.');
                 }
                 $ticket = $prior->ticket;
             } else {
                 $ticket = ReferenceWrites::reserveEffect(scope: $target->scope, attempt: new ProviderAttempt(effect: $work->effect(), ownerRef: $work->batch->submissionId,
-                    claimToken: Value::text($row->claim_epoch), attempt: 1, deadline: $until, digest: Value::text($row->batch_digest), singleInstanceReference: true), producer: 'flexcms/search', ledger: $this->effects);
+                    claimToken: TypedValue::text($row->claim_epoch), attempt: 1, deadline: $until, digest: TypedValue::text($row->batch_digest), singleInstanceReference: true), producer: 'flexcms/search', ledger: $this->effects);
             }
             LaneStore::one(self::query(db: $db, row: $row)->where('state', 'planned')->update(['state' => 'sending', 'provider_ticket' => $ticket->id,
                 'lease_until' => $until->format('Y-m-d H:i:s.uP')]));
@@ -261,7 +261,7 @@ final readonly class GenerationWorker implements IndexWorker
 
         if ($action === IndexAction::Upsert) {
             if ($gen->state === 'scanning') {
-                $after = $gen->scan_cursor === null ? null : new RecordRef(entity: $entity->value, id: Value::text($gen->scan_cursor));
+                $after = $gen->scan_cursor === null ? null : new RecordRef(entity: $entity->value, id: TypedValue::text($gen->scan_cursor));
                 $page = ($this->projection)()->source->page($scope, $entity, $after, 1);
                 $records = $page->records->records;
 
@@ -281,13 +281,13 @@ final readonly class GenerationWorker implements IndexWorker
                 }
                 $next = $page->next?->id;
             } else {
-                $seq = Value::integer($gen->confirmed_seq) + 1;
+                $seq = TypedValue::integer($gen->confirmed_seq) + 1;
 
-                if ($seq > Value::integer($lane->freeze_seq ?? $lane->last_allocated_seq)) {
+                if ($seq > TypedValue::integer($lane->freeze_seq ?? $lane->last_allocated_seq)) {
                     return false;
                 }
                 $dirty = $db->table(LaneStore::DIRTY)->where('lane_key', $lane->lane_key)->where('seq', $seq)->firstOrFail();
-                $record = new RecordRef(entity: $entity->value, id: Value::text($dirty->record_id));
+                $record = new RecordRef(entity: $entity->value, id: TypedValue::text($dirty->record_id));
             }
         }
         $documents = [];
@@ -303,14 +303,14 @@ final readonly class GenerationWorker implements IndexWorker
             $documents[] = $document ?? new IndexDocument(record: $record, values: new ProjectedValues([]));
         }
         $batch = new IndexBatch(target: $this->store->target(scope: $scope, entity: $entity, generation: $gen), submissionId: (string) Str::uuid7(), action: $action, documents: $documents);
-        $claim = Value::integer($gen->claim_epoch) + 1;
+        $claim = TypedValue::integer($gen->claim_epoch) + 1;
         $db->table('srch_submissions')->insert([
             'lane_key' => $lane->lane_key, 'generation' => $gen->generation, 'uid' => $gen->uid,
             'submission_id' => $batch->submissionId, 'claim_epoch' => $claim, 'state' => 'planned', 'action' => $action->value,
             'deployment_id' => $scope->deploymentId, 'binding_id' => $scope->bindingId, 'binding_generation' => $scope->bindingGeneration,
             'restore_epoch' => $scope->restoreEpoch, 'first_seq' => $seq, 'last_seq' => $seq, 'scan_next' => $next,
             'batch_digest' => Submission::digest($batch), 'documents' => json_encode(Submission::documents($batch), JSON_THROW_ON_ERROR)]);
-        LaneStore::one(LaneStore::generation(db: $db, lane: $lane, number: Value::integer($gen->generation))->where('claim_epoch', $gen->claim_epoch)->update(['claim_epoch' => $claim]));
+        LaneStore::one(LaneStore::generation(db: $db, lane: $lane, number: TypedValue::integer($gen->generation))->where('claim_epoch', $gen->claim_epoch)->update(['claim_epoch' => $claim]));
 
         return true;
     }
@@ -346,7 +346,7 @@ final readonly class GenerationWorker implements IndexWorker
             LaneStore::one($genQuery->update(['state' => $nextState]));
 
             if ($lane->rebuild_id !== null && $db->table(LaneStore::RUNS)->where('rebuild_id', $lane->rebuild_id)->where('to_generation', $gen->generation)->exists()) {
-                RebuildJournal::release(db: $db, lane: $lane, id: Value::text($lane->rebuild_id), state: 'failed');
+                RebuildJournal::release(db: $db, lane: $lane, id: TypedValue::text($lane->rebuild_id), state: 'failed');
             }
 
             return;
@@ -359,12 +359,12 @@ final readonly class GenerationWorker implements IndexWorker
         } elseif ($work->batch->action === IndexAction::Create) {
             LaneStore::one($genQuery->where('state', 'allocated')->update(['state' => 'scanning']));
         } elseif ($row->first_seq !== null) {
-            $before = Value::integer($row->first_seq) - 1;
+            $before = TypedValue::integer($row->first_seq) - 1;
             LaneStore::one($genQuery->where('confirmed_seq', $before)->update(['confirmed_seq' => $row->last_seq]));
 
             if ($gen->state === 'active') {
                 LaneStore::one($db->table('srch_lanes')->where('lane_key', $lane->lane_key)->where('writer_generation', $gen->generation)
-                    ->where('next_seq', $row->first_seq)->update(['next_seq' => Value::integer($row->last_seq) + 1]));
+                    ->where('next_seq', $row->first_seq)->update(['next_seq' => TypedValue::integer($row->last_seq) + 1]));
             }
         } elseif ($row->scan_next !== null) {
             LaneStore::one($genQuery->where('state', 'scanning')->update(['scan_cursor' => $row->scan_next]));
@@ -377,7 +377,7 @@ final readonly class GenerationWorker implements IndexWorker
     {
         $run = $db->table('srch_rebuilds')->where('lane_key', $lane->lane_key)->where('rebuild_id', $lane->rebuild_id)->where('to_generation', $gen->generation)->where('state', 'scanning');
         $row = (clone $run)->lockForUpdate()->firstOrFail();
-        LaneStore::one(LaneStore::generation(db: $db, lane: $lane, number: Value::integer($gen->generation))->where('state', 'scanning')->where('claim_epoch', $gen->claim_epoch)
+        LaneStore::one(LaneStore::generation(db: $db, lane: $lane, number: TypedValue::integer($gen->generation))->where('state', 'scanning')->where('claim_epoch', $gen->claim_epoch)
             ->update(['state' => 'catching-up', 'confirmed_seq' => $row->start_seq]));
         LaneStore::one($run->update(['state' => 'catching-up']));
     }

@@ -26,14 +26,29 @@ use Illuminate\View\ViewFinderInterface;
 
 /**
  * Renders pre-resolved PagePresentation using precompiled Blade templates and site-bound layers.
+ *
+ * Stateless and Octane-safe: Filesystem, PhpEngine, and EngineResolver are reused across renders,
+ * while compiled-file SHA-256 verification memoization is strictly scoped to a single handle() call.
  */
 final class RenderPage
 {
+    private readonly Filesystem $files;
+
+    private readonly PhpEngine $engine;
+
+    private readonly EngineResolver $engines;
+
     public function __construct(
         private readonly BuildLayers $buildLayers = new BuildLayers,
         private readonly ResolveVariant $resolveVariant = new ResolveVariant,
         private readonly CollectAssets $collectAssets = new CollectAssets,
-    ) {}
+    ) {
+        $this->files = new Filesystem;
+        $this->engine = new PhpEngine($this->files);
+        $this->engines = new EngineResolver;
+        $engine = $this->engine;
+        $this->engines->register('php', static fn (): PhpEngine => $engine);
+    }
 
     public function handle(
         object $scope,
@@ -47,14 +62,14 @@ final class RenderPage
         $registry = $presentation->registry;
         $layers = $this->buildLayers->handle($scope, new ThemeSelection($presentation->theme), $registry);
 
-        $files = new Filesystem;
-        $engine = new PhpEngine($files);
-        $viewFactory = $this->createLoopEnv($files, $engine, $finderLookups);
+        $viewFactory = $this->createLoopEnv($finderLookups);
 
         $fragments = [];
         $selectedEntries = [];
         $trace = [];
         $sourceMap = [];
+        /** @var array<string, true> $verifiedPaths Per-render verification memo (never persisted across calls). */
+        $verifiedPaths = [];
 
         foreach ($presentation->blocks as $block) {
             $renderedBlock = $this->renderBlock(
@@ -62,8 +77,8 @@ final class RenderPage
                 $registry,
                 $layers->forBlock($block->blockKey),
                 $mode,
-                $engine,
                 $viewFactory,
+                $verifiedPaths,
             );
             $fragments[] = $renderedBlock['html'];
             $selectedEntries[] = $renderedBlock['selected'];
@@ -107,6 +122,7 @@ final class RenderPage
 
     /**
      * @param  array<string, array<string, array<string, mixed>>>  $blockLayers
+     * @param  array<string, true>  $verifiedPaths
      * @return array{
      *     html: string,
      *     selected: array{
@@ -125,51 +141,49 @@ final class RenderPage
         BlockRegistry $registry,
         array $blockLayers,
         RenderMode $mode,
-        PhpEngine $engine,
         Factory $viewFactory,
+        array &$verifiedPaths,
     ): array {
         $spec = $registry->require($block->blockKey);
         $spec->assertSlotAllowed($block->slot);
 
-        $resolved = $this->resolveVariant->handle(
+        $resolved = $this->resolveVariant->resolve(
             $blockLayers,
             $spec->allowFallback,
             $spec->viewContract,
             $block->variant,
         );
 
-        $entry = $blockLayers[$resolved['layer']][$resolved['variant']];
+        $entry = $blockLayers[$resolved->layer][$resolved->variant];
         if ($mode === RenderMode::Public && (($entry['jsKeys'] ?? []) !== [])) {
-            throw new DomainException("forbidden_public_js:{$block->blockKey}:{$resolved['variant']}");
+            throw new DomainException("forbidden_public_js:{$block->blockKey}:{$resolved->variant}");
         }
         $compiledKey = $entry['rootAlias'].':'.$entry['path'];
-        $compiledMeta = $registry->compiledViewMeta($mode, $compiledKey);
+        $compiledMeta = $registry->compiledView($mode, $compiledKey);
         $compiledPath = $registry->compiledViewFile($mode, $compiledKey);
 
-        $actualSize = filesize($compiledPath);
-        $actualHash = hash_file('sha256', $compiledPath);
-        if (
-            $actualSize === false
-            || $actualSize !== $compiledMeta['bytes']
-            || $actualHash === false
-            || ! hash_equals($compiledMeta['sha256'], $actualHash)
-        ) {
-            throw new DomainException("compiled_view_mismatch:{$compiledKey}");
-        }
-
-        $header = (string) file_get_contents($compiledPath, false, null, 0, 256);
         $expectedHeader = "release={$registry->releaseId} mode={$mode->value} hash={$entry['sourceHash']}";
-        if (! str_contains($header, $expectedHeader)) {
-            throw new DomainException("compiled_view_mismatch:{$compiledKey}");
+        $verifyKey = $compiledPath.'|'.$expectedHeader;
+        if (! isset($verifiedPaths[$verifyKey])) {
+            $bytes = @file_get_contents($compiledPath);
+            if (
+                ! is_string($bytes)
+                || strlen($bytes) !== $compiledMeta->bytes
+                || ! hash_equals($compiledMeta->sha256, hash('sha256', $bytes))
+                || ! str_contains(substr($bytes, 0, 256), $expectedHeader)
+            ) {
+                throw new DomainException("compiled_view_mismatch:{$compiledKey}");
+            }
+            $verifiedPaths[$verifyKey] = true;
         }
 
         $html = SourceMapCollector::annotateHtml(
-            html: trim($engine->get($compiledPath, ['view' => $block->viewData, '__env' => $viewFactory])),
+            html: trim($this->engine->get($compiledPath, ['view' => $block->viewData, '__env' => $viewFactory])),
             mode: $mode,
             blockKey: $block->blockKey,
             instanceId: $block->instanceId,
-            layer: $resolved['layer'],
-            variant: $resolved['variant'],
+            layer: $resolved->layer,
+            variant: $resolved->variant,
         );
 
         return [
@@ -177,8 +191,8 @@ final class RenderPage
             'selected' => [
                 'instanceId' => $block->instanceId,
                 'blockKey' => $block->blockKey,
-                'layer' => $resolved['layer'],
-                'variant' => $resolved['variant'],
+                'layer' => $resolved->layer,
+                'variant' => $resolved->variant,
                 'assetKeys' => $entry['assetKeys'],
                 'jsKeys' => $entry['jsKeys'] ?? [],
             ],
@@ -186,10 +200,10 @@ final class RenderPage
                 'instanceId' => $block->instanceId,
                 'blockKey' => $block->blockKey,
                 'requestedVariant' => $block->variant,
-                'layer' => $resolved['layer'],
-                'variant' => $resolved['variant'],
-                'view' => $resolved['view'],
-                'fallback' => $resolved['fallback'],
+                'layer' => $resolved->layer,
+                'variant' => $resolved->variant,
+                'view' => $resolved->view,
+                'fallback' => $resolved->fallback,
                 'sourceHash' => $entry['sourceHash'],
                 'assetKeys' => $entry['assetKeys'],
                 'jsKeys' => $entry['jsKeys'] ?? [],
@@ -200,12 +214,9 @@ final class RenderPage
     /**
      * Creates a Laravel View Factory with an empty, scan-instrumented finder so loops work without FS scans.
      */
-    private function createLoopEnv(Filesystem $files, PhpEngine $engine, int &$finderLookups): Factory
+    private function createLoopEnv(int &$finderLookups): Factory
     {
-        $engines = new EngineResolver;
-        $engines->register('php', static fn (): PhpEngine => $engine);
-
-        $innerFinder = new FileViewFinder($files, []);
+        $innerFinder = new FileViewFinder($this->files, []);
         $countingFinder = new class($innerFinder, $finderLookups) implements ViewFinderInterface
         {
             public function __construct(
@@ -254,6 +265,6 @@ final class RenderPage
             }
         };
 
-        return new Factory($engines, $countingFinder, new Dispatcher);
+        return new Factory($this->engines, $countingFinder, new Dispatcher);
     }
 }

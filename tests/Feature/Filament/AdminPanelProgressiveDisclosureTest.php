@@ -10,7 +10,7 @@ use Flex\Extensions\Filament\ExtensionsPanelContribution;
 use Flex\Forms\Filament\FormsPanelContribution;
 use Flex\Media\Filament\MediaPanelContribution;
 use Flex\Panels\Data\PanelContribution;
-use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Publication\Filament\PublicationPanelContribution;
 use Flex\Site\Filament\SitePanelContribution;
 use Flex\System\Filament\SystemPanelContribution;
@@ -42,8 +42,8 @@ final class AdminPanelProgressiveDisclosureTest extends TestCase
         $registry = $this->makeRegistry()
             ->setActiveSitesCount(2)
             ->setActiveLocalesCount(2)
-            ->enableFeature('forms')
-            ->enableFeature('chat');
+            ->installFeature('forms')
+            ->installFeature('chat');
 
         self::assertTrue($registry->shouldShowSiteSwitcher());
         self::assertTrue($registry->shouldShowLocaleSwitcher());

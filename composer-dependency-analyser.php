@@ -86,6 +86,10 @@ $config
     ->ignoreErrorsOnExtensions([
         'ext-bcmath',
     ], [ErrorType::UNUSED_DEPENDENCY])
+    // Vendored packman sub-package retained for composer.lock / ecosystem parity.
+    ->ignoreErrorsOnPackages([
+        'axiomasoft/packman-plugins',
+    ], [ErrorType::UNUSED_DEPENDENCY])
     // Standard PHP extensions bundled in the runtime / base image.
     ->ignoreErrorsOnExtensions([
         'ext-ctype',

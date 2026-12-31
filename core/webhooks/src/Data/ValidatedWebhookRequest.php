@@ -88,7 +88,7 @@ final readonly class ValidatedWebhookRequest
                 throw new InvalidArgumentException('Webhook signature header is invalid.');
             }
 
-            $headerBytes += strlen($name) + 2 + strlen($value) + 2;
+            $headerBytes += strlen((string) $name) + 2 + strlen($value) + 2;
         }
 
         if ($headerBytes > self::MAX_HEADER_BYTES) {

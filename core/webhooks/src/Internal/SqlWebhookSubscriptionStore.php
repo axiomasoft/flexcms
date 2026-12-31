@@ -9,6 +9,7 @@ use DateTimeInterface;
 use Flex\Foundation\Context\Contracts\CurrentWorkScope;
 use Flex\Foundation\Data\Data\DataScope;
 use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Kernel\Support\TypedValue;
 use Flex\Operations\Errors\Enums\OperationsErrorCode;
 use Flex\Operations\Errors\Exceptions\ApiError;
 use Flex\Operations\Validation\Laravel\JsonCanonical;
@@ -61,13 +62,25 @@ final readonly class SqlWebhookSubscriptionStore implements WebhookSubscriptionS
         return $this->connection->transaction(function () use ($scope, $subscription): WebhookSubscription {
             ReferenceWrites::enlist(connection: $this->connection, scope: $scope, producer: 'flexcms/webhooks', kind: 'subscription', witness: ['declaration' => $subscription]);
             $this->assertScope($scope);
+            $logical = WebhookDeliveryScope::logical($scope);
 
-            if ($this->connection->table(self::Table)->count() >= self::CAP) {
+            if ($this->connection->getDriverName() === 'pgsql') {
+                $this->connection->select(
+                    'SELECT pg_advisory_xact_lock(hashtextextended(?, 0))',
+                    ['webhook-sub-cap:'.implode('|', $logical)],
+                );
+            }
+
+            if ($this->connection->table(self::Table)
+                ->where($logical)
+                ->where('status', 'active')
+                ->count() >= self::CAP) {
                 throw new ApiError(errorCode: WebhooksErrorCode::WebhookSubscriptionCap, status: 422, message: 'The webhook subscription cap is 100.', category: ErrorCategory::Validation);
             }
 
             $now = $this->clock->now();
             $this->connection->table(self::Table)->insert([
+                ...$logical,
                 'id' => $subscription->id,
                 'revision' => 0,
                 'major' => $subscription->major,
@@ -81,7 +94,7 @@ final readonly class SqlWebhookSubscriptionStore implements WebhookSubscriptionS
                 'updated_at' => $now,
             ]);
 
-            return $this->requireRow($subscription->id);
+            return $this->requireRow($scope, $subscription->id);
         }, $this->transactionAttempts());
     }
 
@@ -97,7 +110,7 @@ final readonly class SqlWebhookSubscriptionStore implements WebhookSubscriptionS
     ): WebhookSubscription {
         $this->assertScope($scope);
         $this->assertRevision($expectedRevision);
-        $current = $this->requireRow($id);
+        $current = $this->requireRow($scope, $id);
         $topic = $this->catalogue->get(name: $current->topic, version: $current->topicVersion);
         $this->catalogue->admit(topic: $topic, sensitiveAbility: $sensitiveAbility, policyAllows: $policyAllows);
         $replacement = new WebhookSubscription(
@@ -120,6 +133,7 @@ final readonly class SqlWebhookSubscriptionStore implements WebhookSubscriptionS
             ReferenceWrites::enlist(connection: $this->connection, scope: $scope, producer: 'flexcms/webhooks', kind: 'subscription-update', witness: ['id' => $id, 'replacement' => $replacement]);
             $this->assertScope($scope);
             $updated = $this->connection->table(self::Table)
+                ->where(WebhookDeliveryScope::logical($scope))
                 ->where('id', $id)
                 ->where('revision', $expectedRevision)
                 ->update([
@@ -133,7 +147,7 @@ final readonly class SqlWebhookSubscriptionStore implements WebhookSubscriptionS
                 throw new ApiError(errorCode: OperationsErrorCode::Conflict, status: 409, message: 'The webhook subscription revision is stale.', category: ErrorCategory::Conflict);
             }
 
-            return $this->requireRow($id);
+            return $this->requireRow($scope, $id);
         }, $this->transactionAttempts());
     }
 
@@ -142,7 +156,10 @@ final readonly class SqlWebhookSubscriptionStore implements WebhookSubscriptionS
     {
         $this->assertScope($scope);
 
-        $row = $this->connection->table(self::Table)->where('id', $id)->first();
+        $row = $this->connection->table(self::Table)
+            ->where(WebhookDeliveryScope::logical($scope))
+            ->where('id', $id)
+            ->first();
 
         return $row === null ? null : $this->subscription($row);
     }
@@ -156,6 +173,7 @@ final readonly class SqlWebhookSubscriptionStore implements WebhookSubscriptionS
         return $this->connection->transaction(function () use ($scope, $id, $expectedRevision): WebhookSubscription {
             $this->assertScope($scope);
             $updated = $this->connection->table(self::Table)
+                ->where(WebhookDeliveryScope::logical($scope))
                 ->where('id', $id)
                 ->where('revision', $expectedRevision)
                 ->where('status', 'active')
@@ -166,10 +184,11 @@ final readonly class SqlWebhookSubscriptionStore implements WebhookSubscriptionS
                 ]);
 
             if ($updated !== 1) {
+                $this->requireRow($scope, $id);
                 throw new ApiError(errorCode: OperationsErrorCode::Conflict, status: 409, message: 'The webhook subscription revision is stale.', category: ErrorCategory::Conflict);
             }
 
-            return $this->requireRow($id);
+            return $this->requireRow($scope, $id);
         }, $this->transactionAttempts());
     }
 
@@ -192,9 +211,12 @@ final readonly class SqlWebhookSubscriptionStore implements WebhookSubscriptionS
         }
     }
 
-    private function requireRow(string $id): WebhookSubscription
+    private function requireRow(DataScope $scope, string $id): WebhookSubscription
     {
-        $row = $this->connection->table(self::Table)->where('id', $id)->first();
+        $row = $this->connection->table(self::Table)
+            ->where(WebhookDeliveryScope::logical($scope))
+            ->where('id', $id)
+            ->first();
 
         if ($row === null) {
             throw new ApiError(errorCode: OperationsErrorCode::NotFound, status: 404, message: 'The webhook subscription does not exist.', category: ErrorCategory::NotFound);
@@ -205,7 +227,7 @@ final readonly class SqlWebhookSubscriptionStore implements WebhookSubscriptionS
 
     private function subscription(object $row): WebhookSubscription
     {
-        $decoded = JsonCanonical::decode(DatabaseValue::text(DatabaseValue::field(row: $row, name: 'key_refs')));
+        $decoded = JsonCanonical::decode(TypedValue::text(TypedValue::field(row: $row, name: 'key_refs'), strictString: true));
 
         if (! is_array($decoded) || ! array_is_list($decoded)) {
             throw new RuntimeException('Stored webhook key references must be a list.');
@@ -219,17 +241,17 @@ final readonly class SqlWebhookSubscriptionStore implements WebhookSubscriptionS
         }
 
         return new WebhookSubscription(
-            id: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'id')),
-            revision: DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'revision')),
-            major: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'major')),
-            topic: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'topic')),
-            topicVersion: DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'topic_version')),
-            endpointUrl: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'endpoint_url')),
-            status: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'status')),
-            maxPiiClass: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'max_pii_class')),
+            id: TypedValue::text(TypedValue::field(row: $row, name: 'id'), strictString: true),
+            revision: TypedValue::integer(TypedValue::field(row: $row, name: 'revision')),
+            major: TypedValue::text(TypedValue::field(row: $row, name: 'major'), strictString: true),
+            topic: TypedValue::text(TypedValue::field(row: $row, name: 'topic'), strictString: true),
+            topicVersion: TypedValue::integer(TypedValue::field(row: $row, name: 'topic_version')),
+            endpointUrl: TypedValue::text(TypedValue::field(row: $row, name: 'endpoint_url'), strictString: true),
+            status: TypedValue::text(TypedValue::field(row: $row, name: 'status'), strictString: true),
+            maxPiiClass: TypedValue::text(TypedValue::field(row: $row, name: 'max_pii_class'), strictString: true),
             keyRefs: $keyRefs,
-            createdAt: $this->instant(DatabaseValue::field(row: $row, name: 'created_at')),
-            updatedAt: $this->instant(DatabaseValue::field(row: $row, name: 'updated_at')),
+            createdAt: $this->instant(TypedValue::field(row: $row, name: 'created_at')),
+            updatedAt: $this->instant(TypedValue::field(row: $row, name: 'updated_at')),
         );
     }
 
@@ -243,7 +265,7 @@ final readonly class SqlWebhookSubscriptionStore implements WebhookSubscriptionS
             return DateTimeImmutable::createFromInterface($value);
         }
 
-        return new DateTimeImmutable(DatabaseValue::text($value));
+        return new DateTimeImmutable(TypedValue::text($value, strictString: true));
     }
 
     /** @return int<1, 3> */

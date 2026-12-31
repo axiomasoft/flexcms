@@ -17,6 +17,7 @@ use Flex\Foundation\Messaging\Data\MessageEnvelope;
 use Flex\Foundation\Messaging\Data\MessagePayload;
 use Flex\Foundation\Messaging\Enums\PiiClass;
 use Flex\Foundation\Messaging\Exceptions\OutboxLeaseLost;
+use Flex\Kernel\Retry\EqualJitterBackoff;
 use Flex\Outbox\Classic\ClassicOutboxDriver;
 use Flex\Outbox\Classic\ClassicOutboxEvent;
 use Flex\Outbox\Classic\ClassicOutboxSchema;
@@ -114,7 +115,8 @@ final readonly class SqlOutboxRelay implements OutboxRelay
     #[Override]
     public function releaseWithBackoff(LeasedMessage $message, Throwable $error): void
     {
-        $delay = min($this->backoffCapSeconds, 2 ** $message->attempt);
+        $capMs = max(2_000, $this->backoffCapSeconds * 1000);
+        $delay = EqualJitterBackoff::delaySeconds(max(1, $message->attempt), 2_000, $capMs);
         if (! $this->driver->fail($this->connection, $message->rowId, $message->leaseOwner, get_debug_type($error), $delay)) {
             throw OutboxLeaseLost::superseded($message->envelope->messageId);
         }

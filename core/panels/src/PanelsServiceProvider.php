@@ -5,16 +5,18 @@ declare(strict_types=1);
 namespace Flex\Panels;
 
 use Flex\Foundation\Foundation\Contracts\ModuleReferences;
+use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
 use Flex\Foundation\Settings\SettingsSchemaRegistry as FoundationSettingsSchemaRegistry;
+use Flex\Kernel\Runtime\WorkerStateRegistry;
 use Flex\Panels\Http\Middleware\EnterPackmanPanel;
 use Flex\Panels\Laravel\FencedSavedViewRepository;
 use Flex\Panels\Laravel\SavedViewModuleReferences;
 use Flex\Panels\Registries\AppPlacementRegistry;
 use Flex\Panels\Registries\NavigationRegistry;
+use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Panels\Registries\SearchProviderRegistry;
-use Flex\Panels\Registries\SettingsSchemaRegistry;
+use Flex\Panels\Registries\SettingsFormRegistry;
 use Flex\Panels\Registries\SlotRegistry;
-use Flex\Panels\Registry\PanelContributionRegistry;
 use Flex\Panels\Security\FeatureGatedFilamentSurfaceGate;
 use Flex\Panels\Support\ThemeColorSanitizer;
 use Illuminate\Contracts\Container\Container;
@@ -53,19 +55,35 @@ final class PanelsServiceProvider extends ServiceProvider
         $this->app->singleton(SlotRegistry::class, static fn (Container $app): SlotRegistry => new SlotRegistry(
             logger: $app->bound(LoggerInterface::class) ? $app->make(LoggerInterface::class) : null,
         ));
-        $this->app->singleton(SettingsSchemaRegistry::class, static fn (Container $app): SettingsSchemaRegistry => new SettingsSchemaRegistry(
+        $this->app->singleton(SettingsFormRegistry::class, static fn (Container $app): SettingsFormRegistry => new SettingsFormRegistry(
             foundation: $app->bound(FoundationSettingsSchemaRegistry::class)
                 ? $app->make(FoundationSettingsSchemaRegistry::class)
                 : null,
         ));
         $this->app->singleton(SearchProviderRegistry::class);
         $this->app->singleton(AppPlacementRegistry::class);
-        $this->app->singleton(PanelContributionRegistry::class, static fn (Container $app): PanelContributionRegistry => new PanelContributionRegistry(
-            navigation: $app->make(NavigationRegistry::class),
-            slots: $app->make(SlotRegistry::class),
-            settingsSchemas: $app->make(SettingsSchemaRegistry::class),
-            placements: $app->make(AppPlacementRegistry::class),
-        ));
+        $this->app->singleton(PanelContributionRegistry::class, static function (Container $app): PanelContributionRegistry {
+            $registry = new PanelContributionRegistry(
+                navigation: $app->make(NavigationRegistry::class),
+                slots: $app->make(SlotRegistry::class),
+                settingsSchemas: $app->make(SettingsFormRegistry::class),
+                placements: $app->make(AppPlacementRegistry::class),
+            );
+
+            if (class_exists(CompiledRegistryStore::class) && $app->bound(CompiledRegistryStore::class)) {
+                $store = $app->make(CompiledRegistryStore::class);
+                if (is_file($store->path())) {
+                    $registry->loadFromCompiledModules($store->load());
+                }
+            }
+
+            return $registry;
+        });
+        $this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry, Container $app): void {
+            if ($app->bound(WorkerStateRegistry::class)) {
+                $app->make(WorkerStateRegistry::class)->register($registry);
+            }
+        });
 
         if (interface_exists(FilamentSurfaceGate::class)) {
             $this->app->extend(

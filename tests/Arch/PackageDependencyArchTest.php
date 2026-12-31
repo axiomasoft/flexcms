@@ -56,8 +56,6 @@ final class PackageDependencyArchTest extends TestCase
 
     /** @var list<string> */
     private const array FORBIDDEN_EXTERNAL_FOR_CORE = [
-        'FlexStore\\',
-        'FlexChat\\',
         'FlexCrm\\',
         'App\\',
         'Studio\\',
@@ -65,10 +63,7 @@ final class PackageDependencyArchTest extends TestCase
 
     /** @var list<string> */
     private const array FORBIDDEN_EXTERNAL_FOR_CMS = [
-        'FlexStore\\',
-        'Commerz\\',
         'Studio\\Pickup\\',
-        'FlexChat\\',
         'Chatom\\',
         'FlexCrm\\',
         'App\\',
@@ -79,8 +74,6 @@ final class PackageDependencyArchTest extends TestCase
         'Core'.'X\\',
         'Flex\\',
         'Flex'.'CMS\\',
-        'FlexStore\\',
-        'FlexChat\\',
         'FlexCrm\\',
         'App\\',
     ];
@@ -140,7 +133,7 @@ final class PackageDependencyArchTest extends TestCase
                     }
 
                     if ($sourceLayer === 'cms' && $pkgDirName === 'blocks') {
-                        foreach (['Flex\\Publication\\', 'Flex\\Content\\', 'Flex\\Render\\', 'FlexStore\\', 'Commerz\\', 'FlexChat\\', 'FlexCrm\\'] as $forbiddenBlockPrefix) {
+                        foreach (['Flex\\Publication\\', 'Flex\\Content\\', 'Flex\\Render\\', 'Flex\\Chat\\', 'FlexCrm\\', 'App\\', 'Studio\\'] as $forbiddenBlockPrefix) {
                             if (str_starts_with($fqcn, $forbiddenBlockPrefix)) {
                                 $blocksIsolationViolations[] = "{$rel}:{$line} -> {$fqcn}";
                             }
@@ -162,7 +155,7 @@ final class PackageDependencyArchTest extends TestCase
 
         self::assertSame([], array_values(array_unique($layerViolations)), 'Layer boundary violations detected based on extra.flexcms.layer.');
         self::assertSame([], array_values(array_unique($extensionsToPublicationViolations)), 'Extensions package must not depend on Publication.');
-        self::assertSame([], array_values(array_unique($blocksIsolationViolations)), 'Blocks package must have zero dependencies on Publication, Content, Render, Storefront, Commerz, Chat, or CRM.');
+        self::assertSame([], array_values(array_unique($blocksIsolationViolations)), 'Blocks package must have zero dependencies on Publication, Content, Render, Chat, CRM, App, or Studio.');
 
         $cycles = self::findCycles($cmsGraph);
         self::assertSame([], $cycles, 'Package dependency graph must be acyclic: '.implode('; ', $cycles));
@@ -253,7 +246,7 @@ final class PackageDependencyArchTest extends TestCase
         );
 
         // 4. Platform importing external vertical namespaces must FAIL.
-        foreach (['FlexStore\\Core\\Order', 'FlexChat\\Room', 'FlexCrm\\Deals\\Deal', 'App\\Models\\User'] as $fqcn) {
+        foreach (['FlexCrm\\Deals\\Deal', 'App\\Models\\User', 'Studio\\Theme\\Widget'] as $fqcn) {
             $source = "<?php\nuse {$fqcn};\nfinal class Bad { public function x(): void { new \\{$fqcn}(); } }\n";
             self::assertNotEmpty(
                 self::findLayerViolations($parser, $finder, $source, 'synthetic.php', 'flexcms/panels', 'platform', $prefixMap),
@@ -287,23 +280,20 @@ final class PackageDependencyArchTest extends TestCase
         }
 
         self::assertGreaterThan(0, $scannedDirs, 'Expected read-only vendor source directories to be scanned.');
-        self::assertSame([], array_values(array_unique($violations)), 'extra/vendors/* must not import legacy Core'.'X\\*, Flex\\*, FlexStore\\*, FlexChat\\*, FlexCrm\\*, or App\\*.');
+        self::assertSame([], array_values(array_unique($violations)), 'extra/vendors/* must not import platform or application namespaces.');
     }
 
-    public function test_migrate_removed_and_chat_package_is_isolated_from_extracted_and_site(): void
+    public function test_chat_package_is_isolated_from_site_and_external_products(): void
     {
         $root = dirname(__DIR__, 2);
-        self::assertDirectoryDoesNotExist($root.'/packages/migrate');
-        self::assertDirectoryDoesNotExist($root.'/core/search-meilisearch');
-        self::assertDirectoryDoesNotExist($root.'/products/store');
-        self::assertDirectoryDoesNotExist($root.'/products/chat');
+        self::assertDirectoryDoesNotExist($root.'/products');
 
         $src = $root.'/packages/chat/src';
         self::assertDirectoryExists($src);
 
         $parser = (new ParserFactory)->createForNewestSupportedVersion();
         $finder = new NodeFinder;
-        $forbidden = ['FlexStore\\', 'Commerz\\', 'FlexChat\\', 'Flex\\Site\\'];
+        $forbidden = ['Flex\\Site\\', 'FlexCrm\\', 'App\\', 'Studio\\'];
         $violations = [];
         $files = self::phpFiles($src);
         self::assertNotEmpty($files);
@@ -314,7 +304,7 @@ final class PackageDependencyArchTest extends TestCase
             array_push($violations, ...self::findForbiddenImports($parser, $finder, $source, $rel, $forbidden));
         }
 
-        self::assertSame([], array_values(array_unique($violations)), 'packages/chat must never import FlexStore\\*, Commerz\\*, FlexChat\\*, or Flex\\Site\\*.');
+        self::assertSame([], array_values(array_unique($violations)), 'packages/chat must never import Flex\\Site\\* or external product namespaces.');
     }
 
     public function test_bundle_package_has_zero_import_export_and_migrate_imports(): void

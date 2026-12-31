@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Flex\Tenancy\Laravel\Commands;
 
+use Flex\Kernel\Support\TypedValue;
 use Flex\Tenancy\Identity\Contracts\IdentitySyncer;
 use Flex\Tenancy\Laravel\Support\TenancyOptions;
-use Flex\Tenancy\Provisioning\Internal\DatabaseValue;
 use Illuminate\Console\Command;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -41,7 +41,7 @@ final class IdentitiesReconcileCommand extends Command
             ->get();
 
         foreach ($rows as $row) {
-            $syncer->syncToAccount(identityId: DatabaseValue::text($row->identity_id), accountId: DatabaseValue::text($row->account_id));
+            $syncer->syncToAccount(identityId: TypedValue::text($row->identity_id, strictString: true), accountId: TypedValue::text($row->account_id, strictString: true));
         }
 
         $this->components->info(sprintf('Reconciled %d identity/account pair(s).', $rows->count()));

@@ -12,7 +12,7 @@ use Flex\Forms\Retention\RetentionPruner;
 use Flex\Foundation\Scheduling\Data\WakeupHandlerDefinition;
 use Flex\Notifications\Inbox\Contracts\NotificationCenter;
 use Flex\Outbox\Contracts\EventPublisherInterface;
-use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Publication\PublicBlockPresenterRegistry;
 use Flex\Webhooks\Contracts\WebhookHttpTransport;
 use Flex\Webhooks\Contracts\WebhookSigner;
@@ -61,6 +61,7 @@ final class FormsServiceProvider extends ServiceProvider
 
         if (class_exists(PanelContributionRegistry::class)) {
             $this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry): void {
+                $registry->installFeature('forms');
                 $registry->register(FormsPanelContribution::contribution());
             });
         }

@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Core\Runtime;
+
+use Flex\Runtime\Bootstrap\AppBootstrap;
+use Flex\Runtime\Data\TopologyPolicy;
+use Flex\Runtime\Enums\RuntimeTopology;
+use PHPUnit\Framework\TestCase;
+
+final class TopologyPolicyTest extends TestCase
+{
+    public function test_topology_policy_dto_matches_array_projection(): void
+    {
+        foreach (RuntimeTopology::cases() as $topology) {
+            $dto = AppBootstrap::topologyPolicy($topology);
+            self::assertInstanceOf(TopologyPolicy::class, $dto);
+            self::assertSame($topology, $dto->topology);
+            self::assertSame(AppBootstrap::policyFor($topology), $dto->toArray());
+        }
+
+        self::assertTrue(AppBootstrap::topologyPolicy(RuntimeTopology::Classic)->octaneAllowed);
+        self::assertFalse(AppBootstrap::topologyPolicy(RuntimeTopology::ModularBox)->octaneAllowed);
+        self::assertFalse(AppBootstrap::topologyPolicy(RuntimeTopology::Distributed)->octaneAllowed);
+        self::assertSame('required', AppBootstrap::topologyPolicy(RuntimeTopology::Distributed)->contextRequestBoundary);
+    }
+}

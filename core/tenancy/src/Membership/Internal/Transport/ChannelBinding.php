@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Tenancy\Membership\Internal\Transport;
 
+use Flex\Kernel\Encoding\Base64Url;
 use Flex\Tenancy\Membership\Exceptions\CentralUnauthorized;
 use Flex\Tenancy\Membership\Exceptions\CentralUnavailable;
 use Packman\Attributes\Internal;
@@ -62,7 +63,7 @@ final readonly class ChannelBinding
             throw new CentralUnauthorized('Invalid mutual TLS certificate/key.');
         }
         $fingerprint = openssl_x509_fingerprint($certificate, 'sha256', true);
-        $thumbprint = $fingerprint === false ? '' : rtrim(strtr(base64_encode($fingerprint), '+/', '-_'), '=');
+        $thumbprint = $fingerprint === false ? '' : Base64Url::encode($fingerprint);
 
         if (! hash_equals($this->certificateThumbprint, $thumbprint)) {
             throw new CentralUnauthorized('Certificate does not match supplied registration.');

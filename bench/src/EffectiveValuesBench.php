@@ -111,7 +111,7 @@ final class EffectiveValuesBench
     #[Iterations(5)]
     public function benchResolveFieldValue(): void
     {
-        EffectiveValuesResolver::resolveFieldValue(
+        (new EffectiveValuesResolver)->resolveField(
             $this->resolveField(),
             'studio.pickup-points',
             'limit',

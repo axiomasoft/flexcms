@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace Flex\Operations\Invocation;
 
 use Closure;
-use Flex\Access\Access\Internal\PanelAccessChecker;
 use Flex\Access\Contracts\AccessChecker;
+use Flex\Access\Contracts\AccessDecider;
 use Flex\Access\Data\AccessDecision;
+use Flex\Operations\Invocation\Data\LocalReadResult;
 use Flex\Operations\Invocation\Data\OperationContext;
 use Flex\Operations\Invocation\Enums\ExecutionMode;
 use InvalidArgumentException;
@@ -30,7 +31,6 @@ final readonly class LocalOperationExecutor
      * @param  Closure(OperationContext, array<string, mixed>): array<string, mixed>  $handler
      * @param  list<string>|null  $allowedFields
      * @param  (Closure(OperationContext, string, string): AccessDecision)|null  $policy
-     * @return array{decision: AccessDecision, status: int, data: array<string, mixed>|null, error: string|null}
      */
     public function executeRead(
         OperationContext $context,
@@ -40,15 +40,15 @@ final readonly class LocalOperationExecutor
         Closure $handler,
         ?array $allowedFields = null,
         ?Closure $policy = null,
-    ): array {
+    ): LocalReadResult {
         $decision = $this->authorize($context, $entityKey, $action, $policy);
         if (! $decision->isAllowed()) {
-            return [
-                'decision' => $decision,
-                'status' => $decision->httpStatus(),
-                'data' => null,
-                'error' => $decision->errorCode(),
-            ];
+            return new LocalReadResult(
+                decision: $decision,
+                status: $decision->httpStatus(),
+                data: null,
+                error: $decision->errorCode(),
+            );
         }
 
         $result = $handler($context, $input);
@@ -57,12 +57,12 @@ final readonly class LocalOperationExecutor
             $result = array_intersect_key($result, array_flip($allowedFields));
         }
 
-        return [
-            'decision' => AccessDecision::Allow,
-            'status' => 200,
-            'data' => $result,
-            'error' => null,
-        ];
+        return new LocalReadResult(
+            decision: AccessDecision::Allow,
+            status: 200,
+            data: $result,
+            error: null,
+        );
     }
 
     /**
@@ -90,7 +90,7 @@ final readonly class LocalOperationExecutor
             return $policy($context, $entityKey, $action);
         }
 
-        if ($this->accessChecker instanceof PanelAccessChecker) {
+        if ($this->accessChecker instanceof AccessDecider) {
             return $this->accessChecker->decide($context->principal, $entityKey, $action);
         }
 

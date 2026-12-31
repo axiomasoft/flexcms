@@ -6,6 +6,7 @@ namespace Flex\Runtime\Operations;
 
 use Flex\Kernel\Json\JcsCanonicalizer;
 use Flex\Kernel\Json\JcsDigest;
+use Flex\Kernel\Support\AtomicFile;
 use InvalidArgumentException;
 use Opis\JsonSchema\Validator;
 use RuntimeException;
@@ -633,24 +634,14 @@ final readonly class ManifestCompiler
         ];
 
         if ($outputCachePath !== null) {
-            $cacheDir = dirname($outputCachePath);
-            if (! is_dir($cacheDir) && ! mkdir($cacheDir, 0755, true) && ! is_dir($cacheDir)) {
-                throw new RuntimeException(sprintf('Unable to create vertical cache directory "%s".', $cacheDir));
-            }
             $phpCode = "<?php\n\ndeclare(strict_types=1);\n\nreturn ".$this->exportPhpValue($compiledPayload, 0).";\n";
-            $temporary = $outputCachePath.'.'.bin2hex(random_bytes(12)).'.tmp';
-            try {
-                if (file_put_contents($temporary, $phpCode) !== strlen($phpCode) || ! rename($temporary, $outputCachePath)) {
-                    throw new RuntimeException(sprintf('Unable to write vertical registry cache "%s".', $outputCachePath));
-                }
-            } finally {
-                if (is_file($temporary)) {
-                    unlink($temporary);
-                }
-            }
-            if (function_exists('opcache_invalidate')) {
-                opcache_invalidate($outputCachePath, true);
-            }
+            AtomicFile::write(
+                path: $outputCachePath,
+                contents: $phpCode,
+                fileMode: 0644,
+                dirMode: 0755,
+                invalidateOpcache: true,
+            );
         }
 
         return $compiledPayload;

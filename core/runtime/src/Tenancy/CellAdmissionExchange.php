@@ -18,17 +18,20 @@ use Illuminate\Http\Request;
 use Tenant\Exceptions\Context\ContextDenied;
 
 /** Exchange a single request-bound challenge with the configured authorization authority. */
-final readonly class CellAdmissionExchange
+final class CellAdmissionExchange
 {
+    /** @var array<string, MountedWireKeys> */
+    private array $keysByDir = [];
+
     public function __construct(
-        private JcsCanonicalizer $jcs,
-        private string $domain,
-        private string $signatureHeader,
-        private string $authority,
-        private string $scopeNoun,
-        private string|false $origin,
-        private string|false $ca,
-        private bool $local,
+        private readonly JcsCanonicalizer $jcs,
+        private readonly string $domain,
+        private readonly string $signatureHeader,
+        private readonly string $authority,
+        private readonly string $scopeNoun,
+        private readonly string|false $origin,
+        private readonly string|false $ca,
+        private readonly bool $local,
     ) {}
 
     /** @return array<string, string> */
@@ -55,7 +58,7 @@ final readonly class CellAdmissionExchange
         $role = $request->header($this->domain.'-Active-Role');
         $rawAuthorization = $request->header('Authorization');
         $authorization = is_string($rawAuthorization) ? $rawAuthorization : '';
-        $keys = new MountedWireKeys(new FileSecrets($dir));
+        $keys = $this->keysByDir[$dir] ??= new MountedWireKeys(new FileSecrets($dir));
         $issued = (int) (microtime(true) * 1000);
         $nonce = bin2hex(random_bytes(32));
         $fingerprint = self::fingerprint($request);

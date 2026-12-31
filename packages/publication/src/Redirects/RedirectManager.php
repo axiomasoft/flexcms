@@ -52,15 +52,18 @@ final readonly class RedirectManager
                 throw new PublicationException('invalid_redirect_target', 422, 'Redirect target path is required for non-410 status codes.');
             }
             $target = trim($targetPath);
-            if ($target === $normalized) {
-                throw new PublicationException('redirect_cycle', 409, 'Redirect cannot point to itself.');
+            if (preg_match('/[\x00-\x1F\x7F]/', $target) === 1) {
+                throw new PublicationException('invalid_redirect_target', 422, 'Redirect target must not contain control characters.');
             }
             if (! str_starts_with($target, '/') && ! in_array(strtolower((string) parse_url($target, PHP_URL_SCHEME)), ['http', 'https'], true)) {
                 throw new PublicationException('invalid_redirect_target', 422, 'Redirect target must be relative or http/https URL.');
             }
-            // Reject redirect chains (no hop A -> B -> C).
+            // Normalize relative targets before self-loop and forward-chain checks.
             if (str_starts_with($target, '/')) {
                 $normTarget = CompileRoutes::normalizeRequestPath($target)['normalized'];
+                if ($normTarget === $normalized) {
+                    throw new PublicationException('redirect_cycle', 409, 'Redirect cannot point to itself.');
+                }
                 $existingAtTarget = $this->repository->findActive($scope, $normTarget, $loc);
                 if ($existingAtTarget !== null && $existingAtTarget['statusCode'] !== 410) {
                     throw new PublicationException('redirect_chain_forbidden', 409, "Redirect target '{$normTarget}' is itself a redirect.");

@@ -295,8 +295,13 @@ final readonly class ClassicOutboxDriver implements EventPublisherInterface
         string $leaseOwner,
         string $error,
         ?int $backoffSeconds = null,
+        int $attempt = 1,
     ): bool {
-        $delay = $backoffSeconds ?? max(1, intdiv(EqualJitterBackoff::forDeliveryRetry(1) + 999, 1000));
+        $delay = $backoffSeconds ?? EqualJitterBackoff::delaySeconds(
+            max(1, $attempt),
+            EqualJitterBackoff::DEFAULT_BASE_MS,
+            EqualJitterBackoff::DEFAULT_CAP_MS,
+        );
         if ($delay < 0) {
             throw new InvalidArgumentException('ClassicOutboxDriver backoffSeconds must be >= 0.');
         }

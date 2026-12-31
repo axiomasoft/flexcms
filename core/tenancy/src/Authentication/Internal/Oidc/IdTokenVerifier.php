@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Tenancy\Authentication\Internal\Oidc;
 
 use Firebase\JWT\JWT;
+use Flex\Kernel\Encoding\Base64Url;
 use Flex\Tenancy\Authentication\Exceptions\OidcAuthenticationException;
 use Packman\Attributes\Internal;
 use Throwable;
@@ -112,15 +113,9 @@ final readonly class IdTokenVerifier
 
     private function base64UrlDecode(string $data): string
     {
-        $remainder = strlen($data) % 4;
+        $decoded = Base64Url::decode($data);
 
-        if ($remainder > 0) {
-            $data .= str_repeat('=', 4 - $remainder);
-        }
-
-        $decoded = base64_decode(strtr($data, '-_', '+/'), true);
-
-        if ($decoded === false) {
+        if ($decoded === null) {
             throw OidcAuthenticationException::malformedIdToken();
         }
 

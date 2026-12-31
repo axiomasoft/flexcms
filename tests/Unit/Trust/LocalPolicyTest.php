@@ -24,7 +24,7 @@ final class LocalPolicyTest extends TestCase
     protected function setUp(): void
     {
         $this->policy = new LocalPolicy;
-        $this->identity = new InstallationIdentity('inst-1', 'flexstore', 'store', 'shop.example');
+        $this->identity = new InstallationIdentity('inst-1', 'flexcms', 'cms', 'site.example');
         $this->now = new DateTimeImmutable('2026-12-26T00:00:00Z');
     }
 
@@ -149,9 +149,9 @@ final class LocalPolicyTest extends TestCase
             receiptId: 'rcpt-1',
             installationId: $installationId,
             licenseRef: 'lic-1',
-            product: 'flexstore',
-            profile: 'store',
-            domain: 'shop.example',
+            product: 'flexcms',
+            profile: 'cms',
+            domain: 'site.example',
             issuedAt: new DateTimeImmutable('2026-12-01T00:00:00Z'),
             runGrant: $runGrant,
             updatesUntil: new DateTimeImmutable($updatesUntil),

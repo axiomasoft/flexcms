@@ -87,6 +87,7 @@ DECLARE
     v_allowed_cell text;
     v_created_at timestamptz(6);
     v_consumer text;
+    v_inserted_deliveries boolean := false;
 BEGIN
     v_allowed_cell := CASE session_user
 {$caseBranches}
@@ -129,7 +130,16 @@ BEGIN
                 'pending', v_created_at, v_created_at, v_created_at
             )
             ON CONFLICT (created_at, consumer_name, event_id) DO NOTHING;
+            v_inserted_deliveries := true;
         END LOOP;
+    END IF;
+
+    IF NOT v_inserted_deliveries THEN
+        UPDATE {$qSchema}.events
+           SET published_at = v_created_at
+         WHERE created_at = v_created_at
+           AND event_id = p_event_id
+           AND published_at IS NULL;
     END IF;
 
     RETURN v_created_at;
@@ -213,6 +223,7 @@ DECLARE
     v_row {$qSchema}.carrier_outbox%ROWTYPE;
     v_created_at timestamptz(6);
     v_consumer text;
+    v_inserted_deliveries boolean := false;
 BEGIN
     SELECT * INTO v_row
       FROM {$qSchema}.carrier_outbox co
@@ -255,7 +266,16 @@ BEGIN
                 'pending', v_created_at, v_created_at, v_created_at
             )
             ON CONFLICT (created_at, consumer_name, event_id) DO NOTHING;
+            v_inserted_deliveries := true;
         END LOOP;
+    END IF;
+
+    IF NOT v_inserted_deliveries THEN
+        UPDATE {$qSchema}.events
+           SET published_at = v_created_at
+         WHERE created_at = v_created_at
+           AND event_id = v_row.event_id
+           AND published_at IS NULL;
     END IF;
 
     UPDATE {$qSchema}.carrier_outbox
@@ -364,7 +384,6 @@ BEGIN
            expires_at = EXCLUDED.expires_at,
            renewed_at = v_now
      WHERE wl.expires_at <= v_now
-        OR wl.holder_id = EXCLUDED.holder_id
     RETURNING wl.lease_key, wl.holder_id, wl.fencing_token, wl.lease_version, wl.lease_token, wl.expires_at;
 END;
 \$\$;
@@ -574,7 +593,8 @@ BEGIN
            AND NOT EXISTS (
                SELECT 1
                  FROM {$qSchema}.deliveries rem
-                WHERE rem.event_created_at = e.created_at
+                WHERE rem.created_at = e.created_at
+                  AND rem.event_created_at = e.created_at
                   AND rem.event_id = e.event_id
                   AND rem.state IN ('pending', 'leased')
            );
@@ -589,6 +609,14 @@ BEGIN
            AND (
                (d.state = 'pending' AND d.available_at <= v_now)
                OR (d.state = 'leased' AND d.lease_expires_at <= v_now)
+           )
+           AND NOT EXISTS (
+               SELECT 1
+                 FROM {$qSchema}.deliveries earlier
+                WHERE earlier.consumer_name = d.consumer_name
+                  AND earlier.stream_key = d.stream_key
+                  AND earlier.state IN ('pending', 'leased')
+                  AND earlier.stream_seq < d.stream_seq
            )
            AND NOT EXISTS (
                SELECT 1
@@ -741,7 +769,8 @@ BEGIN
        AND NOT EXISTS (
            SELECT 1
              FROM {$qSchema}.deliveries rem
-            WHERE rem.event_created_at = v_event_created_at
+            WHERE rem.created_at = v_event_created_at
+              AND rem.event_created_at = v_event_created_at
               AND rem.event_id = v_event_id
               AND rem.state IN ('pending', 'leased')
        );
@@ -846,7 +875,8 @@ BEGIN
            AND NOT EXISTS (
                SELECT 1
                  FROM {$qSchema}.deliveries rem
-                WHERE rem.event_created_at = v_event_created_at
+                WHERE rem.created_at = v_event_created_at
+                  AND rem.event_created_at = v_event_created_at
                   AND rem.event_id = v_event_id
                   AND rem.state IN ('pending', 'leased')
            );
@@ -955,7 +985,8 @@ BEGIN
            AND NOT EXISTS (
                SELECT 1
                  FROM {$qSchema}.deliveries rem
-                WHERE rem.event_created_at = v_event_created_at
+                WHERE rem.created_at = v_event_created_at
+                  AND rem.event_created_at = v_event_created_at
                   AND rem.event_id = v_event_id
                   AND rem.state IN ('pending', 'leased')
            );
@@ -1314,7 +1345,7 @@ BEGIN
         SELECT ci.id
           FROM {$qSchema}.integration_intents ci
          WHERE ci.state = p_state
-           AND (p_state <> 'pending' OR ci.available_at <= v_now)
+           AND ci.available_at <= v_now
            AND (ci.lease_expires_at IS NULL OR ci.lease_expires_at <= v_now)
          ORDER BY ci.available_at ASC, ci.created_at ASC
          LIMIT v_safe_limit
@@ -1338,6 +1369,8 @@ BEGIN
 END;
 \$\$;
 
+DROP FUNCTION IF EXISTS {$qSchema}.transition_intent_v1(uuid, text, uuid, bigint, text, boolean, jsonb, text, text);
+
 CREATE OR REPLACE FUNCTION {$qSchema}.transition_intent_v1(
     p_id uuid,
     p_expected_state text,
@@ -1347,7 +1380,8 @@ CREATE OR REPLACE FUNCTION {$qSchema}.transition_intent_v1(
     p_remote_replayed boolean DEFAULT NULL,
     p_remote_receipt_json jsonb DEFAULT NULL,
     p_error_code text DEFAULT NULL,
-    p_error_redacted text DEFAULT NULL
+    p_error_redacted text DEFAULT NULL,
+    p_retry_after_seconds integer DEFAULT NULL
 ) RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -1373,6 +1407,11 @@ BEGIN
     )
     UPDATE {$qSchema}.integration_intents ci
        SET state = p_target_state,
+           available_at = CASE
+               WHEN p_target_state = 'uncertain' AND p_retry_after_seconds IS NOT NULL
+               THEN pg_catalog.clock_timestamp() + pg_catalog.make_interval(secs => GREATEST(0, p_retry_after_seconds))
+               ELSE ci.available_at
+           END,
            lease_token = NULL,
            lease_expires_at = NULL,
            remote_replayed = COALESCE(p_remote_replayed, ci.remote_replayed),

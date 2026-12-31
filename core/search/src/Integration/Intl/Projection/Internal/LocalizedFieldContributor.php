@@ -8,20 +8,22 @@ use Flex\Foundation\Data\Data\RecordRef;
 use Flex\Intl\Locale\Contracts\LocaleValidation;
 use Flex\Intl\Locale\Data\LocaleResolution;
 use Flex\Intl\Translation\Data\LocalizedText;
+use Flex\Search\Integration\Intl\Contracts\BatchLocalizedSearchValues;
 use Flex\Search\Integration\Intl\Contracts\LocalizedSearchValues;
 use Flex\Search\Integration\Intl\Projection\Data\LocalizedFieldBinding;
-use Flex\Search\Projection\Contracts\SearchProjectionContributor;
+use Flex\Search\Projection\Contracts\BatchSearchProjectionContributor;
 use Flex\Search\Projection\Data\ProjectedValues;
 use Flex\Search\Projection\Data\ProjectionContext;
 use Flex\Search\Projection\Data\ProjectionField;
 use Flex\Search\Projection\Data\ProjectionFields;
 use Flex\Search\Projection\Data\ProjectionSelection;
+use Flex\Search\Projection\Data\RecordRefs;
 use Flex\Search\Projection\Enums\FieldType;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;
 
 #[Internal]
-final readonly class LocalizedFieldContributor implements SearchProjectionContributor
+final readonly class LocalizedFieldContributor implements BatchSearchProjectionContributor
 {
     public function __construct(
         private LocalizedFieldProjector $projector,
@@ -53,33 +55,72 @@ final readonly class LocalizedFieldContributor implements SearchProjectionContri
 
     public function project(ProjectionContext $context, RecordRef $record, ProjectionSelection $selection): ProjectedValues
     {
-        if ($this->source === null || $record->entity !== $context->entity->value) {
-            return new ProjectedValues([]);
-        }
-        $values = [];
-        /** @var array<string, LocalizedText|null> $texts */
-        $texts = [];
+        return $this->projectMany($context, new RecordRefs([$record]), $selection)[$record->id] ?? new ProjectedValues([]);
+    }
 
+    public function projectMany(ProjectionContext $context, RecordRefs $records, ProjectionSelection $selection): array
+    {
+        if ($this->source === null || $records->records === [] || $selection->fields === []) {
+            return [];
+        }
+
+        $matching = array_values(array_filter(
+            $records->records,
+            static fn (RecordRef $ref): bool => $ref->entity === $context->entity->value,
+        ));
+        if ($matching === []) {
+            return [];
+        }
+
+        $activeShapes = [];
+        /** @var array<string, LocalizedFieldBinding> $bindingsByFieldId */
+        $bindingsByFieldId = [];
         foreach ($this->shapes($context) as $id => [$binding, $locale]) {
             if (! in_array($id, $selection->fields, true)) {
                 continue;
             }
-
-            if (! array_key_exists($binding->fieldId, $texts)) {
-                $texts[$binding->fieldId] = $this->source->load(context: $context, field: $binding, record: $record);
-            }
-            $text = $texts[$binding->fieldId];
-
-            if ($text !== null && $text->declaredField === $binding->declaredField && $text->schemaHash === $binding->schemaHash) {
-                $value = $this->projector->project(text: $text, locale: $locale);
-
-                if ($value !== null) {
-                    $values[$id] = $value;
-                }
-            }
+            $activeShapes[$id] = [$binding, $locale];
+            $bindingsByFieldId[$binding->fieldId] ??= $binding;
         }
 
-        return new ProjectedValues($values);
+        if ($activeShapes === []) {
+            return [];
+        }
+
+        $matchingRefs = new RecordRefs($matching);
+        /** @var array<string, array<string, LocalizedText|null>> $textsByField */
+        $textsByField = [];
+        foreach ($bindingsByFieldId as $fieldId => $binding) {
+            if ($this->source instanceof BatchLocalizedSearchValues) {
+                $textsByField[$fieldId] = $this->source->loadMany(context: $context, field: $binding, records: $matchingRefs);
+
+                continue;
+            }
+            $perRecord = [];
+            foreach ($matching as $ref) {
+                $perRecord[$ref->id] = $this->source->load(context: $context, field: $binding, record: $ref);
+            }
+            $textsByField[$fieldId] = $perRecord;
+        }
+
+        $results = [];
+        foreach ($matching as $ref) {
+            $values = [];
+            foreach ($activeShapes as $id => [$binding, $locale]) {
+                $text = $textsByField[$binding->fieldId][$ref->id] ?? null;
+
+                if ($text !== null && $text->declaredField === $binding->declaredField && $text->schemaHash === $binding->schemaHash) {
+                    $value = $this->projector->project(text: $text, locale: $locale);
+
+                    if ($value !== null) {
+                        $values[$id] = $value;
+                    }
+                }
+            }
+            $results[$ref->id] = new ProjectedValues($values);
+        }
+
+        return $results;
     }
 
     /** @return array<string, array{LocalizedFieldBinding, LocaleResolution, string}> */

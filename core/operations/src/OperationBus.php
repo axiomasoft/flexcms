@@ -44,6 +44,8 @@ final readonly class OperationBus
         'install_extension',
     ];
 
+    private const int MAX_ATTRIBUTE_CACHE_ENTRIES = 512;
+
     /** @var (Closure(string, string): void)|null */
     private ?Closure $aiPolicyCheck;
 
@@ -144,14 +146,38 @@ final readonly class OperationBus
         }
     }
 
-    private static function handlerAllowsInTransaction(string $handlerClass): bool
+    public static function clearAttributeCache(): void
     {
+        self::handlerAllowsInTransaction('', reset: true);
+    }
+
+    private static function handlerAllowsInTransaction(string $handlerClass, bool $reset = false): bool
+    {
+        /** @var array<string, bool> $cache Process-immutable reflection cache keyed by handler FQCN. */
+        static $cache = [];
+
+        if ($reset) {
+            $cache = [];
+
+            return false;
+        }
+
+        if (array_key_exists($handlerClass, $cache)) {
+            return $cache[$handlerClass];
+        }
+
         if (! class_exists($handlerClass)) {
             return false;
         }
 
-        $ref = new ReflectionClass($handlerClass);
+        if (count($cache) >= self::MAX_ATTRIBUTE_CACHE_ENTRIES) {
+            $cache = [];
+        }
 
-        return $ref->getAttributes(AllowInTransaction::class) !== [];
+        $ref = new ReflectionClass($handlerClass);
+        $allowed = $ref->getAttributes(AllowInTransaction::class) !== [];
+        $cache[$handlerClass] = $allowed;
+
+        return $allowed;
     }
 }

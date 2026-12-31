@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Flex\Panels\Security;
 
 use Closure;
-use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Registries\PanelContributionRegistry;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;

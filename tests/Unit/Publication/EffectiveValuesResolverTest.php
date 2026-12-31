@@ -27,8 +27,10 @@ final class EffectiveValuesResolverTest extends TestCase
         ];
 
         $resolve = static function (string $field, array $l) use ($resolver): array {
+            $effective = new EffectiveValuesResolver;
+
             /** @var array<string, array<string, mixed>> $l */
-            return EffectiveValuesResolver::resolveFieldValue(
+            return $effective->resolveField(
                 resolveField: $resolver,
                 blockType: 'test.block',
                 field: $field,

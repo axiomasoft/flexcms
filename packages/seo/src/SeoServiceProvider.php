@@ -8,8 +8,8 @@ use Flex\Access\Contracts\AccessChecker;
 use Flex\AdminKit\Assets\AdminAssetRegistry;
 use Flex\AdminKit\Events\EntityDeleted;
 use Flex\Content\Operations\SavePageSeoOperation;
-use Flex\Panels\Registries\SettingsSchemaRegistry;
-use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Registries\PanelContributionRegistry;
+use Flex\Panels\Registries\SettingsFormRegistry;
 use Flex\Publication\Operations\UpsertRedirectOperation;
 use Flex\Seo\Admin\SeoMetaTabSlot;
 use Flex\Seo\Admin\SeoPanelContribution;
@@ -57,8 +57,8 @@ final class SeoServiceProvider extends ServiceProvider
             });
         }
 
-        if (class_exists(SettingsSchemaRegistry::class)) {
-            $this->app->afterResolving(SettingsSchemaRegistry::class, static function (SettingsSchemaRegistry $registry): void {
+        if (class_exists(SettingsFormRegistry::class)) {
+            $this->app->afterResolving(SettingsFormRegistry::class, static function (SettingsFormRegistry $registry): void {
                 $registry->registerDto(SeoSettingsDto::NAMESPACE, SeoSettingsDto::class);
             });
         }

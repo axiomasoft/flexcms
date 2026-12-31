@@ -11,16 +11,18 @@ use Flex\Foundation\Context\Data\AttemptEvidence;
 use Flex\Foundation\Context\Data\OperationKey;
 use Flex\Foundation\Context\Enums\AdmissionKind;
 use Flex\Foundation\Data\Data\DataScope;
+use Flex\Kernel\Runtime\Resettable;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Events\TransactionCommitted;
 use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Support\Str;
 use Packman\Attributes\Internal;
+use Throwable;
 
 /** Keep a local ticket alive across a caller-owned transaction, on exactly its connection. */
 #[Internal]
-final class LocalWorkTransactions
+final class LocalWorkTransactions implements Resettable
 {
     /** @var array<string,array{connection:ConnectionInterface,admission:ScopeAdmission,ticket:AdmissionTicket,waiting:bool,outside:bool,rollback:bool}> */
     private array $attempts = [];
@@ -146,6 +148,20 @@ final class LocalWorkTransactions
             $state = 'rolled-back';
         }
         $this->settle(id: $ticket->id, outcome: $state);
+    }
+
+    public function reset(): void
+    {
+        $pending = $this->attempts;
+        $this->attempts = [];
+
+        foreach ($pending as $id => $attempt) {
+            try {
+                $attempt['admission']->settle($attempt['ticket'], new AttemptEvidence(outcome: 'unknown', reference: $id));
+            } catch (Throwable) {
+                // Best-effort settlement during worker teardown/reset.
+            }
+        }
     }
 
     private function settle(string $id, string $outcome): void

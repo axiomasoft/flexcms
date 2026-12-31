@@ -11,6 +11,7 @@ use Flex\Kernel\Database\TransactionState;
 use Flex\Kernel\Identifiers\UuidV7;
 use Flex\Kernel\Json\JcsCanonicalizer;
 use Flex\Kernel\Json\JcsDigest;
+use Flex\Kernel\Retry\EqualJitterBackoff;
 use Flex\Outbox\Contracts\RemoteCustodyRequest;
 use Flex\Outbox\Contracts\RemoteCustodyTransportInterface;
 use Flex\Outbox\Support\ErrorRedactor;
@@ -44,12 +45,16 @@ final readonly class IntentWorker
         private IntentState $successTerminalState = IntentState::Completed,
         private bool $rejectFloats = false,
         ?JcsCanonicalizer $jcs = null,
+        private int $maxUncertainAttempts = 12,
     ) {
         if (preg_match(self::IDENTIFIER_PATTERN, $this->schema) !== 1) {
             throw new InvalidArgumentException(sprintf('Invalid intent schema "%s".', $this->schema));
         }
         if (! in_array($this->successTerminalState, [IntentState::Completed, IntentState::Published], true)) {
             throw new InvalidArgumentException('IntentWorker successTerminalState must be Completed or Published.');
+        }
+        if ($this->maxUncertainAttempts < 1) {
+            throw new InvalidArgumentException('IntentWorker maxUncertainAttempts must be >= 1.');
         }
 
         $this->jcs = $jcs ?? new JcsCanonicalizer;
@@ -210,14 +215,14 @@ final readonly class IntentWorker
         $failed = 0;
 
         foreach ($claimed as $intent) {
+            if ($intent->expiredAtClaim) {
+                $this->repository->transition($db, $intent, IntentState::ExpiredStale, null, null, 'intent_expired', 'Intent TTL elapsed before dispatch.');
+                $expiredStale++;
+
+                continue;
+            }
+
             if ($claimFromState === IntentState::Pending) {
-                if ($intent->expiredAtClaim) {
-                    $this->repository->transition($db, $intent, IntentState::ExpiredStale, null, null, 'intent_expired', 'Intent TTL elapsed before dispatch.');
-                    $expiredStale++;
-
-                    continue;
-                }
-
                 if ($preDispatchFence !== null && ! $preDispatchFence($intent)) {
                     $this->repository->transition($db, $intent, IntentState::Superseded, null, null, 'pre_dispatch_fenced', 'Superseded by pre-dispatch fence.');
                     $superseded++;
@@ -281,7 +286,21 @@ final readonly class IntentWorker
                 $errorDetail = ErrorRedactor::redact($e);
             }
 
-            $this->repository->transition($db, $intent, $targetState, $remoteReplayed, $receiptJson, $errorCode, $errorDetail);
+            $retryAfterSeconds = null;
+            if ($targetState === IntentState::Uncertain) {
+                if ($intent->attempts >= $this->maxUncertainAttempts) {
+                    $targetState = IntentState::DeadLetter;
+                    $errorCode = $errorCode ?? 'uncertain_max_attempts_exceeded';
+                } else {
+                    $retryAfterSeconds = EqualJitterBackoff::delaySeconds(
+                        max(1, $intent->attempts),
+                        EqualJitterBackoff::DEFAULT_BASE_MS,
+                        EqualJitterBackoff::DEFAULT_CAP_MS,
+                    );
+                }
+            }
+
+            $this->repository->transition($db, $intent, $targetState, $remoteReplayed, $receiptJson, $errorCode, $errorDetail, $retryAfterSeconds);
 
             match ($targetState) {
                 IntentState::Completed, IntentState::Published => $completed++,

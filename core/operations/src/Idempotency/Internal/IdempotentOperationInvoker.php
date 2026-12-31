@@ -43,10 +43,12 @@ use Flex\Operations\Invocation\Contracts\TransactionalOperationInvoker;
 use Flex\Operations\Invocation\Data\OperationInvocation;
 use Flex\Operations\Invocation\Data\OperationResult;
 use Illuminate\Database\Connection;
+use Illuminate\Database\QueryException;
 use Override;
 use Packman\Attributes\Internal;
 use Packman\Errors\Contracts\ProblemRegistry;
 use Packman\Modules\Contracts\Registry\ModuleRegistry;
+use PDOException;
 use Throwable;
 
 /** @internal Adds tenant-transactional idempotency around the shared operation invoker. */
@@ -187,7 +189,7 @@ final readonly class IdempotentOperationInvoker implements OperationInputAdmissi
             });
         } catch (Throwable $error) {
             if ($handlerFailure->error instanceof ApiError) {
-                if ($this->isPreAdmissionFailure($handlerFailure->error)) {
+                if ($this->isPreAdmissionFailure($handlerFailure->error) || $this->isTransientOrServerFailure($handlerFailure->error, $error)) {
                     throw $handlerFailure->error;
                 }
 
@@ -474,5 +476,27 @@ final readonly class IdempotentOperationInvoker implements OperationInputAdmissi
             OperationsErrorCode::ScopeRequired,
             OperationsErrorCode::ValidationFailed,
         ], true);
+    }
+
+    private function isTransientOrServerFailure(ApiError $mapped, Throwable $raw): bool
+    {
+        if ($mapped->retryable || $mapped->status >= 500) {
+            return true;
+        }
+
+        $cursor = $raw;
+        while ($cursor instanceof Throwable) {
+            if ($cursor instanceof QueryException || $cursor instanceof PDOException) {
+                $sqlState = $cursor instanceof QueryException
+                    ? (is_string($cursor->errorInfo[0] ?? null) ? $cursor->errorInfo[0] : (string) $cursor->getCode())
+                    : (string) $cursor->getCode();
+                if (in_array($sqlState, ['40001', '40P01', '55P03'], true)) {
+                    return true;
+                }
+            }
+            $cursor = $cursor->getPrevious();
+        }
+
+        return false;
     }
 }

@@ -45,7 +45,7 @@ final readonly class DeliveryReceiptProjector implements ProviderReceiptProjecto
         $descriptor = $driver?->descriptor();
         $version = NotificationValue::text(NotificationValue::field(row: $row, name: 'driver_version'));
 
-        if ($driver === null || $descriptor === null || ! $descriptor->supportsReconciliation || $descriptor->version !== $version) {
+        if ($driver === null || ! $descriptor->supportsReconciliation || $descriptor->version !== $version) {
             return null;
         }
         $namespace = 'notification.'.hash('sha256', json_encode([$descriptor->key, $descriptor->version, $descriptor->dedupScope], JSON_THROW_ON_ERROR));

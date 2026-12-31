@@ -6,12 +6,6 @@
     "azguard": "AzGuard\\Filament\\AzGuardPlugin",
     "site": "Flex\\Site\\Filament\\SitePanelContribution"
   },
-  "storePlugins": {
-    "packman": "Packman\\Filament\\PackmanFilamentPlugin",
-    "azguard": "AzGuard\\Filament\\AzGuardPlugin",
-    "site": "Flex\\Site\\Filament\\SitePanelContribution",
-    "storefront": "FlexStore\\Core\\Filament\\StoreCorePanelContribution"
-  },
   "releasePlugins": {
     "content": "Flex\\Content\\Filament\\ContentPanelContribution",
     "publication": "Flex\\Publication\\Filament\\PublicationPanelContribution",
@@ -81,30 +75,6 @@
     "axiomasoft/vaulter-core:core",
     "axiomasoft/vaulter-media:media"
   ],
-  "store": [
-    "axiomasoft/azguard:azguard-storage",
-    "axiomasoft/commerz-catalog:commerz-catalog",
-    "axiomasoft/commerz:commerz",
-    "axiomasoft/commerz-inventory:commerz-inventory",
-    "axiomasoft/commerz-pricing:commerz-pricing",
-    "axiomasoft/commerz-sales:commerz-sales",
-    "axiomasoft/commerz-shipping:commerz-shipping",
-    "flexcms/access:tenant",
-    "flexcms/foundation:tenant",
-    "flexcms/dam:tenant",
-    "flexcms/identity:tenant",
-    "flexcms/setup:tenant",
-    "flexcms/site:tenant",
-    "flexcms/system:scope-control",
-    "flexcms/system:tenant",
-    "flexcms/trust:tenant",
-    "flexstore/store:tenant",
-    "axiomasoft/packman-modules:tenant",
-    "axiomasoft/packman-panels:tenant",
-    "axiomasoft/vaulter-core:core",
-    "axiomasoft/vaulter-media:media"
-  ],
   "bootDeferred": "5fb252ffcff48fdebd4decd451b10a535d58d55fcb0fdc4c88ba6f258fc64936",
-  "cmsTrace": "04759ddda7eca330f23688faa3f112c960f7dceeb6d0c9c4b86f6c920dfde2b6",
-  "storeTrace": "d409debbd76979929754e87a368461439c82b194685e6656ce398057dc73dfce"
+  "cmsTrace": "04759ddda7eca330f23688faa3f112c960f7dceeb6d0c9c4b86f6c920dfde2b6"
 }

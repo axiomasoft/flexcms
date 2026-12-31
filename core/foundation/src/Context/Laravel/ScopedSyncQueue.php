@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Flex\Foundation\Context\Laravel;
 
-use Closure;
 use Illuminate\Queue\SyncQueue;
 use Packman\Attributes\Internal;
+use ReflectionMethod;
 
 /** Freeze work while its producer scope is current, including before deferred synchronous execution. */
 #[Internal]
@@ -20,13 +20,11 @@ final class ScopedSyncQueue extends SyncQueue
     {
         $prepared = new FrozenQueuePayload(parent::createPayload($job, $queue ?? '', $data));
 
-        return $this->pushFrozen(push: parent::push(...), job: $job, payload: $prepared, queue: $queue);
-    }
+        if (is_string($job)) {
+            return parent::push($job, $prepared, $queue);
+        }
 
-    /** Illuminate's Queue::push supports object jobs. SyncQueue's PHPDoc is narrower. */
-    private function pushFrozen(Closure $push, object|string $job, FrozenQueuePayload $payload, ?string $queue): mixed
-    {
-        return $push($job, $payload, $queue);
+        return (new ReflectionMethod(SyncQueue::class, 'push'))->invoke($this, $job, $prepared, $queue);
     }
 
     protected function createPayload($job, $queue, $data = '', $delay = null)

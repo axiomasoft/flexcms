@@ -219,7 +219,7 @@ final class RenderPageBench
             ],
         );
 
-        $policy = new BlockCompilePolicy(['Commerz\\', 'FlexStore\\']);
+        $policy = new BlockCompilePolicy(['App\\']);
 
         return (new CompileBlocks(policy: $policy))->handle($inputs);
     }

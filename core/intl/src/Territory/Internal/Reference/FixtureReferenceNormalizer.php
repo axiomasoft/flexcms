@@ -7,7 +7,7 @@ namespace Flex\Intl\Territory\Internal\Reference;
 use DateTimeImmutable;
 use Flex\Intl\Territory\Data\DatasetManifest;
 use Flex\Intl\Territory\Exceptions\SchemaMismatchException;
-use Flex\Intl\Territory\Internal\Value;
+use Flex\Kernel\Support\TypedValue;
 use JsonException;
 use Packman\Attributes\Internal;
 
@@ -53,31 +53,31 @@ final class FixtureReferenceNormalizer
                 throw new SchemaMismatchException('Reference fixture record must be an object.');
             }
 
-            $records[] = $this->normalizeRecord(record: Value::map($record), provider: $provider);
+            $records[] = $this->normalizeRecord(record: TypedValue::map($record), provider: $provider);
         }
 
         $normalizedHash = hash('sha256', json_encode($records, JSON_THROW_ON_ERROR));
 
         $manifest = new DatasetManifest(
             schema: 'reference-data/1',
-            snapshotId: Value::text($decoded['snapshotId'] ?? $provider.'-fixture-v1'),
+            snapshotId: TypedValue::text($decoded['snapshotId'] ?? $provider.'-fixture-v1'),
             provider: $provider,
-            sourceUri: Value::text($decoded['sourceUri'] ?? 'fixture://'.$provider),
-            retrievedAt: new DateTimeImmutable(Value::text($decoded['retrievedAt'] ?? '2026-09-15T00:00:00+00:00')),
+            sourceUri: TypedValue::text($decoded['sourceUri'] ?? 'fixture://'.$provider),
+            retrievedAt: new DateTimeImmutable(TypedValue::text($decoded['retrievedAt'] ?? '2026-09-15T00:00:00+00:00')),
             rawHash: $rawHash,
             normalizedHash: $normalizedHash,
-            sourceVersion: Value::text($decoded['sourceVersion'] ?? '1.0.0'),
-            importerVersion: Value::text($decoded['importerVersion'] ?? 'intl/1'),
-            licenseUri: Value::text($decoded['licenseUri'] ?? 'https://corex.test/licenses/fixture'),
-            attribution: Value::text($decoded['attribution'] ?? 'CoreX test fixture'),
+            sourceVersion: TypedValue::text($decoded['sourceVersion'] ?? '1.0.0'),
+            importerVersion: TypedValue::text($decoded['importerVersion'] ?? 'intl/1'),
+            licenseUri: TypedValue::text($decoded['licenseUri'] ?? 'https://corex.test/licenses/fixture'),
+            attribution: TypedValue::text($decoded['attribution'] ?? 'CoreX test fixture'),
             coveredCountries: array_values(array_unique(array_map(
-                static fn (array $row): string => Value::text((is_array($row['countryKey'] ?? null) ? ($row['countryKey']['sourceId'] ?? null) : null) ?? $row['sourceId'] ?? ''),
+                static fn (array $row): string => TypedValue::text((is_array($row['countryKey'] ?? null) ? ($row['countryKey']['sourceId'] ?? null) : null) ?? $row['sourceId'] ?? ''),
                 array_filter($records, static fn (array $row): bool => ($row['kind'] ?? '') === 'country'),
             ))),
-            types: array_values(array_unique(array_map(static fn (array $row): string => Value::text($row['kind']), $records))),
-            counts: array_count_values(array_map(static fn (array $row): string => Value::text($row['kind']), $records)),
-            coverageNotes: Value::text($decoded['coverageNotes'] ?? 'Licensed minimal fixture for conformance tests.'),
-            tzdbVersion: Value::text($decoded['tzdbVersion'] ?? '2025a'),
+            types: array_values(array_unique(array_map(static fn (array $row): string => TypedValue::text($row['kind']), $records))),
+            counts: array_count_values(array_map(static fn (array $row): string => TypedValue::text($row['kind']), $records)),
+            coverageNotes: TypedValue::text($decoded['coverageNotes'] ?? 'Licensed minimal fixture for conformance tests.'),
+            tzdbVersion: TypedValue::text($decoded['tzdbVersion'] ?? '2025a'),
             status: 'published',
         );
 
@@ -95,23 +95,23 @@ final class FixtureReferenceNormalizer
      */
     private function normalizeRecord(array $record, string $provider): array
     {
-        $namespace = Value::text($record['namespace'] ?? '');
-        $sourceId = Value::text($record['sourceId'] ?? '');
-        $kind = Value::text($record['kind'] ?? '');
+        $namespace = TypedValue::text($record['namespace'] ?? '');
+        $sourceId = TypedValue::text($record['sourceId'] ?? '');
+        $kind = TypedValue::text($record['kind'] ?? '');
 
         if ($namespace === '' || $sourceId === '' || $kind === '') {
             throw new SchemaMismatchException('Reference record requires namespace, sourceId, and kind.');
         }
 
         $names = is_array($record['names'] ?? null) ? $record['names'] : [];
-        $primaryName = is_string($names['en'] ?? null) ? $names['en'] : Value::text(reset($names));
+        $primaryName = is_string($names['en'] ?? null) ? $names['en'] : TypedValue::text(reset($names));
 
         return [
             'namespace' => $namespace,
             'sourceId' => $sourceId,
             'kind' => $kind,
-            'parent_namespace' => is_array($record['parent'] ?? null) ? Value::text($record['parent']['namespace'] ?? '') : null,
-            'parent_source_id' => is_array($record['parent'] ?? null) ? Value::text($record['parent']['sourceId'] ?? '') : null,
+            'parent_namespace' => is_array($record['parent'] ?? null) ? TypedValue::text($record['parent']['namespace'] ?? '') : null,
+            'parent_source_id' => is_array($record['parent'] ?? null) ? TypedValue::text($record['parent']['sourceId'] ?? '') : null,
             'names' => $names,
             'normalized_name' => $this->normalizeName(name: $primaryName),
             'country_key' => $record['countryKey'] ?? null,

@@ -7,8 +7,8 @@ namespace Flex\Bundle\Contracts;
 /**
  * Commerce-agnostic port for writing imported catalog entities (categories, products, variants, prices, stock).
  *
- * Implementations live in optional commerce bridges (e.g. `products/store/cms-bridge`) so `packages/bundle`
- * remains strictly isolated from `Commerz\*` and `FlexStore\*` in CMS-only editions.
+ * Implementations live in optional external commerce bridges so `packages/bundle`
+ * remains strictly isolated from external product namespaces in CMS editions.
  */
 interface CatalogProductSink
 {

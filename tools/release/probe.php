@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Commerz\Sales\Checkout\Contracts\Checkout;
 use Filament\Contracts\Plugin;
 use Flex\Dam\Contracts\AssetUsageProvider;
 use Flex\Foundation\Context\Data\AccountRef;
@@ -10,13 +9,12 @@ use Flex\Foundation\Context\Data\TenantContext;
 use Flex\Media\Usage\CmsPlacementUsageProvider;
 use Flex\Publication\Adapters\StudioPoints;
 use Flex\Publication\Contracts\SnapshotVerifier;
-use Flex\Publication\PreparePublication;
-use Flex\Publication\Publish;
+use Flex\Publication\PrepareRelease;
+use Flex\Publication\PublishRelease;
 use Flex\Publication\Queries\ReadPublishedPage;
 use Flex\Release\Support\CapturedApplication;
 use Flex\Release\Support\ProfileBootPlan;
 use Flex\Render\Data\BlockRegistry;
-use FlexStore\Core\Queries\ListOffers;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Routing\Route;
@@ -84,33 +82,18 @@ try {
             || class_exists(Yaml::class) !== ($plan->profile === 'studio')) {
             throw new RuntimeException('local test profile required');
         }
-        if ($plan->profile === 'store') {
-            $receiver = $config->get('storefront.receiver');
-            if ($config->get('storefront.testMode') !== true || $config->get('storefront.pickup.provider') !== 'local'
-                || $config->get('commerz-sales.orders.payment_due_minutes') !== null
-                || ! is_array($receiver)
-                || ($receiver['testMode'] ?? null) !== true || ($receiver['enabled'] ?? null) !== false
-                || ($receiver['baseUrl'] ?? null) !== '' || ($receiver['sendSecret'] ?? null) !== ''
-                || ($receiver['replySecret'] ?? null) !== '') {
-                throw new RuntimeException('local test store required');
-            }
-        }
     }
     if ($plan->release !== []) {
         $registry = $app->make(BlockRegistry::class);
         foreach (['core.text-media', 'studio.pickup-points', 'extension.notice'] as $block) {
             $registry->require($block);
         }
-        $store = $plan->profile === 'store';
-        if ($store !== isset($registry->blocks['store.offer-grid'])
-            || $store !== interface_exists(Checkout::class)
-            || $store !== class_exists(ListOffers::class)
-            || ! $app->make(SnapshotVerifier::class) instanceof StudioPoints
+        if (! $app->make(SnapshotVerifier::class) instanceof StudioPoints
             || ! $app->make(AssetUsageProvider::class) instanceof CmsPlacementUsageProvider) {
             throw new RuntimeException('release bindings');
         }
-        $app->make(PreparePublication::class);
-        $app->make(Publish::class);
+        $app->make(PrepareRelease::class);
+        $app->make(PublishRelease::class);
         $app->make(ReadPublishedPage::class);
     }
     $router = $app->make(Router::class);

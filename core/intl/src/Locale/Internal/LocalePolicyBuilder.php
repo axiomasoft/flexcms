@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Intl\Locale\Internal;
 
 use Flex\Intl\Locale\Data\LocalePolicy;
+use Flex\Kernel\Support\TypedValue;
 use InvalidArgumentException;
 use JsonException;
 use Packman\Attributes\Internal;
@@ -20,7 +21,7 @@ final class LocalePolicyBuilder
     {
         $supportedTags = array_values(array_unique(array_map(
             static fn (mixed $tag): string => is_string($tag) ? $tag : '',
-            Value::array($config['supported_tags'] ?? []),
+            TypedValue::arrayValue($config['supported_tags'] ?? []),
         )));
 
         $supportedTags = array_values(array_filter($supportedTags, static fn (string $tag): bool => $tag !== ''));
@@ -29,13 +30,13 @@ final class LocalePolicyBuilder
             throw new InvalidArgumentException('Locale supported tags allowlist must be non-empty.');
         }
 
-        if (count($supportedTags) > Value::integer($config['max_supported_tags'] ?? 100)) {
+        if (count($supportedTags) > TypedValue::integer($config['max_supported_tags'] ?? 100)) {
             throw new InvalidArgumentException('Locale supported tags exceed the configured maximum.');
         }
 
         $validator = new Bcp47Validator(
             supportedTags: $supportedTags,
-            maxTagLength: Value::integer($config['max_tag_length'] ?? 128),
+            maxTagLength: TypedValue::integer($config['max_tag_length'] ?? 128),
         );
 
         $canonicalSupported = array_map(
@@ -43,11 +44,11 @@ final class LocalePolicyBuilder
             $supportedTags,
         );
 
-        $appTag = $validator->validate(tag: Value::text($config['app_tag'] ?? 'en'));
+        $appTag = $validator->validate(tag: TypedValue::text($config['app_tag'] ?? 'en'));
 
         $fallbackTags = array_values(array_unique(array_map(
             static fn (mixed $tag): string => is_string($tag) ? $tag : '',
-            Value::array($config['explicit_fallback_tags'] ?? []),
+            TypedValue::arrayValue($config['explicit_fallback_tags'] ?? []),
         )));
 
         $canonicalFallback = array_map(

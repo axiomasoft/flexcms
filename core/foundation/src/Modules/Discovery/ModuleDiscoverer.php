@@ -14,7 +14,7 @@ use Flex\Foundation\Modules\Contracts\WithPublicationPolicies;
 use Flex\Foundation\Modules\Contracts\WithRoutes;
 use Flex\Foundation\Modules\Data\ModuleDescriptor;
 use Flex\Foundation\Modules\Enums\DiscoverySource;
-use Flex\Sdk\ModuleContract;
+use Flex\Sdk\Placements\WithPlacements;
 use Packman\Extensions\Contracts\Composition\WithCapabilities;
 use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Composition\WithSlots;
@@ -199,7 +199,7 @@ final readonly class ModuleDiscoverer
         if ($definition instanceof WithPanels) {
             $rawMetadata['panelProviders'] = $definition->panelProviders();
         }
-        if ($definition instanceof ModuleContract) {
+        if ($definition instanceof WithPlacements) {
             $rawPlacements = [];
             foreach ($definition->placements() as $placement) {
                 $rawPlacements[] = [

@@ -10,8 +10,15 @@ use Flex\System\Release\Data\PointerState;
 use Flex\System\Release\Data\ProcessReport;
 use Flex\System\Release\Data\ReadyEvidence;
 use Flex\System\Release\Data\ReleaseIntent;
+use Flex\System\Release\ReleaseException;
 use Flex\System\Release\WriteBarrier;
 use Flex\Trust\Verify\Data\TrustRoots;
+use Illuminate\Config\Repository as ConfigRepository;
+use Illuminate\Container\Container;
+use Illuminate\Database\Connection;
+use Illuminate\Database\Events\TransactionBeginning;
+use Illuminate\Events\Dispatcher;
+use Illuminate\Foundation\Application;
 use PHPUnit\Framework\TestCase;
 
 final class WriteBarrierTest extends TestCase
@@ -76,6 +83,110 @@ final class WriteBarrierTest extends TestCase
             $barrier->resume($ready, $barrierFile);
             self::assertFalse($barrier->isWriteBlocked($barrierFile));
         } finally {
+            @unlink($barrierFile);
+            @rmdir($dir);
+        }
+    }
+
+    public function test_resolves_from_config_and_fails_closed_in_production_when_unconfigured(): void
+    {
+        $prevContainer = Container::getInstance();
+        $prevEnv = getenv(WriteBarrier::ENV_BARRIER_FILE);
+        $dir = sys_get_temp_dir().'/flexcms_wb_cfg_'.bin2hex(random_bytes(5));
+        mkdir($dir, 0700, true);
+        $barrierFile = $dir.'/write-barrier.json';
+        file_put_contents($barrierFile, json_encode(['format' => 'write-barrier.v1', 'paused' => true], JSON_THROW_ON_ERROR));
+
+        try {
+            putenv(WriteBarrier::ENV_BARRIER_FILE);
+
+            $app = new Application(dirname(__DIR__, 3));
+            $app->instance('env', 'production');
+            $app->instance('config', new ConfigRepository([
+                'runtime' => ['release' => ['write_barrier_file' => '']],
+            ]));
+            Container::setInstance($app);
+
+            $barrier = new WriteBarrier;
+            self::assertTrue($barrier->isWriteBlocked());
+            try {
+                $barrier->assertWritable();
+                self::fail('Expected ReleaseException when barrier file is unconfigured in production.');
+            } catch (ReleaseException $e) {
+                self::assertSame('write_barrier_unconfigured', $e->reasonCode);
+            }
+
+            $app->instance('config', new ConfigRepository([
+                'runtime' => ['release' => ['write_barrier_file' => $barrierFile]],
+            ]));
+            self::assertSame($barrierFile, $barrier->resolveBarrierFile());
+            self::assertTrue($barrier->isWriteBlocked());
+            try {
+                $barrier->assertWritable();
+                self::fail('Expected ReleaseException when barrier file is active.');
+            } catch (ReleaseException $e) {
+                self::assertSame('write_barrier_active', $e->reasonCode);
+            }
+        } finally {
+            Container::setInstance($prevContainer);
+            if ($prevEnv === false) {
+                putenv(WriteBarrier::ENV_BARRIER_FILE);
+            } else {
+                putenv(WriteBarrier::ENV_BARRIER_FILE.'='.$prevEnv);
+            }
+            @unlink($barrierFile);
+            @rmdir($dir);
+        }
+    }
+
+    public function test_in_flight_http_write_blocks_transaction_beginning_after_pause(): void
+    {
+        $prevContainer = Container::getInstance();
+        $dir = sys_get_temp_dir().'/flexcms_wb_race_'.bin2hex(random_bytes(5));
+        mkdir($dir, 0700, true);
+        $barrierFile = $dir.'/write-barrier.json';
+
+        try {
+            $app = new Application(dirname(__DIR__, 3));
+            $app->instance('config', new ConfigRepository([
+                'runtime' => ['release' => ['write_barrier_file' => $barrierFile]],
+            ]));
+            $barrier = new WriteBarrier;
+            $app->instance(WriteBarrier::class, $barrier);
+            Container::setInstance($app);
+
+            $dispatcher = new Dispatcher($app);
+            $dispatcher->listen(TransactionBeginning::class, static function (): void {
+                $container = Container::getInstance();
+                if (! $container->resolved(WriteBarrier::class)) {
+                    return;
+                }
+                $b = $container->make(WriteBarrier::class);
+                if ($b->inFlightHttpWrites() > 0) {
+                    $b->assertWritable();
+                }
+            });
+
+            $conn = self::createStub(Connection::class);
+
+            // Barrier becomes active while an HTTP write request is already past middleware.
+            file_put_contents($barrierFile, json_encode(['format' => 'write-barrier.v1', 'paused' => true], JSON_THROW_ON_ERROR));
+
+            // Outside in-flight HTTP write (e.g. CLI ApplySchema), TransactionBeginning is allowed.
+            $dispatcher->dispatch(new TransactionBeginning($conn));
+            self::assertSame(0, $barrier->inFlightHttpWrites());
+
+            try {
+                $barrier->trackInFlightHttpWrite(static function () use ($dispatcher, $conn): void {
+                    $dispatcher->dispatch(new TransactionBeginning($conn));
+                });
+                self::fail('Expected ReleaseException when TransactionBeginning fires inside an in-flight HTTP write after pause.');
+            } catch (ReleaseException $e) {
+                self::assertSame('write_barrier_active', $e->reasonCode);
+            }
+            self::assertSame(0, $barrier->inFlightHttpWrites());
+        } finally {
+            Container::setInstance($prevContainer);
             @unlink($barrierFile);
             @rmdir($dir);
         }

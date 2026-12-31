@@ -153,7 +153,10 @@ final class SvgSanitizer
 
     private function stripNodeRecursively(DOMNode $node): void
     {
-        $forbiddenElements = ['script', 'style', 'foreignobject', 'iframe', 'object', 'embed', 'applet', 'link', 'meta', 'base'];
+        $forbiddenElements = [
+            'script', 'style', 'foreignobject', 'iframe', 'object', 'embed', 'applet', 'link', 'meta', 'base',
+            'animate', 'animatemotion', 'animatetransform', 'set', 'handler', 'listener',
+        ];
 
         $children = [];
         foreach ($node->childNodes as $child) {
@@ -192,6 +195,12 @@ final class SvgSanitizer
                 continue;
             }
 
+            if ($localName === 'style' && ! $this->isSafeStyleAttribute($value)) {
+                $toRemove[] = $attr->nodeName;
+
+                continue;
+            }
+
             if ($localName === 'href' || $name === 'xlink:href' || $localName === 'formaction' || $localName === 'src') {
                 if (! $this->isSafeHref($value)) {
                     $toRemove[] = $attr->nodeName;
@@ -202,6 +211,28 @@ final class SvgSanitizer
         foreach ($toRemove as $attrName) {
             $element->removeAttribute($attrName);
         }
+    }
+
+    private function isSafeStyleAttribute(string $value): bool
+    {
+        $decoded = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $withoutComments = preg_replace('#/\*.*?\*/#s', '', $decoded) ?? $decoded;
+        $normalized = preg_replace('/[\x00-\x1F\x7F]+/', '', $withoutComments) ?? $withoutComments;
+
+        if (preg_match('/(@import|expression\s*\(|javascript\s*:|vbscript\s*:|data\s*:|behavior\s*:|-moz-binding\s*:)/i', $normalized) === 1) {
+            return false;
+        }
+
+        if (preg_match_all('/url\s*\(([^)]*)\)/i', $normalized, $matches) > 0) {
+            foreach ($matches[1] as $target) {
+                $clean = trim($target, " \t\n\r\0\x0B\"'");
+                if ($clean === '' || ! str_starts_with($clean, '#')) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     private function isSafeHref(string $value): bool

@@ -6,7 +6,6 @@ namespace Flex\Publication\Internal;
 
 use DateTimeImmutable;
 use Flex\Content\Documents\StrictJsonDecoder;
-use Flex\Publication\Contracts\GenerationRepository;
 use Flex\Publication\Contracts\PublicationGuard;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\ExpectedHead;
@@ -23,13 +22,14 @@ use Illuminate\Support\Facades\DB;
  * (`pub_releases`, `pub_release_heads`, `pub_routes`, `pub_preview_tokens`).
  * Every query is strictly scoped by (installation_id, site_id).
  */
-class ReleaseRows implements GenerationRepository, ReleaseRepository
+class ReleaseRows implements ReleaseRepository
 {
     /** @param iterable<PublicationGuard> $guards */
     public function __construct(
         private readonly ?ConnectionInterface $connection = null,
         private readonly StrictJsonDecoder $jsonDecoder = new StrictJsonDecoder,
         private readonly iterable $guards = [],
+        private readonly ?ManifestMemo $manifestMemo = null,
     ) {}
 
     public function db(): ConnectionInterface
@@ -108,6 +108,14 @@ class ReleaseRows implements GenerationRepository, ReleaseRepository
             return null;
         }
 
+        $epochKey = $ctx->restoreEpoch.':'.$ctx->physicalKey();
+        if ($this->manifestMemo instanceof ManifestMemo) {
+            $cached = $this->manifestMemo->get($ctx->installationId, $ctx->siteId, $epochKey, $ref->releaseNo);
+            if ($cached instanceof Manifest) {
+                return $cached;
+            }
+        }
+
         $row = $this->db()->table('pub_releases')
             ->where('installation_id', $ctx->installationId)
             ->where('site_id', $ctx->siteId)
@@ -123,6 +131,8 @@ class ReleaseRows implements GenerationRepository, ReleaseRepository
         if (! hash_equals(self::str($row->manifest_hash), $manifest->manifestHash)) {
             throw new PublicationException('corrupt_manifest', 500, 'Stored manifest_hash mismatch.');
         }
+
+        $this->manifestMemo?->put($ctx->installationId, $ctx->siteId, $epochKey, $ref->releaseNo, $manifest);
 
         return $manifest;
     }

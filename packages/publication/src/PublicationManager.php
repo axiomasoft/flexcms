@@ -14,6 +14,8 @@ use Flex\Publication\Data\PublishInput;
 use Flex\Publication\Data\ReleaseCandidate;
 use Flex\Publication\Data\ReleaseReceipt;
 use Flex\Publication\Data\ReleaseRef;
+use Flex\Publication\Data\ReleaseSummary;
+use Flex\Publication\Data\RenderedPageResponse;
 use Flex\Publication\Internal\ScopeContext;
 use Flex\Publication\Queries\ReadPublishedPage;
 use Flex\Publication\Queries\ResolvePage;
@@ -52,10 +54,13 @@ final readonly class PublicationManager
         return $this->releases->load($ctx, $ref);
     }
 
-    /** @return list<array<string, mixed>> */
+    /** @return list<ReleaseSummary> */
     public function history(object $scope): array
     {
-        return $this->releases->listReleases($scope);
+        return array_map(
+            static fn (array $row): ReleaseSummary => ReleaseSummary::fromRow($row),
+            $this->releases->listReleases($scope),
+        );
     }
 
     public function prepare(
@@ -135,9 +140,8 @@ final readonly class PublicationManager
         return $this->resolvePage->handle($scope, $viewer, $request);
     }
 
-    /** @return array<string, mixed> */
-    public function renderPage(object $scope, ?object $viewer, string $rawUri, string $requestHost = ''): array
+    public function renderPageResponse(object $scope, ?object $viewer, string $rawUri, string $requestHost = ''): RenderedPageResponse
     {
-        return $this->reader->handle($scope, $viewer, $rawUri, $requestHost);
+        return $this->reader->renderResponse($scope, $viewer, $rawUri, $requestHost);
     }
 }

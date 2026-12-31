@@ -106,15 +106,15 @@ final class OperationParityTest extends PublicationTestCase
         $full = $resolver->executeOperation($ctx, OperationContext::full($principal, $ctx->scope, 'ru', 'web'), new PageRequest('/delivery', 'shop.test'), $executor);
         $http = $readPage->handle($ctx, OperationContext::full($principal, $ctx->scope, 'ru', 'web'), new PageRequest('/delivery', 'shop.test'));
 
-        self::assertSame(200, $fast['status']);
-        self::assertSame(200, $full['status']);
+        self::assertSame(200, $fast->status());
+        self::assertSame(200, $full->status());
         self::assertSame(200, $http->getStatusCode());
-        self::assertSame($fast['data'], $full['data']);
+        self::assertSame($fast->read->data, $full->read->data);
 
-        self::assertIsArray($fast['data']);
+        self::assertIsArray($fast->read->data);
         $json = json_decode((string) $http->getContent(), true, flags: JSON_THROW_ON_ERROR);
-        self::assertSame($fast['data']['documentId'], $json['pageId']);
-        self::assertSame($fast['data']['releaseNo'], $json['releaseNo']);
-        self::assertSame($fast['data']['canonical'], $json['canonical']);
+        self::assertSame($fast->read->data['documentId'], $json['pageId']);
+        self::assertSame($fast->read->data['releaseNo'], $json['releaseNo']);
+        self::assertSame($fast->read->data['canonical'], $json['canonical']);
     }
 }

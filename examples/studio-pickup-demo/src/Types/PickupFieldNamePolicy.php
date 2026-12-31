@@ -36,7 +36,7 @@ final class PickupFieldNamePolicy
     /** @var list<string> */
     public const array FORBIDDEN_PREFIXES = [
         'shipping_',
-        'commerz_',
+        'commerce_',
         'checkout_',
         'tariff_',
     ];

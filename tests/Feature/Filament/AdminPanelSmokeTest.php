@@ -15,7 +15,7 @@ use Flex\Extensions\Filament\ExtensionsPanelContribution;
 use Flex\Forms\Filament\FormsPanelContribution;
 use Flex\Media\Filament\MediaPanelContribution;
 use Flex\Panels\Data\PanelContribution;
-use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Publication\Filament\PublicationPanelContribution;
 use Flex\Site\Filament\SitePanelContribution;
 use Flex\System\Filament\SystemPanelContribution;
@@ -163,7 +163,7 @@ final class AdminPanelSmokeTest extends TestCase
             $app->singleton(AzGuardPlugin::class, static fn (): AzGuardPlugin => new AzGuardPlugin($app['config']));
 
             $registry = new PanelContributionRegistry;
-            $registry->setEnabledFeatures($features);
+            $registry->overrideFeatures($features);
             foreach ($contributions as $contribution) {
                 $registry->register($contribution);
             }

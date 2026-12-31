@@ -24,6 +24,7 @@ use Flex\Operations\Validation\Data\JsonValue;
 use Flex\Operations\Validation\Laravel\JsonCanonical;
 use Flex\Operations\Validation\Laravel\JsonObjectFactory;
 use Flex\Operations\Validation\Laravel\SchemaBudget;
+use Flex\Operations\Validation\Laravel\SchemaProfile;
 use Flex\Tools\Contracts\ToolExecutionGuard;
 use Flex\Tools\Contracts\ToolInvoker;
 use Flex\Tools\Contracts\ToolPolicy;
@@ -166,6 +167,9 @@ final readonly class GuardedToolInvoker implements ToolInvoker
 
             if ($tool->operationRef !== null) {
                 $json = $call->arguments->canonicalJson;
+                if (strlen($json) > SchemaProfile::MAX_PAYLOAD_BYTES) {
+                    return $this->denied(errorCode: ToolsErrorCode::SchemaLimit, call: $call);
+                }
 
                 try {
                     SchemaBudget::assertPayload(rawJson: $json, decoded: JsonCanonical::decode($json));

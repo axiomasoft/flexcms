@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\System;
 
-use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Setup\Contracts\InstallationStore;
 use Flex\System\Contracts\InstallationMarkerReader;
 use Flex\System\Control\IndependentControlStore;
@@ -15,8 +15,10 @@ use Flex\System\Release\WriteBarrier;
 use Flex\System\Release\WriteBarrierMiddleware;
 use Illuminate\Console\Events\ArtisanStarting;
 use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Container\Container;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\ServiceProvider;
 use Packman\Schema\Laravel\SchemaExtensions;
@@ -51,12 +53,22 @@ final class SystemServiceProvider extends ServiceProvider
 
         $dispatcher = $this->app->make(Dispatcher::class);
         $dispatcher->listen(JobProcessing::class, static function (): void {
-            (new WriteBarrier)->assertWritable();
+            Container::getInstance()->make(WriteBarrier::class)->assertWritable();
         });
         $dispatcher->listen(CommandStarting::class, static function (CommandStarting $event): void {
             $command = $event->command ?? '';
             if (in_array($command, ['flex:extensions:run', 'queue:work', 'queue:listen', 'schedule:run', 'schedule:work'], true)) {
-                (new WriteBarrier)->assertWritable();
+                Container::getInstance()->make(WriteBarrier::class)->assertWritable();
+            }
+        });
+        $dispatcher->listen(TransactionBeginning::class, static function (): void {
+            $container = Container::getInstance();
+            if (! $container->resolved(WriteBarrier::class)) {
+                return;
+            }
+            $barrier = $container->make(WriteBarrier::class);
+            if ($barrier->inFlightHttpWrites() > 0) {
+                $barrier->assertWritable();
             }
         });
 

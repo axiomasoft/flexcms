@@ -12,6 +12,7 @@ use Flex\Runtime\Json\StrictJsonLexicalGuard;
 use Flex\Runtime\Operations\OperationPipeline;
 use Flex\Runtime\Operations\PipelineHooks;
 use Flex\Wire\WireProtocol;
+use Illuminate\Container\Container;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\ConnectionInterface;
@@ -44,7 +45,11 @@ final class OperationRuntimeBindings
             $app->make(ProblemProjector::class),
             $app->make(ProblemProjectorConfig::class)->errorUrnPrefix,
             self::logger($app),
-            static fn (): ?WireProtocol => $app->bound(WireProtocol::class) ? $app->make(WireProtocol::class) : null,
+            static function (): ?WireProtocol {
+                $container = Container::getInstance();
+
+                return $container->bound(WireProtocol::class) ? $container->make(WireProtocol::class) : null;
+            },
         ));
         // PipelineHooks are supplied by the host cell bridge; resolution fails closed until bound.
         $app->scoped(OperationPipeline::class, static function (Application $app): OperationPipeline {

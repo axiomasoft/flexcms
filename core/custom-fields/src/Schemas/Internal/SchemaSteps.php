@@ -196,7 +196,7 @@ final readonly class SchemaSteps
         IndexCatalogue::verifyParent(db: $db, spec: $spec);
         $index = IndexCatalogue::inspect(db: $db, spec: $spec);
 
-        if ($index === null || ! $index->indisready || ! $index->indisvalid || ! $index->indislive ||
+        if ($index === null || $index->indisready !== true || $index->indisvalid !== true || $index->indislive !== true ||
             $receipt['oid'] !== $index->oid || $receipt['digest'] !== $spec['digest']) {
             throw new SchemaConflict('index-identity-changed');
         }

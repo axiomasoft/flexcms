@@ -19,7 +19,7 @@ use PHPStan\Type\TypeTraverser;
 final class DurablePayloadTypeChecker
 {
     /**
-     * @var list<class-string>
+     * @var list<non-empty-string>
      */
     private const array FORBIDDEN = ['Illuminate\Database\Eloquent\Model', 'Closure', 'Illuminate\Container\Container', 'Illuminate\Contracts\Container\Container', 'Psr\Container\ContainerInterface', 'Illuminate\Http\Request', 'Symfony\Component\HttpFoundation\Request', 'Flex\Tenancy\Contracts\TenantContext'];
 

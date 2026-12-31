@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Schema\Execution;
 
+use Closure;
 use Flex\Schema\Data\SchemaPlan;
 use Flex\Schema\Exceptions\SchemaLockTimeoutException;
 use Flex\Schema\Exceptions\SchemaSplitConnectionException;
@@ -305,22 +306,32 @@ final class SchemaLockGuard
         if (! $events instanceof Dispatcher) {
             return;
         }
+        $remover = Closure::bind(function (string $eventName, callable $owned): void {
+            if (! isset($this->listeners[$eventName]) || ! is_array($this->listeners[$eventName])) {
+                return;
+            }
+            $filtered = array_values(array_filter(
+                $this->listeners[$eventName],
+                static fn (mixed $listener): bool => $listener !== $owned,
+            ));
+            if ($filtered === []) {
+                unset($this->listeners[$eventName]);
+            } else {
+                $this->listeners[$eventName] = $filtered;
+            }
+        }, $events, Dispatcher::class);
+
+        if (! $remover instanceof Closure) {
+            return;
+        }
+
         foreach ([
             ConnectionEstablished::class => $connectionListener,
             QueryExecuted::class => $queryListener,
             MigrationStarted::class => $startedListener,
             MigrationEnded::class => $endedListener,
         ] as $eventName => $owned) {
-            $raw = $events->getRawListeners()[$eventName] ?? [];
-            $events->forget($eventName);
-            if (! is_array($raw)) {
-                continue;
-            }
-            foreach ($raw as $listener) {
-                if ($listener !== $owned && (is_callable($listener) || (is_string($listener) && class_exists($listener)))) {
-                    $events->listen($eventName, $listener);
-                }
-            }
+            $remover($eventName, $owned);
         }
     }
 }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Flex\Runtime\Observability;
 
+use InvalidArgumentException;
+
 /**
  * Product-neutral OpenTelemetry & structured-log PII / secret redactor (S17 compliant).
  *
@@ -114,7 +116,18 @@ final readonly class OtelPiiRedactor
         array $preserveKeys = self::DEFAULT_PRESERVE_KEYS,
         private bool $redactTenDigitTaxId = false,
         private int $maxDepth = 16,
+        private int $maxInputBytes = 16_384,
     ) {
+        foreach ($this->extraSensitiveKeyPatterns as $pattern) {
+            if ($pattern !== '' && @preg_match($pattern, '') === false) {
+                throw new InvalidArgumentException("Invalid extraSensitiveKeyPatterns regex: [{$pattern}].");
+            }
+        }
+        foreach ($this->extraValueDetectors as $kind => $pattern) {
+            if ($pattern !== '' && @preg_match($pattern, '') === false) {
+                throw new InvalidArgumentException("Invalid extraValueDetectors regex for [{$kind}]: [{$pattern}].");
+            }
+        }
         $lookup = [];
         foreach ($preserveKeys as $key) {
             $normalized = strtolower(trim($key));
@@ -146,13 +159,22 @@ final readonly class OtelPiiRedactor
         if ($value === '') {
             return '';
         }
+        if (strlen($value) > $this->maxInputBytes) {
+            return '[REDACTED:oversize]';
+        }
 
         $sanitized = $value;
         if (self::looksLikeSqlStatement($sanitized)) {
             $sanitized = $this->sanitizeSqlStatement($sanitized);
+            if ($sanitized === '[REDACTED:unscannable]') {
+                return $sanitized;
+            }
         }
         if (self::looksLikeStackTrace($sanitized)) {
             $sanitized = $this->sanitizeStackTrace($sanitized);
+            if ($sanitized === '[REDACTED:unscannable]') {
+                return $sanitized;
+            }
         }
 
         return $this->redactPiiInText($sanitized);
@@ -232,40 +254,54 @@ final readonly class OtelPiiRedactor
 
     private function sanitizeSqlStatement(string $sql): string
     {
-        // Replace dollar-quoted and single-quoted string literals first.
-        $sql = (string) preg_replace('/\$\$[\s\S]*?\$\$/', "'[REDACTED:sql_literal]'", $sql);
-        $sql = (string) preg_replace("/'(?:''|[^'])*'/", "'[REDACTED:sql_literal]'", $sql);
+        if (strlen($sql) > $this->maxInputBytes) {
+            return '[REDACTED:oversize]';
+        }
 
-        // Redact raw numeric literals inside VALUES(...) / IN(...) / comparison predicates.
-        $sql = (string) preg_replace(
-            '/(?i)\b(IN|VALUES)\s*\(([^()]+)\)/',
-            '$1([REDACTED:sql_bind])',
-            $sql,
-        );
-        $sql = (string) preg_replace(
-            '/([=<>!]\s*)(-?\d+(?:\.\d+)?)\b/',
-            '$1[REDACTED:sql_bind]',
-            $sql,
-        );
+        // Replace tagged/untagged dollar-quoted, PostgreSQL E'...', and single-quoted string literals first.
+        $steps = [
+            ['/\$([A-Za-z_]\w*)?\$[\s\S]*?\$\1\$/', "'[REDACTED:sql_literal]'"],
+            ["/\\bE'(?:\\\\.|''|[^'\\\\])*'/i", "'[REDACTED:sql_literal]'"],
+            ["/'(?:''|[^'])*'/", "'[REDACTED:sql_literal]'"],
+            ['/(?i)\b(IN|VALUES)\s*\(([^()]+)\)/', '$1([REDACTED:sql_bind])'],
+            ['/([=<>!]\s*)(-?\d+(?:\.\d+)?)\b/', '$1[REDACTED:sql_bind]'],
+        ];
+
+        foreach ($steps as [$pattern, $replacement]) {
+            $replaced = self::safePregReplace($pattern, $replacement, $sql);
+            if ($replaced === null) {
+                return '[REDACTED:unscannable]';
+            }
+            $sql = $replaced;
+        }
 
         return $sql;
     }
 
     private function sanitizeStackTrace(string $trace): string
     {
+        if (strlen($trace) > $this->maxInputBytes) {
+            return '[REDACTED:oversize]';
+        }
+
         // Strip call arguments from PHP stack trace frames like: #0 /app/foo.php(42): Bar->baz('pii', 123)
         // Match greedily to the frame's closing parenthesis at end-of-line so nested ')' in arguments never leak.
-        return (string) preg_replace(
+        $replaced = self::safePregReplace(
             '/(#\d+\s+[^\r\n]+?:\s+[^\r\n(]+)\([^\r\n]*\)(?=\r?$)/m',
             '$1([REDACTED:trace_args])',
             $trace,
         );
+
+        return $replaced ?? '[REDACTED:unscannable]';
     }
 
     private function redactPiiInText(string $text): string
     {
         if ($text === '') {
             return '';
+        }
+        if (strlen($text) > $this->maxInputBytes) {
+            return '[REDACTED:oversize]';
         }
 
         // 1. Shield valid W3C traceparent and UUIDs (including UUIDv7) so numeric PII checks never corrupt them.
@@ -279,81 +315,116 @@ final readonly class OtelPiiRedactor
             return $token;
         };
 
-        $work = (string) preg_replace_callback(self::TRACEPARENT_PATTERN, $shieldCallback, $text);
-        $work = (string) preg_replace_callback(self::UUID_PATTERN, $shieldCallback, $work);
+        $work = self::safePregReplaceCallback(self::TRACEPARENT_PATTERN, $shieldCallback, $text);
+        if ($work === null) {
+            return '[REDACTED:unscannable]';
+        }
+        $work = self::safePregReplaceCallback(self::UUID_PATTERN, $shieldCallback, $work);
+        if ($work === null) {
+            return '[REDACTED:unscannable]';
+        }
 
         // 2. Redact credentials/DSNs/tokens embedded in values.
-        $work = (string) preg_replace(self::URL_DSN_PATTERN, '[REDACTED:dsn]', $work);
-        $work = (string) preg_replace(self::BEARER_PATTERN, '[REDACTED:secret]', $work);
-        $work = (string) preg_replace(self::JWT_PATTERN, '[REDACTED:secret]', $work);
-
-        // 3. Redact email addresses.
-        $work = (string) preg_replace(self::EMAIL_PATTERN, '[REDACTED:email]', $work);
+        foreach ([
+            [self::URL_DSN_PATTERN, '[REDACTED:dsn]'],
+            [self::BEARER_PATTERN, '[REDACTED:secret]'],
+            [self::JWT_PATTERN, '[REDACTED:secret]'],
+            [self::EMAIL_PATTERN, '[REDACTED:email]'],
+        ] as [$pattern, $replacement]) {
+            $work = self::safePregReplace($pattern, $replacement, $work);
+            if ($work === null) {
+                return '[REDACTED:unscannable]';
+            }
+        }
 
         // 4. Redact Luhn-valid payment card numbers (13..19 digits).
-        $work = (string) preg_replace_callback(
+        $work = self::safePregReplaceCallback(
             self::CARD_CANDIDATE_PATTERN,
             static function (array $match): string {
-                $digits = (string) preg_replace('/\D+/', '', $match[0]);
-                if (self::isValidLuhn($digits)) {
+                $digits = preg_replace('/\D+/', '', $match[0]);
+                if ($digits === null) {
                     return '[REDACTED:card]';
                 }
 
-                return $match[0];
+                return self::isValidLuhn($digits) ? '[REDACTED:card]' : $match[0];
             },
             $work,
         );
+        if ($work === null) {
+            return '[REDACTED:unscannable]';
+        }
 
         // 5. Redact 12-digit personal tax IDs with valid 2-digit control checksum.
-        $work = (string) preg_replace_callback(
+        $work = self::safePregReplaceCallback(
             self::TAX_ID_12_PATTERN,
             static fn (array $match): string => self::isValidTaxId12($match[1]) ? '[REDACTED:inn_12]' : $match[0],
             $work,
         );
+        if ($work === null) {
+            return '[REDACTED:unscannable]';
+        }
 
         // 6. Redact 11-digit social insurance IDs with valid control checksum.
-        $work = (string) preg_replace_callback(
+        $work = self::safePregReplaceCallback(
             self::SOCIAL_ID_11_PATTERN,
             static function (array $match): string {
-                $digits = (string) preg_replace('/\D+/', '', $match[1]);
+                $digits = preg_replace('/\D+/', '', $match[1]);
+                if ($digits === null) {
+                    return '[REDACTED:snils]';
+                }
 
                 return self::isValidSocialId11($digits) ? '[REDACTED:snils]' : $match[0];
             },
             $work,
         );
+        if ($work === null) {
+            return '[REDACTED:unscannable]';
+        }
 
         // 7. Redact phone numbers (10..15 digits in E.164 / local telephone formats).
-        $work = (string) preg_replace_callback(
+        $work = self::safePregReplaceCallback(
             self::PHONE_PATTERN,
             static function (array $match): string {
-                $digits = (string) preg_replace('/\D+/', '', $match[0]);
+                $digits = preg_replace('/\D+/', '', $match[0]);
+                if ($digits === null) {
+                    return '[REDACTED:phone]';
+                }
                 $len = strlen($digits);
 
                 return ($len >= 10 && $len <= 15) ? '[REDACTED:phone]' : $match[0];
             },
             $work,
         );
+        if ($work === null) {
+            return '[REDACTED:unscannable]';
+        }
 
         // 8. Redact passport series + number (4+6 or 2+2+6 format).
-        $work = (string) preg_replace(self::PASSPORT_PATTERN, '[REDACTED:passport]', $work);
+        $work = self::safePregReplace(self::PASSPORT_PATTERN, '[REDACTED:passport]', $work);
+        if ($work === null) {
+            return '[REDACTED:unscannable]';
+        }
 
         // 9. Optional 10-digit legal-entity tax ID redaction controlled by host policy.
         if ($this->redactTenDigitTaxId) {
-            $work = (string) preg_replace_callback(
+            $work = self::safePregReplaceCallback(
                 self::TAX_ID_10_PATTERN,
                 static fn (array $match): string => self::isValidTaxId10($match[1]) ? '[REDACTED:inn_10]' : $match[0],
                 $work,
             );
+            if ($work === null) {
+                return '[REDACTED:unscannable]';
+            }
         }
 
-        // 10. Extra host-configured regex detectors injected via DI.
+        // 10. Extra host-configured regex detectors injected via DI (fail closed on PCRE errors).
         foreach ($this->extraValueDetectors as $kind => $pattern) {
             if ($kind === '' || $pattern === '') {
                 continue;
             }
-            $replaced = preg_replace($pattern, '[REDACTED:'.$kind.']', $work);
-            if ($replaced !== null) {
-                $work = $replaced;
+            $work = self::safePregReplace($pattern, '[REDACTED:'.$kind.']', $work);
+            if ($work === null) {
+                return '[REDACTED:unscannable]';
             }
         }
 
@@ -363,6 +434,29 @@ final readonly class OtelPiiRedactor
         }
 
         return $work;
+    }
+
+    private static function safePregReplace(string $pattern, string $replacement, string $subject): ?string
+    {
+        $replaced = @preg_replace($pattern, $replacement, $subject);
+        if ($replaced === null || preg_last_error() !== PREG_NO_ERROR) {
+            return null;
+        }
+
+        return $replaced;
+    }
+
+    /**
+     * @param  callable(array<int|string, string>): string  $callback
+     */
+    private static function safePregReplaceCallback(string $pattern, callable $callback, string $subject): ?string
+    {
+        $replaced = @preg_replace_callback($pattern, $callback, $subject);
+        if ($replaced === null || preg_last_error() !== PREG_NO_ERROR) {
+            return null;
+        }
+
+        return $replaced;
     }
 
     private function normalizeAttributeKey(string $key): string

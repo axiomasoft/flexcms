@@ -28,6 +28,7 @@ use Flex\Foundation\Data\Contracts\DataScopeCodec;
 use Flex\Foundation\Data\Data\DataScope;
 use Flex\Foundation\Data\Laravel\JsonDocuments;
 use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Kernel\Support\TypedValue;
 use Flex\Workflow\Contracts\EngineAdapter;
 use Flex\Workflow\Data\EngineEffectRef;
 use Flex\Workflow\Data\EngineProvider;
@@ -84,19 +85,19 @@ final readonly class StartIntentWorker
 
     private function run(object $row, Connection $outer, DataScope $owner): void
     {
-        $id = Value::text(Value::field(row: $row, name: 'id'));
-        $digest = Value::text(Value::field(row: $row, name: 'payload_hash'));
-        $effectKey = Value::text(Value::field(row: $row, name: 'effect_key'));
-        $state = Value::text(Value::field(row: $row, name: 'state'));
-        $prior = Value::text(Value::field(row: $row, name: 'prior_state'));
+        $id = TypedValue::text(TypedValue::field(row: $row, name: 'id'));
+        $digest = TypedValue::text(TypedValue::field(row: $row, name: 'payload_hash'));
+        $effectKey = TypedValue::text(TypedValue::field(row: $row, name: 'effect_key'));
+        $state = TypedValue::text(TypedValue::field(row: $row, name: 'state'));
+        $prior = TypedValue::text(TypedValue::field(row: $row, name: 'prior_state'));
 
         try {
-            $scope = $this->codec->decode(Value::map(json_decode(Value::text(Value::field(row: $row, name: 'scope_json')), true, flags: JSON_THROW_ON_ERROR)));
-            $proof = new StoredWorkProof(owner: WorkflowIntentStore::OWNER, reference: WorkflowIntentStore::proofReference(id: $id, digest: $digest, effectKey: $effectKey), seal: Value::text(Value::field(row: $row, name: 'scope_seal')));
+            $scope = $this->codec->decode(TypedValue::map(json_decode(TypedValue::text(TypedValue::field(row: $row, name: 'scope_json')), true, flags: JSON_THROW_ON_ERROR)));
+            $proof = new StoredWorkProof(owner: WorkflowIntentStore::OWNER, reference: WorkflowIntentStore::proofReference(id: $id, digest: $digest, effectKey: $effectKey), seal: TypedValue::text(TypedValue::field(row: $row, name: 'scope_seal')));
             $this->runner->runStored(scope: $scope, proof: $proof, work: function (TenantContext $context) use ($scope, $row, $state, $prior, $digest, $effectKey, $id): void {
                 $db = $this->database->connection();
                 $this->current->assert(scope: $scope, connection: $db);
-                $namespace = Value::text(Value::field(row: $row, name: 'provider_namespace'));
+                $namespace = TypedValue::text(TypedValue::field(row: $row, name: 'provider_namespace'));
                 $effect = new ProviderEffectRef(accountId: $scope->accountId, accountIncarnation: $scope->accountIncarnation, workspaceId: $scope->workspaceId, owner: WorkflowIntentStore::OWNER, providerNamespace: $namespace, effectKey: $effectKey);
                 $status = $this->effects->inspect($effect);
 
@@ -120,15 +121,15 @@ final readonly class StartIntentWorker
                     throw new UnsupportedWorkflowCapability('The captured workflow definition and provider are unavailable.');
                 }
 
-                if (Value::integer(Value::field(row: $row, name: 'attempt')) > 5) {
+                if (TypedValue::integer(TypedValue::field(row: $row, name: 'attempt')) > 5) {
                     $this->intents->compareAndSet(db: $db, scope: $scope, row: $row, expectedState: $state, changes: ['state' => 'failed', 'lease_until' => null]);
 
                     return;
                 }
 
                 $ticket = ReferenceWrites::reserveEffect(scope: $scope, attempt: new ProviderAttempt(
-                    effect: $effect, ownerRef: $id, claimToken: Value::text(Value::field(row: $row, name: 'claim_token')), attempt: Value::integer(Value::field(row: $row, name: 'attempt')),
-                    deadline: new DateTimeImmutable(Value::text(Value::field(row: $row, name: 'lease_until')), new DateTimeZone('UTC')), digest: $digest,
+                    effect: $effect, ownerRef: $id, claimToken: TypedValue::text(TypedValue::field(row: $row, name: 'claim_token')), attempt: TypedValue::integer(TypedValue::field(row: $row, name: 'attempt')),
+                    deadline: new DateTimeImmutable(TypedValue::text(TypedValue::field(row: $row, name: 'lease_until')), new DateTimeZone('UTC')), digest: $digest,
                     singleInstanceReference: true,
                 ), producer: 'flexcms/workflow', ledger: $this->effects);
 
@@ -156,7 +157,7 @@ final readonly class StartIntentWorker
 
     private function recover(Connection $db, DataScope $scope, object $row, string $state, ?ProviderEffectStatus $status): void
     {
-        if ($status === null || Value::field(row: $row, name: 'claim_token') !== $status->claimToken) {
+        if ($status === null || TypedValue::field(row: $row, name: 'claim_token') !== $status->claimToken) {
             $this->intents->compareAndSet(db: $db, scope: $scope, row: $row, expectedState: $state, changes: [
                 'state' => $state === 'sending' ? 'unknown' : 'retry-scheduled',
                 'due_at' => $state === 'sending' ? null : WorkflowIntentStore::time($this->clock->now()),
@@ -190,7 +191,7 @@ final readonly class StartIntentWorker
     {
         $status = $this->effects->inspect($effect);
 
-        if ($status === null || $status->ticket->id !== Value::field(row: $row, name: 'provider_ticket')) {
+        if ($status === null || $status->ticket->id !== TypedValue::field(row: $row, name: 'provider_ticket')) {
             $this->release(db: $db, scope: $scope, row: $row, state: $state, poll: false);
 
             return;
@@ -208,7 +209,7 @@ final readonly class StartIntentWorker
             || $observation->kind === ProviderObservationKind::Permanent
             || $observation->kind === ProviderObservationKind::Absent
             || ($observation->kind === ProviderObservationKind::Accepted
-                && ($state === 'unknown' || Value::field(row: $row, name: 'provider_instance') !== $observation->reference)))) {
+                && ($state === 'unknown' || TypedValue::field(row: $row, name: 'provider_instance') !== $observation->reference)))) {
             $this->project(db: $db, scope: $scope, row: $row, state: $state, status: $status);
 
             return;
@@ -220,7 +221,7 @@ final readonly class StartIntentWorker
             return;
         }
 
-        $instance = Value::field(row: $row, name: 'provider_instance');
+        $instance = TypedValue::field(row: $row, name: 'provider_instance');
 
         try {
             $result = $engine->reconcile(new EngineEffectRef(scope: $scope, providerNamespace: $effect->providerNamespace, effectKey: $effect->effectKey, instanceRef: is_string($instance) ? $instance : null));
@@ -306,7 +307,7 @@ final readonly class StartIntentWorker
             ProviderObservationKind::Unknown => 'unknown',
         };
         $retry = in_array($next, ['accepted', 'retry-scheduled', 'unknown'], true);
-        $instance = in_array($next, ['accepted', 'confirmed'], true) ? $observation->reference : Value::field(row: $row, name: 'provider_instance');
+        $instance = in_array($next, ['accepted', 'confirmed'], true) ? $observation->reference : TypedValue::field(row: $row, name: 'provider_instance');
 
         if ($this->intents->compareAndSet(db: $db, scope: $scope, row: $row, expectedState: $state, changes: [
             'state' => $next,
@@ -317,26 +318,26 @@ final readonly class StartIntentWorker
         ])) {
             // The external obligation is released only after the owner projection commits.
             if ($next !== 'accepted') {
-                $this->admission->settle(ticket: $ticket, evidence: new AttemptEvidence(outcome: $next === 'unknown' ? 'unknown' : 'reconciled', reference: Value::text(Value::field(row: $row, name: 'id'))));
+                $this->admission->settle(ticket: $ticket, evidence: new AttemptEvidence(outcome: $next === 'unknown' ? 'unknown' : 'reconciled', reference: TypedValue::text(TypedValue::field(row: $row, name: 'id'))));
             }
         }
     }
 
     public function request(TenantContext $context, DataScope $scope, object $row, string $digest, string $effectKey): TriggerRequest
     {
-        $payload = Value::map(json_decode(Value::text(Value::field(row: $row, name: 'payload')), true, flags: JSON_THROW_ON_ERROR));
+        $payload = TypedValue::map(json_decode(TypedValue::text(TypedValue::field(row: $row, name: 'payload')), true, flags: JSON_THROW_ON_ERROR));
         $request = new TriggerRequest(
             context: $context,
             scope: $scope,
-            module: Value::text(Value::field(row: $row, name: 'module')),
-            entityHandle: Value::text($payload['entity_handle'] ?? null),
-            eventId: Value::text($payload['event_id'] ?? null),
-            eventName: Value::text($payload['event_name'] ?? null),
-            subjectRef: Value::text(Value::field(row: $row, name: 'subject_ref')),
-            definitionRef: Value::text(Value::field(row: $row, name: 'definition_ref')),
-            versionRef: Value::text(Value::field(row: $row, name: 'version_ref')),
+            module: TypedValue::text(TypedValue::field(row: $row, name: 'module')),
+            entityHandle: TypedValue::text($payload['entity_handle'] ?? null),
+            eventId: TypedValue::text($payload['event_id'] ?? null),
+            eventName: TypedValue::text($payload['event_name'] ?? null),
+            subjectRef: TypedValue::text(TypedValue::field(row: $row, name: 'subject_ref')),
+            definitionRef: TypedValue::text(TypedValue::field(row: $row, name: 'definition_ref')),
+            versionRef: TypedValue::text(TypedValue::field(row: $row, name: 'version_ref')),
             scalarSnapshot: JsonDocuments::capture($payload['scalar_snapshot'] ?? null),
-            requestKey: Value::text(Value::field(row: $row, name: 'request_key')),
+            requestKey: TypedValue::text(TypedValue::field(row: $row, name: 'request_key')),
             effectKey: $effectKey,
         );
         $stamp = $this->app->make(SqlWorkflowBinding::class)->definitionStamp($request);
@@ -344,7 +345,7 @@ final readonly class StartIntentWorker
         if (! WorkflowDefinitionStamp::matches(stored: $payload, stamp: $stamp)
             || $request->definitionRef !== ($payload['definition_ref'] ?? null)
             || $request->subjectRef !== ($payload['subject_ref'] ?? null)
-            || Value::field(row: $row, name: 'provider_namespace') !== ($payload['provider_namespace'] ?? null)
+            || TypedValue::field(row: $row, name: 'provider_namespace') !== ($payload['provider_namespace'] ?? null)
             || ! hash_equals($digest, WorkflowDefinitionStamp::payloadHash(kind: 'trigger', requestKey: $request->requestKey, canonical: WorkflowDefinitionStamp::canonicalPayload($payload)))) {
             throw new UnsupportedWorkflowCapability('The captured workflow intent failed its pinned definition check.');
         }

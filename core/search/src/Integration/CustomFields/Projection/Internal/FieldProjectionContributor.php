@@ -14,18 +14,19 @@ use Flex\Foundation\Data\Data\FieldSelection;
 use Flex\Foundation\Data\Data\RecordRef;
 use Flex\Foundation\Data\Enums\FieldUse;
 use Flex\Search\Errors\Exceptions\SearchWitnessChanged;
+use Flex\Search\Projection\Contracts\BatchSearchProjectionContributor;
 use Flex\Search\Projection\Contracts\ProjectionSnapshotCapabilities;
-use Flex\Search\Projection\Contracts\SearchProjectionContributor;
 use Flex\Search\Projection\Data\ProjectedValues;
 use Flex\Search\Projection\Data\ProjectionContext;
 use Flex\Search\Projection\Data\ProjectionField;
 use Flex\Search\Projection\Data\ProjectionFields;
 use Flex\Search\Projection\Data\ProjectionSelection;
+use Flex\Search\Projection\Data\RecordRefs;
 use Flex\Search\Projection\Enums\FieldType;
 use Packman\Attributes\Internal;
 
 #[Internal]
-final readonly class FieldProjectionContributor implements ProjectionSnapshotCapabilities, SearchProjectionContributor
+final readonly class FieldProjectionContributor implements BatchSearchProjectionContributor, ProjectionSnapshotCapabilities
 {
     public function __construct(private FieldProjectionCatalogue $catalogue, private FieldValues $values, private FieldCatalogue $visibleCatalogue, private FieldFilter $filters) {}
 
@@ -81,8 +82,22 @@ final readonly class FieldProjectionContributor implements ProjectionSnapshotCap
 
     public function project(ProjectionContext $context, RecordRef $record, ProjectionSelection $selection): ProjectedValues
     {
-        if ($record->entity !== $context->entity->value) {
-            throw SearchWitnessChanged::changed();
+        return $this->projectMany($context, new RecordRefs([$record]), $selection)[$record->id] ?? new ProjectedValues([]);
+    }
+
+    public function projectMany(ProjectionContext $context, RecordRefs $records, ProjectionSelection $selection): array
+    {
+        if ($records->records === []) {
+            return [];
+        }
+
+        /** @var array<string, RecordRef> $expectedById */
+        $expectedById = [];
+        foreach ($records->records as $ref) {
+            if ($ref->entity !== $context->entity->value || isset($expectedById[$ref->id])) {
+                throw SearchWitnessChanged::changed();
+            }
+            $expectedById[$ref->id] = $ref;
         }
 
         $schema = $this->catalogue->snapshot(scope: $context->scope, entity: $context->entity);
@@ -96,30 +111,35 @@ final readonly class FieldProjectionContributor implements ProjectionSnapshotCap
         }
 
         if ($selected === []) {
-            return new ProjectedValues([]);
+            return [];
         }
 
-        $snapshot = $this->values->readMany(scope: $context->scope, records: new RecordSelection([$record]), selection: new FieldSelection($selected))->items[0] ?? null;
+        $batch = $this->values->readMany(scope: $context->scope, records: new RecordSelection($records->records), selection: new FieldSelection($selected));
+        $results = [];
 
-        if ($snapshot === null) {
-            return new ProjectedValues([]);
-        }
-
-        if ($snapshot->record->entity !== $record->entity || $snapshot->record->id !== $record->id || $snapshot->schemaRevision->value !== $schema->revision->value) {
-            throw SearchWitnessChanged::changed();
-        }
-
-        $values = [];
-        foreach ($snapshot->values as $id => $value) {
-            $decoded = json_decode($value->document->canonicalJson, flags: JSON_THROW_ON_ERROR);
-
-            if (! in_array($id, $selected, true) || (! is_string($decoded) && ! is_bool($decoded) && ! is_int($decoded) && $decoded !== null)) {
+        foreach ($batch->items as $snapshot) {
+            $id = $snapshot->record->id;
+            if ($snapshot->record->entity !== $context->entity->value
+                || ! isset($expectedById[$id])
+                || isset($results[$id])
+                || $snapshot->schemaRevision->value !== $schema->revision->value) {
                 throw SearchWitnessChanged::changed();
             }
-            $values[$id] = $decoded;
+
+            $values = [];
+            foreach ($snapshot->values as $fieldId => $value) {
+                $decoded = json_decode($value->document->canonicalJson, flags: JSON_THROW_ON_ERROR);
+
+                if (! in_array($fieldId, $selected, true) || (! is_string($decoded) && ! is_bool($decoded) && ! is_int($decoded) && $decoded !== null)) {
+                    throw SearchWitnessChanged::changed();
+                }
+                $values[$fieldId] = $decoded;
+            }
+
+            $results[$id] = new ProjectedValues($values);
         }
 
-        return new ProjectedValues($values);
+        return $results;
     }
 
     private static function type(string $type): ?FieldType

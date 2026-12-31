@@ -7,6 +7,7 @@ namespace Flex\Operations\Cost\Internal;
 use DateInterval;
 use DateTimeImmutable;
 use DateTimeInterface;
+use Flex\Kernel\Support\TypedValue;
 use Flex\Operations\Cost\Contracts\BudgetReservation;
 use Flex\Operations\Cost\Contracts\DurableOperationBudget;
 use Flex\Operations\Cost\Data\ActualCost;
@@ -106,7 +107,7 @@ final readonly class SqlOperationBudget implements DurableOperationBudget
         sort($keys, SORT_STRING);
 
         if ($row->keys !== JsonCanonical::encode($keys) || $row->recipe_hash !== $cost->recipeHash
-            || DatabaseValue::integer($row->estimate) !== $this->toMicroUnits(units: $cost->units, label: 'estimated cost')) {
+            || TypedValue::integer($row->estimate) !== $this->toMicroUnits(units: $cost->units, label: 'estimated cost')) {
             throw new RuntimeException('Budget attempt ID has conflicting evidence.');
         }
 
@@ -154,12 +155,12 @@ final readonly class SqlOperationBudget implements DurableOperationBudget
             if ($existing !== null) {
                 if (! in_array($existing->state, ['held', 'abandoned', 'rejected'], true)
                     || $existing->keys !== $encodedKeys || $existing->recipe_hash !== $cost->recipeHash
-                    || DatabaseValue::integer($existing->estimate) !== $estimate) {
+                    || TypedValue::integer($existing->estimate) !== $estimate) {
                     throw new RuntimeException('Budget attempt ID has conflicting evidence.');
                 }
 
                 if ($existing->state !== 'rejected') {
-                    if (DatabaseValue::integer($existing->charged) !== $estimate) {
+                    if (TypedValue::integer($existing->charged) !== $estimate) {
                         throw new RuntimeException('Budget attempt retained an inconsistent charge.');
                     }
 
@@ -255,8 +256,8 @@ final readonly class SqlOperationBudget implements DurableOperationBudget
                 return;
             }
 
-            $state = DatabaseValue::text(DatabaseValue::field(row: $reservation, name: 'state'));
-            $storedCharge = DatabaseValue::integer(DatabaseValue::field(row: $reservation, name: 'charged'));
+            $state = TypedValue::text(TypedValue::field(row: $reservation, name: 'state'));
+            $storedCharge = TypedValue::integer(TypedValue::field(row: $reservation, name: 'charged'));
 
             if ($state === $outcome && $storedCharge === $charged) {
                 return;
@@ -274,7 +275,7 @@ final readonly class SqlOperationBudget implements DurableOperationBudget
 
             $now = $this->clock->now();
 
-            if ($this->date(DatabaseValue::field(row: $reservation, name: 'expires_at')) <= $now) {
+            if ($this->date(TypedValue::field(row: $reservation, name: 'expires_at')) <= $now) {
                 $this->connection->table(self::ReservationTable)
                     ->where('id', $id)
                     ->where('state', 'held')
@@ -283,7 +284,7 @@ final readonly class SqlOperationBudget implements DurableOperationBudget
                 return;
             }
 
-            $keys = JsonCanonical::decode(DatabaseValue::text(DatabaseValue::field(row: $reservation, name: 'keys')));
+            $keys = JsonCanonical::decode(TypedValue::text(TypedValue::field(row: $reservation, name: 'keys')));
 
             if (! is_array($keys) || ! array_is_list($keys) || count($keys) !== 4) {
                 throw new RuntimeException('Budget reservation contains invalid bucket keys.');
@@ -304,12 +305,12 @@ final readonly class SqlOperationBudget implements DurableOperationBudget
 
             sort($keys, SORT_STRING);
             $rows = $this->lockedBuckets($keys);
-            $estimate = DatabaseValue::integer(DatabaseValue::field(row: $reservation, name: 'estimate'));
+            $estimate = TypedValue::integer(TypedValue::field(row: $reservation, name: 'estimate'));
             $adjustment = $estimate - $charged;
 
             foreach ($rows as $key => $row) {
                 $available = $this->refilledAvailable(row: $row, now: $now);
-                $capacity = DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'capacity'));
+                $capacity = TypedValue::integer(TypedValue::field(row: $row, name: 'capacity'));
                 $next = $adjustment >= 0
                     ? min($capacity, $this->add(left: $available, right: $adjustment))
                     : $this->subtract(left: $available, right: -$adjustment);
@@ -352,7 +353,7 @@ final readonly class SqlOperationBudget implements DurableOperationBudget
         $indexed = [];
 
         foreach ($rows as $row) {
-            $indexed[DatabaseValue::text(DatabaseValue::field($row, 'key'))] = $row;
+            $indexed[TypedValue::text(TypedValue::field($row, 'key'))] = $row;
         }
 
         return $indexed;
@@ -360,15 +361,15 @@ final readonly class SqlOperationBudget implements DurableOperationBudget
 
     private function refilledAvailable(object $row, DateTimeImmutable $now): int
     {
-        $available = DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'available'));
-        $capacity = DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'capacity'));
-        $elapsed = max(0, $this->epochMicroseconds($now) - $this->epochMicroseconds($this->date(DatabaseValue::field(row: $row, name: 'last_refill_at'))));
+        $available = TypedValue::integer(TypedValue::field(row: $row, name: 'available'));
+        $capacity = TypedValue::integer(TypedValue::field(row: $row, name: 'capacity'));
+        $elapsed = max(0, $this->epochMicroseconds($now) - $this->epochMicroseconds($this->date(TypedValue::field(row: $row, name: 'last_refill_at'))));
 
         if ($elapsed === 0 || $available >= $capacity) {
             return min($available, $capacity);
         }
 
-        $rate = DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'refill_rate'));
+        $rate = TypedValue::integer(TypedValue::field(row: $row, name: 'refill_rate'));
         $refill = $elapsed > intdiv(PHP_INT_MAX, $rate) ? PHP_INT_MAX : $elapsed * $rate;
 
         return min($capacity, $this->add(left: $available, right: $refill));
@@ -376,7 +377,7 @@ final readonly class SqlOperationBudget implements DurableOperationBudget
 
     private function monotonicTime(object $row, DateTimeImmutable $now): DateTimeImmutable
     {
-        $previous = $this->date(DatabaseValue::field(row: $row, name: 'last_refill_at'));
+        $previous = $this->date(TypedValue::field(row: $row, name: 'last_refill_at'));
 
         return $now >= $previous ? $now : $previous;
     }
@@ -455,6 +456,6 @@ final readonly class SqlOperationBudget implements DurableOperationBudget
     {
         return $value instanceof DateTimeInterface
             ? DateTimeImmutable::createFromInterface($value)
-            : new DateTimeImmutable(DatabaseValue::text($value));
+            : new DateTimeImmutable(TypedValue::text($value, strictString: true));
     }
 }

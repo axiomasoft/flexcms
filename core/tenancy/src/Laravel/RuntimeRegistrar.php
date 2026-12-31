@@ -13,6 +13,7 @@ use Flex\Foundation\Context\Contracts\WorkScopeDirectory;
 use Flex\Foundation\Context\Laravel\WorkAuthentication;
 use Flex\Foundation\Context\Laravel\WorkQueueHandlers;
 use Flex\Foundation\Storage\Contracts\TenantStorage;
+use Flex\Kernel\Runtime\WorkerStateRegistry;
 use Flex\Tenancy\Account\Internal\Jobs\CreateDatabaseFromTemplate;
 use Flex\Tenancy\Identity\Internal\Jobs\SyncIdentityToAccount;
 use Flex\Tenancy\Impersonation\Internal\ImpersonatedModelWriteGuard;
@@ -68,6 +69,11 @@ final class RuntimeRegistrar implements PackageRegistrar
         );
 
         $app->singleton(TenantRuntimeManager::class);
+        $app->afterResolving(TenantRuntimeManager::class, static function (TenantRuntimeManager $manager, Application $app): void {
+            if ($app->bound(WorkerStateRegistry::class)) {
+                $app->make(WorkerStateRegistry::class)->register($manager);
+            }
+        });
         $app->singleton(TenancyManager::class, static fn (Application $app): TenantRuntimeManager => $app->make(TenantRuntimeManager::class));
         $app->scoped(WorkPrincipalAuthority::class, MembershipWorkPrincipal::class);
         $app->bind(CentralWorkRunner::class, static fn (Application $app): CentralWorkRunner => new CloudCentralWorkRunner(

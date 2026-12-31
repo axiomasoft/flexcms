@@ -11,6 +11,7 @@ use AzGuard\Kernel\Decision\AccessRequest;
 use AzGuard\Kernel\Identity\AccessScope;
 use AzGuard\Kernel\Identity\PermissionKey;
 use Flex\Access\Contracts\AccessChecker;
+use Flex\Access\Contracts\AccessDecider;
 use Flex\Access\Data\AccessDecision;
 use Flex\Access\Data\RecordContext;
 use Flex\Access\Enums\PrincipalKind;
@@ -30,7 +31,7 @@ use Packman\Modules\Data\Entities\EntityDefinition;
  * Direct AzGuard-backed AccessChecker and ScopeResolver (zero legacy matrix engine).
  */
 #[Internal]
-final readonly class PanelAccessChecker implements AccessChecker, ScopeResolver
+final readonly class PanelAccessChecker implements AccessChecker, AccessDecider, ScopeResolver
 {
     public function __construct(
         private AzGuard $authorization,

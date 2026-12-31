@@ -22,7 +22,7 @@ use Flex\Chat\Internal\CoreXTenantContextBridge;
 use Flex\Chat\Internal\InstalledChatCapabilities;
 use Flex\Chat\Schema\ChatomMigrationResolver;
 use Flex\Foundation\Context\ExecutionContextRunner;
-use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Schema\Contracts\VendorMigrationResolver;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Foundation\Application;
@@ -91,7 +91,7 @@ final class ChatServiceProvider extends ServiceProvider
 
         if (class_exists(PanelContributionRegistry::class)) {
             $this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry): void {
-                $registry->enableFeature('chat');
+                $registry->installFeature('chat');
                 $registry->register(ChatPanelContribution::contribution());
             });
         }

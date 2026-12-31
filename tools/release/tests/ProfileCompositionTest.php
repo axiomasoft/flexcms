@@ -59,7 +59,6 @@ final class ProfileCompositionTest extends TestCase
         $actual = $this->probe();
         self::assertSame([], (new InspectBoot)->handle($plan, new BootCapture($actual))->errors);
         self::assertSame(['flexcms/dam', 'flexcms/'.$input->profile], $actual['modules']);
-        self::assertSame($input->profile === 'store', isset($plan->writers['price']));
         self::assertSame($input->profile === 'studio', class_exists(Yaml::class));
     }
 
@@ -98,15 +97,15 @@ final class ProfileCompositionTest extends TestCase
     /**
      * @return iterable<string, array{0: string}>
      */
-    public static function storeCaches(): iterable
+    public static function foreignCaches(): iterable
     {
-        yield 'full Store cache' => ['full'];
-        yield 'without storefront' => ['commerz'];
-        yield 'storefront alone' => ['storefront'];
+        yield 'full foreign cache' => ['full'];
+        yield 'without external key' => ['external'];
+        yield 'external alone' => ['alone'];
     }
 
-    #[DataProvider('storeCaches')]
-    public function test_direct_boot_with_store_cache(string $variant): void
+    #[DataProvider('foreignCaches')]
+    public function test_direct_boot_with_foreign_cache(string $variant): void
     {
         $configPath = '/store-cache/config.php';
         self::assertFileExists($configPath);
@@ -115,12 +114,10 @@ final class ProfileCompositionTest extends TestCase
         };
         $config = $loadConfig($configPath);
         self::assertIsArray($config);
-        self::assertArrayHasKey('storefront', $config);
-        self::assertArrayHasKey('commerz-sales', $config);
-        if ($variant === 'commerz') {
+        if ($variant === 'external') {
             unset($config['storefront']);
-        } elseif ($variant === 'storefront') {
-            $config = array_filter($config, static fn (mixed $key): bool => ! is_string($key) || preg_match('/^commerz\b/i', $key) !== 1, ARRAY_FILTER_USE_KEY);
+        } elseif ($variant === 'alone') {
+            $config = array_filter($config, static fn (mixed $key): bool => ! is_string($key) || preg_match('/^storefront$/i', $key) !== 1, ARRAY_FILTER_USE_KEY);
         }
         $cache = tempnam(sys_get_temp_dir(), 'config-');
         self::assertIsString($cache);
@@ -223,7 +220,7 @@ final class ProfileCompositionTest extends TestCase
         yield 'undefined version' => ['zero', 'invalid package'];
         yield 'cycle' => ['cycle', 'cycle'];
         yield 'CRM' => ['crm', 'excluded'];
-        yield 'commerce in CMS' => ['store', 'commerce'];
+        yield 'external vendor in CMS' => ['external_vendor', 'vendor'];
     }
 
     #[DataProvider('corruptions')]
@@ -273,12 +270,11 @@ final class ProfileCompositionTest extends TestCase
             case 'crm':
                 $pack['name'] = 'products/flex-crm';
                 break;
-            case 'store':
-                $storeLock = readJson('/repo/editions/store/composer.lock');
-                $store = array_column(asArray($storeLock['packages'] ?? null), null, 'name');
-                $commerz = asArray($store['axiomasoft/commerz'] ?? null);
-                $packages['axiomasoft/commerz'] = $commerz;
-                $root['axiomasoft/commerz'] = asString($commerz['version'] ?? null);
+            case 'external_vendor':
+                $pack['name'] = 'axiomasoft/external-addon';
+                $pack['version'] = '0.1.0';
+                $root['axiomasoft/external-addon'] = '0.1.0';
+                break;
         }
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage($reason);
@@ -290,15 +286,11 @@ final class ProfileCompositionTest extends TestCase
         $plan = (new CompileProfile)->handle($this->input());
         $facts = $this->probe();
         $facts['discovery'] = [];
-        $configKeys = asArray($facts['configKeys'] ?? []);
-        $configKeys[] = 'Commerz-extra';
-        $facts['configKeys'] = $configKeys;
         $registrations = asArray($facts['registrations'] ?? []);
         $registrations[] = ['unexpected', $plan->providers()[0], true];
         $facts['registrations'] = $registrations;
         $errors = (new InspectBoot)->handle($plan, new BootCapture($facts))->errors;
         self::assertContains('unexpected discovery', $errors);
-        self::assertContains('unexpected configKeys', $errors);
         self::assertContains('registration trace drift', $errors);
     }
 

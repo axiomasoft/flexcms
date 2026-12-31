@@ -8,7 +8,7 @@ use Closure;
 use Flex\Foundation\Data\Data\DataScope;
 use Flex\Foundation\Data\Data\EntityHandle;
 use Flex\Foundation\Messaging\Data\MessageEnvelope;
-use Flex\Search\Internal\Value;
+use Flex\Kernel\Support\TypedValue;
 use Flex\Search\Lane\Contracts\SearchMappingInvalidations;
 use Flex\Search\Projection\Contracts\SearchProjectionContributor;
 use Flex\Search\Projection\Data\ProjectionContext;
@@ -43,7 +43,7 @@ final readonly class MappingJournal implements SearchMappingInvalidations
 
         // Derive the required mapping from current owners. Delivery order cannot regress it.
         $mapping = ($this->projection)()->describe(new ProjectionContext(scope: $event->scope, entity: $entity))->revision;
-        $active = $lane->active_generation === null ? null : LaneStore::generation(db: $writer, lane: $lane, number: Value::integer($lane->active_generation))
+        $active = $lane->active_generation === null ? null : LaneStore::generation(db: $writer, lane: $lane, number: TypedValue::integer($lane->active_generation))
             ->where('state', 'active')->value('mapping_digest');
 
         $pending = (clone $requests)->where('state', 'requested');

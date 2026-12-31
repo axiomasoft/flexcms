@@ -35,7 +35,7 @@ final class InspectBoot
         $framework = array_values(array_filter(asArray($expected['framework'] ?? null, 'missing framework boot list'), 'is_string'));
         $loaded = array_values(array_filter([...$framework, ...$plan->providers()], 'is_string'));
         $errors = [];
-        $schema = asArray($expected[$plan->profile === 'store' ? 'store' : 'cms'] ?? null, 'missing schema boot list');
+        $schema = asArray($expected['cms'] ?? null, 'missing schema boot list');
         /** @var list<array{0: string, 1: string, 2: bool}> $registrations */
         $registrations = asArray($facts['registrations'] ?? null, 'missing registrations');
         if ($plan->release !== []) {
@@ -66,9 +66,6 @@ final class InspectBoot
         }
         $modules = array_keys($plan->modules());
         $expectedPlugins = asArray($expected['plugins'] ?? null, 'missing expected plugins');
-        if ($plan->profile === 'store' && isset($expected['storePlugins']) && is_array($expected['storePlugins'])) {
-            $expectedPlugins = $expected['storePlugins'];
-        }
         if ($plan->release !== []) {
             $releasePlugins = is_array($expected['releasePlugins'] ?? null) ? $expected['releasePlugins'] : [];
             $expectedPlugins += $releasePlugins;
@@ -83,28 +80,17 @@ final class InspectBoot
                 $errors[] = "unexpected $key";
             }
         }
-        $trace = $plan->profile === 'store' ? 'storeTrace' : 'cmsTrace';
-        if (hash('sha256', json_encode($registrations, JSON_THROW_ON_ERROR)) !== ($expected[$trace] ?? null)) {
+        if (hash('sha256', json_encode($registrations, JSON_THROW_ON_ERROR)) !== ($expected['cmsTrace'] ?? null)) {
             $errors[] = 'registration trace drift';
         }
         if (hash('sha256', json_encode($facts['bootDeferred'] ?? null, JSON_THROW_ON_ERROR)) !== ($expected['bootDeferred'] ?? null)) {
             $errors[] = 'unexpected deferred services';
         }
         $keys = $facts['configKeys'] ?? null;
-        $commerce = $plan->profile === 'store' ? [
-            'commerz', 'commerz-catalog', 'commerz-inventory', 'commerz-pricing',
-            'commerz-sales', 'commerz-shipping', 'storefront',
-        ] : [];
         $strKeys = is_array($keys) ? array_values(array_filter($keys, 'is_string')) : [];
-        $matched = is_array($keys) ? preg_grep('/^commerz\b|^storefront$/i', $strKeys) : false;
         if (! is_array($keys) || count($strKeys) !== count($keys)
-            || array_diff(['corex', 'corex-access', 'packman', 'modules'], $strKeys) !== []
-            || ! is_array($matched) || array_values($matched) !== $commerce) {
+            || array_diff(['corex', 'corex-access', 'packman', 'modules'], $strKeys) !== []) {
             $errors[] = 'unexpected configKeys';
-        }
-        unset($facts['configKeys']);
-        if ($plan->profile !== 'store' && preg_match('~commerz|storefront~i', json_encode($facts, JSON_THROW_ON_ERROR)) === 1) {
-            $errors[] = 'commerce outside store';
         }
 
         return new BootDiff($errors);

@@ -35,13 +35,13 @@ final class QuerySession
 {
     private int $remaining;
 
-    private string $binding;
+    private string $binding = '';
 
-    private LoadedHits $returned;
+    private ?LoadedHits $returned = null;
 
     private ?SearchPage $produced = null;
 
-    private string $identity;
+    private string $identity = '';
 
     /** @var ?array{mapping:string,generation:string,witness:string,position:string} */
     private ?array $continuation = null;
@@ -109,6 +109,9 @@ final class QuerySession
         $plan = $this->plan();
 
         if ($this->binding !== $this->binding($plan)) {
+            throw SearchWitnessChanged::changed();
+        }
+        if (! $this->returned instanceof LoadedHits) {
             throw SearchWitnessChanged::changed();
         }
         $live = $this->hydrator->hydrate(context: $this->context, plan: $plan, query: $this->query, candidates: $this->returned->candidates);

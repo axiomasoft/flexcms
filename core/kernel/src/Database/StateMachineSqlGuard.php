@@ -6,6 +6,7 @@ namespace Flex\Kernel\Database;
 
 use Flex\Kernel\Database\Sql\SqlStatementAnalysis;
 use Flex\Kernel\Database\Sql\SqlStatementAnalyzer;
+use Flex\Kernel\Runtime\Resettable;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
 use Throwable;
@@ -15,7 +16,7 @@ use WeakMap;
  * Instance-scoped transaction-local guard token manager enforcing the single-write-path
  * invariant for state transitions across PHP execution and PostgreSQL SQL guards.
  */
-final class StateMachineSqlGuard
+final class StateMachineSqlGuard implements Resettable
 {
     public const string DEFAULT_GUC_NAME = 'chassis.fsm_guard_token';
 
@@ -45,6 +46,12 @@ final class StateMachineSqlGuard
 
     public function __construct()
     {
+        $this->connectionStacks = new WeakMap;
+    }
+
+    public function reset(): void
+    {
+        $this->localStack = [];
         $this->connectionStacks = new WeakMap;
     }
 

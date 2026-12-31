@@ -13,6 +13,7 @@ use Flex\Foundation\Context\Contracts\ProviderEffectRecovery;
 use Flex\Foundation\Context\Data\ProviderEffectStatus;
 use Flex\Foundation\Context\Enums\ProviderObservationKind;
 use Flex\Foundation\Data\Data\DataScope;
+use Flex\Kernel\Support\TypedValue;
 use Flex\Operations\Validation\Laravel\JsonCanonical;
 use Flex\Webhooks\Contracts\WebhookDeliveryStore;
 use Flex\Webhooks\Data\WebhookDelivery;
@@ -97,12 +98,12 @@ final readonly class SqlWebhookDeliveryStore implements WebhookDeliveryStore
                 return null;
             }
 
-            $attempt = DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'attempt')) + 1;
+            $attempt = TypedValue::integer(TypedValue::field(row: $row, name: 'attempt')) + 1;
             $leaseUntil = $now->add(new DateInterval("PT{$this->leaseSeconds}S"));
             $changed = $this->scoped($scope)
-                ->where('id', DatabaseValue::text(DatabaseValue::field(row: $row, name: 'id')))
-                ->where('status', DatabaseValue::text(DatabaseValue::field(row: $row, name: 'status')))
-                ->where('attempt', DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'attempt')))
+                ->where('id', TypedValue::text(TypedValue::field(row: $row, name: 'id'), strictString: true))
+                ->where('status', TypedValue::text(TypedValue::field(row: $row, name: 'status'), strictString: true))
+                ->where('attempt', TypedValue::integer(TypedValue::field(row: $row, name: 'attempt')))
                 ->whereNull('lease_owner')
                 ->update([
                     'status' => 'claimed',
@@ -118,8 +119,8 @@ final readonly class SqlWebhookDeliveryStore implements WebhookDeliveryStore
             }
 
             $this->connection->table('sys_api_webhook_attempts')->insert([
-                'id' => substr(hash('sha256', DatabaseValue::text(DatabaseValue::field(row: $row, name: 'id')).'|'.$attempt), 0, 32),
-                'delivery_id' => DatabaseValue::field(row: $row, name: 'id'),
+                'id' => substr(hash('sha256', TypedValue::text(TypedValue::field(row: $row, name: 'id'), strictString: true).'|'.$attempt), 0, 32),
+                'delivery_id' => TypedValue::field(row: $row, name: 'id'),
                 'attempt' => $attempt,
                 'lease_owner' => $worker,
                 'started_at' => $now,
@@ -130,7 +131,7 @@ final readonly class SqlWebhookDeliveryStore implements WebhookDeliveryStore
                 'error_code' => null,
             ]);
 
-            return $this->delivery($this->requiredRow(DatabaseValue::text(DatabaseValue::field(row: $row, name: 'id'))));
+            return $this->delivery($this->requiredRow(TypedValue::text(TypedValue::field(row: $row, name: 'id'), strictString: true)));
         }, $this->transactionAttempts());
     }
 
@@ -157,21 +158,22 @@ final readonly class SqlWebhookDeliveryStore implements WebhookDeliveryStore
             }
 
             $subscription = $this->connection->table('sys_api_webhook_subscriptions')
+                ->where(WebhookDeliveryScope::logical($scope))
                 ->where('id', $delivery->subscriptionId)
                 ->first();
 
             if ($subscription === null
-                || DatabaseValue::text($subscription->status) !== 'active'
-                || DatabaseValue::integer($subscription->revision) !== $delivery->subscriptionRevision
-                || ! hash_equals(DatabaseValue::text($subscription->endpoint_url), $delivery->endpointSnapshot)
-                || ! hash_equals(DatabaseValue::text($subscription->topic), $delivery->topic)
-                || DatabaseValue::integer($subscription->topic_version) !== $delivery->topicVersion) {
+                || TypedValue::text($subscription->status, strictString: true) !== 'active'
+                || TypedValue::integer($subscription->revision) !== $delivery->subscriptionRevision
+                || ! hash_equals(TypedValue::text($subscription->endpoint_url, strictString: true), $delivery->endpointSnapshot)
+                || ! hash_equals(TypedValue::text($subscription->topic, strictString: true), $delivery->topic)
+                || TypedValue::integer($subscription->topic_version) !== $delivery->topicVersion) {
                 $this->rejectClaim(delivery: $delivery, error: WebhookFailureReason::EndpointChanged, now: $now);
 
                 return null;
             }
 
-            $decoded = JsonCanonical::decode(DatabaseValue::text($subscription->key_refs));
+            $decoded = JsonCanonical::decode(TypedValue::text($subscription->key_refs, strictString: true));
 
             if (! is_array($decoded) || ! array_is_list($decoded) || $decoded === [] || count($decoded) > 2
                 || array_filter($decoded, is_string(...)) !== $decoded) {
@@ -190,6 +192,7 @@ final readonly class SqlWebhookDeliveryStore implements WebhookDeliveryStore
             $this->assertScope($scope);
             $now = $this->clock->now();
             $subscription = $this->connection->table('sys_api_webhook_subscriptions')
+                ->where(WebhookDeliveryScope::logical($scope))
                 ->where('id', $delivery->subscriptionId)->where('status', 'active')
                 ->where('revision', $delivery->subscriptionRevision)->lockForUpdate()->first();
 
@@ -202,7 +205,9 @@ final readonly class SqlWebhookDeliveryStore implements WebhookDeliveryStore
             return $this->scoped($scope)->where('id', $delivery->id)
                 ->where('status', 'claimed')->where('claim_token', $delivery->claimToken)
                 ->where('lease_until', '>', $now)->update([
-                    'status' => 'sending', 'provider_ticket' => $ticket,
+                    'status' => 'sending',
+                    'provider_ticket' => $ticket,
+                    'lease_until' => $now->add(new DateInterval("PT{$this->leaseSeconds}S")),
                 ]) === 1;
         });
     }
@@ -224,8 +229,8 @@ final readonly class SqlWebhookDeliveryStore implements WebhookDeliveryStore
         ($this->receiptRecovery)()->assertReceipt($status, $this->connection);
         $row = $this->providerQuery(status: $status, linked: false)->first();
 
-        if ($row === null || DatabaseValue::field(row: $row, name: 'provider_ticket') === $status->ticket->id || DatabaseValue::field(row: $row, name: 'claim_token') === $status->claimToken
-            || ! in_array(DatabaseValue::field(row: $row, name: 'status'), ['claimed', 'retry', 'dead', 'quarantined'], true)) {
+        if ($row === null || TypedValue::field(row: $row, name: 'provider_ticket') === $status->ticket->id || TypedValue::field(row: $row, name: 'claim_token') === $status->claimToken
+            || ! in_array(TypedValue::field(row: $row, name: 'status'), ['claimed', 'retry', 'dead', 'quarantined'], true)) {
             return false;
         }
         $delivery = $this->delivery($row);
@@ -409,9 +414,9 @@ final readonly class SqlWebhookDeliveryStore implements WebhookDeliveryStore
         $this->lockClaimQuery($query);
 
         foreach ($query->get() as $row) {
-            $reason = DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'attempt')) >= $this->retry->maxAttempts()
+            $reason = TypedValue::integer(TypedValue::field(row: $row, name: 'attempt')) >= $this->retry->maxAttempts()
                 ? WebhookFailureReason::RetryExhausted : WebhookFailureReason::RetryHorizonExhausted;
-            $this->scoped($scope)->where('id', DatabaseValue::field(row: $row, name: 'id'))->where('status', DatabaseValue::field(row: $row, name: 'status'))->update([
+            $this->scoped($scope)->where('id', TypedValue::field(row: $row, name: 'id'))->where('status', TypedValue::field(row: $row, name: 'status'))->update([
                 'status' => 'dead', 'finished_at' => $now, 'last_error' => $reason->value,
             ]);
         }
@@ -566,7 +571,7 @@ final readonly class SqlWebhookDeliveryStore implements WebhookDeliveryStore
 
     private function delivery(object $row): WebhookDelivery
     {
-        $decodedScope = JsonCanonical::decode(DatabaseValue::text(DatabaseValue::field(row: $row, name: 'scope')));
+        $decodedScope = JsonCanonical::decode(TypedValue::text(TypedValue::field(row: $row, name: 'scope'), strictString: true));
 
         if (! is_array($decodedScope)) {
             throw new RuntimeException('Stored webhook scope must be an object.');
@@ -580,35 +585,35 @@ final readonly class SqlWebhookDeliveryStore implements WebhookDeliveryStore
         }
 
         return new WebhookDelivery(
-            id: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'id')),
-            subscriptionId: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'subscription_id')),
-            subscriptionRevision: DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'subscription_revision')),
-            eventId: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'event_id')),
-            topic: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'topic')),
-            topicVersion: DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'topic_version')),
-            major: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'major')),
-            endpointSnapshot: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'endpoint_snapshot')),
+            id: TypedValue::text(TypedValue::field(row: $row, name: 'id'), strictString: true),
+            subscriptionId: TypedValue::text(TypedValue::field(row: $row, name: 'subscription_id'), strictString: true),
+            subscriptionRevision: TypedValue::integer(TypedValue::field(row: $row, name: 'subscription_revision')),
+            eventId: TypedValue::text(TypedValue::field(row: $row, name: 'event_id'), strictString: true),
+            topic: TypedValue::text(TypedValue::field(row: $row, name: 'topic'), strictString: true),
+            topicVersion: TypedValue::integer(TypedValue::field(row: $row, name: 'topic_version')),
+            major: TypedValue::text(TypedValue::field(row: $row, name: 'major'), strictString: true),
+            endpointSnapshot: TypedValue::text(TypedValue::field(row: $row, name: 'endpoint_snapshot'), strictString: true),
             scope: $scope,
-            body: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'body')),
-            bodyHash: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'body_hash')),
-            status: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'status')),
-            attempt: DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'attempt')),
-            replayCount: DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'replay_count')),
-            leaseOwner: DatabaseValue::field(row: $row, name: 'lease_owner') !== null ? DatabaseValue::text(DatabaseValue::field(row: $row, name: 'lease_owner')) : null,
-            leaseUntil: DatabaseValue::field(row: $row, name: 'lease_until') !== null ? $this->instant(DatabaseValue::field(row: $row, name: 'lease_until')) : null,
-            nextAttemptAt: $this->instant(DatabaseValue::field(row: $row, name: 'next_attempt_at')),
-            createdAt: $this->instant(DatabaseValue::field(row: $row, name: 'created_at')),
-            finishedAt: DatabaseValue::field(row: $row, name: 'finished_at') !== null ? $this->instant(DatabaseValue::field(row: $row, name: 'finished_at')) : null,
-            expiresAt: $this->instant(DatabaseValue::field(row: $row, name: 'expires_at')),
-            effectKey: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'effect_key')),
-            scopeSeal: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'scope_seal')),
-            claimToken: DatabaseValue::field(row: $row, name: 'claim_token') === null ? null : DatabaseValue::text(DatabaseValue::field(row: $row, name: 'claim_token')),
-            providerTicket: DatabaseValue::field(row: $row, name: 'provider_ticket') === null ? null : DatabaseValue::text(DatabaseValue::field(row: $row, name: 'provider_ticket')),
-            providerRef: DatabaseValue::field(row: $row, name: 'provider_ref') === null ? null : DatabaseValue::text(DatabaseValue::field(row: $row, name: 'provider_ref')),
-            replayOf: DatabaseValue::field(row: $row, name: 'replay_of') === null ? null : DatabaseValue::text(DatabaseValue::field(row: $row, name: 'replay_of')),
-            eventSource: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'event_source')),
-            replayId: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'replay_id')),
-            lastError: DatabaseValue::field(row: $row, name: 'last_error') !== null ? DatabaseValue::text(DatabaseValue::field(row: $row, name: 'last_error')) : null,
+            body: TypedValue::text(TypedValue::field(row: $row, name: 'body'), strictString: true),
+            bodyHash: TypedValue::text(TypedValue::field(row: $row, name: 'body_hash'), strictString: true),
+            status: TypedValue::text(TypedValue::field(row: $row, name: 'status'), strictString: true),
+            attempt: TypedValue::integer(TypedValue::field(row: $row, name: 'attempt')),
+            replayCount: TypedValue::integer(TypedValue::field(row: $row, name: 'replay_count')),
+            leaseOwner: TypedValue::field(row: $row, name: 'lease_owner') !== null ? TypedValue::text(TypedValue::field(row: $row, name: 'lease_owner'), strictString: true) : null,
+            leaseUntil: TypedValue::field(row: $row, name: 'lease_until') !== null ? $this->instant(TypedValue::field(row: $row, name: 'lease_until')) : null,
+            nextAttemptAt: $this->instant(TypedValue::field(row: $row, name: 'next_attempt_at')),
+            createdAt: $this->instant(TypedValue::field(row: $row, name: 'created_at')),
+            finishedAt: TypedValue::field(row: $row, name: 'finished_at') !== null ? $this->instant(TypedValue::field(row: $row, name: 'finished_at')) : null,
+            expiresAt: $this->instant(TypedValue::field(row: $row, name: 'expires_at')),
+            effectKey: TypedValue::text(TypedValue::field(row: $row, name: 'effect_key'), strictString: true),
+            scopeSeal: TypedValue::text(TypedValue::field(row: $row, name: 'scope_seal'), strictString: true),
+            claimToken: TypedValue::field(row: $row, name: 'claim_token') === null ? null : TypedValue::text(TypedValue::field(row: $row, name: 'claim_token'), strictString: true),
+            providerTicket: TypedValue::field(row: $row, name: 'provider_ticket') === null ? null : TypedValue::text(TypedValue::field(row: $row, name: 'provider_ticket'), strictString: true),
+            providerRef: TypedValue::field(row: $row, name: 'provider_ref') === null ? null : TypedValue::text(TypedValue::field(row: $row, name: 'provider_ref'), strictString: true),
+            replayOf: TypedValue::field(row: $row, name: 'replay_of') === null ? null : TypedValue::text(TypedValue::field(row: $row, name: 'replay_of'), strictString: true),
+            eventSource: TypedValue::text(TypedValue::field(row: $row, name: 'event_source'), strictString: true),
+            replayId: TypedValue::text(TypedValue::field(row: $row, name: 'replay_id'), strictString: true),
+            lastError: TypedValue::field(row: $row, name: 'last_error') !== null ? TypedValue::text(TypedValue::field(row: $row, name: 'last_error'), strictString: true) : null,
         );
     }
 
@@ -622,6 +627,6 @@ final readonly class SqlWebhookDeliveryStore implements WebhookDeliveryStore
             return DateTimeImmutable::createFromInterface($value);
         }
 
-        return new DateTimeImmutable(DatabaseValue::text($value));
+        return new DateTimeImmutable(TypedValue::text($value, strictString: true));
     }
 }

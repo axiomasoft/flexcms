@@ -17,8 +17,8 @@ use Flex\Dam\Internal\Jobs\ConvertMedia;
 use Flex\Dam\Internal\MediaBlobs;
 use Flex\Dam\Internal\MediaOperationStore;
 use Flex\Dam\Internal\Support\MediaOptions;
-use Flex\Dam\Internal\Value;
 use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Kernel\Support\TypedValue;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Database\Connection;
 use Packman\Attributes\Internal;
@@ -58,7 +58,7 @@ final readonly class ConversionCoordinator
             if ($file === null || $file->state !== 'ready') {
                 throw new MediaOperationConflict('Conversion source unavailable.');
             }
-            $ref = new MediaConversionRef(id: $this->operations->conversionKey(scope: $scope, fileId: $fileId, profileKey: $profile->key, profileDigest: $digest, sourceVersion: Value::integer($file->version)), fileId: $fileId, profile: $profile->key);
+            $ref = new MediaConversionRef(id: $this->operations->conversionKey(scope: $scope, fileId: $fileId, profileKey: $profile->key, profileDigest: $digest, sourceVersion: TypedValue::integer($file->version)), fileId: $fileId, profile: $profile->key);
             $conversion = $this->connection->table('med_conversions')->where([
                 ...$identity,
                 'file_id' => $fileId,
@@ -71,7 +71,7 @@ final readonly class ConversionCoordinator
                 if ($conversion->state === 'superseded') {
                     // A deployment rollback may reactivate a previously retired digest.
                     $this->connection->table('med_conversions')->where('id', $conversion->id)->update(['state' => 'pending', 'updated_at' => $this->clock->now()]);
-                    $this->enqueue(fileId: $fileId, profileKey: $profile->key, profileDigest: $digest, sourceVersion: Value::integer($file->version));
+                    $this->enqueue(fileId: $fileId, profileKey: $profile->key, profileDigest: $digest, sourceVersion: TypedValue::integer($file->version));
                 }
 
                 if ($this->operations->conversionOrigin(fileId: $fileId, profileKey: $profile->key, operationKey: $ref->id) === null) {
@@ -91,7 +91,7 @@ final readonly class ConversionCoordinator
                 'created_at' => $this->clock->now(),
                 'updated_at' => $this->clock->now(),
             ]);
-            $this->enqueue(fileId: $fileId, profileKey: $profile->key, profileDigest: $digest, sourceVersion: Value::integer($file->version));
+            $this->enqueue(fileId: $fileId, profileKey: $profile->key, profileDigest: $digest, sourceVersion: TypedValue::integer($file->version));
 
             return $ref;
         });

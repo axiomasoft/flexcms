@@ -7,6 +7,7 @@ namespace Flex\Media;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Dam\Contracts\AssetConversionResolver;
 use Flex\Dam\Contracts\AssetManager;
+use Flex\Dam\Contracts\AssetPicker;
 use Flex\Dam\Contracts\AssetUsageProvider;
 use Flex\Dam\Events\AssetRevoked;
 use Flex\Media\Delivery\CdnPurgeAdapter;
@@ -25,8 +26,9 @@ use Flex\Media\Publication\PreparePagePlacements;
 use Flex\Media\Usage\CmsPlacementUsageProvider;
 use Flex\Media\Usage\PlacementRepository;
 use Flex\Media\View\ImageComponent;
-use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Site\Contracts\SiteDirectory;
+use Illuminate\Container\Container;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
@@ -112,6 +114,7 @@ final class MediaServiceProvider extends ServiceProvider
             placements: $app->make(PlacementRepository::class),
             urls: $app->make(MediaUrlBuilder::class),
         ));
+        $this->app->scoped(AssetPicker::class, static fn (Application $app): AssetPicker => $app->make(MediaPicker::class));
 
         if (class_exists(PanelContributionRegistry::class)) {
             $this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry): void {
@@ -130,7 +133,12 @@ final class MediaServiceProvider extends ServiceProvider
         if ($this->app->bound(Dispatcher::class)) {
             $this->app->make(Dispatcher::class)->listen(
                 AssetRevoked::class,
-                [PurgeCdnOnAssetRevoked::class, 'handle'],
+                static function (AssetRevoked $event): void {
+                    $container = Container::getInstance();
+                    if ($container->bound(PurgeCdnOnAssetRevoked::class)) {
+                        $container->make(PurgeCdnOnAssetRevoked::class)->handle($event);
+                    }
+                },
             );
         }
 

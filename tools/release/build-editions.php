@@ -15,8 +15,8 @@ require_once __DIR__.'/EditionDistBuilder.php';
 require_once __DIR__.'/LocalAutoload.php';
 
 /**
- * Pure-PHP, 100% offline, deterministic release builder for all 4 editions:
- *   editions/cms, editions/store, editions/store-enterprise, editions/agency
+ * Pure-PHP, 100% offline, deterministic release builder for editions:
+ *   editions/cms, editions/agency
  *
  * Requires zero network, zero nested docker, zero python3, and never touches `extra/vendors/`
  * or includes `examples/*` or dev packages in production artifacts.
@@ -450,8 +450,11 @@ final class BuildEditions
         }
         if ($edition === 'cms' || $edition === 'agency') {
             foreach ($installedNames as $name) {
-                if (str_starts_with($name, 'axiomasoft/commerz') || str_starts_with($name, 'axiomasoft/chatom') || str_starts_with($name, 'flexstore/') || str_starts_with($name, 'flexchat/')) {
-                    throw new RuntimeException("Unexpected package '{$name}' in {$edition}");
+                if (str_starts_with($name, 'axiomasoft/') && preg_match('~^axiomasoft/(?:azguard|packman|tenant|vaulter)(?:-|$)~', $name) !== 1) {
+                    throw new RuntimeException("Unexpected vendor package '{$name}' in {$edition}");
+                }
+                if (str_starts_with($name, 'examples/')) {
+                    throw new RuntimeException("Unexpected example package '{$name}' in {$edition}");
                 }
             }
             if ($edition === 'agency' && ! isset($map['symfony/yaml'])) {
@@ -483,7 +486,7 @@ final class BuildEditions
                 throw new RuntimeException("Forbidden file in {$edition} artifact: {$rel}");
             }
             if ($edition === 'cms' || $edition === 'agency') {
-                if (str_starts_with($rel, 'vendor/axiomasoft/commerz') || str_starts_with($rel, 'products/store/') || str_starts_with($rel, 'vendor/axiomasoft/chatom') || str_starts_with($rel, 'products/chat/')) {
+                if (str_starts_with($rel, 'products/')) {
                     throw new RuntimeException("Cross-edition leakage in {$edition}: {$rel}");
                 }
             }

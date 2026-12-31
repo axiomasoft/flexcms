@@ -8,7 +8,7 @@ FlexCMS and FlexCRM share a single platform ontology of five canonical entities 
 |---|---|---|---|
 | **`App`** (`AppDescriptor`, `AppId`) | Deployable Laravel composition root mounting modules, routes, guards, and typed `AppSettingsDto` | `app/` (`classic`), `apps/<slug>/` (`modular-box` / `distributed`) | Yes: `rt_apps`, `rt_app_module_bindings` (`core/runtime`) |
 | **`Site`** (`SiteRef`, `SiteSettingsDto`) | CMS public web channel (domains, `path_prefix`, locales, theme, atomic release pointer) belonging to one `App` (`site_sites.app_id`) | `packages/site` (`ScopeDimension($tenantId, 'site', $siteId)`) | Yes: `site_groups`, `site_sites`, `site_bindings` |
-| **`Module`** (`ModuleDefinition` + `ModuleContract`) | Isolated domain unit with single-writer table ownership, operations, permissions, settings schema, events, and declarative UI contributions | `core/*`, `packages/*`, `modules/<cell>/<Name>/`, external Composer packages (`flexstore/*`) | Yes (strictly one writer package per table) |
+| **`Module`** (`ModuleDefinition` + `With*` facets) | Isolated domain unit with single-writer table ownership, operations, permissions, settings schema, events, and declarative UI contributions | `core/*`, `packages/*`, `modules/<cell>/<Name>/`, external Composer packages | Yes (strictly one writer package per table) |
 | **`Component`** | Typed reusable UI unit (`SsrBlock` \| `AdminWidget` \| `SpaPlacement`) | `packages/blocks`, `core/admin-kit`, `<module>/blocks/`, SPA components | **No** (zero owned tables, zero direct SQL mutations) |
 | **`Package`** | Any Composer library declaring `extra.flexcms.layer` (`foundation` \| `platform` \| `cms`) | `core/*`, `packages/*`, `extra/vendors/*`, `vendor/*` | Optional |
 
@@ -36,21 +36,16 @@ Enforced dynamically by `tests/Arch/PackageDependencyArchTest.php` and `tests/Ar
 - **`extra/vendors/*` (6 read-only base vendors):**
   - 5 Composer ecosystems keeping canonical upstream `axiomasoft/*` package names: `packman`, `azguard`, `tenant`, `vaulter`, `chatom`.
   - 1 npm ecosystem: `themeply` (`@themeply/css`).
-  - Zero upward imports into `FlexCMS\*`, `FlexStore\*`, `FlexChat\*`, `FlexCrm\*`, or `App\*`.
+  - Zero upward imports into `Flex\*`, external product namespaces, `FlexCrm\*`, or `App\*`.
 - **`core/*` (28 `foundation` & `platform` packages) + `bootstrapper/`:**
   - `access`, `admin-kit`, `custom-fields`, `dam`, `extensions`, `foundation`, `identity`, `import-export`, `intl`, `kernel`, `notifications`, `operations`, `outbox`, `panels`, `runtime`, `scheduler`, `schema`, `sdk`, `search`, `setup`, `system`, `tenancy`, `testing`, `tools`, `trust`, `webhooks`, `wire`, `workflow`.
-  - Zero imports from `cms`-layer packages, `FlexStore\*`, `FlexChat\*`, `FlexCrm\*`, `Studio\*`, or `App\*`.
+  - Zero imports from `cms`-layer packages, external product namespaces, `FlexCrm\*`, `Studio\*`, or `App\*`.
   - `bootstrapper/src` and `core/trust/src/Verify` have zero `Illuminate\*` or `Laravel\*` dependencies.
 - **`packages/*` (10 `cms`-layer packages):**
   - `blocks`, `bundle`, `chat` (built-in over `chatom`), `content`, `forms`, `media`, `publication`, `render`, `seo` (built-in, revision-attached), `site`.
-  - Strictly acyclic DAG. Zero imports from `FlexStore\*`, `FlexChat\*`, `FlexCrm\*`, or `App\*`.
-  - `packages/blocks` has zero imports from `Content`, `Publication`, `Render`, `Store`, or `Chat`.
+  - Strictly acyclic DAG. Zero imports from external product namespaces, `FlexCrm\*`, or `App\*`.
+  - `packages/blocks` has zero imports from `Content`, `Publication`, `Render`, `Chat`, or external product namespaces.
   - `core/extensions` never imports `Publication`.
-- **3 Extracted External Repositories** (tagged at `pre-extraction-p09`, verified in `docs/extraction-receipts/*.json`):
-  - `flexstore` (commercial commerce platform).
-  - `flexcms-bitrix-migrate` (Bitrix migration package).
-  - `flexcms-search-meilisearch` (optional Meilisearch adapter).
-  - WordPress WXR migration has been permanently removed.
 - **3 Deterministic Editions & Signed Distribution:**
   - `editions/platform-core` (MIT foundation/platform subset), `editions/cms`, `editions/agency`.
   - Signed offline Composer `type: "artifact"` distribution (`build/platform-dist/`, built and verified by `tools/release/build-platform-dist.php` and `tools/release/verify-platform-dist.php`) using Ed25519 signatures over RFC 8785 JCS and `trust/keys.json` profiles (`prod`, `pipeline`, `dev`).
@@ -110,4 +105,4 @@ Topology is declared once per installation in `bootstrap/cache/flex-topology.php
 ## 7. Operations, OpenAPI & Opt-In MCP (`2025-11-25`)
 
 - Canonical mutations and queries execute via `core/operations` (`LocalOperationExecutor`, Draft-09 `Idempotency-Key` in `sys_api_idempotency`, RFC 9457 `application/problem+json`).
-- AI agents connect through `FlexCMS\Tools\Mcp\Laravel\McpToolEndpoint` (HTTP `/mcp/v1` and CLI `php artisan flex:mcp:serve` over `stdio`). Tools are opt-in via `#[McpExposure]`; `AiAgentPolicyGuard` hard-blocks `publish`, `delete`, `rbac`, `license`, and `recovery` actions (`403 ai_action_forbidden`).
+- AI agents connect through `Flex\Tools\Mcp\Laravel\McpToolEndpoint` (HTTP `/mcp/v1` and CLI `php artisan flex:mcp:serve` over `stdio`). Tools are opt-in via `#[McpExposure]`; `AiAgentPolicyGuard` hard-blocks `publish`, `delete`, `rbac`, `license`, and `recovery` actions (`403 ai_action_forbidden`).

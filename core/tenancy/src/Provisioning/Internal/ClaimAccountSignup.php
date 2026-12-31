@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Tenancy\Provisioning\Internal;
 
+use Flex\Kernel\Support\TypedValue;
 use Flex\Tenancy\Contracts\ProvisioningClaim;
 use Flex\Tenancy\Contracts\TemplateIntegrityVerifier;
 use Flex\Tenancy\Provisioning\Data\ClaimRequest;
@@ -114,7 +115,7 @@ final readonly class ClaimAccountSignup implements ProvisioningClaim
             throw new ClaimUnavailable('The pending account changed before reservation.');
         }
 
-        return new ClaimResult(accountId: DatabaseValue::text($candidate->id), replayed: false);
+        return new ClaimResult(accountId: TypedValue::text($candidate->id, strictString: true), replayed: false);
     }
 
     private function replayResult(stdClass $binding, ClaimRequest $request): ClaimResult
@@ -128,7 +129,7 @@ final readonly class ClaimAccountSignup implements ProvisioningClaim
             throw new ClaimConflict('The signup key is already bound to a different request.');
         }
 
-        return new ClaimResult(accountId: DatabaseValue::text($binding->id), replayed: true);
+        return new ClaimResult(accountId: TypedValue::text($binding->id, strictString: true), replayed: true);
     }
 
     private function lockAndVerifyTemplate(Connection $connection, QualifiedTemplate $qualifiedTemplate): void

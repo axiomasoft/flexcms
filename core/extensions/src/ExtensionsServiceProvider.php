@@ -10,7 +10,7 @@ use Flex\Extensions\Filament\ExtensionsPanelContribution;
 use Flex\Extensions\Internal\CompositeModuleDiscovery;
 use Flex\Extensions\Internal\StoredExtensionGrantRepository;
 use Flex\Extensions\Packman\HandlerPolicy;
-use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Registries\PanelContributionRegistry;
 use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Support\ServiceProvider;
 use Packman\Modules\Contracts\Definition\ModuleDiscovery;

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Flex\Foundation\Settings;
 
+use Flex\Foundation\Settings\Data\ResolvedSettingFlags;
+use Flex\Foundation\Settings\Data\SettingDefinition;
 use Flex\Foundation\Settings\Exceptions\SettingSecretDowngradeException;
 use InvalidArgumentException;
 
@@ -14,15 +16,7 @@ use InvalidArgumentException;
  */
 final class SettingsSchemaRegistry
 {
-    /**
-     * @var array<string, array{
-     *     isSecret: bool,
-     *     publicSafe: bool,
-     *     autoload: bool,
-     *     allowedLevels: list<string>|null,
-     *     envLocked: bool,
-     * }>
-     */
+    /** @var array<string, SettingDefinition> */
     private array $definitions = [];
 
     /** @var array<string, true> */
@@ -60,15 +54,20 @@ final class SettingsSchemaRegistry
         }
 
         $fqKey = $namespace.'.'.$settingKey;
-        $this->definitions[$fqKey] = [
-            'isSecret' => $isSecret,
-            'publicSafe' => $publicSafe,
-            'autoload' => $autoload,
-            'allowedLevels' => $allowedLevels,
-            'envLocked' => $envLocked || isset($this->envLocked[$fqKey]),
-        ];
+        $this->definitions[$fqKey] = new SettingDefinition(
+            isSecret: $isSecret,
+            publicSafe: $publicSafe,
+            autoload: $autoload,
+            allowedLevels: $allowedLevels,
+            envLocked: $envLocked || isset($this->envLocked[$fqKey]),
+        );
 
         return $this;
+    }
+
+    public function definition(string $namespace, string $settingKey): ?SettingDefinition
+    {
+        return $this->definitions[$namespace.'.'.$settingKey] ?? null;
     }
 
     /**
@@ -103,19 +102,17 @@ final class SettingsSchemaRegistry
     }
 
     /**
-     * Resolves authoritative flags for a write. Rejects secret downgrades, env-locked writes,
-     * and disallowed scope levels.
-     *
-     * @return array{isSecret: bool, publicSafe: bool, autoload: bool}
+     * Resolves authoritative flags for a write as a typed DTO. Rejects secret downgrades,
+     * env-locked writes, and disallowed scope levels.
      */
-    public function resolveFlagsForWrite(
+    public function resolveFlags(
         string $scopeType,
         string $namespace,
         string $settingKey,
-        bool $requestedSecret,
-        bool $requestedPublicSafe,
-        bool $requestedAutoload,
-    ): array {
+        bool $requestedSecret = false,
+        bool $requestedPublicSafe = false,
+        bool $requestedAutoload = false,
+    ): ResolvedSettingFlags {
         $fqKey = $namespace.'.'.$settingKey;
         if (isset($this->envLocked[$fqKey])) {
             throw new InvalidArgumentException("Setting [{$fqKey}] is locked by environment configuration.");
@@ -123,18 +120,18 @@ final class SettingsSchemaRegistry
 
         $def = $this->definitions[$fqKey] ?? null;
         if ($def === null) {
-            return [
-                'isSecret' => $requestedSecret,
-                'publicSafe' => $requestedPublicSafe,
-                'autoload' => $requestedAutoload,
-            ];
+            return new ResolvedSettingFlags(
+                isSecret: $requestedSecret,
+                publicSafe: $requestedPublicSafe,
+                autoload: $requestedAutoload,
+            );
         }
 
-        if ($def['envLocked']) {
+        if ($def->envLocked) {
             throw new InvalidArgumentException("Setting [{$fqKey}] is locked by environment configuration.");
         }
 
-        if ($def['allowedLevels'] !== null && ! in_array($scopeType, $def['allowedLevels'], true)) {
+        if (! $def->allowsScope($scopeType)) {
             throw new InvalidArgumentException(sprintf(
                 'Setting [%s] is not editable at scope level [%s].',
                 $fqKey,
@@ -142,7 +139,7 @@ final class SettingsSchemaRegistry
             ));
         }
 
-        if ($def['isSecret'] && ! $requestedSecret) {
+        if ($def->isSecret && ! $requestedSecret) {
             throw new SettingSecretDowngradeException(
                 $namespace,
                 $settingKey,
@@ -150,8 +147,8 @@ final class SettingsSchemaRegistry
             );
         }
 
-        $isSecret = $def['isSecret'] || $requestedSecret;
-        $publicSafe = $isSecret ? false : ($requestedPublicSafe && $def['publicSafe']);
+        $isSecret = $def->isSecret || $requestedSecret;
+        $publicSafe = $isSecret ? false : ($requestedPublicSafe && $def->publicSafe);
         $autoload = $isSecret ? false : $requestedAutoload;
 
         if ($isSecret && $requestedPublicSafe) {
@@ -161,22 +158,22 @@ final class SettingsSchemaRegistry
             throw new InvalidArgumentException("Secret setting [{$fqKey}] cannot be autoloaded.");
         }
 
-        return [
-            'isSecret' => $isSecret,
-            'publicSafe' => $publicSafe,
-            'autoload' => $autoload,
-        ];
+        return new ResolvedSettingFlags(
+            isSecret: $isSecret,
+            publicSafe: $publicSafe,
+            autoload: $autoload,
+        );
     }
 
     public function isEnvLocked(string $namespace, string $settingKey): bool
     {
         $fqKey = $namespace.'.'.$settingKey;
 
-        return isset($this->envLocked[$fqKey]) || (($this->definitions[$fqKey]['envLocked'] ?? false) === true);
+        return isset($this->envLocked[$fqKey]) || (($this->definitions[$fqKey]->envLocked ?? false) === true);
     }
 
     public function isSecret(string $namespace, string $settingKey): bool
     {
-        return ($this->definitions[$namespace.'.'.$settingKey]['isSecret'] ?? false) === true;
+        return ($this->definitions[$namespace.'.'.$settingKey]->isSecret ?? false) === true;
     }
 }

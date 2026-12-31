@@ -11,7 +11,6 @@ final class ZeroLegacyDirectoriesTest extends TestCase
     /** @var list<string> */
     private const array LEGACY_DIRECTORIES = [
         'extra/corex',
-        'extra/vendors/commerz',
         'tools/schema',
         'installer',
         'profiles',
@@ -20,13 +19,7 @@ final class ZeroLegacyDirectoriesTest extends TestCase
         'packages/media-publication',
         'packages/studio-pickup',
         'packages/storefront',
-        'packages/migrate',
         'core/chat',
-        'core/search-meilisearch',
-        'products/chat',
-        'products/store',
-        'editions/store',
-        'editions/store-enterprise',
         'app/Bridge',
         'app/Publication',
         'app/Compat/LegacySites',
@@ -52,7 +45,7 @@ final class ZeroLegacyDirectoriesTest extends TestCase
     public function test_all_legacy_and_extracted_directories_are_removed(): void
     {
         $root = dirname(__DIR__, 2);
-        self::assertCount(20, self::LEGACY_DIRECTORIES);
+        self::assertCount(13, self::LEGACY_DIRECTORIES);
         self::assertSame([], self::findLeftovers($root));
     }
 

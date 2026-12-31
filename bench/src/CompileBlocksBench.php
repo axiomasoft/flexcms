@@ -79,7 +79,7 @@ final class CompileBlocksBench
         ];
 
         $this->compiler = new CompileBlocks(
-            policy: new BlockCompilePolicy(['Commerz\\', 'FlexStore\\']),
+            policy: new BlockCompilePolicy(['App\\']),
         );
     }
 

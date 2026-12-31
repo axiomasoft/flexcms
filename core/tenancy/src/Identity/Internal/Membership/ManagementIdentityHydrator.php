@@ -8,7 +8,7 @@ use DateTimeImmutable;
 use DomainException;
 use Flex\Foundation\Context\Contracts\TenancyManager;
 use Flex\Foundation\Context\Data\AccountRef;
-use Flex\Tenancy\Identity\Internal\DatabaseValue;
+use Flex\Kernel\Support\TypedValue;
 use Flex\Tenancy\Identity\Internal\Models\User;
 use Illuminate\Database\ConnectionResolverInterface;
 use Packman\Attributes\Internal;
@@ -45,7 +45,7 @@ final readonly class ManagementIdentityHydrator
         $deny = $identity === null || ($identity->deleted_at ?? null) !== null
             || $account->status !== 'active' || ($account->deleted_at ?? null) !== null
             || $membership?->status !== 'active' || ($membership->deleted_at ?? null) !== null;
-        $ref = new AccountRef(id: $accountId, slug: DatabaseValue::text($account->slug ?? ''), status: DatabaseValue::text($account->status), features: [], limits: []);
+        $ref = new AccountRef(id: $accountId, slug: TypedValue::text($account->slug ?? '', strictString: true), status: TypedValue::text($account->status, strictString: true), features: [], limits: []);
 
         try {
             $this->tenancy->runFor(account: $ref, workspace: null, callback: function () use ($identityId, $identity, $deny): void {
@@ -71,7 +71,7 @@ final readonly class ManagementIdentityHydrator
                         return;
                     }
 
-                    $sourceTime = new DateTimeImmutable(DatabaseValue::text($identity->updated_at));
+                    $sourceTime = new DateTimeImmutable(TypedValue::text($identity->updated_at, strictString: true));
 
                     if ($existing?->synced_at !== null && $sourceTime <= $existing->synced_at) {
                         return;
@@ -114,9 +114,9 @@ final readonly class ManagementIdentityHydrator
 
         foreach ($ids as $id) {
             try {
-                $this->hydrate(identityId: $identityId, accountId: DatabaseValue::text($id));
+                $this->hydrate(identityId: $identityId, accountId: TypedValue::text($id, strictString: true));
             } catch (Throwable) {
-                $this->bookkeep(identityId: $identityId, accountId: DatabaseValue::text($id), status: 'failed');
+                $this->bookkeep(identityId: $identityId, accountId: TypedValue::text($id, strictString: true), status: 'failed');
             }
         }
     }

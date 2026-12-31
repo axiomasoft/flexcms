@@ -17,6 +17,11 @@
         <testsuite name="arch">
             <directory>tests/Arch</directory>
         </testsuite>
+        <testsuite name="octane">
+            <file>tests/Unit/Core/Runtime/WorkerStateRegistryTest.php</file>
+            <file>tests/Unit/Core/Runtime/OctaneWorkerIsolationTest.php</file>
+            <file>tests/Arch/OctaneSafetyArchTest.php</file>
+        </testsuite>
         <testsuite name="templates">
             <directory>tests/Feature/Templates</directory>
         </testsuite>

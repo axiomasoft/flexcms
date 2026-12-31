@@ -49,6 +49,7 @@ final readonly class FencedConsumer
         ?int $retryDelayOverrideSeconds = null,
         ?Closure $randomInt = null,
         private string $scopeColumn = 'scope_id',
+        private bool $strictContiguity = false,
     ) {
         if (preg_match(self::IDENTIFIER_PATTERN, $this->schema) !== 1) {
             throw new InvalidArgumentException(sprintf('Invalid consumer schema "%s".', $this->schema));
@@ -107,6 +108,14 @@ final readonly class FencedConsumer
                 $envelope = $delivery->envelope;
                 $streamKey = $envelope->orderingKey;
 
+                $expiresTs = strtotime($lease->expiresAtRaw);
+                if ($expiresTs !== false && $expiresTs - time() <= max(1, intdiv($leaseTtlSeconds, 2))) {
+                    $renewed = $leaseManager->renew($db, $lease, $leaseTtlSeconds);
+                    if ($renewed !== null) {
+                        $lease = $renewed;
+                    }
+                }
+
                 $currentAckedSeq = $batchAckedSeq[$streamKey] ?? $entry['lastAckedSeq'];
                 $expectedNext = $currentAckedSeq + 1;
                 $minOtherActive = $entry['minOtherActiveSeq'];
@@ -114,7 +123,7 @@ final readonly class FencedConsumer
                     && $minOtherActive > $currentAckedSeq
                     && $minOtherActive < $envelope->orderingSeq;
 
-                if ($this->enforceOrdering && ($hasEarlierPending || $envelope->orderingSeq > $expectedNext)) {
+                if ($this->enforceOrdering && ($hasEarlierPending || ($this->strictContiguity && $envelope->orderingSeq > $expectedNext))) {
                     $res = $this->releaseDelivery($db, $delivery, $lease);
                     $deferred++;
                     if ($res['newState'] === 'dead_letter') {

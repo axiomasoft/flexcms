@@ -37,17 +37,87 @@ final class SqlTokenLexer
 
             if ($ch === '/' && $i + 1 < $len && $sql[$i + 1] === '*') {
                 $i += 2;
-                while ($i + 1 < $len && ($sql[$i] !== '*' || $sql[$i + 1] !== '/')) {
+                $depth = 1;
+                while ($i < $len && $depth > 0) {
+                    if ($i + 1 < $len && $sql[$i] === '/' && $sql[$i + 1] === '*') {
+                        $depth++;
+                        $i += 2;
+
+                        continue;
+                    }
+                    if ($i + 1 < $len && $sql[$i] === '*' && $sql[$i + 1] === '/') {
+                        $depth--;
+                        $i += 2;
+
+                        continue;
+                    }
                     $i++;
                 }
-                $i += 2;
+                if ($depth > 0) {
+                    $tokens[] = ['type' => 'unterminated', 'value' => '/*', 'upper' => ''];
+                }
 
                 continue;
             }
 
-            if ($ch === "'") {
-                $start = $i++;
+            if (($ch === 'E' || $ch === 'e') && $i + 1 < $len && $sql[$i + 1] === "'") {
+                $i += 2;
                 $buf = '';
+                $closed = false;
+                while ($i < $len) {
+                    if ($sql[$i] === '\\') {
+                        if ($i + 1 < $len) {
+                            $buf .= $sql[$i + 1];
+                            $i += 2;
+
+                            continue;
+                        }
+                        $i++;
+                        break;
+                    }
+                    if ($sql[$i] === "'") {
+                        if ($i + 1 < $len && $sql[$i + 1] === "'") {
+                            $buf .= "'";
+                            $i += 2;
+
+                            continue;
+                        }
+                        $i++;
+                        $closed = true;
+                        break;
+                    }
+                    $buf .= $sql[$i++];
+                }
+                $tokens[] = $closed
+                    ? ['type' => 'string', 'value' => $buf, 'upper' => '']
+                    : ['type' => 'unterminated', 'value' => "E'", 'upper' => ''];
+
+                continue;
+            }
+
+            if ($ch === '$') {
+                if (preg_match('/\G\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/', $sql, $match, 0, $i) === 1) {
+                    $tag = $match[0];
+                    $tagLen = strlen($tag);
+                    $bodyStart = $i + $tagLen;
+                    $closePos = strpos($sql, $tag, $bodyStart);
+                    if ($closePos === false) {
+                        $tokens[] = ['type' => 'unterminated', 'value' => $tag, 'upper' => ''];
+                        $i = $len;
+
+                        continue;
+                    }
+                    $tokens[] = ['type' => 'string', 'value' => substr($sql, $bodyStart, $closePos - $bodyStart), 'upper' => ''];
+                    $i = $closePos + $tagLen;
+
+                    continue;
+                }
+            }
+
+            if ($ch === "'") {
+                $i++;
+                $buf = '';
+                $closed = false;
                 while ($i < $len) {
                     if ($sql[$i] === "'") {
                         if ($i + 1 < $len && $sql[$i + 1] === "'") {
@@ -57,11 +127,14 @@ final class SqlTokenLexer
                             continue;
                         }
                         $i++;
+                        $closed = true;
                         break;
                     }
                     $buf .= $sql[$i++];
                 }
-                $tokens[] = ['type' => 'string', 'value' => $buf, 'upper' => ''];
+                $tokens[] = $closed
+                    ? ['type' => 'string', 'value' => $buf, 'upper' => '']
+                    : ['type' => 'unterminated', 'value' => "'", 'upper' => ''];
 
                 continue;
             }
@@ -69,6 +142,7 @@ final class SqlTokenLexer
             if ($ch === '"') {
                 $i++;
                 $buf = '';
+                $closed = false;
                 while ($i < $len) {
                     if ($sql[$i] === '"') {
                         if ($i + 1 < $len && $sql[$i + 1] === '"') {
@@ -78,11 +152,14 @@ final class SqlTokenLexer
                             continue;
                         }
                         $i++;
+                        $closed = true;
                         break;
                     }
                     $buf .= $sql[$i++];
                 }
-                $tokens[] = ['type' => 'ident', 'value' => $buf, 'upper' => strtoupper($buf)];
+                $tokens[] = $closed
+                    ? ['type' => 'ident', 'value' => $buf, 'upper' => strtoupper($buf)]
+                    : ['type' => 'unterminated', 'value' => '"', 'upper' => ''];
 
                 continue;
             }

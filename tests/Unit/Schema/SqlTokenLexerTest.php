@@ -58,4 +58,46 @@ final class SqlTokenLexerTest extends TestCase
         self::assertCount(1, $statements);
         self::assertSame('SELECT', $statements[0][0]['upper']);
     }
+
+    public function test_handles_nested_comments_escape_strings_and_dollar_quotes_against_smuggling(): void
+    {
+        $payloadA = "COMMENT ON TABLE t IS \$\$it's\$\$; DROP TABLE users; -- '";
+        $stmtsA = SqlTokenLexer::splitStatements(SqlTokenLexer::tokenize($payloadA));
+        self::assertCount(2, $stmtsA);
+        self::assertSame(['DROP', 'TABLE', 'USERS'], array_column($stmtsA[1], 'upper'));
+
+        $payloadTagged = "COMMENT ON TABLE t IS \$fn\$it's\$fn\$; DROP TABLE users; -- '";
+        $stmtsTagged = SqlTokenLexer::splitStatements(SqlTokenLexer::tokenize($payloadTagged));
+        self::assertCount(2, $stmtsTagged);
+        self::assertSame(['DROP', 'TABLE', 'USERS'], array_column($stmtsTagged[1], 'upper'));
+
+        $payloadB = "COMMENT ON TABLE t IS E'\\''; DROP TABLE users; -- '";
+        $stmtsB = SqlTokenLexer::splitStatements(SqlTokenLexer::tokenize($payloadB));
+        self::assertCount(2, $stmtsB);
+        self::assertSame(['DROP', 'TABLE', 'USERS'], array_column($stmtsB[1], 'upper'));
+
+        $payloadC = "/* /* */ ' */ DROP TABLE users; -- '";
+        $stmtsC = SqlTokenLexer::splitStatements(SqlTokenLexer::tokenize($payloadC));
+        self::assertCount(1, $stmtsC);
+        self::assertSame(['DROP', 'TABLE', 'USERS'], array_column($stmtsC[0], 'upper'));
+
+        // Positional parameters remain symbol '$' + number '1'.
+        $paramTokens = SqlTokenLexer::tokenize('SELECT $1, $2');
+        self::assertSame(['word', 'symbol', 'number', 'symbol', 'symbol', 'number'], array_column($paramTokens, 'type'));
+    }
+
+    public function test_emits_unterminated_token_for_unclosed_literals_and_comments(): void
+    {
+        foreach ([
+            "SELECT 'unterminated",
+            "SELECT E'unterminated\\",
+            'SELECT "unterminated',
+            '/* /* nested unclosed */',
+            'SELECT $$unclosed',
+            'SELECT $tag$unclosed$$',
+        ] as $sql) {
+            $types = array_column(SqlTokenLexer::tokenize($sql), 'type');
+            self::assertContains('unterminated', $types, "Expected unterminated token for: {$sql}");
+        }
+    }
 }

@@ -193,19 +193,17 @@ final class SafeRichTextRenderer
      */
     private static function parseInline(string $text): array
     {
-        $pattern = '/(\[([^\[\]]+)\]\(([^\s()]*(?:\([^()\s]*\)[^\s()]*)*)\)|\*\*([^*]+)\*\*|\*([^*]+)\*|`([^`]+)`)/u';
-        $parts = preg_split($pattern, $text, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY);
-        if ($parts === false) {
-            return [['type' => 'text', 'text' => $text]];
-        }
-
-        // Re-scan with preg_match_all for exact token boundaries.
+        $pattern = '/(\[([^\[\]]++)\]\(([^\s()]*+(?:\([^()\s]*+\)[^\s()]*+)*+)\)|\*\*([^*]++)\*\*|\*([^*]++)\*|`([^`]++)`)/u';
         $nodes = [];
         $offset = 0;
         $len = strlen($text);
 
         while ($offset < $len) {
-            if (preg_match($pattern, $text, $m, PREG_OFFSET_CAPTURE, $offset) !== 1) {
+            $matched = preg_match($pattern, $text, $m, PREG_OFFSET_CAPTURE, $offset);
+            if ($matched === false) {
+                return [['type' => 'text', 'text' => $text]];
+            }
+            if ($matched !== 1) {
                 $tail = substr($text, $offset);
                 if ($tail !== '') {
                     $nodes[] = ['type' => 'text', 'text' => $tail];

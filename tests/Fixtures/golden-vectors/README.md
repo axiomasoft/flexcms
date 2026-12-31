@@ -9,5 +9,4 @@
 | [document-and-release.json](document-and-release.json) | K07 | J02, J03 | `cms_documents`/`variants`/`drafts`/`revisions`/`references` и `pub_releases` манифест |
 | [media-asset-and-tombstone.json](media-asset-and-tombstone.json) | K06 | J05 | `med_files`, `med_tombstones`, SEO-URL с `focal_x/y`, пресет |
 | [operation-and-mcp.json](operation-and-mcp.json) | K05 | J07 | `OperationContext`, RFC 9457, IETF draft-09, MCP `tools/call` и `sys_audit_log` |
-| [store-checkout-and-outbox.json](store-checkout-and-outbox.json) | K09 | J08 | `terms.v1`, `execution_refs`, `sales.order_placed` v1 (7 полей), 9-строчный HMAC |
 | [recovery-and-sitebundle.json](recovery-and-sitebundle.json) | K10 | J01, J10 | Ed25519 конверт, `topology.json`, `sys_restrictions` (`intent`+`confirmed`), `SiteBundle` v2 |
