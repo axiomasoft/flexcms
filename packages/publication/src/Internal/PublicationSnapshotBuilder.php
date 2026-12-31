@@ -2,19 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Flex\Publication;
+namespace Flex\Publication\Internal;
 
 use Flex\Content\Documents\CollectReferences;
 use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\Slot;
 use Flex\Content\Documents\ValidatedDocument;
+use Flex\Publication\BlockSnapshotRegistry;
 use Flex\Publication\Contracts\SnapshotVerifier;
 use Flex\Publication\Data\ChangeSet;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Exceptions\PublicationException;
-use Flex\Publication\Internal\ContentBridge;
-use Flex\Publication\Internal\SnapshotNormalizer;
 use Flex\Render\Data\BlockRegistry;
 
 /**

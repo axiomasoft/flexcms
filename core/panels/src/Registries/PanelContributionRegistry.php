@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Flex\Panels\Registry;
+namespace Flex\Panels\Registries;
 
 use Filament\Panel;
 use Filament\Widgets\Widget;
@@ -10,15 +10,13 @@ use Flex\Foundation\Modules\Data\CompiledModules;
 use Flex\Kernel\Runtime\Resettable;
 use Flex\Panels\Contracts\ContributesToPanel;
 use Flex\Panels\Data\AdminAssetDescriptor;
+use Flex\Panels\Data\NavGroupContribution;
+use Flex\Panels\Data\NavItemContribution;
 use Flex\Panels\Data\PanelContribution;
 use Flex\Panels\Data\SavedViewPreset;
 use Flex\Panels\Data\SettingsContribution;
 use Flex\Panels\Data\SlotContribution;
-use Flex\Panels\Registries\AppPlacementRegistry;
-use Flex\Panels\Registries\NavigationRegistry;
-use Flex\Panels\Registries\SettingsSchemaRegistry;
-use Flex\Panels\Registries\SlotRegistry;
-use Packman\Extensions\Contracts\Composition\WithPanels;
+use Flex\Sdk\Placements\AppPlacementDescriptor;
 use WeakMap;
 
 /**
@@ -34,6 +32,9 @@ final class PanelContributionRegistry implements Resettable
     /** @var array<string, list<PanelContribution>> */
     private array $contributions = [];
 
+    /** @var array<string, true> */
+    private array $registeredContributionKeys = [];
+
     /** @var WeakMap<Panel, true> */
     private WeakMap $appliedPanels;
 
@@ -41,7 +42,7 @@ final class PanelContributionRegistry implements Resettable
 
     private readonly SlotRegistry $slots;
 
-    private readonly SettingsSchemaRegistry $settingsSchemas;
+    private readonly SettingsFormRegistry $settingsSchemas;
 
     private readonly AppPlacementRegistry $placements;
 
@@ -58,13 +59,13 @@ final class PanelContributionRegistry implements Resettable
     public function __construct(
         ?NavigationRegistry $navigation = null,
         ?SlotRegistry $slots = null,
-        ?SettingsSchemaRegistry $settingsSchemas = null,
+        ?SettingsFormRegistry $settingsSchemas = null,
         ?AppPlacementRegistry $placements = null,
     ) {
         $this->appliedPanels = new WeakMap;
         $this->navigation = $navigation ?? NavigationRegistry::withCoreGroups();
         $this->slots = $slots ?? new SlotRegistry;
-        $this->settingsSchemas = $settingsSchemas ?? new SettingsSchemaRegistry;
+        $this->settingsSchemas = $settingsSchemas ?? new SettingsFormRegistry;
         $this->placements = $placements ?? new AppPlacementRegistry;
     }
 
@@ -100,7 +101,7 @@ final class PanelContributionRegistry implements Resettable
         return $this->slots;
     }
 
-    public function settingsSchemas(): SettingsSchemaRegistry
+    public function settingsSchemas(): SettingsFormRegistry
     {
         return $this->settingsSchemas;
     }
@@ -112,6 +113,12 @@ final class PanelContributionRegistry implements Resettable
 
     public function register(PanelContribution $contribution): self
     {
+        $key = $contribution->moduleId.'#'.self::contributionFingerprint($contribution);
+        if (isset($this->registeredContributionKeys[$key])) {
+            return $this;
+        }
+        $this->registeredContributionKeys[$key] = true;
+
         $this->contributions[$contribution->moduleId][] = $contribution;
 
         $this->navigation->registerContribution($contribution);
@@ -128,6 +135,28 @@ final class PanelContributionRegistry implements Resettable
         }
 
         return $this;
+    }
+
+    private static function contributionFingerprint(PanelContribution $contribution): string
+    {
+        $payload = [
+            'panels' => $contribution->panels,
+            'resources' => $contribution->resources,
+            'pages' => $contribution->pages,
+            'widgets' => $contribution->widgets,
+            'clusters' => $contribution->clusters,
+            'requiredFeature' => $contribution->requiredFeature,
+            'slotKeys' => array_map(static fn (SlotContribution $s): string => $s->slot.':'.$s->slotKey(), $contribution->slots),
+            'settingKeys' => array_map(static fn (SettingsContribution $s): string => $s->key, $contribution->settings),
+            'settingsDtoClasses' => $contribution->settingsDtoClasses,
+            'navGroupIds' => array_map(static fn (NavGroupContribution $g): string => $g->id, $contribution->navGroups),
+            'navItemIds' => array_map(static fn (NavItemContribution $i): string => $i->id, $contribution->navItems),
+            'savedViews' => array_map(static fn (SavedViewPreset $v): string => $v->resource.':'.$v->id, $contribution->savedViews),
+            'adminAssets' => array_map(static fn (AdminAssetDescriptor $a): string => $a->id, $contribution->adminAssets),
+            'placements' => array_map(static fn (AppPlacementDescriptor $p): string => $p->placementId, $contribution->placements),
+        ];
+
+        return hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));
     }
 
     public function has(string $moduleId): bool
@@ -166,25 +195,15 @@ final class PanelContributionRegistry implements Resettable
     public function loadFromCompiledModules(CompiledModules $compiled): self
     {
         foreach ($compiled->modules as $descriptor) {
-            $providers = [];
-
-            if (isset($descriptor->rawMetadata['panelProviders']) && is_array($descriptor->rawMetadata['panelProviders'])) {
-                foreach ($descriptor->rawMetadata['panelProviders'] as $providerClass) {
-                    if (is_string($providerClass) && $providerClass !== '') {
-                        $providers[] = $providerClass;
-                    }
-                }
-            } elseif (in_array(WithPanels::class, $descriptor->facets, true)) {
-                $moduleClass = $descriptor->class;
-                if (class_exists($moduleClass) && is_a($moduleClass, WithPanels::class, true)) {
-                    $module = new $moduleClass;
-                    foreach ($module->panelProviders() as $providerClass) {
-                        $providers[] = $providerClass;
-                    }
-                }
+            $rawProviders = $descriptor->rawMetadata['panelProviders'] ?? null;
+            if (! is_array($rawProviders)) {
+                continue;
             }
 
-            foreach ($providers as $providerClass) {
+            foreach ($rawProviders as $providerClass) {
+                if (! is_string($providerClass) || $providerClass === '') {
+                    continue;
+                }
                 if (is_a($providerClass, ContributesToPanel::class, true)) {
                     $this->register($providerClass::contribution());
                 }

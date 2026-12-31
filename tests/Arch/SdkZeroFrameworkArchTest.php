@@ -15,7 +15,7 @@ final class SdkZeroFrameworkArchTest extends TestCase
 {
     /** @var list<string> */
     private const array EXPECTED_SDK_FILES = [
-        'ModuleContract.php',
+        'Placements/WithPlacements.php',
         'Hierarchy/LtreePathCodec.php',
         'Attributes/AllowInTransaction.php',
         'Operations/OperationContext.php',

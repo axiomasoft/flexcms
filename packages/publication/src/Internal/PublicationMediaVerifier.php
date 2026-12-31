@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Flex\Publication;
+namespace Flex\Publication\Internal;
 
 use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\Revision;
@@ -12,8 +12,6 @@ use Flex\Media\Publication\PlacementVisibilityService;
 use Flex\Media\Publication\PreparedPlacement;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Exceptions\PublicationException;
-use Flex\Publication\Internal\ContentBridge;
-use Flex\Publication\Internal\ScopeContext;
 use stdClass;
 
 /**

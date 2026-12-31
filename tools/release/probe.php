@@ -9,8 +9,8 @@ use Flex\Foundation\Context\Data\TenantContext;
 use Flex\Media\Usage\CmsPlacementUsageProvider;
 use Flex\Publication\Adapters\StudioPoints;
 use Flex\Publication\Contracts\SnapshotVerifier;
-use Flex\Publication\PreparePublication;
-use Flex\Publication\Publish;
+use Flex\Publication\PrepareRelease;
+use Flex\Publication\PublishRelease;
 use Flex\Publication\Queries\ReadPublishedPage;
 use Flex\Release\Support\CapturedApplication;
 use Flex\Release\Support\ProfileBootPlan;
@@ -92,8 +92,8 @@ try {
             || ! $app->make(AssetUsageProvider::class) instanceof CmsPlacementUsageProvider) {
             throw new RuntimeException('release bindings');
         }
-        $app->make(PreparePublication::class);
-        $app->make(Publish::class);
+        $app->make(PrepareRelease::class);
+        $app->make(PublishRelease::class);
         $app->make(ReadPublishedPage::class);
     }
     $router = $app->make(Router::class);

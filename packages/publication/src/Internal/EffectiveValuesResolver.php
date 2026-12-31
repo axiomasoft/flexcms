@@ -12,7 +12,7 @@ use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Themes\BuildLayers;
 
 /**
- * Single effective-value resolver shared by PreparePublication, CompareImpact, Publish, and ReadPublishedPage
+ * Single effective-value resolver shared by PrepareRelease, CompareImpact, PublishRelease, and ReadPublishedPage
  * (T11-R1-09): resolves theme inheritance defaults, full acyclic shared-section preset chains,
  * and field precedence (locked > local > shared > theme > schema) identically everywhere.
  */

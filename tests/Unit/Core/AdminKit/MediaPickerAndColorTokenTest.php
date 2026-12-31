@@ -14,7 +14,6 @@ use Flex\Dam\Data\AssetRecord;
 use Flex\Dam\Enums\AssetStatus;
 use Flex\Dam\Enums\AssetVisibility;
 use Flex\Foundation\Context\ScopeDimension;
-use Flex\Media\Filament\Components\MediaPickerField as LegacyMediaPickerField;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Facade;
@@ -27,7 +26,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 final class MediaPickerAndColorTokenTest extends TestCase
 {
-    public function test_media_picker_builds_dam_public_url_enforces_scope_dimension_and_preserves_legacy_alias(): void
+    public function test_media_picker_builds_dam_public_url_and_enforces_scope_dimension(): void
     {
         $app = new Application(dirname(__DIR__, 4));
         Facade::clearResolvedInstances();
@@ -62,10 +61,6 @@ final class MediaPickerAndColorTokenTest extends TestCase
                     self::addToAssertionCount(1);
                 }
             }
-
-            // Deprecated alias in packages/media extends core/admin-kit class.
-            $legacy = LegacyMediaPickerField::make('legacy_image');
-            self::assertInstanceOf(MediaPickerField::class, $legacy);
 
             // AssetUrlBuilder generates SEO-friendly /media/p/ URL with zero raw SHA-256.
             $record = new AssetRecord(

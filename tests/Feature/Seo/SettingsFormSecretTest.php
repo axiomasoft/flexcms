@@ -8,7 +8,7 @@ use Flex\AdminKit\Components\JsonSchemaSettingsForm;
 use Flex\Foundation\Settings\CascadeSettingsStore;
 use Flex\Foundation\Settings\Exceptions\SettingVersionConflictException;
 use Flex\Foundation\Settings\SettingsSecretCipher;
-use Flex\Panels\Registries\SettingsSchemaRegistry;
+use Flex\Panels\Registries\SettingsFormRegistry;
 use Flex\Seo\Settings\SeoSettingsDto;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\Connection;
@@ -75,7 +75,7 @@ final class SettingsFormSecretTest extends TestCase
 
         $key = random_bytes(SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_KEYBYTES);
         $cipher = new SettingsSecretCipher('k1', ['k1' => $key]);
-        $panelsSchemas = (new SettingsSchemaRegistry)->registerDto(SeoSettingsDto::NAMESPACE, SeoSettingsDto::class);
+        $panelsSchemas = (new SettingsFormRegistry)->registerDto(SeoSettingsDto::NAMESPACE, SeoSettingsDto::class);
         $store = new CascadeSettingsStore($conn, schemas: $panelsSchemas->foundation(), cipher: $cipher);
 
         $tenantId = '01950000-0000-7000-8000-000000000010';
@@ -93,7 +93,8 @@ final class SettingsFormSecretTest extends TestCase
             scopeType: 'site',
             tenantId: $tenantId,
             scopeId: $siteId,
-            registry: $panelsSchemas,
+            registry: null,
+            formRegistry: $panelsSchemas,
         );
 
         // 1. Plaintext secret MUST NEVER appear in hydrated Livewire snapshot state.
@@ -143,7 +144,8 @@ final class SettingsFormSecretTest extends TestCase
             scopeType: 'site',
             tenantId: $tenantId,
             scopeId: $siteId,
-            registry: $panelsSchemas,
+            registry: null,
+            formRegistry: $panelsSchemas,
         );
         self::assertSame(1, $rehydrated['versions']['titleTemplate']);
         $store->put('site', $tenantId, $siteId, 'seo', 'titleTemplate', '{{ title }} | V2', publicSafe: true, expectedVersion: 1);

@@ -165,30 +165,6 @@ final class SettingsSchemaRegistry
         );
     }
 
-    /**
-     * Resolves authoritative flags for a write. Rejects secret downgrades, env-locked writes,
-     * and disallowed scope levels.
-     *
-     * @return array{isSecret: bool, publicSafe: bool, autoload: bool}
-     */
-    public function resolveFlagsForWrite(
-        string $scopeType,
-        string $namespace,
-        string $settingKey,
-        bool $requestedSecret,
-        bool $requestedPublicSafe,
-        bool $requestedAutoload,
-    ): array {
-        return $this->resolveFlags(
-            scopeType: $scopeType,
-            namespace: $namespace,
-            settingKey: $settingKey,
-            requestedSecret: $requestedSecret,
-            requestedPublicSafe: $requestedPublicSafe,
-            requestedAutoload: $requestedAutoload,
-        )->toArray();
-    }
-
     public function isEnvLocked(string $namespace, string $settingKey): bool
     {
         $fqKey = $namespace.'.'.$settingKey;

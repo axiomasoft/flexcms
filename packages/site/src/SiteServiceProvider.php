@@ -7,7 +7,7 @@ namespace Flex\Site;
 use AzGuard\Scopes\Contracts\AssignmentScopeMembership;
 use AzGuard\Scopes\ModelAssignmentScopeDefinition;
 use Flex\Identity\Contracts\AdminPanelPluginContributor;
-use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Setup\Contracts\SiteDirectoryPort;
 use Flex\Site\Adapters\SetupSiteDirectoryAdapter;
 use Flex\Site\AzGuard\SiteAdminPanelPluginContributor;

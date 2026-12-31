@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Filament;
 
-use Flex\Media\Filament\Components\MediaPickerField;
+use Flex\AdminKit\Components\MediaPickerField;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Translation\ArrayLoader;

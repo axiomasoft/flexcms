@@ -20,7 +20,7 @@ use Flex\Panels\Enums\SlotConsistency;
 use Flex\Panels\Exceptions\SlotVersionConflictException;
 use Flex\Panels\Registries\AppPlacementRegistry;
 use Flex\Panels\Registries\SearchProviderRegistry;
-use Flex\Panels\Registries\SettingsSchemaRegistry;
+use Flex\Panels\Registries\SettingsFormRegistry;
 use Flex\Panels\Registries\SlotRegistry;
 use Flex\Sdk\Placements\AppPlacementDescriptor;
 use Flex\Sdk\Placements\PlacementSlot;
@@ -111,9 +111,9 @@ final class OpenRegistriesAndSlotsTest extends TestCase
 
     public function test_settings_schema_registry_and_scope_path_enforce_secret_and_levels(): void
     {
-        $registry = (new SettingsSchemaRegistry)->registerDto('seo', SampleSeoSettingsDto::class);
+        $registry = (new SettingsFormRegistry)->registerDto('seo', SampleSeoSettingsDto::class);
 
-        self::assertTrue($registry->isSecret('seo', 'apiKey'));
+        self::assertTrue($registry->foundation()->isSecret('seo', 'apiKey'));
         self::assertTrue($registry->isPublicSafe('seo', 'titleTemplate'));
         self::assertSame(['global', 'site'], $registry->allowedLevels('seo', 'titleTemplate'));
         self::assertSame(SampleSeoSettingsDto::class, $registry->dtoClassFor('seo'));
@@ -130,7 +130,7 @@ final class OpenRegistriesAndSlotsTest extends TestCase
         self::assertCount(3, $sitePath->toCascadeChain());
 
         $this->expectException(SettingSecretDowngradeException::class);
-        $registry->resolveFlagsForWrite('site', 'seo', 'apiKey', requestedSecret: false);
+        $registry->foundation()->resolveFlags('site', 'seo', 'apiKey', requestedSecret: false);
     }
 
     public function test_search_provider_registry_and_scopes_to_active_scope(): void

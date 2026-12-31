@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Flex\Foundation\Modules;
 
-use Flex\Foundation\Modules\Bridge\PackmanPluginBridge;
 use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
 use Flex\Foundation\Modules\Compiler\ConflictDetector;
 use Flex\Foundation\Modules\Compiler\DependencyGraphSolver;
@@ -24,11 +23,10 @@ use Illuminate\Database\DatabaseManager;
 use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
 use Override;
-use Packman\Plugins\Contracts\Registry\PluginInspector;
 
 /**
  * Registers the compile-time Module SDK, offline compiler command (`flex:modules:compile`),
- * PG 17 lifecycle locks, Packman plugin bridge, and Octane-safe EnsureModuleActive middleware.
+ * PG 17 lifecycle locks, and Octane-safe EnsureModuleActive middleware.
  */
 final class ModulesServiceProvider extends ServiceProvider
 {
@@ -77,13 +75,6 @@ final class ModulesServiceProvider extends ServiceProvider
             static fn (Application $app): TransactionalModuleManager => new TransactionalModuleManager(
                 locks: $app->make(LifecycleLockStrategy::class),
                 stateStore: $app->make(ModuleStateStore::class),
-            ),
-        );
-
-        $this->app->singletonIf(
-            PackmanPluginBridge::class,
-            static fn (Application $app): PackmanPluginBridge => new PackmanPluginBridge(
-                inspector: $app->bound(PluginInspector::class) ? $app->make(PluginInspector::class) : null,
             ),
         );
 

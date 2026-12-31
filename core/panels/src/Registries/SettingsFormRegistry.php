@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Panels\Registries;
 
+use Flex\Foundation\Settings\Data\SettingDefinition;
 use Flex\Foundation\Settings\SettingsSchemaRegistry as FoundationSettingsSchemaRegistry;
 use Flex\Panels\Data\ScopePath;
 use Flex\Panels\Data\SettingsContribution;
@@ -11,10 +12,11 @@ use Flex\Sdk\Settings\SettingsDtoContract;
 use InvalidArgumentException;
 
 /**
- * Surface-agnostic settings schema registry unifying DTO JSON Schemas, open categories,
- * typed `ScopePath` validation, and the authoritative foundation `SettingsSchemaRegistry` (ADR-006, K09).
+ * Surface-agnostic UI settings form registry holding DTO JSON Schemas and open
+ * `SettingsContribution` search metadata. Security flags (`isSecret`, `publicSafe`,
+ * `allowedLevels`, `envLocked`) live exclusively in foundation `SettingsSchemaRegistry` (ADR-006, K09).
  */
-final class SettingsSchemaRegistry
+final class SettingsFormRegistry
 {
     private readonly FoundationSettingsSchemaRegistry $foundation;
 
@@ -23,12 +25,6 @@ final class SettingsSchemaRegistry
 
     /** @var array<string, class-string<SettingsDtoContract>> */
     private array $dtoClasses = [];
-
-    /** @var array<string, bool> */
-    private array $publicSafe = [];
-
-    /** @var array<string, list<string>|null> */
-    private array $allowedLevels = [];
 
     /** @var array<string, SettingsContribution> */
     private array $contributions = [];
@@ -59,7 +55,7 @@ final class SettingsSchemaRegistry
     public function registerSchema(string $namespace, array $schema): self
     {
         if (trim($namespace) === '') {
-            throw new InvalidArgumentException('SettingsSchemaRegistry namespace must be non-empty.');
+            throw new InvalidArgumentException('SettingsFormRegistry namespace must be non-empty.');
         }
 
         $this->schemas[$namespace] = $schema;
@@ -78,19 +74,6 @@ final class SettingsSchemaRegistry
             $this->foundation->defineFromSchema($namespace, $settingKey, $propertySchema);
 
             $fqKey = $namespace.'.'.$settingKey;
-            $this->publicSafe[$fqKey] = (bool) ($propertySchema['x-flex-public-safe'] ?? false);
-
-            $rawLevels = $propertySchema['x-flex-levels'] ?? null;
-            $levels = null;
-            if (is_array($rawLevels)) {
-                $levels = [];
-                foreach ($rawLevels as $level) {
-                    if (is_string($level) && $level !== '') {
-                        $levels[] = $level;
-                    }
-                }
-            }
-            $this->allowedLevels[$fqKey] = $levels;
 
             $category = isset($propertySchema['x-flex-category']) && is_string($propertySchema['x-flex-category']) && $propertySchema['x-flex-category'] !== ''
                 ? $propertySchema['x-flex-category']
@@ -134,40 +117,9 @@ final class SettingsSchemaRegistry
         return $this;
     }
 
-    /**
-     * @return array{isSecret: bool, publicSafe: bool, autoload: bool}
-     */
-    public function resolveFlagsForWrite(
-        string $scopeType,
-        string $namespace,
-        string $settingKey,
-        bool $requestedSecret = false,
-        bool $requestedPublicSafe = false,
-        bool $requestedAutoload = false,
-    ): array {
-        return $this->foundation->resolveFlagsForWrite(
-            scopeType: $scopeType,
-            namespace: $namespace,
-            settingKey: $settingKey,
-            requestedSecret: $requestedSecret,
-            requestedPublicSafe: $requestedPublicSafe,
-            requestedAutoload: $requestedAutoload,
-        );
-    }
-
-    public function isSecret(string $namespace, string $settingKey): bool
-    {
-        return $this->foundation->isSecret($namespace, $settingKey);
-    }
-
     public function isPublicSafe(string $namespace, string $settingKey): bool
     {
-        return $this->publicSafe[$namespace.'.'.$settingKey] ?? false;
-    }
-
-    public function isEnvLocked(string $namespace, string $settingKey): bool
-    {
-        return $this->foundation->isEnvLocked($namespace, $settingKey);
+        return $this->foundation->definition($namespace, $settingKey)->publicSafe ?? false;
     }
 
     /**
@@ -175,17 +127,17 @@ final class SettingsSchemaRegistry
      */
     public function allowedLevels(string $namespace, string $settingKey): ?array
     {
-        return $this->allowedLevels[$namespace.'.'.$settingKey] ?? null;
+        return $this->foundation->definition($namespace, $settingKey)?->allowedLevels;
     }
 
     public function validateScopePath(string $namespace, string $settingKey, ScopePath $path): bool
     {
-        $allowed = $this->allowedLevels($namespace, $settingKey);
-        if ($allowed === null) {
+        $def = $this->foundation->definition($namespace, $settingKey);
+        if (! $def instanceof SettingDefinition) {
             return true;
         }
 
-        return in_array($path->leaf()->scopeType, $allowed, true);
+        return $def->allowsScope($path->leaf()->scopeType);
     }
 
     /**

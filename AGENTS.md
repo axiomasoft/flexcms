@@ -75,7 +75,7 @@ Critical non-negotiable rules (enforced by AST tests in `tests/Arch/*`):
 
 - **App (`AppDescriptor`, `rt_apps`):** deployable Laravel composition root with typed `AppSettingsDto`. Mounts Modules and serves `1..N` Sites (`site_sites.app_id`, Host resolves App first, then Site). `ExecutionContext` always carries `appId`.
 - **Site (`packages/site`, `site_*`):** CMS public web channel (`Host -> App -> Site -> 421`, locales, atomic `pub_release_heads`, theme/`studio/`, `SiteSettingsDto`). Mapped to `ExecutionContext` as `ScopeDimension($tenantId, 'site', $siteId)`. Zero overhead in non-CMS apps.
-- **Module (`ModuleDefinition` + `Flex\Sdk\ModuleContract`):** isolated domain unit with single-writer table ownership, operations, permissions, settings schema (`global` top level, `x-flex-secret`, `x-flex-levels`), events, and declarative UI contributions.
+- **Module (`ModuleDefinition` + `With*` facets):** isolated domain unit with single-writer table ownership, operations, permissions, settings schema (`global` top level, `x-flex-secret`, `x-flex-levels`), events, and declarative UI contributions.
 - **Component (`SsrBlock` | `AdminWidget` | `SpaPlacement`):** typed reusable UI unit with zero owned tables and zero direct SQL mutations.
 - **Package (`core/*`, `packages/*`, `extra/vendors/*`, `vendor/*`):** any Composer library declaring `extra.flexcms.layer` (`foundation|platform|cms`).
 

@@ -29,6 +29,8 @@ use Flex\Publication\Internal\CanonicalJson;
 use Flex\Publication\Internal\ContentBridge;
 use Flex\Publication\Internal\EffectiveValuesResolver;
 use Flex\Publication\Internal\PublicationAuthorizer;
+use Flex\Publication\Internal\PublicationMediaVerifier;
+use Flex\Publication\Internal\PublicationSnapshotBuilder;
 use Flex\Publication\Internal\ReleaseStore;
 use Flex\Publication\Internal\ScopeContext;
 use Flex\Publication\Routes\CompileRoutes;

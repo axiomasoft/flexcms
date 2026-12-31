@@ -21,7 +21,7 @@ use Flex\Panels\Http\Middleware\UsePanelSessionCookie;
 use Flex\Panels\Pages\FlexDashboard;
 use Flex\Panels\Pages\SettingsOverviewPage;
 use Flex\Panels\Registries\NavigationRegistry;
-use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Panels\Search\FlexGlobalSearchProvider;
 use Flex\Panels\Support\ThemeplyOklchPalette;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;

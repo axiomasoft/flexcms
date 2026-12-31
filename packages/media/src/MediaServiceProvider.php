@@ -25,7 +25,7 @@ use Flex\Media\Publication\PreparePagePlacements;
 use Flex\Media\Usage\CmsPlacementUsageProvider;
 use Flex\Media\Usage\PlacementRepository;
 use Flex\Media\View\ImageComponent;
-use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Site\Contracts\SiteDirectory;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Events\Dispatcher;

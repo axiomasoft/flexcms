@@ -10,8 +10,8 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Component;
 use Flex\Foundation\Settings\CascadeSettingsStore;
-use Flex\Foundation\Settings\SettingsSchemaRegistry as FoundationSettingsSchemaRegistry;
-use Flex\Panels\Registries\SettingsSchemaRegistry;
+use Flex\Foundation\Settings\SettingsSchemaRegistry;
+use Flex\Panels\Registries\SettingsFormRegistry;
 use Illuminate\Database\ConnectionInterface;
 
 /**
@@ -36,7 +36,9 @@ final class JsonSchemaSettingsForm
         array $schema,
         ?SettingsSchemaRegistry $registry = null,
         ?string $scopeType = null,
+        ?SettingsFormRegistry $formRegistry = null,
     ): array {
+        $authoritative = $registry ?? $formRegistry?->foundation();
         $properties = $schema['properties'] ?? null;
         if (! is_array($properties)) {
             return [];
@@ -52,8 +54,8 @@ final class JsonSchemaSettingsForm
                 ? $property['title']
                 : $key;
             $isSecret = (bool) ($property['x-flex-secret'] ?? false)
-                || ($registry instanceof SettingsSchemaRegistry && $registry->isSecret($namespace, $key));
-            $isEnvLocked = $registry instanceof SettingsSchemaRegistry && $registry->isEnvLocked($namespace, $key);
+                || ($authoritative instanceof SettingsSchemaRegistry && $authoritative->isSecret($namespace, $key));
+            $isEnvLocked = $authoritative instanceof SettingsSchemaRegistry && $authoritative->isEnvLocked($namespace, $key);
             $isReadOnly = (bool) ($property['readOnly'] ?? false) || $isEnvLocked;
 
             $allowedLevels = $property['x-flex-levels'] ?? null;
@@ -148,7 +150,9 @@ final class JsonSchemaSettingsForm
         ?string $scopeKey = null,
         ?SettingsSchemaRegistry $registry = null,
         ?array $scopeChain = null,
+        ?SettingsFormRegistry $formRegistry = null,
     ): array {
+        $authoritative = $registry ?? $formRegistry?->foundation();
         $properties = is_array($schema['properties'] ?? null) ? $schema['properties'] : [];
         $state = [];
         $overrides = [];
@@ -163,8 +167,8 @@ final class JsonSchemaSettingsForm
                 continue;
             }
             $isSecret = (bool) ($rawProperty['x-flex-secret'] ?? false)
-                || ($registry instanceof SettingsSchemaRegistry && $registry->isSecret($namespace, $key));
-            $envLocked[$key] = $registry instanceof SettingsSchemaRegistry && $registry->isEnvLocked($namespace, $key);
+                || ($authoritative instanceof SettingsSchemaRegistry && $authoritative->isSecret($namespace, $key));
+            $envLocked[$key] = $authoritative instanceof SettingsSchemaRegistry && $authoritative->isEnvLocked($namespace, $key);
 
             $row = $directRows[$key] ?? null;
             $overrides[$key] = $row !== null;
@@ -220,7 +224,7 @@ final class JsonSchemaSettingsForm
         array $baselineState = [],
         array $expectedVersions = [],
         ?string $scopeKey = null,
-        ?FoundationSettingsSchemaRegistry $foundationSchemas = null,
+        ?SettingsSchemaRegistry $foundationSchemas = null,
     ): array {
         $properties = is_array($schema['properties'] ?? null) ? $schema['properties'] : [];
         $saved = [];
@@ -231,7 +235,7 @@ final class JsonSchemaSettingsForm
             }
             $property = $properties[$key];
             $isSecret = (bool) ($property['x-flex-secret'] ?? false)
-                || ($foundationSchemas instanceof FoundationSettingsSchemaRegistry && $foundationSchemas->isSecret($namespace, $key));
+                || ($foundationSchemas instanceof SettingsSchemaRegistry && $foundationSchemas->isSecret($namespace, $key));
 
             if ($isSecret) {
                 if ($value === null || $value === '' || $value === self::SECRET_PLACEHOLDER) {
@@ -243,7 +247,7 @@ final class JsonSchemaSettingsForm
                 }
             }
 
-            if ($foundationSchemas instanceof FoundationSettingsSchemaRegistry && $foundationSchemas->isEnvLocked($namespace, $key)) {
+            if ($foundationSchemas instanceof SettingsSchemaRegistry && $foundationSchemas->isEnvLocked($namespace, $key)) {
                 throw new DomainException("Setting '{$namespace}.{$key}' is locked by environment configuration.");
             }
             if ((bool) ($property['readOnly'] ?? false)) {

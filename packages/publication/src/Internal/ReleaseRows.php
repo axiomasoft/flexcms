@@ -6,7 +6,6 @@ namespace Flex\Publication\Internal;
 
 use DateTimeImmutable;
 use Flex\Content\Documents\StrictJsonDecoder;
-use Flex\Publication\Contracts\GenerationRepository;
 use Flex\Publication\Contracts\PublicationGuard;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\ExpectedHead;
@@ -23,7 +22,7 @@ use Illuminate\Support\Facades\DB;
  * (`pub_releases`, `pub_release_heads`, `pub_routes`, `pub_preview_tokens`).
  * Every query is strictly scoped by (installation_id, site_id).
  */
-class ReleaseRows implements GenerationRepository, ReleaseRepository
+class ReleaseRows implements ReleaseRepository
 {
     /** @param iterable<PublicationGuard> $guards */
     public function __construct(

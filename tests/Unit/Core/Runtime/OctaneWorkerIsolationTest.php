@@ -17,7 +17,7 @@ use Flex\Foundation\Modules\Middleware\EnsureModuleActive;
 use Flex\Kernel\Runtime\WorkerRuntimeKind;
 use Flex\Kernel\Runtime\WorkerStateRegistry;
 use Flex\Panels\Data\PanelContribution;
-use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Publication\Adapters\ExtensionDisplay;
 use Flex\Publication\Cache\PersistentReleaseStore;
 use Flex\Publication\Internal\CandidateStore;

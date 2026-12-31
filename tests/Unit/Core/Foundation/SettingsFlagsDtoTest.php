@@ -29,10 +29,6 @@ final class SettingsFlagsDtoTest extends TestCase
         self::assertTrue($flags->isSecret);
         self::assertFalse($flags->publicSafe);
         self::assertFalse($flags->autoload);
-        self::assertSame(
-            $flags->toArray(),
-            $registry->resolveFlagsForWrite('site', 'payments', 'api_key', requestedSecret: true, requestedPublicSafe: false, requestedAutoload: false),
-        );
 
         self::assertTrue($registry->isEnvLocked('mail', 'host'));
         self::assertNull($registry->definition('unknown', 'key'));

@@ -23,14 +23,14 @@ use Flex\Kernel\Runtime\WorkerStateRegistry;
 use Flex\Media\Usage\PlacementRepository;
 use Flex\Operations\Invocation\LocalOperationExecutor;
 use Flex\Outbox\Contracts\EventPublisherInterface;
-use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Publication\Adapters\DisableExtensionCoordinator;
 use Flex\Publication\Adapters\ExtensionDisplay;
 use Flex\Publication\Adapters\ExtensionGateAdapter;
 use Flex\Publication\Adapters\ExtensionPublicationGuard;
-use Flex\Publication\Adapters\GenerationPublicationHeadReader;
 use Flex\Publication\Adapters\HideExtension;
 use Flex\Publication\Adapters\PublishHome;
+use Flex\Publication\Adapters\ReleaseHeadReaderAdapter;
 use Flex\Publication\Cache\CachePolicyRegistry;
 use Flex\Publication\Cache\LaravelPageCache;
 use Flex\Publication\Cache\PersistentReleaseStore;
@@ -39,7 +39,6 @@ use Flex\Publication\Console\McpServeCommand;
 use Flex\Publication\Console\ThemeAuditCommand;
 use Flex\Publication\Contracts\ExtensionGate;
 use Flex\Publication\Contracts\FieldPolicy;
-use Flex\Publication\Contracts\GenerationRepository;
 use Flex\Publication\Contracts\PageCache;
 use Flex\Publication\Contracts\PublicationGuard;
 use Flex\Publication\Contracts\ReleaseRepository;
@@ -182,7 +181,6 @@ final class PublicationServiceProvider extends ServiceProvider
             return new ReleaseRows(guards: $guards);
         });
         $this->app->bind(ReleaseRepository::class, static fn (Application $app): ReleaseRepository => $app->make(ReleaseRows::class));
-        $this->app->bind(GenerationRepository::class, static fn (Application $app): GenerationRepository => $app->make(ReleaseRows::class));
 
         $this->app->bind(CompareImpact::class, static fn (Application $app): CompareImpact => new CompareImpact(
             documentRows: $app->make(DocumentRepository::class),
@@ -204,34 +202,8 @@ final class PublicationServiceProvider extends ServiceProvider
             snapshotVerifier: $app->bound(SnapshotVerifier::class) ? $app->make(SnapshotVerifier::class) : null,
             releaseStore: $app->make(ReleaseStore::class),
         ));
-        $this->app->bind(PreparePublication::class, static fn (Application $app): PreparePublication => new PreparePublication(
-            releases: $app->make(ReleaseRepository::class),
-            documentRows: $app->make(DocumentRepository::class),
-            compareImpact: $app->make(CompareImpact::class),
-            compileRoutes: $app->make(CompileRoutes::class),
-            validateDocument: $app->make(ValidateDocument::class),
-            registry: $app->make(BlockRegistry::class),
-            candidates: $app->make(CandidateStore::class),
-            authorizer: $app->make(PublicationAuthorizer::class),
-            collectReferences: $app->make(CollectReferences::class),
-            buildLayers: new BuildLayers,
-            snapshotVerifier: $app->bound(SnapshotVerifier::class) ? $app->make(SnapshotVerifier::class) : null,
-            releaseStore: $app->make(ReleaseStore::class),
-        ));
 
         $this->app->bind(PublishRelease::class, static fn (Application $app): PublishRelease => new PublishRelease(
-            releases: $app->make(ReleaseRepository::class),
-            documentRows: $app->bound(DocumentRepository::class) ? $app->make(DocumentRepository::class) : null,
-            compareImpact: $app->bound(CompareImpact::class) ? $app->make(CompareImpact::class) : null,
-            candidates: $app->make(CandidateStore::class),
-            eventPublisher: $app->bound(EventPublisherInterface::class) ? $app->make(EventPublisherInterface::class) : null,
-            placements: $app->bound(PlacementRepository::class) ? $app->make(PlacementRepository::class) : null,
-            snapshotVerifier: $app->bound(SnapshotVerifier::class) ? $app->make(SnapshotVerifier::class) : null,
-            authorizer: $app->make(PublicationAuthorizer::class),
-            preparer: $app->bound(BlockRegistry::class) ? $app->make(PrepareRelease::class) : null,
-            auditLogger: $app->bound(AuditLogger::class) ? $app->make(AuditLogger::class) : null,
-        ));
-        $this->app->bind(Publish::class, static fn (Application $app): Publish => new Publish(
             releases: $app->make(ReleaseRepository::class),
             documentRows: $app->bound(DocumentRepository::class) ? $app->make(DocumentRepository::class) : null,
             compareImpact: $app->bound(CompareImpact::class) ? $app->make(CompareImpact::class) : null,
@@ -391,8 +363,8 @@ final class PublicationServiceProvider extends ServiceProvider
 
         $this->app->bindIf(HideExtension::class, static fn (Application $app): HideExtension => new HideExtension(
             prepareFallback: $app->make(PrepareExtensionFallback::class),
-            publish: $app->make(Publish::class),
-            generations: $app->make(GenerationRepository::class),
+            publish: $app->make(PublishRelease::class),
+            releases: $app->make(ReleaseRepository::class),
             authorizer: $app->make(PublicationAuthorizer::class),
         ));
 
@@ -410,12 +382,12 @@ final class PublicationServiceProvider extends ServiceProvider
             );
             $this->app->bind(
                 PublicationHeadReader::class,
-                static fn (Application $app): PublicationHeadReader => new GenerationPublicationHeadReader(
-                    $app->make(GenerationRepository::class),
+                static fn (Application $app): PublicationHeadReader => new ReleaseHeadReaderAdapter(
+                    $app->make(ReleaseRepository::class),
                 ),
             );
             $this->app->scoped(ExtensionPublicationGuard::class, static fn (Application $app): ExtensionPublicationGuard => new ExtensionPublicationGuard(
-                generations: $app->make(GenerationRepository::class),
+                releases: $app->make(ReleaseRepository::class),
                 documents: $app->make(DocumentRepository::class),
                 grants: $app->make(ReadGrant::class),
                 blocks: $app->bound(BlockRegistry::class) ? $app->make(BlockRegistry::class) : null,

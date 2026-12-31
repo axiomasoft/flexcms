@@ -10,6 +10,7 @@ use Flex\Forms\Data\FormDefinition;
 use Flex\Forms\Data\SubmissionResult;
 use Flex\Forms\Operations\SubmitFormOperation;
 use Flex\Forms\Retention\RetentionPruner;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Operations\Invocation\Data\OperationContext;
 
 /**
@@ -56,8 +57,8 @@ final readonly class FormManager
     }
 
     /** @param array<string, mixed> $payload */
-    public function submitForm(
-        object $scope,
+    public function submit(
+        ExecutionContext $scope,
         OperationContext $opCtx,
         string $handle,
         array $payload,
@@ -97,7 +98,7 @@ final readonly class FormManager
      * @param  Closure(int): (string|false)  $reader
      * @return array<string, mixed>
      */
-    public function submit(object $scope, string $permit, int $contentLength, Closure $reader): array
+    public function receivePublicSubmission(ExecutionContext $scope, string $permit, int $contentLength, Closure $reader): array
     {
         return $this->receiver->handle($scope, $permit, $contentLength, $reader);
     }

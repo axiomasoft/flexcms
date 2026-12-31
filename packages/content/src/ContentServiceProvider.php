@@ -44,7 +44,7 @@ use Flex\Content\Preview\PreviewTicketStore;
 use Flex\Content\Preview\ResolveSelection;
 use Flex\Extensions\Contracts\DocumentPlacementPort;
 use Flex\Kernel\Runtime\WorkerStateRegistry;
-use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Render\Data\BlockRegistry;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\ConnectionInterface;

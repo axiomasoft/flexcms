@@ -8,7 +8,7 @@ FlexCMS and FlexCRM share a single platform ontology of five canonical entities 
 |---|---|---|---|
 | **`App`** (`AppDescriptor`, `AppId`) | Deployable Laravel composition root mounting modules, routes, guards, and typed `AppSettingsDto` | `app/` (`classic`), `apps/<slug>/` (`modular-box` / `distributed`) | Yes: `rt_apps`, `rt_app_module_bindings` (`core/runtime`) |
 | **`Site`** (`SiteRef`, `SiteSettingsDto`) | CMS public web channel (domains, `path_prefix`, locales, theme, atomic release pointer) belonging to one `App` (`site_sites.app_id`) | `packages/site` (`ScopeDimension($tenantId, 'site', $siteId)`) | Yes: `site_groups`, `site_sites`, `site_bindings` |
-| **`Module`** (`ModuleDefinition` + `ModuleContract`) | Isolated domain unit with single-writer table ownership, operations, permissions, settings schema, events, and declarative UI contributions | `core/*`, `packages/*`, `modules/<cell>/<Name>/`, external Composer packages | Yes (strictly one writer package per table) |
+| **`Module`** (`ModuleDefinition` + `With*` facets) | Isolated domain unit with single-writer table ownership, operations, permissions, settings schema, events, and declarative UI contributions | `core/*`, `packages/*`, `modules/<cell>/<Name>/`, external Composer packages | Yes (strictly one writer package per table) |
 | **`Component`** | Typed reusable UI unit (`SsrBlock` \| `AdminWidget` \| `SpaPlacement`) | `packages/blocks`, `core/admin-kit`, `<module>/blocks/`, SPA components | **No** (zero owned tables, zero direct SQL mutations) |
 | **`Package`** | Any Composer library declaring `extra.flexcms.layer` (`foundation` \| `platform` \| `cms`) | `core/*`, `packages/*`, `extra/vendors/*`, `vendor/*` | Optional |
 

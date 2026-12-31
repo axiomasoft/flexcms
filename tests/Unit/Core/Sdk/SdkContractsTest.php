@@ -19,11 +19,11 @@ use Flex\Sdk\Entity\EntityTypeDescriptor;
 use Flex\Sdk\Entity\EntityTypeKey;
 use Flex\Sdk\Entity\RetentionProfile;
 use Flex\Sdk\Hierarchy\LtreePathCodec;
-use Flex\Sdk\ModuleContract;
 use Flex\Sdk\Operations\OperationContext;
 use Flex\Sdk\Placements\AppPlacementDescriptor;
 use Flex\Sdk\Placements\PlacementSlot;
 use Flex\Sdk\Placements\PlacementSurfaceMode;
+use Flex\Sdk\Placements\WithPlacements;
 use Flex\Sdk\Settings\CascadeEvaluator;
 use Flex\Sdk\Settings\CmsSettingsHierarchy;
 use Flex\Sdk\Settings\CrmSettingsHierarchy;
@@ -39,82 +39,17 @@ use PHPUnit\Framework\TestCase;
 
 final class SdkContractsTest extends TestCase
 {
-    public function test_module_contract_supports_declarative_zero_io_implementation(): void
+    public function test_with_placements_facet_supports_declarative_zero_io_implementation(): void
     {
-        $module = new class implements ModuleContract
+        $module = new class implements WithPlacements
         {
-            public function moduleSlug(): string
-            {
-                return 'content';
-            }
-
-            public function homeApp(): string
-            {
-                return 'web';
-            }
-
-            public function composerPackage(): string
-            {
-                return 'flexcms/content';
-            }
-
-            public function ownedSchemas(): array
-            {
-                return ['cms'];
-            }
-
-            public function operationClasses(): array
-            {
-                return [];
-            }
-
-            public function eventConsumers(): array
-            {
-                return [];
-            }
-
-            public function serviceProviderClass(): ?string
-            {
-                return null;
-            }
-
-            public function entityTypeContributors(): array
-            {
-                return [];
-            }
-
-            public function permissionCatalogContributors(): array
-            {
-                return [];
-            }
-
-            public function settingsContributors(): array
-            {
-                return [];
-            }
-
             public function placements(): array
-            {
-                return [];
-            }
-
-            public function slotContributions(): array
-            {
-                return [];
-            }
-
-            public function adminAssets(): array
             {
                 return [];
             }
         };
 
-        self::assertSame('content', $module->moduleSlug());
-        self::assertSame('web', $module->homeApp());
-        self::assertSame('flexcms/content', $module->composerPackage());
-        self::assertNull($module->serviceProviderClass());
-        self::assertSame([], $module->slotContributions());
-        self::assertSame([], $module->adminAssets());
+        self::assertSame([], $module->placements());
     }
 
     public function test_ltree_path_codec_round_trips_and_rejects_cycles(): void

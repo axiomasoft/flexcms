@@ -142,7 +142,7 @@ declare(strict_types=1);
 namespace {$namespace};
 
 use {$namespace}\\Admin\\{$studly}PanelContribution;
-use Flex\\Panels\\Registry\\PanelContributionRegistry;
+use Flex\\Panels\\Registries\\PanelContributionRegistry;
 use Illuminate\\Support\\ServiceProvider;
 
 final class {$studly}ServiceProvider extends ServiceProvider

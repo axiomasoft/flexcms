@@ -21,7 +21,7 @@ use Flex\Render\Data\BlockRegistry;
 final readonly class ExtensionPublicationGuard implements PublicationGuard
 {
     public function __construct(
-        private ReleaseRepository $generations,
+        private ReleaseRepository $releases,
         private DocumentRepository $documents,
         private ReadGrant $grants,
         private ?BlockRegistry $blocks = null,
@@ -34,7 +34,7 @@ final readonly class ExtensionPublicationGuard implements PublicationGuard
         }
 
         $ctx = ScopeContext::from($scope)->toExecutionContext();
-        $before = $this->generations->load($ctx, $this->generations->head($ctx));
+        $before = $this->releases->load($ctx, $this->releases->head($ctx));
         $sameBindings = $before instanceof Manifest && $before->activeExtensions === $manifest->activeExtensions;
         $bindings = array_values(array_filter(
             $manifest->activeExtensions,

@@ -1,6 +1,6 @@
 {
     "name": "flexcms/sdk",
-    "description": "Ring-1 zero-I/O platform SDK: ModuleContract, operation attributes, scalar OperationContext, ltree codec, settings hierarchies, placements, and pure value objects.",
+    "description": "Ring-1 zero-I/O platform SDK: WithPlacements facet, operation attributes, scalar OperationContext, ltree codec, settings hierarchies, placements, and pure value objects.",
     "type": "library",
     "license": "MIT",
     "require": {

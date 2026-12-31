@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\System;
 
-use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Setup\Contracts\InstallationStore;
 use Flex\System\Contracts\InstallationMarkerReader;
 use Flex\System\Control\IndependentControlStore;

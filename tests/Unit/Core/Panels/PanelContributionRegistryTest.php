@@ -24,7 +24,7 @@ use Flex\Panels\Data\SettingsContribution;
 use Flex\Panels\Data\SlotContribution;
 use Flex\Panels\Pages\FlexDashboard;
 use Flex\Panels\Registries\NavigationRegistry;
-use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Panels\Security\FeatureGatedFilamentSurfaceGate;
 use Flex\System\Filament\DoctorPage;
 use Illuminate\Auth\Access\Response;
@@ -32,6 +32,7 @@ use Illuminate\Container\Container;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Application;
+use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Filament\Contracts\FilamentPanelPlugin;
 use Packman\Filament\Contracts\FilamentSurfaceGate;
 use Packman\Filament\Internal\Configuration\FilamentOptions;
@@ -283,6 +284,40 @@ final class PanelContributionRegistryTest extends TestCase
         $registry->reset();
         self::assertTrue($registry->hasFeature('forms'));
         self::assertTrue(FormResource::shouldRegisterNavigation());
+    }
+
+    public function test_register_is_idempotent_and_load_from_compiled_modules_uses_metadata_only(): void
+    {
+        $registry = new PanelContributionRegistry;
+        $contribution = new PanelContribution(moduleId: 'acme/idempotent');
+        $registry->register($contribution)->register($contribution);
+        self::assertCount(1, $registry->contributionsForModule('acme/idempotent'));
+
+        $descriptor = new ModuleDescriptor(
+            name: 'acme/compiled',
+            class: 'NonExistent\\ShouldNeverBeInstantiated',
+            source: DiscoverySource::Official,
+            version: '1.0.0',
+            tablePrefix: 'acm',
+            facets: [WithPanels::class],
+            rawMetadata: [],
+        );
+        $compiled = new CompiledModules(
+            schemaVersion: CompiledModules::SCHEMA_VERSION,
+            stateEpoch: 1,
+            containsClosures: false,
+            discoveryOrder: [],
+            modules: [$descriptor],
+            routeTable: [],
+            permissionTable: [],
+            blockTable: [],
+            slotTable: [],
+            operationTable: [],
+            facetIndex: [],
+            extenderBindings: [],
+        );
+        $registry->loadFromCompiledModules($compiled);
+        self::assertSame([], $registry->contributionsForModule('acme/compiled'));
     }
 
     private static function makePackmanPlugin(string $guardPanel): PackmanFilamentPlugin

@@ -6,7 +6,7 @@ namespace App\Filament\Widgets;
 
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Panels\Widgets\SafeWidgetBoundary;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Illuminate\Contracts\View\View;

@@ -12,7 +12,7 @@ use Flex\Foundation\Context\Laravel\WorkQueueBoundary;
 use Flex\Foundation\Modules\Middleware\EnsureModuleActive;
 use Flex\Kernel\Database\StateMachineSqlGuard;
 use Flex\Kernel\Runtime\Resettable;
-use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Publication\Adapters\ExtensionDisplay;
 use Flex\Publication\Cache\PersistentReleaseStore;
 use Flex\Publication\Internal\CandidateStore;

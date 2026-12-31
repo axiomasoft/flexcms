@@ -29,7 +29,7 @@ use Flex\Media\Filament\MediaPanelContribution;
 use Flex\Operations\Errors\Enums\OperationsErrorCode;
 use Flex\Operations\Errors\Exceptions\ApiError;
 use Flex\Operations\Idempotency\Internal\SqlIdempotencyStore;
-use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Filament\PublicationPanelContribution;
 use Flex\Publication\Routes\CompileRoutes;
