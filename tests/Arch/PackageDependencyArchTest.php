@@ -315,6 +315,28 @@ final class PackageDependencyArchTest extends TestCase
         self::assertNotEmpty(self::findForbiddenImports($parser, $finder, $synthetic, 'synthetic.php', $forbidden));
     }
 
+    public function test_bundle_package_has_zero_import_export_and_migrate_imports(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $src = $root.'/packages/bundle/src';
+        self::assertDirectoryExists($src);
+
+        $parser = (new ParserFactory)->createForNewestSupportedVersion();
+        $finder = new NodeFinder;
+        $forbidden = ['FlexCMS\\ImportExport\\', 'FlexCMS\\Migrate\\'];
+        $violations = [];
+        $files = self::phpFiles($src);
+        self::assertNotEmpty($files);
+
+        foreach ($files as $file) {
+            $rel = str_replace('\\', '/', substr($file, strlen($root) + 1));
+            $source = (string) file_get_contents($file);
+            array_push($violations, ...self::findForbiddenImports($parser, $finder, $source, $rel, $forbidden));
+        }
+
+        self::assertSame([], array_values(array_unique($violations)), 'packages/bundle must never import FlexCMS\\ImportExport\\* or FlexCMS\\Migrate\\*.');
+    }
+
     /**
      * @return list<array{name: string, relDir: string, layer: string, prefixes: list<string>}>
      */

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Migrate\Contracts;
+namespace FlexCMS\Bundle\Contracts;
 
 /**
  * Commerce-agnostic port for writing imported catalog entities (categories, products, variants, prices, stock).
  *
- * Implementations live in optional commerce bridges (e.g. `products/store/cms-bridge`) so `packages/migrate`
+ * Implementations live in optional commerce bridges (e.g. `products/store/cms-bridge`) so `packages/bundle`
  * remains strictly isolated from `Commerz\*` and `FlexStore\*` in CMS-only editions.
  */
 interface CatalogProductSink

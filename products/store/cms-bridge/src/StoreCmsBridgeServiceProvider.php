@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace FlexStore\CmsBridge;
 
+use FlexCMS\Bundle\Contracts\CatalogProductSink;
 use FlexCMS\Content\Contracts\BlockPreviewProvider;
 use FlexCMS\Content\Preview\BlockPreviewRegistry;
-use FlexCMS\Migrate\Contracts\CatalogProductSink;
 use FlexCMS\Publication\BlockApiProjectorRegistry;
 use FlexCMS\Publication\BlockSnapshotRegistry;
 use FlexCMS\Publication\Contracts\BlockApiProjector;

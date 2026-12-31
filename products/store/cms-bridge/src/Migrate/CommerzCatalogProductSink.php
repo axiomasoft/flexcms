@@ -29,7 +29,7 @@ use Commerz\Pricing\Facades\Pricing;
 use Commerz\Pricing\PriceLists\Data\PriceListId;
 use Commerz\Pricing\Prices\Data\SetPrice;
 use Commerz\Stores\Data\ChannelId;
-use FlexCMS\Migrate\Contracts\CatalogProductSink;
+use FlexCMS\Bundle\Contracts\CatalogProductSink;
 
 /**
  * Commerz-backed implementation of {@see CatalogProductSink} registered by `flexstore/cms-bridge`.

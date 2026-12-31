@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Migrate\SiteBundle;
+namespace FlexCMS\Bundle\SiteBundle;
 
+use FlexCMS\Bundle\Exceptions\BundleException;
+use FlexCMS\Bundle\Persistence\BundleJobRepository;
 use FlexCMS\Content\Blueprints\BlueprintRepository;
 use FlexCMS\Content\Editing\SealRevision;
 use FlexCMS\Dam\Contracts\AssetManager;
 use FlexCMS\Forms\FormsRepository;
 use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Media\Usage\PlacementRepository;
-use FlexCMS\Migrate\Exceptions\MigrateException;
-use FlexCMS\Migrate\Persistence\MigrationJobRepository;
 use FlexCMS\Publication\Contracts\ReleaseRepository;
 use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Redirects\RedirectRepository;
@@ -28,7 +28,7 @@ final readonly class SiteBundleExporter
 {
     public function __construct(
         private ConnectionInterface $connection,
-        private MigrationJobRepository $jobs,
+        private BundleJobRepository $jobs,
         private BlueprintRepository $blueprints,
         private SealRevision $sealRevision,
         private AssetManager $assets,
@@ -41,9 +41,9 @@ final readonly class SiteBundleExporter
     /**
      * @return array{jobId: string, manifest: BundleManifestV2, sections: array<string, mixed>, blobs: array<string, string>}
      */
-    public function export(ExecutionContext $ctx, string $startedBy): array
+    public function export(ExecutionContext $ctx): array
     {
-        $job = $this->jobs->createJob($ctx, 'site_bundle_v2', 'export', $startedBy, status: 'running');
+        $job = $this->jobs->createJob($ctx, 'export', status: 'running');
 
         try {
             $siteId = $ctx->scope->scopeId;
@@ -69,7 +69,9 @@ final readonly class SiteBundleExporter
 
             $digests = [];
             foreach (BundleManifestV2::SECTIONS as $section) {
-                $digests[$section] = hash('sha256', BundleManifestV2::canonicalJson($sections[$section]));
+                $digest = hash('sha256', BundleManifestV2::canonicalJson($sections[$section]));
+                $digests[$section] = $digest;
+                $this->jobs->recordCursor($job->jobId, $section, $digest);
             }
 
             $manifest = BundleManifestV2::create(
@@ -78,7 +80,7 @@ final readonly class SiteBundleExporter
                 sectionDigests: $digests,
             );
 
-            $this->jobs->markCompleted($job->id, [
+            $this->jobs->markCompleted($job->jobId, [
                 'blueprints' => count($blueprints),
                 'documents' => count($documents),
                 'revisions' => count($revisions),
@@ -89,13 +91,13 @@ final readonly class SiteBundleExporter
             ], $manifest->bundleDigest);
 
             return [
-                'jobId' => $job->id,
+                'jobId' => $job->jobId,
                 'manifest' => $manifest,
                 'sections' => $sections,
                 'blobs' => $blobs,
             ];
         } catch (\Throwable $e) {
-            $this->jobs->markFailed($job->id, $e instanceof MigrateException ? $e->errorCode : 'export_failed');
+            $this->jobs->markFailed($job->jobId, $e instanceof BundleException ? $e->errorCode : 'export_failed');
             throw $e;
         }
     }
@@ -103,17 +105,17 @@ final readonly class SiteBundleExporter
     /**
      * @return array{jobId: string, manifest: BundleManifestV2, archivePath: string}
      */
-    public function exportToArchive(ExecutionContext $ctx, string $archivePath, string $startedBy): array
+    public function exportToArchive(ExecutionContext $ctx, string $archivePath): array
     {
-        $exported = $this->export($ctx, $startedBy);
+        $exported = $this->export($ctx);
         $dir = dirname($archivePath);
         if (! is_dir($dir) && ! mkdir($dir, 0700, true) && ! is_dir($dir)) {
-            throw new MigrateException('archive_dir_failed', 500, "Unable to create directory '{$dir}'.");
+            throw new BundleException('archive_dir_failed', 500, "Unable to create directory '{$dir}'.");
         }
 
         $zip = new ZipArchive;
         if ($zip->open($archivePath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
-            throw new MigrateException('archive_create_failed', 500, "Unable to create SiteBundle archive '{$archivePath}'.");
+            throw new BundleException('archive_create_failed', 500, "Unable to create SiteBundle archive '{$archivePath}'.");
         }
 
         try {
@@ -217,7 +219,7 @@ final readonly class SiteBundleExporter
                 return;
             }
             if (isset($visiting[$id])) {
-                throw new MigrateException('document_cycle', 422, "Cycle detected in cms_documents hierarchy at '{$id}'.");
+                throw new BundleException('document_cycle', 422, "Cycle detected in cms_documents hierarchy at '{$id}'.");
             }
             $visiting[$id] = true;
             $doc = $byId[$id] ?? null;

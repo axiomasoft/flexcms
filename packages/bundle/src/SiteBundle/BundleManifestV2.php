@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Migrate\SiteBundle;
+namespace FlexCMS\Bundle\SiteBundle;
 
-use FlexCMS\Migrate\Exceptions\MigrateException;
+use FlexCMS\Bundle\Exceptions\BundleException;
 use stdClass;
 
 /**
@@ -59,7 +59,7 @@ final readonly class BundleManifestV2
         foreach (self::SECTIONS as $section) {
             $digest = $sectionDigests[$section] ?? null;
             if (! is_string($digest) || preg_match('/^[0-9a-f]{64}$/', $digest) !== 1) {
-                throw new MigrateException(
+                throw new BundleException(
                     'missing_section_digest',
                     422,
                     "Missing or invalid SHA-256 digest for section '{$section}'.",
@@ -106,33 +106,33 @@ final readonly class BundleManifestV2
     {
         $format = $data['format'] ?? null;
         if ($format !== self::FORMAT) {
-            throw new MigrateException('unsupported_bundle_format', 422, 'Expected bundle format '.self::FORMAT.'.');
+            throw new BundleException('unsupported_bundle_format', 422, 'Expected bundle format '.self::FORMAT.'.');
         }
 
         $version = $data['bundleVersion'] ?? null;
         if ($version !== self::BUNDLE_VERSION) {
-            throw new MigrateException('unsupported_bundle_version', 422, 'Expected bundleVersion '.self::BUNDLE_VERSION.'.');
+            throw new BundleException('unsupported_bundle_version', 422, 'Expected bundleVersion '.self::BUNDLE_VERSION.'.');
         }
 
         $rawSections = $data['sections'] ?? null;
         if (! is_array($rawSections)) {
-            throw new MigrateException('invalid_bundle_sections', 422, 'Manifest sections must be a list.');
+            throw new BundleException('invalid_bundle_sections', 422, 'Manifest sections must be a list.');
         }
         $sections = array_values(array_map('strval', $rawSections));
         if ($sections !== self::SECTIONS) {
-            throw new MigrateException('invalid_bundle_sections', 422, 'Manifest sections do not match v2.0 contract.');
+            throw new BundleException('invalid_bundle_sections', 422, 'Manifest sections do not match v2.0 contract.');
         }
 
         $rawDigests = $data['sectionDigests'] ?? null;
         if (! is_array($rawDigests)) {
-            throw new MigrateException('invalid_section_digests', 422, 'Manifest sectionDigests must be an object.');
+            throw new BundleException('invalid_section_digests', 422, 'Manifest sectionDigests must be an object.');
         }
 
         $digests = [];
         foreach (self::SECTIONS as $section) {
             $d = $rawDigests[$section] ?? null;
             if (! is_string($d) || preg_match('/^[0-9a-f]{64}$/', $d) !== 1) {
-                throw new MigrateException('invalid_section_digest', 422, "Invalid SHA-256 digest for section '{$section}'.");
+                throw new BundleException('invalid_section_digest', 422, "Invalid SHA-256 digest for section '{$section}'.");
             }
             $digests[$section] = $d;
         }
@@ -154,7 +154,7 @@ final readonly class BundleManifestV2
 
         $declared = $data['bundleDigest'] ?? null;
         if (is_string($declared) && $declared !== '' && ! hash_equals($computed->bundleDigest, $declared)) {
-            throw new MigrateException('bundle_digest_mismatch', 422, 'Manifest bundleDigest does not match canonical manifest contents.');
+            throw new BundleException('bundle_digest_mismatch', 422, 'Manifest bundleDigest does not match canonical manifest contents.');
         }
 
         return $computed;
@@ -164,11 +164,11 @@ final readonly class BundleManifestV2
     {
         $expected = $this->sectionDigests[$section] ?? null;
         if ($expected === null) {
-            throw new MigrateException('unknown_section', 422, "Unknown bundle section '{$section}'.");
+            throw new BundleException('unknown_section', 422, "Unknown bundle section '{$section}'.");
         }
         $actual = hash('sha256', $canonicalJson);
         if (! hash_equals($expected, $actual)) {
-            throw new MigrateException(
+            throw new BundleException(
                 'section_digest_mismatch',
                 422,
                 "SHA-256 digest mismatch for section '{$section}'.",

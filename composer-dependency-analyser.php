@@ -52,6 +52,7 @@ return $config
         __DIR__.'/bootstrapper/src',
         __DIR__.'/packages/blocks/src',
         __DIR__.'/packages/blocks/blocks',
+        __DIR__.'/packages/bundle/src',
         __DIR__.'/packages/content/src',
         __DIR__.'/core/extensions/src',
         __DIR__.'/core/extensions/blocks',

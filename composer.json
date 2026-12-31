@@ -225,6 +225,7 @@
         "flexchat/chat": "@dev",
         "flexcms/bootstrapper": "2.0.0",
         "flexcms/blocks": "@dev",
+        "flexcms/bundle": "@dev",
         "flexcms/content": "@dev",
         "flexcms/forms": "@dev",
         "flexcms/media": "@dev",

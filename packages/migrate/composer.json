@@ -6,8 +6,8 @@
     "require": {
         "php": ">=8.5 <8.7",
         "ext-simplexml": "*",
-        "ext-zip": "*",
         "flexcms/access": "^2.0",
+        "flexcms/bundle": "self.version",
         "flexcms/foundation": "^2.0",
         "flexcms/dam": "^2.0",
         "flexcms/content": "self.version",

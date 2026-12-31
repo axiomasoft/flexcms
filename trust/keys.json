@@ -1,0 +1,63 @@
+{
+    "format": "flexcms.platform-trust-keyring.v1",
+    "signature_algorithm": "ed25519",
+    "signature_domain_prefix": "flexcms.platform-dist.v1\\0",
+    "canonicalization": "rfc8785-jcs",
+    "profiles": {
+        "prod": {
+            "allowed_key_prefixes": [
+                "prod-"
+            ],
+            "rejected_key_prefixes": [
+                "pipeline-",
+                "dev-"
+            ]
+        },
+        "pipeline": {
+            "allowed_key_prefixes": [
+                "prod-",
+                "pipeline-"
+            ],
+            "rejected_key_prefixes": [
+                "dev-"
+            ]
+        },
+        "dev": {
+            "allowed_key_prefixes": [
+                "prod-",
+                "pipeline-",
+                "dev-"
+            ],
+            "rejected_key_prefixes": []
+        }
+    },
+    "keys": [
+        {
+            "key_id": "prod-2026-01",
+            "profile": "prod",
+            "algorithm": "ed25519",
+            "pubkey": "ONh58/13uV2YrtCXtg0WAYZomZWDkIjMei3fMuxubQE=",
+            "not_before": "2026-01-01T00:00:00Z",
+            "not_after": "2028-12-31T23:59:59Z",
+            "revoked": false
+        },
+        {
+            "key_id": "pipeline-2026-01",
+            "profile": "pipeline",
+            "algorithm": "ed25519",
+            "pubkey": "gA6PYfhYc7ByIa2ATJrZuLMnf/ugRKL7poEL+8zH5r0=",
+            "not_before": "2026-01-01T00:00:00Z",
+            "not_after": "2028-12-31T23:59:59Z",
+            "revoked": false
+        },
+        {
+            "key_id": "dev-2026-01",
+            "profile": "dev",
+            "algorithm": "ed25519",
+            "pubkey": "EAR8HXx6fOoUfivnBIshn9JPDPFLJKpWKUxAuEg4LcE=",
+            "not_before": "2026-01-01T00:00:00Z",
+            "not_after": "2028-12-31T23:59:59Z",
+            "revoked": false
+        }
+    ]
+}

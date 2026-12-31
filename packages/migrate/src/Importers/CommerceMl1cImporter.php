@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace FlexCMS\Migrate\Importers;
 
 use Closure;
+use FlexCMS\Bundle\Contracts\CatalogProductSink;
 use FlexCMS\Foundation\Context\Contracts\Principal;
 use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Migrate\Contracts\CatalogProductSink;
 use FlexCMS\Migrate\Data\ImportReport;
 use FlexCMS\Migrate\Data\MigrationCursor;
 use FlexCMS\Migrate\Exceptions\MigrateException;

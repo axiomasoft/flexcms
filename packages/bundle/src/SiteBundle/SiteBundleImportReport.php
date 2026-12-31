@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Migrate\SiteBundle;
+namespace FlexCMS\Bundle\SiteBundle;
 
 final readonly class SiteBundleImportReport
 {

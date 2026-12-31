@@ -99,6 +99,7 @@ parameters:
         - bootstrapper/src
         - packages/blocks/src
         - packages/blocks/blocks
+        - packages/bundle/src
         - packages/content/src
         - core/extensions/src
         - core/extensions/blocks
@@ -127,6 +128,7 @@ parameters:
         - tests/Arch
         - tests/Feature/Access
         - tests/Feature/Blocks
+        - tests/Feature/Bundle
         - tests/Feature/Chat
         - tests/Feature/Content
         - tests/Feature/Core

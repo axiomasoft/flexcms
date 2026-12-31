@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Migrate\Console;
+namespace FlexCMS\Bundle\Console;
 
+use FlexCMS\Bundle\SiteBundle\SiteBundleExporter;
 use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Migrate\SiteBundle\SiteBundleExporter;
 use Illuminate\Console\Command;
 
 /**
@@ -15,7 +15,6 @@ final class BundleExportCommand extends Command
 {
     protected $signature = 'flex:bundle:export
         {output : Target .zip archive path}
-        {--actor=00000000-0000-7000-8000-000000000000 : Actor UUID recorded on the migration job}
         {--json : Emit machine-readable JSON summary}';
 
     protected $description = 'Exports the active site into a portable SiteBundle v2.0 archive.';
@@ -26,18 +25,14 @@ final class BundleExportCommand extends Command
             return $this->failWith('ExecutionContext is not bound for the target site.');
         }
 
-        $outputPath = trim($this->argument('output'));
+        $rawOutput = $this->argument('output');
+        $outputPath = is_string($rawOutput) ? trim($rawOutput) : '';
         if ($outputPath === '') {
             return $this->failWith('Output archive path is required.');
         }
 
-        $rawActor = $this->option('actor');
-        $actorId = is_string($rawActor) && trim($rawActor) !== ''
-            ? trim($rawActor)
-            : '00000000-0000-7000-8000-000000000000';
-
         $ctx = $this->laravel->make(ExecutionContext::class);
-        $result = $exporter->exportToArchive($ctx, $outputPath, $actorId);
+        $result = $exporter->exportToArchive($ctx, $outputPath);
 
         $payload = [
             'ok' => true,

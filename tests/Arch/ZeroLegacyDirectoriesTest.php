@@ -41,6 +41,7 @@ final class ZeroLegacyDirectoriesTest extends TestCase
     private const array EXPECTED_EDITIONS = [
         'agency',
         'cms',
+        'platform-core',
         'store',
         'store-enterprise',
     ];
@@ -58,7 +59,7 @@ final class ZeroLegacyDirectoriesTest extends TestCase
 
         self::assertSame(self::EXPECTED_VENDORS, self::listSubdirs($root.'/extra/vendors'));
         self::assertCount(29, self::listSubdirs($root.'/core'));
-        self::assertCount(9, self::listSubdirs($root.'/packages'));
+        self::assertCount(10, self::listSubdirs($root.'/packages'));
         self::assertCount(6, self::listSubdirs($root.'/products/store'));
         self::assertDirectoryExists($root.'/products/chat');
         self::assertDirectoryExists($root.'/bootstrapper/src');

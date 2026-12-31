@@ -34,6 +34,7 @@ final class TableOwnershipArchTest extends TestCase
         'str_' => 'products/store/core',
         'cht_' => 'products/chat',
         'seo_' => 'seo',
+        'bnd_' => 'bundle',
         'mig_' => 'migrate',
     ];
 

@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Migrate\SiteBundle;
+namespace FlexCMS\Bundle\SiteBundle;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use FlexCMS\Bundle\Exceptions\BundleException;
+use FlexCMS\Bundle\Persistence\BundleJobRepository;
 use FlexCMS\Content\Blueprints\BlueprintRepository;
 use FlexCMS\Content\Blueprints\Compiler\CompileType;
 use FlexCMS\Content\Blueprints\Field;
@@ -26,9 +28,6 @@ use FlexCMS\Foundation\Context\Contracts\Principal;
 use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Foundation\Settings\CascadeSettingsStore;
 use FlexCMS\Media\Usage\PlacementRepository;
-use FlexCMS\Migrate\Data\MigrationCursor;
-use FlexCMS\Migrate\Exceptions\MigrateException;
-use FlexCMS\Migrate\Persistence\MigrationJobRepository;
 use FlexCMS\Publication\Contracts\ReleaseRepository;
 use FlexCMS\Publication\Data\ExpectedHead;
 use FlexCMS\Publication\Data\Manifest;
@@ -42,12 +41,12 @@ use ZipArchive;
  * Graph importer for `SiteBundle` v2.0 archives.
  * Enforces SHA-256 verification of all sections and blobs before any write,
  * remaps UUIDv7s via `IdRemapper`, verifies exact `cms_references` multiset
- * parity before creating the first Release, and records progress in `mig_jobs`/`mig_cursors`.
+ * parity before creating the first Release, and records progress in `bnd_jobs`/`bnd_cursors`.
  */
 final readonly class SiteBundleImporter
 {
     public function __construct(
-        private MigrationJobRepository $jobs,
+        private BundleJobRepository $jobs,
         private BlueprintRepository $blueprints,
         private CompileType $compileType,
         private DocumentManager $documents,
@@ -101,22 +100,22 @@ final readonly class SiteBundleImporter
     private function readAndVerifyArchive(string $archivePath): array
     {
         if (! is_file($archivePath)) {
-            throw new MigrateException('archive_missing', 404, "SiteBundle archive not found: '{$archivePath}'.");
+            throw new BundleException('archive_missing', 404, "SiteBundle archive not found: '{$archivePath}'.");
         }
 
         $zip = new ZipArchive;
         if ($zip->open($archivePath, ZipArchive::CHECKCONS) !== true) {
-            throw new MigrateException('archive_corrupt', 422, "Failed to open SiteBundle archive '{$archivePath}'.");
+            throw new BundleException('archive_corrupt', 422, "Failed to open SiteBundle archive '{$archivePath}'.");
         }
 
         try {
             $rawManifest = $zip->getFromName('manifest.json');
             if (! is_string($rawManifest)) {
-                throw new MigrateException('manifest_missing', 422, 'Archive is missing manifest.json.');
+                throw new BundleException('manifest_missing', 422, 'Archive is missing manifest.json.');
             }
             $manifestArr = json_decode($rawManifest, true, flags: JSON_THROW_ON_ERROR);
             if (! is_array($manifestArr)) {
-                throw new MigrateException('manifest_invalid', 422, 'manifest.json must decode to an object.');
+                throw new BundleException('manifest_invalid', 422, 'manifest.json must decode to an object.');
             }
             $manifest = BundleManifestV2::fromArray($this->stringKeyMap($manifestArr));
 
@@ -124,7 +123,7 @@ final readonly class SiteBundleImporter
             foreach (BundleManifestV2::SECTIONS as $section) {
                 $rawSection = $zip->getFromName("{$section}/data.json");
                 if (! is_string($rawSection)) {
-                    throw new MigrateException('section_missing', 422, "Archive is missing section '{$section}/data.json'.");
+                    throw new BundleException('section_missing', 422, "Archive is missing section '{$section}/data.json'.");
                 }
                 // Verify raw canonical SHA-256 BEFORE any database mutation!
                 $manifest->verifySection($section, $rawSection);
@@ -142,12 +141,12 @@ final readonly class SiteBundleImporter
                 $oldFileId = strtolower($fileMeta['fileId']);
                 $blobBytes = $zip->getFromName("media/blobs/{$oldFileId}.bin");
                 if (! is_string($blobBytes)) {
-                    throw new MigrateException('blob_missing', 422, "Archive is missing media blob for '{$oldFileId}'.");
+                    throw new BundleException('blob_missing', 422, "Archive is missing media blob for '{$oldFileId}'.");
                 }
                 $expectedSha = is_string($fileMeta['sha256'] ?? null) ? $fileMeta['sha256'] : '';
                 $actualSha = hash('sha256', $blobBytes);
                 if ($expectedSha === '' || ! hash_equals($expectedSha, $actualSha)) {
-                    throw new MigrateException('blob_digest_mismatch', 422, "SHA-256 mismatch for media blob '{$oldFileId}'.");
+                    throw new BundleException('blob_digest_mismatch', 422, "SHA-256 mismatch for media blob '{$oldFileId}'.");
                 }
                 $blobs[$oldFileId] = $blobBytes;
             }
@@ -174,7 +173,7 @@ final readonly class SiteBundleImporter
         // 1. Fail-closed verification of ALL 8 sections & ALL media blobs BEFORE any DB write!
         foreach (BundleManifestV2::SECTIONS as $section) {
             if (! array_key_exists($section, $sections)) {
-                throw new MigrateException('section_missing', 422, "Missing section '{$section}'.");
+                throw new BundleException('section_missing', 422, "Missing section '{$section}'.");
             }
             if (! $rawVerified) {
                 $manifest->verifySection($section, BundleManifestV2::canonicalJson($sections[$section]));
@@ -190,15 +189,15 @@ final readonly class SiteBundleImporter
             $oldFileId = strtolower($fileMeta['fileId']);
             $expectedSha = is_string($fileMeta['sha256'] ?? null) ? $fileMeta['sha256'] : '';
             if (! array_key_exists($oldFileId, $blobs)) {
-                throw new MigrateException('blob_missing', 422, "Missing media blob '{$oldFileId}'.");
+                throw new BundleException('blob_missing', 422, "Missing media blob '{$oldFileId}'.");
             }
             $actualSha = hash('sha256', $blobs[$oldFileId]);
             if ($expectedSha === '' || ! hash_equals($expectedSha, $actualSha)) {
-                throw new MigrateException('blob_digest_mismatch', 422, "SHA-256 mismatch for media blob '{$oldFileId}'.");
+                throw new BundleException('blob_digest_mismatch', 422, "SHA-256 mismatch for media blob '{$oldFileId}'.");
             }
         }
 
-        $job = $this->jobs->requireOrStartJob($ctx, 'site_bundle_v2', 'import', $actor->principalId(), $jobId, $manifest->bundleDigest);
+        $job = $this->jobs->requireOrStartJob($ctx, 'import', $jobId, $manifest->bundleDigest);
 
         try {
             $remapper = new IdRemapper;
@@ -219,10 +218,10 @@ final readonly class SiteBundleImporter
 
             // 2. Import Blueprints
             $bpList = is_array($sections['blueprints'] ?? null) ? array_values($sections['blueprints']) : [];
-            $bpCount = $this->importBlueprints($ctx, $job->id, $bpList);
+            $bpCount = $this->importBlueprints($ctx, $job->jobId, $bpList);
 
             // 3. Import Media Files (capturing AssetManager's generated UUIDv7)
-            $mediaCount = $this->importMediaFiles($ctx, $job->id, $actor, array_values($mediaFiles), $blobs, $remapper);
+            $mediaCount = $this->importMediaFiles($ctx, $job->jobId, $actor, array_values($mediaFiles), $blobs, $remapper);
 
             // Verify zero collisions between source and remapped IDs
             $remapper->assertNoSourceCollisions('document');
@@ -231,28 +230,28 @@ final readonly class SiteBundleImporter
 
             // 4. Import Documents & Variants (topological parent-first order)
             $docList = array_values($docList);
-            $docCount = $this->importDocuments($ctx, $job->id, $docList, $remapper);
+            $docCount = $this->importDocuments($ctx, $job->jobId, $docList, $remapper);
 
             // 5. Import Revisions & verify cms_references multiset BEFORE first Release!
             $revList = is_array($sections['revisions'] ?? null) ? array_values($sections['revisions']) : [];
-            [$revCount, $latestRevByDoc] = $this->importRevisionsAndVerifyReferences($ctx, $job->id, $actor, $revList, $remapper);
+            [$revCount, $latestRevByDoc] = $this->importRevisionsAndVerifyReferences($ctx, $job->jobId, $actor, $revList, $remapper);
 
             // 6. Rebuild cms_med_placements with remapped fileId and ownerId
             $placementList = is_array($mediaSection['placements'] ?? null) ? array_values($mediaSection['placements']) : [];
-            $placementCount = $this->importPlacements($ctx, $job->id, $placementList, $remapper);
+            $placementCount = $this->importPlacements($ctx, $job->jobId, $placementList, $remapper);
 
             // 7. Import Forms
             $formList = array_values($formList);
-            $formCount = $this->importForms($ctx, $job->id, $formList, $remapper);
+            $formCount = $this->importForms($ctx, $job->jobId, $formList, $remapper);
 
             // 8. Import Redirects
             $routesSection = is_array($sections['routes'] ?? null) ? $sections['routes'] : [];
             $redirectList = is_array($routesSection['redirects'] ?? null) ? array_values($routesSection['redirects']) : [];
-            $redirectCount = $this->importRedirects($ctx, $job->id, $redirectList);
+            $redirectCount = $this->importRedirects($ctx, $job->jobId, $redirectList);
 
             // 9. Import non-secret site settings
             $settingsList = is_array($sections['settings'] ?? null) ? array_values($sections['settings']) : [];
-            $settingsCount = $this->importSettings($ctx, $job->id, $settingsList);
+            $settingsCount = $this->importSettings($ctx, $job->jobId, $settingsList);
 
             // 10. Create initial Release (release_no = 1) ONLY AFTER reference multiset verification!
             $releaseSection = is_array($sections['releases'] ?? null) ? $this->stringKeyMap($sections['releases']) : [];
@@ -260,14 +259,15 @@ final readonly class SiteBundleImporter
             $releaseNo = $this->publishInitialRelease(
                 ctx: $ctx,
                 actor: $actor,
-                jobId: $job->id,
+                jobId: $job->jobId,
                 releaseSection: $releaseSection,
                 compiledRoutes: $compiledRoutes,
                 latestRevByDoc: $latestRevByDoc,
                 remapper: $remapper,
             );
+            $this->jobs->recordCursor($job->jobId, 'releases', $releaseNo !== null ? "r{$releaseNo}" : 'none');
 
-            $this->jobs->markCompleted($job->id, [
+            $this->jobs->markCompleted($job->jobId, [
                 'blueprints' => $bpCount,
                 'mediaFiles' => $mediaCount,
                 'documents' => $docCount,
@@ -281,7 +281,7 @@ final readonly class SiteBundleImporter
             ], $manifest->bundleDigest);
 
             return new SiteBundleImportReport(
-                jobId: $job->id,
+                jobId: $job->jobId,
                 bundleDigest: $manifest->bundleDigest,
                 blueprintsImported: $bpCount,
                 mediaFilesImported: $mediaCount,
@@ -299,7 +299,7 @@ final readonly class SiteBundleImporter
                 formIdMap: $remapper->all('form'),
             );
         } catch (\Throwable $e) {
-            $this->jobs->markFailed($job->id, $e instanceof MigrateException ? $e->errorCode : 'import_failed');
+            $this->jobs->markFailed($job->jobId, $e instanceof BundleException ? $e->errorCode : 'import_failed');
             throw $e;
         }
     }
@@ -308,11 +308,17 @@ final readonly class SiteBundleImporter
     private function importBlueprints(ExecutionContext $ctx, string $jobId, array $bpList): int
     {
         $count = 0;
+        $seen = [];
         foreach ($bpList as $bp) {
             if (! is_array($bp) || ! is_string($bp['handle'] ?? null) || ! is_array($bp['definition'] ?? null)) {
                 continue;
             }
             $handle = $bp['handle'];
+            if (isset($seen[$handle])) {
+                continue;
+            }
+            $seen[$handle] = true;
+
             $def = $bp['definition'];
             $fields = [];
             $rawFields = is_array($def['fields'] ?? null) ? $def['fields'] : [];
@@ -350,7 +356,7 @@ final readonly class SiteBundleImporter
             $primaryTable = is_string($def['primaryTable'] ?? null) ? $def['primaryTable'] : 'ct_'.$handle;
             $type = new TypeDefinition(
                 typeKey: is_string($def['typeKey'] ?? null) ? $def['typeKey'] : "cms.{$handle}",
-                package: is_string($def['package'] ?? null) ? $def['package'] : 'flexcms/migrate',
+                package: is_string($def['package'] ?? null) ? $def['package'] : 'flexcms/bundle',
                 tablePrefix: $prefix,
                 primaryTable: $primaryTable,
                 schemaVersion: is_int($def['schemaVersion'] ?? null) ? $def['schemaVersion'] : 1,
@@ -364,7 +370,7 @@ final readonly class SiteBundleImporter
             $plan = $this->compileType->handle($type);
             $storageMode = is_string($bp['storageMode'] ?? null) ? $bp['storageMode'] : 'physical';
             $this->blueprints->upsert($ctx, $handle, $type, $plan->lock, $storageMode);
-            $this->jobs->recordCursor($jobId, 'blueprint', $handle, $handle, hash('sha256', BundleManifestV2::canonicalJson($bp)));
+            $this->jobs->recordCursor($jobId, 'blueprints', $handle);
             $count++;
         }
 
@@ -384,17 +390,16 @@ final readonly class SiteBundleImporter
         IdRemapper $remapper,
     ): int {
         $count = 0;
+        $seen = [];
         foreach ($mediaFiles as $meta) {
             if (! is_array($meta) || ! is_string($meta['fileId'] ?? null)) {
                 continue;
             }
             $oldFileId = strtolower($meta['fileId']);
-            $existing = $this->jobs->findCursor($jobId, 'media_file', $oldFileId);
-            if ($existing instanceof MigrationCursor) {
-                $remapper->registerExplicit('file', $oldFileId, $existing->localId);
-
+            if (isset($seen[$oldFileId])) {
                 continue;
             }
+            $seen[$oldFileId] = true;
 
             $bytes = $blobs[$oldFileId];
             $visibility = AssetVisibility::tryFrom(is_string($meta['visibility'] ?? null) ? $meta['visibility'] : 'public') ?? AssetVisibility::Public;
@@ -417,7 +422,7 @@ final readonly class SiteBundleImporter
 
             $record = $this->assets->upload($ctx, $upload);
             $remapper->registerExplicit('file', $oldFileId, $record->id);
-            $this->jobs->recordCursor($jobId, 'media_file', $oldFileId, $record->id, hash('sha256', $bytes));
+            $this->jobs->recordCursor($jobId, 'media', $oldFileId);
             $count++;
         }
 
@@ -428,16 +433,18 @@ final readonly class SiteBundleImporter
     private function importDocuments(ExecutionContext $ctx, string $jobId, array $docList, IdRemapper $remapper): int
     {
         $count = 0;
+        $seen = [];
         foreach ($docList as $doc) {
             if (! is_array($doc) || ! is_string($doc['documentId'] ?? null)) {
                 continue;
             }
             $oldDocId = strtolower($doc['documentId']);
-            $newDocId = $remapper->map('document', $oldDocId);
-            if ($this->jobs->findCursor($jobId, 'document', $oldDocId) instanceof MigrationCursor) {
+            if (isset($seen[$oldDocId])) {
                 continue;
             }
+            $seen[$oldDocId] = true;
 
+            $newDocId = $remapper->map('document', $oldDocId);
             $kind = NodeKind::from(is_string($doc['kind'] ?? null) ? $doc['kind'] : 'page');
             $handle = is_string($doc['handle'] ?? null) ? $doc['handle'] : $newDocId;
             $parentId = is_string($doc['parentId'] ?? null) ? $remapper->lookup('document', $doc['parentId']) : null;
@@ -494,7 +501,7 @@ final readonly class SiteBundleImporter
                 );
             }
 
-            $this->jobs->recordCursor($jobId, 'document', $oldDocId, $newDocId, hash('sha256', BundleManifestV2::canonicalJson($doc)));
+            $this->jobs->recordCursor($jobId, 'documents', $oldDocId);
             $count++;
         }
 
@@ -584,7 +591,7 @@ final readonly class SiteBundleImporter
             $persistedSet = $this->sealRevision->readReferences($ctx, $newDocId, $locale, $sealed['revision'], $newSourceKey);
             if (! $this->referenceMultisetsEqual($expectedSet, $persistedSet)) {
                 $diff = $expectedSet->diffMultiset($persistedSet);
-                throw new MigrateException(
+                throw new BundleException(
                     'reference_multiset_mismatch',
                     422,
                     "Reference multiset mismatch for imported document '{$newDocId}/{$locale}#{$sealed['revision']}'.",
@@ -597,7 +604,7 @@ final readonly class SiteBundleImporter
                 'document' => $remappedDoc,
             ];
 
-            $this->jobs->recordCursor($jobId, 'revision', $extKey, "{$newDocId}:{$locale}:r{$sealed['revision']}", hash('sha256', BundleManifestV2::canonicalJson($rev)));
+            $this->jobs->recordCursor($jobId, 'revisions', $extKey);
             $count++;
         }
 
@@ -616,7 +623,7 @@ final readonly class SiteBundleImporter
             $oldFileId = strtolower($p['fileId']);
             $newFileId = $remapper->lookup('file', $oldFileId);
             if ($newFileId === null) {
-                throw new MigrateException('missing_remapped_file', 422, "Placement references unknown source file '{$oldFileId}'.");
+                throw new BundleException('missing_remapped_file', 422, "Placement references unknown source file '{$oldFileId}'.");
             }
             $rawOwnerId = is_string($p['ownerId'] ?? null) ? $p['ownerId'] : '';
             $newOwnerId = $remapper->lookup('document', $rawOwnerId) ?? $rawOwnerId;
@@ -635,7 +642,7 @@ final readonly class SiteBundleImporter
 
             if ($oldPlacementId !== '') {
                 $remapper->registerExplicit('placement', $oldPlacementId, $newPlacementId);
-                $this->jobs->recordCursor($jobId, 'placement', $oldPlacementId, $newPlacementId, hash('sha256', BundleManifestV2::canonicalJson($p)));
+                $this->jobs->recordCursor($jobId, 'media', "placement:{$oldPlacementId}");
             }
             $count++;
         }
@@ -647,14 +654,17 @@ final readonly class SiteBundleImporter
     private function importForms(ExecutionContext $ctx, string $jobId, array $formList, IdRemapper $remapper): int
     {
         $count = 0;
+        $seen = [];
         foreach ($formList as $f) {
             if (! is_array($f) || ! is_string($f['handle'] ?? null) || ! is_string($f['id'] ?? null)) {
                 continue;
             }
             $oldId = strtolower($f['id']);
-            if ($this->jobs->findCursor($jobId, 'form', $oldId) instanceof MigrationCursor) {
+            if (isset($seen[$oldId])) {
                 continue;
             }
+            $seen[$oldId] = true;
+
             $newId = $remapper->map('form', $oldId);
             $this->forms->createForm(
                 scope: $ctx,
@@ -667,7 +677,7 @@ final readonly class SiteBundleImporter
                 isActive: (bool) ($f['isActive'] ?? true),
                 id: $newId,
             );
-            $this->jobs->recordCursor($jobId, 'form', $oldId, $newId, hash('sha256', BundleManifestV2::canonicalJson($f)));
+            $this->jobs->recordCursor($jobId, 'forms', $oldId);
             $count++;
         }
 
@@ -689,7 +699,7 @@ final readonly class SiteBundleImporter
             $active = (bool) ($r['active'] ?? true);
 
             $this->redirects->upsert($ctx, $sourcePath, $targetPath, $statusCode, $active, $locale);
-            $this->jobs->recordCursor($jobId, 'redirect', "{$locale}:{$sourcePath}", $targetPath, hash('sha256', BundleManifestV2::canonicalJson($r)));
+            $this->jobs->recordCursor($jobId, 'routes', "{$locale}:{$sourcePath}");
             $count++;
         }
 
@@ -717,7 +727,7 @@ final readonly class SiteBundleImporter
                 publicSafe: (bool) ($s['publicSafe'] ?? false),
                 autoload: (bool) ($s['autoload'] ?? false),
             );
-            $this->jobs->recordCursor($jobId, 'setting', "{$ns}.{$key}", "{$ns}.{$key}", hash('sha256', BundleManifestV2::canonicalJson($s)));
+            $this->jobs->recordCursor($jobId, 'settings', "{$ns}.{$key}");
             $count++;
         }
 
@@ -831,7 +841,7 @@ final readonly class SiteBundleImporter
             $this->releases->ensureHead($ctx);
             $head = $this->releases->head($ctx);
             if ($head->releaseNo !== null) {
-                throw new MigrateException('target_site_not_empty', 409, 'Target site already has a published release.');
+                throw new BundleException('target_site_not_empty', 409, 'Target site already has a published release.');
             }
 
             $opKey = "bundle-import-{$jobId}-r1";
@@ -856,7 +866,7 @@ final readonly class SiteBundleImporter
             }
 
             if (! $this->releases->advance($ctx, new ExpectedHead(null), $manifest)) {
-                throw new MigrateException('release_head_cas_failed', 409, 'Failed to advance pub_release_heads for imported bundle.');
+                throw new BundleException('release_head_cas_failed', 409, 'Failed to advance pub_release_heads for imported bundle.');
             }
         });
 

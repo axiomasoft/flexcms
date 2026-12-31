@@ -1,0 +1,56 @@
+{
+    "edition": "platform-core",
+    "commerce": false,
+    "b2b": false,
+    "tenancy": false,
+    "chat": false,
+    "optionalCapabilities": [
+        "cms",
+        "commerce",
+        "tenancy",
+        "chat"
+    ],
+    "licenseAllowlist": {
+        "foundation": [
+            "MIT"
+        ],
+        "platform": [
+            "MIT"
+        ],
+        "platformProprietaryPackages": [
+            "flexcms/bootstrapper",
+            "flexcms/extensions",
+            "flexcms/identity",
+            "flexcms/setup",
+            "flexcms/system",
+            "flexcms/trust"
+        ],
+        "cms": [
+            "proprietary"
+        ],
+        "vendor": [
+            "MIT"
+        ]
+    },
+    "packages": [
+        "flexcms/sdk",
+        "flexcms/kernel",
+        "flexcms/foundation",
+        "flexcms/schema",
+        "flexcms/wire",
+        "flexcms/outbox",
+        "flexcms/runtime",
+        "flexcms/access",
+        "flexcms/operations",
+        "flexcms/panels",
+        "flexcms/admin-kit",
+        "flexcms/dam"
+    ],
+    "schemaSets": [
+        "flexcms/foundation:tenant",
+        "flexcms/access:tenant",
+        "flexcms/dam:tenant",
+        "flexcms/operations:tenant",
+        "flexcms/runtime:tenant"
+    ]
+}

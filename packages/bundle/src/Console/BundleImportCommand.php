@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Migrate\Console;
+namespace FlexCMS\Bundle\Console;
 
 use FlexCMS\Access\Principal as AccessPrincipal;
+use FlexCMS\Bundle\SiteBundle\SiteBundleImporter;
 use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Migrate\SiteBundle\SiteBundleImporter;
 use Illuminate\Console\Command;
 
 /**
@@ -24,7 +24,8 @@ final class BundleImportCommand extends Command
 
     public function handle(SiteBundleImporter $importer): int
     {
-        $archivePath = trim($this->argument('archive'));
+        $rawArchive = $this->argument('archive');
+        $archivePath = is_string($rawArchive) ? trim($rawArchive) : '';
         if ($archivePath === '' || ! is_file($archivePath)) {
             return $this->failWith("SiteBundle archive not found: {$archivePath}");
         }

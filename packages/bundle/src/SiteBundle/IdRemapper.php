@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Migrate\SiteBundle;
+namespace FlexCMS\Bundle\SiteBundle;
 
-use FlexCMS\Migrate\Exceptions\MigrateException;
+use FlexCMS\Bundle\Exceptions\BundleException;
 use Illuminate\Support\Str;
 
 /**
@@ -41,11 +41,11 @@ final class IdRemapper
         $oldKey = strtolower($oldId);
         $newKey = strtolower($newId);
         if ($oldKey === $newKey) {
-            throw new MigrateException('id_remap_collision', 422, "Remapped ID in '{$namespace}' must differ from source ID '{$oldId}'.");
+            throw new BundleException('id_remap_collision', 422, "Remapped ID in '{$namespace}' must differ from source ID '{$oldId}'.");
         }
         $existing = $this->maps[$namespace][$oldKey] ?? null;
         if ($existing !== null && $existing !== $newKey) {
-            throw new MigrateException('id_remap_conflict', 422, "Conflicting explicit remap for '{$namespace}:{$oldId}'.");
+            throw new BundleException('id_remap_conflict', 422, "Conflicting explicit remap for '{$namespace}:{$oldId}'.");
         }
         $this->maps[$namespace][$oldKey] = $newKey;
         $this->issued[$namespace][$newKey] = true;
@@ -73,7 +73,7 @@ final class IdRemapper
         $targets = array_fill_keys(array_values($map), true);
         foreach (array_keys($map) as $sourceId) {
             if (isset($targets[$sourceId])) {
-                throw new MigrateException(
+                throw new BundleException(
                     'id_remap_collision',
                     422,
                     "Remapped UUID in '{$namespace}' collided with source ID '{$sourceId}'.",

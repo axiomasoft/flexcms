@@ -39,6 +39,7 @@
             <directory>tests/Feature/Extensions</directory>
             <directory>tests/Feature/Forms</directory>
             <directory>tests/Feature/Modules</directory>
+            <directory>tests/Feature/Bundle</directory>
             <directory>tests/Feature/Migrate</directory>
             <file>tests/Feature/Schema/SchemaGroupExecutorTest.php</file>
             <file>tests/Feature/Schema/TransactionalDdlRollbackTest.php</file>
@@ -98,6 +99,7 @@
             <directory>tests/Feature/Forms</directory>
             <directory>tests/Feature/Store</directory>
             <directory>tests/Feature/Chat</directory>
+            <directory>tests/Feature/Bundle</directory>
             <directory>tests/Feature/Migrate</directory>
             <directory>tests/Acceptance/Recovery</directory>
             <file>tests/Feature/PublishReleaseTest.php</file>

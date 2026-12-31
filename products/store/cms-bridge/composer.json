@@ -7,7 +7,7 @@
         "php": ">=8.5 <8.7",
         "flexcms/foundation": "^2.0",
         "flexcms/content": "self.version",
-        "flexcms/migrate": "self.version",
+        "flexcms/bundle": "self.version",
         "flexcms/publication": "self.version",
         "flexcms/setup": "^2.0",
         "flexcms/site": "self.version",

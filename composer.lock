@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ffa3b4c903e44d9add13a2ff1b6fecc8",
+    "content-hash": "d13412ebb7bbc4ad06a902a74141216d",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -4327,7 +4327,7 @@
         },
         {
             "name": "flexchat/chat",
-            "version": "dev-eco/P07",
+            "version": "dev-eco/P08",
             "dist": {
                 "type": "path",
                 "url": "products/chat",
@@ -4545,7 +4545,7 @@
         },
         {
             "name": "flexcms/blocks",
-            "version": "dev-eco/P07",
+            "version": "dev-eco/P08",
             "dist": {
                 "type": "path",
                 "url": "packages/blocks",
@@ -4618,8 +4618,59 @@
             }
         },
         {
+            "name": "flexcms/bundle",
+            "version": "dev-eco/P08",
+            "dist": {
+                "type": "path",
+                "url": "packages/bundle",
+                "reference": "2a67c87d4c1baaae568507a7a7da1a9247c1cc7e"
+            },
+            "require": {
+                "axiomasoft/packman": "^0.1",
+                "axiomasoft/packman-modules": "^0.1",
+                "axiomasoft/packman-schema": "^0.1",
+                "ext-zip": "*",
+                "flexcms/access": "^2.0",
+                "flexcms/content": "self.version",
+                "flexcms/dam": "^2.0",
+                "flexcms/forms": "self.version",
+                "flexcms/foundation": "^2.0",
+                "flexcms/media": "self.version",
+                "flexcms/publication": "self.version",
+                "flexcms/site": "self.version",
+                "php": ">=8.5 <8.7"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "FlexCMS\\Bundle\\BundleServiceProvider"
+                    ]
+                },
+                "packman": {
+                    "module": "FlexCMS\\Bundle\\BundleModule"
+                },
+                "flexcms": {
+                    "layer": "cms"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "FlexCMS\\Bundle\\": "src/"
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "FlexCMS portable SiteBundle v2 graph exporter/importer and CatalogProductSink port",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
             "name": "flexcms/content",
-            "version": "dev-eco/P07",
+            "version": "dev-eco/P08",
             "dist": {
                 "type": "path",
                 "url": "packages/content",
@@ -4898,7 +4949,7 @@
         },
         {
             "name": "flexcms/forms",
-            "version": "dev-eco/P07",
+            "version": "dev-eco/P08",
             "dist": {
                 "type": "path",
                 "url": "packages/forms",
@@ -5251,7 +5302,7 @@
         },
         {
             "name": "flexcms/media",
-            "version": "dev-eco/P07",
+            "version": "dev-eco/P08",
             "dist": {
                 "type": "path",
                 "url": "packages/media",
@@ -5301,19 +5352,19 @@
         },
         {
             "name": "flexcms/migrate",
-            "version": "dev-eco/P07",
+            "version": "dev-eco/P08",
             "dist": {
                 "type": "path",
                 "url": "packages/migrate",
-                "reference": "47296ec158c91724a74de740dceaf58ef7a8325e"
+                "reference": "9923c6b7ee1e5a1cce87d597e49e75cac1d5538c"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
                 "axiomasoft/packman-modules": "^0.1",
                 "axiomasoft/packman-schema": "^0.1",
                 "ext-simplexml": "*",
-                "ext-zip": "*",
                 "flexcms/access": "^2.0",
+                "flexcms/bundle": "self.version",
                 "flexcms/content": "self.version",
                 "flexcms/dam": "^2.0",
                 "flexcms/forms": "self.version",
@@ -5650,7 +5701,7 @@
         },
         {
             "name": "flexcms/publication",
-            "version": "dev-eco/P07",
+            "version": "dev-eco/P08",
             "dist": {
                 "type": "path",
                 "url": "packages/publication",
@@ -5708,7 +5759,7 @@
         },
         {
             "name": "flexcms/render",
-            "version": "dev-eco/P07",
+            "version": "dev-eco/P08",
             "dist": {
                 "type": "path",
                 "url": "packages/render",
@@ -6040,7 +6091,7 @@
         },
         {
             "name": "flexcms/seo",
-            "version": "dev-eco/P07",
+            "version": "dev-eco/P08",
             "dist": {
                 "type": "path",
                 "url": "packages/seo",
@@ -6137,7 +6188,7 @@
         },
         {
             "name": "flexcms/site",
-            "version": "dev-eco/P07",
+            "version": "dev-eco/P08",
             "dist": {
                 "type": "path",
                 "url": "packages/site",
@@ -6591,17 +6642,17 @@
         },
         {
             "name": "flexstore/cms-bridge",
-            "version": "dev-eco/P07",
+            "version": "dev-eco/P08",
             "dist": {
                 "type": "path",
                 "url": "products/store/cms-bridge",
-                "reference": "837d4241ebca14e4297bacd8ce5a482b604da1d2"
+                "reference": "2512226bf89198de9398b0f7c8af4cc031f9a3d5"
             },
             "require": {
                 "axiomasoft/packman-modules": "^0.1",
+                "flexcms/bundle": "self.version",
                 "flexcms/content": "self.version",
                 "flexcms/foundation": "^2.0",
-                "flexcms/migrate": "self.version",
                 "flexcms/publication": "self.version",
                 "flexcms/setup": "^2.0",
                 "flexcms/site": "self.version",
@@ -6641,7 +6692,7 @@
         },
         {
             "name": "flexstore/store-b2b",
-            "version": "dev-eco/P07",
+            "version": "dev-eco/P08",
             "dist": {
                 "type": "path",
                 "url": "products/store/b2b",
@@ -6684,7 +6735,7 @@
         },
         {
             "name": "flexstore/store-core",
-            "version": "dev-eco/P07",
+            "version": "dev-eco/P08",
             "dist": {
                 "type": "path",
                 "url": "products/store/core",
@@ -6738,7 +6789,7 @@
         },
         {
             "name": "flexstore/store-promotions",
-            "version": "dev-eco/P07",
+            "version": "dev-eco/P08",
             "dist": {
                 "type": "path",
                 "url": "products/store/promotions",
@@ -6781,7 +6832,7 @@
         },
         {
             "name": "flexstore/store-stored-value",
-            "version": "dev-eco/P07",
+            "version": "dev-eco/P08",
             "dist": {
                 "type": "path",
                 "url": "products/store/stored-value",
@@ -6824,7 +6875,7 @@
         },
         {
             "name": "flexstore/store-subscriptions",
-            "version": "dev-eco/P07",
+            "version": "dev-eco/P08",
             "dist": {
                 "type": "path",
                 "url": "products/store/subscriptions",
@@ -18270,6 +18321,7 @@
     "stability-flags": {
         "flexchat/chat": 20,
         "flexcms/blocks": 20,
+        "flexcms/bundle": 20,
         "flexcms/content": 20,
         "flexcms/forms": 20,
         "flexcms/media": 20,

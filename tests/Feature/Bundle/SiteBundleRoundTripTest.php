@@ -2,10 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Tests\Feature\Migrate;
+namespace Tests\Feature\Bundle;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use FlexCMS\Bundle\Exceptions\BundleException;
+use FlexCMS\Bundle\Persistence\BundleJobRepository;
+use FlexCMS\Bundle\SiteBundle\BundleManifestV2;
+use FlexCMS\Bundle\SiteBundle\SiteBundleExporter;
+use FlexCMS\Bundle\SiteBundle\SiteBundleImporter;
 use FlexCMS\Content\Blueprints\BlueprintRepository;
 use FlexCMS\Content\Blueprints\Compiler\CompileType;
 use FlexCMS\Content\Blueprints\Field;
@@ -30,11 +35,6 @@ use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Foundation\Context\ScopeDimension;
 use FlexCMS\Foundation\Settings\CascadeSettingsStore;
 use FlexCMS\Media\Usage\PlacementRepository;
-use FlexCMS\Migrate\Exceptions\MigrateException;
-use FlexCMS\Migrate\Persistence\MigrationJobRepository;
-use FlexCMS\Migrate\SiteBundle\BundleManifestV2;
-use FlexCMS\Migrate\SiteBundle\SiteBundleExporter;
-use FlexCMS\Migrate\SiteBundle\SiteBundleImporter;
 use FlexCMS\Publication\Data\ExpectedHead;
 use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Data\RouteEntry;
@@ -163,7 +163,7 @@ final class SiteBundleRoundTripTest extends TestCase
             $root.'/packages/media/database/migrations/2026_12_30_000100_create_cms_med_tables.php',
             $root.'/packages/publication/database/migrations/tenant/2026_12_30_000200_create_pub_release_tables.php',
             $root.'/packages/forms/database/migrations/2026_12_30_000400_create_frm_tables.php',
-            $root.'/packages/migrate/database/migrations/2026_12_30_000500_create_mig_tables.php',
+            $root.'/packages/bundle/database/migrations/2026_12_31_000200_create_bnd_tables.php',
         ] as $migPath) {
             $mig = require $migPath;
             self::assertIsObject($mig);
@@ -219,7 +219,7 @@ final class SiteBundleRoundTripTest extends TestCase
         $s2 = $this->ctx(self::SITE_S2);
         $actor = $this->actor();
 
-        $jobs = new MigrationJobRepository($conn);
+        $jobs = new BundleJobRepository($conn);
         $blueprints = new BlueprintRepository($conn);
         $compileType = new CompileType;
         $documents = new DocumentManager($conn);
@@ -234,7 +234,7 @@ final class SiteBundleRoundTripTest extends TestCase
         // Seed Blueprint
         $bpType = new TypeDefinition(
             typeKey: 'cms.article',
-            package: 'flexcms/migrate',
+            package: 'flexcms/bundle',
             tablePrefix: 'ct',
             primaryTable: 'ct_article',
             schemaVersion: 1,
@@ -328,11 +328,13 @@ final class SiteBundleRoundTripTest extends TestCase
         // Export s1 to SiteBundle v2 archive
         $archivePath = $this->tmpDir.'/s1-bundle.zip';
         $exporter = new SiteBundleExporter($conn, $jobs, $blueprints, $sealRevision, $assets, $placements, $releases, $redirects, $forms);
-        $exportRes = $exporter->exportToArchive($s1, $archivePath, self::ACTOR_ID);
+        $exportRes = $exporter->exportToArchive($s1, $archivePath);
 
         self::assertSame(BundleManifestV2::BUNDLE_VERSION, $exportRes['manifest']->bundleVersion);
         self::assertSame(BundleManifestV2::SECTIONS, $exportRes['manifest']->sections);
         self::assertFileExists($archivePath);
+        self::assertSame('completed', $jobs->findJob($exportRes['jobId'])?->status);
+        self::assertCount(count(BundleManifestV2::SECTIONS), $jobs->listCursors($exportRes['jobId']));
 
         // Import into clean s2
         $importer = new SiteBundleImporter($jobs, $blueprints, $compileType, $documents, $saveDraft, $sealRevision, $assets, $placements, $releases, $redirects, $forms, $settings);
@@ -348,6 +350,11 @@ final class SiteBundleRoundTripTest extends TestCase
         self::assertSame(1, $report->redirectsImported);
         self::assertSame(1, $report->settingsImported, 'Secret setting must not be exported/imported.');
         self::assertSame(1, $report->releaseNo);
+        $importJob = $jobs->findJob($report->jobId);
+        self::assertNotNull($importJob);
+        self::assertSame('completed', $importJob->status);
+        self::assertSame('import', $importJob->direction);
+        self::assertCount(count(BundleManifestV2::SECTIONS), $jobs->listCursors($report->jobId));
 
         // Verify ALL UUIDv7s are remapped and disjoint from s1
         $newHomeId = $report->documentIdMap[$homeId];
@@ -430,7 +437,7 @@ final class SiteBundleRoundTripTest extends TestCase
         try {
             $importer->importFromArchive($s3, $actor, $tamperedZip);
             self::fail('Expected section_digest_mismatch on tampered archive.');
-        } catch (MigrateException $e) {
+        } catch (BundleException $e) {
             self::assertSame('section_digest_mismatch', $e->errorCode);
         }
         self::assertSame(0, $conn->table('cms_documents')->where('site_id', $siteS3)->count());
