@@ -1,0 +1,592 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Setup;
+
+use Flex\Bootstrapper\Data\ConfigurationRef;
+use Flex\Bootstrapper\Data\DatabaseConnectionSpec;
+use Flex\Bootstrapper\Data\SetupInput;
+use Flex\Bootstrapper\Data\VerifiedTree;
+use Flex\Bootstrapper\ReleaseLock;
+use Flex\Bootstrapper\StageOne;
+use Flex\Release\BuildEditions;
+use Flex\Setup\Bootstrap\SharedConfiguration;
+use Flex\Setup\Host;
+use Flex\Setup\Release\ReleaseProfile;
+use Flex\Trust\Clients\Data\InstallLocation;
+use Flex\Trust\Clients\Data\LocalState;
+use Flex\Trust\Clients\PrivateState;
+use Flex\Trust\Clients\SecretScrubber;
+use Flex\Trust\Verify\CanonicalJson as Json;
+use Flex\Trust\Verify\Data\TrustRoots;
+use Illuminate\Filesystem\Filesystem;
+use Illuminate\Support\Str;
+use PDO;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Process\Process;
+use Tests\Support\TestEnvironment;
+use ZipArchive;
+
+/**
+ * Full end-to-end installer test: builds editions/cms, unpacks application.zip into a short
+ * private staging tree, generates release profile & compiled blocks, signs Ed25519 trust
+ * envelopes, and executes isolated Stage-1 installation against two empty PG17 databases
+ * with a non-DDL site_runtime role until ready: true.
+ */
+final class FullInstallerTest extends TestCase
+{
+    private const string PROF_APP_DB = 'full_inst_prof_app';
+
+    private const string PROF_CTRL_DB = 'full_inst_prof_ctrl';
+
+    private const string INST_APP_DB = 'full_inst_app';
+
+    private const string INST_CTRL_DB = 'full_inst_ctrl';
+
+    private string $root = '';
+
+    private string $buildDir = '';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $suffix = bin2hex(random_bytes(4));
+        $this->root = '/tmp/fi-'.$suffix;
+        $this->buildDir = '/tmp/fb-'.$suffix;
+        mkdir($this->root, 0700, true);
+        chmod($this->root, 0700);
+        $this->recreateDatabases();
+    }
+
+    protected function tearDown(): void
+    {
+        $fs = new Filesystem;
+        if ($this->root !== '' && is_dir($this->root)) {
+            $fs->deleteDirectory($this->root);
+        }
+        if ($this->buildDir !== '' && is_dir($this->buildDir)) {
+            $fs->deleteDirectory($this->buildDir);
+        }
+        $this->dropDatabases();
+        parent::tearDown();
+    }
+
+    public function test_built_cms_release_installs_onto_two_empty_databases_to_ready(): void
+    {
+        $repoRoot = dirname(__DIR__, 3);
+        require_once $repoRoot.'/tools/release/build-editions.php';
+
+        // 1. Build offline reproducible cms edition artifact
+        BuildEditions::run($repoRoot, $this->buildDir);
+        $archiveMatches = glob($this->buildDir.'/editions/cms/*/application.zip');
+        self::assertIsArray($archiveMatches);
+        self::assertCount(1, $archiveMatches, 'Expected exactly one cms application.zip');
+        $archivePath = $archiveMatches[0];
+
+        // 2. Prepare InstallLocation with short path (< 104 chars for unix domain socket)
+        $location = new InstallLocation($this->root);
+        foreach ([
+            $location->privateDir,
+            $location->stagingDir,
+            $location->verifiedDir(),
+            $location->sharedDir.'/config',
+            $location->sharedDir.'/secrets',
+            $location->stagingDir.'/a1',
+        ] as $dir) {
+            mkdir($dir, 0700, true);
+            chmod($dir, 0700);
+        }
+        $treeDir = $location->stagingDir.'/a1/tree';
+        mkdir($treeDir, 0700, true);
+        chmod($treeDir, 0700);
+
+        $zip = new ZipArchive;
+        self::assertTrue($zip->open($archivePath) === true);
+        self::assertTrue($zip->extractTo($treeDir));
+        $zip->close();
+        chmod($treeDir.'/artisan', 0755);
+
+        // 3. Generate release profile (plan.json, registry.json, schema-map.json) on empty PG17 DBs
+        $profRes = $this->runTreeArtisan($treeDir, [
+            'flex:release:profile', 'r1', '--profile=cms', '--output='.$treeDir.'/bootstrap', '--json',
+        ], [
+            'DB_CONNECTION' => 'pgsql',
+            'DB_HOST' => TestEnvironment::pgHost('app'),
+            'DB_PORT' => (string) TestEnvironment::pgPort('app'),
+            'DB_DATABASE' => self::PROF_APP_DB,
+            'DB_USERNAME' => TestEnvironment::pgUser(),
+            'DB_PASSWORD' => TestEnvironment::pgPassword(),
+            'DB_CONTROL_HOST' => TestEnvironment::pgHost('control'),
+            'DB_CONTROL_PORT' => (string) TestEnvironment::pgPort('control'),
+            'DB_CONTROL_DATABASE' => self::PROF_CTRL_DB,
+            'DB_CONTROL_USERNAME' => TestEnvironment::pgUser(),
+            'DB_CONTROL_PASSWORD' => TestEnvironment::pgPassword(),
+        ]);
+        self::assertTrue($profRes['ok'] ?? false, 'flex:release:profile failed: '.json_encode($profRes));
+
+        // 4. Compile blocks release inside the unpacked tree using a pinned theme fixture
+        $themeDir = $treeDir.'/themes/agency';
+        mkdir($themeDir, 0755, true);
+        file_put_contents($themeDir.'/theme.json', '{"key":"agency","parent":null,"defaults":[],"tokens":{"--site-paper":"#ffffff"}}');
+        $themeplyDir = $treeDir.'/themeply';
+        mkdir($themeplyDir.'/dist', 0755, true);
+        $resetCss = "html{margin:0}\n";
+        file_put_contents($themeplyDir.'/dist/reset.css', $resetCss);
+        file_put_contents($themeplyDir.'/package.json', '{"name":"@themeply/css","exports":{"./reset.css":"./dist/reset.css"}}');
+        $blocksRes = $this->runTreeArtisan($treeDir, ['flex:blocks:compile', 'r1', '--json'], [
+            'FLEXCMS_THEMES_PATH' => $treeDir.'/themes',
+            'FLEXCMS_THEMES' => 'agency',
+            'FLEXCMS_THEMEPLY_PATH' => $themeplyDir,
+            'FLEXCMS_THEMEPLY_SHA256' => hash('sha256', $resetCss),
+        ]);
+        self::assertTrue($blocksRes['ok'] ?? false, 'flex:blocks:compile failed: '.json_encode($blocksRes));
+
+        // 4b. Compile Packman module registry (bootstrap/cache/modules.php) required by built editions
+        $modProc = new Process([PHP_BINARY, $treeDir.'/artisan', 'modules:compile'], $treeDir);
+        $modProc->setTimeout(60);
+        $modProc->run();
+        self::assertTrue($modProc->isSuccessful(), "modules:compile failed:\n".$modProc->getOutput()."\n".$modProc->getErrorOutput());
+
+        // 5. Write remaining files required by StagingTree::verifyExistingTree()
+        file_put_contents($treeDir.'/pnpm-lock.yaml', "lockfileVersion: '9.0'\n");
+        mkdir($treeDir.'/public/build', 0755, true);
+        file_put_contents($treeDir.'/public/build/manifest.json', "{}\n");
+        $migRel = 'database/migrations/2026_01_01_000000_marker.php';
+        $migAbs = $treeDir.'/'.$migRel;
+        if (! is_dir(dirname($migAbs))) {
+            mkdir(dirname($migAbs), 0755, true);
+        }
+        file_put_contents($migAbs, "<?php\n\ndeclare(strict_types=1);\n");
+        $schemaPlan = Json::encode(['migrations' => [$migRel => (string) hash_file('sha256', $migAbs)]]);
+        file_put_contents($treeDir.'/bootstrap/schema-plan.json', $schemaPlan);
+
+        // 6. Generate Ed25519 trust roots & signed receipt/manifest envelopes
+        $rootPair = sodium_crypto_sign_keypair();
+        $entPair = sodium_crypto_sign_keypair();
+        $relPair = sodium_crypto_sign_keypair();
+
+        $entPubB64 = base64_encode(sodium_crypto_sign_publickey($entPair));
+        $relPubB64 = base64_encode(sodium_crypto_sign_publickey($relPair));
+        $rootPubB64 = base64_encode(sodium_crypto_sign_publickey($rootPair));
+
+        $trustSet = [
+            'algorithm' => 'Ed25519',
+            'testOnly' => true,
+            'keys' => [
+                [
+                    'kid' => 'ent-k1',
+                    'issuer' => 'issuer.test',
+                    'role' => 'entitlement',
+                    'format' => 'entitlement.v1',
+                    'publicKeyB64' => $entPubB64,
+                ],
+                [
+                    'kid' => 'rel-k1',
+                    'issuer' => 'publisher.test',
+                    'role' => 'release',
+                    'format' => 'release.v1',
+                    'publicKeyB64' => $relPubB64,
+                ],
+            ],
+        ];
+        $trustRoots = TrustRoots::fromTrustSetJson(
+            rawTrustSetJson: Json::encode($trustSet),
+            version: 1,
+            rootKid: 'root-k1',
+            rootPublicKeyB64: $rootPubB64,
+        );
+        file_put_contents($treeDir.'/bootstrap/trust.json', Json::encode($trustRoots->toArray()));
+
+        // Inventory tree AFTER trust.json and all release files are in place
+        $inventory = [];
+        $expandedSize = 0;
+        $it = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($treeDir, \RecursiveDirectoryIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::LEAVES_ONLY,
+        );
+        foreach ($it as $file) {
+            if (! $file instanceof \SplFileInfo || ! $file->isFile()) {
+                continue;
+            }
+            $rel = ltrim(str_replace('\\', '/', substr($file->getPathname(), strlen($treeDir))), '/');
+            $inventory[$rel] = (string) hash_file('sha256', $file->getPathname());
+            $expandedSize += (int) $file->getSize();
+        }
+        ksort($inventory, SORT_STRING);
+        $treeDigest = Json::digest($inventory);
+
+        // 7. Build Stage-0 identity, DB specs, secrets, and signed envelopes
+        $installationId = (string) Str::uuid7();
+        $activationId = (string) Str::uuid7();
+        $operationId = (string) Str::uuid7();
+        $domain = 'full.example.test';
+        $releaseId = 'r1';
+        $adminEmail = 'admin@full.example.test';
+        $adminPassword = 'StrongPassword!123';
+        $appKey = 'base64:'.base64_encode(random_bytes(32));
+        $appKeyFingerprint = SharedConfiguration::fingerprintKey($appKey);
+
+        $appDbIdentity = $this->dbIdentity('app', self::INST_APP_DB);
+        $controlDbIdentity = $this->dbIdentity('control', self::INST_CTRL_DB);
+
+        $appDb = new DatabaseConnectionSpec(
+            host: TestEnvironment::pgHost('app'),
+            port: TestEnvironment::pgPort('app'),
+            database: self::INST_APP_DB,
+            username: TestEnvironment::pgUser(),
+            password: TestEnvironment::pgPassword(),
+            marker: 'app-marker-1',
+            sslMode: 'prefer',
+        );
+        $controlDb = new DatabaseConnectionSpec(
+            host: TestEnvironment::pgHost('control'),
+            port: TestEnvironment::pgPort('control'),
+            database: self::INST_CTRL_DB,
+            username: TestEnvironment::pgUser(),
+            password: TestEnvironment::pgPassword(),
+            marker: 'ctrl-marker-1',
+            sslMode: 'prefer',
+        );
+
+        $installKeyPair = sodium_crypto_sign_keypair();
+        $installPubB64 = base64_encode(sodium_crypto_sign_publickey($installKeyPair));
+        $installSecB64 = base64_encode(sodium_crypto_sign_secretkey($installKeyPair));
+
+        $receiptBytes = $this->signEnvelope('entitlement.v1', 'ent-k1', sodium_crypto_sign_secretkey($entPair), [
+            'format' => 'entitlement.v1',
+            'issuer' => 'issuer.test',
+            'kid' => 'ent-k1',
+            'sequence' => 1,
+            'receiptId' => (string) Str::uuid7(),
+            'installationId' => $installationId,
+            'licenseRef' => 'lic-1',
+            'product' => 'flexcms',
+            'profile' => 'cms',
+            'domain' => $domain,
+            'issuedAt' => '2026-01-01T00:00:00Z',
+            'runGrant' => 'perpetual',
+            'updatesUntil' => '2030-01-01T00:00:00Z',
+            'grantedReleases' => [$releaseId],
+            'addons' => [],
+            'mode' => 'active',
+        ]);
+
+        $manifestBytes = $this->signEnvelope('release.v1', 'rel-k1', sodium_crypto_sign_secretkey($relPair), [
+            'format' => 'release.v1',
+            'issuer' => 'publisher.test',
+            'kid' => 'rel-k1',
+            'product' => 'flexcms',
+            'profile' => 'cms',
+            'releaseId' => $releaseId,
+            'sequence' => 1,
+            'sourceCommit' => str_repeat('a', 40),
+            'packageSetDigest' => $inventory['bootstrap/'.ReleaseProfile::FILE],
+            'composerLockDigest' => $inventory['composer.lock'],
+            'pnpmLockDigest' => $inventory['pnpm-lock.yaml'],
+            'assetsDigest' => $inventory['public/build/manifest.json'],
+            'registryDigest' => $inventory['bootstrap/'.ReleaseProfile::REGISTRY_FILE],
+            'schemaPlanDigest' => $inventory['bootstrap/schema-plan.json'],
+            'platform' => [
+                'php' => PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION,
+                'laravel' => 13,
+                'postgresql' => 17,
+                'os' => 'linux',
+                'architecture' => php_uname('m'),
+            ],
+            'readRange' => [1, 1],
+            'writeRange' => [1, 1],
+            'artifactDigest' => (string) hash_file('sha256', $archivePath),
+            'size' => (int) filesize($archivePath),
+            'expandedSize' => $expandedSize,
+            'expiresAt' => '2030-01-01T00:00:00Z',
+        ]);
+
+        $receiptDigest = Json::sha256($receiptBytes);
+        $manifestDigest = Json::sha256($manifestBytes);
+        $artifactDigest = (string) hash_file('sha256', $archivePath);
+
+        $configDoc = [
+            'format' => 'installation-config.v1',
+            'installationId' => $installationId,
+            'activationId' => $activationId,
+            'operationId' => $operationId,
+            'profile' => 'cms',
+            'product' => 'flexcms',
+            'domain' => $domain,
+            'appDb' => $appDb->nonSecretBinding(),
+            'controlDb' => $controlDb->nonSecretBinding(),
+            'appKeyPath' => $location->appKeyPath(),
+            'appKeyFingerprint' => $appKeyFingerprint,
+            'dbCredentialsPath' => $location->dbCredentialsPath(),
+            'adminBootstrapPath' => $location->adminBootstrapPath(),
+            'adminEmail' => $adminEmail,
+            'privateStatePath' => $location->statePath(),
+            'verifiedArtifactsDir' => $location->verifiedDir(),
+        ];
+        $configDigest = Json::digest($configDoc);
+
+        $setupInput = new SetupInput(
+            $installationId, $activationId, $operationId, 'cms', 'flexcms', $domain,
+            $releaseId, true, $location, $appDb, $controlDb,
+            activationKey: '', adminEmail: $adminEmail, adminPassword: $adminPassword,
+            issuerBaseUrl: '', catalogBaseUrl: '',
+        );
+
+        $verifiedBlock = [
+            'releaseId' => $releaseId,
+            'manifestDigest' => $manifestDigest,
+            'artifactDigest' => $artifactDigest,
+            'receiptDigest' => $receiptDigest,
+        ];
+        $postconditionDigest = LocalState::computePostconditionDigest($verifiedBlock);
+
+        $state = new LocalState(
+            installationId: $installationId,
+            activationId: $activationId,
+            operationId: $operationId,
+            desiredRelease: $releaseId,
+            activeRelease: null,
+            intentHash: $setupInput->intentHash(),
+            receiptDigest: $receiptDigest,
+            maxSequence: [
+                'entitlement:issuer.test:'.$installationId => 1,
+                'release:publisher.test:cms' => 1,
+            ],
+            verified: $verifiedBlock,
+            stage: 'configured',
+            attempt: 1,
+            postconditionDigest: $postconditionDigest,
+            errorCode: null,
+            activationAttempted: true,
+            installPubKey: $installPubB64,
+            appKeyFingerprint: $appKeyFingerprint,
+            configDigest: $configDigest,
+            verifiedTreePath: $treeDir,
+            verifiedTreeDigest: $treeDigest,
+            stage1CommitToken: null,
+            trustVersion: 1,
+            sequenceDigests: [
+                'entitlement:issuer.test:'.$installationId => $receiptDigest,
+                'release:publisher.test:cms' => $manifestDigest,
+            ],
+            trustSetDigest: $trustRoots->trustSetDigest,
+            appDbIdentity: $appDbIdentity,
+            controlDbIdentity: $controlDbIdentity,
+        );
+
+        $writer = new PrivateState;
+        $writer->atomicWriteAndVerify($location->statePath(), Json::encode($state->toArray()), 0600);
+        $writer->atomicWriteAndVerify($location->sharedConfigPath(), Json::encode($configDoc), 0600);
+        $writer->atomicWriteAndVerify($location->appKeyPath(), $appKey."\n", 0600);
+        $writer->atomicWriteAndVerify($location->keypairPath(), Json::encode([
+            'format' => 'install-keypair.v1',
+            'publicKeyB64' => $installPubB64,
+            'secretKeyB64' => $installSecB64,
+        ]), 0600);
+        $writer->atomicWriteAndVerify($location->dbCredentialsPath(), Json::encode([
+            'format' => 'db-credentials.v1',
+            'app' => [
+                'host' => $appDb->host,
+                'port' => $appDb->port,
+                'database' => $appDb->database,
+                'username' => $appDb->username,
+                'password' => $appDb->password,
+                'sslMode' => $appDb->sslMode,
+            ],
+            'control' => [
+                'host' => $controlDb->host,
+                'port' => $controlDb->port,
+                'database' => $controlDb->database,
+                'username' => $controlDb->username,
+                'password' => $controlDb->password,
+                'sslMode' => $controlDb->sslMode,
+            ],
+        ]), 0600);
+        $writer->atomicWriteAndVerify($location->adminBootstrapPath(), Json::encode([
+            'format' => 'admin-bootstrap.v1',
+            'installationId' => $installationId,
+            'operationId' => $operationId,
+            'adminEmail' => $adminEmail,
+            'adminPassword' => $adminPassword,
+        ]), 0600);
+        $writer->atomicWriteAndVerify($location->privateDir.'/runtime.json', Json::encode([
+            'format' => 'runtime.v1',
+            'app' => ['username' => 'site_runtime', 'password' => 'site_runtime'],
+            'control' => ['username' => 'site_runtime', 'password' => 'site_runtime'],
+        ]), 0600);
+        $writer->atomicWriteAndVerify($location->verifiedDir().'/receipt.json', $receiptBytes, 0600);
+        $writer->atomicWriteAndVerify($location->verifiedDir().'/manifest.json', $manifestBytes, 0600);
+        $writer->atomicWriteAndVerify($location->verifiedDir().'/tree-inventory.json', Json::encode($inventory), 0600);
+
+        // 8. Acquire exclusive ReleaseLock and hand off to isolated Stage-1 process
+        $releaseLock = new ReleaseLock;
+        $lock = $releaseLock->acquire($location, $operationId);
+        try {
+            $verifiedTree = new VerifiedTree(
+                attemptDir: dirname($treeDir),
+                treeDir: $treeDir,
+                releaseId: $releaseId,
+                manifestDigest: $manifestDigest,
+                artifactDigest: $artifactDigest,
+                treeDigest: $treeDigest,
+                fileCount: count($inventory),
+                totalBytes: $expandedSize,
+                fileDigests: $inventory,
+            );
+            $configRef = new ConfigurationRef(
+                configPath: $location->sharedConfigPath(),
+                appKeyPath: $location->appKeyPath(),
+                configDigest: $configDigest,
+                appKeyFingerprint: $appKeyFingerprint,
+                createdNewKey: true,
+                dbCredentialsPath: $location->dbCredentialsPath(),
+                adminBootstrapPath: $location->adminBootstrapPath(),
+            );
+            $stageResult = (new StageOne($releaseLock))->start(
+                tree: $verifiedTree,
+                operationId: $operationId,
+                config: $configRef,
+                location: $location,
+                lock: $lock,
+                scrubber: new SecretScrubber([$adminPassword, $appKey, TestEnvironment::pgPassword()]),
+                expectedPostconditionDigest: $postconditionDigest,
+            );
+        } finally {
+            $releaseLock->release($lock);
+        }
+
+        self::assertTrue($stageResult->succeeded);
+        $payload = json_decode($stageResult->sanitizedOutput, true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($payload);
+        self::assertTrue($payload['ok'] ?? false, $stageResult->sanitizedOutput);
+        self::assertTrue($payload['ready'] ?? false, $stageResult->sanitizedOutput);
+
+        // 9. Verify persisted state on the two installed PostgreSQL databases
+        $pdo = $this->pdo('app', self::INST_APP_DB);
+        $installRow = $this->queryRow($pdo, 'SELECT installation_id, stage, active_release, account_id FROM sys_installations');
+        self::assertSame('ready', $installRow['stage']);
+        self::assertSame($releaseId, $installRow['active_release']);
+
+        $expectedInstallationId = Host::id('installation', $installationId);
+        $expectedAccountId = Host::id('account', $expectedInstallationId);
+        self::assertSame($expectedInstallationId, $installRow['installation_id']);
+        self::assertSame($expectedAccountId, $installRow['account_id']);
+
+        $userRow = $this->queryRow($pdo, 'SELECT installation_id, email, is_active FROM users');
+        self::assertSame($expectedInstallationId, $userRow['installation_id']);
+        self::assertSame($adminEmail, $userRow['email']);
+        self::assertTrue((bool) $userRow['is_active']);
+
+        $grantCount = $this->queryScalar($pdo, "SELECT count(*) FROM azg_role_grants WHERE role = 'owner'");
+        self::assertSame(1, is_numeric($grantCount) ? (int) $grantCount : -1);
+
+        $siteRow = $this->queryRow($pdo, 'SELECT account_id, is_active FROM site_sites');
+        self::assertSame($expectedAccountId, $siteRow['account_id']);
+        self::assertTrue((bool) $siteRow['is_active']);
+
+        $headRow = $this->queryRow($pdo, 'SELECT release_no FROM pub_release_heads');
+        self::assertSame(1, is_numeric($headRow['release_no'] ?? null) ? (int) $headRow['release_no'] : -1);
+    }
+
+    /**
+     * @param  list<string>  $args
+     * @param  array<string, string>  $env
+     * @return array<string, mixed>
+     */
+    private function runTreeArtisan(string $treeDir, array $args, array $env): array
+    {
+        $process = new Process([PHP_BINARY, $treeDir.'/artisan', ...$args], $treeDir, $env);
+        $process->setTimeout(120);
+        $process->run();
+        $out = trim($process->getOutput());
+        $decoded = $out !== '' ? json_decode($out, true) : null;
+        if (! is_array($decoded)) {
+            self::fail("Artisan command failed (exit {$process->getExitCode()}):\nSTDOUT: {$out}\nSTDERR: {$process->getErrorOutput()}");
+        }
+
+        /** @var array<string, mixed> $decoded */
+        return $decoded;
+    }
+
+    /**
+     * @param  non-empty-string  $secretKey
+     * @param  array<string, mixed>  $payload
+     */
+    private function signEnvelope(string $format, string $kid, string $secretKey, array $payload): string
+    {
+        $rawPayload = Json::encode($payload);
+        $sig = sodium_crypto_sign_detached('flexcms/'.$format."\x00".$rawPayload, $secretKey);
+
+        return Json::encode([
+            'format' => $format,
+            'kid' => $kid,
+            'payloadB64' => base64_encode($rawPayload),
+            'signatureB64' => base64_encode($sig),
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function queryRow(PDO $pdo, string $sql): array
+    {
+        $stmt = $pdo->query($sql);
+        self::assertInstanceOf(\PDOStatement::class, $stmt);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        self::assertIsArray($row);
+        /** @var array<string, mixed> $row */
+
+        return $row;
+    }
+
+    private function queryScalar(PDO $pdo, string $sql): mixed
+    {
+        $stmt = $pdo->query($sql);
+        self::assertInstanceOf(\PDOStatement::class, $stmt);
+
+        return $stmt->fetchColumn();
+    }
+
+    private function dbIdentity(string $cluster, string $database): string
+    {
+        $pdo = $this->pdo($cluster, $database);
+        $row = $this->queryScalar($pdo, "SELECT system_identifier::text || '/' || current_database() || '#' || oid::text FROM pg_control_system(), pg_database WHERE datname = current_database()");
+        self::assertIsString($row);
+
+        return $row;
+    }
+
+    private function pdo(string $cluster, string $database): PDO
+    {
+        $dsn = sprintf('pgsql:host=%s;port=%d;dbname=%s', TestEnvironment::pgHost($cluster), TestEnvironment::pgPort($cluster), $database);
+
+        return new PDO($dsn, TestEnvironment::pgUser(), TestEnvironment::pgPassword(), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    }
+
+    private function recreateDatabases(): void
+    {
+        $this->dropDatabases();
+        foreach ([
+            ['app', self::PROF_APP_DB],
+            ['control', self::PROF_CTRL_DB],
+            ['app', self::INST_APP_DB],
+            ['control', self::INST_CTRL_DB],
+        ] as [$cluster, $db]) {
+            $admin = $this->pdo($cluster, TestEnvironment::pgDatabase($cluster));
+            $admin->exec("CREATE DATABASE {$db}");
+            $admin->exec('GRANT pg_read_all_data, pg_write_all_data TO site_runtime');
+        }
+    }
+
+    private function dropDatabases(): void
+    {
+        foreach ([
+            ['app', self::PROF_APP_DB],
+            ['control', self::PROF_CTRL_DB],
+            ['app', self::INST_APP_DB],
+            ['control', self::INST_CTRL_DB],
+        ] as [$cluster, $db]) {
+            $admin = $this->pdo($cluster, TestEnvironment::pgDatabase($cluster));
+            $admin->exec("DROP DATABASE IF EXISTS {$db} WITH (FORCE)");
+        }
+    }
+}

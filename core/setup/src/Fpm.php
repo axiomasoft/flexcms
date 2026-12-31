@@ -61,6 +61,33 @@ final class Fpm
         return new self($socket, $tree, $domain);
     }
 
+    public static function binary(): ?string
+    {
+        $pathEnv = getenv('PATH');
+        $dirs = is_string($pathEnv) && $pathEnv !== '' ? explode(PATH_SEPARATOR, $pathEnv) : [];
+        foreach ($dirs as $dir) {
+            if ($dir === '') {
+                continue;
+            }
+            $candidate = rtrim($dir, '/').'/php-fpm';
+            if (is_file($candidate) && is_executable($candidate)) {
+                return $candidate;
+            }
+        }
+        foreach (['/usr/local/sbin/php-fpm', '/usr/sbin/php-fpm'] as $candidate) {
+            if (is_file($candidate) && is_executable($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+
+    public static function isAvailable(): bool
+    {
+        return self::binary() !== null;
+    }
+
     /**
      * @template T
      *
@@ -69,13 +96,15 @@ final class Fpm
      */
     private static function pool(string $dir, string $root, string $domain, \Closure $probe): mixed
     {
+        $binary = self::binary();
+        InstallFailure::check($binary !== null, 'fpm_unavailable');
         $socket = $dir.'/probe.sock';
         $config = "$dir/probe.conf";
         InstallFailure::check(strlen($socket) < 104 && strpbrk($dir, "\n\r;[]\"$") === false && ! is_link($config), 'probe_path');
         $pool = "[global]\nerror_log = /proc/self/fd/2\n[closed]\nlisten = \"$socket\"\nlisten.mode = 0600\n"
             ."pm = static\npm.max_children = 1\nclear_env = yes\nenv[FLEXCMS_CLOSED_POOL] = \$FLEXCMS_CLOSED_POOL\nphp_admin_value[memory_limit] = 512M\n";
         (new PrivateState)->atomicWriteAndVerify($config, $pool, 0600);
-        $process = new Process(['php-fpm', '-F', '-y', $config], $root,
+        $process = new Process([$binary, '-F', '-y', $config], $root,
             ['FLEXCMS_CLOSED_POOL' => $dir, 'FLEXCMS_LOCK_TOKEN' => false, 'SITES_INSTALLER_ID' => false]);
         $process->start();
         try {

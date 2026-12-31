@@ -41,6 +41,7 @@ final class BuildEditions
 
     /** @var list<string> */
     private const array CORE_MODULE_PACKAGES = [
+        'identity',
         'trust',
         'setup',
         'system',
@@ -304,6 +305,8 @@ final class BuildEditions
 
         // Emit deterministic theme CSS (0 JS) and themeply license
         mkdir($appDir.'/public', 0755, true);
+        copy($repoRoot.'/public/index.php', $appDir.'/public/index.php');
+        chmod($appDir.'/public/index.php', 0644);
         $variants = is_array($themeMeta['variants'] ?? null) ? $themeMeta['variants'] : [];
         $accent = self::requireString($variants[$edition] ?? null, "theme.variants.{$edition}");
         $css = $themeCssBytes."\n:root{--accent:{$accent}}\n";

@@ -62,6 +62,7 @@ final readonly class ModuleDiscoverer
 
     public function __construct(
         private ?string $installedJsonPath = null,
+        private ?string $basePath = null,
     ) {}
 
     /**
@@ -80,8 +81,19 @@ final readonly class ModuleDiscoverer
             }
         }
 
-        if ($sources === [] && $this->installedJsonPath !== null && is_file($this->installedJsonPath)) {
-            array_push($discovered, ...$this->discoverFromInstalledJson($this->installedJsonPath));
+        if ($sources === []) {
+            $seenNames = [];
+            if ($this->installedJsonPath !== null && is_file($this->installedJsonPath)) {
+                foreach ($this->discoverFromInstalledJson($this->installedJsonPath) as $descriptor) {
+                    $seenNames[$descriptor->name] = true;
+                    $discovered[] = $descriptor;
+                }
+            }
+            if ($this->basePath !== null) {
+                foreach ($this->discoverFromLocalPackages($this->basePath, $seenNames) as $descriptor) {
+                    $discovered[] = $descriptor;
+                }
+            }
         }
 
         usort($discovered, static function (ModuleDescriptor $a, ModuleDescriptor $b): int {
@@ -295,6 +307,52 @@ final readonly class ModuleDiscoverer
 
             if (class_exists($moduleClass) && is_a($moduleClass, ModuleDefinition::class, true)) {
                 $descriptors[] = $this->fromDefinition(new $moduleClass, $source, $version);
+            }
+        }
+
+        return $descriptors;
+    }
+
+    /**
+     * @param  array<string, true>  $seenNames
+     * @return list<ModuleDescriptor>
+     */
+    private function discoverFromLocalPackages(string $basePath, array &$seenNames): array
+    {
+        $descriptors = [];
+        foreach (['core', 'packages'] as $group) {
+            $files = glob(rtrim($basePath, '/').'/'.$group.'/*/composer.json');
+            if ($files === false) {
+                continue;
+            }
+            sort($files, SORT_STRING);
+            foreach ($files as $composerJsonPath) {
+                if (! is_file($composerJsonPath)) {
+                    continue;
+                }
+                $raw = file_get_contents($composerJsonPath);
+                if ($raw === false) {
+                    continue;
+                }
+                $package = json_decode($raw, true);
+                if (! is_array($package)) {
+                    continue;
+                }
+                $name = isset($package['name']) && is_string($package['name']) ? $package['name'] : '';
+                if ($name === '' || isset($seenNames[$name])) {
+                    continue;
+                }
+                $version = isset($package['version']) && is_string($package['version']) ? $package['version'] : '2.0.0';
+                $extra = isset($package['extra']) && is_array($package['extra']) ? $package['extra'] : [];
+                $moduleClass = $this->extractModuleClass($extra);
+                if ($moduleClass === null) {
+                    continue;
+                }
+                $source = $this->classifySource($name, $extra);
+                if (class_exists($moduleClass) && is_a($moduleClass, ModuleDefinition::class, true)) {
+                    $seenNames[$name] = true;
+                    $descriptors[] = $this->fromDefinition(new $moduleClass, $source, $version);
+                }
             }
         }
 

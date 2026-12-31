@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Flex\Identity;
 
 use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\Contracts\WorkPrincipalAuthority;
+use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Identity\AzGuard\AuthorityConnection;
 use Flex\Identity\Http\StaffPanelRequestGuard;
 use Flex\Identity\Models\Customer;
@@ -25,6 +27,8 @@ final class IdentityServiceProvider extends ServiceProvider
             'staff_user' => StaffUser::class,
         ]);
 
+        $this->app->singleton(AdminOwnerGrant::class);
+        $this->app->scoped(WorkPrincipalAuthority::class, StaffWorkPrincipal::class);
         $this->app->singleton(PanelRequestGuard::class, StaffPanelRequestGuard::class);
         $this->app->bindIf(Principal::class, static function (Application $app): Principal {
             $user = $app->make('auth')->guard()->user();

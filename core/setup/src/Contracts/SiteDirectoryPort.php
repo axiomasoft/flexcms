@@ -13,7 +13,7 @@ interface SiteDirectoryPort
 
     public function hasCapability(string $capability): bool;
 
-    public function ensureDefaultSite(string $installationId, string $siteId, string $bindingId, string $domain): void;
+    public function ensureDefaultSite(string $installationId, string $siteId, string $bindingId, string $domain, ?string $accountId = null): void;
 
     public function verifyDefaultSite(string $domain): bool;
 }

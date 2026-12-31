@@ -6,6 +6,7 @@ namespace Flex\Setup;
 
 use Flex\Schema\Contracts\VendorMigrationResolver;
 use Flex\Setup\Contracts\ProfileRuntimeContext;
+use Flex\Setup\Http\ClosedInstallController;
 use Flex\Setup\Release\BuildReleaseProfileCommand;
 use Flex\Setup\Release\ReleaseProfile;
 use Flex\Setup\Schema\SetupSchemaCommand;
@@ -13,6 +14,7 @@ use Illuminate\Console\Events\ArtisanStarting;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
 use Packman\Schema\Laravel\SchemaExtensions;
 
@@ -46,6 +48,8 @@ final class SetupServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->app->make(Router::class)->any('/install', ClosedInstallController::class)->name('setup.install.closed');
+
         if ($this->app->runningInConsole()) {
             $this->app->make(Dispatcher::class)->listen(ArtisanStarting::class, static function (ArtisanStarting $event): void {
                 $event->artisan->resolveCommands([SetupSchemaCommand::class, InstallCommand::class, BuildReleaseProfileCommand::class]);

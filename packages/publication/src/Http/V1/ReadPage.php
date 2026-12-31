@@ -57,6 +57,7 @@ final readonly class ReadPage
             ctx: $ctx,
             opCtx: $opCtx,
             pageRequest: new PageRequest($path, $request->getHost(), 'page_v1'),
+            policy: static fn (): AccessDecision => AccessDecision::Allow,
         );
     }
 

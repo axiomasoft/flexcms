@@ -33,13 +33,13 @@ final readonly class SetupSiteDirectoryAdapter implements SiteDirectoryPort
         return $this->capabilities->has($capability);
     }
 
-    public function ensureDefaultSite(string $installationId, string $siteId, string $bindingId, string $domain): void
+    public function ensureDefaultSite(string $installationId, string $siteId, string $bindingId, string $domain, ?string $accountId = null): void
     {
         Site::query()->firstOrCreate(
             ['installation_id' => $installationId, 'site_id' => $siteId],
             [
                 'app_id' => ExecutionContext::defaultAppIdForInstallation($installationId),
-                'account_id' => 'main',
+                'account_id' => $accountId ?? 'main',
                 'handle' => 'main',
                 'title' => $domain,
                 'default_locale' => 'ru',

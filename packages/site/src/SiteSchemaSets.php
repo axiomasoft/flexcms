@@ -33,7 +33,6 @@ final readonly class SiteSchemaSets implements SchemaSetProvider
                 version: 1,
                 drivers: ['pgsql'],
                 lifecycle: SchemaLifecycle::Module,
-                prerequisiteSets: ['flexcms/runtime:tenant'],
             ),
         ];
     }

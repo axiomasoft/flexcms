@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\System\Control;
 
+use Flex\Foundation\Context\Contracts\ControlStoreIsolation;
 use Illuminate\Database\ConnectionInterface;
 use RuntimeException;
 
@@ -11,7 +12,7 @@ use RuntimeException;
  * Verifies that the `control` database lives on a physically independent PostgreSQL cluster
  * and recovery group from `app`, using live `pg_control_system()` against `shared/proofs/topology.json`.
  */
-final class IndependentControlStore
+final class IndependentControlStore implements ControlStoreIsolation
 {
     public function __construct(
         private readonly ?string $topologyPath = null,

@@ -12,7 +12,7 @@ namespace Flex\Release;
  */
 final class LocalAutoload
 {
-    /** @var array<string, string> */
+    /** @var array<string, string|list<string>> */
     private const array KNOWN_PREFIXES = [
         'Flex\\Bootstrapper\\' => 'bootstrapper/src/',
         'Flex\\Identity\\' => 'core/identity/src/',
@@ -23,7 +23,7 @@ final class LocalAutoload
         'Flex\\Render\\' => 'packages/render/src/',
         'Flex\\Chat\\Blocks\\' => 'packages/chat/blocks/',
         'Flex\\Chat\\' => 'packages/chat/src/',
-        'Flex\\Blocks\\' => 'packages/blocks/blocks/',
+        'Flex\\Blocks\\' => ['packages/blocks/src/', 'packages/blocks/blocks/'],
         'Flex\\Bundle\\' => 'packages/bundle/src/',
         'Flex\\Content\\' => 'packages/content/src/',
         'Flex\\Media\\' => 'packages/media/src/',
@@ -33,18 +33,26 @@ final class LocalAutoload
         'Flex\\Forms\\' => 'packages/forms/src/',
         'Flex\\Extensions\\Blocks\\' => 'core/extensions/blocks/',
         'Flex\\Extensions\\' => 'core/extensions/src/',
+        'App\\Composition\\' => 'app/Composition/',
         'App\\Filament\\' => 'app/Filament/',
         'App\\Providers\\' => 'app/Providers/',
     ];
 
-    /** @return array<string, string> */
+    /** @return array<string, list<string>> */
     public static function mapFor(string $root): array
     {
         $root = rtrim($root, '/');
         $map = [];
-        foreach (self::KNOWN_PREFIXES as $prefix => $relativeDir) {
-            if (is_dir($root.'/'.$relativeDir)) {
-                $map[$prefix] = $relativeDir;
+        foreach (self::KNOWN_PREFIXES as $prefix => $relativeDirs) {
+            $dirs = is_array($relativeDirs) ? $relativeDirs : [$relativeDirs];
+            $existing = [];
+            foreach ($dirs as $relativeDir) {
+                if (is_dir($root.'/'.$relativeDir)) {
+                    $existing[] = $relativeDir;
+                }
+            }
+            if ($existing !== []) {
+                $map[$prefix] = $existing;
             }
         }
         // Longest prefixes first so sub-namespaces (Blocks\, Bootstrap\) win over parent namespaces.
@@ -62,13 +70,18 @@ final class LocalAutoload
         $root = rtrim($root, '/');
         $map = self::mapFor($root);
         spl_autoload_register(static function (string $class) use ($root, $map): void {
-            foreach ($map as $prefix => $relativeDir) {
+            foreach ($map as $prefix => $relativeDirs) {
                 if (! str_starts_with($class, $prefix)) {
                     continue;
                 }
-                $file = $root.'/'.$relativeDir.str_replace('\\', '/', substr($class, strlen($prefix))).'.php';
-                if (is_file($file)) {
-                    require_once $file;
+                $relative = str_replace('\\', '/', substr($class, strlen($prefix))).'.php';
+                foreach ($relativeDirs as $relativeDir) {
+                    $file = $root.'/'.$relativeDir.$relative;
+                    if (is_file($file)) {
+                        require_once $file;
+
+                        return;
+                    }
                 }
 
                 return;
@@ -81,8 +94,9 @@ final class LocalAutoload
         $root = rtrim($root, '/');
         $map = self::mapFor($root);
         $entries = [];
-        foreach ($map as $prefix => $relativeDir) {
-            $entries[] = '        '.var_export($prefix, true).' => '.var_export($relativeDir, true).',';
+        foreach ($map as $prefix => $relativeDirs) {
+            $dirList = implode(', ', array_map(static fn (string $dir): string => var_export($dir, true), $relativeDirs));
+            $entries[] = '        '.var_export($prefix, true).' => ['.$dirList.'],';
         }
         $mapCode = implode("\n", $entries);
         $code = <<<PHP
@@ -97,13 +111,18 @@ declare(strict_types=1);
 {$mapCode}
     ];
     spl_autoload_register(static function (string \$class) use (\$root, \$map): void {
-        foreach (\$map as \$prefix => \$relativeDir) {
+        foreach (\$map as \$prefix => \$relativeDirs) {
             if (! str_starts_with(\$class, \$prefix)) {
                 continue;
             }
-            \$file = \$root.'/'.\$relativeDir.str_replace('\\\\', '/', substr(\$class, strlen(\$prefix))).'.php';
-            if (is_file(\$file)) {
-                require_once \$file;
+            \$relative = str_replace('\\\\', '/', substr(\$class, strlen(\$prefix))).'.php';
+            foreach (\$relativeDirs as \$relativeDir) {
+                \$file = \$root.'/'.\$relativeDir.\$relative;
+                if (is_file(\$file)) {
+                    require_once \$file;
+
+                    return;
+                }
             }
 
             return;

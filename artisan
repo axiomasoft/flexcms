@@ -3,12 +3,38 @@
 
 declare(strict_types=1);
 
+use Flex\Bootstrapper\BootstrapException;
+use Flex\Setup\Host;
+use Flex\Setup\InstallFailure;
+use Flex\Setup\InstallIntent;
 use Illuminate\Foundation\Application;
 use Symfony\Component\Console\Input\ArgvInput;
 
 define('LARAVEL_START', microtime(true));
 
 require __DIR__.'/vendor/autoload.php';
+if (is_file(__DIR__.'/bootstrap/local-autoload.php')) {
+    require_once __DIR__.'/bootstrap/local-autoload.php';
+}
+
+$command = $argv[1] ?? null;
+$privateStateDir = getenv('FLEXCMS_PRIVATE_STATE_DIR');
+if ($command === 'flexcms:install-stage1' && is_string($privateStateDir) && $privateStateDir !== '') {
+    try {
+        $intent = InstallIntent::read(__DIR__);
+        $app = Host::boot($intent);
+        $app->instance(InstallIntent::class, $intent);
+    } catch (InstallFailure|BootstrapException $e) {
+        fwrite(STDOUT, json_encode([
+            'ok' => false,
+            'class' => $e::class,
+            'error' => $e instanceof InstallFailure ? $e->getMessage() : $e->errorCode,
+        ], JSON_THROW_ON_ERROR)."\n");
+        exit(1);
+    }
+    $status = $app->handleCommand(new ArgvInput);
+    exit($status);
+}
 
 /** @var Application $app */
 $app = require_once __DIR__.'/bootstrap/app.php';
