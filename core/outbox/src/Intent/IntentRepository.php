@@ -58,6 +58,7 @@ final readonly class IntentRepository
         ?string $receiptJson,
         ?string $errorCode,
         ?string $errorDetail,
+        ?int $retryAfterSeconds = null,
     ): void {
         $intent->state->assertTransitionAllowed($target);
 
@@ -70,6 +71,7 @@ final readonly class IntentRepository
             $receiptJson,
             $errorCode,
             $errorDetail,
+            $retryAfterSeconds,
         ): bool {
             $row = $tx->selectOne(
                 "SELECT {$qSchema}.transition_intent_v1(
@@ -81,7 +83,8 @@ final readonly class IntentRepository
                     CAST(? AS boolean),
                     CAST(? AS jsonb),
                     CAST(? AS text),
-                    CAST(? AS text)
+                    CAST(? AS text),
+                    CAST(? AS integer)
                 ) AS ok",
                 [
                     $intent->id,
@@ -93,6 +96,7 @@ final readonly class IntentRepository
                     $receiptJson,
                     $errorCode,
                     $errorDetail,
+                    $retryAfterSeconds,
                 ],
                 false,
             );

@@ -56,13 +56,16 @@ final readonly class ReconciliationSweeper
         ?ConnectionInterface $leaseDb = null,
         ?WorkerLeaseManager $leaseManager = null,
         string $leaseKey = 'outbox:reconciliation_sweeper',
-        string $holderId = 'sweeper-1',
+        ?string $holderId = null,
         int $leaseTtlSeconds = 60,
     ): SweepReport {
         self::assertOutsideTransaction($leaseDb);
+        $effectiveHolder = ($holderId !== null && $holderId !== '')
+            ? $holderId
+            : 'sweeper-'.bin2hex(random_bytes(8));
         $lease = null;
         if ($leaseDb !== null && $leaseManager !== null) {
-            $lease = $leaseManager->acquire($leaseDb, $leaseKey, $holderId, $leaseTtlSeconds);
+            $lease = $leaseManager->acquire($leaseDb, $leaseKey, $effectiveHolder, $leaseTtlSeconds);
             if ($lease === null) {
                 return new SweepReport(0, 0, 0);
             }

@@ -26,6 +26,7 @@ use Flex\Foundation\Scheduling\Data\SweepResult;
 use Flex\Foundation\Scheduling\Data\WakeupDelivery;
 use Flex\Foundation\Scheduling\Data\WakeupRequest;
 use Flex\Foundation\Scheduling\Data\WakeupWindow;
+use Flex\Kernel\Retry\EqualJitterBackoff;
 use Flex\Kernel\Support\TypedValue;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
@@ -216,8 +217,17 @@ final readonly class SweepRunner implements DueWakeupSweeper
             return $db->transaction(function () use ($db, $context, $scope, $claim): string {
                 $row = $claim->row($db)->lockForUpdate()->first();
 
-                if ($row === null || $row->lease_until === null || WakeupInput::instant($row->lease_until) <= $this->clock->now()) {
+                if ($row === null || $row->lease_until === null) {
                     return 'skipped';
+                }
+
+                if ($row->status === 'running' && WakeupInput::instant($row->lease_until) <= $this->clock->now()) {
+                    $newLeaseUntil = WakeupInput::time($this->clock->now()->add(new DateInterval("PT{$this->leaseSeconds}S")));
+                    $claim->row($db)->where('status', 'running')->update([
+                        'lease_until' => $newLeaseUntil,
+                        'updated_at' => WakeupInput::time($this->clock->now()),
+                    ]);
+                    $row->lease_until = $newLeaseUntil;
                 }
 
                 if ($row->status === 'cancel-requested') {
@@ -287,7 +297,7 @@ final readonly class SweepRunner implements DueWakeupSweeper
             $now = $this->clock->now();
             $stamp = WakeupInput::time($now);
             $retry = $claim->attempt < $this->maxAttempts;
-            $delay = min(300, 2 ** min(9, $claim->attempt));
+            $delay = EqualJitterBackoff::delaySeconds(max(1, $claim->attempt), 2_000, 300_000);
             $changed = $this->active(db: $db, claim: $claim, stamp: $stamp)->update(['status' => $retry ? 'retry-scheduled' : 'exhausted',
                 'retry_at' => $retry ? WakeupInput::time($now->add(new DateInterval("PT{$delay}S"))) : null,
                 'failure_code' => 'handler-failed', 'lease_until' => null, 'claim_token' => null, 'updated_at' => $stamp]);

@@ -76,7 +76,7 @@ final readonly class ClassicOutboxDispatcher
             try {
                 $handler($event);
             } catch (Throwable $e) {
-                $recorded = $this->driver->fail($db, $event->eventId, $workerId, ErrorRedactor::redact($e));
+                $recorded = $this->driver->fail($db, $event->eventId, $workerId, ErrorRedactor::redact($e), attempt: max(1, $event->attempts));
                 if ($recorded) {
                     $failed++;
                 } else {

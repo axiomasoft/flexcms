@@ -54,7 +54,7 @@ final readonly class GrantDdlBuilder
         'mark_event_published_v1(timestamptz,uuid)',
         'expire_submitting_intents_v1(integer)',
         'claim_intents_v1(text,integer,integer)',
-        'transition_intent_v1(uuid,text,uuid,bigint,text,boolean,jsonb,text,text)',
+        'transition_intent_v1(uuid,text,uuid,bigint,text,boolean,jsonb,text,text,integer)',
         'allocate_effect_v1(uuid,uuid,uuid,text,varchar,uuid,varchar,text)',
         'finalize_effect_cas_v1(uuid,uuid,text,uuid,text,boolean,smallint,jsonb,text)',
     ];
