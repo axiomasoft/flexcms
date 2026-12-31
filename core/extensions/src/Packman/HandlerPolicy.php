@@ -47,7 +47,7 @@ final class HandlerPolicy implements ModuleActivationGate
             return ModuleActivationDecision::deny('extensions.handler');
         }
 
-        if (! $ctx instanceof TenantContext || ! $ctx->isBoxed() || $ctx->workspace instanceof WorkspaceRef) {
+        if (! $ctx instanceof TenantContext || ! $ctx->isBoxed() || ($ctx->workspace instanceof WorkspaceRef && $ctx->workspace->type !== 'site')) {
             return ModuleActivationDecision::deny('extensions.handler');
         }
 
@@ -55,7 +55,8 @@ final class HandlerPolicy implements ModuleActivationGate
             $current = app(TenantContextResolver::class)->current();
             if ($ctx->id() !== $current->id()
                 || $ctx->isBoxed() !== $current->isBoxed()
-                || $ctx->workspace !== $current->workspace) {
+                || $ctx->workspace?->id !== $current->workspace?->id
+                || $ctx->workspace?->type !== $current->workspace?->type) {
                 return ModuleActivationDecision::deny('extensions.handler');
             }
         }

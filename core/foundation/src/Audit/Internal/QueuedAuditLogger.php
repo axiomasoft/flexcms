@@ -23,7 +23,7 @@ use Psr\Clock\ClockInterface;
  * that produced the event is still alive. The worker only writes them; it no
  * longer resolves tenant at write time (an async worker runs under a different
  * or absent tenant context and would stamp a foreign workspace and the write
- * moment). Boxed/CLI installs (SingleAccountResolver) carry workspaceId = null
+ * moment). Boxed/CLI installs without a workspace carry workspaceId = null
  * — an honest null, not a foreign tenant.
  *
  * @internal

@@ -58,6 +58,15 @@ final class HandlerPolicyTest extends TestCase
         $withWorkspace = new TenantContext($account, workspace: new WorkspaceRef('ws-1', 'ws-1', 'default', '/ws-1', null), boxed: true);
         self::assertFalse($policy->check($withWorkspace, HandlerPolicy::MODULE, 'standard')->allowed);
 
+        $siteContext = new TenantContext($account, workspace: new WorkspaceRef('site-1', 'site-1', 'site', '/site-1', null), boxed: true);
+        $this->bindContext($siteContext, 'cms');
+        self::assertTrue($policy->check($siteContext, HandlerPolicy::MODULE, 'standard')->allowed);
+        $sameValueSite = new TenantContext($account, workspace: new WorkspaceRef('site-1', 'site-1', 'site', '/site-1', null), boxed: true);
+        self::assertTrue($policy->check($sameValueSite, HandlerPolicy::MODULE, 'standard')->allowed);
+        $otherSite = new TenantContext($account, workspace: new WorkspaceRef('site-2', 'site-2', 'site', '/site-2', null), boxed: true);
+        self::assertFalse($policy->check($otherSite, HandlerPolicy::MODULE, 'standard')->allowed);
+        $this->bindContext($boxed, 'cms');
+
         $different = new TenantContext(new AccountRef('acc-2', 'acc-2', 'active', [], []), boxed: true);
         self::assertFalse($policy->check($different, HandlerPolicy::MODULE, 'standard')->allowed);
 

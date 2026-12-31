@@ -129,6 +129,7 @@ final readonly class SweepRunner implements DueWakeupSweeper
         // The flat status list repeats what the OR below already implies; PostgreSQL needs it
         // spelled out to prove the partial sys_wakeup_requests_runnable_due_ix covers this query.
         return $db->table('sys_wakeup_requests')->where('account_id', $owner->accountId)
+            ->when($owner->workspaceId !== null, static fn (Builder $query): Builder => $query->where('workspace_scope_key', WakeupInput::workspace($owner)))
             ->whereIn('status', ['pending', 'retry-scheduled', 'running', 'cancel-requested'])
             ->where(function (Builder $rows): void {
                 $rows->where(fn (Builder $row) => $row->whereIn('status', ['pending', 'retry-scheduled'])->where('attempt', '<', $this->maxAttempts))

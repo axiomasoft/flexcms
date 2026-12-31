@@ -27,6 +27,7 @@ use Flex\Foundation\Context\Contracts\WorkScopeRunner;
 use Flex\Foundation\Context\Exceptions\StaleEpochJobException;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ExecutionContextRunner;
+use Flex\Foundation\Context\ExecutionContextTenantResolver;
 use Flex\Foundation\Context\Internal\AuthenticatedWorkPrincipal;
 use Flex\Foundation\Context\Internal\BoxedCentralWorkRunner;
 use Flex\Foundation\Context\Internal\BoxedWorkScopeDirectory;
@@ -75,6 +76,14 @@ final class ContextRegistrar implements PackageRegistrar
             }
         });
         $app->bind(ImpersonationGuard::class, ImpersonationGuardImplementation::class);
+        $app->singleton(ExecutionContextTenantResolver::class, static fn (Application $app): ExecutionContextTenantResolver => new ExecutionContextTenantResolver(
+            holder: $app->make(ContextStateHolder::class),
+        ));
+        $app->afterResolving(ExecutionContextTenantResolver::class, static function (ExecutionContextTenantResolver $resolver, Application $app): void {
+            if ($app->bound(WorkerStateRegistry::class)) {
+                $app->make(WorkerStateRegistry::class)->register($resolver);
+            }
+        });
         $app->singleton(TenantContextResolver::class, static fn (Application $app): TenantContextResolver => ConfiguredImplementation::resolve(app: $app, contract: TenantContextResolver::class, implementation: $app->make(CoreOptions::class)->tenantContextResolver));
         $app->singleton(ScopeOptions::class, static fn (Application $app): ScopeOptions => ScopeOptionsFactory::fromArray(
             (array) $app->make(Repository::class)->get('corex.scope', []),
@@ -133,7 +142,11 @@ final class ContextRegistrar implements PackageRegistrar
         $app->scoped(PhysicalBindingVerifier::class, RequiredPhysicalBindingVerifier::class);
         $app->scoped(WorkScopeDirectory::class, BoxedWorkScopeDirectory::class);
         $app->scoped(WorkPrincipalAuthority::class, AuthenticatedWorkPrincipal::class);
-        $app->bind(NullTenancyManager::class, static fn (): NullTenancyManager => new NullTenancyManager(static fn (): TenantContextResolver => Container::getInstance()->make(TenantContextResolver::class)));
+        $app->bind(NullTenancyManager::class, static fn (): NullTenancyManager => new NullTenancyManager(
+            resolver: static fn (): TenantContextResolver => Container::getInstance()->make(TenantContextResolver::class),
+            holder: static fn (): ContextStateHolder => Container::getInstance()->make(ContextStateHolder::class),
+            installation: static fn (): ConfiguredInstallation => Container::getInstance()->make(ConfiguredInstallation::class),
+        ));
         $app->singleton(TenancyManager::class, static fn (Application $app): TenancyManager => ConfiguredImplementation::resolve(app: $app, contract: TenancyManager::class, implementation: $app->make(CoreOptions::class)->tenancyManager));
         $app->singleton(ImpersonationService::class, static fn (Application $app): ImpersonationService => ConfiguredImplementation::resolve(app: $app, contract: ImpersonationService::class, implementation: $app->make(CoreOptions::class)->impersonationService));
     }

@@ -14,9 +14,9 @@ use Flex\Foundation\Config\Data\CoreOptions;
 use Flex\Foundation\Context\Contracts\ImpersonationService;
 use Flex\Foundation\Context\Contracts\TenancyManager;
 use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Context\ExecutionContextTenantResolver;
 use Flex\Foundation\Context\Internal\NullImpersonationService;
 use Flex\Foundation\Context\Internal\NullTenancyManager;
-use Flex\Foundation\Context\Internal\SingleAccountResolver;
 use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
 use Flex\Foundation\Data\Internal\DenyDataScopeAuthorizer;
 use Flex\Foundation\Departments\Contracts\DepartmentRepository;
@@ -50,7 +50,7 @@ final class CoreOptionsParser
         $pubsub = is_array($config['pubsub'] ?? null) ? $config['pubsub'] : [];
         $messaging = is_array($config['messaging'] ?? null) ? $config['messaging'] : [];
 
-        $tenantContextResolver = self::classString(violations: $violations, path: 'tenant_context.resolver', value: $tenant['resolver'] ?? SingleAccountResolver::class, contract: TenantContextResolver::class);
+        $tenantContextResolver = self::classString(violations: $violations, path: 'tenant_context.resolver', value: $tenant['resolver'] ?? ExecutionContextTenantResolver::class, contract: TenantContextResolver::class);
         $tenancyManager = self::classString(violations: $violations, path: 'tenant_context.manager', value: $tenant['manager'] ?? NullTenancyManager::class, contract: TenancyManager::class);
         $impersonationService = self::classString(violations: $violations, path: 'tenant_context.impersonation', value: $tenant['impersonation'] ?? NullImpersonationService::class, contract: ImpersonationService::class);
         $settingsRepository = self::classString(violations: $violations, path: 'bindings.settings', value: $bindings['settings'] ?? DatabaseSettingsRepository::class, contract: SettingsRepository::class);

@@ -2769,9 +2769,9 @@
             "description": "CoreX application foundation \u2014 tenant context, settings, audit and messaging on Packman modules and schema.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/baf1836768a056ea2045c9f0390edd5f9b54baa5192b8ba6a03a437f9b9176cc.zip",
+                "url": "file:///dist/fb60a55d9d8736d622323a85846aec79bbc2bd27423c5f713afe65f137fea0ae.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "d30c0ff728ac2a41d0766ba2a09ee6d6ed6ee91f"
+                "shasum": "bfeaf4cacc080edaa0510f4027325d9026e9114d"
             },
             "extra": {
                 "laravel": {
@@ -2934,9 +2934,9 @@
             "description": "Durable tenant-scoped notification primitives for CoreX.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/8d58e289afa77d3d0941ce6e80155e70f48fa609aa6699fc4789207328f8db95.zip",
+                "url": "file:///dist/c2da15488c1952eec8e13aaea9274f9f641452c6a7d09210309415a070d5a22c.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "8749ed48e6842c276a3330c66b0592bd4f71d2e4"
+                "shasum": "0dd07ee80f090cbe8580f715f1fde79307ad8122"
             },
             "extra": {
                 "laravel": {
@@ -3205,9 +3205,9 @@
             "description": "Durable tenant-local scheduling of one-shot work for CoreX.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/de124c15a2357feb194fe076f22360126472013757c14e127676a16bbbd5791d.zip",
+                "url": "file:///dist/561ce0120137a743bc1ae741f2f1edb8beea42493de9dc0d373b7281a3ef8aba.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "6f3094aa0f7bae731acfabcc4bb9a221f43ebd22"
+                "shasum": "bb62a18d1800f45f1bca4526f690863c5e4937fe"
             },
             "extra": {
                 "laravel": {
