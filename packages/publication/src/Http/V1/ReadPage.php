@@ -95,8 +95,8 @@ final readonly class ReadPage
             ], 404, self::SECURITY_HEADERS + ['Content-Type' => 'application/problem+json']);
         }
 
-        if ($view->status === 301) {
-            return new JsonResponse(null, 301, $view->headers + self::SECURITY_HEADERS);
+        if ($view->isRedirect()) {
+            return new JsonResponse(null, $view->status, $view->headers + self::SECURITY_HEADERS);
         }
 
         if ($view->status === 410) {

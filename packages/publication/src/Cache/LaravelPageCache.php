@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Cache;
 
+use Flex\Kernel\Runtime\Resettable;
 use Flex\Publication\Contracts\PageCache;
 use Flex\Publication\Internal\CanonicalJson;
 use Flex\Publication\Internal\ScopeContext;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\Cache;
  * Keys entries by (installation, site, epoch, release_no, path, locale) with bounded TTL
  * and atomic release pointer switching so cached structural entries survive PHP-FPM requests.
  */
-final class LaravelPageCache implements PageCache
+final class LaravelPageCache implements PageCache, Resettable
 {
     public const int DEFAULT_TTL_SECONDS = 3600;
 
@@ -122,6 +123,11 @@ final class LaravelPageCache implements PageCache
         $this->localKeys = [];
     }
 
+    public function reset(): void
+    {
+        $this->localKeys = [];
+    }
+
     private function releasePointerKey(object $scope): string
     {
         $ctx = ScopeContext::from($scope);
@@ -163,6 +169,12 @@ final class LaravelPageCache implements PageCache
 
     private function trackKey(CacheRepository $store, string $key, int $ttl): void
     {
+        if (isset($this->localKeys[$key])) {
+            return;
+        }
+        if (count($this->localKeys) >= self::MAX_TRACKED_KEYS) {
+            $this->localKeys = array_slice($this->localKeys, -(self::MAX_TRACKED_KEYS - 1), null, true);
+        }
         $this->localKeys[$key] = true;
         $indexed = $this->readIndex($store);
         if (! in_array($key, $indexed, true)) {

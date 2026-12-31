@@ -66,7 +66,7 @@ final readonly class ScheduledReleaseHandler implements DueWakeupHandler
         $ctx = ExecutionContext::fromScalarProjection($contextMap);
 
         $actorId = is_string($decoded['actorId'] ?? null) ? $decoded['actorId'] : '';
-        $theme = is_string($decoded['theme'] ?? null) && $decoded['theme'] !== '' ? $decoded['theme'] : 'agency';
+        $explicitTheme = is_string($decoded['theme'] ?? null) && $decoded['theme'] !== '' ? $decoded['theme'] : null;
         $releaseId = is_string($decoded['releaseId'] ?? null) && $decoded['releaseId'] !== '' ? $decoded['releaseId'] : 'b1';
 
         if ($actorId === '') {
@@ -78,6 +78,10 @@ final readonly class ScheduledReleaseHandler implements DueWakeupHandler
         $head = $this->releases->head($ctx);
         $currentManifest = $head->releaseNo === null ? null : $this->releases->load($ctx, $head);
         $docMap = $currentManifest instanceof Manifest ? $currentManifest->documents : [];
+        $theme = $explicitTheme ?? ($currentManifest instanceof Manifest && $currentManifest->theme !== '' ? $currentManifest->theme : 'agency');
+        $supportedLocales = $currentManifest instanceof Manifest && $currentManifest->supportedLocales !== []
+            ? $currentManifest->supportedLocales
+            : [$ctx->locale];
 
         if ($delivery->request->kind === self::KIND_UNPUBLISH) {
             $targetDocId = is_string($decoded['documentId'] ?? null) ? $decoded['documentId'] : '';
@@ -112,10 +116,17 @@ final readonly class ScheduledReleaseHandler implements DueWakeupHandler
             theme: $theme,
             release: $releaseId,
             reservedSubtrees: $this->reservedSubtrees instanceof ReservedSubtreeRegistry ? $this->reservedSubtrees->all() : [],
-            supportedLocales: [$ctx->locale],
+            supportedLocales: $supportedLocales,
         );
 
-        $this->manager->publishChanges($ctx, $actor, $changeSet, 'scheduler:'.$delivery->idempotencyKey);
+        $idempotency = 'scheduler:'.$delivery->idempotencyKey;
+        $this->manager->publishChanges(
+            scope: $ctx,
+            viewer: $actor,
+            changeSet: $changeSet,
+            sessionId: $idempotency,
+            operationKey: $idempotency,
+        );
     }
 
     /** @return array<string, array<string, int>> */

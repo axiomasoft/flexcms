@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Publication;
 
+use Flex\Access\Data\AccessDecision;
+use Flex\Access\GuestPrincipal;
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DraftDocument;
@@ -13,13 +15,17 @@ use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\RevisionKey;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
+use Flex\Operations\Invocation\Data\OperationContext;
 use Flex\Publication\Cache\CachePolicyRegistry;
 use Flex\Publication\Contracts\PageCacheClassifier;
 use Flex\Publication\Data\Manifest;
+use Flex\Publication\Data\PageRequest;
 use Flex\Publication\Data\PageView;
 use Flex\Publication\Data\ReleaseRef;
 use Flex\Publication\Data\RenderedPageResponse;
 use Flex\Publication\Enums\CacheEnvelope;
+use Flex\Publication\Exceptions\PublicationException;
+use Flex\Publication\Http\V1\ReadPage;
 use Flex\Publication\Internal\InMemoryPageCache;
 use Flex\Publication\Internal\ReleaseRows;
 use Flex\Publication\Queries\ReadPublishedPage;
@@ -271,5 +277,210 @@ final class RenderedPageResponseAndCachePolicyTest extends TestCase
         self::assertSame('https://example.test/new-path', $result['location']);
         self::assertIsArray($result['headers']);
         self::assertSame('https://example.test/new-path', $result['headers']['Location'] ?? null);
+    }
+
+    public function test_manual_redirects_302_307_308_and_non_ascii_encoding_and_security_guards(): void
+    {
+        $ctx = new ExecutionContext(
+            installationId: '01950000-0000-7000-8000-000000000001',
+            tenantId: '01950000-0000-7000-8000-000000000010',
+            isolationMode: IsolationMode::Single,
+            scope: new ScopeDimension('01950000-0000-7000-8000-000000000010', 'site', '01950000-0000-7000-8000-000000000100'),
+            locale: 'ru',
+            channel: 'web',
+            restoreEpoch: str_repeat('a', 64),
+            appId: '01950000-0000-7000-8000-000000000002',
+        );
+        $manifest = Manifest::create(
+            installationId: $ctx->installationId,
+            siteId: $ctx->scope->scopeId,
+            locale: $ctx->locale,
+            releaseNo: 1,
+            baseReleaseNo: null,
+            release: 'b1',
+            theme: 'agency',
+            documents: [],
+            routes: [],
+            canonicalDomain: 'example.test',
+        );
+        $documents = new class implements DocumentRepository
+        {
+            public function pageKeys(ExecutionContext $scope): array
+            {
+                return [];
+            }
+
+            public function sectionIds(ExecutionContext $scope): array
+            {
+                return [];
+            }
+
+            public function read(ExecutionContext $scope, RevisionKey $key): Revision
+            {
+                throw new RuntimeException('Not used.');
+            }
+
+            public function readDraft(ExecutionContext $scope, DocumentKey $key): ?DraftDocument
+            {
+                return null;
+            }
+
+            public function latestRevisionNumber(ExecutionContext $scope, DocumentKey $key): int
+            {
+                return 0;
+            }
+
+            public function readReferences(ExecutionContext $scope, RevisionKey $key, NodeKind $kind = NodeKind::Page): ReferenceSet
+            {
+                throw new RuntimeException('Not used.');
+            }
+        };
+        $releases = new class($manifest) extends ReleaseRows
+        {
+            public function __construct(private readonly Manifest $manifest)
+            {
+                parent::__construct();
+            }
+
+            public function head(object $scope): ReleaseRef
+            {
+                return new ReleaseRef($this->manifest->installationId, $this->manifest->siteId, $this->manifest->releaseNo);
+            }
+
+            public function load(object $scope, ReleaseRef $ref): Manifest
+            {
+                return $this->manifest;
+            }
+
+            /** @return ?array{release_no: int, locale: string, kind: string, owner: string, target: string, canonical_path: ?string} */
+            public function resolveRoute(object $scope, string $locale, string $normalizedPath, ?int $pinnedReleaseNo = null): ?array
+            {
+                return null;
+            }
+        };
+        $registry = new BlockRegistry(
+            releaseId: 'b1',
+            baseRelease: 'b1',
+            profile: 'cms',
+            blocks: [],
+            themes: [],
+            projects: [],
+            assets: new ReleaseAssets(
+                releaseId: 'b1',
+                baseRelease: 'b1',
+                profile: 'cms',
+                themeply: [],
+                themeAssets: [],
+                entries: [],
+                manifestRelativePath: 'b1/manifest.json',
+                publicAssetsDir: '/tmp',
+                manifest: [],
+            ),
+            compiledViews: [],
+            compatibility: [],
+            rootMap: [],
+            bladeCacheDir: '/tmp',
+            checksum: '',
+        );
+
+        foreach ([302, 307, 308] as $status) {
+            $redirectConn = new class($status) extends Connection
+            {
+                public function __construct(private readonly int $statusCode)
+                {
+                    parent::__construct(static fn (): never => throw new RuntimeException('No PDO expected.'));
+                }
+
+                public function query(): QueryBuilder
+                {
+                    return new class($this, $this->statusCode) extends QueryBuilder
+                    {
+                        public function __construct(Connection $connection, private readonly int $statusCode)
+                        {
+                            parent::__construct($connection);
+                        }
+
+                        /** @param array<int|string, mixed>|string $columns */
+                        public function first($columns = ['*']): ?stdClass
+                        {
+                            if ($this->from === 'pub_redirects') {
+                                return (object) [
+                                    'id' => 'redir-'.$this->statusCode,
+                                    'locale' => 'ru',
+                                    'source_path' => '/old',
+                                    'target_path' => '/о-нас',
+                                    'status_code' => $this->statusCode,
+                                    'is_active' => true,
+                                ];
+                            }
+
+                            return null;
+                        }
+                    };
+                }
+            };
+            $cache = new InMemoryPageCache;
+            $redirects = new RedirectManager(new RedirectRepository($redirectConn));
+            $resolvePage = new ResolvePage(
+                releases: $releases,
+                documentRows: $documents,
+                registry: $registry,
+                cache: $cache,
+                redirects: $redirects,
+            );
+            $reader = new ReadPublishedPage(
+                releases: $releases,
+                documentRows: $documents,
+                registry: $registry,
+                cache: $cache,
+                resolvePage: $resolvePage,
+            );
+
+            $expectedLocation = 'https://example.test/%D0%BE-%D0%BD%D0%B0%D1%81';
+            $rendered = $reader->renderResponse($ctx, null, '/old', 'example.test');
+            self::assertSame($status, $rendered->status);
+            self::assertSame('manual_redirect', $rendered->code);
+            self::assertSame($expectedLocation, $rendered->location);
+            self::assertSame($status, $rendered->toArray()['status']);
+            self::assertSame($expectedLocation, $rendered->toArray()['location']);
+
+            $httpResp = $rendered->toHttpResponse();
+            self::assertSame($status, $httpResp->getStatusCode());
+            self::assertSame($expectedLocation, $httpResp->headers->get('Location'));
+
+            $opCtx = OperationContext::localFastRead(GuestPrincipal::instance(), $ctx->scope, 'ru', 'api');
+            $v1Resp = (new ReadPage($resolvePage))->handle(
+                ctx: $ctx,
+                opCtx: $opCtx,
+                pageRequest: new PageRequest('/old', 'example.test', 'page_v1'),
+                policy: static fn (): AccessDecision => AccessDecision::Allow,
+            );
+            self::assertSame($status, $v1Resp->getStatusCode());
+            self::assertSame($expectedLocation, $v1Resp->headers->get('Location'));
+        }
+
+        // RedirectManager::save() rejects normalized self-loop (/about -> /about/) and CRLF injection.
+        $noopConn = new class extends Connection
+        {
+            public function __construct()
+            {
+                parent::__construct(static fn (): never => throw new RuntimeException('No PDO expected.'));
+            }
+        };
+        $mgr = new RedirectManager(new RedirectRepository($noopConn));
+
+        try {
+            $mgr->save($ctx, '/about', '/about/', 301);
+            self::fail('Expected redirect_cycle for /about -> /about/.');
+        } catch (PublicationException $e) {
+            self::assertSame('redirect_cycle', $e->errorCode);
+        }
+
+        try {
+            $mgr->save($ctx, '/a', "https://example.test/b\r\nX-Injected: 1", 302);
+            self::fail('Expected invalid_redirect_target for CRLF injection.');
+        } catch (PublicationException $e) {
+            self::assertSame('invalid_redirect_target', $e->errorCode);
+        }
     }
 }

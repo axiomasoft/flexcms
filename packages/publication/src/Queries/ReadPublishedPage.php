@@ -184,9 +184,9 @@ final class ReadPublishedPage
     private function render(object $scope, PageView $view): array
     {
         $ctx = ScopeContext::from($scope);
-        if ($view->status === 301) {
+        if ($view->isRedirect()) {
             return [
-                'status' => 301,
+                'status' => $view->status,
                 'code' => $view->code,
                 'location' => $view->location,
                 'headers' => $view->headers,

@@ -19,6 +19,7 @@ use Flex\Foundation\Audit\Contracts\AuditLogger;
 use Flex\Foundation\Messaging\Contracts\MessageContractRegistry;
 use Flex\Foundation\Scheduling\Contracts\WakeupScheduler;
 use Flex\Foundation\Scheduling\Data\WakeupHandlerDefinition;
+use Flex\Kernel\Runtime\Resettable;
 use Flex\Kernel\Runtime\WorkerStateRegistry;
 use Flex\Media\Usage\PlacementRepository;
 use Flex\Operations\Invocation\LocalOperationExecutor;
@@ -174,6 +175,11 @@ final class PublicationServiceProvider extends ServiceProvider
                 ttlSeconds: $ttl,
                 storeName: is_string($storeName) && $storeName !== '' ? $storeName : null,
             );
+        });
+        $this->app->afterResolving(PageCache::class, static function (PageCache $cache, Application $app): void {
+            if ($cache instanceof Resettable && $app->bound(WorkerStateRegistry::class)) {
+                $app->make(WorkerStateRegistry::class)->register($cache);
+            }
         });
 
         $this->app->singleton(ManifestMemo::class);

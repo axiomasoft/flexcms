@@ -9,17 +9,28 @@ use Flex\Site\Data\BindingMatch;
 use Flex\Site\Exceptions\MisdirectedHostException;
 use Flex\Site\Models\Site;
 use Flex\Site\Models\SiteBinding;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\DatabaseManager;
 
 /**
  * Resolves incoming (host, path) to (App -> Site) via Longest-Specific-Match on `site_bindings`.
  * Never falls back to a primary site: 0 matches always raises HTTP 421 (`misdirected_host`).
  */
-final readonly class ResolveSite
+final class ResolveSite
 {
+    private const int MAX_MEMO_CONNECTIONS = 64;
+
+    /** @var array<int, true> */
+    private array $appIdColumnPresent = [];
+
     public function __construct(
-        private DatabaseManager $db,
+        private readonly DatabaseManager $db,
     ) {}
+
+    public function clearSchemaMemo(): void
+    {
+        $this->appIdColumnPresent = [];
+    }
 
     public function resolve(string $installationId, string $rawHost, string $rawPath = '/', ?string $appId = null): BindingMatch
     {
@@ -27,7 +38,7 @@ final readonly class ResolveSite
         $path = HostNormalizer::normalizePath($rawPath);
         $conn = $this->db->connection();
 
-        $hasAppIdColumn = $this->hasAppIdColumn();
+        $hasAppIdColumn = $this->hasAppIdColumn($conn);
         if ($appId !== null && $appId !== '' && $hasAppIdColumn) {
             $row = $conn->selectOne(
                 <<<'SQL'
@@ -105,9 +116,14 @@ final readonly class ResolveSite
         );
     }
 
-    private function hasAppIdColumn(): bool
+    private function hasAppIdColumn(ConnectionInterface $conn): bool
     {
-        $col = $this->db->connection()->selectOne(
+        $connKey = spl_object_id($conn);
+        if (isset($this->appIdColumnPresent[$connKey])) {
+            return true;
+        }
+
+        $col = $conn->selectOne(
             <<<'SQL'
             SELECT 1 AS ok
               FROM information_schema.columns
@@ -118,7 +134,16 @@ final readonly class ResolveSite
             SQL,
         );
 
-        return is_object($col);
+        if (is_object($col)) {
+            if (count($this->appIdColumnPresent) >= self::MAX_MEMO_CONNECTIONS) {
+                $this->appIdColumnPresent = [];
+            }
+            $this->appIdColumnPresent[$connKey] = true;
+
+            return true;
+        }
+
+        return false;
     }
 
     /**

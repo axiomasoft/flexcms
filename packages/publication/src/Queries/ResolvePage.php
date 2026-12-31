@@ -202,7 +202,7 @@ final class ResolvePage
                         }
                         if ($manual['targetPath'] !== '') {
                             $target = str_starts_with($manual['targetPath'], '/')
-                                ? 'https://'.strtolower($canonicalDomain).$manual['targetPath']
+                                ? 'https://'.strtolower($canonicalDomain).CompileRoutes::encodeCanonicalPath($manual['targetPath'])
                                 : $manual['targetPath'];
 
                             return new PageView(

@@ -145,9 +145,9 @@ final readonly class RenderedPageResponse
      */
     public function toArray(): array
     {
-        if ($this->status === 301) {
+        if (in_array($this->status, PageView::REDIRECT_STATUSES, true)) {
             return [
-                'status' => 301,
+                'status' => $this->status,
                 'code' => $this->code,
                 'location' => $this->location,
                 'headers' => $this->headers,
