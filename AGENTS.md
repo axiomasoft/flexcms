@@ -4,7 +4,7 @@
 
 FlexCMS is a lean, modular, strictly typed content and application platform built on **PHP 8.5, Laravel 13, Filament 5, Livewire 4, and PostgreSQL 17**.
 
-- **Code-First & Schema-Governed:** Structure, blueprints, blocks, themes, routes, and permissions live in typed, versioned code (`packages/`, `products/`, `studio/`), while PostgreSQL stores editorial content, immutable revisions, atomic releases, settings, and transactional data — never production DDL or ad-hoc per-user database field-visibility graphs.
+- **Code-First & Schema-Governed:** Structure, blueprints, blocks, themes, routes, and permissions live in typed, versioned code (`packages/`, `core/`, `studio/`), while PostgreSQL stores editorial content, immutable revisions, atomic releases, settings, and transactional data — never production DDL or ad-hoc per-user database field-visibility graphs.
 - **Performance by Default:** Public rendering is stateless Blade SSR with atomic release pointers (`pub_heads`), persistent caching, and direct Nginx media delivery (`0%` PHP-FPM on `/media/p/`). Optional capabilities never degrade baseline throughput or add runtime SQL overhead on single-site deployments.
 - **Lean Core, Explicit Contracts:** Every component has a single responsibility, explicit contracts, zero hidden magic, and strict package boundaries. Keep `core/` web-agnostic and minimal; expand capabilities through composable modules and extension registries rather than bloating core services.
 - **AI-Agent & Developer Parity:** Every structural, editorial, and operational capability is designed to be introspectable and executable cleanly through code, typed CLI (`--json`), Operations API, and opt-in MCP tools (`2025-11-25`) just as predictably as through the Filament 5 admin panel.
@@ -12,17 +12,16 @@ FlexCMS is a lean, modular, strictly typed content and application platform buil
 
 ## Monorepo Layout
 
-- `core/` (17 packages) — web-agnostic platform foundation (`FlexCMS\*`, layers `foundation` and `platform` via `extra.flexcms.layer`): `foundation`, `schema`, `dam`, `access`, `operations`, `tools` (MCP), `panels`, `workflow`, `search`, `search-meilisearch`, `notifications`, `webhooks`, `scheduler`, `intl`, `tenancy`, `custom-fields`, `import-export`. Zero imports from `cms`-layer packages, `FlexStore\*`, `FlexChat\*`, `FlexCrm\*`, `Studio\*`, or `App\*`.
-- `packages/` (12 packages) — CMS vertical (`FlexCMS\*`): `site`, `content`, `blocks`, `render`, `publication`, `media`, `forms`, `extensions`, `trust`, `setup`, `system`, `migrate`. Zero imports from `FlexStore\*`, `Commerz\*`, `FlexChat\*`, or `App\*`.
-- `products/` (2 products) — standalone products over `core/`: `store` (`core` has zero `FlexCMS\*` imports + `cms-bridge` + optional addons `promotions`, `b2b`, `subscriptions`, `stored-value`) and `chat` (`FlexChat\*`).
+- `core/` (28 packages) — web-agnostic platform foundation (`Flex\*`, layers `foundation` and `platform` via `extra.flexcms.layer`): `access`, `admin-kit`, `custom-fields`, `dam`, `extensions`, `foundation`, `identity`, `import-export`, `intl`, `kernel`, `notifications`, `operations`, `outbox`, `panels`, `runtime`, `scheduler`, `schema`, `sdk`, `search`, `setup`, `system`, `tenancy`, `testing`, `tools` (MCP), `trust`, `webhooks`, `wire`, `workflow`. Zero imports from `cms`-layer packages, external product namespaces, `Studio\*`, or `App\*`.
+- `packages/` (10 packages) — CMS vertical (`Flex\*`, layer `cms`): `blocks`, `bundle`, `chat`, `content`, `forms`, `media`, `publication`, `render`, `seo`, `site`. Zero imports from external product namespaces or `App\*`.
 - `bootstrapper/` — zero-dependency Stage-1 installer (`PHP 8.5` + `ext-sodium`, zero Laravel/vendor imports).
-- `editions/` — deterministic offline edition builds (`cms`, `store`, `store-enterprise`, `agency`).
+- `editions/` — deterministic offline edition builds (`platform-core`, `cms`, `agency`).
 - `studio/` — project-level themes, blueprints, and block overrides (`Studio\*`).
-- `extra/vendors/` — **read-only** vendored snapshots of ecosystem packages (`azguard`, `chatom`, `commerz`, `packman`, `tenant`, `themeply`, `vaulter`).
+- `extra/vendors/` — **read-only** vendored snapshots of the 6 base ecosystem packages (`azguard`, `chatom`, `packman`, `tenant`, `themeply`, `vaulter`).
 
 ## Standard Package Anatomy
 
-Every package in `packages/*` and `products/*` follows one predictable layout so any developer or agent can navigate it at a glance:
+Every package in `core/*` and `packages/*` follows one predictable layout so any developer or agent can navigate it at a glance:
 
 ```text
 <package>/
@@ -37,7 +36,7 @@ Every package in `packages/*` and `products/*` follows one predictable layout so
     ├── Data/                  # Readonly DTOs & value objects
     ├── Enums/                 # Backed enums
     ├── Errors/                # Domain exceptions & RFC 9457 ProblemDefinitions
-    ├── Operations/            # FlexCMS Operations & opt-in #[McpExposure] handlers
+    ├── Operations/            # Flex Operations & opt-in #[McpExposure] handlers
     ├── Filament/              # PanelContribution, Resources, Pages
     ├── Http/                  # Invokable / controller routes (closure-free for route:cache)
     ├── Console/               # Artisan commands (support --json where applicable)
@@ -56,7 +55,7 @@ Packages in `extra/vendors/*` have independent upstream repositories under `axio
 
 - **Architecture & Ubiquitous Language:** [docs/architecture/OVERVIEW.md](docs/architecture/OVERVIEW.md)
 - **Security, Data Ownership & Forbidden Antipatterns:** [docs/architecture/INVARIANTS-AND-SECURITY.md](docs/architecture/INVARIANTS-AND-SECURITY.md)
-- **Recovery, Release & Commerce Playbook:** [docs/operations/RECOVERY-AND-RELEASE.md](docs/operations/RECOVERY-AND-RELEASE.md)
+- **Recovery & Release Playbook:** [docs/operations/RECOVERY-AND-RELEASE.md](docs/operations/RECOVERY-AND-RELEASE.md)
 - **Release Checklist:** [docs/release-checklist.md](docs/release-checklist.md)
 
 Critical non-negotiable rules (enforced by AST tests in `tests/Arch/*`):
@@ -76,7 +75,7 @@ Critical non-negotiable rules (enforced by AST tests in `tests/Arch/*`):
 
 - **App (`AppDescriptor`, `rt_apps`):** deployable Laravel composition root with typed `AppSettingsDto`. Mounts Modules and serves `1..N` Sites (`site_sites.app_id`, Host resolves App first, then Site). `ExecutionContext` always carries `appId`.
 - **Site (`packages/site`, `site_*`):** CMS public web channel (`Host -> App -> Site -> 421`, locales, atomic `pub_release_heads`, theme/`studio/`, `SiteSettingsDto`). Mapped to `ExecutionContext` as `ScopeDimension($tenantId, 'site', $siteId)`. Zero overhead in non-CMS apps.
-- **Module (`ModuleDefinition` + `FlexCMS\Sdk\ModuleContract`):** isolated domain unit with single-writer table ownership, operations, permissions, settings schema (`global` top level, `x-flex-secret`, `x-flex-levels`), events, and declarative UI contributions.
+- **Module (`ModuleDefinition` + `Flex\Sdk\ModuleContract`):** isolated domain unit with single-writer table ownership, operations, permissions, settings schema (`global` top level, `x-flex-secret`, `x-flex-levels`), events, and declarative UI contributions.
 - **Component (`SsrBlock` | `AdminWidget` | `SpaPlacement`):** typed reusable UI unit with zero owned tables and zero direct SQL mutations.
 - **Package (`core/*`, `packages/*`, `extra/vendors/*`, `vendor/*`):** any Composer library declaring `extra.flexcms.layer` (`foundation|platform|cms`).
 
@@ -85,4 +84,4 @@ Critical non-negotiable rules (enforced by AST tests in `tests/Arch/*`):
 - **Global `RuntimeTopology`:** `classic` (shared hosting, 0 Docker, `IsolationMode::Single`, `strictBackendAffinity=false`), `modular-box` (single PG DB, full `ENABLE+FORCE` InitPlan RLS, `BoxControlPlane`, `pm.max_requests=1` default), `distributed` (multi-container Zero-Trust cells, DB-per-account, `Wire`, `PartitionedPgOutboxDriver`).
 - **Location-Transparent `OperationBus`:** `BusInTransactionGuard` rejects dispatch when `transactionLevel() > 0` across ALL topologies unless marked `#[AllowInTransaction]` (local-only in every profile). Single `OperationPipeline` and `OperationContext`.
 - **Two-Layer AdminKit:** `core/panels` (surface-agnostic `NavigationRegistry` with lazy `NavTarget::page()`, `SlotContribution` + `FormSlotHandler`, `SettingsSchemaRegistry`, `SearchProviderRegistry`, `AppPlacementRegistry`) + `core/admin-kit` (Filament 5 / Livewire 4 base classes, `MediaPickerField` over `core/dam`, `JsonSchemaSettingsForm`, `renderHook(HEAD_END)` assets with CSP nonce + SRI, manifest at `bootstrap/cache/flex-admin-assets.php`).
-- **6 Base Vendors (`extra/vendors/`):** 5 Composer (`packman`, `azguard`, `tenant`, `vaulter`, `chatom`) + 1 npm (`themeply`). Zero `rewrite.packages` aliasing. Built-in isolated modules include `packages/chat`, `packages/seo` (revision-attached), `packages/forms`, `core/intl`. Extracted external repos: `flexstore`, `flexcms-bitrix-migrate`, `flexcms-search-meilisearch`.
+- **6 Base Vendors (`extra/vendors/`):** 5 Composer (`packman`, `azguard`, `tenant`, `vaulter`, `chatom`) + 1 npm (`themeply`). Zero `rewrite.packages` aliasing. Built-in isolated modules include `packages/chat`, `packages/seo` (revision-attached), `packages/forms`, `core/intl`.

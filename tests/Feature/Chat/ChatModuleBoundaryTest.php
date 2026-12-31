@@ -60,14 +60,13 @@ final class ChatModuleBoundaryTest extends TestCase
         self::assertFileExists($viewFile);
     }
 
-    public function test_chat_package_has_zero_storefront_commerz_studio_flexchat_or_site_coupling(): void
+    public function test_chat_package_has_zero_external_product_studio_or_site_coupling(): void
     {
         $packageRoot = dirname(__DIR__, 3).'/packages/chat';
         $dirs = ['src', 'blocks', 'database'];
         $forbidden = [
-            'FlexStore\\',
-            'Commerz\\',
-            'FlexChat\\',
+            'FlexCrm\\',
+            'App\\',
             'Studio\\Pickup',
             'Flex\\Foundation\\Chat\\',
             'Flex\\Sites\\',

@@ -126,7 +126,6 @@ final readonly class BuildSetup
         'Laravel\\',
         'Filament\\',
         'Livewire\\',
-        'Commerz\\',
         'Flex\\Foundation\\',
         'Packman\\',
         'AzGuard\\',

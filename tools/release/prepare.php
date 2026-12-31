@@ -50,11 +50,6 @@ foreach (['src', 'database'] as $sub) {
     $copyTree(__DIR__."/../../core/system/$sub", "core/system/$sub");
 }
 $copyTree(__DIR__.'/../../packages/site', 'packages/site');
-if ($plan->profile === 'store') {
-    foreach (['src', 'database', 'routes', 'views', 'config', 'blocks'] as $part) {
-        $copyTree(__DIR__."/../../products/store/core/$part", "products/store/core/$part");
-    }
-}
 foreach (['app/Providers/Filament', 'app/Filament', 'lang'] as $dir) {
     $source = __DIR__.'/../../'.$dir;
     if (is_dir($source)) {

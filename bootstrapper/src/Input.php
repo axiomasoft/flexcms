@@ -281,7 +281,7 @@ final readonly class Input
 
         $product = isset($data['product']) && is_string($data['product']) && $data['product'] !== ''
             ? $data['product']
-            : ($profile === 'store' ? 'flexstore' : 'flexcms');
+            : 'flexcms';
 
         $domain = strtolower(trim((string) ($data['domain'] ?? '')));
         if ($domain === '' || preg_match('/^[a-z0-9][a-z0-9.-]{1,251}[a-z0-9]$/', $domain) !== 1 || str_contains($domain, '..')) {

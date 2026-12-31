@@ -1,6 +1,6 @@
 {
     "name": "flexcms/monorepo",
-    "description": "FlexCMS monorepo combining CoreX platform packages, CMS vertical packages, Store and Chat products, editions, and studio customization",
+    "description": "FlexCMS monorepo combining platform packages, CMS vertical packages, editions, and studio customization",
     "type": "project",
     "license": "proprietary",
     "repositories": [

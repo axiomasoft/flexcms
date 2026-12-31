@@ -92,7 +92,7 @@ final class ReadWorkspace
                     "extra/vendors/$repoName/php/$dir",
                 ], true);
                 check(! isset($seen[$pkgName]) && is_array($fact) && $validPath
-                    && preg_match('~^(?:packman|azguard|vaulter|tenant|chatom|commerz|corex)/~', $pkgName) !== 1
+                    && preg_match('~^(?:packman|azguard|vaulter|tenant|chatom|corex)/~', $pkgName) !== 1
                     && ! str_starts_with($pkgName, 'axioma-studio/')
                     && is_string($expectedCommit) && preg_match('/^[a-f0-9]{40}$/D', $expectedCommit) === 1
                     && ($fact['url'] ?? null) === $url && ($fact['commit'] ?? null) === $expectedCommit
@@ -108,7 +108,7 @@ final class ReadWorkspace
         $withdrawn = is_file('/dist/withdrawn.json') ? readJson('/dist/withdrawn.json') : [];
         $roots = [];
         $baseline = [];
-        foreach (['cms', 'store', 'store-enterprise', 'agency'] as $profile) {
+        foreach (['cms', 'agency'] as $profile) {
             $root = readJson("$base/../../editions/$profile/composer.json");
             $extra = is_array($root['extra'] ?? null) ? $root['extra'] : [];
             $laravel = is_array($extra['laravel'] ?? null) ? $extra['laravel'] : [];
@@ -138,27 +138,14 @@ final class ReadWorkspace
             if ($profile === 'cms') {
                 $baseline = $resolved;
             } else {
-                $extraPkgs = match ($profile) {
-                    'agency' => ['symfony/yaml'],
-                    'store' => [
-                        'axiomasoft/commerz-catalog', 'axiomasoft/commerz', 'axiomasoft/commerz-inventory',
-                        'axiomasoft/commerz-pricing', 'axiomasoft/commerz-sales', 'axiomasoft/commerz-shipping',
-                    ],
-                    'store-enterprise' => [
-                        'axiomasoft/commerz-b2b', 'axiomasoft/commerz-catalog', 'axiomasoft/commerz', 'axiomasoft/commerz-inventory',
-                        'axiomasoft/commerz-pricing', 'axiomasoft/commerz-promotions', 'axiomasoft/commerz-sales', 'axiomasoft/commerz-shipping',
-                        'axiomasoft/commerz-stored-value', 'axiomasoft/commerz-subscriptions',
-                    ],
-                };
+                $extraPkgs = ['symfony/yaml'];
                 check(array_keys(array_diff_key($resolved, $baseline)) === $extraPkgs, "delta $profile");
                 foreach ($baseline as $name => $package) {
                     check(($resolved[$name] ?? null) === $package, "shared package $name");
                 }
             }
         }
-        foreach (['store', 'store-enterprise', 'agency'] as $derived) {
-            check(array_diff_assoc($roots['cms'], $roots[$derived]) === [], "shared constraints $derived");
-        }
+        check(array_diff_assoc($roots['cms'], $roots['agency']) === [], 'shared constraints agency');
 
         return new Workspace($origins, $roots);
     }
@@ -191,12 +178,9 @@ final class ReadWorkspace
                     && isset($fact['sha1']) && ($dist['shasum'] ?? null) === $fact['sha1']
                     && ($dist['reference'] ?? null) === ($fact['commit'] ?? null)
                     && is_string($factSha) && ($dist['url'] ?? null) === "file:///dist/{$factSha}.zip", "origin $name");
-                $allowedCommerz = match ($profile) {
-                    'store' => preg_match('~^axiomasoft/commerz(?:-(?:catalog|pricing|inventory|shipping|sales))?$~D', $name) === 1,
-                    'store-enterprise' => preg_match('~^axiomasoft/commerz(?:-(?:catalog|pricing|inventory|shipping|sales|b2b|promotions|stored-value|subscriptions))?$~D', $name) === 1,
-                    default => false,
-                };
-                check(! str_contains($name, 'commerz') || $allowedCommerz, "commerce $name");
+                if (str_starts_with($name, 'axiomasoft/')) {
+                    check(preg_match('~^axiomasoft/(?:azguard|packman|tenant|vaulter|chatom)(?:-|$)~', $name) === 1, "vendor $name");
+                }
             } else {
                 $distUrl = is_string($dist['url'] ?? null) ? $dist['url'] : '';
                 check(str_starts_with($distUrl, 'https://'), "invalid dist $name");

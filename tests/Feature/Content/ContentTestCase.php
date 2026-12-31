@@ -236,12 +236,6 @@ abstract class ContentTestCase extends TestCase
             'flexcms/sites' => $this->app->basePath('packages/sites'),
             ContentModule::PACKAGE => $manifest->trustedRoot(),
         ];
-        if ($this->profile === 'store') {
-            foreach (['commerz', 'commerz-catalog', 'commerz-inventory', 'commerz-pricing', 'commerz-sales', 'commerz-shipping'] as $pkg) {
-                $trustedRoots['axiomasoft/'.$pkg] = $vendor.'/axiomasoft/'.$pkg;
-            }
-            $trustedRoots['flexstore/storefront'] = $this->app->basePath('packages/storefront');
-        }
 
         $ownerPrefixes = $profileSpec['ownerPrefixes'];
         $ownerPrefixes[ContentModule::PACKAGE] = ContentModule::PREFIX;

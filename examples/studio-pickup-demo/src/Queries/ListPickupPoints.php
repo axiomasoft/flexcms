@@ -105,7 +105,7 @@ final readonly class ListPickupPoints
             if (is_array($pickupRef) && isset($pickupRef['provider'], $pickupRef['code'])) {
                 $dto['mode'] = 'linked';
                 if (! $this->linkedAdapter instanceof LinkedPointAdapter) {
-                    // Pure CMS: distinct state without copying editorial address or requiring Commerz
+                    // Pure CMS: distinct state without copying editorial address or requiring external commerce adapters
                     $dto['status'] = 'adapter_unavailable';
                     $dto['canSelect'] = false;
                     if (isset($projectedLookup['address'])) {

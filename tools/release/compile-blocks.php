@@ -214,12 +214,10 @@ if ($isFixtures) {
         fwrite(STDERR, "T01 vendor missing axiomasoft/packman-modules\n");
         exit(3);
     }
-    if ($profile !== 'store') {
-        foreach ($installedNames as $pkgName) {
-            if (is_string($pkgName) && str_starts_with($pkgName, 'axiomasoft/commerz')) {
-                fwrite(STDERR, "Forbidden commerce package {$pkgName} in profile {$profile}\n");
-                exit(3);
-            }
+    foreach ($installedNames as $pkgName) {
+        if (is_string($pkgName) && str_starts_with($pkgName, 'axiomasoft/') && preg_match('~^axiomasoft/(?:azguard|packman|tenant|vaulter)(?:-|$)~', $pkgName) !== 1) {
+            fwrite(STDERR, "Unexpected external vendor package {$pkgName} in profile {$profile}\n");
+            exit(3);
         }
     }
 
@@ -302,7 +300,6 @@ if (isset($opts['previous-cache']) && is_string($opts['previous-cache'])) {
     $prevSourceRoot = isset($opts['previous-source-root']) && is_string($opts['previous-source-root']) ? rtrim($opts['previous-source-root'], '/') : $sourceRoot;
     $prevRootMap = [
         'pkg:flexcms/blocks' => $prevSourceRoot.'/packages/blocks',
-        ...($profile === 'store' ? ['pkg:flexstore/cms-bridge' => $prevSourceRoot.'/products/store/cms-bridge'] : []),
         'theme:agency' => $prevSourceRoot.'/themes/agency',
         'theme:showcase' => $prevSourceRoot.'/themes/showcase',
         'studio:s1' => $prevSourceRoot.'/studio/s1',
@@ -364,9 +361,7 @@ $inputs = new ReleaseInputs(
 
 try {
     (new BuildTokens)->verify($inputs->themes, $inputs->allowedRoots);
-    $compilePolicy = new BlockCompilePolicy(
-        $profile === 'store' ? [] : ['Commerz\\', 'FlexStore\\Storefront\\'],
-    );
+    $compilePolicy = new BlockCompilePolicy(['App\\']);
     $registry = (new CompileBlocks(policy: $compilePolicy))->handle($inputs);
 } catch (DomainException|RuntimeException $e) {
     fwrite(STDERR, $e->getMessage()."\n");

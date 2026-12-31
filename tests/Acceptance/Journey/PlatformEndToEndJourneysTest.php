@@ -153,11 +153,10 @@ final class PlatformEndToEndJourneysTest extends TestCase
         }
 
         $legacyDirs = [
-            'extra/corex', 'extra/vendors/commerz', 'tools/schema', 'installer', 'profiles',
+            'extra/corex', 'tools/schema', 'installer', 'profiles',
             'packages/delivery', 'packages/sites', 'packages/media-publication',
-            'packages/studio-pickup', 'packages/storefront', 'packages/migrate',
-            'core/chat', 'core/search-meilisearch', 'products/chat', 'products/store',
-            'editions/store', 'editions/store-enterprise',
+            'packages/studio-pickup', 'packages/storefront',
+            'core/chat', 'products',
             'app/Bridge', 'app/Publication', 'app/Compat/LegacySites',
         ];
         $legacyRemaining = 0;
@@ -211,12 +210,14 @@ final class PlatformEndToEndJourneysTest extends TestCase
         self::assertTrue($check['ok']);
         self::assertFalse($check['autoloadLoaded']);
 
-        // Verify cms edition excludes commerz/flexstore/corex/tenancy/examples
+        // Verify cms edition includes only allowed base vendors and excludes tenancy/examples
         /** @var array{require: array<string, string>} $cmsComposer */
         $cmsComposer = json_decode((string) file_get_contents($root.'/editions/cms/composer.json'), true, flags: JSON_THROW_ON_ERROR);
         foreach (array_keys($cmsComposer['require']) as $pkg) {
-            self::assertStringStartsNotWith('axiomasoft/commerz', $pkg);
-            self::assertStringStartsNotWith('flexstore/', $pkg);
+            if (str_starts_with($pkg, 'axiomasoft/')) {
+                self::assertMatchesRegularExpression('/^axiomasoft\/(?:azguard|packman|tenant|vaulter)(?:-|$)/', $pkg);
+            }
+            self::assertStringStartsNotWith('examples/', $pkg);
             self::assertNotSame('flexcms/tenancy', $pkg);
         }
 
@@ -577,35 +578,24 @@ final class PlatformEndToEndJourneysTest extends TestCase
         self::record('J07', $start, ['conflict409' => $got409, 'mismatch422' => $got422, 'aiForbiddenBlocked' => $blockedCount], true);
     }
 
-    public function test_j08_extracted_repos_receipts_and_six_base_vendors(): void
+    public function test_j08_topology_and_six_base_vendors(): void
     {
         $start = hrtime(true);
         $root = dirname(__DIR__, 3);
 
-        // Verify all 3 extraction receipts exist and reference pre-extraction-p09
-        foreach (['flexstore', 'flexcms-bitrix-migrate', 'flexcms-search-meilisearch'] as $repo) {
-            $receiptPath = $root.'/docs/extraction-receipts/'.$repo.'.json';
-            self::assertFileExists($receiptPath);
-            /** @var array{tag: string, head_sha: string, archive_sha256: string} $receipt */
-            $receipt = json_decode((string) file_get_contents($receiptPath), true, flags: JSON_THROW_ON_ERROR);
-            self::assertSame('pre-extraction-p09', $receipt['tag']);
-            self::assertMatchesRegularExpression('/^[0-9a-f]{40}$/', $receipt['head_sha']);
-            self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $receipt['archive_sha256']);
-        }
-
-        // Verify exactly 6 base vendors remain and commerz/extracted repos are removed
+        // Verify exactly 6 base vendors remain and clean monorepo topology
         $vendors = glob($root.'/extra/vendors/*', GLOB_ONLYDIR);
         self::assertIsArray($vendors);
         $vendorNames = array_map('basename', $vendors);
         sort($vendorNames, SORT_STRING);
         self::assertSame(['azguard', 'chatom', 'packman', 'tenant', 'themeply', 'vaulter'], $vendorNames);
-        self::assertDirectoryDoesNotExist($root.'/products/store');
-        self::assertDirectoryDoesNotExist($root.'/packages/migrate');
-        self::assertDirectoryDoesNotExist($root.'/core/search-meilisearch');
+        self::assertDirectoryDoesNotExist($root.'/products');
         self::assertDirectoryExists($root.'/packages/chat');
+        self::assertDirectoryExists($root.'/packages/seo');
+        self::assertDirectoryExists($root.'/packages/bundle');
         self::assertTrue(class_exists(ParserFactory::class));
 
-        self::record('J08', $start, ['baseVendors' => 6, 'extractionReceipts' => 3], true);
+        self::record('J08', $start, ['baseVendors' => 6, 'editions' => 3], true);
     }
 
     public function test_j09_extensions_forms_and_chat_permissions(): void

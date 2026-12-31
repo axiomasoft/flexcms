@@ -69,7 +69,7 @@ final class ValidateDocumentBench
         $workspaceJson = json_decode((string) file_get_contents($repoRoot.'/config/platform/workspace.json'), true, flags: JSON_THROW_ON_ERROR);
         $themeplyDir = $repoRoot.'/tests/Fixtures/themeply/packages/css';
 
-        $registry = (new CompileBlocks(policy: new BlockCompilePolicy(['Commerz\\', 'FlexStore\\'])))->handle(
+        $registry = (new CompileBlocks(policy: new BlockCompilePolicy(['App\\'])))->handle(
             new ReleaseInputs(
                 releaseId: 'bench-validate-1',
                 baseRelease: 'b1',

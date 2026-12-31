@@ -75,8 +75,8 @@ for pkg_dir in sorted(Path('core').iterdir()):
     cj = json.loads((pkg_dir / 'composer.json').read_text(encoding='utf-8'))
     pack_dir(pkg_dir, cj['name'], '2.0.0', corex['url'], corex['commit'], f'core/{pkg_dir.name}')
 
-# 2. All 6 read-only PHP vendors under extra/vendors/*
-for vendor_key in ('packman', 'azguard', 'vaulter', 'tenant', 'commerz', 'chatom'):
+# 2. All 5 read-only base PHP vendors under extra/vendors/*
+for vendor_key in ('packman', 'azguard', 'vaulter', 'tenant', 'chatom'):
     vspec = manifest['vendors'][vendor_key]
     for dir_name, name in sorted(vspec['packages'].items()):
         sub = f"{vspec['subdir']}/{dir_name}"

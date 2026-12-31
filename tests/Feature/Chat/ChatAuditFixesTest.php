@@ -264,7 +264,7 @@ final class ChatAuditFixesTest extends TestCase
         self::assertInstanceOf(VendorMigrationResolver::class, $resolver);
         self::assertTrue($resolver->supports('StepMigration'));
         self::assertFalse($resolver->supports('PackmanMigration'));
-        self::assertFalse($resolver->supports('CommerzMigration'));
+        self::assertFalse($resolver->supports('ExternalMigration'));
 
         $config = new Repository([
             'chatom' => [

@@ -41,7 +41,7 @@ php -d memory_limit=512M vendor/bin/phpunit --filter WholeJourneyTest -c /repo/t
 | C4 | Content и Publication, DraftDocument 1, ChangeSet, Publish | Редактор, Render и v1. Старая редакция читается, конфликт базы и возврат новым поколением. J2, J3, J5 |
 | C5 | Render и MediaPublication, BlockRegistry, GrantRef | Темы и расширения. Проверка варианта до выпуска, отзыв сохраняется после возврата. J2, J4, J7, J8 |
 | C6 | API хоста, ResolvePage, PageMapper v1 | PHP, HTML, NMinusOne. Добавочные поля, fallback неизвестного блока и отказ неверному типу. J3, J5, J7 |
-| C7 | Commerz Sales и Inventory, StorefrontStep, ConfirmOffer, OutboxDispatcher | Витрина, оператор, получатель v1. Повтор по ключу и чтение заказов b2 после b3. J1, J5, J6, J8 Store |
+| C7 | Внешний адаптер торговли, OutboxDispatcher | Витрина, оператор, получатель v1. Повтор по ключу и чтение через контракт. J1, J5, J6, J8 |
 | C8 | Delivery Trust и тестовый издатель, BuildSetup, ReleaseVerifier | CLI и локальная проверка подписанной пары. Неверный ключ закрывает установку, сохранённая цепочка работает автономно. J1, J7, J8 |
 | C9 | Extensions, block-data.v1 и extension.v1 | Filament, Packman, Publication. Возврат с отдельной публикацией, отказ при потере аренды. J7, J8 |
 | C10 | Delivery Release и Recovery, restore-seal.v1 | Оператор, control, получатель. Одна предыдущая совместимая версия, запрет при пробеле WAL или истории. J4, J8 |

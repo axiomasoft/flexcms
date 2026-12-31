@@ -93,7 +93,7 @@ final class TableOwnershipArchTest extends TestCase
                     if (! $call->name instanceof Node\Identifier || $call->name->toString() !== 'table') {
                         continue;
                     }
-                    // Skip Commerz\Schema\TableNames::table() logical alias resolution ($this->tables->table('...')).
+                    // Skip logical TableNames alias resolution ($this->tables->table('...')).
                     if ($call instanceof Node\Expr\MethodCall
                         && $call->var instanceof Node\Expr\PropertyFetch
                         && $call->var->name instanceof Node\Identifier
@@ -131,7 +131,7 @@ final class TableOwnershipArchTest extends TestCase
         $finder = new NodeFinder;
 
         $samples = [
-            "<?php\nuse Illuminate\\Support\\Facades\\DB;\nDB::table('cmz_orders')->get();\n",
+            "<?php\nuse Illuminate\\Support\\Facades\\DB;\nDB::table('ext_orders')->get();\n",
             "<?php\n\$conn->table('med_files')->count();\n",
         ];
 

@@ -9,12 +9,12 @@ All verification commands run inside the pinned runtime `flexcms-t01:p1` (`PHP 8
 - [ ] **PostgreSQL 17 integration & acceptance:** `scripts/run-qa.sh pg` passes all database-backed suites (`filament`, `feature-cms`, `feature-studio`, `feature-chat`, `acceptance-journeys`, `performance`) plus `tests/Acceptance/EcosystemUnificationAcceptanceTest.php`.
 - [ ] **Signed `platform-dist` verification:** `php tools/release/build-platform-dist.php --source-commit=HEAD` produces byte-identical unsigned builds across two runs, and `php tools/release/verify-platform-dist.php --dir build/platform-dist --profile=pipeline` exits `0`.
 - [ ] **Route & module cache verification:** `php artisan flex:modules:compile` (offline, zero DB) and `php artisan route:cache` both exit `0`.
-- [ ] **Extraction receipts intact:** `docs/extraction-receipts/{flexstore,flexcms-bitrix-migrate,flexcms-search-meilisearch}.json` exist and match tag `pre-extraction-p09`; `packages/seo` and `packages/chat` exist.
+- [ ] **Built-in modules present:** `packages/seo`, `packages/chat`, and `packages/bundle` exist; `extra/vendors/` contains exactly the 6 base vendors.
 - [ ] **Architectural guards clean:** All AST tests in `tests/Arch/*` pass with zero extra allowlists and zero skipped tests (`ZeroArchAllowlistTest`, `PackageDependencyArchTest`, `EditionIsolationTest`, `ZeroLegacyDirectoriesTest`, `Psr4UniquenessArchTest`).
 
 ## 2. Editions Isolation Matrix
 
-| Edition | `flexcms/tenancy` | Extracted Commerce / Search / Bitrix | `examples/*` | `dev` packages | Extra |
+| Edition | `flexcms/tenancy` | External Products / Addons | `examples/*` | `dev` packages | Extra |
 |---|:---:|:---:|:---:|:---:|---|
 | `editions/platform-core` | 0 | 0 | 0 | 0 | MIT-only `foundation`/`platform` subset (zero `cms`-layer packages) |
 | `editions/cms` | 0 | 0 | 0 | 0 | Core CMS + `flexcms/bundle`, `flexcms/seo`, `flexcms/forms` |

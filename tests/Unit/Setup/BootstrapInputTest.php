@@ -37,11 +37,11 @@ final class BootstrapInputTest extends TestCase
 
     public function test_reads_and_normalizes_json_from_stdin(): void
     {
-        $json = json_encode($this->validPayload(['domain' => 'SHOP.EXAMPLE.COM', 'profile' => 'STORE']), JSON_THROW_ON_ERROR);
+        $json = json_encode($this->validPayload(['domain' => 'SHOP.EXAMPLE.COM', 'profile' => 'CMS']), JSON_THROW_ON_ERROR);
         $setup = (new Input)->read([], InputStream::fromJsonStdin($json));
 
-        self::assertSame('store', $setup->profile);
-        self::assertSame('flexstore', $setup->product);
+        self::assertSame('cms', $setup->profile);
+        self::assertSame('flexcms', $setup->product);
         self::assertSame('shop.example.com', $setup->domain);
         self::assertSame('/opt/flexcms', $setup->location->rootDir);
         self::assertSame('https://issuer.example', $setup->issuerBaseUrl);

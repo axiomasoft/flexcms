@@ -75,10 +75,11 @@ final class PlatformDistVerifyTest extends TestCase
         self::assertSame('prod-test-1', $verified['keyId']);
         self::assertSame('3.0.0', $verified['distVersion']);
 
-        /** @var array{packages: array<string, array{file: string, version: string}>, excluded_vendors: list<string>} $manifest */
+        /** @var array{packages: array<string, array{file: string, version: string}>, composer_vendors: list<array{name: string}>} $manifest */
         $manifest = json_decode((string) file_get_contents($outDir.'/manifest.json'), true, flags: JSON_THROW_ON_ERROR);
-        self::assertArrayNotHasKey('axiomasoft/commerz', $manifest['packages']);
-        self::assertContains('commerz', $manifest['excluded_vendors']);
+        $vendorNames = array_column($manifest['composer_vendors'], 'name');
+        sort($vendorNames, SORT_STRING);
+        self::assertSame(['azguard', 'chatom', 'packman', 'tenant', 'vaulter'], $vendorNames);
         self::assertArrayHasKey('flexcms/kernel', $manifest['packages']);
         self::assertArrayHasKey('flexcms/bundle', $manifest['packages']);
 

@@ -95,8 +95,10 @@ final class StageOneInstallAndEditionsTest extends TestCase
 
         $names = array_merge(array_keys($composer['require']), array_column($lock['packages'], 'name'));
         foreach ($names as $name) {
-            self::assertStringStartsNotWith('axiomasoft/commerz', $name);
-            self::assertStringStartsNotWith('flexstore/', $name);
+            if (str_starts_with($name, 'axiomasoft/')) {
+                self::assertMatchesRegularExpression('/^axiomasoft\/(?:azguard|packman|tenant|vaulter)(?:-|$)/', $name);
+            }
+            self::assertStringStartsNotWith('examples/', $name);
             self::assertNotSame('flexcms/tenancy', $name);
         }
     }

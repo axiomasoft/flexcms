@@ -112,9 +112,19 @@ final class PlatformDistVerifier
             throw new RuntimeException("Invalid manifest source_commit: '{$sourceCommit}'.");
         }
 
-        $excluded = is_array($manifest['excluded_vendors'] ?? null) ? $manifest['excluded_vendors'] : [];
-        if (! in_array('commerz', $excluded, true)) {
-            throw new RuntimeException('platform-dist manifest must explicitly list "commerz" in excluded_vendors.');
+        $allowedVendors = ['packman', 'azguard', 'tenant', 'vaulter', 'chatom'];
+        $composerVendors = is_array($manifest['composer_vendors'] ?? null) ? $manifest['composer_vendors'] : [];
+        $vendorNames = [];
+        foreach ($composerVendors as $vEntry) {
+            if (is_array($vEntry) && is_string($vEntry['name'] ?? null)) {
+                $vendorNames[] = $vEntry['name'];
+            }
+        }
+        sort($vendorNames, SORT_STRING);
+        $expectedVendors = $allowedVendors;
+        sort($expectedVendors, SORT_STRING);
+        if ($vendorNames !== $expectedVendors) {
+            throw new RuntimeException('platform-dist manifest composer_vendors must match exactly the 5 base Composer vendors.');
         }
 
         $pjMeta = is_array($manifest['packages_json'] ?? null) ? $manifest['packages_json'] : [];
@@ -143,12 +153,24 @@ final class PlatformDistVerifier
             if (! is_string($pkgName) || ! is_array($meta)) {
                 throw new RuntimeException('Invalid package entry in manifest.json.');
             }
-            if (preg_match('~^(?:packman|azguard|vaulter|tenant|chatom|commerz|corex)/~', $pkgName) === 1
-                || str_starts_with($pkgName, 'axioma-studio/')
-                || str_starts_with($pkgName, 'axiomasoft/commerz')
-                || str_starts_with($pkgName, 'flexstore/')
-                || str_starts_with($pkgName, 'flexchat/')) {
-                throw new RuntimeException("Forbidden package found in manifest.json: '{$pkgName}'.");
+            if (preg_match('~^(?:packman|azguard|vaulter|tenant|chatom|corex)/~', $pkgName) === 1
+                || str_starts_with($pkgName, 'axioma-studio/')) {
+                throw new RuntimeException("Forbidden legacy package found in manifest.json: '{$pkgName}'.");
+            }
+            if (str_starts_with($pkgName, 'axiomasoft/')) {
+                $short = substr($pkgName, strlen('axiomasoft/'));
+                $allowed = false;
+                foreach ($allowedVendors as $vendor) {
+                    if ($short === $vendor || str_starts_with($short, $vendor.'-')) {
+                        $allowed = true;
+                        break;
+                    }
+                }
+                if (! $allowed) {
+                    throw new RuntimeException("Unlisted vendor package found in manifest.json: '{$pkgName}'.");
+                }
+            } elseif (! str_starts_with($pkgName, 'flexcms/')) {
+                throw new RuntimeException("External package found in manifest.json: '{$pkgName}'.");
             }
 
             $relFile = self::requireString($meta['file'] ?? null, "packages[{$pkgName}].file");

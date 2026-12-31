@@ -68,9 +68,7 @@ function composeHost(ProfileBootPlan $plan, callable $copyTree, string $theme, s
             "$root/core/extensions", 'Flex\\Extensions\\Blocks\\'),
     ];
     $themes = ["$root/themes/agency", "$root/themes/showcase"];
-    $policy = new BlockCompilePolicy(
-        $plan->profile === 'store' ? [] : ['Commerz\\', 'FlexStore\\Storefront\\'],
-    );
+    $policy = new BlockCompilePolicy(['App\\']);
     $themeon = asArray(readJson("$repo/config/platform/workspace.json")['themeon'] ?? null, 'missing themeon');
     $registry = (new CompileBlocks(policy: $policy))->handle(new ReleaseInputs(
         releaseId: $id, baseRelease: $id, profile: $plan->profile, sources: $sources,

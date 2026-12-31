@@ -46,9 +46,9 @@ Used when the `app` PostgreSQL cluster must be restored to an earlier point in t
 
 ## 4. Deterministic 3-Edition Releases & Signed `platform-dist`
 
-Three offline editions are maintained inside this repository (commerce, Bitrix migration, and Meilisearch live in their extracted external repositories verified by `docs/extraction-receipts/*.json`):
+Three offline editions are maintained inside this repository (optional external products and adapters live in separate Composer repositories):
 
-| Edition | License | SaaS Tenancy | Extracted Commerce | Notes |
+| Edition | License | SaaS Tenancy | External Products | Notes |
 |---|:---:|:---:|:---:|---|
 | `editions/platform-core` | `MIT` | 0 (`tenant-laravel` only for contracts) | 0 | Foundation/platform subset for downstream consumers |
 | `editions/cms` | `proprietary` | 0 | 0 | Core CMS + built-in `seo`, `forms`, `bundle` |
