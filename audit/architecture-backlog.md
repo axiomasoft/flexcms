@@ -212,7 +212,7 @@ Standard verification (`QA`): `composer analyse && composer lint:check && compos
 - **Trade-off:** strict enforcement can lock out an offline installation that missed a rotation.
 - **Recommended:** refuse new releases and receipts signed under an expired root; keep verifying artifacts already installed; report it in `flex:doctor` 30 days ahead.
 
-### A-04 (done) Host profile for installation and schema changes
+### A-04 (done) Host profile for installation and schema changes (dc968761)
 - **Decision:** signed release profile. The signed release manifest already pins `bootstrap/plan.json` (`packageSetDigest`), so that file is the profile; there is no second signature.
 - **Done:** `flex:release:profile {release}` records the schema on two empty databases and writes `plan.json`, `registry.json` and `schema-map.json`. `ReleaseProfile` checks the file against `PROFILE_PLAN_SHA256`; production refuses a profile without that digest.
 - **Verified:** build, then `apply` and `compare` on two other empty databases report `matches: true` (`tests/Feature/Setup/ReleaseProfileTest.php`).
