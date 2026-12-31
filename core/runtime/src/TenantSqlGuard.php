@@ -6,6 +6,7 @@ namespace Flex\Runtime;
 
 use Flex\Kernel\Database\Sql\SqlStatementAnalysis;
 use Flex\Kernel\Database\TransactionState;
+use Flex\Kernel\Runtime\Resettable;
 use Flex\Kernel\Scope\ScopeContext;
 use Illuminate\Database\Connection;
 use InvalidArgumentException;
@@ -14,7 +15,7 @@ use PDO;
 use PDOException;
 use WeakMap;
 
-final class TenantSqlGuard
+final class TenantSqlGuard implements Resettable
 {
     /** @var array<string, array<string, array{schema: string, table: string, column: string}>> */
     private array $tables = [];
@@ -28,6 +29,11 @@ final class TenantSqlGuard
     public function __construct()
     {
         $this->metadata = new WeakMap;
+        $this->contexts = new WeakMap;
+    }
+
+    public function reset(): void
+    {
         $this->contexts = new WeakMap;
     }
 

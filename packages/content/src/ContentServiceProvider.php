@@ -43,6 +43,7 @@ use Flex\Content\Preview\IssuePreview;
 use Flex\Content\Preview\PreviewTicketStore;
 use Flex\Content\Preview\ResolveSelection;
 use Flex\Extensions\Contracts\DocumentPlacementPort;
+use Flex\Kernel\Runtime\WorkerStateRegistry;
 use Flex\Panels\Registry\PanelContributionRegistry;
 use Flex\Render\Data\BlockRegistry;
 use Illuminate\Contracts\Foundation\Application;
@@ -82,6 +83,11 @@ final class ContentServiceProvider extends ServiceProvider
         $this->app->scoped(DocumentRows::class, static fn (): DocumentRows => new DocumentRows);
         $this->app->bind(DocumentRepository::class, static fn (Application $app): DocumentRepository => $app->make(DocumentRows::class));
         $this->app->singleton(PreviewTicketStore::class, static fn (): PreviewTicketStore => new PreviewTicketStore);
+        $this->app->afterResolving(PreviewTicketStore::class, static function (PreviewTicketStore $store, Application $app): void {
+            if ($app->bound(WorkerStateRegistry::class)) {
+                $app->make(WorkerStateRegistry::class)->register($store);
+            }
+        });
 
         $this->app->bind(ValidateDocument::class, static fn (Application $app): ValidateDocument => new ValidateDocument(
             $app->make(BlockRegistry::class),

@@ -6,6 +6,7 @@ namespace Flex\Publication\Internal;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Flex\Kernel\Runtime\Resettable;
 use Flex\Publication\Contracts\CatalogRouteAdapter;
 use Flex\Publication\Data\ReleaseCandidate;
 use Illuminate\Contracts\Cache\Repository;
@@ -17,7 +18,7 @@ use Illuminate\Support\Facades\Cache;
  * (installationId, siteId, ownerId, sessionId, candidateId) via Laravel Cache.
  * Safe to lose: replay of already-committed commands reads permanent pub_releases receipt first.
  */
-final class CandidateStore
+final class CandidateStore implements Resettable
 {
     /** @var array<string, CatalogRouteAdapter> Ephemeral in-process adapters keyed by composite slot key */
     private array $adapters = [];
@@ -196,6 +197,16 @@ final class CandidateStore
             }
             $store->forget($idxKey);
         }
+        $this->adapters = [];
+        $this->trackedBySession = [];
+        $this->trackedIndexKeys = [];
+    }
+
+    /**
+     * Clears only in-process tracking maps while preserving shared Laravel Cache entries.
+     */
+    public function reset(): void
+    {
         $this->adapters = [];
         $this->trackedBySession = [];
         $this->trackedIndexKeys = [];

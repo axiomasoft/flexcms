@@ -18,6 +18,7 @@ use Flex\Foundation\Modules\Lifecycle\DatabaseModuleStateStore;
 use Flex\Foundation\Modules\Lifecycle\LifecycleLockStrategy;
 use Flex\Foundation\Modules\Lifecycle\TransactionalModuleManager;
 use Flex\Foundation\Modules\Middleware\EnsureModuleActive;
+use Flex\Kernel\Runtime\WorkerStateRegistry;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Routing\Router;
@@ -92,6 +93,11 @@ final class ModulesServiceProvider extends ServiceProvider
                 stateStore: $app->make(ModuleStateStore::class),
             ),
         );
+        $this->app->afterResolving(EnsureModuleActive::class, static function (EnsureModuleActive $middleware, Application $app): void {
+            if ($app->bound(WorkerStateRegistry::class)) {
+                $app->make(WorkerStateRegistry::class)->register($middleware);
+            }
+        });
     }
 
     public function boot(): void

@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace Flex\Foundation\Context;
 
 use Closure;
+use Flex\Kernel\Runtime\Resettable;
 use LogicException;
 
-final class ContextStateHolder
+final class ContextStateHolder implements Resettable
 {
     private ExecutionContext|UnboundContext $current;
 

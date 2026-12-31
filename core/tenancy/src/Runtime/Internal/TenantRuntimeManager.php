@@ -9,6 +9,7 @@ use Flex\Foundation\Context\Contracts\TenancyManager;
 use Flex\Foundation\Context\Data\AccountRef;
 use Flex\Foundation\Context\Data\TenantContext;
 use Flex\Foundation\Context\Data\WorkspaceRef;
+use Flex\Kernel\Runtime\Resettable;
 use Flex\Tenancy\Runtime\Contracts\AccountIsolationMapper;
 use Flex\Tenancy\Runtime\Events\TenantContextEnded;
 use Flex\Tenancy\Runtime\Events\TenantContextInitialized;
@@ -25,7 +26,7 @@ use Throwable;
 
 /** @internal Platform projection only: Tenant owns transition, restoration and poison semantics. */
 #[Internal]
-final class TenantRuntimeManager implements TenancyManager
+final class TenantRuntimeManager implements Resettable, TenancyManager
 {
     private ?FrameToken $frame = null;
 
@@ -78,6 +79,11 @@ final class TenantRuntimeManager implements TenancyManager
         $selection = $this->mapper->selection(account: $current->account, workspace: $workspace);
         $this->end();
         $this->enter(account: $current->account, workspace: $workspace, selection: $selection);
+    }
+
+    public function reset(): void
+    {
+        $this->end();
     }
 
     public function end(): void

@@ -7,6 +7,7 @@ namespace Flex\Panels\Registry;
 use Filament\Panel;
 use Filament\Widgets\Widget;
 use Flex\Foundation\Modules\Data\CompiledModules;
+use Flex\Kernel\Runtime\Resettable;
 use Flex\Panels\Contracts\ContributesToPanel;
 use Flex\Panels\Data\AdminAssetDescriptor;
 use Flex\Panels\Data\PanelContribution;
@@ -28,7 +29,7 @@ use WeakMap;
  *   feature gating is enforced dynamically at runtime via `isSurfaceFeatureEnabled()`.
  * - Idempotently applies to each `Panel` instance at most once.
  */
-final class PanelContributionRegistry
+final class PanelContributionRegistry implements Resettable
 {
     /** @var array<string, list<PanelContribution>> */
     private array $contributions = [];
@@ -62,6 +63,13 @@ final class PanelContributionRegistry
         $this->slots = $slots ?? new SlotRegistry;
         $this->settingsSchemas = $settingsSchemas ?? new SettingsSchemaRegistry;
         $this->placements = $placements ?? new AppPlacementRegistry;
+    }
+
+    public function reset(): void
+    {
+        $this->activeSitesCount = 1;
+        $this->activeLocalesCount = 1;
+        $this->enabledFeatures = [];
     }
 
     public function navigation(): NavigationRegistry

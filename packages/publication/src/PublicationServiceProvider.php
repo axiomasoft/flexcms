@@ -19,6 +19,7 @@ use Flex\Foundation\Audit\Contracts\AuditLogger;
 use Flex\Foundation\Messaging\Contracts\MessageContractRegistry;
 use Flex\Foundation\Scheduling\Contracts\WakeupScheduler;
 use Flex\Foundation\Scheduling\Data\WakeupHandlerDefinition;
+use Flex\Kernel\Runtime\WorkerStateRegistry;
 use Flex\Media\Usage\PlacementRepository;
 use Flex\Operations\Invocation\LocalOperationExecutor;
 use Flex\Outbox\Contracts\EventPublisherInterface;
@@ -134,14 +135,29 @@ final class PublicationServiceProvider extends ServiceProvider
 
             return new PersistentReleaseStore(cache: $cacheRepo);
         });
+        $this->app->afterResolving(PersistentReleaseStore::class, static function (PersistentReleaseStore $store, Application $app): void {
+            if ($app->bound(WorkerStateRegistry::class)) {
+                $app->make(WorkerStateRegistry::class)->register($store);
+            }
+        });
         $this->app->singleton(ReleaseStore::class, static fn (Application $app): ReleaseStore => new ReleaseStore(
             persistent: $app->make(PersistentReleaseStore::class),
         ));
+        $this->app->afterResolving(ReleaseStore::class, static function (ReleaseStore $store, Application $app): void {
+            if ($app->bound(WorkerStateRegistry::class)) {
+                $app->make(WorkerStateRegistry::class)->register($store);
+            }
+        });
         $this->app->singleton(BlockSnapshotRegistry::class);
         $this->app->singleton(BlockApiProjectorRegistry::class);
         $this->app->singleton(ReservedSubtreeRegistry::class);
         $this->app->singleton(PublicBlockPresenterRegistry::class);
         $this->app->singleton(CandidateStore::class, static fn (): CandidateStore => new CandidateStore);
+        $this->app->afterResolving(CandidateStore::class, static function (CandidateStore $store, Application $app): void {
+            if ($app->bound(WorkerStateRegistry::class)) {
+                $app->make(WorkerStateRegistry::class)->register($store);
+            }
+        });
         $this->app->singletonIf(PageCache::class, static function (Application $app): PageCache {
             $storeName = config('publication.page_cache_store');
             $rawTtl = config('publication.page_cache_ttl', LaravelPageCache::DEFAULT_TTL_SECONDS);
@@ -362,6 +378,11 @@ final class PublicationServiceProvider extends ServiceProvider
         }
 
         $this->app->singletonIf(ExtensionDisplay::class);
+        $this->app->afterResolving(ExtensionDisplay::class, static function (ExtensionDisplay $display, Application $app): void {
+            if ($app->bound(WorkerStateRegistry::class)) {
+                $app->make(WorkerStateRegistry::class)->register($display);
+            }
+        });
         $this->app->singletonIf(ExtensionGate::class, static fn (Application $app): ExtensionGate => $app->make(ExtensionDisplay::class));
 
         $this->app->bindIf(HideExtension::class, static fn (Application $app): HideExtension => new HideExtension(
@@ -441,7 +462,7 @@ final class PublicationServiceProvider extends ServiceProvider
             typeGenerator: $app->make(BlueprintTypeGenerator::class),
         ));
         $this->app->singleton(CmsMcpPromptProvider::class);
-        $this->app->singleton(CmsMcpServerFactory::class, static fn (Application $app): CmsMcpServerFactory => new CmsMcpServerFactory(
+        $this->app->scoped(CmsMcpServerFactory::class, static fn (Application $app): CmsMcpServerFactory => new CmsMcpServerFactory(
             app: $app,
         ));
         $this->app->bind(McpHttpController::class, static fn (Application $app): McpHttpController => new McpHttpController(

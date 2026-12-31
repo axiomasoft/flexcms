@@ -6,6 +6,7 @@ namespace Flex\Panels;
 
 use Flex\Foundation\Foundation\Contracts\ModuleReferences;
 use Flex\Foundation\Settings\SettingsSchemaRegistry as FoundationSettingsSchemaRegistry;
+use Flex\Kernel\Runtime\WorkerStateRegistry;
 use Flex\Panels\Http\Middleware\EnterPackmanPanel;
 use Flex\Panels\Laravel\FencedSavedViewRepository;
 use Flex\Panels\Laravel\SavedViewModuleReferences;
@@ -66,6 +67,11 @@ final class PanelsServiceProvider extends ServiceProvider
             settingsSchemas: $app->make(SettingsSchemaRegistry::class),
             placements: $app->make(AppPlacementRegistry::class),
         ));
+        $this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry, Container $app): void {
+            if ($app->bound(WorkerStateRegistry::class)) {
+                $app->make(WorkerStateRegistry::class)->register($registry);
+            }
+        });
 
         if (interface_exists(FilamentSurfaceGate::class)) {
             $this->app->extend(

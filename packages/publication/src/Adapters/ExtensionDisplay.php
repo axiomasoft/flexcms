@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Adapters;
 
+use Flex\Kernel\Runtime\Resettable;
 use Flex\Publication\Contracts\ExtensionGate;
 use Flex\Publication\Internal\ScopeContext;
 
-final class ExtensionDisplay implements ExtensionGate
+final class ExtensionDisplay implements ExtensionGate, Resettable
 {
     /** @var array<string, array{enabled: bool, grantVersion: int, fallback: bool}> */
     private array $grants = [];
@@ -48,6 +49,11 @@ final class ExtensionDisplay implements ExtensionGate
             'grantVersion' => $entry['grantVersion'],
             'fallback' => $entry['fallback'],
         ];
+    }
+
+    public function reset(): void
+    {
+        $this->grants = [];
     }
 
     private function key(object $scope, string $package): string

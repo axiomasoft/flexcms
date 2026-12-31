@@ -16,6 +16,7 @@ use Flex\Foundation\Context\Exceptions\ScopeStale;
 use Flex\Foundation\Context\Internal\WorkProcessHealth;
 use Flex\Foundation\Data\Contracts\DataScopeCodec;
 use Flex\Foundation\Data\Data\DataScope;
+use Flex\Kernel\Runtime\Resettable;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Encryption\Encrypter;
 use Illuminate\Contracts\Events\Dispatcher;
@@ -31,7 +32,7 @@ use Packman\Attributes\Internal;
 use Throwable;
 
 #[Internal]
-final class WorkQueueBoundary
+final class WorkQueueBoundary implements Resettable
 {
     /** @var list<array{job: Job, handler: string, transport: string, connection: string, scope: ?DataScope, proof: ?StoredWorkProof, context: array<string,mixed>, hidden: array<string,mixed>, outer: array<string,mixed>, outerHidden: array<string,mixed>}> */
     private array $frames = [];
@@ -179,6 +180,11 @@ final class WorkQueueBoundary
 
             throw $refusal;
         }
+    }
+
+    public function reset(): void
+    {
+        $this->frames = [];
     }
 
     private function quarantine(Job $job, string $connection, Throwable $error): void

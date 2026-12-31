@@ -7,6 +7,8 @@ namespace Flex\Content\Preview;
 use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
+use Flex\Kernel\Runtime\Resettable;
+use Flex\Kernel\Support\BoundedCache;
 use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
@@ -18,12 +20,14 @@ use Illuminate\Contracts\Cache\Repository as CacheRepository;
  * atomic single-use redemption via cache locks / atomic add.
  * Never writes secrets or marker maps to public logs or unguarded external files.
  */
-final class PreviewTicketStore
+final class PreviewTicketStore implements Resettable
 {
     private const string KEY_PREFIX = 'flexcms:content:preview:';
 
-    /** @var array<string, array<string, mixed>> Fallback only when Laravel cache is not bound */
-    private array $tickets = [];
+    public const int DEFAULT_MAX_MEMORY_TICKETS = 256;
+
+    /** @var BoundedCache<string, array<string, mixed>> Fallback only when Laravel cache is not bound */
+    private BoundedCache $tickets;
 
     /** @var Closure(): DateTimeImmutable */
     private Closure $clock;
@@ -36,8 +40,10 @@ final class PreviewTicketStore
         ?Closure $clock = null,
         private readonly ?CacheRepository $cache = null,
         private readonly int $defaultTtlSeconds = 600,
+        int $maxMemoryTickets = self::DEFAULT_MAX_MEMORY_TICKETS,
     ) {
         $this->clock = $clock ?? static fn (): DateTimeImmutable => new DateTimeImmutable('now', new DateTimeZone('UTC'));
+        $this->tickets = new BoundedCache($maxMemoryTickets);
     }
 
     public function now(): DateTimeImmutable
@@ -61,7 +67,7 @@ final class PreviewTicketStore
 
             return;
         }
-        $this->tickets[$token] = $record;
+        $this->tickets->put($token, $record);
     }
 
     /** @return ?array<string, mixed> */
@@ -74,7 +80,7 @@ final class PreviewTicketStore
             return is_array($val) ? $val : null;
         }
 
-        return $this->tickets[$token] ?? null;
+        return $this->tickets->get($token);
     }
 
     /**
@@ -112,10 +118,12 @@ final class PreviewTicketStore
             return true;
         }
 
-        if (! isset($this->tickets[$token]) || ($this->tickets[$token]['consumed'] ?? false) === true) {
+        $record = $this->tickets->get($token);
+        if ($record === null || ($record['consumed'] ?? false) === true) {
             return false;
         }
-        $this->tickets[$token]['consumed'] = true;
+        $record['consumed'] = true;
+        $this->tickets->put($token, $record);
 
         return true;
     }
@@ -134,12 +142,22 @@ final class PreviewTicketStore
 
             return;
         }
-        unset($this->tickets[$token]);
+        $this->tickets->forget($token);
     }
 
     public function purgeAll(): void
     {
-        $this->tickets = [];
+        $this->tickets->clear();
+    }
+
+    public function memoryCount(): int
+    {
+        return $this->tickets->count();
+    }
+
+    public function reset(): void
+    {
+        $this->tickets->clear();
     }
 
     private function resolveCache(): ?CacheRepository
