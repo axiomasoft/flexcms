@@ -7,6 +7,7 @@ namespace Tests\Feature\Media;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Dam\Data\AssetUpload;
 use Flex\Dam\Enums\AssetVisibility;
+use Flex\Dam\Exceptions\MediaSecurityException;
 use Flex\Dam\Security\SvgSanitizer;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\Enums\PrincipalType;
@@ -169,5 +170,40 @@ final class MediaPublicStaticContractTest extends MediaTestCase
         $missingBlobResp = $controller->servePrivate($privReq, 's1', $privateAsset->shortId, 'invoice.pdf');
         self::assertSame(503, $missingBlobResp->getStatusCode());
         self::assertSame('', $missingBlobResp->getContent());
+    }
+
+    public function test_upload_request_key_is_idempotent_for_identical_bytes_and_conflicts_on_mismatch(): void
+    {
+        $ctx = $this->ctx($this->siteAId);
+        $assets = $this->assetManager();
+        $pdfA = "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n";
+        $pdfB = "%PDF-1.4\n2 0 obj\n<<>>\nendobj\n%%EOF\n";
+
+        $first = $assets->upload($ctx, new AssetUpload(
+            requestKey: 'idem-pdf-1',
+            originalName: 'doc.pdf',
+            bytes: $pdfA,
+            declaredMimeType: 'application/pdf',
+        ));
+        $replay = $assets->upload($ctx, new AssetUpload(
+            requestKey: 'idem-pdf-1',
+            originalName: 'doc.pdf',
+            bytes: $pdfA,
+            declaredMimeType: 'application/pdf',
+        ));
+        self::assertSame($first->id, $replay->id);
+
+        try {
+            $assets->upload($ctx, new AssetUpload(
+                requestKey: 'idem-pdf-1',
+                originalName: 'doc.pdf',
+                bytes: $pdfB,
+                declaredMimeType: 'application/pdf',
+            ));
+            self::fail('Expected 409 idempotency_conflict when reusing requestKey with different bytes.');
+        } catch (MediaSecurityException $e) {
+            self::assertSame(409, $e->statusCode);
+            self::assertSame('idempotency_conflict', $e->reason);
+        }
     }
 }

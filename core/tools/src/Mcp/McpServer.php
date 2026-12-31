@@ -6,13 +6,16 @@ namespace Flex\Tools\Mcp;
 
 use Closure;
 use Flex\Access\Enums\PrincipalKind;
+use Flex\Operations\Validation\Laravel\JsonCanonical;
 use Flex\Tools\Attributes\McpExposure;
 use Flex\Tools\Contracts\McpPromptProvider;
 use Flex\Tools\Contracts\McpResourceProvider;
 use Flex\Tools\Exceptions\AiActionForbiddenException;
 use Flex\Tools\Internal\AiAgentPolicyGuard;
 use Illuminate\Database\Connection;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 use ReflectionClass;
 use Throwable;
 
@@ -30,6 +33,8 @@ final class McpServer
 {
     public const string PROTOCOL_VERSION = '2025-11-25';
 
+    public const int MAX_REQUEST_BYTES = 1_048_576;
+
     /** @var array<string, array{exposure: McpExposure, inputSchema: array<string, mixed>, handler: Closure(array<string, mixed>, PrincipalKind, string, ?string): array<string, mixed>}> */
     private array $tools = [];
 
@@ -43,7 +48,7 @@ final class McpServer
         private readonly string $serverName = 'FlexCMS MCP',
         private readonly string $serverVersion = '2.0.0',
         private readonly AiAgentPolicyGuard $aiGuard = new AiAgentPolicyGuard,
-        private readonly ?Connection $auditConnection = null,
+        private readonly Connection|ConnectionResolverInterface|null $auditConnection = null,
     ) {}
 
     /**
@@ -57,7 +62,7 @@ final class McpServer
     {
         $exposure = self::extractExposure($handlerClass);
         if (! $exposure instanceof McpExposure) {
-            throw new \InvalidArgumentException("Handler {$handlerClass} must declare #[McpExposure] to be registered on MCP.");
+            throw new InvalidArgumentException("Handler {$handlerClass} must declare #[McpExposure] to be registered on MCP.");
         }
 
         $this->tools[$exposure->toolName] = [
@@ -144,7 +149,12 @@ final class McpServer
         ?string $agentClientId = 'flexcms-mcp-client',
         string $instance = '/mcp/v1',
     ): array {
+        if (strlen($rawJson) > self::MAX_REQUEST_BYTES) {
+            return $this->jsonRpcError(null, -32600, 'Request payload too large.');
+        }
+
         try {
+            JsonCanonical::assertWellFormed(json: $rawJson);
             $decoded = json_decode($rawJson, true, 512, JSON_THROW_ON_ERROR);
         } catch (Throwable) {
             return $this->jsonRpcError(null, -32700, 'Parse error.');
@@ -337,6 +347,20 @@ final class McpServer
         return $this->jsonRpcError($id, -32602, "Prompt not found: '{$name}'.");
     }
 
+    private function auditConnection(): ?Connection
+    {
+        if ($this->auditConnection instanceof Connection) {
+            return $this->auditConnection;
+        }
+        if ($this->auditConnection instanceof ConnectionResolverInterface) {
+            $resolved = $this->auditConnection->connection();
+
+            return $resolved instanceof Connection ? $resolved : null;
+        }
+
+        return null;
+    }
+
     private function recordAudit(
         PrincipalKind $principalKind,
         string $principalId,
@@ -344,14 +368,15 @@ final class McpServer
         string $toolName,
         string $category,
     ): void {
-        if (! $this->auditConnection instanceof Connection || $principalKind !== PrincipalKind::AiAgent) {
+        $auditConnection = $this->auditConnection();
+        if (! $auditConnection instanceof Connection || $principalKind !== PrincipalKind::AiAgent) {
             return;
         }
         if ($agentClientId === null || trim($agentClientId) === '') {
             return;
         }
 
-        $this->auditConnection->insert(
+        $auditConnection->insert(
             <<<'SQL'
             INSERT INTO sys_audit_log (
                 id, occurred_at, actor_type, actor_kind, actor_id,

@@ -2690,9 +2690,9 @@
             "description": "Filament 5 and Livewire 4 AdminKit layer with SRI HEAD_END assets, MediaPickerField, JsonSchemaSettingsForm, and FormSlotCoordinator.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/689af7a004945e4cf3dd0dbe550ab9b0391399d239f45ad4615e6529b3ad524f.zip",
+                "url": "file:///dist/4dab637a1ed53277980cf85e028c5326aeeb13e5d54a676acfd430c8f9eb138d.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "12cf02644ecf5e708384d9737f90df18d69e4e05"
+                "shasum": "203a0d50212e0e764f1bf364944ce57f1b43214a"
             },
             "extra": {
                 "laravel": {
@@ -2739,9 +2739,9 @@
             "description": "Tenant-scoped private media lifecycle primitives for CoreX.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/510f33d730fb8fb521096ac8944b0d76865c691416a0b0b34543a569c47c720a.zip",
+                "url": "file:///dist/6170a130d515a797712a77a9704924ca9b951497aea9acf6bd2f548c43fda463.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "3ffcdab6d8c2dc001726181bc56dcb0765955ced"
+                "shasum": "5dc13279096f129d8003b036841bfc9b804e0471"
             },
             "extra": {
                 "laravel": {

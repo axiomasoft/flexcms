@@ -43,7 +43,7 @@ final class AdminAssetRegistry
      */
     private ?array $loadedManifest = null;
 
-    private ?int $loadedManifestMtime = null;
+    private ?string $loadedManifestStat = null;
 
     /**
      * @var array<string, list<array{
@@ -237,9 +237,7 @@ final class AdminAssetRegistry
             if (! is_dir($destDir) && ! mkdir($destDir, 0755, true) && ! is_dir($destDir)) {
                 throw new RuntimeException("Unable to create admin asset directory '{$destDir}'.");
             }
-            if (file_put_contents($destFile, $contents, LOCK_EX) === false) {
-                throw new RuntimeException("Unable to write published admin asset '{$destFile}'.");
-            }
+            AtomicFile::write($destFile, $contents, fileMode: 0644, dirMode: 0755);
 
             $manifestKey = $asset->moduleId.':'.$asset->id;
             $href = '/vendor/flex-admin/'.$moduleSlug.'/'.$hashDirName.'/'.$fileName;
@@ -260,10 +258,8 @@ final class AdminAssetRegistry
         // Write manifest atomically via temp file + fsync + rename.
         AtomicFile::writePhpReturn($manifestPath, $manifest, fileMode: 0644, dirMode: 0755);
 
-        clearstatcache(true, $manifestPath);
-        $rawMtime = @filemtime($manifestPath);
         $this->loadedManifest = $manifest;
-        $this->loadedManifestMtime = $rawMtime !== false ? $rawMtime : null;
+        $this->loadedManifestStat = self::fileStatSignature($manifestPath);
         $this->panelAssetsCache = [];
         $this->collectGarbage($publicDir, $activeHashDirs, $gracePeriodSeconds, $nowTimestamp ?? time());
 
@@ -289,19 +285,17 @@ final class AdminAssetRegistry
         if (! is_file($path)) {
             if ($manifestPath === null) {
                 $this->loadedManifest = null;
-                $this->loadedManifestMtime = null;
+                $this->loadedManifestStat = null;
                 $this->panelAssetsCache = [];
             }
 
             return [];
         }
 
-        $mtime = null;
+        $statSig = null;
         if ($manifestPath === null) {
-            clearstatcache(true, $path);
-            $rawMtime = @filemtime($path);
-            $mtime = $rawMtime !== false ? $rawMtime : null;
-            if ($this->loadedManifest !== null && $mtime === $this->loadedManifestMtime) {
+            $statSig = self::fileStatSignature($path);
+            if ($this->loadedManifest !== null && $statSig === $this->loadedManifestStat) {
                 return $this->loadedManifest;
             }
         }
@@ -348,11 +342,22 @@ final class AdminAssetRegistry
 
         if ($manifestPath === null) {
             $this->loadedManifest = $normalized;
-            $this->loadedManifestMtime = $mtime;
+            $this->loadedManifestStat = $statSig;
             $this->panelAssetsCache = [];
         }
 
         return $normalized;
+    }
+
+    private static function fileStatSignature(string $path): ?string
+    {
+        clearstatcache(true, $path);
+        $st = @stat($path);
+        if (! is_array($st)) {
+            return null;
+        }
+
+        return $st['ino'].':'.$st['mtime'].':'.$st['size'];
     }
 
     /**

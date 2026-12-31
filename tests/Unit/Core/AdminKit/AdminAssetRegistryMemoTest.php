@@ -10,6 +10,7 @@ use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
 use Flex\Foundation\Modules\Data\CompiledModules;
 use Flex\Foundation\Modules\Data\ModuleDescriptor;
 use Flex\Foundation\Modules\Enums\DiscoverySource;
+use Flex\Kernel\Support\AtomicFile;
 use Flex\Seo\SeoModule;
 use PHPUnit\Framework\TestCase;
 
@@ -137,6 +138,50 @@ final class AdminAssetRegistryMemoTest extends TestCase
             self::assertCount(1, $assetsV2);
             self::assertNotSame($assetsV1[0]['href'], $assetsV2[0]['href']);
             self::assertNotSame($assetsV1[0]['integrity'], $assetsV2[0]['integrity']);
+        } finally {
+            $this->removeDirectory($tmpDir);
+        }
+    }
+
+    public function test_separate_registry_instance_detects_same_second_atomic_manifest_replacement(): void
+    {
+        $tmpDir = sys_get_temp_dir().'/flexcms-asset-stat-'.bin2hex(random_bytes(5));
+        $manifestPath = $tmpDir.'/flex-admin-assets.php';
+        mkdir($tmpDir, 0700, true);
+
+        try {
+            $v1 = [
+                'flexcms/seo:styles' => [
+                    'moduleId' => 'flexcms/seo',
+                    'id' => 'styles',
+                    'type' => 'style',
+                    'href' => '/vendor/flex-admin/seo/aaa/app.css',
+                    'integrity' => 'sha384-v1',
+                    'panelIds' => ['admin'],
+                    'cspNonce' => true,
+                    'priority' => 10,
+                    'hashDir' => 'seo/aaa',
+                ],
+            ];
+            AtomicFile::writePhpReturn($manifestPath, $v1);
+            $fixedMtime = 1_700_000_050;
+            touch($manifestPath, $fixedMtime);
+
+            $reader = new AdminAssetRegistry($manifestPath);
+            $first = $reader->assetsForPanel('admin', ['flexcms/seo']);
+            self::assertSame('/vendor/flex-admin/seo/aaa/app.css', $first[0]['href']);
+
+            // Separate publisher atomically replaces the manifest with the exact same mtime.
+            $v2 = $v1;
+            $v2['flexcms/seo:styles']['href'] = '/vendor/flex-admin/seo/bbb/app.css';
+            $v2['flexcms/seo:styles']['integrity'] = 'sha384-v2';
+            AtomicFile::writePhpReturn($manifestPath, $v2);
+            touch($manifestPath, $fixedMtime);
+
+            // Reader detects inode change via ino:mtime:size signature.
+            $second = $reader->assetsForPanel('admin', ['flexcms/seo']);
+            self::assertSame('/vendor/flex-admin/seo/bbb/app.css', $second[0]['href']);
+            self::assertSame('sha384-v2', $second[0]['integrity']);
         } finally {
             $this->removeDirectory($tmpDir);
         }

@@ -2624,9 +2624,9 @@
             "description": "Tenant-scoped private media lifecycle primitives for CoreX.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/510f33d730fb8fb521096ac8944b0d76865c691416a0b0b34543a569c47c720a.zip",
+                "url": "file:///dist/6170a130d515a797712a77a9704924ca9b951497aea9acf6bd2f548c43fda463.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "3ffcdab6d8c2dc001726181bc56dcb0765955ced"
+                "shasum": "5dc13279096f129d8003b036841bfc9b804e0471"
             },
             "extra": {
                 "laravel": {
@@ -3144,9 +3144,9 @@
             "description": "Guarded tool runtime for CoreX operations: schemas, contract hash and MCP projection.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/6c97147ed2a31c41a94915825e7206fe023ba30c7e7688533c1e6f7ea670693c.zip",
+                "url": "file:///dist/0e4784edf2e3d1afa2ae00380ea82b754e3b07373edbb10b689814250b21b1c2.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "539762a88ac9353631d67b0de12d4cfd1cc5d48c"
+                "shasum": "a82aa520ca893ec30dd82330d0ca56dc6e3e82d8"
             },
             "extra": {
                 "branch-alias": {

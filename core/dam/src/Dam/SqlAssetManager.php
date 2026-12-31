@@ -99,6 +99,15 @@ final readonly class SqlAssetManager implements AssetManager
             ->first();
 
         if ($existing instanceof stdClass) {
+            $existingDigest = is_string($existing->request_digest ?? null) ? $existing->request_digest : '';
+            if ($existingDigest !== '' && ! hash_equals($existingDigest, $requestDigest)) {
+                throw new MediaSecurityException(
+                    'idempotency_conflict',
+                    409,
+                    'Upload request_key was already used with a different payload.',
+                );
+            }
+
             return $this->hydrate($existing);
         }
 
