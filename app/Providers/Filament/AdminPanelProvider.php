@@ -81,7 +81,6 @@ final class AdminPanelProvider extends PanelProvider
             ->strictAuthorization()
             ->colors(ThemeplyOklchPalette::colors($primaryColor))
             ->globalSearch(FlexGlobalSearchProvider::class)
-            ->databaseNotifications()
             ->login()
             ->discoverClusters(
                 in: dirname(__DIR__, 3).'/core/panels/src/Clusters',
@@ -126,6 +125,20 @@ final class AdminPanelProvider extends PanelProvider
                 ->guardPanel('admin')
                 ->enforce(true)
                 ->definitions(FilamentDefinitions::Resources)
+                ->abilities([
+                    'view_any',
+                    'view',
+                    'create',
+                    'update',
+                    'delete',
+                    'delete_any',
+                    'force_delete',
+                    'force_delete_any',
+                    'restore',
+                    'restore_any',
+                    'replicate',
+                    'reorder',
+                ])
                 ->navigationGroup(NavigationRegistry::GROUP_ACCESS)
                 ->resources(
                     roles: true,

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Panels\Clusters;
 
+use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
 use Filament\Clusters\Cluster;
 use Filament\Support\Icons\Heroicon;
@@ -11,7 +12,11 @@ use Flex\Panels\Registries\NavigationRegistry;
 
 final class DeveloperCluster extends Cluster
 {
+    use AuthorizesPage;
+
     protected static ?string $slug = 'developer';
+
+    protected static ?string $azguardKey = 'developer';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedWrenchScrewdriver;
 

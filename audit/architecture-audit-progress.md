@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** R-12 (under *Target Architecture* execution order; T-01, A-05, R-29, and R-10 are done).
+**Next node:** R-13 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, and R-12 are done).
 
 ## Coverage
 
@@ -181,3 +181,11 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Wired `public/index.php` (closed pool + `/_environment`), `artisan` (`flexcms:install-stage1`), `ClosedInstallController` (`403 /install`), `SetupTenantContextResolver`, `SetupPhysicalBindingVerifier`, `RenderedPageResponse` `X-Release` header, `SiteDirectoryPort::ensureDefaultSite(..., $accountId)`, `Fpm::binary()/isAvailable()`, and `ProbeInstall` real FPM probing (deferring `/admin/login` until R-12).
 - Removed `mod_modules` read from `RunInstall` and from `TableOwnershipArchTest::READ_ONLY_ALLOWLIST`; fixed built-edition packaging (`identity` in `BuildEditions`, `App\` PSR-4 in edition `composer.json`, multi-dir `LocalAutoload`, local `ModuleDiscoverer`/`SetupSchemaCommand` roots), stale `SiteSchemaSets` runtime prerequisite, `IndependentControlStore` -> `ControlStoreIsolation`, `Host` scope/topology/write-barrier config, `RunStep` `'running'` stage, `StaffWorkPrincipal` for durable work, `SiteContext::siteIdOf(ExecutionContext)`, `ReadPage` public policy, `PublishHome` `canonicalDomain`, and `ProbeInstall` `r<N>` generation label.
 - Verified end-to-end by `tests/Feature/Setup/FullInstallerTest.php` (`editions/cms` archive -> `StageOne::start()` -> two empty PG17 DBs + non-DDL `site_runtime` -> real `php-fpm` -> `ready: true`, 35 assertions), reproducible builds (`cms` & `agency`), `vendor-verify`, full `qa`, and full `pg` (208/208, 5,943 assertions).
+
+### R-12: Packman admin panel, admission gate, and site-scoped AzGuard grants (c452242e)
+
+- Registered `AdminPackmanPanelProvider` (id `'admin'`, `StaffUser`, guard `'staff'`) via `PanelExtensionBridge::registerProviders()` and `StaffPanelAdmissionGate` (`mayAct()` + `flexcms.installation_id` check). Added `axiomasoft/packman-panels` to `core/identity/composer.json`.
+- Wired exact AzGuard visibility for `ScopesPlugin::required(Site)` + `requireMembership(SiteMembership::class)`: added `ExecutionContextScopeResolver` to `AdminAzGuardPanelProvider`, implemented `MapsAssignmentScope` + `ProvidesAssignmentScope` (`ContextAware` + `site()`) on `Document`, and implemented `FiltersAccessQueries` on `SiteMembership`.
+- Added `AuthorizesPage` + `$azguardKey` to `DeveloperCluster`, `SettingsCluster`, and `PublicationCluster`; registered `BladeHeroiconsServiceProvider` in `Compositions::uiProviders()` and added `blade-ui-kit/blade-heroicons` alongside `blade-ui-kit/blade-icons` in `composer-dependency-analyser.php`; declared the 12 resource `->abilities([...])` on `AzGuardPlugin::make()` while keeping `enforce(true)` on both plugins; removed unused `->databaseNotifications()` from `AdminPanelProvider` (FlexCMS uses `core/notifications`).
+- Updated `ProbeInstall` to verify Filament 5 `/admin/login` (200 with login form), `/admin` (302), and `foreign.invalid/admin/login` (404/421) over real `php-fpm`.
+- Verified by `SiteRequestContextTest` (8/8, including deactivated staff 403 and site-scoped `/admin/pages` 200), `FullInstallerTest`, `AdminPanelPluginArchitectureTest`, `AzGuardPluginEnabledTest`, `route:cache`/`route:clear`, `vendor-verify`, full `qa` (402 unit, 66 arch, 14 integration, 3 octane), and full `pg` (210/210, 5,974 assertions).

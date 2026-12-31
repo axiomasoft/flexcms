@@ -11,12 +11,17 @@ use Flex\Identity\AzGuard\AuthorityConnection;
 use Flex\Identity\Http\StaffPanelRequestGuard;
 use Flex\Identity\Models\Customer;
 use Flex\Identity\Models\StaffUser;
+use Flex\Identity\Panels\AdminPackmanPanelProvider;
+use Flex\Identity\Panels\StaffPanelAdmissionGate;
 use Flex\Panels\Contracts\PanelRequestGuard;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
+use Packman\Panels\Contracts\Admission\PanelAdmissionGate;
+use Packman\Panels\Contracts\Registry\PanelRegistry;
+use Packman\Panels\Laravel\PanelExtensionBridge;
 use Packman\Schema\Laravel\SchemaExtensions;
 
 final class IdentityServiceProvider extends ServiceProvider
@@ -30,6 +35,15 @@ final class IdentityServiceProvider extends ServiceProvider
         $this->app->singleton(AdminOwnerGrant::class);
         $this->app->scoped(WorkPrincipalAuthority::class, StaffWorkPrincipal::class);
         $this->app->singleton(PanelRequestGuard::class, StaffPanelRequestGuard::class);
+        $this->app->singleton(StaffPanelAdmissionGate::class);
+        $this->app->tag([StaffPanelAdmissionGate::class], PanelAdmissionGate::class);
+        if ($this->app->bound(PanelRegistry::class)) {
+            PanelExtensionBridge::registerProviders($this->app, [AdminPackmanPanelProvider::class]);
+        } else {
+            $this->app->afterResolving(PanelRegistry::class, function (): void {
+                PanelExtensionBridge::registerProviders($this->app, [AdminPackmanPanelProvider::class]);
+            });
+        }
         $this->app->bindIf(Principal::class, static function (Application $app): Principal {
             $user = $app->make('auth')->guard()->user();
 
