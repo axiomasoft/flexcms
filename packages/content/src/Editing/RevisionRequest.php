@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Flex\Content\Editing;
 
 /**
- * Request DTO for clean-slate v2 Editing\SealRevision.
+ * Request DTO for clean-slate v2 SealRevision::sealDocument().
  */
 final readonly class RevisionRequest
 {

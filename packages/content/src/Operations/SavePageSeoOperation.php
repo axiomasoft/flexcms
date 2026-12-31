@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Flex\Content\Operations;
 
 use Flex\Content\Editing\DocumentDraftPatch;
-use Flex\Content\Editing\SaveDraft as EditingSaveDraft;
 use Flex\Content\Exceptions\ContentException;
+use Flex\Content\SaveDraft;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Panels\Exceptions\SlotVersionConflictException;
@@ -20,7 +20,7 @@ use stdClass;
  *
  * Guarantees:
  * - Never mutates `cms_revisions` or `pub_releases` (published HTML stays immutable until next release).
- * - Uses CAS `expectedVersion` via `Editing\SaveDraft` and surfaces `409 version_conflict` (`slot:seo`).
+ * - Uses CAS `expectedVersion` via `SaveDraft::saveDocument()` and surfaces `409 version_conflict` (`slot:seo`).
  */
 final readonly class SavePageSeoOperation
 {
@@ -43,7 +43,7 @@ final readonly class SavePageSeoOperation
 
     public function __construct(
         private ConnectionInterface $connection,
-        private EditingSaveDraft $saveDraft,
+        private SaveDraft $saveDraft,
     ) {}
 
     /**
@@ -145,7 +145,7 @@ final readonly class SavePageSeoOperation
             : 'seo-'.Str::uuid7();
 
         try {
-            $receipt = $this->saveDraft->handle(
+            $receipt = $this->saveDraft->saveDocument(
                 ctx: $ctx,
                 patch: new DocumentDraftPatch(
                     documentId: $docId,

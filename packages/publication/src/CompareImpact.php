@@ -9,7 +9,7 @@ use Flex\Content\Documents\CollectReferences;
 use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\ValidatedDocument;
 use Flex\Content\Editing\ResolveField;
-use Flex\Content\Editing\SealRevision;
+use Flex\Content\SealRevision;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Data\BeforeAfter;
@@ -67,7 +67,7 @@ final class CompareImpact
         ?int $baseReleaseNo = null,
     ): ImpactReport {
         $sealer = $connection instanceof ConnectionInterface
-            ? new SealRevision($connection, $this->collectReferences)
+            ? SealRevision::forConnection($connection, $this->collectReferences)
             : null;
 
         /** @var list<array{document_id: string, locale: string, revision: int}> $revisionMap */

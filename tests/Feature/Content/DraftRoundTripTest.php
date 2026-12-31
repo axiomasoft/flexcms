@@ -8,8 +8,8 @@ use Flex\Access\Contracts\AccessChecker;
 use Flex\Content\Documents\DocumentManager;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Editing\DocumentDraftPatch;
-use Flex\Content\Editing\SaveDraft;
 use Flex\Content\Exceptions\ContentException;
+use Flex\Content\SaveDraft;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\Enums\PrincipalType;
 use Flex\Foundation\Context\ExecutionContext;
@@ -125,10 +125,10 @@ final class DraftRoundTripTest extends TestCase
                 return (bool) $this->state->allow;
             }
         };
-        $saver = new SaveDraft($conn, $checker);
+        $saver = SaveDraft::forConnection($conn, $checker);
 
         // Version 1: initial draft matching golden vector
-        $r1 = $saver->handle($ctx, new DocumentDraftPatch(
+        $r1 = $saver->saveDocument($ctx, new DocumentDraftPatch(
             documentId: $docId,
             locale: 'ru',
             expectedVersion: 0,
@@ -158,7 +158,7 @@ final class DraftRoundTripTest extends TestCase
             ],
             resetFields: ['resettable'],
         );
-        $r2 = $saver->handle($ctx, $patch2, $principal);
+        $r2 = $saver->saveDocument($ctx, $patch2, $principal);
         self::assertSame(2, $r2->version);
         self::assertFalse($r2->replayed);
         self::assertSame('keep-me', $r2->document['unknownPreservedField']);
@@ -170,13 +170,13 @@ final class DraftRoundTripTest extends TestCase
         self::assertArrayNotHasKey('resettable', $r2->document, 'reset must remove key, distinct from explicit null.');
 
         // Exact replay of op-save-2 returns same version (2) without incrementing!
-        $replay = $saver->handle($ctx, $patch2, $principal);
+        $replay = $saver->saveDocument($ctx, $patch2, $principal);
         self::assertSame(2, $replay->version);
         self::assertTrue($replay->replayed);
 
         // Same operation_key with mutated payload -> 409 idempotency_conflict
         try {
-            $saver->handle($ctx, new DocumentDraftPatch(
+            $saver->saveDocument($ctx, new DocumentDraftPatch(
                 documentId: $docId,
                 locale: 'ru',
                 expectedVersion: 1,
@@ -191,7 +191,7 @@ final class DraftRoundTripTest extends TestCase
 
         // Stale expectedVersion with new operation_key -> 409 version_conflict
         try {
-            $saver->handle($ctx, new DocumentDraftPatch(
+            $saver->saveDocument($ctx, new DocumentDraftPatch(
                 documentId: $docId,
                 locale: 'ru',
                 expectedVersion: 1,
@@ -207,7 +207,7 @@ final class DraftRoundTripTest extends TestCase
         // Revoked rights -> 403 forbidden
         $gate->allow = false;
         try {
-            $saver->handle($ctx, new DocumentDraftPatch(
+            $saver->saveDocument($ctx, new DocumentDraftPatch(
                 documentId: $docId,
                 locale: 'ru',
                 expectedVersion: 2,

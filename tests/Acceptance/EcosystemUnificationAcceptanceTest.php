@@ -10,8 +10,8 @@ use Flex\Access\Principal as AccessPrincipal;
 use Flex\Bundle\SiteBundle\BundleManifestV2;
 use Flex\Bundle\SiteBundle\IdRemapper;
 use Flex\Chat\ChatModule;
-use Flex\Content\Editing\SaveDraft as EditingSaveDraft;
 use Flex\Content\Operations\SavePageSeoOperation;
+use Flex\Content\SaveDraft;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\Data\AccountRef;
 use Flex\Foundation\Context\Data\TenantContext;
@@ -381,7 +381,7 @@ final class EcosystemUnificationAcceptanceTest extends TestCase
         $app->instance(Principal::class, $principal);
 
         $seoRepo = new SeoMetaRepository($conn);
-        $savePageSeo = new SavePageSeoOperation($conn, new EditingSaveDraft($conn));
+        $savePageSeo = new SavePageSeoOperation($conn, SaveDraft::forConnection($conn));
         $allowAll = new class implements AccessChecker
         {
             public function allowed(Principal $p, string $entityKey, string $action): bool

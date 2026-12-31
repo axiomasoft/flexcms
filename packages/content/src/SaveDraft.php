@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Content;
 
+use Flex\Access\Contracts\AccessChecker;
 use Flex\Content\Documents\CollectReferences;
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DraftDocument;
@@ -16,6 +17,8 @@ use Flex\Content\Documents\Slot;
 use Flex\Content\Documents\ValidatedDocument;
 use Flex\Content\Documents\ValidateDocument;
 use Flex\Content\Editing\BlockPalette;
+use Flex\Content\Editing\DocumentDraftPatch;
+use Flex\Content\Editing\DocumentDraftReceipt;
 use Flex\Content\Editing\DraftPatch;
 use Flex\Content\Editing\DraftReceipt;
 use Flex\Content\Editing\PageDraftMapper;
@@ -23,9 +26,12 @@ use Flex\Content\Editing\SharedSections;
 use Flex\Content\Exceptions\ContentException;
 use Flex\Content\Internal\ContentAuthorizer;
 use Flex\Content\Internal\DocumentRows;
+use Flex\Content\Internal\RawDraftPersistence;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Render\Data\BlockRegistry;
+use Flex\Render\Exceptions\BlockReleaseUnavailableException;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -44,12 +50,36 @@ final class SaveDraft
 {
     public function __construct(
         private readonly DocumentRows $rows,
-        private readonly ValidateDocument $validateDocument,
-        private readonly PageDraftMapper $mapper,
-        private readonly BlockRegistry $registry,
+        private readonly ?ValidateDocument $validateDocument = null,
+        private readonly ?PageDraftMapper $mapper = null,
+        private readonly ?BlockRegistry $registry = null,
         private readonly ContentAuthorizer $authorizer = new ContentAuthorizer,
         private readonly CollectReferences $collectReferences = new CollectReferences,
+        private readonly ?ConnectionInterface $connection = null,
+        private readonly ?AccessChecker $accessChecker = null,
     ) {}
+
+    public static function forConnection(ConnectionInterface $connection, ?AccessChecker $accessChecker = null): self
+    {
+        return new self(
+            rows: new DocumentRows($connection),
+            connection: $connection,
+            accessChecker: $accessChecker,
+        );
+    }
+
+    /**
+     * Raw-JSON draft save implementing K07 CAS + short replay memory +
+     * round-trip preservation of unknown fields, null, false, 0, and [].
+     */
+    public function saveDocument(
+        ExecutionContext $ctx,
+        DocumentDraftPatch $patch,
+        ?Principal $principal = null,
+    ): DocumentDraftReceipt {
+        return (new RawDraftPersistence($this->connection ?? DB::connection(), $this->accessChecker))
+            ->save($ctx, $patch, $principal);
+    }
 
     /**
      * @param  array<string, array<string, mixed>>  $lockedValuesByInstance
@@ -65,6 +95,12 @@ final class SaveDraft
         array $sharedSections = [],
         array $themeDefaultsByBlock = [],
     ): DraftReceipt {
+        if (! $this->validateDocument instanceof ValidateDocument || ! $this->mapper instanceof PageDraftMapper || ! $this->registry instanceof BlockRegistry) {
+            throw BlockReleaseUnavailableException::missing();
+        }
+        $validateDocument = $this->validateDocument;
+        $mapper = $this->mapper;
+
         // 1. Pre-check authorization & scope BEFORE touching payload details or DB state.
         $this->authorizer->assertAllowed($scope, $viewer, 'write', $patch->nodeId);
 
@@ -76,6 +112,8 @@ final class SaveDraft
             $lockedValuesByInstance,
             $sharedSections,
             $themeDefaultsByBlock,
+            $validateDocument,
+            $mapper,
         ): DraftReceipt {
             // 2. Re-verify authorization inside transaction.
             $principal = $this->authorizer->assertAllowed($scope, $viewer, 'write', $patch->nodeId);
@@ -190,7 +228,7 @@ final class SaveDraft
 
             // 8. Empty operations on an EXISTING active draft is a no-op: do NOT increment version or write!
             if ($hasActiveDraft && $patch->isEmpty()) {
-                $validatedExisting = $this->validateDocument->handle(
+                $validatedExisting = $validateDocument->handle(
                     $scope,
                     $viewer,
                     $baseDoc,
@@ -215,8 +253,8 @@ final class SaveDraft
 
             // 9. Apply operations onto server's locked document by ID (never blind replace) and validate.
             $patched = $patch->externalInput
-                ? $this->mapper->applyExternalPatch($baseDoc, $patch, $lockedValuesByInstance, $resolvedSharedSections)
-                : $this->mapper->applyPatch($baseDoc, $patch, $lockedValuesByInstance, $resolvedSharedSections);
+                ? $mapper->applyExternalPatch($baseDoc, $patch, $lockedValuesByInstance, $resolvedSharedSections)
+                : $mapper->applyPatch($baseDoc, $patch, $lockedValuesByInstance, $resolvedSharedSections);
             $this->assertNewSectionBindingsCompatible($baseDoc, $patched, $resolvedSharedSections);
             $nextDoc = $patched->withBody($patched->body, $nextVersion);
             // UI choices are advisory; verify ID targets again at the write boundary.
@@ -245,7 +283,7 @@ final class SaveDraft
                 }
             }
 
-            $validated = $this->validateDocument->handle(
+            $validated = $validateDocument->handle(
                 $scope,
                 $viewer,
                 $nextDoc,
@@ -264,7 +302,7 @@ final class SaveDraft
                         forWrite: true, activeDrafts: false,
                     );
                 }
-                $this->validateDocument->handle(
+                $validateDocument->handle(
                     $scope,
                     $viewer,
                     $nextDoc,
@@ -429,6 +467,9 @@ final class SaveDraft
 
     private function assertSchemaRefMatchesDocument(DraftPatch $patch, DraftDocument $baseDoc): void
     {
+        if (! $this->registry instanceof BlockRegistry) {
+            throw BlockReleaseUnavailableException::missing();
+        }
         if ($patch->schemaRef === $this->registry->releaseId || $patch->schemaRef === $this->registry->baseRelease) {
             return;
         }
@@ -548,6 +589,9 @@ final class SaveDraft
     /** @param array<string, array<string, mixed>> $sections */
     private function assertNewSectionBindingsCompatible(DraftDocument $base, DraftDocument $next, array $sections): void
     {
+        if (! $this->registry instanceof BlockRegistry || ! $this->validateDocument instanceof ValidateDocument) {
+            throw BlockReleaseUnavailableException::missing();
+        }
         if (! $next->body instanceof PageBody) {
             return;
         }

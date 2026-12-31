@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Flex\Content\Editing;
 
 /**
- * Immutable receipt returned by Editing\SaveDraft after CAS commit or exact replay.
+ * Immutable receipt returned by SaveDraft::saveDocument() after CAS commit or exact replay.
  */
 final readonly class DocumentDraftReceipt
 {

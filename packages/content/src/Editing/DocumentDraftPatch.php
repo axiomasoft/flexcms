@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Flex\Content\Editing;
 
 /**
- * Clean-slate v2 draft patch DTO for Editing\SaveDraft (K07 CAS + replay memory).
+ * Clean-slate v2 draft patch DTO for SaveDraft::saveDocument() (K07 CAS + replay memory).
  *
  * Unknown fields already present in the stored document JSONB are preserved verbatim.
  * Explicit null values in $patch are stored as JSON null; keys listed in $resetFields

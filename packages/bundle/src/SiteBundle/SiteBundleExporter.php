@@ -7,7 +7,7 @@ namespace Flex\Bundle\SiteBundle;
 use Flex\Bundle\Exceptions\BundleException;
 use Flex\Bundle\Persistence\BundleJobRepository;
 use Flex\Content\Blueprints\BlueprintRepository;
-use Flex\Content\Editing\SealRevision;
+use Flex\Content\SealRevision;
 use Flex\Dam\Contracts\AssetManager;
 use Flex\Forms\FormsRepository;
 use Flex\Foundation\Context\ExecutionContext;

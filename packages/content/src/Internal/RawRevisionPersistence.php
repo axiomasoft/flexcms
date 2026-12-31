@@ -2,13 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Flex\Content\Editing;
+namespace Flex\Content\Internal;
 
 use Closure;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Content\Documents\CollectReferences;
 use Flex\Content\Documents\ReferenceEntry;
 use Flex\Content\Documents\ReferenceSet;
+use Flex\Content\Editing\RevisionRequest;
 use Flex\Content\Exceptions\ContentException;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
@@ -16,10 +17,10 @@ use Illuminate\Database\ConnectionInterface;
 use stdClass;
 
 /**
- * Clean-slate v2 revision sealer: atomically seals a draft into `cms_revisions` +
- * `cms_references` with monotonic revision numbering and exact multiset verification.
+ * Raw-JSON revision sealer and `cms_references` multiset reader/CTE query.
+ * Invoked exclusively through `Flex\Content\SealRevision`.
  */
-final readonly class SealRevision
+final readonly class RawRevisionPersistence
 {
     public function __construct(
         private ConnectionInterface $connection,
@@ -31,7 +32,7 @@ final readonly class SealRevision
      * @param  ?Closure(ReferenceSet): ReferenceSet  $referenceMutator  Optional fault-injection hook for testing multiset guard rollback
      * @return array{documentId: string, locale: string, revision: int, documentHash: string, referenceCount: int}
      */
-    public function handle(
+    public function seal(
         ExecutionContext $ctx,
         RevisionRequest $request,
         ?Closure $referenceMutator = null,
@@ -144,7 +145,6 @@ final readonly class SealRevision
                 );
             }
 
-            // Verify persisted cms_references rows match traversal as an exact multiset!
             $persisted = $this->readReferences($ctx, $documentId, $request->locale, $nextRevision, $sourceKey);
             if (! $expectedRefs->equalsMultiset($persisted)) {
                 throw new ContentException(

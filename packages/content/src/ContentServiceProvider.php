@@ -10,7 +10,9 @@ use Flex\Content\Blueprints\BlueprintRegistry;
 use Flex\Content\Blueprints\BlueprintRepository;
 use Flex\Content\Blueprints\BlueprintTypeGenerator;
 use Flex\Content\Blueprints\Compiler\CompileType;
+use Flex\Content\Blueprints\Compiler\ProposalImporter;
 use Flex\Content\Console\ContentTypesGenerateCommand;
+use Flex\Content\Console\ImportBlueprintProposalCommand;
 use Flex\Content\Console\MakeBlockCommand;
 use Flex\Content\Console\MakeBlueprintCommand;
 use Flex\Content\Contracts\DocumentRepository;
@@ -25,8 +27,6 @@ use Flex\Content\Editing\NoopSaveTransportHook;
 use Flex\Content\Editing\PageDraftMapper;
 use Flex\Content\Editing\PrepareImages;
 use Flex\Content\Editing\ResolveField;
-use Flex\Content\Editing\SaveDraft as EditingSaveDraft;
-use Flex\Content\Editing\SealRevision as EditingSealRevision;
 use Flex\Content\Filament\BlockInspector;
 use Flex\Content\Filament\ContentPanelContribution;
 use Flex\Content\Filament\EditPage;
@@ -108,12 +108,16 @@ final class ContentServiceProvider extends ServiceProvider
             $app->make(BlockRegistry::class),
             $app->make(ContentAuthorizer::class),
             $app->make(CollectReferences::class),
+            $app->make(ConnectionInterface::class),
+            $app->bound(AccessChecker::class) ? $app->make(AccessChecker::class) : null,
         ));
         $this->app->bind(SealRevision::class, static fn (Application $app): SealRevision => new SealRevision(
             $app->make(DocumentRows::class),
             $app->make(ValidateDocument::class),
             $app->make(CollectReferences::class),
             $app->make(ContentAuthorizer::class),
+            $app->make(ConnectionInterface::class),
+            $app->bound(AccessChecker::class) ? $app->make(AccessChecker::class) : null,
         ));
         $this->app->bind(IssuePreview::class, static fn (Application $app): IssuePreview => new IssuePreview(
             $app->make(DocumentRows::class),
@@ -145,6 +149,9 @@ final class ContentServiceProvider extends ServiceProvider
         ));
 
         $this->app->singleton(CompileType::class, static fn (): CompileType => new CompileType);
+        $this->app->singleton(ProposalImporter::class, static fn (Application $app): ProposalImporter => new ProposalImporter(
+            $app->make(CompileType::class),
+        ));
         $this->app->singleton(BlueprintTypeGenerator::class, static fn (): BlueprintTypeGenerator => new BlueprintTypeGenerator);
         $this->app->singleton(BlueprintRegistry::class, static function (Application $app): BlueprintRegistry {
             $registry = new BlueprintRegistry;
@@ -159,15 +166,6 @@ final class ContentServiceProvider extends ServiceProvider
         ));
         $this->app->scoped(DocumentManager::class, static fn (Application $app): DocumentManager => new DocumentManager(
             $app->make(ConnectionInterface::class),
-        ));
-        $this->app->scoped(EditingSaveDraft::class, static fn (Application $app): EditingSaveDraft => new EditingSaveDraft(
-            $app->make(ConnectionInterface::class),
-            $app->bound(AccessChecker::class) ? $app->make(AccessChecker::class) : null,
-        ));
-        $this->app->scoped(EditingSealRevision::class, static fn (Application $app): EditingSealRevision => new EditingSealRevision(
-            $app->make(ConnectionInterface::class),
-            $app->make(CollectReferences::class),
-            $app->bound(AccessChecker::class) ? $app->make(AccessChecker::class) : null,
         ));
 
         $this->app->bind(InspectBlueprintsOperation::class, static fn (Application $app): InspectBlueprintsOperation => new InspectBlueprintsOperation(
@@ -195,7 +193,10 @@ final class ContentServiceProvider extends ServiceProvider
         ));
         $this->app->scoped(SavePageSeoOperation::class, static fn (Application $app): SavePageSeoOperation => new SavePageSeoOperation(
             connection: $app->make(ConnectionInterface::class),
-            saveDraft: $app->make(EditingSaveDraft::class),
+            saveDraft: SaveDraft::forConnection(
+                $app->make(ConnectionInterface::class),
+                $app->bound(AccessChecker::class) ? $app->make(AccessChecker::class) : null,
+            ),
         ));
     }
 
@@ -218,6 +219,7 @@ final class ContentServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->commands([
                 MakeBlueprintCommand::class,
+                ImportBlueprintProposalCommand::class,
                 MakeBlockCommand::class,
                 ContentTypesGenerateCommand::class,
             ]);
