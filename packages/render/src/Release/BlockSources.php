@@ -37,11 +37,14 @@ final readonly class BlockSources
             }
         }
 
+        usort($packages, static fn (BlockPackageSource $a, BlockPackageSource $b): int => $a->manifest->composerName <=> $b->manifest->composerName);
+
         $studio = [];
         $directories = glob($studioPath.'/*', GLOB_ONLYDIR);
         foreach ($directories === false ? [] : $directories as $directory) {
             $studio[basename($directory)] = $directory;
         }
+        ksort($studio, SORT_STRING);
 
         return new self($packages, array_map(static fn (string $theme): string => $themesPath.'/'.$theme, $themes), $studio);
     }

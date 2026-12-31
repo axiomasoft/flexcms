@@ -65,7 +65,7 @@ final class CompileBlocks
         if (preg_match('/^[a-z0-9][a-z0-9._-]*$/i', $inputs->releaseId) !== 1) {
             throw new DomainException("invalid_release_id:{$inputs->releaseId}");
         }
-        if (! in_array($inputs->profile, ['cms', 'store', 'studio'], true)) {
+        if (! in_array($inputs->profile, ['cms', 'store', 'studio', 'agency'], true)) {
             throw new DomainException("unsupported_profile:{$inputs->profile}");
         }
         if ($inputs->allowedRoots === []) {

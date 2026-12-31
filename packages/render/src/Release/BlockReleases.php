@@ -21,6 +21,7 @@ final readonly class BlockReleases
         private string $releasesDir,
         private string $bladeCacheDir,
         private string $publicAssetsDir,
+        private ?string $basePath = null,
     ) {}
 
     public static function forApplication(string $basePath): self
@@ -29,6 +30,7 @@ final readonly class BlockReleases
             releasesDir: $basePath.'/bootstrap/cache/flex-blocks',
             bladeCacheDir: $basePath.'/storage/framework/flex-blocks',
             publicAssetsDir: $basePath.'/public/assets',
+            basePath: $basePath,
         );
     }
 
@@ -58,7 +60,7 @@ final readonly class BlockReleases
             if (! is_string($alias) || ! is_string($root)) {
                 throw BlockReleaseUnavailableException::invalidRoots();
             }
-            $rootMap[$alias] = $root;
+            $rootMap[$alias] = $this->resolveRoot($root);
         }
 
         return BlockRegistry::fromCacheFile($this->registryFile($releaseId), $rootMap, $this->bladeCacheDir, $this->publicAssetsDir);
@@ -85,9 +87,43 @@ final readonly class BlockReleases
             themeply: $themeply,
             studio: $sources->studio,
         ));
-        AtomicFile::writePhpReturn($this->pointer(), ['releaseId' => $registry->releaseId, 'rootMap' => $registry->rootMap]);
+        $storedRootMap = [];
+        foreach ($registry->rootMap as $alias => $root) {
+            $storedRootMap[$alias] = $this->relativizeRoot($root);
+        }
+        ksort($storedRootMap, SORT_STRING);
+        AtomicFile::writePhpReturn($this->pointer(), ['releaseId' => $registry->releaseId, 'rootMap' => $storedRootMap]);
 
         return $registry;
+    }
+
+    private function relativizeRoot(string $root): string
+    {
+        if ($this->basePath === null || $this->basePath === '') {
+            return $root;
+        }
+        $resolvedBase = realpath($this->basePath);
+        $resolvedRoot = realpath($root);
+        $normalizedBase = str_replace('\\', '/', rtrim($resolvedBase !== false ? $resolvedBase : $this->basePath, '/\\'));
+        $normalizedRoot = str_replace('\\', '/', $resolvedRoot !== false ? $resolvedRoot : $root);
+        if (str_starts_with($normalizedRoot, $normalizedBase.'/')) {
+            return substr($normalizedRoot, strlen($normalizedBase) + 1);
+        }
+
+        return $root;
+    }
+
+    private function resolveRoot(string $root): string
+    {
+        if ($this->basePath === null || $this->basePath === '') {
+            return $root;
+        }
+        $isAbsolute = str_starts_with($root, '/') || preg_match('/^[A-Za-z]:[\\\\\/]/', $root) === 1;
+        if ($isAbsolute) {
+            return $root;
+        }
+
+        return rtrim($this->basePath, '/\\').'/'.$root;
     }
 
     private function pointer(): string

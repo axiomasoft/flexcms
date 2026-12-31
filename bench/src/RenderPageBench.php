@@ -114,7 +114,7 @@ final class RenderPageBench
         $this->variantLayers = [
             'project' => [],
             'theme' => [
-                'default' => ['viewContract' => 1, 'assetsReady' => true, 'path' => 'themes/agency/blocks/studio.pickup-points/default.blade.php'],
+                'default' => ['viewContract' => 1, 'assetsReady' => true, 'path' => 'examples/studio-pickup-demo/themes/agency/blocks/studio.pickup-points/default.blade.php'],
             ],
             'parent' => [],
             'package' => [
@@ -198,12 +198,12 @@ final class RenderPageBench
                     'Examples\\PickupDemo\\Blocks\\',
                 ),
             ],
-            themes: [$repoRoot.'/themes/agency', $repoRoot.'/themes/showcase'],
+            themes: [$repoRoot.'/examples/studio-pickup-demo/themes/agency', $repoRoot.'/examples/studio-pickup-demo/themes/showcase'],
             projects: ['s1' => $repoRoot.'/examples/studio-pickup-demo/studio/s1'],
             allowedRoots: [
                 $repoRoot.'/packages/blocks',
                 $repoRoot.'/examples/studio-pickup-demo',
-                $repoRoot.'/themes',
+                $repoRoot.'/examples/studio-pickup-demo/themes',
             ],
             cacheFile: $outDir.'/bootstrap/cache/flex-blocks.php',
             bladeCacheDir: $outDir.'/storage/framework/views',

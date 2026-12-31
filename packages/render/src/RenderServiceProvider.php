@@ -14,6 +14,7 @@ use Flex\Render\Themes\CheckOverride;
 use Flex\Render\Themes\ThemeAuditor;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
+use Packman\Config\Laravel\RuntimeConfigGate;
 
 /**
  * Binds stateless CMS Render services without touching migrations or Storefront packages.
@@ -46,6 +47,7 @@ final class RenderServiceProvider extends ServiceProvider
     {
         if ($this->app->runningInConsole()) {
             $this->commands([CompileBlocksCommand::class]);
+            RuntimeConfigGate::allowBuildCommand($this->app, 'flex:blocks:compile');
         }
     }
 }

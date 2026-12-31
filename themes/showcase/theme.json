@@ -1,11 +1,7 @@
 {
   "key": "showcase",
   "parent": "agency",
-  "defaults": {
-    "studio.pickup-points": {
-      "limit": 4
-    }
-  },
+  "defaults": [],
   "tokens": {
     "--site-accent": "#195354",
     "--site-ink": "#14293b",

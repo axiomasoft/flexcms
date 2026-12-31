@@ -290,11 +290,15 @@ final class PublicationServiceProvider extends ServiceProvider
             accessChecker: $app->bound(AccessChecker::class) ? $app->make(AccessChecker::class) : null,
         ));
 
-        $this->app->bind(ReadPage::class, static fn (Application $app): ReadPage => new ReadPage(
-            resolvePage: $app->make(ResolvePage::class),
-            pageMapper: $app->make(PageMapper::class),
-            executor: $app->make(LocalOperationExecutor::class),
-        ));
+        $this->app->bind(ReadPage::class, static function (Application $app): ReadPage {
+            $app->make(BlockRegistry::class);
+
+            return new ReadPage(
+                resolvePage: $app->make(ResolvePage::class),
+                pageMapper: $app->make(PageMapper::class),
+                executor: $app->make(LocalOperationExecutor::class),
+            );
+        });
 
         $this->app->bind(ReadPublishedPage::class, static fn (Application $app): ReadPublishedPage => new ReadPublishedPage(
             releases: $app->make(ReleaseRepository::class),

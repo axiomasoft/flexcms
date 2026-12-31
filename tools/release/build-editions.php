@@ -248,7 +248,7 @@ final class BuildEditions
         foreach (self::CORE_MODULE_PACKAGES as $pkg) {
             self::copyPackage($repoRoot.'/core/'.$pkg, $appDir.'/core/'.$pkg);
         }
-        if ($edition === 'agency' && is_dir($repoRoot.'/themes')) {
+        if (is_dir($repoRoot.'/themes')) {
             self::copyTree($repoRoot.'/themes', $appDir.'/themes');
         }
 
@@ -304,7 +304,9 @@ final class BuildEditions
         );
 
         // Emit deterministic theme CSS (0 JS) and themeply license
-        mkdir($appDir.'/public', 0755, true);
+        if (! is_dir($appDir.'/public')) {
+            mkdir($appDir.'/public', 0755, true);
+        }
         copy($repoRoot.'/public/index.php', $appDir.'/public/index.php');
         chmod($appDir.'/public/index.php', 0644);
         $variants = is_array($themeMeta['variants'] ?? null) ? $themeMeta['variants'] : [];
@@ -314,6 +316,24 @@ final class BuildEditions
         $cssFile = 'theme-'.$cssSha.'.css';
         file_put_contents($appDir.'/public/'.$cssFile, $css);
         file_put_contents($appDir.'/public/LICENSE.themeply', $themeLicense);
+
+        // Compile Packman module registry and immutable block release against pinned read-only themeply
+        self::runCmd([PHP_BINARY, $appDir.'/artisan', 'modules:compile'], $appDir, ['APP_ENV' => 'testing']);
+        $releaseEnv = getenv('FLEXCMS_RELEASE_ID');
+        $blockReleaseId = (is_string($releaseEnv) && $releaseEnv !== '') ? $releaseEnv : 'r1';
+        self::runCmd(
+            [PHP_BINARY, $appDir.'/artisan', 'flex:blocks:compile', $blockReleaseId, '--json'],
+            $appDir,
+            [
+                'FLEXCMS_RENDER_PROFILE' => $edition,
+                'FLEXCMS_THEMES_PATH' => $appDir.'/themes',
+                'FLEXCMS_THEMES' => 'agency,showcase',
+                'FLEXCMS_THEMEPLY_PATH' => $repoRoot.'/extra/vendors/themeply/packages/css',
+                'FLEXCMS_THEMEPLY_SHA256' => self::requireString($themeMeta['sha256'] ?? null, 'theme.sha256'),
+                'FLEXCMS_THEMEPLY_COMMIT' => $themeonCommit,
+                'FLEXCMS_THEMEPLY_LOCK' => self::requireString($themeMeta['lock'] ?? null, 'theme.lock'),
+            ],
+        );
 
         // Collect all files and enforce strict isolation invariants
         $files = self::collectArtifactFiles($appDir, $edition);
@@ -615,8 +635,11 @@ final class BuildEditions
         }
     }
 
-    /** @param list<string> $command */
-    private static function runCmd(array $command, string $cwd): void
+    /**
+     * @param  list<string>  $command
+     * @param  array<string, string>  $extraEnv
+     */
+    private static function runCmd(array $command, string $cwd, array $extraEnv = []): void
     {
         $pathEnv = getenv('PATH');
         $composerHome = getenv('COMPOSER_HOME');
@@ -637,6 +660,9 @@ final class BuildEditions
         }
         if ($xdgCacheHome !== false && $xdgCacheHome !== '') {
             $env['XDG_CACHE_HOME'] = $xdgCacheHome;
+        }
+        foreach ($extraEnv as $key => $value) {
+            $env[$key] = $value;
         }
         $descriptors = [
             0 => ['pipe', 'r'],

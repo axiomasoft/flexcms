@@ -412,8 +412,8 @@ abstract class ContentTestCase extends TestCase
             profile: 'studio',
             sources: $sources,
             themes: [
-                $this->repoRoot.'/themes/agency',
-                $this->repoRoot.'/themes/showcase',
+                $this->repoRoot.'/examples/studio-pickup-demo/themes/agency',
+                $this->repoRoot.'/examples/studio-pickup-demo/themes/showcase',
             ],
             projects: [
                 's1' => $this->repoRoot.'/studio/s1',
@@ -421,7 +421,7 @@ abstract class ContentTestCase extends TestCase
             allowedRoots: [
                 $this->repoRoot.'/packages/content',
                 $this->repoRoot.'/examples/studio-pickup-demo',
-                $this->repoRoot.'/themes',
+                $this->repoRoot.'/examples/studio-pickup-demo/themes',
                 $this->repoRoot.'/examples/studio-pickup-demo/studio',
             ],
             cacheFile: $outDir.'/bootstrap/cache/flex-blocks.php',
