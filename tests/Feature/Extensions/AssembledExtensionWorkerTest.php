@@ -25,6 +25,7 @@ use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Symfony\Component\Process\Process;
 use Tenant\Data\Context\Purpose;
 use Tenant\Enums\IsolationMode;
 use Tests\Support\AssembledAppTestCase;
@@ -57,6 +58,18 @@ final class AssembledExtensionWorkerTest extends AssembledAppTestCase
     private string $entitlementId = '';
 
     private ?PublisherKeyring $keys = null;
+
+    public static function setUpBeforeClass(): void
+    {
+        parent::setUpBeforeClass();
+        $root = dirname(__DIR__, 3);
+        if (! is_file($root.'/bootstrap/cache/modules.php')) {
+            $process = new Process([PHP_BINARY, $root.'/artisan', 'modules:compile'], $root);
+            $process->setTimeout(60);
+            $process->run();
+            self::assertTrue($process->isSuccessful(), "modules:compile failed:\n".$process->getOutput()."\n".$process->getErrorOutput());
+        }
+    }
 
     protected function setUp(): void
     {
@@ -167,9 +180,6 @@ final class AssembledExtensionWorkerTest extends AssembledAppTestCase
             'stage' => 'ready',
             'updated_at' => now(),
         ]);
-
-        // Ensure runtime can find the declarative module handler in mod_modules/registry.
-        $this->ensureModulesCompiled();
     }
 
     protected function tearDown(): void
@@ -426,12 +436,5 @@ final class AssembledExtensionWorkerTest extends AssembledAppTestCase
     private function keyring(): PublisherKeyring
     {
         return $this->keys ?? throw new \LogicException('Keyring not initialized.');
-    }
-
-    private function ensureModulesCompiled(): void
-    {
-        if (! is_file($this->app->basePath('bootstrap/cache/modules.php'))) {
-            self::assertSame(0, Artisan::call('modules:compile'), Artisan::output());
-        }
     }
 }
