@@ -4,17 +4,23 @@ declare(strict_types=1);
 
 namespace Flex\Runtime;
 
+use Flex\Kernel\Database\StateMachineSqlGuard;
+use Flex\Kernel\Runtime\WorkerStateRegistry;
 use Flex\Outbox\DirtySet\RuntimePoisonedException;
 use Flex\Runtime\Bootstrap\OperationRuntimeBindings;
 use Flex\Runtime\Bootstrap\RuntimePlatformBindings;
 use Flex\Runtime\Console\CompileTopologyCommand;
+use Flex\Runtime\Fpm\FpmChildHygieneGuard;
 use Flex\Runtime\Http\ContextRequestBoundaryMiddleware;
 use Flex\Runtime\Topology\TopologyCompiler;
+use Flex\Runtime\Worker\WorkerLifecycleManager;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Console\Events\ScheduledTaskFinished;
+use Illuminate\Container\Container;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Events\ConnectionEstablished;
 use Illuminate\Support\ServiceProvider;
@@ -27,6 +33,25 @@ final class RuntimeServiceProvider extends ServiceProvider
         RuntimePlatformBindings::register($this->app);
         OperationRuntimeBindings::register($this->app);
         $this->app->singleton(TopologyCompiler::class);
+        $this->app->singletonIf(WorkerStateRegistry::class);
+        $this->app->singletonIf(
+            WorkerLifecycleManager::class,
+            static fn (Application $app): WorkerLifecycleManager => new WorkerLifecycleManager(
+                stateRegistry: $app->make(WorkerStateRegistry::class),
+                connectionHygiene: $app->bound(ConnectionHygiene::class) ? $app->make(ConnectionHygiene::class) : null,
+                hygieneGuard: $app->bound(FpmChildHygieneGuard::class) ? $app->make(FpmChildHygieneGuard::class) : null,
+            ),
+        );
+        $this->app->afterResolving(StateMachineSqlGuard::class, static function (StateMachineSqlGuard $guard, Application $app): void {
+            if ($app->bound(WorkerStateRegistry::class)) {
+                $app->make(WorkerStateRegistry::class)->register($guard);
+            }
+        });
+        $this->app->afterResolving(TenantSqlGuard::class, static function (TenantSqlGuard $guard, Application $app): void {
+            if ($app->bound(WorkerStateRegistry::class)) {
+                $app->make(WorkerStateRegistry::class)->register($guard);
+            }
+        });
 
         if (class_exists(SchemaExtensions::class)) {
             SchemaExtensions::registerProviders($this->app, RuntimeSchemaSets::class);
@@ -58,11 +83,11 @@ final class RuntimeServiceProvider extends ServiceProvider
                 is_string($prefix) && $prefix !== '' ? $prefix : 'urn:app:error:',
             );
         });
-        $app = $this->app;
-        $markScheduler = static function () use ($app): void {
+        $markScheduler = static function (): void {
             try {
-                $app->make(ConnectionHygiene::class)->assertIdle();
-                $app->make(ProgressHeartbeat::class)->mark('scheduler');
+                $container = Container::getInstance();
+                $container->make(ConnectionHygiene::class)->assertIdle();
+                $container->make(ProgressHeartbeat::class)->mark('scheduler');
             } catch (RuntimePoisonedException $failure) {
                 self::abortPoisoned($failure);
             }
