@@ -115,10 +115,9 @@ Decisions: where an item lists options, its **Recommended** option is accepted, 
 - Solved together with R-27: `flex:schema` installs the table with the release schema.
 - **Open:** `AssembledAppTestCase` still migrates vendor paths by hand. Let it install through the schema sets, so tests and installations use the same schema.
 
-### R-10 (P0) The first administrator receives no grants
-- **File:** `core/setup/src/RunInstall.php`, `Step::Role` (it only checks `canAccessPanel` and reports `site.read`, `site.manage`).
-- **Target:** grant the installer's administrator an owner role on the created site through `AzGuard::panel('admin')->for($staff)->grantRole(..., on: site)`, idempotently. Declare the role in `AdminAzGuardPanelProvider` with every catalog permission.
-- **Accept:** after installation the administrator can create a page; running the step again adds no second grant. Until then use `azguard:permissions:grant`.
+### R-10 (done) The first administrator receives no grants (ef9722dd)
+- **File:** `core/identity/src/AzGuard/OwnerRole.php`, `core/identity/src/AzGuard/AdminOwnerGrant.php`, `core/identity/src/AzGuard/AdminAzGuardPanelProvider.php`, `core/identity/src/IdentityServiceProvider.php`, `packages/site/src/SiteServiceProvider.php`, `core/setup/src/RunInstall.php` (`Step::Role`).
+- **Done:** declared `OwnerRole` (`#[Role('owner')]`, `#[SuperAdmin]`, resolving tagged `AssignmentScopeDefinition` scopes) on the AzGuard `admin` panel and added `AdminOwnerGrant::grantSiteOwner(StaffUser, string)`. `RunInstall` `Step::Role` grants the role idempotently on the created site and verifies `AccessChecker::allowed($staff, 'cms.document', 'write')`. Guarded by `AssembledAuthorizationTest` (idempotency, site scoping, deactivated owner denial) and `FullInstallerTest`.
 
 ### R-11 (P1) Remove undeclared legacy permission fallbacks
 - **Files:** `core/extensions/src/Access.php`, `Filament/Purchases.php`, `packages/publication/src/Internal/PublicationAuthorizer.php`.
@@ -244,11 +243,11 @@ Decisions: where an item lists options, its **Recommended** option is accepted, 
 - **Change:** run `flex:release:profile` with two empty PostgreSQL databases before the archive is built, ship its three files, then remove the old map and its readers.
 - **Accept:** a built archive installs its schema with `flex:schema` and no file from `config/platform/schema-map.json` is read.
 
-### R-29 (P0) Prove the whole installer on an assembled release
-- **Affected:** `bootstrapper`, `core/setup`.
-- **Facts:** the schema step and the default site step are tested; the other steps (secrets, roles, first administrator, publication, probes) have not run together since the packages were restructured.
-- **Known faults, from reading `RunInstall`:** the administrator is created without `installation_id`, which is a required column; the module step expects a `flexcms/site` row in `mod_modules`, and its own action does not write one. The administrator also gets no role (R-10).
-- **Accept:** one test takes a built archive and two empty databases to `ready: true`.
+### R-29 (done) Prove the whole installer on an assembled release (ef9722dd)
+- **Affected:** `bootstrapper`, `core/setup`, `core/identity`, `core/system`, `core/foundation`, `packages/{site,render,publication}`, `editions/*`, `tools/release/*`, `public/index.php`, `artisan`.
+- **Done:** verified end-to-end by `tests/Feature/Setup/FullInstallerTest.php` — builds `editions/cms` offline, unpacks `application.zip`, runs `flex:release:profile`, `flex:blocks:compile`, and `modules:compile`, signs Ed25519 trust envelopes, executes isolated `StageOne::start()` against two empty PG17 DBs with a non-DDL `site_runtime` role, runs real `php-fpm` probes (`/`, `/api/v1/page?path=%2F`, `/install`, `foreign.invalid`), and asserts `ready: true`, `sys_installations`, `users.installation_id`, 1 `owner` grant, `site_sites.account_id`, and `pub_release_heads.release_no = 1`.
+- **Built-edition & runtime bugs fixed on the way:** added `'identity'` to `BuildEditions::CORE_MODULE_PACKAGES`; added `App\` PSR-4 autoload to `editions/{cms,agency,platform-core}/composer.json`; updated `LocalAutoload` for `App\Composition\` and multi-dir PSR-4 (`Flex\Blocks\`); added local `core/*`/`packages/*` discovery & root resolution in `ModuleDiscoverer` and `SetupSchemaCommand`; dropped stale `flexcms/runtime:tenant` prerequisite from `SiteSchemaSets`; wired `IndependentControlStore` as `ControlStoreIsolation` and set `corex.scope.*`, `flexcms.topology_path`, `flexcms.release.write_barrier_file` in `Host`; created `StaffWorkPrincipal` for durable work resumption in non-tenancy editions; fixed `RunStep` stage `'started'` → `'running'` (`stp_steps_ck_ck`); handled `ExecutionContext` in `SiteContext::siteIdOf()`; passed explicit public read policy in `ReadPage::__invoke()` (keeping `ReadPage::handle()` default-deny); passed `canonicalDomain` in `PublishHome`; updated `ProbeInstall` to check `r<N>` generation label and defer `/admin/login` probes until R-12.
+- **Note:** `/admin/login` and `/admin` HTTP probes inside `ProbeInstall` remain gated on Packman `PanelRegistry` finding `'admin'` until R-12 lands.
 
 ### R-30 (P2) Remove all legacy `corex` naming with zero compatibility shims
 - **Affected:** 284 files / 557 lines across `core/`, `packages/`, `app/`, `config/`, `tools/`, `tests/`, including 18 `corex-*.php` config files (`config/corex-{operations,access,context}.php`, `core/*/config/corex-*.php`).
