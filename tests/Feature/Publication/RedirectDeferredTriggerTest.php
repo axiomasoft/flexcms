@@ -6,6 +6,7 @@ namespace Tests\Feature\Publication;
 
 use Flex\Content\Documents\NodeKind;
 use Flex\Publication\Data\PageRequest;
+use Flex\Publication\Data\PublishInput;
 use Flex\Publication\Data\RouteContribution;
 use Illuminate\Database\QueryException;
 
@@ -92,7 +93,7 @@ final class RedirectDeferredTriggerTest extends PublicationTestCase
             operationKey: 'op-r1',
         );
 
-        $receipt = $this->makePublisher()->publishCandidate($ctx, $candidate, 'op-r1', $this->makePrincipal());
+        $receipt = $this->makePublisher()->handle($ctx, $this->makePrincipal(), PublishInput::fromCandidate($candidate, 'op-r1'));
         self::assertSame(1, $receipt->releaseNo);
 
         $resolver = $this->makeResolver();

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Flex\Publication;
 
-use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
 use Flex\Content\Contracts\DocumentRepository;
@@ -20,6 +19,7 @@ use Flex\Foundation\Data\Laravel\JsonDocuments;
 use Flex\Media\Usage\PlacementRepository;
 use Flex\Outbox\Contracts\EventPublisherInterface;
 use Flex\Publication\Contracts\CatalogRouteAdapter;
+use Flex\Publication\Contracts\PublishReleaseObserver;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Contracts\SnapshotVerifier;
 use Flex\Publication\Data\BeforeAfter;
@@ -59,223 +59,13 @@ class PublishRelease
         private readonly PublicationAuthorizer $authorizer = new PublicationAuthorizer,
         private readonly ?PrepareRelease $preparer = null,
         private readonly ?AuditLogger $auditLogger = null,
+        private readonly ?PublishReleaseObserver $observer = null,
     ) {}
 
-    /**
-     * Clean-slate v2 atomic release publisher.
-     *
-     * @param  ?Closure(int): void  $afterRoutesHook
-     * @param  ?Closure(int): void  $beforeCasHook
-     * @param  ?Closure(int): void  $afterHeadSwitchHook
-     * @param  ?Closure(int): void  $afterOutboxHook
-     */
-    public function publishCandidate(
-        ExecutionContext $ctx,
-        ReleaseCandidate $candidate,
-        string $operationKey,
-        Principal $principal,
-        ?Closure $afterRoutesHook = null,
-        ?Closure $beforeCasHook = null,
-        ?Closure $afterHeadSwitchHook = null,
-        ?Closure $afterOutboxHook = null,
-    ): ReleaseReceipt {
-        $this->authorizer->assertAllowed($ctx, $principal, 'publish');
-
-        $connection = $this->releases->db();
-        $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
-
-        /** @var ReleaseReceipt $receipt */
-        $receipt = $connection->transaction(function () use (
-            $ctx,
-            $candidate,
-            $operationKey,
-            $principal,
-            $connection,
-            $now,
-            $afterRoutesHook,
-            $beforeCasHook,
-            $afterHeadSwitchHook,
-            $afterOutboxHook,
-        ): ReleaseReceipt {
-            $this->releases->ensureHead($ctx);
-
-            // 1. Idempotent receipt lookup by (installation_id, site_id, operation_key)
-            $prior = $this->releases->findReceiptByOperationKey($ctx, $operationKey);
-            if ($prior !== null) {
-                if ($prior['subject_id'] !== $principal->principalId()) {
-                    throw new PublicationException('receipt_owner_mismatch', 403, 'Receipt belongs to a different principal.');
-                }
-                if (! hash_equals((string) $prior['input_hash'], $candidate->inputHash)) {
-                    throw new PublicationException('idempotency_conflict', 409, 'Operation key already used with different publication input.');
-                }
-
-                return new ReleaseReceipt(
-                    operationKey: (string) $prior['operation_key'],
-                    releaseNo: (int) $prior['release_no'],
-                    baseReleaseNo: $prior['base_release_no'] !== null ? (int) $prior['base_release_no'] : null,
-                    revisions: $candidate->changeSet->normalizedRevisions(),
-                    manifestHash: (string) $prior['manifest_hash'],
-                    impactHash: (string) $prior['impact_hash'],
-                    eventId: (string) $prior['event_id'],
-                    replayed: true,
-                );
-            }
-
-            // 2. Read current head (do NOT block concurrent CAS test with FOR UPDATE when racing)
-            $head = $this->releases->head($ctx);
-            if ($head->releaseNo !== $candidate->baseReleaseNo) {
-                throw new PublicationException(
-                    'head_changed',
-                    409,
-                    sprintf('Active head changed from %s to %s.', $candidate->baseReleaseNo ?? 'null', $head->releaseNo ?? 'null'),
-                    ['expectedBase' => $candidate->baseReleaseNo, 'actualHead' => $head->releaseNo],
-                );
-            }
-
-            // 3. Re-verify multiset parity against cms_references inside the commit transaction
-            if ($this->compareImpact instanceof CompareImpact && $candidate->manifest->documents !== []) {
-                $afterDocs = [];
-                foreach ($candidate->manifest->documents as $docId => $locales) {
-                    foreach ($locales as $locale => $revNo) {
-                        $afterDocs[$docId][$locale] = ['revision' => $revNo, 'document' => []];
-                    }
-                }
-                // Only run document-array multiset check when document payloads are available via DB
-                $loadedDocs = $this->loadRevisionDocumentsFromDb($connection, $ctx, $afterDocs);
-                if ($loadedDocs !== []) {
-                    $this->compareImpact->analyzeRelease(
-                        ctx: $ctx,
-                        beforeDocs: [],
-                        afterDocs: $loadedDocs,
-                        verifyMultiset: true,
-                        connection: $connection,
-                        baseReleaseNo: $head->releaseNo,
-                    );
-                }
-            }
-
-            // 4. Insert immutable pub_releases row & pub_routes rows
-            $eventId = (string) Str::uuid7();
-            $nextReleaseNo = $candidate->manifest->releaseNo;
-
-            $this->releases->insertRelease(
-                scope: $ctx,
-                manifest: $candidate->manifest,
-                operationKey: $operationKey,
-                inputHash: $candidate->inputHash,
-                subjectId: $principal->principalId(),
-                impactHash: $candidate->impact->impactHash,
-                eventId: $eventId,
-                createdAt: $now,
-            );
-
-            $this->releases->insertRoutes($ctx, $nextReleaseNo, $candidate->routeMap);
-
-            if ($afterRoutesHook instanceof Closure) {
-                $afterRoutesHook($nextReleaseNo);
-            }
-
-            // 5. Flush DEFERRABLE INITIALLY DEFERRED triggers (pub_routes_redirect_ck -> SQLSTATE 23514 missing_canonical)
-            $connection->statement('SET CONSTRAINTS ALL IMMEDIATE');
-
-            // 6. Confirm media placements (`cms_med_placements.first_published_at`) in same transaction
-            if ($candidate->manifest->placements !== [] && $this->placements instanceof PlacementRepository) {
-                foreach ($candidate->manifest->placements as $placement) {
-                    $placementId = is_string($placement) ? $placement : (is_string($placement['placementId'] ?? $placement['grantId'] ?? null) ? (string) ($placement['placementId'] ?? $placement['grantId']) : '');
-                    if ($placementId !== '') {
-                        $this->placements->confirmPublished($ctx->installationId, $ctx->scope->scopeId, $placementId);
-                    }
-                }
-            }
-
-            // 7. Record sys_audit_log entry via CoreX AuditLogger
-            $logger = $this->auditLogger ?? (function_exists('app') && app()->bound(AuditLogger::class) ? app(AuditLogger::class) : null);
-            $logger?->record(new AuditEntry(
-                action: 'publication.'.$candidate->changeSet->purpose,
-                actorType: ActorType::User,
-                actorId: $principal->principalId(),
-                entityType: 'cms.site',
-                entityId: $ctx->scope->scopeId,
-                changes: JsonDocuments::capture([
-                    'previousReleaseNo' => $head->releaseNo,
-                    'releaseNo' => $nextReleaseNo,
-                    'revisions' => $candidate->changeSet->normalizedRevisions(),
-                    'fallbackPackage' => $candidate->fallbackPackage,
-                ]),
-                context: JsonDocuments::capture([
-                    'installationId' => $ctx->installationId,
-                    'siteId' => $ctx->scope->scopeId,
-                    'operationKey' => $operationKey,
-                    'manifestHash' => $candidate->manifest->manifestHash,
-                    'impactHash' => $candidate->impact->impactHash,
-                    'eventId' => $eventId,
-                ]),
-                occurredAt: $now,
-                workspaceId: null,
-            ));
-
-            // 8. Append outbox event `publication.released` v1 on the SAME connection & transaction
-            if ($this->eventPublisher instanceof EventPublisherInterface) {
-                $event = new PublicationReleased(
-                    installationId: $ctx->installationId,
-                    siteId: $ctx->scope->scopeId,
-                    previousReleaseNo: $head->releaseNo,
-                    releaseNo: $nextReleaseNo,
-                    manifestHash: $candidate->manifest->manifestHash,
-                );
-                $this->eventPublisher->publish($connection, $event->toEventEnvelope(
-                    scope: $ctx,
-                    eventId: $eventId,
-                    correlationId: $operationKey,
-                    occurredAt: $now,
-                ));
-            }
-
-            if ($afterOutboxHook instanceof Closure) {
-                $afterOutboxHook($nextReleaseNo);
-            }
-
-            if ($beforeCasHook instanceof Closure) {
-                $beforeCasHook($nextReleaseNo);
-            }
-
-            // 9. Sole conditional CAS advance of pub_release_heads (0 rows -> FULL ROLLBACK!)
-            $advanced = $this->releases->advance($ctx, new ExpectedHead($candidate->baseReleaseNo), $candidate->manifest);
-            if (! $advanced) {
-                throw new PublicationException('head_cas_failed', 409, 'Failed to advance pub_release_heads via CAS.');
-            }
-
-            if ($afterHeadSwitchHook instanceof Closure) {
-                $afterHeadSwitchHook($nextReleaseNo);
-            }
-
-            return new ReleaseReceipt(
-                operationKey: $operationKey,
-                releaseNo: $nextReleaseNo,
-                baseReleaseNo: $head->releaseNo,
-                revisions: $candidate->changeSet->normalizedRevisions(),
-                manifestHash: $candidate->manifest->manifestHash,
-                impactHash: $candidate->impact->impactHash,
-                eventId: $eventId,
-                replayed: false,
-            );
-        });
-
-        return $receipt;
-    }
-
-    /**
-     * @param  ?Closure(int): void  $afterRoutesHook
-     * @param  ?Closure(int): void  $afterHeadSwitchHook
-     * @param  ?Closure(int): void  $afterOutboxHook
-     */
     public function handle(
         ExecutionContext $scope,
         Principal $viewer,
         PublishInput $input,
-        ?Closure $afterRoutesHook = null,
-        ?Closure $afterHeadSwitchHook = null,
-        ?Closure $afterOutboxHook = null,
     ): ReleaseReceipt {
         $requiredRight = $input->purpose === 'extension_fallback' ? 'extensions_disable' : 'publish';
         $this->authorizer->assertAllowed($scope, $viewer, $requiredRight);
@@ -301,9 +91,6 @@ class PublishRelease
             $requiredRight,
             $computedInputHash,
             $connection,
-            $afterRoutesHook,
-            $afterHeadSwitchHook,
-            $afterOutboxHook,
         ): ReleaseReceipt {
             $auth = $this->authorizer->lockAndVerify($scope, $viewer, $requiredRight);
             $principal = $auth['principal'];
@@ -387,6 +174,24 @@ class PublishRelease
 
             if ($this->documentRows instanceof DocumentRepository && $this->compareImpact instanceof CompareImpact) {
                 $this->reverifyDocumentsAndImpact($scope, $viewer, $candidate, $activeManifest, $requiredRight);
+            } elseif ($this->compareImpact instanceof CompareImpact && $candidate->manifest->documents !== []) {
+                $afterDocs = [];
+                foreach ($candidate->manifest->documents as $docId => $locales) {
+                    foreach ($locales as $locale => $revNo) {
+                        $afterDocs[$docId][$locale] = ['revision' => $revNo, 'document' => []];
+                    }
+                }
+                $loadedDocs = $this->loadRevisionDocumentsFromDb($connection, $scope, $afterDocs);
+                if ($loadedDocs !== []) {
+                    $this->compareImpact->analyzeRelease(
+                        ctx: $scope,
+                        beforeDocs: [],
+                        afterDocs: $loadedDocs,
+                        verifyMultiset: true,
+                        connection: $connection,
+                        baseReleaseNo: $head->releaseNo,
+                    );
+                }
             }
 
             if ($candidate->manifest->snapshots !== []) {
@@ -437,9 +242,7 @@ class PublishRelease
             );
 
             $this->releases->insertRoutes($scope, $nextReleaseNo, $candidate->routeMap);
-            if ($afterRoutesHook instanceof Closure) {
-                $afterRoutesHook($nextReleaseNo);
-            }
+            $this->observer?->afterRoutes($nextReleaseNo);
 
             $connection->statement('SET CONSTRAINTS ALL IMMEDIATE');
 
@@ -452,14 +255,14 @@ class PublishRelease
                 }
             }
 
+            $this->observer?->beforeHeadAdvance($nextReleaseNo);
+
             $advanced = $this->releases->advance($scope, new ExpectedHead($head->releaseNo), $candidate->manifest);
             if (! $advanced) {
                 throw new PublicationException('head_cas_failed', 409, 'Failed to advance pub_release_heads via CAS.');
             }
 
-            if ($afterHeadSwitchHook instanceof Closure) {
-                $afterHeadSwitchHook($nextReleaseNo);
-            }
+            $this->observer?->afterHeadAdvance($nextReleaseNo);
 
             $logger = $this->auditLogger ?? (function_exists('app') && app()->bound(AuditLogger::class) ? app(AuditLogger::class) : null);
             $logger?->record(new AuditEntry(
@@ -502,9 +305,7 @@ class PublishRelease
                 ));
             }
 
-            if ($afterOutboxHook instanceof Closure) {
-                $afterOutboxHook($nextReleaseNo);
-            }
+            $this->observer?->afterOutbox($nextReleaseNo);
 
             return new ReleaseReceipt(
                 operationKey: $input->operationKey,
