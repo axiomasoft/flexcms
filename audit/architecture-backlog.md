@@ -75,7 +75,7 @@ Standard verification (`QA`): `composer analyse && composer lint:check && compos
 - **Accept:** in `SiteRequestContextTest`, `GET https://main.example.test/admin/login` answers 200, an unknown host answers 421, and a signed-in staff member with a site grant sees the pages list.
 
 ### R-13 (P0) The shipped `agency` theme cannot be compiled
-- **Done in B4SHA:** `flex:blocks:compile`, `BlockReleases`, `BlockSources`, `packages/render/config/flex-render.php`; the active release is bound as `BlockRegistry`.
+- **Done in 7f9a708a:** `flex:blocks:compile`, `BlockReleases`, `BlockSources`, `packages/render/config/flex-render.php`; the active release is bound as `BlockRegistry`.
 - **Files:** `themes/agency/blocks/studio.pickup-points/`, `themes/agency/theme.json`, `themes/showcase/theme.json`.
 - **Problem:** the theme overrides `studio.pickup-points`, a block that exists only in the demo project, so the build stops with `unknown_block_override`. `showcase` inherits from `agency`. The compiler is right to refuse it.
 - **Target:** move the override and its `defaults` entry into the demo project; keep only the token palette in the shipped themes. Add `flex:blocks:compile` to the release build with a pinned `FLEXCMS_THEMEPLY_PATH` and `FLEXCMS_THEMEPLY_SHA256`.

@@ -22,19 +22,19 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 | 3 | core/intl | audited | `LocaleContext`, `IntlServiceProvider` | backlog-logged | dfaaac82 |
 | 3 | core/import-export | audited | `SqlImportExportFactory`, `SqlTransferExecutor`, `DatabaseExportRunner` | sound | dfaaac82 |
 | 3 | core/notifications | audited | `SqlNotificationCenter`, `DeliveryCoordinator`, `DeliveryStore` | sound, backlog-logged | dfaaac82 |
-| 4 | packages/blocks | audited | `BlocksModule`, `blocks/*/Definition.php` | sound | B4SHA |
-| 4 | packages/bundle | audited | `SiteBundleExporter`, `SiteBundleImporter`, `BundleJobRepository`, `BundleServiceProvider` | improved, backlog-logged | B4SHA |
-| 4 | packages/chat | audited | `ChatManager`, `ChatServiceProvider`, `ChatSpaceResource` | sound, backlog-logged | B4SHA |
-| 4 | packages/seo | audited | `SeoServiceProvider`, `UpdateSeoMetaOperation`, `SeoMetaRepository` | improved, backlog-logged | B4SHA |
-| 4 | packages/content | audited | `ContentRoutes`, `CreatePage`, `SaveDraft`, `ContentAuthorizer`, `PageMetadataInput` | improved, backlog-logged | 9bed4fb3, B4SHA |
-| 4 | packages/publication | audited | `PublishRelease`, `ResolvePage`, `ReadPublishedPage`, `ReleaseRows`, `ReleaseStore`, `PersistentReleaseStore`, `PublicationServiceProvider` | improved, backlog-logged | 9bed4fb3, B4SHA |
-| 4 | packages/render | audited | `CompileBlocks`, `RegistryCacheWriter`, `BlockRegistry`, `RenderPage`, `RenderServiceProvider` | improved, backlog-logged | B4SHA |
+| 4 | packages/blocks | audited | `BlocksModule`, `blocks/*/Definition.php` | sound | 7f9a708a |
+| 4 | packages/bundle | audited | `SiteBundleExporter`, `SiteBundleImporter`, `BundleJobRepository`, `BundleServiceProvider` | improved, backlog-logged | 7f9a708a |
+| 4 | packages/chat | audited | `ChatManager`, `ChatServiceProvider`, `ChatSpaceResource` | sound, backlog-logged | 7f9a708a |
+| 4 | packages/seo | audited | `SeoServiceProvider`, `UpdateSeoMetaOperation`, `SeoMetaRepository` | improved, backlog-logged | 7f9a708a |
+| 4 | packages/content | audited | `ContentRoutes`, `CreatePage`, `SaveDraft`, `ContentAuthorizer`, `PageMetadataInput` | improved, backlog-logged | 9bed4fb3, 7f9a708a |
+| 4 | packages/publication | audited | `PublishRelease`, `ResolvePage`, `ReadPublishedPage`, `ReleaseRows`, `ReleaseStore`, `PersistentReleaseStore`, `PublicationServiceProvider` | improved, backlog-logged | 9bed4fb3, 7f9a708a |
+| 4 | packages/render | audited | `CompileBlocks`, `RegistryCacheWriter`, `BlockRegistry`, `RenderPage`, `RenderServiceProvider` | improved, backlog-logged | 7f9a708a |
 | 4 | packages/site | audited | `TrustHostsMiddleware`, `ResolveSite`, `SiteRoutes`, `SiteDirectory`, `SiteServiceProvider` | improved | 9bed4fb3, 92ab0ecc |
-| 4 | studio | audited | empty directory; loaded by `BlockSources` | sound | B4SHA |
-| 5 | bootstrapper/src | audited | `StageOne`, `HttpTransport`, `ReleaseLock`, `Preflight` | sound, backlog-logged | B4SHA |
-| 5 | core/setup | audited | `Host`, `InstallIntent`, `PlanInstall`, `RunInstall`, `RunStep`, `VerifiedInstall`, `SetupSchemaCommand` | backlog-logged | B4SHA |
-| 5 | app | audited | `AdminPanelProvider`, `SiteOverviewWidget` | backlog-logged | B4SHA |
-| 5 | config | audited | `database`, `octane`, `runtime`, `topology`, `settings`, `platform/schema-map.json` | improved, backlog-logged | 92ab0ecc, B4SHA |
+| 4 | studio | audited | empty directory; loaded by `BlockSources` | sound | 7f9a708a |
+| 5 | bootstrapper/src | audited | `StageOne`, `HttpTransport`, `ReleaseLock`, `Preflight` | sound, backlog-logged | 7f9a708a |
+| 5 | core/setup | audited | `Host`, `InstallIntent`, `PlanInstall`, `RunInstall`, `RunStep`, `VerifiedInstall`, `SetupSchemaCommand` | backlog-logged | 7f9a708a |
+| 5 | app | audited | `AdminPanelProvider`, `SiteOverviewWidget` | backlog-logged | 7f9a708a |
+| 5 | config | audited | `database`, `octane`, `runtime`, `topology`, `settings`, `platform/schema-map.json` | improved, backlog-logged | 92ab0ecc, 7f9a708a |
 | – | core/{dam,foundation,kernel,operations,outbox,runtime,scheduler,schema,search,system,testing,tools,webhooks,wire}, packages/{forms,media} | baseline | hardened before this audit; opened only where another node leads there | – | 3b6205f2 |
 
 ## Cross-cutting patterns
@@ -130,7 +130,7 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 
 ### Domain 4
 
-**packages/render, content, publication** (B4SHA)
+**packages/render, content, publication** (7f9a708a)
 - Fixed: production had no way to compile blocks and nothing bound `BlockRegistry`; only tests called `CompileBlocks`. `flex:blocks:compile {release}` now builds an immutable release from module blocks, themes and studio overrides and activates it; the provider binds the active release. A failed build keeps the previous one.
 - Fixed: `PageMetadataInput` could not be constructed. The route owner now supplies the slug rules, and an invalid slug answers 422.
 - Guarded by `tests/Feature/Render/BlockReleaseCommandTest.php`: compile, bind, create a page through the real route with a stored grant, read the public site.
@@ -138,7 +138,7 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Sound: compiled release is checksummed and published atomically, head advanced by compare-and-swap with receipts, events and audit in one transaction, public cache only for strictly static pages, manifest memo keyed by restore epoch.
 - Logged: shipped `agency` theme cannot be compiled (R-13); integrity hashing on every request (R-18); permission checks that skip when no checker or principal is given (R-19).
 
-**packages/seo, packages/bundle** (B4SHA)
+**packages/seo, packages/bundle** (7f9a708a)
 - Fixed: neither provider was registered, so their panels, settings and commands did not exist.
 - Logged: bundle import is not atomic and archives are held in memory (R-20).
 
