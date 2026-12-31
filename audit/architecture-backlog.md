@@ -4,6 +4,67 @@ Priorities: `P0` broken or unsafe in production, `P1` structural, `P2` hygiene. 
 
 Standard verification (`QA`): `composer analyse && composer lint:check && composer refactor:check && composer deps && composer test:unit && composer test:arch`
 
+## Target Architecture
+
+The package reviews found few weak classes. The structural problem is that several concepts have two or three implementations, and the one described in `AGENTS.md` is often not the one that runs. Each item below names the single survivor. Do not add a new abstraction where the survivor can be extended.
+
+Counts come from a static name search and from booting the assembled app on 2026-12-31. Repeat the search before deleting anything.
+
+### Execution order
+
+1. **T-01**, first, because its gate exposes composition faults that package tests cannot see.
+2. **Working product:** R-29 with R-10, then R-12, R-13, R-07, A-01.
+3. **One model each:** T-02, T-06, T-03, T-04 (with R-24), T-05. Order matters: T-06 removes the duplicate callers that T-03 and T-04 would otherwise have to migrate.
+4. **Remaining P1:** R-28, R-01, R-08, R-11, R-14, R-15, R-16, R-18, R-19, R-20, R-21, R-22, A-03.
+5. **P2:** the rest, A-02 included.
+
+Decisions: where an item lists options, its **Recommended** option is accepted, except for removal of public SDK types (A-02), which needs the owner's confirmation.
+
+### T-01 (P0) Every package belongs to a composition that is booted in tests
+- **Facts:** 15 of 38 packages are not registered in `bootstrap/providers.php`. Some of them are libraries used by registered code (`kernel`, `outbox`, `wire`, `sdk`, `admin-kit`), the others never boot. About 47,000 of 212,000 lines under `src/` cannot be reached from the registered providers. Every P0 of this audit lived in the gap between green package tests and an app that nobody assembled.
+- **Target:** `extra.flexcms` in each `composer.json` states `library` or `module`. One typed composition per edition (`platform-core`, `cms`, `agency`) lists its modules; `bootstrap/providers.php` is built from it. Settle A-05 here.
+- **Gate 1:** an assembled test per edition resolves every container binding in `Flex\`. A short allowlist names bindings that need a request or a signed-in user, with a reason for each.
+- **Gate 2:** an arch test fails when a module is in no composition, and when a class is reachable from no provider, module, command, route, migration or public contract.
+- **Known failures now:** `ScheduledReleasePlanner` (no `WakeupScheduler`), `PipelineHooks` (unbound closures), 15 content and publication services while no block release is active: they must fail with a clear domain error, not a container error.
+- **Accept:** both gates run in CI for all three editions.
+
+### T-02 (P0) One ambient context
+- **Facts:** CMS code runs on `ExecutionContext`; platform packages run on `DataScope` built from `TenantContextResolver`. The two are not connected: `ContextRegistrar` binds the resolver without `ContextStateHolder`, and in the assembled app it returns the constant account `00000000-0000-7000-8000-000000000000`. Notifications, search, scheduler and custom fields would therefore see one account and no site, whatever site is active. `packages/publication` adds a third type, `Internal\ScopeContext`, and has 171 untyped `object $scope`-style parameters; `packages/forms` has 19 and `core/extensions` 22.
+- **Survivor:** `ExecutionContext` is the only ambient context. `DataScope` stays as its durable projection for stored work and messages, built by one factory.
+- **Change:** a `TenantContextResolver` that reads `ContextStateHolder` (tenant is the account, site is the workspace) and fails closed when nothing is bound, except in explicitly unscoped console work. Replace every `object $scope`, `$ctx` and `$viewer` with `ExecutionContext` and `Principal`; delete `Publication\Internal\ScopeContext`, `ContentBridge` shims and `Forms\Internal\FormScope`.
+- **Risk:** stored rows keyed by the constant account. No installation could be completed before this branch, so no data migration is needed; state this in the commit.
+- **Accept:** an assembled test writes a notification, a setting and a scheduled wakeup on site A, and none is visible on site B. An arch test forbids untyped context parameters.
+
+### T-03 (P1) One operation path for HTTP, CLI, MCP and the panel
+- **Facts:** `OperationBus` and `Flex\Runtime\Operations\OperationPipeline` have no caller outside their own packages. The registry lists no operation for `v1` or `v2`, so `api/v2` serves only discovery and bulk endpoints. The CMS operations (`cms.*`) are plain classes that `CmsMcpServerFactory` calls directly; `forms` and `seo` declare operations that only the module compiler reads. HTTP routes and Livewire call the services directly. There are three classes named `OperationContext` and two `Operation` declarations.
+- **Survivor:** `core/operations`: `OperationRegistry`, `OperationBus` and its invocation context.
+- **Change:** one attribute on the handler class declares id, input, output, ability, idempotency and exposure. The module compiler feeds the registry from it. MCP, `api/v2`, CLI and approvals become thin adapters over `OperationBus`. Start with the 13 existing content and publication operations. Authorization, idempotency and audit then run in one place.
+- **Remove:** `Flex\Runtime\Operations\*` after moving anything the bus lacks (deadline admission, field projection), the SDK `Operation` attribute and `OperationContext`, unless the owner reports external users.
+- **Keep:** direct service calls inside one transaction in the editor. The bus is for boundaries.
+- **Accept:** `OperationParityTest` runs the same operation through MCP, HTTP and CLI and gets the same result, denial and audit entry.
+
+### T-04 (P0) Published events are never delivered
+- **Facts:** publication and forms write to `sys_outbox_events` in the business transaction, which is right. Nothing reads the table: `corex:messaging:relay` is not scheduled and stops with an error because no `DurableMessagePublisher` is bound; `ClassicOutboxDispatcher` and `WarmPublishedPage` have no caller. Rows stay `pending`, and pruning removes only `sent` rows, so the table grows without limit.
+- **Survivor:** `ClassicOutboxDriver` for storage and `ClassicOutboxDispatcher` for delivery. A broker publisher becomes one more consumer for `distributed`.
+- **Trap:** the dispatcher acknowledges the event after one consumer. With two consumers the second never sees it. Delivery must run every subscribed consumer, record one receipt per consumer, and acknowledge only when all have receipts; a retry skips consumers that already have one.
+- **Change:** modules declare consumers (event name, version, handler class). One command, `flex:events:work --once`, runs from the scheduler every minute and as a daemon where available. Each handler runs inside the event's `ExecutionContext` (T-02). An event nobody subscribes to is acknowledged. Exhausted events stay `failed` and appear in `flex:doctor`.
+- **First consumers:** `WarmPublishedPage`, form notifications and webhooks (R-24), search indexing of published pages.
+- **Accept:** in the assembled app, publishing a page warms it; with one of two consumers failing, the other runs once and only the failed one is retried.
+
+### T-05 (P1) One module registry and one module state
+- **Facts:** two registries are compiled: Packman's `bootstrap/cache/modules.php` (6 modules) and `bootstrap/cache/flex-modules.php` (19). Two lifecycles write module state. `DatabaseModuleStateStore` reads `state_epoch`, a column that no migration creates, inserts without the required `id` and `version`, and uses the states `degraded` and `available`, which the table's check constraint rejects. It cannot work on a real database. `EnsureModuleActive` and `TransactionalModuleManager` have no production caller. This is also why the installer's module step cannot pass.
+- **Survivor:** Flex's registry for composition, Packman's `ModuleLifecycle` and `mod_modules` for state, because `core/extensions` already uses it.
+- **Change:** feed Packman's registry from the same discovery so both know the same modules; implement `ModuleStateStore` as a read view over Packman's state; delete the second writer. Decide per module whether it can be switched off: modules of the composition are always on and need no row, extensions have one. The installer then checks the composition and does not read `mod_modules` for `flexcms/site`.
+- **Accept:** disabling an extension blocks its routes, operations and event consumers on the next request; the tests run on the real schema and not on a hand-made table.
+
+### T-06 (P1) Remove parallel implementations in the CMS packages
+- **Publishing:** `PublishRelease` holds two complete transactions, `handle()` and `publishCandidate()`. Only tests call the second; `PrepareRelease::prepareFromDocuments()` has no caller at all. Keep one path, move the CAS, rollback and idempotency tests to it, then delete the other together with the test hooks in the production signature (`$afterRoutesHook`, `$beforeCasHook` and so on; inject a boundary observer instead). First list the checks that only one path performs and keep all of them.
+- **Drafts:** `Content\SaveDraft` and `Content\Editing\SaveDraft`, and the same pair of `SealRevision`. Keep one public service each.
+- **Screens:** `pages-list` next to `pages`, `redirects-legacy` next to `redirects`, `extensions-manage` next to `extensions`, and three ways into the page editor (`pages/{id}/edit`, `pages/{id}/visual`, `admin/content/editor/{id}`). Keep the resource and one editor; move missing actions over first.
+- **Unreached code:** the blueprint proposal import chain (`ProposalDiffBuilder`, `ProposalPhpAstVerifier`, `ProposalImporter`), `HistoricalSnapshotLoader`, `InspectorEvaluator`. Connect it to a command or delete it.
+- **Size:** `EditPage` (1,103 lines) and `CompareImpact` (986) are split by responsibility only after the duplicates are gone.
+- **Accept:** one entry point per use case, `EditPage` holds no business rules, and no behaviour covered by a test is lost.
+
 ## Ready for Implementation (Routine / Localized)
 
 ### R-01 (P1) Settings DTOs overwrite each other per module
@@ -51,11 +112,9 @@ Standard verification (`QA`): `composer analyse && composer lint:check && compos
 - **Target:** add `config/flex-extensions.php` and a readonly `PackageStoreOptions(storageRoot, ?catalogRoot, trustFile)` bound in the provider. Keep every path and permission check.
 - **Accept:** no `getenv` in `core/extensions/src`; works with cached config.
 
-### R-09 (P0) The AzGuard audit table is never migrated
-- **Files:** `core/identity/src/IdentitySchemaSets.php` or the edition schema map; `AdminAzGuardPanelProvider` installs `AuditPlugin`.
-- **Problem:** `php artisan migrate` does not create `azg_audit_log`, and with `AuditPlugin` every role or permission grant fails with `42P01`.
-- **Target:** register `azguard-audit/database/migrations` as a schema set owned by identity.
-- **Accept:** granting a permission works on a freshly migrated database without `vendor:publish`; remove the explicit audit path from `AssembledAuthorizationTest`.
+### R-09 (done) The AzGuard audit table is never migrated (f47ce323)
+- Solved together with R-27: `flex:schema` installs the table with the release schema.
+- **Open:** `AssembledAppTestCase` still migrates vendor paths by hand. Let it install through the schema sets, so tests and installations use the same schema.
 
 ### R-10 (P0) The first administrator receives no grants
 - **File:** `core/setup/src/RunInstall.php`, `Step::Role` (it only checks `canAccessPanel` and reports `site.read`, `site.manage`).
