@@ -17,7 +17,10 @@ final class ContextStateHolder implements Resettable
     /** @var list<Closure(): void> */
     private array $flushCallbacks = [];
 
-    public function __construct()
+    /**
+     * @param  (Closure(ExecutionContext|UnboundContext): void)|null  $publish  called on every change
+     */
+    public function __construct(private readonly ?Closure $publish = null)
     {
         $this->current = UnboundContext::instance();
     }
@@ -44,14 +47,22 @@ final class ContextStateHolder implements Resettable
     public function bind(ExecutionContext $ctx): ExecutionContext|UnboundContext
     {
         $previous = $this->current;
-        $this->current = $ctx;
+        $this->enter($ctx);
 
         return $previous;
     }
 
     public function restore(ExecutionContext|UnboundContext $previous): void
     {
-        $this->current = $previous;
+        $this->enter($previous);
+    }
+
+    private function enter(ExecutionContext|UnboundContext $context): void
+    {
+        $this->current = $context;
+        if ($this->publish instanceof Closure) {
+            ($this->publish)($context);
+        }
     }
 
     public function setPrincipal(?object $principal): void
@@ -72,7 +83,7 @@ final class ContextStateHolder implements Resettable
 
     public function reset(): void
     {
-        $this->current = UnboundContext::instance();
+        $this->enter(UnboundContext::instance());
         $this->principal = null;
         foreach ($this->flushCallbacks as $callback) {
             $callback();

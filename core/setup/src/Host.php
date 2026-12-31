@@ -84,14 +84,17 @@ final class Host
         }
         $tree = is_string($host['tree'] ?? null) ? $host['tree'] : '';
         $domain = is_string($host['domain'] ?? null) ? $host['domain'] : '';
+        $topology = json_decode(InstallIntent::file($private.'/topology.json'), true, flags: JSON_THROW_ON_ERROR);
+        $installation = is_array($topology) && is_string($topology['installation'] ?? null) ? $topology['installation'] : '';
+        InstallFailure::check($installation !== '', 'topology_installation');
         $app = require $tree.'/bootstrap/app.php';
         if (! $app instanceof Application) {
             throw new InstallFailure('bootstrap_app');
         }
         $app->useStoragePath($storage);
-        $app->afterBootstrapping(LoadConfiguration::class, static function (Application $app) use ($host, $domain, $key, $ddl, $storage): void {
+        $app->afterBootstrapping(LoadConfiguration::class, static function (Application $app) use ($host, $domain, $key, $ddl, $storage, $installation): void {
             $config = $app['config'];
-            $config->set(['app.key' => $key, 'app.url' => 'https://'.$domain, 'app.debug' => false,
+            $config->set(['flexcms.installation_id' => $installation, 'app.key' => $key, 'app.url' => 'https://'.$domain, 'app.debug' => false,
                 'database.default' => 'pgsql', 'session.driver' => 'file', 'session.files' => "$storage/framework/sessions",
                 'view.compiled' => "$storage/framework/views", 'cache.default' => 'array', 'queue.default' => 'sync',
                 'hashing.bcrypt.rounds' => 12, 'hashing.rehash_on_login' => false]);

@@ -464,6 +464,7 @@ final class PublicationServiceProvider extends ServiceProvider
         ));
         $this->app->bind(ApprovalBatchController::class, static fn (Application $app): ApprovalBatchController => new ApprovalBatchController(
             approvals: $app->make(ApprovalBatchRepository::class),
+            access: $app->make(AccessChecker::class),
         ));
     }
 

@@ -1,0 +1,98 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Site;
+
+use Flex\Foundation\Context\ConfiguredInstallation;
+use Flex\Foundation\Context\ContextStateHolder;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Identity\Models\StaffUser;
+use Flex\Site\Http\TrustHostsMiddleware;
+use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Tests\Support\AssembledAppTestCase;
+
+/** Real requests through the assembled route table: which site they run in, and who they run as. */
+final class SiteRequestContextTest extends AssembledAppTestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->app->instance(ConfiguredInstallation::class, new ConfiguredInstallation($this->installationId));
+        DB::table('site_bindings')->insert([
+            'installation_id' => $this->installationId,
+            'binding_id' => (string) Str::uuid7(),
+            'site_id' => $this->siteId,
+            'host' => 'main.example.test',
+            'path_prefix' => '/',
+            'locale' => 'ru',
+            'is_canonical' => true,
+            'is_active' => true,
+            'created_at' => now(),
+        ]);
+    }
+
+    public function test_every_site_route_resolves_its_site_first(): void
+    {
+        $checked = 0;
+        foreach ($this->app->make(Router::class)->getRoutes()->getRoutes() as $route) {
+            $name = (string) $route->getName();
+            if (preg_match('/^(content|publication|forms|filament\.admin)\./', $name) !== 1) {
+                continue;
+            }
+            $middleware = array_values(array_filter($route->gatherMiddleware(), static fn (mixed $entry): bool => $entry !== 'panel:admin'));
+            self::assertSame(TrustHostsMiddleware::class, $middleware[0] ?? null, $name);
+            $checked++;
+        }
+        self::assertGreaterThan(20, $checked);
+    }
+
+    public function test_unknown_host_is_misdirected(): void
+    {
+        foreach (['/', '/robots.txt', '/admin/approvals/1'] as $path) {
+            $this->get('https://unknown.example.test'.$path)->assertStatus(421);
+        }
+    }
+
+    public function test_uninstalled_deployment_serves_no_site(): void
+    {
+        $this->app->instance(ConfiguredInstallation::class, new ConfiguredInstallation(''));
+
+        $this->get('https://main.example.test/robots.txt')->assertStatus(421);
+    }
+
+    public function test_staff_route_runs_as_panel_staff_inside_the_requested_site(): void
+    {
+        $url = 'https://main.example.test/admin/approvals/1';
+        $this->getJson($url)->assertStatus(401);
+
+        $this->actingAs($this->createStaff(), StaffUser::AUTH_GUARD);
+        $this->app->make('auth')->shouldUse('web');
+        $this->getJson($url)->assertStatus(400)->assertJsonPath('code', 'missing_elicitation_token');
+
+        $context = $this->app->make(ContextStateHolder::class)->require();
+        self::assertSame($this->siteId, $context->scope->scopeId);
+        self::assertSame('main', $context->tenantId, 'tenant is the account that owns the site');
+        self::assertSame($context, $this->app->make(ExecutionContext::class));
+    }
+
+    public function test_queued_job_never_inherits_the_context_of_the_previous_job(): void
+    {
+        $holder = $this->app->make(ContextStateHolder::class);
+        $withoutSite = Context::dehydrate();
+        $this->enterSite($this->siteId);
+        $withSite = Context::dehydrate();
+        $holder->reset();
+
+        Context::hydrate($withSite);
+        self::assertSame($this->siteId, $holder->require()->scope->scopeId);
+        self::assertTrue($this->app->bound(ExecutionContext::class));
+
+        Context::hydrate($withoutSite);
+        self::assertFalse($holder->isBound());
+        self::assertFalse($this->app->bound(ExecutionContext::class));
+    }
+}

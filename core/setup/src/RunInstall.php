@@ -6,6 +6,7 @@ namespace Flex\Setup;
 
 use Filament\Facades\Filament;
 use Flex\Access\Principal;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\TenantContextResolver;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
@@ -152,7 +153,7 @@ final readonly class RunInstall
             appId: ExecutionContext::defaultAppIdForInstallation($plan->installation),
         );
         $principal = Principal::staff($subject, $plan->account);
-        app()->instance(ExecutionContext::class, $ctx);
+        app(ContextStateHolder::class)->bind($ctx);
 
         $this->steps->handle(
             $plan,

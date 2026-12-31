@@ -10,6 +10,7 @@ use Flex\Dam\Contracts\AssetManager;
 use Flex\Dam\Contracts\AssetPicker;
 use Flex\Dam\Contracts\AssetUsageProvider;
 use Flex\Dam\Events\AssetRevoked;
+use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Media\Delivery\CdnPurgeAdapter;
 use Flex\Media\Delivery\HostSignedUrlSigner;
 use Flex\Media\Delivery\MediaController;
@@ -28,6 +29,7 @@ use Flex\Media\Usage\PlacementRepository;
 use Flex\Media\View\ImageComponent;
 use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Site\Contracts\SiteDirectory;
+use Flex\Site\Http\SiteRoutes;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Events\Dispatcher;
@@ -71,14 +73,12 @@ final class MediaServiceProvider extends ServiceProvider
         $this->app->tag(CmsPlacementUsageProvider::class, AssetUsageProvider::class);
 
         $this->app->scoped(MediaSiteContextResolver::class, static function (Application $app): SiteDirectoryContextResolver {
-            $config = $app->make(ConfigRepository::class);
-            $instId = $config->get('flexcms.installation_id', '');
-            $epoch = $config->get('flexcms.restore_epoch', str_repeat('0', 64));
+            $installation = $app->make(ConfiguredInstallation::class);
 
             return new SiteDirectoryContextResolver(
                 sites: $app->make(SiteDirectory::class),
-                installationId: is_string($instId) ? $instId : '',
-                restoreEpoch: is_string($epoch) && strlen($epoch) === 64 ? $epoch : str_repeat('0', 64),
+                installationId: $installation->installationId,
+                restoreEpoch: $installation->restoreEpoch,
             );
         });
 
@@ -150,12 +150,12 @@ final class MediaServiceProvider extends ServiceProvider
             Route::get('files/{site}/{filename}', [MediaController::class, 'serveAlias'])
                 ->name('media.alias');
 
-            Route::middleware('web')
+            Route::middleware(SiteRoutes::STAFF)
                 ->get('media/s/{site}/{shortId}/v{version}-{specHash}/{filename}', [MediaController::class, 'serveProtected'])
                 ->where(['version' => '[0-9]+', 'specHash' => '[0-9a-f]{16}'])
                 ->name('media.protected');
 
-            Route::middleware('web')
+            Route::middleware(SiteRoutes::STAFF)
                 ->get('media/x/{site}/{shortId}/{filename}', [MediaController::class, 'servePrivate'])
                 ->name('media.private');
         }

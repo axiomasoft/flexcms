@@ -68,18 +68,32 @@ Standard verification (`QA`): `composer analyse && composer lint:check && compos
 - **Target:** one lookup per check; delete the `sit.node` branches.
 - **Verify:** `vendor/bin/phpunit tests/Feature/Extensions tests/Feature/Publication` and QA.
 
+### R-12 (P0) `/admin` answers 500 in the assembled app
+- **File:** `core/panels/src/PanelsServiceProvider.php`; the panel is configured in `app/Providers/Filament/AdminPanelProvider.php`.
+- **Problem:** `PackmanFilamentPlugin::guardPanel('admin')` requires a Packman panel named `admin`, and none is registered. Every panel request throws `Filament panel "admin" references unknown guard panel "admin"`. The existing Filament tests never request the panel over HTTP.
+- **Target:** register a Packman `PanelProvider` with id `admin` for `StaffUser` and guard `staff` under the tag `packman.panels.providers`; it admits only staff for whom `mayAct()` is true. Keep `enforce(true)` on both plugins.
+- **Accept:** in `SiteRequestContextTest`, `GET https://main.example.test/admin/login` answers 200, an unknown host answers 421, and a signed-in staff member with a site grant sees the pages list.
+
+### R-13 (P0) The compiled block registry is never bound
+- **Files:** `packages/render/src/RenderServiceProvider.php`, new `config/flex-render.php`.
+- **Problem:** nothing binds `Flex\Render\Data\BlockRegistry`, so resolving `ContentRoutes`, `SaveDraft` or the editor throws `BindingResolutionException`; publication silently runs without a registry wherever it checks `bound()`.
+- **Target:** when the configured cache file exists, bind a singleton from `BlockRegistry::fromCacheFile(cacheFile, rootMap, bladeCacheDir, publicAssetsDir)`. The release builder must also record `rootMap`, which the cache file does not contain. Leave it unbound when no release is compiled, and let `ContentRoutes` answer 503 in that case.
+- **Accept:** a staff member with `cms.document.write` creates a page through `POST /admin/content/pages` in the assembled app.
+
+### R-14 (P1) The HTTP MCP endpoint has no way to authenticate
+- **File:** `packages/publication/src/Http/McpHttpController.php`.
+- **Problem:** `mcp/v1` has no session and no token guard, so it always answers 401. It also takes the agent identity from the `X-Agent-Client-Id` header without checking it.
+- **Target:** a bearer-token guard that returns an agent `Principal` with a delegating user; ignore the header.
+- **Accept:** a valid token lists tools; a staff session is not accepted; the header cannot change the recorded agent.
+
 ## Architectural Proposals (Needs Decision)
 
-### A-01 (P0) One request identity and context for HTTP, admin and workers
-- **Affected:** `packages/site`, `core/foundation`, `core/access`, `core/identity`, `core/setup`, `packages/{content,forms,media,chat,seo}`, `app/`, `config/`.
-- **Facts:**
-  1. `TrustHostsMiddleware` is only an alias. No route or panel attaches it, so public routes and `/admin` never receive an `ExecutionContext`.
-  2. It reads `flexcms.installation_id`, `flexcms.app_id` and `flexcms.restore_epoch`, which no config file defines.
-  3. It binds the context in the container, but `CoreXAccessContextMapper` reads `ContextStateHolder`, which only `ExecutionContextRunner` fills.
-- **Consequence:** scoped admin tables are empty (they fail closed since 3ca971b3; before, they listed every site's rows).
-- **Options:** (a) attach the middleware to routes and the panel, with a typed installation identity read from config written by the installer; (b) read the identity from `sys_installations` per request, which adds a query to the hot path.
-- **Recommended:** (a). Add `config/flexcms.php` and a readonly `InstallationIdentity`; enter the context only through `ExecutionContextRunner`, which also binds the container instance; attach to the CMS route group and to the panel as persistent middleware so Livewire updates carry it.
-- **Decision needed:** where the installer persists the identity, and how requests behave before installation (a wrong host answers 421, which would include the login page).
+### A-01 (P0) How a deployment learns its installation id
+- **Done in A1SHA:** typed `ConfiguredInstallation` from `config/flexcms.php`; `TrustHostsMiddleware` attached to every content, publication and forms route, protected media and the panel; one active context (`ContextStateHolder`, mirrored to the container); tenant is the site's account; queued jobs no longer inherit the previous job's site.
+- **Open:** `Host::application()` sets the id for the installer's own pool from `topology.json`. A deployment served by any other front controller must set `FLEXCMS_INSTALLATION_ID`; without it every site route and `/admin` answers 421.
+- **Options:** (a) the installer writes the variable to the deployment's environment file; (b) every front controller boots through `Host::application()`.
+- **Recommended:** (b), so credentials and identity come from one protected directory.
+- **Also decide:** `FLEXCMS_RESTORE_EPOCH` must follow `sys_installations.restore_epoch` after `RotateRestoreEpoch`; then reject queued contexts of an older epoch through `ExecutionContextRunner::hydrate()`.
 
 ### A-02 (P1) Reduce `core/sdk` to contracts that have a consumer
 - **Affected:** `core/sdk`, any external module built on it.

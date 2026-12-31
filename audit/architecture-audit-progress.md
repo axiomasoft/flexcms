@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** request context wiring (A-01), then `core/tenancy`
+**Next node:** `core/tenancy`, `core/trust`
 
 ## Coverage
 
@@ -12,9 +12,9 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 | 1 | core/panels | audited | `NavigationRegistry`, `SlotRegistry`, `PanelContributionRegistry`, `NavTarget`, `ScopesToActiveScope`, `FlexGlobalSearchProvider`, `SettingsFormRegistry`, `AppPlacementRegistry` | improved | 3ca971b3 |
 | 1 | core/admin-kit | audited | `FormSlotCoordinator`, `AdminKitServiceProvider`, `AdminAssetRegistry`, `JsonSchemaSettingsForm`, `FlexPage`/`FlexResource`, `Make*Command` | improved | 3ca971b3 |
 | 1 | core/sdk | audited | `OperationContext`, `Attributes/*`, `Settings/*`, `Entity/*`, `Access/*` | backlog-logged | 3ca971b3 |
-| 1 | core/extensions | audited | `ApplyPackage`, `ClaimRequest`, `RequestInstall`, `DisablePackage`, `PackageStore`, `ReadGrant`, `Access`, `HandlerPolicy`, `EnsureHandler`, `RunRequests` | improved, backlog-logged | 3ca971b3, D2-A |
-| 2 | core/access | audited | `PanelAccessChecker`, `CoreXAccessContextMapper`, `ModuleManifestPermissionSource`, `ScopedFieldPolicy`, `Principal`, `AuthOptions` | improved | D2-A |
-| 2 | core/identity | audited | `StaffUser`, `Customer`, `AdminAzGuardPanelProvider`, `StaffPanelRequestGuard`, `IdentityServiceProvider` | improved | D2-A |
+| 1 | core/extensions | audited | `ApplyPackage`, `ClaimRequest`, `RequestInstall`, `DisablePackage`, `PackageStore`, `ReadGrant`, `Access`, `HandlerPolicy`, `EnsureHandler`, `RunRequests` | improved, backlog-logged | 3ca971b3, 09b34064 |
+| 2 | core/access | audited | `PanelAccessChecker`, `CoreXAccessContextMapper`, `ModuleManifestPermissionSource`, `ScopedFieldPolicy`, `Principal`, `AuthOptions` | improved | 09b34064 |
+| 2 | core/identity | audited | `StaffUser`, `Customer`, `AdminAzGuardPanelProvider`, `StaffPanelRequestGuard`, `IdentityServiceProvider` | improved | 09b34064 |
 | 2 | core/tenancy | pending | | | |
 | 2 | core/trust | pending | | | |
 | 3 | core/custom-fields | pending | | | |
@@ -67,7 +67,7 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 
 ### Domain 2
 
-**core/access, core/identity** (D2-A)
+**core/access, core/identity** (09b34064)
 - Fixed: in the assembled app the real `AccessChecker` denied every operation, for five independent reasons:
   1. it required an entry in the Packman entity registry, which compiles to zero entities;
   2. permissions declared by modules never reached the AzGuard catalog, and content, publication and media declared none;
@@ -77,3 +77,12 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Fixed: deactivated staff are denied at the access decision, on every channel (`RevocablePrincipal`).
 - Guarded by `tests/Feature/Access/AssembledAuthorizationTest.php` (real catalog, real grants, PostgreSQL).
 - Sound: guests denied first, API key abilities intersected with grants, AI agents require a delegating user, staff and customer guards and cookies kept apart, `AuthOptions` validation, scoped container lifetimes under Octane.
+
+**Request context: packages/site, core/foundation** (A1SHA)
+- Fixed: no route entered a site context, so public routes answered 404 or 403 and staff routes never saw signed-in staff (wrong guard and cookie).
+- Fixed: two ambient contexts could disagree. `ContextStateHolder` is now the only one that is written.
+- Fixed: the request tenant was the installation id, while the installer, media, chat and events use the site's account id.
+- Fixed: a queued job without a context inherited the previous job's site.
+- Fixed: approval batches were readable and decidable by any staff member; now they need the batch's site and `cms.publication.publish`. Private media needs the site of the request.
+- Guarded by `tests/Feature/Site/SiteRequestContextTest.php` (assembled route table, PostgreSQL).
+- Logged: `/admin` itself still answers 500 (R-12); content endpoints cannot resolve the block registry (R-13).
