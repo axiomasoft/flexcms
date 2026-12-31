@@ -17,8 +17,12 @@ use Psr\Log\LoggerInterface;
  */
 final class SlotRegistry
 {
-    /** @var list<SlotContribution> */
-    private array $contributions = [];
+    /**
+     * Keyed by host slot and slot key, so replaying a module's contribution replaces it.
+     *
+     * @var array<string, array{slot: SlotContribution, panels: ?list<string>, moduleFeature: ?string}>
+     */
+    private array $entries = [];
 
     /** @var array<string, FormSlotHandler> */
     private array $handlers = [];
@@ -27,9 +31,17 @@ final class SlotRegistry
         private readonly ?LoggerInterface $logger = null,
     ) {}
 
-    public function register(SlotContribution $contribution): self
+    /**
+     * @param  ?list<string>  $panels  Panels the slot is offered on; null means every panel.
+     * @param  ?string  $moduleFeature  Feature gating the whole owning module, in addition to the slot's own.
+     */
+    public function register(SlotContribution $contribution, ?array $panels = null, ?string $moduleFeature = null): self
     {
-        $this->contributions[] = $contribution;
+        $this->entries[$contribution->slot."\0".$contribution->slotKey()] = [
+            'slot' => $contribution,
+            'panels' => $panels,
+            'moduleFeature' => $moduleFeature,
+        ];
 
         return $this;
     }
@@ -37,7 +49,7 @@ final class SlotRegistry
     public function registerContribution(PanelContribution $contribution): self
     {
         foreach ($contribution->slots as $slot) {
-            $this->register($slot);
+            $this->register($slot, $contribution->panels, $contribution->requiredFeature);
         }
 
         return $this;
@@ -52,22 +64,34 @@ final class SlotRegistry
 
     /**
      * @param  (callable(string): bool)|null  $featureChecker
+     * @param  (callable(string): bool)|null  $permissionChecker
      * @return list<SlotContribution>
      */
     public function slotsFor(
         string $slotName,
         ?string $surface = null,
         ?callable $featureChecker = null,
+        ?callable $permissionChecker = null,
+        ?string $panelId = null,
     ): array {
         $matches = [];
-        foreach ($this->contributions as $contribution) {
+        foreach ($this->entries as ['slot' => $contribution, 'panels' => $panels, 'moduleFeature' => $moduleFeature]) {
             if ($contribution->slot !== $slotName) {
+                continue;
+            }
+            if ($panelId !== null && $panels !== null && ! in_array($panelId, $panels, true)) {
                 continue;
             }
             if ($surface !== null && $contribution->rendererFor($surface) === null) {
                 continue;
             }
+            if ($moduleFeature !== null && $featureChecker !== null && ! $featureChecker($moduleFeature)) {
+                continue;
+            }
             if ($contribution->requiredFeature !== null && $featureChecker !== null && ! $featureChecker($contribution->requiredFeature)) {
+                continue;
+            }
+            if ($contribution->permission !== null && $permissionChecker !== null && ! $permissionChecker($contribution->permission)) {
                 continue;
             }
             $matches[] = $contribution;
@@ -108,7 +132,7 @@ final class SlotRegistry
     public function unknownSlots(array $knownHostSlots): array
     {
         $unknown = [];
-        foreach ($this->contributions as $contribution) {
+        foreach ($this->entries as ['slot' => $contribution]) {
             if (! in_array($contribution->slot, $knownHostSlots, true)) {
                 $unknown[] = $contribution;
             }

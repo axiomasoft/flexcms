@@ -8,13 +8,12 @@ use Filament\Facades\Filament;
 use Filament\GlobalSearch\GlobalSearchResult;
 use Filament\GlobalSearch\GlobalSearchResults;
 use Filament\GlobalSearch\Providers\Contracts\GlobalSearchProvider;
-use Filament\Panel;
 use Filament\Resources\Resource;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Panels\Pages\SettingsOverviewPage;
 use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Panels\Registries\SearchProviderRegistry;
-use Illuminate\Contracts\Auth\Access\Authorizable;
+use Flex\Panels\Security\PanelPermissions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -60,14 +59,12 @@ final class FlexGlobalSearchProvider implements GlobalSearchProvider
         }
 
         if ($activeContext instanceof ExecutionContext && function_exists('app') && app()->bound(SearchProviderRegistry::class)) {
-            $user = $this->resolveAuthenticatedUser($panel);
-            $permissionChecker = static fn (string $permission): bool => $user instanceof Authorizable && $user->can($permission);
 
             $grouped = app(SearchProviderRegistry::class)->search(
                 $trimmed,
                 $activeContext,
                 self::MAX_RESULTS_PER_RESOURCE,
-                $permissionChecker,
+                PanelPermissions::allows(...),
             );
             foreach ($grouped as $category => $items) {
                 $mapped = [];
@@ -112,27 +109,14 @@ final class FlexGlobalSearchProvider implements GlobalSearchProvider
         $table = $model->getTable();
         $baseQuery = $resourceQuery->getQuery();
 
-        if ($ctx instanceof ExecutionContext) {
-            $fillable = $model->getFillable();
-            if (in_array('installation_id', $fillable, true) && $ctx->installationId !== '') {
-                $baseQuery->where($table.'.installation_id', '=', $ctx->installationId);
-            }
-
-            $scopeColumn = 'site_id';
-            $scopeId = $ctx->scope->scopeId;
-            if (method_exists($resource, 'scopeColumn') && method_exists($resource, 'scopeId')) {
-                $customColumn = $resource::scopeColumn();
-                $customScopeId = $resource::scopeId($ctx);
-                if (is_string($customColumn) && $customColumn !== '') {
-                    $scopeColumn = $customColumn;
+        if (method_exists($resource, 'applyActiveScope')) {
+            $resource::applyActiveScope($resourceQuery, $ctx);
+        } elseif ($ctx instanceof ExecutionContext) {
+            // Resources outside `ScopesToActiveScope` declare no scope columns, so infer them from the model.
+            foreach (['installation_id' => $ctx->installationId, 'site_id' => $ctx->scope->scopeId] as $column => $value) {
+                if ($value !== '' && $model->isFillable($column)) {
+                    $baseQuery->where($table.'.'.$column, '=', $value);
                 }
-                if (is_string($customScopeId)) {
-                    $scopeId = $customScopeId;
-                }
-            }
-
-            if (in_array($scopeColumn, $fillable, true) && $scopeId !== '') {
-                $baseQuery->where($table.'.'.$scopeColumn, '=', $scopeId);
             }
         }
 
@@ -219,17 +203,6 @@ final class FlexGlobalSearchProvider implements GlobalSearchProvider
         }
 
         return new Collection($matches);
-    }
-
-    private function resolveAuthenticatedUser(Panel $panel): ?Authorizable
-    {
-        if (! function_exists('app') || ! app()->bound('auth')) {
-            return null;
-        }
-
-        $user = $panel->auth()->user();
-
-        return $user instanceof Authorizable ? $user : null;
     }
 
     private function resolveActiveContext(): ?ExecutionContext

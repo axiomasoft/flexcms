@@ -82,12 +82,34 @@ final readonly class NavTarget
         }
 
         if (class_exists($this->target) && method_exists($this->target, 'getUrl')) {
-            $url = $this->target::getUrl($this->parameters, panel: $panelId);
+            $url = $this->target::getUrl(parameters: $this->parameters, panel: $panelId);
 
             return is_string($url) ? $url : null;
         }
 
         return null;
+    }
+
+    /** Whether the signed-in user may open a page or resource target; other kinds guard themselves on request. */
+    public function isAccessible(): bool
+    {
+        if ($this->kind !== self::KIND_PAGE) {
+            return true;
+        }
+
+        return class_exists($this->target)
+            && (! method_exists($this->target, 'canAccess') || (bool) $this->target::canAccess());
+    }
+
+    public function isActive(?string $panelId = null): bool
+    {
+        if ($this->kind === self::KIND_ROUTE) {
+            return request()->routeIs($this->target);
+        }
+
+        $url = $this->resolveUrl($panelId);
+
+        return $url !== null && request()->is(ltrim((string) parse_url($url, PHP_URL_PATH), '/'));
     }
 
     /**

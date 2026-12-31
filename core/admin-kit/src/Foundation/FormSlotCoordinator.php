@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\AdminKit\Foundation;
 
+use Closure;
 use Flex\AdminKit\Events\EntityDeleted;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Panels\Contracts\FormSlotHandler;
@@ -13,6 +14,7 @@ use Flex\Panels\Data\SlotState;
 use Flex\Panels\Enums\SlotConsistency;
 use Flex\Panels\Exceptions\SlotVersionConflictException;
 use Flex\Panels\Registries\SlotRegistry;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\ConnectionInterface;
@@ -23,10 +25,17 @@ use Illuminate\Database\ConnectionInterface;
  */
 final class FormSlotCoordinator
 {
+    /**
+     * @param  (Closure(string): bool)|null  $featureChecker  Null offers slots regardless of feature flags.
+     * @param  (Closure(string): bool)|null  $permissionChecker  Null leaves slot permissions to the caller.
+     */
     public function __construct(
         private readonly SlotRegistry $slots,
         private readonly ?Container $container = null,
         private readonly ?Dispatcher $events = null,
+        private readonly ?Closure $featureChecker = null,
+        private readonly ?Closure $permissionChecker = null,
+        private readonly ?string $panelId = null,
     ) {}
 
     public function registry(): SlotRegistry
@@ -35,11 +44,19 @@ final class FormSlotCoordinator
     }
 
     /**
+     * Slots of the region that the current panel offers to the current user.
+     *
      * @return list<SlotContribution>
      */
     public function slotsFor(string $region, ?string $panelId = null): array
     {
-        return $this->slots->slotsFor($region, 'filament');
+        return $this->slots->slotsFor(
+            $region,
+            'filament',
+            $this->featureChecker,
+            $this->permissionChecker,
+            $panelId ?? $this->panelId,
+        );
     }
 
     /**
@@ -50,7 +67,7 @@ final class FormSlotCoordinator
     {
         $byKey = [];
         foreach ($regions as $region) {
-            foreach ($this->slots->slotsFor($region, 'filament') as $contribution) {
+            foreach ($this->slotsFor($region) as $contribution) {
                 $byKey[$contribution->slotKey()] = $contribution;
             }
         }
@@ -113,6 +130,7 @@ final class FormSlotCoordinator
      * Extracts `slots.*` payloads from `$formData` before calling `$persistHost`,
      * verifies `Atomic` DB-connection compatibility, and runs host + `Atomic` slots
      * inside a single DB transaction. Any `SlotVersionConflictException` rolls back atomically.
+     * A payload for a slot the user may not edit is refused rather than dropped.
      *
      * @param  string|list<string>  $regions
      * @param  array<string, mixed>  $formData
@@ -121,6 +139,8 @@ final class FormSlotCoordinator
      * @param  array<string, string|null>  $slotConnections
      * @param  ?callable(string, int, mixed): int  $resolveExpectedSlotVersion
      * @return array{hostResult: mixed, persistedSlots: list<string>, outboxSlots: list<string>}
+     *
+     * @throws AuthorizationException
      */
     public function persistTransactionally(
         ConnectionInterface $connection,
@@ -133,6 +153,7 @@ final class FormSlotCoordinator
         ?callable $resolveExpectedSlotVersion = null,
     ): array {
         $slotPayloads = $this->slots->extractSlotPayloads($formData);
+        $this->assertPayloadsPermitted((array) $regions, $slotPayloads);
         $contributions = is_array($regions)
             ? $this->slotsForRegions($regions)
             : $this->slotsFor($regions);
@@ -184,18 +205,13 @@ final class FormSlotCoordinator
         }
 
         $persistedSlots = [];
-        /** @var mixed $hostResult */
         $hostResult = $connection->transaction(static function () use ($persistHost, $formData, $atomic, &$persistedSlots, $resolveExpectedSlotVersion): mixed {
             $result = $persistHost($formData);
             foreach ($atomic as $entry) {
                 $expectedVersion = $resolveExpectedSlotVersion !== null
                     ? $resolveExpectedSlotVersion($entry['slotKey'], $entry['expectedVersion'], $result)
                     : $entry['expectedVersion'];
-                try {
-                    $entry['handler']->persist($entry['context'], $entry['dirty'], $expectedVersion);
-                } catch (SlotVersionConflictException $e) {
-                    throw $e;
-                }
+                $entry['handler']->persist($entry['context'], $entry['dirty'], $expectedVersion);
                 $persistedSlots[] = $entry['slotKey'];
             }
 
@@ -213,6 +229,27 @@ final class FormSlotCoordinator
             'persistedSlots' => $persistedSlots,
             'outboxSlots' => $outboxSlots,
         ];
+    }
+
+    /**
+     * @param  array<array-key, string>  $regions
+     * @param  array<string, array<string, mixed>>  $slotPayloads
+     */
+    private function assertPayloadsPermitted(array $regions, array $slotPayloads): void
+    {
+        if (! $this->permissionChecker instanceof Closure) {
+            return;
+        }
+
+        foreach ($regions as $region) {
+            foreach ($this->slots->slotsFor($region, 'filament', $this->featureChecker, panelId: $this->panelId) as $slot) {
+                if ($slot->permission !== null
+                    && ($slotPayloads[$slot->slotKey()] ?? []) !== []
+                    && ! ($this->permissionChecker)($slot->permission)) {
+                    throw new AuthorizationException("Editing slot '{$slot->slotKey()}' requires permission '{$slot->permission}'.");
+                }
+            }
+        }
     }
 
     public function notifyDeleted(

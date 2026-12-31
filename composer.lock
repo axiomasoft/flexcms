@@ -3655,16 +3655,19 @@
             "dist": {
                 "type": "path",
                 "url": "core/admin-kit",
-                "reference": "3c47d0eb61a08b13cde035a3f9147d0a76a591fd"
+                "reference": "bd6ecc7b4466ad5abff2b5afdc9e8cae7a643e8f"
             },
             "require": {
                 "axiomasoft/azguard-filament": "^2.0",
                 "axiomasoft/packman-filament": "^0.1",
                 "filament/filament": "^5.0",
+                "flexcms/access": "^2.0",
                 "flexcms/dam": "^2.0",
                 "flexcms/foundation": "^2.0",
+                "flexcms/kernel": "^2.0",
                 "flexcms/panels": "^2.0",
                 "flexcms/sdk": "^2.0",
+                "illuminate/auth": "^13.0",
                 "illuminate/console": "^13.0",
                 "illuminate/contracts": "^13.0",
                 "illuminate/support": "^13.0",

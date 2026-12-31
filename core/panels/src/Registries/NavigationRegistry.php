@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Flex\Panels\Registries;
 
 use Filament\Navigation\NavigationGroup;
+use Filament\Navigation\NavigationItem;
 use Flex\Panels\Data\NavGroupContribution;
 use Flex\Panels\Data\NavItemContribution;
 use Flex\Panels\Data\PanelContribution;
+use Flex\Panels\Security\PanelPermissions;
 use InvalidArgumentException;
 
 /**
@@ -42,6 +44,9 @@ final class NavigationRegistry
 
     /** @var array<string, ?list<string>> */
     private array $itemPanels = [];
+
+    /** @var array<string, ?string> Feature gating the module that owns the item. */
+    private array $itemModuleFeatures = [];
 
     /** @var array<string, int> */
     private array $itemOrder = [];
@@ -103,13 +108,17 @@ final class NavigationRegistry
         return $this;
     }
 
-    /** @param  ?list<string>  $panels */
-    public function registerItem(NavItemContribution $item, ?array $panels = null): self
+    /**
+     * @param  ?list<string>  $panels
+     * @param  ?string  $moduleFeature  Feature gating the whole owning module, in addition to the item's own.
+     */
+    public function registerItem(NavItemContribution $item, ?array $panels = null, ?string $moduleFeature = null): self
     {
         if (! isset($this->itemOrder[$item->id])) {
             $this->itemOrder[$item->id] = $this->itemSeq++;
         }
         $this->items[$item->id] = $item;
+        $this->itemModuleFeatures[$item->id] = $moduleFeature;
         $this->itemPanels[$item->id] = $this->mergePanelScope(
             $this->itemPanels[$item->id] ?? null,
             array_key_exists($item->id, $this->itemPanels),
@@ -125,7 +134,7 @@ final class NavigationRegistry
             $this->registerGroup($group, $contribution->panels);
         }
         foreach ($contribution->navItems as $item) {
-            $this->registerItem($item, $contribution->panels);
+            $this->registerItem($item, $contribution->panels, $contribution->requiredFeature);
         }
 
         return $this;
@@ -246,7 +255,7 @@ final class NavigationRegistry
             if ($groupId !== null && $item->groupId !== $groupId) {
                 continue;
             }
-            if ($item->requiredFeature !== null && $featureChecker !== null && ! $featureChecker($item->requiredFeature)) {
+            if (! $this->itemFeaturesEnabled($item, $featureChecker)) {
                 continue;
             }
             if ($item->requiredPermission !== null && $permissionChecker !== null && ! $permissionChecker($item->requiredPermission)) {
@@ -306,7 +315,7 @@ final class NavigationRegistry
         $result = [];
         foreach ($this->groups($panelId) as $group) {
             $navGroup = NavigationGroup::make()
-                ->label($group->resolveLabel())
+                ->label($group->resolveLabel(...))
                 ->collapsible($group->collapsible);
             if ($group->icon !== null && $group->icon !== '') {
                 $navGroup->icon($group->icon);
@@ -315,6 +324,54 @@ final class NavigationRegistry
         }
 
         return $result;
+    }
+
+    /**
+     * Builds the Filament 5 sidebar entries for declared items.
+     *
+     * Called once while the panel boots, so labels, URLs, and visibility are closures evaluated per
+     * request: routes may not exist yet, and locale, features, and the signed-in user change between
+     * requests of one long-lived worker.
+     *
+     * @return list<NavigationItem>
+     */
+    public function filamentNavigationItems(string $panelId): array
+    {
+        $sorts = [];
+        $result = [];
+        foreach ($this->items(panelId: $panelId) as $item) {
+            // Filament orders by sort alone, so an item never sorts ahead of its `after:` anchor.
+            $sorts[$item->id] = max($item->sort, $sorts[$item->after ?? ''] ?? $item->sort);
+
+            $result[] = NavigationItem::make($item->id)
+                ->label($item->resolveLabel(...))
+                ->group($item->groupId)
+                ->icon($item->icon)
+                ->sort($sorts[$item->id])
+                ->url(static fn (): ?string => $item->target->resolveUrl($panelId))
+                ->isActiveWhen(static fn (): bool => $item->target->isActive($panelId))
+                ->visible(fn (): bool => $this->itemFeaturesEnabled(
+                    $item,
+                    static fn (string $feature): bool => app(PanelContributionRegistry::class)->hasFeature($feature),
+                )
+                    && ($item->requiredPermission === null || PanelPermissions::allows($item->requiredPermission))
+                    && $item->target->isAccessible());
+        }
+
+        return $result;
+    }
+
+    /** @param  (callable(string): bool)|null  $featureChecker */
+    private function itemFeaturesEnabled(NavItemContribution $item, ?callable $featureChecker): bool
+    {
+        if ($featureChecker === null) {
+            return true;
+        }
+
+        return array_all(
+            array_filter([$this->itemModuleFeatures[$item->id] ?? null, $item->requiredFeature], is_string(...)),
+            static fn (string $feature): bool => $featureChecker($feature),
+        );
     }
 
     /**
