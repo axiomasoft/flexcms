@@ -68,7 +68,7 @@ final readonly class PageWorkspace
                 'activePath' => $activeRevision === null ? null : ($publishedPaths[$key->nodeId][$key->locale] ?? null),
                 'draftVersion' => $draft?->version,
                 'revision' => $revision, 'activeRevision' => $activeRevision, 'status' => $state,
-                'editorUrl' => '/admin/content/editor/'.$key->nodeId.'?locale='.rawurlencode($key->locale)];
+                'editorUrl' => '/admin/pages/'.rawurlencode($key->nodeId).'/edit?locale='.rawurlencode($key->locale)];
         }
 
         return $pages;

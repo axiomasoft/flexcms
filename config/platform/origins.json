@@ -681,8 +681,8 @@
         "path": "core/extensions",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "11877c35bd8eb256093f4e754a3c9210686267f26bf05f28b1c737143877381f",
-        "sha1": "4e2db34fc84379a533c380f71cbaa741e4938774",
+        "sha256": "08b9be482a34363343c97b08dc36ad5a2f72445896aca752b6b8990820628b8c",
+        "sha1": "6b78e2c7eb9209efed669056e051be2414d7e544",
         "license": "proprietary",
         "requires": {
             "axiomasoft/packman": "^0.1",
@@ -698,7 +698,7 @@
             "flexcms/trust": "^2.0",
             "php": ">=8.5 <8.7"
         },
-        "bytes": 37812
+        "bytes": 36922
     },
     "flexcms/foundation": {
         "url": "https://github.com/axiomasoft/corex.git",

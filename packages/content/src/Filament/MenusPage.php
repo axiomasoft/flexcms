@@ -100,7 +100,7 @@ final class MenusPage extends Page implements HasTable
                 Action::make('edit')
                     ->label('Edit')
                     ->icon(Heroicon::OutlinedPencilSquare)
-                    ->url(static fn (array $record): string => PageEditorPage::getUrl(['nodeId' => is_string($record['menuId'] ?? null) ? $record['menuId'] : 'main-menu'])),
+                    ->url(static fn (array $record): string => PageResource::getUrl('edit', ['record' => is_string($record['menuId'] ?? null) ? $record['menuId'] : 'main-menu'])),
             ]);
     }
 }

@@ -44,7 +44,7 @@ final readonly class CreatePageDraftOperation
         return [
             'nodeId' => $nodeId,
             'locale' => $locale,
-            'editorUrl' => '/admin/content/editor/'.$nodeId.'?locale='.rawurlencode($locale),
+            'editorUrl' => '/admin/pages/'.rawurlencode($nodeId).'/edit?locale='.rawurlencode($locale),
         ];
     }
 }

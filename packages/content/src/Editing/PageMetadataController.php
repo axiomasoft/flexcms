@@ -75,7 +75,7 @@ final class PageMetadataController
             }
         }
 
-        return '/admin/content/editor/'.$id.'?locale='.rawurlencode($locale);
+        return '/admin/pages/'.rawurlencode($id).'/edit?locale='.rawurlencode($locale);
     }
 
     public function selectMenuRevision(

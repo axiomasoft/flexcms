@@ -20,7 +20,7 @@ use Flex\Content\Editing\ResolveField;
 use Flex\Content\Editing\RevisionRequest;
 use Flex\Content\Editing\SharedSections;
 use Flex\Content\Filament\EditPage;
-use Flex\Content\Filament\PageEditorPage;
+use Flex\Content\Filament\Resources\Pages\EditPageRecord;
 use Flex\Content\Internal\ContentAuthorizer;
 use Flex\Content\Internal\DocumentRows;
 use Flex\Content\Operations\SavePageSeoOperation;
@@ -167,7 +167,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         $app->instance(FormSlotCoordinator::class, $coordinator);
         $app->instance(Principal::class, $this->makePrincipal());
 
-        $editorPage = new PageEditorPage;
+        $editorPage = new EditPageRecord;
         $editorPage->nodeId = $pageId;
         $editorPage->locale = 'ru';
         $hydrated = $editorPage->hydrateSlots($ctx);
