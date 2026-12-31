@@ -24,10 +24,7 @@ final class RenderServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(__DIR__.'/../config/flex-render.php', 'flex-render');
         $this->app->singletonIf(BlockReleases::class, static fn (Application $app): BlockReleases => BlockReleases::forApplication($app->basePath()));
-        // Consumers check bound(): without a compiled release there is no registry to run on.
-        if ($this->app->make(BlockReleases::class)->hasActive()) {
-            $this->app->singletonIf(BlockRegistry::class, static fn (Application $app): BlockRegistry => $app->make(BlockReleases::class)->active());
-        }
+        $this->app->singletonIf(BlockRegistry::class, static fn (Application $app): BlockRegistry => $app->make(BlockReleases::class)->active());
         $this->app->singleton(BlockDataSourceRegistry::class);
         $this->app->singletonIf(BlockCompilePolicy::class, static fn (): BlockCompilePolicy => new BlockCompilePolicy);
         $this->app->bind(CompileBlocks::class, static fn (Application $app): CompileBlocks => new CompileBlocks(

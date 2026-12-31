@@ -27,7 +27,8 @@
             "dev-main": "2.0.x-dev"
         },
         "flexcms": {
-            "layer": "foundation"
+            "layer": "foundation",
+            "kind": "module"
         }
     },
     "minimum-stability": "stable",

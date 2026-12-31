@@ -86,6 +86,7 @@ use Flex\Publication\Search\PublishedPageSearchProjector;
 use Flex\Publication\Search\PublishedPageSearchService;
 use Flex\Publication\Seo\SeoGraphBuilder;
 use Flex\Render\Data\BlockRegistry;
+use Flex\Render\Release\BlockReleases;
 use Flex\Render\RenderPage;
 use Flex\Render\Themes\BuildLayers;
 use Flex\Setup\Contracts\HomePublisher;
@@ -238,7 +239,7 @@ final class PublicationServiceProvider extends ServiceProvider
             placements: $app->bound(PlacementRepository::class) ? $app->make(PlacementRepository::class) : null,
             snapshotVerifier: $app->bound(SnapshotVerifier::class) ? $app->make(SnapshotVerifier::class) : null,
             authorizer: $app->make(PublicationAuthorizer::class),
-            preparer: $app->bound(BlockRegistry::class) ? $app->make(PrepareRelease::class) : null,
+            preparer: BlockReleases::isAvailable($app) ? $app->make(PrepareRelease::class) : null,
             auditLogger: $app->bound(AuditLogger::class) ? $app->make(AuditLogger::class) : null,
         ));
 
@@ -267,7 +268,7 @@ final class PublicationServiceProvider extends ServiceProvider
         $this->app->bind(ResolvePage::class, static fn (Application $app): ResolvePage => new ResolvePage(
             releases: $app->make(ReleaseRepository::class),
             documentRows: $app->bound(DocumentRepository::class) ? $app->make(DocumentRepository::class) : null,
-            registry: $app->bound(BlockRegistry::class) ? $app->make(BlockRegistry::class) : null,
+            registry: BlockReleases::isAvailable($app) ? $app->make(BlockRegistry::class) : null,
             cache: $app->make(PageCache::class),
             resolveField: $app->make(ResolveField::class),
             extensionGate: $app->bound(ExtensionGate::class) ? $app->make(ExtensionGate::class) : null,
@@ -367,9 +368,6 @@ final class PublicationServiceProvider extends ServiceProvider
             ['flexcms.publication.wakeup.publish', 'flexcms.publication.wakeup.unpublish'],
             WakeupHandlerDefinition::TAG,
         );
-        $this->app->bind(ScheduledReleasePlanner::class, static fn (Application $app): ScheduledReleasePlanner => new ScheduledReleasePlanner(
-            scheduler: $app->make(WakeupScheduler::class),
-        ));
 
         if (class_exists(PanelContributionRegistry::class)) {
             $this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry): void {
@@ -418,7 +416,7 @@ final class PublicationServiceProvider extends ServiceProvider
                 releases: $app->make(ReleaseRepository::class),
                 documents: $app->make(DocumentRepository::class),
                 grants: $app->make(ReadGrant::class),
-                blocks: $app->bound(BlockRegistry::class) ? $app->make(BlockRegistry::class) : null,
+                blocks: BlockReleases::isAvailable($app) ? $app->make(BlockRegistry::class) : null,
             ));
             $this->app->tag(ExtensionPublicationGuard::class, PublicationGuard::class);
         }
@@ -434,7 +432,7 @@ final class PublicationServiceProvider extends ServiceProvider
             releases: $app->make(ReleaseRepository::class),
         ));
         $this->app->bind(InspectBlockCatalogOperation::class, static fn (Application $app): InspectBlockCatalogOperation => new InspectBlockCatalogOperation(
-            registry: $app->bound(BlockRegistry::class) ? $app->make(BlockRegistry::class) : null,
+            registry: BlockReleases::isAvailable($app) ? $app->make(BlockRegistry::class) : null,
         ));
         $this->app->bind(InspectReleaseImpactOperation::class, static fn (Application $app): InspectReleaseImpactOperation => new InspectReleaseImpactOperation(
             releases: $app->make(ReleaseRepository::class),
@@ -480,6 +478,11 @@ final class PublicationServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if ($this->app->bound(WakeupScheduler::class)) {
+            $this->app->bind(ScheduledReleasePlanner::class, static fn (Application $app): ScheduledReleasePlanner => new ScheduledReleasePlanner(
+                scheduler: $app->make(WakeupScheduler::class),
+            ));
+        }
         if ($this->app->bound('view')) {
             $this->app->make('view')->addNamespace('publication-admin', __DIR__.'/../resources/views');
         }

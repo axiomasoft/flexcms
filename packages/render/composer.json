@@ -27,7 +27,8 @@
             "module": "Flex\\Render\\RenderModule"
         },
         "flexcms": {
-            "layer": "cms"
+            "layer": "cms",
+            "kind": "module"
         }
     },
     "minimum-stability": "dev",

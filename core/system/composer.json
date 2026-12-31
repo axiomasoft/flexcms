@@ -28,7 +28,8 @@
             "module": "Flex\\System\\SystemModule"
         },
         "flexcms": {
-            "layer": "platform"
+            "layer": "platform",
+            "kind": "module"
         }
     },
     "minimum-stability": "dev",

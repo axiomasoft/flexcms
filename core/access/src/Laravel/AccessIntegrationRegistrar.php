@@ -22,13 +22,12 @@ final class AccessIntegrationRegistrar implements PackageRegistrar
     #[Override]
     public function boot(Application $app): void
     {
-        $options = $app->make(AuthOptions::class);
         if (! $app->bound(AzGuard::class)) {
             return;
         }
 
         $source = $app->make(ModuleManifestPermissionSource::class);
-        $app->make(AzGuard::class)->configurePanel($options->panel, static function (PanelBuilder $builder) use ($source): void {
+        $app->make(AzGuard::class)->configurePanels(static function (PanelBuilder $builder) use ($source): void {
             $builder->permissions([$source]);
         });
     }

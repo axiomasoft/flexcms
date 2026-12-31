@@ -26,7 +26,8 @@
             "module": "Flex\\Blocks\\BlocksModule"
         },
         "flexcms": {
-            "layer": "cms"
+            "layer": "cms",
+            "kind": "module"
         }
     },
     "minimum-stability": "dev",

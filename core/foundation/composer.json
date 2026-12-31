@@ -126,7 +126,8 @@
             ]
         },
         "flexcms": {
-            "layer": "foundation"
+            "layer": "foundation",
+            "kind": "module"
         }
     },
     "minimum-stability": "stable",

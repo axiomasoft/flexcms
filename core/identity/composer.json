@@ -31,7 +31,8 @@
             "module": "Flex\\Identity\\IdentityModule"
         },
         "flexcms": {
-            "layer": "platform"
+            "layer": "platform",
+            "kind": "module"
         }
     },
     "minimum-stability": "dev",

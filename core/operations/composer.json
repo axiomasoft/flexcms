@@ -85,7 +85,9 @@
             "dev-main": "2.0.x-dev"
         },
         "laravel": {
-            "providers": []
+            "providers": [
+                "Flex\\Operations\\OperationsServiceProvider"
+            ]
         },
         "packman": {
             "schema-version": 1,
@@ -112,7 +114,8 @@
             ]
         },
         "flexcms": {
-            "layer": "platform"
+            "layer": "platform",
+            "kind": "module"
         }
     }
 }

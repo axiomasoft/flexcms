@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Runtime\Bootstrap;
 
+use DomainException;
 use Flex\Runtime\Enums\RuntimeTopology;
 use Flex\Runtime\Http\ProblemExceptionHandler;
 use Flex\Runtime\Http\ProblemProjector;
@@ -61,6 +62,10 @@ final class OperationRuntimeBindings
                 is_string($rawTopology) && $rawTopology !== '' => RuntimeTopology::from($rawTopology),
                 default => RuntimeTopology::Classic,
             };
+
+            if (! $app->bound(PipelineHooks::class)) {
+                throw new DomainException('operation_pipeline_hooks_unbound');
+            }
 
             return new OperationPipeline(
                 $app->make(PipelineHooks::class),

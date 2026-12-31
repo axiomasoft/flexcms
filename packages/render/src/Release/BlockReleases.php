@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Flex\Render\Release;
 
-use DomainException;
 use Flex\Kernel\Support\AtomicFile;
 use Flex\Render\CompileBlocks;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Data\ReleaseInputs;
+use Flex\Render\Exceptions\BlockReleaseUnavailableException;
+use Illuminate\Contracts\Foundation\Application;
 
 /**
  * Compiled block releases of this deployment: one immutable registry file per release and a pointer to the
@@ -36,6 +37,12 @@ final readonly class BlockReleases
         return is_file($this->pointer());
     }
 
+    public static function isAvailable(Application $app): bool
+    {
+        return $app->resolved(BlockRegistry::class)
+            || ($app->bound(self::class) && $app->make(self::class)->hasActive());
+    }
+
     /** Loads the active release and verifies its sources, compiled views and public assets. */
     public function active(): BlockRegistry
     {
@@ -43,13 +50,13 @@ final readonly class BlockReleases
         $releaseId = is_array($pointer) ? ($pointer['releaseId'] ?? null) : null;
         $roots = is_array($pointer) ? ($pointer['rootMap'] ?? null) : null;
         if (! is_string($releaseId) || ! is_array($roots)) {
-            throw new DomainException('block_release_missing');
+            throw BlockReleaseUnavailableException::missing();
         }
 
         $rootMap = [];
         foreach ($roots as $alias => $root) {
             if (! is_string($alias) || ! is_string($root)) {
-                throw new DomainException('block_release_invalid_roots');
+                throw BlockReleaseUnavailableException::invalidRoots();
             }
             $rootMap[$alias] = $root;
         }

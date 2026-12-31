@@ -33,7 +33,8 @@
             "module": "Flex\\Extensions\\ExtensionsModule"
         },
         "flexcms": {
-            "layer": "platform"
+            "layer": "platform",
+            "kind": "module"
         }
     },
     "minimum-stability": "dev",
