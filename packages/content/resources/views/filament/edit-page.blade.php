@@ -83,12 +83,12 @@
             @if ($page->reviewedImage !== null)
                 <p>Отзыв использования закроет его во всех удержанных версиях. Отзыв источника закроет все его использования.</p>
                 @forelse ($page->reviewedImageUses() as $use)
-                    <div data-active-image-use="{{ $use['grant']['id'] }}">
+                    <div data-active-image-use="{{ $use['placement']['id'] }}">
                         @foreach ($use['locations'] as $location)
                             <p>{{ $location['nodeId'] }} · {{ $location['locale'] }} · {{ $location['instance'] }} · {{ $location['slot'] }}</p>
                         @endforeach
-                        <button type="button" wire:click="revokeImageUse(@js($use['grant']['id']))" wire:confirm="Отозвать это использование?">Отозвать использование</button>
-                        <button type="button" wire:click="revokeImageUse(@js($use['grant']['id']), true)" wire:confirm="Отозвать все использования источника?">Отозвать источник</button>
+                        <button type="button" wire:click="revokeImageUse(@js($use['placement']['id']))" wire:confirm="Отозвать это использование?">Отозвать использование</button>
+                        <button type="button" wire:click="revokeImageUse(@js($use['placement']['id']), true)" wire:confirm="Отозвать все использования источника?">Отозвать источник</button>
                     </div>
                 @empty
                     <p>Нет действующих опубликованных размещений.</p>

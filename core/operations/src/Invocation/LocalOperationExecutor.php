@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Flex\Operations\Invocation;
 
 use Closure;
-use Flex\Access\Access\Internal\PanelAccessChecker;
 use Flex\Access\Contracts\AccessChecker;
+use Flex\Access\Contracts\AccessDecider;
 use Flex\Access\Data\AccessDecision;
 use Flex\Operations\Invocation\Data\OperationContext;
 use Flex\Operations\Invocation\Enums\ExecutionMode;
@@ -90,7 +90,7 @@ final readonly class LocalOperationExecutor
             return $policy($context, $entityKey, $action);
         }
 
-        if ($this->accessChecker instanceof PanelAccessChecker) {
+        if ($this->accessChecker instanceof AccessDecider) {
             return $this->accessChecker->decide($context->principal, $entityKey, $action);
         }
 

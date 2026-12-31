@@ -14,7 +14,8 @@
         "flexcms/kernel": "^2.0",
         "laravel/framework": "^13.0",
         "php": ">=8.5 <8.7",
-        "psr/clock": "^1.0"
+        "psr/clock": "^1.0",
+        "flexcms/access": "^2.0"
     },
     "require-dev": {
         "ext-pdo": "*",

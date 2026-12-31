@@ -18,7 +18,6 @@ use Illuminate\Http\Request;
 use LogicException;
 use ReflectionProperty;
 use Symfony\Component\HttpFoundation\Response;
-use Tenant\Contracts\Runtime\TenantRuntime;
 use Tenant\Exceptions\Context\ContextDenied;
 use Tenant\Exceptions\Context\ContextRestoreFailed;
 use Tenant\Exceptions\Context\ContextUnavailable;
@@ -30,7 +29,6 @@ use Tenant\Exceptions\Verification\BindingMismatch;
 use Tenant\Exceptions\Verification\StaleIncarnation;
 use Tenant\Exceptions\Verification\StaleRoute;
 use Tenant\Laravel\Http\ContextRequestBoundary;
-use Tenant\Laravel\Internal\Boundary\ProcessBoundary;
 use Throwable;
 
 final readonly class ContextRequestBoundaryMiddleware
@@ -86,7 +84,7 @@ final readonly class ContextRequestBoundaryMiddleware
 
     /**
      * Executes streaming/download responses while the tenant frame stays active via ContextRequestBoundary::send(),
-     * routing any ChildHygienePoisonException (including post-stream cleanup leaks) straight to ProcessBoundary::stop().
+     * routing any ChildHygienePoisonException (including post-stream cleanup leaks) straight to fail-stop termination.
      *
      * @param  Closure(Request): Response  $next
      * @param  (Closure(Request, Response): void)|null  $onTerminate
@@ -312,12 +310,7 @@ final readonly class ContextRequestBoundaryMiddleware
         ChildHygienePoisonException $failure,
     ): never {
         error_log('fpm child hygiene poison pid='.(string) getmypid().' reason='.$failure->getMessage());
-        $prop = new ReflectionProperty(ContextRequestBoundary::class, 'runtime');
-        $runtime = $prop->getValue($boundary);
-        if ($runtime instanceof TenantRuntime) {
-            (new ProcessBoundary($runtime))->stop();
-        }
-        if (PHP_SAPI === 'fpm-fcgi' && function_exists('posix_kill')) {
+        if (in_array(PHP_SAPI, ['fpm-fcgi', 'litespeed', 'apache2handler'], true) && function_exists('posix_kill')) {
             $pid = getmypid();
             if ($pid !== false) {
                 posix_kill($pid, 9);

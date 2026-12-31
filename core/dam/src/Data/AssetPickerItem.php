@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Flex\Media\Filament;
+namespace Flex\Dam\Data;
 
-final readonly class MediaPickerItem
+/**
+ * Portable DTO representing a single asset item in an AssetPicker page.
+ */
+final readonly class AssetPickerItem
 {
     public function __construct(
         public string $fileId,

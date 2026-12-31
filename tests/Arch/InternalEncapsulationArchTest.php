@@ -30,10 +30,12 @@ final class InternalEncapsulationArchTest extends TestCase
         $violations = [];
 
         $targets = [];
-        $dirs = glob($root.'/packages/*', GLOB_ONLYDIR);
-        foreach ($dirs !== false ? $dirs : [] as $dir) {
-            $rel = str_replace('\\', '/', substr($dir, strlen($root) + 1));
-            $targets[$rel] = $dir.'/src';
+        foreach (['core/*', 'packages/*'] as $pattern) {
+            $dirs = glob($root.'/'.$pattern, GLOB_ONLYDIR);
+            foreach ($dirs !== false ? $dirs : [] as $dir) {
+                $rel = str_replace('\\', '/', substr($dir, strlen($root) + 1));
+                $targets[$rel] = $dir.'/src';
+            }
         }
 
         foreach ($targets as $pkg => $src) {

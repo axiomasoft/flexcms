@@ -17,7 +17,10 @@
         "livewire/livewire": "^4.0",
         "axiomasoft/packman": "^0.1",
         "axiomasoft/packman-modules": "^0.1",
-        "axiomasoft/packman-schema": "^0.1"
+        "axiomasoft/packman-schema": "^0.1",
+        "flexcms/dam": "^2.0",
+        "flexcms/panels": "^2.0",
+        "flexcms/schema": "^2.0"
     },
     "autoload": {
         "psr-4": {

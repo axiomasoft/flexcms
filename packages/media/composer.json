@@ -15,7 +15,8 @@
         "axiomasoft/packman": "^0.1",
         "axiomasoft/packman-modules": "^0.1",
         "axiomasoft/packman-schema": "^0.1",
-        "axiomasoft/vaulter-media": "^1.0"
+        "axiomasoft/vaulter-media": "^1.0",
+        "flexcms/panels": "^2.0"
     },
     "autoload": {
         "psr-4": {

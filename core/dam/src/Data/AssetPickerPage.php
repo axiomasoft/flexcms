@@ -2,11 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Flex\Media\Filament;
+namespace Flex\Dam\Data;
 
-final readonly class MediaPickerPage
+/**
+ * Paginated result returned by AssetPicker::page().
+ */
+final readonly class AssetPickerPage
 {
-    /** @param list<MediaPickerItem> $items */
+    /** @param list<AssetPickerItem> $items */
     public function __construct(
         public array $items,
         public ?string $next = null,
@@ -16,7 +19,7 @@ final readonly class MediaPickerPage
     public function toLegacyArray(): array
     {
         return [
-            'items' => array_map(static fn (MediaPickerItem $i): array => $i->toLegacyArray(), $this->items),
+            'items' => array_map(static fn (AssetPickerItem $i): array => $i->toLegacyArray(), $this->items),
             'next' => $this->next,
         ];
     }

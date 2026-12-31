@@ -9,7 +9,7 @@ use Throwable;
 
 /**
  * Raised when a reused PHP-FPM child fails exit hygiene checks and must be
- * physically terminated via ProcessBoundary::stop() before serving another request.
+ * physically terminated (exit 70 / SIGKILL) before serving another request.
  */
 final class ChildHygienePoisonException extends RuntimeException
 {

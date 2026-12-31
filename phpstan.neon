@@ -42,12 +42,16 @@ parameters:
         - core/dam/src/Console
         - core/dam/src/Contracts/AssetConversionResolver.php
         - core/dam/src/Contracts/AssetManager.php
+        - core/dam/src/Contracts/AssetPicker.php
         - core/dam/src/Contracts/AssetUsageProvider.php
         - core/dam/src/Contracts/DeletionBlocker.php
         - core/dam/src/Contracts/ImageProcessor.php
         - core/dam/src/Dam
         - core/dam/src/Data/AssetConversionRecord.php
         - core/dam/src/Data/AssetPage.php
+        - core/dam/src/Data/AssetPickerItem.php
+        - core/dam/src/Data/AssetPickerPage.php
+        - core/dam/src/Data/AssetPlacementUse.php
         - core/dam/src/Data/AssetRecord.php
         - core/dam/src/Data/AssetUpload.php
         - core/dam/src/Data/AssetUsage.php

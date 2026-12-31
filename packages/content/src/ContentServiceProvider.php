@@ -19,6 +19,7 @@ use Flex\Content\Documents\CollectReferences;
 use Flex\Content\Documents\DocumentManager;
 use Flex\Content\Documents\ValidateDocument;
 use Flex\Content\Editing\ImpactPreview;
+use Flex\Content\Editing\MediaPickerController;
 use Flex\Content\Editing\NoopPrepareImages;
 use Flex\Content\Editing\NoopSaveTransportHook;
 use Flex\Content\Editing\PageDraftMapper;
@@ -42,6 +43,8 @@ use Flex\Content\Preview\BlockPreviewRegistry;
 use Flex\Content\Preview\IssuePreview;
 use Flex\Content\Preview\PreviewTicketStore;
 use Flex\Content\Preview\ResolveSelection;
+use Flex\Dam\Contracts\AssetPicker;
+use Flex\Dam\Revocation\RevokeAsset;
 use Flex\Extensions\Contracts\DocumentPlacementPort;
 use Flex\Kernel\Runtime\WorkerStateRegistry;
 use Flex\Panels\Registries\PanelContributionRegistry;
@@ -182,6 +185,12 @@ final class ContentServiceProvider extends ServiceProvider
         ));
         $this->app->bind(SavePageDraftOperation::class, static fn (Application $app): SavePageDraftOperation => new SavePageDraftOperation(
             saveDraft: $app->make(SaveDraft::class),
+        ));
+        $this->app->bind(MediaPickerController::class, static fn (Application $app): MediaPickerController => new MediaPickerController(
+            picker: $app->bound(AssetPicker::class) ? $app->make(AssetPicker::class) : null,
+            revoke: $app->bound(RevokeAsset::class) ? $app->make(RevokeAsset::class) : null,
+            accessChecker: $app->bound(AccessChecker::class) ? $app->make(AccessChecker::class) : null,
+            prepareImages: $app->bound(PrepareImages::class) ? $app->make(PrepareImages::class) : null,
         ));
         $this->app->scoped(SavePageSeoOperation::class, static fn (Application $app): SavePageSeoOperation => new SavePageSeoOperation(
             connection: $app->make(ConnectionInterface::class),

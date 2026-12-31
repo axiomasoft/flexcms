@@ -7,6 +7,7 @@ namespace Flex\Media;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Dam\Contracts\AssetConversionResolver;
 use Flex\Dam\Contracts\AssetManager;
+use Flex\Dam\Contracts\AssetPicker;
 use Flex\Dam\Contracts\AssetUsageProvider;
 use Flex\Dam\Events\AssetRevoked;
 use Flex\Media\Delivery\CdnPurgeAdapter;
@@ -112,6 +113,7 @@ final class MediaServiceProvider extends ServiceProvider
             placements: $app->make(PlacementRepository::class),
             urls: $app->make(MediaUrlBuilder::class),
         ));
+        $this->app->scoped(AssetPicker::class, static fn (Application $app): AssetPicker => $app->make(MediaPicker::class));
 
         if (class_exists(PanelContributionRegistry::class)) {
             $this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry): void {

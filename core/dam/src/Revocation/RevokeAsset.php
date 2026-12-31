@@ -24,6 +24,10 @@ use stdClass;
  */
 final readonly class RevokeAsset
 {
+    public const string PERMISSION_ENTITY = 'media.asset';
+
+    public const string PERMISSION_ACTION = 'revoke';
+
     public function __construct(
         private ConnectionInterface $connection,
         private ClockInterface $clock,
