@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** R-13 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, and R-12 are done).
+**Next node:** R-07 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, R-12, and R-13 are done).
 
 ## Coverage
 
@@ -189,3 +189,11 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Added `AuthorizesPage` + `$azguardKey` to `DeveloperCluster`, `SettingsCluster`, and `PublicationCluster`; registered `BladeHeroiconsServiceProvider` in `Compositions::uiProviders()` and added `blade-ui-kit/blade-heroicons` alongside `blade-ui-kit/blade-icons` in `composer-dependency-analyser.php`; declared the 12 resource `->abilities([...])` on `AzGuardPlugin::make()` while keeping `enforce(true)` on both plugins; removed unused `->databaseNotifications()` from `AdminPanelProvider` (FlexCMS uses `core/notifications`).
 - Updated `ProbeInstall` to verify Filament 5 `/admin/login` (200 with login form), `/admin` (302), and `foreign.invalid/admin/login` (404/421) over real `php-fpm`.
 - Verified by `SiteRequestContextTest` (8/8, including deactivated staff 403 and site-scoped `/admin/pages` 200), `FullInstallerTest`, `AdminPanelPluginArchitectureTest`, `AzGuardPluginEnabledTest`, `route:cache`/`route:clear`, `vendor-verify`, full `qa` (402 unit, 66 arch, 14 integration, 3 octane), and full `pg` (210/210, 5,974 assertions).
+
+### R-13: Shipped themes, compiled blocks in edition builds, and 503 without active release (f003ae2d)
+
+- Moved the demo `studio.pickup-points` override and theme `defaults` entries out of shipped `themes/{agency,showcase}` into `examples/studio-pickup-demo/themes/{agency,showcase}`, leaving only token palettes in shipped themes; updated `bench/src/{CompileBlocksBench,RenderPageBench,ValidateDocumentBench}.php` and `tests/Feature/Content/ContentTestCase.php`.
+- Pinned vendored `@themeply/css` defaults in `packages/render/config/flex-render.php`, allowed `'agency'` profile in `CompileBlocks`, made `BlockSources` deterministic and `BlockReleases` store relocatable sorted relative root paths in `active.php`.
+- Registered `flex:blocks:compile` via `RuntimeConfigGate::allowBuildCommand()` and wired `modules:compile` (with `APP_ENV=testing`) + `flex:blocks:compile` into `tools/release/build-editions.php` for both `cms` and `agency`; updated `FullInstallerTest` to verify the pre-compiled release directly from `application.zip`.
+- Added `BlockReleaseUnavailableException::render()` returning `503 release_unavailable` (problem+json for API/content/MCP, HTML for public pages) and required `BlockRegistry` in `PublicationServiceProvider`'s `ReadPage::class` binding so `/api/v1/page` fails closed with `503 release_unavailable` when no release is active.
+- Verified by `BlockReleaseCommandTest` (5/5, 89 assertions), `FullInstallerTest`, reproducible builds (`editions/cms` and `editions/agency` bit-for-bit identical via `compare-editions.php`), `phpbench` (16/16), `route:cache`/`route:clear`, `vendor-verify`, full `qa` (402 unit, 66 arch, 14 integration, 3 octane), and full `pg` (212/212, 6,023 assertions).
