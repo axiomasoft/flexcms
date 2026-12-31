@@ -19,7 +19,7 @@ use Flex\ImportExport\Internal\Export\CurrentExportSchema;
 use Flex\ImportExport\Internal\Export\SealedExportParts;
 use Flex\ImportExport\Internal\SessionIdentity;
 use Flex\ImportExport\Internal\SessionRuntime;
-use Flex\ImportExport\Internal\Value;
+use Flex\Kernel\Support\TypedValue;
 use Illuminate\Database\Connection;
 use Override;
 use Packman\Attributes\Internal;
@@ -48,7 +48,7 @@ final readonly class SqlTransferResultReader implements TransferResultReader
             Validation::unsignedInteger(value: $afterOrdinal, name: 'transfer failure cursor');
         }
 
-        if (Value::field(row: $job, name: 'mode') === 'export') {
+        if (TypedValue::field(row: $job, name: 'mode') === 'export') {
             $this->publishedExport(scope: $scope, ref: $ref);
 
             return ['records' => [], 'next' => null];
@@ -68,12 +68,12 @@ final readonly class SqlTransferResultReader implements TransferResultReader
         $records = [];
 
         foreach ($page as $row) {
-            $error = $row->error === null ? [] : json_decode(Value::text($row->error), true);
+            $error = $row->error === null ? [] : json_decode(TypedValue::text($row->error), true);
             $code = is_array($error) ? $error['code'] ?? null : null;
             $path = is_array($error) ? $error['path'] ?? null : null;
 
             $records[] = [
-                'ordinal' => Value::text($row->ordinal),
+                'ordinal' => TypedValue::text($row->ordinal),
                 'code' => is_string($code) && preg_match('/\A[A-Za-z][A-Za-z0-9_.:-]{0,127}\z/D', $code) === 1 ? $code : 'rowFailed',
                 'path' => is_string($path) && strlen($path) <= 512 && preg_match('/\A(?:\/(?:[^~\x00-\x1f\x7f]|~[01])*)*\z/Du', $path) === 1 ? $path : null,
             ];
@@ -92,21 +92,21 @@ final readonly class SqlTransferResultReader implements TransferResultReader
     {
         $job = $this->authorize(scope: $scope, ref: $ref);
 
-        if (Value::field(row: $job, name: 'mode') === 'export') {
+        if (TypedValue::field(row: $job, name: 'mode') === 'export') {
             return $this->publishedExport(scope: $scope, ref: $ref);
         }
-        $cursor = json_decode(Value::text(Value::field(row: $job, name: 'cursor')), true);
-        $stats = json_decode(Value::text(Value::field(row: $job, name: 'stats')), true);
+        $cursor = json_decode(TypedValue::text(TypedValue::field(row: $job, name: 'cursor')), true);
+        $stats = json_decode(TypedValue::text(TypedValue::field(row: $job, name: 'stats')), true);
 
         return [
-            'id' => Value::text(Value::field(row: $job, name: 'id')),
-            'state' => Value::text(Value::field(row: $job, name: 'state')),
-            'mode' => Value::text(Value::field(row: $job, name: 'mode')),
-            'checkpointSequence' => Value::text(Value::field(row: $job, name: 'checkpoint_seq')),
+            'id' => TypedValue::text(TypedValue::field(row: $job, name: 'id')),
+            'state' => TypedValue::text(TypedValue::field(row: $job, name: 'state')),
+            'mode' => TypedValue::text(TypedValue::field(row: $job, name: 'mode')),
+            'checkpointSequence' => TypedValue::text(TypedValue::field(row: $job, name: 'checkpoint_seq')),
             'cursor' => is_array($cursor) ? [
-                'ordinal' => isset($cursor['ordinal']) ? Value::text($cursor['ordinal']) : '0',
+                'ordinal' => isset($cursor['ordinal']) ? TypedValue::text($cursor['ordinal']) : '0',
                 'boundaryByteOffset' => array_key_exists('boundaryByteOffset', $cursor) && $cursor['boundaryByteOffset'] !== null
-                    ? Value::text($cursor['boundaryByteOffset'])
+                    ? TypedValue::text($cursor['boundaryByteOffset'])
                     : null,
             ] : ['ordinal' => '0', 'boundaryByteOffset' => null],
             'stats' => is_array($stats) ? $stats : [],
@@ -137,7 +137,7 @@ final readonly class SqlTransferResultReader implements TransferResultReader
         $this->runtime?->assertTransfer($ref->id);
         $job = $this->connection->table('xfer_jobs')->where('id', $ref->id)->first();
 
-        if ($job === null || ! hash_equals(Value::text($job->restore_epoch), $scope->restoreEpoch)) {
+        if ($job === null || ! hash_equals(TypedValue::text($job->restore_epoch), $scope->restoreEpoch)) {
             throw new ImportUnavailable('Transfer result is not available under the current authority.');
         }
 

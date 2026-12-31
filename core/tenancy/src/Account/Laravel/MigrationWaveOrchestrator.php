@@ -7,7 +7,7 @@ namespace Flex\Tenancy\Account\Laravel;
 use Closure;
 use Flex\Foundation\Context\Contracts\TenancyManager;
 use Flex\Foundation\Context\Data\AccountRef;
-use Flex\Tenancy\Account\Internal\DatabaseValue;
+use Flex\Kernel\Support\TypedValue;
 use Flex\Tenancy\Account\Internal\Models\Account;
 use Flex\Tenancy\Account\Internal\Models\AccountSchemaState;
 use Flex\Tenancy\Provisioning\Contracts\TemplateIntegrityChecks;
@@ -87,7 +87,7 @@ final readonly class MigrationWaveOrchestrator
 
         foreach ($accountsWithoutState as $accountId) {
             AccountSchemaState::query()->create([
-                'account_id' => DatabaseValue::text($accountId),
+                'account_id' => TypedValue::text($accountId, strictString: true),
                 'current_version' => 0,
                 'target_version' => $batch->to_version,
                 'status' => 'ok',
@@ -122,9 +122,9 @@ final readonly class MigrationWaveOrchestrator
         }
 
         $accountRef = new AccountRef(
-            id: DatabaseValue::text($accountRow->id),
-            slug: DatabaseValue::text($accountRow->slug ?? ''),
-            status: DatabaseValue::text($accountRow->status),
+            id: TypedValue::text($accountRow->id, strictString: true),
+            slug: TypedValue::text($accountRow->slug ?? '', strictString: true),
+            status: TypedValue::text($accountRow->status, strictString: true),
             features: [],
             limits: [],
         );

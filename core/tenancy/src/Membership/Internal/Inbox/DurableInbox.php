@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Flex\Tenancy\Membership\Internal\Inbox;
 
+use Flex\Kernel\Support\TypedValue;
 use Flex\Tenancy\Membership\Exceptions\InboxConflict;
-use Flex\Tenancy\Membership\Internal\DatabaseValue;
 use Flex\Tenancy\Membership\Internal\Transport\MembershipTrigger;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Internal;
@@ -45,7 +45,7 @@ final readonly class DurableInbox
                 bindings: ['event_id' => $trigger->eventId],
             );
 
-            if (! hash_equals(DatabaseValue::text(DatabaseValue::row($existing)->logical_digest), $trigger->logicalDigest())) {
+            if (! hash_equals(TypedValue::text(TypedValue::row($existing)->logical_digest, strictString: true), $trigger->logicalDigest())) {
                 throw new InboxConflict('Conflicting logical event ID reuse.');
             }
 

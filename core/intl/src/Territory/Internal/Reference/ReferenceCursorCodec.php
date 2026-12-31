@@ -6,7 +6,7 @@ namespace Flex\Intl\Territory\Internal\Reference;
 
 use Flex\Intl\Territory\Data\GeographyQuery;
 use Flex\Intl\Territory\Data\ReferenceCursor;
-use Flex\Intl\Territory\Internal\Value;
+use Flex\Kernel\Support\TypedValue;
 use InvalidArgumentException;
 use JsonException;
 use Packman\Attributes\Internal;
@@ -35,9 +35,9 @@ final readonly class ReferenceCursorCodec
             schema: 'reference-cursor/1',
             snapshotId: $snapshotId,
             queryHash: $queryHash,
-            lastNormalizedName: Value::text($position['normalizedName'] ?? ''),
-            lastNamespace: Value::text($position['namespace'] ?? ''),
-            lastSourceId: Value::text($position['sourceId'] ?? ''),
+            lastNormalizedName: TypedValue::text($position['normalizedName'] ?? ''),
+            lastNamespace: TypedValue::text($position['namespace'] ?? ''),
+            lastSourceId: TypedValue::text($position['sourceId'] ?? ''),
             proof: $proof,
         );
     }

@@ -11,6 +11,7 @@ use Flex\Foundation\Context\Contracts\CurrentWorkScope;
 use Flex\Foundation\Context\Contracts\ProviderEffectLedger;
 use Flex\Foundation\Context\Data\ProviderEffectRef;
 use Flex\Foundation\Data\Data\DataScope;
+use Flex\Kernel\Support\TypedValue;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Query\Builder;
 use InvalidArgumentException;
@@ -132,10 +133,10 @@ final readonly class WebhookRetention
     {
         $ids = [];
         foreach ($rows as $row) {
-            if (DatabaseValue::field(row: $row, name: 'provider_ticket') !== null) {
+            if (TypedValue::field(row: $row, name: 'provider_ticket') !== null) {
                 $effect = new ProviderEffectRef(
                     accountId: $scope->accountId, accountIncarnation: $scope->accountIncarnation, workspaceId: $scope->workspaceId, owner: WebhookWork::Owner,
-                    providerNamespace: 'webhook.'.hash('sha256', DatabaseValue::text(DatabaseValue::field(row: $row, name: 'endpoint_snapshot'))), effectKey: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'effect_key')),
+                    providerNamespace: 'webhook.'.hash('sha256', TypedValue::text(TypedValue::field(row: $row, name: 'endpoint_snapshot'), strictString: true)), effectKey: TypedValue::text(TypedValue::field(row: $row, name: 'effect_key'), strictString: true),
                 );
                 $status = ($this->providerLedger)()->inspect($effect);
 
@@ -144,7 +145,7 @@ final readonly class WebhookRetention
                 }
             }
 
-            $ids[] = DatabaseValue::text(DatabaseValue::field(row: $row, name: 'id'));
+            $ids[] = TypedValue::text(TypedValue::field(row: $row, name: 'id'), strictString: true);
         }
 
         return $ids;

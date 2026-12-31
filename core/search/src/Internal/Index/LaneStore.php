@@ -8,9 +8,9 @@ use Flex\Foundation\Context\Contracts\CurrentWorkScope;
 use Flex\Foundation\Data\Data\DataScope;
 use Flex\Foundation\Data\Data\EntityHandle;
 use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Kernel\Support\TypedValue;
 use Flex\Search\Index\Contracts\ActiveGenerations;
 use Flex\Search\Index\Data\IndexTarget;
-use Flex\Search\Internal\Value;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Query\Builder;
@@ -87,13 +87,13 @@ final readonly class LaneStore implements ActiveGenerations
 
     public static function generation(ConnectionInterface $db, stdClass $lane, int $number): Builder
     {
-        return $db->table(self::GENERATIONS)->where('lane_key', Value::text($lane->lane_key))->where('generation', $number);
+        return $db->table(self::GENERATIONS)->where('lane_key', TypedValue::text($lane->lane_key))->where('generation', $number);
     }
 
     public function target(DataScope $scope, EntityHandle $entity, stdClass $generation): IndexTarget
     {
-        return new IndexTarget(scope: $scope, entity: $entity, backend: $this->backend, cluster: $this->cluster, generation: Value::integer($generation->generation),
-            uid: Value::text($generation->uid), mappingDigest: Value::text($generation->mapping_digest), allocationId: Value::text($generation->allocation_id));
+        return new IndexTarget(scope: $scope, entity: $entity, backend: $this->backend, cluster: $this->cluster, generation: TypedValue::integer($generation->generation),
+            uid: TypedValue::text($generation->uid), mappingDigest: TypedValue::text($generation->mapping_digest), allocationId: TypedValue::text($generation->allocation_id));
     }
 
     public function active(DataScope $scope, EntityHandle $entity): ?IndexTarget

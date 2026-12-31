@@ -7,7 +7,7 @@ namespace Flex\Tenancy\Integration\Internal\Wakeup;
 use DateTimeImmutable;
 use Flex\Foundation\Context\Data\TenantContext;
 use Flex\Foundation\Scheduling\Contracts\WakeupScheduleHint;
-use Flex\Tenancy\Integration\Internal\DatabaseValue;
+use Flex\Kernel\Support\TypedValue;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\ConnectionResolverInterface;
 use Packman\Attributes\Internal;
@@ -55,14 +55,14 @@ final readonly class RootRegistryWakeupHint implements WakeupScheduleHint
                     return;
                 }
 
-                $currentFireAt = new DateTimeImmutable(DatabaseValue::text($hint->next_fire_at));
+                $currentFireAt = new DateTimeImmutable(TypedValue::text($hint->next_fire_at, strictString: true));
 
                 $this->root()->table('root_wakeup_hints')
                     ->where('account_id', $context->account->id)
                     ->where('hint_revision', $hint->hint_revision)
                     ->update([
                         'next_fire_at' => min($currentFireAt, $fireAt),
-                        'hint_revision' => DatabaseValue::integer($hint->hint_revision) + 1,
+                        'hint_revision' => TypedValue::integer($hint->hint_revision) + 1,
                         'updated_at' => $now,
                     ]);
             });

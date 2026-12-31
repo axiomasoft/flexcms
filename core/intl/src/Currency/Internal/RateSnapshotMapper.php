@@ -6,6 +6,7 @@ namespace Flex\Intl\Currency\Internal;
 
 use DateTimeImmutable;
 use Flex\Intl\Currency\Data\RateSnapshot;
+use Flex\Kernel\Support\TypedValue;
 use Packman\Attributes\Internal;
 use stdClass;
 
@@ -15,17 +16,17 @@ final class RateSnapshotMapper
     public static function fromRow(stdClass $row): RateSnapshot
     {
         return new RateSnapshot(
-            schema: Value::text($row->schema_version),
-            base: Value::text($row->base),
-            quote: Value::text($row->quote),
-            rateDecimal: Value::text($row->rate_decimal),
-            validOn: Value::text($row->valid_on),
-            observedAt: new DateTimeImmutable(Value::text($row->observed_at)),
-            source: Value::text($row->source),
-            publicationId: Value::text($row->publication_id),
-            publicationRevision: Value::text($row->publication_revision),
-            payloadSha256: Value::text($row->payload_hash),
-            id: Value::text($row->id),
+            schema: TypedValue::text($row->schema_version),
+            base: TypedValue::text($row->base),
+            quote: TypedValue::text($row->quote),
+            rateDecimal: TypedValue::text($row->rate_decimal),
+            validOn: TypedValue::text($row->valid_on),
+            observedAt: new DateTimeImmutable(TypedValue::text($row->observed_at)),
+            source: TypedValue::text($row->source),
+            publicationId: TypedValue::text($row->publication_id),
+            publicationRevision: TypedValue::text($row->publication_revision),
+            payloadSha256: TypedValue::text($row->payload_hash),
+            id: TypedValue::text($row->id),
         );
     }
 

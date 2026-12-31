@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Flex\Tenancy\Laravel\Commands;
 
+use Flex\Kernel\Support\TypedValue;
 use Flex\Tenancy\Account\Internal\PendingPool;
 use Flex\Tenancy\Laravel\Support\TenancyOptions;
-use Flex\Tenancy\Provisioning\Internal\DatabaseValue;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Packman\Attributes\Internal;
@@ -39,7 +39,7 @@ final class PendingCreateCommand extends Command
                 ->all();
 
         foreach ($clusters as $id) {
-            $id = DatabaseValue::text($id);
+            $id = TypedValue::text($id, strictString: true);
             $count = $explicitCount ?? $this->topUpCount(centralConnection: $centralConnection, pool: $pool, clusterId: $id);
 
             if ($count <= 0) {
@@ -56,7 +56,7 @@ final class PendingCreateCommand extends Command
 
     private function topUpCount(string $centralConnection, PendingPool $pool, string $clusterId): int
     {
-        $poolSize = DatabaseValue::integer(DB::connection($centralConnection)
+        $poolSize = TypedValue::integer(DB::connection($centralConnection)
             ->table('root_clusters')
             ->where('id', $clusterId)
             ->value('pending_pool_size') ?? 0);

@@ -17,6 +17,7 @@ use Flex\Foundation\Foundation\Data\ReferencePage;
 use Flex\Foundation\Foundation\Exceptions\LifecycleBlocked;
 use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
 use Flex\Foundation\Foundation\Laravel\SqlReferenceInventory;
+use Flex\Kernel\Support\TypedValue;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Query\Builder;
 use Packman\Attributes\Internal;
@@ -50,7 +51,7 @@ final readonly class MediaModuleReferences implements ModuleTableReferences, Ref
                     return new LifecycleBlocker(owner: $this->owner(), resourceKind: 'media-file', resourceId: $id, scope: $scope, requiredAction: 'remove-or-rebind-reference');
                 }
 
-                return $this->action(scope: $scope, file: $id, version: Value::integer($row['version']), hash: Value::text($row['sha256']));
+                return $this->action(scope: $scope, file: $id, version: TypedValue::integer($row['version']), hash: TypedValue::text($row['sha256']));
             }],
             'med_relations' => [$tenant, ['entity_handle']],
             'med_operations' => [$tenant, ['profile_key', 'profile_digest', 'source_version', 'kind', 'state'], function (array $row, string $id) use ($scope, $own): ?LifecycleBlocker {
@@ -89,7 +90,7 @@ final readonly class MediaModuleReferences implements ModuleTableReferences, Ref
         $this->current->assert(scope: $scope, connection: $this->connections->connection());
         $file = $this->rows(table: 'med_files', scope: $scope)->where('id', $action->resourceId)->firstOrFail();
 
-        if (get_object_vars($action) !== get_object_vars($this->action(scope: $scope, file: Value::text($file->id), version: Value::integer($file->version), hash: Value::text($file->sha256)))) {
+        if (get_object_vars($action) !== get_object_vars($this->action(scope: $scope, file: TypedValue::text($file->id), version: TypedValue::integer($file->version), hash: TypedValue::text($file->sha256)))) {
             throw new LifecycleBlocked('Media namespace, content or file version changed.');
         }
         $evidence = $this->rows(table: 'med_operations', scope: $scope)->where('operation_key', $action->effectKey)->where('file_id', $action->resourceId)
@@ -103,7 +104,7 @@ final readonly class MediaModuleReferences implements ModuleTableReferences, Ref
             throw new LifecycleBlocked('Released Media references reappeared.');
         }
 
-        return new CleanupReceipt(action: $action, evidence: Value::text($evidence));
+        return new CleanupReceipt(action: $action, evidence: TypedValue::text($evidence));
     }
 
     public function cleanup(DataScope $scope, CleanupAction $action): CleanupReceipt
@@ -129,12 +130,12 @@ final readonly class MediaModuleReferences implements ModuleTableReferences, Ref
             $released = [];
 
             if ($file->blob_id !== null) {
-                $released[] = [Value::text($file->blob_id), 'corex.media.file', $action->resourceId];
+                $released[] = [TypedValue::text($file->blob_id), 'corex.media.file', $action->resourceId];
             }
             $conversions = $this->rows(table: 'med_conversions', scope: $scope)->where('file_id', $action->resourceId);
             foreach ((clone $conversions)->orderBy('id')->lockForUpdate()->get() as $conversion) {
                 if ($conversion->blob_id !== null) {
-                    $released[] = [Value::text($conversion->blob_id), 'corex.media.conversion', (string) Value::integer($conversion->id)];
+                    $released[] = [TypedValue::text($conversion->blob_id), 'corex.media.conversion', (string) TypedValue::integer($conversion->id)];
                 }
             }
             foreach ($released as [$id, $owner, $reference]) {

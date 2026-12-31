@@ -13,6 +13,7 @@ use Flex\Foundation\Data\Data\DataScope;
 use Flex\Foundation\Data\Laravel\JsonDocuments;
 use Flex\Foundation\Foundation\Contracts\ReferenceAdmission;
 use Flex\Foundation\Foundation\Data\ModuleRef;
+use Flex\Kernel\Support\TypedValue;
 use Flex\Operations\Bulk\Contracts\BulkOperationStore;
 use Flex\Operations\Bulk\Data\BulkCheckpoint;
 use Flex\Operations\Bulk\Data\BulkOperation;
@@ -161,12 +162,12 @@ final readonly class SqlBulkOperationStore implements BulkOperationStore
                 : $status;
             $leaseUntil = $now->add(new DateInterval("PT{$this->leaseSeconds}S"));
             $changed = $this->connection->table(self::Table)
-                ->where('id', DatabaseValue::text(DatabaseValue::field(row: $row, name: 'id')))
+                ->where('id', TypedValue::text(TypedValue::field(row: $row, name: 'id')))
                 ->where('status', $status->value)
-                ->where('revision', DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'revision')))
+                ->where('revision', TypedValue::integer(TypedValue::field(row: $row, name: 'revision')))
                 ->update([
                     'status' => $nextStatus->value,
-                    'revision' => DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'revision')) + 1,
+                    'revision' => TypedValue::integer(TypedValue::field(row: $row, name: 'revision')) + 1,
                     'lease_owner' => $worker,
                     'lease_until' => $leaseUntil,
                     'attempt' => $operation->attempt + 1,
@@ -177,7 +178,7 @@ final readonly class SqlBulkOperationStore implements BulkOperationStore
                 throw new RuntimeException('Bulk claim lost its compare-and-swap fence.');
             }
 
-            return $this->operation($this->requiredRow(DatabaseValue::text(DatabaseValue::field(row: $row, name: 'id'))));
+            return $this->operation($this->requiredRow(TypedValue::text(TypedValue::field(row: $row, name: 'id'))));
         }, $this->transactionAttempts());
     }
 
@@ -219,7 +220,7 @@ final readonly class SqlBulkOperationStore implements BulkOperationStore
                 return false;
             }
 
-            $leaseUntil = $this->date(DatabaseValue::field(row: $row, name: 'lease_until'));
+            $leaseUntil = $this->date(TypedValue::field(row: $row, name: 'lease_until'));
 
             if ($leaseUntil === null || $leaseUntil <= $now) {
                 return false;
@@ -365,7 +366,7 @@ final readonly class SqlBulkOperationStore implements BulkOperationStore
     {
         return hash_equals(
             JsonCanonical::encode($this->scopeCodec->encode($scope)),
-            JsonCanonical::encode($this->scopeArray(DatabaseValue::field(row: $row, name: 'scope'))),
+            JsonCanonical::encode($this->scopeArray(TypedValue::field(row: $row, name: 'scope'))),
         );
     }
 
@@ -420,51 +421,51 @@ final readonly class SqlBulkOperationStore implements BulkOperationStore
     private function operation(object $row): BulkOperation
     {
         $definition = new BulkOperationDefinition(
-            id: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'id')),
-            submissionId: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'submission_id')),
-            operationId: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'operation_id')),
-            major: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'major')),
-            contractHash: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'contract_hash')),
-            encodedScope: $this->canonicalScopeArray(DatabaseValue::field(row: $row, name: 'scope')),
-            actorId: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'actor_id')),
-            clientId: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'client_id')),
-            extensionStamp: JsonDocuments::capture($this->objectArray(value: DatabaseValue::field(row: $row, name: 'extension_stamp'), name: 'extension stamp')),
+            id: TypedValue::text(TypedValue::field(row: $row, name: 'id')),
+            submissionId: TypedValue::text(TypedValue::field(row: $row, name: 'submission_id')),
+            operationId: TypedValue::text(TypedValue::field(row: $row, name: 'operation_id')),
+            major: TypedValue::text(TypedValue::field(row: $row, name: 'major')),
+            contractHash: TypedValue::text(TypedValue::field(row: $row, name: 'contract_hash')),
+            encodedScope: $this->canonicalScopeArray(TypedValue::field(row: $row, name: 'scope')),
+            actorId: TypedValue::text(TypedValue::field(row: $row, name: 'actor_id')),
+            clientId: TypedValue::text(TypedValue::field(row: $row, name: 'client_id')),
+            extensionStamp: JsonDocuments::capture($this->objectArray(value: TypedValue::field(row: $row, name: 'extension_stamp'), name: 'extension stamp')),
             inputRef: JsonDocuments::capture($this->inputReference($row)),
-            rowLimit: DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'row_limit')),
-            timeLimitSeconds: DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'time_limit_seconds')),
+            rowLimit: TypedValue::integer(TypedValue::field(row: $row, name: 'row_limit')),
+            timeLimitSeconds: TypedValue::integer(TypedValue::field(row: $row, name: 'time_limit_seconds')),
         );
 
         return new BulkOperation(
             definition: $definition,
-            status: BulkOperationStatus::from(DatabaseValue::text(DatabaseValue::field(row: $row, name: 'status'))),
-            terminalStatus: DatabaseValue::field(row: $row, name: 'terminal_status') === null
+            status: BulkOperationStatus::from(TypedValue::text(TypedValue::field(row: $row, name: 'status'))),
+            terminalStatus: TypedValue::field(row: $row, name: 'terminal_status') === null
                 ? null
-                : BulkOperationStatus::from(DatabaseValue::text(DatabaseValue::field(row: $row, name: 'terminal_status'))),
-            revision: DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'revision')),
-            leaseOwner: DatabaseValue::field(row: $row, name: 'lease_owner') === null ? null : DatabaseValue::text(DatabaseValue::field(row: $row, name: 'lease_owner')),
-            leaseUntil: $this->date(DatabaseValue::field(row: $row, name: 'lease_until')),
-            cancelRequestedAt: $this->date(DatabaseValue::field(row: $row, name: 'cancel_requested_at')),
-            checkpoint: $this->checkpoint(DatabaseValue::field(row: $row, name: 'checkpoint')),
-            progress: JsonDocuments::capture($this->objectArray(value: DatabaseValue::field(row: $row, name: 'progress'), name: 'progress')),
-            resultRef: JsonDocuments::nullable($this->nullableObjectArray(value: DatabaseValue::field(row: $row, name: 'result_ref'), name: 'result reference')),
-            error: JsonDocuments::nullable($this->nullableObjectArray(value: DatabaseValue::field(row: $row, name: 'error'), name: 'error')),
-            attempt: DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'attempt')),
-            nextAttemptAt: $this->requiredDate(value: DatabaseValue::field(row: $row, name: 'next_attempt_at'), name: 'next attempt'),
-            createdAt: $this->requiredDate(value: DatabaseValue::field(row: $row, name: 'created_at'), name: 'created'),
-            finishedAt: $this->date(DatabaseValue::field(row: $row, name: 'finished_at')),
-            expiresAt: $this->date(DatabaseValue::field(row: $row, name: 'expires_at')),
-            ownerResultRef: $this->ownerRef(DatabaseValue::field(row: $row, name: 'owner_result_ref')),
-            failurePageRef: $this->ownerRef(DatabaseValue::field(row: $row, name: 'failure_page_ref')),
-            recoveryAttempts: DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'recovery_attempts')),
+                : BulkOperationStatus::from(TypedValue::text(TypedValue::field(row: $row, name: 'terminal_status'))),
+            revision: TypedValue::integer(TypedValue::field(row: $row, name: 'revision')),
+            leaseOwner: TypedValue::field(row: $row, name: 'lease_owner') === null ? null : TypedValue::text(TypedValue::field(row: $row, name: 'lease_owner')),
+            leaseUntil: $this->date(TypedValue::field(row: $row, name: 'lease_until')),
+            cancelRequestedAt: $this->date(TypedValue::field(row: $row, name: 'cancel_requested_at')),
+            checkpoint: $this->checkpoint(TypedValue::field(row: $row, name: 'checkpoint')),
+            progress: JsonDocuments::capture($this->objectArray(value: TypedValue::field(row: $row, name: 'progress'), name: 'progress')),
+            resultRef: JsonDocuments::nullable($this->nullableObjectArray(value: TypedValue::field(row: $row, name: 'result_ref'), name: 'result reference')),
+            error: JsonDocuments::nullable($this->nullableObjectArray(value: TypedValue::field(row: $row, name: 'error'), name: 'error')),
+            attempt: TypedValue::integer(TypedValue::field(row: $row, name: 'attempt')),
+            nextAttemptAt: $this->requiredDate(value: TypedValue::field(row: $row, name: 'next_attempt_at'), name: 'next attempt'),
+            createdAt: $this->requiredDate(value: TypedValue::field(row: $row, name: 'created_at'), name: 'created'),
+            finishedAt: $this->date(TypedValue::field(row: $row, name: 'finished_at')),
+            expiresAt: $this->date(TypedValue::field(row: $row, name: 'expires_at')),
+            ownerResultRef: $this->ownerRef(TypedValue::field(row: $row, name: 'owner_result_ref')),
+            failurePageRef: $this->ownerRef(TypedValue::field(row: $row, name: 'failure_page_ref')),
+            recoveryAttempts: TypedValue::integer(TypedValue::field(row: $row, name: 'recovery_attempts')),
         );
     }
 
     /** @return array<array-key, mixed> */
     private function inputReference(object $row): array
     {
-        $input = $this->objectArray(value: DatabaseValue::field(row: $row, name: 'input_ref'), name: 'input reference');
+        $input = $this->objectArray(value: TypedValue::field(row: $row, name: 'input_ref'), name: 'input reference');
 
-        if ($input === [] && DatabaseValue::field(row: $row, name: 'finished_at') !== null) {
+        if ($input === [] && TypedValue::field(row: $row, name: 'finished_at') !== null) {
             return ['kind' => 'expired'];
         }
 
@@ -582,7 +583,7 @@ final readonly class SqlBulkOperationStore implements BulkOperationStore
 
         return $value instanceof DateTimeInterface
             ? DateTimeImmutable::createFromInterface($value)
-            : new DateTimeImmutable(DatabaseValue::text($value));
+            : new DateTimeImmutable(TypedValue::text($value, strictString: true));
     }
 
     private function requiredDate(mixed $value, string $name): DateTimeImmutable

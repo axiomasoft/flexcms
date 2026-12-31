@@ -11,6 +11,7 @@ use Flex\Foundation\Data\Data\DataScope;
 use Flex\Foundation\Data\Laravel\JsonDocuments;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Kernel\Support\TypedValue;
 use Flex\Operations\Definition\Data\Operation;
 use Flex\Operations\Definition\Enums\OperationMode;
 use Flex\Operations\Errors\Enums\OperationsErrorCode;
@@ -119,7 +120,7 @@ final readonly class WebhookManagement
         $last = $hasMore ? $pageRows->last() : null;
         $page = CursorPageBuilder::assemble(
             items: array_values($items),
-            nextValues: $last === null ? null : [$this->instant(DatabaseValue::field(row: $last, name: 'created_at'))->format('Y-m-d\TH:i:s.uP'), DatabaseValue::text(DatabaseValue::field(row: $last, name: 'id'))],
+            nextValues: $last === null ? null : [$this->instant(TypedValue::field(row: $last, name: 'created_at'))->format('Y-m-d\TH:i:s.uP'), TypedValue::text(TypedValue::field(row: $last, name: 'id'), strictString: true)],
             codec: $this->cursors,
             registry: $registry,
             accountId: $scope->accountId,
@@ -155,13 +156,13 @@ final readonly class WebhookManagement
             ->orderBy('attempt')
             ->get()
             ->map(fn (object $row): array => [
-                'attempt' => DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'attempt')),
-                'duration_ms' => DatabaseValue::field(row: $row, name: 'duration_ms') === null ? null : DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'duration_ms')),
-                'error_code' => DatabaseValue::field(row: $row, name: 'error_code') === null ? null : DatabaseValue::text(DatabaseValue::field(row: $row, name: 'error_code')),
-                'finished_at' => DatabaseValue::field(row: $row, name: 'finished_at') === null ? null : $this->instant(DatabaseValue::field(row: $row, name: 'finished_at'))->format('Y-m-d\TH:i:s.uP'),
-                'http_status' => DatabaseValue::field(row: $row, name: 'http_status') === null ? null : DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'http_status')),
-                'outcome' => DatabaseValue::text(DatabaseValue::field(row: $row, name: 'outcome')),
-                'started_at' => $this->instant(DatabaseValue::field(row: $row, name: 'started_at'))->format('Y-m-d\TH:i:s.uP'),
+                'attempt' => TypedValue::integer(TypedValue::field(row: $row, name: 'attempt')),
+                'duration_ms' => TypedValue::field(row: $row, name: 'duration_ms') === null ? null : TypedValue::integer(TypedValue::field(row: $row, name: 'duration_ms')),
+                'error_code' => TypedValue::field(row: $row, name: 'error_code') === null ? null : TypedValue::text(TypedValue::field(row: $row, name: 'error_code'), strictString: true),
+                'finished_at' => TypedValue::field(row: $row, name: 'finished_at') === null ? null : $this->instant(TypedValue::field(row: $row, name: 'finished_at'))->format('Y-m-d\TH:i:s.uP'),
+                'http_status' => TypedValue::field(row: $row, name: 'http_status') === null ? null : TypedValue::integer(TypedValue::field(row: $row, name: 'http_status')),
+                'outcome' => TypedValue::text(TypedValue::field(row: $row, name: 'outcome'), strictString: true),
+                'started_at' => $this->instant(TypedValue::field(row: $row, name: 'started_at'))->format('Y-m-d\TH:i:s.uP'),
             ])
             ->values()
             ->all();
@@ -235,20 +236,20 @@ final readonly class WebhookManagement
     /** @return array<string, mixed> */
     private function subscriptionRow(object $row): array
     {
-        $refs = JsonCanonical::decode(DatabaseValue::text(DatabaseValue::field(row: $row, name: 'key_refs')));
+        $refs = JsonCanonical::decode(TypedValue::text(TypedValue::field(row: $row, name: 'key_refs'), strictString: true));
 
         return [
-            'created_at' => $this->instant(DatabaseValue::field(row: $row, name: 'created_at'))->format('Y-m-d\TH:i:s.uP'),
-            'endpoint' => $this->safeEndpoint(DatabaseValue::text(DatabaseValue::field(row: $row, name: 'endpoint_url'))),
-            'id' => DatabaseValue::text(DatabaseValue::field(row: $row, name: 'id')),
+            'created_at' => $this->instant(TypedValue::field(row: $row, name: 'created_at'))->format('Y-m-d\TH:i:s.uP'),
+            'endpoint' => $this->safeEndpoint(TypedValue::text(TypedValue::field(row: $row, name: 'endpoint_url'), strictString: true)),
+            'id' => TypedValue::text(TypedValue::field(row: $row, name: 'id'), strictString: true),
             'key_ref_count' => is_array($refs) ? count($refs) : 0,
-            'major' => DatabaseValue::text(DatabaseValue::field(row: $row, name: 'major')),
-            'max_pii_class' => DatabaseValue::text(DatabaseValue::field(row: $row, name: 'max_pii_class')),
-            'revision' => DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'revision')),
-            'status' => DatabaseValue::text(DatabaseValue::field(row: $row, name: 'status')),
-            'topic' => DatabaseValue::text(DatabaseValue::field(row: $row, name: 'topic')),
-            'topic_version' => DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'topic_version')),
-            'updated_at' => $this->instant(DatabaseValue::field(row: $row, name: 'updated_at'))->format('Y-m-d\TH:i:s.uP'),
+            'major' => TypedValue::text(TypedValue::field(row: $row, name: 'major'), strictString: true),
+            'max_pii_class' => TypedValue::text(TypedValue::field(row: $row, name: 'max_pii_class'), strictString: true),
+            'revision' => TypedValue::integer(TypedValue::field(row: $row, name: 'revision')),
+            'status' => TypedValue::text(TypedValue::field(row: $row, name: 'status'), strictString: true),
+            'topic' => TypedValue::text(TypedValue::field(row: $row, name: 'topic'), strictString: true),
+            'topic_version' => TypedValue::integer(TypedValue::field(row: $row, name: 'topic_version')),
+            'updated_at' => $this->instant(TypedValue::field(row: $row, name: 'updated_at'))->format('Y-m-d\TH:i:s.uP'),
         ];
     }
 
@@ -256,19 +257,19 @@ final readonly class WebhookManagement
     private function deliveryRow(object $row): array
     {
         return [
-            'attempt' => DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'attempt')),
-            'body_hash' => DatabaseValue::text(DatabaseValue::field(row: $row, name: 'body_hash')),
-            'created_at' => $this->instant(DatabaseValue::field(row: $row, name: 'created_at'))->format('Y-m-d\TH:i:s.uP'),
-            'event_id' => DatabaseValue::text(DatabaseValue::field(row: $row, name: 'event_id')),
-            'finished_at' => DatabaseValue::field(row: $row, name: 'finished_at') === null ? null : $this->instant(DatabaseValue::field(row: $row, name: 'finished_at'))->format('Y-m-d\TH:i:s.uP'),
-            'id' => DatabaseValue::text(DatabaseValue::field(row: $row, name: 'id')),
-            'last_error' => DatabaseValue::field(row: $row, name: 'last_error') === null ? null : DatabaseValue::text(DatabaseValue::field(row: $row, name: 'last_error')),
-            'major' => DatabaseValue::text(DatabaseValue::field(row: $row, name: 'major')),
-            'replay_count' => DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'replay_count')),
-            'status' => DatabaseValue::text(DatabaseValue::field(row: $row, name: 'status')),
-            'subscription_id' => DatabaseValue::text(DatabaseValue::field(row: $row, name: 'subscription_id')),
-            'topic' => DatabaseValue::text(DatabaseValue::field(row: $row, name: 'topic')),
-            'topic_version' => DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'topic_version')),
+            'attempt' => TypedValue::integer(TypedValue::field(row: $row, name: 'attempt')),
+            'body_hash' => TypedValue::text(TypedValue::field(row: $row, name: 'body_hash'), strictString: true),
+            'created_at' => $this->instant(TypedValue::field(row: $row, name: 'created_at'))->format('Y-m-d\TH:i:s.uP'),
+            'event_id' => TypedValue::text(TypedValue::field(row: $row, name: 'event_id'), strictString: true),
+            'finished_at' => TypedValue::field(row: $row, name: 'finished_at') === null ? null : $this->instant(TypedValue::field(row: $row, name: 'finished_at'))->format('Y-m-d\TH:i:s.uP'),
+            'id' => TypedValue::text(TypedValue::field(row: $row, name: 'id'), strictString: true),
+            'last_error' => TypedValue::field(row: $row, name: 'last_error') === null ? null : TypedValue::text(TypedValue::field(row: $row, name: 'last_error'), strictString: true),
+            'major' => TypedValue::text(TypedValue::field(row: $row, name: 'major'), strictString: true),
+            'replay_count' => TypedValue::integer(TypedValue::field(row: $row, name: 'replay_count')),
+            'status' => TypedValue::text(TypedValue::field(row: $row, name: 'status'), strictString: true),
+            'subscription_id' => TypedValue::text(TypedValue::field(row: $row, name: 'subscription_id'), strictString: true),
+            'topic' => TypedValue::text(TypedValue::field(row: $row, name: 'topic'), strictString: true),
+            'topic_version' => TypedValue::integer(TypedValue::field(row: $row, name: 'topic_version')),
         ];
     }
 
@@ -295,7 +296,7 @@ final readonly class WebhookManagement
             return DateTimeImmutable::createFromInterface($value);
         }
 
-        return new DateTimeImmutable(DatabaseValue::text($value));
+        return new DateTimeImmutable(TypedValue::text($value, strictString: true));
     }
 }
 

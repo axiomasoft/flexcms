@@ -19,6 +19,7 @@ use Flex\Foundation\Foundation\Data\ReferencePage;
 use Flex\Foundation\Foundation\Exceptions\LifecycleBlocked;
 use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
 use Flex\Foundation\Foundation\Laravel\SqlReferenceInventory;
+use Flex\Kernel\Support\TypedValue;
 use Flex\Search\Index\Contracts\IndexDriver;
 use Flex\Search\Index\Contracts\IndexNamespaceExclusion;
 use Flex\Search\Index\Contracts\IndexRemovalEvidence;
@@ -27,7 +28,6 @@ use Flex\Search\Index\Data\IndexReceipt;
 use Flex\Search\Index\Data\IndexTarget;
 use Flex\Search\Index\Enums\IndexAction;
 use Flex\Search\Index\Enums\IndexOutcome;
-use Flex\Search\Internal\Value;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Query\Builder;
@@ -67,8 +67,8 @@ final readonly class SearchModuleReferences implements ModuleReferences, Referen
             LaneStore::DIRTY => [$tenant, ['source', 'lane_key'], null, $child],
             LaneStore::RUNS => [$tenant, ['state', 'lane_key'], null, $child],
             LaneStore::GENERATIONS => [$tenant, ['generation', 'uid', 'state', 'lane_key'], function (array $row) use ($scope, $module): CleanupAction|LifecycleBlocker {
-                $uid = Value::text($row['uid']);
-                $state = Value::text($row['state']);
+                $uid = TypedValue::text($row['uid']);
+                $state = TypedValue::text($row['state']);
 
                 if (! in_array($state, ['retired', 'cleanup', 'removed'], true)) {
                     return new LifecycleBlocker(owner: $this->owner(), resourceKind: 'search-generation', resourceId: $uid, scope: $scope, requiredAction: 'drain-or-retire-generation');
@@ -83,14 +83,14 @@ final readonly class SearchModuleReferences implements ModuleReferences, Referen
                 return $this->action($target);
             }, $child],
             LaneStore::SUBMISSIONS => [$tenant, ['generation', 'uid', 'task_ref', 'provider_ticket', 'state', 'control_recorded', 'lane_key'], function (array $row, string $id) use ($scope): ?LifecycleBlocker {
-                $state = Value::text($row['state']);
+                $state = TypedValue::text($row['state']);
 
                 if (str_starts_with($state, 'cleanup-') || (in_array($state, ['confirmed', 'failed', 'cancelled', 'not-sent'], true)
                     && ($row['provider_ticket'] === null || $row['control_recorded'] === true))) {
                     return null;
                 }
 
-                return new LifecycleBlocker(owner: $this->owner(), resourceKind: 'search-task', resourceId: Value::text($row['task_ref'] ?? $row['provider_ticket'] ?? $id), scope: $scope, requiredAction: 'reconcile-index-submission');
+                return new LifecycleBlocker(owner: $this->owner(), resourceKind: 'search-task', resourceId: TypedValue::text($row['task_ref'] ?? $row['provider_ticket'] ?? $id), scope: $scope, requiredAction: 'reconcile-index-submission');
             }, $child],
         ], module: $module, scope: $scope, after: $after);
     }
@@ -100,7 +100,7 @@ final readonly class SearchModuleReferences implements ModuleReferences, Referen
         $db = $this->store->db($scope);
         $gen = $db->table(LaneStore::GENERATIONS)->where(['uid' => $uid, 'cluster' => $this->store->cluster])->firstOrFail();
         $lane = $db->table(LaneStore::LANES)->where($this->store->identity($scope))->where('lane_key', $gen->lane_key)->firstOrFail();
-        $entity = new EntityHandle(Value::text($lane->entity));
+        $entity = new EntityHandle(TypedValue::text($lane->entity));
 
         if ($lane->lane_key !== $this->store->laneIdentity(scope: $scope, entity: $entity)['lane_key']) {
             throw new LifecycleBlocked('Search lane identity changed.');
@@ -199,7 +199,7 @@ final readonly class SearchModuleReferences implements ModuleReferences, Referen
             }
             $id = (string) Str::uuid7();
             $batch = new IndexBatch(target: $target, submissionId: $id, action: IndexAction::Drop, documents: []);
-            $epoch = Value::integer($gen->claim_epoch) + 1;
+            $epoch = TypedValue::integer($gen->claim_epoch) + 1;
             $db->table('srch_submissions')->insert(['lane_key' => $lane->lane_key, 'generation' => $target->generation, 'submission_id' => $id,
                 'claim_epoch' => $epoch, 'uid' => $target->uid, 'deployment_id' => $scope->deploymentId, 'binding_id' => $scope->bindingId,
                 'binding_generation' => $scope->bindingGeneration, 'restore_epoch' => $scope->restoreEpoch, 'action' => IndexAction::Drop->value,
@@ -218,7 +218,7 @@ final readonly class SearchModuleReferences implements ModuleReferences, Referen
         }
         $row = (clone $journal)->firstOrFail();
 
-        if (($row->task_ref !== null && $driver->lookup($work->batch, new IndexReceipt(Value::text($row->task_ref))) !== IndexOutcome::Confirmed)
+        if (($row->task_ref !== null && $driver->lookup($work->batch, new IndexReceipt(TypedValue::text($row->task_ref))) !== IndexOutcome::Confirmed)
             || ! $driver->absent($target)) {
             throw new LifecycleBlocked('Await exact index drop evidence.');
         }

@@ -27,7 +27,7 @@ use Flex\ImportExport\Internal\SessionRuntime;
 use Flex\ImportExport\Internal\Transfer\ExecutionGuard;
 use Flex\ImportExport\Internal\Transfer\NeverCancelled;
 use Flex\ImportExport\Internal\TransferReferences;
-use Flex\ImportExport\Internal\Value;
+use Flex\Kernel\Support\TypedValue;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -78,7 +78,7 @@ final readonly class DatabaseExportRunner implements ExportRunner
             $existing = $this->connection->table('xfer_export_manifests')->where('id', $draft->id)->where('job_id', $jobId)
                 ->lockForUpdate()->first() ?? throw new ExportUnavailable('The export capture is unavailable.');
 
-            if (in_array(Value::field(row: $existing, name: 'state'), ['sealed', 'published'], true)) {
+            if (in_array(TypedValue::field(row: $existing, name: 'state'), ['sealed', 'published'], true)) {
                 return $this->storedManifest($existing);
             }
 
@@ -174,8 +174,8 @@ final readonly class DatabaseExportRunner implements ExportRunner
             $part = $this->connection->table('xfer_export_parts')->where('manifest_id', $manifest->id)
                 ->where('part_no', $cursor->partNumber)->first();
 
-            if ($part === null || $cursor->rowOrdinal !== '0' || Value::field(row: $stored, name: 'id') !== $manifest->id
-                || Value::field(row: $stored, name: 'parts_hash') !== $manifest->partsHash || Value::field(row: $stored, name: 'schema_hash') !== $manifest->schemaHash) {
+            if ($part === null || $cursor->rowOrdinal !== '0' || TypedValue::field(row: $stored, name: 'id') !== $manifest->id
+                || TypedValue::field(row: $stored, name: 'parts_hash') !== $manifest->partsHash || TypedValue::field(row: $stored, name: 'schema_hash') !== $manifest->schemaHash) {
                 throw new ExportUnavailable('Export cursor does not address a sealed immutable part.');
             }
 
@@ -304,15 +304,15 @@ final readonly class DatabaseExportRunner implements ExportRunner
             $this->assertJobScope(jobId: $jobId, scope: $scope);
             $job = $this->connection->table('xfer_jobs')->where('id', $jobId)->lockForUpdate()->first();
 
-            if ($job === null || Value::field(row: $job, name: 'mode') !== 'export' || Value::field(row: $job, name: 'schema_hash') !== $draft->schemaHash) {
+            if ($job === null || TypedValue::field(row: $job, name: 'mode') !== 'export' || TypedValue::field(row: $job, name: 'schema_hash') !== $draft->schemaHash) {
                 throw new ExportUnavailable('Export capture does not match its job.');
             }
             $existing = $this->connection->table('xfer_export_manifests')->where('job_id', $jobId)->orWhere('id', $draft->id)->first();
             $attempt = hash('sha256', json_encode([$jobId, $draft], JSON_THROW_ON_ERROR));
 
             if ($existing !== null) {
-                if (Value::field(row: $existing, name: 'job_id') !== $jobId || Value::field(row: $existing, name: 'id') !== $draft->id || Value::field(row: $existing, name: 'capture_attempt') !== $attempt
-                    || ! in_array(Value::field(row: $existing, name: 'state'), ['capturing', 'sealed', 'published'], true)) {
+                if (TypedValue::field(row: $existing, name: 'job_id') !== $jobId || TypedValue::field(row: $existing, name: 'id') !== $draft->id || TypedValue::field(row: $existing, name: 'capture_attempt') !== $attempt
+                    || ! in_array(TypedValue::field(row: $existing, name: 'state'), ['capturing', 'sealed', 'published'], true)) {
                     throw new ExportUnavailable('Export capture identity has changed.');
                 }
 
@@ -339,12 +339,12 @@ final readonly class DatabaseExportRunner implements ExportRunner
     private function storedManifest(object $stored): ExportManifest
     {
         return new ExportManifest(
-            id: Value::text(Value::field(row: $stored, name: 'id')),
-            snapshotMode: Value::text(Value::field(row: $stored, name: 'snapshot_mode')),
-            schemaHash: Value::text(Value::field(row: $stored, name: 'schema_hash')),
-            restoreEpoch: Value::text(Value::field(row: $stored, name: 'restore_epoch')),
-            roster: JsonDocuments::capture(json_decode(Value::text(Value::field(row: $stored, name: 'roster')), true, flags: JSON_THROW_ON_ERROR)),
-            partsHash: Value::text(Value::field(row: $stored, name: 'parts_hash')),
+            id: TypedValue::text(TypedValue::field(row: $stored, name: 'id')),
+            snapshotMode: TypedValue::text(TypedValue::field(row: $stored, name: 'snapshot_mode')),
+            schemaHash: TypedValue::text(TypedValue::field(row: $stored, name: 'schema_hash')),
+            restoreEpoch: TypedValue::text(TypedValue::field(row: $stored, name: 'restore_epoch')),
+            roster: JsonDocuments::capture(json_decode(TypedValue::text(TypedValue::field(row: $stored, name: 'roster')), true, flags: JSON_THROW_ON_ERROR)),
+            partsHash: TypedValue::text(TypedValue::field(row: $stored, name: 'parts_hash')),
         );
     }
 }

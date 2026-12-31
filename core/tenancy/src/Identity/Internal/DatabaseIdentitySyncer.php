@@ -14,6 +14,7 @@ use Flex\Foundation\Context\Contracts\TenancyManager;
 use Flex\Foundation\Context\Contracts\WorkScopeRunner;
 use Flex\Foundation\Context\Exceptions\ScopeContextMismatch;
 use Flex\Foundation\Data\Data\DataScope;
+use Flex\Kernel\Support\TypedValue;
 use Flex\Tenancy\Account\Contracts\AccountRead;
 use Flex\Tenancy\Identity\Contracts\IdentitySyncer;
 use Flex\Tenancy\Identity\Events\UserSynced;
@@ -115,7 +116,7 @@ final readonly class DatabaseIdentitySyncer implements IdentityPasswordRehasher,
             $connection->select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', ['corex-identity:'.$identityId]);
             $existing = User::query()->whereKey($identityId)->first();
             $existingProfile = $connection->table('tnt_user_profiles')->where('user_id', $identityId)->first();
-            $sourceUpdatedAt = new DateTimeImmutable(DatabaseValue::text($identity->updated_at));
+            $sourceUpdatedAt = new DateTimeImmutable(TypedValue::text($identity->updated_at, strictString: true));
             $status = $this->connections->connection($this->centralConnection)->table('root_identity_accounts')
                 ->where('identity_id', $identityId)->where('account_id', $accountId)->value('status');
 
@@ -145,7 +146,7 @@ final readonly class DatabaseIdentitySyncer implements IdentityPasswordRehasher,
                 attributes: ['id' => $identity->id],
                 values: [
                     'installation_id' => $accountId,
-                    'email' => strtolower(DatabaseValue::text($identity->email)),
+                    'email' => strtolower(TypedValue::text($identity->email, strictString: true)),
                     'name' => $identity->name,
                     'is_active' => $isMembershipActive,
                 ],
@@ -184,7 +185,7 @@ final readonly class DatabaseIdentitySyncer implements IdentityPasswordRehasher,
             ->pluck('account_id');
 
         foreach ($accountIds as $accountId) {
-            $id = DatabaseValue::text($accountId);
+            $id = TypedValue::text($accountId, strictString: true);
 
             try {
                 $this->asService(accountId: $id, work: static function (DataScope $scope) use ($identityId): void {

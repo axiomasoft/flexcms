@@ -7,6 +7,7 @@ namespace Flex\Tenancy\Account\Internal;
 use DateTimeInterface;
 use Flex\Foundation\Context\Data\AccountRef;
 use Flex\Foundation\Context\Data\ProvisionParams;
+use Flex\Kernel\Support\TypedValue;
 use Flex\Tenancy\Account\Internal\Models\Account;
 use Flex\Tenancy\Provisioning\Contracts\AccountResources;
 use Flex\Tenancy\Provisioning\Contracts\TemplateIntegrityChecks;
@@ -116,7 +117,7 @@ final readonly class PendingPool
                 ->where('id', $candidate->id)
                 ->update(['status' => 'provisioning']);
 
-            return DatabaseValue::text($candidate->id);
+            return TypedValue::text($candidate->id, strictString: true);
         });
 
         $id = $claimedId ?? $this->provisionOne(clusterId: null, status: 'provisioning');
@@ -173,7 +174,7 @@ final readonly class PendingPool
             }
 
             $this->resources->discardUnclaimed(new AccountRef(
-                id: DatabaseValue::text($row->id), slug: '', status: 'provisioning', features: [], limits: [],
+                id: TypedValue::text($row->id, strictString: true), slug: '', status: 'provisioning', features: [], limits: [],
             ));
 
             $this->db()->transaction(function () use ($row, &$cleared): void {
@@ -205,11 +206,11 @@ final readonly class PendingPool
             ? $this->clusterRow($clusterId)
             : $this->leastLoadedActiveCluster();
 
-        $template = $this->readyTemplateFor(DatabaseValue::integer($cluster->template_version));
+        $template = $this->readyTemplateFor(TypedValue::integer($cluster->template_version));
 
         $this->templateIntegrityVerifier->verifyCurrent(
-            version: DatabaseValue::integer($template->version),
-            clusterId: DatabaseValue::text($cluster->id),
+            version: TypedValue::integer($template->version),
+            clusterId: TypedValue::text($cluster->id, strictString: true),
         );
 
         $id = (string) Str::uuid7();
@@ -227,10 +228,10 @@ final readonly class PendingPool
 
         $this->provisioner->provision(new ProvisionParams(
             accountId: $id,
-            clusterId: DatabaseValue::text($cluster->id),
-            templateVersion: DatabaseValue::integer($template->version),
-            embeddingModel: DatabaseValue::text($template->embedding_model),
-            embeddingDim: DatabaseValue::integer($template->embedding_dim),
+            clusterId: TypedValue::text($cluster->id, strictString: true),
+            templateVersion: TypedValue::integer($template->version),
+            embeddingModel: TypedValue::text($template->embedding_model, strictString: true),
+            embeddingDim: TypedValue::integer($template->embedding_dim),
         ));
 
         $this->db()->transaction(function () use ($cluster, $id, $status): void {

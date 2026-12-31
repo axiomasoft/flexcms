@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\AdminKit\Assets;
 
 use Flex\AdminKit\Contracts\WithAdminAssets;
+use Flex\Kernel\Support\AtomicFile;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -232,20 +233,8 @@ final class AdminAssetRegistry
             $activeHashDirs[$moduleSlug][$hashDirName] = true;
         }
 
-        // Write manifest atomically via temp file + rename.
-        $manifestDir = dirname($manifestPath);
-        if (! is_dir($manifestDir) && ! mkdir($manifestDir, 0755, true) && ! is_dir($manifestDir)) {
-            throw new RuntimeException("Unable to create admin asset manifest directory '{$manifestDir}'.");
-        }
-        $tmpPath = $manifestDir.'/.flex-admin-assets-'.bin2hex(random_bytes(8)).'.tmp';
-        $payload = "<?php\n\ndeclare(strict_types=1);\n\nreturn ".var_export($manifest, true).";\n";
-        if (file_put_contents($tmpPath, $payload, LOCK_EX) === false) {
-            throw new RuntimeException("Unable to write temporary admin asset manifest '{$tmpPath}'.");
-        }
-        if (! rename($tmpPath, $manifestPath)) {
-            @unlink($tmpPath);
-            throw new RuntimeException("Unable to atomically replace admin asset manifest '{$manifestPath}'.");
-        }
+        // Write manifest atomically via temp file + fsync + rename.
+        AtomicFile::writePhpReturn($manifestPath, $manifest, fileMode: 0644, dirMode: 0755);
 
         $this->loadedManifest = $manifest;
         $this->collectGarbage($publicDir, $activeHashDirs, $gracePeriodSeconds, $nowTimestamp ?? time());

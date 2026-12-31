@@ -6,6 +6,7 @@ namespace Flex\Tenancy\Provisioning\Internal;
 
 use Flex\Foundation\Context\Contracts\TenantDatabaseLifecycle;
 use Flex\Foundation\Context\Data\AccountRef;
+use Flex\Kernel\Support\TypedValue;
 use Flex\Tenancy\Account\Events\AccountPurged;
 use Flex\Tenancy\Account\Events\ExportReady;
 use Flex\Tenancy\Provisioning\Contracts\AccountResources;
@@ -81,7 +82,7 @@ final readonly class DatabaseTenantLifecycle implements TenantDatabaseLifecycle
             );
         }
 
-        $archive = new AccountArchive(reference: DatabaseValue::text($latestExport->storage_path), sizeBytes: DatabaseValue::integer($latestExport->size_bytes));
+        $archive = new AccountArchive(reference: TypedValue::text($latestExport->storage_path, strictString: true), sizeBytes: TypedValue::integer($latestExport->size_bytes));
         $this->verifyArchive(account: $account, archive: $archive);
         $this->resources->drop(account: $account, archive: $archive);
 

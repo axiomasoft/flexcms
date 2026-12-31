@@ -8,11 +8,13 @@ use Closure;
 use Flex\Foundation\Context\Data\AccountRef;
 use Flex\Foundation\Context\Data\PhysicalBinding;
 use Flex\Foundation\Context\Laravel\DatabaseScopeControl;
+use Flex\Kernel\Support\AtomicFile;
 use Flex\System\Recovery\Data\ClosedRoute;
 use Flex\System\Recovery\Data\EpochReservation;
 use Flex\System\Recovery\Data\RouteEvidence;
 use Flex\Trust\Verify\CanonicalJson;
 use Illuminate\Database\ConnectionInterface;
+use RuntimeException;
 
 final readonly class RecoverRoute
 {
@@ -135,34 +137,25 @@ final readonly class RecoverRoute
             requiredRestrictionPosition: $requiredRestrictionPosition,
         );
 
-        $dir = dirname($reservationFile);
-        if (! is_dir($dir)) {
-            mkdir($dir, 0700, true);
-        }
-        $pid = getmypid();
-        $tmp = $reservationFile.'.tmp.'.($pid !== false ? $pid : 0).'.'.bin2hex(random_bytes(4));
-        $fp = fopen($tmp, 'wb');
-        if ($fp === false) {
-            throw new RecoveryException('recover_route', 'reservation_write_failed', 'Unable to persist epoch reservation.');
-        }
-        fwrite($fp, CanonicalJson::encode([
-            'operationId' => $reservation->operationId,
-            'installationId' => $reservation->installationId,
-            'accountId' => $reservation->accountId,
-            'deploymentId' => $reservation->deploymentId,
-            'bindingId' => $reservation->bindingId,
-            'bindingGeneration' => $reservation->bindingGeneration,
-            'accountIncarnation' => $reservation->accountIncarnation,
-            'restoreEpoch' => $reservation->restoreEpoch,
-            'requiredRestrictionPosition' => $reservation->requiredRestrictionPosition,
-        ])."\n");
-        fflush($fp);
-        fsync($fp);
-        fclose($fp);
-        chmod($tmp, 0600);
-        if (! rename($tmp, $reservationFile)) {
-            @unlink($tmp);
-            throw new RecoveryException('recover_route', 'reservation_rename_failed', 'Unable to commit epoch reservation.');
+        try {
+            AtomicFile::write(
+                path: $reservationFile,
+                contents: CanonicalJson::encode([
+                    'operationId' => $reservation->operationId,
+                    'installationId' => $reservation->installationId,
+                    'accountId' => $reservation->accountId,
+                    'deploymentId' => $reservation->deploymentId,
+                    'bindingId' => $reservation->bindingId,
+                    'bindingGeneration' => $reservation->bindingGeneration,
+                    'accountIncarnation' => $reservation->accountIncarnation,
+                    'restoreEpoch' => $reservation->restoreEpoch,
+                    'requiredRestrictionPosition' => $reservation->requiredRestrictionPosition,
+                ])."\n",
+                fileMode: 0600,
+                dirMode: 0700,
+            );
+        } catch (RuntimeException $e) {
+            throw new RecoveryException('recover_route', 'reservation_write_failed', 'Unable to commit epoch reservation.', [], $e);
         }
 
         return $reservation;

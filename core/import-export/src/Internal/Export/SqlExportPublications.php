@@ -14,7 +14,7 @@ use Flex\ImportExport\Data\TransferRef;
 use Flex\ImportExport\Exceptions\ExportUnavailable;
 use Flex\ImportExport\Internal\SessionRuntime;
 use Flex\ImportExport\Internal\TransferReferences;
-use Flex\ImportExport\Internal\Value;
+use Flex\Kernel\Support\TypedValue;
 use Illuminate\Database\Connection;
 use Packman\Attributes\Internal;
 use Psr\Clock\ClockInterface;
@@ -46,14 +46,14 @@ final readonly class SqlExportPublications implements ExportPublications
             $verify = new SealedExportParts(connection: $this->connection, storage: $this->storage, authorizer: $this->authorizer, schema: $this->schema);
             $stored = $verify->manifest(scope: $scope, jobId: $transfer->id, published: false);
 
-            if (Value::field(row: $stored, name: 'id') !== $manifest->id || Value::field(row: $stored, name: 'parts_hash') !== $manifest->partsHash
-                || Value::field(row: $stored, name: 'schema_hash') !== $manifest->schemaHash || $scope->restoreEpoch !== $manifest->restoreEpoch
-                || ! Value::sameMap(left: Value::map(json_decode(Value::text(Value::field(row: $stored, name: 'roster')), true, flags: JSON_THROW_ON_ERROR)), right: JsonDocuments::map($manifest->roster))) {
+            if (TypedValue::field(row: $stored, name: 'id') !== $manifest->id || TypedValue::field(row: $stored, name: 'parts_hash') !== $manifest->partsHash
+                || TypedValue::field(row: $stored, name: 'schema_hash') !== $manifest->schemaHash || $scope->restoreEpoch !== $manifest->restoreEpoch
+                || ! TypedValue::sameMap(left: TypedValue::map(json_decode(TypedValue::text(TypedValue::field(row: $stored, name: 'roster')), true, flags: JSON_THROW_ON_ERROR)), right: JsonDocuments::map($manifest->roster))) {
                 throw new ExportUnavailable('Export publication does not address the sealed manifest.');
             }
             $verify->summary(scope: $scope, manifest: $stored);
 
-            if (Value::field(row: $stored, name: 'state') === 'published') {
+            if (TypedValue::field(row: $stored, name: 'state') === 'published') {
                 return;
             }
 

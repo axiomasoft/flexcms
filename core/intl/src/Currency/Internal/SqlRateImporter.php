@@ -21,6 +21,7 @@ use Flex\Intl\Currency\Data\RateSnapshot;
 use Flex\Intl\Currency\Exceptions\InvalidRateException;
 use Flex\Intl\Territory\Exceptions\AccessDeniedException;
 use Flex\Intl\Territory\Exceptions\OperationConflictException;
+use Flex\Kernel\Support\TypedValue;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Str;
 use Override;
@@ -60,13 +61,13 @@ final readonly class SqlRateImporter implements RateImporter
             ->first();
 
         if ($existing !== null) {
-            if (! hash_equals(Value::text($existing->payload_hash), $token->payloadHash)) {
+            if (! hash_equals(TypedValue::text($existing->payload_hash), $token->payloadHash)) {
                 throw new OperationConflictException('Rate import operation key was reused with a different payload.');
             }
 
             return new RateImportReceipt(
                 status: 'noop',
-                generation: Value::integer($existing->generation),
+                generation: TypedValue::integer($existing->generation),
                 imported: 0,
                 noop: count($batch->snapshots),
                 conflicts: 0,
@@ -94,7 +95,7 @@ final readonly class SqlRateImporter implements RateImporter
                     ->first();
 
                 if ($existingRow !== null) {
-                    if (! hash_equals(Value::text($existingRow->payload_hash), $payloadHash)) {
+                    if (! hash_equals(TypedValue::text($existingRow->payload_hash), $payloadHash)) {
                         $conflicts++;
 
                         continue;

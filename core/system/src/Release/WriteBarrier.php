@@ -6,10 +6,12 @@ namespace Flex\System\Release;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Flex\Kernel\Support\AtomicFile;
 use Flex\System\Release\Data\PauseEvidence;
 use Flex\System\Release\Data\ReadyEvidence;
 use Flex\System\Release\Data\ReleaseIntent;
 use Flex\Trust\Verify\CanonicalJson;
+use RuntimeException;
 
 final readonly class WriteBarrier
 {
@@ -30,11 +32,6 @@ final readonly class WriteBarrier
         ?callable $countActiveTransactions = null,
         ?callable $countActiveWorkers = null,
     ): PauseEvidence {
-        $dir = dirname($intent->barrierFile);
-        if (! is_dir($dir)) {
-            mkdir($dir, 0700, true);
-        }
-
         $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
         $payload = CanonicalJson::encode([
             'format' => 'write-barrier.v1',
@@ -44,20 +41,15 @@ final readonly class WriteBarrier
             'pausedAt' => $now->format('Y-m-d\TH:i:s.u\Z'),
         ])."\n";
 
-        $pid = getmypid();
-        $tmp = $intent->barrierFile.'.tmp.'.($pid !== false ? $pid : 0).'.'.bin2hex(random_bytes(4));
-        $fp = fopen($tmp, 'wb');
-        if ($fp === false) {
-            throw new ReleaseException('write_barrier', 'barrier_write_failed', 'Unable to open write barrier temp file.');
-        }
-        fwrite($fp, $payload);
-        fflush($fp);
-        fsync($fp);
-        fclose($fp);
-        chmod($tmp, 0600);
-        if (! rename($tmp, $intent->barrierFile)) {
-            @unlink($tmp);
-            throw new ReleaseException('write_barrier', 'barrier_rename_failed', 'Unable to atomically persist write barrier.');
+        try {
+            AtomicFile::write(
+                path: $intent->barrierFile,
+                contents: $payload,
+                fileMode: 0600,
+                dirMode: 0700,
+            );
+        } catch (RuntimeException $e) {
+            throw new ReleaseException('write_barrier', 'barrier_write_failed', 'Unable to atomically persist write barrier.', [], $e);
         }
 
         if (! $this->isPaused($intent->barrierFile)) {

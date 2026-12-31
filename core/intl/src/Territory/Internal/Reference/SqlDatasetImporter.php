@@ -19,7 +19,7 @@ use Flex\Intl\Territory\Data\DatasetReceipt;
 use Flex\Intl\Territory\Exceptions\AccessDeniedException;
 use Flex\Intl\Territory\Exceptions\OperationConflictException;
 use Flex\Intl\Territory\Exceptions\SchemaMismatchException;
-use Flex\Intl\Territory\Internal\Value;
+use Flex\Kernel\Support\TypedValue;
 use Illuminate\Database\Connection;
 use Override;
 use Packman\Attributes\Internal;
@@ -70,7 +70,7 @@ final readonly class SqlDatasetImporter implements DatasetImporter
                 ->lockForUpdate()
                 ->first();
 
-            $currentGeneration = $current !== null ? Value::integer($current->generation) : 0;
+            $currentGeneration = $current !== null ? TypedValue::integer($current->generation) : 0;
 
             if ($expected->expectedSnapshot !== null && $current !== null && $current->snapshot_id !== $expected->expectedSnapshot) {
                 throw new OperationConflictException('Reference dataset expected snapshot does not match the current pointer.');
@@ -90,7 +90,7 @@ final readonly class SqlDatasetImporter implements DatasetImporter
                 ->first();
 
             if ($existing !== null) {
-                if (! hash_equals(Value::text($existing->normalized_hash), $candidate->manifest->normalizedHash)) {
+                if (! hash_equals(TypedValue::text($existing->normalized_hash), $candidate->manifest->normalizedHash)) {
                     throw new OperationConflictException('Reference snapshot identity already exists with different content.');
                 }
 
@@ -145,7 +145,7 @@ final readonly class SqlDatasetImporter implements DatasetImporter
                     'provenance' => json_encode($record['provenance'], JSON_THROW_ON_ERROR),
                 ]);
 
-                foreach (Value::array($record['aliases']) as $alias) {
+                foreach (TypedValue::arrayValue($record['aliases']) as $alias) {
                     if (! is_array($alias)) {
                         continue;
                     }
@@ -154,9 +154,9 @@ final readonly class SqlDatasetImporter implements DatasetImporter
                         'snapshot_id' => $snapshotId,
                         'namespace' => $record['namespace'],
                         'source_id' => $record['sourceId'],
-                        'locale' => Value::text($alias['locale'] ?? 'en'),
-                        'alias' => Value::text($alias['alias'] ?? ''),
-                        'normalized_alias' => $this->normalizer->normalizeName(name: Value::text($alias['alias'] ?? '')),
+                        'locale' => TypedValue::text($alias['locale'] ?? 'en'),
+                        'alias' => TypedValue::text($alias['alias'] ?? ''),
+                        'normalized_alias' => $this->normalizer->normalizeName(name: TypedValue::text($alias['alias'] ?? '')),
                     ]);
                 }
             }
@@ -200,7 +200,7 @@ final readonly class SqlDatasetImporter implements DatasetImporter
         $seen = [];
 
         foreach ($records as $record) {
-            $key = Value::text($record['namespace']).'|'.Value::text($record['sourceId']);
+            $key = TypedValue::text($record['namespace']).'|'.TypedValue::text($record['sourceId']);
 
             if (isset($seen[$key])) {
                 throw new SchemaMismatchException('Duplicate reference identity in dataset candidate.');

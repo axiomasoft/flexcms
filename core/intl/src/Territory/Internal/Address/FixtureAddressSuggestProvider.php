@@ -9,7 +9,7 @@ use Flex\Intl\Territory\Contracts\AddressSuggestProvider;
 use Flex\Intl\Territory\Data\AddressQuery;
 use Flex\Intl\Territory\Data\SuggestionLimits;
 use Flex\Intl\Territory\Data\SuggestionResult;
-use Flex\Intl\Territory\Internal\Value;
+use Flex\Kernel\Support\TypedValue;
 use InvalidArgumentException;
 use Override;
 use Packman\Attributes\Internal;
@@ -34,7 +34,7 @@ final readonly class FixtureAddressSuggestProvider implements AddressSuggestProv
             throw new InvalidArgumentException('Address fixture is malformed.');
         }
 
-        $this->entries = Value::maps($decoded['entries']);
+        $this->entries = TypedValue::maps($decoded['entries']);
     }
 
     #[Override]
@@ -55,9 +55,9 @@ final readonly class FixtureAddressSuggestProvider implements AddressSuggestProv
 
         foreach ($this->entries as $entry) {
 
-            $entryText = mb_strtolower(Value::text($entry['text'] ?? ''));
-            $entryLocale = Value::text($entry['locale'] ?? '');
-            $entryCountry = isset($entry['country']) ? Value::text($entry['country']) : null;
+            $entryText = mb_strtolower(TypedValue::text($entry['text'] ?? ''));
+            $entryLocale = TypedValue::text($entry['locale'] ?? '');
+            $entryCountry = isset($entry['country']) ? TypedValue::text($entry['country']) : null;
 
             if ($entryText !== $needle || $entryLocale !== $query->locale) {
                 continue;
@@ -67,14 +67,14 @@ final readonly class FixtureAddressSuggestProvider implements AddressSuggestProv
                 continue;
             }
 
-            foreach (Value::array($entry['suggestions'] ?? []) as $suggestion) {
+            foreach (TypedValue::arrayValue($entry['suggestions'] ?? []) as $suggestion) {
                 if (! is_array($suggestion)) {
                     continue;
                 }
 
                 $matches[] = [
-                    'label' => Value::text($suggestion['label'] ?? ''),
-                    'value' => Value::text($suggestion['value'] ?? ''),
+                    'label' => TypedValue::text($suggestion['label'] ?? ''),
+                    'value' => TypedValue::text($suggestion['value'] ?? ''),
                 ];
 
                 if (count($matches) >= $limits->results) {

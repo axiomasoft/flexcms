@@ -12,10 +12,10 @@ use Flex\Foundation\Context\Data\ProviderEffectStatus;
 use Flex\Foundation\Context\Data\ProviderObservation;
 use Flex\Foundation\Context\Enums\ProviderObservationKind;
 use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Kernel\Support\TypedValue;
 use Flex\Search\Index\Contracts\IndexDriver;
 use Flex\Search\Index\Data\IndexReceipt;
 use Flex\Search\Index\Enums\IndexOutcome;
-use Flex\Search\Internal\Value;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\DatabaseManager;
@@ -60,11 +60,11 @@ final readonly class IndexReceiptProjector implements ProviderReceiptProjector
         }
 
         if ($work->row->state === 'sending' && $work->row->lease_until !== null
-            && new DateTimeImmutable(Value::text($work->row->lease_until)) > $this->clock->now()) {
+            && new DateTimeImmutable(TypedValue::text($work->row->lease_until)) > $this->clock->now()) {
             return null;
         }
         $receipt = $work->row->task_ref ?? $status->firstProviderRef;
-        $outcome = $this->container->make(IndexDriver::class)->lookup($work->batch, $receipt === null ? null : new IndexReceipt(Value::text($receipt)));
+        $outcome = $this->container->make(IndexDriver::class)->lookup($work->batch, $receipt === null ? null : new IndexReceipt(TypedValue::text($receipt)));
         $kind = match ($outcome) {
             IndexOutcome::Confirmed => ProviderObservationKind::Confirmed,
             IndexOutcome::Failed => ProviderObservationKind::Permanent,
@@ -76,14 +76,14 @@ final readonly class IndexReceiptProjector implements ProviderReceiptProjector
             // Core deliberately leaves ambiguous effects outstanding. Record the external observation
             // before isolating the immutable UID in the owner's transaction.
             $this->container->make(ProviderEffectLedger::class)->observe($status->ticket, new ProviderObservation(
-                kind: ProviderObservationKind::Unknown, reference: $receipt === null ? $work->batch->submissionId : Value::text($receipt), observer: $this->owner()));
+                kind: ProviderObservationKind::Unknown, reference: $receipt === null ? $work->batch->submissionId : TypedValue::text($receipt), observer: $this->owner()));
             $db->transaction(function () use ($db, $status): void {
                 [$lane, $work] = $this->read(db: $db, status: $status, lock: true);
                 GenerationWorker::finish(db: $db, lane: $lane, work: $work, outcome: IndexOutcome::Unknown);
             });
         }
 
-        return $kind === null ? null : new ProviderObservation(kind: $kind, reference: $receipt === null ? $work->batch->submissionId : Value::text($receipt), observer: $this->owner());
+        return $kind === null ? null : new ProviderObservation(kind: $kind, reference: $receipt === null ? $work->batch->submissionId : TypedValue::text($receipt), observer: $this->owner());
     }
 
     public function project(ProviderEffectStatus $status): ?string
@@ -98,7 +98,7 @@ final readonly class IndexReceiptProjector implements ProviderReceiptProjector
                 LaneStore::one($generation->update(['state' => 'quarantined']));
 
                 if ($lane->rebuild_id !== null && $db->table(LaneStore::RUNS)->where('rebuild_id', $lane->rebuild_id)->where('to_generation', $work->batch->target->generation)->exists()) {
-                    RebuildJournal::release(db: $db, lane: $lane, id: Value::text($lane->rebuild_id), state: 'failed');
+                    RebuildJournal::release(db: $db, lane: $lane, id: TypedValue::text($lane->rebuild_id), state: 'failed');
                 }
                 GenerationWorker::query(db: $db, row: $work->row)->whereIn('state', ['sending', 'accepted'])->update(['state' => 'unknown']);
 
@@ -128,10 +128,10 @@ final readonly class IndexReceiptProjector implements ProviderReceiptProjector
             $db->table(LaneStore::SUBMISSIONS)->select('lane_key')->where('submission_id', $status->ownerRef));
         $lane = ($lock ? $query->lockForUpdate() : $query)->firstOrFail();
         $row = $db->table(LaneStore::SUBMISSIONS)->useWritePdo()->where('lane_key', $lane->lane_key)->where('submission_id', $status->ownerRef)->firstOrFail();
-        $generation = LaneStore::generation(db: $db, lane: $lane, number: Value::integer($row->generation))->useWritePdo()->firstOrFail();
-        $work = Submission::restore(target: $this->store->target(scope: $scope, entity: new EntityHandle(Value::text($lane->entity)), generation: $generation), row: $row);
+        $generation = LaneStore::generation(db: $db, lane: $lane, number: TypedValue::integer($row->generation))->useWritePdo()->firstOrFail();
+        $work = Submission::restore(target: $this->store->target(scope: $scope, entity: new EntityHandle(TypedValue::text($lane->entity)), generation: $generation), row: $row);
 
-        if ($work->effect()->identity() !== $status->effect->identity() || $status->digest !== $row->batch_digest || $status->claimToken !== Value::text($row->claim_epoch)
+        if ($work->effect()->identity() !== $status->effect->identity() || $status->digest !== $row->batch_digest || $status->claimToken !== TypedValue::text($row->claim_epoch)
             || ($row->provider_ticket !== $status->ticket->id && ! in_array($row->state, ['planned', 'cancelled'], true))) {
             throw new LogicException('Index control observation belongs to another claim.');
         }

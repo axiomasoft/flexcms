@@ -4,19 +4,20 @@
     "type": "packman-module",
     "license": "MIT",
     "require": {
-        "ext-intl": "*",
-        "ext-mbstring": "*",
-        "php": ">=8.5 <8.7",
-        "flexcms/foundation": "^2.0",
+        "axiomasoft/packman": "^0.1",
+        "axiomasoft/packman-modules": "^0.1.1",
+        "axiomasoft/packman-schema": "^0.1",
         "brick/math": "^0.14|^0.15",
         "brick/money": "^0.9 || ^0.10",
+        "ext-intl": "*",
+        "ext-mbstring": "*",
+        "flexcms/foundation": "^2.0",
+        "flexcms/kernel": "^2.0",
         "illuminate/contracts": "^13.0",
         "illuminate/database": "^13.0",
         "illuminate/support": "^13.0",
-        "psr/clock": "^1.0",
-        "axiomasoft/packman": "^0.1",
-        "axiomasoft/packman-modules": "^0.1.1",
-        "axiomasoft/packman-schema": "^0.1"
+        "php": ">=8.5 <8.7",
+        "psr/clock": "^1.0"
     },
     "require-dev": {
         "larastan/larastan": "^3.12",

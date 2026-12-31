@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Flex\System\Recovery;
 
+use Flex\Kernel\Support\AtomicFile;
 use Flex\System\Recovery\Data\AuthenticatedCheckpoint;
 use Flex\System\Recovery\Data\RecordedRestriction;
 use Flex\System\Recovery\Data\RestrictionIntent;
 use Flex\System\Recovery\Data\RestrictionReceipt;
 use Flex\Trust\Verify\CanonicalJson;
+use RuntimeException;
 
 /**
  * Independent external C10 restriction journal (`restriction.v1`).
@@ -729,24 +731,15 @@ final class RestrictionJournal
     /** @param array<string, mixed> $data */
     private function atomicWriteJson(string $path, array $data): void
     {
-        $dir = dirname($path);
-        if (! is_dir($dir)) {
-            mkdir($dir, 0700, true);
-        }
-        $pid = getmypid();
-        $tmp = $path.'.tmp.'.($pid !== false ? $pid : 0).'.'.bin2hex(random_bytes(4));
-        $fp = fopen($tmp, 'wb');
-        if ($fp === false) {
-            throw new RecoveryException('restriction_journal', 'write_failed', 'Unable to write restriction journal file.');
-        }
-        fwrite($fp, CanonicalJson::encode($data)."\n");
-        fflush($fp);
-        fsync($fp);
-        fclose($fp);
-        chmod($tmp, 0600);
-        if (! rename($tmp, $path)) {
-            @unlink($tmp);
-            throw new RecoveryException('restriction_journal', 'rename_failed', 'Unable to commit restriction journal file.');
+        try {
+            AtomicFile::write(
+                path: $path,
+                contents: CanonicalJson::encode($data)."\n",
+                fileMode: 0600,
+                dirMode: 0700,
+            );
+        } catch (RuntimeException $e) {
+            throw new RecoveryException('restriction_journal', 'write_failed', 'Unable to commit restriction journal file.', [], $e);
         }
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Cache;
 
+use Flex\Kernel\Support\AtomicFile;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Data\BlockSpec;
 use Flex\Render\Data\CompatibilityEntry;
@@ -254,19 +255,15 @@ final class PersistentReleaseStore
         }
 
         try {
-            $json = json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
-        } catch (JsonException) {
-            return;
-        }
-
-        $tmp = $path.'.'.getmypid().'.'.bin2hex(random_bytes(4)).'.tmp';
-        if (@file_put_contents($tmp, $json, LOCK_EX) === false) {
-            @unlink($tmp);
-
-            return;
-        }
-        if (! @rename($tmp, $path)) {
-            @unlink($tmp);
+            AtomicFile::writeJson(
+                path: $path,
+                payload: $payload,
+                flags: JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES,
+                fileMode: 0644,
+                dirMode: 0755,
+            );
+        } catch (JsonException|\RuntimeException) {
+            // Non-fatal fallback: Laravel cache / in-memory cache still hold the entry.
         }
     }
 

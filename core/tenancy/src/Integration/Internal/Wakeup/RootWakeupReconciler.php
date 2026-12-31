@@ -14,7 +14,7 @@ use Flex\Foundation\Context\Data\AccountRef;
 use Flex\Foundation\Context\Data\TenantContext;
 use Flex\Foundation\Context\Exceptions\ScopeContextMismatch;
 use Flex\Foundation\Scheduling\Contracts\DueWakeupSweeper;
-use Flex\Tenancy\Integration\Internal\DatabaseValue;
+use Flex\Kernel\Support\TypedValue;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
@@ -104,11 +104,11 @@ final readonly class RootWakeupReconciler
             return $this->root()->table('root_wakeup_reconciliation_state')->where('name', 'default')->firstOrFail();
         });
 
-        if ($state->retry_at !== null && new DateTimeImmutable(DatabaseValue::text($state->retry_at)) > $this->clock->now()) {
-            return ['processed' => 0, 'next_cursor' => $state->cursor_account_id === null ? null : DatabaseValue::text($state->cursor_account_id)];
+        if ($state->retry_at !== null && new DateTimeImmutable(TypedValue::text($state->retry_at, strictString: true)) > $this->clock->now()) {
+            return ['processed' => 0, 'next_cursor' => $state->cursor_account_id === null ? null : TypedValue::text($state->cursor_account_id, strictString: true)];
         }
 
-        $cursor = $afterAccountId ?? ($state->cursor_account_id === null ? null : DatabaseValue::text($state->cursor_account_id));
+        $cursor = $afterAccountId ?? ($state->cursor_account_id === null ? null : TypedValue::text($state->cursor_account_id, strictString: true));
         $accounts = $this->root()->table('root_accounts')
             ->where('status', 'active')
             ->when($cursor !== null, static fn (Builder $query) => $query->where('id', '>', $cursor))
@@ -119,9 +119,9 @@ final readonly class RootWakeupReconciler
 
         foreach ($accounts as $account) {
             $accountRef = new AccountRef(
-                id: DatabaseValue::text($account->id),
-                slug: DatabaseValue::text($account->slug ?? ''),
-                status: DatabaseValue::text($account->status),
+                id: TypedValue::text($account->id, strictString: true),
+                slug: TypedValue::text($account->slug ?? '', strictString: true),
+                status: TypedValue::text($account->status, strictString: true),
                 features: [],
                 limits: [],
             );
@@ -133,7 +133,7 @@ final readonly class RootWakeupReconciler
                     work: fn (): ?DateTimeImmutable => $this->sweeper->nextDue(context: $context),
                 );
             } catch (Throwable) {
-                $attempts = DatabaseValue::integer($state->attempts) + 1;
+                $attempts = TypedValue::integer($state->attempts) + 1;
                 $this->root()->table('root_wakeup_reconciliation_state')->where('name', 'default')->update([
                     'attempts' => $attempts,
                     'retry_at' => $this->clock->now()->add(new DateInterval('PT'.(min(300, 2 ** min($attempts, 8))).'S')),
@@ -186,7 +186,7 @@ final readonly class RootWakeupReconciler
                     continue;
                 }
 
-                $epoch = DatabaseValue::integer($hint->claim_epoch) + 1;
+                $epoch = TypedValue::integer($hint->claim_epoch) + 1;
                 $this->root()->table('root_wakeup_hints')
                     ->where('account_id', $hint->account_id)
                     ->where('hint_revision', $hint->hint_revision)
@@ -199,13 +199,13 @@ final readonly class RootWakeupReconciler
 
                 return [
                     'account' => new AccountRef(
-                        id: DatabaseValue::text($account->id),
-                        slug: DatabaseValue::text($account->slug ?? ''),
-                        status: DatabaseValue::text($account->status),
+                        id: TypedValue::text($account->id, strictString: true),
+                        slug: TypedValue::text($account->slug ?? '', strictString: true),
+                        status: TypedValue::text($account->status, strictString: true),
                         features: [],
                         limits: [],
                     ),
-                    'revision' => DatabaseValue::integer($hint->hint_revision),
+                    'revision' => TypedValue::integer($hint->hint_revision),
                     'epoch' => $epoch,
                 ];
             }

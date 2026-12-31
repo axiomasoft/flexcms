@@ -13,7 +13,7 @@ use Flex\Intl\Territory\Data\GeographyQuery;
 use Flex\Intl\Territory\Data\ReferenceCursor;
 use Flex\Intl\Territory\Data\ReferenceIdentity;
 use Flex\Intl\Territory\Data\ReferencePage;
-use Flex\Intl\Territory\Internal\Value;
+use Flex\Kernel\Support\TypedValue;
 use Packman\Attributes\Internal;
 
 #[Internal]
@@ -80,9 +80,9 @@ abstract class AbstractFixtureReferenceProvider implements GeographyProvider
                 snapshotId: $snapshotId,
                 queryHash: $queryHash,
                 position: [
-                    'normalizedName' => Value::text($last['normalized_name']),
-                    'namespace' => Value::text($last['namespace']),
-                    'sourceId' => Value::text($last['sourceId']),
+                    'normalizedName' => TypedValue::text($last['normalized_name']),
+                    'namespace' => TypedValue::text($last['namespace']),
+                    'sourceId' => TypedValue::text($last['sourceId']),
                 ],
             );
         }
@@ -139,8 +139,8 @@ abstract class AbstractFixtureReferenceProvider implements GeographyProvider
 
             return match ($query->mode) {
                 'exact' => $record['normalized_name'] === $needle,
-                'prefix' => str_starts_with(Value::text($record['normalized_name']), $needle),
-                default => str_contains(Value::text($record['normalized_name']), $needle),
+                'prefix' => str_starts_with(TypedValue::text($record['normalized_name']), $needle),
+                default => str_contains(TypedValue::text($record['normalized_name']), $needle),
             };
         }
 

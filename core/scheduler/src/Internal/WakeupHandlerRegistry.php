@@ -7,6 +7,7 @@ namespace Flex\Scheduler\Internal;
 use Closure;
 use Flex\Foundation\Scheduling\Contracts\DueWakeupHandler;
 use Flex\Foundation\Scheduling\Data\WakeupHandlerDefinition;
+use Flex\Kernel\Support\TypedValue;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;
 use Packman\Modules\Data\Compiler\ExtensionStamp;
@@ -89,7 +90,7 @@ final readonly class WakeupHandlerRegistry
                 'schema' => self::Schema,
                 'extension' => $this->stamp($definition)->toArray(),
             ],
-            'data' => Value::map($data),
+            'data' => TypedValue::map($data),
         ];
     }
 
@@ -137,7 +138,7 @@ final readonly class WakeupHandlerRegistry
             return ['status' => 'handler-version-mismatch'];
         }
 
-        return ['status' => 'ready', 'data' => Value::map($data)];
+        return ['status' => 'ready', 'data' => TypedValue::map($data)];
     }
 
     private function stamp(WakeupHandlerDefinition $definition): ExtensionStamp

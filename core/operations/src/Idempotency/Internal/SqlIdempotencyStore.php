@@ -9,6 +9,7 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
 use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Kernel\Support\TypedValue;
 use Flex\Operations\Errors\Enums\OperationsErrorCode;
 use Flex\Operations\Errors\Exceptions\ApiError;
 use Flex\Operations\Idempotency\Contracts\IdempotencyStore;
@@ -156,7 +157,7 @@ final readonly class SqlIdempotencyStore implements IdempotencyStore
             throw new RuntimeException('Idempotency record disappeared during draft-09 claim.');
         }
 
-        $storedHash = DatabaseValue::text(DatabaseValue::field($existing, 'request_hash'));
+        $storedHash = TypedValue::text(TypedValue::field($existing, 'request_hash'));
         if (! hash_equals($storedHash, $requestHash)) {
             throw new ApiError(
                 errorCode: OperationsErrorCode::IdempotencyPayloadMismatch,
@@ -165,8 +166,8 @@ final readonly class SqlIdempotencyStore implements IdempotencyStore
             );
         }
 
-        $state = DatabaseValue::text(DatabaseValue::field($existing, 'state'));
-        $stillLocked = (bool) (DatabaseValue::field($existing, 'still_locked') ?? false);
+        $state = TypedValue::text(TypedValue::field($existing, 'state'));
+        $stillLocked = (bool) (TypedValue::field($existing, 'still_locked') ?? false);
 
         if ($state === 'in_progress') {
             if ($stillLocked) {
@@ -179,7 +180,7 @@ final readonly class SqlIdempotencyStore implements IdempotencyStore
             }
 
             // Expired lease takeover
-            $existingId = DatabaseValue::text(DatabaseValue::field($existing, 'id'));
+            $existingId = TypedValue::text(TypedValue::field($existing, 'id'));
             $taken = $this->connection->update(
                 <<<'SQL'
                 UPDATE sys_api_idempotency
@@ -207,17 +208,17 @@ final readonly class SqlIdempotencyStore implements IdempotencyStore
             );
         }
 
-        $rawHeaders = DatabaseValue::field($existing, 'response_headers');
+        $rawHeaders = TypedValue::field($existing, 'response_headers');
         /** @var array<string, string> $headers */
         $headers = is_string($rawHeaders) ? (array) json_decode($rawHeaders, true, 512, JSON_THROW_ON_ERROR) : [];
         $headers['Idempotent-Replayed'] = 'true';
 
-        $rawBody = DatabaseValue::field($existing, 'response_body');
+        $rawBody = TypedValue::field($existing, 'response_body');
         $body = is_string($rawBody) ? json_decode($rawBody, true, 512, JSON_THROW_ON_ERROR) : null;
 
         return [
             'status' => 'replay',
-            'httpStatus' => DatabaseValue::integer(DatabaseValue::field($existing, 'http_status')),
+            'httpStatus' => TypedValue::integer(TypedValue::field($existing, 'http_status')),
             'headers' => $headers,
             'body' => $body,
         ];
@@ -318,7 +319,7 @@ final readonly class SqlIdempotencyStore implements IdempotencyStore
             if (! is_object($firstRow)) {
                 throw new RuntimeException('Idempotency insert returned an invalid row.');
             }
-            $leaseToken = DatabaseValue::text(DatabaseValue::field($firstRow, 'id'));
+            $leaseToken = TypedValue::text(TypedValue::field($firstRow, 'id'));
 
             return new IdempotencyAttempt(
                 disposition: IdempotencyAttempt::Owner,
@@ -348,9 +349,9 @@ final readonly class SqlIdempotencyStore implements IdempotencyStore
             throw new RuntimeException('Idempotency row disappeared during admission.');
         }
 
-        $storedHash = DatabaseValue::text(DatabaseValue::field($row, 'request_hash'));
-        $state = DatabaseValue::text(DatabaseValue::field($row, 'state'));
-        $rawBody = DatabaseValue::field($row, 'response_body');
+        $storedHash = TypedValue::text(TypedValue::field($row, 'request_hash'));
+        $state = TypedValue::text(TypedValue::field($row, 'state'));
+        $rawBody = TypedValue::field($row, 'response_body');
         $body = is_string($rawBody) ? json_decode($rawBody, true, 512, JSON_THROW_ON_ERROR) : null;
         $storedContract = is_array($body) && is_string($body['contract_hash'] ?? null) ? $body['contract_hash'] : $contractHash;
         $outcomeJson = is_array($body) && is_string($body['outcome_json'] ?? null) ? $body['outcome_json'] : null;
@@ -373,8 +374,8 @@ final readonly class SqlIdempotencyStore implements IdempotencyStore
             contractHash: $storedContract,
             state: $state,
             attempt: $attemptNumber,
-            leaseToken: DatabaseValue::text(DatabaseValue::field($row, 'id')),
-            leaseUntil: $this->date(DatabaseValue::field($row, 'locked_until')),
+            leaseToken: TypedValue::text(TypedValue::field($row, 'id')),
+            leaseUntil: $this->date(TypedValue::field($row, 'locked_until')),
             outcomeJson: $outcomeJson,
         );
     }
@@ -529,6 +530,6 @@ final readonly class SqlIdempotencyStore implements IdempotencyStore
 
         return $value instanceof DateTimeInterface
             ? DateTimeImmutable::createFromInterface($value)
-            : new DateTimeImmutable(DatabaseValue::text($value));
+            : new DateTimeImmutable(TypedValue::text($value, strictString: true));
     }
 }

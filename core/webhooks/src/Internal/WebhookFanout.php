@@ -13,6 +13,7 @@ use Flex\Foundation\Messaging\Contracts\CloudEventCodec;
 use Flex\Foundation\Messaging\Contracts\Inbox;
 use Flex\Foundation\Messaging\Data\ConsumerId;
 use Flex\Foundation\Messaging\Data\MessageEnvelope;
+use Flex\Kernel\Support\TypedValue;
 use Flex\Operations\Validation\Laravel\JsonCanonical;
 use Flex\Webhooks\Contracts\WebhookPayloadProjector;
 use Flex\Webhooks\Enums\WebhookFailureReason;
@@ -80,9 +81,9 @@ final readonly class WebhookFanout
             $now = $this->clock->now();
 
             foreach ($rows as $row) {
-                $subscription = DatabaseValue::text(DatabaseValue::field(row: $row, name: 'id'));
-                $revision = DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'revision'));
-                $endpoint = DatabaseValue::text(DatabaseValue::field(row: $row, name: 'endpoint_url'));
+                $subscription = TypedValue::text(TypedValue::field(row: $row, name: 'id'), strictString: true);
+                $revision = TypedValue::integer(TypedValue::field(row: $row, name: 'revision'));
+                $endpoint = TypedValue::text(TypedValue::field(row: $row, name: 'endpoint_url'), strictString: true);
                 $key = WebhookWork::key(scope: $scope, subscription: $subscription, source: $message->source, event: $message->messageId, replay: 'original');
                 $id = substr($key, 0, 32);
                 $bodyHash = hash('sha256', $body);

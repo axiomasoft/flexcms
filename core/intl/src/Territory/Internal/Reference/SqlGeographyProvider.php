@@ -13,7 +13,7 @@ use Flex\Intl\Territory\Data\DatasetManifest;
 use Flex\Intl\Territory\Data\GeographyQuery;
 use Flex\Intl\Territory\Data\ReferenceCursor;
 use Flex\Intl\Territory\Data\ReferencePage;
-use Flex\Intl\Territory\Internal\Value;
+use Flex\Kernel\Support\TypedValue;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Query\Builder;
 use InvalidArgumentException;
@@ -84,7 +84,7 @@ final readonly class SqlGeographyProvider implements GeographyProvider
         $queryHash = $this->queryHash(query: $query);
 
         if ($after !== null) {
-            $this->cursors->decode(cursor: $after, query: $query, snapshotId: Value::text($snapshotId), queryHash: $queryHash);
+            $this->cursors->decode(cursor: $after, query: $query, snapshotId: TypedValue::text($snapshotId), queryHash: $queryHash);
         }
 
         $builder = $this->connection->table('intl_reference_records')
@@ -150,12 +150,12 @@ final readonly class SqlGeographyProvider implements GeographyProvider
             $last = $pageRows->last();
             $next = $this->cursors->encode(
                 query: $query,
-                snapshotId: Value::text($snapshotId),
+                snapshotId: TypedValue::text($snapshotId),
                 queryHash: $queryHash,
                 position: [
-                    'normalizedName' => Value::text($last->normalized_name),
-                    'namespace' => Value::text($last->namespace),
-                    'sourceId' => Value::text($last->source_id),
+                    'normalizedName' => TypedValue::text($last->normalized_name),
+                    'namespace' => TypedValue::text($last->namespace),
+                    'sourceId' => TypedValue::text($last->source_id),
                 ],
             );
         }
@@ -164,7 +164,7 @@ final readonly class SqlGeographyProvider implements GeographyProvider
             status: $records === [] ? 'notFound' : 'available',
             records: JsonDocuments::capture($records),
             next: $next,
-            snapshotId: Value::nullableText($snapshotId),
+            snapshotId: TypedValue::nullableText($snapshotId),
             provenance: JsonDocuments::capture(['datasetKey' => $datasetKey, 'snapshotId' => $snapshotId]),
         );
     }
@@ -172,7 +172,7 @@ final readonly class SqlGeographyProvider implements GeographyProvider
     private function manifestFromRow(stdClass $row): DatasetManifest
     {
         /** @var array<string, mixed> $manifest */
-        $manifest = json_decode(Value::text($row->manifest), true, 16, JSON_THROW_ON_ERROR);
+        $manifest = json_decode(TypedValue::text($row->manifest), true, 16, JSON_THROW_ON_ERROR);
 
         $types = (array) ($manifest['types'] ?? []);
         foreach ($types as $type) {
@@ -189,23 +189,23 @@ final readonly class SqlGeographyProvider implements GeographyProvider
 
         /** @var array<string, int> $counts */
         return new DatasetManifest(
-            schema: Value::text($manifest['schema'] ?? 'reference-data/1'),
-            snapshotId: Value::text($row->snapshot_id),
-            provider: Value::text($manifest['provider'] ?? 'sql'),
-            sourceUri: Value::text($manifest['sourceUri'] ?? ''),
-            retrievedAt: new DateTimeImmutable(Value::text($manifest['retrievedAt'] ?? $row->created_at)),
-            rawHash: Value::text($row->raw_hash),
-            normalizedHash: Value::text($row->normalized_hash),
-            sourceVersion: Value::text($manifest['sourceVersion'] ?? '1'),
-            importerVersion: Value::text($manifest['importerVersion'] ?? 'intl/1'),
-            licenseUri: Value::text($manifest['licenseUri'] ?? ''),
-            attribution: Value::text($manifest['attribution'] ?? ''),
-            coveredCountries: Value::strings($manifest['coveredCountries'] ?? []),
+            schema: TypedValue::text($manifest['schema'] ?? 'reference-data/1'),
+            snapshotId: TypedValue::text($row->snapshot_id),
+            provider: TypedValue::text($manifest['provider'] ?? 'sql'),
+            sourceUri: TypedValue::text($manifest['sourceUri'] ?? ''),
+            retrievedAt: new DateTimeImmutable(TypedValue::text($manifest['retrievedAt'] ?? $row->created_at)),
+            rawHash: TypedValue::text($row->raw_hash),
+            normalizedHash: TypedValue::text($row->normalized_hash),
+            sourceVersion: TypedValue::text($manifest['sourceVersion'] ?? '1'),
+            importerVersion: TypedValue::text($manifest['importerVersion'] ?? 'intl/1'),
+            licenseUri: TypedValue::text($manifest['licenseUri'] ?? ''),
+            attribution: TypedValue::text($manifest['attribution'] ?? ''),
+            coveredCountries: TypedValue::strings($manifest['coveredCountries'] ?? []),
             types: array_values($types),
             counts: $counts,
-            coverageNotes: Value::text($manifest['coverageNotes'] ?? ''),
-            tzdbVersion: Value::text($manifest['tzdbVersion'] ?? ''),
-            status: Value::text($row->state),
+            coverageNotes: TypedValue::text($manifest['coverageNotes'] ?? ''),
+            tzdbVersion: TypedValue::text($manifest['tzdbVersion'] ?? ''),
+            status: TypedValue::text($row->state),
         );
     }
 
@@ -218,11 +218,11 @@ final readonly class SqlGeographyProvider implements GeographyProvider
             'namespace' => $row->namespace,
             'sourceId' => $row->source_id,
             'kind' => $row->kind,
-            'names' => json_decode(Value::text($row->names), true),
-            'countryKey' => $row->country_key ? json_decode(Value::text($row->country_key), true) : null,
-            'coordinates' => $row->coordinates ? json_decode(Value::text($row->coordinates), true) : null,
-            'timezones' => json_decode(Value::text($row->timezones), true),
-            'provenance' => json_decode(Value::text($row->provenance), true),
+            'names' => json_decode(TypedValue::text($row->names), true),
+            'countryKey' => $row->country_key ? json_decode(TypedValue::text($row->country_key), true) : null,
+            'coordinates' => $row->coordinates ? json_decode(TypedValue::text($row->coordinates), true) : null,
+            'timezones' => json_decode(TypedValue::text($row->timezones), true),
+            'provenance' => json_decode(TypedValue::text($row->provenance), true),
         ];
     }
 

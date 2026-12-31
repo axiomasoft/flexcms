@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Flex\Tenancy\Membership\Internal\Persistence;
 
+use Flex\Kernel\Support\TypedValue;
 use Flex\Tenancy\Membership\Data\PairKey;
 use Flex\Tenancy\Membership\Data\PairState;
 use Flex\Tenancy\Membership\Data\PairWitness;
 use Flex\Tenancy\Membership\Exceptions\PairStoreViolation;
-use Flex\Tenancy\Membership\Internal\DatabaseValue;
 use Flex\Tenancy\Membership\Internal\Transport\Value;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Internal;
@@ -251,7 +251,7 @@ final readonly class PairStore
 
     private function lockedState(PairKey $key): PairState
     {
-        $row = DatabaseValue::row($this->connection->selectOne(
+        $row = TypedValue::row($this->connection->selectOne(
             query: 'SELECT revision, revoke_generation, local_epoch, operation_fence, application_fence, operation_id, applied_operation_id, barrier_id, denied'.$this->snapshotSelectClause().' FROM '.$this->table.' WHERE account_id = :account_id AND identity_id = :identity_id FOR UPDATE',
             bindings: [
                 'account_id' => $key->accountId,
@@ -260,16 +260,16 @@ final readonly class PairStore
         ));
 
         return new PairState(
-            revision: DatabaseValue::decimal($row->revision),
-            revokeGeneration: DatabaseValue::decimal($row->revoke_generation),
-            localEpoch: DatabaseValue::decimal($row->local_epoch),
-            operationFence: DatabaseValue::decimal($row->operation_fence),
-            applicationFence: $row->application_fence === null ? null : DatabaseValue::decimal($row->application_fence),
-            operationId: $row->operation_id === null ? null : DatabaseValue::text($row->operation_id),
-            appliedOperationId: $row->applied_operation_id === null ? null : DatabaseValue::text($row->applied_operation_id),
-            barrierId: $row->barrier_id === null ? null : DatabaseValue::text($row->barrier_id),
+            revision: TypedValue::decimal($row->revision),
+            revokeGeneration: TypedValue::decimal($row->revoke_generation),
+            localEpoch: TypedValue::decimal($row->local_epoch),
+            operationFence: TypedValue::decimal($row->operation_fence),
+            applicationFence: $row->application_fence === null ? null : TypedValue::decimal($row->application_fence),
+            operationId: $row->operation_id === null ? null : TypedValue::text($row->operation_id, strictString: true),
+            appliedOperationId: $row->applied_operation_id === null ? null : TypedValue::text($row->applied_operation_id, strictString: true),
+            barrierId: $row->barrier_id === null ? null : TypedValue::text($row->barrier_id, strictString: true),
             denied: (bool) $row->denied,
-            snapshotDigest: $this->physical() && $row->snapshot_digest !== null ? DatabaseValue::text($row->snapshot_digest) : null,
+            snapshotDigest: $this->physical() && $row->snapshot_digest !== null ? TypedValue::text($row->snapshot_digest, strictString: true) : null,
         );
     }
 

@@ -17,6 +17,7 @@ use Flex\Foundation\Scheduling\Data\CancelResult;
 use Flex\Foundation\Scheduling\Data\ScheduleResult;
 use Flex\Foundation\Scheduling\Data\WakeupIdentity;
 use Flex\Foundation\Scheduling\Data\WakeupRequest;
+use Flex\Kernel\Support\TypedValue;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\Str;
@@ -106,11 +107,11 @@ final readonly class SqlWakeupScheduler implements WakeupScheduler
 
     private function replay(object $existing, WakeupRequest $request, string $digest): ScheduleResult
     {
-        if (! hash_equals(Value::text(Value::field(row: $existing, name: 'request_digest')), $digest)) {
+        if (! hash_equals(TypedValue::text(TypedValue::field(row: $existing, name: 'request_digest')), $digest)) {
             return new ScheduleResult(status: 'conflict', requestKey: $request->requestKey);
         }
 
-        return new ScheduleResult(status: 'existing', requestKey: $request->requestKey, id: Value::text(Value::field(row: $existing, name: 'id')));
+        return new ScheduleResult(status: 'existing', requestKey: $request->requestKey, id: TypedValue::text(TypedValue::field(row: $existing, name: 'id')));
     }
 
     public function cancel(DataScope $scope, WakeupIdentity $identity): CancelResult
@@ -128,7 +129,7 @@ final readonly class SqlWakeupScheduler implements WakeupScheduler
                 if ($row === null) {
                     return new CancelResult('not-found');
                 }
-                $stored = Value::map(json_decode(Value::text($row->data_scope), true, flags: JSON_THROW_ON_ERROR));
+                $stored = TypedValue::map(json_decode(TypedValue::text($row->data_scope), true, flags: JSON_THROW_ON_ERROR));
                 ksort($stored, SORT_STRING);
 
                 if ($this->input->scope($scope) !== $stored) {
@@ -137,7 +138,7 @@ final readonly class SqlWakeupScheduler implements WakeupScheduler
                 $status = match ($row->status) {
                     'pending', 'retry-scheduled' => 'cancelled',
                     'running', 'cancel-requested' => 'cancel-requested',
-                    default => 'already-'.Value::text($row->status),
+                    default => 'already-'.TypedValue::text($row->status),
                 };
 
                 if ($status === 'cancelled' || $status === 'cancel-requested') {

@@ -7,7 +7,7 @@ namespace Flex\Search\Internal\Index;
 use Flex\Foundation\Data\Data\EntityHandle;
 use Flex\Foundation\Data\Data\RecordRef;
 use Flex\Foundation\Messaging\Data\MessageEnvelope;
-use Flex\Search\Internal\Value;
+use Flex\Kernel\Support\TypedValue;
 use Flex\Search\Lane\Contracts\SearchInvalidations;
 use Illuminate\Database\ConnectionInterface;
 use LogicException;
@@ -29,7 +29,7 @@ final readonly class DirtyJournal implements SearchInvalidations
             throw new LogicException('Search invalidation subject does not match the entity.');
         }
         $lane = $this->store->lane(db: $writer, scope: $event->scope, entity: $entity, create: true);
-        $seq = Value::integer($lane->last_allocated_seq);
+        $seq = TypedValue::integer($lane->last_allocated_seq);
         foreach ($records as $record) {
             if ($record->entity !== $entity->value || ($event->subject instanceof RecordRef && $record->id !== $event->subject->id)) {
                 throw new LogicException('Search invalidation record does not match its subject.');

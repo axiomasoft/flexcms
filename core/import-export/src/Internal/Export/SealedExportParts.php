@@ -13,7 +13,7 @@ use Flex\Foundation\Data\Laravel\JsonDocuments;
 use Flex\Foundation\Storage\Contracts\TenantStorage;
 use Flex\ImportExport\Exceptions\ExportUnavailable;
 use Flex\ImportExport\Internal\SessionIdentity;
-use Flex\ImportExport\Internal\Value;
+use Flex\Kernel\Support\TypedValue;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Internal;
 use Throwable;
@@ -45,7 +45,7 @@ final readonly class SealedExportParts
             ?? throw new ExportUnavailable('Export job is unavailable.');
         SessionIdentity::assertScope(job: $job, scope: $scope);
 
-        if ($published && Value::field(row: $job, name: 'state') !== 'completed') {
+        if ($published && TypedValue::field(row: $job, name: 'state') !== 'completed') {
             throw new ExportUnavailable('Export completion is unavailable.');
         }
         $this->authorize(scope: $scope, entity: 'import-export.transfer', id: $jobId, use: FieldUse::Read);
@@ -54,11 +54,11 @@ final readonly class SealedExportParts
             ->whereIn('state', $published ? ['published'] : ['sealed', 'published'])->first()
             ?? throw new ExportUnavailable('Export manifest is unavailable.');
 
-        if (! hash_equals(Value::text(Value::field(row: $manifest, name: 'restore_epoch')), $scope->restoreEpoch)
-            || ! hash_equals(Value::text(Value::field(row: $manifest, name: 'schema_hash')), Value::text(Value::field(row: $job, name: 'schema_hash')))) {
+        if (! hash_equals(TypedValue::text(TypedValue::field(row: $manifest, name: 'restore_epoch')), $scope->restoreEpoch)
+            || ! hash_equals(TypedValue::text(TypedValue::field(row: $manifest, name: 'schema_hash')), TypedValue::text(TypedValue::field(row: $job, name: 'schema_hash')))) {
             throw new ExportUnavailable('Export scope or schema has changed.');
         }
-        $this->authorize(scope: $scope, entity: 'import-export.manifest', id: Value::text(Value::field(row: $manifest, name: 'id')), use: FieldUse::Export);
+        $this->authorize(scope: $scope, entity: 'import-export.manifest', id: TypedValue::text(TypedValue::field(row: $manifest, name: 'id')), use: FieldUse::Export);
         $this->assertSchema(scope: $scope, manifest: $manifest);
 
         return $manifest;
@@ -67,14 +67,14 @@ final readonly class SealedExportParts
     /** @return array{manifestId: string, partsHash: string, parts: list<array{number: string, sha256: string, byteLength: int, records: int}>} */
     public function summary(DataScope $scope, object $manifest): array
     {
-        $id = Value::text(Value::field(row: $manifest, name: 'id'));
-        $partsHash = Value::text(Value::field(row: $manifest, name: 'parts_hash'));
+        $id = TypedValue::text(TypedValue::field(row: $manifest, name: 'id'));
+        $partsHash = TypedValue::text(TypedValue::field(row: $manifest, name: 'parts_hash'));
         $parts = [];
         $identity = [];
         foreach ($this->connection->table('xfer_export_parts')->where('manifest_id', $id)->orderBy('part_no')->get() as $part) {
-            $number = Value::text(Value::field(row: $part, name: 'part_no'));
-            $hash = Value::text(Value::field(row: $part, name: 'hash'));
-            $length = Value::integer(Value::field(row: $part, name: 'byte_length'));
+            $number = TypedValue::text(TypedValue::field(row: $part, name: 'part_no'));
+            $hash = TypedValue::text(TypedValue::field(row: $part, name: 'hash'));
+            $length = TypedValue::integer(TypedValue::field(row: $part, name: 'byte_length'));
 
             if ($number !== (string) count($parts)) {
                 throw new ExportUnavailable('Export part roster is incomplete.');
@@ -98,22 +98,22 @@ final readonly class SealedExportParts
     {
         $this->schema?->assertCurrent(
             scope: $scope,
-            expected: Value::text(Value::field(row: $manifest, name: 'schema_hash')),
-            roster: JsonDocuments::capture(json_decode(Value::text(Value::field(row: $manifest, name: 'roster')), true, flags: JSON_THROW_ON_ERROR)),
+            expected: TypedValue::text(TypedValue::field(row: $manifest, name: 'schema_hash')),
+            roster: JsonDocuments::capture(json_decode(TypedValue::text(TypedValue::field(row: $manifest, name: 'roster')), true, flags: JSON_THROW_ON_ERROR)),
         );
     }
 
     public function verifyBytes(DataScope $scope, object $part, int &$count = 0): string
     {
         try {
-            $bytes = $this->storage->disk()->get(Value::text(Value::field(row: $part, name: 'immutable_ref')));
+            $bytes = $this->storage->disk()->get(TypedValue::text(TypedValue::field(row: $part, name: 'immutable_ref')));
         } catch (Throwable $error) {
             throw new ExportUnavailable('Immutable export part could not be read.', previous: $error);
         }
 
-        if (Value::field(row: $part, name: 'state') !== 'verified' || ! is_string($bytes)
-            || strlen($bytes) !== Value::integer(Value::field(row: $part, name: 'byte_length'))
-            || ! hash_equals(Value::text(Value::field(row: $part, name: 'hash')), hash('sha256', $bytes))) {
+        if (TypedValue::field(row: $part, name: 'state') !== 'verified' || ! is_string($bytes)
+            || strlen($bytes) !== TypedValue::integer(TypedValue::field(row: $part, name: 'byte_length'))
+            || ! hash_equals(TypedValue::text(TypedValue::field(row: $part, name: 'hash')), hash('sha256', $bytes))) {
             throw new ExportUnavailable('Immutable export part verification failed.');
         }
 
@@ -122,13 +122,13 @@ final readonly class SealedExportParts
             if ($line === '') {
                 continue;
             }
-            $record = Value::map(json_decode($line, true, flags: JSON_THROW_ON_ERROR));
-            $fields = Value::map($record['values'] ?? null);
-            $this->authorize(scope: $scope, entity: Value::text($record['entity'] ?? null), id: Value::text($record['externalId'] ?? null), use: FieldUse::Export, fields: array_keys($fields));
+            $record = TypedValue::map(json_decode($line, true, flags: JSON_THROW_ON_ERROR));
+            $fields = TypedValue::map($record['values'] ?? null);
+            $this->authorize(scope: $scope, entity: TypedValue::text($record['entity'] ?? null), id: TypedValue::text($record['externalId'] ?? null), use: FieldUse::Export, fields: array_keys($fields));
             $count++;
         }
 
-        $counts = Value::map(json_decode(Value::text(Value::field(row: $part, name: 'row_counts')), true, flags: JSON_THROW_ON_ERROR));
+        $counts = TypedValue::map(json_decode(TypedValue::text(TypedValue::field(row: $part, name: 'row_counts')), true, flags: JSON_THROW_ON_ERROR));
 
         if ($count !== ($counts['records'] ?? null)) {
             throw new ExportUnavailable('Export row count does not match its receipt.');

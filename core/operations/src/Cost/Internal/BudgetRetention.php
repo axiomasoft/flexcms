@@ -7,6 +7,7 @@ namespace Flex\Operations\Cost\Internal;
 use DateInterval;
 use DateTimeImmutable;
 use DateTimeInterface;
+use Flex\Kernel\Support\TypedValue;
 use Flex\Operations\Validation\Laravel\JsonCanonical;
 use Illuminate\Database\Connection;
 use InvalidArgumentException;
@@ -71,11 +72,11 @@ final readonly class BudgetRetention
                 ->lockForUpdate()
                 ->first();
 
-            if ($row === null || DatabaseValue::text(DatabaseValue::field(row: $row, name: 'state')) !== 'held') {
+            if ($row === null || TypedValue::text(TypedValue::field(row: $row, name: 'state')) !== 'held') {
                 return false;
             }
 
-            if ($this->instant(DatabaseValue::field(row: $row, name: 'expires_at')) > $this->clock->now()) {
+            if ($this->instant(TypedValue::field(row: $row, name: 'expires_at')) > $this->clock->now()) {
                 return false;
             }
 
@@ -126,7 +127,7 @@ final readonly class BudgetRetention
         $deletable = [];
 
         foreach ($keys as $key) {
-            $key = DatabaseValue::text($key);
+            $key = TypedValue::text($key, strictString: true);
 
             if (! isset($protected[$key])) {
                 $deletable[] = $key;
@@ -155,7 +156,7 @@ final readonly class BudgetRetention
         $protected = [];
 
         foreach ($this->connection->table(self::Reservations)->where('state', 'held')->get(['keys']) as $row) {
-            $keys = JsonCanonical::decode(DatabaseValue::text(DatabaseValue::field(row: $row, name: 'keys')));
+            $keys = JsonCanonical::decode(TypedValue::text(TypedValue::field(row: $row, name: 'keys')));
 
             if (! is_array($keys) || ! array_is_list($keys)) {
                 return null;
@@ -183,6 +184,6 @@ final readonly class BudgetRetention
     {
         return $value instanceof DateTimeInterface
             ? DateTimeImmutable::createFromInterface($value)
-            : new DateTimeImmutable(DatabaseValue::text($value));
+            : new DateTimeImmutable(TypedValue::text($value, strictString: true));
     }
 }

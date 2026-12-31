@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Dam\Internal\Support;
 
-use Flex\Dam\Internal\Value;
+use Flex\Kernel\Support\TypedValue;
 use Packman\Attributes\Internal;
 use Packman\Config\Laravel\ConfigurationValidator;
 
@@ -54,7 +54,7 @@ final readonly class MediaOptions
             purposes: $purposes,
             allowedMimeTypes: $allowedMimeTypes,
             conversionDriverTag: $conversionDriverTag,
-            conversion: Value::map($conversion),
+            conversion: TypedValue::map($conversion),
         );
     }
 

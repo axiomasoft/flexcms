@@ -33,6 +33,7 @@ use Flex\ImportExport\Internal\Export\DatabaseExportRunner;
 use Flex\ImportExport\Internal\Transfer\NeverCancelled;
 use Flex\ImportExport\Internal\Transfer\SqlTransferExecutor;
 use Flex\ImportExport\Internal\Transfer\SqlTransferResultReader;
+use Flex\Kernel\Support\TypedValue;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\Str;
@@ -154,7 +155,7 @@ final readonly class SqlImportExportFactory implements ImportExportFactory
     private function open(Connection $connection, DataScope $scope, TransferRef $transfer, string $mode, string $sourceHash, string $mappingHash, string $schemaHash, string $sourceManifest, string $mappingSnapshot, string $requestIdentity, array $stamp): StepToken
     {
         $requestHash = hash('sha256', $requestIdentity);
-        $manifest = Value::map(json_decode($sourceManifest, true, 32, JSON_THROW_ON_ERROR));
+        $manifest = TypedValue::map(json_decode($sourceManifest, true, 32, JSON_THROW_ON_ERROR));
         $manifest['_scope_hash'] = SessionIdentity::scopeHash($scope);
         $manifest['_request_hash'] = $requestHash;
 
@@ -185,14 +186,14 @@ final readonly class SqlImportExportFactory implements ImportExportFactory
             }
 
             SessionIdentity::assertScope(job: $job, scope: $scope);
-            $stored = json_decode(Value::text($job->source_manifest), true, 32, JSON_THROW_ON_ERROR);
+            $stored = json_decode(TypedValue::text($job->source_manifest), true, 32, JSON_THROW_ON_ERROR);
 
             if (! is_array($stored) || ($stored['_request_hash'] ?? null) !== $requestHash
                 || ($stored['_scope_hash'] ?? null) !== $manifest['_scope_hash'] || $job->mode !== $mode) {
                 throw new SessionUnavailable('The transfer identity is already bound to another request.');
             }
 
-            return new StepToken(checkpointSequence: Value::text($job->checkpoint_seq), epoch: Value::text($job->claim_epoch), sourceHash: $sourceHash, mappingHash: $mappingHash, schemaHash: $schemaHash, restoreEpoch: $scope->restoreEpoch);
+            return new StepToken(checkpointSequence: TypedValue::text($job->checkpoint_seq), epoch: TypedValue::text($job->claim_epoch), sourceHash: $sourceHash, mappingHash: $mappingHash, schemaHash: $schemaHash, restoreEpoch: $scope->restoreEpoch);
         });
     }
 }

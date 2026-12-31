@@ -23,7 +23,7 @@ use Flex\Dam\Files\Contracts\MediaLibrary;
 use Flex\Dam\Internal\MediaBlobs;
 use Flex\Dam\Internal\MediaOperationStore;
 use Flex\Dam\Internal\Support\MediaOptions;
-use Flex\Dam\Internal\Value;
+use Flex\Kernel\Support\TypedValue;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Str;
@@ -157,10 +157,10 @@ final readonly class SqlMediaLibrary implements ConversionOperations, MediaLibra
         }
 
         return new MediaReadRef(
-            fileId: Value::text($file->id),
-            mimeType: Value::text($file->mime_type),
-            sizeBytes: Value::integer($file->size_bytes),
-            sha256: Value::text($file->sha256),
+            fileId: TypedValue::text($file->id),
+            mimeType: TypedValue::text($file->mime_type),
+            sizeBytes: TypedValue::integer($file->size_bytes),
+            sha256: TypedValue::text($file->sha256),
             openStream: function () use ($context, $file): mixed {
                 $this->blobs->assertContext(connection: $this->connection, context: $context);
                 $current = $this->connection->table('med_files')->where($this->operations->conversionIdentity($this->operations->currentConversionScope()))->where('id', $file->id)->where('account_id', $context->tenant->account->id)->where('state', 'ready')->first();
@@ -169,7 +169,7 @@ final readonly class SqlMediaLibrary implements ConversionOperations, MediaLibra
                     throw new MediaAccessDenied('Media read is denied.');
                 }
 
-                $stream = $this->blobs->read(Value::text($current->blob_id));
+                $stream = $this->blobs->read(TypedValue::text($current->blob_id));
 
                 if (! is_resource($stream)) {
                     throw new MediaOperationConflict('Media stream is unavailable.');
@@ -192,18 +192,18 @@ final readonly class SqlMediaLibrary implements ConversionOperations, MediaLibra
 
         return new MediaReadRef(
             fileId: $fileId,
-            mimeType: Value::text(Value::field(row: $conversion, name: 'mime_type')),
-            sizeBytes: Value::integer(Value::field(row: $conversion, name: 'size_bytes')),
-            sha256: Value::text(Value::field(row: $conversion, name: 'sha256')),
+            mimeType: TypedValue::text(TypedValue::field(row: $conversion, name: 'mime_type')),
+            sizeBytes: TypedValue::integer(TypedValue::field(row: $conversion, name: 'size_bytes')),
+            sha256: TypedValue::text(TypedValue::field(row: $conversion, name: 'sha256')),
             openStream: function () use ($context, $fileId, $profile, $conversion): mixed {
                 $this->read(context: $context, fileId: $fileId);
                 $current = $this->conversions->ready(fileId: $fileId, profileKey: $profile);
 
-                if ($current === null || Value::field(row: $current, name: 'id') !== Value::field(row: $conversion, name: 'id')) {
+                if ($current === null || TypedValue::field(row: $current, name: 'id') !== TypedValue::field(row: $conversion, name: 'id')) {
                     throw new MediaOperationConflict('The conversion reference is no longer current.');
                 }
 
-                return $this->blobs->read(Value::text(Value::field(row: $current, name: 'blob_id')));
+                return $this->blobs->read(TypedValue::text(TypedValue::field(row: $current, name: 'blob_id')));
             },
         );
     }
@@ -265,6 +265,6 @@ final readonly class SqlMediaLibrary implements ConversionOperations, MediaLibra
 
     private function reference(object $file): MediaFileRef
     {
-        return new MediaFileRef(id: Value::text(Value::field(row: $file, name: 'id')), kind: Value::text(Value::field(row: $file, name: 'kind')), mimeType: Value::text(Value::field(row: $file, name: 'mime_type')), sizeBytes: Value::integer(Value::field(row: $file, name: 'size_bytes')), sha256: Value::text(Value::field(row: $file, name: 'sha256')), state: Value::text(Value::field(row: $file, name: 'state')));
+        return new MediaFileRef(id: TypedValue::text(TypedValue::field(row: $file, name: 'id')), kind: TypedValue::text(TypedValue::field(row: $file, name: 'kind')), mimeType: TypedValue::text(TypedValue::field(row: $file, name: 'mime_type')), sizeBytes: TypedValue::integer(TypedValue::field(row: $file, name: 'size_bytes')), sha256: TypedValue::text(TypedValue::field(row: $file, name: 'sha256')), state: TypedValue::text(TypedValue::field(row: $file, name: 'state')));
     }
 }
