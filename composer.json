@@ -270,6 +270,7 @@
         "theme:check": "php tools/release/build-theme-tokens.php --source-root=.",
         "test:unit": "phpunit --testsuite=unit",
         "test:arch": "phpunit --testsuite=arch",
+        "test:octane": "phpunit --testsuite=octane",
         "test:templates": "phpunit --testsuite=templates",
         "test:filament": "phpunit --testsuite=filament",
         "test:core-unit": "phpunit --testsuite=core-unit",

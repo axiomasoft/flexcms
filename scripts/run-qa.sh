@@ -58,6 +58,7 @@ case "${cmd}" in
             php tools/release/build-theme-tokens.php --source-root=.
             composer test:unit
             composer test:arch
+            composer test:octane
             composer test:templates
         '
         if [[ -f "${REPO_DIR}/scripts/check-workflow-pins.py" ]]; then
