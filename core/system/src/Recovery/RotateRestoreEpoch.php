@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\System\Recovery;
 
+use Flex\Setup\Host;
 use Flex\System\Recovery\Data\ClosedRoute;
 use Flex\System\Recovery\Data\EpochReservation;
 use Flex\System\Recovery\Data\InstallationMarkerData;
@@ -29,6 +30,7 @@ final readonly class RotateRestoreEpoch
         ClosedRoute $closed,
         EpochReservation $reservation,
         ?callable $invalidateRuntimeState = null,
+        ?string $privateDir = null,
     ): InstallationMarkerData {
         if ($closed->unresolvedTickets !== 0) {
             throw new RecoveryException('rotate_epoch', 'unresolved_scope_tickets', 'Cannot rotate restore epoch while tickets remain unresolved.');
@@ -86,6 +88,18 @@ final readonly class RotateRestoreEpoch
 
             return $this->readMarker->on($app);
         });
+
+        $targetPrivateDir = $privateDir;
+        if ($targetPrivateDir === null && function_exists('app') && app()->bound('config')) {
+            $topologyPath = app('config')->get('flexcms.topology_path');
+            if (is_string($topologyPath) && $topologyPath !== '') {
+                $candidate = dirname($topologyPath);
+                if (is_dir($candidate) && (is_file($candidate.'/host.json') || is_file($candidate.'/topology.json'))) {
+                    $targetPrivateDir = $candidate;
+                }
+            }
+        }
+        Host::syncRestoreEpoch($marker->restoreEpoch, $targetPrivateDir);
 
         if ($invalidateRuntimeState !== null) {
             $invalidateRuntimeState($marker);

@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** A-01 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, R-12, R-13, and R-07 are done).
+**Next node:** T-02 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, R-12, R-13, R-07, and A-01 are done — all "Working product" P0s complete).
 
 ## Coverage
 
@@ -205,3 +205,11 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Bound `SetupPhysicalBindingVerifier` as `PhysicalBindingVerifier` in `SetupServiceProvider` so `GuardedModuleLifecycle` and `DeploymentHealth` verify topology in non-tenancy editions.
 - Updated isolated Capsule tests (`ExtensionTestCase`, `ExtensionDataNoDdlTest`, `ExtensionEnableNoAutoPublishTest`, `ExtensionLeaseCasTest`) to pass `EnsureHandler`, refreshed edition dist pins, and added `tests/Feature/Extensions/AssembledExtensionWorkerTest.php` (7/7, 127 assertions, zero container doubles on real PG17 app + control clusters).
 - Verified by reproducible builds (`editions/cms` 18,090 files & `editions/agency` 18,115 files bit-for-bit identical via `compare-editions.php`), `route:cache`/`route:clear`, `vendor-verify`, full `qa` (402 unit, 66 arch, 14 integration, 3 octane), and full `pg` (219/219, 6,151 assertions).
+
+### A-01: Host front-controller boot, restore-epoch sync, and stale queued context rejection (c50eb458)
+
+- Added `Host::discoverPrivateDir()`, `Host::fromPrivateDir()`, `Host::readRestoreEpoch()`, and `Host::syncRestoreEpoch()` persisting `$private/restore-epoch` (`0600`) alongside `FLEXCMS_RESTORE_EPOCH` and `flexcms.restore_epoch`.
+- Updated `public/index.php` (keeping `/_environment` strictly gated on `FLEXCMS_CLOSED_POOL`) and `artisan` to boot through `Host::fromPrivateDir()` when an installed private directory is present.
+- Updated `RunInstall` to sync `$plan->binding->restoreEpoch` after `Step::Marker` and use it for the provisioning `ExecutionContext`; updated `RotateRestoreEpoch::apply()` to sync `restore-epoch` file/env after commit.
+- Updated `ContextRegistrar`'s `Context::hydrated()` listener to validate queued payloads via `ExecutionContextRunner::hydrate($payload, $currentEpoch)`, throwing `StaleEpochJobException` and clearing the holder on epoch mismatch.
+- Added env cleanup in `AssembledAppTestCase`, `RecoveryTestHarness`, and `FullInstallerTest`, refreshed edition locks/pins, and verified with `SiteRequestContextTest` (9/9), `FullInstallerTest` (clean subprocess HTTP + `artisan` + `RotateRestoreEpoch` + stale hydrate probes), `PitrDisasterRecoveryTest`, `StaleEpochAndWalGapTest`, `OctaneContextLeakTest`, reproducible builds (`cms` & `agency`), `route:cache`/`route:clear`, `vendor-verify`, full `qa` (402 unit, 66 arch, 14 integration, 3 octane), and full `pg` (220/220, 6,182 assertions).

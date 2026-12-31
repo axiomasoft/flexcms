@@ -64,6 +64,9 @@ abstract class AssembledAppTestCase extends TestCase
 
     protected function tearDown(): void
     {
+        foreach (['FLEXCMS_RESTORE_EPOCH', 'FLEXCMS_PRIVATE_DIR', 'FLEXCMS_CLOSED_POOL'] as $envName) {
+            putenv($envName);
+        }
         DB::statement('DROP SCHEMA IF EXISTS '.self::SCHEMA.' CASCADE');
         parent::tearDown();
     }

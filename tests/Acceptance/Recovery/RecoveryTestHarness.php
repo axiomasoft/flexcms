@@ -287,6 +287,9 @@ abstract class RecoveryTestHarness extends TestCase
 
     protected function tearDown(): void
     {
+        foreach (['FLEXCMS_RESTORE_EPOCH', 'FLEXCMS_PRIVATE_DIR', 'FLEXCMS_CLOSED_POOL'] as $envName) {
+            putenv($envName);
+        }
         if ($this->appInstance instanceof Application) {
             try {
                 $appConn = DB::connection('pgsql');

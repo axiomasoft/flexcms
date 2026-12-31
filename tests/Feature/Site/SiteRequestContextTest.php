@@ -6,16 +6,20 @@ namespace Tests\Feature\Site;
 
 use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Foundation\Context\ContextStateHolder;
+use Flex\Foundation\Context\Exceptions\StaleEpochJobException;
 use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
 use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Identity\Models\StaffUser;
 use Flex\Media\Delivery\MediaSiteContextResolver;
+use Flex\Setup\Host;
 use Flex\Site\Http\TrustHostsMiddleware;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Tenant\Enums\IsolationMode;
 use Tests\Support\AssembledAppTestCase;
 
 /** Real requests through the assembled route table: which site they run in, and who they run as. */
@@ -106,6 +110,46 @@ final class SiteRequestContextTest extends AssembledAppTestCase
         Context::hydrate($withoutSite);
         self::assertFalse($holder->isBound());
         self::assertFalse($this->app->bound(ExecutionContext::class));
+    }
+
+    public function test_queued_context_from_stale_restore_epoch_is_rejected_by_hydrate(): void
+    {
+        $holder = $this->app->make(ContextStateHolder::class);
+        $this->enterSite($this->siteId);
+        $stalePayload = Context::dehydrate();
+        $holder->reset();
+
+        $newEpoch = str_repeat('b', 64);
+        Host::syncRestoreEpoch($newEpoch);
+        self::assertSame($newEpoch, getenv('FLEXCMS_RESTORE_EPOCH'));
+        self::assertSame($newEpoch, $this->app->make(ConfiguredInstallation::class)->restoreEpoch);
+
+        try {
+            Context::hydrate($stalePayload);
+            self::fail('Expected StaleEpochJobException for stale restore_epoch payload.');
+        } catch (StaleEpochJobException $e) {
+            self::assertSame(ConfiguredInstallation::INITIAL_EPOCH, $e->actualEpoch);
+            self::assertSame($newEpoch, $e->expectedEpoch);
+        }
+        self::assertFalse($holder->isBound());
+        self::assertFalse($this->app->bound(ExecutionContext::class));
+
+        $holder->bind(new ExecutionContext(
+            installationId: $this->installationId,
+            tenantId: $this->installationId,
+            isolationMode: IsolationMode::Single,
+            scope: new ScopeDimension($this->installationId, 'site', $this->siteId),
+            locale: 'ru',
+            channel: 'web',
+            restoreEpoch: $newEpoch,
+            appId: ExecutionContext::defaultAppIdForInstallation($this->installationId),
+        ));
+        $freshPayload = Context::dehydrate();
+        $holder->reset();
+
+        Context::hydrate($freshPayload);
+        self::assertSame($this->siteId, $holder->require()->scope->scopeId);
+        self::assertSame($newEpoch, $holder->require()->restoreEpoch);
     }
 
     public function test_admin_login_and_guest_redirect_and_unknown_host(): void

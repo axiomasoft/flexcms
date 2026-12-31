@@ -252,12 +252,10 @@ Decisions: where an item lists options, its **Recommended** option is accepted, 
 
 ## Architectural Proposals (Needs Decision)
 
-### A-01 (P0) How a deployment learns its installation id
+### A-01 (done) How a deployment learns its installation id (c50eb458)
 - **Done in 9bed4fb3:** typed `ConfiguredInstallation` from `config/flexcms.php`; `TrustHostsMiddleware` attached to every content, publication and forms route, protected media and the panel; one active context (`ContextStateHolder`, mirrored to the container); tenant is the site's account; queued jobs no longer inherit the previous job's site.
-- **Open:** `Host::application()` sets the id for the installer's own pool from `topology.json`. A deployment served by any other front controller must set `FLEXCMS_INSTALLATION_ID`; without it every site route and `/admin` answers 421.
-- **Options:** (a) the installer writes the variable to the deployment's environment file; (b) every front controller boots through `Host::application()`.
-- **Recommended:** (b), so credentials and identity come from one protected directory.
-- **Also decide:** `FLEXCMS_RESTORE_EPOCH` must follow `sys_installations.restore_epoch` after `RotateRestoreEpoch`; then reject queued contexts of an older epoch through `ExecutionContextRunner::hydrate()`.
+- **Done in c50eb458:** Option (b) implemented — added `Host::discoverPrivateDir()`, `Host::fromPrivateDir()`, `Host::readRestoreEpoch()`, and `Host::syncRestoreEpoch()` (`$private/restore-epoch`, mode `0600`); routed both `public/index.php` (keeping `/_environment` strictly gated on `FLEXCMS_CLOSED_POOL`) and `artisan` through `Host::fromPrivateDir()`; aligned `RunInstall` `ExecutionContext::$restoreEpoch` with `$plan->binding->restoreEpoch` and persisted `$private/restore-epoch`; synced `FLEXCMS_RESTORE_EPOCH` + `$private/restore-epoch` after `RotateRestoreEpoch::apply()`; rejected stale-epoch queued contexts in `Context::hydrated()` via `ExecutionContextRunner::hydrate()`.
+- **Accept:** verified by `SiteRequestContextTest` (9/9, stale-epoch `Context::hydrate()` throws `StaleEpochJobException`) and `FullInstallerTest` (clean subprocess boots `Host::fromPrivateDir()` without `FLEXCMS_CLOSED_POOL`/env identity -> `/` 200, `/admin/login` 200, `foreign.invalid` 421, `/_environment` 404; `artisan flex:extensions:run --once` exits 0 `idle`; `RotateRestoreEpoch` syncs `restore-epoch` file/env and fresh boot rejects stale queued context).
 
 ### A-02 (P1) Reduce `core/sdk` to contracts that have a consumer
 - **Affected:** `core/sdk`, any external module built on it.

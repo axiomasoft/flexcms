@@ -24,6 +24,7 @@ use Flex\Foundation\Context\Contracts\TenantContextResolver;
 use Flex\Foundation\Context\Contracts\WorkPrincipalAuthority;
 use Flex\Foundation\Context\Contracts\WorkScopeDirectory;
 use Flex\Foundation\Context\Contracts\WorkScopeRunner;
+use Flex\Foundation\Context\Exceptions\StaleEpochJobException;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ExecutionContextRunner;
 use Flex\Foundation\Context\Internal\AuthenticatedWorkPrincipal;
@@ -169,10 +170,27 @@ final class ContextRegistrar implements PackageRegistrar
                     return;
                 }
                 $payload = $context->getHidden(ExecutionContextRunner::LARAVEL_CONTEXT_KEY);
-                // A job without a payload must not inherit the context of the job before it.
-                $container->make(ContextStateHolder::class)->restore(
-                    is_array($payload) ? ExecutionContext::fromScalarProjection($payload) : UnboundContext::instance(),
-                );
+                $holder = $container->make(ContextStateHolder::class);
+                if (! is_array($payload)) {
+                    // A job without a payload must not inherit the context of the job before it.
+                    $holder->restore(UnboundContext::instance());
+
+                    return;
+                }
+
+                $currentEpoch = $container->bound(ConfiguredInstallation::class)
+                    ? $container->make(ConfiguredInstallation::class)->restoreEpoch
+                    : ConfiguredInstallation::INITIAL_EPOCH;
+
+                $runner = $container->make(ExecutionContextRunner::class);
+                try {
+                    $hydrated = $runner->hydrate($payload, $currentEpoch);
+                } catch (StaleEpochJobException $e) {
+                    $holder->restore(UnboundContext::instance());
+                    throw $e;
+                }
+
+                $holder->restore($hydrated);
             });
         }
         $events->listen(QueryExecuted::class, static function (QueryExecuted $event): void {
