@@ -9,8 +9,8 @@ use Flex\Content\Documents\DocumentManager;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Editing\DocumentDraftPatch;
 use Flex\Content\Editing\RevisionRequest;
-use Flex\Content\Editing\SaveDraft;
-use Flex\Content\Editing\SealRevision;
+use Flex\Content\SaveDraft;
+use Flex\Content\SealRevision;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Media\Usage\PlacementRepository;
 use Flex\Operations\Invocation\Data\OperationContext;
@@ -53,8 +53,8 @@ final class AuthoringAndReleaseJourneyTest extends PublicationTestCase
         $created = $manager->create($ctx, $docVec['handle'], NodeKind::Page, $docVec['locale'], $docVec['slug'], 'Доставка', seoMeta: $docVec['seo'], documentId: $docVec['documentId']);
         $docId = (string) $created['documentId'];
 
-        $saver = new SaveDraft($conn);
-        $d1 = $saver->handle($ctx, new DocumentDraftPatch($docId, 'ru', 0, 'j02-d1', [
+        $saver = SaveDraft::forConnection($conn);
+        $d1 = $saver->saveDocument($ctx, new DocumentDraftPatch($docId, 'ru', 0, 'j02-d1', [
             'slug' => $docVec['slug'],
             'seo' => $docVec['seo'],
             'unknownPreservedField' => $docVec['unknownPreservedField'],
@@ -69,7 +69,7 @@ final class AuthoringAndReleaseJourneyTest extends PublicationTestCase
         $patch2 = new DocumentDraftPatch($docId, 'ru', 1, 'j02-d2', [
             'seo' => ['title' => 'Как получить заказ', 'index' => true],
         ]);
-        $d2 = $saver->handle($ctx, $patch2, $principal);
+        $d2 = $saver->saveDocument($ctx, $patch2, $principal);
         self::assertSame(2, $d2->version);
         self::assertSame('keep-me', $d2->document['unknownPreservedField']);
         self::assertNull($d2->document['explicitNull']);
@@ -78,13 +78,13 @@ final class AuthoringAndReleaseJourneyTest extends PublicationTestCase
         self::assertSame([], $d2->document['explicitEmptyList']);
 
         // Step 3: Exact replay of d2 returns version = 2 without incrementing
-        $replay = $saver->handle($ctx, $patch2, $principal);
+        $replay = $saver->saveDocument($ctx, $patch2, $principal);
         self::assertSame(2, $replay->version);
         self::assertTrue($replay->replayed);
 
         // Step 4: Seal r1 and release release_no = 1 (with placement confirmation, audit, outbox)
-        $sealer = new SealRevision($conn);
-        $r1 = $sealer->handle($ctx, new RevisionRequest($docId, 'ru', $d2->version, 'draft'), null, $principal);
+        $sealer = SealRevision::forConnection($conn);
+        $r1 = $sealer->sealDocument($ctx, new RevisionRequest($docId, 'ru', $d2->version, 'draft'), null, $principal);
         $rel1 = $this->publishDocs(
             ctx: $ctx,
             releaseNo: 1,
@@ -101,10 +101,10 @@ final class AuthoringAndReleaseJourneyTest extends PublicationTestCase
         self::assertSame(1, $this->outboxEnvelopes[0]->schemaVersion);
 
         // Step 5: Create d3 ("Обновление"), seal r2; verify readers still see r1 BEFORE PublishRelease
-        $d3 = $saver->handle($ctx, new DocumentDraftPatch($docId, 'ru', 2, 'j02-d3', [
+        $d3 = $saver->saveDocument($ctx, new DocumentDraftPatch($docId, 'ru', 2, 'j02-d3', [
             'seo' => ['title' => 'Обновление', 'index' => true],
         ]), $principal);
-        $r2 = $sealer->handle($ctx, new RevisionRequest($docId, 'ru', $d3->version, 'draft'), null, $principal);
+        $r2 = $sealer->sealDocument($ctx, new RevisionRequest($docId, 'ru', $d3->version, 'draft'), null, $principal);
 
         $allow = new class implements AccessChecker
         {

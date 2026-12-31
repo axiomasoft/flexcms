@@ -18,8 +18,8 @@ use Flex\Content\Documents\ReferenceEntry;
 use Flex\Content\Documents\ReferenceSet;
 use Flex\Content\Editing\DocumentDraftPatch;
 use Flex\Content\Editing\RevisionRequest;
-use Flex\Content\Editing\SaveDraft;
-use Flex\Content\Editing\SealRevision;
+use Flex\Content\SaveDraft;
+use Flex\Content\SealRevision;
 use Flex\Dam\Contracts\AssetManager;
 use Flex\Dam\Data\AssetUpload;
 use Flex\Dam\Enums\AssetVisibility;
@@ -544,7 +544,7 @@ final readonly class SiteBundleImporter
             $draftKey = "{$newDocId}:{$locale}";
             $expectedDraftVer = $draftVersions[$draftKey] ?? 0;
 
-            $receipt = $this->saveDraft->handle(
+            $receipt = $this->saveDraft->saveDocument(
                 ctx: $ctx,
                 patch: new DocumentDraftPatch(
                     documentId: $newDocId,
@@ -557,7 +557,7 @@ final readonly class SiteBundleImporter
             );
             $draftVersions[$draftKey] = $receipt->version;
 
-            $sealed = $this->sealRevision->handle(
+            $sealed = $this->sealRevision->sealDocument(
                 ctx: $ctx,
                 request: new RevisionRequest(
                     documentId: $newDocId,

@@ -20,8 +20,8 @@ use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\ReferenceEntry;
 use Flex\Content\Editing\DocumentDraftPatch;
 use Flex\Content\Editing\RevisionRequest;
-use Flex\Content\Editing\SaveDraft;
-use Flex\Content\Editing\SealRevision;
+use Flex\Content\SaveDraft;
+use Flex\Content\SealRevision;
 use Flex\Dam\Dam\SqlAssetManager;
 use Flex\Dam\Data\AssetUpload;
 use Flex\Dam\Enums\AssetVisibility;
@@ -223,8 +223,8 @@ final class SiteBundleRoundTripTest extends TestCase
         $blueprints = new BlueprintRepository($conn);
         $compileType = new CompileType;
         $documents = new DocumentManager($conn);
-        $saveDraft = new SaveDraft($conn);
-        $sealRevision = new SealRevision($conn);
+        $saveDraft = SaveDraft::forConnection($conn);
+        $sealRevision = SealRevision::forConnection($conn);
         $placements = new PlacementRepository($conn);
         $releases = new ReleaseRows($conn);
         $redirects = new RedirectRepository($conn);
@@ -269,13 +269,13 @@ final class SiteBundleRoundTripTest extends TestCase
         $documents->create($s1, 'weekly', NodeKind::Section, 'ru', 'weekly', 'Недельный блок', documentId: $weeklyId, status: 'published');
         $documents->create($s1, 'delivery', NodeKind::Page, 'ru', 'delivery', 'Доставка', blueprintKey: 'article', parentId: $homeId, documentId: $deliveryId, status: 'published');
 
-        $dHome = $saveDraft->handle($s1, new DocumentDraftPatch($homeId, 'ru', 0, 's1-home', ['format' => 1, 'schemaVersion' => 1, 'slug' => 'home', 'slots' => []]), $actor);
-        $rHome = $sealRevision->handle($s1, new RevisionRequest($homeId, 'ru', $dHome->version), null, $actor);
+        $dHome = $saveDraft->saveDocument($s1, new DocumentDraftPatch($homeId, 'ru', 0, 's1-home', ['format' => 1, 'schemaVersion' => 1, 'slug' => 'home', 'slots' => []]), $actor);
+        $rHome = $sealRevision->sealDocument($s1, new RevisionRequest($homeId, 'ru', $dHome->version), null, $actor);
 
-        $dWeekly = $saveDraft->handle($s1, new DocumentDraftPatch($weeklyId, 'ru', 0, 's1-weekly', ['format' => 1, 'schemaVersion' => 1, 'slug' => 'weekly', 'slots' => []]), $actor);
-        $rWeekly = $sealRevision->handle($s1, new RevisionRequest($weeklyId, 'ru', $dWeekly->version), null, $actor);
+        $dWeekly = $saveDraft->saveDocument($s1, new DocumentDraftPatch($weeklyId, 'ru', 0, 's1-weekly', ['format' => 1, 'schemaVersion' => 1, 'slug' => 'weekly', 'slots' => []]), $actor);
+        $rWeekly = $sealRevision->sealDocument($s1, new RevisionRequest($weeklyId, 'ru', $dWeekly->version), null, $actor);
 
-        $dDelivery = $saveDraft->handle($s1, new DocumentDraftPatch($deliveryId, 'ru', 0, 's1-delivery', [
+        $dDelivery = $saveDraft->saveDocument($s1, new DocumentDraftPatch($deliveryId, 'ru', 0, 's1-delivery', [
             'format' => 1,
             'schemaVersion' => 1,
             'slug' => 'delivery',
@@ -287,7 +287,7 @@ final class SiteBundleRoundTripTest extends TestCase
                 ],
             ],
         ]), $actor);
-        $rDelivery = $sealRevision->handle($s1, new RevisionRequest($deliveryId, 'ru', $dDelivery->version), null, $actor);
+        $rDelivery = $sealRevision->sealDocument($s1, new RevisionRequest($deliveryId, 'ru', $dDelivery->version), null, $actor);
         self::assertSame(3, $rDelivery['referenceCount']);
 
         // Record placement & confirm published

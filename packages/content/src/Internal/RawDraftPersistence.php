@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Flex\Content\Editing;
+namespace Flex\Content\Internal;
 
 use Flex\Access\Contracts\AccessChecker;
+use Flex\Content\Editing\DocumentDraftPatch;
+use Flex\Content\Editing\DocumentDraftReceipt;
 use Flex\Content\Exceptions\ContentException;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
@@ -12,17 +14,18 @@ use Illuminate\Database\ConnectionInterface;
 use stdClass;
 
 /**
- * Clean-slate v2 draft saver implementing K07 CAS + short replay memory +
+ * Raw-JSON draft saver implementing K07 CAS + short replay memory +
  * round-trip preservation of unknown fields, null, false, 0, and [].
+ * Invoked exclusively through `Flex\Content\SaveDraft::saveDocument()`.
  */
-final readonly class SaveDraft
+final readonly class RawDraftPersistence
 {
     public function __construct(
         private ConnectionInterface $connection,
         private ?AccessChecker $accessChecker = null,
     ) {}
 
-    public function handle(
+    public function save(
         ExecutionContext $ctx,
         DocumentDraftPatch $patch,
         ?Principal $principal = null,
@@ -42,7 +45,6 @@ final readonly class SaveDraft
         $receipt = $this->connection->transaction(function () use ($ctx, $principal, $siteId, $documentId, $patch, $authorId, $inputHash): DocumentDraftReceipt {
             $this->assertAuthorized($principal);
 
-            // Initial creation when expectedVersion === 0
             if ($patch->expectedVersion === 0) {
                 $existing = $this->connection->table('cms_drafts')
                     ->where('installation_id', $ctx->installationId)
@@ -92,7 +94,6 @@ final readonly class SaveDraft
                 );
             }
 
-            // Load current stored document inside transaction so unknown fields are preserved on merge
             $current = $this->connection->table('cms_drafts')
                 ->where('installation_id', $ctx->installationId)
                 ->where('site_id', $siteId)
@@ -112,10 +113,8 @@ final readonly class SaveDraft
             $docJson = json_encode($merged, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
             $docHash = hash('sha256', $docJson);
 
-            // Re-verify authorization before CAS update
             $this->assertAuthorized($principal);
 
-            // Exact K07 CAS SQL
             $updatedRows = $this->connection->select(
                 'UPDATE cms_drafts
                     SET document = CAST(? AS jsonb),

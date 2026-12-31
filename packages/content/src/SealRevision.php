@@ -7,6 +7,7 @@ namespace Flex\Content;
 use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
+use Flex\Access\Contracts\AccessChecker;
 use Flex\Content\Documents\CollectReferences;
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\NodeKind;
@@ -14,11 +15,15 @@ use Flex\Content\Documents\ReferenceSet;
 use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Documents\ValidateDocument;
+use Flex\Content\Editing\RevisionRequest;
 use Flex\Content\Exceptions\ContentException;
 use Flex\Content\Internal\ContentAuthorizer;
 use Flex\Content\Internal\DocumentRows;
+use Flex\Content\Internal\RawRevisionPersistence;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
+use Flex\Render\Exceptions\BlockReleaseUnavailableException;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -30,16 +35,74 @@ final class SealRevision
 {
     public function __construct(
         private readonly DocumentRows $rows,
-        private readonly ValidateDocument $validateDocument,
+        private readonly ?ValidateDocument $validateDocument = null,
         private readonly CollectReferences $collectReferences = new CollectReferences,
         private readonly ContentAuthorizer $authorizer = new ContentAuthorizer,
+        private readonly ?ConnectionInterface $connection = null,
+        private readonly ?AccessChecker $accessChecker = null,
     ) {}
+
+    public static function forConnection(
+        ConnectionInterface $connection,
+        CollectReferences $collectReferences = new CollectReferences,
+        ?AccessChecker $accessChecker = null,
+    ): self {
+        return new self(
+            rows: new DocumentRows($connection),
+            collectReferences: $collectReferences,
+            connection: $connection,
+            accessChecker: $accessChecker,
+        );
+    }
+
+    /**
+     * Raw-JSON revision sealer: atomically seals a draft into `cms_revisions` +
+     * `cms_references` with monotonic revision numbering and exact multiset verification.
+     *
+     * @param  ?Closure(ReferenceSet): ReferenceSet  $referenceMutator  Optional fault-injection hook for testing multiset guard rollback
+     * @return array{documentId: string, locale: string, revision: int, documentHash: string, referenceCount: int}
+     */
+    public function sealDocument(
+        ExecutionContext $ctx,
+        RevisionRequest $request,
+        ?Closure $referenceMutator = null,
+        ?Principal $principal = null,
+    ): array {
+        return (new RawRevisionPersistence($this->connection ?? DB::connection(), $this->collectReferences, $this->accessChecker))
+            ->seal($ctx, $request, $referenceMutator, $principal);
+    }
+
+    public function readReferences(
+        ExecutionContext $ctx,
+        string $documentId,
+        string $locale,
+        int $revision,
+        ?string $sourceKey = null,
+    ): ReferenceSet {
+        return (new RawRevisionPersistence($this->connection ?? DB::connection(), $this->collectReferences, $this->accessChecker))
+            ->readReferences($ctx, $documentId, $locale, $revision, $sourceKey);
+    }
+
+    /**
+     * Exact K07 / DDL-04 CTE query for incoming references scoped strictly to the target release manifest.
+     *
+     * @param  list<array{document_id: string, locale: string, revision: int}>  $revisionMap
+     * @return list<array{document_id: string, locale: string, revision: int, ordinal: int, location: array<string, mixed>, field_id: string}>
+     */
+    public function incomingReferences(
+        ExecutionContext $ctx,
+        string $kind,
+        string $target,
+        array $revisionMap,
+    ): array {
+        return (new RawRevisionPersistence($this->connection ?? DB::connection(), $this->collectReferences, $this->accessChecker))
+            ->incomingReferences($ctx, $kind, $target, $revisionMap);
+    }
 
     /**
      * @param  array<string, array<string, mixed>>  $sharedSections
      * @param  array<string, array<string, mixed>>  $lockedValuesByInstance
      * @param  array<string, array<string, mixed>>  $themeDefaultsByBlock
-     * @param  ?Closure(): void  $beforeReferencesHook  Optional hook for rollback fault-injection tests
      */
     public function handle(
         ExecutionContext $scope,
@@ -48,8 +111,12 @@ final class SealRevision
         array $sharedSections = [],
         array $lockedValuesByInstance = [],
         array $themeDefaultsByBlock = [],
-        ?Closure $beforeReferencesHook = null,
     ): RevisionKey {
+        if (! $this->validateDocument instanceof ValidateDocument) {
+            throw BlockReleaseUnavailableException::missing();
+        }
+        $validateDocument = $this->validateDocument;
+
         $this->authorizer->assertAllowed($scope, $viewer, 'seal', $request->nodeId);
 
         $write = function () use (
@@ -59,7 +126,7 @@ final class SealRevision
             $sharedSections,
             $lockedValuesByInstance,
             $themeDefaultsByBlock,
-            $beforeReferencesHook,
+            $validateDocument,
         ): RevisionKey {
             $principal = $this->authorizer->assertAllowed($scope, $viewer, 'seal', $request->nodeId);
             $authorId = $principal->principalId();
@@ -97,7 +164,7 @@ final class SealRevision
                 $source = $request->source === 'draft' ? 'draft:d'.$lockedDraft['version'] : $request->source;
             }
 
-            $validated = $this->validateDocument->handle(
+            $validated = $validateDocument->handle(
                 $scope,
                 $viewer,
                 $candidateDoc,
@@ -122,14 +189,7 @@ final class SealRevision
                 createdAt: new DateTimeImmutable('now', new DateTimeZone('UTC')),
             );
 
-            if ($beforeReferencesHook instanceof Closure) {
-                // Insert revision first then trigger hook so rollback atomicity is genuinely testable!
-                $this->rows->append($scope, $revision, new ReferenceSet);
-                $beforeReferencesHook();
-                $this->rows->rebuildReferences($scope, $revisionKey, $refs);
-            } else {
-                $this->rows->append($scope, $revision, $refs);
-            }
+            $this->rows->append($scope, $revision, $refs);
 
             return $revisionKey;
         };

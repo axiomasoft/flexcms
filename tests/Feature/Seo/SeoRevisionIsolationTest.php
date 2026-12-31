@@ -18,8 +18,6 @@ use Flex\Content\Editing\PageDraftMapper;
 use Flex\Content\Editing\PageMetadataInput;
 use Flex\Content\Editing\ResolveField;
 use Flex\Content\Editing\RevisionRequest;
-use Flex\Content\Editing\SaveDraft as EditingSaveDraft;
-use Flex\Content\Editing\SealRevision;
 use Flex\Content\Editing\SharedSections;
 use Flex\Content\Filament\EditPage;
 use Flex\Content\Filament\PageEditorPage;
@@ -28,6 +26,7 @@ use Flex\Content\Internal\DocumentRows;
 use Flex\Content\Operations\SavePageSeoOperation;
 use Flex\Content\Preview\BlockPreviewRegistry;
 use Flex\Content\SaveDraft as ContentSaveDraft;
+use Flex\Content\SealRevision;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Panels\Data\SlotContext;
@@ -143,7 +142,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
 
         // 3. Edit SEO on the published page via SeoMetaTabSlot -> UpdateSeoMetaOperation -> SavePageSeoOperation.
         $seoRepo = new SeoMetaRepository($conn);
-        $savePageSeo = new SavePageSeoOperation($conn, new EditingSaveDraft($conn));
+        $savePageSeo = new SavePageSeoOperation($conn, ContentSaveDraft::forConnection($conn));
         $allowAll = new class implements AccessChecker
         {
             public function allowed(Principal $p, string $entityKey, string $action): bool
@@ -195,8 +194,8 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         self::assertSame('Draft SEO Title v2', $draftSeo['seo']['title'] ?? null);
 
         // Seal r2 and publish release 2 -> now live serves "Draft SEO Title v2".
-        $sealer = new SealRevision($conn, new CollectReferences);
-        $r2 = $sealer->handle($ctx, new RevisionRequest($pageId, 'ru', $draftSeo['version'], 'draft'), null, $this->makePrincipal());
+        $sealer = SealRevision::forConnection($conn, new CollectReferences);
+        $r2 = $sealer->sealDocument($ctx, new RevisionRequest($pageId, 'ru', $draftSeo['version'], 'draft'), null, $this->makePrincipal());
         $this->publishDocs($ctx, 2, 1, [
             $pageId => [
                 'ru' => [
@@ -318,7 +317,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         (new PanelContributionRegistry(navigation: NavigationRegistry::withCoreGroups(), slots: $slots))
             ->register(SeoPanelContribution::contribution());
         $seoRepo = new SeoMetaRepository($conn);
-        $savePageSeo = new SavePageSeoOperation($conn, new EditingSaveDraft($conn));
+        $savePageSeo = new SavePageSeoOperation($conn, ContentSaveDraft::forConnection($conn));
         $allowAll = new class implements AccessChecker
         {
             public function allowed(Principal $p, string $entityKey, string $action): bool
@@ -367,7 +366,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
             'seo' => ['title' => 'Initial SEO', 'index' => true],
             'slots' => ['main' => []],
         ];
-        (new EditingSaveDraft($conn))->handle(
+        ContentSaveDraft::forConnection($conn)->saveDocument(
             ctx: $ctx,
             patch: new DocumentDraftPatch(
                 documentId: $pageId,
@@ -508,7 +507,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         };
 
         $seoRepo = new SeoMetaRepository($conn);
-        $savePageSeo = new SavePageSeoOperation($conn, new EditingSaveDraft($conn, $checker));
+        $savePageSeo = new SavePageSeoOperation($conn, ContentSaveDraft::forConnection($conn, $checker));
         $updateOp = new UpdateSeoMetaOperation($seoRepo, $savePageSeo, $checker);
         $slotHandler = new SeoMetaTabSlot($seoRepo, $updateOp, $savePageSeo);
 

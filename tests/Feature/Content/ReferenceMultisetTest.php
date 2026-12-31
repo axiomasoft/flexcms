@@ -10,9 +10,9 @@ use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\ReferenceSet;
 use Flex\Content\Editing\DocumentDraftPatch;
 use Flex\Content\Editing\RevisionRequest;
-use Flex\Content\Editing\SaveDraft;
-use Flex\Content\Editing\SealRevision;
 use Flex\Content\Exceptions\ContentException;
+use Flex\Content\SaveDraft;
+use Flex\Content\SealRevision;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\Enums\PrincipalType;
 use Flex\Foundation\Context\ExecutionContext;
@@ -89,9 +89,9 @@ final class ReferenceMultisetTest extends TestCase
         $manager = new DocumentManager($conn);
         $manager->create($ctx, 'delivery', NodeKind::Page, 'ru', 'delivery', 'Доставка', documentId: $docId);
 
-        $saver = new SaveDraft($conn);
+        $saver = SaveDraft::forConnection($conn);
         $collector = new CollectReferences;
-        $sealer = new SealRevision($conn, $collector);
+        $sealer = SealRevision::forConnection($conn, $collector);
 
         // Revision 1: duplicate section refs + nested image & ref
         $docV1 = [
@@ -128,8 +128,8 @@ final class ReferenceMultisetTest extends TestCase
             ],
         ];
 
-        $d1 = $saver->handle($ctx, new DocumentDraftPatch($docId, 'ru', 0, 'op-r1', $docV1), $principal);
-        $rev1 = $sealer->handle($ctx, new RevisionRequest($docId, 'ru', $d1->version, 'draft'), null, $principal);
+        $d1 = $saver->saveDocument($ctx, new DocumentDraftPatch($docId, 'ru', 0, 'op-r1', $docV1), $principal);
+        $rev1 = $sealer->sealDocument($ctx, new RevisionRequest($docId, 'ru', $d1->version, 'draft'), null, $principal);
         self::assertSame(1, $rev1['revision']);
         self::assertSame(4, $rev1['referenceCount'], 'Expected 3 weekly refs + 1 file ref.');
 
@@ -139,7 +139,7 @@ final class ReferenceMultisetTest extends TestCase
 
         // Fault injection: dropping a duplicate reference must roll back revision + references!
         try {
-            $sealer->handle(
+            $sealer->sealDocument(
                 $ctx,
                 new RevisionRequest($docId, 'ru', $d1->version, 'fault-test'),
                 static fn (ReferenceSet $refs): ReferenceSet => new ReferenceSet(array_slice($refs->entries, 0, -1)),
@@ -152,7 +152,7 @@ final class ReferenceMultisetTest extends TestCase
         self::assertSame(1, $conn->table('cms_revisions')->count(), 'Failed revision must roll back cleanly.');
 
         // Revision 2: remove `weekly` references completely; incomingReferences CTE must isolate r1 vs r2!
-        $d2 = $saver->handle($ctx, new DocumentDraftPatch($docId, 'ru', $d1->version, 'op-r2', [
+        $d2 = $saver->saveDocument($ctx, new DocumentDraftPatch($docId, 'ru', $d1->version, 'op-r2', [
             'slots' => [
                 'main' => [
                     [
@@ -166,7 +166,7 @@ final class ReferenceMultisetTest extends TestCase
                 ],
             ],
         ]), $principal);
-        $rev2 = $sealer->handle($ctx, new RevisionRequest($docId, 'ru', $d2->version, 'draft'), null, $principal);
+        $rev2 = $sealer->sealDocument($ctx, new RevisionRequest($docId, 'ru', $d2->version, 'draft'), null, $principal);
         self::assertSame(2, $rev2['revision'], 'Revision numbers must be strictly monotonic.');
         self::assertSame(1, $rev2['referenceCount']);
 

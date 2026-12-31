@@ -15,8 +15,8 @@ use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Editing\DocumentDraftPatch;
 use Flex\Content\Editing\RevisionRequest;
-use Flex\Content\Editing\SaveDraft;
-use Flex\Content\Editing\SealRevision;
+use Flex\Content\SaveDraft;
+use Flex\Content\SealRevision;
 use Flex\Foundation\Audit\Contracts\AuditLogger;
 use Flex\Foundation\Audit\Data\AuditEntry;
 use Flex\Foundation\Context\Contracts\Principal;
@@ -228,7 +228,7 @@ abstract class PublicationTestCase extends TestCase
         if ($manager->findById($ctx, $docId) === null) {
             $manager->create($ctx, $handle, $kind, $ctx->locale, $slug, $title, documentId: $docId);
         }
-        $saver = new SaveDraft($conn);
+        $saver = SaveDraft::forConnection($conn);
         $draftRow = $conn->table('cms_drafts')
             ->where('installation_id', $ctx->installationId)
             ->where('site_id', $ctx->scope->scopeId)
@@ -239,7 +239,7 @@ abstract class PublicationTestCase extends TestCase
             ? (int) $draftRow->version
             : 0;
 
-        $draft = $saver->handle($ctx, new DocumentDraftPatch(
+        $draft = $saver->saveDocument($ctx, new DocumentDraftPatch(
             documentId: $docId,
             locale: $ctx->locale,
             expectedVersion: $expectedVersion,
@@ -247,9 +247,9 @@ abstract class PublicationTestCase extends TestCase
             patch: $docArray,
         ), $this->makePrincipal());
 
-        $sealer = new SealRevision($conn, new CollectReferences);
+        $sealer = SealRevision::forConnection($conn, new CollectReferences);
 
-        return $sealer->handle($ctx, new RevisionRequest($docId, $ctx->locale, $draft->version, 'draft'), null, $this->makePrincipal());
+        return $sealer->sealDocument($ctx, new RevisionRequest($docId, $ctx->locale, $draft->version, 'draft'), null, $this->makePrincipal());
     }
 
     protected function makeAuditLogger(): AuditLogger
