@@ -34,6 +34,9 @@ final class AdminAzGuardPanelProvider extends PanelProvider
             ->label('Admin')
             ->default()
             ->for(StaffUser::class, guard: StaffUser::AUTH_GUARD)
+            ->roles([
+                OwnerRole::class,
+            ])
             ->permissions([
                 DatabaseSource::make(),
                 FilamentSource::make('admin'),

@@ -50,8 +50,7 @@ final class TableOwnershipArchTest extends TestCase
      * @var array<string, list<string>>
      */
     private const array READ_ONLY_ALLOWLIST = [
-        // Setup read-only verification of active module row & control-plane scope routing.
-        'core/setup/src/RunInstall.php' => ['mod_modules'],
+        // Setup read-only verification of control-plane scope routing.
         'core/setup/src/ProvisionRoute.php' => ['scp_routes'],
         'core/setup/src/PlanInstall.php' => ['scp_routes'],
         // System control-plane scope routing & ticket recovery verification.

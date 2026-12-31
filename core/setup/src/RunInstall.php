@@ -5,13 +5,18 @@ declare(strict_types=1);
 namespace Flex\Setup;
 
 use Filament\Facades\Filament;
+use Flex\Access\Contracts\AccessChecker;
 use Flex\Access\Principal;
 use Flex\Foundation\Context\ContextStateHolder;
+use Flex\Foundation\Context\Contracts\PhysicalBindingVerifier;
 use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Context\Data\AccountRef;
+use Flex\Foundation\Context\Data\TenantContext;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
 use Flex\Foundation\Modules\Data\ModuleDescriptor;
 use Flex\Foundation\Modules\Discovery\ModuleDiscoverer;
+use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Identity\Models\StaffUser;
 use Flex\Setup\Contracts\HomePublisher;
 use Flex\Setup\Contracts\ProfileRuntimeContext;
@@ -20,9 +25,7 @@ use Flex\Setup\Contracts\SiteDirectoryPort;
 use Flex\Setup\InstallFailure as Guard;
 use Flex\Trust\Verify\CanonicalJson as Json;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Packman\Modules\Contracts\Registry\ModuleRegistry;
 use Tenant\Enums\IsolationMode;
 
 final readonly class RunInstall
@@ -59,9 +62,27 @@ final readonly class RunInstall
         $this->steps->handle($plan, Step::Marker, fn () => $this->marker->create($plan), fn (): array => $this->marker->verify($plan));
         $this->steps->handle($plan, Step::Route, fn () => $this->route->ensure($plan), fn (): array => $this->route->verify($plan));
         $ready = isset($this->steps->history($plan)['ready']);
-        $publication = $ready
-            ? $this->provision($plan, null)
-            : VerifiedInstall::run($plan->installation, fn (VerifiedInstall $install): array => $this->provision($plan, $install));
+        $previousResolver = app()->bound(TenantContextResolver::class) ? app(TenantContextResolver::class) : null;
+        $previousVerifier = app()->bound(PhysicalBindingVerifier::class) ? app(PhysicalBindingVerifier::class) : null;
+        $tenantContext = new TenantContext(
+            account: new AccountRef($plan->account, 'boxed', 'active', [], []),
+            workspace: null,
+            boxed: true,
+        );
+        app()->singleton(TenantContextResolver::class, static fn (): TenantContextResolver => new SetupTenantContextResolver($tenantContext));
+        app()->scoped(PhysicalBindingVerifier::class, SetupPhysicalBindingVerifier::class);
+        try {
+            $publication = $ready
+                ? $this->provision($plan, null)
+                : VerifiedInstall::run($plan->installation, fn (VerifiedInstall $install): array => $this->provision($plan, $install));
+        } finally {
+            if ($previousResolver !== null) {
+                app()->singleton(TenantContextResolver::class, static fn (): TenantContextResolver => $previousResolver);
+            }
+            if ($previousVerifier !== null) {
+                app()->scoped(PhysicalBindingVerifier::class, static fn (): PhysicalBindingVerifier => $previousVerifier);
+            }
+        }
         $probes = app(ProbeInstall::class)->check($plan, $publication);
         $this->steps->handle($plan, Step::Ready, fn () => $this->marker->activate($plan), fn (): array => $this->marker->readiness($plan));
 
@@ -97,6 +118,7 @@ final readonly class RunInstall
                     $plan->site,
                     Host::id('binding', $plan->installation),
                     $intent->receipt->domain,
+                    $plan->account,
                 );
             },
             function () use ($plan, $sites): array {
@@ -109,11 +131,12 @@ final readonly class RunInstall
         $this->steps->handle(
             $plan,
             Step::Admin,
-            function () use ($install, $subject, $adminEmail, $intent): void {
+            function () use ($install, $plan, $subject, $adminEmail, $intent): void {
                 Guard::check($install instanceof VerifiedInstall, 'installer');
                 StaffUser::query()->firstOrCreate(
                     ['id' => $subject],
                     [
+                        'installation_id' => $plan->installation,
                         'email' => $adminEmail,
                         'name' => 'Admin',
                         'password' => Hash::make($intent->password),
@@ -122,8 +145,9 @@ final readonly class RunInstall
                     ],
                 );
             },
-            function () use ($adminEmail, $subject, $intent): array {
+            function () use ($plan, $adminEmail, $subject, $intent): array {
                 $user = StaffUser::query()->where('id', $subject)
+                    ->where('installation_id', $plan->installation)
                     ->where('version', 1)
                     ->where('email', $adminEmail)
                     ->where('revoked_at', null)
@@ -140,6 +164,11 @@ final readonly class RunInstall
                 return ['subject' => $user->id, 'version' => $user->version, 'credential' => hash('sha256', $user->password)];
             },
         );
+
+        $adminUser = StaffUser::query()->where('id', $subject)->first();
+        Guard::check($adminUser instanceof StaffUser && $adminUser->mayAct(), 'admin_conflict');
+        Auth::guard()->setUser($adminUser);
+        Auth::guard(StaffUser::AUTH_GUARD)->setUser($adminUser);
 
         $restoreEpoch = is_string($plan->intent->state->postconditionDigest) && preg_match('/^[0-9a-f]{64}$/', $plan->intent->state->postconditionDigest) === 1
             ? $plan->intent->state->postconditionDigest
@@ -161,30 +190,31 @@ final readonly class RunInstall
         $this->steps->handle(
             $plan,
             Step::Module,
-            function () use ($install): void {
-                if (! DB::table('mod_modules')->exists()) {
-                    Guard::check($install instanceof VerifiedInstall, 'installer');
-                }
-            },
+            static function (): void {},
             function () use ($sites): array {
-                $tenant = app(TenantContextResolver::class)->current();
-                $module = DB::table('mod_modules')->first();
+                $boot = app(ProfileRuntimeContext::class);
+                $discovered = array_map(
+                    static fn (ModuleDescriptor $module): string => $module->name,
+                    app(ModuleDiscoverer::class)->discover(),
+                );
                 Guard::check(
-                    is_object($module)
-                    && ($module->name ?? null) === $sites->moduleName()
-                    && app(ModuleRegistry::class)->isActive($sites->moduleName(), $tenant),
+                    ($boot->modules()[$sites->moduleName()] ?? null) === $sites->moduleClass()
+                    && in_array($sites->moduleName(), $discovered, true),
                     'module_inactive',
                 );
 
-                return ['id' => $module->id, 'module' => $module->name, 'version' => $module->version, 'state' => $module->state];
+                return ['module' => $sites->moduleName(), 'class' => $sites->moduleClass(), 'active' => true];
             },
         );
 
         $this->steps->handle(
             $plan,
             Step::Role,
-            function () use ($install): void {
+            function () use ($install, $plan, $subject): void {
                 Guard::check($install instanceof VerifiedInstall, 'installer');
+                $staff = StaffUser::query()->where('id', $subject)->first();
+                Guard::check($staff instanceof StaffUser && $staff->mayAct(), 'role_unavailable');
+                app(AdminOwnerGrant::class)->grantSiteOwner($staff, $plan->site);
             },
             function () use ($subject): array {
                 $staff = StaffUser::query()->where('id', $subject)->first();
@@ -195,11 +225,12 @@ final readonly class RunInstall
                     && $staff->revoked_at === null
                     && $authUser !== null
                     && method_exists($authUser, 'canAccessPanel')
-                    && (bool) $authUser->canAccessPanel(Filament::getPanel('admin')),
+                    && (bool) $authUser->canAccessPanel(Filament::getPanel('admin'))
+                    && app(AccessChecker::class)->allowed($staff, 'cms.document', 'write'),
                     'role_unavailable',
                 );
 
-                return ['subject' => $staff->id, 'rights' => ['site.read', 'site.manage']];
+                return ['subject' => $staff->id, 'rights' => ['owner']];
             },
         );
 

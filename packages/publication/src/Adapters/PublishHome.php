@@ -67,7 +67,7 @@ final readonly class PublishHome implements HomePublisher
         $input = null;
         if (! isset($this->steps->history($plan)['publication'])) {
             $candidate = app(PrepareRelease::class)->handle($site, $viewer,
-                new ChangeSet(null, $revisions, release: $release), $plan->operation);
+                new ChangeSet(null, $revisions, release: $release, canonicalDomain: $plan->intent->receipt->domain), $plan->operation);
             $input = PublishInput::fromCandidate($candidate, $plan->operation.'/publish');
         }
 

@@ -21,6 +21,9 @@ return [
      */
     'release_profile_sha256' => env('PROFILE_PLAN_SHA256', ''),
 
+    // Optional path to topology.json proving physical independence of app and control clusters.
+    'topology_path' => env('SITES_TOPOLOGY'),
+
     'brand_name' => env('FLEXCMS_BRAND_NAME', 'FlexCMS'),
     'brand_color' => env('FLEXCMS_BRAND_COLOR'),
 

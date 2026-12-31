@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Render;
 
+use Flex\Foundation\Context\ExecutionContext;
 use InvalidArgumentException;
 
 /**
@@ -30,6 +31,9 @@ final readonly class SiteContext
     {
         if ($scope instanceof self) {
             return $scope->siteId;
+        }
+        if ($scope instanceof ExecutionContext && $scope->scope->scopeType === 'site' && $scope->scope->scopeId !== '') {
+            return $scope->scope->scopeId;
         }
         if (method_exists($scope, 'key')) {
             $key = $scope->key();

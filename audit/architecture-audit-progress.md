@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** R-29 with R-10 (under *Target Architecture* execution order; T-01 and A-05 are done).
+**Next node:** R-12 (under *Target Architecture* execution order; T-01, A-05, R-29, and R-10 are done).
 
 ## Coverage
 
@@ -174,3 +174,10 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Removed 2 dead `\Internal\` files (`MessageReceiptIdentity`, `MetricAttributes`). Added `flexcms.optional_features` reporting (`--json` supported) to `flex:doctor`.
 - Added Gate 1 (`tests/Feature/Core/EditionCompositionBindingsTest.php`) and Gate 2 (`tests/Arch/CompositionReachabilityArchTest.php`).
 - Logged R-30 (P2) to remove all remaining legacy `corex` naming with zero compatibility shims.
+
+### R-29 & R-10: Full Stage-1 installer and AzGuard owner role (ef9722dd)
+
+- Implemented `OwnerRole` (`#[Role('owner')]`, `#[SuperAdmin]`) and `AdminOwnerGrant::grantSiteOwner()` on the AzGuard `admin` panel; wired `Step::Role` in `RunInstall` to grant `owner` idempotently and verify `AccessChecker::allowed($staff, 'cms.document', 'write')`. Guarded by `AssembledAuthorizationTest` (9/9).
+- Wired `public/index.php` (closed pool + `/_environment`), `artisan` (`flexcms:install-stage1`), `ClosedInstallController` (`403 /install`), `SetupTenantContextResolver`, `SetupPhysicalBindingVerifier`, `RenderedPageResponse` `X-Release` header, `SiteDirectoryPort::ensureDefaultSite(..., $accountId)`, `Fpm::binary()/isAvailable()`, and `ProbeInstall` real FPM probing (deferring `/admin/login` until R-12).
+- Removed `mod_modules` read from `RunInstall` and from `TableOwnershipArchTest::READ_ONLY_ALLOWLIST`; fixed built-edition packaging (`identity` in `BuildEditions`, `App\` PSR-4 in edition `composer.json`, multi-dir `LocalAutoload`, local `ModuleDiscoverer`/`SetupSchemaCommand` roots), stale `SiteSchemaSets` runtime prerequisite, `IndependentControlStore` -> `ControlStoreIsolation`, `Host` scope/topology/write-barrier config, `RunStep` `'running'` stage, `StaffWorkPrincipal` for durable work, `SiteContext::siteIdOf(ExecutionContext)`, `ReadPage` public policy, `PublishHome` `canonicalDomain`, and `ProbeInstall` `r<N>` generation label.
+- Verified end-to-end by `tests/Feature/Setup/FullInstallerTest.php` (`editions/cms` archive -> `StageOne::start()` -> two empty PG17 DBs + non-DDL `site_runtime` -> real `php-fpm` -> `ready: true`, 35 assertions), reproducible builds (`cms` & `agency`), `vendor-verify`, full `qa`, and full `pg` (208/208, 5,943 assertions).

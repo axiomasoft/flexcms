@@ -11,6 +11,7 @@ use Flex\Access\Data\AccessDecision;
 use Flex\Access\Principal;
 use Flex\Extensions\ExtensionsModule;
 use Flex\Forms\FormsModule;
+use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Identity\Models\StaffUser;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -72,6 +73,30 @@ final class AssembledAuthorizationTest extends AssembledAppTestCase
         $this->enterSite($this->siteId);
 
         self::assertSame(AccessDecision::NotFound, $this->decide($this->createStaff(), 'cms.document', 'undeclared'));
+    }
+
+    public function test_site_owner_role_opens_all_module_checks_idempotently_and_respects_site_and_active_flag(): void
+    {
+        $staff = $this->createStaff();
+        $otherSite = $this->createSite('other-owner-site');
+        $ownerGrant = $this->app->make(AdminOwnerGrant::class);
+
+        $ownerGrant->grantSiteOwner($staff, $this->siteId);
+        $ownerGrant->grantSiteOwner($staff, $this->siteId);
+
+        self::assertSame(1, DB::table('azg_role_grants')->where('role', 'owner')->count());
+
+        $this->enterSite($this->siteId);
+        foreach (self::checksMadeByModules() as [$entity, $action]) {
+            self::assertSame(AccessDecision::Allow, $this->decide($staff, $entity, $action), "owner must be allowed {$entity}.{$action}");
+        }
+
+        $this->enterSite($otherSite);
+        self::assertSame(AccessDecision::Deny, $this->decide($staff, 'cms.document', 'write'), 'owner grant must not reach another site');
+
+        $staff->forceFill(['is_active' => false])->save();
+        $this->enterSite($this->siteId);
+        self::assertSame(AccessDecision::Deny, $this->decide($staff, 'cms.document', 'write'), 'deactivated owner must be denied');
     }
 
     private function decide(StaffUser|Principal $principal, string $entity, string $action): AccessDecision

@@ -37,6 +37,7 @@ final class ModulesServiceProvider extends ServiceProvider
             ModuleDiscoverer::class,
             static fn (Application $app): ModuleDiscoverer => new ModuleDiscoverer(
                 installedJsonPath: $app->basePath('vendor/composer/installed.json'),
+                basePath: $app->basePath(),
             ),
         );
 

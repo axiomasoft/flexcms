@@ -462,6 +462,19 @@ final class SetupSchemaCommand extends Command
             $candidate = $basePath.'/'.SchemaComposition::directory($package);
         } elseif (class_exists(InstalledVersions::class) && InstalledVersions::isInstalled($package)) {
             $candidate = InstalledVersions::getInstallPath($package);
+        } elseif (str_starts_with($package, 'flexcms/')) {
+            $short = substr($package, strlen('flexcms/'));
+            if (preg_match('/^[a-z0-9-]+$/', $short) !== 1) {
+                return null;
+            }
+            $candidate = null;
+            foreach (['core', 'packages'] as $group) {
+                $dir = $basePath.'/'.$group.'/'.$short;
+                if (is_file($dir.'/composer.json')) {
+                    $candidate = $dir;
+                    break;
+                }
+            }
         } else {
             return null;
         }

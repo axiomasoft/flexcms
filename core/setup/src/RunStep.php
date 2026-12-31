@@ -35,7 +35,7 @@ final class RunStep
             foreach ($key as $field => $value) {
                 Guard::check($value === $row->$field, 'stale_step');
             }
-            if ($row->stage === 'started' && $step === Step::Module && $rows->count() === $index + 1) {
+            if ($row->stage === 'running' && $step === Step::Module && $rows->count() === $index + 1) {
                 $done[$step->value] = null;
                 break;
             }
@@ -94,7 +94,7 @@ final class RunStep
         if ($step === Step::Module) {
             if (! $started) {
                 $this->transaction($plan, $step, function (Connection $db) use ($plan, $step): void {
-                    $db->table('stp_steps')->insert($step->key($plan) + ['stage' => 'started', 'updated_at' => now()]);
+                    $db->table('stp_steps')->insert($step->key($plan) + ['stage' => 'running', 'updated_at' => now()]);
                 });
                 $plan->boundary('intent.module');
             }
@@ -113,7 +113,7 @@ final class RunStep
             $values = ['stage' => 'done', 'result_refs' => Json::encode($refs),
                 'postcondition_digest' => Json::digest($refs), 'updated_at' => now()];
             if ($step === Step::Module) {
-                Guard::check($db->table('stp_steps')->where($key)->where('stage', 'started')->update($values) === 1, 'step_state');
+                Guard::check($db->table('stp_steps')->where($key)->where('stage', 'running')->update($values) === 1, 'step_state');
             } else {
                 $db->table('stp_steps')->insert($key + $values);
             }
@@ -149,7 +149,7 @@ final class RunStep
                 Guard::check($db->getPdo() === $pdo && $db->transactionLevel() === 1
                     && $pdo->inTransaction() && $db->scalar('select pg_backend_pid()', [], false) === $pid, 'split_connection');
             };
-            if (in_array($step, [Step::Marker, Step::Route, Step::Ready], true)) {
+            if (in_array($step, [Step::Marker, Step::Route, Step::Site, Step::Admin, Step::Ready], true)) {
                 $write($db);
             } else {
                 $scope = app(DataScopeFactory::class)->forCurrentPrincipal(app(TenantContextResolver::class)->current());

@@ -334,7 +334,15 @@ jobs:
           composer-install-args: ${{ matrix.php == '8.6' && '--ignore-platform-req=php+' || '' }}
 
       - name: Run CMS, Studio, Chat, Filament, and performance test suites
-        run: vendor/bin/phpunit --testsuite=filament,feature-cms,feature-studio,feature-chat,performance
+        run: |
+          set -euo pipefail
+          HOME_DIR="$(composer config home --absolute)"
+          CACHE_DIR="$(composer config cache-dir --absolute)"
+          CACHE_FILES_DIR="$(composer config cache-files-dir --absolute)"
+          export COMPOSER_HOME="${HOME_DIR}"
+          export COMPOSER_CACHE_DIR="${CACHE_DIR}"
+          export COMPOSER_CACHE_FILES_DIR="${CACHE_FILES_DIR}"
+          vendor/bin/phpunit --testsuite=filament,feature-cms,feature-studio,feature-chat,performance
 
   tests-store:
     name: Storefront tests (PHP ${{ matrix.php }})

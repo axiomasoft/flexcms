@@ -92,9 +92,13 @@ final class Host
             throw new InstallFailure('bootstrap_app');
         }
         $app->useStoragePath($storage);
-        $app->afterBootstrapping(LoadConfiguration::class, static function (Application $app) use ($host, $domain, $key, $ddl, $storage, $installation): void {
+        $app->afterBootstrapping(LoadConfiguration::class, static function (Application $app) use ($private, $host, $domain, $key, $ddl, $storage, $installation): void {
             $config = $app['config'];
-            $config->set(['flexcms.installation_id' => $installation, 'app.key' => $key, 'app.url' => 'https://'.$domain, 'app.debug' => false,
+            $deployment = is_string($host['deployment'] ?? null) ? $host['deployment'] : '';
+            $config->set(['flexcms.installation_id' => $installation, 'flexcms.topology_path' => $private.'/topology.json',
+                'flexcms.release.write_barrier_file' => $private.'/write-barrier.json',
+                'app.key' => $key, 'app.url' => 'https://'.$domain, 'app.debug' => false,
+                'corex.scope.deployment_id' => $deployment, 'corex.scope.control_connection' => 'control',
                 'database.default' => 'pgsql', 'session.driver' => 'file', 'session.files' => "$storage/framework/sessions",
                 'view.compiled' => "$storage/framework/views", 'cache.default' => 'array', 'queue.default' => 'sync',
                 'hashing.bcrypt.rounds' => 12, 'hashing.rehash_on_login' => false]);

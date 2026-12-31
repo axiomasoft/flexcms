@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Site;
 
+use AzGuard\Contracts\Scopes\AssignmentScopeDefinition;
 use AzGuard\Scopes\Contracts\AssignmentScopeMembership;
 use AzGuard\Scopes\ModelAssignmentScopeDefinition;
 use Flex\Identity\Contracts\AdminPanelPluginContributor;
@@ -41,6 +42,7 @@ final class SiteServiceProvider extends ServiceProvider
             ModelAssignmentScopeDefinition::class,
             static fn (): ModelAssignmentScopeDefinition => ModelAssignmentScopeDefinition::make(Site::class, type: 'site'),
         );
+        $this->app->tag([ModelAssignmentScopeDefinition::class], AssignmentScopeDefinition::class);
         $this->app->singleton(
             ResolveSite::class,
             static fn (Application $app): ResolveSite => new ResolveSite($app->make(DatabaseManager::class)),

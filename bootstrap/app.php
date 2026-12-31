@@ -11,6 +11,10 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Support\ServiceProvider;
 
+if (is_file(__DIR__.'/local-autoload.php')) {
+    require_once __DIR__.'/local-autoload.php';
+}
+
 /** @var list<class-string<ServiceProvider>> $providers */
 $providers = require __DIR__.'/providers.php';
 

@@ -242,6 +242,10 @@ final readonly class RenderedPageResponse
             $headers['Content-Type'] = 'text/html; charset=UTF-8';
         }
 
+        if ($this->release !== null && $this->release !== '' && ! isset($headers['X-Release'])) {
+            $headers['X-Release'] = $this->release;
+        }
+
         return new Response($this->html, $this->status, $headers);
     }
 }

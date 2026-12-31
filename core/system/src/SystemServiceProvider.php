@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\System;
 
+use Flex\Foundation\Context\Contracts\ControlStoreIsolation;
 use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Setup\Contracts\InstallationStore;
 use Flex\System\Contracts\InstallationMarkerReader;
@@ -16,7 +17,9 @@ use Flex\System\Release\WriteBarrierMiddleware;
 use Illuminate\Console\Events\ArtisanStarting;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Container\Container;
+use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Queue\Events\JobProcessing;
@@ -27,7 +30,12 @@ final class SystemServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->singleton(IndependentControlStore::class);
+        $this->app->singleton(IndependentControlStore::class, static function (Application $app): IndependentControlStore {
+            $path = $app->make(ConfigRepository::class)->get('flexcms.topology_path');
+
+            return new IndependentControlStore(is_string($path) && $path !== '' ? $path : null);
+        });
+        $this->app->singleton(ControlStoreIsolation::class, static fn (Application $app): ControlStoreIsolation => $app->make(IndependentControlStore::class));
         $this->app->singleton(WriteBarrier::class);
         $this->app->bind(InstallationStore::class, SystemInstallationStore::class);
         $this->app->bind(InstallationMarkerReader::class, StoredInstallationMarkerReader::class);
