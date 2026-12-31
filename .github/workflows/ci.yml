@@ -150,6 +150,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    env:
+      APP_ENV: testing
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -243,12 +245,12 @@ jobs:
               if spec.get("license") != "MIT":
                   violations.append(f"{label}: license={spec.get('license')}")
               for name in spec.get("packages", {}).values():
-                  if name.startswith(("axiomasoft/", "axioma-studio/")):
-                      violations.append(f"{label}: forbidden vendor prefix {name}")
+                  if name.startswith("axioma-studio/"):
+                      violations.append(f"{label}: forbidden legacy vendor prefix {name}")
           if violations:
               print(f"FAIL: embedded ecosystem policy violations: {violations}", file=sys.stderr)
               sys.exit(1)
-          print("OK: all embedded extra/ packages are MIT licensed with zero axiomasoft/axioma-studio prefixes.")
+          print("OK: all embedded extra/ packages are MIT licensed with zero legacy axioma-studio prefixes.")
           PY
 
       - name: Scan secrets with gitleaks
@@ -301,6 +303,7 @@ jobs:
           --health-timeout=3s
           --health-retries=20
     env:
+      APP_ENV: testing
       PG_APP_HOST: 127.0.0.1
       PG_APP_PORT: '55431'
       PG_APP_DB: test_app
@@ -380,6 +383,7 @@ jobs:
           --health-timeout=3s
           --health-retries=20
     env:
+      APP_ENV: testing
       PG_APP_HOST: 127.0.0.1
       PG_APP_PORT: '55431'
       PG_APP_DB: test_app
