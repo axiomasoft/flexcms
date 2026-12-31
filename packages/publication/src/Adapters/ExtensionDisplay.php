@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Adapters;
 
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Kernel\Runtime\Resettable;
 use Flex\Publication\Contracts\ExtensionGate;
-use Flex\Publication\Internal\ScopeContext;
 
 final class ExtensionDisplay implements ExtensionGate, Resettable
 {
     /** @var array<string, array{enabled: bool, grantVersion: int, fallback: bool}> */
     private array $grants = [];
 
-    public function setGrant(object $scope, string $package, bool $enabled, int $grantVersion, bool $fallback = false): void
+    public function setGrant(ExecutionContext $scope, string $package, bool $enabled, int $grantVersion, bool $fallback = false): void
     {
         $this->grants[$this->key($scope, $package)] = [
             'enabled' => $enabled,
@@ -22,7 +22,7 @@ final class ExtensionDisplay implements ExtensionGate, Resettable
         ];
     }
 
-    public function forRender(object $scope, string $package, int $grantVersion): array
+    public function forRender(ExecutionContext $scope, string $package, int $grantVersion): array
     {
         $entry = $this->grants[$this->key($scope, $package)] ?? null;
         if ($entry === null) {
@@ -56,10 +56,8 @@ final class ExtensionDisplay implements ExtensionGate, Resettable
         $this->grants = [];
     }
 
-    private function key(object $scope, string $package): string
+    private function key(ExecutionContext $scope, string $package): string
     {
-        $ctx = ScopeContext::from($scope);
-
-        return "{$ctx->installationId}|{$ctx->siteId}|{$package}";
+        return "{$scope->installationId}|{$scope->scope->scopeId}|{$package}";
     }
 }

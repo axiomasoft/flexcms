@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Flex\Runtime\Operations;
 
+use Flex\Kernel\Scope\ScopeContext;
+
 /**
  * Product-neutral host-injected field policy projection hook for OperationPipeline (S17).
  *
@@ -19,7 +21,7 @@ interface FieldProjectionHook
      *
      * @param  array<array-key, mixed>|object  $input
      */
-    public function assertInputWritable(CompiledOperationSpec $op, array|object $input, object $ctx): void;
+    public function assertInputWritable(CompiledOperationSpec $op, array|object $input, ScopeContext $ctx): void;
 
     /**
      * Recursively projects an output payload after Tx1 commit and before transport serialization,
@@ -32,7 +34,7 @@ interface FieldProjectionHook
     public function projectOutput(
         CompiledOperationSpec $op,
         array $payload,
-        object $ctx,
+        ScopeContext $ctx,
         bool $isExportContext = false,
     ): array;
 }

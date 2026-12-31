@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Seo;
 
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Contracts\SitemapUrlContributor;
 use Flex\Publication\Data\Manifest;
@@ -23,7 +24,7 @@ final readonly class SitemapGenerator
         private iterable $contributors = [],
     ) {}
 
-    public function generate(object $scope, ?ReleaseRef $ref = null, ?string $defaultLastmod = null): string
+    public function generate(ExecutionContext $scope, ?ReleaseRef $ref = null, ?string $defaultLastmod = null): string
     {
         $targetRef = $ref ?? $this->releases->head($scope);
         $manifest = $targetRef->releaseNo === null ? null : $this->releases->load($scope, $targetRef);

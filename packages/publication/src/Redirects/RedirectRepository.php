@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Redirects;
 
-use Flex\Publication\Internal\ScopeContext;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -24,14 +24,13 @@ final class RedirectRepository
     }
 
     /** @return ?array{id: string, locale: string, sourcePath: string, targetPath: string, statusCode: int, active: bool} */
-    public function findActive(object $scope, string $sourcePath, ?string $locale = null): ?array
+    public function findActive(ExecutionContext $scope, string $sourcePath, ?string $locale = null): ?array
     {
-        $ctx = ScopeContext::from($scope);
-        $loc = $locale ?? $ctx->locale;
+        $loc = $locale ?? $scope->locale;
 
         $row = $this->db()->table('pub_redirects')
-            ->where('installation_id', $ctx->installationId)
-            ->where('site_id', $ctx->siteId)
+            ->where('installation_id', $scope->installationId)
+            ->where('site_id', $scope->scope->scopeId)
             ->where('locale', $loc)
             ->where('source_path', $sourcePath)
             ->where('is_active', true)
@@ -52,12 +51,11 @@ final class RedirectRepository
     }
 
     /** @return list<array{id: string, locale: string, sourcePath: string, targetPath: string, statusCode: int, active: bool}> */
-    public function listAll(object $scope, ?string $locale = null): array
+    public function listAll(ExecutionContext $scope, ?string $locale = null): array
     {
-        $ctx = ScopeContext::from($scope);
         $query = $this->db()->table('pub_redirects')
-            ->where('installation_id', $ctx->installationId)
-            ->where('site_id', $ctx->siteId);
+            ->where('installation_id', $scope->installationId)
+            ->where('site_id', $scope->scope->scopeId);
 
         if ($locale !== null) {
             $query->where('locale', $locale);
@@ -73,7 +71,7 @@ final class RedirectRepository
             }
             $out[] = [
                 'id' => is_string($row->id) ? $row->id : '',
-                'locale' => is_string($row->locale) ? $row->locale : $ctx->locale,
+                'locale' => is_string($row->locale) ? $row->locale : $scope->locale,
                 'sourcePath' => $row->source_path,
                 'targetPath' => is_string($row->target_path) ? $row->target_path : '',
                 'statusCode' => (int) $row->status_code,
@@ -85,15 +83,14 @@ final class RedirectRepository
     }
 
     public function upsert(
-        object $scope,
+        ExecutionContext $scope,
         string $sourcePath,
         string $targetPath,
         int $statusCode = 301,
         bool $active = true,
         ?string $locale = null,
     ): void {
-        $ctx = ScopeContext::from($scope);
-        $loc = $locale ?? $ctx->locale;
+        $loc = $locale ?? $scope->locale;
 
         $this->db()->statement(
             'INSERT INTO pub_redirects
@@ -106,8 +103,8 @@ final class RedirectRepository
                 is_active = EXCLUDED.is_active',
             [
                 (string) Str::uuid7(),
-                $ctx->installationId,
-                $ctx->siteId,
+                $scope->installationId,
+                $scope->scope->scopeId,
                 $loc,
                 $sourcePath,
                 $statusCode === 410 ? '' : $targetPath,
@@ -117,14 +114,13 @@ final class RedirectRepository
         );
     }
 
-    public function delete(object $scope, string $sourcePath, ?string $locale = null): void
+    public function delete(ExecutionContext $scope, string $sourcePath, ?string $locale = null): void
     {
-        $ctx = ScopeContext::from($scope);
-        $loc = $locale ?? $ctx->locale;
+        $loc = $locale ?? $scope->locale;
 
         $this->db()->table('pub_redirects')
-            ->where('installation_id', $ctx->installationId)
-            ->where('site_id', $ctx->siteId)
+            ->where('installation_id', $scope->installationId)
+            ->where('site_id', $scope->scope->scopeId)
             ->where('locale', $loc)
             ->where('source_path', $sourcePath)
             ->delete();

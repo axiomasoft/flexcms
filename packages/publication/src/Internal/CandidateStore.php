@@ -6,6 +6,7 @@ namespace Flex\Publication\Internal;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Kernel\Runtime\Resettable;
 use Flex\Publication\Contracts\CatalogRouteAdapter;
 use Flex\Publication\Data\ReleaseCandidate;
@@ -41,7 +42,7 @@ final class CandidateStore implements Resettable
 
         $slotKey = $this->slotKey(
             $candidate->scope->installationId,
-            $candidate->scope->siteId,
+            $candidate->scope->scope->scopeId,
             $candidate->ownerId,
             $candidate->sessionId,
             $candidate->candidateId,
@@ -61,7 +62,7 @@ final class CandidateStore implements Resettable
         $entries = is_array($index) ? $index : [];
         $entries[$slotKey] = [
             'installationId' => $candidate->scope->installationId,
-            'siteId' => $candidate->scope->siteId,
+            'siteId' => $candidate->scope->scope->scopeId,
             'ownerId' => $candidate->ownerId,
             'sessionId' => $candidate->sessionId,
             'expiresAt' => $candidate->expiresAt->format(DATE_ATOM),
@@ -73,15 +74,14 @@ final class CandidateStore implements Resettable
     }
 
     public function getScoped(
-        object $scope,
+        ExecutionContext $scope,
         string $ownerId,
         string $sessionId,
         string $candidateId,
     ): ?ReleaseCandidate {
-        $ctx = ScopeContext::from($scope);
         $slotKey = $this->slotKey(
-            $ctx->installationId,
-            $ctx->siteId,
+            $scope->installationId,
+            $scope->scope->scopeId,
             $ownerId,
             $sessionId,
             $candidateId,
@@ -109,15 +109,14 @@ final class CandidateStore implements Resettable
     }
 
     public function forgetScoped(
-        object $scope,
+        ExecutionContext $scope,
         string $ownerId,
         string $sessionId,
         string $candidateId,
     ): void {
-        $ctx = ScopeContext::from($scope);
         $slotKey = $this->slotKey(
-            $ctx->installationId,
-            $ctx->siteId,
+            $scope->installationId,
+            $scope->scope->scopeId,
             $ownerId,
             $sessionId,
             $candidateId,

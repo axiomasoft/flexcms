@@ -16,14 +16,13 @@ use Flex\Content\Documents\Slot;
 use Flex\Content\Documents\ValidatedDocument;
 use Flex\Content\Editing\ResolveField;
 use Flex\Content\Editing\SealRevision;
+use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Data\BeforeAfter;
 use Flex\Publication\Data\ImpactReport;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Internal\CanonicalJson;
-use Flex\Publication\Internal\ContentBridge;
 use Flex\Publication\Internal\EffectiveValuesResolver;
-use Flex\Publication\Internal\ScopeContext;
 use Illuminate\Database\ConnectionInterface;
 
 /**
@@ -247,12 +246,11 @@ final class CompareImpact
         );
     }
 
-    public function handle(object $scope, ?object $viewer, BeforeAfter $beforeAfter): ImpactReport
+    public function handle(ExecutionContext $scope, ?Principal $viewer, BeforeAfter $beforeAfter): ImpactReport
     {
         $afterRevs = $beforeAfter->afterRevisions;
         $beforeRevs = $beforeAfter->beforeRevisions;
 
-        $ctx = ScopeContext::from($scope);
         // 1. Canonical ordered pairs (nodeId, locale, revision) for N09 graphPin.
         $orderedPairs = [];
         $flatAfter = [];
@@ -264,8 +262,8 @@ final class CompareImpact
             foreach ($locales as $locale) {
                 $rev = $afterRevs[$nodeId][$locale];
                 $orderedPairs[] = [
-                    'installationId' => $ctx->installationId,
-                    'siteId' => $ctx->siteId,
+                    'installationId' => $scope->installationId,
+                    'siteId' => $scope->scope->scopeId,
                     'nodeId' => $nodeId,
                     'locale' => $locale,
                     'revision' => $rev->key->revision,
@@ -284,7 +282,7 @@ final class CompareImpact
         $idxEdges = [];
         foreach ($flatAfter as $rev) {
             $draftView = $rev->toDraftDocument(0);
-            $collected = ContentBridge::collectReferences($this->collectReferences, $scope, new ValidatedDocument($draftView, $rev->documentHash), $rev->key);
+            $collected = $this->collectReferences->handle($scope, new ValidatedDocument($draftView, $rev->documentHash), $rev->key);
             foreach ($collected->entries as $entry) {
                 $srcEdges[] = $this->normalizeEdge(
                     nodeId: $rev->key->document->nodeId,
@@ -298,7 +296,7 @@ final class CompareImpact
             }
 
             if ($beforeAfter->verifyIndex) {
-                $indexed = ContentBridge::readReferences($this->documentRows, $scope, $rev->key, $rev->kind);
+                $indexed = $this->documentRows->readReferences($scope, $rev->key, $rev->kind);
                 foreach ($indexed->entries as $entry) {
                     $idxEdges[] = $this->normalizeEdge(
                         nodeId: $rev->key->document->nodeId,

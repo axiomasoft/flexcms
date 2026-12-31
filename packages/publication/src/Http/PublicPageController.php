@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Http;
 
+use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Data\RenderedPageResponse;
 use Flex\Publication\Queries\ReadPublishedPage;
@@ -37,7 +38,7 @@ final readonly class PublicPageController
 
         return $this->reader->respond(
             scope: $ctx,
-            viewer: is_object($viewer) ? $viewer : null,
+            viewer: $viewer instanceof Principal ? $viewer : null,
             rawUri: $request->getRequestUri(),
             requestHost: $request->getHost(),
             respond: static fn (array $rendered): Response => RenderedPageResponse::fromArray($rendered)->toHttpResponse($ifNoneMatch),

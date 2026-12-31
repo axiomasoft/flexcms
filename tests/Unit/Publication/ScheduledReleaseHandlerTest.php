@@ -13,6 +13,7 @@ use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\ReferenceSet;
 use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\RevisionKey;
+use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\Data\AccountRef;
 use Flex\Foundation\Context\Data\TenantContext;
 use Flex\Foundation\Context\ExecutionContext;
@@ -30,7 +31,6 @@ use Flex\Publication\Data\ReleaseReceipt;
 use Flex\Publication\Data\ReleaseRef;
 use Flex\Publication\Data\RouteMap;
 use Flex\Publication\Internal\ReleaseRows;
-use Flex\Publication\Internal\ScopeContext;
 use Flex\Publication\PrepareRelease;
 use Flex\Publication\PublicationManager;
 use Flex\Publication\PublishRelease;
@@ -80,12 +80,12 @@ final class ScheduledReleaseHandlerTest extends TestCase
                 parent::__construct();
             }
 
-            public function head(object $scope): ReleaseRef
+            public function head(ExecutionContext $scope): ReleaseRef
             {
                 return new ReleaseRef($this->manifest->installationId, $this->manifest->siteId, $this->manifest->releaseNo);
             }
 
-            public function load(object $scope, ReleaseRef $ref): Manifest
+            public function load(ExecutionContext $scope, ReleaseRef $ref): Manifest
             {
                 return $this->manifest;
             }
@@ -132,14 +132,14 @@ final class ScheduledReleaseHandlerTest extends TestCase
 
         $prepare = self::createMock(PrepareRelease::class);
         $prepare->expects(self::once())->method('handle')->willReturnCallback(
-            function (object $scope, object $viewer, ChangeSet $changeSet, string $sessionId) use (&$captured, $ctx, $manifest): ReleaseCandidate {
+            function (ExecutionContext $scope, Principal $viewer, ChangeSet $changeSet, string $sessionId) use (&$captured, $ctx, $manifest): ReleaseCandidate {
                 $captured['changeSet'] = $changeSet;
                 $captured['sessionId'] = $sessionId;
 
                 return new ReleaseCandidate(
                     candidateId: 'cand-1',
                     impactRef: 'imp-1',
-                    scope: ScopeContext::from($ctx),
+                    scope: $ctx,
                     ownerId: '01950000-0000-7000-8000-000000000099',
                     permissionVersion: '1',
                     release: 'b1',
@@ -183,7 +183,7 @@ final class ScheduledReleaseHandlerTest extends TestCase
 
         $publish = self::createMock(PublishRelease::class);
         $publish->expects(self::once())->method('handle')->willReturnCallback(
-            function (object $scope, object $viewer, PublishInput $input) use (&$captured): ReleaseReceipt {
+            function (ExecutionContext $scope, Principal $viewer, PublishInput $input) use (&$captured): ReleaseReceipt {
                 $captured['operationKey'] = $input->operationKey;
 
                 return new ReleaseReceipt(

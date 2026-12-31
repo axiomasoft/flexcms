@@ -291,7 +291,7 @@ final readonly class OperationPipeline
         CompiledOperationSpec $spec,
         OperationRequestEnvelope $envelope,
         array $input,
-        object $context,
+        ScopeContext $context,
         ?string $idempotencyKey,
         ?string $digest,
     ): array {
@@ -320,7 +320,7 @@ final readonly class OperationPipeline
      * @param  array<array-key, mixed>  $input
      * @return array<array-key, mixed>
      */
-    private function invokeHandler(CompiledOperationSpec $spec, array $input, object $context): array
+    private function invokeHandler(CompiledOperationSpec $spec, array $input, ScopeContext $context): array
     {
         $dto = $this->hooks->inputHydrator($spec->inputClass, $input);
         $handler = $this->hooks->handlerResolver($spec->handlerClass);

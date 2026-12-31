@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Contracts;
 
+use Flex\Foundation\Context\ExecutionContext;
+
 /**
  * Pure publication port for verifying external catalog/product routes.
  * Pure CMS has no store catalog dependency; Store or test fixtures bind an adapter matching UrlRoutes.
@@ -15,19 +17,19 @@ interface CatalogRouteAdapter
      *
      * @return list<array{slug: string, isCanonical: bool, entityId: string}>
      */
-    public function forEntity(object $scope, string $entityType, string $entityId, string $locale): array;
+    public function forEntity(ExecutionContext $scope, string $entityType, string $entityId, string $locale): array;
 
     /**
      * Returns canonical slug for an entity, or null if absent.
      *
      * @return ?array{slug: string, entityId: string}
      */
-    public function findCanonical(object $scope, string $entityType, string $entityId, string $locale): ?array;
+    public function findCanonical(ExecutionContext $scope, string $entityType, string $entityId, string $locale): ?array;
 
     /**
      * Resolves a catalog slug into canonical or redirect target, or null if unknown.
      *
      * @return ?array{kind: string, slug: string, canonicalSlug: string, entityId: string}
      */
-    public function resolve(object $scope, string $slug, string $locale): ?array;
+    public function resolve(ExecutionContext $scope, string $slug, string $locale): ?array;
 }

@@ -6,6 +6,7 @@ namespace Flex\Publication\Internal;
 
 use DateTimeImmutable;
 use Flex\Content\Documents\StrictJsonDecoder;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Contracts\PublicationGuard;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\ExpectedHead;
@@ -37,43 +38,42 @@ class ReleaseRows implements ReleaseRepository
         return $this->connection ?? DB::connection();
     }
 
-    public function ensureHead(object $scope): void
+    public function ensureHead(ExecutionContext $scope): void
     {
-        $ctx = ScopeContext::from($scope);
         $this->db()->statement(
             'INSERT INTO pub_release_heads (installation_id, site_id, release_no, updated_at)
              VALUES (?, ?, NULL, clock_timestamp())
              ON CONFLICT (installation_id, site_id) DO NOTHING',
-            [$ctx->installationId, $ctx->siteId],
+            [$scope->installationId, $scope->scope->scopeId],
         );
     }
 
-    public function head(object $scope): ReleaseRef
+    public function head(ExecutionContext $scope): ReleaseRef
     {
-        $ctx = ScopeContext::from($scope);
+        $siteId = $scope->scope->scopeId;
         $row = $this->db()->table('pub_release_heads')
-            ->where('installation_id', $ctx->installationId)
-            ->where('site_id', $ctx->siteId)
+            ->where('installation_id', $scope->installationId)
+            ->where('site_id', $siteId)
             ->first(['release_no']);
 
         if ($row === null) {
-            return new ReleaseRef($ctx->installationId, $ctx->siteId, null);
+            return new ReleaseRef($scope->installationId, $siteId, null);
         }
 
         return new ReleaseRef(
-            $ctx->installationId,
-            $ctx->siteId,
+            $scope->installationId,
+            $siteId,
             self::nullableInt($row->release_no),
         );
     }
 
-    public function lockHead(object $scope): ReleaseRef
+    public function lockHead(ExecutionContext $scope): ReleaseRef
     {
-        $ctx = ScopeContext::from($scope);
-        $this->ensureHead($ctx);
+        $siteId = $scope->scope->scopeId;
+        $this->ensureHead($scope);
         $row = $this->db()->table('pub_release_heads')
-            ->where('installation_id', $ctx->installationId)
-            ->where('site_id', $ctx->siteId)
+            ->where('installation_id', $scope->installationId)
+            ->where('site_id', $siteId)
             ->lockForUpdate()
             ->first(['release_no']);
 
@@ -82,43 +82,42 @@ class ReleaseRows implements ReleaseRepository
         }
 
         return new ReleaseRef(
-            $ctx->installationId,
-            $ctx->siteId,
+            $scope->installationId,
+            $siteId,
             self::nullableInt($row->release_no),
         );
     }
 
-    public function sharedLockHead(object $scope): void
+    public function sharedLockHead(ExecutionContext $scope): void
     {
-        $ctx = ScopeContext::from($scope);
         $this->db()->table('pub_release_heads')
-            ->where('installation_id', $ctx->installationId)
-            ->where('site_id', $ctx->siteId)
+            ->where('installation_id', $scope->installationId)
+            ->where('site_id', $scope->scope->scopeId)
             ->sharedLock()
             ->first(['release_no']);
     }
 
-    public function load(object $scope, ReleaseRef $ref): ?Manifest
+    public function load(ExecutionContext $scope, ReleaseRef $ref): ?Manifest
     {
-        $ctx = ScopeContext::from($scope);
-        if ($ref->installationId !== $ctx->installationId || $ref->siteId !== $ctx->siteId) {
+        $siteId = $scope->scope->scopeId;
+        if ($ref->installationId !== $scope->installationId || $ref->siteId !== $siteId) {
             throw new PublicationException('hidden', 404, 'ReleaseRef scope mismatch.');
         }
         if ($ref->releaseNo === null) {
             return null;
         }
 
-        $epochKey = $ctx->restoreEpoch.':'.$ctx->physicalKey();
+        $epochKey = $scope->restoreEpoch.':'.$scope->tenantId;
         if ($this->manifestMemo instanceof ManifestMemo) {
-            $cached = $this->manifestMemo->get($ctx->installationId, $ctx->siteId, $epochKey, $ref->releaseNo);
+            $cached = $this->manifestMemo->get($scope->installationId, $siteId, $epochKey, $ref->releaseNo);
             if ($cached instanceof Manifest) {
                 return $cached;
             }
         }
 
         $row = $this->db()->table('pub_releases')
-            ->where('installation_id', $ctx->installationId)
-            ->where('site_id', $ctx->siteId)
+            ->where('installation_id', $scope->installationId)
+            ->where('site_id', $siteId)
             ->where('release_no', $ref->releaseNo)
             ->first(['manifest', 'manifest_hash']);
 
@@ -132,18 +131,17 @@ class ReleaseRows implements ReleaseRepository
             throw new PublicationException('corrupt_manifest', 500, 'Stored manifest_hash mismatch.');
         }
 
-        $this->manifestMemo?->put($ctx->installationId, $ctx->siteId, $epochKey, $ref->releaseNo, $manifest);
+        $this->manifestMemo?->put($scope->installationId, $siteId, $epochKey, $ref->releaseNo, $manifest);
 
         return $manifest;
     }
 
     /** @return ?array<string, mixed> */
-    public function findReceiptByOperationKey(object $scope, string $operationKey): ?array
+    public function findReceiptByOperationKey(ExecutionContext $scope, string $operationKey): ?array
     {
-        $ctx = ScopeContext::from($scope);
         $row = $this->db()->table('pub_releases')
-            ->where('installation_id', $ctx->installationId)
-            ->where('site_id', $ctx->siteId)
+            ->where('installation_id', $scope->installationId)
+            ->where('site_id', $scope->scope->scopeId)
             ->where('operation_key', $operationKey)
             ->first([
                 'release_no',
@@ -177,7 +175,7 @@ class ReleaseRows implements ReleaseRepository
     }
 
     public function insertRelease(
-        object $scope,
+        ExecutionContext $scope,
         Manifest $manifest,
         string $operationKey,
         string $inputHash,
@@ -186,14 +184,13 @@ class ReleaseRows implements ReleaseRepository
         string $eventId,
         DateTimeImmutable $createdAt,
     ): void {
-        $ctx = ScopeContext::from($scope);
         $this->db()->statement(
             'INSERT INTO pub_releases
                 (installation_id, site_id, release_no, base_release_no, operation_key, input_hash, subject_id, impact_hash, manifest, manifest_hash, event_id, created_at)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS jsonb), ?, ?, ?)',
             [
-                $ctx->installationId,
-                $ctx->siteId,
+                $scope->installationId,
+                $scope->scope->scopeId,
                 $manifest->releaseNo,
                 $manifest->baseReleaseNo,
                 $operationKey,
@@ -208,17 +205,16 @@ class ReleaseRows implements ReleaseRepository
         );
     }
 
-    public function insertRoutes(object $scope, int $releaseNo, RouteMap $routeMap): void
+    public function insertRoutes(ExecutionContext $scope, int $releaseNo, RouteMap $routeMap): void
     {
-        $ctx = ScopeContext::from($scope);
         foreach ($routeMap->entries as $entry) {
             $this->db()->statement(
                 'INSERT INTO pub_routes
                     (installation_id, site_id, locale, release_no, normalized_path, owner, target, kind, indexable)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
                 [
-                    $ctx->installationId,
-                    $ctx->siteId,
+                    $scope->installationId,
+                    $scope->scope->scopeId,
                     $entry->locale,
                     $releaseNo,
                     $entry->normalizedPath,
@@ -234,13 +230,12 @@ class ReleaseRows implements ReleaseRepository
     /**
      * Exact conditional CAS advance of pub_release_heads per DDL-04.
      */
-    public function advance(object $scope, ExpectedHead $expected, Manifest $manifest): bool
+    public function advance(ExecutionContext $scope, ExpectedHead $expected, Manifest $manifest): bool
     {
         foreach ($this->guards as $guard) {
             $guard->assertCanAdvance($scope, $expected, $manifest);
         }
 
-        $ctx = ScopeContext::from($scope);
         $rows = $this->db()->select(
             'UPDATE pub_release_heads
                 SET release_no = ?, updated_at = clock_timestamp()
@@ -249,8 +244,8 @@ class ReleaseRows implements ReleaseRepository
               RETURNING release_no',
             [
                 $manifest->releaseNo,
-                $ctx->installationId,
-                $ctx->siteId,
+                $scope->installationId,
+                $scope->scope->scopeId,
                 $expected->releaseNo,
             ],
         );
@@ -267,12 +262,12 @@ class ReleaseRows implements ReleaseRepository
      * @return ?array{release_no: int, locale: string, kind: string, owner: string, target: string, canonical_path: ?string}
      */
     public function resolveRoute(
-        object $scope,
+        ExecutionContext $scope,
         string $locale,
         string $normalizedPath,
         ?int $pinnedReleaseNo = null,
     ): ?array {
-        $ctx = ScopeContext::from($scope);
+        $siteId = $scope->scope->scopeId;
         if ($pinnedReleaseNo !== null) {
             $row = $this->db()->selectOne(
                 "SELECT r.release_no, r.locale, r.kind, r.owner, r.target, c.normalized_path AS canonical_path
@@ -283,7 +278,7 @@ class ReleaseRows implements ReleaseRepository
                     AND c.kind = 'canonical'
                   WHERE r.installation_id = ? AND r.site_id = ? AND r.release_no = ? AND r.locale = ?
                     AND r.normalized_path = ?",
-                [$ctx->installationId, $ctx->siteId, $pinnedReleaseNo, $locale, $normalizedPath],
+                [$scope->installationId, $siteId, $pinnedReleaseNo, $locale, $normalizedPath],
             );
         } else {
             $row = $this->db()->selectOne(
@@ -296,7 +291,7 @@ class ReleaseRows implements ReleaseRepository
                     AND c.kind = 'canonical'
                   WHERE h.installation_id = ? AND h.site_id = ? AND r.locale = ?
                     AND r.normalized_path = ?",
-                [$ctx->installationId, $ctx->siteId, $locale, $normalizedPath],
+                [$scope->installationId, $siteId, $locale, $normalizedPath],
             );
         }
 
@@ -314,9 +309,8 @@ class ReleaseRows implements ReleaseRepository
         ];
     }
 
-    public function containsPlacementInActiveHead(object $scope, PublishedGrantKey $key): bool
+    public function containsPlacementInActiveHead(ExecutionContext $scope, PublishedGrantKey $key): bool
     {
-        $ctx = ScopeContext::from($scope);
         $row = $this->db()->selectOne(
             "SELECT h.release_no, g.manifest->'placements' AS placements_json
                FROM pub_release_heads h
@@ -325,7 +319,7 @@ class ReleaseRows implements ReleaseRepository
                 AND g.site_id = h.site_id
                 AND g.release_no = h.release_no
               WHERE h.installation_id = ? AND h.site_id = ?",
-            [$ctx->installationId, $ctx->siteId],
+            [$scope->installationId, $scope->scope->scopeId],
         );
 
         if ($row === null || $row->release_no === null || $row->placements_json === null) {
@@ -360,15 +354,14 @@ class ReleaseRows implements ReleaseRepository
         return false;
     }
 
-    public function isPlacementRetained(object $scope, string $grantId, int $version): bool
+    public function isPlacementRetained(ExecutionContext $scope, string $grantId, int $version): bool
     {
-        $ctx = ScopeContext::from($scope);
         $rows = $this->db()->select(
             "SELECT manifest->'placements' AS placements_json
                FROM pub_releases
               WHERE installation_id = ? AND site_id = ?
               ORDER BY release_no DESC",
-            [$ctx->installationId, $ctx->siteId],
+            [$scope->installationId, $scope->scope->scopeId],
         );
 
         foreach ($rows as $row) {
@@ -397,13 +390,11 @@ class ReleaseRows implements ReleaseRepository
     }
 
     /** @return list<array<string, mixed>> */
-    public function listReleases(object $scope): array
+    public function listReleases(ExecutionContext $scope): array
     {
-        $ctx = ScopeContext::from($scope);
-
         return array_values($this->db()->table('pub_releases')
-            ->where('installation_id', $ctx->installationId)
-            ->where('site_id', $ctx->siteId)
+            ->where('installation_id', $scope->installationId)
+            ->where('site_id', $scope->scope->scopeId)
             ->orderBy('release_no')
             ->get(['release_no', 'base_release_no', 'operation_key', 'subject_id', 'impact_hash', 'manifest_hash', 'event_id', 'created_at'])
             ->map(static fn (object $r): array => [
@@ -420,13 +411,11 @@ class ReleaseRows implements ReleaseRepository
     }
 
     /** @return list<array<string, mixed>> */
-    public function listRoutesForRelease(object $scope, int $releaseNo): array
+    public function listRoutesForRelease(ExecutionContext $scope, int $releaseNo): array
     {
-        $ctx = ScopeContext::from($scope);
-
         return array_values($this->db()->table('pub_routes')
-            ->where('installation_id', $ctx->installationId)
-            ->where('site_id', $ctx->siteId)
+            ->where('installation_id', $scope->installationId)
+            ->where('site_id', $scope->scope->scopeId)
             ->where('release_no', $releaseNo)
             ->orderBy('locale')
             ->orderBy('normalized_path')
@@ -444,7 +433,7 @@ class ReleaseRows implements ReleaseRepository
     }
 
     public function issuePreviewToken(
-        object $scope,
+        ExecutionContext $scope,
         string $documentId,
         string $locale,
         int $draftVersion,
@@ -452,7 +441,6 @@ class ReleaseRows implements ReleaseRepository
         DateTimeImmutable $expiresAt,
         ?string $tokenHash = null,
     ): string {
-        $ctx = ScopeContext::from($scope);
         $hash = $tokenHash ?? hash('sha256', random_bytes(32));
         if (preg_match('/\A[0-9a-f]{64}\z/D', $hash) !== 1) {
             throw new PublicationException('invalid_preview_token', 422, 'token_hash must be 64 lowercase hex characters.');
@@ -460,8 +448,8 @@ class ReleaseRows implements ReleaseRepository
 
         $this->db()->table('pub_preview_tokens')->insert([
             'token_hash' => $hash,
-            'installation_id' => $ctx->installationId,
-            'site_id' => $ctx->siteId,
+            'installation_id' => $scope->installationId,
+            'site_id' => $scope->scope->scopeId,
             'document_id' => $documentId,
             'locale' => $locale,
             'draft_version' => $draftVersion,
@@ -474,9 +462,8 @@ class ReleaseRows implements ReleaseRepository
     }
 
     /** @return ?array{installation_id: string, site_id: string, document_id: string, locale: string, draft_version: int, issued_by: string, expires_at: string} */
-    public function consumePreviewToken(object $scope, string $tokenHash, ?DateTimeImmutable $now = null): ?array
+    public function consumePreviewToken(ExecutionContext $scope, string $tokenHash, ?DateTimeImmutable $now = null): ?array
     {
-        $ctx = ScopeContext::from($scope);
         $ts = ($now ?? new DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d H:i:s.uP');
         $rows = $this->db()->select(
             'UPDATE pub_preview_tokens
@@ -487,7 +474,7 @@ class ReleaseRows implements ReleaseRepository
                 AND consumed_at IS NULL
                 AND expires_at > ?
               RETURNING installation_id, site_id, document_id, locale, draft_version, issued_by, expires_at',
-            [$ts, $tokenHash, $ctx->installationId, $ctx->siteId, $ts],
+            [$ts, $tokenHash, $scope->installationId, $scope->scope->scopeId, $ts],
         );
 
         if (count($rows) !== 1 || ! is_object($rows[0])) {

@@ -7,6 +7,7 @@ namespace Flex\Publication\Internal;
 use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\Slot;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Media\Publication\PlacementRef;
 use Flex\Media\Publication\PlacementVisibilityService;
 use Flex\Media\Publication\PreparedPlacement;
@@ -28,7 +29,7 @@ final class PublicationMediaVerifier
      * @return list<array<string, mixed>>
      */
     public function verify(
-        object $scope,
+        ExecutionContext $scope,
         array $afterRevs,
         array $selectedGrants,
         ?Manifest $activeManifest,
@@ -122,15 +123,15 @@ final class PublicationMediaVerifier
      * @return array{nodeKey: string, record: array<string, mixed>}
      */
     private function verifySelectedGrant(
-        object $scope,
+        ExecutionContext $scope,
         PlacementVisibilityService $grantsRepo,
         PreparedPlacement $prepared,
         array $usagesByConsumerLoc,
         array $matchedByNodeLoc,
     ): array {
         try {
-            [$source, $row] = ContentBridge::placementPair($grantsRepo, $scope, $prepared->ref);
-            ContentBridge::placementAllowed($grantsRepo, $scope, $source, $row);
+            [$source, $row] = $grantsRepo->pair($scope, $prepared->ref);
+            $grantsRepo->allowed($scope, $source, $row);
         } catch (\Throwable $e) {
             throw new PublicationException(
                 $e->getMessage(),
@@ -224,16 +225,15 @@ final class PublicationMediaVerifier
      * @return ?array{nodeKey: string, record: array<string, mixed>}
      */
     private function verifyRetainedGrant(
-        object $scope,
+        ExecutionContext $scope,
         PlacementVisibilityService $grantsRepo,
         array $existing,
         array $usagesByConsumerLoc,
         array $matchedByNodeLoc,
     ): ?array {
-        $ctx = ScopeContext::from($scope);
         $grantId = (string) ($existing['grantId'] ?? '');
         $version = (int) ($existing['version'] ?? 1);
-        $exLocale = (string) ($existing['locale'] ?? $ctx->locale);
+        $exLocale = (string) ($existing['locale'] ?? $scope->locale);
         $exConsumer = (string) ($existing['consumer'] ?? '');
         $exLocHash = (string) ($existing['locationHash'] ?? '');
         $exFileRef = (string) ($existing['fileRef'] ?? '');
@@ -253,8 +253,8 @@ final class PublicationMediaVerifier
         }
 
         try {
-            [$source, $row] = ContentBridge::placementPair($grantsRepo, $scope, new PlacementRef($grantId, $version));
-            ContentBridge::placementAllowed($grantsRepo, $scope, $source, $row);
+            [$source, $row] = $grantsRepo->pair($scope, new PlacementRef($grantId, $version));
+            $grantsRepo->allowed($scope, $source, $row);
         } catch (\Throwable $e) {
             throw new PublicationException(
                 $e->getMessage(),

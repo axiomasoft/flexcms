@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Queries;
 
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\PublishedGrantKey;
 use Flex\Publication\Exceptions\PublicationException;
@@ -21,7 +22,7 @@ final readonly class ContainsGrant
         private ReleaseRepository $releases,
     ) {}
 
-    public function handle(object $scope, PublishedGrantKey $key): bool
+    public function handle(ExecutionContext $scope, PublishedGrantKey $key): bool
     {
         try {
             return $this->releases->containsPlacementInActiveHead($scope, $key);

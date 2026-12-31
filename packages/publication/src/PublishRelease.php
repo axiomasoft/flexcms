@@ -8,6 +8,7 @@ use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
 use Flex\Content\Contracts\DocumentRepository;
+use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\RevisionKey;
 use Flex\Foundation\Audit\Contracts\AuditLogger;
@@ -30,9 +31,7 @@ use Flex\Publication\Data\ReleaseReceipt;
 use Flex\Publication\Events\PublicationReleased;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Internal\CandidateStore;
-use Flex\Publication\Internal\ContentBridge;
 use Flex\Publication\Internal\PublicationAuthorizer;
-use Flex\Publication\Internal\ScopeContext;
 use Flex\Publication\Internal\SnapshotNormalizer;
 use Flex\Publication\Routes\CompileRoutes;
 use Illuminate\Database\ConnectionInterface;
@@ -83,13 +82,11 @@ class PublishRelease
         $this->authorizer->assertAllowed($ctx, $principal, 'publish');
 
         $connection = $this->releases->db();
-        $scopeCtx = ScopeContext::from($ctx);
         $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 
         /** @var ReleaseReceipt $receipt */
         $receipt = $connection->transaction(function () use (
             $ctx,
-            $scopeCtx,
             $candidate,
             $operationKey,
             $principal,
@@ -186,7 +183,7 @@ class PublishRelease
                 foreach ($candidate->manifest->placements as $placement) {
                     $placementId = is_string($placement) ? $placement : (is_string($placement['placementId'] ?? $placement['grantId'] ?? null) ? (string) ($placement['placementId'] ?? $placement['grantId']) : '');
                     if ($placementId !== '') {
-                        $this->placements->confirmPublished($scopeCtx->installationId, $scopeCtx->siteId, $placementId);
+                        $this->placements->confirmPublished($ctx->installationId, $ctx->scope->scopeId, $placementId);
                     }
                 }
             }
@@ -198,7 +195,7 @@ class PublishRelease
                 actorType: ActorType::User,
                 actorId: $principal->principalId(),
                 entityType: 'cms.site',
-                entityId: $scopeCtx->siteId,
+                entityId: $ctx->scope->scopeId,
                 changes: JsonDocuments::capture([
                     'previousReleaseNo' => $head->releaseNo,
                     'releaseNo' => $nextReleaseNo,
@@ -206,8 +203,8 @@ class PublishRelease
                     'fallbackPackage' => $candidate->fallbackPackage,
                 ]),
                 context: JsonDocuments::capture([
-                    'installationId' => $scopeCtx->installationId,
-                    'siteId' => $scopeCtx->siteId,
+                    'installationId' => $ctx->installationId,
+                    'siteId' => $ctx->scope->scopeId,
                     'operationKey' => $operationKey,
                     'manifestHash' => $candidate->manifest->manifestHash,
                     'impactHash' => $candidate->impact->impactHash,
@@ -220,14 +217,14 @@ class PublishRelease
             // 8. Append outbox event `publication.released` v1 on the SAME connection & transaction
             if ($this->eventPublisher instanceof EventPublisherInterface) {
                 $event = new PublicationReleased(
-                    installationId: $scopeCtx->installationId,
-                    siteId: $scopeCtx->siteId,
+                    installationId: $ctx->installationId,
+                    siteId: $ctx->scope->scopeId,
                     previousReleaseNo: $head->releaseNo,
                     releaseNo: $nextReleaseNo,
                     manifestHash: $candidate->manifest->manifestHash,
                 );
                 $this->eventPublisher->publish($connection, $event->toEventEnvelope(
-                    scope: $scopeCtx,
+                    scope: $ctx,
                     eventId: $eventId,
                     correlationId: $operationKey,
                     occurredAt: $now,
@@ -273,8 +270,8 @@ class PublishRelease
      * @param  ?Closure(int): void  $afterOutboxHook
      */
     public function handle(
-        object $scope,
-        object $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         PublishInput $input,
         ?Closure $afterRoutesHook = null,
         ?Closure $afterHeadSwitchHook = null,
@@ -294,12 +291,10 @@ class PublishRelease
         );
 
         $connection = $this->releases->db();
-        $scopeCtx = ScopeContext::from($scope);
 
         /** @var ReleaseReceipt $receipt */
         $receipt = $connection->transaction(function () use (
             $scope,
-            $scopeCtx,
             $viewer,
             $input,
             $normalizedRevisions,
@@ -344,7 +339,7 @@ class PublishRelease
             $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
             $candidate = $this->candidates->getScoped($scope, $principal->principalId(), $input->sessionId, $input->manifestRef);
             if (! $candidate instanceof ReleaseCandidate) {
-                $this->throwMissingCandidateReason($scopeCtx, $principal->principalId(), $input->sessionId, $input->manifestRef, $now);
+                $this->throwMissingCandidateReason($scope, $principal->principalId(), $input->sessionId, $input->manifestRef, $now);
             }
 
             if ($candidate->expiresAt <= $now) {
@@ -452,7 +447,7 @@ class PublishRelease
                 foreach ($candidate->manifest->placements as $placement) {
                     $placementId = is_string($placement) ? $placement : (is_string($placement['placementId'] ?? $placement['grantId'] ?? null) ? (string) ($placement['placementId'] ?? $placement['grantId']) : '');
                     if ($placementId !== '') {
-                        $this->placements->confirmPublished($scopeCtx->installationId, $scopeCtx->siteId, $placementId);
+                        $this->placements->confirmPublished($scope->installationId, $scope->scope->scopeId, $placementId);
                     }
                 }
             }
@@ -472,7 +467,7 @@ class PublishRelease
                 actorType: ActorType::User,
                 actorId: $principal->principalId(),
                 entityType: 'cms.site',
-                entityId: $scopeCtx->siteId,
+                entityId: $scope->scope->scopeId,
                 changes: JsonDocuments::capture([
                     'previousReleaseNo' => $head->releaseNo,
                     'releaseNo' => $nextReleaseNo,
@@ -480,8 +475,8 @@ class PublishRelease
                     'fallbackPackage' => $candidate->fallbackPackage,
                 ]),
                 context: JsonDocuments::capture([
-                    'installationId' => $scopeCtx->installationId,
-                    'siteId' => $scopeCtx->siteId,
+                    'installationId' => $scope->installationId,
+                    'siteId' => $scope->scope->scopeId,
                     'operationKey' => $input->operationKey,
                     'manifestHash' => $candidate->manifest->manifestHash,
                     'impactHash' => $candidate->impact->impactHash,
@@ -493,14 +488,14 @@ class PublishRelease
 
             if ($this->eventPublisher instanceof EventPublisherInterface) {
                 $event = new PublicationReleased(
-                    installationId: $scopeCtx->installationId,
-                    siteId: $scopeCtx->siteId,
+                    installationId: $scope->installationId,
+                    siteId: $scope->scope->scopeId,
                     previousReleaseNo: $head->releaseNo,
                     releaseNo: $nextReleaseNo,
                     manifestHash: $candidate->manifest->manifestHash,
                 );
                 $this->eventPublisher->publish($connection, $event->toEventEnvelope(
-                    scope: $scopeCtx,
+                    scope: $scope,
                     eventId: $eventId,
                     correlationId: $input->operationKey,
                     occurredAt: $now,
@@ -563,7 +558,7 @@ class PublishRelease
     }
 
     private function throwMissingCandidateReason(
-        ScopeContext $scope,
+        ExecutionContext $scope,
         string $ownerId,
         string $sessionId,
         string $candidateId,
@@ -575,7 +570,7 @@ class PublishRelease
         }
         $sameSite = array_values(array_filter(
             $entries,
-            static fn (array $e): bool => $e['installationId'] === $scope->installationId && $e['siteId'] === $scope->siteId,
+            static fn (array $e): bool => $e['installationId'] === $scope->installationId && $e['siteId'] === $scope->scope->scopeId,
         ));
         if ($sameSite === []) {
             throw new PublicationException('hidden', 404, 'Candidate belongs to a different site scope.');
@@ -596,8 +591,8 @@ class PublishRelease
     }
 
     private function reverifyDocumentsAndImpact(
-        object $scope,
-        object $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         ReleaseCandidate $candidate,
         ?Manifest $activeManifest,
         string $requiredRight,
@@ -659,7 +654,7 @@ class PublishRelease
      * @param  array<string, array<string, int>>  $docMap
      * @return array<string, array<string, Revision>>
      */
-    private function loadRevisions(object $scope, array $docMap): array
+    private function loadRevisions(ExecutionContext $scope, array $docMap): array
     {
         if (! $this->documentRows instanceof DocumentRepository) {
             return [];
@@ -667,10 +662,9 @@ class PublishRelease
         $out = [];
         foreach ($docMap as $nodeId => $locales) {
             foreach ($locales as $locale => $revNum) {
-                $out[$nodeId][$locale] = ContentBridge::readRevision(
-                    $this->documentRows,
+                $out[$nodeId][$locale] = $this->documentRows->read(
                     $scope,
-                    new RevisionKey(ContentBridge::documentKey($scope, $nodeId, $locale), $revNum),
+                    new RevisionKey(new DocumentKey($scope, $nodeId, $locale), $revNum),
                 );
             }
         }

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Flex\Publication\Contracts;
 
 use Flex\Content\Documents\Placement;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Data\Manifest;
 
 /**
@@ -37,8 +39,8 @@ interface BlockSnapshotProvider
      * @return ?array{referenceInput: array<string, mixed>, entryMeta: array<string, mixed>}
      */
     public function planReference(
-        object $scope,
-        object $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         Placement $placement,
         array $context,
     ): ?array;
@@ -50,8 +52,8 @@ interface BlockSnapshotProvider
      * @return ?list<array<string, mixed>>
      */
     public function loadGroupItems(
-        object $scope,
-        object $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         Manifest $manifest,
         array $group,
     ): ?array;
@@ -63,8 +65,8 @@ interface BlockSnapshotProvider
      * @return ?array{block: array<string, mixed>, viewData: object, entities: array<string, array<string, mixed>>, requestCache: array<string, mixed>}
      */
     public function resolveLive(
-        object $scope,
-        object $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         Placement $placement,
         array $context,
     ): ?array;
@@ -74,7 +76,7 @@ interface BlockSnapshotProvider
      *
      * @return ?array<string, mixed>
      */
-    public function prepareSnapshot(object $scope, object $viewer, string $collection, ?Manifest $base): ?array;
+    public function prepareSnapshot(ExecutionContext $scope, Principal $viewer, string $collection, ?Manifest $base): ?array;
 
     /**
      * Schema default overrides for EffectiveValuesResolver (e.g. ['limit' => 6]).

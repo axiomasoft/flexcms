@@ -27,7 +27,7 @@ Decisions: where an item lists options, its **Recommended** option is accepted, 
 - **Gate 2:** `tests/Arch/CompositionReachabilityArchTest.php` asserts every package declares `kind`, every module belongs to a composition, `bootstrap/providers.php` matches `Compositions::providersForBootstrap()`, and zero `\Internal\` classes in shipped edition modules are unreachable.
 - **Accept:** both gates run in CI for all three editions.
 
-### T-02 (P0) One ambient context
+### T-02 (done) One ambient context (dfa18ae6, f21215ec, f1a1aede)
 - **Facts:** CMS code runs on `ExecutionContext`; platform packages run on `DataScope` built from `TenantContextResolver`. The two are not connected: `ContextRegistrar` binds the resolver without `ContextStateHolder`, and in the assembled app it returns the constant account `00000000-0000-7000-8000-000000000000`. Notifications, search, scheduler and custom fields would therefore see one account and no site, whatever site is active. `packages/publication` adds a third type, `Internal\ScopeContext`, and has 171 untyped `object $scope`-style parameters; `packages/forms` has 19 and `core/extensions` 22.
 - **Survivor:** `ExecutionContext` is the only ambient context. `DataScope` stays as its durable projection for stored work and messages, built by one factory.
 - **Change:** a `TenantContextResolver` that reads `ContextStateHolder` (tenant is the account, site is the workspace) and fails closed when nothing is bound, except in explicitly unscoped console work. Replace every `object $scope`, `$ctx` and `$viewer` with `ExecutionContext` and `Principal`; delete `Publication\Internal\ScopeContext`, `ContentBridge` shims and `Forms\Internal\FormScope`.

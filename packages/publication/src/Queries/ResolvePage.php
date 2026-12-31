@@ -7,10 +7,13 @@ namespace Flex\Publication\Queries;
 use Closure;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Access\Data\AccessDecision;
+use Flex\Access\GuestPrincipal;
 use Flex\Content\Contracts\DocumentRepository;
+use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Editing\ResolveField;
+use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Operations\Invocation\Data\OperationContext;
 use Flex\Operations\Invocation\LocalOperationExecutor;
@@ -24,12 +27,10 @@ use Flex\Publication\Data\PageOperationResult;
 use Flex\Publication\Data\PageRequest;
 use Flex\Publication\Data\PageView;
 use Flex\Publication\Exceptions\PublicationException;
-use Flex\Publication\Internal\ContentBridge;
 use Flex\Publication\Internal\EffectiveValuesResolver;
 use Flex\Publication\Internal\InMemoryPageCache;
 use Flex\Publication\Internal\PublicationAuthorizer;
 use Flex\Publication\Internal\ReleaseStore;
-use Flex\Publication\Internal\ScopeContext;
 use Flex\Publication\Redirects\RedirectManager;
 use Flex\Publication\Routes\CompileRoutes;
 use Flex\Render\Data\BlockRegistry;
@@ -121,9 +122,9 @@ final class ResolvePage
         );
     }
 
-    public function handle(object $scope, ?object $viewer, PageRequest $request): PageView
+    public function handle(ExecutionContext $scope, ?Principal $viewer, PageRequest $request): PageView
     {
-        $ctx = ScopeContext::from($scope);
+        $ctx = $scope;
         $this->authorizer->assertPublicReadContext($ctx, $viewer);
 
         $baseHeaders = ['Cache-Control' => 'private, no-store'];
@@ -305,10 +306,9 @@ final class ResolvePage
 
         // Clean-slate v2 direct revision loader path (cms_revisions JSON documents, zero legacy DocumentRows dependency).
         if ($this->revisionLoader instanceof Closure || ! $this->documentRows instanceof DocumentRepository || ! $this->registry instanceof BlockRegistry) {
-            $execCtx = $ctx->toExecutionContext();
             $docPayload = $this->revisionLoader instanceof Closure
-                ? ($this->revisionLoader)($execCtx, $docId, $locale, $pageRevNum)
-                : $this->loadRevisionDocumentFromDb($execCtx, $docId, $locale, $pageRevNum);
+                ? ($this->revisionLoader)($ctx, $docId, $locale, $pageRevNum)
+                : $this->loadRevisionDocumentFromDb($ctx, $docId, $locale, $pageRevNum);
 
             if ($docPayload === null) {
                 return new PageView(
@@ -452,7 +452,7 @@ final class ResolvePage
             );
         }
 
-        $pageRev = ContentBridge::readRevision($this->documentRows, $scope, new RevisionKey(ContentBridge::documentKey($scope, $docId, $locale), $pageRevNum));
+        $pageRev = $this->documentRows->read($scope, new RevisionKey(new DocumentKey($scope, $docId, $locale), $pageRevNum));
         if (! $pageRev->body instanceof PageBody) {
             return new PageView(
                 status: 404,
@@ -482,7 +482,7 @@ final class ResolvePage
 
         $planned = $hydrator->plan(
             scope: $scope,
-            viewer: $viewer ?? new \stdClass,
+            viewer: $viewer ?? GuestPrincipal::instance(),
             manifest: $manifest,
             body: $pageRev->body,
             pinnedRegistry: $pinnedRegistry,
@@ -500,7 +500,7 @@ final class ResolvePage
 
         $assembled = $assembler->assembleBlocks(
             scope: $scope,
-            viewer: $viewer ?? new \stdClass,
+            viewer: $viewer ?? GuestPrincipal::instance(),
             manifest: $manifest,
             locale: $locale,
             nodeId: $docId,

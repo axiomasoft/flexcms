@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Queries;
 
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Media\Delivery\MediaUrlBuilder;
 use Flex\Media\Publication\PlacementVisibilityService;
 use Flex\Publication\Data\Manifest;
-use Flex\Publication\Internal\ContentBridge;
 
 /**
  * Evaluates live media grant visibility against both the pinned manifest entry
@@ -48,7 +48,7 @@ final readonly class MediaGrantVisibilityFilter
      * @return array{src: string, alt: string, width: int, height: int}|null
      */
     public function resolveVisibleImage(
-        object $scope,
+        ExecutionContext $scope,
         Manifest $manifest,
         string $locale,
         string $nodeId,
@@ -104,7 +104,7 @@ final readonly class MediaGrantVisibilityFilter
     /**
      * @param  array<string, mixed>  $grantEntry
      */
-    public function isGrantLivePermitted(object $scope, Manifest $manifest, array $grantEntry): bool
+    public function isGrantLivePermitted(ExecutionContext $scope, Manifest $manifest, array $grantEntry): bool
     {
         $grantId = (string) ($grantEntry['grantId'] ?? '');
         $version = (int) ($grantEntry['version'] ?? 1);
@@ -139,8 +139,7 @@ final readonly class MediaGrantVisibilityFilter
             return false;
         }
 
-        return ContentBridge::isPlacementActive(
-            app(PlacementVisibilityService::class),
+        return app(PlacementVisibilityService::class)->isPublishedPlacementActive(
             $scope,
             $grantId,
             $version,

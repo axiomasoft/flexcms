@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Contracts;
 
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Data\ExpectedHead;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Exceptions\PublicationException;
@@ -15,5 +16,5 @@ use Flex\Publication\Exceptions\PublicationException;
 interface PublicationGuard
 {
     /** @throws PublicationException */
-    public function assertCanAdvance(object $scope, ExpectedHead $expected, Manifest $manifest): void;
+    public function assertCanAdvance(ExecutionContext $scope, ExpectedHead $expected, Manifest $manifest): void;
 }

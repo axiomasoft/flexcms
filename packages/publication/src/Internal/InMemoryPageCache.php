@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Internal;
 
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Contracts\PageCache;
 
 final class InMemoryPageCache implements PageCache
@@ -12,7 +13,7 @@ final class InMemoryPageCache implements PageCache
     private array $entries = [];
 
     public static function buildKey(
-        object $scope,
+        ExecutionContext $scope,
         string $locale,
         int $releaseNo,
         string $releaseDigest,
@@ -21,15 +22,14 @@ final class InMemoryPageCache implements PageCache
         string $representation = 'html',
         int $contractVersion = 1,
     ): string {
-        $ctx = ScopeContext::from($scope);
-
         return 'pub:'.CanonicalJson::hash([
-            $ctx->physicalKey(),
-            $ctx->installationId,
-            $ctx->siteId,
-            $ctx->restoreEpoch,
+            $scope->tenantId,
+            $scope->appId,
+            $scope->installationId,
+            $scope->scope->scopeId,
+            $scope->restoreEpoch,
             $locale,
-            $ctx->channel,
+            $scope->channel,
             $releaseNo,
             $releaseDigest,
             $themeDigest,

@@ -16,14 +16,13 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Flex\Content\Contracts\DocumentRepository;
+use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\ChangeSet;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Data\ReleaseRef;
 use Flex\Publication\Filament\Clusters\PublicationCluster;
-use Flex\Publication\Internal\ContentBridge;
-use Flex\Publication\Internal\ScopeContext;
 use Flex\Publication\PublicationManager;
 use Flex\Publication\ReservedSubtreeRegistry;
 use Illuminate\Contracts\Auth\Guard;
@@ -60,7 +59,7 @@ final class PublicationPage extends Page implements HasTable
     public function currentSummary(): array
     {
         $scope = $this->resolveScope();
-        if ($scope === null) {
+        if (! $scope instanceof ExecutionContext) {
             return ['releaseNo' => null, 'generation' => null, 'theme' => null, 'release' => null, 'pagesCount' => 0];
         }
 
@@ -92,7 +91,7 @@ final class PublicationPage extends Page implements HasTable
     public function computePendingImpact(): array
     {
         $scope = $this->resolveScope();
-        if ($scope === null) {
+        if (! $scope instanceof ExecutionContext) {
             return ['revisions' => [], 'added' => 0, 'updated' => 0, 'removed' => 0, 'unchanged' => 0, 'pendingCount' => 0];
         }
 
@@ -103,8 +102,8 @@ final class PublicationPage extends Page implements HasTable
 
         if (app()->bound(DocumentRepository::class)) {
             $documents = app(DocumentRepository::class);
-            foreach (ContentBridge::pageKeys($documents, $scope) as $pageKey) {
-                $latest = ContentBridge::latestRevisionNumber($documents, $scope, $pageKey);
+            foreach ($documents->pageKeys($scope) as $pageKey) {
+                $latest = $documents->latestRevisionNumber($scope, $pageKey);
                 if ($latest > 0) {
                     $revisions[$pageKey->nodeId][$pageKey->locale] = $latest;
                 }
@@ -140,7 +139,7 @@ final class PublicationPage extends Page implements HasTable
                 ])
                 ->action(function (array $data): void {
                     $scope = $this->resolveScope();
-                    if ($scope === null) {
+                    if (! $scope instanceof ExecutionContext) {
                         return;
                     }
                     $rows = app(ReleaseRepository::class);
@@ -173,7 +172,7 @@ final class PublicationPage extends Page implements HasTable
                         supportedLocales: $base instanceof Manifest ? $base->supportedLocales : ['ru'],
                     );
                     $viewer = app()->bound(Guard::class) ? app(Guard::class)->user() : null;
-                    if (! is_object($viewer)) {
+                    if (! $viewer instanceof Principal) {
                         return;
                     }
                     app(PublicationManager::class)->publishChanges($scope, $viewer, $changes, Session::getId());
@@ -218,15 +217,14 @@ final class PublicationPage extends Page implements HasTable
                     ->action(function (array $record): void {
                         $scope = $this->resolveScope();
                         $viewer = app()->bound(Guard::class) ? app(Guard::class)->user() : null;
-                        if ($scope === null || ! is_object($viewer)) {
+                        if (! $scope instanceof ExecutionContext || ! $viewer instanceof Principal) {
                             return;
                         }
                         $rows = app(ReleaseRepository::class);
                         $base = $rows->load($scope, $rows->head($scope));
                         $rawTarget = $record['releaseNo'] ?? null;
                         $targetNum = is_int($rawTarget) ? $rawTarget : (is_string($rawTarget) ? (int) $rawTarget : 0);
-                        $ctx = ScopeContext::from($scope);
-                        $source = $rows->load($scope, new ReleaseRef($ctx->installationId, $ctx->siteId, $targetNum));
+                        $source = $rows->load($scope, new ReleaseRef($scope->installationId, $scope->scope->scopeId, $targetNum));
 
                         if (! $base instanceof Manifest || ! $source instanceof Manifest || $source->releaseNo >= $base->releaseNo) {
                             return;
@@ -252,10 +250,9 @@ final class PublicationPage extends Page implements HasTable
     private function loadReleases(): array
     {
         $scope = $this->resolveScope();
-        if ($scope === null) {
+        if (! $scope instanceof ExecutionContext) {
             return [];
         }
-        $ctx = ScopeContext::from($scope);
         $rows = app(ReleaseRepository::class);
         $head = $rows->head($scope);
         $out = [];
@@ -263,7 +260,7 @@ final class PublicationPage extends Page implements HasTable
         foreach ($rows->listReleases($scope) as $item) {
             $rawRel = $item['release_no'] ?? null;
             $rel = is_int($rawRel) ? $rawRel : (is_string($rawRel) ? (int) $rawRel : 0);
-            $manifest = $rows->load($scope, new ReleaseRef($ctx->installationId, $ctx->siteId, $rel));
+            $manifest = $rows->load($scope, new ReleaseRef($scope->installationId, $scope->scope->scopeId, $rel));
             $fallbackRelease = is_string($item['release'] ?? null) ? $item['release'] : '—';
             $publishedAt = is_string($item['created_at'] ?? null) ? $item['created_at'] : '—';
             $out['r'.$rel] = [
@@ -279,7 +276,7 @@ final class PublicationPage extends Page implements HasTable
         return $out;
     }
 
-    private function resolveScope(): ?object
+    private function resolveScope(): ?ExecutionContext
     {
         if (app()->bound(ExecutionContext::class)) {
             return app(ExecutionContext::class);

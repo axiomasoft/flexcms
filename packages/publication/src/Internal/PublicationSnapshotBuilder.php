@@ -9,6 +9,8 @@ use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\Slot;
 use Flex\Content\Documents\ValidatedDocument;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\BlockSnapshotRegistry;
 use Flex\Publication\Contracts\SnapshotVerifier;
 use Flex\Publication\Data\ChangeSet;
@@ -35,8 +37,8 @@ final readonly class PublicationSnapshotBuilder
      * @return array{snapshots: array<string, array<string, mixed>>, sourceVersions: array<string, string>}
      */
     public function build(
-        object $scope,
-        object $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         ChangeSet $changeSet,
         array $afterRevs,
         ?Manifest $activeManifest,
@@ -113,7 +115,7 @@ final readonly class PublicationSnapshotBuilder
      * @param  array<string, array<string, Revision>>  $afterRevs
      * @return list<string>
      */
-    public function collectRequiredCollections(object $scope, array $afterRevs): array
+    public function collectRequiredCollections(ExecutionContext $scope, array $afterRevs): array
     {
         $required = [];
         foreach ($afterRevs as $locales) {
@@ -121,7 +123,7 @@ final readonly class PublicationSnapshotBuilder
                 if (! $rev->body instanceof PageBody) {
                     continue;
                 }
-                $refs = ContentBridge::collectReferences($this->collectReferences, $scope, new ValidatedDocument($rev->toDraftDocument(0), $rev->documentHash), $rev->key);
+                $refs = $this->collectReferences->handle($scope, new ValidatedDocument($rev->toDraftDocument(0), $rev->documentHash), $rev->key);
                 foreach ($refs->entries as $entry) {
                     if ($entry->kind === 'collection') {
                         $parts = explode('/', $entry->target, 2);

@@ -3201,9 +3201,9 @@
             "description": "Unified Laravel runtime bootstrap, AppDescriptor registry, topology compiler, and three-phase operation pipeline.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/416f2c845e2e8ea9e5aef05be9cb02b5701711325b383a16bc2370c75bd9479d.zip",
+                "url": "file:///dist/0114bb0ff159ab61268bcfdc2c9fb1fb2e49700c51e0183ef385e5a2cc76361c.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "fe0a0ed5e78a13321c7ee742472eb31ed65c5962"
+                "shasum": "cbec5d656ad3ebb30f1790eb61cfd9f0802cd619"
             },
             "extra": {
                 "laravel": {

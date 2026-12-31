@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Publication\Events;
 
 use DateTimeImmutable;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Data\Data\DataScope;
 use Flex\Foundation\Data\Data\RecordRef;
 use Flex\Foundation\Messaging\Data\MessageContract;
@@ -15,7 +16,6 @@ use Flex\Foundation\Messaging\Enums\PiiClass;
 use Flex\Kernel\Events\EventEnvelope;
 use Flex\Kernel\Json\JcsCanonicalizer;
 use Flex\Kernel\Json\JcsDigest;
-use Flex\Publication\Internal\ScopeContext;
 
 final readonly class PublicationReleased
 {
@@ -71,7 +71,7 @@ final readonly class PublicationReleased
     }
 
     public function toEventEnvelope(
-        ScopeContext $scope,
+        ExecutionContext $scope,
         string $eventId,
         string $correlationId,
         DateTimeImmutable $occurredAt,
@@ -97,9 +97,9 @@ final readonly class PublicationReleased
             producerCell: 'flexcms.publication',
             routingScope: 'intra_account',
             accountId: $scope->tenantId,
-            scopeId: $scope->siteId,
+            scopeId: $scope->scope->scopeId,
             originScopeType: 'site',
-            originScopeId: $scope->siteId,
+            originScopeId: $scope->scope->scopeId,
             actorType: 'system',
             actorId: null,
             activeRoleId: null,

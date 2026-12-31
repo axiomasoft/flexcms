@@ -9,7 +9,6 @@ use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Filament\ImpactPreviewSlideOver;
-use Flex\Publication\Internal\ContentBridge;
 use Flex\Tools\Attributes\McpExposure;
 use Flex\Tools\Attributes\ToolAnnotations;
 
@@ -52,8 +51,8 @@ final readonly class InspectReleaseImpactOperation
         $baseDocs = $base instanceof Manifest ? $base->documents : [];
         $candidate = $baseDocs;
 
-        foreach (ContentBridge::pageKeys($this->documents, $ctx) as $pageKey) {
-            $latest = ContentBridge::latestRevisionNumber($this->documents, $ctx, $pageKey);
+        foreach ($this->documents->pageKeys($ctx) as $pageKey) {
+            $latest = $this->documents->latestRevisionNumber($ctx, $pageKey);
             if ($latest > 0) {
                 $candidate[$pageKey->nodeId][$pageKey->locale] = $latest;
             }
