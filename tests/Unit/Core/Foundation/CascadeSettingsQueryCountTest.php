@@ -1,0 +1,153 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Core\Foundation;
+
+use Flex\Foundation\Settings\CascadeSettingsStore;
+use Illuminate\Database\Connection;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Collection;
+use PHPUnit\Framework\TestCase;
+use RuntimeException;
+
+final class CascadeSettingsQueryCountTest extends TestCase
+{
+    public function test_get_executes_single_query_for_four_level_chain_and_applies_guest_filter_after_resolution(): void
+    {
+        $rows = [
+            (object) [
+                'scope_type' => 'global',
+                'tenant_id' => null,
+                'scope_id' => null,
+                'scope_key' => null,
+                'value_json' => json_encode('global-public', JSON_THROW_ON_ERROR),
+                'is_secret' => false,
+                'public_safe' => true,
+            ],
+            (object) [
+                'scope_type' => 'site',
+                'tenant_id' => 't1',
+                'scope_id' => 's1',
+                'scope_key' => null,
+                'value_json' => json_encode('site-private', JSON_THROW_ON_ERROR),
+                'is_secret' => false,
+                'public_safe' => false,
+            ],
+        ];
+        $queryCount = 0;
+        $conn = $this->makeFakeConnection($rows, $queryCount);
+        $store = new CascadeSettingsStore($conn);
+        $chain = [
+            ['global', null, null, null],
+            ['tenant', 't1', null, null],
+            ['workspace', 't1', 'w1', null],
+            ['site', 't1', 's1', null],
+        ];
+
+        self::assertSame('site-private', $store->get('seo', 'mode', forGuest: false, scopeChain: $chain));
+        self::assertSame(1, $queryCount);
+
+        // Guest filter MUST run strictly AFTER selecting the site override (must NOT leak global-public).
+        self::assertNull($store->get('seo', 'mode', forGuest: true, scopeChain: $chain));
+        self::assertSame(2, $queryCount);
+    }
+
+    public function test_autoload_executes_single_query_and_respects_autoload_false_shadow(): void
+    {
+        $rows = [
+            (object) [
+                'scope_type' => 'global',
+                'tenant_id' => null,
+                'scope_id' => null,
+                'scope_key' => null,
+                'namespace' => 'site',
+                'setting_key' => 'brand',
+                'autoload' => true,
+                'is_secret' => false,
+                'public_safe' => true,
+                'value_json' => json_encode('GlobalBrand', JSON_THROW_ON_ERROR),
+            ],
+            (object) [
+                'scope_type' => 'global',
+                'tenant_id' => null,
+                'scope_id' => null,
+                'scope_key' => null,
+                'namespace' => 'site',
+                'setting_key' => 'tagline',
+                'autoload' => true,
+                'is_secret' => false,
+                'public_safe' => true,
+                'value_json' => json_encode('GlobalTag', JSON_THROW_ON_ERROR),
+            ],
+            (object) [
+                'scope_type' => 'site',
+                'tenant_id' => 't1',
+                'scope_id' => 's1',
+                'scope_key' => null,
+                'namespace' => 'site',
+                'setting_key' => 'tagline',
+                'autoload' => false,
+                'is_secret' => false,
+                'public_safe' => false,
+                'value_json' => null,
+            ],
+        ];
+        $queryCount = 0;
+        $conn = $this->makeFakeConnection($rows, $queryCount);
+        $store = new CascadeSettingsStore($conn);
+        $chain = [
+            ['global', null, null, null],
+            ['tenant', 't1', null, null],
+            ['site', 't1', 's1', null],
+        ];
+
+        $result = $store->autoload(guestOnly: true, scopeChain: $chain);
+
+        self::assertSame(1, $queryCount);
+        self::assertSame(['site.brand' => 'GlobalBrand'], $result);
+    }
+
+    /** @param list<\stdClass> $rows */
+    private function makeFakeConnection(array $rows, int &$queryCount): Connection
+    {
+        return new class($rows, $queryCount) extends Connection
+        {
+            /** @param list<\stdClass> $rows */
+            public function __construct(
+                public array $rows,
+                public int &$queryCount,
+            ) {
+                parent::__construct(static fn (): never => throw new RuntimeException('No PDO expected.'));
+            }
+
+            public function query(): QueryBuilder
+            {
+                $conn = $this;
+
+                return new class($conn) extends QueryBuilder
+                {
+                    public function __construct(private readonly Connection $connRef)
+                    {
+                        parent::__construct($connRef);
+                    }
+
+                    /**
+                     * @param  array<int|string, mixed>|string  $columns
+                     * @return Collection<int, \stdClass>
+                     */
+                    public function get($columns = ['*'])
+                    {
+                        if (property_exists($this->connRef, 'queryCount') && is_int($this->connRef->queryCount)) {
+                            $this->connRef->queryCount++;
+                        }
+                        /** @var list<\stdClass> $data */
+                        $data = property_exists($this->connRef, 'rows') && is_array($this->connRef->rows) ? $this->connRef->rows : [];
+
+                        return new Collection($data);
+                    }
+                };
+            }
+        };
+    }
+}

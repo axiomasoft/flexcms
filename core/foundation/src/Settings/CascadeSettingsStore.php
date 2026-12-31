@@ -336,40 +336,71 @@ final readonly class CascadeSettingsStore
         ?array $scopeChain = null,
     ): mixed {
         $levels = $scopeChain ?? $this->defaultChain($tenantId, $scopeId, $scopeKey);
-
-        foreach (array_reverse($levels) as $entry) {
-            $level = $entry[0];
-            $levelTenant = $entry[1];
-            $levelScope = $entry[2];
-            $levelScopeKey = $entry[3] ?? null;
-
-            $row = $this->findRow($level, $levelTenant, $levelScope, $levelScopeKey, $namespace, $settingKey);
-            if ($row === null || ! is_string($row->value_json ?? null)) {
-                continue;
-            }
-
-            $isSecret = (bool) ($row->is_secret ?? false);
-            $publicSafe = (bool) ($row->public_safe ?? false);
-
-            // Apply guest visibility strictly AFTER resolving the effective layer.
-            if ($forGuest && ($isSecret || ! $publicSafe)) {
-                return null;
-            }
-
-            $decoded = json_decode($row->value_json, true, 512, JSON_THROW_ON_ERROR);
-            if ($isSecret && SettingsSecretCipher::isEnvelope($decoded)) {
-                if (! $this->cipher instanceof SettingsSecretCipher) {
-                    throw new RuntimeException("SettingsSecretCipher is required to decrypt secret setting [{$namespace}.{$settingKey}].");
-                }
-                $aad = SettingsSecretCipher::buildAad($levelTenant, $level, $levelScope, $levelScopeKey, $namespace, $settingKey);
-
-                return $this->cipher->decrypt($decoded, $aad);
-            }
-
-            return $decoded;
+        if ($levels === []) {
+            return null;
         }
 
-        return null;
+        /** @var array<string, int> $levelRank */
+        $levelRank = [];
+        foreach ($levels as $index => $entry) {
+            $levelRank[self::scopeTupleKey($entry[0], $entry[1], $entry[2], $entry[3] ?? null)] = $index;
+        }
+
+        $rows = $this->connection->table('sys_settings')
+            ->where('namespace', $namespace)
+            ->where('setting_key', $settingKey)
+            ->where(function (Builder $q) use ($levels): void {
+                foreach ($levels as $entry) {
+                    $q->orWhere(function (Builder $arm) use ($entry): void {
+                        $this->applyScopeFilter($arm, $entry[0], $entry[1], $entry[2], $entry[3] ?? null);
+                    });
+                }
+            })
+            ->get(['scope_type', 'tenant_id', 'scope_id', 'scope_key', 'value_json', 'is_secret', 'public_safe']);
+
+        $best = null;
+        $bestRank = -1;
+        foreach ($rows as $row) {
+            if (! is_string($row->scope_type ?? null) || ! is_string($row->value_json ?? null)) {
+                continue;
+            }
+            $rowTenant = is_string($row->tenant_id ?? null) ? $row->tenant_id : null;
+            $rowScope = is_string($row->scope_id ?? null) ? $row->scope_id : null;
+            $rowScopeKey = is_string($row->scope_key ?? null) ? $row->scope_key : null;
+            $rank = $levelRank[self::scopeTupleKey($row->scope_type, $rowTenant, $rowScope, $rowScopeKey)] ?? -1;
+            if ($rank > $bestRank) {
+                $bestRank = $rank;
+                $best = $row;
+            }
+        }
+
+        if ($best === null || ! is_string($best->value_json ?? null)) {
+            return null;
+        }
+
+        $isSecret = (bool) ($best->is_secret ?? false);
+        $publicSafe = (bool) ($best->public_safe ?? false);
+
+        // Apply guest visibility strictly AFTER resolving the effective layer.
+        if ($forGuest && ($isSecret || ! $publicSafe)) {
+            return null;
+        }
+
+        $decoded = json_decode($best->value_json, true, 512, JSON_THROW_ON_ERROR);
+        if ($isSecret && SettingsSecretCipher::isEnvelope($decoded)) {
+            if (! $this->cipher instanceof SettingsSecretCipher) {
+                throw new RuntimeException("SettingsSecretCipher is required to decrypt secret setting [{$namespace}.{$settingKey}].");
+            }
+            $bestType = is_string($best->scope_type ?? null) ? $best->scope_type : 'global';
+            $bestTenant = is_string($best->tenant_id ?? null) ? $best->tenant_id : null;
+            $bestScope = is_string($best->scope_id ?? null) ? $best->scope_id : null;
+            $bestScopeKey = is_string($best->scope_key ?? null) ? $best->scope_key : null;
+            $aad = SettingsSecretCipher::buildAad($bestTenant, $bestType, $bestScope, $bestScopeKey, $namespace, $settingKey);
+
+            return $this->cipher->decrypt($decoded, $aad);
+        }
+
+        return $decoded;
     }
 
     /**
@@ -396,53 +427,62 @@ final readonly class CascadeSettingsStore
         ?array $scopeChain = null,
     ): array {
         $levels = $scopeChain ?? $this->defaultChain($tenantId, $scopeId, null);
+        if ($levels === []) {
+            return [];
+        }
+
+        /** @var array<string, int> $levelRank */
+        $levelRank = [];
+        foreach ($levels as $index => $entry) {
+            $levelRank[self::scopeTupleKey($entry[0], $entry[1], $entry[2], $entry[3] ?? null)] = $index;
+        }
+
+        $rows = $this->connection->table('sys_settings')
+            ->where(function (Builder $q) use ($levels): void {
+                foreach ($levels as $entry) {
+                    $q->orWhere(function (Builder $arm) use ($entry): void {
+                        $this->applyScopeFilter($arm, $entry[0], $entry[1], $entry[2], $entry[3] ?? null);
+                    });
+                }
+            })
+            ->selectRaw('scope_type, tenant_id, scope_id, scope_key, namespace, setting_key, autoload, is_secret, public_safe, CASE WHEN autoload THEN value_json ELSE NULL END AS value_json')
+            ->orderBy('namespace')
+            ->orderBy('setting_key')
+            ->get();
+
+        /** @var array<int, list<object>> $buckets */
+        $buckets = [];
+        foreach ($rows as $row) {
+            if (! is_string($row->scope_type ?? null)) {
+                continue;
+            }
+            $rowTenant = is_string($row->tenant_id ?? null) ? $row->tenant_id : null;
+            $rowScope = is_string($row->scope_id ?? null) ? $row->scope_id : null;
+            $rowScopeKey = is_string($row->scope_key ?? null) ? $row->scope_key : null;
+            $rank = $levelRank[self::scopeTupleKey($row->scope_type, $rowTenant, $rowScope, $rowScopeKey)] ?? -1;
+            if ($rank >= 0) {
+                $buckets[$rank][] = $row;
+            }
+        }
 
         /** @var array<string, array{namespace: string, settingKey: string, value: mixed, isSecret: bool, publicSafe: bool}> $effective */
         $effective = [];
-        foreach ($levels as $entry) {
-            $level = $entry[0];
-            $levelTenant = $entry[1];
-            $levelScope = $entry[2];
-            $levelScopeKey = $entry[3] ?? null;
-
-            // Shadow any previously autoloaded keys overridden at this layer with autoload = false.
-            if ($effective !== []) {
-                /** @var array<string, list<string>> $keysByNamespace */
-                $keysByNamespace = [];
-                foreach ($effective as $meta) {
-                    $keysByNamespace[$meta['namespace']][] = $meta['settingKey'];
-                }
-
-                $shadows = $this->scopedQuery($level, $levelTenant, $levelScope, $levelScopeKey)
-                    ->where('autoload', false)
-                    ->where(static function (Builder $q) use ($keysByNamespace): void {
-                        foreach ($keysByNamespace as $ns => $settingKeys) {
-                            $q->orWhere(static function (Builder $pair) use ($ns, $settingKeys): void {
-                                $pair->where('namespace', $ns)->whereIn('setting_key', $settingKeys);
-                            });
-                        }
-                    })
-                    ->get(['namespace', 'setting_key']);
-
-                foreach ($shadows as $shadow) {
-                    if (! is_string($shadow->namespace ?? null) || ! is_string($shadow->setting_key ?? null)) {
-                        continue;
-                    }
-                    unset($effective[$shadow->namespace.'.'.$shadow->setting_key]);
-                }
-            }
-
-            $rows = $this->scopedQuery($level, $levelTenant, $levelScope, $levelScopeKey)
-                ->where('autoload', true)
-                ->orderBy('namespace')
-                ->orderBy('setting_key')
-                ->get(['namespace', 'setting_key', 'value_json', 'is_secret', 'public_safe']);
-
-            foreach ($rows as $row) {
-                if (! is_string($row->namespace ?? null) || ! is_string($row->setting_key ?? null) || ! is_string($row->value_json ?? null)) {
+        $levelCount = count($levels);
+        for ($i = 0; $i < $levelCount; $i++) {
+            foreach ($buckets[$i] ?? [] as $row) {
+                if (! is_string($row->namespace ?? null) || ! is_string($row->setting_key ?? null)) {
                     continue;
                 }
                 $key = $row->namespace.'.'.$row->setting_key;
+                if (! (bool) ($row->autoload ?? false)) {
+                    // Shadow any previously autoloaded key overridden at this layer with autoload = false.
+                    unset($effective[$key]);
+
+                    continue;
+                }
+                if (! is_string($row->value_json ?? null)) {
+                    continue;
+                }
                 $effective[$key] = [
                     'namespace' => $row->namespace,
                     'settingKey' => $row->setting_key,
@@ -619,8 +659,20 @@ final readonly class CascadeSettingsStore
         ?string $scopeId,
         ?string $scopeKey,
     ): Builder {
-        $query = $this->connection->table('sys_settings')
-            ->where('scope_type', $scopeType);
+        $query = $this->connection->table('sys_settings');
+        $this->applyScopeFilter($query, $scopeType, $tenantId, $scopeId, $scopeKey);
+
+        return $query;
+    }
+
+    private function applyScopeFilter(
+        Builder $query,
+        string $scopeType,
+        ?string $tenantId,
+        ?string $scopeId,
+        ?string $scopeKey,
+    ): void {
+        $query->where('scope_type', $scopeType);
 
         $tenantId === null
             ? $query->whereNull('tenant_id')
@@ -631,8 +683,20 @@ final readonly class CascadeSettingsStore
         $scopeKey === null
             ? $query->whereNull('scope_key')
             : $query->where('scope_key', $scopeKey);
+    }
 
-        return $query;
+    private static function scopeTupleKey(
+        string $scopeType,
+        ?string $tenantId,
+        ?string $scopeId,
+        ?string $scopeKey,
+    ): string {
+        return implode("\0", [
+            $scopeType,
+            $tenantId === null ? '~' : '='.$tenantId,
+            $scopeId === null ? '~' : '='.$scopeId,
+            $scopeKey === null ? '~' : '='.$scopeKey,
+        ]);
     }
 
     /**

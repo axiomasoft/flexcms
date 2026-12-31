@@ -55,6 +55,7 @@ use Flex\Publication\Http\V1\PageMapper;
 use Flex\Publication\Http\V1\ReadPage;
 use Flex\Publication\Internal\CandidateStore;
 use Flex\Publication\Internal\DecoratingMessageContractRegistry;
+use Flex\Publication\Internal\ManifestMemo;
 use Flex\Publication\Internal\PublicationAuthorizer;
 use Flex\Publication\Internal\ReleaseRows;
 use Flex\Publication\Internal\ReleaseStore;
@@ -174,11 +175,15 @@ final class PublicationServiceProvider extends ServiceProvider
             );
         });
 
+        $this->app->singleton(ManifestMemo::class);
         $this->app->scoped(ReleaseRows::class, static function (Application $app): ReleaseRows {
             /** @var iterable<PublicationGuard> $guards */
             $guards = $app->tagged(PublicationGuard::class);
 
-            return new ReleaseRows(guards: $guards);
+            return new ReleaseRows(
+                guards: $guards,
+                manifestMemo: $app->make(ManifestMemo::class),
+            );
         });
         $this->app->bind(ReleaseRepository::class, static fn (Application $app): ReleaseRepository => $app->make(ReleaseRows::class));
 

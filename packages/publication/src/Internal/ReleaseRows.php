@@ -29,6 +29,7 @@ class ReleaseRows implements ReleaseRepository
         private readonly ?ConnectionInterface $connection = null,
         private readonly StrictJsonDecoder $jsonDecoder = new StrictJsonDecoder,
         private readonly iterable $guards = [],
+        private readonly ?ManifestMemo $manifestMemo = null,
     ) {}
 
     public function db(): ConnectionInterface
@@ -107,6 +108,13 @@ class ReleaseRows implements ReleaseRepository
             return null;
         }
 
+        if ($this->manifestMemo instanceof ManifestMemo) {
+            $cached = $this->manifestMemo->get($ctx->installationId, $ctx->siteId, $ref->releaseNo);
+            if ($cached instanceof Manifest) {
+                return $cached;
+            }
+        }
+
         $row = $this->db()->table('pub_releases')
             ->where('installation_id', $ctx->installationId)
             ->where('site_id', $ctx->siteId)
@@ -122,6 +130,8 @@ class ReleaseRows implements ReleaseRepository
         if (! hash_equals(self::str($row->manifest_hash), $manifest->manifestHash)) {
             throw new PublicationException('corrupt_manifest', 500, 'Stored manifest_hash mismatch.');
         }
+
+        $this->manifestMemo?->put($ctx->installationId, $ctx->siteId, $ref->releaseNo, $manifest);
 
         return $manifest;
     }

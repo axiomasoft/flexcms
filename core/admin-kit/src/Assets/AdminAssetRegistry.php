@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Flex\AdminKit\Assets;
 
 use Flex\AdminKit\Contracts\WithAdminAssets;
+use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
+use Flex\Foundation\Modules\Data\ModuleDescriptor;
 use Flex\Kernel\Support\AtomicFile;
 use InvalidArgumentException;
 use RuntimeException;
@@ -40,6 +42,28 @@ final class AdminAssetRegistry
      * }>|null
      */
     private ?array $loadedManifest = null;
+
+    private ?int $loadedManifestMtime = null;
+
+    /**
+     * @var array<string, list<array{
+     *     moduleId: string,
+     *     id: string,
+     *     type: string,
+     *     href: string,
+     *     integrity: string,
+     *     panelIds: list<string>,
+     *     cspNonce: bool,
+     *     priority: int,
+     *     hashDir: string,
+     * }>>
+     */
+    private array $panelAssetsCache = [];
+
+    /** @var list<string>|null */
+    private ?array $compiledModuleIds = null;
+
+    private bool $compiledModuleIdsLoaded = false;
 
     public function __construct(
         private readonly ?string $manifestPath = null,
@@ -257,13 +281,25 @@ final class AdminAssetRegistry
      */
     public function loadManifest(?string $manifestPath = null): array
     {
-        if ($manifestPath === null && $this->loadedManifest !== null) {
-            return $this->loadedManifest;
-        }
-
         $path = $manifestPath ?? $this->manifestPath();
         if (! is_file($path)) {
+            if ($manifestPath === null) {
+                $this->loadedManifest = null;
+                $this->loadedManifestMtime = null;
+                $this->panelAssetsCache = [];
+            }
+
             return [];
+        }
+
+        $mtime = null;
+        if ($manifestPath === null) {
+            clearstatcache(true, $path);
+            $rawMtime = @filemtime($path);
+            $mtime = $rawMtime !== false ? $rawMtime : null;
+            if ($this->loadedManifest !== null && $mtime === $this->loadedManifestMtime) {
+                return $this->loadedManifest;
+            }
         }
 
         $raw = require $path;
@@ -308,9 +344,44 @@ final class AdminAssetRegistry
 
         if ($manifestPath === null) {
             $this->loadedManifest = $normalized;
+            $this->loadedManifestMtime = $mtime;
+            $this->panelAssetsCache = [];
         }
 
         return $normalized;
+    }
+
+    /**
+     * Resolves compiled module IDs once per worker lifetime (compiled registry changes only on deploy).
+     *
+     * @return list<string>|null
+     */
+    public function resolveCompiledModuleIds(?CompiledRegistryStore $store): ?array
+    {
+        if ($this->compiledModuleIdsLoaded) {
+            return $this->compiledModuleIds;
+        }
+
+        $this->compiledModuleIdsLoaded = true;
+        if (! $store instanceof CompiledRegistryStore || ! is_file($store->path())) {
+            $this->compiledModuleIds = null;
+
+            return null;
+        }
+
+        $this->compiledModuleIds = array_map(
+            static fn (ModuleDescriptor $m): string => $m->name,
+            $store->load()->modules,
+        );
+
+        return $this->compiledModuleIds;
+    }
+
+    public function resetCompiledModulesCache(): void
+    {
+        $this->compiledModuleIds = null;
+        $this->compiledModuleIdsLoaded = false;
+        $this->panelAssetsCache = [];
     }
 
     /**
@@ -329,8 +400,14 @@ final class AdminAssetRegistry
      */
     public function assetsForPanel(string $panelId, ?array $compiledModuleIds = null): array
     {
+        $manifest = $this->loadManifest();
+        $cacheKey = $panelId.'|'.($compiledModuleIds === null ? '*' : implode(',', $compiledModuleIds));
+        if (isset($this->panelAssetsCache[$cacheKey])) {
+            return $this->panelAssetsCache[$cacheKey];
+        }
+
         $items = [];
-        foreach ($this->loadManifest() as $entry) {
+        foreach ($manifest as $entry) {
             if (! in_array($panelId, $entry['panelIds'], true)) {
                 continue;
             }
@@ -349,7 +426,7 @@ final class AdminAssetRegistry
             return strcmp($a['moduleId'].':'.$a['id'], $b['moduleId'].':'.$b['id']);
         });
 
-        return $items;
+        return $this->panelAssetsCache[$cacheKey] = $items;
     }
 
     /**

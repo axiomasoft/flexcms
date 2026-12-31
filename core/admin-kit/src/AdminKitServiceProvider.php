@@ -13,7 +13,6 @@ use Flex\AdminKit\Console\MakeModuleCommand;
 use Flex\AdminKit\Console\PublishAdminAssetsCommand;
 use Flex\AdminKit\Foundation\FormSlotCoordinator;
 use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
-use Flex\Foundation\Modules\Data\ModuleDescriptor;
 use Flex\Panels\Registries\SlotRegistry;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Events\Dispatcher;
@@ -36,7 +35,7 @@ final class AdminKitServiceProvider extends ServiceProvider
             return new AdminAssetRegistry($manifestPath);
         });
 
-        $this->app->singleton(FormSlotCoordinator::class, static fn (Container $app): FormSlotCoordinator => new FormSlotCoordinator(
+        $this->app->scoped(FormSlotCoordinator::class, static fn (Container $app): FormSlotCoordinator => new FormSlotCoordinator(
             slots: $app->make(SlotRegistry::class),
             container: $app,
             events: $app->bound(Dispatcher::class) ? $app->make(Dispatcher::class) : null,
@@ -52,11 +51,15 @@ final class AdminKitServiceProvider extends ServiceProvider
         if (class_exists(FilamentView::class) && class_exists(PanelsRenderHook::class)) {
             FilamentView::registerRenderHook(
                 PanelsRenderHook::HEAD_END,
-                function (): HtmlString {
-                    $registry = $this->app->make(AdminAssetRegistry::class);
-                    $panelId = $this->currentPanelId();
-                    $nonce = $this->currentCspNonce();
-                    $compiledModules = $this->compiledModuleIds();
+                static function (): HtmlString {
+                    $container = app();
+                    $registry = $container->make(AdminAssetRegistry::class);
+                    $panelId = self::currentPanelId($container);
+                    $nonce = self::currentCspNonce($container);
+                    $store = $container->bound(CompiledRegistryStore::class)
+                        ? $container->make(CompiledRegistryStore::class)
+                        : null;
+                    $compiledModules = $registry->resolveCompiledModuleIds($store);
 
                     return new HtmlString($registry->renderHeadTags($panelId, $nonce, $compiledModules));
                 },
@@ -72,9 +75,9 @@ final class AdminKitServiceProvider extends ServiceProvider
         }
     }
 
-    private function currentPanelId(): string
+    private static function currentPanelId(Container $container): string
     {
-        if (class_exists(Filament::class) && $this->app->bound('filament')) {
+        if (class_exists(Filament::class) && $container->bound('filament')) {
             $panel = Filament::getCurrentPanel();
             if ($panel !== null) {
                 return $panel->getId();
@@ -84,31 +87,14 @@ final class AdminKitServiceProvider extends ServiceProvider
         return 'admin';
     }
 
-    private function currentCspNonce(): ?string
+    private static function currentCspNonce(Container $container): ?string
     {
-        if (class_exists(Vite::class) && $this->app->bound(\Illuminate\Foundation\Vite::class)) {
+        if (class_exists(Vite::class) && $container->bound(\Illuminate\Foundation\Vite::class)) {
             $nonce = Vite::cspNonce();
 
             return is_string($nonce) && $nonce !== '' ? $nonce : null;
         }
 
         return null;
-    }
-
-    /** @return list<string>|null */
-    private function compiledModuleIds(): ?array
-    {
-        if (! $this->app->bound(CompiledRegistryStore::class)) {
-            return null;
-        }
-        $store = $this->app->make(CompiledRegistryStore::class);
-        if (! is_file($store->path())) {
-            return null;
-        }
-
-        return array_map(
-            static fn (ModuleDescriptor $m): string => $m->name,
-            $store->load()->modules,
-        );
     }
 }
