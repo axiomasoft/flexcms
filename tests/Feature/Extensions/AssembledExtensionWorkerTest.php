@@ -13,7 +13,6 @@ use Flex\Extensions\Packman\HandlerPolicy;
 use Flex\Extensions\ReadGrant;
 use Flex\Extensions\RequestInstall;
 use Flex\Foundation\Context\ConfiguredInstallation;
-use Flex\Foundation\Context\Contracts\TenantContextResolver;
 use Flex\Foundation\Context\Data\PhysicalBinding;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ExecutionContextRunner;
@@ -148,12 +147,12 @@ final class AssembledExtensionWorkerTest extends AssembledAppTestCase
             ]), Artisan::output());
         }
 
-        // Register open physical binding for the boxed account used by SingleAccountResolver.
-        $boxedAccount = $this->app->make(TenantContextResolver::class)->current()->account;
+        // Register open physical binding for the installation account used by ExecutionContext.
+        $accountId = $this->installationId;
         $bindingId = (string) Str::uuid7();
         $accountIncarnation = (string) Str::uuid7();
         $this->app->make(DatabaseScopeControl::class)->register(
-            $boxedAccount->id,
+            $accountId,
             new PhysicalBinding(
                 deploymentId: $this->deploymentId,
                 bindingId: $bindingId,
@@ -170,7 +169,7 @@ final class AssembledExtensionWorkerTest extends AssembledAppTestCase
             'edition' => 'cms',
             'activation_id' => (string) Str::uuid7(),
             'deployment_id' => $this->deploymentId,
-            'account_id' => $boxedAccount->id,
+            'account_id' => $accountId,
             'binding_id' => $bindingId,
             'binding_generation' => 1,
             'account_incarnation' => $accountIncarnation,
@@ -222,7 +221,11 @@ final class AssembledExtensionWorkerTest extends AssembledAppTestCase
         self::assertSame('enabled', $moduleState);
 
         $ref = ReadGrant::reference('pickup.terms', $digest, 1);
-        $decision = $this->app->make(ReadGrant::class)->forRender($ctx, $ref, 1, $this->keyring()->trustRoots());
+        $decision = $this->app->make(ExecutionContextRunner::class)->run(
+            $ctx,
+            new Purpose('extensions:render'),
+            fn (ExecutionContext $activeCtx): array => $this->app->make(ReadGrant::class)->forRender($activeCtx, $ref, 1, $this->keyring()->trustRoots()),
+        );
         self::assertSame([
             'allowed' => true,
             'fallback' => false,
@@ -263,7 +266,12 @@ final class AssembledExtensionWorkerTest extends AssembledAppTestCase
         self::assertSame(0, DB::table('ext_scope_grants')->count());
 
         $ref = ReadGrant::reference('pickup.terms', $digest, 1);
-        self::assertFalse($this->app->make(ReadGrant::class)->forRender($ctx, $ref, 1, $this->keyring()->trustRoots())['allowed']);
+        $decision = $this->app->make(ExecutionContextRunner::class)->run(
+            $ctx,
+            new Purpose('extensions:render'),
+            fn (ExecutionContext $activeCtx): array => $this->app->make(ReadGrant::class)->forRender($activeCtx, $ref, 1, $this->keyring()->trustRoots()),
+        );
+        self::assertFalse($decision['allowed']);
     }
 
     public function test_worker_rejects_when_grant_revoked_after_request(): void

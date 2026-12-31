@@ -15,6 +15,7 @@ use Flex\Forms\FormsRepository;
 use Flex\Forms\Internal\FormScope;
 use Flex\Foundation\Context\Data\AccountRef;
 use Flex\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Context\Data\WorkspaceRef;
 use Flex\Foundation\Data\Data\JsonDocument;
 use Flex\Kernel\Events\EventEnvelope;
 use Flex\Kernel\Json\JcsCanonicalizer;
@@ -439,7 +440,10 @@ final readonly class SubmitFormOperation
         }
 
         $tenant = new TenantContext(
-            new AccountRef($scope->tenantId, $scope->tenantId, 'active', [], []),
+            account: new AccountRef($scope->tenantId, $scope->tenantId, 'active', [], []),
+            workspace: $scope->siteId !== ''
+                ? new WorkspaceRef($scope->siteId, $scope->siteId, 'site', '/'.$scope->siteId, null)
+                : null,
             boxed: true,
         );
         $context = new NotificationContext(

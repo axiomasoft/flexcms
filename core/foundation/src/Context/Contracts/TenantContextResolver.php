@@ -9,8 +9,9 @@ use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 
 /**
- * Resolves the active TenantContext. Cloud implementations live in
- * flexcms/tenancy; boxed installs default to SingleAccountResolver.
+ * Resolves the active TenantContext from the ambient ExecutionContext.
+ * Cloud implementations live in flexcms/tenancy; boxed installs default to
+ * ExecutionContextTenantResolver.
  */
 #[Spi(kind: SpiKind::Implement, since: '1.0')]
 interface TenantContextResolver

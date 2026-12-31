@@ -9,10 +9,9 @@ use Flex\Access\Contracts\AccessChecker;
 use Flex\Access\Principal;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\PhysicalBindingVerifier;
-use Flex\Foundation\Context\Contracts\TenantContextResolver;
 use Flex\Foundation\Context\Data\AccountRef;
-use Flex\Foundation\Context\Data\TenantContext;
 use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ExecutionContextTenantResolver;
 use Flex\Foundation\Context\ScopeDimension;
 use Flex\Foundation\Modules\Data\ModuleDescriptor;
 use Flex\Foundation\Modules\Discovery\ModuleDiscoverer;
@@ -63,23 +62,20 @@ final readonly class RunInstall
         Host::syncRestoreEpoch($plan->binding->restoreEpoch, $plan->intent->location->privateDir);
         $this->steps->handle($plan, Step::Route, fn () => $this->route->ensure($plan), fn (): array => $this->route->verify($plan));
         $ready = isset($this->steps->history($plan)['ready']);
-        $previousResolver = app()->bound(TenantContextResolver::class) ? app(TenantContextResolver::class) : null;
+        $holder = app(ContextStateHolder::class);
+        $previousContext = $holder->current();
         $previousVerifier = app()->bound(PhysicalBindingVerifier::class) ? app(PhysicalBindingVerifier::class) : null;
-        $tenantContext = new TenantContext(
-            account: new AccountRef($plan->account, 'boxed', 'active', [], []),
-            workspace: null,
-            boxed: true,
-        );
-        app()->singleton(TenantContextResolver::class, static fn (): TenantContextResolver => new SetupTenantContextResolver($tenantContext));
+        $account = new AccountRef($plan->account, 'boxed', 'active', [], []);
         app()->scoped(PhysicalBindingVerifier::class, SetupPhysicalBindingVerifier::class);
         try {
-            $publication = $ready
-                ? $this->provision($plan, null)
-                : VerifiedInstall::run($plan->installation, fn (VerifiedInstall $install): array => $this->provision($plan, $install));
+            $publication = app(ExecutionContextTenantResolver::class)->runUnscopedConsole(
+                $account,
+                fn (): array => $ready
+                    ? $this->provision($plan, null)
+                    : VerifiedInstall::run($plan->installation, fn (VerifiedInstall $install): array => $this->provision($plan, $install)),
+            );
         } finally {
-            if ($previousResolver !== null) {
-                app()->singleton(TenantContextResolver::class, static fn (): TenantContextResolver => $previousResolver);
-            }
+            $holder->restore($previousContext);
             if ($previousVerifier !== null) {
                 app()->scoped(PhysicalBindingVerifier::class, static fn (): PhysicalBindingVerifier => $previousVerifier);
             }

@@ -7,6 +7,8 @@ namespace Flex\System\Release;
 use Flex\Foundation\Context\Contracts\PhysicalBindingVerifier;
 use Flex\Foundation\Context\Contracts\ScopeAuthority;
 use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Context\Data\AccountRef;
+use Flex\Foundation\Context\ExecutionContextTenantResolver;
 use Flex\Schema\Data\SchemaDiff;
 use Flex\Setup\Contracts\ProfileRuntimeContext;
 use Flex\Setup\Fpm;
@@ -133,13 +135,19 @@ final readonly class DeploymentHealth
                 $check('installation', function () use (&$metrics): bool {
                     $db = DB::connection('pgsql');
                     $marker = app(ReadInstallationMarker::class)->on($db);
-                    $tenant = app(TenantContextResolver::class)->current();
-                    $route = app(ScopeAuthority::class)->resolve($tenant->account);
-                    app(PhysicalBindingVerifier::class)->verify($route, $tenant, $db);
-                    $metrics['openTickets'] = (new RecoverRoute)->countUnresolvedTickets(
-                        DB::connection('control'), $route->deploymentId, $tenant->account->id);
 
-                    return $marker->stage === 'ready' && $route->mode === 'open';
+                    return app(ExecutionContextTenantResolver::class)->runUnscopedConsole(
+                        new AccountRef($marker->accountId, 'boxed', 'active', [], []),
+                        static function () use ($db, $marker, &$metrics): bool {
+                            $tenant = app(TenantContextResolver::class)->current();
+                            $route = app(ScopeAuthority::class)->resolve($tenant->account);
+                            app(PhysicalBindingVerifier::class)->verify($route, $tenant, $db);
+                            $metrics['openTickets'] = (new RecoverRoute)->countUnresolvedTickets(
+                                DB::connection('control'), $route->deploymentId, $tenant->account->id);
+
+                            return $marker->stage === 'ready' && $route->mode === 'open';
+                        },
+                    );
                 });
                 $check('tickets', static fn (): bool => ($metrics['openTickets'] ?? null) === 0);
                 $check('backup', static function () use ($private, $topology, &$metrics): bool {

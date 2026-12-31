@@ -9,8 +9,7 @@ use Packman\Context\Contracts\ContextScopeInterface;
 
 /**
  * The current account/workspace pair a request or job runs under. Resolved
- * by flexcms/tenancy; boxed installs get a constant singleton via
- * {@see SingleAccountResolver}.
+ * from the active ExecutionContext (or flexcms/tenancy when enabled).
  */
 #[Api(since: '1.0')]
 final readonly class TenantContext implements ContextScopeInterface
@@ -22,8 +21,7 @@ final readonly class TenantContext implements ContextScopeInterface
     ) {}
 
     /**
-     * True iff this context was produced by {@see SingleAccountResolver}
-     * (boxed installs), not by a cloud tenancy resolver.
+     * True iff this context runs in single-tenant boxed isolation mode.
      */
     public function id(): string
     {

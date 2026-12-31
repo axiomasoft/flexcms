@@ -13,11 +13,10 @@ use Packman\Errors\Exceptions\CodedException;
 
 /**
  * Thrown by {@see TenantContextResolver::current()}
- * cloud implementations when called outside an initialized tenant (root/
- * central scope) — a caller that needs a tenant context asked for one where
+ * when called outside an active execution/tenant context (unbound/central
+ * scope) — a caller that needs a tenant context asked for one where
  * none exists, e.g. Settings resolution reached from a control-plane
- * request. The boxed `SingleAccountResolver` never throws this (constant
- * context, always "initialized").
+ * request.
  */
 #[Api(since: '1.0')]
 final class CentralContextException extends CodedException

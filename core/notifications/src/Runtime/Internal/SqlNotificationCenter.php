@@ -94,6 +94,7 @@ final readonly class SqlNotificationCenter implements NotificationCenter
             $columns = [
                 ...$identity,
                 'id' => $id,
+                'scope_id' => $scope->workspaceId ?? $scope->accountId,
                 'request_digest' => $digest,
                 'event_type' => $input->eventType,
                 'payload' => $this->json($payload),

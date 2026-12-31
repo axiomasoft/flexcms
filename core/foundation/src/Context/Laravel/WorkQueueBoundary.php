@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Foundation\Context\Laravel;
 
 use Closure;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\CentralWorkRunner;
 use Flex\Foundation\Context\Contracts\DataScopeFactory;
 use Flex\Foundation\Context\Contracts\StoredWorkIssuer;
@@ -13,7 +14,9 @@ use Flex\Foundation\Context\Contracts\TenantContextResolver;
 use Flex\Foundation\Context\Data\StoredWorkProof;
 use Flex\Foundation\Context\Exceptions\ScopeContextMismatch;
 use Flex\Foundation\Context\Exceptions\ScopeStale;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\Internal\WorkProcessHealth;
+use Flex\Foundation\Context\UnboundContext;
 use Flex\Foundation\Data\Contracts\DataScopeCodec;
 use Flex\Foundation\Data\Data\DataScope;
 use Flex\Kernel\Runtime\Resettable;
@@ -34,7 +37,7 @@ use Throwable;
 #[Internal]
 final class WorkQueueBoundary implements Resettable
 {
-    /** @var list<array{job: Job, handler: string, transport: string, connection: string, scope: ?DataScope, proof: ?StoredWorkProof, context: array<string,mixed>, hidden: array<string,mixed>, outer: array<string,mixed>, outerHidden: array<string,mixed>}> */
+    /** @var list<array{job: Job, handler: string, transport: string, connection: string, scope: ?DataScope, proof: ?StoredWorkProof, context: array<string,mixed>, hidden: array<string,mixed>, outer: array<string,mixed>, outerHidden: array<string,mixed>, outerContext: ExecutionContext|UnboundContext|null}> */
     private array $frames = [];
 
     /** @param Closure():Container $application */
@@ -127,7 +130,9 @@ final class WorkQueueBoundary implements Resettable
             }
             $proof = $scope === null ? null : new StoredWorkProof(owner: 'corex.queue', reference: $this->commandRef(id: $payload['uuid'], handler: $metadata['handler'], data: $data), seal: $metadata['seal']);
             $log = ($this->application)()->make(LogContext::class);
-            $this->frames[] = ['proof' => $proof, 'outer' => $log->all(), 'outerHidden' => $log->allHidden(), 'context' => array_filter($metadata['context'], is_string(...), ARRAY_FILTER_USE_KEY), 'hidden' => array_filter($metadata['hidden'], is_string(...), ARRAY_FILTER_USE_KEY), 'job' => $job, 'handler' => $metadata['handler'], 'transport' => $metadata['transport'], 'connection' => $event->connectionName, 'scope' => $scope];
+            $app = ($this->application)();
+            $outerContext = $app->bound(ContextStateHolder::class) ? $app->make(ContextStateHolder::class)->current() : null;
+            $this->frames[] = ['proof' => $proof, 'outer' => $log->all(), 'outerHidden' => $log->allHidden(), 'outerContext' => $outerContext, 'context' => array_filter($metadata['context'], is_string(...), ARRAY_FILTER_USE_KEY), 'hidden' => array_filter($metadata['hidden'], is_string(...), ARRAY_FILTER_USE_KEY), 'job' => $job, 'handler' => $metadata['handler'], 'transport' => $metadata['transport'], 'connection' => $event->connectionName, 'scope' => $scope];
         } catch (Throwable $error) {
             // Refused bytes must never enter Laravel's serialized failure callback.
             $this->quarantine(job: $job, connection: $event->connectionName, error: $error);
@@ -143,7 +148,11 @@ final class WorkQueueBoundary implements Resettable
         if ($key !== null && $this->frames[$key]['job'] === $event->job) {
             $frame = array_pop($this->frames);
             Context::clearResolvedInstance(LogContext::class);
-            ($this->application)()->make(LogContext::class)->flush()->add($frame['outer'])->addHidden($frame['outerHidden']);
+            $app = ($this->application)();
+            $app->make(LogContext::class)->flush()->add($frame['outer'])->addHidden($frame['outerHidden']);
+            if ($frame['outerContext'] !== null && $app->bound(ContextStateHolder::class)) {
+                $app->make(ContextStateHolder::class)->restore($frame['outerContext']);
+            }
         }
     }
 

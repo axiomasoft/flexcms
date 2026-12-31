@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use Flex\Foundation\Audit\Internal\NullAuditRetention;
 use Flex\Foundation\Audit\Internal\QueuedAuditLogger;
+use Flex\Foundation\Context\ExecutionContextTenantResolver;
 use Flex\Foundation\Context\Internal\NullImpersonationService;
 use Flex\Foundation\Context\Internal\NullTenancyManager;
-use Flex\Foundation\Context\Internal\SingleAccountResolver;
 use Flex\Foundation\Data\Internal\DenyDataScopeAuthorizer;
 use Flex\Foundation\Departments\Internal\DatabaseDepartmentRepository;
 use Flex\Foundation\Features\Internal\DatabaseFeatureFlags;
@@ -26,9 +26,10 @@ return [
     |--------------------------------------------------------------------------
     | Tenant context
     |--------------------------------------------------------------------------
-    | TenantContextResolver binding. Boxed installs default to
-    | SingleAccountResolver (constant context, no real tenancy). Real
-    | resolvers (host/root, flexcms/tenancy) are provided by the tenancy package.
+    | TenantContextResolver binding. Defaults to ExecutionContextTenantResolver,
+    | which reads ContextStateHolder and fails closed when unbound (except in
+    | explicitly unscoped console frames). Real tenancy resolvers (host/root,
+    | flexcms/tenancy) can override this binding when present.
     |
     | `manager`: TenancyManager binding — single switch point for
     | connection/cache/queue/fs. Boxed default is a null-manager (no-op,
@@ -41,7 +42,7 @@ return [
     | DatabaseImpersonationService under `tenancy.oidc.impersonation.enabled`.
     */
     'tenant_context' => [
-        'resolver' => SingleAccountResolver::class,
+        'resolver' => ExecutionContextTenantResolver::class,
         'manager' => NullTenancyManager::class,
         'impersonation' => NullImpersonationService::class,
     ],
