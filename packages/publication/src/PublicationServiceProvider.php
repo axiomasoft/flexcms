@@ -279,6 +279,7 @@ final class PublicationServiceProvider extends ServiceProvider
             fieldPolicy: $app->bound(FieldPolicy::class) ? $app->make(FieldPolicy::class) : null,
             snapshotRegistry: $app->make(BlockSnapshotRegistry::class),
             accessChecker: $app->bound(AccessChecker::class) ? $app->make(AccessChecker::class) : null,
+            redirects: $app->bound(Redirects\RedirectManager::class) ? $app->make(Redirects\RedirectManager::class) : null,
         ));
 
         $this->app->singleton(PageMapper::class, static fn (Application $app): PageMapper => new PageMapper(

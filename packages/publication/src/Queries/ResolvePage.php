@@ -64,6 +64,7 @@ final class ResolvePage
         private readonly ?BlockSnapshotRegistry $snapshotRegistry = null,
         private readonly ?Closure $revisionLoader = null,
         private readonly ?AccessChecker $accessChecker = null,
+        private readonly ?RedirectManager $redirects = null,
     ) {
         $this->mediaFilter = new MediaGrantVisibilityFilter;
         if ($this->documentRows instanceof DocumentRepository) {
@@ -164,18 +165,24 @@ final class ResolvePage
             $locale = CompileRoutes::detectLocale($normalizedPath, $ctx->locale, $supportedLocales);
             $route = $this->releases->resolveRoute($ctx, $locale, $normalizedPath, $pinnedRel);
             $canonicalDomain = $manifest->canonicalDomain !== '' ? $manifest->canonicalDomain : 'site.test';
-            $domainAliases = array_values(array_unique(array_filter(
-                array_map('strtolower', $manifest->domainAliases),
-                static fn (string $h): bool => $h !== '' && $h !== strtolower($canonicalDomain),
-            )));
+            if ($manifest->domainAliases === []) {
+                $domainAliases = [];
+            } else {
+                $canonicalLowerTmp = strtolower($canonicalDomain);
+                $domainAliases = array_values(array_unique(array_filter(
+                    array_map('strtolower', $manifest->domainAliases),
+                    static fn (string $h): bool => $h !== '' && $h !== $canonicalLowerTmp,
+                )));
+            }
         } catch (QueryException|PDOException) {
             return new PageView(status: 503, code: 'head_unverified', headers: $baseHeaders);
         }
 
         if ($route === null) {
             try {
-                if (function_exists('app') && app()->bound(RedirectManager::class)) {
-                    $manual = app(RedirectManager::class)->match($ctx, $normalizedPath, $locale);
+                $redirects = $this->redirects ?? (function_exists('app') && app()->bound(RedirectManager::class) ? app(RedirectManager::class) : null);
+                if ($redirects instanceof RedirectManager) {
+                    $manual = $redirects->match($ctx, $normalizedPath, $locale);
                     if ($manual !== null) {
                         if ($manual['statusCode'] === 410) {
                             return new PageView(
