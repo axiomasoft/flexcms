@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use Flex\Content\Documents\NodeKind;
 use Flex\Publication\Data\PageRequest;
+use Flex\Publication\Data\PublishInput;
 use Flex\Publication\Data\RouteContribution;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Internal\ReleaseRows;
@@ -59,12 +60,12 @@ final class PublishReleaseTest extends PublicationTestCase
             operationKey: 'pub-replay-1',
         );
         $publisher = $this->makePublisher();
-        $first = $publisher->publishCandidate($ctx, $cand1, 'pub-replay-1', $principal);
+        $first = $publisher->handle($ctx, $principal, PublishInput::fromCandidate($cand1, 'pub-replay-1'));
         self::assertSame(1, $first->releaseNo);
         self::assertFalse($first->replayed);
 
         // Exact replay returns same releaseNo without creating a new row
-        $replay = $publisher->publishCandidate($ctx, $cand1, 'pub-replay-1', $principal);
+        $replay = $publisher->handle($ctx, $principal, PublishInput::fromCandidate($cand1, 'pub-replay-1'));
         self::assertSame(1, $replay->releaseNo);
         self::assertTrue($replay->replayed);
         self::assertSame(1, $conn->table('pub_releases')->count());
@@ -88,7 +89,7 @@ final class PublishReleaseTest extends PublicationTestCase
             operationKey: 'pub-replay-1',
         );
         try {
-            $publisher->publishCandidate($ctx, $candConflict, 'pub-replay-1', $principal);
+            $publisher->handle($ctx, $principal, PublishInput::fromCandidate($candConflict, 'pub-replay-1'));
             self::fail('Expected idempotency_conflict.');
         } catch (PublicationException $e) {
             self::assertSame('idempotency_conflict', $e->errorCode);

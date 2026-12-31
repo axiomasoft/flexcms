@@ -1,0 +1,416 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Publication;
+
+use AzGuard\AzGuard;
+use AzGuard\Kernel\Identity\AssignmentScopeRef;
+use Flex\Content\Contracts\DocumentRepository;
+use Flex\Content\CreatePage;
+use Flex\Content\Editing\DraftPatch;
+use Flex\Content\SaveDraft;
+use Flex\Content\SealRequest;
+use Flex\Content\SealRevision;
+use Flex\Foundation\Audit\Contracts\AuditLogger;
+use Flex\Foundation\Context\ConfiguredInstallation;
+use Flex\Foundation\Context\Contracts\PhysicalBindingVerifier;
+use Flex\Foundation\Context\Data\PhysicalBinding;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\Laravel\DatabaseScopeControl;
+use Flex\Identity\Models\StaffUser;
+use Flex\Media\Usage\PlacementRepository;
+use Flex\Outbox\Contracts\EventPublisherInterface;
+use Flex\Publication\CompareImpact;
+use Flex\Publication\Contracts\PublishReleaseObserver;
+use Flex\Publication\Contracts\ReleaseRepository;
+use Flex\Publication\Contracts\SnapshotVerifier;
+use Flex\Publication\Data\ChangeSet;
+use Flex\Publication\Data\PublishInput;
+use Flex\Publication\Exceptions\PublicationException;
+use Flex\Publication\Internal\CandidateStore;
+use Flex\Publication\Internal\PublicationAuthorizer;
+use Flex\Publication\PrepareRelease;
+use Flex\Publication\PublicationManager;
+use Flex\Publication\PublishRelease;
+use Flex\Render\Data\BlockRegistry;
+use Flex\Render\Release\BlockReleases;
+use Flex\Render\RenderServiceProvider;
+use Flex\Setup\SetupPhysicalBindingVerifier;
+use Illuminate\Filesystem\Filesystem;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Tests\Support\AssembledAppTestCase;
+use Tests\Support\TestEnvironment;
+
+/**
+ * End-to-end assembled-app tests for the unified PublishRelease::handle() path
+ * over real PostgreSQL 17 (app + control clusters), real AzGuard grants, real
+ * QueuedAuditLogger, real compiled block release, and zero container doubles.
+ */
+final class AssembledPublishReleaseTest extends AssembledAppTestCase
+{
+    private const string EPOCH = '0000000000000000000000000000000000000000000000000000000000000000';
+
+    private string $directory = '';
+
+    private string $controlSchema = '';
+
+    private string $deploymentId = '';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $root = dirname(__DIR__, 3);
+        $this->controlSchema = 'assembled_pub_ctrl_'.bin2hex(random_bytes(4));
+        $this->deploymentId = (string) Str::uuid7();
+        $this->directory = sys_get_temp_dir().'/flex-pub-assembled-'.bin2hex(random_bytes(6));
+        mkdir($this->directory, 0700, true);
+
+        DB::table('site_sites')->where('site_id', $this->siteId)->update([
+            'account_id' => $this->installationId,
+        ]);
+
+        $ctrlDbConfig = TestEnvironment::pgConnectionConfig('control');
+        $this->app['config']->set('database.connections.control', ['search_path' => $this->controlSchema] + $ctrlDbConfig);
+
+        /** @var object{cluster: string, db: string} $appIdentity */
+        $appIdentity = DB::connection('pgsql')->selectOne('SELECT system_identifier::text AS cluster, current_database() AS db FROM pg_control_system()');
+        /** @var object{cluster: string, db: string} $ctrlIdentity */
+        $ctrlIdentity = DB::connection('control')->selectOne('SELECT system_identifier::text AS cluster, current_database() AS db FROM pg_control_system()');
+
+        $topologyFile = $this->directory.'/topology.json';
+        file_put_contents($topologyFile, json_encode([
+            'deployment' => $this->deploymentId,
+            'installation' => $this->installationId,
+            'appDatabase' => $appIdentity->db,
+            'appCluster' => $appIdentity->cluster,
+            'appRecovery' => 'app-recovery-1',
+            'controlDatabase' => $ctrlIdentity->db,
+            'controlCluster' => $ctrlIdentity->cluster,
+            'controlRecovery' => 'control-recovery-1',
+        ], JSON_THROW_ON_ERROR));
+        chmod($topologyFile, 0600);
+
+        $this->app['config']->set('corex.scope.deployment_id', $this->deploymentId);
+        $this->app['config']->set('corex.scope.control_connection', 'control');
+        $this->app['config']->set('corex-operations.schema.tenant.database', $appIdentity->db);
+        $this->app['config']->set('corex-operations.schema.budget.database', $ctrlIdentity->db);
+        $this->app['config']->set('flexcms.installation_id', $this->installationId);
+        $this->app['config']->set('flexcms.restore_epoch', self::EPOCH);
+        $this->app['config']->set('flexcms.topology_path', $topologyFile);
+        $this->app['config']->set('flexcms.profile', 'cms');
+        $this->app->instance(ConfiguredInstallation::class, new ConfiguredInstallation($this->installationId, restoreEpoch: self::EPOCH));
+        $this->app->scoped(PhysicalBindingVerifier::class, SetupPhysicalBindingVerifier::class);
+
+        DB::connection('control')->statement('DROP SCHEMA IF EXISTS '.$this->controlSchema.' CASCADE');
+        DB::connection('control')->statement('CREATE SCHEMA '.$this->controlSchema);
+        self::assertSame(0, Artisan::call('migrate', [
+            '--database' => 'control',
+            '--path' => $root.'/core/system/database/migrations/control/2026_12_15_000010_install_scp_control.php',
+            '--realpath' => true,
+            '--force' => true,
+        ]), Artisan::output());
+
+        foreach ([
+            $root.'/core/foundation/database/migrations/tenant/2026_10_01_010050_create_sys_audit_log.php',
+            $root.'/core/foundation/database/migrations/tenant/2026_10_01_010120_create_sys_outbox_events.php',
+            $root.'/packages/content/database/migrations/tenant',
+            $root.'/packages/publication/database/migrations/tenant',
+        ] as $migrationPath) {
+            self::assertSame(0, Artisan::call('migrate', ['--path' => $migrationPath, '--realpath' => true, '--force' => true]), Artisan::output());
+        }
+
+        $this->app->make(DatabaseScopeControl::class)->register(
+            $this->installationId,
+            new PhysicalBinding(
+                deploymentId: $this->deploymentId,
+                bindingId: (string) Str::uuid7(),
+                bindingGeneration: 1,
+                accountIncarnation: (string) Str::uuid7(),
+                restoreEpoch: self::EPOCH,
+                mode: 'open',
+                controlRevision: 1,
+            ),
+        );
+
+        $this->app['config']->set('flex-render.themes_path', $root.'/themes');
+        $this->app['config']->set('flex-render.themes', ['agency', 'showcase']);
+        $this->app['config']->set('flex-render.themeply.path', $root.'/extra/vendors/themeply/packages/css');
+        $this->app['config']->set('flex-render.themeply.sha256', 'df5408f98f9458ff32f3aa7744876b642c17b33909ac2272d6ed7d38401af3de');
+        $this->app['config']->set('flex-render.themeply.commit', 'cd643b9987e0d7e1d6b18907e7c7459954d9b4b6');
+        $this->app['config']->set('flex-render.themeply.lock', 'bfd0f6a0db77cbfaeb644577e2ef2f71b5349f93c3d43e5b12cbbb82c0cda73a');
+        $this->app->instance(BlockReleases::class, new BlockReleases($this->directory.'/releases', $this->directory.'/views', $this->directory.'/assets', basePath: $root));
+        self::assertSame(0, Artisan::call('flex:blocks:compile', ['release' => 'r1']), Artisan::output());
+        (new RenderServiceProvider($this->app))->register();
+        $this->app->make(BlockRegistry::class);
+
+        DB::table('site_bindings')->insert([
+            'installation_id' => $this->installationId,
+            'binding_id' => (string) Str::uuid7(),
+            'site_id' => $this->siteId,
+            'host' => 'main.example.test',
+            'path_prefix' => '/',
+            'locale' => 'ru',
+            'is_canonical' => true,
+            'is_active' => true,
+            'created_at' => now(),
+        ]);
+        $this->enterSite($this->siteId);
+    }
+
+    protected function tearDown(): void
+    {
+        if ($this->controlSchema !== '') {
+            DB::connection('control')->statement('DROP SCHEMA IF EXISTS '.$this->controlSchema.' CASCADE');
+        }
+        if ($this->directory !== '') {
+            (new Filesystem)->deleteDirectory($this->directory);
+        }
+        parent::tearDown();
+    }
+
+    public function test_prepare_publish_replay_conflict_and_stale_head(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->grantPublisherStaff();
+        $nodeId = $this->createPageWithHeading($scope, $staff, 'first', 'Версия 1', 'assembled-p1');
+
+        $prepare = $this->app->make(PrepareRelease::class);
+        $publish = $this->app->make(PublishRelease::class);
+
+        $cand1 = $prepare->handle(
+            $scope,
+            $staff,
+            new ChangeSet(null, [$nodeId => ['ru' => 1]], theme: 'agency', release: 'r1', canonicalDomain: 'main.example.test'),
+            'session-1',
+        );
+        $receipt1 = $publish->handle($scope, $staff, PublishInput::fromCandidate($cand1, 'op-assembled-1'));
+        self::assertSame(1, $receipt1->releaseNo);
+        self::assertFalse($receipt1->replayed);
+
+        $this->get('https://main.example.test/first')
+            ->assertStatus(200)
+            ->assertSee('Версия 1');
+
+        // Exact replay returns same release_no with replayed: true and zero extra rows.
+        $replay = $publish->handle($scope, $staff, PublishInput::fromCandidate($cand1, 'op-assembled-1'));
+        self::assertSame(1, $replay->releaseNo);
+        self::assertTrue($replay->replayed);
+        self::assertSame(1, DB::table('pub_releases')->count());
+
+        // Prepare revision 2.
+        $this->updateAndSealHeading($scope, $staff, $nodeId, 2, 'Версия 2', 'assembled-p2');
+        $cand2 = $prepare->handle(
+            $scope,
+            $staff,
+            new ChangeSet(1, [$nodeId => ['ru' => 2]], theme: 'agency', release: 'r1', canonicalDomain: 'main.example.test'),
+            'session-1',
+        );
+
+        // Reusing operationKey with different input fails with 409 idempotency_conflict.
+        try {
+            $publish->handle($scope, $staff, PublishInput::fromCandidate($cand2, 'op-assembled-1'));
+            self::fail('Expected idempotency_conflict.');
+        } catch (PublicationException $e) {
+            self::assertSame('idempotency_conflict', $e->errorCode);
+            self::assertSame(409, $e->httpStatus);
+        }
+
+        // Publish cand2 cleanly, then verify stale candidate prepared against base=1 is rejected with 409 head_changed.
+        $candStale = $prepare->handle(
+            $scope,
+            $staff,
+            new ChangeSet(1, [$nodeId => ['ru' => 2]], theme: 'agency', release: 'r1', canonicalDomain: 'main.example.test'),
+            'session-stale',
+        );
+        $receipt2 = $publish->handle($scope, $staff, PublishInput::fromCandidate($cand2, 'op-assembled-2'));
+        self::assertSame(2, $receipt2->releaseNo);
+
+        try {
+            $publish->handle($scope, $staff, PublishInput::fromCandidate($candStale, 'op-assembled-stale'));
+            self::fail('Expected head_changed.');
+        } catch (PublicationException $e) {
+            self::assertSame('head_changed', $e->errorCode);
+            self::assertSame(409, $e->httpStatus);
+        }
+    }
+
+    public function test_rollback_creates_release_3_and_restores_v1_content(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->grantPublisherStaff();
+        $nodeId = $this->createPageWithHeading($scope, $staff, 'home', 'Начальный заголовок', 'rb-p1');
+
+        $manager = $this->app->make(PublicationManager::class);
+        $rel1 = $manager->publishChanges(
+            $scope,
+            $staff,
+            new ChangeSet(null, [$nodeId => ['ru' => 1]], theme: 'agency', release: 'r1', canonicalDomain: 'main.example.test'),
+            'rb-s1',
+            'rb-op-1',
+        );
+        self::assertSame(1, $rel1->releaseNo);
+
+        $this->updateAndSealHeading($scope, $staff, $nodeId, 2, 'Обновлённый заголовок', 'rb-p2');
+        $rel2 = $manager->publishChanges(
+            $scope,
+            $staff,
+            new ChangeSet(1, [$nodeId => ['ru' => 2]], theme: 'agency', release: 'r1', canonicalDomain: 'main.example.test'),
+            'rb-s2',
+            'rb-op-2',
+        );
+        self::assertSame(2, $rel2->releaseNo);
+        $this->get('https://main.example.test/')->assertStatus(200)->assertSee('Обновлённый заголовок');
+
+        $rel3 = $manager->rollbackTo($scope, $staff, 1, 'rb-s3', operationKey: 'rb-op-3');
+        self::assertSame(3, $rel3->releaseNo);
+        self::assertSame(2, $rel3->baseReleaseNo);
+
+        $this->get('https://main.example.test/')
+            ->assertStatus(200)
+            ->assertSee('Начальный заголовок')
+            ->assertDontSee('Обновлённый заголовок');
+    }
+
+    public function test_throwing_observer_before_head_advance_rolls_back_full_transaction(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->grantPublisherStaff();
+        $nodeId = $this->createPageWithHeading($scope, $staff, 'atomic', 'Живая версия', 'at-p1');
+
+        $prepare = $this->app->make(PrepareRelease::class);
+        $cand1 = $prepare->handle(
+            $scope,
+            $staff,
+            new ChangeSet(null, [$nodeId => ['ru' => 1]], theme: 'agency', release: 'r1', canonicalDomain: 'main.example.test'),
+            'at-s1',
+        );
+        $this->app->make(PublishRelease::class)->handle($scope, $staff, PublishInput::fromCandidate($cand1, 'at-op-1'));
+
+        $this->updateAndSealHeading($scope, $staff, $nodeId, 2, 'Откаченная версия', 'at-p2');
+        $cand2 = $prepare->handle(
+            $scope,
+            $staff,
+            new ChangeSet(1, [$nodeId => ['ru' => 2]], theme: 'agency', release: 'r1', canonicalDomain: 'main.example.test'),
+            'at-s2',
+        );
+
+        $routesBefore = DB::table('pub_routes')->count();
+        $auditBefore = DB::table('sys_audit_log')->count();
+        $observer = new class implements PublishReleaseObserver
+        {
+            public function afterRoutes(int $releaseNo): void {}
+
+            public function beforeHeadAdvance(int $releaseNo): void
+            {
+                throw new \RuntimeException('simulated_before_head_advance_failure');
+            }
+
+            public function afterHeadAdvance(int $releaseNo): void {}
+
+            public function afterOutbox(int $releaseNo): void {}
+        };
+
+        $observedPublisher = new PublishRelease(
+            releases: $this->app->make(ReleaseRepository::class),
+            documentRows: $this->app->make(DocumentRepository::class),
+            compareImpact: $this->app->make(CompareImpact::class),
+            candidates: $this->app->make(CandidateStore::class),
+            eventPublisher: $this->app->bound(EventPublisherInterface::class) ? $this->app->make(EventPublisherInterface::class) : null,
+            placements: $this->app->bound(PlacementRepository::class) ? $this->app->make(PlacementRepository::class) : null,
+            snapshotVerifier: $this->app->bound(SnapshotVerifier::class) ? $this->app->make(SnapshotVerifier::class) : null,
+            authorizer: $this->app->make(PublicationAuthorizer::class),
+            preparer: $prepare,
+            auditLogger: $this->app->bound(AuditLogger::class) ? $this->app->make(AuditLogger::class) : null,
+            observer: $observer,
+        );
+
+        try {
+            $observedPublisher->handle($scope, $staff, PublishInput::fromCandidate($cand2, 'at-op-2'));
+            self::fail('Expected simulated observer exception.');
+        } catch (\RuntimeException $e) {
+            self::assertSame('simulated_before_head_advance_failure', $e->getMessage());
+        }
+
+        self::assertSame(1, DB::table('pub_releases')->count());
+        self::assertSame($routesBefore, DB::table('pub_routes')->count());
+        self::assertSame($auditBefore, DB::table('sys_audit_log')->count());
+        self::assertSame(1, DB::table('pub_release_heads')->where('site_id', $this->siteId)->value('release_no'));
+        $this->get('https://main.example.test/atomic')
+            ->assertStatus(200)
+            ->assertSee('Живая версия')
+            ->assertDontSee('Откаченная версия');
+    }
+
+    private function grantPublisherStaff(): StaffUser
+    {
+        $staff = $this->createStaff();
+        $azg = $this->app->make(AzGuard::class)->panel('admin')->for($staff);
+        $siteScope = AssignmentScopeRef::of('site', $this->siteId);
+        $azg->grantPermission('cms.document.write', on: $siteScope);
+        $azg->grantPermission('cms.document.publish', on: $siteScope);
+        $azg->grantPermission('cms.publication.publish', on: $siteScope);
+        $this->actingAs($staff, StaffUser::AUTH_GUARD);
+
+        return $staff;
+    }
+
+    private function createPageWithHeading(
+        ExecutionContext $scope,
+        StaffUser $staff,
+        string $slug,
+        string $heading,
+        string $opKey,
+    ): string {
+        $nodeId = $this->app->make(CreatePage::class)->handle($scope, $staff, static fn (): array => [
+            'operationKey' => $opKey.'-create',
+            'slug' => $slug,
+            'title' => $heading,
+            'index' => true,
+        ]);
+        $draft = $this->app->make(SaveDraft::class)->handle($scope, $staff, new DraftPatch(
+            $nodeId,
+            'ru',
+            1,
+            'r1',
+            $opKey.'-draft',
+            [[
+                'op' => 'add',
+                'slot' => 'main',
+                'instance' => 'welcome',
+                'type' => 'core.text-media',
+                'variant' => 'default',
+                'overrides' => ['heading' => $heading, 'text' => 'Текст страницы.'],
+            ]],
+        ));
+        $this->app->make(SealRevision::class)->handle($scope, $staff, new SealRequest($nodeId, 'ru', $draft->version));
+
+        return $nodeId;
+    }
+
+    private function updateAndSealHeading(
+        ExecutionContext $scope,
+        StaffUser $staff,
+        string $nodeId,
+        int $expectedVersion,
+        string $heading,
+        string $opKey,
+    ): void {
+        $draft = $this->app->make(SaveDraft::class)->handle($scope, $staff, new DraftPatch(
+            $nodeId,
+            'ru',
+            $expectedVersion,
+            'r1',
+            $opKey.'-draft',
+            [[
+                'op' => 'set_field',
+                'instance' => 'welcome',
+                'fieldId' => 'heading',
+                'value' => $heading,
+            ]],
+        ));
+        $this->app->make(SealRevision::class)->handle($scope, $staff, new SealRequest($nodeId, 'ru', $draft->version));
+    }
+}

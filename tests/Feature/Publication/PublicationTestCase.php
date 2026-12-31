@@ -28,16 +28,19 @@ use Flex\Media\Usage\PlacementRepository;
 use Flex\Outbox\Contracts\EventPublisherInterface;
 use Flex\Outbox\Contracts\OutboxPublishReceipt;
 use Flex\Publication\CompareImpact;
+use Flex\Publication\Contracts\PublishReleaseObserver;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\ChangeSet;
 use Flex\Publication\Data\Manifest;
+use Flex\Publication\Data\PublishInput;
 use Flex\Publication\Data\ReleaseCandidate;
 use Flex\Publication\Data\ReleaseReceipt;
 use Flex\Publication\Data\RouteContribution;
 use Flex\Publication\Data\RouteContributions;
 use Flex\Publication\Internal\CandidateStore;
-use Flex\Publication\Internal\CanonicalJson;
+use Flex\Publication\Internal\PublicationAuthorizer;
 use Flex\Publication\Internal\ReleaseRows;
+use Flex\Publication\PrepareRelease;
 use Flex\Publication\PublishRelease;
 use Flex\Publication\Queries\ResolvePage;
 use Flex\Publication\Routes\CompileRoutes;
@@ -84,6 +87,8 @@ abstract class PublicationTestCase extends TestCase
 
     protected ?Application $app = null;
 
+    protected ?CandidateStore $candidateStore = null;
+
     /** @var list<AuditEntry> */
     protected array $auditEntries = [];
 
@@ -126,12 +131,15 @@ abstract class PublicationTestCase extends TestCase
         $this->runMigration($root.'/packages/publication/database/migrations/tenant/2026_12_30_000200_create_pub_release_tables.php');
 
         $rows = new ReleaseRows($this->connection);
+        $this->candidateStore = new CandidateStore(new CacheRepository(new ArrayStore));
         $app->instance(ReleaseRepository::class, $rows);
         $app->instance(ReleaseRows::class, $rows);
+        $app->instance(CandidateStore::class, $this->candidateStore);
     }
 
     protected function tearDown(): void
     {
+        $this->candidateStore = null;
         if ($this->schemaName !== '') {
             try {
                 DB::statement('SET search_path TO public');
@@ -381,18 +389,26 @@ abstract class PublicationTestCase extends TestCase
         $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
         $impactRef = 'impact-'.substr($impact->impactHash, 0, 16).'-r'.$releaseNo;
         $candidateId = 'manifest-'.substr($manifest->manifestHash, 0, 16).'-r'.$releaseNo;
-        $inputHash = CanonicalJson::hash([
-            'baseReleaseNo' => $baseReleaseNo,
-            'operationKey' => $operationKey,
-            'manifestHash' => $manifest->manifestHash,
-        ]);
+        $inputHash = PrepareRelease::computeInputHash(
+            scope: $ctx,
+            purpose: $purpose,
+            baseReleaseNo: $baseReleaseNo,
+            revisions: $docMap,
+            impactRef: $impactRef,
+            manifestRef: $candidateId,
+        );
+        $permVersion = (new PublicationAuthorizer)->snapshotPermissionVersion(
+            $ctx,
+            $this->makePrincipal(),
+            $purpose === 'extension_fallback' ? 'extensions_disable' : 'publish',
+        );
 
-        return new ReleaseCandidate(
+        $candidate = new ReleaseCandidate(
             candidateId: $candidateId,
             impactRef: $impactRef,
             scope: $ctx,
             ownerId: self::AUTHOR_ID,
-            permissionVersion: str_repeat('b', 64),
+            permissionVersion: $permVersion,
             release: 'b1',
             theme: 'agency',
             baseReleaseNo: $baseReleaseNo,
@@ -414,19 +430,24 @@ abstract class PublicationTestCase extends TestCase
             sessionId: 'test-session',
             revisionHashes: $revHashes,
         );
+
+        $this->candidateStore?->put($candidate);
+
+        return $candidate;
     }
 
-    protected function makePublisher(?ConnectionInterface $conn = null): PublishRelease
+    protected function makePublisher(?ConnectionInterface $conn = null, ?PublishReleaseObserver $observer = null): PublishRelease
     {
         $c = $conn ?? $this->conn();
 
         return new PublishRelease(
             releases: new ReleaseRows($c),
             compareImpact: new CompareImpact($this->noopDocumentRepo(), new CollectReferences),
-            candidates: new CandidateStore(new CacheRepository(new ArrayStore)),
+            candidates: $this->candidateStore ?? new CandidateStore(new CacheRepository(new ArrayStore)),
             eventPublisher: $this->makeOutbox(),
             placements: new PlacementRepository($c),
             auditLogger: $this->makeAuditLogger(),
+            observer: $observer,
         );
     }
 
@@ -463,7 +484,7 @@ abstract class PublicationTestCase extends TestCase
             operationKey: $operationKey,
         );
 
-        return $this->makePublisher()->publishCandidate($ctx, $candidate, $operationKey, $this->makePrincipal());
+        return $this->makePublisher()->handle($ctx, $this->makePrincipal(), PublishInput::fromCandidate($candidate, $operationKey));
     }
 
     protected function noopDocumentRepo(): DocumentRepository

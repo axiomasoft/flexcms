@@ -7,7 +7,9 @@ namespace Tests\Feature;
 use Flex\Content\Documents\NodeKind;
 use Flex\Foundation\Data\Data\DataScope;
 use Flex\Publication\Cache\LaravelPageCache;
+use Flex\Publication\Contracts\PublishReleaseObserver;
 use Flex\Publication\Data\ExpectedHead;
+use Flex\Publication\Data\PublishInput;
 use Flex\Publication\Events\PublicationReleased;
 use Flex\Publication\Events\WarmPublishedPage;
 use Flex\Publication\Exceptions\PublicationException;
@@ -67,13 +69,13 @@ final class PublicationRaceTest extends PublicationTestCase
         try {
             // Writer A commits release_no = 2 first
             $pubA = $this->makePublisher($this->conn());
-            $receiptA = $pubA->publishCandidate($ctx, $candA, 'race-writer-a', $principal);
+            $receiptA = $pubA->handle($ctx, $principal, PublishInput::fromCandidate($candA, 'race-writer-a'));
             self::assertSame(2, $receiptA->releaseNo);
 
             // Writer B attempts to commit with stale base_release_no = 1 -> MUST fail & roll back completely
             $pubB = $this->makePublisher($connB);
             try {
-                $pubB->publishCandidate($ctx, $candB, 'race-writer-b', $principal);
+                $pubB->handle($ctx, $principal, PublishInput::fromCandidate($candB, 'race-writer-b'));
                 self::fail('Expected losing writer B to fail.');
             } catch (PublicationException|QueryException $e) {
                 self::assertTrue(
@@ -135,5 +137,69 @@ final class PublicationRaceTest extends PublicationTestCase
         $freshRes = $worker->handle($ctx, null, $staleEvent->envelope($freshScope, 'm-fresh', 'c-2', new \DateTimeImmutable('now', new \DateTimeZone('UTC'))));
         self::assertSame('warmed', $freshRes->status);
         self::assertSame(1, $freshRes->warmedPages);
+    }
+
+    public function test_observer_failures_roll_back_full_transaction(): void
+    {
+        $ctx = $this->makeContext();
+        $principal = $this->makePrincipal();
+
+        $doc1 = ['format' => 1, 'schemaVersion' => 1, 'slug' => 'delivery', 'seo' => ['title' => 'v1', 'index' => true], 'slots' => ['main' => []]];
+        $r1 = $this->createAndSeal($ctx, self::DOC_DELIVERY, 'delivery', NodeKind::Page, 'delivery', 'v1', $doc1, 'obs-d1');
+        $this->publishDocs($ctx, 1, null, [
+            self::DOC_DELIVERY => ['ru' => ['revision' => $r1['revision'], 'document' => $doc1, 'kind' => 'page', 'slug' => 'delivery']],
+        ], 'obs-r1');
+
+        $doc2 = ['format' => 1, 'schemaVersion' => 1, 'slug' => 'delivery', 'seo' => ['title' => 'v2', 'index' => true], 'slots' => ['main' => []]];
+        $r2 = $this->createAndSeal($ctx, self::DOC_DELIVERY, 'delivery', NodeKind::Page, 'delivery', 'v2', $doc2, 'obs-d2');
+
+        foreach (['afterRoutes', 'beforeHeadAdvance', 'afterOutbox'] as $failAt) {
+            $opKey = 'obs-fail-'.$failAt;
+            $cand = $this->buildCandidate($ctx, 2, 1, [
+                self::DOC_DELIVERY => ['ru' => ['revision' => $r2['revision'], 'document' => $doc2, 'kind' => 'page', 'slug' => 'delivery']],
+            ], operationKey: $opKey);
+
+            $observer = new class($failAt) implements PublishReleaseObserver
+            {
+                public function __construct(private readonly string $failAt) {}
+
+                public function afterRoutes(int $releaseNo): void
+                {
+                    if ($this->failAt === 'afterRoutes') {
+                        throw new \RuntimeException('boom afterRoutes');
+                    }
+                }
+
+                public function beforeHeadAdvance(int $releaseNo): void
+                {
+                    if ($this->failAt === 'beforeHeadAdvance') {
+                        throw new \RuntimeException('boom beforeHeadAdvance');
+                    }
+                }
+
+                public function afterHeadAdvance(int $releaseNo): void {}
+
+                public function afterOutbox(int $releaseNo): void
+                {
+                    if ($this->failAt === 'afterOutbox') {
+                        throw new \RuntimeException('boom afterOutbox');
+                    }
+                }
+            };
+
+            try {
+                $this->makePublisher($this->conn(), $observer)->handle($ctx, $principal, PublishInput::fromCandidate($cand, $opKey));
+                self::fail("Expected observer exception at {$failAt}.");
+            } catch (\RuntimeException $e) {
+                self::assertSame("boom {$failAt}", $e->getMessage());
+            }
+
+            $rows = new ReleaseRows($this->conn());
+            self::assertSame(1, $rows->head($ctx)->releaseNo, "Head moved despite failure at {$failAt}.");
+            self::assertNull($rows->findReceiptByOperationKey($ctx, $opKey), "Receipt persisted despite failure at {$failAt}.");
+            self::assertSame(1, $this->conn()->table('pub_releases')->count(), "pub_releases leaked at {$failAt}.");
+            self::assertSame(1, $this->conn()->table('pub_routes')->count(), "pub_routes leaked at {$failAt}.");
+            self::assertSame(1, $this->conn()->table('sys_audit_log')->count(), "sys_audit_log leaked at {$failAt}.");
+        }
     }
 }
