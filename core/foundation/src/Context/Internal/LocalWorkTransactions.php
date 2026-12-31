@@ -18,6 +18,7 @@ use Illuminate\Database\Events\TransactionCommitted;
 use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Support\Str;
 use Packman\Attributes\Internal;
+use Throwable;
 
 /** Keep a local ticket alive across a caller-owned transaction, on exactly its connection. */
 #[Internal]
@@ -151,7 +152,16 @@ final class LocalWorkTransactions implements Resettable
 
     public function reset(): void
     {
+        $pending = $this->attempts;
         $this->attempts = [];
+
+        foreach ($pending as $id => $attempt) {
+            try {
+                $attempt['admission']->settle($attempt['ticket'], new AttemptEvidence(outcome: 'unknown', reference: $id));
+            } catch (Throwable) {
+                // Best-effort settlement during worker teardown/reset.
+            }
+        }
     }
 
     private function settle(string $id, string $outcome): void

@@ -65,7 +65,12 @@ final class ContextRegistrar implements PackageRegistrar
     public function register(Application $app): void
     {
         $app->afterResolving('queue', static fn (QueueManager $queues) => $queues->addConnector('sync', static fn (): ScopedSyncConnector => new ScopedSyncConnector));
-        $app->make(Dispatcher::class)->listen(JobProcessing::class, [WorkQueueBoundary::class, 'processing']);
+        $app->make(Dispatcher::class)->listen(JobProcessing::class, static function (JobProcessing $event): void {
+            $container = Container::getInstance();
+            if ($container->bound(WorkQueueBoundary::class)) {
+                $container->make(WorkQueueBoundary::class)->processing($event);
+            }
+        });
         $app->bind(ImpersonationGuard::class, ImpersonationGuardImplementation::class);
         $app->singleton(TenantContextResolver::class, static fn (Application $app): TenantContextResolver => ConfiguredImplementation::resolve(app: $app, contract: TenantContextResolver::class, implementation: $app->make(CoreOptions::class)->tenantContextResolver));
         $app->singleton(ScopeOptions::class, static fn (Application $app): ScopeOptions => ScopeOptionsFactory::fromArray(
@@ -152,10 +157,25 @@ final class ContextRegistrar implements PackageRegistrar
                 }
             });
         }
-        $events->listen(QueryExecuted::class, [LocalWorkTransactions::class, 'query']);
-        $events->listen([TransactionCommitted::class, TransactionRolledBack::class], [LocalWorkTransactions::class, 'completed']);
+        $events->listen(QueryExecuted::class, static function (QueryExecuted $event): void {
+            $container = Container::getInstance();
+            if ($container->resolved(LocalWorkTransactions::class)) {
+                $container->make(LocalWorkTransactions::class)->query($event);
+            }
+        });
+        $events->listen([TransactionCommitted::class, TransactionRolledBack::class], static function (TransactionCommitted|TransactionRolledBack $event): void {
+            $container = Container::getInstance();
+            if ($container->resolved(LocalWorkTransactions::class)) {
+                $container->make(LocalWorkTransactions::class)->completed($event);
+            }
+        });
 
-        $events->listen(JobAttempted::class, [WorkQueueBoundary::class, 'finished']);
+        $events->listen(JobAttempted::class, static function (JobAttempted $event): void {
+            $container = Container::getInstance();
+            if ($container->bound(WorkQueueBoundary::class)) {
+                $container->make(WorkQueueBoundary::class)->finished($event);
+            }
+        });
     }
 
     /** @param array<string,mixed> $payload

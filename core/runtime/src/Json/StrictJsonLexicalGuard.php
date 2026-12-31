@@ -106,8 +106,10 @@ final readonly class StrictJsonLexicalGuard
             }
         }
 
-        /** @var list<array{type: 'object'|'array', seenKeys: array<string, true>, monetaryContext: ?string}> $stack */
+        /** @var list<array{type: 'object'|'array', monetaryContext: ?string}> $stack */
         $stack = [];
+        /** @var array<int, array<string, true>> $seenKeysByFrame */
+        $seenKeysByFrame = [];
         $stackTop = -1;
         $mode = self::MODE_VALUE;
         $pendingMonetaryField = null;
@@ -143,6 +145,7 @@ final readonly class StrictJsonLexicalGuard
                     if ($byte === '}') {
                         $offset++;
                         array_pop($stack);
+                        unset($seenKeysByFrame[$stackTop]);
                         $stackTop--;
 
                         continue;
@@ -180,6 +183,7 @@ final readonly class StrictJsonLexicalGuard
                 if ($byte === '}') {
                     $offset++;
                     array_pop($stack);
+                    unset($seenKeysByFrame[$stackTop]);
                     $stackTop--;
                     $mode = self::MODE_AFTER_VALUE;
 
@@ -196,22 +200,19 @@ final readonly class StrictJsonLexicalGuard
 
                 $decodedKey = $this->consumeString($rawJson, $offset, $length);
                 $bucketKey = 'k:'.$decodedKey;
-                if (isset($stack[$stackTop]['seenKeys'][$bucketKey])) {
+                if (isset($seenKeysByFrame[$stackTop][$bucketKey])) {
+                    $displayKey = strlen($decodedKey) > 128 ? substr($decodedKey, 0, 128).'...' : $decodedKey;
                     throw new DomainProblem(
                         category: ProblemCategory::Validation,
                         errorCode: 'protocol.invalid_json_duplicate_key',
-                        detail: sprintf('Duplicate JSON object key "%s" is forbidden.', $decodedKey),
-                        context: ['key' => $decodedKey],
+                        detail: sprintf('Duplicate JSON object key "%s" is forbidden.', $displayKey),
+                        context: ['key' => $displayKey],
                         retryable: false,
                         httpStatusOverride: 400,
                     );
                 }
 
-                $stack[$stackTop] = [
-                    'type' => $stack[$stackTop]['type'],
-                    'seenKeys' => [...$stack[$stackTop]['seenKeys'], $bucketKey => true],
-                    'monetaryContext' => $stack[$stackTop]['monetaryContext'],
-                ];
+                $seenKeysByFrame[$stackTop][$bucketKey] = true;
                 $pendingMonetaryField = $this->isMonetaryField($decodedKey, $explicitMonetarySet) ? $decodedKey : null;
                 $mode = self::MODE_OBJECT_COLON;
 
@@ -239,10 +240,10 @@ final readonly class StrictJsonLexicalGuard
                 $offset++;
                 $stack[] = [
                     'type' => 'object',
-                    'seenKeys' => [],
                     'monetaryContext' => null,
                 ];
                 $stackTop++;
+                $seenKeysByFrame[$stackTop] = [];
                 $pendingMonetaryField = null;
                 $mode = self::MODE_OBJECT_START_OR_KEY;
 
@@ -267,7 +268,6 @@ final readonly class StrictJsonLexicalGuard
 
                 $stack[] = [
                     'type' => 'array',
-                    'seenKeys' => [],
                     'monetaryContext' => $pendingMonetaryField,
                 ];
                 $stackTop++;

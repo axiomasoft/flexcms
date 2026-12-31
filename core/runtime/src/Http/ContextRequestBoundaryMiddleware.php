@@ -266,7 +266,18 @@ final readonly class ContextRequestBoundaryMiddleware
                 }
             }
 
-            $hasUnscopedCache = static fn (): bool => FpmChildHygieneGuard::detectUnscopedApcuEntries();
+            $allowedPrefixes = [];
+            if (function_exists('config')) {
+                $rawPrefixes = config('runtime.apcu_allowed_prefixes', []);
+                if (is_array($rawPrefixes)) {
+                    foreach ($rawPrefixes as $prefix) {
+                        if (is_string($prefix) && $prefix !== '') {
+                            $allowedPrefixes[] = $prefix;
+                        }
+                    }
+                }
+            }
+            $hasUnscopedCache = static fn (): bool => FpmChildHygieneGuard::detectUnscopedApcuEntries($allowedPrefixes);
         }
 
         $frameworkResetError = null;

@@ -62,7 +62,7 @@ final class SettingsRegistrar implements PackageRegistrar
             return new SettingsSecretCipher($activeKid, $keys);
         });
         $app->singletonIf(CascadeSettingsStore::class, static fn (Application $app): CascadeSettingsStore => new CascadeSettingsStore(
-            connection: $app->make(DatabaseManager::class)->connection(),
+            connection: $app->make(DatabaseManager::class),
             schemas: $app->make(SettingsSchemaRegistry::class),
             cipher: self::resolveOptionalCipher($app),
         ));

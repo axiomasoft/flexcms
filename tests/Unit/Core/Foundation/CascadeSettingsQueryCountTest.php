@@ -7,6 +7,7 @@ namespace Tests\Unit\Core\Foundation;
 use Flex\Foundation\Settings\CascadeSettingsStore;
 use Flex\Foundation\Settings\SettingsSecretCipher;
 use Illuminate\Database\Connection;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
 use PHPUnit\Framework\TestCase;
@@ -158,6 +159,66 @@ final class CascadeSettingsQueryCountTest extends TestCase
         self::assertSame('super-secret', $store->get('smtp', 'password', forGuest: false, scopeChain: $chain));
         self::assertSame(['site.title' => 'CaseSafeTitle'], $store->autoload(guestOnly: true, scopeChain: $chain));
         self::assertSame(2, $queryCount);
+    }
+
+    public function test_resolver_backed_store_tracks_current_connection_across_switches(): void
+    {
+        $queriesA = 0;
+        $queriesB = 0;
+        $connA = $this->makeFakeConnection([
+            (object) [
+                'scope_type' => 'global',
+                'tenant_id' => null,
+                'scope_id' => null,
+                'scope_key' => null,
+                'value_json' => json_encode('from-a', JSON_THROW_ON_ERROR),
+                'is_secret' => false,
+                'public_safe' => true,
+            ],
+        ], $queriesA);
+        $connB = $this->makeFakeConnection([
+            (object) [
+                'scope_type' => 'global',
+                'tenant_id' => null,
+                'scope_id' => null,
+                'scope_key' => null,
+                'value_json' => json_encode('from-b', JSON_THROW_ON_ERROR),
+                'is_secret' => false,
+                'public_safe' => true,
+            ],
+        ], $queriesB);
+
+        $resolver = new class($connA, $connB) implements ConnectionResolverInterface
+        {
+            public bool $useB = false;
+
+            public function __construct(
+                private readonly Connection $a,
+                private readonly Connection $b,
+            ) {}
+
+            public function connection($name = null): Connection
+            {
+                return $this->useB ? $this->b : $this->a;
+            }
+
+            public function getDefaultConnection(): string
+            {
+                return $this->useB ? 'b' : 'a';
+            }
+
+            public function setDefaultConnection($name): void {}
+        };
+
+        $store = new CascadeSettingsStore($resolver);
+        self::assertSame('from-a', $store->get('site', 'brand'));
+        self::assertSame(1, $queriesA);
+        self::assertSame(0, $queriesB);
+
+        $resolver->useB = true;
+        self::assertSame('from-b', $store->get('site', 'brand'));
+        self::assertSame(1, $queriesA);
+        self::assertSame(1, $queriesB);
     }
 
     /** @param list<\stdClass> $rows */

@@ -12,6 +12,7 @@ use Flex\Foundation\Settings\Exceptions\SettingVersionConflictException;
 use Flex\Sdk\Settings\CmsSettingsHierarchy;
 use Flex\Sdk\Settings\SettingsScopeHierarchy;
 use Illuminate\Database\Connection;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -39,13 +40,28 @@ final readonly class CascadeSettingsStore
     private SettingsScopeHierarchy $hierarchy;
 
     public function __construct(
-        private Connection $connection,
+        private Connection|ConnectionResolverInterface $connection,
         private int $autoloadMaxBytes = self::AUTOLOAD_MAX_BYTES,
         private ?SettingsSchemaRegistry $schemas = null,
         private ?SettingsSecretCipher $cipher = null,
         ?SettingsScopeHierarchy $hierarchy = null,
+        private ?string $connectionName = null,
     ) {
         $this->hierarchy = $hierarchy ?? new CmsSettingsHierarchy;
+    }
+
+    private function db(): Connection
+    {
+        if ($this->connection instanceof Connection) {
+            return $this->connection;
+        }
+
+        $resolved = $this->connection->connection($this->connectionName);
+        if (! $resolved instanceof Connection) {
+            throw new RuntimeException('CascadeSettingsStore requires an Illuminate\\Database\\Connection instance.');
+        }
+
+        return $resolved;
     }
 
     public function put(
@@ -121,7 +137,7 @@ final readonly class CascadeSettingsStore
         ): void {
             if ($autoload) {
                 $lockKey = 'sys_settings:autoload:'.($tenantId ?? 'global');
-                $this->connection->select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', [$lockKey]);
+                $this->db()->select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', [$lockKey]);
                 $mergedBytes = $this->mergedAutoloadBytesWithCandidate(
                     $tenantId,
                     $namespace,
@@ -143,7 +159,7 @@ final readonly class CascadeSettingsStore
                     throw new SettingVersionConflictException($namespace, $settingKey, $expectedVersion, $actualVersion);
                 }
 
-                $affected = $this->connection->affectingStatement(
+                $affected = $this->db()->affectingStatement(
                     <<<'SQL'
                     INSERT INTO sys_settings (
                         id, tenant_id, scope_type, scope_id, scope_key, namespace, setting_key,
@@ -197,7 +213,7 @@ final readonly class CascadeSettingsStore
                 return;
             }
 
-            $this->connection->statement(
+            $this->db()->statement(
                 <<<'SQL'
                 INSERT INTO sys_settings (
                     id, tenant_id, scope_type, scope_id, scope_key, namespace, setting_key,
@@ -239,7 +255,7 @@ final readonly class CascadeSettingsStore
         };
 
         if ($autoload || $expectedVersion !== null) {
-            $this->connection->transaction(static function () use ($execute): void {
+            $this->db()->transaction(static function () use ($execute): void {
                 $execute();
             });
 
@@ -272,7 +288,7 @@ final readonly class CascadeSettingsStore
 
         if ($expectedVersion !== null) {
             $deleted = false;
-            $this->connection->transaction(function () use (
+            $this->db()->transaction(function () use (
                 $scopeType,
                 $tenantId,
                 $scopeId,
@@ -346,7 +362,7 @@ final readonly class CascadeSettingsStore
             $levelRank[self::scopeTupleKey($entry[0], $entry[1], $entry[2], $entry[3] ?? null)] = $index;
         }
 
-        $rows = $this->connection->table('sys_settings')
+        $rows = $this->db()->table('sys_settings')
             ->where('namespace', $namespace)
             ->where('setting_key', $settingKey)
             ->where(function (Builder $q) use ($levels): void {
@@ -445,7 +461,7 @@ final readonly class CascadeSettingsStore
             $levelRank[self::scopeTupleKey($entry[0], $entry[1], $entry[2], $entry[3] ?? null)] = $index;
         }
 
-        $rows = $this->connection->table('sys_settings')
+        $rows = $this->db()->table('sys_settings')
             ->where(function (Builder $q) use ($levels): void {
                 foreach ($levels as $entry) {
                     $q->orWhere(function (Builder $arm) use ($entry): void {
@@ -523,7 +539,7 @@ final readonly class CascadeSettingsStore
             throw new RuntimeException('SettingsSecretCipher is required to rotate secret settings.');
         }
 
-        $rows = $this->connection->table('sys_settings')
+        $rows = $this->db()->table('sys_settings')
             ->where('is_secret', true)
             ->orderBy('id')
             ->get(['id', 'tenant_id', 'scope_type', 'scope_id', 'scope_key', 'namespace', 'setting_key', 'value_json']);
@@ -558,7 +574,7 @@ final readonly class CascadeSettingsStore
 
             $rotated++;
             if (! $dryRun) {
-                $this->connection->statement(
+                $this->db()->statement(
                     'UPDATE sys_settings SET value_json = ?::jsonb, version = version + 1, updated_at = ? WHERE id = ?::uuid',
                     [json_encode($newEnvelope, JSON_THROW_ON_ERROR), $now, $row->id],
                 );
@@ -623,7 +639,7 @@ final readonly class CascadeSettingsStore
 
     private function hasExistingSecretRow(string $namespace, string $settingKey, ?string $tenantId): bool
     {
-        $query = $this->connection->table('sys_settings')
+        $query = $this->db()->table('sys_settings')
             ->where('namespace', $namespace)
             ->where('setting_key', $settingKey)
             ->where('is_secret', true);
@@ -667,7 +683,7 @@ final readonly class CascadeSettingsStore
         ?string $scopeId,
         ?string $scopeKey,
     ): Builder {
-        $query = $this->connection->table('sys_settings');
+        $query = $this->db()->table('sys_settings');
         $this->applyScopeFilter($query, $scopeType, $tenantId, $scopeId, $scopeKey);
 
         return $query;
@@ -716,7 +732,7 @@ final readonly class CascadeSettingsStore
         string $candidateKey,
         string $candidateEncoded,
     ): int {
-        $query = $this->connection->table('sys_settings')
+        $query = $this->db()->table('sys_settings')
             ->where('autoload', true)
             ->selectRaw('namespace, setting_key, octet_length(value_json::text) AS byte_len');
 

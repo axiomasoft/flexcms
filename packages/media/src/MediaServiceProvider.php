@@ -28,6 +28,7 @@ use Flex\Media\Usage\PlacementRepository;
 use Flex\Media\View\ImageComponent;
 use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Site\Contracts\SiteDirectory;
+use Illuminate\Container\Container;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
@@ -132,7 +133,12 @@ final class MediaServiceProvider extends ServiceProvider
         if ($this->app->bound(Dispatcher::class)) {
             $this->app->make(Dispatcher::class)->listen(
                 AssetRevoked::class,
-                [PurgeCdnOnAssetRevoked::class, 'handle'],
+                static function (AssetRevoked $event): void {
+                    $container = Container::getInstance();
+                    if ($container->bound(PurgeCdnOnAssetRevoked::class)) {
+                        $container->make(PurgeCdnOnAssetRevoked::class)->handle($event);
+                    }
+                },
             );
         }
 
