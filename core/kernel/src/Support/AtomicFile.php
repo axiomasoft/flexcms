@@ -57,6 +57,12 @@ final class AtomicFile
             throw new RuntimeException("Failed to atomically move temporary file to '{$path}'.");
         }
 
+        $dirHandle = @fopen($directory, 'rb');
+        if (is_resource($dirHandle)) {
+            @fsync($dirHandle);
+            fclose($dirHandle);
+        }
+
         if ($invalidateOpcache && function_exists('opcache_invalidate')) {
             opcache_invalidate($path, true);
         }

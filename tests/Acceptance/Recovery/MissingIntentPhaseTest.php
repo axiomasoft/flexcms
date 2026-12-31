@@ -62,7 +62,7 @@ final class MissingIntentPhaseTest extends RecoveryTestHarness
         $digest = hash('sha256', $rawBytes);
         $mac = hash_hmac('sha256', "record.v1\n{$digest}\n{$rawBytes}", $secret);
 
-        $instDir = $this->workDir.'/c10/'.self::INSTALL_ID;
+        $instDir = $journal->installationDirectory(self::INSTALL_ID);
         file_put_contents($instDir.'/pos-00000002.json', CanonicalJson::encode([
             'rawBytes' => $rawBytes,
             'digest' => $digest,

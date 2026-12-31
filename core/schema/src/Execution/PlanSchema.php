@@ -26,6 +26,16 @@ use Packman\Schema\SchemaMigrationGuard;
  */
 final readonly class PlanSchema
 {
+    /** @var list<string> */
+    public const array CANONICAL_BUCKET_ORDER = [
+        'dedicated:platform',
+        'dedicated:module',
+        'central:platform',
+        'central:module',
+        'tenant:platform',
+        'tenant:module',
+    ];
+
     public function __construct(
         private SchemaSets $sets,
         private Repository $config,
@@ -77,16 +87,18 @@ final readonly class PlanSchema
         $inspector = new MigrationInspector($this->config, $this->policy, $this->analyzer);
         $deltaValidator = new CatalogDeltaValidator;
 
-        $bucketOrder = [
-            'dedicated:platform',
-            'central:platform',
-            'tenant:platform',
-            'tenant:module',
-            'central:module',
-        ];
         $buckets = [];
         foreach ($resolved as $set) {
             $buckets[$set->scope->value.':'.$set->lifecycle->value][$set->id()] = $set;
+        }
+
+        $unknownBuckets = array_values(array_diff(array_keys($buckets), self::CANONICAL_BUCKET_ORDER));
+        if ($unknownBuckets !== []) {
+            throw new SchemaPlanException(
+                'unsupported_scope_lifecycle',
+                'Unsupported schema scope/lifecycle bucket(s): '.implode(', ', $unknownBuckets),
+                ['buckets' => $unknownBuckets],
+            );
         }
 
         $groups = [];
@@ -98,7 +110,7 @@ final readonly class PlanSchema
         $setDirectories = [];
         $compatibilityIssues = [];
 
-        foreach ($bucketOrder as $bucketKey) {
+        foreach (self::CANONICAL_BUCKET_ORDER as $bucketKey) {
             if (! isset($buckets[$bucketKey])) {
                 continue;
             }

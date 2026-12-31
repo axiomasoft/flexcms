@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\System\Release;
 
+use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
 use Flex\Kernel\Support\AtomicFile;
@@ -11,11 +12,46 @@ use Flex\System\Release\Data\PauseEvidence;
 use Flex\System\Release\Data\ReadyEvidence;
 use Flex\System\Release\Data\ReleaseIntent;
 use Flex\Trust\Verify\CanonicalJson;
+use Illuminate\Container\Container;
+use Illuminate\Contracts\Foundation\Application;
 use RuntimeException;
 
-final readonly class WriteBarrier
+final class WriteBarrier
 {
     public const string ENV_BARRIER_FILE = 'FLEXCMS_WRITE_BARRIER_FILE';
+
+    private int $inFlightHttpWrites = 0;
+
+    public function __construct(
+        private readonly ?string $configuredBarrierFile = null,
+        private readonly ?bool $failClosedWhenUnconfigured = null,
+    ) {}
+
+    /**
+     * @template T
+     *
+     * @param  Closure(): T  $work
+     * @return T
+     */
+    public function trackInFlightHttpWrite(Closure $work): mixed
+    {
+        $this->inFlightHttpWrites++;
+        try {
+            return $work();
+        } finally {
+            $this->inFlightHttpWrites = max(0, $this->inFlightHttpWrites - 1);
+        }
+    }
+
+    public function inFlightHttpWrites(): int
+    {
+        return $this->inFlightHttpWrites;
+    }
+
+    public function resetInFlightHttpWrites(): void
+    {
+        $this->inFlightHttpWrites = 0;
+    }
 
     /**
      * Durable write barrier outside the release tree. Survives CLI restart.
@@ -26,11 +62,13 @@ final readonly class WriteBarrier
      *
      * @param  ?callable(): int  $countActiveTransactions
      * @param  ?callable(): int  $countActiveWorkers
+     * @param  ?callable(): int  $countInFlightRequests
      */
     public function pause(
         ReleaseIntent $intent,
         ?callable $countActiveTransactions = null,
         ?callable $countActiveWorkers = null,
+        ?callable $countInFlightRequests = null,
     ): PauseEvidence {
         $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
         $payload = CanonicalJson::encode([
@@ -83,6 +121,7 @@ final readonly class WriteBarrier
         try {
             $activeTx = $countActiveTransactions();
             $activeWorkers = $countActiveWorkers();
+            $inFlight = $countInFlightRequests !== null ? $countInFlightRequests() : 0;
         } catch (\Throwable) {
             return new PauseEvidence(
                 paused: false,
@@ -95,7 +134,7 @@ final readonly class WriteBarrier
             );
         }
 
-        if ($activeTx < 0 || $activeWorkers < 0) {
+        if ($activeTx < 0 || $activeWorkers < 0 || $inFlight < 0) {
             return new PauseEvidence(
                 paused: false,
                 barrierFile: $intent->barrierFile,
@@ -107,7 +146,11 @@ final readonly class WriteBarrier
             );
         }
 
-        if ($activeTx > 0 || $activeWorkers > 0) {
+        if ($activeTx > 0 || $activeWorkers > 0 || $inFlight > 0) {
+            $reasonCode = $activeTx > 0
+                ? 'active_transactions_remaining'
+                : ($activeWorkers > 0 ? 'active_workers_remaining' : 'in_flight_requests_remaining');
+
             return new PauseEvidence(
                 paused: false,
                 barrierFile: $intent->barrierFile,
@@ -115,7 +158,7 @@ final readonly class WriteBarrier
                 pausedAt: $now,
                 activeTransactions: $activeTx,
                 activeWorkers: $activeWorkers,
-                reasonCode: $activeTx > 0 ? 'active_transactions_remaining' : 'active_workers_remaining',
+                reasonCode: $reasonCode,
             );
         }
 
@@ -154,6 +197,19 @@ final readonly class WriteBarrier
         if ($barrierFile !== null && trim($barrierFile) !== '') {
             return trim($barrierFile);
         }
+        if ($this->configuredBarrierFile !== null && trim($this->configuredBarrierFile) !== '') {
+            return trim($this->configuredBarrierFile);
+        }
+        $container = Container::getInstance();
+        if ($container->bound('config')) {
+            $config = $container->make('config');
+            foreach (['runtime.release.write_barrier_file', 'flexcms.release.write_barrier_file'] as $key) {
+                $value = $config->get($key);
+                if (is_string($value) && trim($value) !== '') {
+                    return trim($value);
+                }
+            }
+        }
         $env = getenv(self::ENV_BARRIER_FILE);
         if (is_string($env) && trim($env) !== '') {
             return trim($env);
@@ -164,13 +220,14 @@ final readonly class WriteBarrier
 
     /**
      * Fail-closed check for HTTP/CLI/worker write paths.
-     * Returns true whenever a configured barrier file exists (including corrupt, unreadable, or symlinked files).
+     * Returns true whenever a configured barrier file exists (including corrupt, unreadable, or symlinked files),
+     * or when unconfigured in production.
      */
     public function isWriteBlocked(?string $barrierFile = null): bool
     {
         $path = $this->resolveBarrierFile($barrierFile);
         if ($path === null) {
-            return false;
+            return $this->shouldFailClosedWhenUnconfigured();
         }
         clearstatcache(true, $path);
         if (! file_exists($path) && ! is_link($path)) {
@@ -199,7 +256,18 @@ final readonly class WriteBarrier
     public function assertWritable(?string $barrierFile = null): void
     {
         $path = $this->resolveBarrierFile($barrierFile);
-        if ($path !== null && $this->isWriteBlocked($path)) {
+        if ($path === null) {
+            if ($this->shouldFailClosedWhenUnconfigured()) {
+                throw new ReleaseException(
+                    'write_barrier',
+                    'write_barrier_unconfigured',
+                    'Write operation rejected because release write barrier path is unconfigured in production.',
+                );
+            }
+
+            return;
+        }
+        if ($this->isWriteBlocked($path)) {
             throw new ReleaseException(
                 'write_barrier',
                 'write_barrier_active',
@@ -223,5 +291,15 @@ final readonly class WriteBarrier
         $data = json_decode($raw, true);
 
         return is_array($data) && ($data['format'] ?? null) === 'write-barrier.v1' && ($data['paused'] ?? false) === true;
+    }
+
+    private function shouldFailClosedWhenUnconfigured(): bool
+    {
+        if ($this->failClosedWhenUnconfigured !== null) {
+            return $this->failClosedWhenUnconfigured;
+        }
+        $container = Container::getInstance();
+
+        return $container instanceof Application && $container->bound('env') && $container->environment('production');
     }
 }

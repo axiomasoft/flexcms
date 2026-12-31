@@ -24,8 +24,11 @@ final readonly class WriteBarrierMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (! in_array($request->getMethod(), ['GET', 'HEAD', 'OPTIONS'], true)
-            && $this->barrier->isWriteBlocked()) {
+        if (in_array($request->getMethod(), ['GET', 'HEAD', 'OPTIONS'], true)) {
+            return $next($request);
+        }
+
+        if ($this->barrier->isWriteBlocked()) {
             return response()->json([
                 'error' => 'write_barrier_active',
                 'message' => 'Writes are temporarily paused during release transition.',
@@ -35,6 +38,6 @@ final readonly class WriteBarrierMiddleware
             ]);
         }
 
-        return $next($request);
+        return $this->barrier->trackInFlightHttpWrite(static fn (): Response => $next($request));
     }
 }
