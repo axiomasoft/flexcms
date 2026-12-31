@@ -125,22 +125,12 @@ final class FullInstallerTest extends TestCase
         ]);
         self::assertTrue($profRes['ok'] ?? false, 'flex:release:profile failed: '.json_encode($profRes));
 
-        // 4. Compile blocks release inside the unpacked tree using a pinned theme fixture
-        $themeDir = $treeDir.'/themes/agency';
-        mkdir($themeDir, 0755, true);
-        file_put_contents($themeDir.'/theme.json', '{"key":"agency","parent":null,"defaults":[],"tokens":{"--site-paper":"#ffffff"}}');
-        $themeplyDir = $treeDir.'/themeply';
-        mkdir($themeplyDir.'/dist', 0755, true);
-        $resetCss = "html{margin:0}\n";
-        file_put_contents($themeplyDir.'/dist/reset.css', $resetCss);
-        file_put_contents($themeplyDir.'/package.json', '{"name":"@themeply/css","exports":{"./reset.css":"./dist/reset.css"}}');
-        $blocksRes = $this->runTreeArtisan($treeDir, ['flex:blocks:compile', 'r1', '--json'], [
-            'FLEXCMS_THEMES_PATH' => $treeDir.'/themes',
-            'FLEXCMS_THEMES' => 'agency',
-            'FLEXCMS_THEMEPLY_PATH' => $themeplyDir,
-            'FLEXCMS_THEMEPLY_SHA256' => hash('sha256', $resetCss),
-        ]);
-        self::assertTrue($blocksRes['ok'] ?? false, 'flex:blocks:compile failed: '.json_encode($blocksRes));
+        // 4. Verify the built edition archive already ships with themes and compiled block release
+        self::assertFileExists($treeDir.'/themes/agency/theme.json');
+        self::assertFileExists($treeDir.'/themes/showcase/theme.json');
+        self::assertFileExists($treeDir.'/bootstrap/cache/flex-blocks/active.php');
+        self::assertFileExists($treeDir.'/bootstrap/cache/flex-blocks/release-r1.php');
+        self::assertFileExists($treeDir.'/public/assets/r1/manifest.json');
 
         // 4b. Compile Packman module registry (bootstrap/cache/modules.php) required by built editions
         $modProc = new Process([PHP_BINARY, $treeDir.'/artisan', 'modules:compile'], $treeDir);
