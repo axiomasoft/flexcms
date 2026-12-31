@@ -368,7 +368,7 @@ final readonly class MigrationInspector
             if ($tbl !== $rawTbl && str_starts_with($idxName, $rawTbl.'_')) {
                 $idxName = $this->resolvePhysicalTableName($idxName, $analysis['extendsClass'], $analysis['hasTablesFalse']);
             }
-            $rawIndexes[] = ['name' => $idxName, 'table' => $tbl];
+            $rawIndexes[] = ['name' => $idxName, 'table' => $tbl, 'replaces' => ($idxEntry['replaces'] ?? false) === true];
             $seenIndexPairs[$idxName."\0".$tbl] = true;
         }
         if ($manifestHashVerified && is_array($manifestEntry['indexes'] ?? null)) {
@@ -380,7 +380,7 @@ final readonly class MigrationInspector
                 ) {
                     $pairKey = $manifestIdx['name']."\0".$manifestIdx['table'];
                     if (! isset($seenIndexPairs[$pairKey])) {
-                        $rawIndexes[] = ['name' => $manifestIdx['name'], 'table' => $manifestIdx['table']];
+                        $rawIndexes[] = ['name' => $manifestIdx['name'], 'table' => $manifestIdx['table'], 'replaces' => false];
                         $seenIndexPairs[$pairKey] = true;
                     }
                 }
@@ -399,7 +399,8 @@ final readonly class MigrationInspector
                 );
             }
             $this->assertPhysicalTableAllowed($tbl, $set, $name, $prefixOwners);
-            if (isset($indexOwners[$idxName])) {
+            // A migration may rebuild an index of its own set that it dropped first.
+            if (isset($indexOwners[$idxName]) && (! $idxEntry['replaces'] || $indexOwners[$idxName] !== $set->id())) {
                 throw new SchemaPlanException(
                     'duplicate_index',
                     "Physical index '{$idxName}' is created more than once (first by '{$indexOwners[$idxName]}', again by '{$set->id()}' in '{$name}').",

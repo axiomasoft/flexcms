@@ -103,6 +103,7 @@ final class Host
                 $spec = $ddl[$name] ?? (is_array($connections[$alias] ?? null) ? $connections[$alias] : []);
                 $config->set('database.connections.'.$alias, ['driver' => 'pgsql', 'search_path' => 'public',
                     'charset' => 'utf8', 'sslmode' => $spec['sslMode'] ?? 'prefer'] + $spec);
+                $config->set('corex-operations.schema.'.($name === 'app' ? 'tenant' : 'budget').'.database', $spec['database'] ?? null);
             }
         });
 

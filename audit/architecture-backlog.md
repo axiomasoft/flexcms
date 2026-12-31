@@ -173,6 +173,24 @@ Standard verification (`QA`): `composer analyse && composer lint:check && compos
 - **Target:** each provider registers its stateful services with the existing worker state registry; the config lists only that registry.
 - **Verify:** `composer test:octane`
 
+### R-27 (P0) Central module schema sets cannot be installed
+- **Affected:** Packman module records, `core/schema` scope order, five vendor sets: `azguard-audit`, `chatom-attachments`, `chatom-forum`, `chatom-poll`, `chatom-webhooks`.
+- **Facts:** these sets run in the central scope and register their tables in `mod_records`. That table belongs to the tenant scope, which runs later, so each set fails on an empty database. `flex:release:profile` leaves them out, prints a warning and lists them as `omittedSets`; an installed release has no such tables.
+- **Risk:** the AzGuard audit log table is missing. Check whether a grant fails without it, the first administrator's grant included.
+- **Change:** create `mod_records` in the central platform scope, upstream in Packman, or declare the five sets as tenant scope upstream.
+- **Accept:** `omittedSets` is empty and `ReleaseProfileTest` still passes.
+
+### R-28 (P1) Build the release profile in the release pipeline
+- **Affected:** `tools/release/*`, CI, `config/platform/schema-map.json`, `core/setup/src/ReleaseFiles.php`.
+- **Facts:** `tools/release/build-editions.php` still writes its own `plan.json` without a release id, and pins the old schema map, which names packages that no longer exist. `ReleaseFiles` also lists removed directories.
+- **Change:** run `flex:release:profile` with two empty PostgreSQL databases before the archive is built, ship its three files, then remove the old map and its readers.
+- **Accept:** a built archive installs its schema with `flex:schema` and no file from `config/platform/schema-map.json` is read.
+
+### R-29 (P1) Prove the whole installer on an assembled release
+- **Affected:** `bootstrapper`, `core/setup`.
+- **Facts:** the schema step and the default site step are tested; the other steps (secrets, roles, first administrator, publication, probes) have not run together since the packages were restructured.
+- **Accept:** one test takes a built archive and two empty databases to `ready: true`.
+
 ## Architectural Proposals (Needs Decision)
 
 ### A-01 (P0) How a deployment learns its installation id
@@ -194,15 +212,11 @@ Standard verification (`QA`): `composer analyse && composer lint:check && compos
 - **Trade-off:** strict enforcement can lock out an offline installation that missed a rotation.
 - **Recommended:** refuse new releases and receipts signed under an expired root; keep verifying artifacts already installed; report it in `flex:doctor` 30 days ahead.
 
-### A-04 (P0) Nothing provides the verified host profile, so no database can be installed or migrated
-- **Affected:** `core/setup` (`SetupSchemaCommand`, `RunInstall`, `Host`), `core/system` (`DeploymentHealth`), release tooling.
-- **Facts:** `Flex\Setup\Contracts\ProfileRuntimeContext` has no implementation or binding in `core/`, `packages/`, `app/` or `bootstrap/`. `flex:schema` answers `missing_boot_plan`; `RunInstall::handle()` resolves it first; it also reads `bootstrap/registry.json`, which this tree does not contain.
-- **Options:** (a) the release build writes a signed profile file, and `core/setup` binds a file-backed implementation; (b) derive the profile at runtime from the compiled module registry.
-- **Trade-off:** (a) keeps the pinned schema-map and lock digests that `flex:schema` verifies; (b) is simpler but verifies nothing.
-- **Recommended:** (a), plus an unpinned development profile that is refused when `app.env` is `production`.
-- **Also:** `config/platform/schema-map.json` lists sets of packages that no longer exist (`flexcms/sites`, `flexcms/delivery`) and misses content, publication, site, seo, bundle and others; regenerate it from the registered schema sets.
-- **Also:** `Host::application()` replaces connection credentials after config is loaded, so it must set `corex-operations.schema.{budget,tenant}.database` from the same specs.
-- **Accept:** `flex:schema --mode=apply` followed by `--mode=compare` reports `matches: true` on two empty databases.
+### A-04 (done) Host profile for installation and schema changes
+- **Decision:** signed release profile. The signed release manifest already pins `bootstrap/plan.json` (`packageSetDigest`), so that file is the profile; there is no second signature.
+- **Done:** `flex:release:profile {release}` records the schema on two empty databases and writes `plan.json`, `registry.json` and `schema-map.json`. `ReleaseProfile` checks the file against `PROFILE_PLAN_SHA256`; production refuses a profile without that digest.
+- **Verified:** build, then `apply` and `compare` on two other empty databases report `matches: true` (`tests/Feature/Setup/ReleaseProfileTest.php`).
+- **Follow-ups:** R-27, R-28, R-29.
 
 ### A-05 (P1) Decide which platform packages the default CMS composition contains
 - **Affected:** `bootstrap/providers.php`, `packages/forms`, `packages/publication`, editions.

@@ -10,6 +10,8 @@ use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\TenantContextResolver;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
+use Flex\Foundation\Modules\Data\ModuleDescriptor;
+use Flex\Foundation\Modules\Discovery\ModuleDiscoverer;
 use Flex\Identity\Models\StaffUser;
 use Flex\Setup\Contracts\HomePublisher;
 use Flex\Setup\Contracts\ProfileRuntimeContext;
@@ -21,7 +23,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Packman\Modules\Contracts\Registry\ModuleRegistry;
-use Packman\Modules\Data\Compiler\CompiledModule;
 use Tenant\Enums\IsolationMode;
 
 final readonly class RunInstall
@@ -39,7 +40,9 @@ final readonly class RunInstall
         $intent = $plan->intent;
         $plan->boundary('before.preflight');
         $boot = app(ProfileRuntimeContext::class);
-        $modules = array_map(fn (CompiledModule $module): string => $module->composerName, app(ModuleRegistry::class)->all());
+        $boot->assertConsistent();
+        $modules = array_map(static fn (ModuleDescriptor $module): string => $module->name, app(ModuleDiscoverer::class)->discover());
+        sort($modules, SORT_STRING);
         $sites = app(SiteDirectoryPort::class);
         $hasCommerce = $sites->hasCapability('commerce');
         Guard::check(

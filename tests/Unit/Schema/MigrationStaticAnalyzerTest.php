@@ -243,6 +243,31 @@ final class MigrationStaticAnalyzerTest extends TestCase
         self::assertSame([], $this->analyzer()->analyzeSource($src)['issues']);
     }
 
+    public function test_only_an_index_dropped_first_counts_as_rebuilt(): void
+    {
+        $src = <<<'PHP'
+        <?php
+        use Illuminate\Database\Migrations\Migration;
+        use Illuminate\Support\Facades\DB;
+
+        return new class extends Migration {
+            public function up(): void {
+                DB::statement('CREATE UNIQUE INDEX cst_early_uq ON cst_items (name)');
+                DB::statement('DROP INDEX IF EXISTS cst_items_uq');
+                DB::statement('DROP INDEX IF EXISTS cst_early_uq');
+                DB::statement('CREATE UNIQUE INDEX cst_items_uq ON cst_items (name)');
+                DB::statement('CREATE INDEX cst_new_idx ON cst_items (name)');
+            }
+        };
+        PHP;
+
+        self::assertSame([
+            ['name' => 'cst_early_uq', 'table' => 'cst_items'],
+            ['name' => 'cst_items_uq', 'table' => 'cst_items', 'replaces' => true],
+            ['name' => 'cst_new_idx', 'table' => 'cst_items'],
+        ], $this->analyzer()->analyzeSource($src)['createdIndexes']);
+    }
+
     private function analyzer(): MigrationStaticAnalyzer
     {
         return $this->analyzer ?? throw new \LogicException('Fixture not initialized.');

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Flex\Identity\AzGuard;
 
+use AzGuard\Storage\Contracts\ConnectionResolverInterface;
+use Closure;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Connection;
@@ -15,23 +17,26 @@ use Illuminate\Database\DatabaseManager;
  * AzGuard denies every check made while its own connection has an open transaction, and staff operations
  * re-check permission inside theirs. Grants therefore need a connection that no operation opens a transaction on.
  */
-final class AuthorityConnection
+final class AuthorityConnection implements ConnectionResolverInterface
 {
     public const string NAME = 'authority';
 
-    private const string AZGUARD_KEY = 'azguard.storages.default.connection';
+    private const string STORAGE_KEY = 'azguard.storages.default';
+
+    private ?string $migrating = null;
 
     public static function register(Application $app, Repository $config): void
     {
-        if ($config->get(self::AZGUARD_KEY) === null) {
-            $source = self::source($config);
-            if (($source['driver'] ?? null) === 'pgsql') {
-                $config->set(['database.connections.'.self::NAME => $source, self::AZGUARD_KEY => self::NAME]);
-            }
-        }
-        if ($config->get(self::AZGUARD_KEY) !== self::NAME) {
+        if ($config->get(self::STORAGE_KEY.'.connection') !== null
+            || $config->get(self::STORAGE_KEY.'.connection_resolver') !== null
+            || (self::source($config)['driver'] ?? null) !== 'pgsql') {
             return;
         }
+        $config->set([
+            'database.connections.'.self::NAME => self::source($config),
+            self::STORAGE_KEY.'.connection_resolver' => self::class,
+        ]);
+        $app->singleton(self::class);
 
         // Resolved on connect, so it follows credentials that are set after this provider registers.
         $extend = static function (DatabaseManager $db, Application $app): void {
@@ -43,6 +48,30 @@ final class AuthorityConnection
         $app->afterResolving('db', $extend);
         if ($app->resolved('db')) {
             $extend($app->make('db'), $app);
+        }
+    }
+
+    public function connectionName(): string
+    {
+        return $this->migrating ?? self::NAME;
+    }
+
+    /**
+     * Runs schema work with grants on the connection being migrated, so that their tables are created in
+     * the same transaction as every other table.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $work
+     * @return T
+     */
+    public function migrating(string $connection, Closure $work): mixed
+    {
+        $this->migrating = $connection;
+        try {
+            return $work();
+        } finally {
+            $this->migrating = null;
         }
     }
 

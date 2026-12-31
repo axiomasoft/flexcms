@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Setup\Schema;
 
 use Composer\InstalledVersions;
+use Flex\Identity\AzGuard\AuthorityConnection;
 use Flex\Schema\Data\SchemaCatalogSnapshot;
 use Flex\Schema\Data\SchemaComposition;
 use Flex\Schema\Data\SchemaPolicy;
@@ -14,6 +15,8 @@ use Flex\Schema\Execution\ApplySchema;
 use Flex\Schema\Execution\CompareSchema;
 use Flex\Schema\Execution\PlanSchema;
 use Flex\Setup\Contracts\ProfileRuntimeContext;
+use Flex\Setup\InstallFailure;
+use Flex\Setup\Release\ReleaseProfile;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Database\DatabaseManager;
@@ -36,7 +39,7 @@ final class SetupSchemaCommand extends Command
         {--connection=pgsql : Target physical database connection}
         {--database= : Expected PostgreSQL current_database() name}
         {--schema=public : Expected PostgreSQL current_schema() name}
-        {--map= : Path to approved config/platform/schema-map.json}
+        {--map= : Path to the approved schema map (defaults to bootstrap/schema-map.json)}
         {--previous-map= : Path to verified prior-release schema-map.json for upgrade checks}
         {--previous-map-sha256= : Expected SHA-256 digest of --previous-map}
         {--sets= : Comma-separated SchemaSet IDs (defaults to approved map for connection)}
@@ -63,7 +66,12 @@ final class SetupSchemaCommand extends Command
             return $this->emitError('missing_boot_plan', 'Verified ProfileRuntimeContext is not bound in the host application.');
         }
 
-        $bootPlan = $this->laravel->make(ProfileRuntimeContext::class);
+        try {
+            $bootPlan = $this->laravel->make(ProfileRuntimeContext::class);
+            $bootPlan->assertConsistent();
+        } catch (InstallFailure $failure) {
+            return $this->emitError($failure->getMessage(), 'The release profile cannot be used by this host.');
+        }
 
         $profileOpt = $this->option('profile');
         $requestedProfile = is_string($profileOpt) ? trim($profileOpt) : '';
@@ -83,7 +91,7 @@ final class SetupSchemaCommand extends Command
         $schemaOpt = $this->option('schema');
         $schemaName = is_string($schemaOpt) && $schemaOpt !== '' ? $schemaOpt : 'public';
         $mapOpt = $this->option('map');
-        $mapPath = is_string($mapOpt) && $mapOpt !== '' ? $mapOpt : $this->laravel->basePath('config/platform/schema-map.json');
+        $mapPath = is_string($mapOpt) && $mapOpt !== '' ? $mapOpt : $this->laravel->bootstrapPath(ReleaseProfile::SCHEMA_MAP_FILE);
 
         if (! is_file($mapPath)) {
             return $this->emitError('missing_schema_map', "Schema map file not found: {$mapPath}", ['map' => $mapPath]);
@@ -373,7 +381,10 @@ final class SetupSchemaCommand extends Command
             $output = match ($mode) {
                 'plan' => $plan->toArray(),
                 'compare' => $comparer->handle($plan)->toArray(),
-                'apply' => (new ApplySchema($db, $migrator, $comparer))->handle($plan)->toArray(),
+                'apply' => $this->laravel->make(AuthorityConnection::class)->migrating(
+                    $connection,
+                    static fn (): array => (new ApplySchema($db, $migrator, $comparer))->handle($plan)->toArray(),
+                ),
             };
         } catch (SchemaException $e) {
             return $this->emitError($e->errorCode, $e->getMessage(), $e->context);

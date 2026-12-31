@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** none, all domains audited. Start with the P0 items in the backlog: A-04, R-13, R-12, R-10, R-09, R-07.
+**Next node:** none, all domains audited. Start with the P0 items in the backlog: R-27, R-13, R-12, R-10, R-09, R-07.
 
 ## Coverage
 
@@ -95,7 +95,7 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 **Media delivery and schema settings: packages/site, config** (92ab0ecc)
 - Fixed: `SiteDirectory` had no implementation, so every `/media/*` and `/files/*` URL answered 500.
 - Fixed: `corex-operations.schema` is mandatory and was set nowhere, so `flex:schema` and every operations or webhook store failed to construct. `config/corex-operations.php` now declares it.
-- Logged: `flex:schema` and the installer still stop at the missing host profile (A-04).
+- `flex:schema` stopped at the missing host profile; fixed with A-04, see Domain 5.
 
 **core/tenancy**
 - Not in `bootstrap/providers.php` and used by no other package: an optional SaaS package.
@@ -153,4 +153,7 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 
 **core/setup, app, config**
 - Sound: private file and lock checks, runtime role without DDL rights, step journal with input and result digests.
-- Logged: no host profile exists, so installation and `flex:schema` cannot run (A-04); stale caches shared between releases (R-22); duplicate topology and app id settings (R-23).
+- Fixed (A-04): nothing provided the host profile, so no database could be installed or migrated. The release build now records it, and hosts verify it by digest.
+- Fixed on the way: Packman loaded its migrations on its own beside the pinned schema; the grant tables were created on a second connection, which the executor rejects; an index rebuilt inside one migration counted as a duplicate; the default site step wrote a column that does not exist.
+- Incompatible schema changes now need a reviewed entry in `config/platform/approved-compatibility.json`, bound to the hash of the migration.
+- Logged: central module sets cannot be installed (R-27); the release pipeline does not build the profile yet (R-28); the full installer is unproven (R-29); stale caches shared between releases (R-22); duplicate topology and app id settings (R-23).

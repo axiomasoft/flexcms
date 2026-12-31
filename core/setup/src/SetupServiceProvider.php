@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace Flex\Setup;
 
 use Flex\Schema\Contracts\VendorMigrationResolver;
+use Flex\Setup\Contracts\ProfileRuntimeContext;
+use Flex\Setup\Release\BuildReleaseProfileCommand;
+use Flex\Setup\Release\ReleaseProfile;
 use Flex\Setup\Schema\SetupSchemaCommand;
 use Illuminate\Console\Events\ArtisanStarting;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 use Packman\Schema\Laravel\SchemaExtensions;
 
@@ -29,6 +33,14 @@ final class SetupServiceProvider extends ServiceProvider
             $config->set('corex-schema.legacy_resolver_tags', $legacyTags);
         }
 
+        if (is_file($this->app->bootstrapPath(ReleaseProfile::FILE))) {
+            $this->app->singleton(ProfileRuntimeContext::class, static fn (Application $app): ReleaseProfile => ReleaseProfile::load(
+                $app,
+                $app->bootstrapPath(),
+                $app->make(Repository::class)->string('flexcms.release_profile_sha256', ''),
+            ));
+        }
+
         SchemaExtensions::registerProviders($this->app, SetupSchemaSets::class);
     }
 
@@ -36,7 +48,7 @@ final class SetupServiceProvider extends ServiceProvider
     {
         if ($this->app->runningInConsole()) {
             $this->app->make(Dispatcher::class)->listen(ArtisanStarting::class, static function (ArtisanStarting $event): void {
-                $event->artisan->resolveCommands([SetupSchemaCommand::class, InstallCommand::class]);
+                $event->artisan->resolveCommands([SetupSchemaCommand::class, InstallCommand::class, BuildReleaseProfileCommand::class]);
             });
         }
     }
