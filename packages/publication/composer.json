@@ -45,7 +45,8 @@
             "module": "Flex\\Publication\\PublicationModule"
         },
         "flexcms": {
-            "layer": "cms"
+            "layer": "cms",
+            "kind": "module"
         }
     },
     "minimum-stability": "dev",

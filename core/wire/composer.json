@@ -25,7 +25,8 @@
     },
     "extra": {
         "flexcms": {
-            "layer": "foundation"
+            "layer": "foundation",
+            "kind": "library"
         }
     },
     "config": {

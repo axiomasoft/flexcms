@@ -34,5 +34,11 @@
     "axiomasoft/packman-modules": "Packman\\Modules\\ModulesServiceProvider",
     "axiomasoft/packman-panels": "Packman\\Panels\\Laravel\\PanelsServiceProvider",
     "axiomasoft/packman-plugins": "Packman\\Plugins\\Laravel\\PluginsServiceProvider",
-    "axiomasoft/packman-schema": "Packman\\Schema\\Laravel\\SchemaServiceProvider"
+    "axiomasoft/packman-schema": "Packman\\Schema\\Laravel\\SchemaServiceProvider",
+    "flexcms/operations": "Flex\\Operations\\OperationsServiceProvider",
+    "flexcms/admin-kit": "Flex\\AdminKit\\AdminKitServiceProvider",
+    "flexcms/scheduler": "Flex\\Scheduler\\SchedulerServiceProvider",
+    "flexcms/notifications": "Flex\\Notifications\\NotificationsServiceProvider",
+    "flexcms/workflow": "Flex\\Workflow\\WorkflowServiceProvider",
+    "flexcms/runtime": "Flex\\Runtime\\RuntimeServiceProvider"
 }

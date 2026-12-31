@@ -98,7 +98,7 @@ final readonly class RecordSchema
         $db = $this->databases->connection($connection);
         $compare = new CompareSchema($this->databases, $this->schema);
         $known = $this->relations($db);
-        $created = $steps = $specs = $applied = [];
+        $created = $steps = $specs = $applied = $orderedSets = [];
         /** @var bool $recording */
         $recording = true;
         $this->events->listen(MigrationEnded::class, function (MigrationEnded $event) use ($db, &$known, &$created, &$recording): void {
@@ -106,6 +106,12 @@ final readonly class RecordSchema
                 return;
             }
             $now = $this->relations($db);
+            $dropped = array_diff_key($known, $now);
+            if ($dropped !== []) {
+                foreach ($created as $previous => $objects) {
+                    $created[$previous] = array_diff_key($objects, $dropped);
+                }
+            }
             $created[$event->name] = array_diff_key($now, $known);
             $known = $now;
         });
@@ -125,14 +131,20 @@ final readonly class RecordSchema
                 sort($ids, SORT_STRING);
                 $this->authority->migrating($connection, fn (): array => $this->schema->migrateSets($ids, $group === 'control' ? null : $connection));
                 foreach ($ids as $id) {
-                    $specs[$id] = $this->describe($buckets[$bucket][$id], $group, $created, $approvals);
-                    array_push($applied, ...array_column($specs[$id]['migrations'], 'migration'));
+                    $orderedSets[$id] = $buckets[$bucket][$id];
+                    $files = glob($buckets[$bucket][$id]->path.'/*.php');
+                    foreach ($files !== false ? $files : [] as $file) {
+                        $applied[] = basename($file, '.php');
+                    }
                 }
                 sort($applied, SORT_STRING);
                 $steps[hash('sha256', json_encode($applied, JSON_THROW_ON_ERROR))] = $compare->captureSnapshot($connection);
             }
         } finally {
             $recording = false;
+        }
+        foreach ($orderedSets as $id => $set) {
+            $specs[$id] = $this->describe($set, $group, $created, $approvals);
         }
         if ($steps === []) {
             throw new SchemaPlanException('empty_selection', "No schema set is registered for the '{$group}' database.");

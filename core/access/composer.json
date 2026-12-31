@@ -83,7 +83,8 @@
             ]
         },
         "flexcms": {
-            "layer": "platform"
+            "layer": "platform",
+            "kind": "module"
         }
     },
     "repositories": [

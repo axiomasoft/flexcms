@@ -25,7 +25,8 @@
             "module": "Flex\\Trust\\TrustModule"
         },
         "flexcms": {
-            "layer": "platform"
+            "layer": "platform",
+            "kind": "module"
         }
     },
     "minimum-stability": "dev",

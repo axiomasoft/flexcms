@@ -104,6 +104,7 @@ $config
     ], [ErrorType::SHADOW_DEPENDENCY])
     // Sub-packages bundled by meta-packages filament/filament and laravel/framework.
     ->ignoreErrorsOnPackages([
+        'blade-ui-kit/blade-icons',
         'brick/math',
         'filament/actions',
         'filament/forms',
@@ -127,11 +128,6 @@ $config
         __DIR__.'/core/runtime/src/Bootstrap/AppBootstrap.php',
         __DIR__.'/core/runtime/src/Http/CellBootstrap.php',
     ], [ErrorType::DEV_DEPENDENCY_IN_PROD])
-    // Core packages awaiting host wiring.
-    ->ignoreErrorsOnPackages([
-        'flexcms/import-export',
-        'flexcms/scheduler',
-    ], [ErrorType::PROD_DEPENDENCY_ONLY_IN_DEV])
     // Optional brick/money adapter (suggested via composer.json, absent in offline builds).
     ->ignoreErrorsOnPaths([
         __DIR__.'/core/intl/src',

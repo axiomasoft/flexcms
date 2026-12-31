@@ -8,6 +8,7 @@ use Flex\Kernel\Runtime\Resettable;
 use Flex\Kernel\Support\BoundedCache;
 use Flex\Publication\Cache\PersistentReleaseStore;
 use Flex\Render\Data\BlockRegistry;
+use Flex\Render\Release\BlockReleases;
 
 /**
  * Retains compiled BlockRegistry bundles keyed by releaseId so active generations
@@ -75,7 +76,7 @@ final class ReleaseStore implements Resettable
             return $fallbackActive;
         }
 
-        if (app()->bound(BlockRegistry::class)) {
+        if (BlockReleases::isAvailable(app())) {
             $bound = app(BlockRegistry::class);
             if ($bound->releaseId === $releaseId) {
                 return $bound;

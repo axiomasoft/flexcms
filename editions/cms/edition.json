@@ -20,7 +20,10 @@
         "flexcms/seo",
         "flexcms/forms",
         "flexcms/extensions",
-        "flexcms/bundle"
+        "flexcms/bundle",
+        "flexcms/scheduler",
+        "flexcms/notifications",
+        "flexcms/workflow"
     ],
     "schemaSets": [
         "flexcms/identity:tenant",
@@ -35,6 +38,9 @@
         "flexcms/publication:tenant",
         "flexcms/forms:tenant",
         "flexcms/extensions:tenant",
-        "flexcms/bundle:tenant"
+        "flexcms/bundle:tenant",
+        "flexcms/scheduler:tenant",
+        "flexcms/notifications:tenant",
+        "flexcms/workflow:tenant"
     ]
 }

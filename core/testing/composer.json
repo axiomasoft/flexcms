@@ -24,7 +24,8 @@
     },
     "extra": {
         "flexcms": {
-            "layer": "platform"
+            "layer": "platform",
+            "kind": "library"
         }
     },
     "config": {

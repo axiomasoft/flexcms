@@ -10,9 +10,10 @@ use Illuminate\Console\Command;
 final class DoctorCommand extends Command
 {
     protected $signature = 'flex:doctor
-        {--public-path= : Override public directory path for inspection}';
+        {--public-path= : Override public directory path for inspection}
+        {--json : Emit machine-readable JSON output}';
 
-    protected $description = 'Inspect FlexCMS installation hygiene, leftover Stage-1 installer, PHP extensions, and write barrier.';
+    protected $description = 'Inspect FlexCMS installation hygiene, leftover Stage-1 installer, PHP extensions, write barrier, and optional features.';
 
     public function handle(WriteBarrier $barrier): int
     {
@@ -36,6 +37,18 @@ final class DoctorCommand extends Command
             $errors[] = 'write_barrier_active: release write barrier is currently engaged.';
         }
 
+        $disabledFeatures = $this->disabledOptionalFeatures();
+
+        if ($this->option('json') === true) {
+            $this->line(json_encode([
+                'ok' => $errors === [],
+                'errors' => $errors,
+                'disabledFeatures' => $disabledFeatures,
+            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+
+            return $errors === [] ? self::SUCCESS : self::FAILURE;
+        }
+
         if ($errors !== []) {
             foreach ($errors as $error) {
                 $this->error($error);
@@ -44,8 +57,35 @@ final class DoctorCommand extends Command
             return self::FAILURE;
         }
 
+        if ($disabledFeatures !== []) {
+            $this->line('Disabled optional features: '.implode(', ', $disabledFeatures));
+        }
+
         $this->info('flex:doctor OK');
 
         return self::SUCCESS;
+    }
+
+    /** @return list<string> */
+    private function disabledOptionalFeatures(): array
+    {
+        if (! $this->laravel->bound('config')) {
+            return [];
+        }
+
+        $features = $this->laravel->make('config')->get('flexcms.optional_features', []);
+        if (! is_array($features)) {
+            return [];
+        }
+
+        $disabled = [];
+        foreach ($features as $name => $binding) {
+            if (is_string($name) && $name !== '' && is_string($binding) && $binding !== '' && ! $this->laravel->bound($binding)) {
+                $disabled[] = $name;
+            }
+        }
+        sort($disabled, SORT_STRING);
+
+        return $disabled;
     }
 }

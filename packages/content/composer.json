@@ -37,7 +37,8 @@
             "module": "Flex\\Content\\ContentModule"
         },
         "flexcms": {
-            "layer": "cms"
+            "layer": "cms",
+            "kind": "module"
         }
     },
     "minimum-stability": "dev",

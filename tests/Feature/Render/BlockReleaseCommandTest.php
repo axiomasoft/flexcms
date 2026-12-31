@@ -9,6 +9,7 @@ use AzGuard\Kernel\Identity\AssignmentScopeRef;
 use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Identity\Models\StaffUser;
 use Flex\Render\Data\BlockRegistry;
+use Flex\Render\Exceptions\BlockReleaseUnavailableException;
 use Flex\Render\Release\BlockReleases;
 use Flex\Render\RenderServiceProvider;
 use Illuminate\Filesystem\Filesystem;
@@ -47,7 +48,13 @@ final class BlockReleaseCommandTest extends AssembledAppTestCase
 
     public function test_compiled_release_becomes_the_bound_registry(): void
     {
-        self::assertFalse($this->app->bound(BlockRegistry::class));
+        self::assertFalse($this->app->make(BlockReleases::class)->hasActive());
+        try {
+            $this->app->make(BlockRegistry::class);
+            self::fail('Expected BlockReleaseUnavailableException before compiling a block release.');
+        } catch (BlockReleaseUnavailableException $error) {
+            self::assertSame('block_release_missing', $error->getMessage());
+        }
         self::assertSame(0, Artisan::call('flex:blocks:compile', ['release' => 'r1']), Artisan::output());
 
         $registry = $this->bootRelease();

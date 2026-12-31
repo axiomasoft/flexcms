@@ -39,7 +39,8 @@
             "module": "Flex\\Forms\\FormsModule"
         },
         "flexcms": {
-            "layer": "cms"
+            "layer": "cms",
+            "kind": "module"
         }
     },
     "minimum-stability": "dev",

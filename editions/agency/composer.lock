@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "3aa93580a5f1f49165c3ad6998f33824",
+    "content-hash": "b08936d5c3aa96dc0b03e85b2a3d4891",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -2536,9 +2536,9 @@
             "description": "CoreX authorization, record visibility, role matrices and direct grants on AzGuard.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/4f6187677a0c5408f8b48f77e78d99d92482b2a64a22c3ddf80b360e03e6b542.zip",
+                "url": "file:///dist/42864fc90805a0910aaa86fb203209423a3e4f80fdbdf79c27bf746ea7b76f23.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "8c4e246a2e4e34240fb3e2d84d011a75eb46f197"
+                "shasum": "5e83ecfaf70c333d4f679de0b481618e7b1dee09"
             },
             "extra": {
                 "laravel": {
@@ -2571,7 +2571,8 @@
                     ]
                 },
                 "flexcms": {
-                    "layer": "platform"
+                    "layer": "platform",
+                    "kind": "module"
                 }
             },
             "keywords": [
@@ -2619,15 +2620,67 @@
         {
             "autoload": {
                 "psr-4": {
+                    "Flex\\AdminKit\\": "src/"
+                }
+            },
+            "description": "Filament 5 and Livewire 4 AdminKit layer with SRI HEAD_END assets, MediaPickerField, JsonSchemaSettingsForm, and FormSlotCoordinator.",
+            "dist": {
+                "type": "zip",
+                "url": "file:///dist/df83fd690206daa79561c5393b89b8f2bd7698809de8f6b77d80fd3e05a8a67c.zip",
+                "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
+                "shasum": "367d7f326ec6a63846038d8ece375d6823bea06a"
+            },
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Flex\\AdminKit\\AdminKitServiceProvider"
+                    ]
+                },
+                "branch-alias": {
+                    "dev-main": "2.0.x-dev"
+                },
+                "flexcms": {
+                    "layer": "platform",
+                    "kind": "module"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "name": "flexcms/admin-kit",
+            "require": {
+                "axiomasoft/azguard-filament": "^2.0",
+                "axiomasoft/packman-filament": "^0.1",
+                "filament/filament": "^5.0",
+                "flexcms/access": "^2.0",
+                "flexcms/dam": "^2.0",
+                "flexcms/foundation": "^2.0",
+                "flexcms/kernel": "^2.0",
+                "flexcms/panels": "^2.0",
+                "flexcms/sdk": "^2.0",
+                "illuminate/auth": "^13.0",
+                "illuminate/console": "^13.0",
+                "illuminate/contracts": "^13.0",
+                "illuminate/support": "^13.0",
+                "illuminate/view": "^13.0",
+                "livewire/livewire": "^4.0",
+                "php": ">=8.5 <8.7"
+            },
+            "type": "library",
+            "version": "2.0.0"
+        },
+        {
+            "autoload": {
+                "psr-4": {
                     "Flex\\Dam\\": "src/"
                 }
             },
             "description": "Tenant-scoped private media lifecycle primitives for CoreX.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/4d9e29a24bca57b65112a0cb9d73ba7f7904fd1d688e8f2832d9b3c2611ea796.zip",
+                "url": "file:///dist/bea603cd8cee643f2c960eec0e34e8a0e9a1bf7d75178b95c9499b9cd7211c24.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "b5733a736aac9a9f5225c7fc1e2f94dfba434af7"
+                "shasum": "7e0d1c5e59a3142b671f9e19ebb2257b1e15026b"
             },
             "extra": {
                 "laravel": {
@@ -2665,7 +2718,8 @@
                     ]
                 },
                 "flexcms": {
-                    "layer": "platform"
+                    "layer": "platform",
+                    "kind": "module"
                 }
             },
             "license": [
@@ -2715,9 +2769,9 @@
             "description": "CoreX application foundation \u2014 tenant context, settings, audit and messaging on Packman modules and schema.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/be48256ff4396db8b7618b41f95bcee910ddf524858665660769449b8ce998af.zip",
+                "url": "file:///dist/a5f8985cab1ec30f3042988b3b21f6d877674d50d6bd2ad6a2c3e82d3fef4f9b.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "0f17285262edf3146325c7054f5376277c7dd48d"
+                "shasum": "8f1c251d37b36b690acc64fa9e1272985a7d761d"
             },
             "extra": {
                 "laravel": {
@@ -2760,7 +2814,8 @@
                     ]
                 },
                 "flexcms": {
-                    "layer": "foundation"
+                    "layer": "foundation",
+                    "kind": "module"
                 }
             },
             "keywords": [
@@ -2841,13 +2896,14 @@
             "description": "Product-neutral platform kernel providing scope descriptors, single-RTT tenant SQL transactions, migration and local port guards, declarative state machines, event/port contracts, ltree codec, and zero-float money arithmetic.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/04d8a6e182b88d93c4555dc5fc03d20b6dcaa8d8303ff3f427a7c8a261ecd41e.zip",
+                "url": "file:///dist/8d378c18216857b0353622de92c0b431ab2f8cc96b8f45b471e8fc8ea09746fc.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "78cdf5c0a329e216ba7ae2825b441d961a32fafc"
+                "shasum": "b5e50e3bf9f59ae74991bef9855550fa401cb36f"
             },
             "extra": {
                 "flexcms": {
-                    "layer": "foundation"
+                    "layer": "foundation",
+                    "kind": "library"
                 }
             },
             "license": [
@@ -2872,22 +2928,94 @@
         {
             "autoload": {
                 "psr-4": {
+                    "Flex\\Notifications\\": "src/"
+                }
+            },
+            "description": "Durable tenant-scoped notification primitives for CoreX.",
+            "dist": {
+                "type": "zip",
+                "url": "file:///dist/8d58e289afa77d3d0941ce6e80155e70f48fa609aa6699fc4789207328f8db95.zip",
+                "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
+                "shasum": "8749ed48e6842c276a3330c66b0592bd4f71d2e4"
+            },
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Flex\\Notifications\\NotificationsServiceProvider"
+                    ]
+                },
+                "branch-alias": {
+                    "dev-main": "2.0.x-dev"
+                },
+                "packman": {
+                    "module": "Flex\\Notifications\\NotificationsModule",
+                    "schema-version": 1,
+                    "package-type": "capability",
+                    "stability": "stable",
+                    "profile": "modular-platform",
+                    "error-prefix": "notifications",
+                    "owns": [
+                        "Delivery",
+                        "Digest",
+                        "Errors",
+                        "Inbox",
+                        "Internal",
+                        "Laravel",
+                        "Preferences",
+                        "Runtime"
+                    ]
+                },
+                "flexcms": {
+                    "layer": "platform",
+                    "kind": "module"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "name": "flexcms/notifications",
+            "require": {
+                "php": ">=8.5 <8.7",
+                "flexcms/foundation": "^2.0",
+                "laravel/framework": "^13.0",
+                "psr/clock": "^1.0",
+                "axiomasoft/packman": "^0.1",
+                "axiomasoft/packman-modules": "^0.1.1",
+                "axiomasoft/packman-schema": "^0.1"
+            },
+            "require-dev": {
+                "flexcms/scheduler": "^2.0",
+                "ext-pdo": "*",
+                "larastan/larastan": "^3.12",
+                "laravel/pint": "^1.32",
+                "mockery/mockery": "^1.6",
+                "orchestra/testbench": "^11.3",
+                "orchestra/testbench-core": "^11.5"
+            },
+            "type": "packman-module",
+            "version": "2.0.0"
+        },
+        {
+            "autoload": {
+                "psr-4": {
                     "Flex\\Operations\\": "src/"
                 }
             },
             "description": "Opt-in module operation dispatch, trusted context contracts and OpenAPI projection for Laravel.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/90dbcf4fb163b65bd1fe484bbcf1feb530feb43e3591d3e221cc33c596cfb7b0.zip",
+                "url": "file:///dist/30b859b54da2bdabfc8801bc33f05652917494c0ed683b1d6ef57c74e800f771.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "b1af964ed7164ea79d933b4ef19e26dd43b13e0b"
+                "shasum": "e9b4a94764519dcfb417159ece47a96963826ae7"
             },
             "extra": {
                 "branch-alias": {
                     "dev-main": "2.0.x-dev"
                 },
                 "laravel": {
-                    "providers": []
+                    "providers": [
+                        "Flex\\Operations\\OperationsServiceProvider"
+                    ]
                 },
                 "packman": {
                     "schema-version": 1,
@@ -2914,7 +3042,8 @@
                     ]
                 },
                 "flexcms": {
-                    "layer": "platform"
+                    "layer": "platform",
+                    "kind": "module"
                 }
             },
             "license": [
@@ -2973,13 +3102,14 @@
             "description": "Product-neutral dual-mode transactional outbox (classic sys_outbox_events/receipts and partitioned PG with Dirty-Set coordinator, fenced consumer, and 3-phase remote custody intent worker).",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/c83c8ae7cd078ba209381c9d9a3062cea650da438a2108ac722f466793caa6e1.zip",
+                "url": "file:///dist/e48c31a6d47b95e0417b19ccc0da821ba631bca398383edc2560c20d4ba265ac.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "b33b18dd7166d402cf50c057364d24ad70e69286"
+                "shasum": "c02f09efe3dcef6ea0f9540e06a0a1f18b2dd847"
             },
             "extra": {
                 "flexcms": {
-                    "layer": "foundation"
+                    "layer": "foundation",
+                    "kind": "library"
                 }
             },
             "license": [
@@ -3010,9 +3140,9 @@
             "description": "Trusted CoreX context integration for Packman panels and saved views.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/6de9e5d08e04a2f89495f621879214cad5b46f8ae712f30e5abcdf4379835192.zip",
+                "url": "file:///dist/c2f2c8ae3b37e5a31c5d6a19ecb23be2ba974f611375665e175f565830ad6aa4.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "f530c6f6d56acafd80f08ced1b4eb3f66c34d0a9"
+                "shasum": "2b0371fa47e7d90e8fd44bc94b5af99ca7dd3fa3"
             },
             "extra": {
                 "laravel": {
@@ -3034,7 +3164,8 @@
                     ]
                 },
                 "flexcms": {
-                    "layer": "platform"
+                    "layer": "platform",
+                    "kind": "module"
                 }
             },
             "license": [
@@ -3068,15 +3199,80 @@
         {
             "autoload": {
                 "psr-4": {
+                    "Flex\\Scheduler\\": "src/"
+                }
+            },
+            "description": "Durable tenant-local scheduling of one-shot work for CoreX.",
+            "dist": {
+                "type": "zip",
+                "url": "file:///dist/de124c15a2357feb194fe076f22360126472013757c14e127676a16bbbd5791d.zip",
+                "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
+                "shasum": "6f3094aa0f7bae731acfabcc4bb9a221f43ebd22"
+            },
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Flex\\Scheduler\\SchedulerServiceProvider"
+                    ]
+                },
+                "branch-alias": {
+                    "dev-main": "2.0.x-dev"
+                },
+                "packman": {
+                    "module": "Flex\\Scheduler\\SchedulerModule",
+                    "schema-version": 1,
+                    "package-type": "capability",
+                    "stability": "stable",
+                    "profile": "modular-platform",
+                    "error-prefix": "scheduler",
+                    "owns": [
+                        "Internal",
+                        "Laravel",
+                        "Testing"
+                    ]
+                },
+                "flexcms": {
+                    "layer": "platform",
+                    "kind": "module"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "name": "flexcms/scheduler",
+            "require": {
+                "axiomasoft/packman": "^0.1",
+                "axiomasoft/packman-modules": "^0.1.1",
+                "axiomasoft/packman-schema": "^0.1",
+                "flexcms/foundation": "^2.0",
+                "flexcms/kernel": "^2.0",
+                "illuminate/console": "^13.0",
+                "illuminate/contracts": "^13.0",
+                "illuminate/database": "^13.0",
+                "illuminate/support": "^13.0",
+                "php": ">=8.5 <8.7",
+                "psr/clock": "^1.0"
+            },
+            "require-dev": {
+                "ext-pdo": "*",
+                "orchestra/testbench": "^11.3",
+                "orchestra/testbench-core": "^11.5"
+            },
+            "type": "packman-module",
+            "version": "2.0.0"
+        },
+        {
+            "autoload": {
+                "psr-4": {
                     "Flex\\Schema\\": "src/"
                 }
             },
             "description": "CoreX PostgreSQL 17 schema introspection, static analysis, planning, locking, and execution engine.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/5d506dcd78a0c3aec82df82257db476d02e2fe4c56eaedaead98e9eb3b802391.zip",
+                "url": "file:///dist/28051bbda9c0b8bc299e722874de464981752daa54d630331d1afb9a67a6f99c.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "0f8b019ff231cb5e04aa987866ce6413382aeaca"
+                "shasum": "cd24e34f12b2098056333f261e856d4434aeeb56"
             },
             "extra": {
                 "laravel": {
@@ -3088,7 +3284,8 @@
                     "dev-main": "2.0.x-dev"
                 },
                 "flexcms": {
-                    "layer": "foundation"
+                    "layer": "foundation",
+                    "kind": "module"
                 }
             },
             "license": [
@@ -3116,13 +3313,14 @@
             "description": "Ring-1 zero-I/O platform SDK: WithPlacements facet, operation attributes, scalar OperationContext, ltree codec, settings hierarchies, placements, and pure value objects.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/946c4566811e99c4b76ed26cbe0a5c95957c6640348850c52f85651700a680d9.zip",
+                "url": "file:///dist/564fb0584c24553c873ddbebf8eb0b54eb1c2d9eb1ff77336257832adc8d728c.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "892524dc55abfef521fb2dcd430561a11cbbf18c"
+                "shasum": "99048fd55518721bc458624d7a9813186327437c"
             },
             "extra": {
                 "flexcms": {
-                    "layer": "foundation"
+                    "layer": "foundation",
+                    "kind": "library"
                 }
             },
             "license": [
@@ -3145,9 +3343,9 @@
             "description": "Guarded tool runtime for CoreX operations: schemas, contract hash and MCP projection.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/0e4784edf2e3d1afa2ae00380ea82b754e3b07373edbb10b689814250b21b1c2.zip",
+                "url": "file:///dist/44cbc4cd021b64c339cf24c5e083cb90948d2706a5e4acd3fa070b3fe47f3d00.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "a82aa520ca893ec30dd82330d0ca56dc6e3e82d8"
+                "shasum": "552de44bebc7ddbc751e40b47afa279f0746b324"
             },
             "extra": {
                 "branch-alias": {
@@ -3173,7 +3371,8 @@
                     ]
                 },
                 "flexcms": {
-                    "layer": "platform"
+                    "layer": "platform",
+                    "kind": "module"
                 }
             },
             "license": [
@@ -3231,13 +3430,14 @@
             "description": "Signed cross-cell RPC, canonical JSON and PostgreSQL command idempotency.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/b90346753f73340774ba80ce23a063392cba165f5decb88ba09c638cb46d978a.zip",
+                "url": "file:///dist/08c31450be3237ea31037617aa1ace18efa0f897996713bc849f9abffac5bd04.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "0648b2464c670ae44118754bf8758025ebf38f47"
+                "shasum": "aa47c8692f0d5f2e381df4fee405bb065cc648c7"
             },
             "extra": {
                 "flexcms": {
-                    "layer": "foundation"
+                    "layer": "foundation",
+                    "kind": "library"
                 }
             },
             "license": [
@@ -3260,6 +3460,74 @@
                 "ext-redis": "Optional Redis extension required by RedisNonceReplayStore."
             },
             "type": "library",
+            "version": "2.0.0"
+        },
+        {
+            "autoload": {
+                "psr-4": {
+                    "Flex\\Workflow\\": "src/"
+                }
+            },
+            "description": "Optional durable workflow engine binding for CoreX modules.",
+            "dist": {
+                "type": "zip",
+                "url": "file:///dist/9de7baa2bbcf4c8a8cb9614b28df3407745a9255deb6ff7ac62791e5bc6a91d8.zip",
+                "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
+                "shasum": "b111ae120dba08aa0ccc0b1d7dc94a855e439314"
+            },
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Flex\\Workflow\\WorkflowServiceProvider"
+                    ]
+                },
+                "branch-alias": {
+                    "dev-main": "2.0.x-dev"
+                },
+                "packman": {
+                    "module": "Flex\\Workflow\\WorkflowModule",
+                    "schema-version": 1,
+                    "package-type": "capability",
+                    "stability": "stable",
+                    "profile": "modular-platform",
+                    "error-prefix": "workflow",
+                    "owns": [
+                        "Contracts",
+                        "Data",
+                        "Enums",
+                        "Execution",
+                        "Internal",
+                        "Laravel"
+                    ]
+                },
+                "flexcms": {
+                    "layer": "platform",
+                    "kind": "module"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "name": "flexcms/workflow",
+            "require": {
+                "axiomasoft/packman": "^0.1",
+                "axiomasoft/packman-modules": "^0.1.1",
+                "axiomasoft/packman-schema": "^0.1",
+                "ext-filter": "*",
+                "flexcms/foundation": "^2.0",
+                "flexcms/kernel": "^2.0",
+                "illuminate/contracts": "^13.0",
+                "illuminate/database": "^13.0",
+                "illuminate/support": "^13.0",
+                "php": ">=8.5 <8.7",
+                "psr/clock": "^1.0"
+            },
+            "require-dev": {
+                "orchestra/testbench": "^11.3",
+                "orchestra/testbench-core": "^11.5",
+                "mockery/mockery": "^1.6"
+            },
+            "type": "packman-module",
             "version": "2.0.0"
         },
         {

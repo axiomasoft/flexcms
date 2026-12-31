@@ -23,4 +23,21 @@ return [
 
     'brand_name' => env('FLEXCMS_BRAND_NAME', 'FlexCMS'),
     'brand_color' => env('FLEXCMS_BRAND_COLOR'),
+
+    /*
+     * Optional platform/CMS capabilities mapped to their primary container binding.
+     * `flex:doctor` reports any entry whose binding is absent in the active composition.
+     */
+    'optional_features' => [
+        'chat' => 'Flex\\Chat\\Contracts\\ChatGateway',
+        'custom-fields' => 'Flex\\CustomFields\\Values\\Contracts\\FieldValues',
+        'import-export' => 'Flex\\ImportExport\\Contracts\\TransferResultReader',
+        'intl' => 'Flex\\Intl\\Locale\\Contracts\\LocaleResolver',
+        'notifications' => 'Flex\\Notifications\\Inbox\\Contracts\\NotificationCenter',
+        'scheduler' => 'Flex\\Foundation\\Scheduling\\Contracts\\WakeupScheduler',
+        'search' => 'Flex\\Search\\Query\\Contracts\\SearchDriverRegistry',
+        'tenancy' => 'Flex\\Tenancy\\Identity\\Contracts\\IdentitySyncer',
+        'webhooks' => 'Flex\\Webhooks\\Contracts\\WebhookSigner',
+        'workflow' => 'Flex\\Workflow\\Contracts\\EngineAdapter',
+    ],
 ];
