@@ -12,6 +12,7 @@ use Flex\Foundation\Context\Exceptions\ScopeContextMismatch;
 use Flex\Foundation\Context\Exceptions\ScopeStale;
 use Flex\Operations\Bulk\Internal\BulkRetention;
 use Flex\Operations\Cost\Internal\BudgetRetention;
+use Flex\Operations\Idempotency\Contracts\IdempotencyStore;
 use Illuminate\Console\Command;
 use Packman\Attributes\Internal;
 
@@ -54,12 +55,18 @@ final class PruneApiOperations extends Command
 
         $bulkResult = $this->laravel->make(WorkScopeRunner::class)->run(
             $scope,
-            fn (): array => $this->laravel->make(BulkRetention::class)->prune(scope: $scope, limit: $max),
+            fn (): array => [
+                'bulk' => $this->laravel->make(BulkRetention::class)->prune(scope: $scope, limit: $max),
+                'idempotency' => $this->laravel->bound(IdempotencyStore::class)
+                    ? $this->laravel->make(IdempotencyStore::class)->prune()
+                    : 0,
+            ],
         );
         $this->components->info(sprintf(
-            'API retention: bulk cleared %d removed %d; budget abandoned %d pruned %d idle buckets %d.',
-            $bulkResult['cleared'],
-            $bulkResult['removed'],
+            'API retention: bulk cleared %d removed %d; idempotency pruned %d; budget abandoned %d pruned %d idle buckets %d.',
+            $bulkResult['bulk']['cleared'],
+            $bulkResult['bulk']['removed'],
+            $bulkResult['idempotency'],
             $abandoned,
             $reservations,
             $buckets,

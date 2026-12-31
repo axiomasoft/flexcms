@@ -11,6 +11,7 @@ use Flex\Forms\Exceptions\FormException;
 use Flex\Forms\Internal\FormScope;
 use Flex\Forms\Operations\SubmitFormOperation;
 use Flex\Foundation\Context\ScopeDimension;
+use Flex\Kernel\Encoding\Base64Url;
 use Flex\Operations\Invocation\Data\OperationContext;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Illuminate\Support\Facades\Crypt;
@@ -143,8 +144,8 @@ final class ReceiveSubmission
             throw new FormException('hidden', 404);
         }
         try {
-            $value = base64_decode(strtr($token, '-_', '+/'), true);
-            $permit = json_decode(Crypt::decryptString($value === false ? '' : $value), true, flags: JSON_THROW_ON_ERROR);
+            $value = Base64Url::decode($token);
+            $permit = json_decode(Crypt::decryptString($value ?? ''), true, flags: JSON_THROW_ON_ERROR);
         } catch (\Throwable $e) {
             throw new FormException('hidden', 404, previous: $e);
         }

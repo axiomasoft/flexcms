@@ -10,6 +10,7 @@ use Flex\Dam\Data\TransformedAsset;
 use Flex\Dam\Data\TransformSpec;
 use Flex\Dam\Exceptions\MediaProcessingException;
 use Flex\Dam\Security\UploadSecurityInspector;
+use Flex\Kernel\Encoding\Base64Url;
 
 /**
  * Signed-URL builder for external imgproxy (supports asynchronous AVIF / WebP / focal-point gravity).
@@ -67,12 +68,12 @@ final readonly class ImgproxyDriver implements ImageProcessor
         $height = $spec->height ?? 0;
         $quality = max(30, min(95, $spec->quality));
         $format = strtolower(trim($spec->format));
-        $encodedSource = rtrim(strtr(base64_encode($sourceUrl), '+/', '-_'), '=');
+        $encodedSource = Base64Url::encode($sourceUrl);
         $gravity = sprintf('g:fp:%.4f:%.4f', max(0.0, min(1.0, $spec->focalX)), max(0.0, min(1.0, $spec->focalY)));
         $path = sprintf('/rs:%s:%d:%d:0/%s/q:%d/%s.%s', $resize, $spec->width, $height, $gravity, $quality, $encodedSource, $format);
 
         $sigRaw = hash_hmac('sha256', $salt.$path, $key, binary: true);
-        $signature = rtrim(strtr(base64_encode($sigRaw), '+/', '-_'), '=');
+        $signature = Base64Url::encode($sigRaw);
 
         return $base.'/'.$signature.$path;
     }

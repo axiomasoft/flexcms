@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Runtime\Tenancy;
 
 use Closure;
+use Flex\Kernel\Encoding\Base64Url;
 use Flex\Kernel\Identifiers\UuidV7;
 use Flex\Kernel\Json\JcsCanonicalizer;
 use Flex\Runtime\PostgresIdentity;
@@ -171,13 +172,11 @@ final readonly class TenantBindingAdapter implements FacetAccessFactory, Runtime
 
     private static function decode(mixed $encoded): string
     {
-        if (! is_string($encoded) || preg_match('/\A[A-Za-z0-9_-]+\z/', $encoded) !== 1) {
+        if (! is_string($encoded)) {
             return '';
         }
 
-        $decoded = base64_decode(strtr($encoded, '-_', '+/'), true);
-
-        return $decoded !== false ? $decoded : '';
+        return Base64Url::decode($encoded) ?? '';
     }
 
     private function verifyMarker(BindingVerificationInput $input, PostgresBindingAccess $access, PDO $pdo): VerifiedBinding

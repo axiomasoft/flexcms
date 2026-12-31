@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Tenancy\Authentication\Internal\Oidc;
 
+use Flex\Kernel\Encoding\Base64Url;
 use Flex\Tenancy\Authentication\Exceptions\OidcAuthenticationException;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Request;
@@ -100,6 +101,6 @@ final readonly class OidcClient
 
     private function codeChallengeS256(string $codeVerifier): string
     {
-        return rtrim(strtr(base64_encode(hash('sha256', $codeVerifier, true)), '+/', '-_'), '=');
+        return Base64Url::encode(hash('sha256', $codeVerifier, true));
     }
 }

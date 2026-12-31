@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Search\Query\Internal;
 
 use Flex\Foundation\Data\Data\DataScope;
+use Flex\Kernel\Encoding\Base64Url;
 use Flex\Search\Errors\Exceptions\InvalidSearchCursor;
 use Flex\Search\Exceptions\InvalidSearchConfiguration;
 use Flex\Search\Query\Data\SearchQuery;
@@ -42,7 +43,7 @@ final readonly class SearchCursor
             throw new RuntimeException('Search cursor encryption failed.');
         }
 
-        return 'q2.'.self::encode64($nonce.$tag.$encrypted);
+        return 'q2.'.Base64Url::encode($nonce.$tag.$encrypted);
     }
 
     /** @return array{mapping:string,generation:string,witness:string,position:string} */
@@ -52,9 +53,9 @@ final readonly class SearchCursor
             throw InvalidSearchCursor::invalid();
         }
         $encoded = substr($cursor, 3);
-        $raw = base64_decode(strtr($encoded, '-_', '+/'), true);
+        $raw = Base64Url::decodeStrict($encoded);
 
-        if ($raw === false || strlen($raw) < 29 || self::encode64($raw) !== $encoded) {
+        if ($raw === null || strlen($raw) < 29) {
             throw InvalidSearchCursor::invalid();
         }
         $plain = openssl_decrypt(substr($raw, 28), 'aes-256-gcm', $this->key, OPENSSL_RAW_DATA, substr($raw, 0, 12), substr($raw, 12, 16), $identity);
@@ -65,10 +66,5 @@ final readonly class SearchCursor
 
         return ['mapping' => substr($plain, 1, 64), 'generation' => substr($plain, 65, 64),
             'witness' => substr($plain, 129, 64), 'position' => substr($plain, 193)];
-    }
-
-    private static function encode64(string $bytes): string
-    {
-        return rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
     }
 }

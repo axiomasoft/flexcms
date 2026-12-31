@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Wire\Signing;
 
+use Flex\Kernel\Encoding\Base64Url;
 use Flex\Kernel\Json\JcsCanonicalizer;
 use Flex\Kernel\Json\JsonObject;
 use Flex\Kernel\Json\StreamingJsonLexer;
@@ -16,7 +17,7 @@ final readonly class WireContextHeader
 
     public function encode(WireContext $context): string
     {
-        return self::base64Url($this->jcs->canonicalize(json_encode($context->claims(), JSON_THROW_ON_ERROR), true));
+        return Base64Url::encode($this->jcs->canonicalize(json_encode($context->claims(), JSON_THROW_ON_ERROR), true));
     }
 
     public function decode(string $raw, bool $accountLevel): WireContext
@@ -25,9 +26,9 @@ final readonly class WireContextHeader
             throw new WireError('invalid_context', 401, 'Invalid Wire context header.');
         }
 
-        $json = base64_decode(strtr($raw, '-_', '+/'), true);
+        $json = Base64Url::decodeStrict($raw);
         try {
-            if ($json === false || self::base64Url($json) !== $raw) {
+            if ($json === null) {
                 throw new WireError('invalid_context', 401, 'Invalid Wire context encoding.');
             }
             $parsed = StreamingJsonLexer::scan($json, true);
@@ -44,11 +45,6 @@ final readonly class WireContextHeader
 
         /** @var array<string, mixed> $claims */
         return WireContext::fromClaims($claims, $this->config, $accountLevel);
-    }
-
-    private static function base64Url(string $value): string
-    {
-        return rtrim(strtr(base64_encode($value), '+/', '-_'), '=');
     }
 
     private static function toArray(mixed $value): mixed

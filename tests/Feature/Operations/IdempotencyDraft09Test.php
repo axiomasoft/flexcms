@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Operations;
 
+use DateTimeImmutable;
+use DateTimeZone;
+use Flex\Foundation\Data\Data\DataScope;
 use Flex\Operations\Errors\Enums\OperationsErrorCode;
 use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Operations\Idempotency\Data\IdempotencyAttempt;
+use Flex\Operations\Idempotency\Data\IdempotencyScope;
 use Flex\Operations\Idempotency\Internal\SqlIdempotencyStore;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\Connection;
@@ -123,6 +128,81 @@ final class IdempotencyDraft09Test extends TestCase
         } catch (ApiError $e) {
             self::assertSame(422, $e->status);
             self::assertSame(OperationsErrorCode::IdempotencyPayloadMismatch->value, $e->errorCode);
+        }
+    }
+
+    public function test_begin_returns_in_progress_immediately_on_second_connection_and_prune_removes_expired_rows(): void
+    {
+        $connA = $this->connection;
+        self::assertInstanceOf(Connection::class, $connA);
+
+        $appB = new Application(dirname(__DIR__, 3));
+        $capsuleB = new Capsule($appB);
+        $capsuleB->addConnection(TestEnvironment::pgConnectionConfig('app'), 'pgsql');
+        $capsuleB->setEventDispatcher(new Dispatcher($appB));
+        $connB = $capsuleB->getConnection('pgsql');
+        $connB->statement("SET search_path TO {$this->schemaName}");
+
+        try {
+            $dataScope = new DataScope(
+                deploymentId: 'default',
+                accountId: '01950000-0000-7000-8000-000000000010',
+                workspaceId: '01950000-0000-7000-8000-000000000100',
+                bindingId: 'default',
+                bindingGeneration: 1,
+                accountIncarnation: 'default',
+                restoreEpoch: str_repeat('a', 64),
+                principalKind: 'user',
+                principalId: '01950000-0000-7000-8000-000000000001',
+            );
+            $idemScope = new IdempotencyScope(
+                scope: $dataScope,
+                clientId: 'client-1',
+                apiMajor: 'v2',
+                operationId: 'cms.page.create',
+            );
+            $fingerprint = hash('sha256', 'req-1');
+            $contractHash = hash('sha256', 'contract-1');
+
+            $storeA = new SqlIdempotencyStore($connA);
+            $storeB = new SqlIdempotencyStore($connB);
+
+            $connA->beginTransaction();
+            try {
+                $attemptA = $storeA->begin($idemScope, 'idem-lock-key', $fingerprint, $contractHash);
+                self::assertSame(IdempotencyAttempt::Owner, $attemptA->disposition);
+
+                $connB->beginTransaction();
+                try {
+                    $start = hrtime(true);
+                    $attemptB = $storeB->begin($idemScope, 'idem-lock-key', $fingerprint, $contractHash);
+                    $elapsedMs = (hrtime(true) - $start) / 1_000_000;
+                    self::assertSame(IdempotencyAttempt::InProgress, $attemptB->disposition);
+                    self::assertLessThan(500.0, $elapsedMs);
+                } finally {
+                    $connB->rollBack();
+                }
+
+                $storeA->fail($attemptA, '{"error":{"category":"validation","code":"validation_failed","details":{"field":"title"},"message":"bad","path":null,"retryable":false,"status":422},"kind":"error"}');
+                $connA->commit();
+            } catch (\Throwable $e) {
+                if ($connA->transactionLevel() > 0) {
+                    $connA->rollBack();
+                }
+                throw $e;
+            }
+
+            $storedRow = $connA->table('sys_api_idempotency')->where('idempotency_key', 'idem-lock-key')->first(['http_status']);
+            self::assertNotNull($storedRow);
+            self::assertSame(422, is_numeric($storedRow->http_status) ? (int) $storedRow->http_status : -1);
+
+            $past = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->modify('-1 hour')->format('Y-m-d H:i:s.uP');
+            $connA->table('sys_api_idempotency')->where('idempotency_key', 'idem-lock-key')->update(['expires_at' => $past]);
+            self::assertSame(1, $storeA->prune(limit: 10));
+            self::assertSame(0, $connA->table('sys_api_idempotency')->where('idempotency_key', 'idem-lock-key')->count());
+        } finally {
+            $connB->statement('SET search_path TO public');
+            $connB->disconnect();
         }
     }
 }

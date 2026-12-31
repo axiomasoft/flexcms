@@ -435,6 +435,32 @@ final class OperationBusTest extends TestCase
         self::assertSame(['source' => 'stub'], JsonDocuments::array($invokeRes2->data));
     }
 
+    public function test_operation_bus_is_scoped_and_refreshes_after_forget_scoped_instances(): void
+    {
+        $resolvedCount = 0;
+        $app = new Application(dirname(__DIR__, 4));
+        $app->instance('config', new ConfigRepository(['runtime' => ['topology' => 'classic']]));
+        $app->scoped(OperationInvoker::class, static function () use (&$resolvedCount): OperationInvoker {
+            $resolvedCount++;
+            $stub = self::createStub(OperationInvoker::class);
+            $stub->method('invoke')->willReturn(new OperationResult(JsonDocuments::capture(['gen' => $resolvedCount])));
+
+            return $stub;
+        });
+        (new OperationBusRegistrar)->register($app);
+
+        $bus1 = $app->make(OperationBus::class);
+        $res1 = $bus1->dispatch(self::invocation('content.read', OperationMode::Query), self::execContext());
+        self::assertSame(['gen' => 1], JsonDocuments::array($res1->data));
+
+        $app->forgetScopedInstances();
+
+        $bus2 = $app->make(OperationBus::class);
+        self::assertNotSame($bus1, $bus2);
+        $res2 = $bus2->dispatch(self::invocation('content.read', OperationMode::Query), self::execContext());
+        self::assertSame(['gen' => 2], JsonDocuments::array($res2->data));
+    }
+
     public function test_operation_runtime_bindings_passes_modular_box_topology_to_operation_pipeline(): void
     {
         $statements = [];

@@ -285,6 +285,29 @@ final readonly class SqlIdempotencyStore implements IdempotencyStore
         $scopeId = $scope->scope->workspaceId ?? $scope->scope->accountId;
         $principalKey = $scope->scope->principalKind.':'.$scope->scope->principalId;
 
+        if ($this->connection->getDriverName() === 'pgsql') {
+            $lockKey = 'sys_api_idempotency:'.$scopeHash.':'.$keyHash;
+            $lockRow = $this->connection->selectOne(
+                'SELECT pg_try_advisory_xact_lock(hashtextextended(?, 0)) AS acquired',
+                [$lockKey],
+            );
+            if (! is_object($lockRow) || ! (bool) ($lockRow->acquired ?? false)) {
+                return new IdempotencyAttempt(
+                    disposition: IdempotencyAttempt::InProgress,
+                    scope: $scope,
+                    scopeHash: $scopeHash,
+                    keyHash: $keyHash,
+                    requestFingerprint: $requestFingerprint,
+                    contractHash: $contractHash,
+                    state: 'in_progress',
+                    attempt: 1,
+                    leaseToken: null,
+                    leaseUntil: null,
+                    outcomeJson: null,
+                );
+            }
+        }
+
         $rows = $this->connection->select(
             <<<'SQL'
             INSERT INTO sys_api_idempotency (
@@ -328,7 +351,7 @@ final readonly class SqlIdempotencyStore implements IdempotencyStore
                 keyHash: $keyHash,
                 requestFingerprint: $requestFingerprint,
                 contractHash: $contractHash,
-                state: 'in_progress',
+                state: 'started',
                 attempt: 1,
                 leaseToken: $leaseToken,
                 leaseUntil: $leaseUntil,
@@ -418,7 +441,7 @@ final readonly class SqlIdempotencyStore implements IdempotencyStore
             keyHash: $attempt->keyHash,
             requestFingerprint: $attempt->requestFingerprint,
             contractHash: $attempt->contractHash,
-            state: 'in_progress',
+            state: 'started',
             attempt: $nextAttempt,
             leaseToken: $attempt->leaseToken,
             leaseUntil: $leaseUntil,
@@ -435,16 +458,45 @@ final readonly class SqlIdempotencyStore implements IdempotencyStore
     #[Override]
     public function fail(IdempotencyAttempt $attempt, string $outcomeJson): void
     {
-        $this->terminal($attempt, 500, $outcomeJson);
+        $status = 500;
+        $decoded = JsonCanonical::decodeObject($outcomeJson);
+        if (is_array($decoded) && is_array($decoded['error'] ?? null)) {
+            $rawStatus = $decoded['error']['status'] ?? null;
+            if (is_int($rawStatus) && $rawStatus >= 400 && $rawStatus <= 599) {
+                $status = $rawStatus;
+            }
+        }
+
+        $this->terminal($attempt, $status, $outcomeJson);
     }
 
     #[Override]
-    public function prune(): int
+    public function prune(int $limit = 500): int
     {
+        $cutoff = $this->time($this->now());
+        if ($this->connection->getDriverName() === 'pgsql') {
+            return $this->connection->affectingStatement(
+                <<<'SQL'
+                DELETE FROM sys_api_idempotency
+                WHERE id IN (
+                    SELECT id
+                    FROM sys_api_idempotency
+                    WHERE state = 'completed'
+                      AND expires_at IS NOT NULL
+                      AND expires_at <= ?
+                    ORDER BY expires_at
+                    LIMIT ?
+                    FOR UPDATE SKIP LOCKED
+                )
+                SQL,
+                [$cutoff, max(1, $limit)],
+            );
+        }
+
         return $this->connection->table(self::Table)
             ->where('state', 'completed')
             ->whereNotNull('expires_at')
-            ->where('expires_at', '<=', $this->time($this->now()))
+            ->where('expires_at', '<=', $cutoff)
             ->delete();
     }
 

@@ -7,6 +7,7 @@ namespace Flex\Operations\Invocation\Internal;
 use Flex\Operations\Errors\Enums\OperationsErrorCode;
 use Flex\Operations\Errors\Exceptions\ApiError;
 use Flex\Operations\Validation\Laravel\JsonCanonical;
+use Flex\Operations\Validation\Laravel\SchemaProfile;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
 use Override;
@@ -29,6 +30,9 @@ final class JsonObjectEnvelopeReader implements InputEnvelopeReader
 
         try {
             $body = $request->getContent();
+            if (strlen($body) > SchemaProfile::MAX_PAYLOAD_BYTES) {
+                throw new ApiError(errorCode: OperationsErrorCode::InputEnvelopeInvalid, status: 422, message: 'JSON request body exceeds maximum size.');
+            }
             $input = JsonCanonical::decode(json: $body);
         } catch (InvalidArgumentException) {
             throw new ApiError(errorCode: OperationsErrorCode::InputEnvelopeInvalid, status: 422, message: 'Malformed JSON body.');
