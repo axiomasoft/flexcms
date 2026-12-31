@@ -59,7 +59,7 @@ final class CoreAccessShrinkAndAzGuardTest extends TestCase
         $mapper = new CoreXAccessContextMapper(contextHolder: $holder);
         $scope = $mapper->scope();
         self::assertNotNull($scope);
-        self::assertSame('tenant:01950000-0000-7000-8000-000000000010', $scope->tenant->key());
+        self::assertSame('global', $scope->tenant->key());
         self::assertSame('site:01950000-0000-7000-8000-000000000100', $scope->context->key());
 
         $agent = Principal::aiAgent('01950000-0000-7000-8000-000000000999', 'mcp-editor-bot', '01950000-0000-7000-8000-000000000777');

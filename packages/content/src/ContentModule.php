@@ -6,13 +6,14 @@ namespace Flex\Content;
 
 use Flex\Content\Filament\ContentPanelContribution;
 use Flex\Content\Internal\SchemaSets;
+use Flex\Foundation\Modules\Contracts\WithPermissions;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
 use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Persistence\WithSchema;
 use Packman\Modules\Contracts\Definition\ModuleDefinition;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 
-final class ContentModule extends ModuleDefinition implements WithPanels, WithSchema
+final class ContentModule extends ModuleDefinition implements WithPanels, WithPermissions, WithSchema
 {
     use OwnsSchema;
 
@@ -40,6 +41,18 @@ final class ContentModule extends ModuleDefinition implements WithPanels, WithSc
     public function tablePrefix(): string
     {
         return self::PREFIX;
+    }
+
+    /** @return list<string> */
+    public function permissions(): array
+    {
+        return [
+            'cms.document.read',
+            'cms.document.write',
+            'cms.document.preview',
+            'cms.document.publish',
+            'cms.document.panel',
+        ];
     }
 
     /** @return list<class-string> */

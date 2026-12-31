@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Publication\Internal;
 
 use Flex\Access\Contracts\AccessChecker;
+use Flex\Access\Contracts\AccessDecider;
 use Flex\Content\Documents\Revision;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Publication\Exceptions\PublicationException;
@@ -54,7 +55,10 @@ final class PublicationAuthorizer
         $checker = $this->checker();
         if ($checker instanceof AccessChecker) {
             foreach ($affectedRevisions as $rev) {
-                if (! $checker->canOnRecord($principal, $right, $rev)) {
+                $allowed = $checker instanceof AccessDecider
+                    ? $checker->decide($principal, 'cms.document', $right, $rev)->isAllowed()
+                    : $checker->canOnRecord($principal, $right, $rev);
+                if (! $allowed) {
                     throw new PublicationException(
                         'forbidden',
                         403,

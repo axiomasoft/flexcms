@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Flex\Identity;
 
+use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Identity\Http\StaffPanelRequestGuard;
 use Flex\Identity\Models\Customer;
 use Flex\Identity\Models\StaffUser;
 use Flex\Panels\Contracts\PanelRequestGuard;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
 use Packman\Schema\Laravel\SchemaExtensions;
@@ -22,6 +25,11 @@ final class IdentityServiceProvider extends ServiceProvider
         ]);
 
         $this->app->singleton(PanelRequestGuard::class, StaffPanelRequestGuard::class);
+        $this->app->bindIf(Principal::class, static function (Application $app): Principal {
+            $user = $app->make('auth')->guard()->user();
+
+            return $user instanceof Principal ? $user : throw new AuthenticationException;
+        });
 
         $config = $this->app->make(ConfigRepository::class);
         $defaultConnection = $config->get('database.default');

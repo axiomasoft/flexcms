@@ -21,6 +21,7 @@ use Flex\Access\Laravel\AuthOptions;
 use Flex\Access\Laravel\ScopeResolver;
 use Flex\Access\Principal as AccessPrincipal;
 use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\Contracts\RevocablePrincipal;
 use Illuminate\Database\Eloquent\Builder;
 use NoDiscard;
 use Packman\Attributes\Internal;
@@ -62,7 +63,12 @@ final readonly class PanelAccessChecker implements AccessChecker, AccessDecider,
             return AccessDecision::Deny;
         }
 
-        if ($this->entities instanceof EntityRegistry && ! $this->entities->has($entityKey)) {
+        if ($p instanceof RevocablePrincipal && ! $p->mayAct()) {
+            return AccessDecision::Deny;
+        }
+
+        $key = $this->permission($entityKey, $action);
+        if (! $key instanceof PermissionKey) {
             return AccessDecision::NotFound;
         }
 
@@ -75,18 +81,13 @@ final readonly class PanelAccessChecker implements AccessChecker, AccessDecider,
             return AccessDecision::NotFound;
         }
 
-        $permission = $entityKey.'.'.$action;
-        if ($p instanceof AccessPrincipal && ! $p->hasAbility($permission)) {
+        if ($p instanceof AccessPrincipal && ! $p->hasAbility($key->local())) {
             return AccessDecision::Deny;
         }
 
-        $panelId = $this->options->policyPanels[$permission] ?? $this->options->panel;
-        $subject = $this->contexts->subject($p);
-        $request = AccessRequest::for($subject, PermissionKey::of($panelId, $permission))->inScope($scope, $record);
+        $request = AccessRequest::for($this->contexts->subject($p), $key)->inScope($scope, $record);
 
-        $panel = $this->authorization->panel($panelId);
-
-        return $panel->decide($request)->allowed() ? AccessDecision::Allow : AccessDecision::Deny;
+        return $this->authorization->panel($key->panel())->decide($request)->allowed() ? AccessDecision::Allow : AccessDecision::Deny;
     }
 
     public function apply(Builder $q, Principal $p, string $entityKey, string $action, ?RecordContext $ctx = null): Builder
@@ -94,26 +95,42 @@ final readonly class PanelAccessChecker implements AccessChecker, AccessDecider,
         $entity = $this->entities?->forModel($q->getModel()::class);
         $scope = (! $this->entities instanceof EntityRegistry || $entity?->handle === $entityKey) ? $this->contexts->scope($ctx) : null;
 
-        if (! $scope instanceof AccessScope) {
+        $key = $this->permission($entityKey, $action);
+        if (! $scope instanceof AccessScope || ! $key instanceof PermissionKey) {
             $q->getQuery()->whereRaw('1 = 0');
 
             return $q;
         }
 
-        $permission = $entityKey.'.'.$action;
-        $panelId = $this->options->policyPanels[$permission] ?? $this->options->panel;
-        $panel = $this->authorization->panel($panelId);
+        $panel = $this->authorization->panel($key->panel());
 
         try {
             return $panel->visibility()->visibleTo(
                 $panel->definition(),
                 $q,
                 $this->contexts->subject($p),
-                PermissionKey::of($panelId, $permission)->full(),
+                $key->full(),
                 $scope,
             );
         } catch (VisibilityNotSupportedException $exception) {
             throw new ExactVisibilityUnavailable(reason: $exception->reason, component: $exception->component, previous: $exception);
         }
+    }
+
+    /**
+     * Finds the declared permission: modules publish `{entity}.{action}`, or an area
+     * permission such as `forms.read` that callers pass as the action.
+     */
+    private function permission(string $entityKey, string $action): ?PermissionKey
+    {
+        foreach (str_contains($action, '.') ? [$entityKey.'.'.$action, $action] : [$entityKey.'.'.$action] as $local) {
+            $panelId = $this->options->policyPanels[$local] ?? $this->options->panel;
+            $key = PermissionKey::of($panelId, $local);
+            if ($this->authorization->panel($panelId)->catalog()->has($key)) {
+                return $key;
+            }
+        }
+
+        return null;
     }
 }

@@ -27,7 +27,7 @@ final class SubmissionResource extends Resource
 
     protected static ?string $slug = 'submissions';
 
-    protected static ?string $azguardKey = 'submissions';
+    protected static ?string $azguardKey = 'form-submissions';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedInboxArrowDown;
 

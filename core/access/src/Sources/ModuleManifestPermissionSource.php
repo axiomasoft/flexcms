@@ -9,6 +9,7 @@ use AzGuard\Contracts\Sources\ProvidesPermissions;
 use AzGuard\Kernel\Decision\PermissionAuthority;
 use AzGuard\Kernel\Identity\TenantRef;
 use AzGuard\Panels\Panel;
+use Closure;
 use Flex\Foundation\Modules\Contracts\WithPermissions;
 
 /**
@@ -17,10 +18,10 @@ use Flex\Foundation\Modules\Contracts\WithPermissions;
 final readonly class ModuleManifestPermissionSource implements ProvidesPermissions
 {
     /**
-     * @param  list<WithPermissions>  $modules
+     * @param  list<WithPermissions>|Closure(): list<WithPermissions>  $modules  A closure defers reading the module registry until the catalog is built.
      */
     public function __construct(
-        private array $modules = [],
+        private array|Closure $modules = [],
         private string $sourceId = 'corex-modules',
     ) {}
 
@@ -41,7 +42,7 @@ final readonly class ModuleManifestPermissionSource implements ProvidesPermissio
     {
         $seen = [];
 
-        foreach ($this->modules as $module) {
+        foreach ($this->modules instanceof Closure ? ($this->modules)() : $this->modules as $module) {
             foreach ($module->permissions() as $entry) {
                 if (is_string($entry)) {
                     $key = $entry;

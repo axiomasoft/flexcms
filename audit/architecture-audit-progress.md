@@ -3,18 +3,18 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** `core/extensions`
+**Next node:** request context wiring (A-01), then `core/tenancy`
 
 ## Coverage
 
 | Domain | Package | Status | Inspected entrypoints / symbols | Verdict | Commits |
 |---|---|---|---|---|---|
-| 1 | core/panels | audited | `NavigationRegistry`, `SlotRegistry`, `PanelContributionRegistry`, `NavTarget`, `ScopesToActiveScope`, `FlexGlobalSearchProvider`, `SettingsFormRegistry`, `AppPlacementRegistry` | improved | D1-A |
-| 1 | core/admin-kit | audited | `FormSlotCoordinator`, `AdminKitServiceProvider`, `AdminAssetRegistry`, `JsonSchemaSettingsForm`, `FlexPage`/`FlexResource`, `Make*Command` | improved | D1-A |
-| 1 | core/sdk | audited | `OperationContext`, `Attributes/*`, `Settings/*`, `Entity/*`, `Access/*` | backlog-logged | D1-A |
-| 1 | core/extensions | in_progress | `ExtensionResource`, `ApplyPackage`, `ClaimRequest`, `PackageStore`, `Access`, `HandlerPolicy` | improved | D1-A |
-| 2 | core/access | pending | | | |
-| 2 | core/identity | pending | | | |
+| 1 | core/panels | audited | `NavigationRegistry`, `SlotRegistry`, `PanelContributionRegistry`, `NavTarget`, `ScopesToActiveScope`, `FlexGlobalSearchProvider`, `SettingsFormRegistry`, `AppPlacementRegistry` | improved | 3ca971b3 |
+| 1 | core/admin-kit | audited | `FormSlotCoordinator`, `AdminKitServiceProvider`, `AdminAssetRegistry`, `JsonSchemaSettingsForm`, `FlexPage`/`FlexResource`, `Make*Command` | improved | 3ca971b3 |
+| 1 | core/sdk | audited | `OperationContext`, `Attributes/*`, `Settings/*`, `Entity/*`, `Access/*` | backlog-logged | 3ca971b3 |
+| 1 | core/extensions | audited | `ApplyPackage`, `ClaimRequest`, `RequestInstall`, `DisablePackage`, `PackageStore`, `ReadGrant`, `Access`, `HandlerPolicy`, `EnsureHandler`, `RunRequests` | improved, backlog-logged | 3ca971b3, D2-A |
+| 2 | core/access | audited | `PanelAccessChecker`, `CoreXAccessContextMapper`, `ModuleManifestPermissionSource`, `ScopedFieldPolicy`, `Principal`, `AuthOptions` | improved | D2-A |
+| 2 | core/identity | audited | `StaffUser`, `Customer`, `AdminAzGuardPanelProvider`, `StaffPanelRequestGuard`, `IdentityServiceProvider` | improved | D2-A |
 | 2 | core/tenancy | pending | | | |
 | 2 | core/trust | pending | | | |
 | 3 | core/custom-fields | pending | | | |
@@ -44,11 +44,14 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - **Two ambient context channels.** `ExecutionContextRunner`/`ContextStateHolder` versus the container-bound `ExecutionContext`. See backlog A-01.
 - **Per-request registry feeding worker-lifetime registries.** `PanelContributionRegistry` is flushed by Octane, its targets are not, so every feed must be idempotent by key.
 
+- **Test doubles hide wiring.** Every suite stubbed `AccessChecker`, so nobody saw that the real one denied everything. Each core port needs one test on the assembled app.
+- **Nullable constructor defaults.** The container passes `null` for an unbound `?Foo $foo = null` even when `Foo` is instantiable. Make a needed dependency non-null.
+
 ## Audit log
 
 ### Domain 1
 
-**core/panels, core/admin-kit** (D1-A)
+**core/panels, core/admin-kit** (3ca971b3)
 - Fixed: contributed `navItems` never reached Filament; slot `permission`, module feature and `panels` were ignored; slots were appended again on every Octane request; scoping failed open; resource nav targets passed parameters into Filament's `name` argument.
 - Sound: `AdminAssetRegistry` (path safety, atomic publish, SRI), `WorkerStateRegistry`, `UsePanelSessionCookie` under Octane, `JsonSchemaSettingsForm` secret handling, `NavigationRegistry` topological sort, `SearchProviderRegistry`, `AppPlacementRegistry`.
 
@@ -56,6 +59,21 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Sound: validating readonly value objects, zero I/O, `OperationContext` boundary validation, `#[Operation]` invariants (a mutation must declare idempotency).
 - Logged: about 28 public symbols have no consumer in `core/`, `packages/` or `app/`, and there are three parallel settings-level models (A-02).
 
-**core/extensions** (partial)
+**core/extensions**
 - Fixed: `ExtensionResource` listed packages of every installation.
+- Fixed: `Access` accepted staff through its own identity mapping and used `core/identity` without declaring it.
+- Logged: the worker cannot complete any request (R-07); environment reads in `PackageStore` (R-08).
 - Sound: lease CAS and fencing in `ClaimRequest`, digest and signature verification, DDL rejection, atomic store writes in `PackageStore`.
+
+### Domain 2
+
+**core/access, core/identity** (D2-A)
+- Fixed: in the assembled app the real `AccessChecker` denied every operation, for five independent reasons:
+  1. it required an entry in the Packman entity registry, which compiles to zero entities;
+  2. permissions declared by modules never reached the AzGuard catalog, and content, publication and media declared none;
+  3. `StaffUser` was not a `Principal`;
+  4. staff grants are stored under `staff_user` but were looked up under `staff` or `user`;
+  5. without tenant isolation, grants are stored under the global tenant but were looked up under the installation id.
+- Fixed: deactivated staff are denied at the access decision, on every channel (`RevocablePrincipal`).
+- Guarded by `tests/Feature/Access/AssembledAuthorizationTest.php` (real catalog, real grants, PostgreSQL).
+- Sound: guests denied first, API key abilities intersected with grants, AI agents require a delegating user, staff and customer guards and cookies kept apart, `AuthOptions` validation, scoped container lifetimes under Octane.

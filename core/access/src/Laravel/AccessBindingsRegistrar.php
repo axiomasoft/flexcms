@@ -14,6 +14,9 @@ use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\TenancyManager;
 use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
 use Flex\Foundation\Data\Contracts\FieldUsePolicy;
+use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
+use Flex\Foundation\Modules\Contracts\WithPermissions;
+use Flex\Foundation\Modules\Discovery\ModuleDiscoverer;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Override;
@@ -36,7 +39,9 @@ final class AccessBindingsRegistrar implements PackageRegistrar
             contextHolder: $app->bound(ContextStateHolder::class) ? $app->make(ContextStateHolder::class) : null,
         ));
 
-        $app->scoped(ModuleManifestPermissionSource::class);
+        $app->scoped(ModuleManifestPermissionSource::class, static fn (Application $app): ModuleManifestPermissionSource => new ModuleManifestPermissionSource(
+            static fn (): array => self::modulesWithPermissions($app),
+        ));
 
         $app->scoped(ScopedFieldPolicy::class);
         $app->alias(ScopedFieldPolicy::class, DataScopeAuthorizer::class);
@@ -46,6 +51,20 @@ final class AccessBindingsRegistrar implements PackageRegistrar
         $app->alias(PanelAccessChecker::class, AccessChecker::class);
         $app->alias(PanelAccessChecker::class, AccessDecider::class);
         $app->alias(PanelAccessChecker::class, ScopeResolver::class);
+    }
+
+    /** @return list<WithPermissions> */
+    private static function modulesWithPermissions(Application $app): array
+    {
+        $compiled = $app->make(CompiledRegistryStore::class);
+        $modules = [];
+        foreach ($compiled->exists() ? $compiled->load()->modules : $app->make(ModuleDiscoverer::class)->discover() as $descriptor) {
+            if (is_a($descriptor->class, WithPermissions::class, true)) {
+                $modules[] = new $descriptor->class;
+            }
+        }
+
+        return $modules;
     }
 
     #[Override]

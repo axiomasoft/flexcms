@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Access\Access\Internal;
 
+use AzGuard\Contracts\Subjects\AzGuardSubject;
 use AzGuard\Kernel\Identity\AccessScope;
 use AzGuard\Kernel\Identity\AssignmentScopeRef;
 use AzGuard\Kernel\Identity\SubjectRef;
@@ -18,6 +19,7 @@ use Flex\Foundation\Context\Data\TenantContext;
 use Flex\Foundation\Context\Data\WorkspaceRef;
 use Flex\Foundation\Context\ExecutionContext;
 use Packman\Attributes\Internal;
+use Tenant\Enums\IsolationMode;
 
 /** @internal Maps trusted CoreX identity and ExecutionContext into AzGuard references. */
 #[Internal]
@@ -31,7 +33,11 @@ final readonly class CoreXAccessContextMapper
     public function subject(Principal $principal): SubjectRef
     {
         if ($principal instanceof AccessPrincipal) {
-            return SubjectRef::of($principal->kind->value, $principal->id);
+            return SubjectRef::of($principal->kind->subjectType(), $principal->id);
+        }
+
+        if ($principal instanceof AzGuardSubject) {
+            return $principal->azguardRef();
         }
 
         if ($principal instanceof GuestPrincipal) {
@@ -45,7 +51,10 @@ final readonly class CoreXAccessContextMapper
     {
         $exec = $this->contextHolder?->current();
         if ($exec instanceof ExecutionContext) {
-            $tenant = TenantRef::of('tenant', $exec->tenantId);
+            // Without tenant isolation grants are stored under the global tenant, as in the boxed branch below.
+            $tenant = $exec->isolationMode === IsolationMode::Single
+                ? TenantRef::global()
+                : TenantRef::of('tenant', $exec->tenantId);
             $assignment = $context instanceof RecordContext
                 ? AssignmentScopeRef::of($context->type, $context->id)
                 : AssignmentScopeRef::of($exec->scope->scopeType, $exec->scope->scopeId);

@@ -27,6 +27,12 @@ enum PrincipalKind: string
         };
     }
 
+    /** Subject type that AzGuard grants are stored under; staff grants belong to the `staff_user` model. */
+    public function subjectType(): string
+    {
+        return $this === self::Staff ? 'staff_user' : $this->value;
+    }
+
     /** @return list<string> */
     public function allowedChannels(): array
     {
