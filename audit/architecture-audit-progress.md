@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** none, all domains audited. Start with the P0 items in the backlog: R-27, R-13, R-12, R-10, R-09, R-07.
+**Next node:** none, all domains audited. Start with the P0 items in the backlog: R-29, R-13, R-12, R-10, R-09, R-07.
 
 ## Coverage
 
@@ -156,4 +156,5 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Fixed (A-04, dc968761): nothing provided the host profile, so no database could be installed or migrated. The release build now records it, and hosts verify it by digest.
 - Fixed on the way: Packman loaded its migrations on its own beside the pinned schema; the grant tables were created on a second connection, which the executor rejects; an index rebuilt inside one migration counted as a duplicate; the default site step wrote a column that does not exist.
 - Incompatible schema changes now need a reviewed entry in `config/platform/approved-compatibility.json`, bound to the hash of the migration.
-- Logged: central module sets cannot be installed (R-27); the release pipeline does not build the profile yet (R-28); the full installer is unproven (R-29); stale caches shared between releases (R-22); duplicate topology and app id settings (R-23).
+- Fixed (R-27): module sets declared as central could not be installed. The audit log table was one of them, so every permission grant failed on an installed release.
+- Logged: the release pipeline does not build the profile yet (R-28); the full installer is unproven (R-29); stale caches shared between releases (R-22); duplicate topology and app id settings (R-23).

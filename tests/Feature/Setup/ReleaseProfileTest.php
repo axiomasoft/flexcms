@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Setup;
 
+use AzGuard\AzGuard;
+use AzGuard\Kernel\Identity\AssignmentScopeRef;
+use Flex\Identity\Models\StaffUser;
 use Flex\Setup\Contracts\ProfileRuntimeContext;
 use Flex\Setup\Contracts\SiteDirectoryPort;
 use Flex\Setup\InstallFailure;
@@ -75,8 +78,18 @@ final class ReleaseProfileTest extends TestCase
         }
 
         $sites = $this->app->make(SiteDirectoryPort::class);
-        $sites->ensureDefaultSite((string) Str::uuid7(), (string) Str::uuid7(), (string) Str::uuid7(), 'example.test');
+        $installation = (string) Str::uuid7();
+        $site = (string) Str::uuid7();
+        $sites->ensureDefaultSite($installation, $site, (string) Str::uuid7(), 'example.test');
         self::assertTrue($sites->verifyDefaultSite('example.test'));
+
+        $staff = StaffUser::query()->create(['id' => (string) Str::uuid7(), 'installation_id' => $installation, 'email' => 'admin@example.test', 'name' => 'Admin', 'is_active' => true]);
+        $this->app->make(AzGuard::class)->panel('admin')->for($staff)->grantPermission('cms.document.write', on: AssignmentScopeRef::of('site', $site));
+        self::assertSame(1, DB::table('azg_audit_log')->count(), 'a grant is journaled');
+        $installed = DB::table('mod_records')->where('record_type', 'table')->distinct()->pluck('module_name')->all();
+        foreach (['azguard-audit', 'chatom-attachments', 'chatom-poll', 'chatom-webhooks'] as $module) {
+            self::assertContains('axiomasoft/'.$module, $installed);
+        }
 
         DB::connection('pgsql')->statement('ALTER TABLE site_sites ADD COLUMN drifted text');
         self::assertFalse($this->schema('compare', 'pgsql')['matches'] ?? null);

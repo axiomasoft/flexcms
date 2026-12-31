@@ -173,12 +173,12 @@ Standard verification (`QA`): `composer analyse && composer lint:check && compos
 - **Target:** each provider registers its stateful services with the existing worker state registry; the config lists only that registry.
 - **Verify:** `composer test:octane`
 
-### R-27 (P0) Central module schema sets cannot be installed
-- **Affected:** Packman module records, `core/schema` scope order, five vendor sets: `azguard-audit`, `chatom-attachments`, `chatom-forum`, `chatom-poll`, `chatom-webhooks`.
-- **Facts:** these sets run in the central scope and register their tables in `mod_records`. That table belongs to the tenant scope, which runs later, so each set fails on an empty database. `flex:release:profile` leaves them out, prints a warning and lists them as `omittedSets`; an installed release has no such tables.
-- **Risk:** the AzGuard audit log table is missing. Check whether a grant fails without it, the first administrator's grant included.
-- **Change:** create `mod_records` in the central platform scope, upstream in Packman, or declare the five sets as tenant scope upstream.
-- **Accept:** `omittedSets` is empty and `ReleaseProfileTest` still passes.
+### R-27 (done) Central module schema sets cannot be installed
+- **Confirmed:** AzGuard writes its audit row in the same transaction as the grant, so on an installed release every grant failed with `relation "azg_audit_log" does not exist`.
+- **Cause:** module migrations record their tables in `mod_records`, which the tenant scope creates, and the central scope runs first.
+- **Done:** `TenantModuleSchemaSets` installs module sets that packages declare as central in the tenant scope; the scope order is unchanged. `config/azguard.php` keeps grants and their audit log in one scope.
+- **Verified:** `ReleaseProfileTest` installs every registered set, grants a permission and finds its audit row.
+- **Limit:** FlexCMS installs both scopes into one database. If they are ever split, the chat add-on tables would be separated from the Chatom core tables; that needs `mod_records` in the central scope, upstream in Packman.
 
 ### R-28 (P1) Build the release profile in the release pipeline
 - **Affected:** `tools/release/*`, CI, `config/platform/schema-map.json`, `core/setup/src/ReleaseFiles.php`.
@@ -186,9 +186,10 @@ Standard verification (`QA`): `composer analyse && composer lint:check && compos
 - **Change:** run `flex:release:profile` with two empty PostgreSQL databases before the archive is built, ship its three files, then remove the old map and its readers.
 - **Accept:** a built archive installs its schema with `flex:schema` and no file from `config/platform/schema-map.json` is read.
 
-### R-29 (P1) Prove the whole installer on an assembled release
+### R-29 (P0) Prove the whole installer on an assembled release
 - **Affected:** `bootstrapper`, `core/setup`.
 - **Facts:** the schema step and the default site step are tested; the other steps (secrets, roles, first administrator, publication, probes) have not run together since the packages were restructured.
+- **Known faults, from reading `RunInstall`:** the administrator is created without `installation_id`, which is a required column; the module step expects a `flexcms/site` row in `mod_modules`, and its own action does not write one. The administrator also gets no role (R-10).
 - **Accept:** one test takes a built archive and two empty databases to `ready: true`.
 
 ## Architectural Proposals (Needs Decision)
@@ -216,7 +217,7 @@ Standard verification (`QA`): `composer analyse && composer lint:check && compos
 - **Decision:** signed release profile. The signed release manifest already pins `bootstrap/plan.json` (`packageSetDigest`), so that file is the profile; there is no second signature.
 - **Done:** `flex:release:profile {release}` records the schema on two empty databases and writes `plan.json`, `registry.json` and `schema-map.json`. `ReleaseProfile` checks the file against `PROFILE_PLAN_SHA256`; production refuses a profile without that digest.
 - **Verified:** build, then `apply` and `compare` on two other empty databases report `matches: true` (`tests/Feature/Setup/ReleaseProfileTest.php`).
-- **Follow-ups:** R-27, R-28, R-29.
+- **Follow-ups:** R-28, R-29.
 
 ### A-05 (P1) Decide which platform packages the default CMS composition contains
 - **Affected:** `bootstrap/providers.php`, `packages/forms`, `packages/publication`, editions.

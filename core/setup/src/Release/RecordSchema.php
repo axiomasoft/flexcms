@@ -27,12 +27,6 @@ use Packman\Schema\Enums\SchemaScope;
  */
 final readonly class RecordSchema
 {
-    /**
-     * Modules register their tables in `mod_records`, which belongs to the tenant scope and therefore does
-     * not exist yet while the central scope runs.
-     */
-    private const string UNSUPPORTED_BUCKET = 'central:module';
-
     public const array CONNECTIONS = ['control' => 'control', 'app' => 'pgsql'];
 
     public function __construct(
@@ -47,7 +41,7 @@ final readonly class RecordSchema
 
     /**
      * @param  array<string, array{sha256: string, codes: list<string>}>  $approvals  Reviewed incompatible changes by migration.
-     * @return array<string, mixed> A schema map with one profile. `omittedSets` lists the sets it cannot install.
+     * @return array<string, mixed> A schema map with one profile.
      *
      * @throws SchemaPlanException
      */
@@ -90,7 +84,6 @@ final readonly class RecordSchema
                 'packageTablePrefixes' => array_filter($prefixes),
                 'connections' => $connections,
                 'sets' => $sets,
-                'omittedSets' => $this->omitted(),
             ]],
             'catalogBaselines' => $baselines,
         ];
@@ -125,7 +118,7 @@ final readonly class RecordSchema
                 }
             }
             foreach (PlanSchema::CANONICAL_BUCKET_ORDER as $bucket) {
-                if (! isset($buckets[$bucket]) || $bucket === self::UNSUPPORTED_BUCKET) {
+                if (! isset($buckets[$bucket])) {
                     continue;
                 }
                 $ids = array_keys($buckets[$bucket]);
@@ -223,20 +216,6 @@ final readonly class RecordSchema
         if (! $diff->matches) {
             throw new SchemaPlanException('recorded_schema_mismatch', "The recorded '{$connection}' schema does not verify.", ['difference' => $diff->firstDifference]);
         }
-    }
-
-    /** @return list<string> */
-    public function omitted(): array
-    {
-        $ids = [];
-        foreach ($this->sets->all() as $set) {
-            if ($set->scope->value.':'.$set->lifecycle->value === self::UNSUPPORTED_BUCKET) {
-                $ids[] = $set->id();
-            }
-        }
-        sort($ids, SORT_STRING);
-
-        return $ids;
     }
 
     private function assertEmpty(Connection $db): void

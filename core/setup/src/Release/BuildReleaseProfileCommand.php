@@ -64,12 +64,9 @@ final class BuildReleaseProfileCommand extends Command
 
         $digest = hash('sha256', $plan);
         if ($this->option('json') === true) {
-            $this->line(json_encode(['ok' => true, 'release' => $release, 'profile' => $profile, 'digest' => $digest, 'modules' => count($modules), 'omittedSets' => $schema->omitted()], JSON_THROW_ON_ERROR));
+            $this->line(json_encode(['ok' => true, 'release' => $release, 'profile' => $profile, 'digest' => $digest, 'modules' => count($modules)], JSON_THROW_ON_ERROR));
         } else {
             $this->info("Release profile {$profile}/{$release} written. PROFILE_PLAN_SHA256={$digest}");
-            if ($schema->omitted() !== []) {
-                $this->warn('Not part of this release, because central modules cannot be registered yet: '.implode(', ', $schema->omitted()));
-            }
         }
 
         return self::SUCCESS;
