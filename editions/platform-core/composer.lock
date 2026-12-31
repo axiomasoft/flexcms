@@ -2602,9 +2602,9 @@
             "description": "CoreX authorization, record visibility, role matrices and direct grants on AzGuard.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/d86b8efe4ca8ac4059551d62c86313bc8d4bb88eaf0fea7dd9ea20f17b6c0490.zip",
+                "url": "file:///dist/d58f4a7ad4e1a8b0de2ce4d86a60bbb24bce86a56da88a4a1f901bdcae9a40f5.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "a90b7e15a51c7ab4cf2bef93ef245d0e763ddb78"
+                "shasum": "b599aff6ec8ee9cbd9f3f81777f1aea759a7df35"
             },
             "extra": {
                 "laravel": {
@@ -2690,9 +2690,9 @@
             "description": "Filament 5 and Livewire 4 AdminKit layer with SRI HEAD_END assets, MediaPickerField, JsonSchemaSettingsForm, and FormSlotCoordinator.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/af7ad41728b74fe456adbb72f68557dc58b5aae02e5515f2eb357fc07fbc82b3.zip",
+                "url": "file:///dist/6505b0e6058b72c437a6219a1b1b22a60ac7188ccdc38b084eeac73cd2f36460.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "22aa83156204a43ba2c86fee87734593e5921ea3"
+                "shasum": "9a2f6f3eead0727041cc795b3c416a47428417fc"
             },
             "extra": {
                 "laravel": {
@@ -2712,19 +2712,20 @@
             ],
             "name": "flexcms/admin-kit",
             "require": {
-                "php": ">=8.5 <8.7",
                 "axiomasoft/azguard-filament": "^2.0",
                 "axiomasoft/packman-filament": "^0.1",
                 "filament/filament": "^5.0",
                 "flexcms/dam": "^2.0",
                 "flexcms/foundation": "^2.0",
+                "flexcms/kernel": "^2.0",
                 "flexcms/panels": "^2.0",
                 "flexcms/sdk": "^2.0",
                 "illuminate/console": "^13.0",
                 "illuminate/contracts": "^13.0",
                 "illuminate/support": "^13.0",
                 "illuminate/view": "^13.0",
-                "livewire/livewire": "^4.0"
+                "livewire/livewire": "^4.0",
+                "php": ">=8.5 <8.7"
             },
             "type": "library",
             "version": "2.0.0"
@@ -2738,9 +2739,9 @@
             "description": "Tenant-scoped private media lifecycle primitives for CoreX.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/f96faea80dd6ca43dea21512d0254083927f0c565100541c3c760c1d2d9fe7a7.zip",
+                "url": "file:///dist/f19d31e28cbab1bd182ae72d2b10a3817d5affd53cc9f3966616ba9aba30de6d.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "17a8b1ed2b85518c0ea8c5b254eef3324c709552"
+                "shasum": "41d8fec0be80bac600d0f8cb63fdfab87a78eb01"
             },
             "extra": {
                 "laravel": {
@@ -2786,16 +2787,18 @@
             ],
             "name": "flexcms/dam",
             "require": {
-                "php": ">=8.5 <8.7",
-                "flexcms/foundation": "^2.0",
-                "enshrined/svg-sanitize": "^1.1.1",
-                "laravel/framework": "^13.0",
-                "psr/clock": "^1.0",
                 "axiomasoft/packman": "^0.1",
                 "axiomasoft/packman-modules": "^0.1.1",
                 "axiomasoft/packman-schema": "^0.1",
                 "axiomasoft/vaulter-core": "^1.0",
-                "axiomasoft/vaulter-media": "^1.0"
+                "axiomasoft/vaulter-media": "^1.0",
+                "enshrined/svg-sanitize": "^1.1.1",
+                "flexcms/foundation": "^2.0",
+                "flexcms/kernel": "^2.0",
+                "laravel/framework": "^13.0",
+                "php": ">=8.5 <8.7",
+                "psr/clock": "^1.0",
+                "flexcms/access": "^2.0"
             },
             "require-dev": {
                 "ext-pdo": "*",
@@ -2826,9 +2829,9 @@
             "description": "CoreX application foundation \u2014 tenant context, settings, audit and messaging on Packman modules and schema.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/9b9cf72c30eacfa5848e7f6ce8c8299ff50904eb78fb1e023a811c0480c1516c.zip",
+                "url": "file:///dist/0609111db2004148868f819a8ea78593d992c91e6f172c574a0521176ff6bb63.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "3958ffeb2d9bbb4353b608ef8fe226dd210a718c"
+                "shasum": "3e3fa14b4ac6f62059a8de9315b1de793665db0e"
             },
             "extra": {
                 "laravel": {
@@ -2907,9 +2910,9 @@
                 "psr/clock": "^1.0",
                 "axiomasoft/packman": "^0.1",
                 "axiomasoft/packman-modules": "^0.1.1",
-                "axiomasoft/packman-plugins": "^0.1",
                 "axiomasoft/packman-schema": "^0.1",
-                "axiomasoft/tenant": "^1.0"
+                "axiomasoft/tenant": "^1.0",
+                "flexcms/sdk": "^2.0"
             },
             "require-dev": {
                 "ext-pdo": "*",
@@ -2952,9 +2955,9 @@
             "description": "Product-neutral platform kernel providing scope descriptors, single-RTT tenant SQL transactions, migration and local port guards, declarative state machines, event/port contracts, ltree codec, and zero-float money arithmetic.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/91277068ad506cbe9941bfb08323a8574f432ff5048b76cf988646d21806c168.zip",
+                "url": "file:///dist/56173cad76eb537b8c945ba1f6c82ca8effbfe15f581a82a5b5b05e1736f2268.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "f976f50e373431110fa9c98c574a0a280a29b8e2"
+                "shasum": "3266696060468bebd97bc01dc2f249bb06f41f63"
             },
             "extra": {
                 "flexcms": {
@@ -2989,9 +2992,9 @@
             "description": "Opt-in module operation dispatch, trusted context contracts and OpenAPI projection for Laravel.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/9e78c9ccbcdc753ceb7468f5c1bc2268eca6b51b1d7965674cbe6f8e6e79e56f.zip",
+                "url": "file:///dist/ab0baae3a34deab1ea9cc5a895dc27f65ab89688def6305caf5a30f1f801cc98.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "8dd61013466e263702535787f7d8ecdab73d38a3"
+                "shasum": "c04455fc5648bc3800a125f3ec298fb597b151da"
             },
             "extra": {
                 "branch-alias": {
@@ -3033,10 +3036,13 @@
             ],
             "name": "flexcms/operations",
             "require": {
+                "axiomasoft/packman": "^0.1",
+                "axiomasoft/packman-modules": "^0.1.1",
+                "axiomasoft/packman-schema": "^0.1",
                 "ext-filter": "*",
                 "ext-mbstring": "*",
-                "php": ">=8.5 <8.7",
                 "flexcms/foundation": "^2.0",
+                "flexcms/kernel": "^2.0",
                 "illuminate/auth": "^13.0",
                 "illuminate/console": "^13.0",
                 "illuminate/contracts": "^13.0",
@@ -3044,11 +3050,12 @@
                 "illuminate/http": "^13.0",
                 "illuminate/support": "^13.0",
                 "illuminate/validation": "^13.0",
+                "php": ">=8.5 <8.7",
                 "psr/clock": "^1.0",
                 "symfony/http-kernel": "^7.2|^8.0",
-                "axiomasoft/packman": "^0.1",
-                "axiomasoft/packman-modules": "^0.1.1",
-                "axiomasoft/packman-schema": "^0.1"
+                "flexcms/access": "^2.0",
+                "flexcms/sdk": "^2.0",
+                "flexcms/wire": "^2.0"
             },
             "require-dev": {
                 "ext-curl": "*",
@@ -3117,9 +3124,9 @@
             "description": "Trusted CoreX context integration for Packman panels and saved views.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/ebc83ce0f9900ffdc0e870fcf6d3e933da4d35449f6a5a9d16936e0b123c7f49.zip",
+                "url": "file:///dist/fbfcb968af332131094daddb4b9c4d53489d4f984b63292c584a58aa4187bd9f.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "6e0ecf9ac3e4de6236ece150c8a2411e087c22b8"
+                "shasum": "5b8c8722687873f80e39ae51009412f8655139a1"
             },
             "extra": {
                 "laravel": {
@@ -3152,6 +3159,7 @@
                 "php": ">=8.5 <8.7",
                 "ext-filter": "*",
                 "flexcms/foundation": "^2.0",
+                "flexcms/kernel": "^2.0",
                 "flexcms/sdk": "^2.0",
                 "axiomasoft/packman": "^0.1",
                 "axiomasoft/packman-panels": "^0.1",
@@ -3180,9 +3188,9 @@
             "description": "Unified Laravel runtime bootstrap, AppDescriptor registry, topology compiler, and three-phase operation pipeline.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/9983a703b2d43d2bef0435a145b82086dee22d9ee7623e13eec3fd5a7c8e6932.zip",
+                "url": "file:///dist/d1a9e52192b3bc2a2e4a2f25bc565f04b4c4452bbf10439634cb4456beb987c9.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "25d9c09011c35457b17c9b64951bc7ed392ac3f9"
+                "shasum": "08826b57bfbb6c26180206c3c6a5e6d1aba6d745"
             },
             "extra": {
                 "laravel": {
@@ -3274,12 +3282,12 @@
                     "Flex\\Sdk\\": "src/"
                 }
             },
-            "description": "Ring-1 zero-I/O platform SDK: ModuleContract, operation attributes, scalar OperationContext, ltree codec, settings hierarchies, placements, and pure value objects.",
+            "description": "Ring-1 zero-I/O platform SDK: WithPlacements facet, operation attributes, scalar OperationContext, ltree codec, settings hierarchies, placements, and pure value objects.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/5a623aabe2f79a14bec1f2b4f2fb48f152446f07420e49aab8bc5e351e6a5ac0.zip",
+                "url": "file:///dist/946c4566811e99c4b76ed26cbe0a5c95957c6640348850c52f85651700a680d9.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "36a25d7092a7ff1b356f4fa227044ea1aec86eca"
+                "shasum": "892524dc55abfef521fb2dcd430561a11cbbf18c"
             },
             "extra": {
                 "flexcms": {
