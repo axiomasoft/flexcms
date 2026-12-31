@@ -117,6 +117,25 @@ final class MediaPublicStaticContractTest extends MediaTestCase
         self::assertSame(404, $foreignResp->getStatusCode());
         self::assertSame('', $foreignResp->getContent());
 
+        // Invalid or mismatched non-converted versions MUST return 404 (never poison immutable cache).
+        self::assertSame(404, $controller->servePublic(Request::create('/media/p/s1/'.$publicAsset->shortId.'/v1abc-'.$specHash.'/logo-400w.svg'), 's1', $publicAsset->shortId, '1abc', $specHash, 'logo-400w.svg')->getStatusCode());
+        self::assertSame(404, $controller->servePublic(Request::create('/media/p/s1/'.$publicAsset->shortId.'/v0-'.$specHash.'/logo-400w.svg'), 's1', $publicAsset->shortId, '0', $specHash, 'logo-400w.svg')->getStatusCode());
+        self::assertSame(404, $controller->servePublic(Request::create('/media/p/s1/'.$publicAsset->shortId.'/v999-'.$specHash.'/logo-400w.svg'), 's1', $publicAsset->shortId, '999', $specHash, 'logo-400w.svg')->getStatusCode());
+
+        // Alias supports weak ETag / 304 without `immutable`, and returns 410 once revoked.
+        $aliasOk = $controller->serveAlias(Request::create('/files/s1/'.$publicAsset->slug.'.svg'), 's1', $publicAsset->slug.'.svg');
+        self::assertSame(200, $aliasOk->getStatusCode());
+        $aliasEtag = (string) $aliasOk->headers->get('ETag');
+        self::assertStringStartsWith('W/"alias-', $aliasEtag);
+        self::assertStringNotContainsString('immutable', strtolower((string) $aliasOk->headers->get('Cache-Control')));
+
+        $alias304Req = Request::create('/files/s1/'.$publicAsset->slug.'.svg');
+        $alias304Req->headers->set('If-None-Match', $aliasEtag);
+        self::assertSame(304, $controller->serveAlias($alias304Req, 's1', $publicAsset->slug.'.svg')->getStatusCode());
+
+        $this->revoker()->revoke($ctxA, $publicAsset->id, 'test-revoke');
+        self::assertSame(410, $controller->serveAlias($alias304Req, 's1', $publicAsset->slug.'.svg')->getStatusCode());
+
         // 2. Protected & Private: guest gets 403 with 0 bytes.
         $protGuest = $controller->serveProtected(Request::create('/media/s/s1/'.$protectedAsset->shortId.'/v1-'.$specHash.'/contract-200w.jpg'), 's1', $protectedAsset->shortId, '1', $specHash, 'contract-200w.jpg');
         self::assertSame(403, $protGuest->getStatusCode());

@@ -378,4 +378,50 @@ final class FormIdempotencyAndRetentionTest extends TestCase
         });
         self::assertCount(1, $allowInbox->index($ctx, $staff));
     }
+
+    public function test_schemaless_form_rejects_excessive_fields_oversized_values_and_non_finite_floats(): void
+    {
+        $conn = $this->connection ?? throw new \LogicException('DB not initialized.');
+        $repo = new FormsRepository($conn);
+        $ctx = new ExecutionContext(
+            installationId: self::INSTALL_ID,
+            tenantId: self::TENANT_ID,
+            isolationMode: IsolationMode::Single,
+            scope: new ScopeDimension(self::TENANT_ID, 'site', self::SITE_ID),
+            locale: 'ru',
+            channel: 'web',
+            restoreEpoch: str_repeat('a', 64),
+            appId: '01950000-0000-7000-8000-000000000002',
+        );
+        $repo->createForm($ctx, 'freeform', 'Freeform', []);
+
+        $submit = new SubmitFormOperation(forms: $repo, rateLimitGuard: static fn (): bool => true);
+        $opCtx = OperationContext::full(GuestPrincipal::instance(), $ctx->scope, 'ru', 'web');
+        $senderHash = hash('sha256', 'visitor-bounds');
+
+        $tooMany = [];
+        for ($i = 1; $i <= SubmitFormOperation::MAX_SCHEMALESS_FIELDS + 1; $i++) {
+            $tooMany["f{$i}"] = 'v';
+        }
+        try {
+            $submit->handle($ctx, $opCtx, 'freeform', $tooMany, 'idem-too-many', $senderHash);
+            self::fail('Expected 422 for >100 schemaless fields.');
+        } catch (FormException $e) {
+            self::assertSame(422, $e->httpStatus);
+        }
+
+        try {
+            $submit->handle($ctx, $opCtx, 'freeform', ['note' => str_repeat('x', SubmitFormOperation::MAX_SCHEMALESS_VALUE_BYTES + 1)], 'idem-big-val', $senderHash);
+            self::fail('Expected 422 for oversized schemaless string value.');
+        } catch (FormException $e) {
+            self::assertSame(422, $e->httpStatus);
+        }
+
+        try {
+            $submit->handle($ctx, $opCtx, 'freeform', ['ratio' => INF], 'idem-inf', $senderHash);
+            self::fail('Expected 422 for non-finite float.');
+        } catch (FormException $e) {
+            self::assertSame(422, $e->httpStatus);
+        }
+    }
 }

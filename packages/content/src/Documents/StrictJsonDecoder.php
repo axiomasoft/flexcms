@@ -15,6 +15,8 @@ use stdClass;
  */
 final class StrictJsonDecoder
 {
+    public const int DEFAULT_MAX_BYTES = 2_097_152;
+
     private string $src = '';
 
     private int $len = 0;
@@ -27,8 +29,16 @@ final class StrictJsonDecoder
      * Decodes a raw JSON string preserving objects as stdClass (when $objectsAsStdClass = true)
      * or associative arrays (when false), while always rejecting duplicate keys anywhere in the tree.
      */
-    public function decode(string $json, bool $objectsAsStdClass = false, int $maxDepth = 32): mixed
-    {
+    public function decode(
+        string $json,
+        bool $objectsAsStdClass = false,
+        int $maxDepth = 32,
+        int $maxBytes = self::DEFAULT_MAX_BYTES,
+    ): mixed {
+        if (strlen($json) > $maxBytes) {
+            throw new ContentException('json_too_large', 422, 'JSON payload exceeds maximum allowed size.');
+        }
+
         if ($json === '' || ! mb_check_encoding($json, 'UTF-8') || str_contains($json, "\0")) {
             throw new ContentException('invalid_json', 422, 'Invalid UTF-8 or NUL byte in JSON payload.');
         }
@@ -38,15 +48,21 @@ final class StrictJsonDecoder
         $this->pos = 0;
         $this->maxDepth = $maxDepth;
 
-        $this->skipWhitespace();
-        $value = $this->parseValue(0, $objectsAsStdClass);
-        $this->skipWhitespace();
+        try {
+            $this->skipWhitespace();
+            $value = $this->parseValue(0, $objectsAsStdClass);
+            $this->skipWhitespace();
 
-        if ($this->pos !== $this->len) {
-            throw new ContentException('invalid_json', 422, 'Trailing characters after JSON payload.');
+            if ($this->pos !== $this->len) {
+                throw new ContentException('invalid_json', 422, 'Trailing characters after JSON payload.');
+            }
+
+            return $value;
+        } finally {
+            $this->src = '';
+            $this->len = 0;
+            $this->pos = 0;
         }
-
-        return $value;
     }
 
     /**

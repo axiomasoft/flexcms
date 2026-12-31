@@ -49,6 +49,10 @@ final readonly class SubmitFormOperation
 
     public const int MAX_ATTEMPTS_PER_MINUTE = 10;
 
+    public const int MAX_SCHEMALESS_FIELDS = 100;
+
+    public const int MAX_SCHEMALESS_VALUE_BYTES = 4000;
+
     /**
      * @param  ?(Closure(string): bool)  $rateLimitGuard  Returns true if request is allowed, false if rate-limited.
      */
@@ -267,13 +271,21 @@ final readonly class SubmitFormOperation
         }
 
         if ($fields === []) {
+            if (count($payload) > self::MAX_SCHEMALESS_FIELDS) {
+                throw new FormException('validation_failed', 422, 'Form payload exceeds maximum allowed field count.');
+            }
             foreach ($payload as $key => $value) {
                 if (is_string($value)) {
-                    if (! mb_check_encoding($value, 'UTF-8') || str_contains($value, "\0")) {
-                        throw new FormException('validation_failed', 422, "Field '{$key}' contains invalid bytes.");
+                    if (! mb_check_encoding($value, 'UTF-8') || str_contains($value, "\0") || strlen($value) > self::MAX_SCHEMALESS_VALUE_BYTES) {
+                        throw new FormException('validation_failed', 422, "Field '{$key}' contains invalid bytes or exceeds maximum length.");
                     }
                     $clean[$key] = $value;
-                } elseif (is_int($value) || is_float($value) || is_bool($value)) {
+                } elseif (is_float($value)) {
+                    if (! is_finite($value)) {
+                        throw new FormException('validation_failed', 422, "Field '{$key}' must be a finite number.");
+                    }
+                    $clean[$key] = $value;
+                } elseif (is_int($value) || is_bool($value)) {
                     $clean[$key] = $value;
                 }
             }
@@ -589,6 +601,24 @@ final readonly class SubmitFormOperation
     {
         if (is_string($configuredAddress) && filter_var($configuredAddress, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false) {
             return $configuredAddress;
+        }
+
+        $records = @dns_get_record($host, DNS_A | DNS_AAAA);
+        if (is_array($records) && $records !== []) {
+            $firstPublicIp = null;
+            foreach ($records as $record) {
+                $candidate = $record['ip'] ?? $record['ipv6'] ?? null;
+                if (! is_string($candidate) || $candidate === '') {
+                    continue;
+                }
+                if (filter_var($candidate, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+                    return null;
+                }
+                $firstPublicIp ??= $candidate;
+            }
+            if ($firstPublicIp !== null) {
+                return $firstPublicIp;
+            }
         }
 
         $resolved = gethostbyname($host);

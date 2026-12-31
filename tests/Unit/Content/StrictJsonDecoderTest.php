@@ -8,6 +8,7 @@ use Flex\Content\Documents\StrictJsonDecoder;
 use Flex\Content\Exceptions\ContentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
 use stdClass;
 
 #[CoversClass(StrictJsonDecoder::class)]
@@ -74,6 +75,29 @@ final class StrictJsonDecoderTest extends TestCase
         $value = $decoder->decode('999999999999999999999999999999');
 
         self::assertIsFloat($value);
+    }
+
+    public function test_rejects_oversized_payload_and_clears_internal_buffer(): void
+    {
+        $decoder = new StrictJsonDecoder;
+        $oversized = '{"k":"'.str_repeat('a', 64).'"}';
+        $this->assertThrowsCode('json_too_large', static fn (): mixed => $decoder->decode($oversized, maxBytes: 32));
+        $prop = new ReflectionProperty($decoder, 'src');
+        $prop->setValue($decoder, 'stale');
+        $decoder->decode('{"ok":true}');
+        self::assertSame('', $this->readSrcBuffer($decoder));
+
+        $prop->setValue($decoder, 'stale');
+        $this->assertThrowsCode('invalid_json', static fn (): mixed => $decoder->decode('{"broken":'));
+        self::assertSame('', $this->readSrcBuffer($decoder));
+    }
+
+    private function readSrcBuffer(StrictJsonDecoder $decoder): string
+    {
+        $val = (new ReflectionProperty($decoder, 'src'))->getValue($decoder);
+        self::assertIsString($val);
+
+        return $val;
     }
 
     /** @param callable(): mixed $fn */
