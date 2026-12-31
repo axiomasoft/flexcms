@@ -31,6 +31,7 @@ use Flex\Publication\Adapters\ExtensionPublicationGuard;
 use Flex\Publication\Adapters\GenerationPublicationHeadReader;
 use Flex\Publication\Adapters\HideExtension;
 use Flex\Publication\Adapters\PublishHome;
+use Flex\Publication\Cache\CachePolicyRegistry;
 use Flex\Publication\Cache\LaravelPageCache;
 use Flex\Publication\Cache\PersistentReleaseStore;
 use Flex\Publication\Console\IntrospectCommand;
@@ -112,6 +113,7 @@ final class PublicationServiceProvider extends ServiceProvider
         });
 
         $this->app->singleton(PublicationAuthorizer::class);
+        $this->app->singleton(CachePolicyRegistry::class);
         $this->app->singleton(CompileRoutes::class);
         $this->app->singleton(Redirects\RedirectRepository::class);
         $this->app->singleton(Redirects\RedirectManager::class);
@@ -312,6 +314,7 @@ final class PublicationServiceProvider extends ServiceProvider
                 return $app->bound(Contracts\PublicBlockPresenter::class) ? $app->make(Contracts\PublicBlockPresenter::class) : null;
             })($app),
             snapshotRegistry: $app->make(BlockSnapshotRegistry::class),
+            cachePolicy: $app->make(CachePolicyRegistry::class),
         ));
 
         $this->app->bind(PublicPageController::class, static fn (Application $app): PublicPageController => new PublicPageController(

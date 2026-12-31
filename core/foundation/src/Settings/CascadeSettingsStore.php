@@ -71,7 +71,7 @@ final readonly class CascadeSettingsStore
         $this->validateScopeTarget($scopeType, $tenantId, $scopeId, $scopeKey);
 
         if ($this->schemas instanceof SettingsSchemaRegistry) {
-            $resolved = $this->schemas->resolveFlagsForWrite(
+            $resolved = $this->schemas->resolveFlags(
                 scopeType: $scopeType,
                 namespace: $namespace,
                 settingKey: $settingKey,
@@ -79,9 +79,9 @@ final readonly class CascadeSettingsStore
                 requestedPublicSafe: $publicSafe,
                 requestedAutoload: $autoload,
             );
-            $isSecret = $resolved['isSecret'];
-            $publicSafe = $resolved['publicSafe'];
-            $autoload = $resolved['autoload'];
+            $isSecret = $resolved->isSecret;
+            $publicSafe = $resolved->publicSafe;
+            $autoload = $resolved->autoload;
         }
 
         if ($isSecret && $publicSafe) {

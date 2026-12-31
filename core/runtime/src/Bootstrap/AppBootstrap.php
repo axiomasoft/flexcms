@@ -7,6 +7,7 @@ namespace Flex\Runtime\Bootstrap;
 use Closure;
 use Flex\Runtime\Apps\AppDescriptor;
 use Flex\Runtime\ConnectionHygiene;
+use Flex\Runtime\Data\TopologyPolicy;
 use Flex\Runtime\Database\DatabaseConfigFactory;
 use Flex\Runtime\Enums\RuntimeTopology;
 use Flex\Runtime\Http\ContextRequestBoundaryMiddleware;
@@ -35,6 +36,11 @@ final readonly class AppBootstrap
 {
     public function __construct(private ConnectionHygiene $hygiene) {}
 
+    public static function topologyPolicy(RuntimeTopology $topology): TopologyPolicy
+    {
+        return TopologyPolicy::forTopology($topology);
+    }
+
     /**
      * @return array{
      *     topology: string,
@@ -48,19 +54,7 @@ final readonly class AppBootstrap
      */
     public static function policyFor(RuntimeTopology $topology): array
     {
-        return [
-            'topology' => $topology->value,
-            'pmMaxRequests' => $topology->defaultPmMaxRequests(),
-            'octaneAllowed' => $topology->allowsOctane(),
-            'strictBackendAffinity' => $topology->defaultStrictBackendAffinity(),
-            'schedulerLockStore' => $topology->defaultSchedulerLockStore(),
-            'contextRequestBoundary' => match ($topology) {
-                RuntimeTopology::Classic => 'conditional',
-                RuntimeTopology::ModularBox => 'enabled',
-                RuntimeTopology::Distributed => 'required',
-            },
-            'problemRoutes' => $topology->rendersAllRoutesAsProblem() ? 'all' : 'api_wire_only',
-        ];
+        return self::topologyPolicy($topology)->toArray();
     }
 
     /**

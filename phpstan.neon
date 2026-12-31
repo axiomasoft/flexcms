@@ -27,6 +27,8 @@ parameters:
         - core/foundation/src/Context/TenantDatabaseProfile.php
         - core/foundation/src/Modules
         - core/foundation/src/Settings/CascadeSettingsStore.php
+        - core/foundation/src/Settings/Data/ResolvedSettingFlags.php
+        - core/foundation/src/Settings/Data/SettingDefinition.php
         - core/foundation/src/Settings/SettingsSchemaRegistry.php
         - core/foundation/src/Settings/SettingsSecretCipher.php
         - core/foundation/src/Settings/Console/RotateSettingsSecretsCommand.php

@@ -8,6 +8,7 @@ use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Field;
 use Filament\Support\Icons\Heroicon;
+use Flex\AdminKit\Data\ResolvedMediaAsset;
 use Flex\Dam\Contracts\AssetManager;
 use Flex\Dam\Dam\AssetUrlBuilder;
 use Flex\Dam\Data\AssetRecord;
@@ -32,7 +33,7 @@ class MediaPickerField extends Field
 
     protected ?ScopeDimension $scopeDimension = null;
 
-    /** @var (Closure(string): (array{siteId?: string, scopeId?: string, scopeType?: string, tenantId?: string, visibility: string, authorized: bool}|null))|null */
+    /** @var (Closure(string): (ResolvedMediaAsset|array{siteId?: string, scopeId?: string, scopeType?: string, tenantId?: string, visibility: string|AssetVisibility, authorized: bool}|null))|null */
     protected ?Closure $assetResolver = null;
 
     /** @var (Closure(): bool)|null */
@@ -75,7 +76,7 @@ class MediaPickerField extends Field
     }
 
     /**
-     * @param  Closure(string): (array{siteId?: string, scopeId?: string, scopeType?: string, tenantId?: string, visibility: string, authorized: bool}|null)  $resolver
+     * @param  Closure(string): (ResolvedMediaAsset|array{siteId?: string, scopeId?: string, scopeType?: string, tenantId?: string, visibility: string|AssetVisibility, authorized: bool}|null)  $resolver
      */
     public function resolveAssetUsing(Closure $resolver): static
     {
@@ -137,21 +138,21 @@ class MediaPickerField extends Field
         }
 
         $asset = $this->resolveAsset($state);
-        if ($asset === null) {
+        if (! $asset instanceof ResolvedMediaAsset) {
             throw ValidationException::withMessages([
                 $stateKey => 'Selected media asset was not found or cannot be verified.',
             ]);
         }
 
-        if (! $asset['authorized']) {
+        if (! $asset->authorized) {
             throw ValidationException::withMessages([
                 $stateKey => 'Access denied for the selected media asset.',
             ]);
         }
 
-        $assetScopeId = $asset['scopeId'] ?? $asset['siteId'] ?? null;
-        $assetScopeType = $asset['scopeType'] ?? null;
-        $assetTenantId = $asset['tenantId'] ?? null;
+        $assetScopeId = $asset->scopeId;
+        $assetScopeType = $asset->scopeType;
+        $assetTenantId = $asset->tenantId;
 
         $expectedScope = $this->effectiveScope();
         if ($expectedScope instanceof ScopeDimension) {
@@ -176,7 +177,7 @@ class MediaPickerField extends Field
             ]);
         }
 
-        if ($this->targetSlotVisibility === AssetVisibility::Public->value && $asset['visibility'] !== AssetVisibility::Public->value) {
+        if ($this->targetSlotVisibility === AssetVisibility::Public->value && $asset->visibility !== AssetVisibility::Public) {
             throw ValidationException::withMessages([
                 $stateKey => 'Non-public media assets cannot be attached to a public slot.',
             ]);
@@ -200,13 +201,17 @@ class MediaPickerField extends Field
         return null;
     }
 
-    /**
-     * @return array{siteId?: string, scopeId?: string, scopeType?: string, tenantId?: string, visibility: string, authorized: bool}|null
-     */
-    private function resolveAsset(string $fileId): ?array
+    private function resolveAsset(string $fileId): ?ResolvedMediaAsset
     {
         if ($this->assetResolver instanceof Closure) {
-            return ($this->assetResolver)($fileId);
+            $resolved = ($this->assetResolver)($fileId);
+            if ($resolved === null) {
+                return null;
+            }
+
+            return $resolved instanceof ResolvedMediaAsset
+                ? $resolved
+                : ResolvedMediaAsset::fromArray($resolved);
         }
 
         if (function_exists('app') && app()->bound(AssetManager::class) && app()->bound(ExecutionContext::class)) {
@@ -216,14 +221,7 @@ class MediaPickerField extends Field
                 return null;
             }
 
-            return [
-                'siteId' => $record->scopeId,
-                'scopeId' => $record->scopeId,
-                'scopeType' => $record->scopeType,
-                'tenantId' => $ctx->tenantId,
-                'visibility' => $record->visibility->value,
-                'authorized' => true,
-            ];
+            return ResolvedMediaAsset::fromAssetRecord($record, $ctx);
         }
 
         return null;

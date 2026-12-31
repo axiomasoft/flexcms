@@ -29,15 +29,15 @@ final class CollectAssets
 
         $this->appendEntry($styles, $seenStyles, $seenStyleIds, $releaseAssets->themeAssets[$selectedViews->theme]);
 
-        foreach ($selectedViews->entries as $viewEntry) {
-            foreach ($viewEntry['assetKeys'] as $assetKey) {
+        foreach ($selectedViews->typedEntries() as $viewEntry) {
+            foreach ($viewEntry->assetKeys as $assetKey) {
                 if (! isset($releaseAssets->entries[$assetKey])) {
                     throw new DomainException("assets_unavailable:{$assetKey}");
                 }
                 $this->appendEntry($styles, $seenStyles, $seenStyleIds, $releaseAssets->entries[$assetKey]);
             }
 
-            foreach ($viewEntry['jsKeys'] ?? [] as $jsKey) {
+            foreach ($viewEntry->jsKeys as $jsKey) {
                 if (! isset($releaseAssets->jsEntries[$jsKey])) {
                     throw new DomainException("assets_unavailable:{$jsKey}");
                 }
