@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** none, all domains audited. Follow the execution order under *Target Architecture* in the backlog, starting with T-01.
+**Next node:** R-29 with R-10 (under *Target Architecture* execution order; T-01 and A-05 are done).
 
 ## Coverage
 
@@ -165,3 +165,12 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Package boundaries hold: no package imports another package's `Internal` namespace. The only real cycle is `runtime` and `testing`: `AppBootstrap` and `CellBootstrap` use the destructive-command guard from `core/testing`. Move the guard to `runtime`.
 - Main finding: duplicated concepts, not weak classes. Context, operations, events, module state and publishing each have more than one implementation. Targets are T-01 to T-06 in the backlog.
 - Not measured: test quality inside packages, and the behaviour of `modular-box` and `distributed`, which no test assembles.
+
+### T-01 & A-05: Typed compositions and binding/reachability gates (a54f88e0)
+
+- Classified all 38 packages with `extra.flexcms.kind` (`library` for 5, `module` for 33) and declared `core/operations`'s provider.
+- Created `app/Composition/{Edition,Composition,Compositions}.php` and replaced `bootstrap/providers.php` with `Compositions::providersForBootstrap()`. Registered `scheduler`, `notifications`, and `workflow` in `cms` and `agency` (plus `editions/{cms,agency}/{composer.json,edition.json}`).
+- Fixed domain errors for missing `BlockRegistry` (`BlockReleaseUnavailableException`) and unbound `PipelineHooks` (`DomainException('operation_pipeline_hooks_unbound')`); guarded `ScheduledReleasePlanner` in `boot()`; switched `AccessIntegrationRegistrar::boot()` to `configurePanels()` so panel-less `platform-core` boots cleanly; switched `SchedulerSchemaSets`/`WorkflowSchemaSets` to `SchemaLifecycle::Platform` for `sys_*` tables; pruned dropped indexes in `RecordSchema`.
+- Removed 2 dead `\Internal\` files (`MessageReceiptIdentity`, `MetricAttributes`). Added `flexcms.optional_features` reporting (`--json` supported) to `flex:doctor`.
+- Added Gate 1 (`tests/Feature/Core/EditionCompositionBindingsTest.php`) and Gate 2 (`tests/Arch/CompositionReachabilityArchTest.php`).
+- Logged R-30 (P2) to remove all remaining legacy `corex` naming with zero compatibility shims.

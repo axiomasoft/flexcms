@@ -20,12 +20,11 @@ Counts come from a static name search and from booting the assembled app on 2026
 
 Decisions: where an item lists options, its **Recommended** option is accepted, except for removal of public SDK types (A-02), which needs the owner's confirmation.
 
-### T-01 (P0) Every package belongs to a composition that is booted in tests
-- **Facts:** 15 of 38 packages are not registered in `bootstrap/providers.php`. Some of them are libraries used by registered code (`kernel`, `outbox`, `wire`, `sdk`, `admin-kit`), the others never boot. About 47,000 of 212,000 lines under `src/` cannot be reached from the registered providers. Every P0 of this audit lived in the gap between green package tests and an app that nobody assembled.
-- **Target:** `extra.flexcms` in each `composer.json` states `library` or `module`. One typed composition per edition (`platform-core`, `cms`, `agency`) lists its modules; `bootstrap/providers.php` is built from it. Settle A-05 here.
-- **Gate 1:** an assembled test per edition resolves every container binding in `Flex\`. A short allowlist names bindings that need a request or a signed-in user, with a reason for each.
-- **Gate 2:** an arch test fails when a module is in no composition, and when a class is reachable from no provider, module, command, route, migration or public contract.
-- **Known failures now:** `ScheduledReleasePlanner` (no `WakeupScheduler`), `PipelineHooks` (unbound closures), 15 content and publication services while no block release is active: they must fail with a clear domain error, not a container error.
+### T-01 (done) Every package belongs to a composition that is booted in tests (a54f88e0)
+- **Facts:** 15 of 38 packages were not registered in `bootstrap/providers.php`. Now every `core/*/composer.json` and `packages/*/composer.json` declares `extra.flexcms.kind` (`library` for 5, `module` for 33), `core/operations` declares its provider, `app/Composition/{Edition,Composition,Compositions}.php` defines typed compositions for `platform-core`, `cms`, and `agency` plus 7 optional capabilities, and `bootstrap/providers.php` returns `Compositions::providersForBootstrap()`.
+- **Fixed along the way:** `BlockRegistry` binds unconditionally and throws `BlockReleaseUnavailableException` when no release is active; `OperationPipeline` throws `DomainException('operation_pipeline_hooks_unbound')` when `PipelineHooks` is unbound; `ScheduledReleasePlanner` binds in `PublicationServiceProvider::boot()` only when `WakeupScheduler` is bound; `AccessIntegrationRegistrar::boot()` uses `configurePanels()` so panel-less `platform-core` boots cleanly; `SchedulerSchemaSets` and `WorkflowSchemaSets` declare `SchemaLifecycle::Platform` for `sys_*` tables; `RecordSchema` prunes indexes dropped by later migrations in the same release recording; 2 dead `\Internal\` files removed (`MessageReceiptIdentity`, `MetricAttributes`).
+- **Gate 1:** `tests/Feature/Core/EditionCompositionBindingsTest.php` boots all three editions and resolves every `Flex\` binding (only 4 runtime/auth/cell-state bindings exempted with explicit reasons and expected exception types).
+- **Gate 2:** `tests/Arch/CompositionReachabilityArchTest.php` asserts every package declares `kind`, every module belongs to a composition, `bootstrap/providers.php` matches `Compositions::providersForBootstrap()`, and zero `\Internal\` classes in shipped edition modules are unreachable.
 - **Accept:** both gates run in CI for all three editions.
 
 ### T-02 (P0) One ambient context
@@ -251,6 +250,12 @@ Decisions: where an item lists options, its **Recommended** option is accepted, 
 - **Known faults, from reading `RunInstall`:** the administrator is created without `installation_id`, which is a required column; the module step expects a `flexcms/site` row in `mod_modules`, and its own action does not write one. The administrator also gets no role (R-10).
 - **Accept:** one test takes a built archive and two empty databases to `ready: true`.
 
+### R-30 (P2) Remove all legacy `corex` naming with zero compatibility shims
+- **Affected:** 284 files / 557 lines across `core/`, `packages/`, `app/`, `config/`, `tools/`, `tests/`, including 18 `corex-*.php` config files (`config/corex-{operations,access,context}.php`, `core/*/config/corex-*.php`).
+- **Problem:** `corex` was an earlier standalone package that is now inside FlexCMS under the `Flex\` namespace. Legacy `corex-*` configs, `corex:*` commands, `COREX_*` env vars, `CoreX*` class names, and docblock/test references remain.
+- **Target:** rename every remaining `corex-*` config, `corex:*` command, `COREX_*` env var, `CoreX*` class, and comment/test reference to `flex-*` / `flex:*` / `FLEX_*` / `Flex*` with zero compatibility aliases or fallbacks.
+- **Accept:** zero `corex` occurrences remain in source, config, or tests, enforced by an arch test in `tests/Arch/`.
+
 ## Architectural Proposals (Needs Decision)
 
 ### A-01 (P0) How a deployment learns its installation id
@@ -278,8 +283,6 @@ Decisions: where an item lists options, its **Recommended** option is accepted, 
 - **Verified:** build, then `apply` and `compare` on two other empty databases report `matches: true` (`tests/Feature/Setup/ReleaseProfileTest.php`).
 - **Follow-ups:** R-28, R-29.
 
-### A-05 (P1) Decide which platform packages the default CMS composition contains
-- **Affected:** `bootstrap/providers.php`, `packages/forms`, `packages/publication`, editions.
-- **Facts:** without `core/notifications` and `core/webhooks`, a form submission notifies nobody and reports only `notificationDispatched: false`. `ScheduledReleasePlanner` is bound but cannot be constructed without `core/scheduler`.
-- **Trade-off:** registering them adds tables, workers and configuration to small sites; leaving them out needs visible behaviour.
-- **Recommended:** register scheduler and notifications in the `cms` edition; bind their consumers only when the port is bound; let `flex:doctor` list every feature that is switched off.
+### A-05 (done) Decide which platform packages the default CMS composition contains (a54f88e0)
+- **Done:** `scheduler`, `notifications`, and `workflow` are registered in `Edition::Cms` and `Edition::Agency` (and added to `editions/{cms,agency}/{composer.json,edition.json}`). `ScheduledReleasePlanner` binds in `PublicationServiceProvider::boot()` only when `WakeupScheduler` is bound. `flex:doctor` (text and `--json`) reads `flexcms.optional_features` and lists every switched-off optional capability (`chat`, `custom-fields`, `import-export`, `intl`, `search`, `tenancy`, `webhooks` in default `cms`).
+- **Verified:** `EditionCompositionBindingsTest::test_doctor_reports_disabled_optional_features_on_cms_edition` and `test_scheduled_release_planner_is_absent_without_scheduler_provider`.
