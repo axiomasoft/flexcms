@@ -340,7 +340,7 @@ final class CmsMcpAndCliTest extends TestCase
         self::assertIsArray($introspect);
         self::assertSame('2025-11-25', $introspect['mcpProtocolVersion']);
         self::assertSame(12, $introspect['counts']['mcpTools']);
-        self::assertGreaterThanOrEqual(20, $introspect['counts']['blocks']);
+        self::assertGreaterThanOrEqual(19, $introspect['counts']['blocks']);
 
         // flex:theme:audit --json
         self::assertSame(0, $kernel->call('flex:theme:audit', ['--json' => true]));

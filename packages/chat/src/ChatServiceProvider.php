@@ -49,7 +49,8 @@ final class ChatServiceProvider extends ServiceProvider
             }
         }
 
-        if ((bool) $config->get('flexcms-chat.register_chatom_providers', true)) {
+        if ((bool) $config->get('flexcms-chat.register_chatom_providers', true)
+            && $this->canRegisterChatomProviders($config)) {
             $this->registerChatomProviders($moduleFlags);
         }
 
@@ -109,6 +110,25 @@ final class ChatServiceProvider extends ServiceProvider
         }
 
         SchemaExtensions::registerProviders($this->app, SchemaSets::class);
+    }
+
+    private function canRegisterChatomProviders(ConfigRepository $config): bool
+    {
+        if (! $this->app->runningInConsole()) {
+            return true;
+        }
+
+        $connections = $config->get('database.connections');
+        if (! is_array($connections) || $connections === []) {
+            return true;
+        }
+
+        $default = $config->get('database.default');
+        if (! is_string($default) || $default === '') {
+            return true;
+        }
+
+        return array_key_exists($default, $connections);
     }
 
     /** @param array<string, bool> $flags */
