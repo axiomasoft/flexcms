@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Intl\Territory\Contracts;
+namespace Flex\Intl\Territory\Contracts;
 
-use FlexCMS\Intl\Territory\Data\AddressQuery;
-use FlexCMS\Intl\Territory\Data\SuggestionLimits;
-use FlexCMS\Intl\Territory\Data\SuggestionResult;
+use Flex\Intl\Territory\Data\AddressQuery;
+use Flex\Intl\Territory\Data\SuggestionLimits;
+use Flex\Intl\Territory\Data\SuggestionResult;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Bench;
+namespace Flex\Bench;
 
 use DateTimeImmutable;
-use FlexCMS\Content\Documents\DocumentKey;
-use FlexCMS\Content\Documents\NodeKind;
-use FlexCMS\Content\Documents\PageBody;
-use FlexCMS\Content\Documents\Revision;
-use FlexCMS\Content\Documents\RevisionKey;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Foundation\Context\ScopeDimension;
-use FlexCMS\Publication\Data\RouteContributions;
-use FlexCMS\Publication\Data\RouteEntry;
-use FlexCMS\Publication\Routes\CompileRoutes;
+use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\NodeKind;
+use Flex\Content\Documents\PageBody;
+use Flex\Content\Documents\Revision;
+use Flex\Content\Documents\RevisionKey;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Publication\Data\RouteContributions;
+use Flex\Publication\Data\RouteEntry;
+use Flex\Publication\Routes\CompileRoutes;
 use PhpBench\Attributes\BeforeMethods;
 use PhpBench\Attributes\Iterations;
 use PhpBench\Attributes\Revs;
@@ -43,6 +43,7 @@ final class CompileRoutesBench
             locale: 'ru',
             channel: 'web',
             restoreEpoch: str_repeat('a', 64),
+            appId: ExecutionContext::defaultAppIdForInstallation('inst-bench'),
         );
 
         $now = new DateTimeImmutable('2026-12-26T12:00:00Z');

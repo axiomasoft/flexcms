@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Tenancy;
+namespace Flex\Runtime\Tenancy;
 
 use Tenant\Contracts\Context\FacetAccess;
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Laravel\Contracts;
+namespace Flex\Operations\Laravel\Contracts;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

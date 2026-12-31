@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Query\Data;
+namespace Flex\Search\Query\Data;
 
-use FlexCMS\Foundation\Data\Data\EntityHandle;
-use FlexCMS\Foundation\Data\Data\FieldSelection;
-use FlexCMS\Search\Projection\Data\ProjectionInput;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Search\Projection\Data\ProjectionInput;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

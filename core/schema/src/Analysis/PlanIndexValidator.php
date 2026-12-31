@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Schema\Analysis;
+namespace Flex\Schema\Analysis;
 
-use FlexCMS\Schema\Data\SchemaCatalogSnapshot;
-use FlexCMS\Schema\Data\SchemaPolicy;
-use FlexCMS\Schema\Exceptions\SchemaPlanException;
+use Flex\Schema\Data\SchemaCatalogSnapshot;
+use Flex\Schema\Data\SchemaPolicy;
+use Flex\Schema\Exceptions\SchemaPlanException;
 use Packman\Schema\Data\Migration\SchemaSet;
 use Packman\Schema\Enums\SchemaScope;
 

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Contracts;
+namespace Flex\Content\Contracts;
 
-use FlexCMS\Content\Editing\DraftPatch;
-use FlexCMS\Content\Editing\DraftReceipt;
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Content\Editing\DraftPatch;
+use Flex\Content\Editing\DraftReceipt;
+use Flex\Foundation\Context\ExecutionContext;
 
 /**
  * Seam invoked immediately after a draft write commits and before the editor accepts the response.

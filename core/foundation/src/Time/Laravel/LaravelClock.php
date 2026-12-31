@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Time\Laravel;
+namespace Flex\Foundation\Time\Laravel;
 
 use DateTimeImmutable;
 use Illuminate\Support\DateFactory;

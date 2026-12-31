@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime;
+namespace Flex\Runtime;
 
-use FlexCMS\Kernel\Scope\SchemaSearchPath;
-use FlexCMS\Runtime\Http\ReadyController;
+use Flex\Kernel\Scope\SchemaSearchPath;
+use Flex\Runtime\Http\ReadyController;
 use Illuminate\Config\Repository;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;

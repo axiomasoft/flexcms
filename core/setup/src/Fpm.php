@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Setup;
+namespace Flex\Setup;
 
-use FlexCMS\Trust\Clients\Data\InstallLocation;
-use FlexCMS\Trust\Clients\PrivateState;
+use Flex\Trust\Clients\Data\InstallLocation;
+use Flex\Trust\Clients\PrivateState;
 use Symfony\Component\Process\Process;
 
 /** Dedicated, non-public FPM pool. Only the local installer can open this socket. */

@@ -6,12 +6,12 @@ namespace Tests\Acceptance\Recovery;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use FlexCMS\Outbox\Classic\ClassicOutboxSchema;
-use FlexCMS\System\Recovery\Data\OperatorApproval;
-use FlexCMS\System\Recovery\Data\RecoveryIntent;
-use FlexCMS\System\Recovery\Data\RestoreEvidence;
-use FlexCMS\System\Recovery\ReconcileRecovery;
-use FlexCMS\System\Recovery\RecoveryReadiness;
+use Flex\Outbox\Classic\ClassicOutboxSchema;
+use Flex\System\Recovery\Data\OperatorApproval;
+use Flex\System\Recovery\Data\RecoveryIntent;
+use Flex\System\Recovery\Data\RestoreEvidence;
+use Flex\System\Recovery\ReconcileRecovery;
+use Flex\System\Recovery\RecoveryReadiness;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 

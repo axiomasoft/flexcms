@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Transport;
+namespace Flex\Outbox\Transport;
 
-use FlexCMS\Kernel\Database\TransactionState;
-use FlexCMS\Kernel\Events\EventEnvelope;
-use FlexCMS\Outbox\Consumer\ConsumerDiagnostics;
-use FlexCMS\Outbox\Contracts\DirtySetSignalInterface;
-use FlexCMS\Outbox\Contracts\EventPublisherInterface;
-use FlexCMS\Outbox\Contracts\OutboxPublishReceipt;
-use FlexCMS\Outbox\Writer\OutboxIoInTransactionException;
-use FlexCMS\Outbox\Writer\OutboxWriter;
+use Flex\Kernel\Database\TransactionState;
+use Flex\Kernel\Events\EventEnvelope;
+use Flex\Outbox\Consumer\ConsumerDiagnostics;
+use Flex\Outbox\Contracts\DirtySetSignalInterface;
+use Flex\Outbox\Contracts\EventPublisherInterface;
+use Flex\Outbox\Contracts\OutboxPublishReceipt;
+use Flex\Outbox\Writer\OutboxIoInTransactionException;
+use Flex\Outbox\Writer\OutboxWriter;
 use Illuminate\Database\ConnectionInterface;
 use InvalidArgumentException;
 use RuntimeException;

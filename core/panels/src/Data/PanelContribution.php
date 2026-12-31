@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Panels\Data;
+namespace Flex\Panels\Data;
 
-use FlexCMS\Sdk\Placements\AppPlacementDescriptor;
-use FlexCMS\Sdk\Settings\SettingsDtoContract;
+use Flex\Sdk\Placements\AppPlacementDescriptor;
+use Flex\Sdk\Settings\SettingsDtoContract;
 
 final readonly class PanelContribution
 {

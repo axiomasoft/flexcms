@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Publication;
 
-use FlexCMS\Publication\Internal\CanonicalJson;
+use Flex\Publication\Internal\CanonicalJson;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use stdClass;

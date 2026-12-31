@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Context\Internal;
+namespace Flex\Foundation\Context\Internal;
 
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Context\Contracts\StoredWorkIssuer;
-use FlexCMS\Foundation\Context\Data\StoredWorkProof;
-use FlexCMS\Foundation\Context\Exceptions\ScopeContextMismatch;
-use FlexCMS\Foundation\Data\Contracts\DataScopeCodec;
-use FlexCMS\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Contracts\StoredWorkIssuer;
+use Flex\Foundation\Context\Data\StoredWorkProof;
+use Flex\Foundation\Context\Exceptions\ScopeContextMismatch;
+use Flex\Foundation\Data\Contracts\DataScopeCodec;
+use Flex\Foundation\Data\Data\DataScope;
 use Illuminate\Contracts\Encryption\Encrypter;
 use Packman\Attributes\Internal;
 use Packman\Foundation\ApplicationLocator;

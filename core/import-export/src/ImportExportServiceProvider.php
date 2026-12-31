@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\ImportExport;
+namespace Flex\ImportExport;
 
-use FlexCMS\ImportExport\Internal\ImportExportBindings;
-use FlexCMS\ImportExport\Internal\ImportExportOptions;
-use FlexCMS\ImportExport\Internal\ImportExportSchemaSets;
+use Flex\ImportExport\Internal\ImportExportBindings;
+use Flex\ImportExport\Internal\ImportExportOptions;
+use Flex\ImportExport\Internal\ImportExportSchemaSets;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;

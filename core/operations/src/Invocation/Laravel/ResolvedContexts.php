@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Invocation\Laravel;
+namespace Flex\Operations\Invocation\Laravel;
 
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Foundation\Context\Data\TenantContext;
-use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
-use FlexCMS\Foundation\Invocation\Data\InvocationMetadata;
-use FlexCMS\Operations\Invocation\Internal\ResolvedContext;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Foundation\Invocation\Data\InvocationMetadata;
+use Flex\Operations\Invocation\Internal\ResolvedContext;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

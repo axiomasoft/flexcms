@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Blocks\Divider\Tests;
+namespace Flex\Blocks\Divider\Tests;
 
-use FlexCMS\Blocks\Divider\Definition;
+use Flex\Blocks\Divider\Definition;
 use PHPUnit\Framework\TestCase;
 
 final class ContractTest extends TestCase

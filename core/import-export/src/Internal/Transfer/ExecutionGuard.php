@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\ImportExport\Internal\Transfer;
+namespace Flex\ImportExport\Internal\Transfer;
 
 use Closure;
-use FlexCMS\ImportExport\Data\SourceCursor;
-use FlexCMS\ImportExport\Data\TransferLimits;
+use Flex\ImportExport\Data\SourceCursor;
+use Flex\ImportExport\Data\TransferLimits;
 use Packman\Attributes\Internal;
 
 #[Internal]

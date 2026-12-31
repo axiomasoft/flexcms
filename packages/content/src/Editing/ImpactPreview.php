@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Editing;
+namespace Flex\Content\Editing;
 
-use FlexCMS\Content\Documents\DraftDocument;
-use FlexCMS\Content\Documents\PageBody;
-use FlexCMS\Content\Documents\Placement;
-use FlexCMS\Content\Documents\Slot;
-use FlexCMS\Render\Data\BlockRegistry;
+use Flex\Content\Documents\DraftDocument;
+use Flex\Content\Documents\PageBody;
+use Flex\Content\Documents\Placement;
+use Flex\Content\Documents\Slot;
+use Flex\Render\Data\BlockRegistry;
 
 /**
  * Computes scope confirmation summary and 4/6 -> 4/8 -> 8/8 snapshots for T11 handoff.

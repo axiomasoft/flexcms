@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Sdk\Settings;
+namespace Flex\Sdk\Settings;
 
 /**
  * Cross-cell declarative settings contributor (SDK contract) compiled into the AOT manifest.

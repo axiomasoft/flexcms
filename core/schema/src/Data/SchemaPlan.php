@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Schema\Data;
+namespace Flex\Schema\Data;
 
 /**
  * Immutable validated schema execution plan for one physical PostgreSQL connection.

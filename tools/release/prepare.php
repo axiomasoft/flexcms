@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Release;
+namespace Flex\Release;
 
-use FlexCMS\Extensions\Packman\DeclarativeBlockModule;
-use FlexCMS\Release\Support\ProfileBootPlan;
-use FlexCMS\Schema\Data\SchemaComposition;
+use Flex\Extensions\Packman\DeclarativeBlockModule;
+use Flex\Release\Support\ProfileBootPlan;
+use Flex\Schema\Data\SchemaComposition;
 
 require __DIR__.'/CompileProfile.php';
 require_once __DIR__.'/LocalAutoload.php';

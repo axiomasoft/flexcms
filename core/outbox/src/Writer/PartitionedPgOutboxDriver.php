@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Writer;
+namespace Flex\Outbox\Writer;
 
 use Closure;
-use FlexCMS\Kernel\Database\TransactionState;
-use FlexCMS\Kernel\Events\EventEnvelope;
-use FlexCMS\Outbox\Contracts\DirtySetSignalInterface;
-use FlexCMS\Outbox\Contracts\EventPublisherInterface;
-use FlexCMS\Outbox\Contracts\OutboxPublishReceipt;
+use Flex\Kernel\Database\TransactionState;
+use Flex\Kernel\Events\EventEnvelope;
+use Flex\Outbox\Contracts\DirtySetSignalInterface;
+use Flex\Outbox\Contracts\EventPublisherInterface;
+use Flex\Outbox\Contracts\OutboxPublishReceipt;
 use Illuminate\Database\ConnectionInterface;
 use InvalidArgumentException;
 use RuntimeException;

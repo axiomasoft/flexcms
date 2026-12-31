@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Access\Laravel;
+namespace Flex\Access\Laravel;
 
-use FlexCMS\Access\Data\RecordContext;
-use FlexCMS\Access\Exceptions\ExactVisibilityUnavailable;
-use FlexCMS\Foundation\Context\Contracts\Principal;
+use Flex\Access\Data\RecordContext;
+use Flex\Access\Exceptions\ExactVisibilityUnavailable;
+use Flex\Foundation\Context\Contracts\Principal;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Packman\Attributes\Spi;

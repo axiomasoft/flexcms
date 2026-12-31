@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Editing;
+namespace Flex\Content\Editing;
 
 use Closure;
-use FlexCMS\Content\Documents\StrictJsonDecoder;
-use FlexCMS\Content\Exceptions\ContentException;
+use Flex\Content\Documents\StrictJsonDecoder;
+use Flex\Content\Exceptions\ContentException;
 
 /** Write boundary only: persisted W1 documents retain their original reading contract. */
 final readonly class PageMetadataInput

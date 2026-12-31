@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Membership\Internal\Transport;
+namespace Flex\Tenancy\Membership\Internal\Transport;
 
 use DateTimeImmutable;
-use FlexCMS\Tenancy\Membership\Exceptions\CentralProtocolViolation;
+use Flex\Tenancy\Membership\Exceptions\CentralProtocolViolation;
 use Packman\Attributes\Internal;
 use Throwable;
 

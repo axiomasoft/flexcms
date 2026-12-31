@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Laravel;
+namespace Flex\Tenancy\Laravel;
 
-use FlexCMS\Tenancy\Account\Contracts\AccountRead;
-use FlexCMS\Tenancy\Account\Internal\SqlAccountRead;
-use FlexCMS\Tenancy\Identity\Contracts\MembershipProjection;
-use FlexCMS\Tenancy\Identity\Internal\Membership\ApplyMembershipProjection;
+use Flex\Tenancy\Account\Contracts\AccountRead;
+use Flex\Tenancy\Account\Internal\SqlAccountRead;
+use Flex\Tenancy\Identity\Contracts\MembershipProjection;
+use Flex\Tenancy\Identity\Internal\Membership\ApplyMembershipProjection;
 use Illuminate\Contracts\Foundation\Application;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

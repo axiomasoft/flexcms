@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Trust\Clients;
+namespace Flex\Trust\Clients;
 
-use FlexCMS\Trust\Verify\Data\ExternalCheckpoint;
-use FlexCMS\Trust\Verify\Data\ReceiptDecision;
-use FlexCMS\Trust\Verify\Data\SequenceDecision;
-use FlexCMS\Trust\Verify\Data\SequenceFloor;
-use FlexCMS\Trust\Verify\Data\VerifiedReceipt;
-use FlexCMS\Trust\Verify\SequenceGuard;
-use FlexCMS\Trust\Verify\TrustException;
+use Flex\Trust\Verify\Data\ExternalCheckpoint;
+use Flex\Trust\Verify\Data\ReceiptDecision;
+use Flex\Trust\Verify\Data\SequenceDecision;
+use Flex\Trust\Verify\Data\SequenceFloor;
+use Flex\Trust\Verify\Data\VerifiedReceipt;
+use Flex\Trust\Verify\SequenceGuard;
+use Flex\Trust\Verify\TrustException;
 
 final readonly class ApplyReceipt
 {

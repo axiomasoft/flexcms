@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Validation\Laravel;
+namespace Flex\Operations\Validation\Laravel;
 
-use FlexCMS\Operations\Validation\Data\JsonValue;
+use Flex\Operations\Validation\Data\JsonValue;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

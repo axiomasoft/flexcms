@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Types\Data;
+namespace Flex\CustomFields\Types\Data;
 
-use FlexCMS\CustomFields\Types\Contracts\FieldCodec;
-use FlexCMS\Foundation\Data\Enums\FieldUse;
+use Flex\CustomFields\Types\Contracts\FieldCodec;
+use Flex\Foundation\Data\Enums\FieldUse;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

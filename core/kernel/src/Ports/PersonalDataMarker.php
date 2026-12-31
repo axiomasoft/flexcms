@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Kernel\Ports;
+namespace Flex\Kernel\Ports;
 
 /**
  * Pure contract identifying personal data payloads and localization constraints.

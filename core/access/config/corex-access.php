@@ -35,7 +35,7 @@ return [
     | Workspace scope class override
     |--------------------------------------------------------------------------
     | null (default) = use the scope named by the kernel
-    | FlexCMS\Foundation\Context\Laravel\WorkspaceScopeProvider, which flexcms/tenancy
+    | Flex\Foundation\Context\Laravel\WorkspaceScopeProvider, which flexcms/tenancy
     | binds; no binding = boxed profile, explicitly no workspace scope.
     | A class set here overrides the provider and MUST exist — a missing
     | class fails at boot instead of silently leaving models unscoped.
@@ -49,7 +49,7 @@ return [
     | Local login lane
     |--------------------------------------------------------------------------
     | `Identity\PrincipalUserProvider` reads this table via query-builder and
-    | returns a FlexCMS\Access\Laravel\PrincipalIdentity(user, <id>) — the shared seam BOTH login
+    | returns a Flex\Access\Laravel\PrincipalIdentity(user, <id>) — the shared seam BOTH login
     | lanes construct through: the OIDC lane
     | (flexcms/tenancy) ends in `Auth::loginUsingId($sub)`, which resolves
     | through this exact provider. `connection`/`table` name a table by

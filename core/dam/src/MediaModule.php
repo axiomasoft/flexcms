@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam;
+namespace Flex\Dam;
 
-use FlexCMS\Dam\Internal\MediaSchemaSets;
+use Flex\Dam\Internal\MediaSchemaSets;
 use Override;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

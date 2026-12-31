@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Database\Migrations;
+namespace Flex\Outbox\Database\Migrations;
 
 use DateTimeImmutable;
-use FlexCMS\Outbox\Schema\OutboxRoleMap;
-use FlexCMS\Outbox\Schema\OutboxSchemaConfig;
-use FlexCMS\Outbox\Schema\PartitionMaintainer;
-use FlexCMS\Outbox\Schema\SchemaDdlBuilder;
+use Flex\Outbox\Schema\OutboxRoleMap;
+use Flex\Outbox\Schema\OutboxSchemaConfig;
+use Flex\Outbox\Schema\PartitionMaintainer;
+use Flex\Outbox\Schema\SchemaDdlBuilder;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +16,7 @@ use InvalidArgumentException;
 
 if (! class_exists(IntegrationSchemaInstaller::class, false)) {
     /**
-     * Thin, product-neutral deprecated facade delegating to PSR-4 `FlexCMS\Outbox\Schema\*`.
+     * Thin, product-neutral deprecated facade delegating to PSR-4 `Flex\Outbox\Schema\*`.
      *
      * Requires explicit `OutboxRoleMap` / non-empty `$roleToCellMap` (S17-4: zero hardcoded roles).
      */

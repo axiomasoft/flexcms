@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Authorization\Internal;
+namespace Flex\Operations\Authorization\Internal;
 
-use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
-use FlexCMS\Operations\Authorization\Contracts\OperationAuthorizer;
-use FlexCMS\Operations\Definition\Data\Operation;
+use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Operations\Authorization\Contracts\OperationAuthorizer;
+use Flex\Operations\Definition\Data\Operation;
 use Override;
 use Packman\Attributes\Internal;
 

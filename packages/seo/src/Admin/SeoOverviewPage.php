@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Seo\Admin;
+namespace Flex\Seo\Admin;
 
-use FlexCMS\AdminKit\Components\JsonSchemaSettingsForm;
-use FlexCMS\AdminKit\Foundation\FlexPage;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Foundation\Settings\CascadeSettingsStore;
-use FlexCMS\Panels\Registries\SettingsSchemaRegistry;
-use FlexCMS\Seo\Settings\SeoSettingsDto;
+use Flex\AdminKit\Components\JsonSchemaSettingsForm;
+use Flex\AdminKit\Foundation\FlexPage;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Settings\CascadeSettingsStore;
+use Flex\Panels\Registries\SettingsSchemaRegistry;
+use Flex\Seo\Settings\SeoSettingsDto;
 use Illuminate\Database\DatabaseManager;
 
 /**

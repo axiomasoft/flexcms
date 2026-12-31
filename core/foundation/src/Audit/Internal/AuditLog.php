@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Audit\Internal;
+namespace Flex\Foundation\Audit\Internal;
 
-use FlexCMS\Foundation\Audit\Enums\ActorType;
+use Flex\Foundation\Audit\Enums\ActorType;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;

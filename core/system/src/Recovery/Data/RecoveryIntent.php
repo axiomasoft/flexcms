@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\System\Recovery\Data;
+namespace Flex\System\Recovery\Data;
 
 use DateTimeImmutable;
-use FlexCMS\Trust\Verify\Data\TrustRoots;
+use Flex\Trust\Verify\Data\TrustRoots;
 
 final readonly class RecoveryIntent
 {

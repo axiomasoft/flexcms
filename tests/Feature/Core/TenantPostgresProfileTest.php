@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Core;
 
-use FlexCMS\Foundation\Context\TenantDatabaseProfile;
+use Flex\Foundation\Context\TenantDatabaseProfile;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\Connection;
 use Illuminate\Events\Dispatcher;

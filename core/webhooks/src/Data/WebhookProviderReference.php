@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Webhooks\Data;
+namespace Flex\Webhooks\Data;
 
-use FlexCMS\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\DataScope;
 use Packman\Attributes\Api;
 
 #[Api(since: '2.0.0')]

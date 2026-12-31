@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Authorization\Internal;
+namespace Flex\Operations\Authorization\Internal;
 
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Operations\Authorization\Contracts\PrincipalResolver;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Operations\Authorization\Contracts\PrincipalResolver;
 use Illuminate\Http\Request;
 use Override;
 use Packman\Attributes\Internal;

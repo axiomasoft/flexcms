@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Media\Delivery;
+namespace Flex\Media\Delivery;
 
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Foundation\Context\ScopeDimension;
-use FlexCMS\Site\Contracts\SiteDirectory;
-use FlexCMS\Site\Models\Site;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Site\Contracts\SiteDirectory;
+use Flex\Site\Models\Site;
 use Tenant\Enums\IsolationMode;
 
 final readonly class SiteDirectoryContextResolver implements MediaSiteContextResolver

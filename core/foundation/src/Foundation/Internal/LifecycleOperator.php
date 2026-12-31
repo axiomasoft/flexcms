@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Foundation\Internal;
+namespace Flex\Foundation\Foundation\Internal;
 
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Context\Contracts\DataScopeFactory;
-use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
-use FlexCMS\Foundation\Context\Data\ScopePrincipal;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Foundation\Data\LifecyclePlanRef;
-use FlexCMS\Foundation\Foundation\Data\ModuleRef;
-use FlexCMS\Foundation\Foundation\Data\PlanDigest;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Contracts\DataScopeFactory;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Context\Data\ScopePrincipal;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Foundation\Data\LifecyclePlanRef;
+use Flex\Foundation\Foundation\Data\ModuleRef;
+use Flex\Foundation\Foundation\Data\PlanDigest;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Auth\Access\Gate;
 use Packman\Attributes\Internal;

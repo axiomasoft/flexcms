@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Laravel\Support;
+namespace Flex\Operations\Laravel\Support;
 
-use FlexCMS\Operations\Versioning\Data\ApiVersion;
-use FlexCMS\Operations\Versioning\Data\ApiVersionStatus;
-use FlexCMS\Operations\Versioning\Data\CapabilityDescriptor;
+use Flex\Operations\Versioning\Data\ApiVersion;
+use Flex\Operations\Versioning\Data\ApiVersionStatus;
+use Flex\Operations\Versioning\Data\CapabilityDescriptor;
 use InvalidArgumentException;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

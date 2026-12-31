@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\AdminKit\Components;
+namespace Flex\AdminKit\Components;
 
 use Filament\Forms\Components\TextInput;
-use FlexCMS\Panels\Support\ThemeColorSanitizer;
+use Flex\Panels\Support\ThemeColorSanitizer;
 use Illuminate\Validation\ValidationException;
 
 /**

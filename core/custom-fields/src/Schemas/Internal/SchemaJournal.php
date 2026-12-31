@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Schemas\Internal;
+namespace Flex\CustomFields\Schemas\Internal;
 
 use DateTimeImmutable;
-use FlexCMS\CustomFields\Schemas\Data\ClaimGeneration;
-use FlexCMS\CustomFields\Schemas\Data\SchemaOperationRef;
-use FlexCMS\CustomFields\Schemas\Data\SchemaOperationStatus;
-use FlexCMS\Foundation\Data\Data\DataScope;
+use Flex\CustomFields\Schemas\Data\ClaimGeneration;
+use Flex\CustomFields\Schemas\Data\SchemaOperationRef;
+use Flex\CustomFields\Schemas\Data\SchemaOperationStatus;
+use Flex\Foundation\Data\Data\DataScope;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 use Packman\Attributes\Internal;

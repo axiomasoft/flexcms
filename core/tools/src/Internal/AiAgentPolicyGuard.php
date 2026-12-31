@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tools\Internal;
+namespace Flex\Tools\Internal;
 
-use FlexCMS\Access\Enums\PrincipalKind;
-use FlexCMS\Tools\Exceptions\AiActionForbiddenException;
+use Flex\Access\Enums\PrincipalKind;
+use Flex\Tools\Exceptions\AiActionForbiddenException;
 
 /**
  * Hard server-side stop-list for PrincipalKind::AiAgent (K05).

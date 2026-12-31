@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Audit\Laravel;
+namespace Flex\Foundation\Audit\Laravel;
 
-use FlexCMS\Foundation\Audit\Contracts\AuditLogger;
-use FlexCMS\Foundation\Audit\Contracts\AuditRetention;
-use FlexCMS\Foundation\Audit\Contracts\SynchronousAuditWriter;
-use FlexCMS\Foundation\Audit\Internal\AuditObserver;
-use FlexCMS\Foundation\Audit\Internal\CurrentActor;
-use FlexCMS\Foundation\Audit\Internal\DatabaseSynchronousAuditWriter;
-use FlexCMS\Foundation\Audit\Internal\RecordAuditEntry;
-use FlexCMS\Foundation\Config\Data\CoreOptions;
-use FlexCMS\Foundation\Context\Contracts\ImpersonationService;
-use FlexCMS\Foundation\Context\Laravel\WorkQueueHandlers;
+use Flex\Foundation\Audit\Contracts\AuditLogger;
+use Flex\Foundation\Audit\Contracts\AuditRetention;
+use Flex\Foundation\Audit\Contracts\SynchronousAuditWriter;
+use Flex\Foundation\Audit\Internal\AuditObserver;
+use Flex\Foundation\Audit\Internal\CurrentActor;
+use Flex\Foundation\Audit\Internal\DatabaseSynchronousAuditWriter;
+use Flex\Foundation\Audit\Internal\RecordAuditEntry;
+use Flex\Foundation\Config\Data\CoreOptions;
+use Flex\Foundation\Context\Contracts\ImpersonationService;
+use Flex\Foundation\Context\Laravel\WorkQueueHandlers;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\ConnectionResolverInterface;

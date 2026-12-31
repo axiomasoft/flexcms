@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Kernel\Database;
+namespace Flex\Kernel\Database;
 
-use FlexCMS\Kernel\Json\JcsCanonicalizer;
+use Flex\Kernel\Json\JcsCanonicalizer;
 use Illuminate\Database\ConnectionInterface;
 use ReflectionClass;
 use ReflectionMethod;

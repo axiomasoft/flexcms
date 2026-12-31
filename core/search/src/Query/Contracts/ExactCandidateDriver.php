@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Query\Contracts;
+namespace Flex\Search\Query\Contracts;
 
 use Closure;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Search\Query\Data\CandidateRequest;
-use FlexCMS\Search\Query\Data\SearchPage;
-use FlexCMS\Search\Query\Data\SearchStatistics;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Search\Query\Data\CandidateRequest;
+use Flex\Search\Query\Data\SearchPage;
+use Flex\Search\Query\Data\SearchStatistics;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

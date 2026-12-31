@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-use FlexCMS\Blocks\BlocksModule;
-use FlexCMS\Release\LocalAutoload;
-use FlexCMS\Render\BlockCompilePolicy;
-use FlexCMS\Render\CompileBlocks;
-use FlexCMS\Render\Data\BlockPackageSource;
-use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Render\Data\ReleaseInputs;
-use FlexCMS\Render\RenderModule;
-use FlexCMS\Render\Themes\BuildTokens;
+use Flex\Blocks\BlocksModule;
+use Flex\Release\LocalAutoload;
+use Flex\Render\BlockCompilePolicy;
+use Flex\Render\CompileBlocks;
+use Flex\Render\Data\BlockPackageSource;
+use Flex\Render\Data\BlockRegistry;
+use Flex\Render\Data\ReleaseInputs;
+use Flex\Render\RenderModule;
+use Flex\Render\Themes\BuildTokens;
 
 /**
  * Host CLI for compiling block definitions, theme layers, overrides, and Themeply CSS into a release bundle.
@@ -327,7 +327,7 @@ $sources = [
     new BlockPackageSource(
         (new BlocksModule)->manifest(),
         $sourceRoot.'/packages/blocks',
-        'FlexCMS\\Blocks\\',
+        'Flex\\Blocks\\',
     ),
 ];
 

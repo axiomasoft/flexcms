@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Observability\Internal;
+namespace Flex\Foundation\Observability\Internal;
 
 use InvalidArgumentException;
 use Packman\Attributes\Internal;

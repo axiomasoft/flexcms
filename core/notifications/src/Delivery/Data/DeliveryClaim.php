@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Notifications\Delivery\Data;
+namespace Flex\Notifications\Delivery\Data;
 
 use DateTimeImmutable;
-use FlexCMS\Foundation\Context\Data\StoredWorkProof;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\JsonDocument;
+use Flex\Foundation\Context\Data\StoredWorkProof;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\JsonDocument;
 use Packman\Attributes\Api;
 
 #[Api(since: '1.0')]

@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\Filament;
 
 use DomainException;
-use FlexCMS\Panels\Data\SettingsContribution;
-use FlexCMS\Panels\Pages\SettingsOverviewPage;
-use FlexCMS\Panels\Registry\PanelContributionRegistry;
-use FlexCMS\Seo\Admin\SeoPanelContribution;
-use FlexCMS\Site\Filament\SitePanelContribution;
+use Flex\Panels\Data\SettingsContribution;
+use Flex\Panels\Pages\SettingsOverviewPage;
+use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Seo\Admin\SeoPanelContribution;
+use Flex\Site\Filament\SitePanelContribution;
 use Illuminate\Container\Container;
 use PHPUnit\Framework\TestCase;
 

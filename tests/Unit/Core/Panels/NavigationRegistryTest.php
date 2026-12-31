@@ -6,10 +6,10 @@ namespace Tests\Unit\Core\Panels;
 
 use Closure;
 use Filament\Navigation\NavigationGroup;
-use FlexCMS\Panels\Data\NavGroupContribution;
-use FlexCMS\Panels\Data\NavItemContribution;
-use FlexCMS\Panels\Data\NavTarget;
-use FlexCMS\Panels\Registries\NavigationRegistry;
+use Flex\Panels\Data\NavGroupContribution;
+use Flex\Panels\Data\NavItemContribution;
+use Flex\Panels\Data\NavTarget;
+use Flex\Panels\Registries\NavigationRegistry;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;

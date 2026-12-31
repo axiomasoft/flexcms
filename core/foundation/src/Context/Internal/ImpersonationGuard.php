@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Context\Internal;
+namespace Flex\Foundation\Context\Internal;
 
-use FlexCMS\Foundation\Context\Contracts\ImpersonationService;
-use FlexCMS\Foundation\Context\Enums\ImpersonationRestrictedAction;
-use FlexCMS\Foundation\Context\Exceptions\ImpersonationRestrictedException;
+use Flex\Foundation\Context\Contracts\ImpersonationService;
+use Flex\Foundation\Context\Enums\ImpersonationRestrictedAction;
+use Flex\Foundation\Context\Exceptions\ImpersonationRestrictedException;
 use Packman\Attributes\Internal;
 
 /**
@@ -20,7 +20,7 @@ use Packman\Attributes\Internal;
  * @internal
  */
 #[Internal]
-final readonly class ImpersonationGuard implements \FlexCMS\Foundation\Context\Contracts\ImpersonationGuard
+final readonly class ImpersonationGuard implements \Flex\Foundation\Context\Contracts\ImpersonationGuard
 {
     public function __construct(
         private ImpersonationService $impersonation,

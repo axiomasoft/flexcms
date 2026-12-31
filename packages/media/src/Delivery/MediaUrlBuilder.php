@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Media\Delivery;
+namespace Flex\Media\Delivery;
 
-use FlexCMS\Dam\Dam\AssetUrlBuilder;
+use Flex\Dam\Dam\AssetUrlBuilder;
 
 /**
  * Generates SEO-friendly, cache-safe media URLs (K06).
- * Delegates directly to `FlexCMS\Dam\Dam\AssetUrlBuilder`.
+ * Delegates directly to `Flex\Dam\Dam\AssetUrlBuilder`.
  */
 final class MediaUrlBuilder
 {

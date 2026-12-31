@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Intl\Territory\Internal\Reference;
+namespace Flex\Intl\Territory\Internal\Reference;
 
 use DateTimeImmutable;
-use FlexCMS\Intl\Territory\Data\DatasetManifest;
-use FlexCMS\Intl\Territory\Exceptions\SchemaMismatchException;
-use FlexCMS\Intl\Territory\Internal\Value;
+use Flex\Intl\Territory\Data\DatasetManifest;
+use Flex\Intl\Territory\Exceptions\SchemaMismatchException;
+use Flex\Intl\Territory\Internal\Value;
 use JsonException;
 use Packman\Attributes\Internal;
 

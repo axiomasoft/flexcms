@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tools\Errors\Internal;
+namespace Flex\Tools\Errors\Internal;
 
-use FlexCMS\Tools\Errors\Enums\ToolsErrorCode;
+use Flex\Tools\Errors\Enums\ToolsErrorCode;
 use Packman\Attributes\Internal;
 use Packman\Errors\Contracts\ProblemDefinitionProvider;
 use Packman\Errors\Data\ProblemDefinition;

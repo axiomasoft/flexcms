@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Internal\Data;
+namespace Flex\Dam\Internal\Data;
 
 use Packman\Attributes\Internal;
 

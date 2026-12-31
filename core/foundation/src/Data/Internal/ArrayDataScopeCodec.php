@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Data\Internal;
+namespace Flex\Foundation\Data\Internal;
 
-use FlexCMS\Foundation\Data\Contracts\DataScopeCodec;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Exceptions\InvalidScopePayload;
+use Flex\Foundation\Data\Contracts\DataScopeCodec;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Exceptions\InvalidScopePayload;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;
 

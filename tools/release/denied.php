@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use FlexCMS\Foundation\Context\Exceptions\ScopeAuthorityUnavailable;
+use Flex\Foundation\Context\Exceptions\ScopeAuthorityUnavailable;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\DB;

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Exceptions;
+namespace Flex\Search\Exceptions;
 
-use FlexCMS\Search\Errors\Enums\SearchErrorCode;
+use Flex\Search\Errors\Enums\SearchErrorCode;
 use Packman\Attributes\Api;
 use Packman\Errors\Data\ErrorDescriptor;
 use Packman\Errors\Enums\ErrorCategory;

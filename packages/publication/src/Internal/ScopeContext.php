@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Internal;
+namespace Flex\Publication\Internal;
 
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Foundation\Context\ScopeDimension;
-use FlexCMS\Site\Data\SiteRef;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Site\Data\SiteRef;
 use Tenant\Enums\IsolationMode;
 
 /**

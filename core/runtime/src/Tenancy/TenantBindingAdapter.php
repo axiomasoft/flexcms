@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Tenancy;
+namespace Flex\Runtime\Tenancy;
 
 use Closure;
-use FlexCMS\Kernel\Identifiers\UuidV7;
-use FlexCMS\Kernel\Json\JcsCanonicalizer;
-use FlexCMS\Runtime\PostgresIdentity;
+use Flex\Kernel\Identifiers\UuidV7;
+use Flex\Kernel\Json\JcsCanonicalizer;
+use Flex\Runtime\PostgresIdentity;
 use Illuminate\Database\Connectors\PostgresConnector;
 use InvalidArgumentException;
 use PDO;

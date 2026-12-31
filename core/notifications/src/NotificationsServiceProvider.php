@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Notifications;
+namespace Flex\Notifications;
 
-use FlexCMS\Foundation\Context\Laravel\WorkQueueHandlers;
-use FlexCMS\Notifications\Errors\Internal\PackageProblemDefinitions;
-use FlexCMS\Notifications\Laravel\NotificationsBindingsRegistrar;
-use FlexCMS\Notifications\Laravel\NotificationsDigestRegistrar;
-use FlexCMS\Notifications\Runtime\Internal\Commands\PruneNotifications;
-use FlexCMS\Notifications\Runtime\Internal\Commands\SweepNotificationDeliveries;
-use FlexCMS\Notifications\Runtime\Internal\Jobs\DeliverNotification;
+use Flex\Foundation\Context\Laravel\WorkQueueHandlers;
+use Flex\Notifications\Errors\Internal\PackageProblemDefinitions;
+use Flex\Notifications\Laravel\NotificationsBindingsRegistrar;
+use Flex\Notifications\Laravel\NotificationsDigestRegistrar;
+use Flex\Notifications\Runtime\Internal\Commands\PruneNotifications;
+use Flex\Notifications\Runtime\Internal\Commands\SweepNotificationDeliveries;
+use Flex\Notifications\Runtime\Internal\Jobs\DeliverNotification;
 use Illuminate\Console\Events\ArtisanStarting;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\ServiceProvider;

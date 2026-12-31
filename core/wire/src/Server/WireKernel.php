@@ -2,23 +2,23 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Wire\Server;
+namespace Flex\Wire\Server;
 
 use Closure;
-use FlexCMS\Kernel\Database\IsolationLevel;
-use FlexCMS\Kernel\Database\TenantBindingMismatchException;
-use FlexCMS\Kernel\Database\TenantSqlTransaction;
-use FlexCMS\Kernel\Database\TransactionState;
-use FlexCMS\Kernel\Json\StreamingJsonLexer;
-use FlexCMS\Kernel\Scope\ScopeContext;
-use FlexCMS\Wire\Client\WireDeadlineBudget;
-use FlexCMS\Wire\WireError;
-use FlexCMS\Wire\WireOperation;
-use FlexCMS\Wire\WireOutcome;
-use FlexCMS\Wire\WireProtocol;
-use FlexCMS\Wire\WireRequest;
-use FlexCMS\Wire\WireResponse;
-use FlexCMS\Wire\WireResult;
+use Flex\Kernel\Database\IsolationLevel;
+use Flex\Kernel\Database\TenantBindingMismatchException;
+use Flex\Kernel\Database\TenantSqlTransaction;
+use Flex\Kernel\Database\TransactionState;
+use Flex\Kernel\Json\StreamingJsonLexer;
+use Flex\Kernel\Scope\ScopeContext;
+use Flex\Wire\Client\WireDeadlineBudget;
+use Flex\Wire\WireError;
+use Flex\Wire\WireOperation;
+use Flex\Wire\WireOutcome;
+use Flex\Wire\WireProtocol;
+use Flex\Wire\WireRequest;
+use Flex\Wire\WireResponse;
+use Flex\Wire\WireResult;
 use Illuminate\Database\ConnectionInterface;
 use LogicException;
 use PDOException;

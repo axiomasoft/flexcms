@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\AdminKit\Components;
+namespace Flex\AdminKit\Components;
 
 use DomainException;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Component;
-use FlexCMS\Foundation\Settings\CascadeSettingsStore;
-use FlexCMS\Foundation\Settings\SettingsSchemaRegistry as FoundationSettingsSchemaRegistry;
-use FlexCMS\Panels\Registries\SettingsSchemaRegistry;
+use Flex\Foundation\Settings\CascadeSettingsStore;
+use Flex\Foundation\Settings\SettingsSchemaRegistry as FoundationSettingsSchemaRegistry;
+use Flex\Panels\Registries\SettingsSchemaRegistry;
 use Illuminate\Database\ConnectionInterface;
 
 /**

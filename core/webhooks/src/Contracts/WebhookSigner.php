@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Webhooks\Contracts;
+namespace Flex\Webhooks\Contracts;
 
-use FlexCMS\Webhooks\Data\WebhookSignedHeaders;
+use Flex\Webhooks\Data\WebhookSignedHeaders;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

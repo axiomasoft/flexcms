@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Kernel\Json;
+namespace Flex\Kernel\Json;
 
 /** @internal Preserves empty objects and member names PHP's stdClass cannot represent. */
 final readonly class JsonObject

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Contracts;
+namespace Flex\Publication\Contracts;
 
 /**
  * Narrow port for verifying external typed collection snapshots during PrepareRelease & PublishRelease.

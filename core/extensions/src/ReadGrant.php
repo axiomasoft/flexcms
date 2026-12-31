@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Extensions;
+namespace Flex\Extensions;
 
-use FlexCMS\Extensions\Contracts\DocumentPlacementPort;
-use FlexCMS\Extensions\Internal\ExtensionScope;
-use FlexCMS\Extensions\Packman\HandlerPolicy;
-use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
-use FlexCMS\Trust\Verify\Data\TrustRoots;
+use Flex\Extensions\Contracts\DocumentPlacementPort;
+use Flex\Extensions\Internal\ExtensionScope;
+use Flex\Extensions\Packman\HandlerPolicy;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Trust\Verify\Data\TrustRoots;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 use Packman\Modules\Contracts\Registry\ModuleRegistry;

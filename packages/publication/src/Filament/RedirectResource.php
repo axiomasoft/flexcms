@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Filament;
+namespace Flex\Publication\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesResource;
 use BackedEnum;
@@ -12,10 +12,10 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use FlexCMS\Panels\Concerns\ScopesToActiveScope;
-use FlexCMS\Publication\Filament\Clusters\PublicationCluster;
-use FlexCMS\Publication\Filament\Resources\Redirects\ListRedirects;
-use FlexCMS\Publication\Models\Redirect;
+use Flex\Panels\Concerns\ScopesToActiveScope;
+use Flex\Publication\Filament\Clusters\PublicationCluster;
+use Flex\Publication\Filament\Resources\Redirects\ListRedirects;
+use Flex\Publication\Models\Redirect;
 
 final class RedirectResource extends Resource
 {

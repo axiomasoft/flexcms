@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Http;
+namespace Flex\Runtime\Http;
 
 use Closure;
-use FlexCMS\Runtime\ConnectionHygiene;
-use FlexCMS\Runtime\Database\DatabaseConfigFactory;
-use FlexCMS\Runtime\Service;
-use FlexCMS\Testing\LaravelDestructiveGuard;
-use FlexCMS\Testing\TestEnvironment;
-use FlexCMS\Testing\TestGuardConfig;
+use Flex\Runtime\ConnectionHygiene;
+use Flex\Runtime\Database\DatabaseConfigFactory;
+use Flex\Runtime\Service;
+use Flex\Testing\LaravelDestructiveGuard;
+use Flex\Testing\TestEnvironment;
+use Flex\Testing\TestGuardConfig;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Http\Kernel as HttpKernelContract;

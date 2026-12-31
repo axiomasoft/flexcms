@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Internal;
+namespace Flex\Dam\Internal;
 
-use FlexCMS\Dam\Contracts\MediaPolicy;
-use FlexCMS\Dam\Data\MediaAction;
-use FlexCMS\Dam\Data\MediaContext;
-use FlexCMS\Dam\Data\MediaSubject;
+use Flex\Dam\Contracts\MediaPolicy;
+use Flex\Dam\Data\MediaAction;
+use Flex\Dam\Data\MediaContext;
+use Flex\Dam\Data\MediaSubject;
 use Packman\Attributes\Internal;
 
 #[Internal]

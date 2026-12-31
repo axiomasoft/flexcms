@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Conversions\Data;
+namespace Flex\Dam\Conversions\Data;
 
-use FlexCMS\Dam\Conversions\Enums\ConversionState;
+use Flex\Dam\Conversions\Enums\ConversionState;
 use Packman\Attributes\Api;
 
 #[Api(since: '2.0.0')]

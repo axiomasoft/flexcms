@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Integration\Internal\Wakeup;
+namespace Flex\Tenancy\Integration\Internal\Wakeup;
 
 use DateTimeImmutable;
-use FlexCMS\Foundation\Context\Data\TenantContext;
-use FlexCMS\Foundation\Scheduling\Contracts\WakeupScheduleHint;
-use FlexCMS\Tenancy\Integration\Internal\DatabaseValue;
+use Flex\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Scheduling\Contracts\WakeupScheduleHint;
+use Flex\Tenancy\Integration\Internal\DatabaseValue;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\ConnectionResolverInterface;
 use Packman\Attributes\Internal;

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Intl\Currency\Internal;
+namespace Flex\Intl\Currency\Internal;
 
 use DateTimeImmutable;
-use FlexCMS\Intl\Currency\Contracts\RateProvider;
-use FlexCMS\Intl\Currency\Data\RateLookup;
-use FlexCMS\Intl\Currency\Data\RateQuery;
+use Flex\Intl\Currency\Contracts\RateProvider;
+use Flex\Intl\Currency\Data\RateLookup;
+use Flex\Intl\Currency\Data\RateQuery;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Query\Builder;
 use Override;

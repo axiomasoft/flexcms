@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Errors\Contracts;
+namespace Flex\Operations\Errors\Contracts;
 
-use FlexCMS\Foundation\Invocation\Data\InvocationMetadata;
-use FlexCMS\Operations\Errors\Exceptions\ApiError;
+use Flex\Foundation\Invocation\Data\InvocationMetadata;
+use Flex\Operations\Errors\Exceptions\ApiError;
 use Illuminate\Http\JsonResponse;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

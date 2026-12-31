@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Sdk\Settings;
+namespace Flex\Sdk\Settings;
 
 /**
  * Four-level CMS settings cascade: `global -> tenant -> app -> site`.

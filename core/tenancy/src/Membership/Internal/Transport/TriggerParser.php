@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Membership\Internal\Transport;
+namespace Flex\Tenancy\Membership\Internal\Transport;
 
 use DateTimeImmutable;
-use FlexCMS\Tenancy\Membership\Enums\MembershipEventKind;
-use FlexCMS\Tenancy\Membership\Enums\MembershipReason;
-use FlexCMS\Tenancy\Membership\Exceptions\CentralProtocolViolation;
-use FlexCMS\Tenancy\Membership\Exceptions\CentralUnauthorized;
+use Flex\Tenancy\Membership\Enums\MembershipEventKind;
+use Flex\Tenancy\Membership\Enums\MembershipReason;
+use Flex\Tenancy\Membership\Exceptions\CentralProtocolViolation;
+use Flex\Tenancy\Membership\Exceptions\CentralUnauthorized;
 use Packman\Attributes\Internal;
 
 /** @internal Bounded in-memory conflict fixture. The durable inbox has its own storage. */

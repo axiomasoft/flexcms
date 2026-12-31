@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\System\Recovery;
+namespace Flex\System\Recovery;
 
 use Closure;
-use FlexCMS\Foundation\Context\Data\AccountRef;
-use FlexCMS\Foundation\Context\Data\PhysicalBinding;
-use FlexCMS\Foundation\Context\Laravel\DatabaseScopeControl;
-use FlexCMS\System\Recovery\Data\ClosedRoute;
-use FlexCMS\System\Recovery\Data\EpochReservation;
-use FlexCMS\System\Recovery\Data\RouteEvidence;
-use FlexCMS\Trust\Verify\CanonicalJson;
+use Flex\Foundation\Context\Data\AccountRef;
+use Flex\Foundation\Context\Data\PhysicalBinding;
+use Flex\Foundation\Context\Laravel\DatabaseScopeControl;
+use Flex\System\Recovery\Data\ClosedRoute;
+use Flex\System\Recovery\Data\EpochReservation;
+use Flex\System\Recovery\Data\RouteEvidence;
+use Flex\Trust\Verify\CanonicalJson;
 use Illuminate\Database\ConnectionInterface;
 
 final readonly class RecoverRoute

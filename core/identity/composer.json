@@ -17,17 +17,17 @@
     },
     "autoload": {
         "psr-4": {
-            "FlexCMS\\Identity\\": "src/"
+            "Flex\\Identity\\": "src/"
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "FlexCMS\\Identity\\IdentityServiceProvider"
+                "Flex\\Identity\\IdentityServiceProvider"
             ]
         },
         "packman": {
-            "module": "FlexCMS\\Identity\\IdentityModule"
+            "module": "Flex\\Identity\\IdentityModule"
         },
         "flexcms": {
             "layer": "platform"

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Panels\Concerns;
+namespace Flex\Panels\Concerns;
 
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 

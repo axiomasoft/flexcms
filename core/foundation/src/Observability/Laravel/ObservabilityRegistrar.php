@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Observability\Laravel;
+namespace Flex\Foundation\Observability\Laravel;
 
-use FlexCMS\Foundation\Observability\Contracts\OperationObserver;
-use FlexCMS\Foundation\Observability\Contracts\TracePropagation;
-use FlexCMS\Foundation\Observability\Internal\NullOperationObserver;
-use FlexCMS\Foundation\Observability\Internal\OpenTelemetryBridge;
+use Flex\Foundation\Observability\Contracts\OperationObserver;
+use Flex\Foundation\Observability\Contracts\TracePropagation;
+use Flex\Foundation\Observability\Internal\NullOperationObserver;
+use Flex\Foundation\Observability\Internal\OpenTelemetryBridge;
 use Illuminate\Contracts\Foundation\Application;
 use Override;
 use Packman\Attributes\Spi;

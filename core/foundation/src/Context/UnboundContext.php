@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Context;
+namespace Flex\Foundation\Context;
 
 /**
  * Sentinel representing the absence of any active ExecutionContext.

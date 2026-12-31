@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Examples\PickupDemo\Types;
 
-use FlexCMS\Content\Blueprints\FieldNamePolicy;
+use Flex\Content\Blueprints\FieldNamePolicy;
 
 /**
  * Domain-specific forbidden shipping/commerce field names extracted from the legacy

@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Bootstrap;
+namespace Flex\Runtime\Bootstrap;
 
 use Closure;
-use FlexCMS\Kernel\Entitlements\TariffGatePort;
-use FlexCMS\Kernel\Json\JcsCanonicalizer;
-use FlexCMS\Kernel\Scope\ScopeContext;
-use FlexCMS\Outbox\Schema\OutboxRoleMap;
-use FlexCMS\Runtime\ConnectionHygiene;
-use FlexCMS\Runtime\Entitlements\RedisSignedEntitlementGate;
-use FlexCMS\Runtime\FileSecrets;
-use FlexCMS\Runtime\Tenancy\CellProcessScope;
-use FlexCMS\Runtime\Wire\MountedWireKeys;
-use FlexCMS\Wire\Client\CurlWireTransport;
-use FlexCMS\Wire\Client\WireClient;
-use FlexCMS\Wire\Server\PgAccessEpochFence;
-use FlexCMS\Wire\Signing\WireContext;
-use FlexCMS\Wire\Signing\WireHeaderConfig;
-use FlexCMS\Wire\WireProtocol;
+use Flex\Kernel\Entitlements\TariffGatePort;
+use Flex\Kernel\Json\JcsCanonicalizer;
+use Flex\Kernel\Scope\ScopeContext;
+use Flex\Outbox\Schema\OutboxRoleMap;
+use Flex\Runtime\ConnectionHygiene;
+use Flex\Runtime\Entitlements\RedisSignedEntitlementGate;
+use Flex\Runtime\FileSecrets;
+use Flex\Runtime\Tenancy\CellProcessScope;
+use Flex\Runtime\Wire\MountedWireKeys;
+use Flex\Wire\Client\CurlWireTransport;
+use Flex\Wire\Client\WireClient;
+use Flex\Wire\Server\PgAccessEpochFence;
+use Flex\Wire\Signing\WireContext;
+use Flex\Wire\Signing\WireHeaderConfig;
+use Flex\Wire\WireProtocol;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;
 use RuntimeException;

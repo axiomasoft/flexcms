@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Trust\Clients\Data;
+namespace Flex\Trust\Clients\Data;
 
 final readonly class InstallLocation
 {

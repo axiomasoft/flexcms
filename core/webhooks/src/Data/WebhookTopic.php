@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Webhooks\Data;
+namespace Flex\Webhooks\Data;
 
-use FlexCMS\Operations\Validation\Laravel\JsonCanonical;
+use Flex\Operations\Validation\Laravel\JsonCanonical;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

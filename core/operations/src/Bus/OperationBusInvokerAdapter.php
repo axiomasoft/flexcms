@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Bus;
+namespace Flex\Operations\Bus;
 
 use Closure;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Foundation\Context\ScopeDimension;
-use FlexCMS\Operations\Invocation\Contracts\OperationInputAdmission;
-use FlexCMS\Operations\Invocation\Contracts\OperationInvoker;
-use FlexCMS\Operations\Invocation\Data\OperationInvocation;
-use FlexCMS\Operations\Invocation\Data\OperationResult;
-use FlexCMS\Operations\OperationBus;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Operations\Invocation\Contracts\OperationInputAdmission;
+use Flex\Operations\Invocation\Contracts\OperationInvoker;
+use Flex\Operations\Invocation\Data\OperationInvocation;
+use Flex\Operations\Invocation\Data\OperationResult;
+use Flex\Operations\OperationBus;
 use Tenant\Enums\IsolationMode;
 
 /**

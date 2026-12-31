@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Idempotency\Internal;
+namespace Flex\Operations\Idempotency\Internal;
 
-use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
-use FlexCMS\Operations\Authorization\Contracts\ClientScopeAuthorizer;
-use FlexCMS\Operations\Authorization\Contracts\OperationAuthorizer;
-use FlexCMS\Operations\Authorization\Contracts\OperationFieldAuthorizer;
-use FlexCMS\Operations\Authorization\Contracts\ReplayAuthorizer;
-use FlexCMS\Operations\Authorization\Laravel\DeclaredFieldAuthorizer;
-use FlexCMS\Operations\Errors\Enums\OperationsErrorCode;
-use FlexCMS\Operations\Errors\Exceptions\ApiError;
-use FlexCMS\Operations\Idempotency\Data\StoredOperationOutcome;
-use FlexCMS\Operations\Invocation\Data\OperationInvocation;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Operations\Authorization\Contracts\ClientScopeAuthorizer;
+use Flex\Operations\Authorization\Contracts\OperationAuthorizer;
+use Flex\Operations\Authorization\Contracts\OperationFieldAuthorizer;
+use Flex\Operations\Authorization\Contracts\ReplayAuthorizer;
+use Flex\Operations\Authorization\Laravel\DeclaredFieldAuthorizer;
+use Flex\Operations\Errors\Enums\OperationsErrorCode;
+use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Operations\Idempotency\Data\StoredOperationOutcome;
+use Flex\Operations\Invocation\Data\OperationInvocation;
 use Override;
 use Packman\Attributes\Internal;
 use Packman\Modules\Contracts\Registry\ModuleRegistry;

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Bundle\Console;
+namespace Flex\Bundle\Console;
 
-use FlexCMS\Access\Principal as AccessPrincipal;
-use FlexCMS\Bundle\SiteBundle\SiteBundleImporter;
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Access\Principal as AccessPrincipal;
+use Flex\Bundle\SiteBundle\SiteBundleImporter;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Console\Command;
 
 /**

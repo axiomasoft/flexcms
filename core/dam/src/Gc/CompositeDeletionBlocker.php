@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Gc;
+namespace Flex\Dam\Gc;
 
-use FlexCMS\Dam\Contracts\AssetUsageProvider;
-use FlexCMS\Dam\Contracts\DeletionBlocker;
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Dam\Contracts\AssetUsageProvider;
+use Flex\Dam\Contracts\DeletionBlocker;
+use Flex\Foundation\Context\ExecutionContext;
 
 final readonly class CompositeDeletionBlocker implements DeletionBlocker
 {

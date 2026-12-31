@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Forms;
 
-use FlexCMS\Forms\FormsModule;
-use FlexCMS\Forms\PresentForm;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Foundation\Context\ScopeDimension;
-use FlexCMS\Foundation\Modules\Compiler\ModuleCompiler;
-use FlexCMS\Foundation\Modules\Discovery\ModuleDiscoverer;
-use FlexCMS\Foundation\Modules\Enums\DiscoverySource;
-use FlexCMS\Publication\Data\PageView;
-use FlexCMS\Render\Data\BlockPresentation;
+use Flex\Forms\FormsModule;
+use Flex\Forms\PresentForm;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Foundation\Modules\Compiler\ModuleCompiler;
+use Flex\Foundation\Modules\Discovery\ModuleDiscoverer;
+use Flex\Foundation\Modules\Enums\DiscoverySource;
+use Flex\Publication\Data\PageView;
+use Flex\Render\Data\BlockPresentation;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;

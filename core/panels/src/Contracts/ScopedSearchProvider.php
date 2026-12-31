@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Panels\Contracts;
+namespace Flex\Panels\Contracts;
 
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Panels\Data\SearchResultItem;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Panels\Data\SearchResultItem;
 
 /**
  * Scope-agnostic global search provider contract (K09, ADMIN-KIT-SPEC).

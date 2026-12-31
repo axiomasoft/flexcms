@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Panels\Laravel;
+namespace Flex\Panels\Laravel;
 
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Foundation\Contracts\ModuleReferences;
-use FlexCMS\Foundation\Foundation\Contracts\ReferenceExclusion;
-use FlexCMS\Foundation\Foundation\Data\LifecycleBlocker;
-use FlexCMS\Foundation\Foundation\Data\LifecyclePlanRef;
-use FlexCMS\Foundation\Foundation\Data\ModuleRef;
-use FlexCMS\Foundation\Foundation\Data\OwnerLease;
-use FlexCMS\Foundation\Foundation\Data\ReferenceCursor;
-use FlexCMS\Foundation\Foundation\Data\ReferencePage;
-use FlexCMS\Foundation\Foundation\Exceptions\LifecycleBlocked;
-use FlexCMS\Panels\Contracts\SavedViewInventory;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Foundation\Contracts\ModuleReferences;
+use Flex\Foundation\Foundation\Contracts\ReferenceExclusion;
+use Flex\Foundation\Foundation\Data\LifecycleBlocker;
+use Flex\Foundation\Foundation\Data\LifecyclePlanRef;
+use Flex\Foundation\Foundation\Data\ModuleRef;
+use Flex\Foundation\Foundation\Data\OwnerLease;
+use Flex\Foundation\Foundation\Data\ReferenceCursor;
+use Flex\Foundation\Foundation\Data\ReferencePage;
+use Flex\Foundation\Foundation\Exceptions\LifecycleBlocked;
+use Flex\Panels\Contracts\SavedViewInventory;
 use Illuminate\Contracts\Foundation\Application;
 use Packman\Attributes\Internal;
 use Packman\Panels\SavedViews\Contracts\SavedViewRepository;

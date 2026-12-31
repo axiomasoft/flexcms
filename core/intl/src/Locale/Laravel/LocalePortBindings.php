@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Intl\Locale\Laravel;
+namespace Flex\Intl\Locale\Laravel;
 
-use FlexCMS\Intl\Locale\Contracts\LocaleValidation;
-use FlexCMS\Intl\Locale\Internal\Bcp47Validator;
+use Flex\Intl\Locale\Contracts\LocaleValidation;
+use Flex\Intl\Locale\Internal\Bcp47Validator;
 use Illuminate\Contracts\Foundation\Application;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

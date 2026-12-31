@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Context\Contracts;
+namespace Flex\Foundation\Context\Contracts;
 
-use FlexCMS\Foundation\Context\Data\AccountRef;
-use FlexCMS\Foundation\Context\Data\DatabaseConnectionConfig;
+use Flex\Foundation\Context\Data\AccountRef;
+use Flex\Foundation\Context\Data\DatabaseConnectionConfig;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

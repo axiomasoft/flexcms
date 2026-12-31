@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Panels\Support;
+namespace Flex\Panels\Support;
 
 final class ThemeplyOklchPalette
 {

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Settings\Events;
+namespace Flex\Foundation\Settings\Events;
 
-use FlexCMS\Foundation\Data\Data\JsonDocument;
-use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
-use FlexCMS\Foundation\Messaging\Events\DomainEvent;
-use FlexCMS\Foundation\Settings\Enums\SettingScope;
+use Flex\Foundation\Data\Data\JsonDocument;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Messaging\Events\DomainEvent;
+use Flex\Foundation\Settings\Enums\SettingScope;
 use Override;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

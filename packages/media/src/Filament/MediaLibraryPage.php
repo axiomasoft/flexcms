@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Media\Filament;
+namespace Flex\Media\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
@@ -15,10 +15,10 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
-use FlexCMS\Dam\Contracts\AssetManager;
-use FlexCMS\Dam\Revocation\RevokeAsset;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Panels\Registries\NavigationRegistry;
+use Flex\Dam\Contracts\AssetManager;
+use Flex\Dam\Revocation\RevokeAsset;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Panels\Registries\NavigationRegistry;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;

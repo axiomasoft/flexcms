@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Internal;
+namespace Flex\Dam\Internal;
 
-use FlexCMS\Dam\Contracts\ConversionDriver;
-use FlexCMS\Dam\Data\ConversionInput;
-use FlexCMS\Dam\Data\ConversionOutput;
-use FlexCMS\Dam\Data\ConversionProfile;
-use FlexCMS\Dam\Exceptions\MediaOperationConflict;
+use Flex\Dam\Contracts\ConversionDriver;
+use Flex\Dam\Data\ConversionInput;
+use Flex\Dam\Data\ConversionOutput;
+use Flex\Dam\Data\ConversionProfile;
+use Flex\Dam\Exceptions\MediaOperationConflict;
 use Packman\Attributes\Internal;
 
 #[Internal]

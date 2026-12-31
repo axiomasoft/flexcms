@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Wire\Server;
+namespace Flex\Wire\Server;
 
-use FlexCMS\Kernel\Scope\ScopeContext;
+use Flex\Kernel\Scope\ScopeContext;
 
 interface AuthorizerInterface
 {

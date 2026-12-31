@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Identity\AzGuard;
+namespace Flex\Identity\AzGuard;
 
 use AzGuard\Audit\AuditPlugin;
 use AzGuard\Filament\FilamentTenantResolver;
@@ -10,8 +10,8 @@ use AzGuard\Filament\Sources\FilamentSource;
 use AzGuard\Panels\PanelBuilder;
 use AzGuard\Panels\PanelProvider;
 use AzGuard\Sources\Database\DatabaseSource;
-use FlexCMS\Identity\Contracts\AdminPanelPluginContributor;
-use FlexCMS\Identity\Models\StaffUser;
+use Flex\Identity\Contracts\AdminPanelPluginContributor;
+use Flex\Identity\Models\StaffUser;
 
 final class AdminAzGuardPanelProvider extends PanelProvider
 {

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Filament;
+namespace Flex\Publication\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
@@ -15,17 +15,17 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
-use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Publication\Contracts\ReleaseRepository;
-use FlexCMS\Publication\Data\ChangeSet;
-use FlexCMS\Publication\Data\Manifest;
-use FlexCMS\Publication\Data\ReleaseRef;
-use FlexCMS\Publication\Filament\Clusters\PublicationCluster;
-use FlexCMS\Publication\Internal\ContentBridge;
-use FlexCMS\Publication\Internal\ScopeContext;
-use FlexCMS\Publication\PublicationManager;
-use FlexCMS\Publication\ReservedSubtreeRegistry;
+use Flex\Content\Contracts\DocumentRepository;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Publication\Contracts\ReleaseRepository;
+use Flex\Publication\Data\ChangeSet;
+use Flex\Publication\Data\Manifest;
+use Flex\Publication\Data\ReleaseRef;
+use Flex\Publication\Filament\Clusters\PublicationCluster;
+use Flex\Publication\Internal\ContentBridge;
+use Flex\Publication\Internal\ScopeContext;
+use Flex\Publication\PublicationManager;
+use Flex\Publication\ReservedSubtreeRegistry;
 use Illuminate\Contracts\Auth\Guard;
 use Illuminate\Support\Facades\Session;
 

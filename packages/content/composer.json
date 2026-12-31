@@ -20,17 +20,17 @@
     },
     "autoload": {
         "psr-4": {
-            "FlexCMS\\Content\\": "src/"
+            "Flex\\Content\\": "src/"
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "FlexCMS\\Content\\ContentServiceProvider"
+                "Flex\\Content\\ContentServiceProvider"
             ]
         },
         "packman": {
-            "module": "FlexCMS\\Content\\ContentModule"
+            "module": "Flex\\Content\\ContentModule"
         },
         "flexcms": {
             "layer": "cms"

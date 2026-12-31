@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Workflow\Execution\Internal;
+namespace Flex\Workflow\Execution\Internal;
 
-use FlexCMS\Workflow\Contracts\EngineAdapter;
-use FlexCMS\Workflow\Data\DefinitionRequest;
-use FlexCMS\Workflow\Data\EngineEffectRef;
-use FlexCMS\Workflow\Data\EngineProvider;
-use FlexCMS\Workflow\Data\SignalRequest;
-use FlexCMS\Workflow\Data\SignalResult;
-use FlexCMS\Workflow\Data\StartResult;
-use FlexCMS\Workflow\Data\TransitionRequest;
-use FlexCMS\Workflow\Data\TransitionResult;
-use FlexCMS\Workflow\Data\TriggerRequest;
+use Flex\Workflow\Contracts\EngineAdapter;
+use Flex\Workflow\Data\DefinitionRequest;
+use Flex\Workflow\Data\EngineEffectRef;
+use Flex\Workflow\Data\EngineProvider;
+use Flex\Workflow\Data\SignalRequest;
+use Flex\Workflow\Data\SignalResult;
+use Flex\Workflow\Data\StartResult;
+use Flex\Workflow\Data\TransitionRequest;
+use Flex\Workflow\Data\TransitionResult;
+use Flex\Workflow\Data\TriggerRequest;
 use Packman\Attributes\Internal;
 
 #[Internal]

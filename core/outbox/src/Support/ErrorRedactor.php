@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Support;
+namespace Flex\Outbox\Support;
 
 use DomainException;
-use FlexCMS\Wire\WireError;
+use Flex\Wire\WireError;
 use InvalidArgumentException;
 use LogicException;
 use PDOException;

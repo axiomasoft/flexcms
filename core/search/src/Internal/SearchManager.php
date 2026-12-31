@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Internal;
+namespace Flex\Search\Internal;
 
 use Closure;
-use FlexCMS\Search\Index\Contracts\IndexDriver;
-use FlexCMS\Search\Query\Contracts\CandidateDriver;
-use FlexCMS\Search\Query\Contracts\SearchDriverRegistry;
+use Flex\Search\Index\Contracts\IndexDriver;
+use Flex\Search\Query\Contracts\CandidateDriver;
+use Flex\Search\Query\Contracts\SearchDriverRegistry;
 use Illuminate\Contracts\Foundation\Application;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;

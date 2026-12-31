@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Trust\Clients;
+namespace Flex\Trust\Clients;
 
-use FlexCMS\Trust\Clients\Data\InstallLocation;
-use FlexCMS\Trust\Clients\Data\LocalState;
-use FlexCMS\Trust\Verify\CanonicalJson;
-use FlexCMS\Trust\Verify\Data\TrustRoots;
-use FlexCMS\Trust\Verify\TrustException;
+use Flex\Trust\Clients\Data\InstallLocation;
+use Flex\Trust\Clients\Data\LocalState;
+use Flex\Trust\Verify\CanonicalJson;
+use Flex\Trust\Verify\Data\TrustRoots;
+use Flex\Trust\Verify\TrustException;
 
 final readonly class PrivateState
 {

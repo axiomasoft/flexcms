@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\AdminKit\Components;
+namespace Flex\AdminKit\Components;
 
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;

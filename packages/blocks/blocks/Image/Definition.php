@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Blocks\Image;
+namespace Flex\Blocks\Image;
 
 final class Definition
 {

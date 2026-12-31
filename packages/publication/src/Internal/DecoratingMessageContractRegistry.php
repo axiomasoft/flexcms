@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Internal;
+namespace Flex\Publication\Internal;
 
-use FlexCMS\Foundation\Messaging\Contracts\MessageContractRegistry;
-use FlexCMS\Foundation\Messaging\Data\MessageContract;
+use Flex\Foundation\Messaging\Contracts\MessageContractRegistry;
+use Flex\Foundation\Messaging\Data\MessageContract;
 
 /**
  * Decorating registry that appends a package MessageContract without mutating the inner registry.

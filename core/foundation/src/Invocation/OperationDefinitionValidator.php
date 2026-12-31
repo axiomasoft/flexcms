@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Invocation;
+namespace Flex\Foundation\Invocation;
 
 use JsonException;
 use Packman\Attributes\Spi;

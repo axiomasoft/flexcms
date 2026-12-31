@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Context\Internal;
+namespace Flex\Foundation\Context\Internal;
 
 use Illuminate\Auth\AuthManager;
 use Illuminate\Auth\RequestGuard;

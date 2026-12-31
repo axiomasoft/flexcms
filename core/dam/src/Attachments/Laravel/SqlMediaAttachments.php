@@ -2,26 +2,26 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Attachments\Laravel;
+namespace Flex\Dam\Attachments\Laravel;
 
-use FlexCMS\Dam\Attachments\Contracts\MediaAttachments;
-use FlexCMS\Dam\Contracts\MediaPolicy;
-use FlexCMS\Dam\Data\AttachmentInput;
-use FlexCMS\Dam\Data\AttachmentRef;
-use FlexCMS\Dam\Data\MediaAction;
-use FlexCMS\Dam\Data\MediaContext;
-use FlexCMS\Dam\Data\MediaFileRef;
-use FlexCMS\Dam\Data\MediaSubject;
-use FlexCMS\Dam\Exceptions\MediaAccessDenied;
-use FlexCMS\Dam\Exceptions\MediaOperationConflict;
-use FlexCMS\Dam\Internal\MediaBlobs;
-use FlexCMS\Dam\Internal\MediaOperationStore;
-use FlexCMS\Dam\Internal\Value;
-use FlexCMS\Foundation\Data\Contracts\DataScopeAuthorizer;
-use FlexCMS\Foundation\Data\Data\FieldSelection;
-use FlexCMS\Foundation\Data\Data\RecordRef;
-use FlexCMS\Foundation\Data\Enums\FieldUse;
-use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Dam\Attachments\Contracts\MediaAttachments;
+use Flex\Dam\Contracts\MediaPolicy;
+use Flex\Dam\Data\AttachmentInput;
+use Flex\Dam\Data\AttachmentRef;
+use Flex\Dam\Data\MediaAction;
+use Flex\Dam\Data\MediaContext;
+use Flex\Dam\Data\MediaFileRef;
+use Flex\Dam\Data\MediaSubject;
+use Flex\Dam\Exceptions\MediaAccessDenied;
+use Flex\Dam\Exceptions\MediaOperationConflict;
+use Flex\Dam\Internal\MediaBlobs;
+use Flex\Dam\Internal\MediaOperationStore;
+use Flex\Dam\Internal\Value;
+use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Data\Enums\FieldUse;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Internal;
 use Psr\Clock\ClockInterface;

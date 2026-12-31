@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Internal;
+namespace Flex\Publication\Internal;
 
-use FlexCMS\Access\Contracts\AccessChecker;
-use FlexCMS\Content\Documents\Revision;
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Publication\Exceptions\PublicationException;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Content\Documents\Revision;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Publication\Exceptions\PublicationException;
 use Illuminate\Contracts\Auth\Guard;
 
 /**

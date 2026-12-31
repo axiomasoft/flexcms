@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Transport;
+namespace Flex\Outbox\Transport;
 
-use FlexCMS\Kernel\Events\EventEnvelope;
+use Flex\Kernel\Events\EventEnvelope;
 
 /**
  * Immutable 64-shard NATS JetStream routed trigger/message metadata.

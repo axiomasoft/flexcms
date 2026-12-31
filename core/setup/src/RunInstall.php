@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Setup;
+namespace Flex\Setup;
 
 use Filament\Facades\Filament;
-use FlexCMS\Access\Principal;
-use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Foundation\Context\ScopeDimension;
-use FlexCMS\Identity\Models\StaffUser;
-use FlexCMS\Setup\Contracts\HomePublisher;
-use FlexCMS\Setup\Contracts\ProfileRuntimeContext;
-use FlexCMS\Setup\Contracts\SetupStepContributor;
-use FlexCMS\Setup\Contracts\SiteDirectoryPort;
-use FlexCMS\Setup\InstallFailure as Guard;
-use FlexCMS\Trust\Verify\CanonicalJson as Json;
+use Flex\Access\Principal;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Identity\Models\StaffUser;
+use Flex\Setup\Contracts\HomePublisher;
+use Flex\Setup\Contracts\ProfileRuntimeContext;
+use Flex\Setup\Contracts\SetupStepContributor;
+use Flex\Setup\Contracts\SiteDirectoryPort;
+use Flex\Setup\InstallFailure as Guard;
+use Flex\Trust\Verify\CanonicalJson as Json;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;

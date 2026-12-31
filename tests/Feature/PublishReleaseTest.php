@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use FlexCMS\Content\Documents\NodeKind;
-use FlexCMS\Publication\Data\PageRequest;
-use FlexCMS\Publication\Data\RouteContribution;
-use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Internal\ReleaseRows;
-use FlexCMS\Publication\Redirects\RedirectManager;
-use FlexCMS\Publication\Redirects\RedirectRepository;
-use FlexCMS\Publication\Seo\RobotsGenerator;
-use FlexCMS\Publication\Seo\SitemapGenerator;
+use Flex\Content\Documents\NodeKind;
+use Flex\Publication\Data\PageRequest;
+use Flex\Publication\Data\RouteContribution;
+use Flex\Publication\Exceptions\PublicationException;
+use Flex\Publication\Internal\ReleaseRows;
+use Flex\Publication\Redirects\RedirectManager;
+use Flex\Publication\Redirects\RedirectRepository;
+use Flex\Publication\Seo\RobotsGenerator;
+use Flex\Publication\Seo\SitemapGenerator;
 use Tests\Feature\Publication\PublicationTestCase;
 
 final class PublishReleaseTest extends PublicationTestCase

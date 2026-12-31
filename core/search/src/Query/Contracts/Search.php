@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Query\Contracts;
+namespace Flex\Search\Query\Contracts;
 
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Search\Query\Data\SearchPage;
-use FlexCMS\Search\Query\Data\SearchQuery;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Search\Query\Data\SearchPage;
+use Flex\Search\Query\Data\SearchQuery;
 use Packman\Attributes\Api;
 
 #[Api(since: '2.0.0')]

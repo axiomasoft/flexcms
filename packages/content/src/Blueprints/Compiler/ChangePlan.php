@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Blueprints\Compiler;
+namespace Flex\Content\Blueprints\Compiler;
 
 /**
  * Immutable result produced by off-web CompileType from either Git PHP or an imported FormProposal.

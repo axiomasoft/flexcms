@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\AdminKit\Events;
+namespace Flex\AdminKit\Events;
 
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ExecutionContext;
 
 /**
  * Dispatched by `FlexEditRecord` / `FormSlotCoordinator` when a host entity is deleted,

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Authorization\Laravel;
+namespace Flex\Operations\Authorization\Laravel;
 
-use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
-use FlexCMS\Operations\Authorization\Contracts\OperationFieldAuthorizer;
-use FlexCMS\Operations\Definition\Data\Operation;
+use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Operations\Authorization\Contracts\OperationFieldAuthorizer;
+use Flex\Operations\Definition\Data\Operation;
 use Override;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

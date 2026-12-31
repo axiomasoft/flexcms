@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\AdminKit\Assets;
+namespace Flex\AdminKit\Assets;
 
-use FlexCMS\AdminKit\Contracts\WithAdminAssets;
+use Flex\AdminKit\Contracts\WithAdminAssets;
 use InvalidArgumentException;
 use RuntimeException;
 

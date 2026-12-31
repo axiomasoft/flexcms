@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Notifications\Delivery\Contracts;
+namespace Flex\Notifications\Delivery\Contracts;
 
-use FlexCMS\Notifications\Delivery\Data\DeliveryTarget;
-use FlexCMS\Notifications\Delivery\Data\RecipientReference;
-use FlexCMS\Notifications\Inbox\Data\NotificationContext;
+use Flex\Notifications\Delivery\Data\DeliveryTarget;
+use Flex\Notifications\Delivery\Data\RecipientReference;
+use Flex\Notifications\Inbox\Data\NotificationContext;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

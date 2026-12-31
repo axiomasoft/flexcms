@@ -2,27 +2,27 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Schemas\Internal;
+namespace Flex\CustomFields\Schemas\Internal;
 
-use FlexCMS\CustomFields\Schemas\Contracts\FieldSchemas;
-use FlexCMS\CustomFields\Schemas\Contracts\SchemaFacts;
-use FlexCMS\CustomFields\Schemas\Data\ClaimGeneration;
-use FlexCMS\CustomFields\Schemas\Data\FieldSchemaChange;
-use FlexCMS\CustomFields\Schemas\Data\PlanDigest;
-use FlexCMS\CustomFields\Schemas\Data\SchemaOperationRef;
-use FlexCMS\CustomFields\Schemas\Data\SchemaOperationStatus;
-use FlexCMS\CustomFields\Schemas\Data\SchemaPlan;
-use FlexCMS\CustomFields\Schemas\Data\SchemaPlanRef;
-use FlexCMS\CustomFields\Schemas\Data\SchemaRevision;
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Context\Contracts\StoredWorkIssuer;
-use FlexCMS\Foundation\Context\Contracts\WorkScopeRunner;
-use FlexCMS\Foundation\Context\Data\OperationKey;
-use FlexCMS\Foundation\Data\Contracts\DataScopeCodec;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\EntityHandle;
-use FlexCMS\Foundation\Data\Enums\FieldUse;
-use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\CustomFields\Schemas\Contracts\FieldSchemas;
+use Flex\CustomFields\Schemas\Contracts\SchemaFacts;
+use Flex\CustomFields\Schemas\Data\ClaimGeneration;
+use Flex\CustomFields\Schemas\Data\FieldSchemaChange;
+use Flex\CustomFields\Schemas\Data\PlanDigest;
+use Flex\CustomFields\Schemas\Data\SchemaOperationRef;
+use Flex\CustomFields\Schemas\Data\SchemaOperationStatus;
+use Flex\CustomFields\Schemas\Data\SchemaPlan;
+use Flex\CustomFields\Schemas\Data\SchemaPlanRef;
+use Flex\CustomFields\Schemas\Data\SchemaRevision;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Contracts\StoredWorkIssuer;
+use Flex\Foundation\Context\Contracts\WorkScopeRunner;
+use Flex\Foundation\Context\Data\OperationKey;
+use Flex\Foundation\Data\Contracts\DataScopeCodec;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Enums\FieldUse;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\Str;
 use Packman\Attributes\Internal;

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime;
+namespace Flex\Runtime;
 
-use FlexCMS\Kernel\Database\Sql\SqlStatementAnalysis;
-use FlexCMS\Kernel\Database\TransactionState;
-use FlexCMS\Kernel\Scope\ScopeContext;
+use Flex\Kernel\Database\Sql\SqlStatementAnalysis;
+use Flex\Kernel\Database\TransactionState;
+use Flex\Kernel\Scope\ScopeContext;
 use Illuminate\Database\Connection;
 use InvalidArgumentException;
 use LogicException;

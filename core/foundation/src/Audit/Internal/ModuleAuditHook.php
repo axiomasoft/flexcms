@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Audit\Internal;
+namespace Flex\Foundation\Audit\Internal;
 
-use FlexCMS\Foundation\Audit\Laravel\AuditRegistration;
-use FlexCMS\Foundation\Audit\Laravel\HasAuditLog;
+use Flex\Foundation\Audit\Laravel\AuditRegistration;
+use Flex\Foundation\Audit\Laravel\HasAuditLog;
 use Illuminate\Database\Eloquent\Model;
 use Packman\Attributes\Internal;
 use Packman\Modules\Contracts\Entities\EntityRegistry;

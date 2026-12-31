@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Impersonation\Internal;
+namespace Flex\Tenancy\Impersonation\Internal;
 
 use Closure;
-use FlexCMS\Foundation\Audit\Contracts\SynchronousAuditWriter;
-use FlexCMS\Foundation\Audit\Data\AuditEntry;
-use FlexCMS\Foundation\Audit\Enums\ActorType;
-use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
-use FlexCMS\Foundation\Data\Data\JsonDocument;
-use FlexCMS\Tenancy\Impersonation\Contracts\ImpersonationAuditSink;
-use FlexCMS\Tenancy\Impersonation\Data\ImpersonationAuditEvent;
+use Flex\Foundation\Audit\Contracts\SynchronousAuditWriter;
+use Flex\Foundation\Audit\Data\AuditEntry;
+use Flex\Foundation\Audit\Enums\ActorType;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Data\Data\JsonDocument;
+use Flex\Tenancy\Impersonation\Contracts\ImpersonationAuditSink;
+use Flex\Tenancy\Impersonation\Data\ImpersonationAuditEvent;
 use Illuminate\Database\ConnectionResolverInterface;
 use Packman\Attributes\Internal;
 use RuntimeException;

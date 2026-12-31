@@ -2,29 +2,29 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Adapters;
+namespace Flex\Publication\Adapters;
 
-use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Content\CreatePage;
-use FlexCMS\Content\Documents\PageBody;
-use FlexCMS\Content\Documents\RevisionKey;
-use FlexCMS\Content\Editing\DraftPatch;
-use FlexCMS\Content\SaveDraft;
-use FlexCMS\Content\SealRequest;
-use FlexCMS\Content\SealRevision;
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Publication\Contracts\ReleaseRepository;
-use FlexCMS\Publication\Data\ChangeSet;
-use FlexCMS\Publication\Data\Manifest;
-use FlexCMS\Publication\Data\PublishInput;
-use FlexCMS\Publication\PrepareRelease;
-use FlexCMS\Publication\PublishRelease;
-use FlexCMS\Setup\Contracts\HomePublisher;
-use FlexCMS\Setup\InstallFailure;
-use FlexCMS\Setup\InstallPlan;
-use FlexCMS\Setup\RunStep;
-use FlexCMS\Setup\Step;
+use Flex\Content\Contracts\DocumentRepository;
+use Flex\Content\CreatePage;
+use Flex\Content\Documents\PageBody;
+use Flex\Content\Documents\RevisionKey;
+use Flex\Content\Editing\DraftPatch;
+use Flex\Content\SaveDraft;
+use Flex\Content\SealRequest;
+use Flex\Content\SealRevision;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Publication\Contracts\ReleaseRepository;
+use Flex\Publication\Data\ChangeSet;
+use Flex\Publication\Data\Manifest;
+use Flex\Publication\Data\PublishInput;
+use Flex\Publication\PrepareRelease;
+use Flex\Publication\PublishRelease;
+use Flex\Setup\Contracts\HomePublisher;
+use Flex\Setup\InstallFailure;
+use Flex\Setup\InstallPlan;
+use Flex\Setup\RunStep;
+use Flex\Setup\Step;
 
 final readonly class PublishHome implements HomePublisher
 {

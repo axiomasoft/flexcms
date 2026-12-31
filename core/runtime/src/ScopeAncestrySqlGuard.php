@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime;
+namespace Flex\Runtime;
 
-use FlexCMS\Kernel\Scope\ScopeContext;
+use Flex\Kernel\Scope\ScopeContext;
 use LogicException;
 
 final class ScopeAncestrySqlGuard

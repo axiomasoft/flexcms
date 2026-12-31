@@ -7,7 +7,7 @@ namespace Examples\PickupDemo\Commands;
 use Examples\PickupDemo\Exceptions\PickupDomainException;
 use Examples\PickupDemo\Internal\PointRows;
 use Examples\PickupDemo\PickupModule;
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 

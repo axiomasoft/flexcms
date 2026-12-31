@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Editing;
+namespace Flex\Content\Editing;
 
-use FlexCMS\Access\Contracts\AccessChecker;
-use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Content\Exceptions\ContentException;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Database\ConnectionInterface;
 use stdClass;
 

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Content;
 
-use FlexCMS\Content\Documents\StrictJsonDecoder;
-use FlexCMS\Content\Exceptions\ContentException;
+use Flex\Content\Documents\StrictJsonDecoder;
+use Flex\Content\Exceptions\ContentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use stdClass;

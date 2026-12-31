@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\System\Recovery;
+namespace Flex\System\Recovery;
 
 use RuntimeException;
 use Throwable;

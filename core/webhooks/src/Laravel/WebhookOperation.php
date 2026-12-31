@@ -2,27 +2,27 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Webhooks\Laravel;
+namespace Flex\Webhooks\Laravel;
 
 use DateTimeImmutable;
-use FlexCMS\Foundation\Context\Contracts\DataScopeFactory;
-use FlexCMS\Foundation\Context\Contracts\WorkScopeRunner;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
-use FlexCMS\Foundation\Invocation\Contracts\OperationHandler;
-use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
-use FlexCMS\Operations\Authorization\Contracts\OperationResourceAuthorizer;
-use FlexCMS\Operations\Errors\Enums\OperationsErrorCode;
-use FlexCMS\Operations\Errors\Exceptions\ApiError;
-use FlexCMS\Operations\Idempotency\Data\StoredOperationOutcome;
-use FlexCMS\Operations\Invocation\Contracts\ClientRequestContext;
-use FlexCMS\Operations\Invocation\Data\OperationInvocation;
-use FlexCMS\Webhooks\Contracts\WebhookSubscriptionStore;
-use FlexCMS\Webhooks\Data\WebhookSubscription;
-use FlexCMS\Webhooks\Data\WebhookTopic;
-use FlexCMS\Webhooks\Internal\WebhookManagement;
-use FlexCMS\Webhooks\Internal\WebhookReplay;
-use FlexCMS\Webhooks\Internal\WebhookTopicCatalogue;
+use Flex\Foundation\Context\Contracts\DataScopeFactory;
+use Flex\Foundation\Context\Contracts\WorkScopeRunner;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Invocation\Contracts\OperationHandler;
+use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Operations\Authorization\Contracts\OperationResourceAuthorizer;
+use Flex\Operations\Errors\Enums\OperationsErrorCode;
+use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Operations\Idempotency\Data\StoredOperationOutcome;
+use Flex\Operations\Invocation\Contracts\ClientRequestContext;
+use Flex\Operations\Invocation\Data\OperationInvocation;
+use Flex\Webhooks\Contracts\WebhookSubscriptionStore;
+use Flex\Webhooks\Data\WebhookSubscription;
+use Flex\Webhooks\Data\WebhookTopic;
+use Flex\Webhooks\Internal\WebhookManagement;
+use Flex\Webhooks\Internal\WebhookReplay;
+use Flex\Webhooks\Internal\WebhookTopicCatalogue;
 use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Support\Str;
 use InvalidArgumentException;

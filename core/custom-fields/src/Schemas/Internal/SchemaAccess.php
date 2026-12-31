@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Schemas\Internal;
+namespace Flex\CustomFields\Schemas\Internal;
 
-use FlexCMS\CustomFields\Errors\Enums\CustomFieldsErrorCode;
-use FlexCMS\CustomFields\Errors\Exceptions\FieldFailure;
-use FlexCMS\Foundation\Data\Contracts\DataScopeAuthorizer;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\EntityHandle;
-use FlexCMS\Foundation\Data\Data\FieldSelection;
-use FlexCMS\Foundation\Data\Data\RecordRef;
-use FlexCMS\Foundation\Data\Enums\FieldUse;
+use Flex\CustomFields\Errors\Enums\CustomFieldsErrorCode;
+use Flex\CustomFields\Errors\Exceptions\FieldFailure;
+use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Data\Enums\FieldUse;
 use Packman\Attributes\Internal;
 
 #[Internal]

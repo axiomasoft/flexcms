@@ -6,13 +6,13 @@ namespace Tests\Acceptance\Recovery;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use FlexCMS\System\Recovery\Data\AuthenticatedCheckpoint;
-use FlexCMS\System\Recovery\Data\RecoveryIntent;
-use FlexCMS\System\Recovery\Data\RestoreEvidence;
-use FlexCMS\System\Recovery\Data\RestrictionIntent;
-use FlexCMS\System\Recovery\ReconcileRecovery;
-use FlexCMS\System\Recovery\RecoveryException;
-use FlexCMS\Trust\Verify\CanonicalJson;
+use Flex\System\Recovery\Data\AuthenticatedCheckpoint;
+use Flex\System\Recovery\Data\RecoveryIntent;
+use Flex\System\Recovery\Data\RestoreEvidence;
+use Flex\System\Recovery\Data\RestrictionIntent;
+use Flex\System\Recovery\ReconcileRecovery;
+use Flex\System\Recovery\RecoveryException;
+use Flex\Trust\Verify\CanonicalJson;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 

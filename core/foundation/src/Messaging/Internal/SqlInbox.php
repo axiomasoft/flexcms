@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Messaging\Internal;
+namespace Flex\Foundation\Messaging\Internal;
 
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
-use FlexCMS\Foundation\Messaging\Contracts\Inbox;
-use FlexCMS\Foundation\Messaging\Contracts\MessageContractRegistry;
-use FlexCMS\Foundation\Messaging\Data\ConsumerId;
-use FlexCMS\Foundation\Messaging\Data\MessageEnvelope;
-use FlexCMS\Foundation\Messaging\Exceptions\InboxRefused;
-use FlexCMS\Foundation\Messaging\Support\MessageEnvelopeMapper;
-use FlexCMS\Outbox\Classic\ClassicOutboxDriver;
-use FlexCMS\Outbox\Classic\ClassicOutboxSchema;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Foundation\Messaging\Contracts\Inbox;
+use Flex\Foundation\Messaging\Contracts\MessageContractRegistry;
+use Flex\Foundation\Messaging\Data\ConsumerId;
+use Flex\Foundation\Messaging\Data\MessageEnvelope;
+use Flex\Foundation\Messaging\Exceptions\InboxRefused;
+use Flex\Foundation\Messaging\Support\MessageEnvelopeMapper;
+use Flex\Outbox\Classic\ClassicOutboxDriver;
+use Flex\Outbox\Classic\ClassicOutboxSchema;
 use Illuminate\Database\ConnectionInterface;
 use Override;
 use Packman\Attributes\Internal;

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Data;
+namespace Flex\Dam\Data;
 
-use FlexCMS\Dam\Contracts\AssetConversionResolver;
+use Flex\Dam\Contracts\AssetConversionResolver;
 
 /**
  * Ready pre-rendered media conversion metadata returned by {@see AssetConversionResolver}.

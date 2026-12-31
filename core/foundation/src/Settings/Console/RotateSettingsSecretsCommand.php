@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Settings\Console;
+namespace Flex\Foundation\Settings\Console;
 
-use FlexCMS\Foundation\Settings\CascadeSettingsStore;
-use FlexCMS\Foundation\Settings\SettingsSecretCipher;
+use Flex\Foundation\Settings\CascadeSettingsStore;
+use Flex\Foundation\Settings\SettingsSecretCipher;
 use Illuminate\Console\Command;
 use Illuminate\Database\DatabaseManager;
 

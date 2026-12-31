@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Core\Kernel;
 
-use FlexCMS\Kernel\Database\IsolationLevel;
-use FlexCMS\Kernel\Database\TenantBindingMismatchException;
-use FlexCMS\Kernel\Database\TenantConnectionLostException;
-use FlexCMS\Kernel\Database\TenantContextSwitchException;
-use FlexCMS\Kernel\Database\TenantSqlTransaction;
-use FlexCMS\Kernel\Scope\SchemaSearchPath;
-use FlexCMS\Kernel\Scope\ScopeContext;
-use FlexCMS\Kernel\Scope\ScopeMode;
-use FlexCMS\Kernel\Scope\TenantBindingExpectation;
+use Flex\Kernel\Database\IsolationLevel;
+use Flex\Kernel\Database\TenantBindingMismatchException;
+use Flex\Kernel\Database\TenantConnectionLostException;
+use Flex\Kernel\Database\TenantContextSwitchException;
+use Flex\Kernel\Database\TenantSqlTransaction;
+use Flex\Kernel\Scope\SchemaSearchPath;
+use Flex\Kernel\Scope\ScopeContext;
+use Flex\Kernel\Scope\ScopeMode;
+use Flex\Kernel\Scope\TenantBindingExpectation;
 use Illuminate\Database\ConnectionInterface;
 use LogicException;
 use PHPUnit\Framework\TestCase;

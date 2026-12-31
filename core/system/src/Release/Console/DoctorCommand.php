@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\System\Release\Console;
+namespace Flex\System\Release\Console;
 
-use FlexCMS\System\Release\WriteBarrier;
+use Flex\System\Release\WriteBarrier;
 use Illuminate\Console\Command;
 
 final class DoctorCommand extends Command

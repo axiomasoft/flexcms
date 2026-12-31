@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Messaging\Internal;
+namespace Flex\Foundation\Messaging\Internal;
 
 use Closure;
-use FlexCMS\Foundation\Context\Contracts\StoredWorkRunner;
-use FlexCMS\Foundation\Context\Exceptions\ScopeContextMismatch;
-use FlexCMS\Foundation\Context\Exceptions\ScopeStale;
-use FlexCMS\Foundation\Data\Contracts\DataScopeCodec;
-use FlexCMS\Foundation\Messaging\Contracts\BrokerDeliverySource;
-use FlexCMS\Foundation\Messaging\Contracts\BrokerReceiver;
-use FlexCMS\Foundation\Messaging\Contracts\Inbox;
-use FlexCMS\Foundation\Messaging\Contracts\MessageContractRegistry;
-use FlexCMS\Foundation\Messaging\Data\ConsumerId;
-use FlexCMS\Foundation\Messaging\Enums\BrokerReceipt;
-use FlexCMS\Foundation\Messaging\Exceptions\InboxRefused;
-use FlexCMS\Foundation\Messaging\Exceptions\InvalidMessage;
-use FlexCMS\Foundation\Messaging\Exceptions\UnknownMessageContract;
+use Flex\Foundation\Context\Contracts\StoredWorkRunner;
+use Flex\Foundation\Context\Exceptions\ScopeContextMismatch;
+use Flex\Foundation\Context\Exceptions\ScopeStale;
+use Flex\Foundation\Data\Contracts\DataScopeCodec;
+use Flex\Foundation\Messaging\Contracts\BrokerDeliverySource;
+use Flex\Foundation\Messaging\Contracts\BrokerReceiver;
+use Flex\Foundation\Messaging\Contracts\Inbox;
+use Flex\Foundation\Messaging\Contracts\MessageContractRegistry;
+use Flex\Foundation\Messaging\Data\ConsumerId;
+use Flex\Foundation\Messaging\Enums\BrokerReceipt;
+use Flex\Foundation\Messaging\Exceptions\InboxRefused;
+use Flex\Foundation\Messaging\Exceptions\InvalidMessage;
+use Flex\Foundation\Messaging\Exceptions\UnknownMessageContract;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Database\DatabaseManager;
 use LogicException;

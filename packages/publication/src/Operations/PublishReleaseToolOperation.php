@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Operations;
+namespace Flex\Publication\Operations;
 
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Publication\Data\ChangeSet;
-use FlexCMS\Publication\PublicationManager;
-use FlexCMS\Publication\ReservedSubtreeRegistry;
-use FlexCMS\Tools\Attributes\McpExposure;
-use FlexCMS\Tools\Attributes\ToolAnnotations;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Publication\Data\ChangeSet;
+use Flex\Publication\PublicationManager;
+use Flex\Publication\ReservedSubtreeRegistry;
+use Flex\Tools\Attributes\McpExposure;
+use Flex\Tools\Attributes\ToolAnnotations;
 
 /**
  * Direct release publication operation.

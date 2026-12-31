@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Sdk\Hierarchy;
+namespace Flex\Sdk\Hierarchy;
 
 use InvalidArgumentException;
 

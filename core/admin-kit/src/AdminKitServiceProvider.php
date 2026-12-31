@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\AdminKit;
+namespace Flex\AdminKit;
 
 use Filament\Facades\Filament;
 use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
-use FlexCMS\AdminKit\Assets\AdminAssetRegistry;
-use FlexCMS\AdminKit\Console\MakeAdminPageCommand;
-use FlexCMS\AdminKit\Console\MakeModuleCommand;
-use FlexCMS\AdminKit\Console\PublishAdminAssetsCommand;
-use FlexCMS\AdminKit\Foundation\FormSlotCoordinator;
-use FlexCMS\Foundation\Modules\Compiler\CompiledRegistryStore;
-use FlexCMS\Foundation\Modules\Data\ModuleDescriptor;
-use FlexCMS\Panels\Registries\SlotRegistry;
+use Flex\AdminKit\Assets\AdminAssetRegistry;
+use Flex\AdminKit\Console\MakeAdminPageCommand;
+use Flex\AdminKit\Console\MakeModuleCommand;
+use Flex\AdminKit\Console\PublishAdminAssetsCommand;
+use Flex\AdminKit\Foundation\FormSlotCoordinator;
+use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
+use Flex\Foundation\Modules\Data\ModuleDescriptor;
+use Flex\Panels\Registries\SlotRegistry;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\Facades\Vite;

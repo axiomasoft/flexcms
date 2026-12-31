@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Apps;
+namespace Flex\Runtime\Apps;
 
 use Illuminate\Database\ConnectionInterface;
 use Tenant\Enums\IsolationMode;

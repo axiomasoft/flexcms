@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Foundation\Internal;
+namespace Flex\Foundation\Foundation\Internal;
 
-use FlexCMS\Foundation\Foundation\Data\LifecycleBlocker;
+use Flex\Foundation\Foundation\Data\LifecycleBlocker;
 use Packman\Attributes\Internal;
 use RuntimeException;
 use Throwable;

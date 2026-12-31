@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Foundation\Internal;
+namespace Flex\Foundation\Foundation\Internal;
 
-use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
-use FlexCMS\Foundation\Context\Data\TenantContext;
-use FlexCMS\Foundation\Context\Exceptions\CentralContextException;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Context\Exceptions\CentralContextException;
 use Packman\Attributes\Internal;
 use Packman\Context\Contracts\ContextResolverInterface;
 

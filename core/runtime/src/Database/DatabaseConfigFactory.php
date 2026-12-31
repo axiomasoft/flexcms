@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Database;
+namespace Flex\Runtime\Database;
 
-use FlexCMS\Kernel\Scope\SchemaSearchPath;
+use Flex\Kernel\Scope\SchemaSearchPath;
 use InvalidArgumentException;
 use PDO;
 use Pdo\Pgsql;

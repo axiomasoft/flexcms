@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Documents;
+namespace Flex\Content\Documents;
 
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ExecutionContext;
 
 /**
  * Deterministic reference collector producing distinct reference kinds:

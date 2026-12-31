@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Enums;
+namespace Flex\Dam\Enums;
 
 enum AssetStatus: string
 {

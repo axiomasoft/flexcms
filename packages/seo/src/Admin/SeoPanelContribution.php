@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Seo\Admin;
+namespace Flex\Seo\Admin;
 
-use FlexCMS\AdminKit\Assets\AdminAsset;
-use FlexCMS\AdminKit\Contracts\WithAdminAssets;
-use FlexCMS\Panels\Contracts\ContributesToPanel;
-use FlexCMS\Panels\Data\NavGroupContribution;
-use FlexCMS\Panels\Data\NavItemContribution;
-use FlexCMS\Panels\Data\NavTarget;
-use FlexCMS\Panels\Data\PanelContribution;
-use FlexCMS\Panels\Data\SettingsContribution;
-use FlexCMS\Panels\Data\SlotContribution;
-use FlexCMS\Panels\Enums\SlotConsistency;
-use FlexCMS\Panels\Registries\NavigationRegistry;
-use FlexCMS\Seo\Operations\UpdateSeoMetaOperation;
-use FlexCMS\Seo\Settings\SeoSettingsDto;
+use Flex\AdminKit\Assets\AdminAsset;
+use Flex\AdminKit\Contracts\WithAdminAssets;
+use Flex\Panels\Contracts\ContributesToPanel;
+use Flex\Panels\Data\NavGroupContribution;
+use Flex\Panels\Data\NavItemContribution;
+use Flex\Panels\Data\NavTarget;
+use Flex\Panels\Data\PanelContribution;
+use Flex\Panels\Data\SettingsContribution;
+use Flex\Panels\Data\SlotContribution;
+use Flex\Panels\Enums\SlotConsistency;
+use Flex\Panels\Registries\NavigationRegistry;
+use Flex\Seo\Operations\UpdateSeoMetaOperation;
+use Flex\Seo\Settings\SeoSettingsDto;
 
 /**
  * Declarative, offline-compilable panel contribution for built-in `packages/seo`

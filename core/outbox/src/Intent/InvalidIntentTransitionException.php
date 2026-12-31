@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Intent;
+namespace Flex\Outbox\Intent;
 
 use LogicException;
 

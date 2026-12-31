@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Messaging\Contracts;
+namespace Flex\Foundation\Messaging\Contracts;
 
-use FlexCMS\Foundation\Messaging\Data\ConsumerId;
-use FlexCMS\Foundation\Messaging\Data\MessageEnvelope;
+use Flex\Foundation\Messaging\Data\ConsumerId;
+use Flex\Foundation\Messaging\Data\MessageEnvelope;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

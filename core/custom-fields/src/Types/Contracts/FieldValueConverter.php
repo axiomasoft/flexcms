@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Types\Contracts;
+namespace Flex\CustomFields\Types\Contracts;
 
-use FlexCMS\CustomFields\Schemas\Data\FieldDefinition;
-use FlexCMS\CustomFields\Types\Data\FieldValue;
+use Flex\CustomFields\Schemas\Data\FieldDefinition;
+use Flex\CustomFields\Types\Data\FieldValue;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

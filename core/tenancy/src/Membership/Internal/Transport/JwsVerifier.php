@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Membership\Internal\Transport;
+namespace Flex\Tenancy\Membership\Internal\Transport;
 
-use FlexCMS\Tenancy\Membership\Exceptions\CentralUnauthorized;
+use Flex\Tenancy\Membership\Exceptions\CentralUnauthorized;
 use Packman\Attributes\Internal;
 
 /** @internal Injected trusted keys only: never retrieves message-directed keys. */

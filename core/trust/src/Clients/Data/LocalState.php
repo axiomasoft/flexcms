@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Trust\Clients\Data;
+namespace Flex\Trust\Clients\Data;
 
-use FlexCMS\Trust\Verify\CanonicalJson;
-use FlexCMS\Trust\Verify\TrustException;
+use Flex\Trust\Verify\CanonicalJson;
+use Flex\Trust\Verify\TrustException;
 use stdClass;
 
 final readonly class LocalState

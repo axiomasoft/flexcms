@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tools\Internal;
+namespace Flex\Tools\Internal;
 
 use Closure;
-use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
-use FlexCMS\Tools\Contracts\ToolExecutionGuard;
-use FlexCMS\Tools\Data\ToolCall;
-use FlexCMS\Tools\Data\ToolDescriptor;
-use FlexCMS\Tools\Data\ToolOutcome;
-use FlexCMS\Tools\Data\ToolResult;
-use FlexCMS\Tools\Errors\Enums\ToolsErrorCode;
+use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Tools\Contracts\ToolExecutionGuard;
+use Flex\Tools\Data\ToolCall;
+use Flex\Tools\Data\ToolDescriptor;
+use Flex\Tools\Data\ToolOutcome;
+use Flex\Tools\Data\ToolResult;
+use Flex\Tools\Errors\Enums\ToolsErrorCode;
 use Override;
 use Packman\Attributes\Internal;
 

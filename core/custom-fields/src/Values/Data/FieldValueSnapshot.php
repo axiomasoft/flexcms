@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Values\Data;
+namespace Flex\CustomFields\Values\Data;
 
-use FlexCMS\CustomFields\Schemas\Data\SchemaRevision;
-use FlexCMS\CustomFields\Types\Data\FieldValue;
-use FlexCMS\Foundation\Data\Data\RecordRef;
+use Flex\CustomFields\Schemas\Data\SchemaRevision;
+use Flex\CustomFields\Types\Data\FieldValue;
+use Flex\Foundation\Data\Data\RecordRef;
 use Packman\Attributes\Api;
 
 #[Api(since: '2.0.0')]

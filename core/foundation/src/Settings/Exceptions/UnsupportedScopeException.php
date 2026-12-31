@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Settings\Exceptions;
+namespace Flex\Foundation\Settings\Exceptions;
 
-use FlexCMS\Foundation\Errors\Enums\CoreErrorCode;
-use FlexCMS\Foundation\Settings\Enums\SettingScope;
+use Flex\Foundation\Errors\Enums\CoreErrorCode;
+use Flex\Foundation\Settings\Enums\SettingScope;
 use Packman\Attributes\Api;
 use Packman\Errors\Data\ErrorDescriptor;
 use Packman\Errors\Enums\ErrorCategory;

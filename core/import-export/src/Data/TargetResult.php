@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\ImportExport\Data;
+namespace Flex\ImportExport\Data;
 
-use FlexCMS\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Data\Data\RecordRef;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

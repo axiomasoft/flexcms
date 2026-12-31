@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Modules\Console;
+namespace Flex\Foundation\Modules\Console;
 
-use FlexCMS\Foundation\Modules\Lifecycle\TransactionalModuleManager;
+use Flex\Foundation\Modules\Lifecycle\TransactionalModuleManager;
 use Illuminate\Console\Command;
 
 /**

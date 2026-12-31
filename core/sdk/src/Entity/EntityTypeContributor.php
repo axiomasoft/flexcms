@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Sdk\Entity;
+namespace Flex\Sdk\Entity;
 
 /**
  * Module/vertical contributor of entity type descriptors compiled into the AOT `EntityTypeRegistry`.

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Panels\Data;
+namespace Flex\Panels\Data;
 
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ExecutionContext;
 
 final readonly class SlotContext
 {

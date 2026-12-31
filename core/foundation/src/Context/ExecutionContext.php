@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Context;
+namespace Flex\Foundation\Context;
 
 use InvalidArgumentException;
 use Tenant\Data\Context\IsolationIdentity;

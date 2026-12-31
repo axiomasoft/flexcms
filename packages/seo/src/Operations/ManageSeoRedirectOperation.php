@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Seo\Operations;
+namespace Flex\Seo\Operations;
 
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Publication\Operations\UpsertRedirectOperation;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Publication\Operations\UpsertRedirectOperation;
 
 /**
  * Delegates all SEO redirect mutations strictly to `packages/publication`'s `pub_redirects` writer.

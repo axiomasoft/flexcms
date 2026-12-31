@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Bulk\Internal;
+namespace Flex\Operations\Bulk\Internal;
 
 use Closure;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Operations\Bulk\Contracts\BulkOwner;
-use FlexCMS\Operations\Bulk\Data\BulkOperation;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Operations\Bulk\Contracts\BulkOwner;
+use Flex\Operations\Bulk\Data\BulkOperation;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;
 

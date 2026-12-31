@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Forms;
+namespace Flex\Forms;
 
-use FlexCMS\Forms\Filament\FormsPanelContribution;
-use FlexCMS\Forms\Http\ContactFormController;
-use FlexCMS\Forms\Http\SubmitFormController;
-use FlexCMS\Forms\Operations\SubmitFormOperation;
-use FlexCMS\Forms\Retention\RetentionPruner;
-use FlexCMS\Foundation\Scheduling\Data\WakeupHandlerDefinition;
-use FlexCMS\Notifications\Inbox\Contracts\NotificationCenter;
-use FlexCMS\Outbox\Contracts\EventPublisherInterface;
-use FlexCMS\Panels\Registry\PanelContributionRegistry;
-use FlexCMS\Publication\PublicBlockPresenterRegistry;
-use FlexCMS\Webhooks\Contracts\WebhookHttpTransport;
-use FlexCMS\Webhooks\Contracts\WebhookSigner;
+use Flex\Forms\Filament\FormsPanelContribution;
+use Flex\Forms\Http\ContactFormController;
+use Flex\Forms\Http\SubmitFormController;
+use Flex\Forms\Operations\SubmitFormOperation;
+use Flex\Forms\Retention\RetentionPruner;
+use Flex\Foundation\Scheduling\Data\WakeupHandlerDefinition;
+use Flex\Notifications\Inbox\Contracts\NotificationCenter;
+use Flex\Outbox\Contracts\EventPublisherInterface;
+use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Publication\PublicBlockPresenterRegistry;
+use Flex\Webhooks\Contracts\WebhookHttpTransport;
+use Flex\Webhooks\Contracts\WebhookSigner;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;

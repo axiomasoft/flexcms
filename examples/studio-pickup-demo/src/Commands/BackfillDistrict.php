@@ -7,9 +7,9 @@ namespace Examples\PickupDemo\Commands;
 use Examples\PickupDemo\Contracts\DistrictDirectory;
 use Examples\PickupDemo\Exceptions\PickupDomainException;
 use Examples\PickupDemo\Internal\PointRows;
-use FlexCMS\Access\GuestPrincipal;
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Access\GuestPrincipal;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 

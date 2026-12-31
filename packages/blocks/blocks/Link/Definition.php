@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Blocks\Link;
+namespace Flex\Blocks\Link;
 
 final class Definition
 {

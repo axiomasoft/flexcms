@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Runtime\Internal;
+namespace Flex\Tenancy\Runtime\Internal;
 
-use FlexCMS\Foundation\Context\Contracts\PhysicalBindingVerifier;
-use FlexCMS\Foundation\Context\Data\PhysicalBinding;
-use FlexCMS\Foundation\Context\Data\TenantContext;
-use FlexCMS\Foundation\Context\Exceptions\ScopeAuthorityUnavailable;
-use FlexCMS\Foundation\Context\Exceptions\ScopeStale;
-use FlexCMS\Tenancy\Runtime\Contracts\TenantBindingAuthority;
+use Flex\Foundation\Context\Contracts\PhysicalBindingVerifier;
+use Flex\Foundation\Context\Data\PhysicalBinding;
+use Flex\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Context\Exceptions\ScopeAuthorityUnavailable;
+use Flex\Foundation\Context\Exceptions\ScopeStale;
+use Flex\Tenancy\Runtime\Contracts\TenantBindingAuthority;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\QueryException;
 use Packman\Attributes\Internal;

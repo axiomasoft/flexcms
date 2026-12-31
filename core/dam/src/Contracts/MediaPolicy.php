@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Contracts;
+namespace Flex\Dam\Contracts;
 
-use FlexCMS\Dam\Data\MediaAction;
-use FlexCMS\Dam\Data\MediaContext;
-use FlexCMS\Dam\Data\MediaSubject;
+use Flex\Dam\Data\MediaAction;
+use Flex\Dam\Data\MediaContext;
+use Flex\Dam\Data\MediaSubject;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

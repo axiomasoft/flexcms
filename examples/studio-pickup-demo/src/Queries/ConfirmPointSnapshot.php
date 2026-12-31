@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Examples\PickupDemo\Queries;
 
 use Examples\PickupDemo\Internal\PointRows;
-use FlexCMS\Access\GuestPrincipal;
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Access\GuestPrincipal;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Database\DatabaseManager;
 
 /**

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\ImportExport\Internal\Export;
+namespace Flex\ImportExport\Internal\Export;
 
 use Closure;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\JsonDocument;
-use FlexCMS\ImportExport\Contracts\ExportSchemaWitness;
-use FlexCMS\ImportExport\Exceptions\ExportUnavailable;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\JsonDocument;
+use Flex\ImportExport\Contracts\ExportSchemaWitness;
+use Flex\ImportExport\Exceptions\ExportUnavailable;
 use Packman\Attributes\Internal;
 use Throwable;
 

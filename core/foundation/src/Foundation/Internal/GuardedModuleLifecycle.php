@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Foundation\Internal;
+namespace Flex\Foundation\Foundation\Internal;
 
-use FlexCMS\Foundation\Foundation\Data\LifecycleConfirmation;
-use FlexCMS\Foundation\Foundation\Data\ModuleRef;
-use FlexCMS\Foundation\Foundation\Enums\LifecycleAction;
-use FlexCMS\Foundation\Foundation\Exceptions\LifecycleBlocked;
+use Flex\Foundation\Foundation\Data\LifecycleConfirmation;
+use Flex\Foundation\Foundation\Data\ModuleRef;
+use Flex\Foundation\Foundation\Enums\LifecycleAction;
+use Flex\Foundation\Foundation\Exceptions\LifecycleBlocked;
 use Illuminate\Contracts\Foundation\Application;
 use Packman\Attributes\Internal;
 use Packman\Modules\Contracts\Lifecycle\ModuleLifecycle;

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Storage\Contracts;
+namespace Flex\Foundation\Storage\Contracts;
 
-use FlexCMS\Foundation\Storage\Data\ExportArchiveRef;
-use FlexCMS\Foundation\Storage\Data\StorageCapabilities;
+use Flex\Foundation\Storage\Data\ExportArchiveRef;
+use Flex\Foundation\Storage\Data\StorageCapabilities;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

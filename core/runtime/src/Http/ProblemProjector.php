@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Http;
+namespace Flex\Runtime\Http;
 
-use FlexCMS\Kernel\Problem\DomainProblem;
-use FlexCMS\Kernel\Problem\FieldViolation;
-use FlexCMS\Wire\WireError;
-use FlexCMS\Wire\WireOutcome;
-use FlexCMS\Wire\WireProtocol;
-use FlexCMS\Wire\WireRequest;
+use Flex\Kernel\Problem\DomainProblem;
+use Flex\Kernel\Problem\FieldViolation;
+use Flex\Wire\WireError;
+use Flex\Wire\WireOutcome;
+use Flex\Wire\WireProtocol;
+use Flex\Wire\WireRequest;
 use Illuminate\Http\JsonResponse;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;

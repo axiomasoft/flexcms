@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Messaging\Internal;
+namespace Flex\Foundation\Messaging\Internal;
 
 use Closure;
-use FlexCMS\Foundation\Config\Data\CoreOptions;
-use FlexCMS\Foundation\Messaging\Contracts\PubSub;
-use FlexCMS\Foundation\Messaging\Contracts\WorkerRuntime;
+use Flex\Foundation\Config\Data\CoreOptions;
+use Flex\Foundation\Messaging\Contracts\PubSub;
+use Flex\Foundation\Messaging\Contracts\WorkerRuntime;
 use Illuminate\Contracts\Redis\Factory as RedisFactory;
 use Override;
 use Packman\Attributes\Internal;

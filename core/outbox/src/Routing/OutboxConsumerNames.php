@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Routing;
+namespace Flex\Outbox\Routing;
 
-use FlexCMS\Kernel\Events\EventEnvelope;
+use Flex\Kernel\Events\EventEnvelope;
 use InvalidArgumentException;
 
 /**

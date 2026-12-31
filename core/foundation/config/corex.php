@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-use FlexCMS\Foundation\Audit\Internal\NullAuditRetention;
-use FlexCMS\Foundation\Audit\Internal\QueuedAuditLogger;
-use FlexCMS\Foundation\Context\Internal\NullImpersonationService;
-use FlexCMS\Foundation\Context\Internal\NullTenancyManager;
-use FlexCMS\Foundation\Context\Internal\SingleAccountResolver;
-use FlexCMS\Foundation\Data\Internal\DenyDataScopeAuthorizer;
-use FlexCMS\Foundation\Departments\Internal\DatabaseDepartmentRepository;
-use FlexCMS\Foundation\Features\Internal\DatabaseFeatureFlags;
-use FlexCMS\Foundation\Messaging\Enums\PubSubDriver;
-use FlexCMS\Foundation\Settings\Internal\DatabaseSettingsRepository;
-use FlexCMS\Foundation\Settings\Internal\NullSettingDefaultsProvider;
+use Flex\Foundation\Audit\Internal\NullAuditRetention;
+use Flex\Foundation\Audit\Internal\QueuedAuditLogger;
+use Flex\Foundation\Context\Internal\NullImpersonationService;
+use Flex\Foundation\Context\Internal\NullTenancyManager;
+use Flex\Foundation\Context\Internal\SingleAccountResolver;
+use Flex\Foundation\Data\Internal\DenyDataScopeAuthorizer;
+use Flex\Foundation\Departments\Internal\DatabaseDepartmentRepository;
+use Flex\Foundation\Features\Internal\DatabaseFeatureFlags;
+use Flex\Foundation\Messaging\Enums\PubSubDriver;
+use Flex\Foundation\Settings\Internal\DatabaseSettingsRepository;
+use Flex\Foundation\Settings\Internal\NullSettingDefaultsProvider;
 
 return [
     'scope' => [

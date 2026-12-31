@@ -6,9 +6,9 @@ namespace Tests\Unit\Release;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use FlexCMS\Release\PlatformDistBuilder;
-use FlexCMS\Release\PlatformDistCrypto;
-use FlexCMS\Release\PlatformDistVerifier;
+use Flex\Release\PlatformDistBuilder;
+use Flex\Release\PlatformDistCrypto;
+use Flex\Release\PlatformDistVerifier;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use ZipArchive;

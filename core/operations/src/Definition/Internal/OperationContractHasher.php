@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Definition\Internal;
+namespace Flex\Operations\Definition\Internal;
 
-use FlexCMS\Operations\Validation\Laravel\JsonCanonical;
+use Flex\Operations\Validation\Laravel\JsonCanonical;
 use Packman\Attributes\Internal;
 use Packman\Modules\Data\Extenders\Api;
 

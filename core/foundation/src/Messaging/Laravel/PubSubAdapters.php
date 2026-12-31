@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Messaging\Laravel;
+namespace Flex\Foundation\Messaging\Laravel;
 
-use FlexCMS\Foundation\Messaging\Internal\RedisPubSub;
+use Flex\Foundation\Messaging\Internal\RedisPubSub;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

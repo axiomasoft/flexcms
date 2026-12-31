@@ -51,7 +51,7 @@ final class NoBusinessLiteralsInCoreArchTest extends TestCase
         self::assertNotEmpty(self::scan("<?php\n\$t = 'crm_deal';\n", 'synthetic.php'));
         self::assertNotEmpty(self::scan("<?php\n\$p = 'flexcrm/crm-sdk';\n", 'synthetic.php'));
         self::assertNotEmpty(self::scan("<?php\nuse Core".'X'."\\Context\\ExecutionContext;\n", 'synthetic.php'));
-        self::assertSame([], self::scan("<?php\nuse FlexCMS\\Foundation\\Context\\ExecutionContext;\n", 'synthetic.php'));
+        self::assertSame([], self::scan("<?php\nuse Flex\\Foundation\\Context\\ExecutionContext;\n", 'synthetic.php'));
     }
 
     /** @return list<string> */

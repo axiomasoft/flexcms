@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Events;
+namespace Flex\Publication\Events;
 
-use FlexCMS\Foundation\Messaging\Data\MessageEnvelope;
-use FlexCMS\Publication\Contracts\PageCache;
-use FlexCMS\Publication\Contracts\ReleaseRepository;
-use FlexCMS\Publication\Data\Manifest;
-use FlexCMS\Publication\Data\ReleaseRef;
-use FlexCMS\Publication\Data\WarmResult;
-use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Internal\InMemoryPageCache;
-use FlexCMS\Publication\Internal\PublicationAuthorizer;
-use FlexCMS\Publication\Internal\ScopeContext;
+use Flex\Foundation\Messaging\Data\MessageEnvelope;
+use Flex\Publication\Contracts\PageCache;
+use Flex\Publication\Contracts\ReleaseRepository;
+use Flex\Publication\Data\Manifest;
+use Flex\Publication\Data\ReleaseRef;
+use Flex\Publication\Data\WarmResult;
+use Flex\Publication\Exceptions\PublicationException;
+use Flex\Publication\Internal\InMemoryPageCache;
+use Flex\Publication\Internal\PublicationAuthorizer;
+use Flex\Publication\Internal\ScopeContext;
 
 /**
  * Handles publication.released v1 (envelope v2) for cache warming:

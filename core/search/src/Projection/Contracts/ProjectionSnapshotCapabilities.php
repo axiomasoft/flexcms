@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Projection\Contracts;
+namespace Flex\Search\Projection\Contracts;
 
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

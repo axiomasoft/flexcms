@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Queries;
+namespace Flex\Publication\Queries;
 
-use FlexCMS\Media\Delivery\MediaUrlBuilder;
-use FlexCMS\Media\Publication\PlacementVisibilityService;
-use FlexCMS\Publication\Data\Manifest;
-use FlexCMS\Publication\Internal\ContentBridge;
+use Flex\Media\Delivery\MediaUrlBuilder;
+use Flex\Media\Publication\PlacementVisibilityService;
+use Flex\Publication\Data\Manifest;
+use Flex\Publication\Internal\ContentBridge;
 
 /**
  * Evaluates live media grant visibility against both the pinned manifest entry

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Context\Internal;
+namespace Flex\Foundation\Context\Internal;
 
-use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
-use FlexCMS\Foundation\Context\Data\AccountRef;
-use FlexCMS\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Context\Data\AccountRef;
+use Flex\Foundation\Context\Data\TenantContext;
 use Packman\Attributes\Internal;
 
 /**

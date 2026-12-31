@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Context\Data;
+namespace Flex\Foundation\Context\Data;
 
-use FlexCMS\Foundation\Context\Exceptions\ScopeContextMismatch;
+use Flex\Foundation\Context\Exceptions\ScopeContextMismatch;
 use Packman\Attributes\Api;
 
 #[Api(since: '2.0.0')]

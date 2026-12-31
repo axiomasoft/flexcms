@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Intent;
+namespace Flex\Outbox\Intent;
 
-use FlexCMS\Kernel\Database\TransactionState;
-use FlexCMS\Kernel\Json\JcsCanonicalizer;
-use FlexCMS\Kernel\Json\JcsDigest;
-use FlexCMS\Outbox\Contracts\RemoteCustodyRequest;
-use FlexCMS\Outbox\Contracts\RemoteCustodyTransportInterface;
-use FlexCMS\Outbox\Writer\OutboxIoInTransactionException;
-use FlexCMS\Wire\Client\WireReceipt;
-use FlexCMS\Wire\WireOutcome;
+use Flex\Kernel\Database\TransactionState;
+use Flex\Kernel\Json\JcsCanonicalizer;
+use Flex\Kernel\Json\JcsDigest;
+use Flex\Outbox\Contracts\RemoteCustodyRequest;
+use Flex\Outbox\Contracts\RemoteCustodyTransportInterface;
+use Flex\Outbox\Writer\OutboxIoInTransactionException;
+use Flex\Wire\Client\WireReceipt;
+use Flex\Wire\WireOutcome;
 use Illuminate\Database\ConnectionInterface;
 use InvalidArgumentException;
 use Throwable;

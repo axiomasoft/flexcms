@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Kernel\Database;
+namespace Flex\Kernel\Database;
 
-use FlexCMS\Kernel\Database\Sql\SqlStatementAnalysis;
-use FlexCMS\Kernel\Database\Sql\SqlStatementAnalyzer;
+use Flex\Kernel\Database\Sql\SqlStatementAnalysis;
+use Flex\Kernel\Database\Sql\SqlStatementAnalyzer;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
 use Throwable;

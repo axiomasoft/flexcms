@@ -2530,20 +2530,20 @@
             ],
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Access\\": "src/"
+                    "Flex\\Access\\": "src/"
                 }
             },
             "description": "CoreX authorization, record visibility, role matrices and direct grants on AzGuard.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/a96a4e9b2776aac4f01c7ba4d3afe68441eece8cfa7e220cff24574acec2d4a7.zip",
+                "url": "file:///dist/d86b8efe4ca8ac4059551d62c86313bc8d4bb88eaf0fea7dd9ea20f17b6c0490.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "926cc2f7ea418b6ce431d081721bfa865c49d254"
+                "shasum": "a90b7e15a51c7ab4cf2bef93ef245d0e763ddb78"
             },
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Access\\AccessServiceProvider"
+                        "Flex\\Access\\AccessServiceProvider"
                     ]
                 },
                 "branch-alias": {
@@ -2618,27 +2618,27 @@
         {
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Dam\\": "src/"
+                    "Flex\\Dam\\": "src/"
                 }
             },
             "description": "Tenant-scoped private media lifecycle primitives for CoreX.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/f08b7ecfb9968ab86933aa78237b3aba08a435afe48cef4bec1366863f3015e9.zip",
+                "url": "file:///dist/f96faea80dd6ca43dea21512d0254083927f0c565100541c3c760c1d2d9fe7a7.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "a67f2c91cf28bb251c90a5493a3797437d33d86e"
+                "shasum": "17a8b1ed2b85518c0ea8c5b254eef3324c709552"
             },
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Dam\\MediaServiceProvider"
+                        "Flex\\Dam\\MediaServiceProvider"
                     ]
                 },
                 "branch-alias": {
                     "dev-main": "2.0.x-dev"
                 },
                 "packman": {
-                    "module": "FlexCMS\\Dam\\MediaModule",
+                    "module": "Flex\\Dam\\MediaModule",
                     "schema-version": 1,
                     "package-type": "capability",
                     "stability": "stable",
@@ -2706,20 +2706,20 @@
             ],
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Foundation\\": "src/"
+                    "Flex\\Foundation\\": "src/"
                 }
             },
             "description": "CoreX application foundation \u2014 tenant context, settings, audit and messaging on Packman modules and schema.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/6f267c6dcc490cb4c14f047b114fae8c85ba8070b058afcb88deb3a06d44ec0c.zip",
+                "url": "file:///dist/9b9cf72c30eacfa5848e7f6ce8c8299ff50904eb78fb1e023a811c0480c1516c.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "56630bca424d8b3847562a4b7722d8ab86a5623e"
+                "shasum": "3958ffeb2d9bbb4353b608ef8fe226dd210a718c"
             },
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Foundation\\CoreServiceProvider"
+                        "Flex\\Foundation\\CoreServiceProvider"
                     ]
                 },
                 "branch-alias": {
@@ -2832,15 +2832,15 @@
         {
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Kernel\\": "src/"
+                    "Flex\\Kernel\\": "src/"
                 }
             },
             "description": "Product-neutral platform kernel providing scope descriptors, single-RTT tenant SQL transactions, migration and local port guards, declarative state machines, event/port contracts, ltree codec, and zero-float money arithmetic.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/e1babd77abc9c7403cb1030f247238c053db5261776d79335499de4e6ab850f1.zip",
+                "url": "file:///dist/91277068ad506cbe9941bfb08323a8574f432ff5048b76cf988646d21806c168.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "d9002fb718fb04f99ff6d83fec8018f949f2f9df"
+                "shasum": "f976f50e373431110fa9c98c574a0a280a29b8e2"
             },
             "extra": {
                 "flexcms": {
@@ -2869,15 +2869,15 @@
         {
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Operations\\": "src/"
+                    "Flex\\Operations\\": "src/"
                 }
             },
             "description": "Opt-in module operation dispatch, trusted context contracts and OpenAPI projection for Laravel.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/5709e40243f5035b0a7dfa06f7f1b86727bc33b3798aeedb9c169ae782c618d3.zip",
+                "url": "file:///dist/9e78c9ccbcdc753ceb7468f5c1bc2268eca6b51b1d7965674cbe6f8e6e79e56f.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "07329b201e3cb7581735680ea1446fa8a3453d0e"
+                "shasum": "8dd61013466e263702535787f7d8ecdab73d38a3"
             },
             "extra": {
                 "branch-alias": {
@@ -2960,15 +2960,15 @@
         {
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Outbox\\": "src/"
+                    "Flex\\Outbox\\": "src/"
                 }
             },
             "description": "Product-neutral dual-mode transactional outbox (classic sys_outbox_events/receipts and partitioned PG with Dirty-Set coordinator, fenced consumer, and 3-phase remote custody intent worker).",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/40d3806f31ef8f5a4fde293912e1690c6a3d2f769cce6f27809217116ee45d49.zip",
+                "url": "file:///dist/a8d7ba5402ea52a40a245f2015d15b9ff8b7e8a5ae6db6fa8882e7a46a4227fb.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "7d83d33bbfdfdcc7de30c0220efb8c27cca17a8d"
+                "shasum": "390aa6fa2cf353146bdd551250325884c3a128c4"
             },
             "extra": {
                 "flexcms": {
@@ -2997,20 +2997,20 @@
         {
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Panels\\": "src/"
+                    "Flex\\Panels\\": "src/"
                 }
             },
             "description": "Trusted CoreX context integration for Packman panels and saved views.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/a11e5c81d6465858f1376b507b3b43f4e8e21de815b9402cb71ab189681c7a60.zip",
+                "url": "file:///dist/ebc83ce0f9900ffdc0e870fcf6d3e933da4d35449f6a5a9d16936e0b123c7f49.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "92f7b87f183dcf9b827dba96cbaf6a56c2fa631c"
+                "shasum": "6e0ecf9ac3e4de6236ece150c8a2411e087c22b8"
             },
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Panels\\PanelsServiceProvider"
+                        "Flex\\Panels\\PanelsServiceProvider"
                     ]
                 },
                 "branch-alias": {
@@ -3060,20 +3060,20 @@
         {
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Schema\\": "src/"
+                    "Flex\\Schema\\": "src/"
                 }
             },
             "description": "CoreX PostgreSQL 17 schema introspection, static analysis, planning, locking, and execution engine.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/acdf1bb8b16ed3fac54a8056ad922ed53f0f3d845ffec6c742a54e9555ee592d.zip",
+                "url": "file:///dist/cf6486c4d6af8ae7f35d480b04e34fb52d5c53b702da56695d9fa04ef7a68f30.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "ef0040ce66649dd8139d78a0615252de788a5fe8"
+                "shasum": "6c4f2182a440ef5a0393e25fbabaa64cda6d1f5c"
             },
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Schema\\SchemaServiceProvider"
+                        "Flex\\Schema\\SchemaServiceProvider"
                     ]
                 },
                 "branch-alias": {
@@ -3102,15 +3102,15 @@
         {
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Sdk\\": "src/"
+                    "Flex\\Sdk\\": "src/"
                 }
             },
             "description": "Ring-1 zero-I/O platform SDK: ModuleContract, operation attributes, scalar OperationContext, ltree codec, settings hierarchies, placements, and pure value objects.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/487ed8000ed3772a70a837697524be506bfe0243b98d5b03f1f83359b8e945b6.zip",
+                "url": "file:///dist/5a623aabe2f79a14bec1f2b4f2fb48f152446f07420e49aab8bc5e351e6a5ac0.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "a7a3ff76790071afb31ac00fc060378bf7eba45a"
+                "shasum": "36a25d7092a7ff1b356f4fa227044ea1aec86eca"
             },
             "extra": {
                 "flexcms": {
@@ -3131,15 +3131,15 @@
         {
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Tools\\": "src/"
+                    "Flex\\Tools\\": "src/"
                 }
             },
             "description": "Guarded tool runtime for CoreX operations: schemas, contract hash and MCP projection.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/6aa6eaa5514369d6101cd803f78562ab10a199ab67de6dffaf5821a475df5455.zip",
+                "url": "file:///dist/0609932ff0da4f4c607a94226e4ef06ab3f5a42b97f8175ff618cd0d332dc7c6.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "72d843e99846cfcd64893998ad34800040b3b2ca"
+                "shasum": "193ab2d6a5cdd00db32975a01d1811b6edf6ce4b"
             },
             "extra": {
                 "branch-alias": {
@@ -3147,7 +3147,7 @@
                 },
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Tools\\ToolsServiceProvider"
+                        "Flex\\Tools\\ToolsServiceProvider"
                     ]
                 },
                 "packman": {
@@ -3216,15 +3216,15 @@
         {
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Wire\\": "src/"
+                    "Flex\\Wire\\": "src/"
                 }
             },
             "description": "Signed cross-cell RPC, canonical JSON and PostgreSQL command idempotency.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/de0b2854e7d593a94996751c561463329356ec68cbb8fd862789cfe8b9b4fa1a.zip",
+                "url": "file:///dist/dc40c3e7311da5742669b4a0943407026dfe703cadb26f7bef688013737a1cc5.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "66aeb894bd3c28a0e96105292e1ce5e5d08de313"
+                "shasum": "38f37994e86577376fffc62aee5d1b2e5e2c215f"
             },
             "extra": {
                 "flexcms": {

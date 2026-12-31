@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use FlexCMS\Identity\Models\Customer;
-use FlexCMS\Identity\Models\StaffUser;
+use Flex\Identity\Models\Customer;
+use Flex\Identity\Models\StaffUser;
 use Illuminate\Foundation\Auth\User;
 
 return [

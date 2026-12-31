@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Internal\Jobs;
+namespace Flex\Dam\Internal\Jobs;
 
-use FlexCMS\Dam\Internal\MediaOperationStore;
+use Flex\Dam\Internal\MediaOperationStore;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;

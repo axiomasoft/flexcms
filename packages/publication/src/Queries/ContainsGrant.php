@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Queries;
+namespace Flex\Publication\Queries;
 
-use FlexCMS\Publication\Contracts\ReleaseRepository;
-use FlexCMS\Publication\Data\PublishedGrantKey;
-use FlexCMS\Publication\Exceptions\PublicationException;
+use Flex\Publication\Contracts\ReleaseRepository;
+use Flex\Publication\Data\PublishedGrantKey;
+use Flex\Publication\Exceptions\PublicationException;
 use Illuminate\Database\QueryException;
 use PDOException;
 

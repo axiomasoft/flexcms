@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Schemas\Internal;
+namespace Flex\CustomFields\Schemas\Internal;
 
-use FlexCMS\CustomFields\Schemas\Data\FieldSchemaChange;
-use FlexCMS\CustomFields\Types\Contracts\FieldTypes;
-use FlexCMS\Foundation\Data\Data\DataScope;
+use Flex\CustomFields\Schemas\Data\FieldSchemaChange;
+use Flex\CustomFields\Types\Contracts\FieldTypes;
+use Flex\Foundation\Data\Data\DataScope;
 use Illuminate\Database\Connection;
 use Packman\Attributes\Internal;
 use stdClass;

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Foundation\Contracts;
+namespace Flex\Foundation\Foundation\Contracts;
 
 use Closure;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Foundation\Data\ModuleRef;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Foundation\Data\ModuleRef;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

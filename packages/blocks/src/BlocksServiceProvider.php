@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Blocks;
+namespace Flex\Blocks;
 
 use Illuminate\Support\ServiceProvider;
 

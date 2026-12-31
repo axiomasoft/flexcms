@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Identity\Models;
+namespace Flex\Identity\Models;
 
 use Carbon\CarbonInterface;
 use Illuminate\Foundation\Auth\User as Authenticatable;

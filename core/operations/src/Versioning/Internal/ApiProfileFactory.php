@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Versioning\Internal;
+namespace Flex\Operations\Versioning\Internal;
 
-use FlexCMS\Operations\Definition\Data\Operation;
-use FlexCMS\Operations\Definition\Internal\CanonicalRegistryFingerprint;
-use FlexCMS\Operations\Definition\Laravel\OperationFactory;
-use FlexCMS\Operations\Laravel\Support\ApiOptions;
-use FlexCMS\Operations\Validation\Laravel\JsonCanonical;
-use FlexCMS\Operations\Versioning\Contracts\ApiProfiles;
-use FlexCMS\Operations\Versioning\Data\ApiProfile;
-use FlexCMS\Operations\Versioning\Data\CapabilityDescriptor;
-use FlexCMS\Operations\Versioning\Data\DeprecationDescriptor;
-use FlexCMS\Operations\Versioning\Data\EffectiveCapability;
+use Flex\Operations\Definition\Data\Operation;
+use Flex\Operations\Definition\Internal\CanonicalRegistryFingerprint;
+use Flex\Operations\Definition\Laravel\OperationFactory;
+use Flex\Operations\Laravel\Support\ApiOptions;
+use Flex\Operations\Validation\Laravel\JsonCanonical;
+use Flex\Operations\Versioning\Contracts\ApiProfiles;
+use Flex\Operations\Versioning\Data\ApiProfile;
+use Flex\Operations\Versioning\Data\CapabilityDescriptor;
+use Flex\Operations\Versioning\Data\DeprecationDescriptor;
+use Flex\Operations\Versioning\Data\EffectiveCapability;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;
 use Packman\Errors\Enums\UnavailabilityReason;

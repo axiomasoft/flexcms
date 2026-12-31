@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Kernel\Ports;
+namespace Flex\Kernel\Ports;
 
-use FlexCMS\Kernel\Scope\ScopeContext;
+use Flex\Kernel\Scope\ScopeContext;
 
 /**
  * Pure audit logging port decoupling domain handlers from underlying storage adapters.

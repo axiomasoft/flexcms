@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Release;
+namespace Flex\Release;
 
 /**
  * Generates a single deterministic, zero-dependency PSR-4 autoloader for isolated release
@@ -14,25 +14,25 @@ final class LocalAutoload
 {
     /** @var array<string, string> */
     private const array KNOWN_PREFIXES = [
-        'FlexCMS\\Bootstrapper\\' => 'bootstrapper/src/',
-        'FlexCMS\\Identity\\' => 'core/identity/src/',
-        'FlexCMS\\Trust\\' => 'core/trust/src/',
-        'FlexCMS\\Setup\\' => 'core/setup/src/',
-        'FlexCMS\\System\\' => 'core/system/src/',
-        'FlexCMS\\Site\\' => 'packages/site/src/',
-        'FlexCMS\\Render\\' => 'packages/render/src/',
-        'FlexCMS\\Chat\\Blocks\\' => 'packages/chat/blocks/',
-        'FlexCMS\\Chat\\' => 'packages/chat/src/',
-        'FlexCMS\\Blocks\\' => 'packages/blocks/blocks/',
-        'FlexCMS\\Bundle\\' => 'packages/bundle/src/',
-        'FlexCMS\\Content\\' => 'packages/content/src/',
-        'FlexCMS\\Media\\' => 'packages/media/src/',
-        'FlexCMS\\Publication\\' => 'packages/publication/src/',
-        'FlexCMS\\Seo\\' => 'packages/seo/src/',
-        'FlexCMS\\Forms\\Blocks\\' => 'packages/forms/blocks/',
-        'FlexCMS\\Forms\\' => 'packages/forms/src/',
-        'FlexCMS\\Extensions\\Blocks\\' => 'core/extensions/blocks/',
-        'FlexCMS\\Extensions\\' => 'core/extensions/src/',
+        'Flex\\Bootstrapper\\' => 'bootstrapper/src/',
+        'Flex\\Identity\\' => 'core/identity/src/',
+        'Flex\\Trust\\' => 'core/trust/src/',
+        'Flex\\Setup\\' => 'core/setup/src/',
+        'Flex\\System\\' => 'core/system/src/',
+        'Flex\\Site\\' => 'packages/site/src/',
+        'Flex\\Render\\' => 'packages/render/src/',
+        'Flex\\Chat\\Blocks\\' => 'packages/chat/blocks/',
+        'Flex\\Chat\\' => 'packages/chat/src/',
+        'Flex\\Blocks\\' => 'packages/blocks/blocks/',
+        'Flex\\Bundle\\' => 'packages/bundle/src/',
+        'Flex\\Content\\' => 'packages/content/src/',
+        'Flex\\Media\\' => 'packages/media/src/',
+        'Flex\\Publication\\' => 'packages/publication/src/',
+        'Flex\\Seo\\' => 'packages/seo/src/',
+        'Flex\\Forms\\Blocks\\' => 'packages/forms/blocks/',
+        'Flex\\Forms\\' => 'packages/forms/src/',
+        'Flex\\Extensions\\Blocks\\' => 'core/extensions/blocks/',
+        'Flex\\Extensions\\' => 'core/extensions/src/',
         'App\\Filament\\' => 'app/Filament/',
         'App\\Providers\\' => 'app/Providers/',
     ];

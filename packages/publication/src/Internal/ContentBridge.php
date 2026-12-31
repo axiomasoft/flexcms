@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Internal;
+namespace Flex\Publication\Internal;
 
-use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Content\Documents\CollectReferences;
-use FlexCMS\Content\Documents\DocumentKey;
-use FlexCMS\Content\Documents\NodeKind;
-use FlexCMS\Content\Documents\ReferenceSet;
-use FlexCMS\Content\Documents\Revision;
-use FlexCMS\Content\Documents\RevisionKey;
-use FlexCMS\Content\Documents\ValidatedDocument;
-use FlexCMS\Content\Documents\ValidateDocument;
-use FlexCMS\Media\Publication\PlacementRef;
-use FlexCMS\Media\Publication\PlacementVisibilityService;
+use Flex\Content\Contracts\DocumentRepository;
+use Flex\Content\Documents\CollectReferences;
+use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\NodeKind;
+use Flex\Content\Documents\ReferenceSet;
+use Flex\Content\Documents\Revision;
+use Flex\Content\Documents\RevisionKey;
+use Flex\Content\Documents\ValidatedDocument;
+use Flex\Content\Documents\ValidateDocument;
+use Flex\Media\Publication\PlacementRef;
+use Flex\Media\Publication\PlacementVisibilityService;
 use ReflectionClass;
 
 /**

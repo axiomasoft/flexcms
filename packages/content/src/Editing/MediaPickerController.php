@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Editing;
+namespace Flex\Content\Editing;
 
-use FlexCMS\Content\Documents\DocumentKey;
-use FlexCMS\Content\Documents\ImageUse;
-use FlexCMS\Content\Documents\RevisionKey;
-use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Content\Filament\EditPage;
-use FlexCMS\Dam\Revocation\RevokeAsset;
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Media\Filament\MediaPicker;
+use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\ImageUse;
+use Flex\Content\Documents\RevisionKey;
+use Flex\Content\Exceptions\ContentException;
+use Flex\Content\Filament\EditPage;
+use Flex\Dam\Revocation\RevokeAsset;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Media\Filament\MediaPicker;
 use Illuminate\Http\UploadedFile;
 
 /**

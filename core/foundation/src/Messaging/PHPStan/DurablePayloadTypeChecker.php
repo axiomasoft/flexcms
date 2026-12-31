@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Messaging\PHPStan;
+namespace Flex\Foundation\Messaging\PHPStan;
 
-use FlexCMS\Foundation\Messaging\Contracts\DurablePayload;
-use FlexCMS\Foundation\Messaging\PHPStan\Rules\DurablePayloadRule;
+use Flex\Foundation\Messaging\Contracts\DurablePayload;
+use Flex\Foundation\Messaging\PHPStan\Rules\DurablePayloadRule;
 use Packman\Attributes\Internal;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Rules\IdentifierRuleError;
@@ -21,7 +21,7 @@ final class DurablePayloadTypeChecker
     /**
      * @var list<class-string>
      */
-    private const array FORBIDDEN = ['Illuminate\Database\Eloquent\Model', 'Closure', 'Illuminate\Container\Container', 'Illuminate\Contracts\Container\Container', 'Psr\Container\ContainerInterface', 'Illuminate\Http\Request', 'Symfony\Component\HttpFoundation\Request', 'FlexCMS\Tenancy\Contracts\TenantContext'];
+    private const array FORBIDDEN = ['Illuminate\Database\Eloquent\Model', 'Closure', 'Illuminate\Container\Container', 'Illuminate\Contracts\Container\Container', 'Psr\Container\ContainerInterface', 'Illuminate\Http\Request', 'Symfony\Component\HttpFoundation\Request', 'Flex\Tenancy\Contracts\TenantContext'];
 
     public static function implementsMarker(ClassReflection $classReflection): bool
     {

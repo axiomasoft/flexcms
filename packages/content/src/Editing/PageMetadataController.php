@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Editing;
+namespace Flex\Content\Editing;
 
-use FlexCMS\Content\CreateMenu;
-use FlexCMS\Content\Documents\DocumentKey;
-use FlexCMS\Content\Documents\DraftDocument;
-use FlexCMS\Content\Documents\NodeKind;
-use FlexCMS\Content\Documents\RevisionKey;
-use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Content\Filament\EditPage;
-use FlexCMS\Content\Internal\DocumentRows;
-use FlexCMS\Content\PageWorkspace;
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Content\CreateMenu;
+use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\DraftDocument;
+use Flex\Content\Documents\NodeKind;
+use Flex\Content\Documents\RevisionKey;
+use Flex\Content\Exceptions\ContentException;
+use Flex\Content\Filament\EditPage;
+use Flex\Content\Internal\DocumentRows;
+use Flex\Content\PageWorkspace;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
 
 /**
  * Coordinates page metadata (title/slug/SEO/parent), home selection, and menu item editing for EditPage.

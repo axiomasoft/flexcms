@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Performance;
 
-use FlexCMS\Dam\Processing\GdDriver;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Foundation\Context\ScopeDimension;
-use FlexCMS\Publication\Cache\LaravelPageCache;
+use Flex\Dam\Processing\GdDriver;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Publication\Cache\LaravelPageCache;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Repository;
 use Illuminate\Container\Container;

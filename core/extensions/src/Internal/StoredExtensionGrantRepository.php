@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Extensions\Internal;
+namespace Flex\Extensions\Internal;
 
-use FlexCMS\Extensions\Contracts\ExtensionGrantRepository;
+use Flex\Extensions\Contracts\ExtensionGrantRepository;
 use Illuminate\Database\ConnectionInterface;
 
 final readonly class StoredExtensionGrantRepository implements ExtensionGrantRepository

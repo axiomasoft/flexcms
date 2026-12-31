@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Context\Internal;
+namespace Flex\Foundation\Context\Internal;
 
 use Closure;
-use FlexCMS\Foundation\Context\Contracts\ScopeAdmission;
-use FlexCMS\Foundation\Context\Data\AdmissionTicket;
-use FlexCMS\Foundation\Context\Data\AttemptEvidence;
-use FlexCMS\Foundation\Context\Data\OperationKey;
-use FlexCMS\Foundation\Context\Enums\AdmissionKind;
-use FlexCMS\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Context\Contracts\ScopeAdmission;
+use Flex\Foundation\Context\Data\AdmissionTicket;
+use Flex\Foundation\Context\Data\AttemptEvidence;
+use Flex\Foundation\Context\Data\OperationKey;
+use Flex\Foundation\Context\Enums\AdmissionKind;
+use Flex\Foundation\Data\Data\DataScope;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Events\TransactionCommitted;

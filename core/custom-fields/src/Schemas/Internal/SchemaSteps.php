@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Schemas\Internal;
+namespace Flex\CustomFields\Schemas\Internal;
 
-use FlexCMS\CustomFields\Schemas\Contracts\SchemaFacts;
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\EntityHandle;
-use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\CustomFields\Schemas\Contracts\SchemaFacts;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 use Packman\Attributes\Internal;

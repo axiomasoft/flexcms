@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Workflow\Approvals;
+namespace Flex\Workflow\Approvals;
 
 use DateTimeImmutable;
 

@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\AdminKit\Components;
+namespace Flex\AdminKit\Components;
 
 use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Field;
 use Filament\Support\Icons\Heroicon;
-use FlexCMS\Dam\Contracts\AssetManager;
-use FlexCMS\Dam\Dam\AssetUrlBuilder;
-use FlexCMS\Dam\Data\AssetRecord;
-use FlexCMS\Dam\Data\TransformSpec;
-use FlexCMS\Dam\Enums\AssetVisibility;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Foundation\Context\ScopeDimension;
+use Flex\Dam\Contracts\AssetManager;
+use Flex\Dam\Dam\AssetUrlBuilder;
+use Flex\Dam\Data\AssetRecord;
+use Flex\Dam\Data\TransformSpec;
+use Flex\Dam\Enums\AssetVisibility;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
 use Illuminate\Validation\ValidationException;
 
 /**

@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Extensions\Packman;
+namespace Flex\Extensions\Packman;
 
-use FlexCMS\Extensions\Exceptions\ExtensionException;
-use FlexCMS\Extensions\ExtensionsModule;
-use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
-use FlexCMS\Foundation\Context\Data\ScopePrincipal;
-use FlexCMS\Foundation\Context\Data\TenantContext;
-use FlexCMS\Foundation\Context\Data\WorkspaceRef;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Foundation\Data\ModuleRef;
+use Flex\Extensions\Exceptions\ExtensionException;
+use Flex\Extensions\ExtensionsModule;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Context\Data\ScopePrincipal;
+use Flex\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Context\Data\WorkspaceRef;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Foundation\Data\ModuleRef;
 use Packman\Context\Contracts\ContextScopeInterface;
 use Packman\Modules\Contracts\Lifecycle\ModuleActivationGate;
 use Packman\Modules\Data\Lifecycle\ModuleActivationDecision;

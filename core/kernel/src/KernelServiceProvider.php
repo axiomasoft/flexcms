@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Kernel;
+namespace Flex\Kernel;
 
-use FlexCMS\Kernel\Console\ArtisanMigrationGuard;
+use Flex\Kernel\Console\ArtisanMigrationGuard;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Support\ServiceProvider;
 

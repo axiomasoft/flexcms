@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Render;
 
 use DomainException;
-use FlexCMS\Render\ResolveVariant;
+use Flex\Render\ResolveVariant;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 

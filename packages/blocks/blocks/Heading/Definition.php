@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Blocks\Heading;
+namespace Flex\Blocks\Heading;
 
 final class Definition
 {

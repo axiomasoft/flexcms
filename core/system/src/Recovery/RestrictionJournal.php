@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\System\Recovery;
+namespace Flex\System\Recovery;
 
-use FlexCMS\System\Recovery\Data\AuthenticatedCheckpoint;
-use FlexCMS\System\Recovery\Data\RecordedRestriction;
-use FlexCMS\System\Recovery\Data\RestrictionIntent;
-use FlexCMS\System\Recovery\Data\RestrictionReceipt;
-use FlexCMS\Trust\Verify\CanonicalJson;
+use Flex\System\Recovery\Data\AuthenticatedCheckpoint;
+use Flex\System\Recovery\Data\RecordedRestriction;
+use Flex\System\Recovery\Data\RestrictionIntent;
+use Flex\System\Recovery\Data\RestrictionReceipt;
+use Flex\Trust\Verify\CanonicalJson;
 
 /**
  * Independent external C10 restriction journal (`restriction.v1`).

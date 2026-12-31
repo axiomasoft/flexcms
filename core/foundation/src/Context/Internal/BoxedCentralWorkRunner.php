@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Context\Internal;
+namespace Flex\Foundation\Context\Internal;
 
 use Closure;
-use FlexCMS\Foundation\Context\Contracts\CentralWorkRunner;
-use FlexCMS\Foundation\Context\Laravel\WorkAuthentication;
+use Flex\Foundation\Context\Contracts\CentralWorkRunner;
+use Flex\Foundation\Context\Laravel\WorkAuthentication;
 use Illuminate\Container\Container;
 use Packman\Attributes\Internal;
 

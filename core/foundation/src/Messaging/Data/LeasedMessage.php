@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Messaging\Data;
+namespace Flex\Foundation\Messaging\Data;
 
 use DateTimeImmutable;
 use Packman\Attributes\Api;

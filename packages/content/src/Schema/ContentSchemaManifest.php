@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Schema;
+namespace Flex\Content\Schema;
 
-use FlexCMS\Content\ContentModule;
-use FlexCMS\Schema\Data\SchemaCatalogSnapshot;
-use FlexCMS\Schema\Exceptions\SchemaPlanException;
+use Flex\Content\ContentModule;
+use Flex\Schema\Data\SchemaCatalogSnapshot;
+use Flex\Schema\Exceptions\SchemaPlanException;
 
 /**
  * Loads the pinned CMS Content schema composition manifest (`packages/content/schema-map.json`)

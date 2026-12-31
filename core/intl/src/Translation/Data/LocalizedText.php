@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Intl\Translation\Data;
+namespace Flex\Intl\Translation\Data;
 
 use Packman\Attributes\Api;
 

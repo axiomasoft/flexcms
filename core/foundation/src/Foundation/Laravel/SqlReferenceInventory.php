@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Foundation\Laravel;
+namespace Flex\Foundation\Foundation\Laravel;
 
 use Closure;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Foundation\Contracts\ReferenceOwners;
-use FlexCMS\Foundation\Foundation\Data\CleanupAction;
-use FlexCMS\Foundation\Foundation\Data\LifecycleBlocker;
-use FlexCMS\Foundation\Foundation\Data\ModuleRef;
-use FlexCMS\Foundation\Foundation\Data\ReferenceCursor;
-use FlexCMS\Foundation\Foundation\Data\ReferencePage;
-use FlexCMS\Foundation\Foundation\Exceptions\LifecycleBlocked;
-use FlexCMS\Foundation\Foundation\Internal\DatabaseLifecyclePlans;
-use FlexCMS\Foundation\Foundation\Internal\LifecycleCheckpoint;
-use FlexCMS\Foundation\Foundation\Internal\LifecycleFrame;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Foundation\Contracts\ReferenceOwners;
+use Flex\Foundation\Foundation\Data\CleanupAction;
+use Flex\Foundation\Foundation\Data\LifecycleBlocker;
+use Flex\Foundation\Foundation\Data\ModuleRef;
+use Flex\Foundation\Foundation\Data\ReferenceCursor;
+use Flex\Foundation\Foundation\Data\ReferencePage;
+use Flex\Foundation\Foundation\Exceptions\LifecycleBlocked;
+use Flex\Foundation\Foundation\Internal\DatabaseLifecyclePlans;
+use Flex\Foundation\Foundation\Internal\LifecycleCheckpoint;
+use Flex\Foundation\Foundation\Internal\LifecycleFrame;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Query\Builder;
 use Packman\Attributes\Spi;

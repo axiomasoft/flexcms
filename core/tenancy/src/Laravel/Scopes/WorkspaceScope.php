@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Laravel\Scopes;
+namespace Flex\Tenancy\Laravel\Scopes;
 
-use FlexCMS\Foundation\Context\Contracts\TenancyManager;
+use Flex\Foundation\Context\Contracts\TenancyManager;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Scope;
@@ -45,7 +45,7 @@ final class WorkspaceScope implements Scope
      * whose `context()` narrows to non-null) is otherwise what Larastan
      * infers from a direct `app(TenancyManager::class)` call, which would
      * misreport the nullsafe access below as dead code even though the
-     * cloud binding ({@see FlexCMS\Tenancy\Runtime\Internal\TenantRuntimeManager}) genuinely
+     * cloud binding ({@see Flex\Tenancy\Runtime\Internal\TenantRuntimeManager}) genuinely
      * returns null outside any tenant.
      */
     private function manager(): TenancyManager

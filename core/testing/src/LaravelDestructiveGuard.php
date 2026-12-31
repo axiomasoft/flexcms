@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Testing;
+namespace Flex\Testing;
 
-use FlexCMS\Kernel\Database\MigrationDownGuard;
-use FlexCMS\Kernel\Database\MigrationDownGuardConfig;
-use FlexCMS\Kernel\Database\Sql\SqlStatementAnalyzer;
-use FlexCMS\Runtime\PostgresIdentity;
+use Flex\Kernel\Database\MigrationDownGuard;
+use Flex\Kernel\Database\MigrationDownGuardConfig;
+use Flex\Kernel\Database\Sql\SqlStatementAnalyzer;
+use Flex\Runtime\PostgresIdentity;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Contracts\Events\Dispatcher;

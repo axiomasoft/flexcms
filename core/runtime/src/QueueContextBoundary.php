@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime;
+namespace Flex\Runtime;
 
-use FlexCMS\Outbox\DirtySet\RuntimePoisonedException;
+use Flex\Outbox\DirtySet\RuntimePoisonedException;
 use Illuminate\Contracts\Queue\Job;
 use InvalidArgumentException;
 

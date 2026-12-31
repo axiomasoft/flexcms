@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Render\Contracts;
+namespace Flex\Render\Contracts;
 
 /**
  * Declares a block data source reader owned by an optional module or package.

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime;
+namespace Flex\Runtime;
 
 use Fiber;
-use FlexCMS\Kernel\Database\TenantSqlTransaction;
-use FlexCMS\Kernel\Scope\ScopeContext;
+use Flex\Kernel\Database\TenantSqlTransaction;
+use Flex\Kernel\Scope\ScopeContext;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
 use LogicException;

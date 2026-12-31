@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Invocation\Contracts;
+namespace Flex\Operations\Invocation\Contracts;
 
-use FlexCMS\Operations\Cost\Data\BudgetAttempt;
-use FlexCMS\Operations\Cost\Data\BudgetInvocationResult;
-use FlexCMS\Operations\Invocation\Data\OperationInvocation;
+use Flex\Operations\Cost\Data\BudgetAttempt;
+use Flex\Operations\Cost\Data\BudgetInvocationResult;
+use Flex\Operations\Invocation\Data\OperationInvocation;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

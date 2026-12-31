@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Bootstrap;
+namespace Flex\Runtime\Bootstrap;
 
 use Closure;
-use FlexCMS\Runtime\Enums\RuntimeTopology;
-use FlexCMS\Runtime\Http\ProblemProjectorConfig;
+use Flex\Runtime\Enums\RuntimeTopology;
+use Flex\Runtime\Http\ProblemProjectorConfig;
 use Illuminate\Foundation\Application;
 use InvalidArgumentException;
 

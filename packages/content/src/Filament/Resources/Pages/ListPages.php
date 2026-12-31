@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Filament\Resources\Pages;
+namespace Flex\Content\Filament\Resources\Pages;
 
 use Filament\Resources\Pages\ListRecords;
-use FlexCMS\Content\Filament\PageResource;
+use Flex\Content\Filament\PageResource;
 
 final class ListPages extends ListRecords
 {

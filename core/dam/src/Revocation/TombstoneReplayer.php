@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Revocation;
+namespace Flex\Dam\Revocation;
 
-use FlexCMS\Dam\Data\ReplayReport;
-use FlexCMS\Dam\Enums\AssetStatus;
+use Flex\Dam\Data\ReplayReport;
+use Flex\Dam\Enums\AssetStatus;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Str;

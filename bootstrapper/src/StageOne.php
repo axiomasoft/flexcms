@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Bootstrapper;
+namespace Flex\Bootstrapper;
 
-use FlexCMS\Bootstrapper\Data\ConfigurationRef;
-use FlexCMS\Bootstrapper\Data\LockHandle;
-use FlexCMS\Bootstrapper\Data\StageResult;
-use FlexCMS\Bootstrapper\Data\VerifiedTree;
-use FlexCMS\Trust\Clients\Data\InstallLocation;
-use FlexCMS\Trust\Clients\SecretScrubber;
-use FlexCMS\Trust\Verify\CanonicalJson;
-use FlexCMS\Trust\Verify\TrustException;
+use Flex\Bootstrapper\Data\ConfigurationRef;
+use Flex\Bootstrapper\Data\LockHandle;
+use Flex\Bootstrapper\Data\StageResult;
+use Flex\Bootstrapper\Data\VerifiedTree;
+use Flex\Trust\Clients\Data\InstallLocation;
+use Flex\Trust\Clients\SecretScrubber;
+use Flex\Trust\Verify\CanonicalJson;
+use Flex\Trust\Verify\TrustException;
 
 final readonly class StageOne
 {

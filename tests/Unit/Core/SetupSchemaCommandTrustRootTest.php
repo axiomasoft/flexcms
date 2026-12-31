@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Core;
 
-use FlexCMS\Setup\Schema\SetupSchemaCommand;
+use Flex\Setup\Schema\SetupSchemaCommand;
 use PHPUnit\Framework\TestCase;
 
 final class SetupSchemaCommandTrustRootTest extends TestCase

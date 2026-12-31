@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Sdk\Settings;
+namespace Flex\Sdk\Settings;
 
 /**
  * Pure contract for typed settings DTOs described by JSON Schema Draft 2020-12.

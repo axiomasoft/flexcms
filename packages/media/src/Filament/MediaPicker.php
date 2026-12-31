@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Media\Filament;
+namespace Flex\Media\Filament;
 
-use FlexCMS\Dam\Contracts\AssetManager;
-use FlexCMS\Dam\Data\AssetRecord;
-use FlexCMS\Dam\Data\AssetUpload;
-use FlexCMS\Dam\Enums\AssetVisibility;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Media\Delivery\MediaUrlBuilder;
-use FlexCMS\Media\Usage\PlacementRepository;
+use Flex\Dam\Contracts\AssetManager;
+use Flex\Dam\Data\AssetRecord;
+use Flex\Dam\Data\AssetUpload;
+use Flex\Dam\Enums\AssetVisibility;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Media\Delivery\MediaUrlBuilder;
+use Flex\Media\Usage\PlacementRepository;
 
 /**
  * Service contract and DTO adapter for the MediaPicker used by Content editor (P05).

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Kernel\Entitlements;
+namespace Flex\Kernel\Entitlements;
 
 /**
  * Product-neutral prepared local entity cap guard port.

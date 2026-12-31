@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Features\Internal;
+namespace Flex\Foundation\Features\Internal;
 
-use FlexCMS\Foundation\Data\Data\JsonDocument;
-use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
-use FlexCMS\Foundation\Features\Contracts\FeatureFlags;
-use FlexCMS\Foundation\Features\Data\FeatureFlagDefinition;
-use FlexCMS\Foundation\Features\Internal\Models\FeatureFlag;
-use FlexCMS\Foundation\Features\Internal\Models\FeatureOverride;
-use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
-use FlexCMS\Foundation\Settings\Data\SettingsScope;
-use FlexCMS\Foundation\Settings\Enums\SettingScope;
+use Flex\Foundation\Data\Data\JsonDocument;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Features\Contracts\FeatureFlags;
+use Flex\Foundation\Features\Data\FeatureFlagDefinition;
+use Flex\Foundation\Features\Internal\Models\FeatureFlag;
+use Flex\Foundation\Features\Internal\Models\FeatureOverride;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Foundation\Settings\Data\SettingsScope;
+use Flex\Foundation\Settings\Enums\SettingScope;
 use Override;
 use Packman\Attributes\Internal;
 

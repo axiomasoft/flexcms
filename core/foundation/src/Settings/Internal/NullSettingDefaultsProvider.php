@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Settings\Internal;
+namespace Flex\Foundation\Settings\Internal;
 
 use Override;
 use Packman\Attributes\Internal;

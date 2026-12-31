@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Search;
+namespace Flex\Publication\Search;
 
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Search\Data\ScopedSearchDocument;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Search\Data\ScopedSearchDocument;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;

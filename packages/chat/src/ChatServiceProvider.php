@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Chat;
+namespace Flex\Chat;
 
 use Chatom\Attachments\AttachmentsServiceProvider;
 use Chatom\Channels\Contracts\Channels;
@@ -13,17 +13,17 @@ use Chatom\Poll\PollServiceProvider;
 use Chatom\Spaces\Contracts\Spaces;
 use Chatom\VoiceMessage\VoiceMessageServiceProvider;
 use Chatom\Webhooks\WebhooksServiceProvider;
-use FlexCMS\Access\Contracts\AccessChecker;
-use FlexCMS\Chat\Contracts\ChatCapabilities;
-use FlexCMS\Chat\Contracts\ChatGateway;
-use FlexCMS\Chat\Filament\ChatPanelContribution;
-use FlexCMS\Chat\Internal\ChatomGateway;
-use FlexCMS\Chat\Internal\CoreXTenantContextBridge;
-use FlexCMS\Chat\Internal\InstalledChatCapabilities;
-use FlexCMS\Chat\Schema\ChatomMigrationResolver;
-use FlexCMS\Foundation\Context\ExecutionContextRunner;
-use FlexCMS\Panels\Registry\PanelContributionRegistry;
-use FlexCMS\Schema\Contracts\VendorMigrationResolver;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Chat\Contracts\ChatCapabilities;
+use Flex\Chat\Contracts\ChatGateway;
+use Flex\Chat\Filament\ChatPanelContribution;
+use Flex\Chat\Internal\ChatomGateway;
+use Flex\Chat\Internal\CoreXTenantContextBridge;
+use Flex\Chat\Internal\InstalledChatCapabilities;
+use Flex\Chat\Schema\ChatomMigrationResolver;
+use Flex\Foundation\Context\ExecutionContextRunner;
+use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Schema\Contracts\VendorMigrationResolver;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
@@ -96,7 +96,7 @@ final class ChatServiceProvider extends ServiceProvider
             });
         }
 
-        $siteCapabilitiesClass = 'FlexCMS'.'\\Site\\Capabilities\\SiteCapabilities';
+        $siteCapabilitiesClass = 'Flex'.'\\Site\\Capabilities\\SiteCapabilities';
         if (class_exists($siteCapabilitiesClass)) {
             $this->app->afterResolving($siteCapabilitiesClass, static function (object $capabilities): void {
                 if (is_callable([$capabilities, 'enable'])) {

@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Extensions;
 
-use FlexCMS\Extensions\ApplyPackage;
-use FlexCMS\Extensions\ClaimRequest;
-use FlexCMS\Extensions\DisablePackage;
-use FlexCMS\Extensions\PackageStore;
-use FlexCMS\Extensions\ReadGrant;
-use FlexCMS\Extensions\RequestInstall;
+use Flex\Extensions\ApplyPackage;
+use Flex\Extensions\ClaimRequest;
+use Flex\Extensions\DisablePackage;
+use Flex\Extensions\PackageStore;
+use Flex\Extensions\ReadGrant;
+use Flex\Extensions\RequestInstall;
 
 require_once __DIR__.'/ExtensionTestCase.php';
 

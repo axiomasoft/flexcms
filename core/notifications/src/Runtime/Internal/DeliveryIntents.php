@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Notifications\Runtime\Internal;
+namespace Flex\Notifications\Runtime\Internal;
 
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Context\Contracts\StoredWorkIssuer;
-use FlexCMS\Foundation\Data\Contracts\DataScopeCodec;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Notifications\Inbox\Exceptions\NotificationOperationConflict;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Contracts\StoredWorkIssuer;
+use Flex\Foundation\Data\Contracts\DataScopeCodec;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Notifications\Inbox\Exceptions\NotificationOperationConflict;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Str;
 use Packman\Attributes\Internal;

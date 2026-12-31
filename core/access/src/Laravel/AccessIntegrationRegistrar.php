@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Access\Laravel;
+namespace Flex\Access\Laravel;
 
 use AzGuard\AzGuard;
 use AzGuard\Panels\PanelBuilder;
-use FlexCMS\Access\Sources\ModuleManifestPermissionSource;
+use Flex\Access\Sources\ModuleManifestPermissionSource;
 use Illuminate\Contracts\Foundation\Application;
 use Override;
 use Packman\Attributes\Spi;

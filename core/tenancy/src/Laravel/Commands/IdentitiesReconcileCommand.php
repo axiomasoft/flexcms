@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Laravel\Commands;
+namespace Flex\Tenancy\Laravel\Commands;
 
-use FlexCMS\Tenancy\Identity\Contracts\IdentitySyncer;
-use FlexCMS\Tenancy\Laravel\Support\TenancyOptions;
-use FlexCMS\Tenancy\Provisioning\Internal\DatabaseValue;
+use Flex\Tenancy\Identity\Contracts\IdentitySyncer;
+use Flex\Tenancy\Laravel\Support\TenancyOptions;
+use Flex\Tenancy\Provisioning\Internal\DatabaseValue;
 use Illuminate\Console\Command;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;

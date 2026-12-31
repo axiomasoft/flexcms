@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation;
+namespace Flex\Foundation;
 
 use Composer\InstalledVersions;
 use Packman\Attributes\Api;

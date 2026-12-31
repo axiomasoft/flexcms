@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Data\Internal;
+namespace Flex\Foundation\Data\Internal;
 
 use Closure;
-use FlexCMS\Foundation\Data\Contracts\DataScopeAuthorizer;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\DataScopeAccessDecision;
-use FlexCMS\Foundation\Data\Data\FieldSelection;
-use FlexCMS\Foundation\Data\Data\RecordRef;
-use FlexCMS\Foundation\Data\Enums\FieldUse;
+use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\DataScopeAccessDecision;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Data\Enums\FieldUse;
 use Packman\Attributes\Internal;
 
 #[Internal]

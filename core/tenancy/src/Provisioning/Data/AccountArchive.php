@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Provisioning\Data;
+namespace Flex\Tenancy\Provisioning\Data;
 
 use InvalidArgumentException;
 use Packman\Attributes\Api;

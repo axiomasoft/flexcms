@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Intl\Currency\Laravel;
+namespace Flex\Intl\Currency\Laravel;
 
 use Brick\Math\RoundingMode;
 use Brick\Money\Context;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Bootstrapper;
+namespace Flex\Bootstrapper;
 
 final readonly class SetupTtlGuard
 {

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Kernel\Json;
+namespace Flex\Kernel\Json;
 
 use JsonException;
 

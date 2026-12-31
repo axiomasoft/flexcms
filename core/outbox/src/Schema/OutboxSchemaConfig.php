@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Schema;
+namespace Flex\Outbox\Schema;
 
-use FlexCMS\Outbox\Intent\CustodyStateMap;
+use Flex\Outbox\Intent\CustodyStateMap;
 use InvalidArgumentException;
 
 /**

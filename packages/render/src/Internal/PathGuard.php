@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Render\Internal;
+namespace Flex\Render\Internal;
 
 use DomainException;
 use FilesystemIterator;

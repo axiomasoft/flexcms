@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Projection\Data;
+namespace Flex\Search\Projection\Data;
 
-use FlexCMS\Foundation\Data\Data\FieldSelection;
-use FlexCMS\Foundation\Data\Enums\FieldUse;
-use FlexCMS\Search\Projection\Contracts\ProjectionFilter;
-use FlexCMS\Search\Projection\Enums\FieldType;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Enums\FieldUse;
+use Flex\Search\Projection\Contracts\ProjectionFilter;
+use Flex\Search\Projection\Enums\FieldType;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

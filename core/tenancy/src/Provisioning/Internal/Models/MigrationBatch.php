@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Provisioning\Internal\Models;
+namespace Flex\Tenancy\Provisioning\Internal\Models;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;

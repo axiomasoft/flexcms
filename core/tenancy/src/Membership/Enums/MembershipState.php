@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Membership\Enums;
+namespace Flex\Tenancy\Membership\Enums;
 
 use Packman\Attributes\Api;
 

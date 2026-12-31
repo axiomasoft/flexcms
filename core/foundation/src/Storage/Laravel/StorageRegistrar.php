@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Storage\Laravel;
+namespace Flex\Foundation\Storage\Laravel;
 
-use FlexCMS\Foundation\Config\Data\CoreOptions;
-use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
-use FlexCMS\Foundation\Storage\Contracts\TenantStorage;
-use FlexCMS\Foundation\Storage\Internal\LocalTenantStorage;
+use Flex\Foundation\Config\Data\CoreOptions;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Storage\Contracts\TenantStorage;
+use Flex\Foundation\Storage\Internal\LocalTenantStorage;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Filesystem\FilesystemManager;
 use Override;

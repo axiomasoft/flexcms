@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Panels\Exceptions;
+namespace Flex\Panels\Exceptions;
 
 use RuntimeException;
 

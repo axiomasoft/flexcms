@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Sdk\Access;
+namespace Flex\Sdk\Access;
 
 /**
  * Field-Level Security mode of one field for one principal (SDK contract).

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Consumer;
+namespace Flex\Outbox\Consumer;
 
 /**
  * Zero-PII outbox queue lag and backlog diagnostics returned by consumer_diagnostics_v1().

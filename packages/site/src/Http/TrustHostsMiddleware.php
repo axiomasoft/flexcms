@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Site\Http;
+namespace Flex\Site\Http;
 
 use Closure;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Foundation\Context\ScopeDimension;
-use FlexCMS\Site\Data\BindingMatch;
-use FlexCMS\Site\Data\SiteRef;
-use FlexCMS\Site\Exceptions\InvalidHostException;
-use FlexCMS\Site\Exceptions\MisdirectedHostException;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Site\Data\BindingMatch;
+use Flex\Site\Data\SiteRef;
+use Flex\Site\Exceptions\InvalidHostException;
+use Flex\Site\Exceptions\MisdirectedHostException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;

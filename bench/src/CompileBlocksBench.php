@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Bench;
+namespace Flex\Bench;
 
 use Examples\PickupDemo\Blocks\PickupPoints\Definition as PickupDefinition;
 use FilesystemIterator;
-use FlexCMS\Blocks\BlocksModule;
-use FlexCMS\Blocks\TextMedia\Definition as TextMediaDefinition;
-use FlexCMS\Render\BlockCompilePolicy;
-use FlexCMS\Render\CompileBlocks;
-use FlexCMS\Render\Data\BlockPackageSource;
-use FlexCMS\Render\Data\ReleaseInputs;
+use Flex\Blocks\BlocksModule;
+use Flex\Blocks\TextMedia\Definition as TextMediaDefinition;
+use Flex\Render\BlockCompilePolicy;
+use Flex\Render\CompileBlocks;
+use Flex\Render\Data\BlockPackageSource;
+use Flex\Render\Data\ReleaseInputs;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 use PhpBench\Attributes\AfterMethods;
 use PhpBench\Attributes\BeforeMethods;
@@ -69,7 +69,7 @@ final class CompileBlocksBench
             new BlockPackageSource(
                 (new BlocksModule)->manifest(),
                 $this->repoRoot.'/packages/blocks',
-                'FlexCMS\\Blocks\\',
+                'Flex\\Blocks\\',
             ),
             new BlockPackageSource(
                 ModuleManifest::make('examples/studio-pickup-demo')->title('Studio Pickup')->components([PickupDefinition::class]),

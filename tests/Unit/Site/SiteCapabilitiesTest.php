@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Site;
 
-use FlexCMS\Site\Capabilities\SiteCapabilities;
+use Flex\Site\Capabilities\SiteCapabilities;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 

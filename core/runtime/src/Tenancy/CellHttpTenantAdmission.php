@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Tenancy;
+namespace Flex\Runtime\Tenancy;
 
 use Closure;
-use FlexCMS\Kernel\Scope\ScopeContext;
-use FlexCMS\Runtime\Http\ContextRequestBoundaryMiddleware;
-use FlexCMS\Wire\WireError;
-use FlexCMS\Wire\WireOperation;
-use FlexCMS\Wire\WireOutcome;
-use FlexCMS\Wire\WireProtocol;
-use FlexCMS\Wire\WireRequest;
+use Flex\Kernel\Scope\ScopeContext;
+use Flex\Runtime\Http\ContextRequestBoundaryMiddleware;
+use Flex\Wire\WireError;
+use Flex\Wire\WireOperation;
+use Flex\Wire\WireOutcome;
+use Flex\Wire\WireProtocol;
+use Flex\Wire\WireRequest;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Http\Kernel as HttpKernelContract;
 use Illuminate\Foundation\Http\Kernel as LaravelKernel;

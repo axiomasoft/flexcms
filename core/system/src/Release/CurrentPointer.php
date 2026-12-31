@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\System\Release;
+namespace Flex\System\Release;
 
-use FlexCMS\Bootstrapper\Data\LockHandle;
-use FlexCMS\Bootstrapper\ReleaseLock;
-use FlexCMS\System\Release\Data\PointerState;
+use Flex\Bootstrapper\Data\LockHandle;
+use Flex\Bootstrapper\ReleaseLock;
+use Flex\System\Release\Data\PointerState;
 
 final readonly class CurrentPointer
 {

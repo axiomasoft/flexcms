@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Console;
+namespace Flex\Content\Console;
 
-use FlexCMS\Content\Blueprints\BlueprintRegistry;
-use FlexCMS\Content\Blueprints\BlueprintTypeGenerator;
+use Flex\Content\Blueprints\BlueprintRegistry;
+use Flex\Content\Blueprints\BlueprintTypeGenerator;
 use Illuminate\Console\Command;
 
 /**

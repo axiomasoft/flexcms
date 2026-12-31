@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Departments\Internal;
+namespace Flex\Foundation\Departments\Internal;
 
-use FlexCMS\Foundation\Departments\Contracts\DepartmentRepository;
-use FlexCMS\Foundation\Departments\Data\Department;
-use FlexCMS\Foundation\Departments\Events\DepartmentMoved;
-use FlexCMS\Foundation\Departments\Exceptions\CrossWorkspaceMoveException;
-use FlexCMS\Foundation\Departments\Exceptions\DepartmentCycleException;
+use Flex\Foundation\Departments\Contracts\DepartmentRepository;
+use Flex\Foundation\Departments\Data\Department;
+use Flex\Foundation\Departments\Events\DepartmentMoved;
+use Flex\Foundation\Departments\Exceptions\CrossWorkspaceMoveException;
+use Flex\Foundation\Departments\Exceptions\DepartmentCycleException;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;

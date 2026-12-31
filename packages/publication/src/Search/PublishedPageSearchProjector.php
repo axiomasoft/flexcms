@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Search;
+namespace Flex\Publication\Search;
 
-use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Content\Documents\DocumentKey;
-use FlexCMS\Content\Documents\PageBody;
-use FlexCMS\Content\Documents\RevisionKey;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Publication\Contracts\ReleaseRepository;
-use FlexCMS\Publication\Data\Manifest;
-use FlexCMS\Publication\Routes\CompileRoutes;
-use FlexCMS\Search\Data\ScopedSearchDocument;
+use Flex\Content\Contracts\DocumentRepository;
+use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\PageBody;
+use Flex\Content\Documents\RevisionKey;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Publication\Contracts\ReleaseRepository;
+use Flex\Publication\Data\Manifest;
+use Flex\Publication\Routes\CompileRoutes;
+use Flex\Search\Data\ScopedSearchDocument;
 use Throwable;
 
 /**

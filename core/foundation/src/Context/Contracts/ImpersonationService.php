@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Context\Contracts;
+namespace Flex\Foundation\Context\Contracts;
 
-use FlexCMS\Foundation\Context\Data\ImpersonationState;
+use Flex\Foundation\Context\Data\ImpersonationState;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 
 /**
  * Support impersonation. Boxed installs bind
- * {@see FlexCMS\Foundation\Context\Internal\NullImpersonationService} because boxed installs have no grants. Cloud installs rebind to `DatabaseImpersonationService`
+ * {@see Flex\Foundation\Context\Internal\NullImpersonationService} because boxed installs have no grants. Cloud installs rebind to `DatabaseImpersonationService`
  * (flexcms/tenancy). Lives in flexcms/foundation. Its only consumer
  * is in Audit and must not import flexcms/tenancy.
  *

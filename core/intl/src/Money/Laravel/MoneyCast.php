@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Intl\Money\Laravel;
+namespace Flex\Intl\Money\Laravel;
 
 use Brick\Money\Money;
-use FlexCMS\Intl\Money\Internal\Value;
+use Flex\Intl\Money\Internal\Value;
 use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;

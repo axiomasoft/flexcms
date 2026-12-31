@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Chat;
+namespace Flex\Chat;
 
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Foundation\Context\ExecutionContextRunner;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ExecutionContextRunner;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;

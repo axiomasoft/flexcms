@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Bulk\Laravel;
+namespace Flex\Operations\Bulk\Laravel;
 
-use FlexCMS\Operations\Laravel\Contracts\HttpOperationDispatcher;
+use Flex\Operations\Laravel\Contracts\HttpOperationDispatcher;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

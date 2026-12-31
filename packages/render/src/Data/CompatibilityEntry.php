@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Render\Data;
+namespace Flex\Render\Data;
 
 /**
  * Result of CheckOverride::handle(): base provenance, source diff, expected inputs, and asset delta.

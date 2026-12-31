@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Messaging\Internal;
+namespace Flex\Foundation\Messaging\Internal;
 
 use DateTimeImmutable;
-use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
-use FlexCMS\Foundation\Context\Data\TenantContext;
-use FlexCMS\Foundation\Time\Laravel\SystemClock;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Time\Laravel\SystemClock;
 use Illuminate\Container\Container;
 use Packman\Attributes\Internal;
 use Psr\Clock\ClockInterface;

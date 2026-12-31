@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Documents;
+namespace Flex\Content\Documents;
 
 use DateTimeImmutable;
 

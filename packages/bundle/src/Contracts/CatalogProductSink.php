@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Bundle\Contracts;
+namespace Flex\Bundle\Contracts;
 
 /**
  * Commerce-agnostic port for writing imported catalog entities (categories, products, variants, prices, stock).

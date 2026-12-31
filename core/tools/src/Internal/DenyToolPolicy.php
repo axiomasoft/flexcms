@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tools\Internal;
+namespace Flex\Tools\Internal;
 
-use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
-use FlexCMS\Operations\Validation\Data\JsonObject;
-use FlexCMS\Tools\Contracts\ToolPolicy;
-use FlexCMS\Tools\Data\ToolDescriptor;
+use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Operations\Validation\Data\JsonObject;
+use Flex\Tools\Contracts\ToolPolicy;
+use Flex\Tools\Data\ToolDescriptor;
 use Override;
 use Packman\Attributes\Internal;
 

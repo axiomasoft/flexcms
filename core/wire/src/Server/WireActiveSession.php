@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Wire\Server;
+namespace Flex\Wire\Server;
 
-use FlexCMS\Wire\WireError;
+use Flex\Wire\WireError;
 
 final readonly class WireActiveSession
 {

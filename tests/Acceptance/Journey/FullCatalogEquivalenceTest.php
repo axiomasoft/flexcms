@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Acceptance\Journey;
 
-use FlexCMS\Schema\Data\SchemaCatalogSnapshot;
-use FlexCMS\Schema\Data\SchemaPlan;
-use FlexCMS\Schema\Execution\ApplySchema;
-use FlexCMS\Schema\Execution\CompareSchema;
+use Flex\Schema\Data\SchemaCatalogSnapshot;
+use Flex\Schema\Data\SchemaPlan;
+use Flex\Schema\Execution\ApplySchema;
+use Flex\Schema\Execution\CompareSchema;
 use Illuminate\Config\Repository;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Filesystem\Factory;
@@ -25,7 +25,7 @@ use Symfony\Component\Process\Process;
 use Tests\Support\TestEnvironment;
 
 /**
- * 4-way PostgreSQL 17 catalog equivalence verification via FlexCMS\Schema\Execution\CompareSchema:
+ * 4-way PostgreSQL 17 catalog equivalence verification via Flex\Schema\Execution\CompareSchema:
  *   1. Clean apply (N) on pg-app
  *   2. Independent replay + idempotent repeat (N) on pg-app
  *   3. 2-CLI concurrent race under advisory lock (N) on pg-app

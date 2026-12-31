@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Console;
+namespace Flex\Runtime\Console;
 
-use FlexCMS\Runtime\Enums\RuntimeTopology;
-use FlexCMS\Runtime\Topology\TopologyCompiler;
+use Flex\Runtime\Enums\RuntimeTopology;
+use Flex\Runtime\Topology\TopologyCompiler;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\System\Filament;
+namespace Flex\System\Filament;
 
-use FlexCMS\Panels\Contracts\ContributesToPanel;
-use FlexCMS\Panels\Data\PanelContribution;
+use Flex\Panels\Contracts\ContributesToPanel;
+use Flex\Panels\Data\PanelContribution;
 
 final class SystemPanelContribution implements ContributesToPanel
 {

@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Operations;
+namespace Flex\Publication\Operations;
 
-use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Publication\Contracts\ReleaseRepository;
-use FlexCMS\Publication\Data\Manifest;
-use FlexCMS\Publication\Filament\ImpactPreviewSlideOver;
-use FlexCMS\Publication\Internal\ContentBridge;
-use FlexCMS\Tools\Attributes\McpExposure;
-use FlexCMS\Tools\Attributes\ToolAnnotations;
+use Flex\Content\Contracts\DocumentRepository;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Publication\Contracts\ReleaseRepository;
+use Flex\Publication\Data\Manifest;
+use Flex\Publication\Filament\ImpactPreviewSlideOver;
+use Flex\Publication\Internal\ContentBridge;
+use Flex\Tools\Attributes\McpExposure;
+use Flex\Tools\Attributes\ToolAnnotations;
 
 #[McpExposure(
     toolName: 'cms.release.impact',

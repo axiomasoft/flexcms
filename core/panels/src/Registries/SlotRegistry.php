@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Panels\Registries;
+namespace Flex\Panels\Registries;
 
-use FlexCMS\Panels\Contracts\FormSlotHandler;
-use FlexCMS\Panels\Data\PanelContribution;
-use FlexCMS\Panels\Data\SlotContribution;
-use FlexCMS\Panels\Enums\SlotConsistency;
+use Flex\Panels\Contracts\FormSlotHandler;
+use Flex\Panels\Data\PanelContribution;
+use Flex\Panels\Data\SlotContribution;
+use Flex\Panels\Enums\SlotConsistency;
 use Illuminate\Contracts\Container\Container;
 use InvalidArgumentException;
 use Psr\Log\LoggerInterface;

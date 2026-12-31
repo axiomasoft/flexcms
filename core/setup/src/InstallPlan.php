@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Setup;
+namespace Flex\Setup;
 
-use FlexCMS\Foundation\Context\Data\PhysicalBinding;
-use FlexCMS\Trust\Verify\CanonicalJson as Json;
+use Flex\Foundation\Context\Data\PhysicalBinding;
+use Flex\Trust\Verify\CanonicalJson as Json;
 use Illuminate\Support\Facades\DB;
 
 final readonly class InstallPlan

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\System\Internal;
+namespace Flex\System\Internal;
 
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Setup\SetupStepRepository;
-use FlexCMS\System\Contracts\InstallationMarkerReader;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Setup\SetupStepRepository;
+use Flex\System\Contracts\InstallationMarkerReader;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 

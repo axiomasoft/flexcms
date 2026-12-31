@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Extensions\Diagnostics;
+namespace Flex\Extensions\Diagnostics;
 
-use FlexCMS\System\Release\WriteBarrier;
+use Flex\System\Release\WriteBarrier;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 

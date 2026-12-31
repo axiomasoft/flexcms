@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Tenancy;
+namespace Flex\Runtime\Tenancy;
 
-use FlexCMS\Kernel\Identifiers\UuidV7;
-use FlexCMS\Kernel\Json\JcsCanonicalizer;
-use FlexCMS\Runtime\FileSecrets;
-use FlexCMS\Runtime\Wire\MountedWireKeys;
-use FlexCMS\Wire\Client\CurlWireTransport;
-use FlexCMS\Wire\Client\WireDeadlineBudget;
-use FlexCMS\Wire\Client\WireDeadlineClass;
-use FlexCMS\Wire\Signing\WireSignatureVerifier;
-use FlexCMS\Wire\Signing\WireSigner;
-use FlexCMS\Wire\WireRequest;
+use Flex\Kernel\Identifiers\UuidV7;
+use Flex\Kernel\Json\JcsCanonicalizer;
+use Flex\Runtime\FileSecrets;
+use Flex\Runtime\Wire\MountedWireKeys;
+use Flex\Wire\Client\CurlWireTransport;
+use Flex\Wire\Client\WireDeadlineBudget;
+use Flex\Wire\Client\WireDeadlineClass;
+use Flex\Wire\Signing\WireSignatureVerifier;
+use Flex\Wire\Signing\WireSigner;
+use Flex\Wire\WireRequest;
 use Illuminate\Http\Request;
 use Tenant\Exceptions\Context\ContextDenied;
 

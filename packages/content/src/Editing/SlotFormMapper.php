@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Editing;
+namespace Flex\Content\Editing;
 
-use FlexCMS\Content\Documents\Slot;
-use FlexCMS\Content\Preview\BlockPreviewRegistry;
+use Flex\Content\Documents\Slot;
+use Flex\Content\Preview\BlockPreviewRegistry;
 
 /**
  * Maps server DraftDocument slots recursively into sparse Filament Builder FormState arrays,

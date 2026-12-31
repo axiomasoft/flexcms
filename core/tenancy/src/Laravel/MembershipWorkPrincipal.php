@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Laravel;
+namespace Flex\Tenancy\Laravel;
 
 use Closure;
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Foundation\Context\Contracts\WorkPrincipalAuthority;
-use FlexCMS\Foundation\Context\Data\ScopePrincipal;
-use FlexCMS\Foundation\Context\Data\TenantContext;
-use FlexCMS\Foundation\Context\Exceptions\ScopeContextMismatch;
-use FlexCMS\Foundation\Context\Laravel\WorkAuthentication;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Tenancy\Account\Contracts\AccountRead;
-use FlexCMS\Tenancy\Identity\Internal\Models\User;
-use FlexCMS\Tenancy\Laravel\Support\TenancyOptions;
-use FlexCMS\Tenancy\Workspace\Internal\Models\WorkspaceMember;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\Contracts\WorkPrincipalAuthority;
+use Flex\Foundation\Context\Data\ScopePrincipal;
+use Flex\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Context\Exceptions\ScopeContextMismatch;
+use Flex\Foundation\Context\Laravel\WorkAuthentication;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Tenancy\Account\Contracts\AccountRead;
+use Flex\Tenancy\Identity\Internal\Models\User;
+use Flex\Tenancy\Laravel\Support\TenancyOptions;
+use Flex\Tenancy\Workspace\Internal\Models\WorkspaceMember;
 use Illuminate\Auth\AuthManager;
 use Illuminate\Auth\RequestGuard;
 use Illuminate\Auth\SessionGuard;

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Account\Contracts;
+namespace Flex\Tenancy\Account\Contracts;
 
-use FlexCMS\Foundation\Context\Data\AccountRef;
+use Flex\Foundation\Context\Data\AccountRef;
 use Packman\Attributes\Api;
 
 #[Api(since: '1.0')]

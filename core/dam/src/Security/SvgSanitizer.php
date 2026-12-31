@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Security;
+namespace Flex\Dam\Security;
 
 use DOMDocument;
 use DOMElement;
 use DOMNode;
 use enshrined\svgSanitize\Sanitizer;
-use FlexCMS\Access\Contracts\AccessChecker;
-use FlexCMS\Dam\Exceptions\MediaSecurityException;
-use FlexCMS\Foundation\Context\Contracts\Principal;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Dam\Exceptions\MediaSecurityException;
+use Flex\Foundation\Context\Contracts\Principal;
 
 /**
  * 5-layer SVG security guard (K06 / CVE-2026-107380):

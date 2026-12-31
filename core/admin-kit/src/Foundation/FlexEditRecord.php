@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\AdminKit\Foundation;
+namespace Flex\AdminKit\Foundation;
 
 use Filament\Resources\Pages\EditRecord;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Panels\Data\SlotContext;
-use FlexCMS\Panels\Exceptions\SlotVersionConflictException;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Panels\Data\SlotContext;
+use Flex\Panels\Exceptions\SlotVersionConflictException;
 use Illuminate\Database\Eloquent\Model;
 
 /**

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Query\Contracts;
+namespace Flex\CustomFields\Query\Contracts;
 
-use FlexCMS\CustomFields\Query\Data\FilterNode;
-use FlexCMS\CustomFields\Query\Data\FilterPlan;
-use FlexCMS\CustomFields\Schemas\Data\FieldSchemaSnapshot;
-use FlexCMS\Foundation\Data\Data\DataScope;
+use Flex\CustomFields\Query\Data\FilterNode;
+use Flex\CustomFields\Query\Data\FilterPlan;
+use Flex\CustomFields\Schemas\Data\FieldSchemaSnapshot;
+use Flex\Foundation\Data\Data\DataScope;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

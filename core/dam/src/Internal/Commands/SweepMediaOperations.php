@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Internal\Commands;
+namespace Flex\Dam\Internal\Commands;
 
-use FlexCMS\Dam\Internal\Jobs\ConvertMedia;
-use FlexCMS\Dam\Internal\Jobs\PurgeMedia;
-use FlexCMS\Dam\Internal\MediaOperationStore;
+use Flex\Dam\Internal\Jobs\ConvertMedia;
+use Flex\Dam\Internal\Jobs\PurgeMedia;
+use Flex\Dam\Internal\MediaOperationStore;
 use Illuminate\Console\Command;
 use Packman\Attributes\Internal;
 

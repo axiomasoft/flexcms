@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Intl\Territory\Internal\Reference;
+namespace Flex\Intl\Territory\Internal\Reference;
 
-use FlexCMS\Intl\Territory\Data\GeographyQuery;
-use FlexCMS\Intl\Territory\Data\ReferenceCursor;
-use FlexCMS\Intl\Territory\Internal\Value;
+use Flex\Intl\Territory\Data\GeographyQuery;
+use Flex\Intl\Territory\Data\ReferenceCursor;
+use Flex\Intl\Territory\Internal\Value;
 use InvalidArgumentException;
 use JsonException;
 use Packman\Attributes\Internal;

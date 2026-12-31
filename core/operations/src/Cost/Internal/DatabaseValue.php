@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Cost\Internal;
+namespace Flex\Operations\Cost\Internal;
 
 use Packman\Attributes\Internal;
 use RuntimeException;

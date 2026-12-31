@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Sdk;
+namespace Flex\Sdk;
 
-use FlexCMS\Sdk\Access\PermissionCatalogContributor;
-use FlexCMS\Sdk\Entity\EntityTypeContributor;
-use FlexCMS\Sdk\Events\ConsumerRegistration;
-use FlexCMS\Sdk\Placements\AppPlacementDescriptor;
-use FlexCMS\Sdk\Settings\ModuleSettingsContributor;
+use Flex\Sdk\Access\PermissionCatalogContributor;
+use Flex\Sdk\Entity\EntityTypeContributor;
+use Flex\Sdk\Events\ConsumerRegistration;
+use Flex\Sdk\Placements\AppPlacementDescriptor;
+use Flex\Sdk\Settings\ModuleSettingsContributor;
 
 /**
  * Single declarative registration contract for every first-party module.

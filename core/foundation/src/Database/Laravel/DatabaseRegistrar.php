@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Database\Laravel;
+namespace Flex\Foundation\Database\Laravel;
 
-use FlexCMS\Foundation\Database\Internal\CoreSchemaSets;
+use Flex\Foundation\Database\Internal\CoreSchemaSets;
 use Illuminate\Contracts\Foundation\Application;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

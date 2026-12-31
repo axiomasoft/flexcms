@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Internal;
+namespace Flex\CustomFields\Internal;
 
 use Packman\Attributes\Internal;
 use Packman\Schema\Contracts\Migration\SchemaSetProvider;

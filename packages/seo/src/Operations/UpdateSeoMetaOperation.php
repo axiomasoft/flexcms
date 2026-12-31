@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Seo\Operations;
+namespace Flex\Seo\Operations;
 
-use FlexCMS\Access\Contracts\AccessChecker;
-use FlexCMS\Content\Operations\SavePageSeoOperation;
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Seo\Repositories\SeoMetaRepository;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Content\Operations\SavePageSeoOperation;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Seo\Repositories\SeoMetaRepository;
 use RuntimeException;
 
 /**

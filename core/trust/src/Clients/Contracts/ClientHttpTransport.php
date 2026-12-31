@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Trust\Clients\Contracts;
+namespace Flex\Trust\Clients\Contracts;
 
 interface ClientHttpTransport
 {

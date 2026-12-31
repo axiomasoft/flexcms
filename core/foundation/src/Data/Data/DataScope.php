@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Data\Data;
+namespace Flex\Foundation\Data\Data;
 
-use FlexCMS\Foundation\Messaging\Contracts\DurablePayload;
+use Flex\Foundation\Messaging\Contracts\DurablePayload;
 use Packman\Attributes\Api;
 
 #[Api(since: '2.0.0')]

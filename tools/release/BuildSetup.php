@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Release;
+namespace Flex\Release;
 
-use FlexCMS\Trust\Verify\CanonicalJson;
-use FlexCMS\Trust\Verify\Data\TrustRoots;
+use Flex\Trust\Verify\CanonicalJson;
+use Flex\Trust\Verify\Data\TrustRoots;
 use RuntimeException;
 use Tests\Support\Publisher\PublisherKeyring;
 
@@ -127,7 +127,7 @@ final readonly class BuildSetup
         'Filament\\',
         'Livewire\\',
         'Commerz\\',
-        'FlexCMS\\Foundation\\',
+        'Flex\\Foundation\\',
         'Packman\\',
         'AzGuard\\',
         'Vaulter\\',
@@ -247,20 +247,20 @@ PHP;
 
         return <<<PHP
 namespace {
-    use FlexCMS\Bootstrapper\BootstrapException;
-    use FlexCMS\Bootstrapper\Data\InputStream;
-    use FlexCMS\Bootstrapper\EmergencySwitch;
-    use FlexCMS\Bootstrapper\Input;
-    use FlexCMS\Bootstrapper\Preflight;
-    use FlexCMS\Bootstrapper\ReleaseLock;
-    use FlexCMS\Bootstrapper\SetupTtlGuard;
-    use FlexCMS\Setup\Bootstrap\Setup;
-    use FlexCMS\Trust\Clients\ClientException;
-    use FlexCMS\Trust\Clients\Data\InstallLocation;
-    use FlexCMS\Trust\Verify\CanonicalJson;
-    use FlexCMS\Trust\Verify\Data\RootProposal;
-    use FlexCMS\Trust\Verify\Data\TrustRoots;
-    use FlexCMS\Trust\Verify\TrustException;
+    use Flex\Bootstrapper\BootstrapException;
+    use Flex\Bootstrapper\Data\InputStream;
+    use Flex\Bootstrapper\EmergencySwitch;
+    use Flex\Bootstrapper\Input;
+    use Flex\Bootstrapper\Preflight;
+    use Flex\Bootstrapper\ReleaseLock;
+    use Flex\Bootstrapper\SetupTtlGuard;
+    use Flex\Setup\Bootstrap\Setup;
+    use Flex\Trust\Clients\ClientException;
+    use Flex\Trust\Clients\Data\InstallLocation;
+    use Flex\Trust\Verify\CanonicalJson;
+    use Flex\Trust\Verify\Data\RootProposal;
+    use Flex\Trust\Verify\Data\TrustRoots;
+    use Flex\Trust\Verify\TrustException;
 
     const FLEXCMS_SETUP_TRUST_ROOTS_JSON = {$exportedTrust};
     const FLEXCMS_SETUP_SOURCE_MANIFEST_JSON = {$exportedSources};

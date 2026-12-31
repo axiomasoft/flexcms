@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Workflow;
+namespace Flex\Workflow;
 
-use FlexCMS\Workflow\Internal\WorkflowSchemaSets;
+use Flex\Workflow\Internal\WorkflowSchemaSets;
 use Override;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

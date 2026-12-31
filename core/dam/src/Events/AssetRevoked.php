@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Events;
+namespace Flex\Dam\Events;
 
 use DateTimeImmutable;
 

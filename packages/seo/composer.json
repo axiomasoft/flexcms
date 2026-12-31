@@ -20,17 +20,17 @@
     },
     "autoload": {
         "psr-4": {
-            "FlexCMS\\Seo\\": "src/"
+            "Flex\\Seo\\": "src/"
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "FlexCMS\\Seo\\SeoServiceProvider"
+                "Flex\\Seo\\SeoServiceProvider"
             ]
         },
         "packman": {
-            "module": "FlexCMS\\Seo\\SeoModule"
+            "module": "Flex\\Seo\\SeoModule"
         },
         "flexcms": {
             "layer": "cms"

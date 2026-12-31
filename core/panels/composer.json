@@ -25,18 +25,18 @@
     },
     "autoload": {
         "psr-4": {
-            "FlexCMS\\Panels\\": "src/"
+            "Flex\\Panels\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "FlexCMS\\Panels\\Tests\\": "tests/"
+            "Flex\\Panels\\Tests\\": "tests/"
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "FlexCMS\\Panels\\PanelsServiceProvider"
+                "Flex\\Panels\\PanelsServiceProvider"
             ]
         },
         "branch-alias": {

@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Query\Internal;
+namespace Flex\Search\Query\Internal;
 
-use FlexCMS\Foundation\Data\Contracts\FieldUsePolicy;
-use FlexCMS\Foundation\Data\Data\FieldSelection;
-use FlexCMS\Foundation\Data\Data\FieldUsePlan;
-use FlexCMS\Foundation\Data\Data\FieldUseRequest;
-use FlexCMS\Foundation\Data\Enums\FieldUse;
-use FlexCMS\Foundation\Data\Enums\FieldUsePlanKind;
-use FlexCMS\Search\Errors\Exceptions\SearchFeatureUnavailable;
-use FlexCMS\Search\Projection\Data\ProjectionContext;
-use FlexCMS\Search\Projection\Data\ProjectionField;
-use FlexCMS\Search\Projection\Data\ProjectionFields;
-use FlexCMS\Search\Projection\Enums\FieldType;
-use FlexCMS\Search\Query\Data\DriverCapabilities;
-use FlexCMS\Search\Query\Data\SearchFilter;
-use FlexCMS\Search\Query\Data\SearchQuery;
+use Flex\Foundation\Data\Contracts\FieldUsePolicy;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\FieldUsePlan;
+use Flex\Foundation\Data\Data\FieldUseRequest;
+use Flex\Foundation\Data\Enums\FieldUse;
+use Flex\Foundation\Data\Enums\FieldUsePlanKind;
+use Flex\Search\Errors\Exceptions\SearchFeatureUnavailable;
+use Flex\Search\Projection\Data\ProjectionContext;
+use Flex\Search\Projection\Data\ProjectionField;
+use Flex\Search\Projection\Data\ProjectionFields;
+use Flex\Search\Projection\Enums\FieldType;
+use Flex\Search\Query\Data\DriverCapabilities;
+use Flex\Search\Query\Data\SearchFilter;
+use Flex\Search\Query\Data\SearchQuery;
 use Packman\Attributes\Internal;
 
 #[Internal]

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Modules\Data;
+namespace Flex\Foundation\Modules\Data;
 
 /**
  * Immutable lease token issued for non-transactional module lifecycle operations via sys_lifecycle_locks.

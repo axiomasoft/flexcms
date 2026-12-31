@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Media\Filament;
+namespace Flex\Media\Filament;
 
 final readonly class MediaPickerPage
 {

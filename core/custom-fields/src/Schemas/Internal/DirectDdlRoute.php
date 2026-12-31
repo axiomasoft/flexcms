@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Schemas\Internal;
+namespace Flex\CustomFields\Schemas\Internal;
 
 use Closure;
-use FlexCMS\Foundation\Context\Contracts\AccountConnectionResolver;
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Context\Data\DatabaseConnectionConfig;
-use FlexCMS\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Context\Contracts\AccountConnectionResolver;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Data\DatabaseConnectionConfig;
+use Flex\Foundation\Data\Data\DataScope;
 use Illuminate\Database\Connection;
 use Packman\Attributes\Internal;
 use PDO;

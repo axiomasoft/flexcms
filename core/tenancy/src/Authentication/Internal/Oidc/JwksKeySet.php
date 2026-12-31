@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Authentication\Internal\Oidc;
+namespace Flex\Tenancy\Authentication\Internal\Oidc;
 
 use Firebase\JWT\JWK;
 use Firebase\JWT\Key;
-use FlexCMS\Tenancy\Authentication\Exceptions\OidcAuthenticationException;
+use Flex\Tenancy\Authentication\Exceptions\OidcAuthenticationException;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Packman\Attributes\Internal;

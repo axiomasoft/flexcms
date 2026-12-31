@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tools\Contracts;
+namespace Flex\Tools\Contracts;
 
-use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
-use FlexCMS\Operations\Validation\Data\JsonObject;
-use FlexCMS\Tools\Data\ToolDescriptor;
+use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Operations\Validation\Data\JsonObject;
+use Flex\Tools\Data\ToolDescriptor;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

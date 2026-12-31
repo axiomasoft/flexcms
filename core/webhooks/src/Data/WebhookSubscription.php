@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Webhooks\Data;
+namespace Flex\Webhooks\Data;
 
 use DateTimeImmutable;
 use InvalidArgumentException;

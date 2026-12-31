@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Audit\Internal;
+namespace Flex\Foundation\Audit\Internal;
 
 use Illuminate\Container\Container;
 use Packman\Attributes\Internal;

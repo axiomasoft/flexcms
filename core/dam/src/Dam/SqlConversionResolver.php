@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Dam;
+namespace Flex\Dam\Dam;
 
-use FlexCMS\Dam\Contracts\AssetConversionResolver;
-use FlexCMS\Dam\Data\AssetConversionRecord;
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Dam\Contracts\AssetConversionResolver;
+use Flex\Dam\Data\AssetConversionRecord;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 use stdClass;

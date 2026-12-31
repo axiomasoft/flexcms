@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Operations;
+namespace Flex\Content\Operations;
 
-use FlexCMS\Content\Editing\DraftPatch;
-use FlexCMS\Content\SaveDraft;
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Tools\Attributes\McpExposure;
-use FlexCMS\Tools\Attributes\ToolAnnotations;
+use Flex\Content\Editing\DraftPatch;
+use Flex\Content\SaveDraft;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Tools\Attributes\McpExposure;
+use Flex\Tools\Attributes\ToolAnnotations;
 
 #[McpExposure(
     toolName: 'cms.page.save_draft',

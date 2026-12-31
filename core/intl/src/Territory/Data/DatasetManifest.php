@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Intl\Territory\Data;
+namespace Flex\Intl\Territory\Data;
 
 use DateTimeImmutable;
 use Packman\Attributes\Api;

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Chat;
+namespace Flex\Chat;
 
 use Chatom\Spaces\Data\SpaceId;
 use Chatom\Spaces\Data\TenantKey;
 use DomainException;
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ExecutionContext;
 use InvalidArgumentException;
 
 final readonly class SiteChatContext

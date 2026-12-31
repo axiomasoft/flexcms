@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Types\Contracts;
+namespace Flex\CustomFields\Types\Contracts;
 
-use FlexCMS\CustomFields\Types\Data\FieldTypeId;
+use Flex\CustomFields\Types\Data\FieldTypeId;
 use Packman\Attributes\Internal;
 
 #[Internal]

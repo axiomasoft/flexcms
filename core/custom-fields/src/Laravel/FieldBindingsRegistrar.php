@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Laravel;
+namespace Flex\CustomFields\Laravel;
 
-use FlexCMS\CustomFields\Internal\CustomFieldsOptions;
-use FlexCMS\CustomFields\Internal\FieldMessageRegistry;
-use FlexCMS\CustomFields\Internal\OutboxSchemaFacts;
-use FlexCMS\CustomFields\Query\Contracts\FieldFilter;
-use FlexCMS\CustomFields\Query\Internal\SchemaFieldFilter;
-use FlexCMS\CustomFields\Schemas\Contracts\SchemaFacts;
-use FlexCMS\CustomFields\Types\Contracts\FieldConversions;
-use FlexCMS\CustomFields\Types\Contracts\FieldConverterProvider;
-use FlexCMS\CustomFields\Types\Contracts\FieldType;
-use FlexCMS\CustomFields\Types\Contracts\FieldTypes;
-use FlexCMS\CustomFields\Types\Internal\RegisteredFieldTypes;
-use FlexCMS\CustomFields\Values\Contracts\FieldValues;
-use FlexCMS\CustomFields\Values\Internal\JsonbFieldValues;
-use FlexCMS\Foundation\Messaging\Contracts\MessageContractRegistry;
+use Flex\CustomFields\Internal\CustomFieldsOptions;
+use Flex\CustomFields\Internal\FieldMessageRegistry;
+use Flex\CustomFields\Internal\OutboxSchemaFacts;
+use Flex\CustomFields\Query\Contracts\FieldFilter;
+use Flex\CustomFields\Query\Internal\SchemaFieldFilter;
+use Flex\CustomFields\Schemas\Contracts\SchemaFacts;
+use Flex\CustomFields\Types\Contracts\FieldConversions;
+use Flex\CustomFields\Types\Contracts\FieldConverterProvider;
+use Flex\CustomFields\Types\Contracts\FieldType;
+use Flex\CustomFields\Types\Contracts\FieldTypes;
+use Flex\CustomFields\Types\Internal\RegisteredFieldTypes;
+use Flex\CustomFields\Values\Contracts\FieldValues;
+use Flex\CustomFields\Values\Internal\JsonbFieldValues;
+use Flex\Foundation\Messaging\Contracts\MessageContractRegistry;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Packman\Attributes\Internal;

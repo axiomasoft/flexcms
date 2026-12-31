@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Messaging\Events;
+namespace Flex\Foundation\Messaging\Events;
 
 use DateTimeImmutable;
-use FlexCMS\Foundation\Context\Data\TenantContext;
-use FlexCMS\Foundation\Messaging\Internal\DomainEventDefaults;
+use Flex\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Messaging\Internal\DomainEventDefaults;
 use Illuminate\Support\Str;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

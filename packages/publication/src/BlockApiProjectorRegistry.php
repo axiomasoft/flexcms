@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication;
+namespace Flex\Publication;
 
-use FlexCMS\Publication\Contracts\BlockApiProjector;
+use Flex\Publication\Contracts\BlockApiProjector;
 
 /**
  * Registry of BlockApiProjectors contributed by optional modules.

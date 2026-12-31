@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Wire\Server;
+namespace Flex\Wire\Server;
 
-use FlexCMS\Wire\WireResult;
+use Flex\Wire\WireResult;
 use RuntimeException;
 
 /** @internal Forces rollback if the INSERT discovers a writer outside the lock protocol. */

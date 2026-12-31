@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Http\V1;
+namespace Flex\Publication\Http\V1;
 
-use FlexCMS\Publication\BlockApiProjectorRegistry;
-use FlexCMS\Publication\Data\PageView;
-use FlexCMS\Publication\Exceptions\PublicationException;
+use Flex\Publication\BlockApiProjectorRegistry;
+use Flex\Publication\Data\PageView;
+use Flex\Publication\Exceptions\PublicationException;
 use stdClass;
 
 /**

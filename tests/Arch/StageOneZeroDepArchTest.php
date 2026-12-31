@@ -24,16 +24,16 @@ final class StageOneZeroDepArchTest extends TestCase
         'AzGuard\\',
         'Vaulter\\',
         'Commerz\\',
-        'FlexCMS\\',
+        'Flex\\',
         'FlexStore\\',
         'App\\',
     ];
 
     /** @var list<string> */
     private const array ALLOWED_STAGE1_PREFIXES = [
-        'FlexCMS\\Bootstrapper\\',
-        'FlexCMS\\Trust\\Clients\\',
-        'FlexCMS\\Trust\\Verify\\',
+        'Flex\\Bootstrapper\\',
+        'Flex\\Trust\\Clients\\',
+        'Flex\\Trust\\Verify\\',
     ];
 
     public function test_bootstrapper_and_trust_verify_have_zero_framework_or_vendor_imports(): void
@@ -66,10 +66,10 @@ final class StageOneZeroDepArchTest extends TestCase
         foreach ([
             'Illuminate\\Support\\Facades\\DB',
             'Laravel\\'.'Prompts\\Note',
-            'FlexCMS\\Foundation\\'.'CoreServiceProvider',
+            'Flex\\Foundation\\'.'CoreServiceProvider',
             'Packman\\Schema\\SchemaSet',
-            'FlexCMS\\'.'Site\\Models\\Site',
-            'FlexCMS\\'.'System\\Release\\WriteBarrier',
+            'Flex\\'.'Site\\Models\\Site',
+            'Flex\\'.'System\\Release\\WriteBarrier',
         ] as $fqcn) {
             $source = "<?php\nuse {$fqcn};\nfinal class Bad { public function run(): void { new \\{$fqcn}(); } }\n";
             self::assertNotEmpty(

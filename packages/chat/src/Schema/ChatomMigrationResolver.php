@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Chat\Schema;
+namespace Flex\Chat\Schema;
 
-use FlexCMS\Schema\Contracts\VendorMigrationResolver;
+use Flex\Schema\Contracts\VendorMigrationResolver;
 use Illuminate\Contracts\Config\Repository;
 
 /**

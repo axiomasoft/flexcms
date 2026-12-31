@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Access\Laravel;
+namespace Flex\Access\Laravel;
 
-use FlexCMS\Access\Access\Internal\CoreXAccessContextMapper;
-use FlexCMS\Access\Access\Internal\PanelAccessChecker;
-use FlexCMS\Access\Access\Internal\ScopedFieldPolicy;
-use FlexCMS\Access\Contracts\AccessChecker;
-use FlexCMS\Access\Sources\ModuleManifestPermissionSource;
-use FlexCMS\Foundation\Context\ContextStateHolder;
-use FlexCMS\Foundation\Context\Contracts\TenancyManager;
-use FlexCMS\Foundation\Data\Contracts\DataScopeAuthorizer;
-use FlexCMS\Foundation\Data\Contracts\FieldUsePolicy;
+use Flex\Access\Access\Internal\CoreXAccessContextMapper;
+use Flex\Access\Access\Internal\PanelAccessChecker;
+use Flex\Access\Access\Internal\ScopedFieldPolicy;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Access\Sources\ModuleManifestPermissionSource;
+use Flex\Foundation\Context\ContextStateHolder;
+use Flex\Foundation\Context\Contracts\TenancyManager;
+use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
+use Flex\Foundation\Data\Contracts\FieldUsePolicy;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Override;

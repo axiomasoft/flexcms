@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Internal;
+namespace Flex\Dam\Internal;
 
-use FlexCMS\Dam\Contracts\ConversionDriver;
-use FlexCMS\Dam\Exceptions\MediaOperationConflict;
+use Flex\Dam\Contracts\ConversionDriver;
+use Flex\Dam\Exceptions\MediaOperationConflict;
 use Packman\Attributes\Internal;
 
 #[Internal]

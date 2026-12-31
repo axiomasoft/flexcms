@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Schema;
 
-use FlexCMS\Schema\Exceptions\UnsafeDatabaseResetException;
-use FlexCMS\Schema\Execution\DisposableDatabaseGuard;
+use Flex\Schema\Exceptions\UnsafeDatabaseResetException;
+use Flex\Schema\Execution\DisposableDatabaseGuard;
 use Illuminate\Database\Connection;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;

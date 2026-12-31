@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Context\Data;
+namespace Flex\Foundation\Context\Data;
 
-use FlexCMS\Foundation\Context\Enums\ProviderObservationKind;
+use Flex\Foundation\Context\Enums\ProviderObservationKind;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

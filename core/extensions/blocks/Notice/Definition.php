@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Extensions\Blocks\Notice;
+namespace Flex\Extensions\Blocks\Notice;
 
 /** Preinstalled notice.v1 renderer. Package fields are mapped to plain text by the host. */
 final class Definition

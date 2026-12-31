@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Messaging\Support;
+namespace Flex\Foundation\Messaging\Support;
 
-use FlexCMS\Foundation\Messaging\Data\MessageEnvelope;
-use FlexCMS\Kernel\Events\EventEnvelope;
-use FlexCMS\Kernel\Json\JcsCanonicalizer;
-use FlexCMS\Kernel\Json\JcsDigest;
+use Flex\Foundation\Messaging\Data\MessageEnvelope;
+use Flex\Kernel\Events\EventEnvelope;
+use Flex\Kernel\Json\JcsCanonicalizer;
+use Flex\Kernel\Json\JcsDigest;
 use Illuminate\Support\Str;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

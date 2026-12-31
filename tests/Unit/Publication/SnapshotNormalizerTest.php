@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Publication;
 
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Foundation\Context\ScopeDimension;
-use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Internal\SnapshotNormalizer;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Publication\Exceptions\PublicationException;
+use Flex\Publication\Internal\SnapshotNormalizer;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Tenant\Enums\IsolationMode;

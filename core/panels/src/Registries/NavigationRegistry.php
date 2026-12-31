@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Panels\Registries;
+namespace Flex\Panels\Registries;
 
 use Filament\Navigation\NavigationGroup;
-use FlexCMS\Panels\Data\NavGroupContribution;
-use FlexCMS\Panels\Data\NavItemContribution;
-use FlexCMS\Panels\Data\PanelContribution;
+use Flex\Panels\Data\NavGroupContribution;
+use Flex\Panels\Data\NavItemContribution;
+use Flex\Panels\Data\PanelContribution;
 use InvalidArgumentException;
 
 /**

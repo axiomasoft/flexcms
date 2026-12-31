@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Kernel\Console;
+namespace Flex\Kernel\Console;
 
 use LogicException;
 

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime;
+namespace Flex\Runtime;
 
-use FlexCMS\Kernel\Database\Sql\SqlStatementAnalyzer;
-use FlexCMS\Kernel\Database\StateMachineSqlGuard;
+use Flex\Kernel\Database\Sql\SqlStatementAnalyzer;
+use Flex\Kernel\Database\StateMachineSqlGuard;
 use Illuminate\Database\Connection;
 use RuntimeException;
 use WeakMap;

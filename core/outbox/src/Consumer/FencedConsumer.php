@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Consumer;
+namespace Flex\Outbox\Consumer;
 
 use Closure;
 use DateTimeImmutable;
-use FlexCMS\Kernel\Database\TransactionState;
-use FlexCMS\Kernel\Events\EventEnvelope;
-use FlexCMS\Outbox\Contracts\ConsumedDelivery;
-use FlexCMS\Outbox\Contracts\ConsumerHandlerInterface;
-use FlexCMS\Outbox\DirtySet\RuntimePoisonedException;
-use FlexCMS\Outbox\Writer\OutboxIoInTransactionException;
+use Flex\Kernel\Database\TransactionState;
+use Flex\Kernel\Events\EventEnvelope;
+use Flex\Outbox\Contracts\ConsumedDelivery;
+use Flex\Outbox\Contracts\ConsumerHandlerInterface;
+use Flex\Outbox\DirtySet\RuntimePoisonedException;
+use Flex\Outbox\Writer\OutboxIoInTransactionException;
 use Generator;
 use Illuminate\Database\ConnectionInterface;
 use InvalidArgumentException;

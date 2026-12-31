@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Laravel;
+namespace Flex\Dam\Laravel;
 
-use FlexCMS\Dam\Contracts\ConversionDriver;
-use FlexCMS\Dam\Data\ConversionProfile;
-use FlexCMS\Dam\Internal\GdThumbnailDriver;
-use FlexCMS\Dam\Internal\Support\MediaOptions;
+use Flex\Dam\Contracts\ConversionDriver;
+use Flex\Dam\Data\ConversionProfile;
+use Flex\Dam\Internal\GdThumbnailDriver;
+use Flex\Dam\Internal\Support\MediaOptions;
 use Illuminate\Contracts\Foundation\Application;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

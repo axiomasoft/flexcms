@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Sdk\Attributes;
+namespace Flex\Sdk\Attributes;
 
 /**
  * HTTP verb used by REST and Wire exposures of an operation.

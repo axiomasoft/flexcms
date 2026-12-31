@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Settings\Data;
+namespace Flex\Foundation\Settings\Data;
 
-use FlexCMS\Foundation\Settings\Enums\SettingScope;
+use Flex\Foundation\Settings\Enums\SettingScope;
 use Packman\Attributes\Api;
 
 /**

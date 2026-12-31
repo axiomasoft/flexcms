@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Intl\Currency\Internal;
+namespace Flex\Intl\Currency\Internal;
 
 use Brick\Money\Money;
-use FlexCMS\Intl\Currency\Contracts\CurrencyConverter;
-use FlexCMS\Intl\Currency\Data\RateSnapshot;
-use FlexCMS\Intl\Currency\Exceptions\InvalidRateException;
-use FlexCMS\Intl\Currency\Laravel\ConversionPolicy;
-use FlexCMS\Intl\Currency\Laravel\ConversionReceipt;
+use Flex\Intl\Currency\Contracts\CurrencyConverter;
+use Flex\Intl\Currency\Data\RateSnapshot;
+use Flex\Intl\Currency\Exceptions\InvalidRateException;
+use Flex\Intl\Currency\Laravel\ConversionPolicy;
+use Flex\Intl\Currency\Laravel\ConversionReceipt;
 use Override;
 use Packman\Attributes\Internal;
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Kernel\Money;
+namespace Flex\Kernel\Money;
 
 use Brick\Math\BigDecimal;
 use Brick\Math\BigInteger;

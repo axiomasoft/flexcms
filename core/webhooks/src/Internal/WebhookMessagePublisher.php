@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Webhooks\Internal;
+namespace Flex\Webhooks\Internal;
 
-use FlexCMS\Foundation\Messaging\Contracts\DurableMessagePublisher;
-use FlexCMS\Foundation\Messaging\Data\MessageEnvelope;
+use Flex\Foundation\Messaging\Contracts\DurableMessagePublisher;
+use Flex\Foundation\Messaging\Data\MessageEnvelope;
 use Override;
 use Packman\Attributes\Internal;
 

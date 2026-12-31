@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Extensions;
 
-use FlexCMS\Extensions\Exceptions\ExtensionException;
-use FlexCMS\Extensions\ExtensionsModule;
-use FlexCMS\Extensions\Packman\DeclarativeBlockModule;
-use FlexCMS\Extensions\Packman\HandlerPolicy;
-use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
-use FlexCMS\Foundation\Context\Data\AccountRef;
-use FlexCMS\Foundation\Context\Data\TenantContext;
-use FlexCMS\Foundation\Context\Data\WorkspaceRef;
-use FlexCMS\Foundation\Modules\Compiler\ModuleCompiler;
-use FlexCMS\Foundation\Modules\Discovery\ModuleDiscoverer;
-use FlexCMS\Foundation\Modules\Enums\DiscoverySource;
+use Flex\Extensions\Exceptions\ExtensionException;
+use Flex\Extensions\ExtensionsModule;
+use Flex\Extensions\Packman\DeclarativeBlockModule;
+use Flex\Extensions\Packman\HandlerPolicy;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Context\Data\AccountRef;
+use Flex\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Context\Data\WorkspaceRef;
+use Flex\Foundation\Modules\Compiler\ModuleCompiler;
+use Flex\Foundation\Modules\Discovery\ModuleDiscoverer;
+use Flex\Foundation\Modules\Enums\DiscoverySource;
 use Illuminate\Config\Repository;
 use Illuminate\Container\Container;
 use Packman\Modules\Contracts\Lifecycle\ModuleActivationGate;

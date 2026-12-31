@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Core\AdminKit;
 
-use FlexCMS\AdminKit\Assets\AdminAsset;
-use FlexCMS\AdminKit\Assets\AdminAssetRegistry;
-use FlexCMS\AdminKit\Console\MakeAdminPageCommand;
-use FlexCMS\AdminKit\Console\MakeModuleCommand;
-use FlexCMS\AdminKit\Console\PublishAdminAssetsCommand;
-use FlexCMS\Foundation\Modules\Compiler\CompiledRegistryStore;
-use FlexCMS\Foundation\Modules\Data\CompiledModules;
-use FlexCMS\Foundation\Modules\Data\ModuleDescriptor;
-use FlexCMS\Foundation\Modules\Enums\DiscoverySource;
-use FlexCMS\Seo\SeoModule;
+use Flex\AdminKit\Assets\AdminAsset;
+use Flex\AdminKit\Assets\AdminAssetRegistry;
+use Flex\AdminKit\Console\MakeAdminPageCommand;
+use Flex\AdminKit\Console\MakeModuleCommand;
+use Flex\AdminKit\Console\PublishAdminAssetsCommand;
+use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
+use Flex\Foundation\Modules\Data\CompiledModules;
+use Flex\Foundation\Modules\Data\ModuleDescriptor;
+use Flex\Foundation\Modules\Enums\DiscoverySource;
+use Flex\Seo\SeoModule;
 use Illuminate\Console\Application as ArtisanApplication;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Foundation\Application;

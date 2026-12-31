@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Observability\Internal;
+namespace Flex\Foundation\Observability\Internal;
 
 use Closure;
 use Error;
-use FlexCMS\Foundation\Observability\Contracts\TracePropagation;
-use FlexCMS\Foundation\Observability\Data\OperationContext;
+use Flex\Foundation\Observability\Contracts\TracePropagation;
+use Flex\Foundation\Observability\Data\OperationContext;
 use OpenTelemetry\API\Trace\Propagation\TraceContextPropagator;
 use OpenTelemetry\API\Trace\Span;
 use OpenTelemetry\API\Trace\SpanKind;

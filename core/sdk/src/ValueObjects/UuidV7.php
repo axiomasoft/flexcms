@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Sdk\ValueObjects;
+namespace Flex\Sdk\ValueObjects;
 
 use InvalidArgumentException;
 use Stringable;

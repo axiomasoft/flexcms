@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Data\Laravel;
+namespace Flex\Foundation\Data\Laravel;
 
-use FlexCMS\Foundation\Config\Data\CoreOptions;
-use FlexCMS\Foundation\Data\Contracts\DataScopeAuthorizer;
-use FlexCMS\Foundation\Data\Contracts\DataScopeCodec;
-use FlexCMS\Foundation\Data\Contracts\FieldUsePolicy;
-use FlexCMS\Foundation\Data\Internal\ArrayDataScopeCodec;
-use FlexCMS\Foundation\Data\Internal\DenyDataScopeAuthorizer;
+use Flex\Foundation\Config\Data\CoreOptions;
+use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
+use Flex\Foundation\Data\Contracts\DataScopeCodec;
+use Flex\Foundation\Data\Contracts\FieldUsePolicy;
+use Flex\Foundation\Data\Internal\ArrayDataScopeCodec;
+use Flex\Foundation\Data\Internal\DenyDataScopeAuthorizer;
 use Illuminate\Contracts\Foundation\Application;
 use Override;
 use Packman\Attributes\Spi;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use FlexCMS\Outbox\Classic\ClassicOutboxSchema;
+use Flex\Outbox\Classic\ClassicOutboxSchema;
 use Illuminate\Support\Facades\DB;
 use Packman\Schema\Laravel\PackmanMigration;
 

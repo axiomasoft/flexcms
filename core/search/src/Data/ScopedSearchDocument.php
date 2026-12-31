@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Data;
+namespace Flex\Search\Data;
 
 use InvalidArgumentException;
 

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tools\Data;
+namespace Flex\Tools\Data;
 
-use FlexCMS\Foundation\Data\Data\JsonDocument;
-use FlexCMS\Operations\Validation\Data\JsonObject;
+use Flex\Foundation\Data\Data\JsonDocument;
+use Flex\Operations\Validation\Data\JsonObject;
 use Packman\Attributes\Api;
 
 /** Read projection of one compiled tool declaration. Handler refs stay internal. */

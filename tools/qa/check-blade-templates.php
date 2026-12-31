@@ -9,7 +9,7 @@ declare(strict_types=1);
  * 3. Scans for unsafe single-quoted JS interpolation in wire:/x-/on* attributes ('{{ ... }}').
  * 4. Reports unescaped {!! ... !!} output outside the explicit reviewed allowlist.
  * 5. Flags full HTML documents (<!doctype / <html) missing <meta name="viewport".
- * 6. Runs FlexCMS\Render\Internal\TemplateGuard::assertSafeTemplate() on every public block template.
+ * 6. Runs Flex\Render\Internal\TemplateGuard::assertSafeTemplate() on every public block template.
  *
  * Usage:
  *   php tools/qa/check-blade-templates.php [--report-only] [--json]
@@ -39,7 +39,7 @@ if (! $loaded) {
     exit(2);
 }
 
-use FlexCMS\Render\Internal\TemplateGuard;
+use Flex\Render\Internal\TemplateGuard;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\View\Factory as ViewFactoryContract;
 use Illuminate\Events\Dispatcher;
@@ -245,7 +245,7 @@ try {
             }
         }
 
-        // 5. Public block templates must satisfy FlexCMS\Render\Internal\TemplateGuard.
+        // 5. Public block templates must satisfy Flex\Render\Internal\TemplateGuard.
         if ($isPublicBlockTemplate($relPath)) {
             $summary['publicBlockTemplates']++;
             try {

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Laravel;
+namespace Flex\Dam\Laravel;
 
-use FlexCMS\Dam\Data\UploadFile;
-use FlexCMS\Dam\Internal\Support\MediaOptions;
+use Flex\Dam\Data\UploadFile;
+use Flex\Dam\Internal\Support\MediaOptions;
 use Illuminate\Http\UploadedFile;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

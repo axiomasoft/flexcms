@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Testing;
+namespace Flex\Search\Testing;
 
-use FlexCMS\Foundation\Data\Data\RecordRef;
-use FlexCMS\Search\Projection\Data\ProjectedValues;
-use FlexCMS\Search\Projection\Data\SourceRecord;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Search\Projection\Data\ProjectedValues;
+use Flex\Search\Projection\Data\SourceRecord;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

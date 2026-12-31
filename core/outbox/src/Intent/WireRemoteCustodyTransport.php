@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Intent;
+namespace Flex\Outbox\Intent;
 
 use Closure;
-use FlexCMS\Outbox\Contracts\RemoteCustodyRequest;
-use FlexCMS\Outbox\Contracts\RemoteCustodyTransportInterface;
-use FlexCMS\Wire\Client\WireClient;
-use FlexCMS\Wire\Client\WireDeadlineBudget;
-use FlexCMS\Wire\Client\WireDeadlineClass;
-use FlexCMS\Wire\Client\WireReceipt;
-use FlexCMS\Wire\Signing\WireContext;
-use FlexCMS\Wire\WireOperation;
+use Flex\Outbox\Contracts\RemoteCustodyRequest;
+use Flex\Outbox\Contracts\RemoteCustodyTransportInterface;
+use Flex\Wire\Client\WireClient;
+use Flex\Wire\Client\WireDeadlineBudget;
+use Flex\Wire\Client\WireDeadlineClass;
+use Flex\Wire\Client\WireReceipt;
+use Flex\Wire\Signing\WireContext;
+use Flex\Wire\WireOperation;
 
 /**
  * RemoteCustodyTransportInterface adapter over WireClient enforcing transaction checks

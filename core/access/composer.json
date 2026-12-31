@@ -42,19 +42,19 @@
     },
     "autoload": {
         "psr-4": {
-            "FlexCMS\\Access\\": "src/"
+            "Flex\\Access\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "FlexCMS\\Access\\Tests\\": "tests/",
-            "FlexCMS\\Access\\Database\\Seeders\\": "database/seeders/"
+            "Flex\\Access\\Tests\\": "tests/",
+            "Flex\\Access\\Database\\Seeders\\": "database/seeders/"
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "FlexCMS\\Access\\AccessServiceProvider"
+                "Flex\\Access\\AccessServiceProvider"
             ]
         },
         "branch-alias": {

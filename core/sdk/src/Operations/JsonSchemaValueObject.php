@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Sdk\Operations;
+namespace Flex\Sdk\Operations;
 
 /**
  * Operation input/output DTO with a lossless JSON Schema 2020-12 compatible array projection.

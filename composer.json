@@ -230,11 +230,11 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "FlexCMS\\Intl\\": "core/intl/src/",
+            "Flex\\Intl\\": "core/intl/src/",
             "Examples\\PickupDemo\\": "examples/studio-pickup-demo/src/",
             "Examples\\PickupDemo\\Blocks\\": "examples/studio-pickup-demo/blocks/",
             "Examples\\PickupDemo\\LegacyV1\\": "examples/studio-pickup-demo/tests/Fixtures/v1-code/",
-            "FlexCMS\\Bench\\": "bench/src/",
+            "Flex\\Bench\\": "bench/src/",
             "Tests\\": "tests/"
         }
     },
@@ -242,6 +242,11 @@
         "allow-plugins": {
             "pestphp/pest-plugin": false,
             "phpstan/extension-installer": false
+        },
+        "audit": {
+            "ignore": {
+                "PKSA-ksz1-8djv-qfc9": "Upstream openspout/openspout <=4.33.2/<=5.20.2 transitive via filament/actions; advisory published 2026-12-31 with no patched release yet (GHSA-2fvc-2hc6-3v92). Remove once openspout releases a fix."
+            }
         },
         "process-timeout": 600,
         "sort-packages": true

@@ -2,28 +2,28 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication;
+namespace Flex\Publication;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Content\Documents\PageBody;
-use FlexCMS\Content\Documents\RevisionKey;
-use FlexCMS\Content\Documents\Slot;
-use FlexCMS\Publication\Contracts\ReleaseRepository;
-use FlexCMS\Publication\Data\BeforeAfter;
-use FlexCMS\Publication\Data\ChangeSet;
-use FlexCMS\Publication\Data\FallbackRequest;
-use FlexCMS\Publication\Data\Manifest;
-use FlexCMS\Publication\Data\ReleaseCandidate;
-use FlexCMS\Publication\Data\RouteEntry;
-use FlexCMS\Publication\Data\RouteMap;
-use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Internal\CandidateStore;
-use FlexCMS\Publication\Internal\CanonicalJson;
-use FlexCMS\Publication\Internal\ContentBridge;
-use FlexCMS\Publication\Internal\PublicationAuthorizer;
-use FlexCMS\Publication\Internal\ScopeContext;
+use Flex\Content\Contracts\DocumentRepository;
+use Flex\Content\Documents\PageBody;
+use Flex\Content\Documents\RevisionKey;
+use Flex\Content\Documents\Slot;
+use Flex\Publication\Contracts\ReleaseRepository;
+use Flex\Publication\Data\BeforeAfter;
+use Flex\Publication\Data\ChangeSet;
+use Flex\Publication\Data\FallbackRequest;
+use Flex\Publication\Data\Manifest;
+use Flex\Publication\Data\ReleaseCandidate;
+use Flex\Publication\Data\RouteEntry;
+use Flex\Publication\Data\RouteMap;
+use Flex\Publication\Exceptions\PublicationException;
+use Flex\Publication\Internal\CandidateStore;
+use Flex\Publication\Internal\CanonicalJson;
+use Flex\Publication\Internal\ContentBridge;
+use Flex\Publication\Internal\PublicationAuthorizer;
+use Flex\Publication\Internal\ScopeContext;
 
 /**
  * Prepares a strictly bounded fallback PublicationCandidate when an administrator disables

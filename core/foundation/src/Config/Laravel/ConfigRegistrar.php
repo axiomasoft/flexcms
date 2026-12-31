@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Config\Laravel;
+namespace Flex\Foundation\Config\Laravel;
 
-use FlexCMS\Foundation\Config\Data\CoreOptions;
-use FlexCMS\Foundation\Config\Internal\KernelConfigSection;
+use Flex\Foundation\Config\Data\CoreOptions;
+use Flex\Foundation\Config\Internal\KernelConfigSection;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Override;

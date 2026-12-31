@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Foundation\Internal;
+namespace Flex\Foundation\Foundation\Internal;
 
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Foundation\Data\CleanupAction;
-use FlexCMS\Foundation\Foundation\Data\OwnerLease;
-use FlexCMS\Foundation\Foundation\Exceptions\LifecycleBlocked;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Foundation\Data\CleanupAction;
+use Flex\Foundation\Foundation\Data\OwnerLease;
+use Flex\Foundation\Foundation\Exceptions\LifecycleBlocked;
 use Packman\Attributes\Internal;
 
 /** Validate durable checkpoint data before interpreting it as cleanup authority. */

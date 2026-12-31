@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Internal\Jobs;
+namespace Flex\Dam\Internal\Jobs;
 
-use FlexCMS\Dam\Conversions\Laravel\ConversionCoordinator;
-use FlexCMS\Dam\Internal\MediaOperationStore;
-use FlexCMS\Foundation\Context\Contracts\StoredWorkRunner;
+use Flex\Dam\Conversions\Laravel\ConversionCoordinator;
+use Flex\Dam\Internal\MediaOperationStore;
+use Flex\Foundation\Context\Contracts\StoredWorkRunner;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Queue\ShouldQueue;

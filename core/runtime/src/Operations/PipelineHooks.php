@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Operations;
+namespace Flex\Runtime\Operations;
 
 use Closure;
-use FlexCMS\Kernel\Scope\ScopeContext;
+use Flex\Kernel\Scope\ScopeContext;
 use Illuminate\Database\ConnectionInterface;
 
 /**

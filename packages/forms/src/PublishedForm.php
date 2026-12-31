@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Forms;
+namespace Flex\Forms;
 
-use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Content\Documents\DocumentKey;
-use FlexCMS\Content\Documents\PageBody;
-use FlexCMS\Content\Documents\RevisionKey;
-use FlexCMS\Content\Documents\Slot;
-use FlexCMS\Forms\Exceptions\FormException;
-use FlexCMS\Publication\Contracts\ReleaseRepository;
+use Flex\Content\Contracts\DocumentRepository;
+use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\PageBody;
+use Flex\Content\Documents\RevisionKey;
+use Flex\Content\Documents\Slot;
+use Flex\Forms\Exceptions\FormException;
+use Flex\Publication\Contracts\ReleaseRepository;
 use ReflectionClass;
 
 final class PublishedForm

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Scheduling\Data;
+namespace Flex\Foundation\Scheduling\Data;
 
-use FlexCMS\Foundation\Scheduling\Contracts\DueWakeupHandler;
+use Flex\Foundation\Scheduling\Contracts\DueWakeupHandler;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

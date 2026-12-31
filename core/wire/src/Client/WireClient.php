@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Wire\Client;
+namespace Flex\Wire\Client;
 
 use Closure;
-use FlexCMS\Kernel\Database\TransactionState;
-use FlexCMS\Sdk\Operations\OperationContext;
-use FlexCMS\Wire\Server\WireCall;
-use FlexCMS\Wire\Signing\WireContext;
-use FlexCMS\Wire\WireError;
-use FlexCMS\Wire\WireOperation;
-use FlexCMS\Wire\WireProtocol;
+use Flex\Kernel\Database\TransactionState;
+use Flex\Sdk\Operations\OperationContext;
+use Flex\Wire\Server\WireCall;
+use Flex\Wire\Signing\WireContext;
+use Flex\Wire\WireError;
+use Flex\Wire\WireOperation;
+use Flex\Wire\WireProtocol;
 use Illuminate\Database\ConnectionInterface;
 
 final readonly class WireClient

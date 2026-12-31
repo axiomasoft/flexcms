@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Setup;
+namespace Flex\Setup;
 
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;

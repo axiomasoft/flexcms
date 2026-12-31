@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Extensions;
+namespace Flex\Extensions;
 
-use FlexCMS\Extensions\Exceptions\ExtensionException;
-use FlexCMS\Extensions\Internal\ExtensionScope;
+use Flex\Extensions\Exceptions\ExtensionException;
+use Flex\Extensions\Internal\ExtensionScope;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;

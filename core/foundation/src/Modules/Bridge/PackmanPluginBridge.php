@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Modules\Bridge;
+namespace Flex\Foundation\Modules\Bridge;
 
-use FlexCMS\Foundation\Modules\Data\CompiledModules;
+use Flex\Foundation\Modules\Data\CompiledModules;
 use Packman\Plugins\Contracts\Registry\PluginInspector;
 
 /**

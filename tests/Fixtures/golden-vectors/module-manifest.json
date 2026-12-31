@@ -8,7 +8,7 @@
     "modules": [
       {
         "name": "flexcms/forms",
-        "class": "FlexCMS\\Forms\\FormsModule",
+        "class": "Flex\\Forms\\FormsModule",
         "source": "official",
         "tablePrefix": "frm",
         "schemaSets": ["flexcms/forms:tenant"],

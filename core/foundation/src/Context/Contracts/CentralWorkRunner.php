@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Context\Contracts;
+namespace Flex\Foundation\Context\Contracts;
 
 use Closure;
 use Packman\Attributes\Spi;

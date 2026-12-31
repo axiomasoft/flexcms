@@ -5,48 +5,48 @@ declare(strict_types=1);
 namespace Tests\Feature\Content;
 
 use Examples\PickupDemo\Blocks\PickupPoints\Definition as PickupDefinition;
-use FlexCMS\Access\Enums\Scope;
-use FlexCMS\Access\Roles\RoleAdministration;
-use FlexCMS\Blocks\TextMedia\Definition as TextMediaDefinition;
-use FlexCMS\Content\Blueprints\Snapshots\RecordSnapshot;
-use FlexCMS\Content\ContentModule;
-use FlexCMS\Content\ContentServiceProvider;
-use FlexCMS\Content\Documents\DraftDocument;
-use FlexCMS\Content\Documents\NodeKind;
-use FlexCMS\Content\Internal\DocumentRows;
-use FlexCMS\Content\Schema\ContentSchemaManifest;
-use FlexCMS\Foundation\Context\Contracts\PhysicalBindingVerifier;
-use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
-use FlexCMS\Foundation\Context\Data\PhysicalBinding;
-use FlexCMS\Foundation\Context\Exceptions\ScopeContextMismatch;
-use FlexCMS\Foundation\Context\Laravel\DatabaseScopeControl;
-use FlexCMS\Release\LocalAutoload;
-use FlexCMS\Render\CompileBlocks;
-use FlexCMS\Render\Data\BlockPackageSource;
-use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Render\Data\ReleaseInputs;
-use FlexCMS\Schema\Data\SchemaCatalogSnapshot;
-use FlexCMS\Schema\Data\SchemaPolicy;
-use FlexCMS\Schema\Data\SchemaReport;
-use FlexCMS\Schema\Execution\ApplySchema;
-use FlexCMS\Schema\Execution\CompareSchema;
-use FlexCMS\Schema\Execution\DisposableDatabaseGuard;
-use FlexCMS\Schema\Execution\PlanSchema;
-use FlexCMS\Sites\Auth\SiteUser;
-use FlexCMS\Sites\Auth\SiteUserProvider;
-use FlexCMS\Sites\Context\PublicAction;
-use FlexCMS\Sites\Context\PublicExecution;
-use FlexCMS\Sites\Context\SiteExecution;
-use FlexCMS\Sites\Installation\CreateFirstAdmin;
-use FlexCMS\Sites\Installation\CreateFirstSite;
-use FlexCMS\Sites\Installation\FirstAdminInput;
-use FlexCMS\Sites\Installation\SiteSeed;
-use FlexCMS\Sites\Installation\VerifiedInstall;
-use FlexCMS\Sites\ResolveSite;
-use FlexCMS\Sites\SiteInput;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\SitesModule;
-use FlexCMS\Sites\Viewer;
+use Flex\Access\Enums\Scope;
+use Flex\Access\Roles\RoleAdministration;
+use Flex\Blocks\TextMedia\Definition as TextMediaDefinition;
+use Flex\Content\Blueprints\Snapshots\RecordSnapshot;
+use Flex\Content\ContentModule;
+use Flex\Content\ContentServiceProvider;
+use Flex\Content\Documents\DraftDocument;
+use Flex\Content\Documents\NodeKind;
+use Flex\Content\Internal\DocumentRows;
+use Flex\Content\Schema\ContentSchemaManifest;
+use Flex\Foundation\Context\Contracts\PhysicalBindingVerifier;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Context\Data\PhysicalBinding;
+use Flex\Foundation\Context\Exceptions\ScopeContextMismatch;
+use Flex\Foundation\Context\Laravel\DatabaseScopeControl;
+use Flex\Release\LocalAutoload;
+use Flex\Render\CompileBlocks;
+use Flex\Render\Data\BlockPackageSource;
+use Flex\Render\Data\BlockRegistry;
+use Flex\Render\Data\ReleaseInputs;
+use Flex\Schema\Data\SchemaCatalogSnapshot;
+use Flex\Schema\Data\SchemaPolicy;
+use Flex\Schema\Data\SchemaReport;
+use Flex\Schema\Execution\ApplySchema;
+use Flex\Schema\Execution\CompareSchema;
+use Flex\Schema\Execution\DisposableDatabaseGuard;
+use Flex\Schema\Execution\PlanSchema;
+use Flex\Sites\Auth\SiteUser;
+use Flex\Sites\Auth\SiteUserProvider;
+use Flex\Sites\Context\PublicAction;
+use Flex\Sites\Context\PublicExecution;
+use Flex\Sites\Context\SiteExecution;
+use Flex\Sites\Installation\CreateFirstAdmin;
+use Flex\Sites\Installation\CreateFirstSite;
+use Flex\Sites\Installation\FirstAdminInput;
+use Flex\Sites\Installation\SiteSeed;
+use Flex\Sites\Installation\VerifiedInstall;
+use Flex\Sites\ResolveSite;
+use Flex\Sites\SiteInput;
+use Flex\Sites\SiteScope;
+use Flex\Sites\SitesModule;
+use Flex\Sites\Viewer;
 use Illuminate\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\DatabaseManager;
@@ -399,7 +399,7 @@ abstract class ContentTestCase extends TestCase
             new BlockPackageSource(
                 ModuleManifest::make('flexcms/content')->components([TextMediaDefinition::class]),
                 $this->repoRoot.'/packages/content',
-                'FlexCMS\\Content\\Blocks\\',
+                'Flex\\Content\\Blocks\\',
             ),
             new BlockPackageSource(
                 ModuleManifest::make('studio/pickup')->components([PickupDefinition::class]),

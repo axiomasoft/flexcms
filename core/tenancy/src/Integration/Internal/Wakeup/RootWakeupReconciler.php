@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Integration\Internal\Wakeup;
+namespace Flex\Tenancy\Integration\Internal\Wakeup;
 
 use Closure;
 use DateInterval;
 use DateTimeImmutable;
-use FlexCMS\Foundation\Context\Contracts\DataScopeFactory;
-use FlexCMS\Foundation\Context\Contracts\NamedWorkPrincipal;
-use FlexCMS\Foundation\Context\Contracts\TenancyManager;
-use FlexCMS\Foundation\Context\Data\AccountRef;
-use FlexCMS\Foundation\Context\Data\TenantContext;
-use FlexCMS\Foundation\Context\Exceptions\ScopeContextMismatch;
-use FlexCMS\Foundation\Scheduling\Contracts\DueWakeupSweeper;
-use FlexCMS\Tenancy\Integration\Internal\DatabaseValue;
+use Flex\Foundation\Context\Contracts\DataScopeFactory;
+use Flex\Foundation\Context\Contracts\NamedWorkPrincipal;
+use Flex\Foundation\Context\Contracts\TenancyManager;
+use Flex\Foundation\Context\Data\AccountRef;
+use Flex\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Context\Exceptions\ScopeContextMismatch;
+use Flex\Foundation\Scheduling\Contracts\DueWakeupSweeper;
+use Flex\Tenancy\Integration\Internal\DatabaseValue;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;

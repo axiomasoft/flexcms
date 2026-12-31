@@ -3928,7 +3928,7 @@
   },
   "handoff": {
     "T03": {
-      "contract": "FlexCMS\\Delivery\\Schema\\DeliverySchemaSets + isolated control/app migrations",
+      "contract": "Flex\\Delivery\\Schema\\DeliverySchemaSets + isolated control/app migrations",
       "status": "deferred"
     },
     "T06": {

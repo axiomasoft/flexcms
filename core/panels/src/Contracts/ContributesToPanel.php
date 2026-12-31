@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Panels\Contracts;
+namespace Flex\Panels\Contracts;
 
-use FlexCMS\Panels\Data\PanelContribution;
+use Flex\Panels\Data\PanelContribution;
 
 interface ContributesToPanel
 {

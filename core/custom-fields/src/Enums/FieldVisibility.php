@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Enums;
+namespace Flex\CustomFields\Enums;
 
 enum FieldVisibility: string
 {

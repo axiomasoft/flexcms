@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Documents;
+namespace Flex\Content\Documents;
 
-use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Content\Exceptions\ContentException;
+use Flex\Foundation\Context\ExecutionContext;
 
 final readonly class DraftDocument
 {

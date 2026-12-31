@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Context\Laravel;
+namespace Flex\Foundation\Context\Laravel;
 
-use FlexCMS\Foundation\Context\Exceptions\ScopeContextMismatch;
+use Flex\Foundation\Context\Exceptions\ScopeContextMismatch;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

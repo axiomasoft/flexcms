@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Notifications\Errors\Enums;
+namespace Flex\Notifications\Errors\Enums;
 
 use Packman\Attributes\Api;
 use Packman\Errors\Contracts\ErrorCode;

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Wire\Signing;
+namespace Flex\Wire\Signing;
 
-use FlexCMS\Kernel\Identifiers\UuidV7;
-use FlexCMS\Kernel\Scope\ScopeMode;
-use FlexCMS\Wire\WireError;
+use Flex\Kernel\Identifiers\UuidV7;
+use Flex\Kernel\Scope\ScopeMode;
+use Flex\Wire\WireError;
 
 final readonly class WireContext
 {

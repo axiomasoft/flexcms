@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Content;
 
-use FlexCMS\Content\Blueprints\BlueprintRepository;
-use FlexCMS\Content\Blueprints\Compiler\CompileType;
-use FlexCMS\Content\Blueprints\Compiler\FormProposal;
-use FlexCMS\Content\Blueprints\Compiler\ProposalImporter;
-use FlexCMS\Content\Blueprints\Compiler\ProposalPhpAstVerifier;
-use FlexCMS\Content\Blueprints\Exceptions\SchemaCompileException;
-use FlexCMS\Content\Blueprints\Field;
-use FlexCMS\Content\Blueprints\FieldNamePolicy;
-use FlexCMS\Content\Blueprints\TypeDefinition;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Foundation\Context\ScopeDimension;
+use Flex\Content\Blueprints\BlueprintRepository;
+use Flex\Content\Blueprints\Compiler\CompileType;
+use Flex\Content\Blueprints\Compiler\FormProposal;
+use Flex\Content\Blueprints\Compiler\ProposalImporter;
+use Flex\Content\Blueprints\Compiler\ProposalPhpAstVerifier;
+use Flex\Content\Blueprints\Exceptions\SchemaCompileException;
+use Flex\Content\Blueprints\Field;
+use Flex\Content\Blueprints\FieldNamePolicy;
+use Flex\Content\Blueprints\TypeDefinition;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
 use Illuminate\Container\Container;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\ConnectionInterface;
@@ -271,8 +271,8 @@ final class BlueprintAstVerifierTest extends TestCase
 
 declare(strict_types=1);
 
-use FlexCMS\Content\Blueprints\Field;
-use FlexCMS\Content\Blueprints\TypeDefinition;
+use Flex\Content\Blueprints\Field;
+use Flex\Content\Blueprints\TypeDefinition;
 
 final class ArticleType
 {

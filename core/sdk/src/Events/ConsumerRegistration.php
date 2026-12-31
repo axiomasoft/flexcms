@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Sdk\Events;
+namespace Flex\Sdk\Events;
 
 use InvalidArgumentException;
 

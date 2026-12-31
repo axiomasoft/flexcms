@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Bulk\Data;
+namespace Flex\Operations\Bulk\Data;
 
-use FlexCMS\Operations\Bulk\Enums\BulkStepStatus;
+use Flex\Operations\Bulk\Enums\BulkStepStatus;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

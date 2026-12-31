@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\System\Filament;
+namespace Flex\System\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
-use FlexCMS\Panels\Clusters\DeveloperCluster;
+use Flex\Panels\Clusters\DeveloperCluster;
 
 final class RecoveryPage extends Page
 {

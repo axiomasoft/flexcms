@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Modules\Console;
+namespace Flex\Foundation\Modules\Console;
 
-use FlexCMS\Foundation\Modules\Compiler\CompiledRegistryStore;
+use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
 use Illuminate\Console\Command;
 
 /**

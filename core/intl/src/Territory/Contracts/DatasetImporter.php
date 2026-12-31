@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Intl\Territory\Contracts;
+namespace Flex\Intl\Territory\Contracts;
 
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Intl\Territory\Data\DatasetCandidate;
-use FlexCMS\Intl\Territory\Data\DatasetGeneration;
-use FlexCMS\Intl\Territory\Data\DatasetReceipt;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Intl\Territory\Data\DatasetCandidate;
+use Flex\Intl\Territory\Data\DatasetGeneration;
+use Flex\Intl\Territory\Data\DatasetReceipt;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

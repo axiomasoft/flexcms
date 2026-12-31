@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Schema\Introspection;
+namespace Flex\Schema\Introspection;
 
 use Closure;
-use FlexCMS\Schema\Data\SchemaCatalogSnapshot;
-use FlexCMS\Schema\Data\SchemaPlan;
-use FlexCMS\Schema\Exceptions\SchemaSplitConnectionException;
+use Flex\Schema\Data\SchemaCatalogSnapshot;
+use Flex\Schema\Data\SchemaPlan;
+use Flex\Schema\Exceptions\SchemaSplitConnectionException;
 use Illuminate\Database\DatabaseManager;
 use InvalidArgumentException;
 use stdClass;

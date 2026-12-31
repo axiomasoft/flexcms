@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Data;
+namespace Flex\Dam\Data;
 
-use FlexCMS\Dam\Enums\AssetVisibility;
+use Flex\Dam\Enums\AssetVisibility;
 
 final readonly class AssetUpload
 {

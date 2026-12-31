@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Runtime\Contracts;
+namespace Flex\Tenancy\Runtime\Contracts;
 
-use FlexCMS\Foundation\Context\Data\AccountRef;
-use FlexCMS\Foundation\Context\Data\TenantContext;
-use FlexCMS\Foundation\Context\Data\WorkspaceRef;
+use Flex\Foundation\Context\Data\AccountRef;
+use Flex\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Context\Data\WorkspaceRef;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Tenant\Data\Context\ContextState;

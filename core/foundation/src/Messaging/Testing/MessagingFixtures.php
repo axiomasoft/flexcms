@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Messaging\Testing;
+namespace Flex\Foundation\Messaging\Testing;
 
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Context\Contracts\StoredWorkIssuer;
-use FlexCMS\Foundation\Data\Contracts\DataScopeCodec;
-use FlexCMS\Foundation\Messaging\Contracts\Inbox;
-use FlexCMS\Foundation\Messaging\Contracts\MessageContractRegistry;
-use FlexCMS\Foundation\Messaging\Contracts\Outbox;
-use FlexCMS\Foundation\Messaging\Contracts\TraceContextBridge;
-use FlexCMS\Foundation\Messaging\Data\MessageContract;
-use FlexCMS\Foundation\Messaging\Internal\ArrayMessageContractRegistry;
-use FlexCMS\Foundation\Messaging\Internal\NullTraceContextBridge;
-use FlexCMS\Foundation\Messaging\Internal\SqlInbox;
-use FlexCMS\Foundation\Messaging\Internal\SqlOutbox;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Contracts\StoredWorkIssuer;
+use Flex\Foundation\Data\Contracts\DataScopeCodec;
+use Flex\Foundation\Messaging\Contracts\Inbox;
+use Flex\Foundation\Messaging\Contracts\MessageContractRegistry;
+use Flex\Foundation\Messaging\Contracts\Outbox;
+use Flex\Foundation\Messaging\Contracts\TraceContextBridge;
+use Flex\Foundation\Messaging\Data\MessageContract;
+use Flex\Foundation\Messaging\Internal\ArrayMessageContractRegistry;
+use Flex\Foundation\Messaging\Internal\NullTraceContextBridge;
+use Flex\Foundation\Messaging\Internal\SqlInbox;
+use Flex\Foundation\Messaging\Internal\SqlOutbox;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Psr\Clock\ClockInterface;

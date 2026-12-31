@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Notifications\Runtime\Internal;
+namespace Flex\Notifications\Runtime\Internal;
 
 use Closure;
-use FlexCMS\Foundation\Scheduling\Contracts\DueWakeupHandler;
-use FlexCMS\Foundation\Scheduling\Data\WakeupDelivery;
+use Flex\Foundation\Scheduling\Contracts\DueWakeupHandler;
+use Flex\Foundation\Scheduling\Data\WakeupDelivery;
 use Packman\Attributes\Internal;
 use RuntimeException;
 

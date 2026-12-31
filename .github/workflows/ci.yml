@@ -116,7 +116,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup PHP 8.5
-        uses: ./.github/actions/setup-php
+        uses: $/.github/actions/setup-php
         with:
           php-version: '8.5'
 
@@ -124,7 +124,7 @@ jobs:
         run: |
           set -euo pipefail
           composer validate --no-check-publish
-          for manifest in core/*/composer.json packages/*/composer.json products/*/composer.json products/store/*/composer.json bootstrapper/composer.json; do
+          for manifest in core/*/composer.json packages/*/composer.json bootstrapper/composer.json; do
             echo "Validating ${manifest}"
             composer validate --no-check-lock --no-check-publish "${manifest}"
           done
@@ -154,7 +154,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup PHP 8.5
-        uses: ./.github/actions/setup-php
+        uses: $/.github/actions/setup-php
         with:
           php-version: '8.5'
 
@@ -177,7 +177,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup PHP 8.5
-        uses: ./.github/actions/setup-php
+        uses: $/.github/actions/setup-php
         with:
           php-version: '8.5'
 
@@ -217,7 +217,7 @@ jobs:
           fetch-depth: 0
 
       - name: Setup PHP 8.5 (no install needed for audit)
-        uses: ./.github/actions/setup-php
+        uses: $/.github/actions/setup-php
         with:
           php-version: '8.5'
           install-composer: 'false'
@@ -316,7 +316,7 @@ jobs:
           PGPASSWORD="${PG_PASSWORD}" psql -h "${PG_CONTROL_HOST}" -p "${PG_CONTROL_PORT}" -U "${PG_USER}" -d "${PG_CONTROL_DB}" -v ON_ERROR_STOP=1 -f tools/docker/pg-init.sql
 
       - name: Setup PHP ${{ matrix.php }}
-        uses: ./.github/actions/setup-php
+        uses: $/.github/actions/setup-php
         with:
           php-version: ${{ matrix.php }}
 
@@ -399,12 +399,12 @@ jobs:
           PGPASSWORD="${PG_PASSWORD}" psql -h "${PG_RECEIVER_HOST}" -p "${PG_RECEIVER_PORT}" -U "${PG_USER}" -d "${PG_RECEIVER_DB}" -v ON_ERROR_STOP=1 -f tools/docker/pg-init.sql
 
       - name: Setup PHP ${{ matrix.php }}
-        uses: ./.github/actions/setup-php
+        uses: $/.github/actions/setup-php
         with:
           php-version: ${{ matrix.php }}
 
-      - name: Run Storefront, Filament, acceptance journeys, and performance test suites
-        run: vendor/bin/phpunit --testsuite=filament,feature-store,acceptance-journeys,performance
+      - name: Run acceptance journeys, Filament, and performance test suites
+        run: vendor/bin/phpunit --testsuite=filament,acceptance-journeys,performance
 
   # ---------------------------------------------------------------------------
   # Stage 3: Benchmarks and reproducible release builds
@@ -422,7 +422,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup PHP 8.5
-        uses: ./.github/actions/setup-php
+        uses: $/.github/actions/setup-php
         with:
           php-version: '8.5'
 
@@ -453,12 +453,12 @@ jobs:
           persist-credentials: false
 
       - name: Setup PHP 8.5
-        uses: ./.github/actions/setup-php
+        uses: $/.github/actions/setup-php
         with:
           php-version: '8.5'
           install-composer: 'false'
 
-      - name: Build pair and compare deterministic 4-edition releases
+      - name: Build pair and compare deterministic edition releases
         run: |
           set -euo pipefail
           trap 'rm -rf /tmp/ci-a /tmp/ci-b' EXIT

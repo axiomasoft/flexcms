@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Extensions;
+namespace Flex\Extensions;
 
-use FlexCMS\Extensions\Exceptions\ExtensionException;
-use FlexCMS\Extensions\Packman\HandlerPolicy;
-use FlexCMS\Trust\Verify\BlockDataVerifier;
-use FlexCMS\Trust\Verify\Data\TrustRoots;
-use FlexCMS\Trust\Verify\Data\VerificationPurpose;
-use FlexCMS\Trust\Verify\EnvelopeVerifier;
+use Flex\Extensions\Exceptions\ExtensionException;
+use Flex\Extensions\Packman\HandlerPolicy;
+use Flex\Trust\Verify\BlockDataVerifier;
+use Flex\Trust\Verify\Data\TrustRoots;
+use Flex\Trust\Verify\Data\VerificationPurpose;
+use Flex\Trust\Verify\EnvelopeVerifier;
 
 final class PackageStore
 {

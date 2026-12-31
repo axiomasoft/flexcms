@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Idempotency\Data;
+namespace Flex\Operations\Idempotency\Data;
 
 use DateTimeImmutable;
 use InvalidArgumentException;

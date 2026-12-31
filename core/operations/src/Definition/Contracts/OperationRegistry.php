@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Definition\Contracts;
+namespace Flex\Operations\Definition\Contracts;
 
-use FlexCMS\Operations\Definition\Data\Operation;
+use Flex\Operations\Definition\Data\Operation;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

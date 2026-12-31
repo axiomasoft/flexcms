@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Integration\CustomFields\Laravel;
+namespace Flex\Search\Integration\CustomFields\Laravel;
 
 use InvalidArgumentException;
 use Packman\Attributes\Internal;

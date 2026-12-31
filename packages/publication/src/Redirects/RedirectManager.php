@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Redirects;
+namespace Flex\Publication\Redirects;
 
-use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Internal\ScopeContext;
-use FlexCMS\Publication\Routes\CompileRoutes;
+use Flex\Publication\Exceptions\PublicationException;
+use Flex\Publication\Internal\ScopeContext;
+use Flex\Publication\Routes\CompileRoutes;
 
 /**
  * Typed manager for site & locale scoped manual redirects (`301`, `302`, `307`, `308`, `410`).

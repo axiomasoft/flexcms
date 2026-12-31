@@ -208,7 +208,7 @@
             <div class="cms-editor__slots" @if ($activePane === 'preview') data-pane-hidden="true" @endif>
                 @php
                     $availableSections = $page->availableSections();
-                    $blockPaletteHelper = app(\FlexCMS\Content\Editing\BlockPalette::class);
+                    $blockPaletteHelper = app(\Flex\Content\Editing\BlockPalette::class);
                 @endphp
                 @foreach ($form->slots as $slotName => $items)
                     @php

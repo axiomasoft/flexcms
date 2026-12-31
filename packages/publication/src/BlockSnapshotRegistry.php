@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication;
+namespace Flex\Publication;
 
-use FlexCMS\Publication\Contracts\BlockSnapshotProvider;
+use Flex\Publication\Contracts\BlockSnapshotProvider;
 
 /**
  * Registry of BlockSnapshotProviders contributed by optional modules.

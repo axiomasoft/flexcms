@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\AdminKit\Foundation;
+namespace Flex\AdminKit\Foundation;
 
 use AzGuard\Filament\Concerns\AuthorizesResource;
 use Filament\Resources\Resource;
-use FlexCMS\Panels\Concerns\ScopesToActiveScope;
+use Flex\Panels\Concerns\ScopesToActiveScope;
 
 /**
  * Base class for AdminKit Filament 5 resources (ADR-007, K09, K10).

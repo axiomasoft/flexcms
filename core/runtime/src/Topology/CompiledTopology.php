@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Topology;
+namespace Flex\Runtime\Topology;
 
-use FlexCMS\Runtime\Enums\RuntimeTopology;
+use Flex\Runtime\Enums\RuntimeTopology;
 
 /**
  * Purely scalar compiled topology artifact projected to bootstrap/cache/flex-topology.php.

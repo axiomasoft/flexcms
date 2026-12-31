@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Contracts;
+namespace Flex\Publication\Contracts;
 
 /**
  * Allows optional modules (e.g. Storefront contributing '/shop') to reserve URL

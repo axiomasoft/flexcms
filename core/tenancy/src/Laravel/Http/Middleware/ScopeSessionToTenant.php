@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Laravel\Http\Middleware;
+namespace Flex\Tenancy\Laravel\Http\Middleware;
 
 use Closure;
-use FlexCMS\Foundation\Context\Contracts\TenancyManager;
-use FlexCMS\Tenancy\Runtime\Exceptions\TenantContextUnavailable;
+use Flex\Foundation\Context\Contracts\TenancyManager;
+use Flex\Tenancy\Runtime\Exceptions\TenantContextUnavailable;
 use Illuminate\Http\Request;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

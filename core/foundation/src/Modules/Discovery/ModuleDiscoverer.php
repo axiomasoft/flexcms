@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Modules\Discovery;
+namespace Flex\Foundation\Modules\Discovery;
 
-use FlexCMS\Foundation\Modules\Contracts\WithBlocks;
-use FlexCMS\Foundation\Modules\Contracts\WithBlueprints;
-use FlexCMS\Foundation\Modules\Contracts\WithCompileTimeDiscovery;
-use FlexCMS\Foundation\Modules\Contracts\WithEvents;
-use FlexCMS\Foundation\Modules\Contracts\WithOperations;
-use FlexCMS\Foundation\Modules\Contracts\WithPermissions;
-use FlexCMS\Foundation\Modules\Contracts\WithPublicationPolicies;
-use FlexCMS\Foundation\Modules\Contracts\WithRoutes;
-use FlexCMS\Foundation\Modules\Data\ModuleDescriptor;
-use FlexCMS\Foundation\Modules\Enums\DiscoverySource;
-use FlexCMS\Sdk\ModuleContract;
+use Flex\Foundation\Modules\Contracts\WithBlocks;
+use Flex\Foundation\Modules\Contracts\WithBlueprints;
+use Flex\Foundation\Modules\Contracts\WithCompileTimeDiscovery;
+use Flex\Foundation\Modules\Contracts\WithEvents;
+use Flex\Foundation\Modules\Contracts\WithOperations;
+use Flex\Foundation\Modules\Contracts\WithPermissions;
+use Flex\Foundation\Modules\Contracts\WithPublicationPolicies;
+use Flex\Foundation\Modules\Contracts\WithRoutes;
+use Flex\Foundation\Modules\Data\ModuleDescriptor;
+use Flex\Foundation\Modules\Enums\DiscoverySource;
+use Flex\Sdk\ModuleContract;
 use Packman\Extensions\Contracts\Composition\WithCapabilities;
 use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Composition\WithSlots;

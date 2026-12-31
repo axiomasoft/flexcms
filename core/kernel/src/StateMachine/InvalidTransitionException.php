@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Kernel\StateMachine;
+namespace Flex\Kernel\StateMachine;
 
 use DomainException;
 

@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tools\Mcp;
+namespace Flex\Tools\Mcp;
 
 use Closure;
-use FlexCMS\Access\Enums\PrincipalKind;
-use FlexCMS\Tools\Attributes\McpExposure;
-use FlexCMS\Tools\Contracts\McpPromptProvider;
-use FlexCMS\Tools\Contracts\McpResourceProvider;
-use FlexCMS\Tools\Exceptions\AiActionForbiddenException;
-use FlexCMS\Tools\Internal\AiAgentPolicyGuard;
+use Flex\Access\Enums\PrincipalKind;
+use Flex\Tools\Attributes\McpExposure;
+use Flex\Tools\Contracts\McpPromptProvider;
+use Flex\Tools\Contracts\McpResourceProvider;
+use Flex\Tools\Exceptions\AiActionForbiddenException;
+use Flex\Tools\Internal\AiAgentPolicyGuard;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Str;
 use ReflectionClass;

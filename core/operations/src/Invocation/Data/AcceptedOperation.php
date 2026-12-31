@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Invocation\Data;
+namespace Flex\Operations\Invocation\Data;
 
 use InvalidArgumentException;
 use Packman\Attributes\Api;

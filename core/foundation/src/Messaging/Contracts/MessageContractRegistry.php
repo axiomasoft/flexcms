@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Messaging\Contracts;
+namespace Flex\Foundation\Messaging\Contracts;
 
-use FlexCMS\Foundation\Messaging\Data\MessageContract;
-use FlexCMS\Foundation\Messaging\Exceptions\UnknownMessageContract;
+use Flex\Foundation\Messaging\Data\MessageContract;
+use Flex\Foundation\Messaging\Exceptions\UnknownMessageContract;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

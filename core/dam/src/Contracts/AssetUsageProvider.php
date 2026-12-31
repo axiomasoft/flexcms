@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Contracts;
+namespace Flex\Dam\Contracts;
 
-use FlexCMS\Dam\Data\AssetUsage;
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Dam\Data\AssetUsage;
+use Flex\Foundation\Context\ExecutionContext;
 
 interface AssetUsageProvider
 {

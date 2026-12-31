@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Schemas\Contracts;
+namespace Flex\CustomFields\Schemas\Contracts;
 
-use FlexCMS\CustomFields\Schemas\Data\FieldDefinition;
-use FlexCMS\Foundation\Data\Data\EntityHandle;
+use Flex\CustomFields\Schemas\Data\FieldDefinition;
+use Flex\Foundation\Data\Data\EntityHandle;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

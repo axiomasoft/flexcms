@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Types\Internal;
+namespace Flex\CustomFields\Types\Internal;
 
-use FlexCMS\CustomFields\Errors\Enums\CustomFieldsErrorCode;
-use FlexCMS\CustomFields\Errors\Exceptions\FieldFailure;
-use FlexCMS\CustomFields\Schemas\Data\FieldDefinition;
-use FlexCMS\CustomFields\Types\Contracts\FieldConversions;
-use FlexCMS\CustomFields\Types\Contracts\FieldConverterProvider;
-use FlexCMS\CustomFields\Types\Contracts\FieldType;
-use FlexCMS\CustomFields\Types\Contracts\FieldTypes;
-use FlexCMS\CustomFields\Types\Contracts\FieldValueConverter;
-use FlexCMS\CustomFields\Types\Data\FieldInput;
-use FlexCMS\CustomFields\Types\Data\FieldTypeId;
-use FlexCMS\Foundation\Data\Data\JsonDocument;
+use Flex\CustomFields\Errors\Enums\CustomFieldsErrorCode;
+use Flex\CustomFields\Errors\Exceptions\FieldFailure;
+use Flex\CustomFields\Schemas\Data\FieldDefinition;
+use Flex\CustomFields\Types\Contracts\FieldConversions;
+use Flex\CustomFields\Types\Contracts\FieldConverterProvider;
+use Flex\CustomFields\Types\Contracts\FieldType;
+use Flex\CustomFields\Types\Contracts\FieldTypes;
+use Flex\CustomFields\Types\Contracts\FieldValueConverter;
+use Flex\CustomFields\Types\Data\FieldInput;
+use Flex\CustomFields\Types\Data\FieldTypeId;
+use Flex\Foundation\Data\Data\JsonDocument;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;
 

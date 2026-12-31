@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Schemas\Internal;
+namespace Flex\CustomFields\Schemas\Internal;
 
 use Closure;
-use FlexCMS\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\DataScope;
 use Illuminate\Database\Connection;
 use Illuminate\Database\PostgresConnection;
 use Packman\Attributes\Internal;

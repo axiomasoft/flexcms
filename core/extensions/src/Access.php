@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Extensions;
+namespace Flex\Extensions;
 
 use Closure;
-use FlexCMS\Access\Contracts\AccessChecker;
-use FlexCMS\Access\Enums\PrincipalKind;
-use FlexCMS\Access\Principal as AccessPrincipal;
-use FlexCMS\Extensions\Exceptions\ExtensionException;
-use FlexCMS\Extensions\Internal\ExtensionScope;
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Identity\Models\StaffUser;
-use FlexCMS\System\Contracts\InstallationMarkerReader;
-use FlexCMS\System\Release\WriteBarrier;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Access\Enums\PrincipalKind;
+use Flex\Access\Principal as AccessPrincipal;
+use Flex\Extensions\Exceptions\ExtensionException;
+use Flex\Extensions\Internal\ExtensionScope;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Identity\Models\StaffUser;
+use Flex\System\Contracts\InstallationMarkerReader;
+use Flex\System\Release\WriteBarrier;
 use Illuminate\Contracts\Auth\Guard;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;

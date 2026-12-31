@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Invocation\Contracts;
+namespace Flex\Operations\Invocation\Contracts;
 
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
-use FlexCMS\Foundation\Invocation\Data\InvocationMetadata;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Foundation\Invocation\Data\InvocationMetadata;
 use Illuminate\Http\Request;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Invocation\Data;
+namespace Flex\Foundation\Invocation\Data;
 
 use Packman\Attributes\Api;
 

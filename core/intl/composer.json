@@ -26,25 +26,25 @@
     },
     "autoload": {
         "psr-4": {
-            "FlexCMS\\Intl\\": "src/"
+            "Flex\\Intl\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "FlexCMS\\Intl\\Tests\\": "tests/"
+            "Flex\\Intl\\Tests\\": "tests/"
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "FlexCMS\\Intl\\IntlServiceProvider"
+                "Flex\\Intl\\IntlServiceProvider"
             ]
         },
         "branch-alias": {
             "dev-main": "2.0.x-dev"
         },
         "packman": {
-            "module": "FlexCMS\\Intl\\IntlModule",
+            "module": "Flex\\Intl\\IntlModule",
             "schema-version": 1,
             "package-type": "capability",
             "stability": "stable",

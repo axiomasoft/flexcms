@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Audit\Laravel;
+namespace Flex\Foundation\Audit\Laravel;
 
-use FlexCMS\Foundation\Audit\Internal\AuditObserver;
+use Flex\Foundation\Audit\Internal\AuditObserver;
 use Illuminate\Database\Eloquent\Model;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

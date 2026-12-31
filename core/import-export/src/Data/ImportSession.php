@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\ImportExport\Data;
+namespace Flex\ImportExport\Data;
 
-use FlexCMS\ImportExport\Contracts\CancellationSignal;
-use FlexCMS\ImportExport\Contracts\TransferResultReader;
-use FlexCMS\ImportExport\Contracts\TransferRunner;
+use Flex\ImportExport\Contracts\CancellationSignal;
+use Flex\ImportExport\Contracts\TransferResultReader;
+use Flex\ImportExport\Contracts\TransferRunner;
 use Packman\Attributes\Api;
 
 #[Api(since: '1.0')]

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Operations;
+namespace Flex\Publication\Operations;
 
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Publication\Redirects\RedirectManager;
-use FlexCMS\Tools\Attributes\McpExposure;
-use FlexCMS\Tools\Attributes\ToolAnnotations;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Publication\Redirects\RedirectManager;
+use Flex\Tools\Attributes\McpExposure;
+use Flex\Tools\Attributes\ToolAnnotations;
 
 #[McpExposure(
     toolName: 'cms.redirect.upsert',

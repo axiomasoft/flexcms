@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Media\Filament\Components;
+namespace Flex\Media\Filament\Components;
 
 /**
- * @deprecated Use `\FlexCMS\AdminKit\Components\MediaPickerField` instead. Retained for one phase.
+ * @deprecated Use `\Flex\AdminKit\Components\MediaPickerField` instead. Retained for one phase.
  */
-final class MediaPickerField extends \FlexCMS\AdminKit\Components\MediaPickerField {}
+final class MediaPickerField extends \Flex\AdminKit\Components\MediaPickerField {}

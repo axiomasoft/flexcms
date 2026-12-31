@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Schemas\Internal;
+namespace Flex\CustomFields\Schemas\Internal;
 
-use FlexCMS\CustomFields\Schemas\Contracts\FieldProjectionCatalogue;
-use FlexCMS\CustomFields\Schemas\Data\FieldProjectionSchema;
-use FlexCMS\CustomFields\Schemas\Data\FieldProjectionShape;
-use FlexCMS\CustomFields\Types\Contracts\FieldTypes;
-use FlexCMS\Foundation\Context\Contracts\WorkScopeRunner;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\EntityHandle;
-use FlexCMS\Foundation\Data\Enums\FieldUse;
+use Flex\CustomFields\Schemas\Contracts\FieldProjectionCatalogue;
+use Flex\CustomFields\Schemas\Data\FieldProjectionSchema;
+use Flex\CustomFields\Schemas\Data\FieldProjectionShape;
+use Flex\CustomFields\Types\Contracts\FieldTypes;
+use Flex\Foundation\Context\Contracts\WorkScopeRunner;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Enums\FieldUse;
 use Illuminate\Database\DatabaseManager;
 use Packman\Attributes\Internal;
 

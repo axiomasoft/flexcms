@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Scheduling\Contracts;
+namespace Flex\Foundation\Scheduling\Contracts;
 
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Scheduling\Data\CancelResult;
-use FlexCMS\Foundation\Scheduling\Data\ScheduleResult;
-use FlexCMS\Foundation\Scheduling\Data\WakeupIdentity;
-use FlexCMS\Foundation\Scheduling\Data\WakeupRequest;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Scheduling\Data\CancelResult;
+use Flex\Foundation\Scheduling\Data\ScheduleResult;
+use Flex\Foundation\Scheduling\Data\WakeupIdentity;
+use Flex\Foundation\Scheduling\Data\WakeupRequest;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

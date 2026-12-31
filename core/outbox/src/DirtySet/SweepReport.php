@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\DirtySet;
+namespace Flex\Outbox\DirtySet;
 
 /**
  * Telemetry summary from one ReconciliationSweeper::sweepOnce() pass.

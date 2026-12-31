@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Sdk\Placements;
+namespace Flex\Sdk\Placements;
 
-use FlexCMS\Sdk\Access\PermissionDefinition;
-use FlexCMS\Sdk\Attributes\RequiresEntitlement;
-use FlexCMS\Sdk\Entity\EntityTypeKey;
+use Flex\Sdk\Access\PermissionDefinition;
+use Flex\Sdk\Attributes\RequiresEntitlement;
+use Flex\Sdk\Entity\EntityTypeKey;
 use InvalidArgumentException;
 
 /**

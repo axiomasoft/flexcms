@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Contracts;
+namespace Flex\Publication\Contracts;
 
 use Closure;
-use FlexCMS\Publication\Data\PageView;
-use FlexCMS\Render\Data\BlockPresentation;
+use Flex\Publication\Data\PageView;
+use Flex\Render\Data\BlockPresentation;
 use Symfony\Component\HttpFoundation\Response;
 
 /** Request-local HTML controls are added after structural resolution, never to the page cache or v1. */

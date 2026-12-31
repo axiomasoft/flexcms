@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Schemas\Contracts;
+namespace Flex\CustomFields\Schemas\Contracts;
 
-use FlexCMS\CustomFields\Schemas\Data\ClaimGeneration;
-use FlexCMS\CustomFields\Schemas\Data\FieldSchemaChange;
-use FlexCMS\CustomFields\Schemas\Data\PlanDigest;
-use FlexCMS\CustomFields\Schemas\Data\SchemaOperationRef;
-use FlexCMS\CustomFields\Schemas\Data\SchemaOperationStatus;
-use FlexCMS\CustomFields\Schemas\Data\SchemaPlan;
-use FlexCMS\CustomFields\Schemas\Data\SchemaPlanRef;
-use FlexCMS\CustomFields\Schemas\Data\SchemaRevision;
-use FlexCMS\Foundation\Context\Data\OperationKey;
-use FlexCMS\Foundation\Data\Data\DataScope;
+use Flex\CustomFields\Schemas\Data\ClaimGeneration;
+use Flex\CustomFields\Schemas\Data\FieldSchemaChange;
+use Flex\CustomFields\Schemas\Data\PlanDigest;
+use Flex\CustomFields\Schemas\Data\SchemaOperationRef;
+use Flex\CustomFields\Schemas\Data\SchemaOperationStatus;
+use Flex\CustomFields\Schemas\Data\SchemaPlan;
+use Flex\CustomFields\Schemas\Data\SchemaPlanRef;
+use Flex\CustomFields\Schemas\Data\SchemaRevision;
+use Flex\Foundation\Context\Data\OperationKey;
+use Flex\Foundation\Data\Data\DataScope;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

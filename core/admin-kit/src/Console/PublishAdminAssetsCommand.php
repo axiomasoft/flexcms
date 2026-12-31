@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\AdminKit\Console;
+namespace Flex\AdminKit\Console;
 
-use FlexCMS\AdminKit\Assets\AdminAsset;
-use FlexCMS\AdminKit\Assets\AdminAssetRegistry;
-use FlexCMS\AdminKit\Contracts\WithAdminAssets;
-use FlexCMS\Foundation\Modules\Compiler\CompiledRegistryStore;
+use Flex\AdminKit\Assets\AdminAsset;
+use Flex\AdminKit\Assets\AdminAssetRegistry;
+use Flex\AdminKit\Contracts\WithAdminAssets;
+use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
 use Illuminate\Console\Command;
 use ReflectionClass;
 use Throwable;

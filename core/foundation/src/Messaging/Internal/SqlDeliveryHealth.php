@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Messaging\Internal;
+namespace Flex\Foundation\Messaging\Internal;
 
 use DateTimeImmutable;
 use DateTimeInterface;
-use FlexCMS\Foundation\Messaging\Data\DeliveryHealth;
-use FlexCMS\Outbox\Classic\ClassicOutboxSchema;
+use Flex\Foundation\Messaging\Data\DeliveryHealth;
+use Flex\Outbox\Classic\ClassicOutboxSchema;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Internal;
 use Psr\Clock\ClockInterface;

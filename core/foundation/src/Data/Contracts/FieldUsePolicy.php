@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Data\Contracts;
+namespace Flex\Foundation\Data\Contracts;
 
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\EntityHandle;
-use FlexCMS\Foundation\Data\Data\FieldUsePlan;
-use FlexCMS\Foundation\Data\Data\FieldUseRequest;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Data\FieldUsePlan;
+use Flex\Foundation\Data\Data\FieldUseRequest;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

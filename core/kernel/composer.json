@@ -17,7 +17,7 @@
     },
     "autoload": {
         "psr-4": {
-            "FlexCMS\\Kernel\\": "src/"
+            "Flex\\Kernel\\": "src/"
         }
     },
     "extra": {

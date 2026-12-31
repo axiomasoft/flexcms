@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Schemas\Internal;
+namespace Flex\CustomFields\Schemas\Internal;
 
-use FlexCMS\CustomFields\Schemas\Contracts\SchemaHeads;
-use FlexCMS\CustomFields\Schemas\Data\FieldSchemaSnapshot;
-use FlexCMS\CustomFields\Schemas\Data\LockedFieldMapping;
-use FlexCMS\CustomFields\Schemas\Data\SchemaRevision;
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\EntityHandle;
-use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\CustomFields\Schemas\Contracts\SchemaHeads;
+use Flex\CustomFields\Schemas\Data\FieldSchemaSnapshot;
+use Flex\CustomFields\Schemas\Data\LockedFieldMapping;
+use Flex\CustomFields\Schemas\Data\SchemaRevision;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Internal;
 use stdClass;

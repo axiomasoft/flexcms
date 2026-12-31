@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Filament;
+namespace Flex\Publication\Filament;
 
 use Filament\Actions\Action;
 use Filament\Support\Icons\Heroicon;

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Webhooks\Contracts;
+namespace Flex\Webhooks\Contracts;
 
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Webhooks\Data\WebhookDestination;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Webhooks\Data\WebhookDestination;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Observability\Data;
+namespace Flex\Foundation\Observability\Data;
 
-use FlexCMS\Foundation\Audit\Enums\ActorType;
+use Flex\Foundation\Audit\Enums\ActorType;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

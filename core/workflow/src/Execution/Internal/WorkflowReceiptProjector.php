@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Workflow\Execution\Internal;
+namespace Flex\Workflow\Execution\Internal;
 
-use FlexCMS\Foundation\Context\Contracts\ProviderEffectRecovery;
-use FlexCMS\Foundation\Context\Contracts\ProviderReceiptProjector;
-use FlexCMS\Foundation\Context\Contracts\ScopeAdmission;
-use FlexCMS\Foundation\Context\Data\AttemptEvidence;
-use FlexCMS\Foundation\Context\Data\ProviderEffectStatus;
-use FlexCMS\Foundation\Context\Data\ProviderObservation;
-use FlexCMS\Foundation\Context\Enums\ProviderObservationKind;
-use FlexCMS\Workflow\Contracts\EngineAdapter;
-use FlexCMS\Workflow\Data\EngineEffectRef;
-use FlexCMS\Workflow\Enums\StartOutcome;
+use Flex\Foundation\Context\Contracts\ProviderEffectRecovery;
+use Flex\Foundation\Context\Contracts\ProviderReceiptProjector;
+use Flex\Foundation\Context\Contracts\ScopeAdmission;
+use Flex\Foundation\Context\Data\AttemptEvidence;
+use Flex\Foundation\Context\Data\ProviderEffectStatus;
+use Flex\Foundation\Context\Data\ProviderObservation;
+use Flex\Foundation\Context\Enums\ProviderObservationKind;
+use Flex\Workflow\Contracts\EngineAdapter;
+use Flex\Workflow\Data\EngineEffectRef;
+use Flex\Workflow\Enums\StartOutcome;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Query\Builder;

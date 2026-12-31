@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Schema;
+namespace Flex\Outbox\Schema;
 
 /**
  * Generates product-neutral PostgreSQL 17+ SECURITY DEFINER routines for the outbox schema.

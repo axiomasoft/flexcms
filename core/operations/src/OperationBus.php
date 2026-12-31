@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations;
+namespace Flex\Operations;
 
 use Closure;
-use FlexCMS\Access\Enums\PrincipalKind;
-use FlexCMS\Foundation\Context\Enums\PrincipalType;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Operations\Bus\BusInTransactionGuard;
-use FlexCMS\Operations\Bus\BusTransport;
-use FlexCMS\Operations\Bus\LocalBusTransport;
-use FlexCMS\Operations\Bus\OperationRouteResolver;
-use FlexCMS\Operations\Definition\Enums\OperationMode;
-use FlexCMS\Operations\Errors\Enums\OperationsErrorCode;
-use FlexCMS\Operations\Errors\Exceptions\ApiError;
-use FlexCMS\Operations\Exceptions\TopologyRouteUnavailableException;
-use FlexCMS\Operations\Idempotency\Enums\IdempotencyRequirement;
-use FlexCMS\Operations\Invocation\Data\OperationInvocation;
-use FlexCMS\Operations\Invocation\Data\OperationResult;
-use FlexCMS\Sdk\Attributes\AllowInTransaction;
+use Flex\Access\Enums\PrincipalKind;
+use Flex\Foundation\Context\Enums\PrincipalType;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Operations\Bus\BusInTransactionGuard;
+use Flex\Operations\Bus\BusTransport;
+use Flex\Operations\Bus\LocalBusTransport;
+use Flex\Operations\Bus\OperationRouteResolver;
+use Flex\Operations\Definition\Enums\OperationMode;
+use Flex\Operations\Errors\Enums\OperationsErrorCode;
+use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Operations\Exceptions\TopologyRouteUnavailableException;
+use Flex\Operations\Idempotency\Enums\IdempotencyRequirement;
+use Flex\Operations\Invocation\Data\OperationInvocation;
+use Flex\Operations\Invocation\Data\OperationResult;
+use Flex\Sdk\Attributes\AllowInTransaction;
 use ReflectionClass;
 
 /**

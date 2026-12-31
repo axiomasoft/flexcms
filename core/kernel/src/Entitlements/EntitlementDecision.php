@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Kernel\Entitlements;
+namespace Flex\Kernel\Entitlements;
 
 final readonly class EntitlementDecision
 {

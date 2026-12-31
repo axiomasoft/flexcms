@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Trust\Verify\Data;
+namespace Flex\Trust\Verify\Data;
 
-use FlexCMS\Trust\Verify\CanonicalJson;
-use FlexCMS\Trust\Verify\TrustException;
+use Flex\Trust\Verify\CanonicalJson;
+use Flex\Trust\Verify\TrustException;
 
 final readonly class TrustRoots
 {

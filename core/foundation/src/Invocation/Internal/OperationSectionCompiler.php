@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Invocation\Internal;
+namespace Flex\Foundation\Invocation\Internal;
 
-use FlexCMS\Foundation\Invocation\OperationDefinitionValidator;
+use Flex\Foundation\Invocation\OperationDefinitionValidator;
 use Packman\Attributes\Internal;
 use Packman\Modules\Contracts\Compiler\ManifestSectionCompiler;
 use Packman\Modules\Data\Compiler\NormalizedExtension;

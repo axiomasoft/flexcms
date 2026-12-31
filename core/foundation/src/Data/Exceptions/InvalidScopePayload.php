@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Data\Exceptions;
+namespace Flex\Foundation\Data\Exceptions;
 
-use FlexCMS\Foundation\Errors\Enums\CoreErrorCode;
+use Flex\Foundation\Errors\Enums\CoreErrorCode;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Packman\Errors\Data\ErrorDescriptor;

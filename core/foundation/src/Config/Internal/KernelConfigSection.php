@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Config\Internal;
+namespace Flex\Foundation\Config\Internal;
 
-use FlexCMS\Foundation\Config\Laravel\CoreOptionsParser;
-use FlexCMS\Foundation\Messaging\Enums\PubSubDriver;
-use FlexCMS\Foundation\Messaging\Laravel\PubSubAdapters;
+use Flex\Foundation\Config\Laravel\CoreOptionsParser;
+use Flex\Foundation\Messaging\Enums\PubSubDriver;
+use Flex\Foundation\Messaging\Laravel\PubSubAdapters;
 use Packman\Attributes\Internal;
 use Packman\Config\Contracts\ConfigReportSectionInterface as ConfigReportSection;
 

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Site\Filament;
+namespace Flex\Site\Filament;
 
-use FlexCMS\Identity\Models\StaffUser;
-use FlexCMS\Panels\Contracts\ContributesToPanel;
-use FlexCMS\Panels\Data\PanelContribution;
-use FlexCMS\Panels\Data\SettingsContribution;
+use Flex\Identity\Models\StaffUser;
+use Flex\Panels\Contracts\ContributesToPanel;
+use Flex\Panels\Data\PanelContribution;
+use Flex\Panels\Data\SettingsContribution;
 
 final class SitePanelContribution implements ContributesToPanel
 {

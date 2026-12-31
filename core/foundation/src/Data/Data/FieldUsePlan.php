@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Data\Data;
+namespace Flex\Foundation\Data\Data;
 
-use FlexCMS\Foundation\Data\Enums\FieldUsePlanKind;
+use Flex\Foundation\Data\Enums\FieldUsePlanKind;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

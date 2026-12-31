@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Bootstrap;
+namespace Flex\Runtime\Bootstrap;
 
-use FlexCMS\Runtime\Enums\RuntimeTopology;
-use FlexCMS\Runtime\Http\ProblemExceptionHandler;
-use FlexCMS\Runtime\Http\ProblemProjector;
-use FlexCMS\Runtime\Http\ProblemProjectorConfig;
-use FlexCMS\Runtime\Json\StrictJsonLexicalGuard;
-use FlexCMS\Runtime\Operations\OperationPipeline;
-use FlexCMS\Runtime\Operations\PipelineHooks;
-use FlexCMS\Wire\WireProtocol;
+use Flex\Runtime\Enums\RuntimeTopology;
+use Flex\Runtime\Http\ProblemExceptionHandler;
+use Flex\Runtime\Http\ProblemProjector;
+use Flex\Runtime\Http\ProblemProjectorConfig;
+use Flex\Runtime\Json\StrictJsonLexicalGuard;
+use Flex\Runtime\Operations\OperationPipeline;
+use Flex\Runtime\Operations\PipelineHooks;
+use Flex\Wire\WireProtocol;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\ConnectionInterface;

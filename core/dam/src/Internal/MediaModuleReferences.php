@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Internal;
+namespace Flex\Dam\Internal;
 
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Foundation\Contracts\ModuleTableReferences;
-use FlexCMS\Foundation\Foundation\Contracts\ReferenceCleanup;
-use FlexCMS\Foundation\Foundation\Data\CleanupAction;
-use FlexCMS\Foundation\Foundation\Data\CleanupReceipt;
-use FlexCMS\Foundation\Foundation\Data\LifecycleBlocker;
-use FlexCMS\Foundation\Foundation\Data\ModuleRef;
-use FlexCMS\Foundation\Foundation\Data\ReferenceCursor;
-use FlexCMS\Foundation\Foundation\Data\ReferencePage;
-use FlexCMS\Foundation\Foundation\Exceptions\LifecycleBlocked;
-use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
-use FlexCMS\Foundation\Foundation\Laravel\SqlReferenceInventory;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Foundation\Contracts\ModuleTableReferences;
+use Flex\Foundation\Foundation\Contracts\ReferenceCleanup;
+use Flex\Foundation\Foundation\Data\CleanupAction;
+use Flex\Foundation\Foundation\Data\CleanupReceipt;
+use Flex\Foundation\Foundation\Data\LifecycleBlocker;
+use Flex\Foundation\Foundation\Data\ModuleRef;
+use Flex\Foundation\Foundation\Data\ReferenceCursor;
+use Flex\Foundation\Foundation\Data\ReferencePage;
+use Flex\Foundation\Foundation\Exceptions\LifecycleBlocked;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Foundation\Foundation\Laravel\SqlReferenceInventory;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Query\Builder;
 use Packman\Attributes\Internal;

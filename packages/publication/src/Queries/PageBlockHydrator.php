@@ -2,23 +2,23 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Queries;
+namespace Flex\Publication\Queries;
 
-use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Content\Documents\PageBody;
-use FlexCMS\Content\Documents\Placement;
-use FlexCMS\Content\Documents\RevisionKey;
-use FlexCMS\Content\Documents\SectionBody;
-use FlexCMS\Content\Editing\ResolveField;
-use FlexCMS\Publication\BlockSnapshotRegistry;
-use FlexCMS\Publication\Contracts\BlockSnapshotProvider;
-use FlexCMS\Publication\Contracts\ExtensionGate;
-use FlexCMS\Publication\Contracts\FieldPolicy;
-use FlexCMS\Publication\Data\Manifest;
-use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Internal\ContentBridge;
-use FlexCMS\Publication\Internal\EffectiveValuesResolver;
-use FlexCMS\Render\Data\BlockRegistry;
+use Flex\Content\Contracts\DocumentRepository;
+use Flex\Content\Documents\PageBody;
+use Flex\Content\Documents\Placement;
+use Flex\Content\Documents\RevisionKey;
+use Flex\Content\Documents\SectionBody;
+use Flex\Content\Editing\ResolveField;
+use Flex\Publication\BlockSnapshotRegistry;
+use Flex\Publication\Contracts\BlockSnapshotProvider;
+use Flex\Publication\Contracts\ExtensionGate;
+use Flex\Publication\Contracts\FieldPolicy;
+use Flex\Publication\Data\Manifest;
+use Flex\Publication\Exceptions\PublicationException;
+use Flex\Publication\Internal\ContentBridge;
+use Flex\Publication\Internal\EffectiveValuesResolver;
+use Flex\Render\Data\BlockRegistry;
 
 /**
  * Walks visible page placements in document order, evaluates ExtensionGate

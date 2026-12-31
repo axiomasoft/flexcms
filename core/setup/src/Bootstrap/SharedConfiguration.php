@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Setup\Bootstrap;
+namespace Flex\Setup\Bootstrap;
 
-use FlexCMS\Bootstrapper\BootstrapException;
-use FlexCMS\Bootstrapper\Data\ConfigurationRef;
-use FlexCMS\Bootstrapper\Data\SetupInput;
-use FlexCMS\Trust\Clients\Data\InstallLocation;
-use FlexCMS\Trust\Clients\Data\LocalState;
-use FlexCMS\Trust\Clients\PrivateState;
-use FlexCMS\Trust\Verify\CanonicalJson;
+use Flex\Bootstrapper\BootstrapException;
+use Flex\Bootstrapper\Data\ConfigurationRef;
+use Flex\Bootstrapper\Data\SetupInput;
+use Flex\Trust\Clients\Data\InstallLocation;
+use Flex\Trust\Clients\Data\LocalState;
+use Flex\Trust\Clients\PrivateState;
+use Flex\Trust\Verify\CanonicalJson;
 
 final readonly class SharedConfiguration
 {

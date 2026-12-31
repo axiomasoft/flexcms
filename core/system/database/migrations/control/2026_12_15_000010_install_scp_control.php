@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use FlexCMS\Foundation\Context\Laravel\ScopeControlSchema;
+use Flex\Foundation\Context\Laravel\ScopeControlSchema;
 use Packman\Schema\Laravel\PackmanMigration;
 
 return new class extends PackmanMigration

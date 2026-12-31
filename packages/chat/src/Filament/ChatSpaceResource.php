@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Chat\Filament;
+namespace Flex\Chat\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesResource;
 use BackedEnum;
@@ -16,16 +16,16 @@ use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use FlexCMS\Access\Contracts\AccessChecker;
-use FlexCMS\Chat\ChatManager;
-use FlexCMS\Chat\ChatModule;
-use FlexCMS\Chat\Filament\Resources\ChatSpaces\ListChatSpaces;
-use FlexCMS\Chat\Models\ChatSiteSpace;
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Panels\Concerns\GatesNavigationByFeature;
-use FlexCMS\Panels\Concerns\ScopesToActiveScope;
-use FlexCMS\Panels\Registries\NavigationRegistry;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Chat\ChatManager;
+use Flex\Chat\ChatModule;
+use Flex\Chat\Filament\Resources\ChatSpaces\ListChatSpaces;
+use Flex\Chat\Models\ChatSiteSpace;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Panels\Concerns\GatesNavigationByFeature;
+use Flex\Panels\Concerns\ScopesToActiveScope;
+use Flex\Panels\Registries\NavigationRegistry;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Auth;
 

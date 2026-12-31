@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Workflow\Data;
+namespace Flex\Workflow\Data;
 
 use Packman\Attributes\Api;
 

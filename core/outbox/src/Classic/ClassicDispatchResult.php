@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Classic;
+namespace Flex\Outbox\Classic;
 
 /**
  * Summary counts returned by a single ClassicOutboxDispatcher batch pass.

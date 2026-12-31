@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Schemas\Internal;
+namespace Flex\CustomFields\Schemas\Internal;
 
-use FlexCMS\CustomFields\Schemas\Contracts\FieldCatalogue;
-use FlexCMS\CustomFields\Schemas\Data\FieldSchemaSnapshot;
-use FlexCMS\CustomFields\Types\Contracts\FieldTypes;
-use FlexCMS\Foundation\Context\Contracts\WorkScopeRunner;
-use FlexCMS\Foundation\Data\Contracts\FieldUsePolicy;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\EntityHandle;
-use FlexCMS\Foundation\Data\Data\FieldSelection;
-use FlexCMS\Foundation\Data\Data\FieldUseRequest;
-use FlexCMS\Foundation\Data\Enums\FieldUse;
-use FlexCMS\Foundation\Data\Enums\FieldUsePlanKind;
+use Flex\CustomFields\Schemas\Contracts\FieldCatalogue;
+use Flex\CustomFields\Schemas\Data\FieldSchemaSnapshot;
+use Flex\CustomFields\Types\Contracts\FieldTypes;
+use Flex\Foundation\Context\Contracts\WorkScopeRunner;
+use Flex\Foundation\Data\Contracts\FieldUsePolicy;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\FieldUseRequest;
+use Flex\Foundation\Data\Enums\FieldUse;
+use Flex\Foundation\Data\Enums\FieldUsePlanKind;
 use Illuminate\Database\DatabaseManager;
 use Packman\Attributes\Internal;
 

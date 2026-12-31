@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Modules\Contracts;
+namespace Flex\Foundation\Modules\Contracts;
 
 /**
  * Monotonic epoch-versioned module state store safe for long-running Octane workers.

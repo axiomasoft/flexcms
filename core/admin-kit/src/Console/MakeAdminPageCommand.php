@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\AdminKit\Console;
+namespace Flex\AdminKit\Console;
 
 use Illuminate\Console\Command;
 
@@ -76,7 +76,7 @@ declare(strict_types=1);
 
 namespace {$namespace};
 
-use FlexCMS\\AdminKit\\Foundation\\FlexPage;
+use Flex\\AdminKit\\Foundation\\FlexPage;
 
 final class {$studly} extends FlexPage
 {

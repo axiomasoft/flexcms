@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Release;
+namespace Flex\Release;
 
 use Composer\InstalledVersions;
 use FilesystemIterator;
-use FlexCMS\Release\Support\ProfileBootPlan;
-use FlexCMS\Site\SiteModule;
+use Flex\Release\Support\ProfileBootPlan;
+use Flex\Site\SiteModule;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use ZipArchive;

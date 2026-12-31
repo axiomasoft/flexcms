@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Identity\Contracts;
+namespace Flex\Identity\Contracts;
 
 use AzGuard\Contracts\Plugins\Plugin;
 

@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\ImportExport\Internal\Transfer;
+namespace Flex\ImportExport\Internal\Transfer;
 
-use FlexCMS\Foundation\Data\Contracts\DataScopeAuthorizer;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\FieldSelection;
-use FlexCMS\Foundation\Data\Data\RecordRef;
-use FlexCMS\Foundation\Data\Enums\FieldUse;
-use FlexCMS\Foundation\Storage\Contracts\TenantStorage;
-use FlexCMS\ImportExport\Contracts\TransferResultReader;
-use FlexCMS\ImportExport\Data\TransferRef;
-use FlexCMS\ImportExport\Data\Validation;
-use FlexCMS\ImportExport\Exceptions\ExportUnavailable;
-use FlexCMS\ImportExport\Exceptions\ImportUnavailable;
-use FlexCMS\ImportExport\Internal\Export\CurrentExportSchema;
-use FlexCMS\ImportExport\Internal\Export\SealedExportParts;
-use FlexCMS\ImportExport\Internal\SessionIdentity;
-use FlexCMS\ImportExport\Internal\SessionRuntime;
-use FlexCMS\ImportExport\Internal\Value;
+use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Data\Enums\FieldUse;
+use Flex\Foundation\Storage\Contracts\TenantStorage;
+use Flex\ImportExport\Contracts\TransferResultReader;
+use Flex\ImportExport\Data\TransferRef;
+use Flex\ImportExport\Data\Validation;
+use Flex\ImportExport\Exceptions\ExportUnavailable;
+use Flex\ImportExport\Exceptions\ImportUnavailable;
+use Flex\ImportExport\Internal\Export\CurrentExportSchema;
+use Flex\ImportExport\Internal\Export\SealedExportParts;
+use Flex\ImportExport\Internal\SessionIdentity;
+use Flex\ImportExport\Internal\SessionRuntime;
+use Flex\ImportExport\Internal\Value;
 use Illuminate\Database\Connection;
 use Override;
 use Packman\Attributes\Internal;

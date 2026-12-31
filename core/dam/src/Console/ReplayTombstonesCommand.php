@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Console;
+namespace Flex\Dam\Console;
 
-use FlexCMS\Dam\Revocation\TombstoneReplayer;
+use Flex\Dam\Revocation\TombstoneReplayer;
 use Illuminate\Console\Command;
 
 final class ReplayTombstonesCommand extends Command

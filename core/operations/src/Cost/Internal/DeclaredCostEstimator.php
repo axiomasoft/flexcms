@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Cost\Internal;
+namespace Flex\Operations\Cost\Internal;
 
-use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
-use FlexCMS\Operations\Cost\Contracts\OperationCostEstimator;
-use FlexCMS\Operations\Cost\Data\ActualCost;
-use FlexCMS\Operations\Cost\Data\CostInput;
-use FlexCMS\Operations\Cost\Data\EstimatedCost;
-use FlexCMS\Operations\Definition\Data\Operation;
-use FlexCMS\Operations\Definition\Enums\OperationMode;
-use FlexCMS\Operations\Errors\Enums\OperationsErrorCode;
-use FlexCMS\Operations\Errors\Exceptions\ApiError;
-use FlexCMS\Operations\Validation\Laravel\JsonCanonical;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Operations\Cost\Contracts\OperationCostEstimator;
+use Flex\Operations\Cost\Data\ActualCost;
+use Flex\Operations\Cost\Data\CostInput;
+use Flex\Operations\Cost\Data\EstimatedCost;
+use Flex\Operations\Definition\Data\Operation;
+use Flex\Operations\Definition\Enums\OperationMode;
+use Flex\Operations\Errors\Enums\OperationsErrorCode;
+use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Operations\Validation\Laravel\JsonCanonical;
 use Packman\Attributes\Internal;
 
 /** Pure declared-recipe estimator. No database, cache, network or handler reflection. */

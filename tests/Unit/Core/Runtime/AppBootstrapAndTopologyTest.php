@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Core\Runtime;
 
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Foundation\Context\ScopeDimension;
-use FlexCMS\Runtime\Apps\AppDescriptor;
-use FlexCMS\Runtime\Bootstrap\AppBootstrap;
-use FlexCMS\Runtime\Bootstrap\AppBootstrapConfig;
-use FlexCMS\Runtime\Enums\RuntimeTopology;
-use FlexCMS\Runtime\Http\ProblemExceptionHandler;
-use FlexCMS\Runtime\Topology\TopologyCompiler;
-use FlexCMS\Sdk\Attributes\AllowInTransaction;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Runtime\Apps\AppDescriptor;
+use Flex\Runtime\Bootstrap\AppBootstrap;
+use Flex\Runtime\Bootstrap\AppBootstrapConfig;
+use Flex\Runtime\Enums\RuntimeTopology;
+use Flex\Runtime\Http\ProblemExceptionHandler;
+use Flex\Runtime\Topology\TopologyCompiler;
+use Flex\Sdk\Attributes\AllowInTransaction;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\AdminKit\Components;
+namespace Flex\AdminKit\Components;
 
 use Closure;
 use Filament\Actions\BulkAction;

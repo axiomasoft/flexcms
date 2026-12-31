@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Projection\Enums;
+namespace Flex\Search\Projection\Enums;
 
 use Packman\Attributes\Api;
 

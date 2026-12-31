@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Forms\Filament;
+namespace Flex\Forms\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesResource;
 use BackedEnum;
@@ -12,11 +12,11 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use FlexCMS\Forms\Filament\Resources\Forms\ListForms;
-use FlexCMS\Forms\Models\Form;
-use FlexCMS\Panels\Concerns\GatesNavigationByFeature;
-use FlexCMS\Panels\Concerns\ScopesToActiveScope;
-use FlexCMS\Panels\Registries\NavigationRegistry;
+use Flex\Forms\Filament\Resources\Forms\ListForms;
+use Flex\Forms\Models\Form;
+use Flex\Panels\Concerns\GatesNavigationByFeature;
+use Flex\Panels\Concerns\ScopesToActiveScope;
+use Flex\Panels\Registries\NavigationRegistry;
 
 final class FormResource extends Resource
 {

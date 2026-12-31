@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Projection\Contracts;
+namespace Flex\Search\Projection\Contracts;
 
-use FlexCMS\Foundation\Data\Data\RecordRef;
-use FlexCMS\Search\Projection\Data\ProjectedValues;
-use FlexCMS\Search\Projection\Data\ProjectionContext;
-use FlexCMS\Search\Projection\Data\ProjectionFields;
-use FlexCMS\Search\Projection\Data\ProjectionSelection;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Search\Projection\Data\ProjectedValues;
+use Flex\Search\Projection\Data\ProjectionContext;
+use Flex\Search\Projection\Data\ProjectionFields;
+use Flex\Search\Projection\Data\ProjectionSelection;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

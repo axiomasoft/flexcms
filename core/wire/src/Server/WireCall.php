@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Wire\Server;
+namespace Flex\Wire\Server;
 
-use FlexCMS\Kernel\Json\JcsDigest;
-use FlexCMS\Wire\Client\WireDeadlineBudget;
-use FlexCMS\Wire\Signing\WireContext;
-use FlexCMS\Wire\WireOperation;
+use Flex\Kernel\Json\JcsDigest;
+use Flex\Wire\Client\WireDeadlineBudget;
+use Flex\Wire\Signing\WireContext;
+use Flex\Wire\WireOperation;
 use LogicException;
 use stdClass;
 

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Rebuild\Data;
+namespace Flex\Search\Rebuild\Data;
 
-use FlexCMS\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Data\EntityHandle;
 use Packman\Attributes\Api;
 
 #[Api(since: '2.0.0')]

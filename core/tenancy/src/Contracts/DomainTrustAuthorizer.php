@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Contracts;
+namespace Flex\Tenancy\Contracts;
 
-use FlexCMS\Tenancy\DomainTrust\Data\DomainTrustActor;
-use FlexCMS\Tenancy\DomainTrust\Data\NormalizedHost;
-use FlexCMS\Tenancy\DomainTrust\Enums\DomainTrustOperation;
+use Flex\Tenancy\DomainTrust\Data\DomainTrustActor;
+use Flex\Tenancy\DomainTrust\Data\NormalizedHost;
+use Flex\Tenancy\DomainTrust\Enums\DomainTrustOperation;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Cost\Internal;
+namespace Flex\Operations\Cost\Internal;
 
 use DateInterval;
 use DateTimeImmutable;
 use DateTimeInterface;
-use FlexCMS\Operations\Validation\Laravel\JsonCanonical;
+use Flex\Operations\Validation\Laravel\JsonCanonical;
 use Illuminate\Database\Connection;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;

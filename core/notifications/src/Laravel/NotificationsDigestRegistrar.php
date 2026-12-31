@@ -2,25 +2,25 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Notifications\Laravel;
+namespace Flex\Notifications\Laravel;
 
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Context\Contracts\DataScopeFactory;
-use FlexCMS\Foundation\Context\Contracts\StoredWorkIssuer;
-use FlexCMS\Foundation\Context\Contracts\StoredWorkRunner;
-use FlexCMS\Foundation\Data\Contracts\DataScopeCodec;
-use FlexCMS\Foundation\Scheduling\Contracts\DueWakeupSource;
-use FlexCMS\Foundation\Scheduling\Contracts\WakeupScheduler;
-use FlexCMS\Foundation\Scheduling\Data\WakeupHandlerDefinition;
-use FlexCMS\Notifications\Digest\Contracts\DigestBuilder;
-use FlexCMS\Notifications\Internal\NotificationsOptions;
-use FlexCMS\Notifications\Preferences\Contracts\PreferenceRepository;
-use FlexCMS\Notifications\Runtime\Internal\DeliveryIntents;
-use FlexCMS\Notifications\Runtime\Internal\DigestTick;
-use FlexCMS\Notifications\Runtime\Internal\DigestWakeupAdapter;
-use FlexCMS\Notifications\Runtime\Internal\DigestWakeupHandler;
-use FlexCMS\Notifications\Runtime\Internal\NotificationDigestDueSource;
-use FlexCMS\Notifications\Runtime\Internal\SqlDigestBuilder;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Contracts\DataScopeFactory;
+use Flex\Foundation\Context\Contracts\StoredWorkIssuer;
+use Flex\Foundation\Context\Contracts\StoredWorkRunner;
+use Flex\Foundation\Data\Contracts\DataScopeCodec;
+use Flex\Foundation\Scheduling\Contracts\DueWakeupSource;
+use Flex\Foundation\Scheduling\Contracts\WakeupScheduler;
+use Flex\Foundation\Scheduling\Data\WakeupHandlerDefinition;
+use Flex\Notifications\Digest\Contracts\DigestBuilder;
+use Flex\Notifications\Internal\NotificationsOptions;
+use Flex\Notifications\Preferences\Contracts\PreferenceRepository;
+use Flex\Notifications\Runtime\Internal\DeliveryIntents;
+use Flex\Notifications\Runtime\Internal\DigestTick;
+use Flex\Notifications\Runtime\Internal\DigestWakeupAdapter;
+use Flex\Notifications\Runtime\Internal\DigestWakeupHandler;
+use Flex\Notifications\Runtime\Internal\NotificationDigestDueSource;
+use Flex\Notifications\Runtime\Internal\SqlDigestBuilder;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;

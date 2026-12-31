@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Kernel\Scope;
+namespace Flex\Kernel\Scope;
 
 /**
  * Supported row-level isolation scope traversal modes.

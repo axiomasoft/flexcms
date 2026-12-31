@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Blocks\Breadcrumbs;
+namespace Flex\Blocks\Breadcrumbs;
 
 final class Definition
 {

@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Publication;
 
-use FlexCMS\Access\Contracts\AccessChecker;
-use FlexCMS\Content\Documents\NodeKind;
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Operations\Invocation\Data\OperationContext;
-use FlexCMS\Operations\Invocation\LocalOperationExecutor;
-use FlexCMS\Publication\Data\PageRequest;
-use FlexCMS\Publication\Http\V1\PageMapper;
-use FlexCMS\Publication\Http\V1\ReadPage;
-use FlexCMS\Publication\Internal\ReleaseRows;
-use FlexCMS\Publication\Queries\ResolvePage;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Content\Documents\NodeKind;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Operations\Invocation\Data\OperationContext;
+use Flex\Operations\Invocation\LocalOperationExecutor;
+use Flex\Publication\Data\PageRequest;
+use Flex\Publication\Http\V1\PageMapper;
+use Flex\Publication\Http\V1\ReadPage;
+use Flex\Publication\Internal\ReleaseRows;
+use Flex\Publication\Queries\ResolvePage;
 
 final class ChannelParityTest extends PublicationTestCase
 {

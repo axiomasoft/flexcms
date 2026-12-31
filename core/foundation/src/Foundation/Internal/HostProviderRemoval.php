@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Foundation\Internal;
+namespace Flex\Foundation\Foundation\Internal;
 
-use FlexCMS\Foundation\Foundation\Contracts\DeploymentOwners;
-use FlexCMS\Foundation\Foundation\Contracts\ProviderRemovalGate;
-use FlexCMS\Foundation\Foundation\Data\ModuleRef;
-use FlexCMS\Foundation\Foundation\Data\PlanDigest;
-use FlexCMS\Foundation\Foundation\Data\RemovalApproval;
-use FlexCMS\Foundation\Foundation\Exceptions\LifecycleBlocked;
+use Flex\Foundation\Foundation\Contracts\DeploymentOwners;
+use Flex\Foundation\Foundation\Contracts\ProviderRemovalGate;
+use Flex\Foundation\Foundation\Data\ModuleRef;
+use Flex\Foundation\Foundation\Data\PlanDigest;
+use Flex\Foundation\Foundation\Data\RemovalApproval;
+use Flex\Foundation\Foundation\Exceptions\LifecycleBlocked;
 use Illuminate\Contracts\Foundation\Application;
 use Packman\Attributes\Internal;
 

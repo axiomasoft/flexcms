@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\ImportExport\Internal\Export;
+namespace Flex\ImportExport\Internal\Export;
 
-use FlexCMS\Foundation\Data\Contracts\DataScopeAuthorizer;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
-use FlexCMS\Foundation\Storage\Contracts\TenantStorage;
-use FlexCMS\ImportExport\Contracts\ExportPublications;
-use FlexCMS\ImportExport\Data\Export\ExportManifest;
-use FlexCMS\ImportExport\Data\TransferRef;
-use FlexCMS\ImportExport\Exceptions\ExportUnavailable;
-use FlexCMS\ImportExport\Internal\SessionRuntime;
-use FlexCMS\ImportExport\Internal\TransferReferences;
-use FlexCMS\ImportExport\Internal\Value;
+use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Storage\Contracts\TenantStorage;
+use Flex\ImportExport\Contracts\ExportPublications;
+use Flex\ImportExport\Data\Export\ExportManifest;
+use Flex\ImportExport\Data\TransferRef;
+use Flex\ImportExport\Exceptions\ExportUnavailable;
+use Flex\ImportExport\Internal\SessionRuntime;
+use Flex\ImportExport\Internal\TransferReferences;
+use Flex\ImportExport\Internal\Value;
 use Illuminate\Database\Connection;
 use Packman\Attributes\Internal;
 use Psr\Clock\ClockInterface;

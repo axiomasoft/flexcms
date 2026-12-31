@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Workflow\Laravel;
+namespace Flex\Workflow\Laravel;
 
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
-use FlexCMS\Workflow\Contracts\EngineAdapter;
-use FlexCMS\Workflow\Contracts\WorkflowBinding;
-use FlexCMS\Workflow\Execution\Internal\SqlWorkflowBinding;
-use FlexCMS\Workflow\Execution\Internal\UnavailableEngineAdapter;
-use FlexCMS\Workflow\Execution\Internal\WorkflowIntentStore;
-use FlexCMS\Workflow\Internal\WorkflowOptions;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Workflow\Contracts\EngineAdapter;
+use Flex\Workflow\Contracts\WorkflowBinding;
+use Flex\Workflow\Execution\Internal\SqlWorkflowBinding;
+use Flex\Workflow\Execution\Internal\UnavailableEngineAdapter;
+use Flex\Workflow\Execution\Internal\WorkflowIntentStore;
+use Flex\Workflow\Internal\WorkflowOptions;
 use Illuminate\Contracts\Foundation\Application;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Notifications;
+namespace Flex\Notifications;
 
-use FlexCMS\Notifications\Internal\NotificationsSchemaSets;
+use Flex\Notifications\Internal\NotificationsSchemaSets;
 use Override;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

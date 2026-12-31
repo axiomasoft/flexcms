@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Workflow\Data;
+namespace Flex\Workflow\Data;
 
 use DateTimeImmutable;
-use FlexCMS\Foundation\Context\Data\TenantContext;
-use FlexCMS\Foundation\Data\Data\JsonDocument;
+use Flex\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Data\Data\JsonDocument;
 use Packman\Attributes\Api;
 
 #[Api(since: '1.0')]

@@ -4,7 +4,7 @@
     "codes": [
         {
             "package": "flexcms/foundation",
-            "enum": "FlexCMS\\Foundation\\Errors\\Enums\\CoreErrorCode",
+            "enum": "Flex\\Foundation\\Errors\\Enums\\CoreErrorCode",
             "case": "CentralContextException",
             "code": "core.central_context_exception",
             "type": "urn:packman:problem:core.central_context_exception",
@@ -15,7 +15,7 @@
         },
         {
             "package": "flexcms/foundation",
-            "enum": "FlexCMS\\Foundation\\Errors\\Enums\\CoreErrorCode",
+            "enum": "Flex\\Foundation\\Errors\\Enums\\CoreErrorCode",
             "case": "CrossWorkspaceMoveException",
             "code": "core.cross_workspace_move_exception",
             "type": "urn:packman:problem:core.cross_workspace_move_exception",
@@ -26,7 +26,7 @@
         },
         {
             "package": "flexcms/foundation",
-            "enum": "FlexCMS\\Foundation\\Errors\\Enums\\CoreErrorCode",
+            "enum": "Flex\\Foundation\\Errors\\Enums\\CoreErrorCode",
             "case": "DepartmentCycleException",
             "code": "core.department_cycle_exception",
             "type": "urn:packman:problem:core.department_cycle_exception",
@@ -37,7 +37,7 @@
         },
         {
             "package": "flexcms/foundation",
-            "enum": "FlexCMS\\Foundation\\Errors\\Enums\\CoreErrorCode",
+            "enum": "Flex\\Foundation\\Errors\\Enums\\CoreErrorCode",
             "case": "ImpersonationRestrictedException",
             "code": "core.impersonation_restricted_exception",
             "type": "urn:packman:problem:core.impersonation_restricted_exception",
@@ -48,7 +48,7 @@
         },
         {
             "package": "flexcms/foundation",
-            "enum": "FlexCMS\\Foundation\\Errors\\Enums\\CoreErrorCode",
+            "enum": "Flex\\Foundation\\Errors\\Enums\\CoreErrorCode",
             "case": "InboxRefused",
             "code": "core.inbox_refused",
             "type": "urn:packman:problem:core.inbox_refused",
@@ -59,7 +59,7 @@
         },
         {
             "package": "flexcms/foundation",
-            "enum": "FlexCMS\\Foundation\\Errors\\Enums\\CoreErrorCode",
+            "enum": "Flex\\Foundation\\Errors\\Enums\\CoreErrorCode",
             "case": "InternalError",
             "code": "core.internal_error",
             "type": "urn:packman:problem:core.internal_error",
@@ -70,7 +70,7 @@
         },
         {
             "package": "flexcms/foundation",
-            "enum": "FlexCMS\\Foundation\\Errors\\Enums\\CoreErrorCode",
+            "enum": "Flex\\Foundation\\Errors\\Enums\\CoreErrorCode",
             "case": "InvalidMessage",
             "code": "core.invalid_message",
             "type": "urn:packman:problem:core.invalid_message",
@@ -81,7 +81,7 @@
         },
         {
             "package": "flexcms/foundation",
-            "enum": "FlexCMS\\Foundation\\Errors\\Enums\\CoreErrorCode",
+            "enum": "Flex\\Foundation\\Errors\\Enums\\CoreErrorCode",
             "case": "InvalidScopePayload",
             "code": "core.invalid_scope_payload",
             "type": "urn:packman:problem:core.invalid_scope_payload",
@@ -92,7 +92,7 @@
         },
         {
             "package": "flexcms/foundation",
-            "enum": "FlexCMS\\Foundation\\Errors\\Enums\\CoreErrorCode",
+            "enum": "Flex\\Foundation\\Errors\\Enums\\CoreErrorCode",
             "case": "LifecycleBlocked",
             "code": "core.lifecycle_blocked",
             "type": "urn:packman:problem:core.lifecycle_blocked",
@@ -103,7 +103,7 @@
         },
         {
             "package": "flexcms/foundation",
-            "enum": "FlexCMS\\Foundation\\Errors\\Enums\\CoreErrorCode",
+            "enum": "Flex\\Foundation\\Errors\\Enums\\CoreErrorCode",
             "case": "LifecyclePlanConflict",
             "code": "core.lifecycle_plan_conflict",
             "type": "urn:packman:problem:core.lifecycle_plan_conflict",
@@ -114,7 +114,7 @@
         },
         {
             "package": "flexcms/foundation",
-            "enum": "FlexCMS\\Foundation\\Errors\\Enums\\CoreErrorCode",
+            "enum": "Flex\\Foundation\\Errors\\Enums\\CoreErrorCode",
             "case": "OutboxLeaseLost",
             "code": "core.outbox_lease_lost",
             "type": "urn:packman:problem:core.outbox_lease_lost",
@@ -125,7 +125,7 @@
         },
         {
             "package": "flexcms/foundation",
-            "enum": "FlexCMS\\Foundation\\Errors\\Enums\\CoreErrorCode",
+            "enum": "Flex\\Foundation\\Errors\\Enums\\CoreErrorCode",
             "case": "OutboxRefused",
             "code": "core.outbox_refused",
             "type": "urn:packman:problem:core.outbox_refused",
@@ -136,7 +136,7 @@
         },
         {
             "package": "flexcms/foundation",
-            "enum": "FlexCMS\\Foundation\\Errors\\Enums\\CoreErrorCode",
+            "enum": "Flex\\Foundation\\Errors\\Enums\\CoreErrorCode",
             "case": "ScopeAuthorityUnavailable",
             "code": "core.scope_authority_unavailable",
             "type": "urn:packman:problem:core.scope_authority_unavailable",
@@ -147,7 +147,7 @@
         },
         {
             "package": "flexcms/foundation",
-            "enum": "FlexCMS\\Foundation\\Errors\\Enums\\CoreErrorCode",
+            "enum": "Flex\\Foundation\\Errors\\Enums\\CoreErrorCode",
             "case": "ScopeContextMismatch",
             "code": "core.scope_context_mismatch",
             "type": "urn:packman:problem:core.scope_context_mismatch",
@@ -158,7 +158,7 @@
         },
         {
             "package": "flexcms/foundation",
-            "enum": "FlexCMS\\Foundation\\Errors\\Enums\\CoreErrorCode",
+            "enum": "Flex\\Foundation\\Errors\\Enums\\CoreErrorCode",
             "case": "ScopeStale",
             "code": "core.scope_stale",
             "type": "urn:packman:problem:core.scope_stale",
@@ -169,7 +169,7 @@
         },
         {
             "package": "flexcms/foundation",
-            "enum": "FlexCMS\\Foundation\\Errors\\Enums\\CoreErrorCode",
+            "enum": "Flex\\Foundation\\Errors\\Enums\\CoreErrorCode",
             "case": "SettingValueTooLargeException",
             "code": "core.setting_value_too_large_exception",
             "type": "urn:packman:problem:core.setting_value_too_large_exception",
@@ -180,7 +180,7 @@
         },
         {
             "package": "flexcms/foundation",
-            "enum": "FlexCMS\\Foundation\\Errors\\Enums\\CoreErrorCode",
+            "enum": "Flex\\Foundation\\Errors\\Enums\\CoreErrorCode",
             "case": "StorageCapabilityUnavailable",
             "code": "core.storage_capability_unavailable",
             "type": "urn:packman:problem:core.storage_capability_unavailable",
@@ -191,7 +191,7 @@
         },
         {
             "package": "flexcms/foundation",
-            "enum": "FlexCMS\\Foundation\\Errors\\Enums\\CoreErrorCode",
+            "enum": "Flex\\Foundation\\Errors\\Enums\\CoreErrorCode",
             "case": "StorageOperationFailed",
             "code": "core.storage_operation_failed",
             "type": "urn:packman:problem:core.storage_operation_failed",
@@ -202,7 +202,7 @@
         },
         {
             "package": "flexcms/foundation",
-            "enum": "FlexCMS\\Foundation\\Errors\\Enums\\CoreErrorCode",
+            "enum": "Flex\\Foundation\\Errors\\Enums\\CoreErrorCode",
             "case": "UnknownMessageContract",
             "code": "core.unknown_message_contract",
             "type": "urn:packman:problem:core.unknown_message_contract",
@@ -213,7 +213,7 @@
         },
         {
             "package": "flexcms/foundation",
-            "enum": "FlexCMS\\Foundation\\Errors\\Enums\\CoreErrorCode",
+            "enum": "Flex\\Foundation\\Errors\\Enums\\CoreErrorCode",
             "case": "UnsupportedScopeException",
             "code": "core.unsupported_scope_exception",
             "type": "urn:packman:problem:core.unsupported_scope_exception",

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Wire\Testing;
+namespace Flex\Wire\Testing;
 
-use FlexCMS\Wire\Client\WireTransportInterface;
-use FlexCMS\Wire\WireRequest;
-use FlexCMS\Wire\WireResponse;
+use Flex\Wire\Client\WireTransportInterface;
+use Flex\Wire\WireRequest;
+use Flex\Wire\WireResponse;
 
 final class ContractDouble implements WireTransportInterface
 {

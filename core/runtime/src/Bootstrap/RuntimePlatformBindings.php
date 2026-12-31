@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Bootstrap;
+namespace Flex\Runtime\Bootstrap;
 
-use FlexCMS\Kernel\Database\StateMachineSqlGuard;
-use FlexCMS\Runtime\ConnectionHygiene;
-use FlexCMS\Runtime\FileSecrets;
-use FlexCMS\Runtime\Fpm\FpmChildHygieneGuard;
-use FlexCMS\Runtime\Observability\OtelPiiRedactor;
-use FlexCMS\Runtime\ProgressHeartbeat;
-use FlexCMS\Runtime\QueueRegistry;
-use FlexCMS\Runtime\SqlGuardChain;
-use FlexCMS\Runtime\TenantSqlGuard;
+use Flex\Kernel\Database\StateMachineSqlGuard;
+use Flex\Runtime\ConnectionHygiene;
+use Flex\Runtime\FileSecrets;
+use Flex\Runtime\Fpm\FpmChildHygieneGuard;
+use Flex\Runtime\Observability\OtelPiiRedactor;
+use Flex\Runtime\ProgressHeartbeat;
+use Flex\Runtime\QueueRegistry;
+use Flex\Runtime\SqlGuardChain;
+use Flex\Runtime\TenantSqlGuard;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Foundation\Application;
 use RuntimeException;

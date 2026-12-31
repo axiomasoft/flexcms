@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Media\Usage;
+namespace Flex\Media\Usage;
 
-use FlexCMS\Dam\Enums\AssetVisibility;
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Dam\Enums\AssetVisibility;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Str;
 use stdClass;

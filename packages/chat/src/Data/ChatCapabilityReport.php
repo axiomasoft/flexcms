@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Chat\Data;
+namespace Flex\Chat\Data;
 
 use Packman\Attributes\Api;
 

@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Content;
 
-use FlexCMS\Content\Blueprints\BlueprintRegistry;
-use FlexCMS\Content\Blueprints\BlueprintTypeGenerator;
-use FlexCMS\Content\Blueprints\Compiler\CompileType;
-use FlexCMS\Content\Blueprints\Field;
-use FlexCMS\Content\Blueprints\TypeDefinition;
-use FlexCMS\Content\Documents\DocumentKey;
-use FlexCMS\Content\Documents\DraftDocument;
-use FlexCMS\Content\Documents\GlobalBody;
-use FlexCMS\Content\Documents\NodeKind;
-use FlexCMS\Content\Enums\ContentKind;
-use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Foundation\Context\ScopeDimension;
+use Flex\Content\Blueprints\BlueprintRegistry;
+use Flex\Content\Blueprints\BlueprintTypeGenerator;
+use Flex\Content\Blueprints\Compiler\CompileType;
+use Flex\Content\Blueprints\Field;
+use Flex\Content\Blueprints\TypeDefinition;
+use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\DraftDocument;
+use Flex\Content\Documents\GlobalBody;
+use Flex\Content\Documents\NodeKind;
+use Flex\Content\Enums\ContentKind;
+use Flex\Content\Exceptions\ContentException;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
 use PHPUnit\Framework\TestCase;
 use Tenant\Enums\IsolationMode;
 
@@ -93,9 +93,9 @@ final class BlueprintsAndTypeGenTest extends TestCase
             file_put_contents($tmpDir.'/case-study.php', <<<'PHP'
 <?php
 declare(strict_types=1);
-use FlexCMS\Content\Blueprints\Field;
-use FlexCMS\Content\Blueprints\TypeDefinition;
-use FlexCMS\Content\Enums\ContentKind;
+use Flex\Content\Blueprints\Field;
+use Flex\Content\Blueprints\TypeDefinition;
+use Flex\Content\Enums\ContentKind;
 
 return new TypeDefinition(
     typeKey: 'studio.case_study',
@@ -119,9 +119,9 @@ PHP);
             file_put_contents($tmpDir.'/site-footer.php', <<<'PHP'
 <?php
 declare(strict_types=1);
-use FlexCMS\Content\Blueprints\Field;
-use FlexCMS\Content\Blueprints\TypeDefinition;
-use FlexCMS\Content\Enums\ContentKind;
+use Flex\Content\Blueprints\Field;
+use Flex\Content\Blueprints\TypeDefinition;
+use Flex\Content\Enums\ContentKind;
 
 return new TypeDefinition(
     typeKey: 'studio.site_footer',

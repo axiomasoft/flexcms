@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Invocation\Contracts;
+namespace Flex\Foundation\Invocation\Contracts;
 
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Foundation\Context\Data\TenantContext;
-use FlexCMS\Foundation\Invocation\Data\InvocationMetadata;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Invocation\Data\InvocationMetadata;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

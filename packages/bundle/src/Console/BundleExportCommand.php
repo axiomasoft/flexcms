@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Bundle\Console;
+namespace Flex\Bundle\Console;
 
-use FlexCMS\Bundle\SiteBundle\SiteBundleExporter;
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Bundle\SiteBundle\SiteBundleExporter;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Console\Command;
 
 /**

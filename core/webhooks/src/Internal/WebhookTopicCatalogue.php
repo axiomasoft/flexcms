@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Webhooks\Internal;
+namespace Flex\Webhooks\Internal;
 
-use FlexCMS\Foundation\Messaging\Contracts\MessageContractRegistry;
-use FlexCMS\Foundation\Messaging\Data\MessageContract;
-use FlexCMS\Operations\Errors\Exceptions\ApiError;
-use FlexCMS\Webhooks\Contracts\WebhookPayloadProjector;
-use FlexCMS\Webhooks\Data\WebhookTopic;
-use FlexCMS\Webhooks\Errors\Enums\WebhooksErrorCode;
+use Flex\Foundation\Messaging\Contracts\MessageContractRegistry;
+use Flex\Foundation\Messaging\Data\MessageContract;
+use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Webhooks\Contracts\WebhookPayloadProjector;
+use Flex\Webhooks\Data\WebhookTopic;
+use Flex\Webhooks\Errors\Enums\WebhooksErrorCode;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;
 use Packman\Errors\Enums\ErrorCategory;

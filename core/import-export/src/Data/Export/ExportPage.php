@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\ImportExport\Data\Export;
+namespace Flex\ImportExport\Data\Export;
 
-use FlexCMS\ImportExport\Data\CanonicalRecord;
+use Flex\ImportExport\Data\CanonicalRecord;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

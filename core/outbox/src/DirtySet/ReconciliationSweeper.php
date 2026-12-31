@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\DirtySet;
+namespace Flex\Outbox\DirtySet;
 
 use Closure;
-use FlexCMS\Kernel\Database\TransactionState;
-use FlexCMS\Outbox\Consumer\WorkerLease;
-use FlexCMS\Outbox\Consumer\WorkerLeaseManager;
-use FlexCMS\Outbox\Contracts\DirtySetSignalInterface;
-use FlexCMS\Outbox\Support\ErrorRedactor;
-use FlexCMS\Outbox\Writer\OutboxIoInTransactionException;
+use Flex\Kernel\Database\TransactionState;
+use Flex\Outbox\Consumer\WorkerLease;
+use Flex\Outbox\Consumer\WorkerLeaseManager;
+use Flex\Outbox\Contracts\DirtySetSignalInterface;
+use Flex\Outbox\Support\ErrorRedactor;
+use Flex\Outbox\Writer\OutboxIoInTransactionException;
 use Illuminate\Database\ConnectionInterface;
 use InvalidArgumentException;
 use stdClass;

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Bench;
+namespace Flex\Bench;
 
-use FlexCMS\Trust\Verify\CanonicalJson;
-use FlexCMS\Trust\Verify\Data\TrustRoots;
-use FlexCMS\Trust\Verify\Data\VerificationPurpose;
-use FlexCMS\Trust\Verify\EnvelopeVerifier;
+use Flex\Trust\Verify\CanonicalJson;
+use Flex\Trust\Verify\Data\TrustRoots;
+use Flex\Trust\Verify\Data\VerificationPurpose;
+use Flex\Trust\Verify\EnvelopeVerifier;
 use PhpBench\Attributes\BeforeMethods;
 use PhpBench\Attributes\Iterations;
 use PhpBench\Attributes\Revs;

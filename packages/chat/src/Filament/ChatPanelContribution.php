@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Chat\Filament;
+namespace Flex\Chat\Filament;
 
-use FlexCMS\Chat\ChatModule;
-use FlexCMS\Panels\Contracts\ContributesToPanel;
-use FlexCMS\Panels\Data\PanelContribution;
+use Flex\Chat\ChatModule;
+use Flex\Panels\Contracts\ContributesToPanel;
+use Flex\Panels\Data\PanelContribution;
 
 final class ChatPanelContribution implements ContributesToPanel
 {

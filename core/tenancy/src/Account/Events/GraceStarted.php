@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Account\Events;
+namespace Flex\Tenancy\Account\Events;
 
 use DateTimeImmutable;
-use FlexCMS\Foundation\Context\Data\AccountRef;
-use FlexCMS\Foundation\Context\Data\TenantContext;
-use FlexCMS\Foundation\Messaging\Events\DomainEvent;
+use Flex\Foundation\Context\Data\AccountRef;
+use Flex\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Messaging\Events\DomainEvent;
 use Override;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 
 /**
- * Fired after {@see FlexCMS\Tenancy\Account\Internal\Lifecycle\AccountLifecycle::startGrace()} has transitioned into
+ * Fired after {@see Flex\Tenancy\Account\Internal\Lifecycle\AccountLifecycle::startGrace()} has transitioned into
  * `grace` and mirrored `root_account_events`. Built with an
  * explicit {@see TenantContext} — see {@see TrialStarted}'s docblock for
  * why.

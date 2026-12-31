@@ -2,7 +2,7 @@
     "schema": "php-api/1",
     "package": "flexcms/webhooks",
     "symbols": {
-        "FlexCMS\\Webhooks\\Contracts\\WebhookDeliveryStore": {
+        "Flex\\Webhooks\\Contracts\\WebhookDeliveryStore": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -23,7 +23,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "FlexCMS\\Foundation\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -40,7 +40,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "?FlexCMS\\Webhooks\\Data\\WebhookDelivery",
+                    "return": "?Flex\\Webhooks\\Data\\WebhookDelivery",
                     "doc": []
                 },
                 "forEvent": {
@@ -52,7 +52,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "FlexCMS\\Foundation\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -79,7 +79,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "FlexCMS\\Webhooks\\Contracts\\WebhookEgressPolicy": {
+        "Flex\\Webhooks\\Contracts\\WebhookEgressPolicy": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -100,7 +100,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "FlexCMS\\Foundation\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -109,7 +109,7 @@
                         },
                         {
                             "name": "destination",
-                            "type": "FlexCMS\\Webhooks\\Data\\WebhookDestination",
+                            "type": "Flex\\Webhooks\\Data\\WebhookDestination",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -127,7 +127,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "FlexCMS\\Webhooks\\Contracts\\WebhookHttpTransport": {
+        "Flex\\Webhooks\\Contracts\\WebhookHttpTransport": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -148,7 +148,7 @@
                     "parameters": [
                         {
                             "name": "request",
-                            "type": "FlexCMS\\Webhooks\\Data\\ValidatedWebhookRequest",
+                            "type": "Flex\\Webhooks\\Data\\ValidatedWebhookRequest",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -156,7 +156,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Webhooks\\Data\\WebhookHttpResult",
+                    "return": "Flex\\Webhooks\\Data\\WebhookHttpResult",
                     "doc": []
                 }
             },
@@ -166,7 +166,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "FlexCMS\\Webhooks\\Contracts\\WebhookPayloadProjector": {
+        "Flex\\Webhooks\\Contracts\\WebhookPayloadProjector": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -187,7 +187,7 @@
                     "parameters": [
                         {
                             "name": "message",
-                            "type": "FlexCMS\\Foundation\\Messaging\\Data\\MessageEnvelope",
+                            "type": "Flex\\Foundation\\Messaging\\Data\\MessageEnvelope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -196,7 +196,7 @@
                         },
                         {
                             "name": "topic",
-                            "type": "FlexCMS\\Webhooks\\Data\\WebhookTopic",
+                            "type": "Flex\\Webhooks\\Data\\WebhookTopic",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -214,7 +214,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "FlexCMS\\Webhooks\\Contracts\\WebhookProviderLookup": {
+        "Flex\\Webhooks\\Contracts\\WebhookProviderLookup": {
             "kind": "interface",
             "layer": "spi",
             "since": "2.0.0",
@@ -235,7 +235,7 @@
                     "parameters": [
                         {
                             "name": "effect",
-                            "type": "FlexCMS\\Webhooks\\Data\\WebhookProviderReference",
+                            "type": "Flex\\Webhooks\\Data\\WebhookProviderReference",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -243,7 +243,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "?FlexCMS\\Foundation\\Context\\Data\\ProviderObservation",
+                    "return": "?Flex\\Foundation\\Context\\Data\\ProviderObservation",
                     "doc": []
                 }
             },
@@ -253,7 +253,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "FlexCMS\\Webhooks\\Contracts\\WebhookSigner": {
+        "Flex\\Webhooks\\Contracts\\WebhookSigner": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -309,7 +309,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Webhooks\\Data\\WebhookSignedHeaders",
+                    "return": "Flex\\Webhooks\\Data\\WebhookSignedHeaders",
                     "doc": []
                 }
             },
@@ -319,7 +319,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "FlexCMS\\Webhooks\\Contracts\\WebhookSubscriptionStore": {
+        "Flex\\Webhooks\\Contracts\\WebhookSubscriptionStore": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -340,7 +340,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "FlexCMS\\Foundation\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -349,7 +349,7 @@
                         },
                         {
                             "name": "subscription",
-                            "type": "FlexCMS\\Webhooks\\Data\\WebhookSubscription",
+                            "type": "Flex\\Webhooks\\Data\\WebhookSubscription",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -375,7 +375,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Webhooks\\Data\\WebhookSubscription",
+                    "return": "Flex\\Webhooks\\Data\\WebhookSubscription",
                     "doc": []
                 },
                 "disable": {
@@ -387,7 +387,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "FlexCMS\\Foundation\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -413,7 +413,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Webhooks\\Data\\WebhookSubscription",
+                    "return": "Flex\\Webhooks\\Data\\WebhookSubscription",
                     "doc": []
                 },
                 "find": {
@@ -425,7 +425,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "FlexCMS\\Foundation\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -442,7 +442,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "?FlexCMS\\Webhooks\\Data\\WebhookSubscription",
+                    "return": "?Flex\\Webhooks\\Data\\WebhookSubscription",
                     "doc": []
                 },
                 "update": {
@@ -454,7 +454,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "FlexCMS\\Foundation\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -516,7 +516,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Webhooks\\Data\\WebhookSubscription",
+                    "return": "Flex\\Webhooks\\Data\\WebhookSubscription",
                     "doc": []
                 }
             },
@@ -526,7 +526,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "FlexCMS\\Webhooks\\Data\\ValidatedWebhookRequest": {
+        "Flex\\Webhooks\\Data\\ValidatedWebhookRequest": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -629,7 +629,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Webhooks\\Data\\WebhookDelivery": {
+        "Flex\\Webhooks\\Data\\WebhookDelivery": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -919,7 +919,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Webhooks\\Data\\WebhookDestination": {
+        "Flex\\Webhooks\\Data\\WebhookDestination": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1004,7 +1004,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Webhooks\\Data\\WebhookHttpResult": {
+        "Flex\\Webhooks\\Data\\WebhookHttpResult": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1043,7 +1043,7 @@
                         },
                         {
                             "name": "errorCode",
-                            "type": "?FlexCMS\\Webhooks\\Enums\\WebhookFailureReason",
+                            "type": "?Flex\\Webhooks\\Enums\\WebhookFailureReason",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1087,7 +1087,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Webhooks\\Data\\WebhookOptions": {
+        "Flex\\Webhooks\\Data\\WebhookOptions": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1215,7 +1215,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Webhooks\\Data\\WebhookProviderReference": {
+        "Flex\\Webhooks\\Data\\WebhookProviderReference": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -1236,7 +1236,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "FlexCMS\\Foundation\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1280,7 +1280,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Webhooks\\Data\\WebhookSignedHeaders": {
+        "Flex\\Webhooks\\Data\\WebhookSignedHeaders": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1346,7 +1346,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Webhooks\\Data\\WebhookSubscription": {
+        "Flex\\Webhooks\\Data\\WebhookSubscription": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1474,7 +1474,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Webhooks\\Data\\WebhookTopic": {
+        "Flex\\Webhooks\\Data\\WebhookTopic": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1613,7 +1613,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Webhooks\\Enums\\WebhookFailureReason": {
+        "Flex\\Webhooks\\Enums\\WebhookFailureReason": {
             "kind": "enum",
             "layer": "api",
             "since": "1.0",
@@ -1752,7 +1752,7 @@
                 }
             ]
         },
-        "FlexCMS\\Webhooks\\Errors\\Enums\\WebhooksErrorCode": {
+        "Flex\\Webhooks\\Errors\\Enums\\WebhooksErrorCode": {
             "kind": "enum",
             "layer": "api",
             "since": "1.0",
@@ -1819,7 +1819,7 @@
                 }
             ]
         },
-        "FlexCMS\\Webhooks\\Laravel\\WebhookBindingsRegistrar": {
+        "Flex\\Webhooks\\Laravel\\WebhookBindingsRegistrar": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -1880,7 +1880,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "FlexCMS\\Webhooks\\Laravel\\WebhookController": {
+        "Flex\\Webhooks\\Laravel\\WebhookController": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -1901,7 +1901,7 @@
                     "parameters": [
                         {
                             "name": "operation",
-                            "type": "FlexCMS\\Operations\\Definition\\Data\\Operation",
+                            "type": "Flex\\Operations\\Definition\\Data\\Operation",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1930,7 +1930,7 @@
                         },
                         {
                             "name": "dispatcher",
-                            "type": "FlexCMS\\Operations\\Laravel\\Contracts\\HttpOperationDispatcher",
+                            "type": "Flex\\Operations\\Laravel\\Contracts\\HttpOperationDispatcher",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1939,7 +1939,7 @@
                         },
                         {
                             "name": "operations",
-                            "type": "FlexCMS\\Operations\\Definition\\Contracts\\OperationRegistry",
+                            "type": "Flex\\Operations\\Definition\\Contracts\\OperationRegistry",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1948,7 +1948,7 @@
                         },
                         {
                             "name": "options",
-                            "type": "FlexCMS\\Operations\\Laravel\\Support\\ApiOptions",
+                            "type": "Flex\\Operations\\Laravel\\Support\\ApiOptions",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1966,7 +1966,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "FlexCMS\\Webhooks\\Laravel\\WebhookHttpRegistrar": {
+        "Flex\\Webhooks\\Laravel\\WebhookHttpRegistrar": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -2027,7 +2027,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "FlexCMS\\Webhooks\\Laravel\\WebhookOperationDeclarations": {
+        "Flex\\Webhooks\\Laravel\\WebhookOperationDeclarations": {
             "kind": "class",
             "layer": "spi",
             "since": "2.0.0",
@@ -2056,7 +2056,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "FlexCMS\\Webhooks\\Laravel\\WebhookOptionsParser": {
+        "Flex\\Webhooks\\Laravel\\WebhookOptionsParser": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -2085,7 +2085,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Webhooks\\Data\\WebhookOptions",
+                    "return": "Flex\\Webhooks\\Data\\WebhookOptions",
                     "doc": []
                 }
             },
@@ -2095,7 +2095,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "FlexCMS\\Webhooks\\WebhooksServiceProvider": {
+        "Flex\\Webhooks\\WebhooksServiceProvider": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",

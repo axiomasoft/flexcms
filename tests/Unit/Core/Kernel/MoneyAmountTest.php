@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Unit\Core\Kernel;
 
 use Brick\Math\RoundingMode;
-use FlexCMS\Kernel\Money\MoneyAmount;
-use FlexCMS\Kernel\Money\ZeroFloatAssertion;
+use Flex\Kernel\Money\MoneyAmount;
+use Flex\Kernel\Money\ZeroFloatAssertion;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 

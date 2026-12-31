@@ -4,27 +4,27 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Publication;
 
-use FlexCMS\Access\Contracts\AccessChecker;
-use FlexCMS\Content\Documents\DocumentManager;
-use FlexCMS\Content\Documents\NodeKind;
-use FlexCMS\Content\Editing\DocumentDraftPatch;
-use FlexCMS\Content\Editing\RevisionRequest;
-use FlexCMS\Content\Editing\SaveDraft;
-use FlexCMS\Content\Editing\SealRevision;
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Media\Usage\PlacementRepository;
-use FlexCMS\Operations\Invocation\Data\OperationContext;
-use FlexCMS\Operations\Invocation\LocalOperationExecutor;
-use FlexCMS\Publication\Data\PageRequest;
-use FlexCMS\Publication\Data\RouteContribution;
-use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Http\V1\PageMapper;
-use FlexCMS\Publication\Http\V1\ReadPage;
-use FlexCMS\Publication\Internal\ReleaseRows;
-use FlexCMS\Publication\Queries\ResolvePage;
-use FlexCMS\Publication\Routes\CompileRoutes;
-use FlexCMS\Publication\Seo\RobotsGenerator;
-use FlexCMS\Publication\Seo\SitemapGenerator;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Content\Documents\DocumentManager;
+use Flex\Content\Documents\NodeKind;
+use Flex\Content\Editing\DocumentDraftPatch;
+use Flex\Content\Editing\RevisionRequest;
+use Flex\Content\Editing\SaveDraft;
+use Flex\Content\Editing\SealRevision;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Media\Usage\PlacementRepository;
+use Flex\Operations\Invocation\Data\OperationContext;
+use Flex\Operations\Invocation\LocalOperationExecutor;
+use Flex\Publication\Data\PageRequest;
+use Flex\Publication\Data\RouteContribution;
+use Flex\Publication\Exceptions\PublicationException;
+use Flex\Publication\Http\V1\PageMapper;
+use Flex\Publication\Http\V1\ReadPage;
+use Flex\Publication\Internal\ReleaseRows;
+use Flex\Publication\Queries\ResolvePage;
+use Flex\Publication\Routes\CompileRoutes;
+use Flex\Publication\Seo\RobotsGenerator;
+use Flex\Publication\Seo\SitemapGenerator;
 use Illuminate\Database\QueryException;
 
 /**

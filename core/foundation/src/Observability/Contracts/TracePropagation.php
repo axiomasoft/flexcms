@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Observability\Contracts;
+namespace Flex\Foundation\Observability\Contracts;
 
 use Closure;
-use FlexCMS\Foundation\Observability\Data\OperationContext;
+use Flex\Foundation\Observability\Data\OperationContext;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Messaging\Internal;
+namespace Flex\Foundation\Messaging\Internal;
 
 use Closure;
-use FlexCMS\Foundation\Config\Data\CoreOptions;
-use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
-use FlexCMS\Foundation\Messaging\Contracts\PubSub;
-use FlexCMS\Foundation\Messaging\Contracts\WorkerRuntime;
+use Flex\Foundation\Config\Data\CoreOptions;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Foundation\Messaging\Contracts\PubSub;
+use Flex\Foundation\Messaging\Contracts\WorkerRuntime;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Sleep;

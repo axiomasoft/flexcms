@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Schema\Contracts;
+namespace Flex\Schema\Contracts;
 
 use Illuminate\Contracts\Config\Repository;
 

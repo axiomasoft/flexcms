@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Query\Data;
+namespace Flex\Search\Query\Data;
 
-use FlexCMS\Foundation\Data\Data\JsonDocument;
+use Flex\Foundation\Data\Data\JsonDocument;
 use Packman\Attributes\Api;
 
 #[Api(since: '2.0.0')]

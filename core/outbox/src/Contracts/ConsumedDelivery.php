@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Contracts;
+namespace Flex\Outbox\Contracts;
 
-use FlexCMS\Kernel\Events\EventEnvelope;
+use Flex\Kernel\Events\EventEnvelope;
 
 /**
  * Immutable leased delivery passed to ConsumerHandlerInterface during fenced consumption.

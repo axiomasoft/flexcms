@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Schemas\Internal;
+namespace Flex\CustomFields\Schemas\Internal;
 
-use FlexCMS\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\DataScope;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 use Packman\Attributes\Internal;

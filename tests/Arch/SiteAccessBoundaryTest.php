@@ -62,10 +62,10 @@ final class SiteAccessBoundaryTest extends TestCase
     public function test_rejects_resource_import_resolution_and_facade_without_changing_sources(): void
     {
         $sources = [
-            'use FlexCMS\Foundation\Data\Contracts\DataScopeAuthorizer as Bypass; class Resource { public function __construct(Bypass $service) {} }',
-            'class Resource { public function read() { return app("FlexCMS\\\\Foundation\\\\Data\\\\Contracts\\\\FieldUsePolicy"); } }',
-            'class Resource { public function list() { return \Facades\FlexCMS\Foundation\Data\Contracts\FieldUsePolicy::plan(); } }',
-            'class Resource { public function edit() { return app()->make(\FlexCMS\Foundation\Data\Contracts\DataScopeAuthorizer::class); } }',
+            'use Flex\Foundation\Data\Contracts\DataScopeAuthorizer as Bypass; class Resource { public function __construct(Bypass $service) {} }',
+            'class Resource { public function read() { return app("Flex\\\\Foundation\\\\Data\\\\Contracts\\\\FieldUsePolicy"); } }',
+            'class Resource { public function list() { return \Facades\Flex\Foundation\Data\Contracts\FieldUsePolicy::plan(); } }',
+            'class Resource { public function edit() { return app()->make(\Flex\Foundation\Data\Contracts\DataScopeAuthorizer::class); } }',
         ];
         foreach ($sources as $source) {
             $file = tempnam(sys_get_temp_dir(), 'resource-');

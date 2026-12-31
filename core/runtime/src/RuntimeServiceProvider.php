@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime;
+namespace Flex\Runtime;
 
-use FlexCMS\Outbox\DirtySet\RuntimePoisonedException;
-use FlexCMS\Runtime\Bootstrap\OperationRuntimeBindings;
-use FlexCMS\Runtime\Bootstrap\RuntimePlatformBindings;
-use FlexCMS\Runtime\Console\CompileTopologyCommand;
-use FlexCMS\Runtime\Http\ContextRequestBoundaryMiddleware;
-use FlexCMS\Runtime\Topology\TopologyCompiler;
+use Flex\Outbox\DirtySet\RuntimePoisonedException;
+use Flex\Runtime\Bootstrap\OperationRuntimeBindings;
+use Flex\Runtime\Bootstrap\RuntimePlatformBindings;
+use Flex\Runtime\Console\CompileTopologyCommand;
+use Flex\Runtime\Http\ContextRequestBoundaryMiddleware;
+use Flex\Runtime\Topology\TopologyCompiler;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Console\Events\ScheduledTaskFinished;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;

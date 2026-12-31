@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Setup;
+namespace Flex\Setup;
 
 use Closure;
-use FlexCMS\Foundation\Context\Contracts\PhysicalBindingVerifier;
-use FlexCMS\Foundation\Context\Contracts\ScopeAuthority;
-use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Context\Contracts\PhysicalBindingVerifier;
+use Flex\Foundation\Context\Contracts\ScopeAuthority;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 

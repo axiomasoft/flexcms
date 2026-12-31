@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Editing;
+namespace Flex\Content\Editing;
 
-use FlexCMS\Content\Documents\ImageUse;
-use FlexCMS\Content\Documents\InternalLink;
-use FlexCMS\Content\Exceptions\ContentException;
+use Flex\Content\Documents\ImageUse;
+use Flex\Content\Documents\InternalLink;
+use Flex\Content\Exceptions\ContentException;
 
 /**
  * Validates field values strictly according to compiled block field schemas without coercion.

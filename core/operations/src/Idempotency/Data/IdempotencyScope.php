@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Idempotency\Data;
+namespace Flex\Operations\Idempotency\Data;
 
-use FlexCMS\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\DataScope;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

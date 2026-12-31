@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Site\Scopes;
+namespace Flex\Site\Scopes;
 
 use AzGuard\Kernel\Identity\AssignmentScopeRef;
 use AzGuard\Kernel\Identity\SubjectRef;
 use AzGuard\Scopes\Contracts\AssignmentScopeMembership;
-use FlexCMS\Identity\Models\StaffUser;
-use FlexCMS\Site\Models\Site;
+use Flex\Identity\Models\StaffUser;
+use Flex\Site\Models\Site;
 
 final readonly class SiteMembership implements AssignmentScopeMembership
 {

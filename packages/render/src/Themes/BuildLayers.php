@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Render\Themes;
+namespace Flex\Render\Themes;
 
 use DomainException;
-use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Render\Data\ThemeSelection;
-use FlexCMS\Render\Data\ViewLayers;
-use FlexCMS\Render\SiteContext;
+use Flex\Render\Data\BlockRegistry;
+use Flex\Render\Data\ThemeSelection;
+use Flex\Render\Data\ViewLayers;
+use Flex\Render\SiteContext;
 
 /**
  * Builds site- and release-bound view layers in order: studio, theme, parent, package.

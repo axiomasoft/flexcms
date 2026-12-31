@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Invocation;
+namespace Flex\Operations\Invocation;
 
 use Closure;
-use FlexCMS\Access\Access\Internal\PanelAccessChecker;
-use FlexCMS\Access\Contracts\AccessChecker;
-use FlexCMS\Access\Data\AccessDecision;
-use FlexCMS\Operations\Invocation\Data\OperationContext;
-use FlexCMS\Operations\Invocation\Enums\ExecutionMode;
+use Flex\Access\Access\Internal\PanelAccessChecker;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Access\Data\AccessDecision;
+use Flex\Operations\Invocation\Data\OperationContext;
+use Flex\Operations\Invocation\Enums\ExecutionMode;
 use InvalidArgumentException;
 
 /**

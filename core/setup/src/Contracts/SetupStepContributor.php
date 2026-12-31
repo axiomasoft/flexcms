@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Setup\Contracts;
+namespace Flex\Setup\Contracts;
 
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Setup\InstallPlan;
-use FlexCMS\Setup\VerifiedInstall;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Setup\InstallPlan;
+use Flex\Setup\VerifiedInstall;
 
 /**
  * Allows optional modules (e.g. Store) to contribute idempotent

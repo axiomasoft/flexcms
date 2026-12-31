@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Editing;
+namespace Flex\Content\Editing;
 
 use Closure;
-use FlexCMS\Access\Contracts\AccessChecker;
-use FlexCMS\Content\Documents\CollectReferences;
-use FlexCMS\Content\Documents\ReferenceEntry;
-use FlexCMS\Content\Documents\ReferenceSet;
-use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Content\Documents\CollectReferences;
+use Flex\Content\Documents\ReferenceEntry;
+use Flex\Content\Documents\ReferenceSet;
+use Flex\Content\Exceptions\ContentException;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Database\ConnectionInterface;
 use stdClass;
 

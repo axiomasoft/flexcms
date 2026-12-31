@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Http;
+namespace Flex\Runtime\Http;
 
-use FlexCMS\Outbox\Consumer\ConsumerDiagnosticsReader;
+use Flex\Outbox\Consumer\ConsumerDiagnosticsReader;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Http\JsonResponse;

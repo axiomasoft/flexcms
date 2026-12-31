@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Sdk\Access;
+namespace Flex\Sdk\Access;
 
 /**
  * Pluggable module/vertical permission contributor replacing the monolithic

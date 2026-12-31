@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Chat\Blocks\ChatWidget;
+namespace Flex\Chat\Blocks\ChatWidget;
 
 final class Definition
 {

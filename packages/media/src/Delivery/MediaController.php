@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Media\Delivery;
+namespace Flex\Media\Delivery;
 
-use FlexCMS\Access\Contracts\AccessChecker;
-use FlexCMS\Dam\Contracts\AssetConversionResolver;
-use FlexCMS\Dam\Contracts\AssetManager;
-use FlexCMS\Dam\Data\AssetConversionRecord;
-use FlexCMS\Dam\Data\AssetRecord;
-use FlexCMS\Dam\Enums\AssetVisibility;
-use FlexCMS\Dam\Security\SvgSanitizer;
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Dam\Contracts\AssetConversionResolver;
+use Flex\Dam\Contracts\AssetManager;
+use Flex\Dam\Data\AssetConversionRecord;
+use Flex\Dam\Data\AssetRecord;
+use Flex\Dam\Enums\AssetVisibility;
+use Flex\Dam\Security\SvgSanitizer;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 

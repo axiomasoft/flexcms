@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Chat;
+namespace Flex\Chat;
 
 use Chatom\Actors\Data\ActorRef;
 use Chatom\Channels\Data\ChannelId;
@@ -14,10 +14,10 @@ use Chatom\Spaces\Data\SpaceId;
 use Chatom\Spaces\Data\SpaceView;
 use Chatom\Support\Data\Page;
 use DomainException;
-use FlexCMS\Access\Contracts\AccessChecker;
-use FlexCMS\Chat\Contracts\ChatGateway;
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Chat\Contracts\ChatGateway;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Auth\Access\AuthorizationException;
 use InvalidArgumentException;
 

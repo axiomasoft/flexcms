@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Operations;
+namespace Flex\Runtime\Operations;
 
 /**
  * Transport channel through which an operation entered the OperationPipeline.

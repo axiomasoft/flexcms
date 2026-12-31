@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Routes;
+namespace Flex\Publication\Routes;
 
-use FlexCMS\Publication\Exceptions\PublicationException;
+use Flex\Publication\Exceptions\PublicationException;
 use Normalizer;
 
 /**

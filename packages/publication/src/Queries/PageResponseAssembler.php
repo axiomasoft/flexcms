@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Queries;
+namespace Flex\Publication\Queries;
 
-use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Content\Documents\GlobalBody;
-use FlexCMS\Content\Documents\InternalLink;
-use FlexCMS\Content\Documents\MenuBody;
-use FlexCMS\Content\Documents\NodeKind;
-use FlexCMS\Content\Documents\Placement;
-use FlexCMS\Content\Documents\RevisionKey;
-use FlexCMS\Content\Documents\SectionBody;
-use FlexCMS\Publication\BlockSnapshotRegistry;
-use FlexCMS\Publication\Contracts\BlockSnapshotProvider;
-use FlexCMS\Publication\Data\Manifest;
-use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Internal\ContentBridge;
-use FlexCMS\Publication\Routes\CompileRoutes;
-use FlexCMS\Render\Data\BlockPresentation;
-use FlexCMS\Render\Formatting\SafeRichTextRenderer;
+use Flex\Content\Contracts\DocumentRepository;
+use Flex\Content\Documents\GlobalBody;
+use Flex\Content\Documents\InternalLink;
+use Flex\Content\Documents\MenuBody;
+use Flex\Content\Documents\NodeKind;
+use Flex\Content\Documents\Placement;
+use Flex\Content\Documents\RevisionKey;
+use Flex\Content\Documents\SectionBody;
+use Flex\Publication\BlockSnapshotRegistry;
+use Flex\Publication\Contracts\BlockSnapshotProvider;
+use Flex\Publication\Data\Manifest;
+use Flex\Publication\Exceptions\PublicationException;
+use Flex\Publication\Internal\ContentBridge;
+use Flex\Publication\Routes\CompileRoutes;
+use Flex\Render\Data\BlockPresentation;
+use Flex\Render\Formatting\SafeRichTextRenderer;
 
 /**
  * Assembles ordered block DTOs, Blade BlockPresentations, entity maps, and

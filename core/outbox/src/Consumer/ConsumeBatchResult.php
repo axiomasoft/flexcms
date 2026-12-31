@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Consumer;
+namespace Flex\Outbox\Consumer;
 
 /**
  * Summary counts from a single FencedConsumer::consumeBatch() pass.

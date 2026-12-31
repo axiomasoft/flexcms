@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Intent;
+namespace Flex\Outbox\Intent;
 
 /**
  * Closed finite-state machine for 3-phase remote custody intents.

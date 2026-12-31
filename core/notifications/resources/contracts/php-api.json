@@ -2,7 +2,7 @@
     "schema": "php-api/1",
     "package": "flexcms/notifications",
     "symbols": {
-        "FlexCMS\\Notifications\\Delivery\\Contracts\\DeliveryExecution": {
+        "Flex\\Notifications\\Delivery\\Contracts\\DeliveryExecution": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -61,7 +61,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "FlexCMS\\Notifications\\Delivery\\Contracts\\NotificationChannelDriver": {
+        "Flex\\Notifications\\Delivery\\Contracts\\NotificationChannelDriver": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -80,7 +80,7 @@
                     "abstract": false,
                     "by_reference": false,
                     "parameters": [],
-                    "return": "FlexCMS\\Notifications\\Delivery\\Data\\ChannelDescriptor",
+                    "return": "Flex\\Notifications\\Delivery\\Data\\ChannelDescriptor",
                     "doc": []
                 },
                 "reconcile": {
@@ -92,7 +92,7 @@
                     "parameters": [
                         {
                             "name": "input",
-                            "type": "FlexCMS\\Notifications\\Delivery\\Data\\DeliveryInput",
+                            "type": "Flex\\Notifications\\Delivery\\Data\\DeliveryInput",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -100,7 +100,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Notifications\\Delivery\\Data\\DeliveryOutcome",
+                    "return": "Flex\\Notifications\\Delivery\\Data\\DeliveryOutcome",
                     "doc": []
                 },
                 "send": {
@@ -112,7 +112,7 @@
                     "parameters": [
                         {
                             "name": "input",
-                            "type": "FlexCMS\\Notifications\\Delivery\\Data\\DeliveryInput",
+                            "type": "Flex\\Notifications\\Delivery\\Data\\DeliveryInput",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -120,7 +120,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Notifications\\Delivery\\Data\\DeliveryOutcome",
+                    "return": "Flex\\Notifications\\Delivery\\Data\\DeliveryOutcome",
                     "doc": []
                 }
             },
@@ -130,7 +130,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "FlexCMS\\Notifications\\Delivery\\Contracts\\RecipientResolver": {
+        "Flex\\Notifications\\Delivery\\Contracts\\RecipientResolver": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -151,7 +151,7 @@
                     "parameters": [
                         {
                             "name": "context",
-                            "type": "FlexCMS\\Notifications\\Inbox\\Data\\NotificationContext",
+                            "type": "Flex\\Notifications\\Inbox\\Data\\NotificationContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -160,7 +160,7 @@
                         },
                         {
                             "name": "recipient",
-                            "type": "FlexCMS\\Notifications\\Delivery\\Data\\RecipientReference",
+                            "type": "Flex\\Notifications\\Delivery\\Data\\RecipientReference",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -177,7 +177,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "?FlexCMS\\Notifications\\Delivery\\Data\\DeliveryTarget",
+                    "return": "?Flex\\Notifications\\Delivery\\Data\\DeliveryTarget",
                     "doc": []
                 }
             },
@@ -187,7 +187,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "FlexCMS\\Notifications\\Delivery\\Data\\ChannelDescriptor": {
+        "Flex\\Notifications\\Delivery\\Data\\ChannelDescriptor": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -270,7 +270,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Notifications\\Delivery\\Data\\DeliveryClaim": {
+        "Flex\\Notifications\\Delivery\\Data\\DeliveryClaim": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -354,7 +354,7 @@
                         },
                         {
                             "name": "message",
-                            "type": "FlexCMS\\Foundation\\Data\\Data\\JsonDocument",
+                            "type": "Flex\\Foundation\\Data\\Data\\JsonDocument",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -399,7 +399,7 @@
                         },
                         {
                             "name": "scope",
-                            "type": "FlexCMS\\Foundation\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -408,7 +408,7 @@
                         },
                         {
                             "name": "proof",
-                            "type": "FlexCMS\\Foundation\\Context\\Data\\StoredWorkProof",
+                            "type": "Flex\\Foundation\\Context\\Data\\StoredWorkProof",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -461,7 +461,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Notifications\\Delivery\\Data\\DeliveryInput": {
+        "Flex\\Notifications\\Delivery\\Data\\DeliveryInput": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -500,7 +500,7 @@
                         },
                         {
                             "name": "target",
-                            "type": "FlexCMS\\Notifications\\Delivery\\Data\\DeliveryTarget",
+                            "type": "Flex\\Notifications\\Delivery\\Data\\DeliveryTarget",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -509,7 +509,7 @@
                         },
                         {
                             "name": "message",
-                            "type": "FlexCMS\\Foundation\\Data\\Data\\JsonDocument",
+                            "type": "Flex\\Foundation\\Data\\Data\\JsonDocument",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -518,7 +518,7 @@
                         },
                         {
                             "name": "context",
-                            "type": "FlexCMS\\Notifications\\Inbox\\Data\\NotificationContext",
+                            "type": "Flex\\Notifications\\Inbox\\Data\\NotificationContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -571,7 +571,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Notifications\\Delivery\\Data\\DeliveryOutcome": {
+        "Flex\\Notifications\\Delivery\\Data\\DeliveryOutcome": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -592,7 +592,7 @@
                     "parameters": [
                         {
                             "name": "kind",
-                            "type": "FlexCMS\\Notifications\\Delivery\\Enums\\DeliveryOutcomeKind",
+                            "type": "Flex\\Notifications\\Delivery\\Enums\\DeliveryOutcomeKind",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -645,7 +645,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Notifications\\Delivery\\Data\\DeliveryTarget": {
+        "Flex\\Notifications\\Delivery\\Data\\DeliveryTarget": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -692,7 +692,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Notifications\\Delivery\\Data\\RecipientReference": {
+        "Flex\\Notifications\\Delivery\\Data\\RecipientReference": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -739,7 +739,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Notifications\\Delivery\\Enums\\DeliveryOutcomeKind": {
+        "Flex\\Notifications\\Delivery\\Enums\\DeliveryOutcomeKind": {
             "kind": "enum",
             "layer": "api",
             "since": "2.0.0",
@@ -777,7 +777,7 @@
                 }
             ]
         },
-        "FlexCMS\\Notifications\\Delivery\\Laravel\\DeliveryPortBindings": {
+        "Flex\\Notifications\\Delivery\\Laravel\\DeliveryPortBindings": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -816,7 +816,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "FlexCMS\\Notifications\\Digest\\Contracts\\DigestBuilder": {
+        "Flex\\Notifications\\Digest\\Contracts\\DigestBuilder": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -837,7 +837,7 @@
                     "parameters": [
                         {
                             "name": "context",
-                            "type": "FlexCMS\\Notifications\\Inbox\\Data\\NotificationContext",
+                            "type": "Flex\\Notifications\\Inbox\\Data\\NotificationContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -846,7 +846,7 @@
                         },
                         {
                             "name": "window",
-                            "type": "FlexCMS\\Notifications\\Digest\\Data\\DigestWindow",
+                            "type": "Flex\\Notifications\\Digest\\Data\\DigestWindow",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -854,7 +854,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "?FlexCMS\\Notifications\\Digest\\Data\\DigestRef",
+                    "return": "?Flex\\Notifications\\Digest\\Data\\DigestRef",
                     "doc": []
                 }
             },
@@ -864,7 +864,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "FlexCMS\\Notifications\\Digest\\Data\\DigestRef": {
+        "Flex\\Notifications\\Digest\\Data\\DigestRef": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -894,7 +894,7 @@
                         },
                         {
                             "name": "recipient",
-                            "type": "FlexCMS\\Notifications\\Delivery\\Data\\RecipientReference",
+                            "type": "Flex\\Notifications\\Delivery\\Data\\RecipientReference",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -903,7 +903,7 @@
                         },
                         {
                             "name": "window",
-                            "type": "FlexCMS\\Notifications\\Digest\\Data\\DigestWindow",
+                            "type": "Flex\\Notifications\\Digest\\Data\\DigestWindow",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -929,7 +929,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Notifications\\Digest\\Data\\DigestWindow": {
+        "Flex\\Notifications\\Digest\\Data\\DigestWindow": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -985,7 +985,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Notifications\\Errors\\Enums\\NotificationsErrorCode": {
+        "Flex\\Notifications\\Errors\\Enums\\NotificationsErrorCode": {
             "kind": "enum",
             "layer": "api",
             "since": "1.0",
@@ -1024,7 +1024,7 @@
                 }
             ]
         },
-        "FlexCMS\\Notifications\\Inbox\\Contracts\\NotificationCenter": {
+        "Flex\\Notifications\\Inbox\\Contracts\\NotificationCenter": {
             "kind": "interface",
             "layer": "api",
             "since": "1.0",
@@ -1045,7 +1045,7 @@
                     "parameters": [
                         {
                             "name": "context",
-                            "type": "FlexCMS\\Notifications\\Inbox\\Data\\NotificationContext",
+                            "type": "Flex\\Notifications\\Inbox\\Data\\NotificationContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1062,7 +1062,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Notifications\\Inbox\\Data\\CancelResult",
+                    "return": "Flex\\Notifications\\Inbox\\Data\\CancelResult",
                     "doc": []
                 },
                 "inbox": {
@@ -1074,7 +1074,7 @@
                     "parameters": [
                         {
                             "name": "context",
-                            "type": "FlexCMS\\Notifications\\Inbox\\Data\\NotificationContext",
+                            "type": "Flex\\Notifications\\Inbox\\Data\\NotificationContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1083,7 +1083,7 @@
                         },
                         {
                             "name": "query",
-                            "type": "FlexCMS\\Notifications\\Inbox\\Data\\InboxQuery",
+                            "type": "Flex\\Notifications\\Inbox\\Data\\InboxQuery",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1091,7 +1091,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Notifications\\Inbox\\Data\\InboxPage",
+                    "return": "Flex\\Notifications\\Inbox\\Data\\InboxPage",
                     "doc": []
                 },
                 "markRead": {
@@ -1103,7 +1103,7 @@
                     "parameters": [
                         {
                             "name": "context",
-                            "type": "FlexCMS\\Notifications\\Inbox\\Data\\NotificationContext",
+                            "type": "Flex\\Notifications\\Inbox\\Data\\NotificationContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1132,7 +1132,7 @@
                     "parameters": [
                         {
                             "name": "context",
-                            "type": "FlexCMS\\Notifications\\Inbox\\Data\\NotificationContext",
+                            "type": "Flex\\Notifications\\Inbox\\Data\\NotificationContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1141,7 +1141,7 @@
                         },
                         {
                             "name": "input",
-                            "type": "FlexCMS\\Notifications\\Inbox\\Data\\NotificationInput",
+                            "type": "Flex\\Notifications\\Inbox\\Data\\NotificationInput",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1149,7 +1149,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Notifications\\Inbox\\Data\\NotificationRef",
+                    "return": "Flex\\Notifications\\Inbox\\Data\\NotificationRef",
                     "doc": []
                 },
                 "unreadCount": {
@@ -1161,7 +1161,7 @@
                     "parameters": [
                         {
                             "name": "context",
-                            "type": "FlexCMS\\Notifications\\Inbox\\Data\\NotificationContext",
+                            "type": "Flex\\Notifications\\Inbox\\Data\\NotificationContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1169,7 +1169,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Notifications\\Inbox\\Data\\UnreadCount",
+                    "return": "Flex\\Notifications\\Inbox\\Data\\UnreadCount",
                     "doc": []
                 }
             },
@@ -1178,7 +1178,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Notifications\\Inbox\\Contracts\\NotificationPolicy": {
+        "Flex\\Notifications\\Inbox\\Contracts\\NotificationPolicy": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -1199,7 +1199,7 @@
                     "parameters": [
                         {
                             "name": "context",
-                            "type": "FlexCMS\\Notifications\\Inbox\\Data\\NotificationContext",
+                            "type": "Flex\\Notifications\\Inbox\\Data\\NotificationContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1208,7 +1208,7 @@
                         },
                         {
                             "name": "action",
-                            "type": "FlexCMS\\Notifications\\Inbox\\Data\\NotificationAction",
+                            "type": "Flex\\Notifications\\Inbox\\Data\\NotificationAction",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1217,7 +1217,7 @@
                         },
                         {
                             "name": "subject",
-                            "type": "FlexCMS\\Notifications\\Inbox\\Data\\NotificationSubject",
+                            "type": "Flex\\Notifications\\Inbox\\Data\\NotificationSubject",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1235,7 +1235,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "FlexCMS\\Notifications\\Inbox\\Data\\CancelResult": {
+        "Flex\\Notifications\\Inbox\\Data\\CancelResult": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1282,7 +1282,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Notifications\\Inbox\\Data\\EntityReference": {
+        "Flex\\Notifications\\Inbox\\Data\\EntityReference": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1329,7 +1329,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Notifications\\Inbox\\Data\\InboxPage": {
+        "Flex\\Notifications\\Inbox\\Data\\InboxPage": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -1376,7 +1376,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Notifications\\Inbox\\Data\\InboxQuery": {
+        "Flex\\Notifications\\Inbox\\Data\\InboxQuery": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1423,7 +1423,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Notifications\\Inbox\\Data\\NotificationAction": {
+        "Flex\\Notifications\\Inbox\\Data\\NotificationAction": {
             "kind": "enum",
             "layer": "api",
             "since": "1.0",
@@ -1457,7 +1457,7 @@
                 }
             ]
         },
-        "FlexCMS\\Notifications\\Inbox\\Data\\NotificationContext": {
+        "Flex\\Notifications\\Inbox\\Data\\NotificationContext": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1478,7 +1478,7 @@
                     "parameters": [
                         {
                             "name": "tenant",
-                            "type": "FlexCMS\\Foundation\\Context\\Data\\TenantContext",
+                            "type": "Flex\\Foundation\\Context\\Data\\TenantContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1513,7 +1513,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Notifications\\Inbox\\Data\\NotificationInput": {
+        "Flex\\Notifications\\Inbox\\Data\\NotificationInput": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1552,7 +1552,7 @@
                         },
                         {
                             "name": "recipient",
-                            "type": "FlexCMS\\Notifications\\Delivery\\Data\\RecipientReference",
+                            "type": "Flex\\Notifications\\Delivery\\Data\\RecipientReference",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1570,7 +1570,7 @@
                         },
                         {
                             "name": "payload",
-                            "type": "FlexCMS\\Foundation\\Data\\Data\\JsonDocument",
+                            "type": "Flex\\Foundation\\Data\\Data\\JsonDocument",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1579,7 +1579,7 @@
                         },
                         {
                             "name": "related",
-                            "type": "?FlexCMS\\Notifications\\Inbox\\Data\\EntityReference",
+                            "type": "?Flex\\Notifications\\Inbox\\Data\\EntityReference",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1614,7 +1614,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Notifications\\Inbox\\Data\\NotificationRef": {
+        "Flex\\Notifications\\Inbox\\Data\\NotificationRef": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1644,7 +1644,7 @@
                         },
                         {
                             "name": "recipient",
-                            "type": "FlexCMS\\Notifications\\Delivery\\Data\\RecipientReference",
+                            "type": "Flex\\Notifications\\Delivery\\Data\\RecipientReference",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1689,7 +1689,7 @@
                         },
                         {
                             "name": "related",
-                            "type": "?FlexCMS\\Notifications\\Inbox\\Data\\EntityReference",
+                            "type": "?Flex\\Notifications\\Inbox\\Data\\EntityReference",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1706,7 +1706,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Notifications\\Inbox\\Data\\NotificationSubject": {
+        "Flex\\Notifications\\Inbox\\Data\\NotificationSubject": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1736,7 +1736,7 @@
                         },
                         {
                             "name": "recipient",
-                            "type": "FlexCMS\\Notifications\\Delivery\\Data\\RecipientReference",
+                            "type": "Flex\\Notifications\\Delivery\\Data\\RecipientReference",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1745,7 +1745,7 @@
                         },
                         {
                             "name": "related",
-                            "type": "?FlexCMS\\Notifications\\Inbox\\Data\\EntityReference",
+                            "type": "?Flex\\Notifications\\Inbox\\Data\\EntityReference",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1762,7 +1762,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Notifications\\Inbox\\Data\\UnreadCount": {
+        "Flex\\Notifications\\Inbox\\Data\\UnreadCount": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -1841,7 +1841,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Notifications\\Inbox\\Exceptions\\NotificationAccessDenied": {
+        "Flex\\Notifications\\Inbox\\Exceptions\\NotificationAccessDenied": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -1872,7 +1872,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "FlexCMS\\Notifications\\Inbox\\Exceptions\\NotificationOperationConflict": {
+        "Flex\\Notifications\\Inbox\\Exceptions\\NotificationOperationConflict": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -1903,7 +1903,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "FlexCMS\\Notifications\\Laravel\\NotificationsBindingsRegistrar": {
+        "Flex\\Notifications\\Laravel\\NotificationsBindingsRegistrar": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -1964,7 +1964,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "FlexCMS\\Notifications\\Laravel\\NotificationsDigestRegistrar": {
+        "Flex\\Notifications\\Laravel\\NotificationsDigestRegistrar": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -2025,7 +2025,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "FlexCMS\\Notifications\\NotificationsModule": {
+        "Flex\\Notifications\\NotificationsModule": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -2080,7 +2080,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "FlexCMS\\Notifications\\NotificationsServiceProvider": {
+        "Flex\\Notifications\\NotificationsServiceProvider": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -2121,7 +2121,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "FlexCMS\\Notifications\\Preferences\\Contracts\\PreferenceRepository": {
+        "Flex\\Notifications\\Preferences\\Contracts\\PreferenceRepository": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -2142,7 +2142,7 @@
                     "parameters": [
                         {
                             "name": "context",
-                            "type": "FlexCMS\\Notifications\\Inbox\\Data\\NotificationContext",
+                            "type": "Flex\\Notifications\\Inbox\\Data\\NotificationContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2159,7 +2159,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Notifications\\Preferences\\Data\\NotificationPreference",
+                    "return": "Flex\\Notifications\\Preferences\\Data\\NotificationPreference",
                     "doc": []
                 },
                 "set": {
@@ -2171,7 +2171,7 @@
                     "parameters": [
                         {
                             "name": "context",
-                            "type": "FlexCMS\\Notifications\\Inbox\\Data\\NotificationContext",
+                            "type": "Flex\\Notifications\\Inbox\\Data\\NotificationContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2180,7 +2180,7 @@
                         },
                         {
                             "name": "input",
-                            "type": "FlexCMS\\Notifications\\Preferences\\Data\\PreferenceInput",
+                            "type": "Flex\\Notifications\\Preferences\\Data\\PreferenceInput",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2188,7 +2188,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Notifications\\Preferences\\Data\\NotificationPreference",
+                    "return": "Flex\\Notifications\\Preferences\\Data\\NotificationPreference",
                     "doc": []
                 }
             },
@@ -2198,7 +2198,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "FlexCMS\\Notifications\\Preferences\\Data\\NotificationPreference": {
+        "Flex\\Notifications\\Preferences\\Data\\NotificationPreference": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -2254,7 +2254,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Notifications\\Preferences\\Data\\PreferenceInput": {
+        "Flex\\Notifications\\Preferences\\Data\\PreferenceInput": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Intl;
+namespace Flex\Intl;
 
-use FlexCMS\Intl\Internal\IntlSchemaSets;
+use Flex\Intl\Internal\IntlSchemaSets;
 use Override;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

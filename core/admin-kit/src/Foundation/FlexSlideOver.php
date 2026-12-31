@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\AdminKit\Foundation;
+namespace Flex\AdminKit\Foundation;
 
 use Closure;
 use Filament\Actions\Action;

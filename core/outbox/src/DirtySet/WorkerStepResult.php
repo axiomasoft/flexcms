@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\DirtySet;
+namespace Flex\Outbox\DirtySet;
 
 /**
  * Single iteration result of FaultIsolatedWorkerLoop::runOnce().

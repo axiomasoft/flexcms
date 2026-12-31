@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Panels\Concerns;
+namespace Flex\Panels\Concerns;
 
-use FlexCMS\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Registry\PanelContributionRegistry;
 
 /**
  * Dynamically hides navigation items when the owning module's required feature flag is disabled,

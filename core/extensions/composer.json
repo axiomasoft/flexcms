@@ -18,18 +18,18 @@
     },
     "autoload": {
         "psr-4": {
-            "FlexCMS\\Extensions\\": "src/",
-            "FlexCMS\\Extensions\\Blocks\\": "blocks/"
+            "Flex\\Extensions\\": "src/",
+            "Flex\\Extensions\\Blocks\\": "blocks/"
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "FlexCMS\\Extensions\\ExtensionsServiceProvider"
+                "Flex\\Extensions\\ExtensionsServiceProvider"
             ]
         },
         "packman": {
-            "module": "FlexCMS\\Extensions\\ExtensionsModule"
+            "module": "Flex\\Extensions\\ExtensionsModule"
         },
         "flexcms": {
             "layer": "platform"

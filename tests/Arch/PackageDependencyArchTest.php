@@ -77,7 +77,8 @@ final class PackageDependencyArchTest extends TestCase
     /** @var list<string> */
     private const array FORBIDDEN_VENDOR_PREFIXES = [
         'Core'.'X\\',
-        'FlexCMS\\',
+        'Flex\\',
+        'Flex'.'CMS\\',
         'FlexStore\\',
         'FlexChat\\',
         'FlexCrm\\',
@@ -134,12 +135,12 @@ final class PackageDependencyArchTest extends TestCase
                     $fqcn = $nameNode->toString();
                     $line = $nameNode->getStartLine();
 
-                    if ($sourceLayer === 'cms' && $pkgDirName === 'extensions' && str_starts_with($fqcn, 'FlexCMS\\Publication\\')) {
+                    if ($sourceLayer === 'cms' && $pkgDirName === 'extensions' && str_starts_with($fqcn, 'Flex\\Publication\\')) {
                         $extensionsToPublicationViolations[] = "{$rel}:{$line} -> {$fqcn}";
                     }
 
                     if ($sourceLayer === 'cms' && $pkgDirName === 'blocks') {
-                        foreach (['FlexCMS\\Publication\\', 'FlexCMS\\Content\\', 'FlexCMS\\Render\\', 'FlexStore\\', 'Commerz\\', 'FlexChat\\', 'FlexCrm\\'] as $forbiddenBlockPrefix) {
+                        foreach (['Flex\\Publication\\', 'Flex\\Content\\', 'Flex\\Render\\', 'FlexStore\\', 'Commerz\\', 'FlexChat\\', 'FlexCrm\\'] as $forbiddenBlockPrefix) {
                             if (str_starts_with($fqcn, $forbiddenBlockPrefix)) {
                                 $blocksIsolationViolations[] = "{$rel}:{$line} -> {$fqcn}";
                             }
@@ -224,28 +225,28 @@ final class PackageDependencyArchTest extends TestCase
         $finder = new NodeFinder;
 
         $prefixMap = [
-            'FlexCMS\\Foundation\\' => ['name' => 'flexcms/foundation', 'relDir' => 'core/foundation', 'layer' => 'foundation'],
-            'FlexCMS\\Panels\\' => ['name' => 'flexcms/panels', 'relDir' => 'core/panels', 'layer' => 'platform'],
-            'FlexCMS\\Seo\\' => ['name' => 'flexcms/seo', 'relDir' => 'packages/seo', 'layer' => 'cms'],
-            'FlexCMS\\Content\\' => ['name' => 'flexcms/content', 'relDir' => 'packages/content', 'layer' => 'cms'],
+            'Flex\\Foundation\\' => ['name' => 'flexcms/foundation', 'relDir' => 'core/foundation', 'layer' => 'foundation'],
+            'Flex\\Panels\\' => ['name' => 'flexcms/panels', 'relDir' => 'core/panels', 'layer' => 'platform'],
+            'Flex\\Seo\\' => ['name' => 'flexcms/seo', 'relDir' => 'packages/seo', 'layer' => 'cms'],
+            'Flex\\Content\\' => ['name' => 'flexcms/content', 'relDir' => 'packages/content', 'layer' => 'cms'],
         ];
 
-        // 1. Platform importing a newly declared CMS package (FlexCMS\Seo) must FAIL automatically.
-        $platformBad = "<?php\nuse FlexCMS\\Seo\\MetaTag;\nfinal class Bad { public function x(): void { new \\FlexCMS\\Seo\\MetaTag(); } }\n";
+        // 1. Platform importing a newly declared CMS package (Flex\Seo) must FAIL automatically.
+        $platformBad = "<?php\nuse Flex\\Seo\\MetaTag;\nfinal class Bad { public function x(): void { new \\Flex\\Seo\\MetaTag(); } }\n";
         self::assertNotEmpty(
             self::findLayerViolations($parser, $finder, $platformBad, 'core/panels/src/Bad.php', 'flexcms/panels', 'platform', $prefixMap),
-            'Dynamic layer guard must reject platform -> cms (including new FlexCMS\\Seo package).',
+            'Dynamic layer guard must reject platform -> cms (including new Flex\\Seo package).',
         );
 
-        // 2. Foundation importing platform (FlexCMS\Panels) must FAIL automatically.
-        $foundationBad = "<?php\nuse FlexCMS\\Panels\\Registry;\nfinal class Bad { public function x(): void { new \\FlexCMS\\Panels\\Registry(); } }\n";
+        // 2. Foundation importing platform (Flex\Panels) must FAIL automatically.
+        $foundationBad = "<?php\nuse Flex\\Panels\\Registry;\nfinal class Bad { public function x(): void { new \\Flex\\Panels\\Registry(); } }\n";
         self::assertNotEmpty(
             self::findLayerViolations($parser, $finder, $foundationBad, 'core/foundation/src/Bad.php', 'flexcms/foundation', 'foundation', $prefixMap),
             'Dynamic layer guard must reject foundation -> platform.',
         );
 
         // 3. Platform importing foundation is ALLOWED.
-        $platformOk = "<?php\nuse FlexCMS\\Foundation\\Context\\ExecutionContext;\nfinal class Good { public function x(): void { new \\FlexCMS\\Foundation\\Context\\ExecutionContext(); } }\n";
+        $platformOk = "<?php\nuse Flex\\Foundation\\Context\\ExecutionContext;\nfinal class Good { public function x(): void { new \\Flex\\Foundation\\Context\\ExecutionContext(); } }\n";
         self::assertSame(
             [],
             self::findLayerViolations($parser, $finder, $platformOk, 'core/panels/src/Good.php', 'flexcms/panels', 'platform', $prefixMap),
@@ -286,7 +287,7 @@ final class PackageDependencyArchTest extends TestCase
         }
 
         self::assertGreaterThan(0, $scannedDirs, 'Expected read-only vendor source directories to be scanned.');
-        self::assertSame([], array_values(array_unique($violations)), 'extra/vendors/* must not import legacy Core'.'X\\*, FlexCMS\\*, FlexStore\\*, FlexChat\\*, FlexCrm\\*, or App\\*.');
+        self::assertSame([], array_values(array_unique($violations)), 'extra/vendors/* must not import legacy Core'.'X\\*, Flex\\*, FlexStore\\*, FlexChat\\*, FlexCrm\\*, or App\\*.');
     }
 
     public function test_migrate_removed_and_chat_package_is_isolated_from_extracted_and_site(): void
@@ -302,7 +303,7 @@ final class PackageDependencyArchTest extends TestCase
 
         $parser = (new ParserFactory)->createForNewestSupportedVersion();
         $finder = new NodeFinder;
-        $forbidden = ['FlexStore\\', 'Commerz\\', 'FlexChat\\', 'FlexCMS\\Site\\'];
+        $forbidden = ['FlexStore\\', 'Commerz\\', 'FlexChat\\', 'Flex\\Site\\'];
         $violations = [];
         $files = self::phpFiles($src);
         self::assertNotEmpty($files);
@@ -313,7 +314,7 @@ final class PackageDependencyArchTest extends TestCase
             array_push($violations, ...self::findForbiddenImports($parser, $finder, $source, $rel, $forbidden));
         }
 
-        self::assertSame([], array_values(array_unique($violations)), 'packages/chat must never import FlexStore\\*, Commerz\\*, FlexChat\\*, or FlexCMS\\Site\\*.');
+        self::assertSame([], array_values(array_unique($violations)), 'packages/chat must never import FlexStore\\*, Commerz\\*, FlexChat\\*, or Flex\\Site\\*.');
     }
 
     public function test_bundle_package_has_zero_import_export_and_migrate_imports(): void
@@ -324,7 +325,7 @@ final class PackageDependencyArchTest extends TestCase
 
         $parser = (new ParserFactory)->createForNewestSupportedVersion();
         $finder = new NodeFinder;
-        $forbidden = ['FlexCMS\\ImportExport\\', 'FlexCMS\\Migrate\\'];
+        $forbidden = ['Flex\\ImportExport\\', 'Flex\\Migrate\\'];
         $violations = [];
         $files = self::phpFiles($src);
         self::assertNotEmpty($files);
@@ -335,7 +336,7 @@ final class PackageDependencyArchTest extends TestCase
             array_push($violations, ...self::findForbiddenImports($parser, $finder, $source, $rel, $forbidden));
         }
 
-        self::assertSame([], array_values(array_unique($violations)), 'packages/bundle must never import FlexCMS\\ImportExport\\* or FlexCMS\\Migrate\\*.');
+        self::assertSame([], array_values(array_unique($violations)), 'packages/bundle must never import Flex\\ImportExport\\* or Flex\\Migrate\\*.');
     }
 
     /**

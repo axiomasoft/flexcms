@@ -11,9 +11,15 @@ COMPOSE_FILE="${REPO_DIR}/docker-compose.test.yml"
 
 mkdir -p "${COMPOSER_CACHE}"
 
+if docker info -f '{{.SecurityOptions}}' 2>/dev/null | grep -q 'rootless'; then
+    CONTAINER_USER="0:0"
+else
+    CONTAINER_USER="$(id -u):$(id -g)"
+fi
+
 docker_exec() {
     docker run --rm \
-        --user "$(id -u):$(id -g)" \
+        --user "${CONTAINER_USER}" \
         --network host \
         -e HOME=/tmp \
         -e COMPOSER_HOME=/tmp/composer-cache \

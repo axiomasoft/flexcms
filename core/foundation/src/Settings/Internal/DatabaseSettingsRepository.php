@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Settings\Internal;
+namespace Flex\Foundation\Settings\Internal;
 
-use FlexCMS\Foundation\Data\Data\JsonDocument;
-use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
-use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
-use FlexCMS\Foundation\Settings\Contracts\SettingsRepository;
-use FlexCMS\Foundation\Settings\Data\SettingsScope;
-use FlexCMS\Foundation\Settings\Enums\SettingScope;
-use FlexCMS\Foundation\Settings\Events\SettingChanged;
-use FlexCMS\Foundation\Settings\Exceptions\SettingValueTooLargeException;
-use FlexCMS\Foundation\Settings\Exceptions\UnsupportedScopeException;
-use FlexCMS\Foundation\Settings\Internal\Models\Setting;
+use Flex\Foundation\Data\Data\JsonDocument;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Foundation\Settings\Contracts\SettingsRepository;
+use Flex\Foundation\Settings\Data\SettingsScope;
+use Flex\Foundation\Settings\Enums\SettingScope;
+use Flex\Foundation\Settings\Events\SettingChanged;
+use Flex\Foundation\Settings\Exceptions\SettingValueTooLargeException;
+use Flex\Foundation\Settings\Exceptions\UnsupportedScopeException;
+use Flex\Foundation\Settings\Internal\Models\Setting;
 use Illuminate\Contracts\Encryption\StringEncrypter;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\Connection;

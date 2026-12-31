@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Identity\Internal\Models;
+namespace Flex\Tenancy\Identity\Internal\Models;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
@@ -10,7 +10,7 @@ use Packman\Attributes\Internal;
 
 /**
  * Tenant-DB projection of `root_identities` onto canonical `core/identity` `users`.
- * Cannot extend `FlexCMS\Foundation\Database\Laravel\BaseModel`: `id` is external
+ * Cannot extend `Flex\Foundation\Database\Laravel\BaseModel`: `id` is external
  * (= root_identities.id, no generated default).
  *
  * @property string $id

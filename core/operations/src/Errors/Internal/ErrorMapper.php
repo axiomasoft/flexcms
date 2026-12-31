@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Errors\Internal;
+namespace Flex\Operations\Errors\Internal;
 
-use FlexCMS\Foundation\Context\Exceptions\CentralContextException;
-use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
-use FlexCMS\Foundation\Errors\Enums\CoreErrorCode;
-use FlexCMS\Operations\Errors\Contracts\ErrorMapping;
-use FlexCMS\Operations\Errors\Enums\OperationsErrorCode;
-use FlexCMS\Operations\Errors\Exceptions\ApiError;
+use Flex\Foundation\Context\Exceptions\CentralContextException;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Errors\Enums\CoreErrorCode;
+use Flex\Operations\Errors\Contracts\ErrorMapping;
+use Flex\Operations\Errors\Enums\OperationsErrorCode;
+use Flex\Operations\Errors\Exceptions\ApiError;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Debug\ExceptionHandler;

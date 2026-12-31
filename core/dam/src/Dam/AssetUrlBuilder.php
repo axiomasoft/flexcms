@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Dam;
+namespace Flex\Dam\Dam;
 
-use FlexCMS\Dam\Data\AssetRecord;
-use FlexCMS\Dam\Data\TransformSpec;
-use FlexCMS\Dam\Enums\AssetVisibility;
+use Flex\Dam\Data\AssetRecord;
+use Flex\Dam\Data\TransformSpec;
+use Flex\Dam\Enums\AssetVisibility;
 use InvalidArgumentException;
 
 /**

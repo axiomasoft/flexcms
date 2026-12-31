@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\DirtySet;
+namespace Flex\Outbox\DirtySet;
 
 use Closure;
-use FlexCMS\Outbox\Consumer\EqualJitterBackoff;
+use Flex\Outbox\Consumer\EqualJitterBackoff;
 use InvalidArgumentException;
 
 /**

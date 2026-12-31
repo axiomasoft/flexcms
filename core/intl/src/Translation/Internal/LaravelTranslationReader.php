@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Intl\Translation\Internal;
+namespace Flex\Intl\Translation\Internal;
 
-use FlexCMS\Intl\Locale\Data\LocaleResolution;
-use FlexCMS\Intl\Territory\Exceptions\SchemaMismatchException;
-use FlexCMS\Intl\Translation\Contracts\TranslationReader;
-use FlexCMS\Intl\Translation\Data\LocalizedText;
-use FlexCMS\Intl\Translation\Data\TranslationResult;
+use Flex\Intl\Locale\Data\LocaleResolution;
+use Flex\Intl\Territory\Exceptions\SchemaMismatchException;
+use Flex\Intl\Translation\Contracts\TranslationReader;
+use Flex\Intl\Translation\Data\LocalizedText;
+use Flex\Intl\Translation\Data\TranslationResult;
 use Illuminate\Contracts\Translation\Translator;
 use Override;
 use Packman\Attributes\Internal;

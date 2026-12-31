@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Query\Contracts;
+namespace Flex\Search\Query\Contracts;
 
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\EntityHandle;
-use FlexCMS\Search\Index\Data\IndexTarget;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Search\Index\Data\IndexTarget;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

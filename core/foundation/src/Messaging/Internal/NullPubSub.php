@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Messaging\Internal;
+namespace Flex\Foundation\Messaging\Internal;
 
 use Closure;
-use FlexCMS\Foundation\Messaging\Contracts\PubSub;
+use Flex\Foundation\Messaging\Contracts\PubSub;
 use Override;
 use Packman\Attributes\Internal;
 

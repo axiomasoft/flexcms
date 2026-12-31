@@ -2,25 +2,25 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Laravel;
+namespace Flex\Operations\Laravel;
 
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Context\Contracts\DataScopeFactory;
-use FlexCMS\Foundation\Foundation\Contracts\ReferenceAdmission;
-use FlexCMS\Operations\Authorization\Contracts\ClientScopeAuthorizer;
-use FlexCMS\Operations\Authorization\Contracts\OperationAuthorizer;
-use FlexCMS\Operations\Authorization\Contracts\OperationFieldAuthorizer;
-use FlexCMS\Operations\Authorization\Contracts\OperationResourceAuthorizer;
-use FlexCMS\Operations\Authorization\Contracts\ReplayAuthorizer;
-use FlexCMS\Operations\Bulk\Laravel\BulkSubmitGateway;
-use FlexCMS\Operations\Bulk\Laravel\SubmitBulkOperation;
-use FlexCMS\Operations\Cost\Contracts\BudgetExecution;
-use FlexCMS\Operations\Errors\Internal\ErrorMapper;
-use FlexCMS\Operations\Idempotency\Contracts\IdempotencyStore;
-use FlexCMS\Operations\Idempotency\Internal\IdempotentOperationInvoker;
-use FlexCMS\Operations\Invocation\Contracts\OperationInvoker;
-use FlexCMS\Operations\Invocation\Data\OperationInvocation;
-use FlexCMS\Operations\Invocation\Internal\OperationInput;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Contracts\DataScopeFactory;
+use Flex\Foundation\Foundation\Contracts\ReferenceAdmission;
+use Flex\Operations\Authorization\Contracts\ClientScopeAuthorizer;
+use Flex\Operations\Authorization\Contracts\OperationAuthorizer;
+use Flex\Operations\Authorization\Contracts\OperationFieldAuthorizer;
+use Flex\Operations\Authorization\Contracts\OperationResourceAuthorizer;
+use Flex\Operations\Authorization\Contracts\ReplayAuthorizer;
+use Flex\Operations\Bulk\Laravel\BulkSubmitGateway;
+use Flex\Operations\Bulk\Laravel\SubmitBulkOperation;
+use Flex\Operations\Cost\Contracts\BudgetExecution;
+use Flex\Operations\Errors\Internal\ErrorMapper;
+use Flex\Operations\Idempotency\Contracts\IdempotencyStore;
+use Flex\Operations\Idempotency\Internal\IdempotentOperationInvoker;
+use Flex\Operations\Invocation\Contracts\OperationInvoker;
+use Flex\Operations\Invocation\Data\OperationInvocation;
+use Flex\Operations\Invocation\Internal\OperationInput;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Connection;
 use LogicException;

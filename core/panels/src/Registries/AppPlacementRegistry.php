@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Panels\Registries;
+namespace Flex\Panels\Registries;
 
-use FlexCMS\Foundation\Modules\Data\CompiledModules;
-use FlexCMS\Sdk\Placements\AppPlacementDescriptor;
-use FlexCMS\Sdk\Placements\PlacementSlot;
-use FlexCMS\Sdk\Placements\PlacementSurfaceMode;
+use Flex\Foundation\Modules\Data\CompiledModules;
+use Flex\Sdk\Placements\AppPlacementDescriptor;
+use Flex\Sdk\Placements\PlacementSlot;
+use Flex\Sdk\Placements\PlacementSurfaceMode;
 use InvalidArgumentException;
 use JsonException;
 

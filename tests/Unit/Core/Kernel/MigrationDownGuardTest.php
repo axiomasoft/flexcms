@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Core\Kernel;
 
-use FlexCMS\Kernel\Database\MigrationDownGuard;
-use FlexCMS\Kernel\Database\MigrationDownGuardConfig;
-use FlexCMS\Kernel\Database\UnsafeMigrationDownException;
+use Flex\Kernel\Database\MigrationDownGuard;
+use Flex\Kernel\Database\MigrationDownGuardConfig;
+use Flex\Kernel\Database\UnsafeMigrationDownException;
 use PHPUnit\Framework\TestCase;
 use Tests\Unit\Core\Kernel\Support\FakePgConnection;
 

@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Webhooks\Internal;
+namespace Flex\Webhooks\Internal;
 
 use DateTimeImmutable;
 use DateTimeInterface;
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
-use FlexCMS\Operations\Errors\Enums\OperationsErrorCode;
-use FlexCMS\Operations\Errors\Exceptions\ApiError;
-use FlexCMS\Operations\Validation\Laravel\JsonCanonical;
-use FlexCMS\Webhooks\Contracts\WebhookEgressPolicy;
-use FlexCMS\Webhooks\Contracts\WebhookSubscriptionStore;
-use FlexCMS\Webhooks\Data\WebhookDestination;
-use FlexCMS\Webhooks\Data\WebhookSubscription;
-use FlexCMS\Webhooks\Errors\Enums\WebhooksErrorCode;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Operations\Errors\Enums\OperationsErrorCode;
+use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Operations\Validation\Laravel\JsonCanonical;
+use Flex\Webhooks\Contracts\WebhookEgressPolicy;
+use Flex\Webhooks\Contracts\WebhookSubscriptionStore;
+use Flex\Webhooks\Data\WebhookDestination;
+use Flex\Webhooks\Data\WebhookSubscription;
+use Flex\Webhooks\Errors\Enums\WebhooksErrorCode;
 use Illuminate\Database\Connection;
 use InvalidArgumentException;
 use Override;

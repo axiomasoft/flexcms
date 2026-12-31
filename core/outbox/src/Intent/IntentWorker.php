@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Intent;
+namespace Flex\Outbox\Intent;
 
 use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
-use FlexCMS\Kernel\Database\TransactionState;
-use FlexCMS\Kernel\Identifiers\UuidV7;
-use FlexCMS\Kernel\Json\JcsCanonicalizer;
-use FlexCMS\Kernel\Json\JcsDigest;
-use FlexCMS\Outbox\Contracts\RemoteCustodyRequest;
-use FlexCMS\Outbox\Contracts\RemoteCustodyTransportInterface;
-use FlexCMS\Outbox\Support\ErrorRedactor;
-use FlexCMS\Outbox\Writer\OutboxIoInTransactionException;
-use FlexCMS\Wire\WireOutcome;
+use Flex\Kernel\Database\TransactionState;
+use Flex\Kernel\Identifiers\UuidV7;
+use Flex\Kernel\Json\JcsCanonicalizer;
+use Flex\Kernel\Json\JcsDigest;
+use Flex\Outbox\Contracts\RemoteCustodyRequest;
+use Flex\Outbox\Contracts\RemoteCustodyTransportInterface;
+use Flex\Outbox\Support\ErrorRedactor;
+use Flex\Outbox\Writer\OutboxIoInTransactionException;
+use Flex\Wire\WireOutcome;
 use Illuminate\Database\ConnectionInterface;
 use InvalidArgumentException;
 use stdClass;

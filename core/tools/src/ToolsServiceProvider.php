@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tools;
+namespace Flex\Tools;
 
-use FlexCMS\Tools\Contracts\ToolCatalogue;
-use FlexCMS\Tools\Contracts\ToolExecutionGuard;
-use FlexCMS\Tools\Contracts\ToolInvoker;
-use FlexCMS\Tools\Contracts\ToolPolicy;
-use FlexCMS\Tools\Contracts\ToolSchemaValidator;
-use FlexCMS\Tools\Errors\Internal\PackageProblemDefinitions;
-use FlexCMS\Tools\Internal\CompiledToolCatalogue;
-use FlexCMS\Tools\Internal\DenyToolPolicy;
-use FlexCMS\Tools\Internal\GuardedToolInvoker;
-use FlexCMS\Tools\Internal\ReadOnlyToolExecutionGuard;
-use FlexCMS\Tools\Internal\ToolSchemaSupervisor;
-use FlexCMS\Tools\Internal\ToolSectionCompiler;
+use Flex\Tools\Contracts\ToolCatalogue;
+use Flex\Tools\Contracts\ToolExecutionGuard;
+use Flex\Tools\Contracts\ToolInvoker;
+use Flex\Tools\Contracts\ToolPolicy;
+use Flex\Tools\Contracts\ToolSchemaValidator;
+use Flex\Tools\Errors\Internal\PackageProblemDefinitions;
+use Flex\Tools\Internal\CompiledToolCatalogue;
+use Flex\Tools\Internal\DenyToolPolicy;
+use Flex\Tools\Internal\GuardedToolInvoker;
+use Flex\Tools\Internal\ReadOnlyToolExecutionGuard;
+use Flex\Tools\Internal\ToolSchemaSupervisor;
+use Flex\Tools\Internal\ToolSectionCompiler;
 use Illuminate\Support\ServiceProvider;
 use Override;
 use Packman\Attributes\Spi;

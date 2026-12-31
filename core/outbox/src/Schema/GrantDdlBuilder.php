@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Schema;
+namespace Flex\Outbox\Schema;
 
 /**
  * Generates PostgreSQL 17+ ownership transfers, PUBLIC revocations, least-privilege

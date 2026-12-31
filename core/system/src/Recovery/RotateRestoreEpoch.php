@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\System\Recovery;
+namespace Flex\System\Recovery;
 
-use FlexCMS\System\Recovery\Data\ClosedRoute;
-use FlexCMS\System\Recovery\Data\EpochReservation;
-use FlexCMS\System\Recovery\Data\InstallationMarkerData;
+use Flex\System\Recovery\Data\ClosedRoute;
+use Flex\System\Recovery\Data\EpochReservation;
+use Flex\System\Recovery\Data\InstallationMarkerData;
 use Illuminate\Database\ConnectionInterface;
 
 final readonly class RotateRestoreEpoch

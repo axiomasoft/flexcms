@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Forms;
+namespace Flex\Forms;
 
 use Closure;
-use FlexCMS\Access\GuestPrincipal;
-use FlexCMS\Forms\Data\FormDefinition;
-use FlexCMS\Forms\Exceptions\FormException;
-use FlexCMS\Forms\Internal\FormScope;
-use FlexCMS\Forms\Operations\SubmitFormOperation;
-use FlexCMS\Foundation\Context\ScopeDimension;
-use FlexCMS\Operations\Invocation\Data\OperationContext;
-use FlexCMS\Publication\Contracts\ReleaseRepository;
+use Flex\Access\GuestPrincipal;
+use Flex\Forms\Data\FormDefinition;
+use Flex\Forms\Exceptions\FormException;
+use Flex\Forms\Internal\FormScope;
+use Flex\Forms\Operations\SubmitFormOperation;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Operations\Invocation\Data\OperationContext;
+use Flex\Publication\Contracts\ReleaseRepository;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;

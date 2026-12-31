@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Bundle\Persistence;
+namespace Flex\Bundle\Persistence;
 
-use FlexCMS\Bundle\Data\BundleCursor;
-use FlexCMS\Bundle\Data\BundleJob;
-use FlexCMS\Bundle\Exceptions\BundleException;
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Bundle\Data\BundleCursor;
+use Flex\Bundle\Data\BundleJob;
+use Flex\Bundle\Exceptions\BundleException;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;

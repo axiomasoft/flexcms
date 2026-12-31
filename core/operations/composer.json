@@ -41,12 +41,12 @@
     },
     "autoload": {
         "psr-4": {
-            "FlexCMS\\Operations\\": "src/"
+            "Flex\\Operations\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "FlexCMS\\Operations\\Tests\\": "tests/"
+            "Flex\\Operations\\Tests\\": "tests/"
         }
     },
     "repositories": [

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Http;
+namespace Flex\Publication\Http;
 
-use FlexCMS\Access\Enums\PrincipalKind;
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Publication\Mcp\CmsMcpServerFactory;
+use Flex\Access\Enums\PrincipalKind;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Publication\Mcp\CmsMcpServerFactory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Routes;
+namespace Flex\Publication\Routes;
 
-use FlexCMS\Publication\Contracts\CatalogRouteAdapter;
-use FlexCMS\Publication\Data\RouteContribution;
-use FlexCMS\Publication\Data\RouteEntry;
-use FlexCMS\Publication\Exceptions\PublicationException;
+use Flex\Publication\Contracts\CatalogRouteAdapter;
+use Flex\Publication\Data\RouteContribution;
+use Flex\Publication\Data\RouteEntry;
+use Flex\Publication\Exceptions\PublicationException;
 use Illuminate\Support\Str;
 
 /**

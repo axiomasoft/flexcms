@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Foundation\Contracts;
+namespace Flex\Foundation\Foundation\Contracts;
 
-use FlexCMS\Foundation\Foundation\Data\ModuleRef;
-use FlexCMS\Foundation\Foundation\Data\PlanDigest;
-use FlexCMS\Foundation\Foundation\Data\RemovalApproval;
+use Flex\Foundation\Foundation\Data\ModuleRef;
+use Flex\Foundation\Foundation\Data\PlanDigest;
+use Flex\Foundation\Foundation\Data\RemovalApproval;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

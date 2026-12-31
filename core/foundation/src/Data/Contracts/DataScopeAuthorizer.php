@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Data\Contracts;
+namespace Flex\Foundation\Data\Contracts;
 
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\DataScopeAccessDecision;
-use FlexCMS\Foundation\Data\Data\FieldSelection;
-use FlexCMS\Foundation\Data\Data\RecordRef;
-use FlexCMS\Foundation\Data\Enums\FieldUse;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\DataScopeAccessDecision;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Data\Enums\FieldUse;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

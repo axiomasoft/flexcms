@@ -2,23 +2,23 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation;
+namespace Flex\Foundation;
 
-use FlexCMS\Foundation\Audit\Laravel\AuditRegistrar;
-use FlexCMS\Foundation\Config\Laravel\ConfigRegistrar;
-use FlexCMS\Foundation\Context\Laravel\ContextRegistrar;
-use FlexCMS\Foundation\Data\Laravel\DataRegistrar;
-use FlexCMS\Foundation\Database\Laravel\DatabaseRegistrar;
-use FlexCMS\Foundation\Departments\Laravel\DepartmentsRegistrar;
-use FlexCMS\Foundation\Errors\Internal\PackageProblemDefinitions;
-use FlexCMS\Foundation\Features\Laravel\FeaturesRegistrar;
-use FlexCMS\Foundation\Foundation\Laravel\ConsoleRegistrar;
-use FlexCMS\Foundation\Foundation\Laravel\PackmanRegistrar;
-use FlexCMS\Foundation\Messaging\Laravel\MessagingRegistrar;
-use FlexCMS\Foundation\Observability\Laravel\ObservabilityRegistrar;
-use FlexCMS\Foundation\Settings\Laravel\SettingsRegistrar;
-use FlexCMS\Foundation\Storage\Laravel\StorageRegistrar;
-use FlexCMS\Foundation\Time\Laravel\TimeRegistrar;
+use Flex\Foundation\Audit\Laravel\AuditRegistrar;
+use Flex\Foundation\Config\Laravel\ConfigRegistrar;
+use Flex\Foundation\Context\Laravel\ContextRegistrar;
+use Flex\Foundation\Data\Laravel\DataRegistrar;
+use Flex\Foundation\Database\Laravel\DatabaseRegistrar;
+use Flex\Foundation\Departments\Laravel\DepartmentsRegistrar;
+use Flex\Foundation\Errors\Internal\PackageProblemDefinitions;
+use Flex\Foundation\Features\Laravel\FeaturesRegistrar;
+use Flex\Foundation\Foundation\Laravel\ConsoleRegistrar;
+use Flex\Foundation\Foundation\Laravel\PackmanRegistrar;
+use Flex\Foundation\Messaging\Laravel\MessagingRegistrar;
+use Flex\Foundation\Observability\Laravel\ObservabilityRegistrar;
+use Flex\Foundation\Settings\Laravel\SettingsRegistrar;
+use Flex\Foundation\Storage\Laravel\StorageRegistrar;
+use Flex\Foundation\Time\Laravel\TimeRegistrar;
 use Illuminate\Support\ServiceProvider;
 use Override;
 use Packman\Attributes\Spi;

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Trust\Verify;
+namespace Flex\Trust\Verify;
 
-use FlexCMS\Trust\Verify\Data\SequenceDecision;
-use FlexCMS\Trust\Verify\Data\SequenceFloor;
+use Flex\Trust\Verify\Data\SequenceDecision;
+use Flex\Trust\Verify\Data\SequenceFloor;
 
 final readonly class SequenceGuard
 {

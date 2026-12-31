@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Wire\Signing;
+namespace Flex\Wire\Signing;
 
 /** Host-provided cell-scoped key ring. Keep both active and retiring keys available for verification. */
 interface KeyRingInterface

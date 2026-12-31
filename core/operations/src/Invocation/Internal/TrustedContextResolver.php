@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Invocation\Internal;
+namespace Flex\Operations\Invocation\Internal;
 
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Foundation\Context\Contracts\TenancyManager;
-use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
-use FlexCMS\Foundation\Context\Exceptions\CentralContextException;
-use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
-use FlexCMS\Foundation\Invocation\Data\InvocationMetadata;
-use FlexCMS\Operations\Errors\Enums\OperationsErrorCode;
-use FlexCMS\Operations\Errors\Exceptions\ApiError;
-use FlexCMS\Operations\Invocation\Contracts\ContextResolver;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\Contracts\TenancyManager;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Context\Exceptions\CentralContextException;
+use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Foundation\Invocation\Data\InvocationMetadata;
+use Flex\Operations\Errors\Enums\OperationsErrorCode;
+use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Operations\Invocation\Contracts\ContextResolver;
 use Illuminate\Http\Request;
 use Override;
 use Packman\Attributes\Internal;

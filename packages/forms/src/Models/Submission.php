@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Forms\Models;
+namespace Flex\Forms\Models;
 
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;

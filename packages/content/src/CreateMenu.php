@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content;
+namespace Flex\Content;
 
-use FlexCMS\Content\Documents\DocumentKey;
-use FlexCMS\Content\Documents\DraftDocument;
-use FlexCMS\Content\Documents\MenuBody;
-use FlexCMS\Content\Documents\NodeKind;
-use FlexCMS\Content\Editing\DraftPatch;
-use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Content\Internal\ContentAuthorizer;
-use FlexCMS\Content\Internal\DocumentRows;
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Render\Data\BlockRegistry;
+use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\DraftDocument;
+use Flex\Content\Documents\MenuBody;
+use Flex\Content\Documents\NodeKind;
+use Flex\Content\Editing\DraftPatch;
+use Flex\Content\Exceptions\ContentException;
+use Flex\Content\Internal\ContentAuthorizer;
+use Flex\Content\Internal\DocumentRows;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Render\Data\BlockRegistry;
 use Illuminate\Support\Facades\DB;
 
 /** Explicit creation of the site's navigation draft; Publication pins its sealed revision. */

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Filament;
+namespace Flex\Content\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
-use FlexCMS\Panels\Registries\NavigationRegistry;
+use Flex\Panels\Registries\NavigationRegistry;
 
 final class SectionsPage extends Page
 {

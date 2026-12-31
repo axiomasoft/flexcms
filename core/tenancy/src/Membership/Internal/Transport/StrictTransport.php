@@ -2,25 +2,25 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Membership\Internal\Transport;
+namespace Flex\Tenancy\Membership\Internal\Transport;
 
 use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
-use FlexCMS\Tenancy\Contracts\CentralApiClient;
-use FlexCMS\Tenancy\Membership\Data\AccountListEntry;
-use FlexCMS\Tenancy\Membership\Data\AccountsQuery;
-use FlexCMS\Tenancy\Membership\Data\AvailableAccounts;
-use FlexCMS\Tenancy\Membership\Data\MembershipQuery;
-use FlexCMS\Tenancy\Membership\Data\MembershipSnapshot;
-use FlexCMS\Tenancy\Membership\Data\RevokeMembershipReceipt;
-use FlexCMS\Tenancy\Membership\Data\RevokeMembershipRequest;
-use FlexCMS\Tenancy\Membership\Exceptions\CentralProtocolViolation;
-use FlexCMS\Tenancy\Membership\Exceptions\CentralUnauthorized;
-use FlexCMS\Tenancy\Membership\Exceptions\CentralUnavailable;
-use FlexCMS\Tenancy\Membership\Exceptions\RevokeUncertain;
-use FlexCMS\Tenancy\Membership\Laravel\MembershipSnapshotFactory;
-use FlexCMS\Tenancy\Membership\Laravel\RevokeMembershipReceiptFactory;
+use Flex\Tenancy\Contracts\CentralApiClient;
+use Flex\Tenancy\Membership\Data\AccountListEntry;
+use Flex\Tenancy\Membership\Data\AccountsQuery;
+use Flex\Tenancy\Membership\Data\AvailableAccounts;
+use Flex\Tenancy\Membership\Data\MembershipQuery;
+use Flex\Tenancy\Membership\Data\MembershipSnapshot;
+use Flex\Tenancy\Membership\Data\RevokeMembershipReceipt;
+use Flex\Tenancy\Membership\Data\RevokeMembershipRequest;
+use Flex\Tenancy\Membership\Exceptions\CentralProtocolViolation;
+use Flex\Tenancy\Membership\Exceptions\CentralUnauthorized;
+use Flex\Tenancy\Membership\Exceptions\CentralUnavailable;
+use Flex\Tenancy\Membership\Exceptions\RevokeUncertain;
+use Flex\Tenancy\Membership\Laravel\MembershipSnapshotFactory;
+use Flex\Tenancy\Membership\Laravel\RevokeMembershipReceiptFactory;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Client\PendingRequest;

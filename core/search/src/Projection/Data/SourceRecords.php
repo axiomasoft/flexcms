@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Projection\Data;
+namespace Flex\Search\Projection\Data;
 
 use Packman\Attributes\Api;
 

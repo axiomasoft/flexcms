@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Blueprints\Snapshots;
+namespace Flex\Content\Blueprints\Snapshots;
 
 /**
  * Generic collection key for immutable Blueprint snapshots (without domain-specific fields).

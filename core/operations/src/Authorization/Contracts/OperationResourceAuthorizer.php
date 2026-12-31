@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Authorization\Contracts;
+namespace Flex\Operations\Authorization\Contracts;
 
-use FlexCMS\Operations\Idempotency\Data\StoredOperationOutcome;
-use FlexCMS\Operations\Invocation\Data\OperationInvocation;
+use Flex\Operations\Idempotency\Data\StoredOperationOutcome;
+use Flex\Operations\Invocation\Data\OperationInvocation;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

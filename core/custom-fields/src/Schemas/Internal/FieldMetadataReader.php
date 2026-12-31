@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Schemas\Internal;
+namespace Flex\CustomFields\Schemas\Internal;
 
-use FlexCMS\CustomFields\Errors\Enums\CustomFieldsErrorCode;
-use FlexCMS\CustomFields\Errors\Exceptions\FieldFailure;
-use FlexCMS\CustomFields\Schemas\Contracts\FieldCatalogue;
-use FlexCMS\CustomFields\Schemas\Contracts\FieldMetadata;
-use FlexCMS\CustomFields\Schemas\Data\FieldDescription;
-use FlexCMS\Foundation\Context\Contracts\WorkScopeRunner;
-use FlexCMS\Foundation\Data\Contracts\FieldUsePolicy;
-use FlexCMS\Foundation\Data\Contracts\FieldUseSnapshot;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\EntityHandle;
-use FlexCMS\Foundation\Data\Data\FieldSelection;
-use FlexCMS\Foundation\Data\Data\FieldUsePlan;
-use FlexCMS\Foundation\Data\Data\FieldUseRequest;
-use FlexCMS\Foundation\Data\Enums\FieldUse;
-use FlexCMS\Foundation\Data\Enums\FieldUsePlanKind;
-use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
+use Flex\CustomFields\Errors\Enums\CustomFieldsErrorCode;
+use Flex\CustomFields\Errors\Exceptions\FieldFailure;
+use Flex\CustomFields\Schemas\Contracts\FieldCatalogue;
+use Flex\CustomFields\Schemas\Contracts\FieldMetadata;
+use Flex\CustomFields\Schemas\Data\FieldDescription;
+use Flex\Foundation\Context\Contracts\WorkScopeRunner;
+use Flex\Foundation\Data\Contracts\FieldUsePolicy;
+use Flex\Foundation\Data\Contracts\FieldUseSnapshot;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\FieldUsePlan;
+use Flex\Foundation\Data\Data\FieldUseRequest;
+use Flex\Foundation\Data\Enums\FieldUse;
+use Flex\Foundation\Data\Enums\FieldUsePlanKind;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
 use Packman\Attributes\Internal;
 
 #[Internal]

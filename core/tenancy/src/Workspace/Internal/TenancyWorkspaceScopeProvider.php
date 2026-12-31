@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Workspace\Internal;
+namespace Flex\Tenancy\Workspace\Internal;
 
-use FlexCMS\Foundation\Context\Laravel\WorkspaceScopeProvider;
-use FlexCMS\Tenancy\Laravel\Scopes\WorkspaceScope;
+use Flex\Foundation\Context\Laravel\WorkspaceScopeProvider;
+use Flex\Tenancy\Laravel\Scopes\WorkspaceScope;
 use Override;
 use Packman\Attributes\Internal;
 

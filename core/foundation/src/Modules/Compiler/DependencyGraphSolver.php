@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Modules\Compiler;
+namespace Flex\Foundation\Modules\Compiler;
 
-use FlexCMS\Foundation\Modules\Data\ModuleDescriptor;
-use FlexCMS\Foundation\Modules\Exceptions\ModuleCompilationException;
+use Flex\Foundation\Modules\Data\ModuleDescriptor;
+use Flex\Foundation\Modules\Exceptions\ModuleCompilationException;
 
 /**
  * Resolves module dependency order using SemVer validation and deterministic Kahn topological sort.

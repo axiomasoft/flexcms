@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Seo\Settings;
+namespace Flex\Seo\Settings;
 
-use FlexCMS\Sdk\Settings\SettingsDtoContract;
+use Flex\Sdk\Settings\SettingsDtoContract;
 
 /**
  * Typed SEO settings DTO registered under clean namespace `seo`.

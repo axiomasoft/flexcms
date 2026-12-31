@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Definition\Contracts;
+namespace Flex\Operations\Definition\Contracts;
 
-use FlexCMS\Foundation\Invocation\OperationDefinitionValidator as InvocationValidator;
+use Flex\Foundation\Invocation\OperationDefinitionValidator as InvocationValidator;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Packman\Modules\Data\Extenders\Api;

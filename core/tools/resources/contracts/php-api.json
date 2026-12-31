@@ -2,7 +2,7 @@
     "schema": "php-api/1",
     "package": "flexcms/tools",
     "symbols": {
-        "FlexCMS\\Tools\\Contracts\\ToolCatalogue": {
+        "Flex\\Tools\\Contracts\\ToolCatalogue": {
             "kind": "interface",
             "layer": "api",
             "since": "1.0",
@@ -23,7 +23,7 @@
                     "parameters": [
                         {
                             "name": "context",
-                            "type": "FlexCMS\\Foundation\\Invocation\\Contracts\\RequestContext",
+                            "type": "Flex\\Foundation\\Invocation\\Contracts\\RequestContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -31,7 +31,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Tools\\Data\\ToolCatalogueView",
+                    "return": "Flex\\Tools\\Data\\ToolCatalogueView",
                     "doc": []
                 }
             },
@@ -40,7 +40,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Tools\\Contracts\\ToolExecutionGuard": {
+        "Flex\\Tools\\Contracts\\ToolExecutionGuard": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -61,7 +61,7 @@
                     "parameters": [
                         {
                             "name": "tool",
-                            "type": "FlexCMS\\Tools\\Data\\ToolDescriptor",
+                            "type": "Flex\\Tools\\Data\\ToolDescriptor",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -70,7 +70,7 @@
                         },
                         {
                             "name": "context",
-                            "type": "FlexCMS\\Foundation\\Invocation\\Contracts\\RequestContext",
+                            "type": "Flex\\Foundation\\Invocation\\Contracts\\RequestContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -79,7 +79,7 @@
                         },
                         {
                             "name": "call",
-                            "type": "FlexCMS\\Tools\\Data\\ToolCall",
+                            "type": "Flex\\Tools\\Data\\ToolCall",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -96,7 +96,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Tools\\Data\\ToolResult",
+                    "return": "Flex\\Tools\\Data\\ToolResult",
                     "doc": []
                 }
             },
@@ -106,7 +106,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "FlexCMS\\Tools\\Contracts\\ToolInvoker": {
+        "Flex\\Tools\\Contracts\\ToolInvoker": {
             "kind": "interface",
             "layer": "api",
             "since": "1.0",
@@ -127,7 +127,7 @@
                     "parameters": [
                         {
                             "name": "context",
-                            "type": "FlexCMS\\Foundation\\Invocation\\Contracts\\RequestContext",
+                            "type": "Flex\\Foundation\\Invocation\\Contracts\\RequestContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -136,7 +136,7 @@
                         },
                         {
                             "name": "call",
-                            "type": "FlexCMS\\Tools\\Data\\ToolCall",
+                            "type": "Flex\\Tools\\Data\\ToolCall",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -144,7 +144,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Tools\\Data\\ToolResult",
+                    "return": "Flex\\Tools\\Data\\ToolResult",
                     "doc": []
                 }
             },
@@ -153,7 +153,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Tools\\Contracts\\ToolPolicy": {
+        "Flex\\Tools\\Contracts\\ToolPolicy": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -174,7 +174,7 @@
                     "parameters": [
                         {
                             "name": "tool",
-                            "type": "FlexCMS\\Tools\\Data\\ToolDescriptor",
+                            "type": "Flex\\Tools\\Data\\ToolDescriptor",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -183,7 +183,7 @@
                         },
                         {
                             "name": "context",
-                            "type": "FlexCMS\\Foundation\\Invocation\\Contracts\\RequestContext",
+                            "type": "Flex\\Foundation\\Invocation\\Contracts\\RequestContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -203,7 +203,7 @@
                     "parameters": [
                         {
                             "name": "tool",
-                            "type": "FlexCMS\\Tools\\Data\\ToolDescriptor",
+                            "type": "Flex\\Tools\\Data\\ToolDescriptor",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -212,7 +212,7 @@
                         },
                         {
                             "name": "context",
-                            "type": "FlexCMS\\Foundation\\Invocation\\Contracts\\RequestContext",
+                            "type": "Flex\\Foundation\\Invocation\\Contracts\\RequestContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -221,7 +221,7 @@
                         },
                         {
                             "name": "arguments",
-                            "type": "FlexCMS\\Operations\\Validation\\Data\\JsonObject",
+                            "type": "Flex\\Operations\\Validation\\Data\\JsonObject",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -239,7 +239,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "FlexCMS\\Tools\\Contracts\\ToolRequestContext": {
+        "Flex\\Tools\\Contracts\\ToolRequestContext": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -247,7 +247,7 @@
             "readonly": false,
             "abstract": false,
             "extends": [
-                "FlexCMS\\Foundation\\Invocation\\Contracts\\RequestContext"
+                "Flex\\Foundation\\Invocation\\Contracts\\RequestContext"
             ],
             "implements": [],
             "uses": [],
@@ -280,7 +280,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "FlexCMS\\Tools\\Contracts\\ToolSchemaValidator": {
+        "Flex\\Tools\\Contracts\\ToolSchemaValidator": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -301,7 +301,7 @@
                     "parameters": [
                         {
                             "name": "schema",
-                            "type": "FlexCMS\\Operations\\Validation\\Data\\JsonObject",
+                            "type": "Flex\\Operations\\Validation\\Data\\JsonObject",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -318,7 +318,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Operations\\Validation\\Data\\SchemaHandle",
+                    "return": "Flex\\Operations\\Validation\\Data\\SchemaHandle",
                     "doc": []
                 },
                 "validate": {
@@ -330,7 +330,7 @@
                     "parameters": [
                         {
                             "name": "schema",
-                            "type": "FlexCMS\\Operations\\Validation\\Data\\SchemaHandle",
+                            "type": "Flex\\Operations\\Validation\\Data\\SchemaHandle",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -339,7 +339,7 @@
                         },
                         {
                             "name": "value",
-                            "type": "FlexCMS\\Operations\\Validation\\Data\\JsonValue",
+                            "type": "Flex\\Operations\\Validation\\Data\\JsonValue",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -347,7 +347,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Operations\\Validation\\Data\\SchemaValidation",
+                    "return": "Flex\\Operations\\Validation\\Data\\SchemaValidation",
                     "doc": []
                 }
             },
@@ -357,7 +357,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "FlexCMS\\Tools\\Data\\ToolCall": {
+        "Flex\\Tools\\Data\\ToolCall": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -405,7 +405,7 @@
                         },
                         {
                             "name": "arguments",
-                            "type": "FlexCMS\\Operations\\Validation\\Data\\JsonObject",
+                            "type": "Flex\\Operations\\Validation\\Data\\JsonObject",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -449,7 +449,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Tools\\Data\\ToolCatalogueView": {
+        "Flex\\Tools\\Data\\ToolCatalogueView": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -496,7 +496,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Tools\\Data\\ToolDescriptor": {
+        "Flex\\Tools\\Data\\ToolDescriptor": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -598,7 +598,7 @@
                         },
                         {
                             "name": "inputSchema",
-                            "type": "FlexCMS\\Operations\\Validation\\Data\\JsonObject",
+                            "type": "Flex\\Operations\\Validation\\Data\\JsonObject",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -607,7 +607,7 @@
                         },
                         {
                             "name": "outputSchema",
-                            "type": "FlexCMS\\Operations\\Validation\\Data\\JsonObject",
+                            "type": "Flex\\Operations\\Validation\\Data\\JsonObject",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -643,7 +643,7 @@
                         },
                         {
                             "name": "availability",
-                            "type": "FlexCMS\\Foundation\\Data\\Data\\JsonDocument",
+                            "type": "Flex\\Foundation\\Data\\Data\\JsonDocument",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -667,7 +667,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Tools\\Data\\ToolOutcome": {
+        "Flex\\Tools\\Data\\ToolOutcome": {
             "kind": "enum",
             "layer": "api",
             "since": "1.0",
@@ -697,7 +697,7 @@
                 }
             ]
         },
-        "FlexCMS\\Tools\\Data\\ToolResult": {
+        "Flex\\Tools\\Data\\ToolResult": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -718,7 +718,7 @@
                     "parameters": [
                         {
                             "name": "outcome",
-                            "type": "FlexCMS\\Tools\\Data\\ToolOutcome",
+                            "type": "Flex\\Tools\\Data\\ToolOutcome",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -727,7 +727,7 @@
                         },
                         {
                             "name": "structuredData",
-                            "type": "?FlexCMS\\Operations\\Validation\\Data\\JsonObject",
+                            "type": "?Flex\\Operations\\Validation\\Data\\JsonObject",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -763,16 +763,16 @@
                         },
                         {
                             "name": "metadata",
-                            "type": "FlexCMS\\Foundation\\Data\\Data\\JsonDocument",
+                            "type": "Flex\\Foundation\\Data\\Data\\JsonDocument",
                             "by_reference": false,
                             "variadic": false,
                             "optional": true,
-                            "default": "new \\FlexCMS\\Foundation\\Data\\Data\\JsonDocument('[]')",
+                            "default": "new \\Flex\\Foundation\\Data\\Data\\JsonDocument('[]')",
                             "flags": 1
                         },
                         {
                             "name": "accepted",
-                            "type": "?FlexCMS\\Operations\\Invocation\\Data\\AcceptedOperation",
+                            "type": "?Flex\\Operations\\Invocation\\Data\\AcceptedOperation",
                             "by_reference": false,
                             "variadic": false,
                             "optional": true,
@@ -781,7 +781,7 @@
                         },
                         {
                             "name": "problem",
-                            "type": "?FlexCMS\\Foundation\\Data\\Data\\JsonDocument",
+                            "type": "?Flex\\Foundation\\Data\\Data\\JsonDocument",
                             "by_reference": false,
                             "variadic": false,
                             "optional": true,
@@ -798,7 +798,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Tools\\Errors\\Enums\\ToolsErrorCode": {
+        "Flex\\Tools\\Errors\\Enums\\ToolsErrorCode": {
             "kind": "enum",
             "layer": "api",
             "since": "1.0",
@@ -881,7 +881,7 @@
                 }
             ]
         },
-        "FlexCMS\\Tools\\Mcp\\Laravel\\McpToolEndpoint": {
+        "Flex\\Tools\\Mcp\\Laravel\\McpToolEndpoint": {
             "kind": "class",
             "layer": "spi",
             "since": "2.0.0",
@@ -902,7 +902,7 @@
                     "parameters": [
                         {
                             "name": "contexts",
-                            "type": "FlexCMS\\Operations\\Invocation\\Laravel\\OperationContextResolver",
+                            "type": "Flex\\Operations\\Invocation\\Laravel\\OperationContextResolver",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -911,7 +911,7 @@
                         },
                         {
                             "name": "catalogue",
-                            "type": "FlexCMS\\Tools\\Contracts\\ToolCatalogue",
+                            "type": "Flex\\Tools\\Contracts\\ToolCatalogue",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -920,7 +920,7 @@
                         },
                         {
                             "name": "invoker",
-                            "type": "FlexCMS\\Tools\\Contracts\\ToolInvoker",
+                            "type": "Flex\\Tools\\Contracts\\ToolInvoker",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -929,7 +929,7 @@
                         },
                         {
                             "name": "operations",
-                            "type": "FlexCMS\\Operations\\Definition\\Contracts\\OperationRegistry",
+                            "type": "Flex\\Operations\\Definition\\Contracts\\OperationRegistry",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -938,7 +938,7 @@
                         },
                         {
                             "name": "clients",
-                            "type": "FlexCMS\\Operations\\Authorization\\Contracts\\ClientScopeAuthorizer",
+                            "type": "Flex\\Operations\\Authorization\\Contracts\\ClientScopeAuthorizer",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -947,7 +947,7 @@
                         },
                         {
                             "name": "actions",
-                            "type": "FlexCMS\\Operations\\Authorization\\Contracts\\OperationAuthorizer",
+                            "type": "Flex\\Operations\\Authorization\\Contracts\\OperationAuthorizer",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -956,7 +956,7 @@
                         },
                         {
                             "name": "errors",
-                            "type": "FlexCMS\\Operations\\Errors\\Contracts\\ErrorMapping",
+                            "type": "Flex\\Operations\\Errors\\Contracts\\ErrorMapping",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -965,7 +965,7 @@
                         },
                         {
                             "name": "serializer",
-                            "type": "FlexCMS\\Operations\\Errors\\Contracts\\ResponseSerializer",
+                            "type": "Flex\\Operations\\Errors\\Contracts\\ResponseSerializer",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -983,7 +983,7 @@
                         },
                         {
                             "name": "projection",
-                            "type": "FlexCMS\\Operations\\Errors\\Laravel\\ProblemProjection",
+                            "type": "Flex\\Operations\\Errors\\Laravel\\ProblemProjection",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1021,7 +1021,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "FlexCMS\\Tools\\ToolsServiceProvider": {
+        "Flex\\Tools\\ToolsServiceProvider": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Release;
+namespace Flex\Release;
 
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider;
 use PHPUnit\Framework\Attributes\DataProvider;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Trust\Clients;
+namespace Flex\Trust\Clients;
 
 final class SecretScrubber
 {

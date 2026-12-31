@@ -15,17 +15,17 @@
     },
     "autoload": {
         "psr-4": {
-            "FlexCMS\\Setup\\": "src/"
+            "Flex\\Setup\\": "src/"
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "FlexCMS\\Setup\\SetupServiceProvider"
+                "Flex\\Setup\\SetupServiceProvider"
             ]
         },
         "packman": {
-            "module": "FlexCMS\\Setup\\SetupModule"
+            "module": "Flex\\Setup\\SetupModule"
         },
         "flexcms": {
             "layer": "platform"

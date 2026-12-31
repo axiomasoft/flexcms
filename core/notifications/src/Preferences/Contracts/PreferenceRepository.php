@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Notifications\Preferences\Contracts;
+namespace Flex\Notifications\Preferences\Contracts;
 
-use FlexCMS\Notifications\Inbox\Data\NotificationContext;
-use FlexCMS\Notifications\Preferences\Data\NotificationPreference;
-use FlexCMS\Notifications\Preferences\Data\PreferenceInput;
+use Flex\Notifications\Inbox\Data\NotificationContext;
+use Flex\Notifications\Preferences\Data\NotificationPreference;
+use Flex\Notifications\Preferences\Data\PreferenceInput;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

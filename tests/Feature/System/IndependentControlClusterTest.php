@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\System;
 
-use FlexCMS\System\Control\IndependentControlStore;
+use Flex\System\Control\IndependentControlStore;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Foundation\Application;

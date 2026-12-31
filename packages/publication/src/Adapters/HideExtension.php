@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Adapters;
+namespace Flex\Publication\Adapters;
 
-use FlexCMS\Publication\Contracts\ReleaseRepository;
-use FlexCMS\Publication\Data\FallbackRequest;
-use FlexCMS\Publication\Data\PublishInput;
-use FlexCMS\Publication\Data\ReleaseReceipt;
-use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Internal\PublicationAuthorizer;
-use FlexCMS\Publication\PrepareExtensionFallback;
-use FlexCMS\Publication\Publish;
-use FlexCMS\Publication\PublishRelease;
+use Flex\Publication\Contracts\ReleaseRepository;
+use Flex\Publication\Data\FallbackRequest;
+use Flex\Publication\Data\PublishInput;
+use Flex\Publication\Data\ReleaseReceipt;
+use Flex\Publication\Exceptions\PublicationException;
+use Flex\Publication\Internal\PublicationAuthorizer;
+use Flex\Publication\PrepareExtensionFallback;
+use Flex\Publication\Publish;
+use Flex\Publication\PublishRelease;
 
 final readonly class HideExtension
 {

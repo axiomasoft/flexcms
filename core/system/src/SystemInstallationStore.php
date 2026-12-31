@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\System;
+namespace Flex\System;
 
-use FlexCMS\Setup\Contracts\InstallationStore;
+use Flex\Setup\Contracts\InstallationStore;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 

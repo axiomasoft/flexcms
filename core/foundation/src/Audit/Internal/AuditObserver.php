@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Audit\Internal;
+namespace Flex\Foundation\Audit\Internal;
 
-use FlexCMS\Foundation\Audit\Contracts\Auditable;
-use FlexCMS\Foundation\Audit\Contracts\AuditLogger;
-use FlexCMS\Foundation\Audit\Data\AuditEntry;
-use FlexCMS\Foundation\Config\Data\CoreOptions;
-use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Audit\Contracts\Auditable;
+use Flex\Foundation\Audit\Contracts\AuditLogger;
+use Flex\Foundation\Audit\Data\AuditEntry;
+use Flex\Foundation\Config\Data\CoreOptions;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
 use Illuminate\Database\Eloquent\Model;
 use Packman\Attributes\Internal;
 use Stringable;

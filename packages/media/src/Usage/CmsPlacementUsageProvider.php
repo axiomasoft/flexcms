@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Media\Usage;
+namespace Flex\Media\Usage;
 
-use FlexCMS\Dam\Contracts\AssetUsageProvider;
-use FlexCMS\Dam\Data\AssetUsage;
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Dam\Contracts\AssetUsageProvider;
+use Flex\Dam\Data\AssetUsage;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Database\ConnectionInterface;
 
 /**

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Identity\Models;
+namespace Flex\Identity\Models;
 
 use AzGuard\Concerns\Subjects\HasAzGuard;
 use AzGuard\Contracts\Subjects\AzGuardSubject;

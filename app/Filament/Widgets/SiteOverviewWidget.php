@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Filament\Widgets;
 
-use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Panels\Registry\PanelContributionRegistry;
-use FlexCMS\Panels\Widgets\SafeWidgetBoundary;
-use FlexCMS\Publication\Contracts\ReleaseRepository;
+use Flex\Content\Contracts\DocumentRepository;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Widgets\SafeWidgetBoundary;
+use Flex\Publication\Contracts\ReleaseRepository;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\View as ViewFacade;
 use Throwable;

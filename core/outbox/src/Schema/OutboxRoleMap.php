@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Schema;
+namespace Flex\Outbox\Schema;
 
 use InvalidArgumentException;
 

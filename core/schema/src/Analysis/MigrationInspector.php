@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Schema\Analysis;
+namespace Flex\Schema\Analysis;
 
-use FlexCMS\Schema\Contracts\VendorMigrationResolver;
-use FlexCMS\Schema\Data\SchemaPolicy;
-use FlexCMS\Schema\Exceptions\SchemaPlanException;
+use Flex\Schema\Contracts\VendorMigrationResolver;
+use Flex\Schema\Data\SchemaPolicy;
+use Flex\Schema\Exceptions\SchemaPlanException;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Config\Repository;
 use Packman\Schema\Data\Compiler\ConstraintNames;

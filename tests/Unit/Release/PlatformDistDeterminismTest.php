@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Release;
 
-use FlexCMS\Release\PlatformDistBuilder;
-use FlexCMS\Release\PlatformDistCrypto;
-use FlexCMS\Release\PlatformDistVerifier;
+use Flex\Release\PlatformDistBuilder;
+use Flex\Release\PlatformDistCrypto;
+use Flex\Release\PlatformDistVerifier;
 use PHPUnit\Framework\TestCase;
 
 require_once dirname(__DIR__, 3).'/tools/release/build-platform-dist.php';

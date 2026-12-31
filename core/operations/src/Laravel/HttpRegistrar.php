@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Laravel;
+namespace Flex\Operations\Laravel;
 
-use FlexCMS\Foundation\Context\Contracts\TenancyManager;
-use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
-use FlexCMS\Operations\Bulk\Laravel\BulkHttpRegistrar;
-use FlexCMS\Operations\Definition\Contracts\OperationRegistry;
-use FlexCMS\Operations\Errors\Contracts\ErrorMapping;
-use FlexCMS\Operations\Errors\Contracts\ResponseSerializer;
-use FlexCMS\Operations\Errors\Laravel\OperationErrorBoundary;
-use FlexCMS\Operations\Internal\Http\HttpOperationResponder;
-use FlexCMS\Operations\Invocation\Contracts\ContextResolver;
-use FlexCMS\Operations\Invocation\Contracts\OperationInvoker;
-use FlexCMS\Operations\Invocation\Internal\TrustedContextResolver;
-use FlexCMS\Operations\Invocation\Laravel\OperationContextResolver;
-use FlexCMS\Operations\Laravel\Contracts\HttpOperationDispatcher as Dispatcher;
-use FlexCMS\Operations\Laravel\Support\ApiOptions;
+use Flex\Foundation\Context\Contracts\TenancyManager;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Operations\Bulk\Laravel\BulkHttpRegistrar;
+use Flex\Operations\Definition\Contracts\OperationRegistry;
+use Flex\Operations\Errors\Contracts\ErrorMapping;
+use Flex\Operations\Errors\Contracts\ResponseSerializer;
+use Flex\Operations\Errors\Laravel\OperationErrorBoundary;
+use Flex\Operations\Internal\Http\HttpOperationResponder;
+use Flex\Operations\Invocation\Contracts\ContextResolver;
+use Flex\Operations\Invocation\Contracts\OperationInvoker;
+use Flex\Operations\Invocation\Internal\TrustedContextResolver;
+use Flex\Operations\Invocation\Laravel\OperationContextResolver;
+use Flex\Operations\Laravel\Contracts\HttpOperationDispatcher as Dispatcher;
+use Flex\Operations\Laravel\Support\ApiOptions;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Route;

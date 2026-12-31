@@ -2,25 +2,25 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Account\Internal\Lifecycle;
+namespace Flex\Tenancy\Account\Internal\Lifecycle;
 
 use Closure;
-use FlexCMS\Foundation\Audit\Contracts\CurrentActor;
-use FlexCMS\Foundation\Context\Contracts\ImpersonationGuard;
-use FlexCMS\Foundation\Context\Contracts\TenantDatabaseLifecycle;
-use FlexCMS\Foundation\Context\Data\AccountRef;
-use FlexCMS\Foundation\Context\Enums\ImpersonationRestrictedAction;
-use FlexCMS\Foundation\Messaging\Events\DomainEvent;
-use FlexCMS\Tenancy\Account\Events\AccountSuspended;
-use FlexCMS\Tenancy\Account\Events\GraceStarted;
-use FlexCMS\Tenancy\Account\Events\TrialStarted;
-use FlexCMS\Tenancy\Account\Internal\DatabaseValue;
-use FlexCMS\Tenancy\Account\Internal\Models\Account;
-use FlexCMS\Tenancy\Account\Internal\PendingPool;
-use FlexCMS\Tenancy\Laravel\Support\AccountLifecyclePolicy;
-use FlexCMS\Tenancy\Laravel\Support\HostResolverCacheInvalidator;
-use FlexCMS\Tenancy\Provisioning\Contracts\TemplateIntegrityChecks as TemplateIntegrityVerifier;
-use FlexCMS\Tenancy\Provisioning\Data\TemplateAccountView;
+use Flex\Foundation\Audit\Contracts\CurrentActor;
+use Flex\Foundation\Context\Contracts\ImpersonationGuard;
+use Flex\Foundation\Context\Contracts\TenantDatabaseLifecycle;
+use Flex\Foundation\Context\Data\AccountRef;
+use Flex\Foundation\Context\Enums\ImpersonationRestrictedAction;
+use Flex\Foundation\Messaging\Events\DomainEvent;
+use Flex\Tenancy\Account\Events\AccountSuspended;
+use Flex\Tenancy\Account\Events\GraceStarted;
+use Flex\Tenancy\Account\Events\TrialStarted;
+use Flex\Tenancy\Account\Internal\DatabaseValue;
+use Flex\Tenancy\Account\Internal\Models\Account;
+use Flex\Tenancy\Account\Internal\PendingPool;
+use Flex\Tenancy\Laravel\Support\AccountLifecyclePolicy;
+use Flex\Tenancy\Laravel\Support\HostResolverCacheInvalidator;
+use Flex\Tenancy\Provisioning\Contracts\TemplateIntegrityChecks as TemplateIntegrityVerifier;
+use Flex\Tenancy\Provisioning\Data\TemplateAccountView;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -38,7 +38,7 @@ use RuntimeException;
  * a dedicated {@see DomainEvent} subclass also fire it
  * (`startTrial`→TrialStarted, `suspend`→AccountSuspended,
  * `startGrace`→GraceStarted; `AccountPurged`/`ExportReady` are fired by
- * {@see FlexCMS\Tenancy\Provisioning\Internal\DatabaseTenantLifecycle}, not
+ * {@see Flex\Tenancy\Provisioning\Internal\DatabaseTenantLifecycle}, not
  * here — see that class's docblock). `activate()`/`resume()`/
  * `requestExport()` write a `root_account_events` row without a dedicated event class.
  *

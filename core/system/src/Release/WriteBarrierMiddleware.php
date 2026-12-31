@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\System\Release;
+namespace Flex\System\Release;
 
 use Closure;
 use Illuminate\Http\Request;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Panels\Contracts;
+namespace Flex\Panels\Contracts;
 
 use Illuminate\Http\Request;
 

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Data;
+namespace Flex\Dam\Data;
 
 use DateTimeImmutable;
-use FlexCMS\Dam\Enums\AssetStatus;
-use FlexCMS\Dam\Enums\AssetVisibility;
+use Flex\Dam\Enums\AssetStatus;
+use Flex\Dam\Enums\AssetVisibility;
 
 final readonly class AssetRecord
 {

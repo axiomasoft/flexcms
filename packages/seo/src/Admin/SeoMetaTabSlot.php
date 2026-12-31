@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Seo\Admin;
+namespace Flex\Seo\Admin;
 
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use FlexCMS\AdminKit\Components\MediaPickerField;
-use FlexCMS\Content\Operations\SavePageSeoOperation;
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Panels\Contracts\FormSlotHandler;
-use FlexCMS\Panels\Data\SlotContext;
-use FlexCMS\Panels\Data\SlotState;
-use FlexCMS\Panels\Enums\SlotConsistency;
-use FlexCMS\Seo\Operations\UpdateSeoMetaOperation;
-use FlexCMS\Seo\Repositories\SeoMetaRepository;
+use Flex\AdminKit\Components\MediaPickerField;
+use Flex\Content\Operations\SavePageSeoOperation;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Panels\Contracts\FormSlotHandler;
+use Flex\Panels\Data\SlotContext;
+use Flex\Panels\Data\SlotState;
+use Flex\Panels\Enums\SlotConsistency;
+use Flex\Seo\Operations\UpdateSeoMetaOperation;
+use Flex\Seo\Repositories\SeoMetaRepository;
 use Illuminate\Support\Facades\Auth;
 
 /**

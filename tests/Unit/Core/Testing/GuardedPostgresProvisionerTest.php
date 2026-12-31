@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Core\Testing;
 
-use FlexCMS\Testing\DatabaseCatalog;
-use FlexCMS\Testing\GuardedPostgresProvisioner;
-use FlexCMS\Testing\PostgresCatalog;
-use FlexCMS\Testing\TestEnvironment;
-use FlexCMS\Testing\TestGuardConfig;
-use FlexCMS\Testing\TestResourceGuard;
-use FlexCMS\Testing\TestRunJournal;
-use FlexCMS\Testing\UnsafeDatabaseTargetException;
+use Flex\Testing\DatabaseCatalog;
+use Flex\Testing\GuardedPostgresProvisioner;
+use Flex\Testing\PostgresCatalog;
+use Flex\Testing\TestEnvironment;
+use Flex\Testing\TestGuardConfig;
+use Flex\Testing\TestResourceGuard;
+use Flex\Testing\TestRunJournal;
+use Flex\Testing\UnsafeDatabaseTargetException;
 use Illuminate\Foundation\Application;
 use PDO;
 use PDOStatement;

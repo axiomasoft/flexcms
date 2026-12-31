@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Trust\Verify;
+namespace Flex\Trust\Verify;
 
-use FlexCMS\Trust\Verify\Data\TrustKey;
-use FlexCMS\Trust\Verify\Data\TrustRoots;
-use FlexCMS\Trust\Verify\Data\VerificationPurpose;
-use FlexCMS\Trust\Verify\Data\VerifiedPayload;
+use Flex\Trust\Verify\Data\TrustKey;
+use Flex\Trust\Verify\Data\TrustRoots;
+use Flex\Trust\Verify\Data\VerificationPurpose;
+use Flex\Trust\Verify\Data\VerifiedPayload;
 
 final readonly class EnvelopeVerifier
 {

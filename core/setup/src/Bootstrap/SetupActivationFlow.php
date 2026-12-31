@@ -2,35 +2,35 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Setup\Bootstrap;
+namespace Flex\Setup\Bootstrap;
 
 use DateTimeImmutable;
-use FlexCMS\Bootstrapper\BootstrapException;
-use FlexCMS\Bootstrapper\Data\SetupInput;
-use FlexCMS\Bootstrapper\HttpTransport;
-use FlexCMS\Trust\Clients\ActivationClient;
-use FlexCMS\Trust\Clients\ApplyReceipt;
-use FlexCMS\Trust\Clients\Data\ActivationProof;
-use FlexCMS\Trust\Clients\Data\ActivationRequest;
-use FlexCMS\Trust\Clients\Data\InstallLocation;
-use FlexCMS\Trust\Clients\Data\LocalState;
-use FlexCMS\Trust\Clients\Data\SignedEnvelope;
-use FlexCMS\Trust\Clients\PrivateState;
-use FlexCMS\Trust\Clients\SecretScrubber;
-use FlexCMS\Trust\Verify\CanonicalJson;
-use FlexCMS\Trust\Verify\Data\InstallationIdentity;
-use FlexCMS\Trust\Verify\Data\ReleaseExpectation;
-use FlexCMS\Trust\Verify\Data\SequenceFloor;
-use FlexCMS\Trust\Verify\Data\TrustKey;
-use FlexCMS\Trust\Verify\Data\TrustRoots;
-use FlexCMS\Trust\Verify\Data\VerificationPurpose;
-use FlexCMS\Trust\Verify\Data\VerifiedManifest;
-use FlexCMS\Trust\Verify\Data\VerifiedReceipt;
-use FlexCMS\Trust\Verify\EnvelopeVerifier;
-use FlexCMS\Trust\Verify\ReceiptVerifier;
-use FlexCMS\Trust\Verify\ReleaseVerifier;
-use FlexCMS\Trust\Verify\SequenceGuard;
-use FlexCMS\Trust\Verify\TrustException;
+use Flex\Bootstrapper\BootstrapException;
+use Flex\Bootstrapper\Data\SetupInput;
+use Flex\Bootstrapper\HttpTransport;
+use Flex\Trust\Clients\ActivationClient;
+use Flex\Trust\Clients\ApplyReceipt;
+use Flex\Trust\Clients\Data\ActivationProof;
+use Flex\Trust\Clients\Data\ActivationRequest;
+use Flex\Trust\Clients\Data\InstallLocation;
+use Flex\Trust\Clients\Data\LocalState;
+use Flex\Trust\Clients\Data\SignedEnvelope;
+use Flex\Trust\Clients\PrivateState;
+use Flex\Trust\Clients\SecretScrubber;
+use Flex\Trust\Verify\CanonicalJson;
+use Flex\Trust\Verify\Data\InstallationIdentity;
+use Flex\Trust\Verify\Data\ReleaseExpectation;
+use Flex\Trust\Verify\Data\SequenceFloor;
+use Flex\Trust\Verify\Data\TrustKey;
+use Flex\Trust\Verify\Data\TrustRoots;
+use Flex\Trust\Verify\Data\VerificationPurpose;
+use Flex\Trust\Verify\Data\VerifiedManifest;
+use Flex\Trust\Verify\Data\VerifiedReceipt;
+use Flex\Trust\Verify\EnvelopeVerifier;
+use Flex\Trust\Verify\ReceiptVerifier;
+use Flex\Trust\Verify\ReleaseVerifier;
+use Flex\Trust\Verify\SequenceGuard;
+use Flex\Trust\Verify\TrustException;
 
 /**
  * Handles trust-root resolution, publisher activation/reconciliation, receipt sequence floors,

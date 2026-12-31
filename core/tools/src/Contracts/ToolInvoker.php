@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tools\Contracts;
+namespace Flex\Tools\Contracts;
 
-use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
-use FlexCMS\Tools\Data\ToolCall;
-use FlexCMS\Tools\Data\ToolResult;
+use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Tools\Data\ToolCall;
+use Flex\Tools\Data\ToolResult;
 use Packman\Attributes\Api;
 
 #[Api(since: '1.0')]

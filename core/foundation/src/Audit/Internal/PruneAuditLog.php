@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Audit\Internal;
+namespace Flex\Foundation\Audit\Internal;
 
-use FlexCMS\Foundation\Audit\Contracts\AuditRetention;
+use Flex\Foundation\Audit\Contracts\AuditRetention;
 use Illuminate\Console\Command;
 use Packman\Attributes\Internal;
 

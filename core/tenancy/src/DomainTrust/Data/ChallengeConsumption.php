@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\DomainTrust\Data;
+namespace Flex\Tenancy\DomainTrust\Data;
 
 use Packman\Attributes\Api;
 

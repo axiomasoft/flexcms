@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Conversions\Contracts;
+namespace Flex\Dam\Conversions\Contracts;
 
-use FlexCMS\Dam\Conversions\Data\ConversionStatus;
-use FlexCMS\Dam\Data\MediaContext;
-use FlexCMS\Dam\Data\MediaConversionRef;
+use Flex\Dam\Conversions\Data\ConversionStatus;
+use Flex\Dam\Data\MediaContext;
+use Flex\Dam\Data\MediaConversionRef;
 use Packman\Attributes\Api;
 
 #[Api(since: '2.0.0')]

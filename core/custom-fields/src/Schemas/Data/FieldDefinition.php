@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Schemas\Data;
+namespace Flex\CustomFields\Schemas\Data;
 
-use FlexCMS\CustomFields\Types\Data\FieldInput;
-use FlexCMS\CustomFields\Types\Data\FieldList;
-use FlexCMS\CustomFields\Types\Data\FieldTypeDescriptor;
-use FlexCMS\CustomFields\Types\Data\FieldTypeId;
-use FlexCMS\Foundation\Data\Data\EntityHandle;
-use FlexCMS\Foundation\Data\Enums\FieldUse;
+use Flex\CustomFields\Types\Data\FieldInput;
+use Flex\CustomFields\Types\Data\FieldList;
+use Flex\CustomFields\Types\Data\FieldTypeDescriptor;
+use Flex\CustomFields\Types\Data\FieldTypeId;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Enums\FieldUse;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

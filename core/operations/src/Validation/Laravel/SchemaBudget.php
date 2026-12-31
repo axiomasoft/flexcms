@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Validation\Laravel;
+namespace Flex\Operations\Validation\Laravel;
 
 use InvalidArgumentException;
 use Packman\Attributes\Spi;

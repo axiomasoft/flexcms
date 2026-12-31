@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Messaging\Internal\Commands;
+namespace Flex\Foundation\Messaging\Internal\Commands;
 
-use FlexCMS\Foundation\Config\Data\CoreOptions;
-use FlexCMS\Foundation\Context\Contracts\StoredWorkRunner;
-use FlexCMS\Foundation\Context\Exceptions\ScopeContextMismatch;
-use FlexCMS\Foundation\Context\Exceptions\ScopeStale;
-use FlexCMS\Foundation\Messaging\Contracts\DurableMessagePublisher;
-use FlexCMS\Foundation\Messaging\Contracts\MessageContractRegistry;
-use FlexCMS\Foundation\Messaging\Contracts\OutboxRelay;
-use FlexCMS\Foundation\Messaging\Exceptions\InvalidMessage;
-use FlexCMS\Foundation\Messaging\Exceptions\OutboxLeaseLost;
-use FlexCMS\Foundation\Messaging\Exceptions\UnknownMessageContract;
+use Flex\Foundation\Config\Data\CoreOptions;
+use Flex\Foundation\Context\Contracts\StoredWorkRunner;
+use Flex\Foundation\Context\Exceptions\ScopeContextMismatch;
+use Flex\Foundation\Context\Exceptions\ScopeStale;
+use Flex\Foundation\Messaging\Contracts\DurableMessagePublisher;
+use Flex\Foundation\Messaging\Contracts\MessageContractRegistry;
+use Flex\Foundation\Messaging\Contracts\OutboxRelay;
+use Flex\Foundation\Messaging\Exceptions\InvalidMessage;
+use Flex\Foundation\Messaging\Exceptions\OutboxLeaseLost;
+use Flex\Foundation\Messaging\Exceptions\UnknownMessageContract;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Support\Sleep;

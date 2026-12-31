@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Schema;
+namespace Flex\Outbox\Schema;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use FlexCMS\Kernel\Database\TransactionState;
+use Flex\Kernel\Database\TransactionState;
 use Illuminate\Database\ConnectionInterface;
 use InvalidArgumentException;
 use LogicException;

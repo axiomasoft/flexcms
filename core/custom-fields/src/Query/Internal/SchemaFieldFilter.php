@@ -2,30 +2,30 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Query\Internal;
+namespace Flex\CustomFields\Query\Internal;
 
-use FlexCMS\CustomFields\Errors\Enums\CustomFieldsErrorCode;
-use FlexCMS\CustomFields\Errors\Exceptions\FieldFailure;
-use FlexCMS\CustomFields\Query\Contracts\FieldFilter;
-use FlexCMS\CustomFields\Query\Data\FilterNode;
-use FlexCMS\CustomFields\Query\Data\FilterPlan;
-use FlexCMS\CustomFields\Schemas\Contracts\FieldCatalogue;
-use FlexCMS\CustomFields\Schemas\Data\FieldDefinition;
-use FlexCMS\CustomFields\Schemas\Data\FieldSchemaSnapshot;
-use FlexCMS\CustomFields\Types\Contracts\FieldType;
-use FlexCMS\CustomFields\Types\Contracts\FieldTypes;
-use FlexCMS\CustomFields\Types\Data\FieldInput;
-use FlexCMS\CustomFields\Types\Data\FieldReferences;
-use FlexCMS\CustomFields\Types\Enums\FieldOperator;
-use FlexCMS\Foundation\Context\Contracts\WorkScopeRunner;
-use FlexCMS\Foundation\Data\Contracts\DataScopeAuthorizer;
-use FlexCMS\Foundation\Data\Contracts\FieldUsePolicy;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\FieldSelection;
-use FlexCMS\Foundation\Data\Data\FieldUseRequest;
-use FlexCMS\Foundation\Data\Data\JsonDocument;
-use FlexCMS\Foundation\Data\Enums\FieldUse;
-use FlexCMS\Foundation\Data\Enums\FieldUsePlanKind;
+use Flex\CustomFields\Errors\Enums\CustomFieldsErrorCode;
+use Flex\CustomFields\Errors\Exceptions\FieldFailure;
+use Flex\CustomFields\Query\Contracts\FieldFilter;
+use Flex\CustomFields\Query\Data\FilterNode;
+use Flex\CustomFields\Query\Data\FilterPlan;
+use Flex\CustomFields\Schemas\Contracts\FieldCatalogue;
+use Flex\CustomFields\Schemas\Data\FieldDefinition;
+use Flex\CustomFields\Schemas\Data\FieldSchemaSnapshot;
+use Flex\CustomFields\Types\Contracts\FieldType;
+use Flex\CustomFields\Types\Contracts\FieldTypes;
+use Flex\CustomFields\Types\Data\FieldInput;
+use Flex\CustomFields\Types\Data\FieldReferences;
+use Flex\CustomFields\Types\Enums\FieldOperator;
+use Flex\Foundation\Context\Contracts\WorkScopeRunner;
+use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
+use Flex\Foundation\Data\Contracts\FieldUsePolicy;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\FieldUseRequest;
+use Flex\Foundation\Data\Data\JsonDocument;
+use Flex\Foundation\Data\Enums\FieldUse;
+use Flex\Foundation\Data\Enums\FieldUsePlanKind;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;
 

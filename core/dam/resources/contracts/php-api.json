@@ -2,7 +2,7 @@
     "schema": "php-api/1",
     "package": "flexcms/dam",
     "symbols": {
-        "FlexCMS\\Dam\\Attachments\\Contracts\\MediaAttachments": {
+        "Flex\\Dam\\Attachments\\Contracts\\MediaAttachments": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -23,7 +23,7 @@
                     "parameters": [
                         {
                             "name": "context",
-                            "type": "FlexCMS\\Dam\\Data\\MediaContext",
+                            "type": "Flex\\Dam\\Data\\MediaContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -32,7 +32,7 @@
                         },
                         {
                             "name": "input",
-                            "type": "FlexCMS\\Dam\\Data\\AttachmentInput",
+                            "type": "Flex\\Dam\\Data\\AttachmentInput",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -52,7 +52,7 @@
                     "parameters": [
                         {
                             "name": "context",
-                            "type": "FlexCMS\\Dam\\Data\\MediaContext",
+                            "type": "Flex\\Dam\\Data\\MediaContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -61,7 +61,7 @@
                         },
                         {
                             "name": "input",
-                            "type": "FlexCMS\\Dam\\Data\\AttachmentInput",
+                            "type": "Flex\\Dam\\Data\\AttachmentInput",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -81,7 +81,7 @@
                     "parameters": [
                         {
                             "name": "context",
-                            "type": "FlexCMS\\Dam\\Data\\MediaContext",
+                            "type": "Flex\\Dam\\Data\\MediaContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -117,7 +117,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "FlexCMS\\Dam\\Contracts\\ConversionDriver": {
+        "Flex\\Dam\\Contracts\\ConversionDriver": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -138,7 +138,7 @@
                     "parameters": [
                         {
                             "name": "input",
-                            "type": "FlexCMS\\Dam\\Data\\ConversionInput",
+                            "type": "Flex\\Dam\\Data\\ConversionInput",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -146,7 +146,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Dam\\Data\\ConversionOutput",
+                    "return": "Flex\\Dam\\Data\\ConversionOutput",
                     "doc": []
                 },
                 "profile": {
@@ -156,7 +156,7 @@
                     "abstract": false,
                     "by_reference": false,
                     "parameters": [],
-                    "return": "FlexCMS\\Dam\\Data\\ConversionProfile",
+                    "return": "Flex\\Dam\\Data\\ConversionProfile",
                     "doc": []
                 }
             },
@@ -166,7 +166,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "FlexCMS\\Dam\\Contracts\\MediaPolicy": {
+        "Flex\\Dam\\Contracts\\MediaPolicy": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -187,7 +187,7 @@
                     "parameters": [
                         {
                             "name": "context",
-                            "type": "FlexCMS\\Dam\\Data\\MediaContext",
+                            "type": "Flex\\Dam\\Data\\MediaContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -196,7 +196,7 @@
                         },
                         {
                             "name": "action",
-                            "type": "FlexCMS\\Dam\\Data\\MediaAction",
+                            "type": "Flex\\Dam\\Data\\MediaAction",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -205,7 +205,7 @@
                         },
                         {
                             "name": "subject",
-                            "type": "FlexCMS\\Dam\\Data\\MediaSubject",
+                            "type": "Flex\\Dam\\Data\\MediaSubject",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -223,7 +223,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "FlexCMS\\Dam\\Conversions\\Contracts\\ConversionOperations": {
+        "Flex\\Dam\\Conversions\\Contracts\\ConversionOperations": {
             "kind": "interface",
             "layer": "api",
             "since": "2.0.0",
@@ -244,7 +244,7 @@
                     "parameters": [
                         {
                             "name": "context",
-                            "type": "FlexCMS\\Dam\\Data\\MediaContext",
+                            "type": "Flex\\Dam\\Data\\MediaContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -253,7 +253,7 @@
                         },
                         {
                             "name": "ref",
-                            "type": "FlexCMS\\Dam\\Data\\MediaConversionRef",
+                            "type": "Flex\\Dam\\Data\\MediaConversionRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -261,7 +261,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Dam\\Conversions\\Data\\ConversionStatus",
+                    "return": "Flex\\Dam\\Conversions\\Data\\ConversionStatus",
                     "doc": []
                 }
             },
@@ -270,7 +270,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Dam\\Conversions\\Data\\ConversionStatus": {
+        "Flex\\Dam\\Conversions\\Data\\ConversionStatus": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -291,7 +291,7 @@
                     "parameters": [
                         {
                             "name": "state",
-                            "type": "FlexCMS\\Dam\\Conversions\\Enums\\ConversionState",
+                            "type": "Flex\\Dam\\Conversions\\Enums\\ConversionState",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -344,7 +344,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Dam\\Conversions\\Enums\\ConversionState": {
+        "Flex\\Dam\\Conversions\\Enums\\ConversionState": {
             "kind": "enum",
             "layer": "api",
             "since": "2.0.0",
@@ -382,7 +382,7 @@
                 }
             ]
         },
-        "FlexCMS\\Dam\\Conversions\\Exceptions\\UnsupportedConversionProfile": {
+        "Flex\\Dam\\Conversions\\Exceptions\\UnsupportedConversionProfile": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -401,7 +401,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Dam\\Data\\AttachmentInput": {
+        "Flex\\Dam\\Data\\AttachmentInput": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -466,7 +466,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Dam\\Data\\AttachmentRef": {
+        "Flex\\Dam\\Data\\AttachmentRef": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -531,7 +531,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Dam\\Data\\ConversionInput": {
+        "Flex\\Dam\\Data\\ConversionInput": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -570,7 +570,7 @@
                         },
                         {
                             "name": "profile",
-                            "type": "FlexCMS\\Dam\\Data\\ConversionProfile",
+                            "type": "Flex\\Dam\\Data\\ConversionProfile",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -587,7 +587,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Dam\\Data\\ConversionOutput": {
+        "Flex\\Dam\\Data\\ConversionOutput": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -652,7 +652,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Dam\\Data\\ConversionProfile": {
+        "Flex\\Dam\\Data\\ConversionProfile": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -755,7 +755,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Dam\\Data\\DeleteResult": {
+        "Flex\\Dam\\Data\\DeleteResult": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -802,7 +802,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Dam\\Data\\MediaAction": {
+        "Flex\\Dam\\Data\\MediaAction": {
             "kind": "enum",
             "layer": "api",
             "since": "1.0",
@@ -840,7 +840,7 @@
                 }
             ]
         },
-        "FlexCMS\\Dam\\Data\\MediaContext": {
+        "Flex\\Dam\\Data\\MediaContext": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -861,7 +861,7 @@
                     "parameters": [
                         {
                             "name": "tenant",
-                            "type": "FlexCMS\\Foundation\\Context\\Data\\TenantContext",
+                            "type": "Flex\\Foundation\\Context\\Data\\TenantContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -896,7 +896,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Dam\\Data\\MediaConversionRef": {
+        "Flex\\Dam\\Data\\MediaConversionRef": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -952,7 +952,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Dam\\Data\\MediaFileRef": {
+        "Flex\\Dam\\Data\\MediaFileRef": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1035,7 +1035,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Dam\\Data\\MediaReadRef": {
+        "Flex\\Dam\\Data\\MediaReadRef": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1109,7 +1109,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Dam\\Data\\MediaSubject": {
+        "Flex\\Dam\\Data\\MediaSubject": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1130,7 +1130,7 @@
                     "parameters": [
                         {
                             "name": "file",
-                            "type": "?FlexCMS\\Dam\\Data\\MediaFileRef",
+                            "type": "?Flex\\Dam\\Data\\MediaFileRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": true,
@@ -1139,7 +1139,7 @@
                         },
                         {
                             "name": "attachment",
-                            "type": "?FlexCMS\\Dam\\Data\\AttachmentInput",
+                            "type": "?Flex\\Dam\\Data\\AttachmentInput",
                             "by_reference": false,
                             "variadic": false,
                             "optional": true,
@@ -1165,7 +1165,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Dam\\Data\\UploadFile": {
+        "Flex\\Dam\\Data\\UploadFile": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1239,7 +1239,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Dam\\Data\\UploadInput": {
+        "Flex\\Dam\\Data\\UploadInput": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1269,7 +1269,7 @@
                         },
                         {
                             "name": "file",
-                            "type": "FlexCMS\\Dam\\Data\\UploadFile",
+                            "type": "Flex\\Dam\\Data\\UploadFile",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1295,7 +1295,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Dam\\Exceptions\\MediaAccessDenied": {
+        "Flex\\Dam\\Exceptions\\MediaAccessDenied": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1314,7 +1314,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Dam\\Exceptions\\MediaFileInUse": {
+        "Flex\\Dam\\Exceptions\\MediaFileInUse": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1333,7 +1333,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Dam\\Exceptions\\MediaOperationConflict": {
+        "Flex\\Dam\\Exceptions\\MediaOperationConflict": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1352,7 +1352,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Dam\\Files\\Contracts\\MediaLibrary": {
+        "Flex\\Dam\\Files\\Contracts\\MediaLibrary": {
             "kind": "interface",
             "layer": "api",
             "since": "1.0",
@@ -1373,7 +1373,7 @@
                     "parameters": [
                         {
                             "name": "context",
-                            "type": "FlexCMS\\Dam\\Data\\MediaContext",
+                            "type": "Flex\\Dam\\Data\\MediaContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1390,7 +1390,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Dam\\Data\\DeleteResult",
+                    "return": "Flex\\Dam\\Data\\DeleteResult",
                     "doc": []
                 },
                 "read": {
@@ -1402,7 +1402,7 @@
                     "parameters": [
                         {
                             "name": "context",
-                            "type": "FlexCMS\\Dam\\Data\\MediaContext",
+                            "type": "Flex\\Dam\\Data\\MediaContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1419,7 +1419,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Dam\\Data\\MediaReadRef",
+                    "return": "Flex\\Dam\\Data\\MediaReadRef",
                     "doc": []
                 },
                 "readConversion": {
@@ -1431,7 +1431,7 @@
                     "parameters": [
                         {
                             "name": "context",
-                            "type": "FlexCMS\\Dam\\Data\\MediaContext",
+                            "type": "Flex\\Dam\\Data\\MediaContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1457,7 +1457,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "?FlexCMS\\Dam\\Data\\MediaReadRef",
+                    "return": "?Flex\\Dam\\Data\\MediaReadRef",
                     "doc": []
                 },
                 "requestConversion": {
@@ -1469,7 +1469,7 @@
                     "parameters": [
                         {
                             "name": "context",
-                            "type": "FlexCMS\\Dam\\Data\\MediaContext",
+                            "type": "Flex\\Dam\\Data\\MediaContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1495,7 +1495,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Dam\\Data\\MediaConversionRef",
+                    "return": "Flex\\Dam\\Data\\MediaConversionRef",
                     "doc": []
                 },
                 "store": {
@@ -1507,7 +1507,7 @@
                     "parameters": [
                         {
                             "name": "context",
-                            "type": "FlexCMS\\Dam\\Data\\MediaContext",
+                            "type": "Flex\\Dam\\Data\\MediaContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1516,7 +1516,7 @@
                         },
                         {
                             "name": "input",
-                            "type": "FlexCMS\\Dam\\Data\\UploadInput",
+                            "type": "Flex\\Dam\\Data\\UploadInput",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1524,7 +1524,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Dam\\Data\\MediaFileRef",
+                    "return": "Flex\\Dam\\Data\\MediaFileRef",
                     "doc": []
                 }
             },
@@ -1533,7 +1533,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Dam\\Laravel\\GdThumbnailDriverFactory": {
+        "Flex\\Dam\\Laravel\\GdThumbnailDriverFactory": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -1562,7 +1562,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Dam\\Contracts\\ConversionDriver",
+                    "return": "Flex\\Dam\\Contracts\\ConversionDriver",
                     "doc": []
                 }
             },
@@ -1572,7 +1572,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "FlexCMS\\Dam\\Laravel\\MediaBindingsRegistrar": {
+        "Flex\\Dam\\Laravel\\MediaBindingsRegistrar": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -1633,7 +1633,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "FlexCMS\\Dam\\Laravel\\UploadedFileSource": {
+        "Flex\\Dam\\Laravel\\UploadedFileSource": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -1662,7 +1662,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Dam\\Data\\UploadFile",
+                    "return": "Flex\\Dam\\Data\\UploadFile",
                     "doc": []
                 }
             },
@@ -1672,7 +1672,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "FlexCMS\\Dam\\MediaModule": {
+        "Flex\\Dam\\MediaModule": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -1727,7 +1727,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "FlexCMS\\Dam\\MediaServiceProvider": {
+        "Flex\\Dam\\MediaServiceProvider": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Membership\Internal\Switcher;
+namespace Flex\Tenancy\Membership\Internal\Switcher;
 
-use FlexCMS\Tenancy\Membership\Contracts\AccountClickAuthorizer;
-use FlexCMS\Tenancy\Membership\Contracts\AccountMenuCache;
-use FlexCMS\Tenancy\Membership\Contracts\AccountsReadTransport;
-use FlexCMS\Tenancy\Membership\Data\AccountsQuery;
-use FlexCMS\Tenancy\Membership\Exceptions\CentralProtocolViolation;
+use Flex\Tenancy\Membership\Contracts\AccountClickAuthorizer;
+use Flex\Tenancy\Membership\Contracts\AccountMenuCache;
+use Flex\Tenancy\Membership\Contracts\AccountsReadTransport;
+use Flex\Tenancy\Membership\Data\AccountsQuery;
+use Flex\Tenancy\Membership\Exceptions\CentralProtocolViolation;
 use Packman\Attributes\Internal;
 use Throwable;
 

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Trust\Verify;
+namespace Flex\Trust\Verify;
 
-use FlexCMS\Trust\Verify\Data\VerifiedPayload;
+use Flex\Trust\Verify\Data\VerifiedPayload;
 
 final readonly class BlockDataVerifier
 {

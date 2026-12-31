@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Cost\Internal;
+namespace Flex\Operations\Cost\Internal;
 
 use DateInterval;
 use DateTimeImmutable;
 use DateTimeInterface;
-use FlexCMS\Operations\Cost\Contracts\BudgetReservation;
-use FlexCMS\Operations\Cost\Contracts\DurableOperationBudget;
-use FlexCMS\Operations\Cost\Data\ActualCost;
-use FlexCMS\Operations\Cost\Data\BudgetReceipt;
-use FlexCMS\Operations\Cost\Data\BudgetScope;
-use FlexCMS\Operations\Cost\Data\EstimatedCost;
-use FlexCMS\Operations\Cost\Data\ThrottleStatus;
-use FlexCMS\Operations\Validation\Laravel\JsonCanonical;
+use Flex\Operations\Cost\Contracts\BudgetReservation;
+use Flex\Operations\Cost\Contracts\DurableOperationBudget;
+use Flex\Operations\Cost\Data\ActualCost;
+use Flex\Operations\Cost\Data\BudgetReceipt;
+use Flex\Operations\Cost\Data\BudgetScope;
+use Flex\Operations\Cost\Data\EstimatedCost;
+use Flex\Operations\Cost\Data\ThrottleStatus;
+use Flex\Operations\Validation\Laravel\JsonCanonical;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Str;
 use InvalidArgumentException;

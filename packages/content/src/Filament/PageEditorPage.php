@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Filament;
+namespace Flex\Content\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
-use FlexCMS\AdminKit\Foundation\FormSlotCoordinator;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Panels\Data\SlotContext;
-use FlexCMS\Panels\Data\SlotContribution;
-use FlexCMS\Panels\Data\SlotState;
-use FlexCMS\Panels\Registries\NavigationRegistry;
+use Flex\AdminKit\Foundation\FormSlotCoordinator;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Panels\Data\SlotContext;
+use Flex\Panels\Data\SlotContribution;
+use Flex\Panels\Data\SlotState;
+use Flex\Panels\Registries\NavigationRegistry;
 use Illuminate\Database\ConnectionInterface;
 use Livewire\Attributes\Locked;
 

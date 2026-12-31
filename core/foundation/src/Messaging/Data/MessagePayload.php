@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Messaging\Data;
+namespace Flex\Foundation\Messaging\Data;
 
-use FlexCMS\Foundation\Messaging\Exceptions\InvalidMessage;
+use Flex\Foundation\Messaging\Exceptions\InvalidMessage;
 use Packman\Attributes\Api;
 use stdClass;
 

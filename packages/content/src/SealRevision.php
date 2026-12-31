@@ -2,23 +2,23 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content;
+namespace Flex\Content;
 
 use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
-use FlexCMS\Content\Documents\CollectReferences;
-use FlexCMS\Content\Documents\DocumentKey;
-use FlexCMS\Content\Documents\NodeKind;
-use FlexCMS\Content\Documents\ReferenceSet;
-use FlexCMS\Content\Documents\Revision;
-use FlexCMS\Content\Documents\RevisionKey;
-use FlexCMS\Content\Documents\ValidateDocument;
-use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Content\Internal\ContentAuthorizer;
-use FlexCMS\Content\Internal\DocumentRows;
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Content\Documents\CollectReferences;
+use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\NodeKind;
+use Flex\Content\Documents\ReferenceSet;
+use Flex\Content\Documents\Revision;
+use Flex\Content\Documents\RevisionKey;
+use Flex\Content\Documents\ValidateDocument;
+use Flex\Content\Exceptions\ContentException;
+use Flex\Content\Internal\ContentAuthorizer;
+use Flex\Content\Internal\DocumentRows;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Support\Facades\DB;
 
 /**

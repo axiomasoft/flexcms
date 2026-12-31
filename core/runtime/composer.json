@@ -30,13 +30,13 @@
     },
     "autoload": {
         "psr-4": {
-            "FlexCMS\\Runtime\\": "src/"
+            "Flex\\Runtime\\": "src/"
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "FlexCMS\\Runtime\\RuntimeServiceProvider"
+                "Flex\\Runtime\\RuntimeServiceProvider"
             ]
         },
         "flexcms": {

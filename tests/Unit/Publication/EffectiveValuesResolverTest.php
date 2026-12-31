@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Publication;
 
-use FlexCMS\Content\Editing\ResolveField;
-use FlexCMS\Publication\Internal\EffectiveValuesResolver;
-use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Render\Data\ReleaseAssets;
+use Flex\Content\Editing\ResolveField;
+use Flex\Publication\Internal\EffectiveValuesResolver;
+use Flex\Render\Data\BlockRegistry;
+use Flex\Render\Data\ReleaseAssets;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 

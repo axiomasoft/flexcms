@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Operations;
+namespace Flex\Runtime\Operations;
 
 /**
  * No-op default implementation of FieldProjectionHook for product-neutral OperationPipeline wiring (S17).

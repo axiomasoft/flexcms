@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\DomainTrust\Internal;
+namespace Flex\Tenancy\DomainTrust\Internal;
 
 use Carbon\CarbonImmutable;
-use FlexCMS\Tenancy\Contracts\DomainChallengeStore;
-use FlexCMS\Tenancy\DomainTrust\Data\DomainChallengeBinding;
-use FlexCMS\Tenancy\DomainTrust\Data\DomainTrustTransition;
-use FlexCMS\Tenancy\DomainTrust\Data\NormalizedHost;
-use FlexCMS\Tenancy\DomainTrust\Data\ObservedDomainProof;
-use FlexCMS\Tenancy\DomainTrust\Enums\DomainTrustChangeReason;
-use FlexCMS\Tenancy\DomainTrust\Events\DomainTrustChanged;
-use FlexCMS\Tenancy\DomainTrust\Exceptions\DomainTrustDenied;
-use FlexCMS\Tenancy\DomainTrust\Internal\Models\Domain;
+use Flex\Tenancy\Contracts\DomainChallengeStore;
+use Flex\Tenancy\DomainTrust\Data\DomainChallengeBinding;
+use Flex\Tenancy\DomainTrust\Data\DomainTrustTransition;
+use Flex\Tenancy\DomainTrust\Data\NormalizedHost;
+use Flex\Tenancy\DomainTrust\Data\ObservedDomainProof;
+use Flex\Tenancy\DomainTrust\Enums\DomainTrustChangeReason;
+use Flex\Tenancy\DomainTrust\Events\DomainTrustChanged;
+use Flex\Tenancy\DomainTrust\Exceptions\DomainTrustDenied;
+use Flex\Tenancy\DomainTrust\Internal\Models\Domain;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;

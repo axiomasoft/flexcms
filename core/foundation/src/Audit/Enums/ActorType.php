@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Audit\Enums;
+namespace Flex\Foundation\Audit\Enums;
 
 use Packman\Attributes\Api;
 

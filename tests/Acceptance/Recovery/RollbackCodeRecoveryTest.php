@@ -6,15 +6,15 @@ namespace Tests\Acceptance\Recovery;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use FlexCMS\Outbox\Classic\ClassicOutboxSchema;
-use FlexCMS\System\Release\CurrentPointer;
-use FlexCMS\System\Release\Data\PointerState;
-use FlexCMS\System\Release\Data\ReleaseIntent;
-use FlexCMS\System\Release\ReconcileRelease;
-use FlexCMS\System\Release\WriteBarrier;
-use FlexCMS\Trust\Verify\Data\SequenceDecision;
-use FlexCMS\Trust\Verify\Data\SequenceFloor;
-use FlexCMS\Trust\Verify\SequenceGuard;
+use Flex\Outbox\Classic\ClassicOutboxSchema;
+use Flex\System\Release\CurrentPointer;
+use Flex\System\Release\Data\PointerState;
+use Flex\System\Release\Data\ReleaseIntent;
+use Flex\System\Release\ReconcileRelease;
+use Flex\System\Release\WriteBarrier;
+use Flex\Trust\Verify\Data\SequenceDecision;
+use Flex\Trust\Verify\Data\SequenceFloor;
+use Flex\Trust\Verify\SequenceGuard;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 

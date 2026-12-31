@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Wire\Client;
+namespace Flex\Wire\Client;
 
-use FlexCMS\Wire\WireError;
+use Flex\Wire\WireError;
 
 final class WireTransportException extends WireError
 {

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Contracts;
+namespace Flex\Dam\Contracts;
 
-use FlexCMS\Dam\Data\ImageProbeResult;
-use FlexCMS\Dam\Data\TransformedAsset;
-use FlexCMS\Dam\Data\TransformSpec;
+use Flex\Dam\Data\ImageProbeResult;
+use Flex\Dam\Data\TransformedAsset;
+use Flex\Dam\Data\TransformSpec;
 
 interface ImageProcessor
 {

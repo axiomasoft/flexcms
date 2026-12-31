@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Query\Internal;
+namespace Flex\Search\Query\Internal;
 
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Search\Errors\Exceptions\InvalidSearchCursor;
-use FlexCMS\Search\Exceptions\InvalidSearchConfiguration;
-use FlexCMS\Search\Query\Data\SearchQuery;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Search\Errors\Exceptions\InvalidSearchCursor;
+use Flex\Search\Exceptions\InvalidSearchConfiguration;
+use Flex\Search\Query\Data\SearchQuery;
 use Packman\Attributes\Internal;
 use RuntimeException;
 

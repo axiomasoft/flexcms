@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Impersonation\Data;
+namespace Flex\Tenancy\Impersonation\Data;
 
 use DateTimeImmutable;
 use Packman\Attributes\Api;

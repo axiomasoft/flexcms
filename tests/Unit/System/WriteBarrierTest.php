@@ -6,12 +6,12 @@ namespace Tests\Unit\System;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use FlexCMS\System\Release\Data\PointerState;
-use FlexCMS\System\Release\Data\ProcessReport;
-use FlexCMS\System\Release\Data\ReadyEvidence;
-use FlexCMS\System\Release\Data\ReleaseIntent;
-use FlexCMS\System\Release\WriteBarrier;
-use FlexCMS\Trust\Verify\Data\TrustRoots;
+use Flex\System\Release\Data\PointerState;
+use Flex\System\Release\Data\ProcessReport;
+use Flex\System\Release\Data\ReadyEvidence;
+use Flex\System\Release\Data\ReleaseIntent;
+use Flex\System\Release\WriteBarrier;
+use Flex\Trust\Verify\Data\TrustRoots;
 use PHPUnit\Framework\TestCase;
 
 final class WriteBarrierTest extends TestCase

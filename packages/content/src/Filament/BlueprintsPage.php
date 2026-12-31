@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Filament;
+namespace Flex\Content\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
-use FlexCMS\Content\Blueprints\Compiler\FormProposal;
-use FlexCMS\Panels\Clusters\DeveloperCluster;
+use Flex\Content\Blueprints\Compiler\FormProposal;
+use Flex\Panels\Clusters\DeveloperCluster;
 
 final class BlueprintsPage extends Page
 {

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Account\Internal\Models;
+namespace Flex\Tenancy\Account\Internal\Models;
 
 use Carbon\CarbonImmutable;
-use FlexCMS\Tenancy\Provisioning\Laravel\MigrationBatchRelations;
+use Flex\Tenancy\Provisioning\Laravel\MigrationBatchRelations;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Packman\Attributes\Internal;

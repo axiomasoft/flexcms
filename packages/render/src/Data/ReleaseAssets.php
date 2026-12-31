@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Render\Data;
+namespace Flex\Render\Data;
 
 /**
  * Verified release asset map backed by public/assets/<release>/manifest.json.

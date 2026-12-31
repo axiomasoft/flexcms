@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Panels\Data;
+namespace Flex\Panels\Data;
 
-use FlexCMS\Panels\Enums\SlotConsistency;
+use Flex\Panels\Enums\SlotConsistency;
 use InvalidArgumentException;
 
 final readonly class SlotContribution

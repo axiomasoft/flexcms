@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Laravel\Http\Middleware;
+namespace Flex\Tenancy\Laravel\Http\Middleware;
 
 use Carbon\CarbonImmutable;
 use Closure;
-use FlexCMS\Tenancy\Laravel\Support\TenancyOptions;
+use Flex\Tenancy\Laravel\Support\TenancyOptions;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -16,7 +16,7 @@ use Packman\Attributes\SpiKind;
 /**
  * A tenant-local session must not outlive
  * `oidc.max_session_lifetime_minutes` (720 = 12h) after the `_flex_auth_at`
- * marker {@see FlexCMS\Tenancy\Authentication\Internal\Http\Controllers\OidcLoginController} sets on login — independent of whatever
+ * marker {@see Flex\Tenancy\Authentication\Internal\Http\Controllers\OidcLoginController} sets on login — independent of whatever
  * `session.lifetime` the consuming app configures. A request without the
  * marker (no OIDC login this session — e.g. a guest route) passes through
  * unaffected.

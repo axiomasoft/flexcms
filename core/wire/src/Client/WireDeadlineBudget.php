@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Wire\Client;
+namespace Flex\Wire\Client;
 
 use Closure;
-use FlexCMS\Sdk\Operations\OperationContext;
-use FlexCMS\Wire\WireError;
+use Flex\Sdk\Operations\OperationContext;
+use Flex\Wire\WireError;
 use InvalidArgumentException;
 
 final readonly class WireDeadlineBudget

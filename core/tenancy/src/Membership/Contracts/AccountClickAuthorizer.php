@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Membership\Contracts;
+namespace Flex\Tenancy\Membership\Contracts;
 
-use FlexCMS\Tenancy\Membership\Data\AccountsQuery;
+use Flex\Tenancy\Membership\Data\AccountsQuery;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

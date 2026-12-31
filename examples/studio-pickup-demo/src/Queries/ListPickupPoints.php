@@ -7,9 +7,9 @@ namespace Examples\PickupDemo\Queries;
 use Examples\PickupDemo\Contracts\LinkedPointAdapter;
 use Examples\PickupDemo\Generated\PickupPointFields;
 use Examples\PickupDemo\Internal\PointRows;
-use FlexCMS\Access\GuestPrincipal;
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Access\GuestPrincipal;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
 
 /**
  * Public and editorial list reader (`studio.pickup-points` block consumer and C6 reader).

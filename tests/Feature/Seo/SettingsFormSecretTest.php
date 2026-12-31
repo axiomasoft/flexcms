@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Seo;
 
-use FlexCMS\AdminKit\Components\JsonSchemaSettingsForm;
-use FlexCMS\Foundation\Settings\CascadeSettingsStore;
-use FlexCMS\Foundation\Settings\Exceptions\SettingVersionConflictException;
-use FlexCMS\Foundation\Settings\SettingsSecretCipher;
-use FlexCMS\Panels\Registries\SettingsSchemaRegistry;
-use FlexCMS\Seo\Settings\SeoSettingsDto;
+use Flex\AdminKit\Components\JsonSchemaSettingsForm;
+use Flex\Foundation\Settings\CascadeSettingsStore;
+use Flex\Foundation\Settings\Exceptions\SettingVersionConflictException;
+use Flex\Foundation\Settings\SettingsSecretCipher;
+use Flex\Panels\Registries\SettingsSchemaRegistry;
+use Flex\Seo\Settings\SeoSettingsDto;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\Connection;
 use Illuminate\Events\Dispatcher;

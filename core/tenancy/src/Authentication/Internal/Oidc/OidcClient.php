@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Authentication\Internal\Oidc;
+namespace Flex\Tenancy\Authentication\Internal\Oidc;
 
-use FlexCMS\Tenancy\Authentication\Exceptions\OidcAuthenticationException;
+use Flex\Tenancy\Authentication\Exceptions\OidcAuthenticationException;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;

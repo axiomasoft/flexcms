@@ -4,7 +4,7 @@
     "codes": [
         {
             "package": "flexcms/intl",
-            "enum": "FlexCMS\\Intl\\Errors\\Enums\\IntlErrorCode",
+            "enum": "Flex\\Intl\\Errors\\Enums\\IntlErrorCode",
             "case": "AccessDeniedException",
             "code": "intl.access_denied_exception",
             "type": "urn:packman:problem:intl.access_denied_exception",
@@ -15,7 +15,7 @@
         },
         {
             "package": "flexcms/intl",
-            "enum": "FlexCMS\\Intl\\Errors\\Enums\\IntlErrorCode",
+            "enum": "Flex\\Intl\\Errors\\Enums\\IntlErrorCode",
             "case": "InvalidLocaleException",
             "code": "intl.invalid_locale_exception",
             "type": "urn:packman:problem:intl.invalid_locale_exception",
@@ -26,7 +26,7 @@
         },
         {
             "package": "flexcms/intl",
-            "enum": "FlexCMS\\Intl\\Errors\\Enums\\IntlErrorCode",
+            "enum": "Flex\\Intl\\Errors\\Enums\\IntlErrorCode",
             "case": "InvalidRateException",
             "code": "intl.invalid_rate_exception",
             "type": "urn:packman:problem:intl.invalid_rate_exception",
@@ -37,7 +37,7 @@
         },
         {
             "package": "flexcms/intl",
-            "enum": "FlexCMS\\Intl\\Errors\\Enums\\IntlErrorCode",
+            "enum": "Flex\\Intl\\Errors\\Enums\\IntlErrorCode",
             "case": "OperationConflictException",
             "code": "intl.operation_conflict_exception",
             "type": "urn:packman:problem:intl.operation_conflict_exception",
@@ -48,7 +48,7 @@
         },
         {
             "package": "flexcms/intl",
-            "enum": "FlexCMS\\Intl\\Errors\\Enums\\IntlErrorCode",
+            "enum": "Flex\\Intl\\Errors\\Enums\\IntlErrorCode",
             "case": "SchemaMismatchException",
             "code": "intl.schema_mismatch_exception",
             "type": "urn:packman:problem:intl.schema_mismatch_exception",
@@ -59,7 +59,7 @@
         },
         {
             "package": "flexcms/intl",
-            "enum": "FlexCMS\\Intl\\Errors\\Enums\\IntlErrorCode",
+            "enum": "Flex\\Intl\\Errors\\Enums\\IntlErrorCode",
             "case": "SnapshotExpiredException",
             "code": "intl.snapshot_expired_exception",
             "type": "urn:packman:problem:intl.snapshot_expired_exception",
@@ -70,7 +70,7 @@
         },
         {
             "package": "flexcms/intl",
-            "enum": "FlexCMS\\Intl\\Errors\\Enums\\IntlErrorCode",
+            "enum": "Flex\\Intl\\Errors\\Enums\\IntlErrorCode",
             "case": "UnsupportedFormattingException",
             "code": "intl.unsupported_formatting_exception",
             "type": "urn:packman:problem:intl.unsupported_formatting_exception",

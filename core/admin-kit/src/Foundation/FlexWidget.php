@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\AdminKit\Foundation;
+namespace Flex\AdminKit\Foundation;
 
-use FlexCMS\Panels\Widgets\SafeWidgetBoundary;
+use Flex\Panels\Widgets\SafeWidgetBoundary;
 
 /**
  * Base AdminKit widget with AzGuard authorization and Degraded Card fault isolation.

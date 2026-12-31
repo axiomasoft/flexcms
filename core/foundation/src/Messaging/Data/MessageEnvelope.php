@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Messaging\Data;
+namespace Flex\Foundation\Messaging\Data;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use FlexCMS\Foundation\Context\Data\StoredWorkProof;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\EntityHandle;
-use FlexCMS\Foundation\Data\Data\RecordRef;
-use FlexCMS\Foundation\Messaging\Contracts\DurablePayload;
-use FlexCMS\Foundation\Messaging\Enums\PiiClass;
-use FlexCMS\Foundation\Messaging\Exceptions\InvalidMessage;
-use FlexCMS\Foundation\Messaging\Internal\UriReference;
+use Flex\Foundation\Context\Data\StoredWorkProof;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Messaging\Contracts\DurablePayload;
+use Flex\Foundation\Messaging\Enums\PiiClass;
+use Flex\Foundation\Messaging\Exceptions\InvalidMessage;
+use Flex\Foundation\Messaging\Internal\UriReference;
 use Packman\Attributes\Api;
 
 /**

@@ -6,9 +6,9 @@ namespace Tests\Feature\Core;
 
 use AzGuard\Contracts\Subjects\AzGuardSubject;
 use Filament\Models\Contracts\FilamentUser;
-use FlexCMS\Identity\IdentitySchemaSets;
-use FlexCMS\Identity\Models\Customer;
-use FlexCMS\Identity\Models\StaffUser;
+use Flex\Identity\IdentitySchemaSets;
+use Flex\Identity\Models\Customer;
+use Flex\Identity\Models\StaffUser;
 use Illuminate\Container\Container;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\QueryException;
@@ -72,7 +72,7 @@ final class IdentityTenancyOrderTest extends TestCase
         self::assertFileExists($tenancySetsFile);
         require_once $tenancySetsFile;
         /** @var class-string<SchemaSetProvider> $tenancySetsClass */
-        $tenancySetsClass = implode('\\', ['FlexCMS', 'Tenancy', 'Internal', 'TenancySchemaSets']);
+        $tenancySetsClass = implode('\\', ['Flex', 'Tenancy', 'Internal', 'TenancySchemaSets']);
         $tenancyProvider = (new ReflectionClass($tenancySetsClass))->newInstance();
         self::assertInstanceOf(SchemaSetProvider::class, $tenancyProvider);
         $tenancySets = $tenancyProvider->sets();

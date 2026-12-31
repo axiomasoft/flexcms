@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Render\Themes;
+namespace Flex\Render\Themes;
 
-use FlexCMS\Render\Data\CompatibilityEntry;
-use FlexCMS\Render\Data\OverrideDescriptor;
-use FlexCMS\Render\Data\ViewContract;
-use FlexCMS\Render\Internal\TemplateGuard;
+use Flex\Render\Data\CompatibilityEntry;
+use Flex\Render\Data\OverrideDescriptor;
+use Flex\Render\Data\ViewContract;
+use Flex\Render\Internal\TemplateGuard;
 
 /**
  * Compares a theme/project override against its base release snapshot and target ViewContract.

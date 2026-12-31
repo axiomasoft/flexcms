@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Kernel\Sql;
+namespace Flex\Kernel\Sql;
 
-use FlexCMS\Kernel\Database\Sql\SqlStatementAnalysis;
-use FlexCMS\Kernel\Database\Sql\SqlStatementAnalyzer;
-use FlexCMS\Kernel\Database\Sql\SqlTableReference;
+use Flex\Kernel\Database\Sql\SqlStatementAnalysis;
+use Flex\Kernel\Database\Sql\SqlStatementAnalyzer;
+use Flex\Kernel\Database\Sql\SqlTableReference;
 
 final class SqlLexer
 {

@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Trust\Clients;
+namespace Flex\Trust\Clients;
 
-use FlexCMS\Trust\Clients\Contracts\ClientHttpTransport;
-use FlexCMS\Trust\Clients\Data\ActivationLookup;
-use FlexCMS\Trust\Clients\Data\ActivationProof;
-use FlexCMS\Trust\Clients\Data\ActivationRequest;
-use FlexCMS\Trust\Clients\Data\SignedEnvelope;
-use FlexCMS\Trust\Verify\CanonicalJson;
-use FlexCMS\Trust\Verify\TrustException;
+use Flex\Trust\Clients\Contracts\ClientHttpTransport;
+use Flex\Trust\Clients\Data\ActivationLookup;
+use Flex\Trust\Clients\Data\ActivationProof;
+use Flex\Trust\Clients\Data\ActivationRequest;
+use Flex\Trust\Clients\Data\SignedEnvelope;
+use Flex\Trust\Verify\CanonicalJson;
+use Flex\Trust\Verify\TrustException;
 
 final readonly class ActivationClient
 {

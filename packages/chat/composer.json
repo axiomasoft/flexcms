@@ -26,18 +26,18 @@
     },
     "autoload": {
         "psr-4": {
-            "FlexCMS\\Chat\\": "src/",
-            "FlexCMS\\Chat\\Blocks\\": "blocks/"
+            "Flex\\Chat\\": "src/",
+            "Flex\\Chat\\Blocks\\": "blocks/"
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "FlexCMS\\Chat\\ChatServiceProvider"
+                "Flex\\Chat\\ChatServiceProvider"
             ]
         },
         "packman": {
-            "module": "FlexCMS\\Chat\\ChatModule"
+            "module": "Flex\\Chat\\ChatModule"
         },
         "flexcms": {
             "layer": "cms"

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Extensions\Internal;
+namespace Flex\Extensions\Internal;
 
-use FlexCMS\Extensions\ExtensionsModule;
-use FlexCMS\Extensions\Packman\DeclarativeBlockModule;
+use Flex\Extensions\ExtensionsModule;
+use Flex\Extensions\Packman\DeclarativeBlockModule;
 use Packman\Modules\Contracts\Definition\ModuleDiscovery;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 

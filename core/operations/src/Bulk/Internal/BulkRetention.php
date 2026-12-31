@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Bulk\Internal;
+namespace Flex\Operations\Bulk\Internal;
 
 use DateInterval;
 use DateTimeImmutable;
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Data\Contracts\DataScopeCodec;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Foundation\Contracts\ReferenceAdmission;
-use FlexCMS\Foundation\Foundation\Data\ModuleRef;
-use FlexCMS\Operations\Bulk\Laravel\BulkReferences;
-use FlexCMS\Operations\Validation\Laravel\JsonCanonical;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Data\Contracts\DataScopeCodec;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Foundation\Contracts\ReferenceAdmission;
+use Flex\Foundation\Foundation\Data\ModuleRef;
+use Flex\Operations\Bulk\Laravel\BulkReferences;
+use Flex\Operations\Validation\Laravel\JsonCanonical;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Query\Builder;
 use InvalidArgumentException;

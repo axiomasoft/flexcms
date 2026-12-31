@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Foundation\Data;
+namespace Flex\Foundation\Foundation\Data;
 
-use FlexCMS\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\DataScope;
 use JsonSerializable;
 use Packman\Attributes\Api;
 

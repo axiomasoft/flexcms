@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Blueprints;
+namespace Flex\Content\Blueprints;
 
 /**
  * Deterministic code generator emitting strictly typed PHP 8.5 readonly DTO classes

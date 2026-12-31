@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Fpm;
+namespace Flex\Runtime\Fpm;
 
 use RuntimeException;
 use Throwable;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Scheduling\Data;
+namespace Flex\Foundation\Scheduling\Data;
 
 use InvalidArgumentException;
 use Packman\Attributes\Api;

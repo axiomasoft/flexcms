@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Wire\Testing;
+namespace Flex\Wire\Testing;
 
 use Closure;
-use FlexCMS\Wire\Client\WireTransportException;
-use FlexCMS\Wire\Server\CommandInProgressException;
-use FlexCMS\Wire\Server\WireCall;
-use FlexCMS\Wire\WireError;
-use FlexCMS\Wire\WireOperation;
-use FlexCMS\Wire\WireProtocol;
-use FlexCMS\Wire\WireRequest;
-use FlexCMS\Wire\WireResponse;
-use FlexCMS\Wire\WireResult;
+use Flex\Wire\Client\WireTransportException;
+use Flex\Wire\Server\CommandInProgressException;
+use Flex\Wire\Server\WireCall;
+use Flex\Wire\WireError;
+use Flex\Wire\WireOperation;
+use Flex\Wire\WireProtocol;
+use Flex\Wire\WireRequest;
+use Flex\Wire\WireResponse;
+use Flex\Wire\WireResult;
 
 final readonly class DoubleServer
 {

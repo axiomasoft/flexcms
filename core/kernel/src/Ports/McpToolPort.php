@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Kernel\Ports;
+namespace Flex\Kernel\Ports;
 
-use FlexCMS\Kernel\Scope\ScopeContext;
+use Flex\Kernel\Scope\ScopeContext;
 
 /**
  * Pure boundary-safe tool execution port receiving verified ScopeContext externally.

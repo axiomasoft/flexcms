@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Intl\Formatting\Contracts;
+namespace Flex\Intl\Formatting\Contracts;
 
 use Brick\Money\Money;
-use FlexCMS\Intl\Formatting\Data\FormatPolicy;
-use FlexCMS\Intl\Formatting\Data\FormattedMoney;
-use FlexCMS\Intl\Locale\Data\LocaleResolution;
+use Flex\Intl\Formatting\Data\FormatPolicy;
+use Flex\Intl\Formatting\Data\FormattedMoney;
+use Flex\Intl\Locale\Data\LocaleResolution;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

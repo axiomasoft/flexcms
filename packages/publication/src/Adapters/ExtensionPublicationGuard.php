@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Adapters;
+namespace Flex\Publication\Adapters;
 
-use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Content\Documents\DocumentKey;
-use FlexCMS\Content\Documents\PageBody;
-use FlexCMS\Content\Documents\RevisionKey;
-use FlexCMS\Content\Documents\Slot;
-use FlexCMS\Extensions\ReadGrant;
-use FlexCMS\Publication\Contracts\PublicationGuard;
-use FlexCMS\Publication\Contracts\ReleaseRepository;
-use FlexCMS\Publication\Data\ExpectedHead;
-use FlexCMS\Publication\Data\Manifest;
-use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Internal\ScopeContext;
-use FlexCMS\Render\Data\BlockRegistry;
+use Flex\Content\Contracts\DocumentRepository;
+use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\PageBody;
+use Flex\Content\Documents\RevisionKey;
+use Flex\Content\Documents\Slot;
+use Flex\Extensions\ReadGrant;
+use Flex\Publication\Contracts\PublicationGuard;
+use Flex\Publication\Contracts\ReleaseRepository;
+use Flex\Publication\Data\ExpectedHead;
+use Flex\Publication\Data\Manifest;
+use Flex\Publication\Exceptions\PublicationException;
+use Flex\Publication\Internal\ScopeContext;
+use Flex\Render\Data\BlockRegistry;
 
 final readonly class ExtensionPublicationGuard implements PublicationGuard
 {

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Webhooks\Internal;
+namespace Flex\Webhooks\Internal;
 
-use FlexCMS\Webhooks\Contracts\WebhookSigner;
-use FlexCMS\Webhooks\Data\WebhookSignedHeaders;
+use Flex\Webhooks\Contracts\WebhookSigner;
+use Flex\Webhooks\Data\WebhookSignedHeaders;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;
 use Packman\Config\Data\SecretRef;

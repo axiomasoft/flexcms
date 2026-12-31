@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Revocation;
+namespace Flex\Dam\Revocation;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use FlexCMS\Dam\Data\TombstoneReceipt;
-use FlexCMS\Dam\Enums\AssetStatus;
-use FlexCMS\Dam\Events\AssetRevoked;
-use FlexCMS\Dam\Exceptions\MediaNotFoundException;
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Dam\Data\TombstoneReceipt;
+use Flex\Dam\Enums\AssetStatus;
+use Flex\Dam\Events\AssetRevoked;
+use Flex\Dam\Exceptions\MediaNotFoundException;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Str;

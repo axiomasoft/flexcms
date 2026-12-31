@@ -4,7 +4,7 @@
     "codes": [
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "AccessDenied",
             "code": "operations.access_denied",
             "type": "urn:packman:problem:operations.access_denied",
@@ -15,7 +15,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "AccountUnavailable",
             "code": "operations.account_unavailable",
             "type": "urn:packman:problem:operations.account_unavailable",
@@ -26,7 +26,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "AuthenticationRequired",
             "code": "operations.authentication_required",
             "type": "urn:packman:problem:operations.authentication_required",
@@ -37,7 +37,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "BudgetRateLimited",
             "code": "operations.budget_rate_limited",
             "type": "urn:packman:problem:operations.budget_rate_limited",
@@ -48,7 +48,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "BudgetStoreUnavailable",
             "code": "operations.budget_store_unavailable",
             "type": "urn:packman:problem:operations.budget_store_unavailable",
@@ -59,7 +59,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "BulkNotReady",
             "code": "operations.bulk_not_ready",
             "type": "urn:packman:problem:operations.bulk_not_ready",
@@ -70,7 +70,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "BulkReconciliationRequired",
             "code": "operations.bulk_reconciliation_required",
             "type": "urn:packman:problem:operations.bulk_reconciliation_required",
@@ -81,7 +81,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "BulkResultExpired",
             "code": "operations.bulk_result_expired",
             "type": "urn:packman:problem:operations.bulk_result_expired",
@@ -92,7 +92,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "CapabilityUnavailable",
             "code": "operations.capability_unavailable",
             "type": "urn:packman:problem:operations.capability_unavailable",
@@ -103,7 +103,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "CatalogueLimit",
             "code": "operations.catalogue_limit",
             "type": "urn:packman:problem:operations.catalogue_limit",
@@ -114,7 +114,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "Conflict",
             "code": "operations.conflict",
             "type": "urn:packman:problem:operations.conflict",
@@ -125,7 +125,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "ContextRequired",
             "code": "operations.context_required",
             "type": "urn:packman:problem:operations.context_required",
@@ -136,7 +136,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "CursorInvalid",
             "code": "operations.cursor_invalid",
             "type": "urn:packman:problem:operations.cursor_invalid",
@@ -147,7 +147,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "Forbidden",
             "code": "operations.forbidden",
             "type": "urn:packman:problem:operations.forbidden",
@@ -158,7 +158,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "IdempotencyConflict",
             "code": "operations.idempotency_conflict",
             "type": "urn:packman:problem:operations.idempotency_conflict",
@@ -169,7 +169,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "IdempotencyContractMismatch",
             "code": "operations.idempotency_contract_mismatch",
             "type": "urn:packman:problem:operations.idempotency_contract_mismatch",
@@ -180,7 +180,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "IdempotencyInProgress",
             "code": "operations.idempotency_in_progress",
             "type": "urn:packman:problem:operations.idempotency_in_progress",
@@ -191,7 +191,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "IdempotencyKeyForbidden",
             "code": "operations.idempotency_key_forbidden",
             "type": "urn:packman:problem:operations.idempotency_key_forbidden",
@@ -202,7 +202,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "IdempotencyKeyInvalid",
             "code": "operations.idempotency_key_invalid",
             "type": "urn:packman:problem:operations.idempotency_key_invalid",
@@ -213,7 +213,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "IdempotencyKeyRequired",
             "code": "operations.idempotency_key_required",
             "type": "urn:packman:problem:operations.idempotency_key_required",
@@ -224,7 +224,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "IdempotencyNotSupported",
             "code": "operations.idempotency_not_supported",
             "type": "urn:packman:problem:operations.idempotency_not_supported",
@@ -235,7 +235,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "InputEnvelopeInvalid",
             "code": "operations.input_envelope_invalid",
             "type": "urn:packman:problem:operations.input_envelope_invalid",
@@ -246,7 +246,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "InvalidRequest",
             "code": "operations.invalid_request",
             "type": "urn:packman:problem:operations.invalid_request",
@@ -257,7 +257,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "ModuleUnavailable",
             "code": "operations.module_unavailable",
             "type": "urn:packman:problem:operations.module_unavailable",
@@ -268,7 +268,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "NotFound",
             "code": "operations.not_found",
             "type": "urn:packman:problem:operations.not_found",
@@ -279,7 +279,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "OperationNotFound",
             "code": "operations.operation_not_found",
             "type": "urn:packman:problem:operations.operation_not_found",
@@ -290,7 +290,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "OperationUnsupported",
             "code": "operations.operation_unsupported",
             "type": "urn:packman:problem:operations.operation_unsupported",
@@ -301,7 +301,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "OrderingVersionUnsupported",
             "code": "operations.ordering_version_unsupported",
             "type": "urn:packman:problem:operations.ordering_version_unsupported",
@@ -312,7 +312,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "RateLimited",
             "code": "operations.rate_limited",
             "type": "urn:packman:problem:operations.rate_limited",
@@ -323,7 +323,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "ReconciliationRequired",
             "code": "operations.reconciliation_required",
             "type": "urn:packman:problem:operations.reconciliation_required",
@@ -334,7 +334,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "RequestRejected",
             "code": "operations.request_rejected",
             "type": "urn:packman:problem:operations.request_rejected",
@@ -345,7 +345,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "ResourceNotFound",
             "code": "operations.resource_not_found",
             "type": "urn:packman:problem:operations.resource_not_found",
@@ -356,7 +356,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "ScopeRequired",
             "code": "operations.scope_required",
             "type": "urn:packman:problem:operations.scope_required",
@@ -367,7 +367,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "UndeclaredFields",
             "code": "operations.undeclared_fields",
             "type": "urn:packman:problem:operations.undeclared_fields",
@@ -378,7 +378,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "UnknownMessageContract",
             "code": "operations.unknown_message_contract",
             "type": "urn:packman:problem:operations.unknown_message_contract",
@@ -389,7 +389,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "UnsupportedMediaType",
             "code": "operations.unsupported_media_type",
             "type": "urn:packman:problem:operations.unsupported_media_type",
@@ -400,7 +400,7 @@
         },
         {
             "package": "flexcms/operations",
-            "enum": "FlexCMS\\Operations\\Errors\\Enums\\OperationsErrorCode",
+            "enum": "Flex\\Operations\\Errors\\Enums\\OperationsErrorCode",
             "case": "ValidationFailed",
             "code": "operations.validation_failed",
             "type": "urn:packman:problem:operations.validation_failed",

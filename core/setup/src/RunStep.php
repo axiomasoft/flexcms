@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Setup;
+namespace Flex\Setup;
 
 use Closure;
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Context\Contracts\DataScopeFactory;
-use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
-use FlexCMS\Foundation\Context\Contracts\WorkScopeRunner;
-use FlexCMS\Setup\Contracts\InstallationStore;
-use FlexCMS\Setup\InstallFailure as Guard;
-use FlexCMS\Trust\TrustReceiptStore;
-use FlexCMS\Trust\Verify\CanonicalJson as Json;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Contracts\DataScopeFactory;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Context\Contracts\WorkScopeRunner;
+use Flex\Setup\Contracts\InstallationStore;
+use Flex\Setup\InstallFailure as Guard;
+use Flex\Trust\TrustReceiptStore;
+use Flex\Trust\Verify\CanonicalJson as Json;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 

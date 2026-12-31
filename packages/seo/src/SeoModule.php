@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Seo;
+namespace Flex\Seo;
 
-use FlexCMS\Foundation\Modules\Contracts\WithOperations;
-use FlexCMS\Foundation\Modules\Contracts\WithPermissions;
-use FlexCMS\Seo\Admin\SeoPanelContribution;
-use FlexCMS\Seo\Operations\ManageSeoRedirectOperation;
-use FlexCMS\Seo\Operations\UpdateSeoMetaOperation;
+use Flex\Foundation\Modules\Contracts\WithOperations;
+use Flex\Foundation\Modules\Contracts\WithPermissions;
+use Flex\Seo\Admin\SeoPanelContribution;
+use Flex\Seo\Operations\ManageSeoRedirectOperation;
+use Flex\Seo\Operations\UpdateSeoMetaOperation;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
 use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Persistence\WithSchema;

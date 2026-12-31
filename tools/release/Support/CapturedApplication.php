@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Release\Support;
+namespace Flex\Release\Support;
 
 use Illuminate\Foundation\Application;
 

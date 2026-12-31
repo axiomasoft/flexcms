@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Contracts;
+namespace Flex\Outbox\Contracts;
 
 /**
  * Outbox consumer handler executed by FencedConsumer outside database transactions.

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Access\Access\Internal;
+namespace Flex\Access\Access\Internal;
 
 use AzGuard\AzGuard;
 use AzGuard\Contracts\Scopes\ProvidesAccessScope;
@@ -10,16 +10,16 @@ use AzGuard\Exceptions\Authorization\VisibilityNotSupportedException;
 use AzGuard\Kernel\Decision\AccessRequest;
 use AzGuard\Kernel\Identity\AccessScope;
 use AzGuard\Kernel\Identity\PermissionKey;
-use FlexCMS\Access\Contracts\AccessChecker;
-use FlexCMS\Access\Data\AccessDecision;
-use FlexCMS\Access\Data\RecordContext;
-use FlexCMS\Access\Enums\PrincipalKind;
-use FlexCMS\Access\Exceptions\ExactVisibilityUnavailable;
-use FlexCMS\Access\GuestPrincipal;
-use FlexCMS\Access\Laravel\AuthOptions;
-use FlexCMS\Access\Laravel\ScopeResolver;
-use FlexCMS\Access\Principal as AccessPrincipal;
-use FlexCMS\Foundation\Context\Contracts\Principal;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Access\Data\AccessDecision;
+use Flex\Access\Data\RecordContext;
+use Flex\Access\Enums\PrincipalKind;
+use Flex\Access\Exceptions\ExactVisibilityUnavailable;
+use Flex\Access\GuestPrincipal;
+use Flex\Access\Laravel\AuthOptions;
+use Flex\Access\Laravel\ScopeResolver;
+use Flex\Access\Principal as AccessPrincipal;
+use Flex\Foundation\Context\Contracts\Principal;
 use Illuminate\Database\Eloquent\Builder;
 use NoDiscard;
 use Packman\Attributes\Internal;

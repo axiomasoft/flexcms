@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Bus;
+namespace Flex\Operations\Bus;
 
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Operations\Invocation\Contracts\OperationInvoker;
-use FlexCMS\Operations\Invocation\Data\OperationInvocation;
-use FlexCMS\Operations\Invocation\Data\OperationResult;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Operations\Invocation\Contracts\OperationInvoker;
+use Flex\Operations\Invocation\Data\OperationInvocation;
+use Flex\Operations\Invocation\Data\OperationResult;
 
 /**
  * In-process OperationBus transport wrapping the live OperationInvoker pipeline

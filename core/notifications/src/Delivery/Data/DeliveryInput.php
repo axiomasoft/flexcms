@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Notifications\Delivery\Data;
+namespace Flex\Notifications\Delivery\Data;
 
-use FlexCMS\Foundation\Data\Data\JsonDocument;
-use FlexCMS\Notifications\Inbox\Data\NotificationContext;
+use Flex\Foundation\Data\Data\JsonDocument;
+use Flex\Notifications\Inbox\Data\NotificationContext;
 use Packman\Attributes\Api;
 
 #[Api(since: '1.0')]

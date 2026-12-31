@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Webhooks\Laravel;
+namespace Flex\Webhooks\Laravel;
 
-use FlexCMS\Operations\Errors\Laravel\OperationErrorBoundary;
-use FlexCMS\Operations\Laravel\Support\ApiOptions;
+use Flex\Operations\Errors\Laravel\OperationErrorBoundary;
+use Flex\Operations\Laravel\Support\ApiOptions;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Override;

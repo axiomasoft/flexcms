@@ -2,26 +2,26 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Laravel;
+namespace Flex\Operations\Laravel;
 
 use ArrayAccess;
-use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
-use FlexCMS\Foundation\Invocation\Data\InvocationMetadata;
-use FlexCMS\Operations\Bulk\Enums\BulkOperationStatus;
-use FlexCMS\Operations\Definition\Contracts\OperationRegistry;
-use FlexCMS\Operations\Errors\Contracts\ErrorMapping;
-use FlexCMS\Operations\Errors\Contracts\ResponseSerializer;
-use FlexCMS\Operations\Errors\Enums\OperationsErrorCode;
-use FlexCMS\Operations\Errors\Exceptions\ApiError;
-use FlexCMS\Operations\Internal\Http\HttpOperationResponder;
-use FlexCMS\Operations\Invocation\Contracts\OperationInvoker;
-use FlexCMS\Operations\Invocation\Data\OperationInvocation;
-use FlexCMS\Operations\Invocation\Enums\InputEnvelope;
-use FlexCMS\Operations\Invocation\Internal\JsonObjectEnvelopeReader;
-use FlexCMS\Operations\Invocation\Internal\QueryEnvelopeReader;
-use FlexCMS\Operations\Invocation\Laravel\InvocationMetadataFactory;
-use FlexCMS\Operations\Invocation\Laravel\OperationContextResolver;
-use FlexCMS\Operations\Laravel\Contracts\HttpOperationDispatcher as Dispatcher;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Invocation\Data\InvocationMetadata;
+use Flex\Operations\Bulk\Enums\BulkOperationStatus;
+use Flex\Operations\Definition\Contracts\OperationRegistry;
+use Flex\Operations\Errors\Contracts\ErrorMapping;
+use Flex\Operations\Errors\Contracts\ResponseSerializer;
+use Flex\Operations\Errors\Enums\OperationsErrorCode;
+use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Operations\Internal\Http\HttpOperationResponder;
+use Flex\Operations\Invocation\Contracts\OperationInvoker;
+use Flex\Operations\Invocation\Data\OperationInvocation;
+use Flex\Operations\Invocation\Enums\InputEnvelope;
+use Flex\Operations\Invocation\Internal\JsonObjectEnvelopeReader;
+use Flex\Operations\Invocation\Internal\QueryEnvelopeReader;
+use Flex\Operations\Invocation\Laravel\InvocationMetadataFactory;
+use Flex\Operations\Invocation\Laravel\OperationContextResolver;
+use Flex\Operations\Laravel\Contracts\HttpOperationDispatcher as Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

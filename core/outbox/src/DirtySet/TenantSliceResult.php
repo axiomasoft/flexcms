@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\DirtySet;
+namespace Flex\Outbox\DirtySet;
 
 /**
  * Outcome returned by a tenant slice processor for FaultIsolatedWorkerLoop fairness accounting.

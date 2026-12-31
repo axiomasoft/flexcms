@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Internal\Http;
+namespace Flex\Operations\Internal\Http;
 
-use FlexCMS\Operations\Invocation\Contracts\EffectiveCapabilities as CapabilityResolver;
-use FlexCMS\Operations\Laravel\Support\ApiOptions;
-use FlexCMS\Operations\OpenApi\Contracts\OpenApiDocuments as OpenApiDocumentGenerator;
+use Flex\Operations\Invocation\Contracts\EffectiveCapabilities as CapabilityResolver;
+use Flex\Operations\Laravel\Support\ApiOptions;
+use Flex\Operations\OpenApi\Contracts\OpenApiDocuments as OpenApiDocumentGenerator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Packman\Attributes\Internal;

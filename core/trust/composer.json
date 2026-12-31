@@ -12,17 +12,17 @@
     },
     "autoload": {
         "psr-4": {
-            "FlexCMS\\Trust\\": "src/"
+            "Flex\\Trust\\": "src/"
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "FlexCMS\\Trust\\TrustServiceProvider"
+                "Flex\\Trust\\TrustServiceProvider"
             ]
         },
         "packman": {
-            "module": "FlexCMS\\Trust\\TrustModule"
+            "module": "Flex\\Trust\\TrustModule"
         },
         "flexcms": {
             "layer": "platform"

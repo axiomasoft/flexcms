@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Chat\Filament\Resources\ChatSpaces;
+namespace Flex\Chat\Filament\Resources\ChatSpaces;
 
 use Filament\Resources\Pages\ListRecords;
-use FlexCMS\Chat\Filament\ChatSpaceResource;
+use Flex\Chat\Filament\ChatSpaceResource;
 
 final class ListChatSpaces extends ListRecords
 {

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use FlexCMS\Panels\Http\Middleware\EnterPackmanPanel;
-use FlexCMS\Panels\Http\Middleware\UsePanelSessionCookie;
-use FlexCMS\Site\Http\TrustHostsMiddleware;
-use FlexCMS\System\Release\WriteBarrierMiddleware;
+use Flex\Panels\Http\Middleware\EnterPackmanPanel;
+use Flex\Panels\Http\Middleware\UsePanelSessionCookie;
+use Flex\Site\Http\TrustHostsMiddleware;
+use Flex\System\Release\WriteBarrierMiddleware;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;

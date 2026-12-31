@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Webhooks\Internal;
+namespace Flex\Webhooks\Internal;
 
-use FlexCMS\Operations\OpenApi\Contracts\ContractSnapshotSection;
-use FlexCMS\Webhooks\Data\WebhookTopic;
+use Flex\Operations\OpenApi\Contracts\ContractSnapshotSection;
+use Flex\Webhooks\Data\WebhookTopic;
 use Packman\Attributes\Internal;
 
 /** @internal Installed-code webhook document, independent of tenant activation. */

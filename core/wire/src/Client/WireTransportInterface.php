@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Wire\Client;
+namespace Flex\Wire\Client;
 
-use FlexCMS\Wire\WireRequest;
-use FlexCMS\Wire\WireResponse;
+use Flex\Wire\WireRequest;
+use Flex\Wire\WireResponse;
 
 interface WireTransportInterface
 {

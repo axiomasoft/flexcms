@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Workflow\Execution\Internal;
+namespace Flex\Workflow\Execution\Internal;
 
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
-use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
-use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
-use FlexCMS\Workflow\Contracts\EngineAdapter;
-use FlexCMS\Workflow\Contracts\WorkflowBinding;
-use FlexCMS\Workflow\Data\CaptureResult;
-use FlexCMS\Workflow\Data\SignalRequest;
-use FlexCMS\Workflow\Data\SignalResult;
-use FlexCMS\Workflow\Data\TransitionRequest;
-use FlexCMS\Workflow\Data\TransitionResult;
-use FlexCMS\Workflow\Data\TriggerRequest;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Workflow\Contracts\EngineAdapter;
+use Flex\Workflow\Contracts\WorkflowBinding;
+use Flex\Workflow\Data\CaptureResult;
+use Flex\Workflow\Data\SignalRequest;
+use Flex\Workflow\Data\SignalResult;
+use Flex\Workflow\Data\TransitionRequest;
+use Flex\Workflow\Data\TransitionResult;
+use Flex\Workflow\Data\TriggerRequest;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Internal;
 use Packman\Modules\Contracts\Registry\ModuleRegistry;

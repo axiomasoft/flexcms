@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Trust;
+namespace Flex\Trust;
 
 use Illuminate\Support\Facades\DB;
 

@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication;
+namespace Flex\Publication;
 
-use FlexCMS\Content\Documents\PageBody;
-use FlexCMS\Content\Documents\Revision;
-use FlexCMS\Content\Documents\Slot;
-use FlexCMS\Media\Publication\PlacementRef;
-use FlexCMS\Media\Publication\PlacementVisibilityService;
-use FlexCMS\Media\Publication\PreparedPlacement;
-use FlexCMS\Publication\Data\Manifest;
-use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Internal\ContentBridge;
-use FlexCMS\Publication\Internal\ScopeContext;
+use Flex\Content\Documents\PageBody;
+use Flex\Content\Documents\Revision;
+use Flex\Content\Documents\Slot;
+use Flex\Media\Publication\PlacementRef;
+use Flex\Media\Publication\PlacementVisibilityService;
+use Flex\Media\Publication\PreparedPlacement;
+use Flex\Publication\Data\Manifest;
+use Flex\Publication\Exceptions\PublicationException;
+use Flex\Publication\Internal\ContentBridge;
+use Flex\Publication\Internal\ScopeContext;
 use stdClass;
 
 /**

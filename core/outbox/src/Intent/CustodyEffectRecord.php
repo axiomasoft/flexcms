@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Intent;
+namespace Flex\Outbox\Intent;
 
 /**
  * Immutable local custody effect row allocated in TX1 before external network dispatch.

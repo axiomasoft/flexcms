@@ -4,7 +4,7 @@
     "codes": [
         {
             "package": "flexcms/tenancy",
-            "enum": "FlexCMS\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
+            "enum": "Flex\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
             "case": "CentralProtocolViolation",
             "code": "tenancy.central_protocol_violation",
             "type": "urn:packman:problem:tenancy.central_protocol_violation",
@@ -15,7 +15,7 @@
         },
         {
             "package": "flexcms/tenancy",
-            "enum": "FlexCMS\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
+            "enum": "Flex\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
             "case": "CentralUnauthorized",
             "code": "tenancy.central_unauthorized",
             "type": "urn:packman:problem:tenancy.central_unauthorized",
@@ -26,7 +26,7 @@
         },
         {
             "package": "flexcms/tenancy",
-            "enum": "FlexCMS\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
+            "enum": "Flex\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
             "case": "CentralUnavailable",
             "code": "tenancy.central_unavailable",
             "type": "urn:packman:problem:tenancy.central_unavailable",
@@ -37,7 +37,7 @@
         },
         {
             "package": "flexcms/tenancy",
-            "enum": "FlexCMS\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
+            "enum": "Flex\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
             "case": "ClaimConflict",
             "code": "tenancy.claim_conflict",
             "type": "urn:packman:problem:tenancy.claim_conflict",
@@ -48,7 +48,7 @@
         },
         {
             "package": "flexcms/tenancy",
-            "enum": "FlexCMS\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
+            "enum": "Flex\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
             "case": "ClaimUnavailable",
             "code": "tenancy.claim_unavailable",
             "type": "urn:packman:problem:tenancy.claim_unavailable",
@@ -59,7 +59,7 @@
         },
         {
             "package": "flexcms/tenancy",
-            "enum": "FlexCMS\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
+            "enum": "Flex\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
             "case": "ContextUnavailable",
             "code": "tenancy.context_unavailable",
             "type": "urn:packman:problem:tenancy.context_unavailable",
@@ -70,7 +70,7 @@
         },
         {
             "package": "flexcms/tenancy",
-            "enum": "FlexCMS\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
+            "enum": "Flex\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
             "case": "CredentialIssuanceDenied",
             "code": "tenancy.credential_issuance_denied",
             "type": "urn:packman:problem:tenancy.credential_issuance_denied",
@@ -81,7 +81,7 @@
         },
         {
             "package": "flexcms/tenancy",
-            "enum": "FlexCMS\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
+            "enum": "Flex\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
             "case": "DomainTrustDenied",
             "code": "tenancy.domain_trust_denied",
             "type": "urn:packman:problem:tenancy.domain_trust_denied",
@@ -92,7 +92,7 @@
         },
         {
             "package": "flexcms/tenancy",
-            "enum": "FlexCMS\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
+            "enum": "Flex\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
             "case": "DomainTrustDisabled",
             "code": "tenancy.domain_trust_disabled",
             "type": "urn:packman:problem:tenancy.domain_trust_disabled",
@@ -103,7 +103,7 @@
         },
         {
             "package": "flexcms/tenancy",
-            "enum": "FlexCMS\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
+            "enum": "Flex\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
             "case": "InboxConflict",
             "code": "tenancy.inbox_conflict",
             "type": "urn:packman:problem:tenancy.inbox_conflict",
@@ -114,7 +114,7 @@
         },
         {
             "package": "flexcms/tenancy",
-            "enum": "FlexCMS\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
+            "enum": "Flex\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
             "case": "InvitationNotAcceptableException",
             "code": "tenancy.invitation_not_acceptable_exception",
             "type": "urn:packman:problem:tenancy.invitation_not_acceptable_exception",
@@ -125,7 +125,7 @@
         },
         {
             "package": "flexcms/tenancy",
-            "enum": "FlexCMS\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
+            "enum": "Flex\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
             "case": "NoDefaultWorkspaceException",
             "code": "tenancy.no_default_workspace_exception",
             "type": "urn:packman:problem:tenancy.no_default_workspace_exception",
@@ -136,7 +136,7 @@
         },
         {
             "package": "flexcms/tenancy",
-            "enum": "FlexCMS\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
+            "enum": "Flex\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
             "case": "OidcAuthenticationException",
             "code": "tenancy.oidc_authentication_exception",
             "type": "urn:packman:problem:tenancy.oidc_authentication_exception",
@@ -147,7 +147,7 @@
         },
         {
             "package": "flexcms/tenancy",
-            "enum": "FlexCMS\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
+            "enum": "Flex\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
             "case": "PairStoreViolation",
             "code": "tenancy.pair_store_violation",
             "type": "urn:packman:problem:tenancy.pair_store_violation",
@@ -158,7 +158,7 @@
         },
         {
             "package": "flexcms/tenancy",
-            "enum": "FlexCMS\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
+            "enum": "Flex\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
             "case": "ProjectionDenied",
             "code": "tenancy.projection_denied",
             "type": "urn:packman:problem:tenancy.projection_denied",
@@ -169,7 +169,7 @@
         },
         {
             "package": "flexcms/tenancy",
-            "enum": "FlexCMS\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
+            "enum": "Flex\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
             "case": "RevokeUncertain",
             "code": "tenancy.revoke_uncertain",
             "type": "urn:packman:problem:tenancy.revoke_uncertain",
@@ -180,7 +180,7 @@
         },
         {
             "package": "flexcms/tenancy",
-            "enum": "FlexCMS\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
+            "enum": "Flex\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
             "case": "TemplateIntegrityException",
             "code": "tenancy.template_integrity_exception",
             "type": "urn:packman:problem:tenancy.template_integrity_exception",
@@ -191,7 +191,7 @@
         },
         {
             "package": "flexcms/tenancy",
-            "enum": "FlexCMS\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
+            "enum": "Flex\\Tenancy\\Errors\\Enums\\TenancyErrorCode",
             "case": "TenantCouldNotBeIdentifiedByHostException",
             "code": "tenancy.tenant_could_not_be_identified_by_host_exception",
             "type": "urn:packman:problem:tenancy.tenant_could_not_be_identified_by_host_exception",

@@ -17,25 +17,25 @@
     },
     "autoload": {
         "psr-4": {
-            "FlexCMS\\Workflow\\": "src/"
+            "Flex\\Workflow\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "FlexCMS\\Workflow\\Tests\\": "tests/"
+            "Flex\\Workflow\\Tests\\": "tests/"
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "FlexCMS\\Workflow\\WorkflowServiceProvider"
+                "Flex\\Workflow\\WorkflowServiceProvider"
             ]
         },
         "branch-alias": {
             "dev-main": "2.0.x-dev"
         },
         "packman": {
-            "module": "FlexCMS\\Workflow\\WorkflowModule",
+            "module": "Flex\\Workflow\\WorkflowModule",
             "schema-version": 1,
             "package-type": "capability",
             "stability": "stable",

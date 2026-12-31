@@ -23,25 +23,25 @@
     },
     "autoload": {
         "psr-4": {
-            "FlexCMS\\Notifications\\": "src/"
+            "Flex\\Notifications\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "FlexCMS\\Notifications\\Tests\\": "tests/"
+            "Flex\\Notifications\\Tests\\": "tests/"
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "FlexCMS\\Notifications\\NotificationsServiceProvider"
+                "Flex\\Notifications\\NotificationsServiceProvider"
             ]
         },
         "branch-alias": {
             "dev-main": "2.0.x-dev"
         },
         "packman": {
-            "module": "FlexCMS\\Notifications\\NotificationsModule",
+            "module": "Flex\\Notifications\\NotificationsModule",
             "schema-version": 1,
             "package-type": "capability",
             "stability": "stable",

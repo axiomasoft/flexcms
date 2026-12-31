@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Access\Laravel;
+namespace Flex\Access\Laravel;
 
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

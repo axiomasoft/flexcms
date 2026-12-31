@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Blocks\Text;
+namespace Flex\Blocks\Text;
 
 final class Definition
 {

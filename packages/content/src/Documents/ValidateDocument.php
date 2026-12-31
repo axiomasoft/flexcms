@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Documents;
+namespace Flex\Content\Documents;
 
-use FlexCMS\Content\Editing\FieldSchemaValidator;
-use FlexCMS\Content\Editing\ResolveField;
-use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Render\Data\BlockRegistry;
+use Flex\Content\Editing\FieldSchemaValidator;
+use Flex\Content\Editing\ResolveField;
+use Flex\Content\Exceptions\ContentException;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Render\Data\BlockRegistry;
 
 /**
  * Validates DraftDocument trees against compiled T08 BlockRegistry schemas,

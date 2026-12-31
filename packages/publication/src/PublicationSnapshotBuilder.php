@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication;
+namespace Flex\Publication;
 
-use FlexCMS\Content\Documents\CollectReferences;
-use FlexCMS\Content\Documents\PageBody;
-use FlexCMS\Content\Documents\Revision;
-use FlexCMS\Content\Documents\Slot;
-use FlexCMS\Content\Documents\ValidatedDocument;
-use FlexCMS\Publication\Contracts\SnapshotVerifier;
-use FlexCMS\Publication\Data\ChangeSet;
-use FlexCMS\Publication\Data\Manifest;
-use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Internal\ContentBridge;
-use FlexCMS\Publication\Internal\SnapshotNormalizer;
-use FlexCMS\Render\Data\BlockRegistry;
+use Flex\Content\Documents\CollectReferences;
+use Flex\Content\Documents\PageBody;
+use Flex\Content\Documents\Revision;
+use Flex\Content\Documents\Slot;
+use Flex\Content\Documents\ValidatedDocument;
+use Flex\Publication\Contracts\SnapshotVerifier;
+use Flex\Publication\Data\ChangeSet;
+use Flex\Publication\Data\Manifest;
+use Flex\Publication\Exceptions\PublicationException;
+use Flex\Publication\Internal\ContentBridge;
+use Flex\Publication\Internal\SnapshotNormalizer;
+use Flex\Render\Data\BlockRegistry;
 
 /**
  * Collects required external collections from candidate pages, merges and

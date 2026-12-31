@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Redirects;
+namespace Flex\Publication\Redirects;
 
-use FlexCMS\Publication\Internal\ScopeContext;
+use Flex\Publication\Internal\ScopeContext;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;

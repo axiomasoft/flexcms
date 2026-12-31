@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Settings\Contracts;
+namespace Flex\Foundation\Settings\Contracts;
 
-use FlexCMS\Foundation\Data\Data\JsonDocument;
-use FlexCMS\Foundation\Settings\Data\SettingsScope;
+use Flex\Foundation\Data\Data\JsonDocument;
+use Flex\Foundation\Settings\Data\SettingsScope;
 use Packman\Attributes\Api;
 
 /**

@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\AdminKit\Foundation;
+namespace Flex\AdminKit\Foundation;
 
-use FlexCMS\AdminKit\Events\EntityDeleted;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Panels\Contracts\FormSlotHandler;
-use FlexCMS\Panels\Data\SlotContext;
-use FlexCMS\Panels\Data\SlotContribution;
-use FlexCMS\Panels\Data\SlotState;
-use FlexCMS\Panels\Enums\SlotConsistency;
-use FlexCMS\Panels\Exceptions\SlotVersionConflictException;
-use FlexCMS\Panels\Registries\SlotRegistry;
+use Flex\AdminKit\Events\EntityDeleted;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Panels\Contracts\FormSlotHandler;
+use Flex\Panels\Data\SlotContext;
+use Flex\Panels\Data\SlotContribution;
+use Flex\Panels\Data\SlotState;
+use Flex\Panels\Enums\SlotConsistency;
+use Flex\Panels\Exceptions\SlotVersionConflictException;
+use Flex\Panels\Registries\SlotRegistry;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\ConnectionInterface;

@@ -14,18 +14,18 @@
     },
     "autoload": {
         "psr-4": {
-            "FlexCMS\\ImportExport\\": "src/"
+            "Flex\\ImportExport\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "FlexCMS\\ImportExport\\Tests\\": "tests/"
+            "Flex\\ImportExport\\Tests\\": "tests/"
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "FlexCMS\\ImportExport\\ImportExportServiceProvider"
+                "Flex\\ImportExport\\ImportExportServiceProvider"
             ]
         },
         "branch-alias": {

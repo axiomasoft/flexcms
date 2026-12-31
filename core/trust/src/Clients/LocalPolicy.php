@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Trust\Clients;
+namespace Flex\Trust\Clients;
 
 use DateTimeImmutable;
-use FlexCMS\Trust\Verify\Data\InstallationIdentity;
-use FlexCMS\Trust\Verify\Data\PolicyDecision;
-use FlexCMS\Trust\Verify\Data\RequestedAction;
-use FlexCMS\Trust\Verify\Data\VerifiedReceipt;
+use Flex\Trust\Verify\Data\InstallationIdentity;
+use Flex\Trust\Verify\Data\PolicyDecision;
+use Flex\Trust\Verify\Data\RequestedAction;
+use Flex\Trust\Verify\Data\VerifiedReceipt;
 
 final readonly class LocalPolicy
 {

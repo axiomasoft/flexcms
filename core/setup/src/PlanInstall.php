@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Setup;
+namespace Flex\Setup;
 
-use FlexCMS\Schema\Data\SchemaDiff;
-use FlexCMS\Setup\Contracts\InstallationStore;
-use FlexCMS\Setup\InstallFailure as Guard;
-use FlexCMS\Trust\Clients\PrivateState;
-use FlexCMS\Trust\Verify\CanonicalJson as Json;
+use Flex\Schema\Data\SchemaDiff;
+use Flex\Setup\Contracts\InstallationStore;
+use Flex\Setup\InstallFailure as Guard;
+use Flex\Trust\Clients\PrivateState;
+use Flex\Trust\Verify\CanonicalJson as Json;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;

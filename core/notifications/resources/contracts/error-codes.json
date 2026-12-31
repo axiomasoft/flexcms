@@ -4,7 +4,7 @@
     "codes": [
         {
             "package": "flexcms/notifications",
-            "enum": "FlexCMS\\Notifications\\Errors\\Enums\\NotificationsErrorCode",
+            "enum": "Flex\\Notifications\\Errors\\Enums\\NotificationsErrorCode",
             "case": "NotificationAccessDenied",
             "code": "notifications.notification_access_denied",
             "type": "urn:packman:problem:notifications.notification_access_denied",
@@ -15,7 +15,7 @@
         },
         {
             "package": "flexcms/notifications",
-            "enum": "FlexCMS\\Notifications\\Errors\\Enums\\NotificationsErrorCode",
+            "enum": "Flex\\Notifications\\Errors\\Enums\\NotificationsErrorCode",
             "case": "NotificationOperationConflict",
             "code": "notifications.notification_operation_conflict",
             "type": "urn:packman:problem:notifications.notification_operation_conflict",

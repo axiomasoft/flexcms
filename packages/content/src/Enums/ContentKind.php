@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Enums;
+namespace Flex\Content\Enums;
 
 /**
  * Semantic content architecture kind for code-first Blueprints.

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Contracts;
+namespace Flex\Dam\Contracts;
 
-use FlexCMS\Dam\Data\AssetConversionRecord;
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Dam\Data\AssetConversionRecord;
+use Flex\Foundation\Context\ExecutionContext;
 
 /**
  * Resolves ready pre-generated conversions from `med_conversions` by `(fileId, version, specHash)`.

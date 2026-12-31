@@ -3544,7 +3544,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/access",
-                "reference": "7f72c573346971f3c4b70750af64dc9688760a5d"
+                "reference": "95d898e1afdfe06dd0bd738cc79fd7dbe4a8bd02"
             },
             "require": {
                 "axiomasoft/azguard": "^2.0",
@@ -3578,7 +3578,7 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Access\\AccessServiceProvider"
+                        "Flex\\Access\\AccessServiceProvider"
                     ]
                 },
                 "branch-alias": {
@@ -3611,13 +3611,13 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Access\\": "src/"
+                    "Flex\\Access\\": "src/"
                 }
             },
             "autoload-dev": {
                 "psr-4": {
-                    "FlexCMS\\Access\\Tests\\": "tests/",
-                    "FlexCMS\\Access\\Database\\Seeders\\": "database/seeders/"
+                    "Flex\\Access\\Tests\\": "tests/",
+                    "Flex\\Access\\Database\\Seeders\\": "database/seeders/"
                 }
             },
             "scripts": {
@@ -3655,7 +3655,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/admin-kit",
-                "reference": "1cf3acf951e3dda387294a366256eea07df14126"
+                "reference": "3c47d0eb61a08b13cde035a3f9147d0a76a591fd"
             },
             "require": {
                 "axiomasoft/azguard-filament": "^2.0",
@@ -3676,7 +3676,7 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\AdminKit\\AdminKitServiceProvider"
+                        "Flex\\AdminKit\\AdminKitServiceProvider"
                     ]
                 },
                 "branch-alias": {
@@ -3688,7 +3688,7 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\AdminKit\\": "src/"
+                    "Flex\\AdminKit\\": "src/"
                 }
             },
             "license": [
@@ -3702,11 +3702,11 @@
         },
         {
             "name": "flexcms/blocks",
-            "version": "dev-eco/P09",
+            "version": "dev-eco/unification-v1",
             "dist": {
                 "type": "path",
                 "url": "packages/blocks",
-                "reference": "8240b29c920e9440fd973503a8e704e3573124d6"
+                "reference": "93ede637a0acf5de150b8b93d52875a2f7cfefd6"
             },
             "require": {
                 "axiomasoft/packman-modules": "^0.1",
@@ -3717,11 +3717,11 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Blocks\\BlocksServiceProvider"
+                        "Flex\\Blocks\\BlocksServiceProvider"
                     ]
                 },
                 "packman": {
-                    "module": "FlexCMS\\Blocks\\BlocksModule"
+                    "module": "Flex\\Blocks\\BlocksModule"
                 },
                 "flexcms": {
                     "layer": "cms"
@@ -3729,7 +3729,7 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Blocks\\": [
+                    "Flex\\Blocks\\": [
                         "src/",
                         "blocks/"
                     ]
@@ -3750,7 +3750,7 @@
             "dist": {
                 "type": "path",
                 "url": "bootstrapper",
-                "reference": "64462eb77250cdc3c57d15916e2d59d27b2faba1"
+                "reference": "982cfe7ef7ae05587f76c93fffe645ec18df72ed"
             },
             "require": {
                 "ext-curl": "*",
@@ -3762,7 +3762,7 @@
             "type": "library",
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Bootstrapper\\": "src/"
+                    "Flex\\Bootstrapper\\": "src/"
                 }
             },
             "license": [
@@ -3776,11 +3776,11 @@
         },
         {
             "name": "flexcms/bundle",
-            "version": "dev-eco/P09",
+            "version": "dev-eco/unification-v1",
             "dist": {
                 "type": "path",
                 "url": "packages/bundle",
-                "reference": "2a67c87d4c1baaae568507a7a7da1a9247c1cc7e"
+                "reference": "489a1c05ffd864077c17fd0c470ac9b1f3dfc585"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -3801,11 +3801,11 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Bundle\\BundleServiceProvider"
+                        "Flex\\Bundle\\BundleServiceProvider"
                     ]
                 },
                 "packman": {
-                    "module": "FlexCMS\\Bundle\\BundleModule"
+                    "module": "Flex\\Bundle\\BundleModule"
                 },
                 "flexcms": {
                     "layer": "cms"
@@ -3813,7 +3813,7 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Bundle\\": "src/"
+                    "Flex\\Bundle\\": "src/"
                 }
             },
             "license": [
@@ -3827,11 +3827,11 @@
         },
         {
             "name": "flexcms/chat",
-            "version": "dev-eco/P09",
+            "version": "dev-eco/unification-v1",
             "dist": {
                 "type": "path",
                 "url": "packages/chat",
-                "reference": "ae7485a3271f2fffddf84ae7ce9ac131f013810c"
+                "reference": "0c26b47617fb00e2bd603b7c47642b549d34049d"
             },
             "require": {
                 "axiomasoft/azguard-filament": "^2.0",
@@ -3858,11 +3858,11 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Chat\\ChatServiceProvider"
+                        "Flex\\Chat\\ChatServiceProvider"
                     ]
                 },
                 "packman": {
-                    "module": "FlexCMS\\Chat\\ChatModule"
+                    "module": "Flex\\Chat\\ChatModule"
                 },
                 "flexcms": {
                     "layer": "cms"
@@ -3870,8 +3870,8 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Chat\\": "src/",
-                    "FlexCMS\\Chat\\Blocks\\": "blocks/"
+                    "Flex\\Chat\\": "src/",
+                    "Flex\\Chat\\Blocks\\": "blocks/"
                 }
             },
             "license": [
@@ -3885,11 +3885,11 @@
         },
         {
             "name": "flexcms/content",
-            "version": "dev-eco/P09",
+            "version": "dev-eco/unification-v1",
             "dist": {
                 "type": "path",
                 "url": "packages/content",
-                "reference": "ebdd013db12feb46c45271f046cb6583c87d8425"
+                "reference": "7599aa6b0426e1cc04366fdf121db4c607bc364a"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -3910,11 +3910,11 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Content\\ContentServiceProvider"
+                        "Flex\\Content\\ContentServiceProvider"
                     ]
                 },
                 "packman": {
-                    "module": "FlexCMS\\Content\\ContentModule"
+                    "module": "Flex\\Content\\ContentModule"
                 },
                 "flexcms": {
                     "layer": "cms"
@@ -3922,7 +3922,7 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Content\\": "src/"
+                    "Flex\\Content\\": "src/"
                 }
             },
             "license": [
@@ -3940,7 +3940,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/custom-fields",
-                "reference": "df1df51ad13eca917c964000fa370752479bff2e"
+                "reference": "745a0d6114968fa372719e17fcf7c28267244a79"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -3971,7 +3971,7 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\CustomFields\\CustomFieldsServiceProvider"
+                        "Flex\\CustomFields\\CustomFieldsServiceProvider"
                     ]
                 },
                 "branch-alias": {
@@ -3999,12 +3999,12 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\CustomFields\\": "src/"
+                    "Flex\\CustomFields\\": "src/"
                 }
             },
             "autoload-dev": {
                 "psr-4": {
-                    "FlexCMS\\CustomFields\\Tests\\": "tests/"
+                    "Flex\\CustomFields\\Tests\\": "tests/"
                 },
                 "files": [
                     "tests/helpers.php"
@@ -4025,7 +4025,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/dam",
-                "reference": "1238bdbbfe3f459b118322137716ee13ffca6738"
+                "reference": "3c7210e56ec71801fae3f7d4a490acf6c749e448"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4054,14 +4054,14 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Dam\\MediaServiceProvider"
+                        "Flex\\Dam\\MediaServiceProvider"
                     ]
                 },
                 "branch-alias": {
                     "dev-main": "2.0.x-dev"
                 },
                 "packman": {
-                    "module": "FlexCMS\\Dam\\MediaModule",
+                    "module": "Flex\\Dam\\MediaModule",
                     "schema-version": 1,
                     "package-type": "capability",
                     "stability": "stable",
@@ -4092,12 +4092,12 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Dam\\": "src/"
+                    "Flex\\Dam\\": "src/"
                 }
             },
             "autoload-dev": {
                 "psr-4": {
-                    "FlexCMS\\Dam\\Tests\\": "tests/"
+                    "Flex\\Dam\\Tests\\": "tests/"
                 }
             },
             "scripts": {
@@ -4120,7 +4120,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/extensions",
-                "reference": "cc7f746c6a3efc40ba269c0de2d99f3aed3e64d3"
+                "reference": "6ea02c9183f0f9f037838f701658c3c67b56a095"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4139,11 +4139,11 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Extensions\\ExtensionsServiceProvider"
+                        "Flex\\Extensions\\ExtensionsServiceProvider"
                     ]
                 },
                 "packman": {
-                    "module": "FlexCMS\\Extensions\\ExtensionsModule"
+                    "module": "Flex\\Extensions\\ExtensionsModule"
                 },
                 "flexcms": {
                     "layer": "platform"
@@ -4151,8 +4151,8 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Extensions\\": "src/",
-                    "FlexCMS\\Extensions\\Blocks\\": "blocks/"
+                    "Flex\\Extensions\\": "src/",
+                    "Flex\\Extensions\\Blocks\\": "blocks/"
                 }
             },
             "license": [
@@ -4166,11 +4166,11 @@
         },
         {
             "name": "flexcms/forms",
-            "version": "dev-eco/P09",
+            "version": "dev-eco/unification-v1",
             "dist": {
                 "type": "path",
                 "url": "packages/forms",
-                "reference": "df7b3b3085ad041697e916db0694bbc1db1c2e15"
+                "reference": "12c755697908aa0cbab7697e5e917e6c75726713"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4195,11 +4195,11 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Forms\\FormsServiceProvider"
+                        "Flex\\Forms\\FormsServiceProvider"
                     ]
                 },
                 "packman": {
-                    "module": "FlexCMS\\Forms\\FormsModule"
+                    "module": "Flex\\Forms\\FormsModule"
                 },
                 "flexcms": {
                     "layer": "cms"
@@ -4207,8 +4207,8 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Forms\\": "src/",
-                    "FlexCMS\\Forms\\Blocks\\": "blocks/"
+                    "Flex\\Forms\\": "src/",
+                    "Flex\\Forms\\Blocks\\": "blocks/"
                 }
             },
             "license": [
@@ -4226,7 +4226,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/foundation",
-                "reference": "6010596bd866a7007c20ae63d34c88bd73977ec9"
+                "reference": "2f0e6ad24265707b46a4921cbe1af5e6088990a1"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4285,7 +4285,7 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Foundation\\CoreServiceProvider"
+                        "Flex\\Foundation\\CoreServiceProvider"
                     ]
                 },
                 "branch-alias": {
@@ -4328,12 +4328,12 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Foundation\\": "src/"
+                    "Flex\\Foundation\\": "src/"
                 }
             },
             "autoload-dev": {
                 "psr-4": {
-                    "FlexCMS\\Foundation\\Testing\\": "tests/Support/"
+                    "Flex\\Foundation\\Testing\\": "tests/Support/"
                 },
                 "classmap": [
                     "tests/Fixtures",
@@ -4370,7 +4370,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/identity",
-                "reference": "27f71ba45700052ad64c565b2cb6421de833f18e"
+                "reference": "f3a410e4be3ed81bc10e3a763d5f64dc8caf9eaa"
             },
             "require": {
                 "axiomasoft/azguard": "^2.0",
@@ -4388,11 +4388,11 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Identity\\IdentityServiceProvider"
+                        "Flex\\Identity\\IdentityServiceProvider"
                     ]
                 },
                 "packman": {
-                    "module": "FlexCMS\\Identity\\IdentityModule"
+                    "module": "Flex\\Identity\\IdentityModule"
                 },
                 "flexcms": {
                     "layer": "platform"
@@ -4400,7 +4400,7 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Identity\\": "src/"
+                    "Flex\\Identity\\": "src/"
                 }
             },
             "license": [
@@ -4418,7 +4418,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/import-export",
-                "reference": "3c96f016ceca44ecdf064da40d55d20b90bac136"
+                "reference": "c0a4d639ba519c4e358d7cb3813928ff0c7928f1"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4439,7 +4439,7 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\ImportExport\\ImportExportServiceProvider"
+                        "Flex\\ImportExport\\ImportExportServiceProvider"
                     ]
                 },
                 "branch-alias": {
@@ -4464,12 +4464,12 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\ImportExport\\": "src/"
+                    "Flex\\ImportExport\\": "src/"
                 }
             },
             "autoload-dev": {
                 "psr-4": {
-                    "FlexCMS\\ImportExport\\Tests\\": "tests/"
+                    "Flex\\ImportExport\\Tests\\": "tests/"
                 }
             },
             "license": [
@@ -4487,7 +4487,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/kernel",
-                "reference": "f70d5f6b4f805b184b7bae12c8d60ff9157c21e6"
+                "reference": "3b147059be583caa690087c31e2c576f59c2accf"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -4509,7 +4509,7 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Kernel\\": "src/"
+                    "Flex\\Kernel\\": "src/"
                 }
             },
             "license": [
@@ -4523,11 +4523,11 @@
         },
         {
             "name": "flexcms/media",
-            "version": "dev-eco/P09",
+            "version": "dev-eco/unification-v1",
             "dist": {
                 "type": "path",
                 "url": "packages/media",
-                "reference": "77b433838f46eb59776055eb17fe476d6d267547"
+                "reference": "df1732911e02b924e381ff3fa05ef607e75e3e0c"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4547,11 +4547,11 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Media\\MediaServiceProvider"
+                        "Flex\\Media\\MediaServiceProvider"
                     ]
                 },
                 "packman": {
-                    "module": "FlexCMS\\Media\\MediaModule"
+                    "module": "Flex\\Media\\MediaModule"
                 },
                 "flexcms": {
                     "layer": "cms"
@@ -4559,7 +4559,7 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Media\\": "src/"
+                    "Flex\\Media\\": "src/"
                 }
             },
             "license": [
@@ -4577,7 +4577,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/notifications",
-                "reference": "a43811fa6053b94ee38f9fe3cf7d505a9b1e4bfe"
+                "reference": "c141c4de0c73aa5ea927ab2c548e54040a2ca09b"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4601,14 +4601,14 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Notifications\\NotificationsServiceProvider"
+                        "Flex\\Notifications\\NotificationsServiceProvider"
                     ]
                 },
                 "branch-alias": {
                     "dev-main": "2.0.x-dev"
                 },
                 "packman": {
-                    "module": "FlexCMS\\Notifications\\NotificationsModule",
+                    "module": "Flex\\Notifications\\NotificationsModule",
                     "schema-version": 1,
                     "package-type": "capability",
                     "stability": "stable",
@@ -4631,12 +4631,12 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Notifications\\": "src/"
+                    "Flex\\Notifications\\": "src/"
                 }
             },
             "autoload-dev": {
                 "psr-4": {
-                    "FlexCMS\\Notifications\\Tests\\": "tests/"
+                    "Flex\\Notifications\\Tests\\": "tests/"
                 }
             },
             "license": [
@@ -4654,7 +4654,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/operations",
-                "reference": "876947ce9c21c740777dd125c1263989be62a078"
+                "reference": "e864e20a770a63ee219efa143f3a4681cbb0f89c"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4730,12 +4730,12 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Operations\\": "src/"
+                    "Flex\\Operations\\": "src/"
                 }
             },
             "autoload-dev": {
                 "psr-4": {
-                    "FlexCMS\\Operations\\Tests\\": "tests/"
+                    "Flex\\Operations\\Tests\\": "tests/"
                 }
             },
             "scripts": {
@@ -4758,7 +4758,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/outbox",
-                "reference": "33307c002e6bab86d633cfbb4df63639dcd62e31"
+                "reference": "fb4d9ebab34ace150740c95ce7460a12d3b0cbd8"
             },
             "require": {
                 "ext-hash": "*",
@@ -4780,7 +4780,7 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Outbox\\": "src/"
+                    "Flex\\Outbox\\": "src/"
                 }
             },
             "license": [
@@ -4798,7 +4798,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/panels",
-                "reference": "55092f1a56dfb2117a477abaac2e673d70e8b5de"
+                "reference": "5e2a5ab43239735e52933c2239d92e8dcaafa113"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4824,7 +4824,7 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Panels\\PanelsServiceProvider"
+                        "Flex\\Panels\\PanelsServiceProvider"
                     ]
                 },
                 "branch-alias": {
@@ -4846,12 +4846,12 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Panels\\": "src/"
+                    "Flex\\Panels\\": "src/"
                 }
             },
             "autoload-dev": {
                 "psr-4": {
-                    "FlexCMS\\Panels\\Tests\\": "tests/"
+                    "Flex\\Panels\\Tests\\": "tests/"
                 }
             },
             "scripts": {
@@ -4870,11 +4870,11 @@
         },
         {
             "name": "flexcms/publication",
-            "version": "dev-eco/P09",
+            "version": "dev-eco/unification-v1",
             "dist": {
                 "type": "path",
                 "url": "packages/publication",
-                "reference": "8c8cb5b10aa2d44a3eac14c45a127d51c2e70469"
+                "reference": "79fcac882aefaab4f6b2d9ab19667518776ae25a"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4899,11 +4899,11 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Publication\\PublicationServiceProvider"
+                        "Flex\\Publication\\PublicationServiceProvider"
                     ]
                 },
                 "packman": {
-                    "module": "FlexCMS\\Publication\\PublicationModule"
+                    "module": "Flex\\Publication\\PublicationModule"
                 },
                 "flexcms": {
                     "layer": "cms"
@@ -4911,7 +4911,7 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Publication\\": "src/"
+                    "Flex\\Publication\\": "src/"
                 }
             },
             "autoload-dev": {
@@ -4930,11 +4930,11 @@
         },
         {
             "name": "flexcms/render",
-            "version": "dev-eco/P09",
+            "version": "dev-eco/unification-v1",
             "dist": {
                 "type": "path",
                 "url": "packages/render",
-                "reference": "e41d7fd193d9d3482fb1eec1240be04c74ff8608"
+                "reference": "aa08cdd99aea5a8d68bf824abd901c87950d6cef"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4947,11 +4947,11 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Render\\RenderServiceProvider"
+                        "Flex\\Render\\RenderServiceProvider"
                     ]
                 },
                 "packman": {
-                    "module": "FlexCMS\\Render\\RenderModule"
+                    "module": "Flex\\Render\\RenderModule"
                 },
                 "flexcms": {
                     "layer": "cms"
@@ -4959,7 +4959,7 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Render\\": "src/"
+                    "Flex\\Render\\": "src/"
                 }
             },
             "license": [
@@ -4977,7 +4977,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/runtime",
-                "reference": "b13b24ef8f5f8b393ee808709fa81542c034f164"
+                "reference": "0b0ccd16cda0133fc63312d334de4a18719fe58b"
             },
             "require": {
                 "axiomasoft/packman-schema": "^0.1",
@@ -5008,7 +5008,7 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Runtime\\RuntimeServiceProvider"
+                        "Flex\\Runtime\\RuntimeServiceProvider"
                     ]
                 },
                 "flexcms": {
@@ -5017,7 +5017,7 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Runtime\\": "src/"
+                    "Flex\\Runtime\\": "src/"
                 }
             },
             "license": [
@@ -5035,7 +5035,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/scheduler",
-                "reference": "9b6ec9295519ad3afbbd89d21ce6274c2832acf2"
+                "reference": "3789ce8915ffe5e3af087952714b41c353d2f62a"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5058,14 +5058,14 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Scheduler\\SchedulerServiceProvider"
+                        "Flex\\Scheduler\\SchedulerServiceProvider"
                     ]
                 },
                 "branch-alias": {
                     "dev-main": "2.0.x-dev"
                 },
                 "packman": {
-                    "module": "FlexCMS\\Scheduler\\SchedulerModule",
+                    "module": "Flex\\Scheduler\\SchedulerModule",
                     "schema-version": 1,
                     "package-type": "capability",
                     "stability": "stable",
@@ -5083,12 +5083,12 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Scheduler\\": "src/"
+                    "Flex\\Scheduler\\": "src/"
                 }
             },
             "autoload-dev": {
                 "psr-4": {
-                    "FlexCMS\\Scheduler\\Tests\\": "tests/"
+                    "Flex\\Scheduler\\Tests\\": "tests/"
                 }
             },
             "license": [
@@ -5106,7 +5106,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/schema",
-                "reference": "b49a428daaffb995f14796ba4f55102c94e37ca9"
+                "reference": "6593558eae323139a21feca2cffd0d3bf09b129e"
             },
             "require": {
                 "axiomasoft/packman-schema": "^0.1",
@@ -5121,7 +5121,7 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Schema\\SchemaServiceProvider"
+                        "Flex\\Schema\\SchemaServiceProvider"
                     ]
                 },
                 "branch-alias": {
@@ -5133,7 +5133,7 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Schema\\": "src/"
+                    "Flex\\Schema\\": "src/"
                 }
             },
             "license": [
@@ -5151,7 +5151,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/sdk",
-                "reference": "5a2274141bc279404b916f0035f7beb4aa2755aa"
+                "reference": "88082704375de1860c4aee39be3d59b528899771"
             },
             "require": {
                 "ext-json": "*",
@@ -5165,7 +5165,7 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Sdk\\": "src/"
+                    "Flex\\Sdk\\": "src/"
                 }
             },
             "license": [
@@ -5183,7 +5183,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/search",
-                "reference": "403ce565694965bea45566716446830effd5fb9f"
+                "reference": "48ad181bbf0d43438345d8d987acf261d13fa535"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5211,7 +5211,7 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Search\\SearchServiceProvider"
+                        "Flex\\Search\\SearchServiceProvider"
                     ]
                 },
                 "branch-alias": {
@@ -5243,12 +5243,12 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Search\\": "src/"
+                    "Flex\\Search\\": "src/"
                 }
             },
             "autoload-dev": {
                 "psr-4": {
-                    "FlexCMS\\Search\\Tests\\": "tests/"
+                    "Flex\\Search\\Tests\\": "tests/"
                 }
             },
             "license": [
@@ -5262,11 +5262,11 @@
         },
         {
             "name": "flexcms/seo",
-            "version": "dev-eco/P09",
+            "version": "dev-eco/unification-v1",
             "dist": {
                 "type": "path",
                 "url": "packages/seo",
-                "reference": "47b6dae390e8ed2532e25054f4a290a4cb86dfbc"
+                "reference": "ec04cf203cb96b249dde23241890bf62f1d532c8"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5287,11 +5287,11 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Seo\\SeoServiceProvider"
+                        "Flex\\Seo\\SeoServiceProvider"
                     ]
                 },
                 "packman": {
-                    "module": "FlexCMS\\Seo\\SeoModule"
+                    "module": "Flex\\Seo\\SeoModule"
                 },
                 "flexcms": {
                     "layer": "cms"
@@ -5299,7 +5299,7 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Seo\\": "src/"
+                    "Flex\\Seo\\": "src/"
                 }
             },
             "license": [
@@ -5317,7 +5317,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/setup",
-                "reference": "9c070019191b8b0bc9244da39a8f589b7c14218b"
+                "reference": "bbe729f2bede7e981341d4abb081194116b39f8c"
             },
             "require": {
                 "axiomasoft/packman-modules": "^0.1",
@@ -5333,11 +5333,11 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Setup\\SetupServiceProvider"
+                        "Flex\\Setup\\SetupServiceProvider"
                     ]
                 },
                 "packman": {
-                    "module": "FlexCMS\\Setup\\SetupModule"
+                    "module": "Flex\\Setup\\SetupModule"
                 },
                 "flexcms": {
                     "layer": "platform"
@@ -5345,7 +5345,7 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Setup\\": "src/"
+                    "Flex\\Setup\\": "src/"
                 }
             },
             "license": [
@@ -5359,11 +5359,11 @@
         },
         {
             "name": "flexcms/site",
-            "version": "dev-eco/P09",
+            "version": "dev-eco/unification-v1",
             "dist": {
                 "type": "path",
                 "url": "packages/site",
-                "reference": "a714a74967e09c478a412baad152414cf80e34ff"
+                "reference": "b2f0c562c08930e3f199740659575869aabf910c"
             },
             "require": {
                 "axiomasoft/azguard": "^2.0",
@@ -5388,11 +5388,11 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Site\\SiteServiceProvider"
+                        "Flex\\Site\\SiteServiceProvider"
                     ]
                 },
                 "packman": {
-                    "module": "FlexCMS\\Site\\SiteModule"
+                    "module": "Flex\\Site\\SiteModule"
                 },
                 "flexcms": {
                     "layer": "cms"
@@ -5400,7 +5400,7 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Site\\": "src/"
+                    "Flex\\Site\\": "src/"
                 }
             },
             "license": [
@@ -5418,7 +5418,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/system",
-                "reference": "7cacfaab36be2fb66dbeb876d751b0c25cafa6e6"
+                "reference": "d630cbaaf2d41a4e48dacecd27d9d2862a07fe41"
             },
             "require": {
                 "axiomasoft/packman-schema": "^0.1",
@@ -5432,11 +5432,11 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\System\\SystemServiceProvider"
+                        "Flex\\System\\SystemServiceProvider"
                     ]
                 },
                 "packman": {
-                    "module": "FlexCMS\\System\\SystemModule"
+                    "module": "Flex\\System\\SystemModule"
                 },
                 "flexcms": {
                     "layer": "platform"
@@ -5444,7 +5444,7 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\System\\": "src/"
+                    "Flex\\System\\": "src/"
                 }
             },
             "license": [
@@ -5462,7 +5462,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/tools",
-                "reference": "312afc02aed63931527f8419ca4079908dfb7e85"
+                "reference": "2fa01315f3d91f44ca6c122ccb338f2f1b0cf16f"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5509,7 +5509,7 @@
                 },
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Tools\\ToolsServiceProvider"
+                        "Flex\\Tools\\ToolsServiceProvider"
                     ]
                 },
                 "packman": {
@@ -5532,12 +5532,12 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Tools\\": "src/"
+                    "Flex\\Tools\\": "src/"
                 }
             },
             "autoload-dev": {
                 "psr-4": {
-                    "FlexCMS\\Tools\\Tests\\": "tests/"
+                    "Flex\\Tools\\Tests\\": "tests/"
                 }
             },
             "scripts": {
@@ -5560,7 +5560,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/trust",
-                "reference": "cb6ec8293367baddb859bbe21146129c86a19ff2"
+                "reference": "d27e2061a060fb48dd9ae2808a80b07a3a147b90"
             },
             "require": {
                 "axiomasoft/packman-schema": "^0.1",
@@ -5573,11 +5573,11 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Trust\\TrustServiceProvider"
+                        "Flex\\Trust\\TrustServiceProvider"
                     ]
                 },
                 "packman": {
-                    "module": "FlexCMS\\Trust\\TrustModule"
+                    "module": "Flex\\Trust\\TrustModule"
                 },
                 "flexcms": {
                     "layer": "platform"
@@ -5585,7 +5585,7 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Trust\\": "src/"
+                    "Flex\\Trust\\": "src/"
                 }
             },
             "license": [
@@ -5603,7 +5603,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/webhooks",
-                "reference": "53d3226ea84295887482a1c7316177a24a6d3913"
+                "reference": "fccc6235bd68ba08235ba19924dde1270fbd995e"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5650,7 +5650,7 @@
                 },
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Webhooks\\WebhooksServiceProvider"
+                        "Flex\\Webhooks\\WebhooksServiceProvider"
                     ]
                 },
                 "packman": {
@@ -5674,12 +5674,12 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Webhooks\\": "src/"
+                    "Flex\\Webhooks\\": "src/"
                 }
             },
             "autoload-dev": {
                 "psr-4": {
-                    "FlexCMS\\Webhooks\\Tests\\": "tests/"
+                    "Flex\\Webhooks\\Tests\\": "tests/"
                 }
             },
             "scripts": {
@@ -5702,7 +5702,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/wire",
-                "reference": "6bfc8b4516bf91782f3358c8d6a5cef472a2f94b"
+                "reference": "4b9028b475675abcc4b0e18f7a24cadded757edc"
             },
             "require": {
                 "ext-curl": "*",
@@ -5727,7 +5727,7 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Wire\\": "src/"
+                    "Flex\\Wire\\": "src/"
                 }
             },
             "license": [
@@ -5745,7 +5745,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/workflow",
-                "reference": "7d0472bd14b6defce3868d0a8e438b80249d2f95"
+                "reference": "9eecf7afd54a7a427ba8765b9bda8ae37c4dba23"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5768,14 +5768,14 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\Workflow\\WorkflowServiceProvider"
+                        "Flex\\Workflow\\WorkflowServiceProvider"
                     ]
                 },
                 "branch-alias": {
                     "dev-main": "2.0.x-dev"
                 },
                 "packman": {
-                    "module": "FlexCMS\\Workflow\\WorkflowModule",
+                    "module": "Flex\\Workflow\\WorkflowModule",
                     "schema-version": 1,
                     "package-type": "capability",
                     "stability": "stable",
@@ -5796,12 +5796,12 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Workflow\\": "src/"
+                    "Flex\\Workflow\\": "src/"
                 }
             },
             "autoload-dev": {
                 "psr-4": {
-                    "FlexCMS\\Workflow\\Tests\\": "tests/"
+                    "Flex\\Workflow\\Tests\\": "tests/"
                 }
             },
             "license": [
@@ -13456,7 +13456,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/testing",
-                "reference": "1501ef8f611929d356ac18509110617cd48deeba"
+                "reference": "d3a07521c4bbe6b0a7002517095b05c83f98b662"
             },
             "require": {
                 "ext-json": "*",
@@ -13480,7 +13480,7 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Testing\\": "src/"
+                    "Flex\\Testing\\": "src/"
                 }
             },
             "license": [

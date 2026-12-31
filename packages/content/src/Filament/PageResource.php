@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Filament;
+namespace Flex\Content\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesResource;
 use BackedEnum;
@@ -15,11 +15,11 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use FlexCMS\Content\Filament\Resources\Pages\EditPageRecord;
-use FlexCMS\Content\Filament\Resources\Pages\ListPages;
-use FlexCMS\Content\Models\Document;
-use FlexCMS\Panels\Concerns\ScopesToActiveScope;
-use FlexCMS\Panels\Registries\NavigationRegistry;
+use Flex\Content\Filament\Resources\Pages\EditPageRecord;
+use Flex\Content\Filament\Resources\Pages\ListPages;
+use Flex\Content\Models\Document;
+use Flex\Panels\Concerns\ScopesToActiveScope;
+use Flex\Panels\Registries\NavigationRegistry;
 
 final class PageResource extends Resource
 {

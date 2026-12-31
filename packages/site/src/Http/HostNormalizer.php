@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Site\Http;
+namespace Flex\Site\Http;
 
-use FlexCMS\Site\Exceptions\InvalidHostException;
+use Flex\Site\Exceptions\InvalidHostException;
 use Illuminate\Http\Request;
 use Uri\InvalidUriException;
 use Uri\Rfc3986\Uri;

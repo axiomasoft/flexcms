@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication;
+namespace Flex\Publication;
 
-use FlexCMS\Publication\Filament\PublicationPanelContribution;
-use FlexCMS\Publication\Internal\SchemaSets;
+use Flex\Publication\Filament\PublicationPanelContribution;
+use Flex\Publication\Internal\SchemaSets;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
 use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Persistence\WithSchema;

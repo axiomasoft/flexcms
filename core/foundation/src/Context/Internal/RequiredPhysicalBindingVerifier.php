@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Context\Internal;
+namespace Flex\Foundation\Context\Internal;
 
-use FlexCMS\Foundation\Context\Contracts\PhysicalBindingVerifier;
-use FlexCMS\Foundation\Context\Data\PhysicalBinding;
-use FlexCMS\Foundation\Context\Data\TenantContext;
-use FlexCMS\Foundation\Context\Exceptions\ScopeAuthorityUnavailable;
+use Flex\Foundation\Context\Contracts\PhysicalBindingVerifier;
+use Flex\Foundation\Context\Data\PhysicalBinding;
+use Flex\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Context\Exceptions\ScopeAuthorityUnavailable;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Internal;
 

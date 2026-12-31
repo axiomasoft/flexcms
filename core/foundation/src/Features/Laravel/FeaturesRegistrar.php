@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Features\Laravel;
+namespace Flex\Foundation\Features\Laravel;
 
-use FlexCMS\Foundation\Config\Data\CoreOptions;
-use FlexCMS\Foundation\Features\Contracts\FeatureFlags;
+use Flex\Foundation\Config\Data\CoreOptions;
+use Flex\Foundation\Features\Contracts\FeatureFlags;
 use Illuminate\Contracts\Foundation\Application;
 use Override;
 use Packman\Attributes\Spi;

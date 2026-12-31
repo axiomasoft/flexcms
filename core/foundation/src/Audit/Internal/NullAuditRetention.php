@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Audit\Internal;
+namespace Flex\Foundation\Audit\Internal;
 
 use DateTimeImmutable;
-use FlexCMS\Foundation\Audit\Contracts\AuditRetention;
+use Flex\Foundation\Audit\Contracts\AuditRetention;
 use Packman\Attributes\Internal;
 
 /**

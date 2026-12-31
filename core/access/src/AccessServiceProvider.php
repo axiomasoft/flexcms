@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Access;
+namespace Flex\Access;
 
 use AzGuard\AzGuardServiceProvider;
 use AzGuard\Scopes\ScopesServiceProvider;
-use FlexCMS\Access\Laravel\AccessBindingsRegistrar;
-use FlexCMS\Access\Laravel\AccessIntegrationRegistrar;
+use Flex\Access\Laravel\AccessBindingsRegistrar;
+use Flex\Access\Laravel\AccessIntegrationRegistrar;
 use Illuminate\Support\ServiceProvider;
 use Override;
 use Packman\Attributes\Spi;

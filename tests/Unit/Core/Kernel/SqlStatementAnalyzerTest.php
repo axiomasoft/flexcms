@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Core\Kernel;
 
-use FlexCMS\Kernel\Database\DirectStateMutationException;
-use FlexCMS\Kernel\Database\Sql\SqlStatementAnalyzer;
-use FlexCMS\Kernel\Database\Sql\SqlTableReference;
-use FlexCMS\Kernel\Sql\SqlLexer;
+use Flex\Kernel\Database\DirectStateMutationException;
+use Flex\Kernel\Database\Sql\SqlStatementAnalyzer;
+use Flex\Kernel\Database\Sql\SqlTableReference;
+use Flex\Kernel\Sql\SqlLexer;
 use PHPUnit\Framework\TestCase;
 
 final class SqlStatementAnalyzerTest extends TestCase

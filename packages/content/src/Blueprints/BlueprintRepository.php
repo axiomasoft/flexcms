@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Blueprints;
+namespace Flex\Content\Blueprints;
 
-use FlexCMS\Content\Blueprints\Compiler\SchemaSnapshot;
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Content\Blueprints\Compiler\SchemaSnapshot;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Database\ConnectionInterface;
 use stdClass;
 

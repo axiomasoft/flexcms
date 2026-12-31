@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Departments\Laravel;
+namespace Flex\Foundation\Departments\Laravel;
 
-use FlexCMS\Foundation\Departments\Internal\Models\Department;
+use Flex\Foundation\Departments\Internal\Models\Department;
 use Illuminate\Database\Query\Builder;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

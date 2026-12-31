@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\DirtySet;
+namespace Flex\Outbox\DirtySet;
 
 /**
  * Minimal Redis 7 sorted-set and Lua script boundary for sharded Dirty-Set orchestration.

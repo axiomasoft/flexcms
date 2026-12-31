@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Operations;
+namespace Flex\Runtime\Operations;
 
 use Closure;
-use FlexCMS\Kernel\Database\ExternalIoGuard;
-use FlexCMS\Kernel\Database\TenantSqlTransaction;
-use FlexCMS\Kernel\Json\JcsCanonicalizer;
-use FlexCMS\Kernel\Json\JcsDigest;
-use FlexCMS\Kernel\Problem\DomainProblem;
-use FlexCMS\Kernel\Problem\ProblemCategory;
-use FlexCMS\Kernel\Scope\ScopeContext;
-use FlexCMS\Operations\Invocation\Contracts\OperationInvoker;
-use FlexCMS\Operations\Invocation\Data\OperationInvocation;
-use FlexCMS\Operations\Invocation\Data\OperationResult;
-use FlexCMS\Runtime\Enums\RuntimeTopology;
-use FlexCMS\Runtime\Json\StrictJsonLexicalGuard;
+use Flex\Kernel\Database\ExternalIoGuard;
+use Flex\Kernel\Database\TenantSqlTransaction;
+use Flex\Kernel\Json\JcsCanonicalizer;
+use Flex\Kernel\Json\JcsDigest;
+use Flex\Kernel\Problem\DomainProblem;
+use Flex\Kernel\Problem\ProblemCategory;
+use Flex\Kernel\Scope\ScopeContext;
+use Flex\Operations\Invocation\Contracts\OperationInvoker;
+use Flex\Operations\Invocation\Data\OperationInvocation;
+use Flex\Operations\Invocation\Data\OperationResult;
+use Flex\Runtime\Enums\RuntimeTopology;
+use Flex\Runtime\Json\StrictJsonLexicalGuard;
 use Illuminate\Database\ConnectionInterface;
 use InvalidArgumentException;
 use JsonSerializable;

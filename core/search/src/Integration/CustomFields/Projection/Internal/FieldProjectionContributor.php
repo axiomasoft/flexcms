@@ -2,26 +2,26 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Integration\CustomFields\Projection\Internal;
+namespace Flex\Search\Integration\CustomFields\Projection\Internal;
 
-use FlexCMS\CustomFields\Query\Contracts\FieldFilter;
-use FlexCMS\CustomFields\Schemas\Contracts\FieldCatalogue;
-use FlexCMS\CustomFields\Schemas\Contracts\FieldProjectionCatalogue;
-use FlexCMS\CustomFields\Types\Enums\FieldOperator;
-use FlexCMS\CustomFields\Values\Contracts\FieldValues;
-use FlexCMS\CustomFields\Values\Data\RecordSelection;
-use FlexCMS\Foundation\Data\Data\FieldSelection;
-use FlexCMS\Foundation\Data\Data\RecordRef;
-use FlexCMS\Foundation\Data\Enums\FieldUse;
-use FlexCMS\Search\Errors\Exceptions\SearchWitnessChanged;
-use FlexCMS\Search\Projection\Contracts\ProjectionSnapshotCapabilities;
-use FlexCMS\Search\Projection\Contracts\SearchProjectionContributor;
-use FlexCMS\Search\Projection\Data\ProjectedValues;
-use FlexCMS\Search\Projection\Data\ProjectionContext;
-use FlexCMS\Search\Projection\Data\ProjectionField;
-use FlexCMS\Search\Projection\Data\ProjectionFields;
-use FlexCMS\Search\Projection\Data\ProjectionSelection;
-use FlexCMS\Search\Projection\Enums\FieldType;
+use Flex\CustomFields\Query\Contracts\FieldFilter;
+use Flex\CustomFields\Schemas\Contracts\FieldCatalogue;
+use Flex\CustomFields\Schemas\Contracts\FieldProjectionCatalogue;
+use Flex\CustomFields\Types\Enums\FieldOperator;
+use Flex\CustomFields\Values\Contracts\FieldValues;
+use Flex\CustomFields\Values\Data\RecordSelection;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Data\Enums\FieldUse;
+use Flex\Search\Errors\Exceptions\SearchWitnessChanged;
+use Flex\Search\Projection\Contracts\ProjectionSnapshotCapabilities;
+use Flex\Search\Projection\Contracts\SearchProjectionContributor;
+use Flex\Search\Projection\Data\ProjectedValues;
+use Flex\Search\Projection\Data\ProjectionContext;
+use Flex\Search\Projection\Data\ProjectionField;
+use Flex\Search\Projection\Data\ProjectionFields;
+use Flex\Search\Projection\Data\ProjectionSelection;
+use Flex\Search\Projection\Enums\FieldType;
 use Packman\Attributes\Internal;
 
 #[Internal]

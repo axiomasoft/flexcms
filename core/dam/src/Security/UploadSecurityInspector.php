@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Security;
+namespace Flex\Dam\Security;
 
-use FlexCMS\Dam\Data\ImageProbeResult;
-use FlexCMS\Dam\Exceptions\MediaSecurityException;
+use Flex\Dam\Data\ImageProbeResult;
+use Flex\Dam\Exceptions\MediaSecurityException;
 
 /**
  * Validates uploaded filenames, magic bytes, PHP polyglots, and pre-decode raster header limits.

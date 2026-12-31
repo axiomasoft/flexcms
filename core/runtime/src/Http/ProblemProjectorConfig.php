@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Http;
+namespace Flex\Runtime\Http;
 
 use InvalidArgumentException;
 

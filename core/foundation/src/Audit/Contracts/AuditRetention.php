@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Audit\Contracts;
+namespace Flex\Foundation\Audit\Contracts;
 
 use DateTimeImmutable;
 use Packman\Attributes\Spi;

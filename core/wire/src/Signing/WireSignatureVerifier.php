@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Wire\Signing;
+namespace Flex\Wire\Signing;
 
-use FlexCMS\Wire\WireError;
+use Flex\Wire\WireError;
 use Throwable;
 
 final readonly class WireSignatureVerifier

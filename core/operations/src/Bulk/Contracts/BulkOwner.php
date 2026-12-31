@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Bulk\Contracts;
+namespace Flex\Operations\Bulk\Contracts;
 
-use FlexCMS\Foundation\Data\Data\JsonDocument;
-use FlexCMS\Operations\Bulk\Data\BulkContext;
-use FlexCMS\Operations\Bulk\Data\BulkFailurePage;
-use FlexCMS\Operations\Bulk\Data\BulkOwnerRef;
+use Flex\Foundation\Data\Data\JsonDocument;
+use Flex\Operations\Bulk\Data\BulkContext;
+use Flex\Operations\Bulk\Data\BulkFailurePage;
+use Flex\Operations\Bulk\Data\BulkOwnerRef;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

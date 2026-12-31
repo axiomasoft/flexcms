@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Webhooks\Laravel;
+namespace Flex\Webhooks\Laravel;
 
-use FlexCMS\Foundation\Errors\Enums\CoreErrorCode;
-use FlexCMS\Operations\Definition\Contracts\OperationRegistry;
-use FlexCMS\Operations\Definition\Data\Operation;
-use FlexCMS\Operations\Errors\Enums\OperationsErrorCode;
-use FlexCMS\Operations\Errors\Exceptions\ApiError;
-use FlexCMS\Operations\Idempotency\Enums\IdempotencyRequirement;
-use FlexCMS\Operations\Laravel\Contracts\HttpOperationDispatcher;
-use FlexCMS\Operations\Laravel\Support\ApiOptions;
+use Flex\Foundation\Errors\Enums\CoreErrorCode;
+use Flex\Operations\Definition\Contracts\OperationRegistry;
+use Flex\Operations\Definition\Data\Operation;
+use Flex\Operations\Errors\Enums\OperationsErrorCode;
+use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Operations\Idempotency\Enums\IdempotencyRequirement;
+use Flex\Operations\Laravel\Contracts\HttpOperationDispatcher;
+use Flex\Operations\Laravel\Support\ApiOptions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Packman\Attributes\Spi;

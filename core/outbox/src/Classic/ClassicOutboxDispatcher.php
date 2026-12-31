@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Classic;
+namespace Flex\Outbox\Classic;
 
 use Closure;
-use FlexCMS\Kernel\Database\TransactionState;
-use FlexCMS\Outbox\Support\ErrorRedactor;
-use FlexCMS\Outbox\Writer\OutboxIoInTransactionException;
+use Flex\Kernel\Database\TransactionState;
+use Flex\Outbox\Support\ErrorRedactor;
+use Flex\Outbox\Writer\OutboxIoInTransactionException;
 use Illuminate\Database\ConnectionInterface;
 use InvalidArgumentException;
 use Throwable;

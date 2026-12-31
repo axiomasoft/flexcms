@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Schemas\Data;
+namespace Flex\CustomFields\Schemas\Data;
 
-use FlexCMS\CustomFields\Types\Data\FieldOperatorSet;
-use FlexCMS\CustomFields\Types\Data\FieldTypeId;
-use FlexCMS\Foundation\Data\Enums\FieldUse;
+use Flex\CustomFields\Types\Data\FieldOperatorSet;
+use Flex\CustomFields\Types\Data\FieldTypeId;
+use Flex\Foundation\Data\Enums\FieldUse;
 use Packman\Attributes\Api;
 
 #[Api(since: '2.0.0')]

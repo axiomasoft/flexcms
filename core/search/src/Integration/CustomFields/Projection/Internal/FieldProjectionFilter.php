@@ -2,23 +2,23 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Integration\CustomFields\Projection\Internal;
+namespace Flex\Search\Integration\CustomFields\Projection\Internal;
 
-use FlexCMS\CustomFields\Errors\Enums\CustomFieldsErrorCode;
-use FlexCMS\CustomFields\Errors\Exceptions\FieldFailure;
-use FlexCMS\CustomFields\Query\Contracts\FieldFilter;
-use FlexCMS\CustomFields\Query\Data\FilterNode;
-use FlexCMS\CustomFields\Schemas\Contracts\FieldCatalogue;
-use FlexCMS\CustomFields\Schemas\Data\FieldId;
-use FlexCMS\CustomFields\Schemas\Data\FieldProjectionSchema;
-use FlexCMS\CustomFields\Types\Data\FieldInput;
-use FlexCMS\CustomFields\Types\Enums\FieldOperator;
-use FlexCMS\Foundation\Data\Data\FieldUsePlan;
-use FlexCMS\Foundation\Data\Enums\FieldUsePlanKind;
-use FlexCMS\Search\Errors\Exceptions\SearchFeatureUnavailable;
-use FlexCMS\Search\Errors\Exceptions\SearchWitnessChanged;
-use FlexCMS\Search\Projection\Contracts\ProjectionFilter;
-use FlexCMS\Search\Projection\Data\ProjectionContext;
+use Flex\CustomFields\Errors\Enums\CustomFieldsErrorCode;
+use Flex\CustomFields\Errors\Exceptions\FieldFailure;
+use Flex\CustomFields\Query\Contracts\FieldFilter;
+use Flex\CustomFields\Query\Data\FilterNode;
+use Flex\CustomFields\Schemas\Contracts\FieldCatalogue;
+use Flex\CustomFields\Schemas\Data\FieldId;
+use Flex\CustomFields\Schemas\Data\FieldProjectionSchema;
+use Flex\CustomFields\Types\Data\FieldInput;
+use Flex\CustomFields\Types\Enums\FieldOperator;
+use Flex\Foundation\Data\Data\FieldUsePlan;
+use Flex\Foundation\Data\Enums\FieldUsePlanKind;
+use Flex\Search\Errors\Exceptions\SearchFeatureUnavailable;
+use Flex\Search\Errors\Exceptions\SearchWitnessChanged;
+use Flex\Search\Projection\Contracts\ProjectionFilter;
+use Flex\Search\Projection\Data\ProjectionContext;
 use InvalidArgumentException;
 use JsonException;
 use Packman\Attributes\Internal;

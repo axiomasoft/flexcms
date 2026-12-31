@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Modules\Compiler;
+namespace Flex\Foundation\Modules\Compiler;
 
-use FlexCMS\Foundation\Modules\Data\CompiledModules;
-use FlexCMS\Foundation\Modules\Data\ModuleDescriptor;
-use FlexCMS\Foundation\Modules\Enums\DiscoverySource;
+use Flex\Foundation\Modules\Data\CompiledModules;
+use Flex\Foundation\Modules\Data\ModuleDescriptor;
+use Flex\Foundation\Modules\Enums\DiscoverySource;
 
 /**
  * Compiles discovered module descriptors into a validated, scalar-only CompiledModules manifest.

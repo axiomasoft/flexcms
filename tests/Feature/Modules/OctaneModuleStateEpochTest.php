@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules;
 
-use FlexCMS\Foundation\Modules\Lifecycle\InMemoryModuleStateStore;
-use FlexCMS\Foundation\Modules\Middleware\EnsureModuleActive;
+use Flex\Foundation\Modules\Lifecycle\InMemoryModuleStateStore;
+use Flex\Foundation\Modules\Middleware\EnsureModuleActive;
 use Illuminate\Http\Request;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;

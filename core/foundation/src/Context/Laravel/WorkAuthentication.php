@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Context\Laravel;
+namespace Flex\Foundation\Context\Laravel;
 
 use Closure;
-use FlexCMS\Foundation\Context\Internal\WorkAuthManager;
+use Flex\Foundation\Context\Internal\WorkAuthManager;
 use Illuminate\Auth\AuthManager;
 use Illuminate\Auth\RequestGuard;
 use Illuminate\Contracts\Auth\Authenticatable;

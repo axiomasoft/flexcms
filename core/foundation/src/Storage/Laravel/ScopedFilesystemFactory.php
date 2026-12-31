@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Storage\Laravel;
+namespace Flex\Foundation\Storage\Laravel;
 
-use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
-use FlexCMS\Foundation\Storage\Internal\ScopedFilesystem;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Storage\Internal\ScopedFilesystem;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Chat\Internal;
+namespace Flex\Chat\Internal;
 
 use Chatom\Actors\Data\ActorRef;
 use Chatom\Channels\Contracts\Channels;
@@ -23,7 +23,7 @@ use Chatom\Spaces\Data\SpaceId;
 use Chatom\Spaces\Data\SpaceView;
 use Chatom\Support\Data\Page;
 use DomainException;
-use FlexCMS\Chat\Contracts\ChatGateway;
+use Flex\Chat\Contracts\ChatGateway;
 use Packman\Attributes\Internal;
 
 #[Internal]

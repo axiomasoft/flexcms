@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\AdminKit\Contracts;
+namespace Flex\AdminKit\Contracts;
 
-use FlexCMS\AdminKit\Assets\AdminAsset;
+use Flex\AdminKit\Assets\AdminAsset;
 
 /**
  * Implemented by module panel providers that ship pre-built JS/CSS admin assets

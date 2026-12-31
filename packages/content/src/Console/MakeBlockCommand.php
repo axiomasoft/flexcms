@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Console;
+namespace Flex\Content\Console;
 
 use Illuminate\Console\Command;
 

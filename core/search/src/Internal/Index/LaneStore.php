@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Internal\Index;
+namespace Flex\Search\Internal\Index;
 
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\EntityHandle;
-use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
-use FlexCMS\Search\Index\Contracts\ActiveGenerations;
-use FlexCMS\Search\Index\Data\IndexTarget;
-use FlexCMS\Search\Internal\Value;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Search\Index\Contracts\ActiveGenerations;
+use Flex\Search\Index\Data\IndexTarget;
+use Flex\Search\Internal\Value;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Query\Builder;

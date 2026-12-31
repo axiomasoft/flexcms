@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Classic;
+namespace Flex\Outbox\Classic;
 
-use FlexCMS\Outbox\Schema\OutboxSchemaConfig;
+use Flex\Outbox\Schema\OutboxSchemaConfig;
 use Illuminate\Database\ConnectionInterface;
 
 /**

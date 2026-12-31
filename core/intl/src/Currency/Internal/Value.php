@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Intl\Currency\Internal;
+namespace Flex\Intl\Currency\Internal;
 
 use Packman\Attributes\Internal;
 use RuntimeException;

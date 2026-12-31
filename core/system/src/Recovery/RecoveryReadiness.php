@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\System\Recovery;
+namespace Flex\System\Recovery;
 
-use FlexCMS\System\Recovery\Data\OperatorApproval;
-use FlexCMS\System\Recovery\Data\OutcomeReport;
-use FlexCMS\System\Recovery\Data\RecoveryDecision;
-use FlexCMS\System\Recovery\Data\RecoveryReport;
-use FlexCMS\System\Recovery\Data\ReplayReport;
-use FlexCMS\System\Recovery\Data\RouteEvidence;
+use Flex\System\Recovery\Data\OperatorApproval;
+use Flex\System\Recovery\Data\OutcomeReport;
+use Flex\System\Recovery\Data\RecoveryDecision;
+use Flex\System\Recovery\Data\RecoveryReport;
+use Flex\System\Recovery\Data\ReplayReport;
+use Flex\System\Recovery\Data\RouteEvidence;
 
 final readonly class RecoveryReadiness
 {

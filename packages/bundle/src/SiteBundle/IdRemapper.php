@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Bundle\SiteBundle;
+namespace Flex\Bundle\SiteBundle;
 
-use FlexCMS\Bundle\Exceptions\BundleException;
+use Flex\Bundle\Exceptions\BundleException;
 use Illuminate\Support\Str;
 
 /**

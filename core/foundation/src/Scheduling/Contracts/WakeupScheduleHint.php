@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Scheduling\Contracts;
+namespace Flex\Foundation\Scheduling\Contracts;
 
 use DateTimeImmutable;
-use FlexCMS\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Context\Data\TenantContext;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

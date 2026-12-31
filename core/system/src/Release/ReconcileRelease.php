@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\System\Release;
+namespace Flex\System\Release;
 
-use FlexCMS\Bootstrapper\Data\VerifiedFallback;
-use FlexCMS\Bootstrapper\EmergencySwitch;
-use FlexCMS\Bootstrapper\ReleaseLock;
-use FlexCMS\System\Release\Data\PointerState;
-use FlexCMS\System\Release\Data\ReleaseIntent;
-use FlexCMS\System\Release\Data\ReleaseReport;
-use FlexCMS\Trust\Clients\Data\InstallLocation;
+use Flex\Bootstrapper\Data\VerifiedFallback;
+use Flex\Bootstrapper\EmergencySwitch;
+use Flex\Bootstrapper\ReleaseLock;
+use Flex\System\Release\Data\PointerState;
+use Flex\System\Release\Data\ReleaseIntent;
+use Flex\System\Release\Data\ReleaseReport;
+use Flex\Trust\Clients\Data\InstallLocation;
 
 final readonly class ReconcileRelease
 {

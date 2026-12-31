@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Blocks\Stats;
+namespace Flex\Blocks\Stats;
 
 final class Definition
 {

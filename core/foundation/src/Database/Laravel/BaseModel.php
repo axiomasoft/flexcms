@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Database\Laravel;
+namespace Flex\Foundation\Database\Laravel;
 
-use FlexCMS\Foundation\Audit\Laravel\HasAuditLog;
+use Flex\Foundation\Audit\Laravel\HasAuditLog;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Release;
+namespace Flex\Release;
 
-use FlexCMS\Extensions\ExtensionsServiceProvider;
-use FlexCMS\Panels\PanelsServiceProvider;
-use FlexCMS\Release\Support\ProfileBootPlan;
+use Flex\Extensions\ExtensionsServiceProvider;
+use Flex\Panels\PanelsServiceProvider;
+use Flex\Release\Support\ProfileBootPlan;
 
 require_once __DIR__.'/CompileProfile.php';
 

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Setup;
+namespace Flex\Setup;
 
-use FlexCMS\Trust\Verify\CanonicalJson as Json;
-use FlexCMS\Trust\Verify\Data\TrustRoots;
+use Flex\Trust\Verify\CanonicalJson as Json;
+use Flex\Trust\Verify\Data\TrustRoots;
 
 /** Publisher-side Stage 1 entrypoints and Stage 0 composition documents. */
 final class ReleaseFiles

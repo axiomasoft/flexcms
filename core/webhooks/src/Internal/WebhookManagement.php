@@ -2,25 +2,25 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Webhooks\Internal;
+namespace Flex\Webhooks\Internal;
 
 use DateTimeImmutable;
 use DateTimeInterface;
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
-use FlexCMS\Foundation\Invocation\Contracts\OperationHandler;
-use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
-use FlexCMS\Operations\Definition\Data\Operation;
-use FlexCMS\Operations\Definition\Enums\OperationMode;
-use FlexCMS\Operations\Errors\Enums\OperationsErrorCode;
-use FlexCMS\Operations\Errors\Exceptions\ApiError;
-use FlexCMS\Operations\Idempotency\Enums\IdempotencyRequirement;
-use FlexCMS\Operations\Pagination\Contracts\CursorCodec;
-use FlexCMS\Operations\Pagination\Contracts\OrderingRegistry;
-use FlexCMS\Operations\Pagination\Laravel\CursorPageBuilder;
-use FlexCMS\Operations\Pagination\Laravel\OrderingFactory;
-use FlexCMS\Operations\Validation\Laravel\JsonCanonical;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Invocation\Contracts\OperationHandler;
+use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Operations\Definition\Data\Operation;
+use Flex\Operations\Definition\Enums\OperationMode;
+use Flex\Operations\Errors\Enums\OperationsErrorCode;
+use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Operations\Idempotency\Enums\IdempotencyRequirement;
+use Flex\Operations\Pagination\Contracts\CursorCodec;
+use Flex\Operations\Pagination\Contracts\OrderingRegistry;
+use Flex\Operations\Pagination\Laravel\CursorPageBuilder;
+use Flex\Operations\Pagination\Laravel\OrderingFactory;
+use Flex\Operations\Validation\Laravel\JsonCanonical;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Query\Builder;
 use InvalidArgumentException;

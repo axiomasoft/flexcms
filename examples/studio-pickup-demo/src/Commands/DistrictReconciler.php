@@ -6,7 +6,7 @@ namespace Examples\PickupDemo\Commands;
 
 use Examples\PickupDemo\Contracts\DistrictDirectory;
 use Examples\PickupDemo\Internal\PointRows;
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 

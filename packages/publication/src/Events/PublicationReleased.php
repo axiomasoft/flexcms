@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Events;
+namespace Flex\Publication\Events;
 
 use DateTimeImmutable;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\RecordRef;
-use FlexCMS\Foundation\Messaging\Data\MessageContract;
-use FlexCMS\Foundation\Messaging\Data\MessageEnvelope;
-use FlexCMS\Foundation\Messaging\Data\MessagePayload;
-use FlexCMS\Foundation\Messaging\Enums\MessageClass;
-use FlexCMS\Foundation\Messaging\Enums\PiiClass;
-use FlexCMS\Kernel\Events\EventEnvelope;
-use FlexCMS\Kernel\Json\JcsCanonicalizer;
-use FlexCMS\Kernel\Json\JcsDigest;
-use FlexCMS\Publication\Internal\ScopeContext;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Messaging\Data\MessageContract;
+use Flex\Foundation\Messaging\Data\MessageEnvelope;
+use Flex\Foundation\Messaging\Data\MessagePayload;
+use Flex\Foundation\Messaging\Enums\MessageClass;
+use Flex\Foundation\Messaging\Enums\PiiClass;
+use Flex\Kernel\Events\EventEnvelope;
+use Flex\Kernel\Json\JcsCanonicalizer;
+use Flex\Kernel\Json\JcsDigest;
+use Flex\Publication\Internal\ScopeContext;
 
 final readonly class PublicationReleased
 {

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Wire;
+namespace Flex\Wire;
 
 final readonly class WireResponse
 {

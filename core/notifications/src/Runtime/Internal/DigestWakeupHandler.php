@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Notifications\Runtime\Internal;
+namespace Flex\Notifications\Runtime\Internal;
 
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Data\Contracts\DataScopeCodec;
-use FlexCMS\Notifications\Delivery\Data\RecipientReference;
-use FlexCMS\Notifications\Digest\Contracts\DigestBuilder;
-use FlexCMS\Notifications\Digest\Data\DigestWindow;
-use FlexCMS\Notifications\Inbox\Data\NotificationContext;
-use FlexCMS\Notifications\Preferences\Contracts\PreferenceRepository;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Data\Contracts\DataScopeCodec;
+use Flex\Notifications\Delivery\Data\RecipientReference;
+use Flex\Notifications\Digest\Contracts\DigestBuilder;
+use Flex\Notifications\Digest\Data\DigestWindow;
+use Flex\Notifications\Inbox\Data\NotificationContext;
+use Flex\Notifications\Preferences\Contracts\PreferenceRepository;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Internal;
 use RuntimeException;

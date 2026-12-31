@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\ImportExport\Data;
+namespace Flex\ImportExport\Data;
 
 use Packman\Attributes\Api;
 

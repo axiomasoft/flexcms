@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Trust\Clients;
+namespace Flex\Trust\Clients;
 
-use FlexCMS\Trust\Clients\Contracts\ClientHttpTransport;
-use FlexCMS\Trust\Clients\Data\ActivationProof;
-use FlexCMS\Trust\Clients\Data\DownloadResult;
-use FlexCMS\Trust\Clients\Data\SignedEnvelope;
-use FlexCMS\Trust\Clients\Data\TemporaryTarget;
-use FlexCMS\Trust\Verify\CanonicalJson;
-use FlexCMS\Trust\Verify\Data\DeliveryRequest;
-use FlexCMS\Trust\Verify\Data\VerifiedDelivery;
-use FlexCMS\Trust\Verify\TrustException;
+use Flex\Trust\Clients\Contracts\ClientHttpTransport;
+use Flex\Trust\Clients\Data\ActivationProof;
+use Flex\Trust\Clients\Data\DownloadResult;
+use Flex\Trust\Clients\Data\SignedEnvelope;
+use Flex\Trust\Clients\Data\TemporaryTarget;
+use Flex\Trust\Verify\CanonicalJson;
+use Flex\Trust\Verify\Data\DeliveryRequest;
+use Flex\Trust\Verify\Data\VerifiedDelivery;
+use Flex\Trust\Verify\TrustException;
 
 final readonly class CatalogClient
 {

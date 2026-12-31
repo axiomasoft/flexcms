@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Intl\Translation\Contracts;
+namespace Flex\Intl\Translation\Contracts;
 
-use FlexCMS\Intl\Locale\Data\LocaleResolution;
-use FlexCMS\Intl\Translation\Data\LocalizedText;
-use FlexCMS\Intl\Translation\Data\TranslationResult;
+use Flex\Intl\Locale\Data\LocaleResolution;
+use Flex\Intl\Translation\Data\LocalizedText;
+use Flex\Intl\Translation\Data\TranslationResult;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

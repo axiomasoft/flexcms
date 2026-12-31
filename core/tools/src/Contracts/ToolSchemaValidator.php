@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tools\Contracts;
+namespace Flex\Tools\Contracts;
 
-use FlexCMS\Operations\Validation\Data\JsonObject;
-use FlexCMS\Operations\Validation\Data\JsonValue;
-use FlexCMS\Operations\Validation\Data\SchemaHandle;
-use FlexCMS\Operations\Validation\Data\SchemaValidation;
+use Flex\Operations\Validation\Data\JsonObject;
+use Flex\Operations\Validation\Data\JsonValue;
+use Flex\Operations\Validation\Data\SchemaHandle;
+use Flex\Operations\Validation\Data\SchemaValidation;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

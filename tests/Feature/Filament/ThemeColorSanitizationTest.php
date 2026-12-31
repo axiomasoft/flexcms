@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Filament;
 
-use FlexCMS\Panels\PanelsServiceProvider;
-use FlexCMS\Panels\Support\ThemeColorSanitizer;
+use Flex\Panels\PanelsServiceProvider;
+use Flex\Panels\Support\ThemeColorSanitizer;
 use Illuminate\Config\Repository;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Str;

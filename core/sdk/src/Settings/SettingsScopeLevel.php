@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Sdk\Settings;
+namespace Flex\Sdk\Settings;
 
 /**
  * Ordered settings cascade levels from most general (1) to most specific (7):

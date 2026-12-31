@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Editing;
+namespace Flex\Content\Editing;
 
-use FlexCMS\Content\Documents\DocumentKey;
-use FlexCMS\Content\Documents\DraftDocument;
-use FlexCMS\Content\Documents\NodeKind;
-use FlexCMS\Content\Documents\PageBody;
-use FlexCMS\Content\Documents\SectionBody;
-use FlexCMS\Content\Documents\Slot;
-use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Content\Filament\EditPage;
-use FlexCMS\Content\Internal\ContentAuthorizer;
-use FlexCMS\Content\Internal\DocumentRows;
-use FlexCMS\Content\SaveDraft;
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Render\Data\BlockRegistry;
+use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\DraftDocument;
+use Flex\Content\Documents\NodeKind;
+use Flex\Content\Documents\PageBody;
+use Flex\Content\Documents\SectionBody;
+use Flex\Content\Documents\Slot;
+use Flex\Content\Exceptions\ContentException;
+use Flex\Content\Filament\EditPage;
+use Flex\Content\Internal\ContentAuthorizer;
+use Flex\Content\Internal\DocumentRows;
+use Flex\Content\SaveDraft;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Render\Data\BlockRegistry;
 use Illuminate\Support\Facades\DB;
 
 /**

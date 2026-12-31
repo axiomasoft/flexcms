@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Setup;
 
-use FlexCMS\System\Recovery\ReadInstallationMarker;
+use Flex\System\Recovery\ReadInstallationMarker;
 use Illuminate\Container\Container;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\QueryException;

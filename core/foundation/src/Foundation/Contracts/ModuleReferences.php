@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Foundation\Contracts;
+namespace Flex\Foundation\Foundation\Contracts;
 
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Foundation\Data\ModuleRef;
-use FlexCMS\Foundation\Foundation\Data\ReferenceCursor;
-use FlexCMS\Foundation\Foundation\Data\ReferencePage;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Foundation\Data\ModuleRef;
+use Flex\Foundation\Foundation\Data\ReferenceCursor;
+use Flex\Foundation\Foundation\Data\ReferencePage;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Laravel;
+namespace Flex\Operations\Laravel;
 
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Foundation\Context\ScopeDimension;
-use FlexCMS\Operations\Bus\BusInTransactionGuard;
-use FlexCMS\Operations\Bus\CompiledTopologyRouteResolver;
-use FlexCMS\Operations\Bus\LocalBusTransport;
-use FlexCMS\Operations\Bus\OperationBusInvokerAdapter;
-use FlexCMS\Operations\Bus\OperationRouteResolver;
-use FlexCMS\Operations\Bus\WireBusTransport;
-use FlexCMS\Operations\Invocation\Contracts\OperationInputAdmission;
-use FlexCMS\Operations\Invocation\Contracts\OperationInvoker;
-use FlexCMS\Operations\Invocation\Data\OperationInvocation;
-use FlexCMS\Operations\OperationBus;
-use FlexCMS\Wire\Client\WireClient;
-use FlexCMS\Wire\Signing\WireHeaderConfig;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Operations\Bus\BusInTransactionGuard;
+use Flex\Operations\Bus\CompiledTopologyRouteResolver;
+use Flex\Operations\Bus\LocalBusTransport;
+use Flex\Operations\Bus\OperationBusInvokerAdapter;
+use Flex\Operations\Bus\OperationRouteResolver;
+use Flex\Operations\Bus\WireBusTransport;
+use Flex\Operations\Invocation\Contracts\OperationInputAdmission;
+use Flex\Operations\Invocation\Contracts\OperationInvoker;
+use Flex\Operations\Invocation\Data\OperationInvocation;
+use Flex\Operations\OperationBus;
+use Flex\Wire\Client\WireClient;
+use Flex\Wire\Signing\WireHeaderConfig;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;
 use Override;

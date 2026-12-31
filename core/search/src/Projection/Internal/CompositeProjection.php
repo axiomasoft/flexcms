@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Projection\Internal;
+namespace Flex\Search\Projection\Internal;
 
-use FlexCMS\Foundation\Data\Data\RecordRef;
-use FlexCMS\Search\Errors\Exceptions\SearchWitnessChanged;
-use FlexCMS\Search\Projection\Contracts\ProjectionSnapshotCapabilities;
-use FlexCMS\Search\Projection\Contracts\SearchProjectionContributor;
-use FlexCMS\Search\Projection\Data\ProjectedValues;
-use FlexCMS\Search\Projection\Data\ProjectionContext;
-use FlexCMS\Search\Projection\Data\ProjectionFields;
-use FlexCMS\Search\Projection\Data\ProjectionSelection;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Search\Errors\Exceptions\SearchWitnessChanged;
+use Flex\Search\Projection\Contracts\ProjectionSnapshotCapabilities;
+use Flex\Search\Projection\Contracts\SearchProjectionContributor;
+use Flex\Search\Projection\Data\ProjectedValues;
+use Flex\Search\Projection\Data\ProjectionContext;
+use Flex\Search\Projection\Data\ProjectionFields;
+use Flex\Search\Projection\Data\ProjectionSelection;
 use Packman\Attributes\Internal;
 
 #[Internal]

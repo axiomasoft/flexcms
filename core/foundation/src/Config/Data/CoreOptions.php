@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Config\Data;
+namespace Flex\Foundation\Config\Data;
 
-use FlexCMS\Foundation\Audit\Contracts\AuditLogger;
-use FlexCMS\Foundation\Audit\Contracts\AuditRetention;
-use FlexCMS\Foundation\Context\Contracts\ImpersonationService;
-use FlexCMS\Foundation\Context\Contracts\TenancyManager;
-use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
-use FlexCMS\Foundation\Data\Contracts\DataScopeAuthorizer;
-use FlexCMS\Foundation\Departments\Contracts\DepartmentRepository;
-use FlexCMS\Foundation\Features\Contracts\FeatureFlags;
-use FlexCMS\Foundation\Messaging\Enums\PubSubDriver;
-use FlexCMS\Foundation\Settings\Contracts\SettingsRepository;
+use Flex\Foundation\Audit\Contracts\AuditLogger;
+use Flex\Foundation\Audit\Contracts\AuditRetention;
+use Flex\Foundation\Context\Contracts\ImpersonationService;
+use Flex\Foundation\Context\Contracts\TenancyManager;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
+use Flex\Foundation\Departments\Contracts\DepartmentRepository;
+use Flex\Foundation\Features\Contracts\FeatureFlags;
+use Flex\Foundation\Messaging\Enums\PubSubDriver;
+use Flex\Foundation\Settings\Contracts\SettingsRepository;
 use Packman\Attributes\Api;
 use Packman\Settings\Contracts\SettingDefaultsProviderInterface as SettingDefaultsProvider;
 

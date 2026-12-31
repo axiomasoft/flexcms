@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Operations;
 
-use FlexCMS\Access\Data\AccessDecision;
-use FlexCMS\Access\GuestPrincipal;
-use FlexCMS\Access\Principal;
-use FlexCMS\Foundation\Context\ScopeDimension;
-use FlexCMS\Operations\Invocation\Data\OperationContext;
-use FlexCMS\Operations\Invocation\LocalOperationExecutor;
+use Flex\Access\Data\AccessDecision;
+use Flex\Access\GuestPrincipal;
+use Flex\Access\Principal;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Operations\Invocation\Data\OperationContext;
+use Flex\Operations\Invocation\LocalOperationExecutor;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 

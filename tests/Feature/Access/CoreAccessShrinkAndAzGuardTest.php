@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Access;
 
-use FlexCMS\Access\Access\Internal\CoreXAccessContextMapper;
-use FlexCMS\Access\Data\AccessDecision;
-use FlexCMS\Access\Enums\PrincipalKind;
-use FlexCMS\Access\GuestPrincipal;
-use FlexCMS\Access\Principal;
-use FlexCMS\Access\Sources\ModuleManifestPermissionSource;
-use FlexCMS\Foundation\Context\ContextStateHolder;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Foundation\Context\ScopeDimension;
-use FlexCMS\Foundation\Modules\Contracts\WithPermissions;
+use Flex\Access\Access\Internal\CoreXAccessContextMapper;
+use Flex\Access\Data\AccessDecision;
+use Flex\Access\Enums\PrincipalKind;
+use Flex\Access\GuestPrincipal;
+use Flex\Access\Principal;
+use Flex\Access\Sources\ModuleManifestPermissionSource;
+use Flex\Foundation\Context\ContextStateHolder;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Foundation\Modules\Contracts\WithPermissions;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use Tenant\Enums\IsolationMode;

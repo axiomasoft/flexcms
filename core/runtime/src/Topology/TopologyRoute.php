@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Topology;
+namespace Flex\Runtime\Topology;
 
-use FlexCMS\Runtime\Apps\AppDescriptor;
+use Flex\Runtime\Apps\AppDescriptor;
 use InvalidArgumentException;
 
 /**

@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Render\Compiler;
+namespace Flex\Render\Compiler;
 
 use DomainException;
-use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Render\Data\BlockSpec;
-use FlexCMS\Render\Data\CompatibilityEntry;
-use FlexCMS\Render\Data\OverrideDescriptor;
-use FlexCMS\Render\Data\ReleaseInputs;
-use FlexCMS\Render\Data\ViewContract;
-use FlexCMS\Render\Internal\PathGuard;
-use FlexCMS\Render\Internal\TemplateGuard;
-use FlexCMS\Render\Themes\BuildLayers;
-use FlexCMS\Render\Themes\CheckOverride;
+use Flex\Render\Data\BlockRegistry;
+use Flex\Render\Data\BlockSpec;
+use Flex\Render\Data\CompatibilityEntry;
+use Flex\Render\Data\OverrideDescriptor;
+use Flex\Render\Data\ReleaseInputs;
+use Flex\Render\Data\ViewContract;
+use Flex\Render\Internal\PathGuard;
+use Flex\Render\Internal\TemplateGuard;
+use Flex\Render\Themes\BuildLayers;
+use Flex\Render\Themes\CheckOverride;
 
 /**
  * Resolves themeply metadata, package/theme/project CSS and JS assets with hashing

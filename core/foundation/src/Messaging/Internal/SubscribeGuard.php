@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Messaging\Internal;
+namespace Flex\Foundation\Messaging\Internal;
 
-use FlexCMS\Foundation\Messaging\Contracts\WorkerRuntime;
+use Flex\Foundation\Messaging\Contracts\WorkerRuntime;
 use LogicException;
 use Packman\Attributes\Internal;
 
@@ -14,7 +14,7 @@ use Packman\Attributes\Internal;
  * either from an HTTP request cycle hangs that worker. `runningInConsole()`
  * is trustworthy for a plain PHP-FPM/CLI split (Octane is not part of
  * the supported runtime), but an Octane runtime invalidates that check (see
- * `FlexCMS\Foundation\Messaging\Contracts\WorkerRuntime` docblock): under Octane, `subscribe()` is
+ * `Flex\Foundation\Messaging\Contracts\WorkerRuntime` docblock): under Octane, `subscribe()` is
  * refused unless the caller explicitly opts in via
  * `config('corex.pubsub.octane_worker_opt_in')`, set only by a dedicated
  * worker command — never by request-handling code.

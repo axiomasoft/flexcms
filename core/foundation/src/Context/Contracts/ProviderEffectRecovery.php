@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Context\Contracts;
+namespace Flex\Foundation\Context\Contracts;
 
-use FlexCMS\Foundation\Context\Data\ProviderEffectRef;
-use FlexCMS\Foundation\Context\Data\ProviderEffectStatus;
-use FlexCMS\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Context\Data\ProviderEffectRef;
+use Flex\Foundation\Context\Data\ProviderEffectStatus;
+use Flex\Foundation\Context\Data\TenantContext;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

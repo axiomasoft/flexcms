@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Observability\Internal;
+namespace Flex\Foundation\Observability\Internal;
 
-use FlexCMS\Foundation\Observability\Contracts\OperationObserver;
-use FlexCMS\Foundation\Observability\Data\OperationCompleted;
-use FlexCMS\Foundation\Observability\Data\OperationFailed;
-use FlexCMS\Foundation\Observability\Data\OperationStarted;
+use Flex\Foundation\Observability\Contracts\OperationObserver;
+use Flex\Foundation\Observability\Data\OperationCompleted;
+use Flex\Foundation\Observability\Data\OperationFailed;
+use Flex\Foundation\Observability\Data\OperationStarted;
 use Packman\Attributes\Internal;
 
 #[Internal]

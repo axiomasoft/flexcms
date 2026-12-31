@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Features\Contracts;
+namespace Flex\Foundation\Features\Contracts;
 
-use FlexCMS\Foundation\Data\Data\JsonDocument;
-use FlexCMS\Foundation\Features\Data\FeatureFlagDefinition;
-use FlexCMS\Foundation\Settings\Data\SettingsScope;
+use Flex\Foundation\Data\Data\JsonDocument;
+use Flex\Foundation\Features\Data\FeatureFlagDefinition;
+use Flex\Foundation\Settings\Data\SettingsScope;
 use Packman\Attributes\Api;
 
 /**

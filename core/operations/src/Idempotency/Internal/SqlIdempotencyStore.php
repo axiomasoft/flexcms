@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Idempotency\Internal;
+namespace Flex\Operations\Idempotency\Internal;
 
 use DateInterval;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Operations\Errors\Enums\OperationsErrorCode;
-use FlexCMS\Operations\Errors\Exceptions\ApiError;
-use FlexCMS\Operations\Idempotency\Contracts\IdempotencyStore;
-use FlexCMS\Operations\Idempotency\Data\IdempotencyAttempt;
-use FlexCMS\Operations\Idempotency\Data\IdempotencyScope;
-use FlexCMS\Operations\Validation\Laravel\JsonCanonical;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Operations\Errors\Enums\OperationsErrorCode;
+use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Operations\Idempotency\Contracts\IdempotencyStore;
+use Flex\Operations\Idempotency\Data\IdempotencyAttempt;
+use Flex\Operations\Idempotency\Data\IdempotencyScope;
+use Flex\Operations\Validation\Laravel\JsonCanonical;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Str;
 use InvalidArgumentException;

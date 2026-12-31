@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tools\Data;
+namespace Flex\Tools\Data;
 
-use FlexCMS\Foundation\Data\Data\JsonDocument;
-use FlexCMS\Operations\Invocation\Data\AcceptedOperation;
-use FlexCMS\Operations\Validation\Data\JsonObject;
+use Flex\Foundation\Data\Data\JsonDocument;
+use Flex\Operations\Invocation\Data\AcceptedOperation;
+use Flex\Operations\Validation\Data\JsonObject;
 use Packman\Attributes\Api;
 
 /** Typed tool outcome without leaking infrastructure details. */

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Pagination\Contracts;
+namespace Flex\Operations\Pagination\Contracts;
 
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

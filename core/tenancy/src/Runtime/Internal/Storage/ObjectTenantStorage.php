@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Runtime\Internal\Storage;
+namespace Flex\Tenancy\Runtime\Internal\Storage;
 
 use Aws\S3\S3Client;
-use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
-use FlexCMS\Foundation\Storage\Contracts\TenantStorage;
-use FlexCMS\Foundation\Storage\Data\ExportArchiveRef;
-use FlexCMS\Foundation\Storage\Data\StorageCapabilities;
-use FlexCMS\Foundation\Storage\Exceptions\StorageCapabilityUnavailable;
-use FlexCMS\Foundation\Storage\Exceptions\StorageOperationFailed;
-use FlexCMS\Foundation\Storage\Laravel\ScopedFilesystemFactory;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Storage\Contracts\TenantStorage;
+use Flex\Foundation\Storage\Data\ExportArchiveRef;
+use Flex\Foundation\Storage\Data\StorageCapabilities;
+use Flex\Foundation\Storage\Exceptions\StorageCapabilityUnavailable;
+use Flex\Foundation\Storage\Exceptions\StorageOperationFailed;
+use Flex\Foundation\Storage\Laravel\ScopedFilesystemFactory;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Filesystem\FilesystemManager;
 use League\Flysystem\AwsS3V3\AwsS3V3Adapter;

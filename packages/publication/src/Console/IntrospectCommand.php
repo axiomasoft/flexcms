@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Console;
+namespace Flex\Publication\Console;
 
-use FlexCMS\Content\Blueprints\BlueprintRegistry;
-use FlexCMS\Content\Blueprints\TypeDefinition;
-use FlexCMS\Foundation\Modules\Discovery\ModuleDiscoverer;
-use FlexCMS\Publication\Mcp\CmsMcpServerFactory;
-use FlexCMS\Publication\Operations\InspectBlockCatalogOperation;
-use FlexCMS\Tools\Mcp\McpServer;
+use Flex\Content\Blueprints\BlueprintRegistry;
+use Flex\Content\Blueprints\TypeDefinition;
+use Flex\Foundation\Modules\Discovery\ModuleDiscoverer;
+use Flex\Publication\Mcp\CmsMcpServerFactory;
+use Flex\Publication\Operations\InspectBlockCatalogOperation;
+use Flex\Tools\Mcp\McpServer;
 use Illuminate\Console\Command;
 use Illuminate\Routing\Router;
 use Throwable;

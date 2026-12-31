@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Foundation\Laravel;
+namespace Flex\Foundation\Foundation\Laravel;
 
-use FlexCMS\Foundation\Audit\Internal\PruneAuditLog;
-use FlexCMS\Foundation\Foundation\Internal\Commands\ManageLifecycle;
-use FlexCMS\Foundation\Messaging\Internal\Commands\PruneOutboxMessages;
-use FlexCMS\Foundation\Messaging\Internal\Commands\RelayOutbox;
-use FlexCMS\Foundation\Messaging\Internal\Commands\ShowDeliveryHealth;
-use FlexCMS\Foundation\Messaging\Internal\PrunePubSubMessages;
-use FlexCMS\Foundation\Settings\Console\RotateSettingsSecretsCommand;
+use Flex\Foundation\Audit\Internal\PruneAuditLog;
+use Flex\Foundation\Foundation\Internal\Commands\ManageLifecycle;
+use Flex\Foundation\Messaging\Internal\Commands\PruneOutboxMessages;
+use Flex\Foundation\Messaging\Internal\Commands\RelayOutbox;
+use Flex\Foundation\Messaging\Internal\Commands\ShowDeliveryHealth;
+use Flex\Foundation\Messaging\Internal\PrunePubSubMessages;
+use Flex\Foundation\Settings\Console\RotateSettingsSecretsCommand;
 use Illuminate\Console\Events\ArtisanStarting;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;

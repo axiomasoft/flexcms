@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Render\Data;
+namespace Flex\Render\Data;
 
 /**
  * Inputs for CompileBlocks::handle(): trusted package sources, themes, projects, and T01 assets.

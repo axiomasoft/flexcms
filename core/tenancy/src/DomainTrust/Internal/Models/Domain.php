@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\DomainTrust\Internal\Models;
+namespace Flex\Tenancy\DomainTrust\Internal\Models;
 
 use Carbon\CarbonImmutable;
-use FlexCMS\Tenancy\Account\Laravel\AccountRelations;
-use FlexCMS\Tenancy\Laravel\Support\ResolvesTenancyOptions;
+use Flex\Tenancy\Account\Laravel\AccountRelations;
+use Flex\Tenancy\Laravel\Support\ResolvesTenancyOptions;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Override;

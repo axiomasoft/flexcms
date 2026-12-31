@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Kernel\Identifiers;
+namespace Flex\Kernel\Identifiers;
 
 use InvalidArgumentException;
 

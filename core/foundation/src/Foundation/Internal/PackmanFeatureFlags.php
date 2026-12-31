@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Foundation\Internal;
+namespace Flex\Foundation\Foundation\Internal;
 
-use FlexCMS\Foundation\Data\Data\JsonDocument;
-use FlexCMS\Foundation\Features\Contracts\FeatureFlags;
-use FlexCMS\Foundation\Features\Data\FeatureFlagDefinition as CoreFeatureFlagDefinition;
+use Flex\Foundation\Data\Data\JsonDocument;
+use Flex\Foundation\Features\Contracts\FeatureFlags;
+use Flex\Foundation\Features\Data\FeatureFlagDefinition as CoreFeatureFlagDefinition;
 use Packman\Attributes\Internal;
 use Packman\Features\Contracts\FeatureFlagsInterface;
 use Packman\Features\Data\FeatureFlagDefinition;

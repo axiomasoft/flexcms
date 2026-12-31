@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Internal\Index;
+namespace Flex\Search\Internal\Index;
 
-use FlexCMS\Foundation\Data\Data\EntityHandle;
-use FlexCMS\Foundation\Data\Data\RecordRef;
-use FlexCMS\Foundation\Messaging\Data\MessageEnvelope;
-use FlexCMS\Search\Internal\Value;
-use FlexCMS\Search\Lane\Contracts\SearchInvalidations;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Messaging\Data\MessageEnvelope;
+use Flex\Search\Internal\Value;
+use Flex\Search\Lane\Contracts\SearchInvalidations;
 use Illuminate\Database\ConnectionInterface;
 use LogicException;
 use Packman\Attributes\Internal;

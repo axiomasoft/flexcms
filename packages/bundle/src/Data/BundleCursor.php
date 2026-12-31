@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Bundle\Data;
+namespace Flex\Bundle\Data;
 
 final readonly class BundleCursor
 {

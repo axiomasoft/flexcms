@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Kernel\Ports;
+namespace Flex\Kernel\Ports;
 
 use DateTimeImmutable;
 

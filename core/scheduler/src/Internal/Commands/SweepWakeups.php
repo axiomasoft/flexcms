@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Scheduler\Internal\Commands;
+namespace Flex\Scheduler\Internal\Commands;
 
-use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
-use FlexCMS\Foundation\Scheduling\Contracts\DueWakeupSweeper;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Scheduling\Contracts\DueWakeupSweeper;
 use Illuminate\Console\Command;
 use Packman\Attributes\Internal;
 

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Extensions;
 
-use FlexCMS\Extensions\ClaimRequest;
-use FlexCMS\Extensions\Exceptions\ExtensionException;
-use FlexCMS\Extensions\RequestInstall;
+use Flex\Extensions\ClaimRequest;
+use Flex\Extensions\Exceptions\ExtensionException;
+use Flex\Extensions\RequestInstall;
 
 require_once __DIR__.'/ExtensionTestCase.php';
 

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Setup;
+namespace Flex\Setup;
 
 use Dom\HTMLDocument;
-use FlexCMS\Bootstrapper\Preflight;
-use FlexCMS\Setup\Contracts\SetupStepContributor;
-use FlexCMS\Setup\Contracts\SiteDirectoryPort;
-use FlexCMS\Setup\InstallFailure as Guard;
+use Flex\Bootstrapper\Preflight;
+use Flex\Setup\Contracts\SetupStepContributor;
+use Flex\Setup\Contracts\SiteDirectoryPort;
+use Flex\Setup\InstallFailure as Guard;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;

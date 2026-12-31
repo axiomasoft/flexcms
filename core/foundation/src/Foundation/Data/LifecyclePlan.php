@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Foundation\Data;
+namespace Flex\Foundation\Foundation\Data;
 
-use FlexCMS\Foundation\Foundation\Enums\LifecycleAction;
+use Flex\Foundation\Foundation\Enums\LifecycleAction;
 use Packman\Attributes\Api;
 
 #[Api(since: '2.0.0')]

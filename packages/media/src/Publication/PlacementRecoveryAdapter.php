@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Media\Publication;
+namespace Flex\Media\Publication;
 
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 
 /**
  * Recovery replay adapter bound to `flexcms.recovery.media_grants` so PITR recovery
- * (`FlexCMS\System\Recovery\ReplayRestrictions::mediaHandler()`) revokes `cms_med_placements`
+ * (`Flex\System\Recovery\ReplayRestrictions::mediaHandler()`) revokes `cms_med_placements`
  * deterministically without `packages/system` depending directly on `packages/media`.
  */
 final readonly class PlacementRecoveryAdapter

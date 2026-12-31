@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\System\Release\Data;
+namespace Flex\System\Release\Data;
 
-use FlexCMS\Bootstrapper\Data\VerifiedFallback;
+use Flex\Bootstrapper\Data\VerifiedFallback;
 
 final readonly class ReleaseReport
 {

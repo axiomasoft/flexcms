@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\System\Recovery\Data;
+namespace Flex\System\Recovery\Data;
 
 final readonly class InstallationMarkerData
 {

@@ -17,18 +17,18 @@
     },
     "autoload": {
         "psr-4": {
-            "FlexCMS\\Search\\": "src/"
+            "Flex\\Search\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "FlexCMS\\Search\\Tests\\": "tests/"
+            "Flex\\Search\\Tests\\": "tests/"
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "FlexCMS\\Search\\SearchServiceProvider"
+                "Flex\\Search\\SearchServiceProvider"
             ]
         },
         "branch-alias": {

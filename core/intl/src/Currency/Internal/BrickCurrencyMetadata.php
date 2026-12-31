@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Intl\Currency\Internal;
+namespace Flex\Intl\Currency\Internal;
 
 use Brick\Money\Currency;
-use FlexCMS\Intl\Currency\Contracts\CurrencyMetadata;
-use FlexCMS\Intl\Currency\Data\CurrencyInfo;
-use FlexCMS\Intl\Currency\Exceptions\InvalidRateException;
+use Flex\Intl\Currency\Contracts\CurrencyMetadata;
+use Flex\Intl\Currency\Data\CurrencyInfo;
+use Flex\Intl\Currency\Exceptions\InvalidRateException;
 use Override;
 use Packman\Attributes\Internal;
 use Throwable;

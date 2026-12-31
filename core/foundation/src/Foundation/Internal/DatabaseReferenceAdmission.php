@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Foundation\Internal;
+namespace Flex\Foundation\Foundation\Internal;
 
 use Closure;
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Context\Data\AdmissionTicket;
-use FlexCMS\Foundation\Context\Data\ProviderAttempt;
-use FlexCMS\Foundation\Context\Laravel\DatabaseScopeControl;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Foundation\Contracts\ReferenceAdmission;
-use FlexCMS\Foundation\Foundation\Data\ModuleRef;
-use FlexCMS\Foundation\Foundation\Exceptions\LifecycleBlocked;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Data\AdmissionTicket;
+use Flex\Foundation\Context\Data\ProviderAttempt;
+use Flex\Foundation\Context\Laravel\DatabaseScopeControl;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Foundation\Contracts\ReferenceAdmission;
+use Flex\Foundation\Foundation\Data\ModuleRef;
+use Flex\Foundation\Foundation\Exceptions\LifecycleBlocked;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Internal;
 

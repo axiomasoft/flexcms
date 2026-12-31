@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Panels\Security;
+namespace Flex\Panels\Security;
 
 use Closure;
-use FlexCMS\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Registry\PanelContributionRegistry;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;

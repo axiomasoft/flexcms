@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\ImportExport\Internal;
+namespace Flex\ImportExport\Internal;
 
 use Packman\Attributes\Internal;
 use RuntimeException;

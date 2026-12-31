@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Seo;
+namespace Flex\Publication\Seo;
 
-use FlexCMS\Publication\Contracts\ReleaseRepository;
-use FlexCMS\Publication\Contracts\SitemapUrlContributor;
-use FlexCMS\Publication\Data\Manifest;
-use FlexCMS\Publication\Data\ReleaseRef;
-use FlexCMS\Publication\Routes\CompileRoutes;
+use Flex\Publication\Contracts\ReleaseRepository;
+use Flex\Publication\Contracts\SitemapUrlContributor;
+use Flex\Publication\Data\Manifest;
+use Flex\Publication\Data\ReleaseRef;
+use Flex\Publication\Routes\CompileRoutes;
 
 /**
  * Builds deterministic XML sitemap (`GET /sitemap.xml`) strictly from

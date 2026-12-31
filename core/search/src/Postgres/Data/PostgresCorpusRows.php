@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Postgres\Data;
+namespace Flex\Search\Postgres\Data;
 
 use Illuminate\Database\Query\Builder;
 use InvalidArgumentException;

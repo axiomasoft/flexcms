@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Context\Exceptions;
+namespace Flex\Foundation\Context\Exceptions;
 
-use FlexCMS\Foundation\Errors\Enums\CoreErrorCode;
+use Flex\Foundation\Errors\Enums\CoreErrorCode;
 use Packman\Attributes\Api;
 use Packman\Errors\Data\ErrorDescriptor;
 use Packman\Errors\Enums\ErrorCategory;

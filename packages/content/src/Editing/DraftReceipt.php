@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Editing;
+namespace Flex\Content\Editing;
 
-use FlexCMS\Content\Documents\ReferenceEntry;
-use FlexCMS\Content\Documents\ReferenceSet;
+use Flex\Content\Documents\ReferenceEntry;
+use Flex\Content\Documents\ReferenceSet;
 use Livewire\Wireable;
 
 final readonly class DraftReceipt implements Wireable

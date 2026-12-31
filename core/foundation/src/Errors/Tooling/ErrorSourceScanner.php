@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Errors\Tooling;
+namespace Flex\Foundation\Errors\Tooling;
 
 use FilesystemIterator;
-use FlexCMS\Foundation\Errors\Laravel\ErrorCatalogueFactory;
+use Flex\Foundation\Errors\Laravel\ErrorCatalogueFactory;
 use Packman\Attributes\Internal;
 use Packman\Errors\Contracts\ErrorCode;
 use Packman\Errors\Contracts\ProblemRegistry;
@@ -51,7 +51,7 @@ final class ErrorSourceScanner
             $traverser = new NodeTraverser(new NameResolver);
             $nodes = $traverser->traverse($nodes);
             foreach ($finder->findInstanceOf($nodes, New_::class) as $node) {
-                if (! $node->class instanceof Name || ! in_array($node->class->toString(), [ErrorDescriptor::class, 'FlexCMS\\Operations\\Errors\\Exceptions\\ApiError'], true)) {
+                if (! $node->class instanceof Name || ! in_array($node->class->toString(), [ErrorDescriptor::class, 'Flex\\Operations\\Errors\\Exceptions\\ApiError'], true)) {
                     continue;
                 }
                 $code = null;

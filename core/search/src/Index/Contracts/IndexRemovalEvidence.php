@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Index\Contracts;
+namespace Flex\Search\Index\Contracts;
 
-use FlexCMS\Search\Index\Data\IndexTarget;
+use Flex\Search\Index\Data\IndexTarget;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

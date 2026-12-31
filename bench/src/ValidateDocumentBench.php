@@ -2,28 +2,28 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Bench;
+namespace Flex\Bench;
 
 use Examples\PickupDemo\Blocks\PickupPoints\Definition as PickupDefinition;
 use FilesystemIterator;
-use FlexCMS\Access\GuestPrincipal;
-use FlexCMS\Blocks\BlocksModule;
-use FlexCMS\Blocks\TextMedia\Definition as TextMediaDefinition;
-use FlexCMS\Content\Documents\DocumentKey;
-use FlexCMS\Content\Documents\DraftDocument;
-use FlexCMS\Content\Documents\NodeKind;
-use FlexCMS\Content\Documents\PageBody;
-use FlexCMS\Content\Documents\Placement;
-use FlexCMS\Content\Documents\SectionBody;
-use FlexCMS\Content\Documents\Slot;
-use FlexCMS\Content\Documents\ValidateDocument;
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Foundation\Context\ScopeDimension;
-use FlexCMS\Render\BlockCompilePolicy;
-use FlexCMS\Render\CompileBlocks;
-use FlexCMS\Render\Data\BlockPackageSource;
-use FlexCMS\Render\Data\ReleaseInputs;
+use Flex\Access\GuestPrincipal;
+use Flex\Blocks\BlocksModule;
+use Flex\Blocks\TextMedia\Definition as TextMediaDefinition;
+use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\DraftDocument;
+use Flex\Content\Documents\NodeKind;
+use Flex\Content\Documents\PageBody;
+use Flex\Content\Documents\Placement;
+use Flex\Content\Documents\SectionBody;
+use Flex\Content\Documents\Slot;
+use Flex\Content\Documents\ValidateDocument;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Render\BlockCompilePolicy;
+use Flex\Render\CompileBlocks;
+use Flex\Render\Data\BlockPackageSource;
+use Flex\Render\Data\ReleaseInputs;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 use PhpBench\Attributes\AfterMethods;
 use PhpBench\Attributes\BeforeMethods;
@@ -78,7 +78,7 @@ final class ValidateDocumentBench
                     new BlockPackageSource(
                         (new BlocksModule)->manifest(),
                         $repoRoot.'/packages/blocks',
-                        'FlexCMS\\Blocks\\',
+                        'Flex\\Blocks\\',
                     ),
                     new BlockPackageSource(
                         ModuleManifest::make('examples/studio-pickup-demo')->title('Studio Pickup')->components([PickupDefinition::class]),
@@ -123,6 +123,7 @@ final class ValidateDocumentBench
             locale: 'ru',
             channel: 'web',
             restoreEpoch: str_repeat('b', 64),
+            appId: ExecutionContext::defaultAppIdForInstallation('inst-bench'),
         );
         $this->viewer = GuestPrincipal::instance();
 

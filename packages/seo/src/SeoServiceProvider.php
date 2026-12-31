@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Seo;
+namespace Flex\Seo;
 
-use FlexCMS\Access\Contracts\AccessChecker;
-use FlexCMS\AdminKit\Assets\AdminAssetRegistry;
-use FlexCMS\AdminKit\Events\EntityDeleted;
-use FlexCMS\Content\Operations\SavePageSeoOperation;
-use FlexCMS\Panels\Registries\SettingsSchemaRegistry;
-use FlexCMS\Panels\Registry\PanelContributionRegistry;
-use FlexCMS\Publication\Operations\UpsertRedirectOperation;
-use FlexCMS\Seo\Admin\SeoMetaTabSlot;
-use FlexCMS\Seo\Admin\SeoPanelContribution;
-use FlexCMS\Seo\Operations\ManageSeoRedirectOperation;
-use FlexCMS\Seo\Operations\UpdateSeoMetaOperation;
-use FlexCMS\Seo\Repositories\SeoMetaRepository;
-use FlexCMS\Seo\Settings\SeoSettingsDto;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\AdminKit\Assets\AdminAssetRegistry;
+use Flex\AdminKit\Events\EntityDeleted;
+use Flex\Content\Operations\SavePageSeoOperation;
+use Flex\Panels\Registries\SettingsSchemaRegistry;
+use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Publication\Operations\UpsertRedirectOperation;
+use Flex\Seo\Admin\SeoMetaTabSlot;
+use Flex\Seo\Admin\SeoPanelContribution;
+use Flex\Seo\Operations\ManageSeoRedirectOperation;
+use Flex\Seo\Operations\UpdateSeoMetaOperation;
+use Flex\Seo\Repositories\SeoMetaRepository;
+use Flex\Seo\Settings\SeoSettingsDto;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;

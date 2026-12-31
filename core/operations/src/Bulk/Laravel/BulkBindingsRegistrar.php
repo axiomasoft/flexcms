@@ -2,27 +2,27 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Bulk\Laravel;
+namespace Flex\Operations\Bulk\Laravel;
 
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Data\Contracts\DataScopeCodec;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Foundation\Contracts\ModuleReferences;
-use FlexCMS\Foundation\Foundation\Contracts\ReferenceAdmission;
-use FlexCMS\Operations\Bulk\Contracts\BulkExecutor;
-use FlexCMS\Operations\Bulk\Contracts\BulkOperationStore;
-use FlexCMS\Operations\Bulk\Contracts\BulkOwner;
-use FlexCMS\Operations\Bulk\Data\BulkOperationDefinition;
-use FlexCMS\Operations\Bulk\Data\BulkOptions;
-use FlexCMS\Operations\Bulk\Internal\BulkFailureReader;
-use FlexCMS\Operations\Bulk\Internal\BulkOperations;
-use FlexCMS\Operations\Bulk\Internal\BulkResultReader;
-use FlexCMS\Operations\Bulk\Internal\BulkRetention;
-use FlexCMS\Operations\Bulk\Internal\BulkWorker;
-use FlexCMS\Operations\Bulk\Internal\SqlBulkOperationStore;
-use FlexCMS\Operations\Bulk\Internal\TransferCapabilityUnavailable;
-use FlexCMS\Operations\Internal\OperationsModuleReferences;
-use FlexCMS\Operations\Laravel\ApiSchemaConnections;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Data\Contracts\DataScopeCodec;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Foundation\Contracts\ModuleReferences;
+use Flex\Foundation\Foundation\Contracts\ReferenceAdmission;
+use Flex\Operations\Bulk\Contracts\BulkExecutor;
+use Flex\Operations\Bulk\Contracts\BulkOperationStore;
+use Flex\Operations\Bulk\Contracts\BulkOwner;
+use Flex\Operations\Bulk\Data\BulkOperationDefinition;
+use Flex\Operations\Bulk\Data\BulkOptions;
+use Flex\Operations\Bulk\Internal\BulkFailureReader;
+use Flex\Operations\Bulk\Internal\BulkOperations;
+use Flex\Operations\Bulk\Internal\BulkResultReader;
+use Flex\Operations\Bulk\Internal\BulkRetention;
+use Flex\Operations\Bulk\Internal\BulkWorker;
+use Flex\Operations\Bulk\Internal\SqlBulkOperationStore;
+use Flex\Operations\Bulk\Internal\TransferCapabilityUnavailable;
+use Flex\Operations\Internal\OperationsModuleReferences;
+use Flex\Operations\Laravel\ApiSchemaConnections;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Override;

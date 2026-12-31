@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Schema\Execution;
+namespace Flex\Schema\Execution;
 
-use FlexCMS\Schema\Exceptions\UnsafeDatabaseResetException;
+use Flex\Schema\Exceptions\UnsafeDatabaseResetException;
 use Illuminate\Database\Connection;
 
 /**

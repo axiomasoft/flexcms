@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\System;
+namespace Flex\System;
 
-use FlexCMS\Panels\Registry\PanelContributionRegistry;
-use FlexCMS\Setup\Contracts\InstallationStore;
-use FlexCMS\System\Contracts\InstallationMarkerReader;
-use FlexCMS\System\Control\IndependentControlStore;
-use FlexCMS\System\Filament\SystemPanelContribution;
-use FlexCMS\System\Internal\StoredInstallationMarkerReader;
-use FlexCMS\System\Release\Console\DoctorCommand;
-use FlexCMS\System\Release\WriteBarrier;
-use FlexCMS\System\Release\WriteBarrierMiddleware;
+use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Setup\Contracts\InstallationStore;
+use Flex\System\Contracts\InstallationMarkerReader;
+use Flex\System\Control\IndependentControlStore;
+use Flex\System\Filament\SystemPanelContribution;
+use Flex\System\Internal\StoredInstallationMarkerReader;
+use Flex\System\Release\Console\DoctorCommand;
+use Flex\System\Release\WriteBarrier;
+use Flex\System\Release\WriteBarrierMiddleware;
 use Illuminate\Console\Events\ArtisanStarting;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Contracts\Events\Dispatcher;

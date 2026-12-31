@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Blocks\Group;
+namespace Flex\Blocks\Group;
 
 final class Definition
 {

@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Bulk\Internal;
+namespace Flex\Operations\Bulk\Internal;
 
 use Closure;
 use DateTimeImmutable;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
-use FlexCMS\Operations\Bulk\Contracts\BulkOwner;
-use FlexCMS\Operations\Bulk\Data\BulkOperation;
-use FlexCMS\Operations\Bulk\Enums\BulkOperationStatus;
-use FlexCMS\Operations\Errors\Enums\OperationsErrorCode;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Operations\Bulk\Contracts\BulkOwner;
+use Flex\Operations\Bulk\Data\BulkOperation;
+use Flex\Operations\Bulk\Enums\BulkOperationStatus;
+use Flex\Operations\Errors\Enums\OperationsErrorCode;
 use Packman\Attributes\Internal;
 
 #[Internal]

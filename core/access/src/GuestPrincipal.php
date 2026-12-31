@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Access;
+namespace Flex\Access;
 
-use FlexCMS\Access\Enums\PrincipalKind;
-use FlexCMS\Foundation\Context\Contracts\Principal as PrincipalContract;
-use FlexCMS\Foundation\Context\Enums\PrincipalType;
+use Flex\Access\Enums\PrincipalKind;
+use Flex\Foundation\Context\Contracts\Principal as PrincipalContract;
+use Flex\Foundation\Context\Enums\PrincipalType;
 use Override;
 
 /**

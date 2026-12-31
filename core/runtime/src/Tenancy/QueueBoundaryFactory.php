@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Tenancy;
+namespace Flex\Runtime\Tenancy;
 
 use Closure;
-use FlexCMS\Kernel\Json\JcsCanonicalizer;
-use FlexCMS\Outbox\DirtySet\RuntimePoisonedException;
-use FlexCMS\Runtime\ConnectionHygiene;
-use FlexCMS\Runtime\QueueRegistry;
-use FlexCMS\Runtime\RuntimeServiceProvider;
+use Flex\Kernel\Json\JcsCanonicalizer;
+use Flex\Outbox\DirtySet\RuntimePoisonedException;
+use Flex\Runtime\ConnectionHygiene;
+use Flex\Runtime\QueueRegistry;
+use Flex\Runtime\RuntimeServiceProvider;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Console\Scheduling\ScheduleInterruptCommand;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;

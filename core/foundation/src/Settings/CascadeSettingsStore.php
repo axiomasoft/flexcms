@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Settings;
+namespace Flex\Foundation\Settings;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use FlexCMS\Foundation\Settings\Exceptions\SettingSecretDowngradeException;
-use FlexCMS\Foundation\Settings\Exceptions\SettingValueTooLargeException;
-use FlexCMS\Foundation\Settings\Exceptions\SettingVersionConflictException;
-use FlexCMS\Sdk\Settings\CmsSettingsHierarchy;
-use FlexCMS\Sdk\Settings\SettingsScopeHierarchy;
+use Flex\Foundation\Settings\Exceptions\SettingSecretDowngradeException;
+use Flex\Foundation\Settings\Exceptions\SettingValueTooLargeException;
+use Flex\Foundation\Settings\Exceptions\SettingVersionConflictException;
+use Flex\Sdk\Settings\CmsSettingsHierarchy;
+use Flex\Sdk\Settings\SettingsScopeHierarchy;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Str;

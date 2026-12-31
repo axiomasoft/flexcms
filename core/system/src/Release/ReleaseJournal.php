@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\System\Release;
+namespace Flex\System\Release;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use FlexCMS\System\Release\Data\ReleaseIntent;
-use FlexCMS\System\Release\Data\ReleaseProgress;
-use FlexCMS\Trust\Verify\CanonicalJson;
+use Flex\System\Release\Data\ReleaseIntent;
+use Flex\System\Release\Data\ReleaseProgress;
+use Flex\Trust\Verify\CanonicalJson;
 
 final readonly class ReleaseJournal
 {

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Kernel\Database\Sql;
+namespace Flex\Kernel\Database\Sql;
 
 /**
  * Pure-PHP PostgreSQL table-reference and access-mode scanner.

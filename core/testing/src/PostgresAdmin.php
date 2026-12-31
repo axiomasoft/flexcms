@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Testing;
+namespace Flex\Testing;
 
-use FlexCMS\Runtime\PostgresIdentity;
+use Flex\Runtime\PostgresIdentity;
 use PDO;
 use Pdo\Pgsql;
 use RuntimeException;

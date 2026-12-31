@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Modules\Compiler;
+namespace Flex\Foundation\Modules\Compiler;
 
 use Closure;
-use FlexCMS\Foundation\Modules\Data\CompiledModules;
-use FlexCMS\Foundation\Modules\Exceptions\ModuleCompilationException;
+use Flex\Foundation\Modules\Data\CompiledModules;
+use Flex\Foundation\Modules\Exceptions\ModuleCompilationException;
 use RuntimeException;
 
 /**

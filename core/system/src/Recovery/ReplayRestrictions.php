@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\System\Recovery;
+namespace Flex\System\Recovery;
 
-use FlexCMS\System\Recovery\Data\AuthenticatedCheckpoint;
-use FlexCMS\System\Recovery\Data\RecordedRestriction;
-use FlexCMS\System\Recovery\Data\ReplayReport;
-use FlexCMS\System\Recovery\Data\RestoredCheckpoint;
+use Flex\System\Recovery\Data\AuthenticatedCheckpoint;
+use Flex\System\Recovery\Data\RecordedRestriction;
+use Flex\System\Recovery\Data\ReplayReport;
+use Flex\System\Recovery\Data\RestoredCheckpoint;
 use Illuminate\Database\ConnectionInterface;
 
 final readonly class ReplayRestrictions

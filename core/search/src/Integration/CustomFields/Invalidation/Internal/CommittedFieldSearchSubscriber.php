@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Integration\CustomFields\Invalidation\Internal;
+namespace Flex\Search\Integration\CustomFields\Invalidation\Internal;
 
-use FlexCMS\CustomFields\Schemas\Events\FieldSchemaChanged;
-use FlexCMS\CustomFields\Values\Events\FieldValuesChanged;
-use FlexCMS\Foundation\Data\Data\EntityHandle;
-use FlexCMS\Foundation\Data\Data\RecordRef;
-use FlexCMS\Foundation\Messaging\Contracts\BrokerReceiver;
-use FlexCMS\Foundation\Messaging\Data\ConsumerId;
-use FlexCMS\Foundation\Messaging\Data\MessageEnvelope;
-use FlexCMS\Foundation\Messaging\Enums\BrokerReceipt;
-use FlexCMS\Foundation\Messaging\Exceptions\InvalidMessage;
-use FlexCMS\Search\Integration\CustomFields\Invalidation\Contracts\FieldSearchSubscriber;
-use FlexCMS\Search\Lane\Contracts\SearchInvalidations;
-use FlexCMS\Search\Lane\Contracts\SearchMappingInvalidations;
+use Flex\CustomFields\Schemas\Events\FieldSchemaChanged;
+use Flex\CustomFields\Values\Events\FieldValuesChanged;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Messaging\Contracts\BrokerReceiver;
+use Flex\Foundation\Messaging\Data\ConsumerId;
+use Flex\Foundation\Messaging\Data\MessageEnvelope;
+use Flex\Foundation\Messaging\Enums\BrokerReceipt;
+use Flex\Foundation\Messaging\Exceptions\InvalidMessage;
+use Flex\Search\Integration\CustomFields\Invalidation\Contracts\FieldSearchSubscriber;
+use Flex\Search\Lane\Contracts\SearchInvalidations;
+use Flex\Search\Lane\Contracts\SearchMappingInvalidations;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Internal;

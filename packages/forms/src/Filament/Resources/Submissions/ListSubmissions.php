@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Forms\Filament\Resources\Submissions;
+namespace Flex\Forms\Filament\Resources\Submissions;
 
 use Filament\Resources\Pages\ListRecords;
-use FlexCMS\Forms\Filament\SubmissionResource;
+use Flex\Forms\Filament\SubmissionResource;
 
 final class ListSubmissions extends ListRecords
 {

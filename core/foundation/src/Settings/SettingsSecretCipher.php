@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Settings;
+namespace Flex\Foundation\Settings;
 
 use InvalidArgumentException;
 use RuntimeException;

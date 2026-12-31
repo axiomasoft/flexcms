@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Scheduling\Data;
+namespace Flex\Foundation\Scheduling\Data;
 
 use DateTimeImmutable;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\JsonDocument;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\JsonDocument;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

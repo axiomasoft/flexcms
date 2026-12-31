@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Bundle;
+namespace Flex\Bundle;
 
-use FlexCMS\Bundle\Console\BundleExportCommand;
-use FlexCMS\Bundle\Console\BundleImportCommand;
-use FlexCMS\Bundle\Persistence\BundleJobRepository;
-use FlexCMS\Bundle\SiteBundle\SiteBundleExporter;
-use FlexCMS\Bundle\SiteBundle\SiteBundleImporter;
+use Flex\Bundle\Console\BundleExportCommand;
+use Flex\Bundle\Console\BundleImportCommand;
+use Flex\Bundle\Persistence\BundleJobRepository;
+use Flex\Bundle\SiteBundle\SiteBundleExporter;
+use Flex\Bundle\SiteBundle\SiteBundleImporter;
 use Illuminate\Support\ServiceProvider;
 use Packman\Schema\Laravel\SchemaExtensions;
 

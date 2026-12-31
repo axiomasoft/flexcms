@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Extensions\Filament;
+namespace Flex\Extensions\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
@@ -14,15 +14,15 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
-use FlexCMS\Extensions\Catalog;
-use FlexCMS\Extensions\Contracts\DisablePackageAction;
-use FlexCMS\Extensions\Contracts\PublicationHeadReader;
-use FlexCMS\Extensions\DisablePackage;
-use FlexCMS\Extensions\Internal\ExtensionScope;
-use FlexCMS\Extensions\RequestInstall;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Panels\Registries\NavigationRegistry;
-use FlexCMS\System\Contracts\InstallationMarkerReader;
+use Flex\Extensions\Catalog;
+use Flex\Extensions\Contracts\DisablePackageAction;
+use Flex\Extensions\Contracts\PublicationHeadReader;
+use Flex\Extensions\DisablePackage;
+use Flex\Extensions\Internal\ExtensionScope;
+use Flex\Extensions\RequestInstall;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Panels\Registries\NavigationRegistry;
+use Flex\System\Contracts\InstallationMarkerReader;
 use Illuminate\Support\Str;
 
 final class ExtensionsPage extends Page implements HasTable

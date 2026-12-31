@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Tenancy;
+namespace Flex\Runtime\Tenancy;
 
 use Tenant\Data\Context\IsolationContext;
 use Tenant\Laravel\Data\ResourceDescriptor;

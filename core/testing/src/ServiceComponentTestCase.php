@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Testing;
+namespace Flex\Testing;
 
-use FlexCMS\Runtime\PostgresIdentity;
+use Flex\Runtime\PostgresIdentity;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Connection;

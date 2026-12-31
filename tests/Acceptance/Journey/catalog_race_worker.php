@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use FlexCMS\Schema\Execution\ApplySchema;
+use Flex\Schema\Execution\ApplySchema;
 use Illuminate\Container\Container;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Events\Dispatcher;

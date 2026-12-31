@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Context\Exceptions;
+namespace Flex\Foundation\Context\Exceptions;
 
-use FlexCMS\Foundation\Context\Enums\ImpersonationRestrictedAction;
-use FlexCMS\Foundation\Errors\Enums\CoreErrorCode;
+use Flex\Foundation\Context\Enums\ImpersonationRestrictedAction;
+use Flex\Foundation\Errors\Enums\CoreErrorCode;
 use Packman\Attributes\Api;
 use Packman\Errors\Data\ErrorDescriptor;
 use Packman\Errors\Enums\ErrorCategory;
@@ -27,7 +27,7 @@ final class ImpersonationRestrictedException extends CodedException
         parent::__construct($message);
     }
 
-    /** L2 — `FlexCMS\Tenancy\Impersonation\Internal\ImpersonatedModelWriteGuard` (flexcms/tenancy; named, not `{@see}`-linked — core must not import it). */
+    /** L2 — `Flex\Tenancy\Impersonation\Internal\ImpersonatedModelWriteGuard` (flexcms/tenancy; named, not `{@see}`-linked — core must not import it). */
     public static function forModelWrite(string $modelClass): self
     {
         return new self(
@@ -36,7 +36,7 @@ final class ImpersonationRestrictedException extends CodedException
         );
     }
 
-    /** L3 — {@see FlexCMS\Foundation\Context\Internal\ImpersonationGuard::assertAllowed()}. */
+    /** L3 — {@see Flex\Foundation\Context\Internal\ImpersonationGuard::assertAllowed()}. */
     public static function forAction(ImpersonationRestrictedAction $action): self
     {
         return new self(

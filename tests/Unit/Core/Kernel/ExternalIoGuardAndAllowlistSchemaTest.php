@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Core\Kernel;
 
-use FlexCMS\Kernel\Database\ExternalIoGuard;
-use FlexCMS\Kernel\Database\LocalPortTransactionGuard;
-use FlexCMS\Kernel\Database\MigrationDownGuard;
-use FlexCMS\Kernel\Database\UnsafeMigrationDownException;
-use FlexCMS\Kernel\Json\JcsCanonicalizer;
+use Flex\Kernel\Database\ExternalIoGuard;
+use Flex\Kernel\Database\LocalPortTransactionGuard;
+use Flex\Kernel\Database\MigrationDownGuard;
+use Flex\Kernel\Database\UnsafeMigrationDownException;
+use Flex\Kernel\Json\JcsCanonicalizer;
 use PDO;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;

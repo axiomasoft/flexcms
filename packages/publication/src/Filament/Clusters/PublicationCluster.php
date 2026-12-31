@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Filament\Clusters;
+namespace Flex\Publication\Filament\Clusters;
 
 use BackedEnum;
 use Filament\Clusters\Cluster;
 use Filament\Support\Icons\Heroicon;
-use FlexCMS\Panels\Registries\NavigationRegistry;
+use Flex\Panels\Registries\NavigationRegistry;
 
 final class PublicationCluster extends Cluster
 {

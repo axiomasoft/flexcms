@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Messaging\Contracts;
+namespace Flex\Foundation\Messaging\Contracts;
 
 use Closure;
-use FlexCMS\Foundation\Observability\Data\OperationContext;
+use Flex\Foundation\Observability\Data\OperationContext;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

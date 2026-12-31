@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Trust\Verify\Data;
+namespace Flex\Trust\Verify\Data;
 
 final readonly class ExternalCheckpoint
 {

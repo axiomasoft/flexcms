@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Consumer;
+namespace Flex\Outbox\Consumer;
 
 /**
  * Immutable fenced worker lease backed by `<schema>.worker_leases`.

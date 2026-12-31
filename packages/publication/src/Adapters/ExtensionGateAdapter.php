@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Adapters;
+namespace Flex\Publication\Adapters;
 
-use FlexCMS\Extensions\ReadGrant;
-use FlexCMS\Publication\Contracts\ExtensionGate;
+use Flex\Extensions\ReadGrant;
+use Flex\Publication\Contracts\ExtensionGate;
 
 final readonly class ExtensionGateAdapter implements ExtensionGate
 {

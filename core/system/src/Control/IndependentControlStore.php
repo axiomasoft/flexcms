@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\System\Control;
+namespace Flex\System\Control;
 
 use Illuminate\Database\ConnectionInterface;
 use RuntimeException;

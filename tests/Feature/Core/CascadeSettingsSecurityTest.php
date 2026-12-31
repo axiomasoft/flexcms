@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Core;
 
-use FlexCMS\Foundation\Settings\CascadeSettingsStore;
-use FlexCMS\Foundation\Settings\Console\RotateSettingsSecretsCommand;
-use FlexCMS\Foundation\Settings\Exceptions\SettingSecretDowngradeException;
-use FlexCMS\Foundation\Settings\Exceptions\SettingValueTooLargeException;
-use FlexCMS\Foundation\Settings\Exceptions\SettingVersionConflictException;
-use FlexCMS\Foundation\Settings\Laravel\SettingsRegistrar;
-use FlexCMS\Foundation\Settings\SettingsSchemaRegistry;
-use FlexCMS\Foundation\Settings\SettingsSecretCipher;
+use Flex\Foundation\Settings\CascadeSettingsStore;
+use Flex\Foundation\Settings\Console\RotateSettingsSecretsCommand;
+use Flex\Foundation\Settings\Exceptions\SettingSecretDowngradeException;
+use Flex\Foundation\Settings\Exceptions\SettingValueTooLargeException;
+use Flex\Foundation\Settings\Exceptions\SettingVersionConflictException;
+use Flex\Foundation\Settings\Laravel\SettingsRegistrar;
+use Flex\Foundation\Settings\SettingsSchemaRegistry;
+use Flex\Foundation\Settings\SettingsSecretCipher;
 use Illuminate\Config\Repository as ConfigRepository;
 use Illuminate\Console\Application as ArtisanApplication;
 use Illuminate\Database\Capsule\Manager as Capsule;

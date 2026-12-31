@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Context\Contracts;
+namespace Flex\Foundation\Context\Contracts;
 
-use FlexCMS\Foundation\Context\Data\AdmissionTicket;
-use FlexCMS\Foundation\Context\Data\ProviderAttempt;
-use FlexCMS\Foundation\Context\Data\ProviderEffectRef;
-use FlexCMS\Foundation\Context\Data\ProviderEffectStatus;
-use FlexCMS\Foundation\Context\Data\ProviderObservation;
-use FlexCMS\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Context\Data\AdmissionTicket;
+use Flex\Foundation\Context\Data\ProviderAttempt;
+use Flex\Foundation\Context\Data\ProviderEffectRef;
+use Flex\Foundation\Context\Data\ProviderEffectStatus;
+use Flex\Foundation\Context\Data\ProviderObservation;
+use Flex\Foundation\Data\Data\DataScope;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

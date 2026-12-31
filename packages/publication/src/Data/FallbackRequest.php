@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Data;
+namespace Flex\Publication\Data;
 
-use FlexCMS\Publication\Exceptions\PublicationException;
+use Flex\Publication\Exceptions\PublicationException;
 
 final readonly class FallbackRequest
 {

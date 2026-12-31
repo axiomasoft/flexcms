@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Query\Internal;
+namespace Flex\Search\Query\Internal;
 
-use FlexCMS\Search\Query\Data\Candidate;
-use FlexCMS\Search\Query\Data\SearchHit;
+use Flex\Search\Query\Data\Candidate;
+use Flex\Search\Query\Data\SearchHit;
 use Packman\Attributes\Internal;
 
 #[Internal]

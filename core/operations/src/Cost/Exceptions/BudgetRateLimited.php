@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Cost\Exceptions;
+namespace Flex\Operations\Cost\Exceptions;
 
-use FlexCMS\Operations\Errors\Enums\OperationsErrorCode;
+use Flex\Operations\Errors\Enums\OperationsErrorCode;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Packman\Errors\Contracts\DescribesError;

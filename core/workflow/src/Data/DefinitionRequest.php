@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Workflow\Data;
+namespace Flex\Workflow\Data;
 
-use FlexCMS\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Context\Data\TenantContext;
 use Packman\Attributes\Api;
 
 /** A pinned definition for a trigger in the current trusted tenant context. */

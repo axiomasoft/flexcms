@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\System\Recovery;
+namespace Flex\System\Recovery;
 
-use FlexCMS\System\Recovery\Data\RecordedRestriction;
-use FlexCMS\System\Recovery\Data\RestrictionReceipt;
+use Flex\System\Recovery\Data\RecordedRestriction;
+use Flex\System\Recovery\Data\RestrictionReceipt;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Str;
 

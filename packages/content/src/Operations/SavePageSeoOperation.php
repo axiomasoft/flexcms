@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Operations;
+namespace Flex\Content\Operations;
 
-use FlexCMS\Content\Editing\DocumentDraftPatch;
-use FlexCMS\Content\Editing\SaveDraft as EditingSaveDraft;
-use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Panels\Exceptions\SlotVersionConflictException;
+use Flex\Content\Editing\DocumentDraftPatch;
+use Flex\Content\Editing\SaveDraft as EditingSaveDraft;
+use Flex\Content\Exceptions\ContentException;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Panels\Exceptions\SlotVersionConflictException;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Str;
 use stdClass;

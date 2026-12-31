@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Foundation\Contracts;
+namespace Flex\Foundation\Foundation\Contracts;
 
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Foundation\Data\LifecyclePlan;
-use FlexCMS\Foundation\Foundation\Data\LifecyclePlanRef;
-use FlexCMS\Foundation\Foundation\Data\LifecycleStatus;
-use FlexCMS\Foundation\Foundation\Data\ModuleId;
-use FlexCMS\Foundation\Foundation\Data\PlanDigest;
-use FlexCMS\Foundation\Foundation\Enums\LifecycleAction;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Foundation\Data\LifecyclePlan;
+use Flex\Foundation\Foundation\Data\LifecyclePlanRef;
+use Flex\Foundation\Foundation\Data\LifecycleStatus;
+use Flex\Foundation\Foundation\Data\ModuleId;
+use Flex\Foundation\Foundation\Data\PlanDigest;
+use Flex\Foundation\Foundation\Enums\LifecycleAction;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

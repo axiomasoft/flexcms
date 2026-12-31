@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Chat;
+namespace Flex\Chat;
 
-use FlexCMS\Chat\Blocks\ChatWidget\Definition as ChatWidgetDefinition;
-use FlexCMS\Chat\Filament\ChatPanelContribution;
-use FlexCMS\Foundation\Modules\Contracts\WithBlocks;
-use FlexCMS\Foundation\Modules\Contracts\WithPermissions;
+use Flex\Chat\Blocks\ChatWidget\Definition as ChatWidgetDefinition;
+use Flex\Chat\Filament\ChatPanelContribution;
+use Flex\Foundation\Modules\Contracts\WithBlocks;
+use Flex\Foundation\Modules\Contracts\WithPermissions;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
 use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Persistence\WithSchema;

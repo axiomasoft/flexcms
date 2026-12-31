@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Errors\Internal;
+namespace Flex\Search\Errors\Internal;
 
-use FlexCMS\Search\Errors\Enums\SearchErrorCode;
+use Flex\Search\Errors\Enums\SearchErrorCode;
 use Packman\Attributes\Internal;
 use Packman\Errors\Contracts\ProblemDefinitionProvider;
 use Packman\Errors\Data\ProblemDefinition;

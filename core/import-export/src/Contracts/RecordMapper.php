@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\ImportExport\Contracts;
+namespace Flex\ImportExport\Contracts;
 
-use FlexCMS\ImportExport\Data\MappingResult;
-use FlexCMS\ImportExport\Data\MappingSnapshot;
-use FlexCMS\ImportExport\Data\SourceRow;
+use Flex\ImportExport\Data\MappingResult;
+use Flex\ImportExport\Data\MappingSnapshot;
+use Flex\ImportExport\Data\SourceRow;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

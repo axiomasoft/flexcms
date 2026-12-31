@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Invocation\Data;
+namespace Flex\Operations\Invocation\Data;
 
-use FlexCMS\Access\Enums\PrincipalKind;
-use FlexCMS\Access\GuestPrincipal;
-use FlexCMS\Access\Principal as AccessPrincipal;
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Foundation\Context\Enums\PrincipalType;
-use FlexCMS\Foundation\Context\ScopeDimension;
-use FlexCMS\Operations\Invocation\Enums\ExecutionMode;
+use Flex\Access\Enums\PrincipalKind;
+use Flex\Access\GuestPrincipal;
+use Flex\Access\Principal as AccessPrincipal;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\Enums\PrincipalType;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Operations\Invocation\Enums\ExecutionMode;
 use InvalidArgumentException;
 
 /**

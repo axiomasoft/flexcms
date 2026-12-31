@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Sdk\Entity;
+namespace Flex\Sdk\Entity;
 
-use FlexCMS\Sdk\Attributes\RequiresEntitlement;
+use Flex\Sdk\Attributes\RequiresEntitlement;
 use InvalidArgumentException;
 
 /**

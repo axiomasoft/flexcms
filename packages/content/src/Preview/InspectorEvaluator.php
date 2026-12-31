@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Preview;
+namespace Flex\Content\Preview;
 
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
-use FlexCMS\Content\Exceptions\ContentException;
+use Flex\Content\Exceptions\ContentException;
 
 /**
  * P3 Inspector Corpus Evaluator (uses DOMDocument parser — NEVER regex!).

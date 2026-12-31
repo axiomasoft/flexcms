@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\ImportExport\Contracts;
+namespace Flex\ImportExport\Contracts;
 
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\ImportExport\Data\RowBatch;
-use FlexCMS\ImportExport\Data\SourceCursor;
-use FlexCMS\ImportExport\Data\SourceManifest;
-use FlexCMS\ImportExport\Data\TransferLimits;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\ImportExport\Data\RowBatch;
+use Flex\ImportExport\Data\SourceCursor;
+use Flex\ImportExport\Data\SourceManifest;
+use Flex\ImportExport\Data\TransferLimits;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

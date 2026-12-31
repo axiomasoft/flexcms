@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Notifications\Runtime\Internal;
+namespace Flex\Notifications\Runtime\Internal;
 
-use FlexCMS\Foundation\Context\Contracts\DataScopeFactory;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Notifications\Inbox\Data\NotificationContext;
-use FlexCMS\Notifications\Inbox\Exceptions\NotificationAccessDenied;
+use Flex\Foundation\Context\Contracts\DataScopeFactory;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Notifications\Inbox\Data\NotificationContext;
+use Flex\Notifications\Inbox\Exceptions\NotificationAccessDenied;
 use Packman\Attributes\Internal;
 
 #[Internal]

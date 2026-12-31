@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Sdk\Placements;
+namespace Flex\Sdk\Placements;
 
 /**
  * Rendering surface of a placement:

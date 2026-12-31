@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\AdminKit\Http\Middleware;
+namespace Flex\AdminKit\Http\Middleware;
 
 use Closure;
 use Filament\Support\Facades\FilamentColor;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Foundation\Settings\CascadeSettingsStore;
-use FlexCMS\Panels\Support\ThemeColorSanitizer;
-use FlexCMS\Panels\Support\ThemeplyOklchPalette;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Settings\CascadeSettingsStore;
+use Flex\Panels\Support\ThemeColorSanitizer;
+use Flex\Panels\Support\ThemeplyOklchPalette;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 

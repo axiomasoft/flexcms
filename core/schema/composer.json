@@ -14,13 +14,13 @@
     },
     "autoload": {
         "psr-4": {
-            "FlexCMS\\Schema\\": "src/"
+            "Flex\\Schema\\": "src/"
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "FlexCMS\\Schema\\SchemaServiceProvider"
+                "Flex\\Schema\\SchemaServiceProvider"
             ]
         },
         "branch-alias": {

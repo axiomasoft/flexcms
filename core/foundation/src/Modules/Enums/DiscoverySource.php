@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Modules\Enums;
+namespace Flex\Foundation\Modules\Enums;
 
 /**
  * Deterministic discovery order for modules: core -> official -> studio -> marketplace.

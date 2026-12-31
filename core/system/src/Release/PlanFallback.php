@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\System\Release;
+namespace Flex\System\Release;
 
 use DateTimeImmutable;
-use FlexCMS\Bootstrapper\Data\VerifiedFallback;
-use FlexCMS\Bootstrapper\EmergencySwitch;
-use FlexCMS\System\Release\Data\CompatibilityReport;
-use FlexCMS\System\Release\Data\PointerState;
-use FlexCMS\Trust\Verify\CanonicalJson;
-use FlexCMS\Trust\Verify\Data\TrustRoots;
+use Flex\Bootstrapper\Data\VerifiedFallback;
+use Flex\Bootstrapper\EmergencySwitch;
+use Flex\System\Release\Data\CompatibilityReport;
+use Flex\System\Release\Data\PointerState;
+use Flex\Trust\Verify\CanonicalJson;
+use Flex\Trust\Verify\Data\TrustRoots;
 
 final readonly class PlanFallback
 {

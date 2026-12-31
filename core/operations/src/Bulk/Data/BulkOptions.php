@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Bulk\Data;
+namespace Flex\Operations\Bulk\Data;
 
 use Packman\Attributes\Api;
 

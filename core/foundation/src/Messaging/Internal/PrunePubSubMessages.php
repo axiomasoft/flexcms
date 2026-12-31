@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Messaging\Internal;
+namespace Flex\Foundation\Messaging\Internal;
 
 use DateInterval;
-use FlexCMS\Foundation\Config\Data\CoreOptions;
+use Flex\Foundation\Config\Data\CoreOptions;
 use Illuminate\Console\Command;
 use Illuminate\Database\ConnectionResolverInterface;
 use Packman\Attributes\Internal;

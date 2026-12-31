@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Laravel;
+namespace Flex\Tenancy\Laravel;
 
-use FlexCMS\Tenancy\Contracts\DomainChallengeStore;
-use FlexCMS\Tenancy\Contracts\DomainOwnershipProofVerifier;
-use FlexCMS\Tenancy\Contracts\DomainTrustAuthorizer;
-use FlexCMS\Tenancy\Contracts\DomainTrustPolicy;
-use FlexCMS\Tenancy\DomainTrust\Exceptions\DomainTrustDisabled;
-use FlexCMS\Tenancy\DomainTrust\Internal\DomainTrustCoordinator;
-use FlexCMS\Tenancy\DomainTrust\Internal\DomainTrustStateWriter;
-use FlexCMS\Tenancy\Laravel\Support\TenancyOptions;
+use Flex\Tenancy\Contracts\DomainChallengeStore;
+use Flex\Tenancy\Contracts\DomainOwnershipProofVerifier;
+use Flex\Tenancy\Contracts\DomainTrustAuthorizer;
+use Flex\Tenancy\Contracts\DomainTrustPolicy;
+use Flex\Tenancy\DomainTrust\Exceptions\DomainTrustDisabled;
+use Flex\Tenancy\DomainTrust\Internal\DomainTrustCoordinator;
+use Flex\Tenancy\DomainTrust\Internal\DomainTrustStateWriter;
+use Flex\Tenancy\Laravel\Support\TenancyOptions;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\ConnectionResolverInterface;

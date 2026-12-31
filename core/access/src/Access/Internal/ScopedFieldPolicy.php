@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Access\Access\Internal;
+namespace Flex\Access\Access\Internal;
 
 use Closure;
-use FlexCMS\Access\Contracts\AccessChecker;
-use FlexCMS\Access\Exceptions\ExactVisibilityUnavailable;
-use FlexCMS\Access\Laravel\ScopeResolver;
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Foundation\Data\Contracts\DataScopeAuthorizer;
-use FlexCMS\Foundation\Data\Contracts\FieldUseSnapshot;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\DataScopeAccessDecision;
-use FlexCMS\Foundation\Data\Data\EntityHandle;
-use FlexCMS\Foundation\Data\Data\FieldSelection;
-use FlexCMS\Foundation\Data\Data\FieldUsePlan;
-use FlexCMS\Foundation\Data\Data\FieldUseRequest;
-use FlexCMS\Foundation\Data\Data\RecordRef;
-use FlexCMS\Foundation\Data\Enums\FieldUse;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Access\Exceptions\ExactVisibilityUnavailable;
+use Flex\Access\Laravel\ScopeResolver;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
+use Flex\Foundation\Data\Contracts\FieldUseSnapshot;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\DataScopeAccessDecision;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\FieldUsePlan;
+use Flex\Foundation\Data\Data\FieldUseRequest;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Data\Enums\FieldUse;
 use Illuminate\Contracts\Auth\Factory;
 use Illuminate\Database\Eloquent\Model;
 use Packman\Attributes\Internal;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Observability;
+namespace Flex\Runtime\Observability;
 
 /**
  * Product-neutral OpenTelemetry & structured-log PII / secret redactor (S17 compliant).

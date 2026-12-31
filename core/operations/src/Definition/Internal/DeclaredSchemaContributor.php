@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Definition\Internal;
+namespace Flex\Operations\Definition\Internal;
 
-use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
-use FlexCMS\Operations\Definition\Contracts\SchemaContributor;
-use FlexCMS\Operations\Definition\Data\Operation;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Operations\Definition\Contracts\SchemaContributor;
+use Flex\Operations\Definition\Data\Operation;
 use Override;
 use Packman\Attributes\Internal;
 

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Laravel\Support;
+namespace Flex\Tenancy\Laravel\Support;
 
-use FlexCMS\Tenancy\Runtime\Internal\HostAccountResolver;
+use Flex\Tenancy\Runtime\Internal\HostAccountResolver;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;

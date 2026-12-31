@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Context\Contracts;
+namespace Flex\Foundation\Context\Contracts;
 
-use FlexCMS\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Context\Data\TenantContext;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

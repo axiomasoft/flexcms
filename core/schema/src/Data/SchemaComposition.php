@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Schema\Data;
+namespace Flex\Schema\Data;
 
-use FlexCMS\Schema\Exceptions\SchemaPlanException;
+use Flex\Schema\Exceptions\SchemaPlanException;
 
 /** Compiles package-owned pins into the existing, self-contained Delivery release map. */
 final class SchemaComposition
@@ -20,11 +20,11 @@ final class SchemaComposition
 
     /** @var array<string, class-string> */
     public const array PROVIDERS = [
-        'flexcms/content' => 'FlexCMS\\'.'Content\\Internal\\SchemaSets',
-        'flexcms/extensions' => 'FlexCMS\\'.'Extensions\\SchemaSets',
-        'flexcms/forms' => 'FlexCMS\\'.'Forms\\SchemaSets',
-        'flexcms/media' => 'FlexCMS\\'.'Media\\MediaSchemaSets',
-        'flexcms/publication' => 'FlexCMS\\'.'Publication\\Internal\\SchemaSets',
+        'flexcms/content' => 'Flex\\'.'Content\\Internal\\SchemaSets',
+        'flexcms/extensions' => 'Flex\\'.'Extensions\\SchemaSets',
+        'flexcms/forms' => 'Flex\\'.'Forms\\SchemaSets',
+        'flexcms/media' => 'Flex\\'.'Media\\MediaSchemaSets',
+        'flexcms/publication' => 'Flex\\'.'Publication\\Internal\\SchemaSets',
     ];
 
     /** @var array<string, string> */

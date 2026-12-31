@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Sdk\Attributes;
+namespace Flex\Sdk\Attributes;
 
 /**
  * Idempotency contract of an operation. `REQUIRED_JCS_*` variants bind the idempotency key

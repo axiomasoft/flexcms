@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Features\Events;
+namespace Flex\Foundation\Features\Events;
 
-use FlexCMS\Foundation\Messaging\Events\DomainEvent;
-use FlexCMS\Foundation\Settings\Data\SettingsScope;
+use Flex\Foundation\Messaging\Events\DomainEvent;
+use Flex\Foundation\Settings\Data\SettingsScope;
 use Override;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

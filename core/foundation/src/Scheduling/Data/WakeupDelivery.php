@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Scheduling\Data;
+namespace Flex\Foundation\Scheduling\Data;
 
-use FlexCMS\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Context\Data\TenantContext;
 use Packman\Attributes\Api;
 
 #[Api(since: '2.0.0')]

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Audit\Laravel;
+namespace Flex\Foundation\Audit\Laravel;
 
-use FlexCMS\Foundation\Audit\Contracts\Auditable;
-use FlexCMS\Foundation\Audit\Internal\AuditObserver;
+use Flex\Foundation\Audit\Contracts\Auditable;
+use Flex\Foundation\Audit\Internal\AuditObserver;
 use Illuminate\Container\Container;
 use Illuminate\Database\Eloquent\Model;
 use Packman\Attributes\Spi;

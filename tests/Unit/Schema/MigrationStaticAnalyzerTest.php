@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Schema;
 
-use FlexCMS\Schema\Analysis\MigrationStaticAnalyzer;
+use Flex\Schema\Analysis\MigrationStaticAnalyzer;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 

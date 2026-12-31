@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Errors\Internal;
+namespace Flex\Operations\Errors\Internal;
 
-use FlexCMS\Foundation\Invocation\Data\InvocationMetadata;
-use FlexCMS\Operations\Errors\Exceptions\ApiError;
-use FlexCMS\Operations\Errors\Laravel\ProblemProjection;
+use Flex\Foundation\Invocation\Data\InvocationMetadata;
+use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Operations\Errors\Laravel\ProblemProjection;
 use Illuminate\Http\JsonResponse;
 use Packman\Attributes\Internal;
 use Packman\Errors\Contracts\ProblemRegistry;

@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Files\Contracts;
+namespace Flex\Dam\Files\Contracts;
 
-use FlexCMS\Dam\Data\DeleteResult;
-use FlexCMS\Dam\Data\MediaContext;
-use FlexCMS\Dam\Data\MediaConversionRef;
-use FlexCMS\Dam\Data\MediaFileRef;
-use FlexCMS\Dam\Data\MediaReadRef;
-use FlexCMS\Dam\Data\UploadInput;
+use Flex\Dam\Data\DeleteResult;
+use Flex\Dam\Data\MediaContext;
+use Flex\Dam\Data\MediaConversionRef;
+use Flex\Dam\Data\MediaFileRef;
+use Flex\Dam\Data\MediaReadRef;
+use Flex\Dam\Data\UploadInput;
 use Packman\Attributes\Api;
 
 #[Api(since: '1.0')]

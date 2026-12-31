@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\ImportExport\Contracts;
+namespace Flex\ImportExport\Contracts;
 
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\ImportExport\Data\ConflictRule;
-use FlexCMS\ImportExport\Data\Export\ExportCursor;
-use FlexCMS\ImportExport\Data\Export\ExportManifest;
-use FlexCMS\ImportExport\Data\ExportSession;
-use FlexCMS\ImportExport\Data\ImportSession;
-use FlexCMS\ImportExport\Data\MappingSnapshot;
-use FlexCMS\ImportExport\Data\TransferLimits;
-use FlexCMS\ImportExport\Data\TransferRef;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\ImportExport\Data\ConflictRule;
+use Flex\ImportExport\Data\Export\ExportCursor;
+use Flex\ImportExport\Data\Export\ExportManifest;
+use Flex\ImportExport\Data\ExportSession;
+use Flex\ImportExport\Data\ImportSession;
+use Flex\ImportExport\Data\MappingSnapshot;
+use Flex\ImportExport\Data\TransferLimits;
+use Flex\ImportExport\Data\TransferRef;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

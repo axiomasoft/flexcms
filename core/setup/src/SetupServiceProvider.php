@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Setup;
+namespace Flex\Setup;
 
-use FlexCMS\Schema\Contracts\VendorMigrationResolver;
-use FlexCMS\Setup\Schema\SetupSchemaCommand;
+use Flex\Schema\Contracts\VendorMigrationResolver;
+use Flex\Setup\Schema\SetupSchemaCommand;
 use Illuminate\Console\Events\ArtisanStarting;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Events\Dispatcher;

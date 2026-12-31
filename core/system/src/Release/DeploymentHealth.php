@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\System\Release;
+namespace Flex\System\Release;
 
-use FlexCMS\Foundation\Context\Contracts\PhysicalBindingVerifier;
-use FlexCMS\Foundation\Context\Contracts\ScopeAuthority;
-use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
-use FlexCMS\Schema\Data\SchemaComposition;
-use FlexCMS\Schema\Data\SchemaDiff;
-use FlexCMS\Setup\Contracts\ProfileRuntimeContext;
-use FlexCMS\Setup\Fpm;
-use FlexCMS\Setup\InstallIntent;
-use FlexCMS\System\Control\IndependentControlStore;
-use FlexCMS\System\Recovery\ReadInstallationMarker;
-use FlexCMS\System\Recovery\RecoverRoute;
-use FlexCMS\System\Release\Contracts\HealthProbeContributor;
+use Flex\Foundation\Context\Contracts\PhysicalBindingVerifier;
+use Flex\Foundation\Context\Contracts\ScopeAuthority;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Schema\Data\SchemaComposition;
+use Flex\Schema\Data\SchemaDiff;
+use Flex\Setup\Contracts\ProfileRuntimeContext;
+use Flex\Setup\Fpm;
+use Flex\Setup\InstallIntent;
+use Flex\System\Control\IndependentControlStore;
+use Flex\System\Recovery\ReadInstallationMarker;
+use Flex\System\Recovery\RecoverRoute;
+use Flex\System\Release\Contracts\HealthProbeContributor;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Throwable;

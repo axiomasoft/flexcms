@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Foundation\Contracts;
+namespace Flex\Foundation\Foundation\Contracts;
 
-use FlexCMS\Foundation\Context\Data\AdmissionTicket;
-use FlexCMS\Foundation\Context\Data\ProviderAttempt;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Foundation\Data\ModuleRef;
+use Flex\Foundation\Context\Data\AdmissionTicket;
+use Flex\Foundation\Context\Data\ProviderAttempt;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Foundation\Data\ModuleRef;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

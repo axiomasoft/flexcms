@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Observability\Data;
+namespace Flex\Foundation\Observability\Data;
 
 use DateTimeImmutable;
 use Packman\Attributes\Api;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tools\Attributes;
+namespace Flex\Tools\Attributes;
 
 /**
  * MCP 2025-11-25 ToolAnnotations required on every #[McpExposure] declaration (K05).

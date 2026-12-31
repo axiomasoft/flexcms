@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Core\Kernel;
 
-use FlexCMS\Kernel\Database\Sql\PgTableReferenceScanner;
+use Flex\Kernel\Database\Sql\PgTableReferenceScanner;
 use PHPUnit\Framework\TestCase;
 
 final class PgTableReferenceScannerTest extends TestCase

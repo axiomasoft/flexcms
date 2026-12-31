@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Modules\Console;
+namespace Flex\Foundation\Modules\Console;
 
-use FlexCMS\Foundation\Modules\Compiler\CompiledRegistryStore;
-use FlexCMS\Foundation\Modules\Compiler\ModuleCompiler;
-use FlexCMS\Foundation\Modules\Discovery\ModuleDiscoverer;
+use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
+use Flex\Foundation\Modules\Compiler\ModuleCompiler;
+use Flex\Foundation\Modules\Discovery\ModuleDiscoverer;
 use Illuminate\Console\Command;
 
 /**

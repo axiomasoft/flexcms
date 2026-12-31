@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Laravel\Http\Middleware;
+namespace Flex\Tenancy\Laravel\Http\Middleware;
 
 use Closure;
-use FlexCMS\Tenancy\TenancyServiceProvider;
+use Flex\Tenancy\TenancyServiceProvider;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Packman\Attributes\Spi;

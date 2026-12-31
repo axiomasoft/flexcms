@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Account\Internal\Models;
+namespace Flex\Tenancy\Account\Internal\Models;
 
 use Carbon\CarbonImmutable;
-use FlexCMS\Tenancy\DomainTrust\Laravel\DomainRelations;
-use FlexCMS\Tenancy\Laravel\Support\ResolvesTenancyOptions;
+use Flex\Tenancy\DomainTrust\Laravel\DomainRelations;
+use Flex\Tenancy\Laravel\Support\ResolvesTenancyOptions;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;

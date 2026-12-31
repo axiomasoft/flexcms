@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Core\Kernel;
 
-use FlexCMS\Kernel\Database\CrossModuleTransactionException;
-use FlexCMS\Kernel\Database\LocalPortTransactionGuard;
+use Flex\Kernel\Database\CrossModuleTransactionException;
+use Flex\Kernel\Database\LocalPortTransactionGuard;
 use PHPUnit\Framework\TestCase;
 use Tests\Unit\Core\Kernel\Support\FakePgConnection;
 

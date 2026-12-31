@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Query\Internal;
+namespace Flex\Search\Query\Internal;
 
-use FlexCMS\Foundation\Data\Contracts\DataScopeAuthorizer;
-use FlexCMS\Foundation\Data\Data\FieldSelection;
-use FlexCMS\Foundation\Data\Enums\FieldUse;
-use FlexCMS\Search\Errors\Exceptions\SearchWitnessChanged;
-use FlexCMS\Search\Projection\Contracts\SearchProjectionContributor;
-use FlexCMS\Search\Projection\Contracts\SearchSource;
-use FlexCMS\Search\Projection\Data\ProjectedValues;
-use FlexCMS\Search\Projection\Data\ProjectionContext;
-use FlexCMS\Search\Projection\Data\ProjectionSelection;
-use FlexCMS\Search\Projection\Data\RecordRefs;
-use FlexCMS\Search\Query\Data\Candidate;
-use FlexCMS\Search\Query\Data\SearchHit;
-use FlexCMS\Search\Query\Data\SearchQuery;
+use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Enums\FieldUse;
+use Flex\Search\Errors\Exceptions\SearchWitnessChanged;
+use Flex\Search\Projection\Contracts\SearchProjectionContributor;
+use Flex\Search\Projection\Contracts\SearchSource;
+use Flex\Search\Projection\Data\ProjectedValues;
+use Flex\Search\Projection\Data\ProjectionContext;
+use Flex\Search\Projection\Data\ProjectionSelection;
+use Flex\Search\Projection\Data\RecordRefs;
+use Flex\Search\Query\Data\Candidate;
+use Flex\Search\Query\Data\SearchHit;
+use Flex\Search\Query\Data\SearchQuery;
 use Packman\Attributes\Internal;
 
 #[Internal]

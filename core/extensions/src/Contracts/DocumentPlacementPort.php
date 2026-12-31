@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Extensions\Contracts;
+namespace Flex\Extensions\Contracts;
 
 interface DocumentPlacementPort
 {

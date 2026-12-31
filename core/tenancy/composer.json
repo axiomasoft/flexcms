@@ -50,7 +50,7 @@
     },
     "autoload": {
         "psr-4": {
-            "FlexCMS\\Tenancy\\": "src/"
+            "Flex\\Tenancy\\": "src/"
         }
     },
     "suggest": {
@@ -62,13 +62,13 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "FlexCMS\\Tenancy\\Tests\\": "tests/"
+            "Flex\\Tenancy\\Tests\\": "tests/"
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "FlexCMS\\Tenancy\\TenancyServiceProvider"
+                "Flex\\Tenancy\\TenancyServiceProvider"
             ]
         },
         "branch-alias": {

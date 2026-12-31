@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Laravel\Commands;
+namespace Flex\Tenancy\Laravel\Commands;
 
-use FlexCMS\Tenancy\Account\Internal\PendingPool;
-use FlexCMS\Tenancy\Laravel\Support\TenancyOptions;
-use FlexCMS\Tenancy\Provisioning\Internal\DatabaseValue;
+use Flex\Tenancy\Account\Internal\PendingPool;
+use Flex\Tenancy\Laravel\Support\TenancyOptions;
+use Flex\Tenancy\Provisioning\Internal\DatabaseValue;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Packman\Attributes\Internal;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Panels\Enums;
+namespace Flex\Panels\Enums;
 
 enum SlotConsistency: string
 {

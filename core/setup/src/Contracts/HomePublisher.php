@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Setup\Contracts;
+namespace Flex\Setup\Contracts;
 
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Setup\InstallPlan;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Setup\InstallPlan;
 
 /**
  * Host-bound step publishing the initial home page after installation without

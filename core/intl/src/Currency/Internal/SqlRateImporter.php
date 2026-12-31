@@ -2,25 +2,25 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Intl\Currency\Internal;
+namespace Flex\Intl\Currency\Internal;
 
 use DateTimeZone;
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Data\Contracts\DataScopeAuthorizer;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\FieldSelection;
-use FlexCMS\Foundation\Data\Data\RecordRef;
-use FlexCMS\Foundation\Data\Data\WriteToken;
-use FlexCMS\Foundation\Data\Enums\FieldUse;
-use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
-use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
-use FlexCMS\Intl\Currency\Contracts\RateImporter;
-use FlexCMS\Intl\Currency\Data\RateBatch;
-use FlexCMS\Intl\Currency\Data\RateImportReceipt;
-use FlexCMS\Intl\Currency\Data\RateSnapshot;
-use FlexCMS\Intl\Currency\Exceptions\InvalidRateException;
-use FlexCMS\Intl\Territory\Exceptions\AccessDeniedException;
-use FlexCMS\Intl\Territory\Exceptions\OperationConflictException;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Data\Data\WriteToken;
+use Flex\Foundation\Data\Enums\FieldUse;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Intl\Currency\Contracts\RateImporter;
+use Flex\Intl\Currency\Data\RateBatch;
+use Flex\Intl\Currency\Data\RateImportReceipt;
+use Flex\Intl\Currency\Data\RateSnapshot;
+use Flex\Intl\Currency\Exceptions\InvalidRateException;
+use Flex\Intl\Territory\Exceptions\AccessDeniedException;
+use Flex\Intl\Territory\Exceptions\OperationConflictException;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Str;
 use Override;

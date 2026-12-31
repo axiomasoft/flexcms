@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Blocks\FeatureGrid\Tests;
+namespace Flex\Blocks\FeatureGrid\Tests;
 
-use FlexCMS\Blocks\FeatureGrid\Definition;
+use Flex\Blocks\FeatureGrid\Definition;
 use PHPUnit\Framework\TestCase;
 
 final class ContractTest extends TestCase

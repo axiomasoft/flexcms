@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Kernel\Entitlements;
+namespace Flex\Kernel\Entitlements;
 
 /**
  * Product-neutral local entity quota cap limiter port.

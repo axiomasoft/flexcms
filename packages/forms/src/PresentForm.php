@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Forms;
+namespace Flex\Forms;
 
 use Closure;
-use FlexCMS\Forms\Internal\FormScope;
-use FlexCMS\Publication\Contracts\PublicBlockPresenter;
-use FlexCMS\Publication\Data\PageView;
-use FlexCMS\Render\Data\BlockPresentation;
+use Flex\Forms\Internal\FormScope;
+use Flex\Publication\Contracts\PublicBlockPresenter;
+use Flex\Publication\Data\PageView;
+use Flex\Render\Data\BlockPresentation;
 use Illuminate\Routing\Pipeline;
 use Illuminate\Support\Facades\Crypt;
 use Symfony\Component\HttpFoundation\Response;

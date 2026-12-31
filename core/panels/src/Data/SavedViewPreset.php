@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Panels\Data;
+namespace Flex\Panels\Data;
 
 final readonly class SavedViewPreset
 {

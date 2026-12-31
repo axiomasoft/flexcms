@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Storage\Internal;
+namespace Flex\Foundation\Storage\Internal;
 
-use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
-use FlexCMS\Foundation\Storage\Contracts\TenantStorage;
-use FlexCMS\Foundation\Storage\Data\ExportArchiveRef;
-use FlexCMS\Foundation\Storage\Data\StorageCapabilities;
-use FlexCMS\Foundation\Storage\Exceptions\StorageCapabilityUnavailable;
-use FlexCMS\Foundation\Storage\Exceptions\StorageOperationFailed;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Storage\Contracts\TenantStorage;
+use Flex\Foundation\Storage\Data\ExportArchiveRef;
+use Flex\Foundation\Storage\Data\StorageCapabilities;
+use Flex\Foundation\Storage\Exceptions\StorageCapabilityUnavailable;
+use Flex\Foundation\Storage\Exceptions\StorageOperationFailed;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Filesystem\FilesystemManager;
 use Packman\Attributes\Internal;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Trust\Verify;
+namespace Flex\Trust\Verify;
 
 use RuntimeException;
 use Throwable;

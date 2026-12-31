@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tools\Internal;
+namespace Flex\Tools\Internal;
 
-use FlexCMS\Operations\Validation\Data\JsonObject;
-use FlexCMS\Operations\Validation\Data\JsonValue;
-use FlexCMS\Operations\Validation\Data\SchemaHandle;
-use FlexCMS\Operations\Validation\Data\SchemaValidation;
-use FlexCMS\Operations\Validation\Laravel\JsonCanonical;
-use FlexCMS\Operations\Validation\Laravel\SchemaBudget;
-use FlexCMS\Operations\Validation\Laravel\SchemaProfile;
+use Flex\Operations\Validation\Data\JsonObject;
+use Flex\Operations\Validation\Data\JsonValue;
+use Flex\Operations\Validation\Data\SchemaHandle;
+use Flex\Operations\Validation\Data\SchemaValidation;
+use Flex\Operations\Validation\Laravel\JsonCanonical;
+use Flex\Operations\Validation\Laravel\SchemaBudget;
+use Flex\Operations\Validation\Laravel\SchemaProfile;
 use InvalidArgumentException;
 use Opis\JsonSchema\Errors\ValidationError;
 use Opis\JsonSchema\Validator;

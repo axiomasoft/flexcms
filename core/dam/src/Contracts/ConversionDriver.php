@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Contracts;
+namespace Flex\Dam\Contracts;
 
-use FlexCMS\Dam\Data\ConversionInput;
-use FlexCMS\Dam\Data\ConversionOutput;
-use FlexCMS\Dam\Data\ConversionProfile;
+use Flex\Dam\Data\ConversionInput;
+use Flex\Dam\Data\ConversionOutput;
+use Flex\Dam\Data\ConversionProfile;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

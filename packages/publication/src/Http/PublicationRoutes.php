@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Http;
+namespace Flex\Publication\Http;
 
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Publication\Contracts\ReleaseRepository;
-use FlexCMS\Publication\Data\Manifest;
-use FlexCMS\Publication\Http\V1\ReadPage;
-use FlexCMS\Publication\Redirects\RedirectManager;
-use FlexCMS\Publication\Routes\CompileRoutes;
-use FlexCMS\Publication\Search\PublishedPageSearchService;
-use FlexCMS\Publication\Seo\RobotsGenerator;
-use FlexCMS\Publication\Seo\SitemapGenerator;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Publication\Contracts\ReleaseRepository;
+use Flex\Publication\Data\Manifest;
+use Flex\Publication\Http\V1\ReadPage;
+use Flex\Publication\Redirects\RedirectManager;
+use Flex\Publication\Routes\CompileRoutes;
+use Flex\Publication\Search\PublishedPageSearchService;
+use Flex\Publication\Seo\RobotsGenerator;
+use Flex\Publication\Seo\SitemapGenerator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;

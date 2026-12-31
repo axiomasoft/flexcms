@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Impersonation\Internal\Models;
+namespace Flex\Tenancy\Impersonation\Internal\Models;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
@@ -13,7 +13,7 @@ use Packman\Attributes\Internal;
  * supplies the configured central connection when resolving an instance;
  * callers of Eloquent's static API must select that connection explicitly.
  * The one-time atomic claim itself is a query-builder `UPDATE` in
- * {@see FlexCMS\Tenancy\Impersonation\Internal\DatabaseImpersonationGrantStore},
+ * {@see Flex\Tenancy\Impersonation\Internal\DatabaseImpersonationGrantStore},
  * not an Eloquent write — this model exists for the L2 exempt-list
  * (`ImpersonatedModelWriteGuard`) and read access after the claim.
  *

@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Panels\Registry;
+namespace Flex\Panels\Registry;
 
 use Filament\Panel;
 use Filament\Widgets\Widget;
-use FlexCMS\Foundation\Modules\Data\CompiledModules;
-use FlexCMS\Panels\Contracts\ContributesToPanel;
-use FlexCMS\Panels\Data\AdminAssetDescriptor;
-use FlexCMS\Panels\Data\PanelContribution;
-use FlexCMS\Panels\Data\SavedViewPreset;
-use FlexCMS\Panels\Data\SettingsContribution;
-use FlexCMS\Panels\Data\SlotContribution;
-use FlexCMS\Panels\Registries\AppPlacementRegistry;
-use FlexCMS\Panels\Registries\NavigationRegistry;
-use FlexCMS\Panels\Registries\SettingsSchemaRegistry;
-use FlexCMS\Panels\Registries\SlotRegistry;
+use Flex\Foundation\Modules\Data\CompiledModules;
+use Flex\Panels\Contracts\ContributesToPanel;
+use Flex\Panels\Data\AdminAssetDescriptor;
+use Flex\Panels\Data\PanelContribution;
+use Flex\Panels\Data\SavedViewPreset;
+use Flex\Panels\Data\SettingsContribution;
+use Flex\Panels\Data\SlotContribution;
+use Flex\Panels\Registries\AppPlacementRegistry;
+use Flex\Panels\Registries\NavigationRegistry;
+use Flex\Panels\Registries\SettingsSchemaRegistry;
+use Flex\Panels\Registries\SlotRegistry;
 use Packman\Extensions\Contracts\Composition\WithPanels;
 use WeakMap;
 

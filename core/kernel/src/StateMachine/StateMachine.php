@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Kernel\StateMachine;
+namespace Flex\Kernel\StateMachine;
 
 use BackedEnum;
 use Closure;
-use FlexCMS\Kernel\Database\StateMachineSqlGuard;
+use Flex\Kernel\Database\StateMachineSqlGuard;
 use Illuminate\Database\ConnectionInterface;
 use InvalidArgumentException;
 use ReflectionMethod;

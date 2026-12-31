@@ -2,26 +2,26 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Internal\Index;
+namespace Flex\Search\Internal\Index;
 
-use FlexCMS\Foundation\Data\Contracts\DataScopeAuthorizer;
-use FlexCMS\Foundation\Data\Contracts\FieldUsePolicy;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\EntityHandle;
-use FlexCMS\Foundation\Data\Data\FieldSelection;
-use FlexCMS\Foundation\Data\Data\FieldUseRequest;
-use FlexCMS\Foundation\Data\Data\RecordRef;
-use FlexCMS\Foundation\Data\Enums\FieldUse;
-use FlexCMS\Foundation\Data\Enums\FieldUsePlanKind;
-use FlexCMS\Search\Index\Data\IndexBatch;
-use FlexCMS\Search\Index\Data\IndexDocument;
-use FlexCMS\Search\Index\Enums\IndexAction;
-use FlexCMS\Search\Projection\Contracts\SearchProjectionContributor;
-use FlexCMS\Search\Projection\Contracts\SearchSource;
-use FlexCMS\Search\Projection\Data\ProjectedValues;
-use FlexCMS\Search\Projection\Data\ProjectionContext;
-use FlexCMS\Search\Projection\Data\ProjectionSelection;
-use FlexCMS\Search\Projection\Data\RecordRefs;
+use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
+use Flex\Foundation\Data\Contracts\FieldUsePolicy;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\FieldUseRequest;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Data\Enums\FieldUse;
+use Flex\Foundation\Data\Enums\FieldUsePlanKind;
+use Flex\Search\Index\Data\IndexBatch;
+use Flex\Search\Index\Data\IndexDocument;
+use Flex\Search\Index\Enums\IndexAction;
+use Flex\Search\Projection\Contracts\SearchProjectionContributor;
+use Flex\Search\Projection\Contracts\SearchSource;
+use Flex\Search\Projection\Data\ProjectedValues;
+use Flex\Search\Projection\Data\ProjectionContext;
+use Flex\Search\Projection\Data\ProjectionSelection;
+use Flex\Search\Projection\Data\RecordRefs;
 use LogicException;
 use Packman\Attributes\Internal;
 

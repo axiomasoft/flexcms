@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Data;
+namespace Flex\Dam\Data;
 
 use Packman\Attributes\Api;
 

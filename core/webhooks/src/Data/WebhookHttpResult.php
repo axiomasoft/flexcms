@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Webhooks\Data;
+namespace Flex\Webhooks\Data;
 
-use FlexCMS\Webhooks\Enums\WebhookFailureReason;
+use Flex\Webhooks\Enums\WebhookFailureReason;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

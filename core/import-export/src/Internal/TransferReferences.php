@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\ImportExport\Internal;
+namespace Flex\ImportExport\Internal;
 
-use FlexCMS\Foundation\Context\Contracts\ProviderEffectLedger;
-use FlexCMS\Foundation\Context\Contracts\ScopeAdmission;
-use FlexCMS\Foundation\Context\Data\AdmissionTicket;
-use FlexCMS\Foundation\Context\Data\AttemptEvidence;
-use FlexCMS\Foundation\Context\Data\ProviderAttempt;
-use FlexCMS\Foundation\Context\Data\ProviderEffectRef;
-use FlexCMS\Foundation\Context\Data\ProviderEffectStatus;
-use FlexCMS\Foundation\Context\Data\ProviderObservation;
-use FlexCMS\Foundation\Context\Enums\ProviderObservationKind;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Foundation\Contracts\ReferenceAdmission;
-use FlexCMS\Foundation\Foundation\Data\ModuleRef;
-use FlexCMS\ImportExport\Exceptions\SessionUnavailable;
+use Flex\Foundation\Context\Contracts\ProviderEffectLedger;
+use Flex\Foundation\Context\Contracts\ScopeAdmission;
+use Flex\Foundation\Context\Data\AdmissionTicket;
+use Flex\Foundation\Context\Data\AttemptEvidence;
+use Flex\Foundation\Context\Data\ProviderAttempt;
+use Flex\Foundation\Context\Data\ProviderEffectRef;
+use Flex\Foundation\Context\Data\ProviderEffectStatus;
+use Flex\Foundation\Context\Data\ProviderObservation;
+use Flex\Foundation\Context\Enums\ProviderObservationKind;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Foundation\Contracts\ReferenceAdmission;
+use Flex\Foundation\Foundation\Data\ModuleRef;
+use Flex\ImportExport\Exceptions\SessionUnavailable;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Internal;
 use Psr\Clock\ClockInterface;

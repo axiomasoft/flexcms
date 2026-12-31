@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Extensions;
+namespace Flex\Extensions;
 
-use FlexCMS\Extensions\Exceptions\ExtensionException;
-use FlexCMS\Extensions\Internal\ExtensionScope;
-use FlexCMS\Extensions\Packman\EnsureHandler;
-use FlexCMS\Trust\Verify\Data\TrustRoots;
-use FlexCMS\Trust\Verify\TrustException;
+use Flex\Extensions\Exceptions\ExtensionException;
+use Flex\Extensions\Internal\ExtensionScope;
+use Flex\Extensions\Packman\EnsureHandler;
+use Flex\Trust\Verify\Data\TrustRoots;
+use Flex\Trust\Verify\TrustException;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 

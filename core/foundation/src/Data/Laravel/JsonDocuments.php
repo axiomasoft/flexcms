@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Data\Laravel;
+namespace Flex\Foundation\Data\Laravel;
 
-use FlexCMS\Foundation\Data\Data\JsonDocument;
+use Flex\Foundation\Data\Data\JsonDocument;
 use InvalidArgumentException;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Transport;
+namespace Flex\Outbox\Transport;
 
 /**
  * Optional transport bridge invoked by NatsJetStreamTriggerSeam outside DB transactions.

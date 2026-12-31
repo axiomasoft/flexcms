@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations;
+namespace Flex\Operations;
 
-use FlexCMS\Operations\Bulk\Data\BulkOptions;
-use FlexCMS\Operations\Bulk\Internal\Commands\WorkBulkOperations;
-use FlexCMS\Operations\Bulk\Laravel\BulkBindingsRegistrar;
-use FlexCMS\Operations\Cost\Laravel\CostBindingsRegistrar;
-use FlexCMS\Operations\Errors\Internal\PackageProblemDefinitions;
-use FlexCMS\Operations\Internal\OperationsSchemaSets;
-use FlexCMS\Operations\Laravel\ApiSchemaBindingsRegistrar;
-use FlexCMS\Operations\Laravel\Commands\PruneApiOperations;
-use FlexCMS\Operations\Laravel\HttpRegistrar;
-use FlexCMS\Operations\Laravel\IdempotencyRegistrar;
-use FlexCMS\Operations\Laravel\OperationBusRegistrar;
-use FlexCMS\Operations\Laravel\OperationsBindingsRegistrar;
-use FlexCMS\Operations\Laravel\PaginationRegistrar;
-use FlexCMS\Operations\OpenApi\Internal\Commands\WriteApiSnapshots;
+use Flex\Operations\Bulk\Data\BulkOptions;
+use Flex\Operations\Bulk\Internal\Commands\WorkBulkOperations;
+use Flex\Operations\Bulk\Laravel\BulkBindingsRegistrar;
+use Flex\Operations\Cost\Laravel\CostBindingsRegistrar;
+use Flex\Operations\Errors\Internal\PackageProblemDefinitions;
+use Flex\Operations\Internal\OperationsSchemaSets;
+use Flex\Operations\Laravel\ApiSchemaBindingsRegistrar;
+use Flex\Operations\Laravel\Commands\PruneApiOperations;
+use Flex\Operations\Laravel\HttpRegistrar;
+use Flex\Operations\Laravel\IdempotencyRegistrar;
+use Flex\Operations\Laravel\OperationBusRegistrar;
+use Flex\Operations\Laravel\OperationsBindingsRegistrar;
+use Flex\Operations\Laravel\PaginationRegistrar;
+use Flex\Operations\OpenApi\Internal\Commands\WriteApiSnapshots;
 use Illuminate\Console\Events\ArtisanStarting;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\ServiceProvider;

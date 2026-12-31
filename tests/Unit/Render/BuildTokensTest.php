@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Render;
 
 use DomainException;
-use FlexCMS\Render\Themes\BuildTokens;
+use Flex\Render\Themes\BuildTokens;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 

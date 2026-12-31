@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Runtime\Events;
+namespace Flex\Tenancy\Runtime\Events;
 
 use Packman\Attributes\Api;
 

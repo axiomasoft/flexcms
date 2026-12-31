@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Attachments\Contracts;
+namespace Flex\Dam\Attachments\Contracts;
 
-use FlexCMS\Dam\Data\AttachmentInput;
-use FlexCMS\Dam\Data\AttachmentRef;
-use FlexCMS\Dam\Data\MediaContext;
+use Flex\Dam\Data\AttachmentInput;
+use Flex\Dam\Data\AttachmentRef;
+use Flex\Dam\Data\MediaContext;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

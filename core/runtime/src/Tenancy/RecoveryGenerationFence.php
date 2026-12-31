@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Tenancy;
+namespace Flex\Runtime\Tenancy;
 
-use FlexCMS\Runtime\Http\ContextRequestBoundaryMiddleware;
+use Flex\Runtime\Http\ContextRequestBoundaryMiddleware;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;

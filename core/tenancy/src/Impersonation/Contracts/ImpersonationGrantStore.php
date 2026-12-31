@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Impersonation\Contracts;
+namespace Flex\Tenancy\Impersonation\Contracts;
 
-use FlexCMS\Tenancy\Impersonation\Data\ClaimedGrant;
-use FlexCMS\Tenancy\Impersonation\Data\GrantClaim;
+use Flex\Tenancy\Impersonation\Data\ClaimedGrant;
+use Flex\Tenancy\Impersonation\Data\GrantClaim;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

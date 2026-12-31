@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Testing;
+namespace Flex\Testing;
 
 use PDO;
 use Pdo\Pgsql;

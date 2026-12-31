@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime;
+namespace Flex\Runtime;
 
-use FlexCMS\Kernel\Database\TenantSqlTransaction;
-use FlexCMS\Kernel\Scope\SchemaSearchPath;
-use FlexCMS\Outbox\DirtySet\RuntimePoisonedException;
+use Flex\Kernel\Database\TenantSqlTransaction;
+use Flex\Kernel\Scope\SchemaSearchPath;
+use Flex\Outbox\DirtySet\RuntimePoisonedException;
 use Illuminate\Database\DatabaseManager;
 use PDO;
 use Throwable;

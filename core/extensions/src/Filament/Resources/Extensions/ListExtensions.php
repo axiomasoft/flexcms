@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Extensions\Filament\Resources\Extensions;
+namespace Flex\Extensions\Filament\Resources\Extensions;
 
 use Filament\Resources\Pages\ListRecords;
-use FlexCMS\Extensions\Filament\ExtensionResource;
+use Flex\Extensions\Filament\ExtensionResource;
 
 final class ListExtensions extends ListRecords
 {

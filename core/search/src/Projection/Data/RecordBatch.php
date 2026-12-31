@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Projection\Data;
+namespace Flex\Search\Projection\Data;
 
-use FlexCMS\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Data\Data\RecordRef;
 use Packman\Attributes\Api;
 
 #[Api(since: '2.0.0')]

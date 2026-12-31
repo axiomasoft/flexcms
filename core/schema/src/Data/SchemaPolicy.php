@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Schema\Data;
+namespace Flex\Schema\Data;
 
 /**
  * Verified release/host policy governing PlanSchema, CompareSchema, and ApplySchema.

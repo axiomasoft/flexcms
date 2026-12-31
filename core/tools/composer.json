@@ -43,12 +43,12 @@
     },
     "autoload": {
         "psr-4": {
-            "FlexCMS\\Tools\\": "src/"
+            "Flex\\Tools\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "FlexCMS\\Tools\\Tests\\": "tests/"
+            "Flex\\Tools\\Tests\\": "tests/"
         }
     },
     "repositories": [
@@ -94,7 +94,7 @@
         },
         "laravel": {
             "providers": [
-                "FlexCMS\\Tools\\ToolsServiceProvider"
+                "Flex\\Tools\\ToolsServiceProvider"
             ]
         },
         "packman": {

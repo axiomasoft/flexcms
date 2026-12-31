@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Query\Data;
+namespace Flex\Search\Query\Data;
 
-use FlexCMS\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\FieldSelection;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

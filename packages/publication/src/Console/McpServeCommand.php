@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Console;
+namespace Flex\Publication\Console;
 
-use FlexCMS\Access\Enums\PrincipalKind;
-use FlexCMS\Publication\Mcp\CmsMcpServerFactory;
+use Flex\Access\Enums\PrincipalKind;
+use Flex\Publication\Mcp\CmsMcpServerFactory;
 use Illuminate\Console\Command;
 
 /**

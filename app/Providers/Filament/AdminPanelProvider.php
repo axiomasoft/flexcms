@@ -14,16 +14,16 @@ use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
-use FlexCMS\AdminKit\AdminKitServiceProvider;
-use FlexCMS\AdminKit\Http\Middleware\ApplySitePanelColors;
-use FlexCMS\Identity\Models\StaffUser;
-use FlexCMS\Panels\Http\Middleware\UsePanelSessionCookie;
-use FlexCMS\Panels\Pages\FlexDashboard;
-use FlexCMS\Panels\Pages\SettingsOverviewPage;
-use FlexCMS\Panels\Registries\NavigationRegistry;
-use FlexCMS\Panels\Registry\PanelContributionRegistry;
-use FlexCMS\Panels\Search\FlexGlobalSearchProvider;
-use FlexCMS\Panels\Support\ThemeplyOklchPalette;
+use Flex\AdminKit\AdminKitServiceProvider;
+use Flex\AdminKit\Http\Middleware\ApplySitePanelColors;
+use Flex\Identity\Models\StaffUser;
+use Flex\Panels\Http\Middleware\UsePanelSessionCookie;
+use Flex\Panels\Pages\FlexDashboard;
+use Flex\Panels\Pages\SettingsOverviewPage;
+use Flex\Panels\Registries\NavigationRegistry;
+use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Search\FlexGlobalSearchProvider;
+use Flex\Panels\Support\ThemeplyOklchPalette;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -84,7 +84,7 @@ final class AdminPanelProvider extends PanelProvider
             ->login()
             ->discoverClusters(
                 in: dirname(__DIR__, 3).'/core/panels/src/Clusters',
-                for: 'FlexCMS\\Panels\\Clusters',
+                for: 'Flex\\Panels\\Clusters',
             )
             ->pages([
                 FlexDashboard::class,

@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Audit\Internal;
+namespace Flex\Foundation\Audit\Internal;
 
-use FlexCMS\Foundation\Audit\Contracts\AuditLogger;
-use FlexCMS\Foundation\Audit\Data\AuditEntry;
-use FlexCMS\Foundation\Config\Data\CoreOptions;
-use FlexCMS\Foundation\Context\Contracts\DataScopeFactory;
-use FlexCMS\Foundation\Context\Contracts\ImpersonationService;
-use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Audit\Contracts\AuditLogger;
+use Flex\Foundation\Audit\Data\AuditEntry;
+use Flex\Foundation\Config\Data\CoreOptions;
+use Flex\Foundation\Context\Contracts\DataScopeFactory;
+use Flex\Foundation\Context\Contracts\ImpersonationService;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Packman\Attributes\Internal;
 use Psr\Clock\ClockInterface;

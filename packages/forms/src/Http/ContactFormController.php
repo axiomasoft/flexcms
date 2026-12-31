@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Forms\Http;
+namespace Flex\Forms\Http;
 
-use FlexCMS\Forms\Exceptions\FormException;
-use FlexCMS\Forms\PresentForm;
-use FlexCMS\Forms\ReceiveSubmission;
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Forms\Exceptions\FormException;
+use Flex\Forms\PresentForm;
+use Flex\Forms\ReceiveSubmission;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;

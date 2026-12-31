@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Laravel;
+namespace Flex\Operations\Laravel;
 
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;

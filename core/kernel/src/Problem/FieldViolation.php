@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Kernel\Problem;
+namespace Flex\Kernel\Problem;
 
 final readonly class FieldViolation
 {

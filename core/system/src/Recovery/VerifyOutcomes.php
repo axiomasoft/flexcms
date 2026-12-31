@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\System\Recovery;
+namespace Flex\System\Recovery;
 
-use FlexCMS\System\Recovery\Data\OutcomeReport;
-use FlexCMS\System\Recovery\Data\RecoveryIntent;
-use FlexCMS\System\Recovery\Data\RouteEvidence;
+use Flex\System\Recovery\Data\OutcomeReport;
+use Flex\System\Recovery\Data\RecoveryIntent;
+use Flex\System\Recovery\Data\RouteEvidence;
 
 final readonly class VerifyOutcomes
 {

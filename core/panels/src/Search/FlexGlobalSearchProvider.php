@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Panels\Search;
+namespace Flex\Panels\Search;
 
 use Filament\Facades\Filament;
 use Filament\GlobalSearch\GlobalSearchResult;
@@ -10,10 +10,10 @@ use Filament\GlobalSearch\GlobalSearchResults;
 use Filament\GlobalSearch\Providers\Contracts\GlobalSearchProvider;
 use Filament\Panel;
 use Filament\Resources\Resource;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Panels\Pages\SettingsOverviewPage;
-use FlexCMS\Panels\Registries\SearchProviderRegistry;
-use FlexCMS\Panels\Registry\PanelContributionRegistry;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Panels\Pages\SettingsOverviewPage;
+use Flex\Panels\Registries\SearchProviderRegistry;
+use Flex\Panels\Registry\PanelContributionRegistry;
 use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;

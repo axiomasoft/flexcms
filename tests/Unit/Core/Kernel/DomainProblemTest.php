@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Core\Kernel;
 
-use FlexCMS\Kernel\Problem\DomainProblem;
-use FlexCMS\Kernel\Problem\FieldViolation;
-use FlexCMS\Kernel\Problem\ProblemCategory;
+use Flex\Kernel\Problem\DomainProblem;
+use Flex\Kernel\Problem\FieldViolation;
+use Flex\Kernel\Problem\ProblemCategory;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;

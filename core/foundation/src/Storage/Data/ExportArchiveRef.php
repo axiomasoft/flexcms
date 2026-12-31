@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Storage\Data;
+namespace Flex\Foundation\Storage\Data;
 
 use DateTimeImmutable;
 use Packman\Attributes\Api;

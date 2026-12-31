@@ -2,23 +2,23 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\ImportExport\Internal;
+namespace Flex\ImportExport\Internal;
 
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Context\Contracts\ProviderEffectLedger;
-use FlexCMS\Foundation\Context\Contracts\ScopeAdmission;
-use FlexCMS\Foundation\Data\Contracts\DataScopeAuthorizer;
-use FlexCMS\Foundation\Foundation\Contracts\ModuleReferences;
-use FlexCMS\Foundation\Foundation\Contracts\ReferenceAdmission;
-use FlexCMS\Foundation\Storage\Contracts\TenantStorage;
-use FlexCMS\ImportExport\Contracts\ExportPublications;
-use FlexCMS\ImportExport\Contracts\ExportSchemaWitness;
-use FlexCMS\ImportExport\Contracts\ImportExportFactory;
-use FlexCMS\ImportExport\Contracts\TransferResultReader;
-use FlexCMS\ImportExport\Data\TransferLimits;
-use FlexCMS\ImportExport\Internal\Export\CurrentExportSchema;
-use FlexCMS\ImportExport\Internal\Export\SqlExportPublications;
-use FlexCMS\ImportExport\Internal\Transfer\SqlTransferResultReader;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Contracts\ProviderEffectLedger;
+use Flex\Foundation\Context\Contracts\ScopeAdmission;
+use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
+use Flex\Foundation\Foundation\Contracts\ModuleReferences;
+use Flex\Foundation\Foundation\Contracts\ReferenceAdmission;
+use Flex\Foundation\Storage\Contracts\TenantStorage;
+use Flex\ImportExport\Contracts\ExportPublications;
+use Flex\ImportExport\Contracts\ExportSchemaWitness;
+use Flex\ImportExport\Contracts\ImportExportFactory;
+use Flex\ImportExport\Contracts\TransferResultReader;
+use Flex\ImportExport\Data\TransferLimits;
+use Flex\ImportExport\Internal\Export\CurrentExportSchema;
+use Flex\ImportExport\Internal\Export\SqlExportPublications;
+use Flex\ImportExport\Internal\Transfer\SqlTransferResultReader;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;
 use Packman\Attributes\Internal;

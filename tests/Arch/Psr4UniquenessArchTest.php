@@ -22,22 +22,22 @@ final class Psr4UniquenessArchTest extends TestCase
     {
         // Duplicate exact prefix across two packages (e.g. core/media vs packages/media).
         $dup = self::findCollisions([
-            ['prefix' => 'FlexCMS\\Media\\', 'package' => 'flexcms/media-a', 'file' => 'a/composer.json'],
-            ['prefix' => 'FlexCMS\\Media\\', 'package' => 'flexcms/media-b', 'file' => 'b/composer.json'],
+            ['prefix' => 'Flex\\Media\\', 'package' => 'flexcms/media-a', 'file' => 'a/composer.json'],
+            ['prefix' => 'Flex\\Media\\', 'package' => 'flexcms/media-b', 'file' => 'b/composer.json'],
         ]);
         self::assertNotEmpty($dup, 'Expected duplicate PSR-4 prefix to be rejected.');
 
-        // Cross-package parent/child shadowing (e.g. FlexCMS\ shadowing FlexCMS\Site\).
+        // Cross-package parent/child shadowing (e.g. Flex\ shadowing Flex\Site\).
         $shadow = self::findCollisions([
-            ['prefix' => 'FlexCMS\\', 'package' => 'flexcms/foundation', 'file' => 'core/foundation/composer.json'],
-            ['prefix' => 'FlexCMS\\Site\\', 'package' => 'flexcms/site', 'file' => 'packages/site/composer.json'],
+            ['prefix' => 'Flex\\', 'package' => 'flexcms/foundation', 'file' => 'core/foundation/composer.json'],
+            ['prefix' => 'Flex\\Site\\', 'package' => 'flexcms/site', 'file' => 'packages/site/composer.json'],
         ]);
         self::assertNotEmpty($shadow, 'Expected parent/child PSR-4 prefix shadowing across distinct packages to be rejected.');
 
         // Parent/child sub-namespace within the SAME package (e.g. Blocks\ inside Forms\) is allowed.
         $samePkg = self::findCollisions([
-            ['prefix' => 'FlexCMS\\Forms\\', 'package' => 'flexcms/forms', 'file' => 'packages/forms/composer.json'],
-            ['prefix' => 'FlexCMS\\Forms\\Blocks\\', 'package' => 'flexcms/forms', 'file' => 'packages/forms/composer.json'],
+            ['prefix' => 'Flex\\Forms\\', 'package' => 'flexcms/forms', 'file' => 'packages/forms/composer.json'],
+            ['prefix' => 'Flex\\Forms\\Blocks\\', 'package' => 'flexcms/forms', 'file' => 'packages/forms/composer.json'],
         ]);
         self::assertSame([], $samePkg);
     }

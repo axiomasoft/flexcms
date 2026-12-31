@@ -2,28 +2,28 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Internal\Postgres;
+namespace Flex\Search\Internal\Postgres;
 
 use Closure;
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\EntityHandle;
-use FlexCMS\Foundation\Data\Data\RecordRef;
-use FlexCMS\Search\Errors\Exceptions\SearchFeatureUnavailable;
-use FlexCMS\Search\Index\Data\IndexTarget;
-use FlexCMS\Search\Postgres\Contracts\PostgresCorpus;
-use FlexCMS\Search\Postgres\Contracts\PostgresSnapshotAuthority;
-use FlexCMS\Search\Postgres\Data\PostgresCorpusRows;
-use FlexCMS\Search\Projection\Data\FieldWitnesses;
-use FlexCMS\Search\Projection\Data\ProjectedValues;
-use FlexCMS\Search\Projection\Data\ProjectionSelection;
-use FlexCMS\Search\Query\Contracts\ExactCandidateDriver;
-use FlexCMS\Search\Query\Data\Candidate;
-use FlexCMS\Search\Query\Data\CandidatePage;
-use FlexCMS\Search\Query\Data\CandidateRequest;
-use FlexCMS\Search\Query\Data\DriverCapabilities;
-use FlexCMS\Search\Query\Data\SearchPage;
-use FlexCMS\Search\Query\Data\SearchStatistics;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Search\Errors\Exceptions\SearchFeatureUnavailable;
+use Flex\Search\Index\Data\IndexTarget;
+use Flex\Search\Postgres\Contracts\PostgresCorpus;
+use Flex\Search\Postgres\Contracts\PostgresSnapshotAuthority;
+use Flex\Search\Postgres\Data\PostgresCorpusRows;
+use Flex\Search\Projection\Data\FieldWitnesses;
+use Flex\Search\Projection\Data\ProjectedValues;
+use Flex\Search\Projection\Data\ProjectionSelection;
+use Flex\Search\Query\Contracts\ExactCandidateDriver;
+use Flex\Search\Query\Data\Candidate;
+use Flex\Search\Query\Data\CandidatePage;
+use Flex\Search\Query\Data\CandidateRequest;
+use Flex\Search\Query\Data\DriverCapabilities;
+use Flex\Search\Query\Data\SearchPage;
+use Flex\Search\Query\Data\SearchStatistics;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\PostgresConnection;
 use Illuminate\Database\Query\Builder;

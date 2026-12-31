@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Messaging\Enums;
+namespace Flex\Foundation\Messaging\Enums;
 
 use Packman\Attributes\Api;
 

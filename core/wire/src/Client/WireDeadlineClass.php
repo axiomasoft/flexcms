@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Wire\Client;
+namespace Flex\Wire\Client;
 
 enum WireDeadlineClass: int
 {

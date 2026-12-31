@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Trust\Clients;
+namespace Flex\Trust\Clients;
 
 use DateTimeImmutable;
-use FlexCMS\Trust\Verify\CanonicalJson;
-use FlexCMS\Trust\Verify\Data\DeliveryRequest;
-use FlexCMS\Trust\Verify\Data\VerifiedDelivery;
-use FlexCMS\Trust\Verify\Data\VerifiedPayload;
-use FlexCMS\Trust\Verify\TrustException;
+use Flex\Trust\Verify\CanonicalJson;
+use Flex\Trust\Verify\Data\DeliveryRequest;
+use Flex\Trust\Verify\Data\VerifiedDelivery;
+use Flex\Trust\Verify\Data\VerifiedPayload;
+use Flex\Trust\Verify\TrustException;
 
 final readonly class DeliveryVerifier
 {

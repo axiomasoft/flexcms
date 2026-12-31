@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Extensions\Filament;
+namespace Flex\Extensions\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesResource;
 use BackedEnum;
@@ -11,9 +11,9 @@ use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use FlexCMS\Extensions\Filament\Resources\Extensions\ListExtensions;
-use FlexCMS\Extensions\Models\ExtensionPackage;
-use FlexCMS\Panels\Registries\NavigationRegistry;
+use Flex\Extensions\Filament\Resources\Extensions\ListExtensions;
+use Flex\Extensions\Models\ExtensionPackage;
+use Flex\Panels\Registries\NavigationRegistry;
 
 final class ExtensionResource extends Resource
 {

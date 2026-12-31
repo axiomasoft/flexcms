@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Messaging\Internal\Commands;
+namespace Flex\Foundation\Messaging\Internal\Commands;
 
-use FlexCMS\Foundation\Messaging\Internal\SqlDeliveryHealth;
+use Flex\Foundation\Messaging\Internal\SqlDeliveryHealth;
 use Illuminate\Console\Command;
 use Packman\Attributes\Internal;
 

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Bench;
+namespace Flex\Bench;
 
-use FlexCMS\Schema\Data\SchemaCatalogSnapshot;
-use FlexCMS\Schema\Data\SchemaPlan;
-use FlexCMS\Schema\Execution\CompareSchema;
-use FlexCMS\Schema\Introspection\CatalogSnapshotDiffer;
+use Flex\Schema\Data\SchemaCatalogSnapshot;
+use Flex\Schema\Data\SchemaPlan;
+use Flex\Schema\Execution\CompareSchema;
+use Flex\Schema\Introspection\CatalogSnapshotDiffer;
 use PhpBench\Attributes\BeforeMethods;
 use PhpBench\Attributes\Iterations;
 use PhpBench\Attributes\Revs;

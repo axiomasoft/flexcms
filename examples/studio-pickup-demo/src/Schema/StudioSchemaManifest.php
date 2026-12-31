@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Examples\PickupDemo\Schema;
 
 use Examples\PickupDemo\PickupModule;
-use FlexCMS\Schema\Data\SchemaCatalogSnapshot;
-use FlexCMS\Schema\Exceptions\SchemaPlanException;
+use Flex\Schema\Data\SchemaCatalogSnapshot;
+use Flex\Schema\Exceptions\SchemaPlanException;
 
 /**
  * Loads the pinned Studio Pickup schema composition manifest (`examples/studio-pickup-demo/schema-map.json`)

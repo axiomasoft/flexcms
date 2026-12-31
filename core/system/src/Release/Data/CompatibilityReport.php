@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\System\Release\Data;
+namespace Flex\System\Release\Data;
 
 final readonly class CompatibilityReport
 {

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Media;
+namespace Flex\Media;
 
-use FlexCMS\Media\Filament\MediaPanelContribution;
+use Flex\Media\Filament\MediaPanelContribution;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
 use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Persistence\WithSchema;

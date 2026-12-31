@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Preview;
+namespace Flex\Content\Preview;
 
-use FlexCMS\Content\Contracts\BlockPreviewProvider;
+use Flex\Content\Contracts\BlockPreviewProvider;
 
 /**
  * Registry of BlockPreviewProviders contributed by optional modules.

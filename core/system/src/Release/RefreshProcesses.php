@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\System\Release;
+namespace Flex\System\Release;
 
-use FlexCMS\System\Release\Data\PointerState;
-use FlexCMS\System\Release\Data\ProcessReport;
+use Flex\System\Release\Data\PointerState;
+use Flex\System\Release\Data\ProcessReport;
 
 final readonly class RefreshProcesses
 {

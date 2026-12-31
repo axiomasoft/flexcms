@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Laravel;
+namespace Flex\Tenancy\Laravel;
 
-use FlexCMS\Foundation\Context\Contracts\ImpersonationGuard;
-use FlexCMS\Foundation\Context\Contracts\TenancyManager;
-use FlexCMS\Foundation\Context\Contracts\TenantDatabaseLifecycle;
-use FlexCMS\Foundation\Foundation\Contracts\ModuleReferences;
-use FlexCMS\Tenancy\Account\Internal\DatabaseTenantProvisioner;
-use FlexCMS\Tenancy\Account\Internal\Lifecycle\AccountLifecycle;
-use FlexCMS\Tenancy\Account\Internal\Lifecycle\AccountLifecycleFsm;
-use FlexCMS\Tenancy\Account\Internal\PendingPool;
-use FlexCMS\Tenancy\Account\Laravel\MigrationWaveOrchestrator;
-use FlexCMS\Tenancy\Laravel\Support\AccountLifecyclePolicy;
-use FlexCMS\Tenancy\Laravel\Support\HostResolverCacheInvalidator;
-use FlexCMS\Tenancy\Laravel\Support\TenancyOptions;
-use FlexCMS\Tenancy\Provisioning\Contracts\AccountResources;
-use FlexCMS\Tenancy\Provisioning\Contracts\TemplateIntegrityChecks;
-use FlexCMS\Tenancy\Provisioning\Internal\DatabaseTenantLifecycle;
-use FlexCMS\Tenancy\Provisioning\Internal\TenancyModuleReferences;
+use Flex\Foundation\Context\Contracts\ImpersonationGuard;
+use Flex\Foundation\Context\Contracts\TenancyManager;
+use Flex\Foundation\Context\Contracts\TenantDatabaseLifecycle;
+use Flex\Foundation\Foundation\Contracts\ModuleReferences;
+use Flex\Tenancy\Account\Internal\DatabaseTenantProvisioner;
+use Flex\Tenancy\Account\Internal\Lifecycle\AccountLifecycle;
+use Flex\Tenancy\Account\Internal\Lifecycle\AccountLifecycleFsm;
+use Flex\Tenancy\Account\Internal\PendingPool;
+use Flex\Tenancy\Account\Laravel\MigrationWaveOrchestrator;
+use Flex\Tenancy\Laravel\Support\AccountLifecyclePolicy;
+use Flex\Tenancy\Laravel\Support\HostResolverCacheInvalidator;
+use Flex\Tenancy\Laravel\Support\TenancyOptions;
+use Flex\Tenancy\Provisioning\Contracts\AccountResources;
+use Flex\Tenancy\Provisioning\Contracts\TemplateIntegrityChecks;
+use Flex\Tenancy\Provisioning\Internal\DatabaseTenantLifecycle;
+use Flex\Tenancy\Provisioning\Internal\TenancyModuleReferences;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\ConnectionResolverInterface;

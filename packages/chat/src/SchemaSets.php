@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Chat;
+namespace Flex\Chat;
 
 use Composer\InstalledVersions;
 use Packman\Schema\Contracts\Migration\SchemaSetProvider;

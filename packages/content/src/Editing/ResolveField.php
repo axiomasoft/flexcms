@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Editing;
+namespace Flex\Content\Editing;
 
-use FlexCMS\Content\Exceptions\ContentException;
+use Flex\Content\Exceptions\ContentException;
 
 final class ResolveField
 {

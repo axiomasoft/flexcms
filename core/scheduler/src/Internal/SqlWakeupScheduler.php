@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Scheduler\Internal;
+namespace Flex\Scheduler\Internal;
 
 use DateTimeImmutable;
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Context\Contracts\StoredWorkIssuer;
-use FlexCMS\Foundation\Context\Contracts\WorkScopeRunner;
-use FlexCMS\Foundation\Context\Data\TenantContext;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
-use FlexCMS\Foundation\Scheduling\Contracts\WakeupScheduleHint;
-use FlexCMS\Foundation\Scheduling\Contracts\WakeupScheduler;
-use FlexCMS\Foundation\Scheduling\Data\CancelResult;
-use FlexCMS\Foundation\Scheduling\Data\ScheduleResult;
-use FlexCMS\Foundation\Scheduling\Data\WakeupIdentity;
-use FlexCMS\Foundation\Scheduling\Data\WakeupRequest;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Contracts\StoredWorkIssuer;
+use Flex\Foundation\Context\Contracts\WorkScopeRunner;
+use Flex\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Foundation\Scheduling\Contracts\WakeupScheduleHint;
+use Flex\Foundation\Scheduling\Contracts\WakeupScheduler;
+use Flex\Foundation\Scheduling\Data\CancelResult;
+use Flex\Foundation\Scheduling\Data\ScheduleResult;
+use Flex\Foundation\Scheduling\Data\WakeupIdentity;
+use Flex\Foundation\Scheduling\Data\WakeupRequest;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\Str;

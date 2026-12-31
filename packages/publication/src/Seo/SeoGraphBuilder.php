@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Seo;
+namespace Flex\Publication\Seo;
 
 /**
  * Deterministic Schema.org `@graph` JSON-LD generator emitting `Organization`, `WebSite`,

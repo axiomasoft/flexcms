@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Modules\Lifecycle;
+namespace Flex\Foundation\Modules\Lifecycle;
 
 use Closure;
-use FlexCMS\Foundation\Modules\Data\LockToken;
-use FlexCMS\Foundation\Modules\Exceptions\LifecycleLockException;
+use Flex\Foundation\Modules\Data\LockToken;
+use Flex\Foundation\Modules\Exceptions\LifecycleLockException;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 use Packman\Modules\Contracts\Lifecycle\LifecycleLockStrategy as PackmanLifecycleLockStrategy;

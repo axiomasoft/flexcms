@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Messaging\Internal\Commands;
+namespace Flex\Foundation\Messaging\Internal\Commands;
 
 use DateInterval;
-use FlexCMS\Foundation\Config\Data\CoreOptions;
-use FlexCMS\Foundation\Messaging\Internal\BatchedDelete;
-use FlexCMS\Outbox\Classic\ClassicOutboxSchema;
+use Flex\Foundation\Config\Data\CoreOptions;
+use Flex\Foundation\Messaging\Internal\BatchedDelete;
+use Flex\Outbox\Classic\ClassicOutboxSchema;
 use Illuminate\Console\Command;
 use Illuminate\Database\ConnectionResolverInterface;
 use Packman\Attributes\Internal;

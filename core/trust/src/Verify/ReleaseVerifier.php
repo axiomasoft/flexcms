@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Trust\Verify;
+namespace Flex\Trust\Verify;
 
-use FlexCMS\Trust\Verify\Data\ReleaseExpectation;
-use FlexCMS\Trust\Verify\Data\VerificationPurpose;
-use FlexCMS\Trust\Verify\Data\VerifiedArchive;
-use FlexCMS\Trust\Verify\Data\VerifiedDelivery;
-use FlexCMS\Trust\Verify\Data\VerifiedManifest;
-use FlexCMS\Trust\Verify\Data\VerifiedPayload;
+use Flex\Trust\Verify\Data\ReleaseExpectation;
+use Flex\Trust\Verify\Data\VerificationPurpose;
+use Flex\Trust\Verify\Data\VerifiedArchive;
+use Flex\Trust\Verify\Data\VerifiedDelivery;
+use Flex\Trust\Verify\Data\VerifiedManifest;
+use Flex\Trust\Verify\Data\VerifiedPayload;
 
 final readonly class ReleaseVerifier
 {

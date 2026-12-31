@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Publication;
 
-use FlexCMS\Content\Documents\CollectReferences;
-use FlexCMS\Content\Documents\NodeKind;
-use FlexCMS\Content\Editing\ResolveField;
-use FlexCMS\Publication\CompareImpact;
-use FlexCMS\Publication\Data\PageRequest;
-use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Internal\EffectiveValuesResolver;
+use Flex\Content\Documents\CollectReferences;
+use Flex\Content\Documents\NodeKind;
+use Flex\Content\Editing\ResolveField;
+use Flex\Publication\CompareImpact;
+use Flex\Publication\Data\PageRequest;
+use Flex\Publication\Exceptions\PublicationException;
+use Flex\Publication\Internal\EffectiveValuesResolver;
 
 final class ImpactNoHistoricalLeakTest extends PublicationTestCase
 {

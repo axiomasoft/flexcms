@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Notifications\Digest\Data;
+namespace Flex\Notifications\Digest\Data;
 
 use DateTimeImmutable;
 use InvalidArgumentException;

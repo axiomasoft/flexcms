@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Index\Contracts;
+namespace Flex\Search\Index\Contracts;
 
-use FlexCMS\Search\Index\Data\IndexBatch;
-use FlexCMS\Search\Index\Data\IndexReceipt;
-use FlexCMS\Search\Index\Data\IndexTarget;
-use FlexCMS\Search\Index\Enums\IndexOutcome;
+use Flex\Search\Index\Data\IndexBatch;
+use Flex\Search\Index\Data\IndexReceipt;
+use Flex\Search\Index\Data\IndexTarget;
+use Flex\Search\Index\Enums\IndexOutcome;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

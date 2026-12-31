@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Notifications\Delivery\Enums;
+namespace Flex\Notifications\Delivery\Enums;
 
 use Packman\Attributes\Api;
 

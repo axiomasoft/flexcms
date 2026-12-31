@@ -1,8 +1,8 @@
 {
     "schemaMapVersion": "T09-cms-content-v1",
     "package": "flexcms/content",
-    "provider": "FlexCMS\\Content\\ContentServiceProvider",
-    "module": "FlexCMS\\Content\\ContentModule",
+    "provider": "Flex\\Content\\ContentServiceProvider",
+    "module": "Flex\\Content\\ContentModule",
     "tablePrefix": "cms",
     "tablePrefixes": [
         "cms_"

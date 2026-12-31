@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Modules\Contracts;
+namespace Flex\Foundation\Modules\Contracts;
 
 /**
  * Declares render block keys and definition classes for compile-time block compilation.

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Context\Contracts;
+namespace Flex\Foundation\Context\Contracts;
 
-use FlexCMS\Foundation\Context\Data\StoredWorkProof;
-use FlexCMS\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Context\Data\StoredWorkProof;
+use Flex\Foundation\Data\Data\DataScope;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

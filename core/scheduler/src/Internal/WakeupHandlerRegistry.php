@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Scheduler\Internal;
+namespace Flex\Scheduler\Internal;
 
 use Closure;
-use FlexCMS\Foundation\Scheduling\Contracts\DueWakeupHandler;
-use FlexCMS\Foundation\Scheduling\Data\WakeupHandlerDefinition;
+use Flex\Foundation\Scheduling\Contracts\DueWakeupHandler;
+use Flex\Foundation\Scheduling\Data\WakeupHandlerDefinition;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;
 use Packman\Modules\Data\Compiler\ExtensionStamp;

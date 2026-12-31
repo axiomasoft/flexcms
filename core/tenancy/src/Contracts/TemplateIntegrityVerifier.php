@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Contracts;
+namespace Flex\Tenancy\Contracts;
 
-use FlexCMS\Tenancy\Provisioning\Data\ClaimRequest;
-use FlexCMS\Tenancy\Provisioning\Data\QualifiedTemplate;
+use Flex\Tenancy\Provisioning\Data\ClaimRequest;
+use Flex\Tenancy\Provisioning\Data\QualifiedTemplate;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

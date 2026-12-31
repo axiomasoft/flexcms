@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Chat\Models;
+namespace Flex\Chat\Models;
 
 use Illuminate\Database\Eloquent\Model;
 

@@ -2,23 +2,23 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Conversions\Laravel;
+namespace Flex\Dam\Conversions\Laravel;
 
-use FlexCMS\Dam\Contracts\ConversionDriver;
-use FlexCMS\Dam\Conversions\Exceptions\UnsupportedConversionProfile;
-use FlexCMS\Dam\Data\ConversionInput;
-use FlexCMS\Dam\Data\ConversionOutput;
-use FlexCMS\Dam\Data\ConversionProfile;
-use FlexCMS\Dam\Data\MediaConversionRef;
-use FlexCMS\Dam\Exceptions\MediaOperationConflict;
-use FlexCMS\Dam\Internal\ConversionProfiles;
-use FlexCMS\Dam\Internal\Data\ConversionClaim;
-use FlexCMS\Dam\Internal\Jobs\ConvertMedia;
-use FlexCMS\Dam\Internal\MediaBlobs;
-use FlexCMS\Dam\Internal\MediaOperationStore;
-use FlexCMS\Dam\Internal\Support\MediaOptions;
-use FlexCMS\Dam\Internal\Value;
-use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Dam\Contracts\ConversionDriver;
+use Flex\Dam\Conversions\Exceptions\UnsupportedConversionProfile;
+use Flex\Dam\Data\ConversionInput;
+use Flex\Dam\Data\ConversionOutput;
+use Flex\Dam\Data\ConversionProfile;
+use Flex\Dam\Data\MediaConversionRef;
+use Flex\Dam\Exceptions\MediaOperationConflict;
+use Flex\Dam\Internal\ConversionProfiles;
+use Flex\Dam\Internal\Data\ConversionClaim;
+use Flex\Dam\Internal\Jobs\ConvertMedia;
+use Flex\Dam\Internal\MediaBlobs;
+use Flex\Dam\Internal\MediaOperationStore;
+use Flex\Dam\Internal\Support\MediaOptions;
+use Flex\Dam\Internal\Value;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Database\Connection;
 use Packman\Attributes\Internal;

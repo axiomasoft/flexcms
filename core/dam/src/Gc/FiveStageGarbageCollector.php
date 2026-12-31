@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Gc;
+namespace Flex\Dam\Gc;
 
-use FlexCMS\Dam\Contracts\DeletionBlocker;
-use FlexCMS\Dam\Dam\SqlAssetManager;
-use FlexCMS\Dam\Data\GcReport;
-use FlexCMS\Foundation\Audit\Contracts\AuditLogger;
-use FlexCMS\Foundation\Audit\Data\AuditEntry;
-use FlexCMS\Foundation\Audit\Enums\ActorType;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Foundation\Context\ScopeDimension;
-use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Dam\Contracts\DeletionBlocker;
+use Flex\Dam\Dam\SqlAssetManager;
+use Flex\Dam\Data\GcReport;
+use Flex\Foundation\Audit\Contracts\AuditLogger;
+use Flex\Foundation\Audit\Data\AuditEntry;
+use Flex\Foundation\Audit\Enums\ActorType;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;

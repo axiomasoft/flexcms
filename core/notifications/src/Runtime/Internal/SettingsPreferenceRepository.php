@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Notifications\Runtime\Internal;
+namespace Flex\Notifications\Runtime\Internal;
 
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
-use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
-use FlexCMS\Foundation\Settings\Contracts\SettingsRepository;
-use FlexCMS\Foundation\Settings\Data\SettingsScope;
-use FlexCMS\Notifications\Inbox\Data\NotificationContext;
-use FlexCMS\Notifications\Inbox\Exceptions\NotificationOperationConflict;
-use FlexCMS\Notifications\Preferences\Contracts\PreferenceRepository;
-use FlexCMS\Notifications\Preferences\Data\NotificationPreference;
-use FlexCMS\Notifications\Preferences\Data\PreferenceInput;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Foundation\Settings\Contracts\SettingsRepository;
+use Flex\Foundation\Settings\Data\SettingsScope;
+use Flex\Notifications\Inbox\Data\NotificationContext;
+use Flex\Notifications\Inbox\Exceptions\NotificationOperationConflict;
+use Flex\Notifications\Preferences\Contracts\PreferenceRepository;
+use Flex\Notifications\Preferences\Data\NotificationPreference;
+use Flex\Notifications\Preferences\Data\PreferenceInput;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Internal;
 

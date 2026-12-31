@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Data;
+namespace Flex\Publication\Data;
 
-use FlexCMS\Content\Documents\Revision;
+use Flex\Content\Documents\Revision;
 
 final readonly class BeforeAfter
 {

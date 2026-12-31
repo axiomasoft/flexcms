@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Internal\Index;
+namespace Flex\Search\Internal\Index;
 
 use Closure;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\EntityHandle;
-use FlexCMS\Foundation\Messaging\Data\MessageEnvelope;
-use FlexCMS\Search\Internal\Value;
-use FlexCMS\Search\Lane\Contracts\SearchMappingInvalidations;
-use FlexCMS\Search\Projection\Contracts\SearchProjectionContributor;
-use FlexCMS\Search\Projection\Data\ProjectionContext;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Messaging\Data\MessageEnvelope;
+use Flex\Search\Internal\Value;
+use Flex\Search\Lane\Contracts\SearchMappingInvalidations;
+use Flex\Search\Projection\Contracts\SearchProjectionContributor;
+use Flex\Search\Projection\Data\ProjectionContext;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Str;
 use LogicException;

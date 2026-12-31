@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\AdminKit\Console;
+namespace Flex\AdminKit\Console;
 
 use Illuminate\Console\Command;
 
@@ -67,7 +67,7 @@ final class MakeModuleCommand extends Command
             }
         }
 
-        $namespace = "FlexCMS\\{$studly}";
+        $namespace = "Flex\\{$studly}";
         $composer = [
             'name' => "flexcms/{$kebab}",
             'description' => "FlexCMS {$studly} module",
@@ -142,7 +142,7 @@ declare(strict_types=1);
 namespace {$namespace};
 
 use {$namespace}\\Admin\\{$studly}PanelContribution;
-use FlexCMS\\Panels\\Registry\\PanelContributionRegistry;
+use Flex\\Panels\\Registry\\PanelContributionRegistry;
 use Illuminate\\Support\\ServiceProvider;
 
 final class {$studly}ServiceProvider extends ServiceProvider
@@ -173,8 +173,8 @@ declare(strict_types=1);
 
 namespace {$namespace}\\Admin;
 
-use FlexCMS\\Panels\\Contracts\\ContributesToPanel;
-use FlexCMS\\Panels\\Data\\PanelContribution;
+use Flex\\Panels\\Contracts\\ContributesToPanel;
+use Flex\\Panels\\Data\\PanelContribution;
 
 final class {$studly}PanelContribution implements ContributesToPanel
 {

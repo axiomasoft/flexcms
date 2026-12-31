@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Bundle\SiteBundle;
+namespace Flex\Bundle\SiteBundle;
 
-use FlexCMS\Bundle\Exceptions\BundleException;
-use FlexCMS\Bundle\Persistence\BundleJobRepository;
-use FlexCMS\Content\Blueprints\BlueprintRepository;
-use FlexCMS\Content\Editing\SealRevision;
-use FlexCMS\Dam\Contracts\AssetManager;
-use FlexCMS\Forms\FormsRepository;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Media\Usage\PlacementRepository;
-use FlexCMS\Publication\Contracts\ReleaseRepository;
-use FlexCMS\Publication\Data\Manifest;
-use FlexCMS\Publication\Redirects\RedirectRepository;
+use Flex\Bundle\Exceptions\BundleException;
+use Flex\Bundle\Persistence\BundleJobRepository;
+use Flex\Content\Blueprints\BlueprintRepository;
+use Flex\Content\Editing\SealRevision;
+use Flex\Dam\Contracts\AssetManager;
+use Flex\Forms\FormsRepository;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Media\Usage\PlacementRepository;
+use Flex\Publication\Contracts\ReleaseRepository;
+use Flex\Publication\Data\Manifest;
+use Flex\Publication\Redirects\RedirectRepository;
 use Illuminate\Database\ConnectionInterface;
 use stdClass;
 use ZipArchive;

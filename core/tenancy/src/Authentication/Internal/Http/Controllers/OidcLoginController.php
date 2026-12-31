@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Authentication\Internal\Http\Controllers;
+namespace Flex\Tenancy\Authentication\Internal\Http\Controllers;
 
-use FlexCMS\Foundation\Context\Contracts\ImpersonationService;
-use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
-use FlexCMS\Foundation\Context\Data\AccountRef;
-use FlexCMS\Tenancy\Authentication\Exceptions\OidcAuthenticationException;
-use FlexCMS\Tenancy\Authentication\Internal\Oidc\IdTokenVerifier;
-use FlexCMS\Tenancy\Authentication\Internal\Oidc\OidcClient;
-use FlexCMS\Tenancy\Authentication\Internal\Oidc\OidcDiscovery;
-use FlexCMS\Tenancy\Identity\Contracts\IdentitySyncer;
-use FlexCMS\Tenancy\Laravel\Support\ImpersonationPolicy;
-use FlexCMS\Tenancy\Laravel\Support\TenancyOptions;
+use Flex\Foundation\Context\Contracts\ImpersonationService;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Context\Data\AccountRef;
+use Flex\Tenancy\Authentication\Exceptions\OidcAuthenticationException;
+use Flex\Tenancy\Authentication\Internal\Oidc\IdTokenVerifier;
+use Flex\Tenancy\Authentication\Internal\Oidc\OidcClient;
+use Flex\Tenancy\Authentication\Internal\Oidc\OidcDiscovery;
+use Flex\Tenancy\Identity\Contracts\IdentitySyncer;
+use Flex\Tenancy\Laravel\Support\ImpersonationPolicy;
+use Flex\Tenancy\Laravel\Support\TenancyOptions;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Database\ConnectionResolverInterface;

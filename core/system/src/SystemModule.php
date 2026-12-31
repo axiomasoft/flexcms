@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\System;
+namespace Flex\System;
 
-use FlexCMS\System\Filament\SystemPanelContribution;
+use Flex\System\Filament\SystemPanelContribution;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
 use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Persistence\WithSchema;

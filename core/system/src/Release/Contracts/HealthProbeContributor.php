@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\System\Release\Contracts;
+namespace Flex\System\Release\Contracts;
 
 /**
  * Allows optional modules (e.g. Storefront receiver lag) to register health

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Index\Contracts;
+namespace Flex\Search\Index\Contracts;
 
-use FlexCMS\Foundation\Foundation\Contracts\ModuleReferences;
-use FlexCMS\Foundation\Foundation\Contracts\ReferenceExclusion;
-use FlexCMS\Foundation\Foundation\Data\OwnerLease;
-use FlexCMS\Search\Index\Data\IndexTarget;
+use Flex\Foundation\Foundation\Contracts\ModuleReferences;
+use Flex\Foundation\Foundation\Contracts\ReferenceExclusion;
+use Flex\Foundation\Foundation\Data\OwnerLease;
+use Flex\Search\Index\Data\IndexTarget;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

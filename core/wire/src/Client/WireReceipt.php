@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Wire\Client;
+namespace Flex\Wire\Client;
 
-use FlexCMS\Kernel\Json\JcsDigest;
-use FlexCMS\Wire\WireResult;
+use Flex\Kernel\Json\JcsDigest;
+use Flex\Wire\WireResult;
 
 final readonly class WireReceipt
 {

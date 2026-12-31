@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Access\Sources;
+namespace Flex\Access\Sources;
 
 use AzGuard\Catalog\PermissionDefinition;
 use AzGuard\Contracts\Sources\ProvidesPermissions;
 use AzGuard\Kernel\Decision\PermissionAuthority;
 use AzGuard\Kernel\Identity\TenantRef;
 use AzGuard\Panels\Panel;
-use FlexCMS\Foundation\Modules\Contracts\WithPermissions;
+use Flex\Foundation\Modules\Contracts\WithPermissions;
 
 /**
  * Feeds permissions declared by CoreX module manifests (WithPermissions) directly into AzGuard.

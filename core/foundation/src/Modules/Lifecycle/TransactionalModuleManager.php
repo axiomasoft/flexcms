@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Modules\Lifecycle;
+namespace Flex\Foundation\Modules\Lifecycle;
 
 use Closure;
-use FlexCMS\Foundation\Modules\Contracts\ModuleStateStore;
+use Flex\Foundation\Modules\Contracts\ModuleStateStore;
 use Illuminate\Database\Connection;
 use Throwable;
 

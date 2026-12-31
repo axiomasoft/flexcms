@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Query\Internal;
+namespace Flex\Search\Query\Internal;
 
 use Closure;
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Context\Contracts\WorkScopeRunner;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Search\Errors\Exceptions\GenerationChanged;
-use FlexCMS\Search\Errors\Exceptions\IndexNotReady;
-use FlexCMS\Search\Errors\Exceptions\InvalidSearchCursor;
-use FlexCMS\Search\Errors\Exceptions\SearchFeatureUnavailable;
-use FlexCMS\Search\Errors\Exceptions\SearchWitnessChanged;
-use FlexCMS\Search\Query\Contracts\Search;
-use FlexCMS\Search\Query\Data\SearchPage;
-use FlexCMS\Search\Query\Data\SearchQuery;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Contracts\WorkScopeRunner;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Search\Errors\Exceptions\GenerationChanged;
+use Flex\Search\Errors\Exceptions\IndexNotReady;
+use Flex\Search\Errors\Exceptions\InvalidSearchCursor;
+use Flex\Search\Errors\Exceptions\SearchFeatureUnavailable;
+use Flex\Search\Errors\Exceptions\SearchWitnessChanged;
+use Flex\Search\Query\Contracts\Search;
+use Flex\Search\Query\Data\SearchPage;
+use Flex\Search\Query\Data\SearchQuery;
 use Packman\Attributes\Internal;
 use Packman\Errors\Exceptions\CodedException;
 

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Schema\Introspection;
+namespace Flex\Schema\Introspection;
 
-use FlexCMS\Schema\Data\SchemaCatalogSnapshot;
-use FlexCMS\Schema\Exceptions\SchemaPlanException;
+use Flex\Schema\Data\SchemaCatalogSnapshot;
+use Flex\Schema\Exceptions\SchemaPlanException;
 
 /**
  * Validates upgrade immutability, table/index map completeness, and expansion-phase

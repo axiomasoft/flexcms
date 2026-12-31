@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Postgres\Contracts;
+namespace Flex\Search\Postgres\Contracts;
 
-use FlexCMS\Search\Index\Data\IndexTarget;
-use FlexCMS\Search\Postgres\Data\PostgresCorpusRows;
+use Flex\Search\Index\Data\IndexTarget;
+use Flex\Search\Postgres\Data\PostgresCorpusRows;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

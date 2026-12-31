@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Wire\Signing;
+namespace Flex\Wire\Signing;
 
 use Closure;
 use InvalidArgumentException;

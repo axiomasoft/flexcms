@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Writer;
+namespace Flex\Outbox\Writer;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use FlexCMS\Kernel\Events\EventEnvelope;
-use FlexCMS\Kernel\Json\JcsCanonicalizer;
-use FlexCMS\Kernel\Json\JcsDigest;
-use FlexCMS\Outbox\Contracts\OutboxPublishReceipt;
+use Flex\Kernel\Events\EventEnvelope;
+use Flex\Kernel\Json\JcsCanonicalizer;
+use Flex\Kernel\Json\JcsDigest;
+use Flex\Outbox\Contracts\OutboxPublishReceipt;
 use Illuminate\Database\ConnectionInterface;
 use InvalidArgumentException;
 use LogicException;

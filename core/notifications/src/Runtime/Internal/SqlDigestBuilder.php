@@ -2,23 +2,23 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Notifications\Runtime\Internal;
+namespace Flex\Notifications\Runtime\Internal;
 
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Context\Contracts\DataScopeFactory;
-use FlexCMS\Foundation\Context\Contracts\StoredWorkIssuer;
-use FlexCMS\Foundation\Data\Contracts\DataScopeCodec;
-use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
-use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
-use FlexCMS\Foundation\Scheduling\Contracts\WakeupScheduler;
-use FlexCMS\Foundation\Scheduling\Data\WakeupRequest;
-use FlexCMS\Foundation\Scheduling\Data\WakeupWindow;
-use FlexCMS\Notifications\Delivery\Data\RecipientReference;
-use FlexCMS\Notifications\Digest\Contracts\DigestBuilder;
-use FlexCMS\Notifications\Digest\Data\DigestRef;
-use FlexCMS\Notifications\Digest\Data\DigestWindow;
-use FlexCMS\Notifications\Inbox\Data\NotificationContext;
-use FlexCMS\Notifications\Inbox\Exceptions\NotificationAccessDenied;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Contracts\DataScopeFactory;
+use Flex\Foundation\Context\Contracts\StoredWorkIssuer;
+use Flex\Foundation\Data\Contracts\DataScopeCodec;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Foundation\Scheduling\Contracts\WakeupScheduler;
+use Flex\Foundation\Scheduling\Data\WakeupRequest;
+use Flex\Foundation\Scheduling\Data\WakeupWindow;
+use Flex\Notifications\Delivery\Data\RecipientReference;
+use Flex\Notifications\Digest\Contracts\DigestBuilder;
+use Flex\Notifications\Digest\Data\DigestRef;
+use Flex\Notifications\Digest\Data\DigestWindow;
+use Flex\Notifications\Inbox\Data\NotificationContext;
+use Flex\Notifications\Inbox\Exceptions\NotificationAccessDenied;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Str;
@@ -45,7 +45,7 @@ final readonly class SqlDigestBuilder implements DigestBuilder
     ) {
         if ($this->enabled && $this->wakeup === null) {
             throw new InvalidConfiguration([
-                'corex-notifications.digest.enabled requires a bound FlexCMS\Foundation\Scheduling\Contracts\WakeupScheduler',
+                'corex-notifications.digest.enabled requires a bound Flex\Foundation\Scheduling\Contracts\WakeupScheduler',
             ]);
         }
     }
@@ -116,7 +116,7 @@ final readonly class SqlDigestBuilder implements DigestBuilder
 
             if ($this->enabled) {
                 $wakeup = $this->wakeup ?? throw new InvalidConfiguration([
-                    'corex-notifications.digest.enabled requires a bound FlexCMS\Foundation\Scheduling\Contracts\WakeupScheduler',
+                    'corex-notifications.digest.enabled requires a bound Flex\Foundation\Scheduling\Contracts\WakeupScheduler',
                 ]);
                 $result = $wakeup->schedule(new WakeupRequest(
                     scope: $scope,

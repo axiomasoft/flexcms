@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Types\Contracts;
+namespace Flex\CustomFields\Types\Contracts;
 
-use FlexCMS\CustomFields\Schemas\Data\FieldDefinition;
-use FlexCMS\Foundation\Data\Data\JsonDocument;
+use Flex\CustomFields\Schemas\Data\FieldDefinition;
+use Flex\Foundation\Data\Data\JsonDocument;
 use Packman\Attributes\Internal;
 
 #[Internal]

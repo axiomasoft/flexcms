@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Membership\Events;
+namespace Flex\Tenancy\Membership\Events;
 
 use DateTimeImmutable;
-use FlexCMS\Tenancy\Membership\Data\ActorRef;
-use FlexCMS\Tenancy\Membership\Internal\Transport\CentralValue;
+use Flex\Tenancy\Membership\Data\ActorRef;
+use Flex\Tenancy\Membership\Internal\Transport\CentralValue;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

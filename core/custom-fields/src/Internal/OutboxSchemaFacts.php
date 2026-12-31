@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Internal;
+namespace Flex\CustomFields\Internal;
 
-use FlexCMS\CustomFields\Schemas\Contracts\SchemaFacts;
-use FlexCMS\CustomFields\Schemas\Events\FieldSchemaChanged;
-use FlexCMS\CustomFields\Schemas\Events\FieldSchemaChangeRequested;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\EntityHandle;
-use FlexCMS\Foundation\Messaging\Support\MessageEnvelopeMapper;
-use FlexCMS\Outbox\Contracts\EventPublisherInterface;
+use Flex\CustomFields\Schemas\Contracts\SchemaFacts;
+use Flex\CustomFields\Schemas\Events\FieldSchemaChanged;
+use Flex\CustomFields\Schemas\Events\FieldSchemaChangeRequested;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Messaging\Support\MessageEnvelopeMapper;
+use Flex\Outbox\Contracts\EventPublisherInterface;
 use Illuminate\Database\ConnectionInterface;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;

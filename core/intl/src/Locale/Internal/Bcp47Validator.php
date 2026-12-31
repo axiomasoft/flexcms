@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Intl\Locale\Internal;
+namespace Flex\Intl\Locale\Internal;
 
-use FlexCMS\Intl\Locale\Contracts\LocaleValidation;
-use FlexCMS\Intl\Locale\Exceptions\InvalidLocaleException;
+use Flex\Intl\Locale\Contracts\LocaleValidation;
+use Flex\Intl\Locale\Exceptions\InvalidLocaleException;
 use Locale;
 use Packman\Attributes\Internal;
 

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Bench;
+namespace Flex\Bench;
 
-use FlexCMS\Content\Editing\ResolveField;
-use FlexCMS\Publication\Internal\EffectiveValuesResolver;
-use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Render\Data\ReleaseAssets;
+use Flex\Content\Editing\ResolveField;
+use Flex\Publication\Internal\EffectiveValuesResolver;
+use Flex\Render\Data\BlockRegistry;
+use Flex\Render\Data\ReleaseAssets;
 use PhpBench\Attributes\BeforeMethods;
 use PhpBench\Attributes\Iterations;
 use PhpBench\Attributes\Revs;

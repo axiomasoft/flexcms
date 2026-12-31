@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Messaging\Data;
+namespace Flex\Foundation\Messaging\Data;
 
-use FlexCMS\Foundation\Messaging\Enums\MessageClass;
-use FlexCMS\Foundation\Messaging\Enums\PiiClass;
-use FlexCMS\Foundation\Messaging\Exceptions\InvalidMessage;
-use FlexCMS\Foundation\Messaging\Internal\UriReference;
+use Flex\Foundation\Messaging\Enums\MessageClass;
+use Flex\Foundation\Messaging\Enums\PiiClass;
+use Flex\Foundation\Messaging\Exceptions\InvalidMessage;
+use Flex\Foundation\Messaging\Internal\UriReference;
 use Packman\Attributes\Api;
 
 /**

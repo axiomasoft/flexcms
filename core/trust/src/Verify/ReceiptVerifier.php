@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Trust\Verify;
+namespace Flex\Trust\Verify;
 
-use FlexCMS\Trust\Verify\Data\InstallationIdentity;
-use FlexCMS\Trust\Verify\Data\VerifiedPayload;
-use FlexCMS\Trust\Verify\Data\VerifiedReceipt;
+use Flex\Trust\Verify\Data\InstallationIdentity;
+use Flex\Trust\Verify\Data\VerifiedPayload;
+use Flex\Trust\Verify\Data\VerifiedReceipt;
 
 final readonly class ReceiptVerifier
 {

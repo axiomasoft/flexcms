@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\ImportExport\Internal\Export;
+namespace Flex\ImportExport\Internal\Export;
 
-use FlexCMS\Foundation\Data\Contracts\DataScopeAuthorizer;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\FieldSelection;
-use FlexCMS\Foundation\Data\Data\RecordRef;
-use FlexCMS\Foundation\Data\Enums\FieldUse;
-use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
-use FlexCMS\Foundation\Storage\Contracts\TenantStorage;
-use FlexCMS\ImportExport\Exceptions\ExportUnavailable;
-use FlexCMS\ImportExport\Internal\SessionIdentity;
-use FlexCMS\ImportExport\Internal\Value;
+use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Data\Enums\FieldUse;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Storage\Contracts\TenantStorage;
+use Flex\ImportExport\Exceptions\ExportUnavailable;
+use Flex\ImportExport\Internal\SessionIdentity;
+use Flex\ImportExport\Internal\Value;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Internal;
 use Throwable;

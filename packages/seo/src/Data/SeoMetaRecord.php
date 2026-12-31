@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Seo\Data;
+namespace Flex\Seo\Data;
 
 final readonly class SeoMetaRecord
 {

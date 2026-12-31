@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ExecutionContext;
 use Packman\Schema\Laravel\PackmanMigration;
 
 return new class extends PackmanMigration

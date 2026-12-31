@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 namespace Demo\Modules\Calendar\Contracts {
-    use FlexCMS\Kernel\Database\InTransactionPort;
+    use Flex\Kernel\Database\InTransactionPort;
 
     #[InTransactionPort('Atomic pair creation')]
     interface MeetingPairPort
@@ -24,7 +24,7 @@ namespace Demo\Modules\Calendar\Contracts {
 }
 
 namespace Demo\Modules\Billing\Contracts {
-    use FlexCMS\Kernel\Database\InTransactionPort;
+    use Flex\Kernel\Database\InTransactionPort;
 
     final class UnlistedAttributedPort
     {
@@ -45,7 +45,7 @@ namespace Demo\Modules\Billing\Contracts {
 }
 
 namespace Modules\Verticals\Sample {
-    use FlexCMS\Kernel\Database\InTransactionPort;
+    use Flex\Kernel\Database\InTransactionPort;
 
     #[InTransactionPort('Must always be rejected for verticals')]
     final class VerticalSamplePort
@@ -59,7 +59,7 @@ namespace Modules\Verticals\Sample {
 }
 
 namespace Demo\Verticals\Extra {
-    use FlexCMS\Kernel\Database\InTransactionPort;
+    use Flex\Kernel\Database\InTransactionPort;
 
     #[InTransactionPort('Must always be rejected for verticals')]
     final class NestedVerticalPort

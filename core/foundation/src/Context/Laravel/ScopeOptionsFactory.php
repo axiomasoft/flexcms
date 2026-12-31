@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Context\Laravel;
+namespace Flex\Foundation\Context\Laravel;
 
 use InvalidArgumentException;
 use Packman\Attributes\Internal;

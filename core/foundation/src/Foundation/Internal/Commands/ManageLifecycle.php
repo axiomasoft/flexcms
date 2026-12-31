@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Foundation\Internal\Commands;
+namespace Flex\Foundation\Foundation\Internal\Commands;
 
-use FlexCMS\Foundation\Foundation\Contracts\LifecyclePlans;
-use FlexCMS\Foundation\Foundation\Data\LifecyclePlanRef;
-use FlexCMS\Foundation\Foundation\Data\LifecycleStatus;
-use FlexCMS\Foundation\Foundation\Data\ModuleId;
-use FlexCMS\Foundation\Foundation\Data\PlanDigest;
-use FlexCMS\Foundation\Foundation\Enums\LifecycleAction;
-use FlexCMS\Foundation\Foundation\Enums\LifecyclePhase;
-use FlexCMS\Foundation\Foundation\Internal\LifecycleOperator;
+use Flex\Foundation\Foundation\Contracts\LifecyclePlans;
+use Flex\Foundation\Foundation\Data\LifecyclePlanRef;
+use Flex\Foundation\Foundation\Data\LifecycleStatus;
+use Flex\Foundation\Foundation\Data\ModuleId;
+use Flex\Foundation\Foundation\Data\PlanDigest;
+use Flex\Foundation\Foundation\Enums\LifecycleAction;
+use Flex\Foundation\Foundation\Enums\LifecyclePhase;
+use Flex\Foundation\Foundation\Internal\LifecycleOperator;
 use Illuminate\Console\Command;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;

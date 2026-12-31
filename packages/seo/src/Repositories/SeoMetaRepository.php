@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Seo\Repositories;
+namespace Flex\Seo\Repositories;
 
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Panels\Exceptions\SlotVersionConflictException;
-use FlexCMS\Seo\Data\SeoMetaRecord;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Panels\Exceptions\SlotVersionConflictException;
+use Flex\Seo\Data\SeoMetaRecord;
 use Illuminate\Database\ConnectionInterface;
 use InvalidArgumentException;
 use stdClass;

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Modules\Lifecycle;
+namespace Flex\Foundation\Modules\Lifecycle;
 
-use FlexCMS\Foundation\Modules\Contracts\ModuleStateStore;
+use Flex\Foundation\Modules\Contracts\ModuleStateStore;
 
 /**
  * In-memory epoch-versioned module state store for tests and offline compilation.

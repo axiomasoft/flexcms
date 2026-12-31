@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Laravel;
+namespace Flex\Tenancy\Laravel;
 
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
@@ -43,7 +43,7 @@ final class RegistrarFactory
             ? $wakeup['driver']
             : 'local_sweep';
 
-        // Contracts live in FlexCMS\Foundation\Scheduling; the sweeper is resolved lazily from whichever backend binds it.
+        // Contracts live in Flex\Foundation\Scheduling; the sweeper is resolved lazily from whichever backend binds it.
         // A missing backend is reported by TenancyConfigSection::adapters() and fails loudly on first use.
         if ($wakeupDriver === 'root_registry') {
             $registrars[] = new WakeupRegistrar;

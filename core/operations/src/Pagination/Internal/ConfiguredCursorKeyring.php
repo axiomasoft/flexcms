@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Pagination\Internal;
+namespace Flex\Operations\Pagination\Internal;
 
-use FlexCMS\Operations\Laravel\Support\ApiOptions;
-use FlexCMS\Operations\Pagination\Contracts\CursorKeyring;
+use Flex\Operations\Laravel\Support\ApiOptions;
+use Flex\Operations\Pagination\Contracts\CursorKeyring;
 use Override;
 use Packman\Attributes\Internal;
 

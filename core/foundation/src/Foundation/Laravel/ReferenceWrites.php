@@ -2,25 +2,25 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Foundation\Laravel;
+namespace Flex\Foundation\Foundation\Laravel;
 
 use Composer\InstalledVersions;
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Context\Contracts\DataScopeFactory;
-use FlexCMS\Foundation\Context\Contracts\ProviderEffectLedger;
-use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
-use FlexCMS\Foundation\Context\Data\AdmissionTicket;
-use FlexCMS\Foundation\Context\Data\ProviderAttempt;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Features\Data\FeatureFlagDefinition;
-use FlexCMS\Foundation\Foundation\Contracts\ReferenceAdmission;
-use FlexCMS\Foundation\Foundation\Contracts\ReferenceOwners;
-use FlexCMS\Foundation\Foundation\Data\CleanupAction;
-use FlexCMS\Foundation\Foundation\Data\ModuleRef;
-use FlexCMS\Foundation\Foundation\Data\OwnerLease;
-use FlexCMS\Foundation\Foundation\Exceptions\LifecycleBlocked;
-use FlexCMS\Foundation\Foundation\Internal\LifecycleCatalogue;
-use FlexCMS\Foundation\Foundation\Internal\LifecycleFrame;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Contracts\DataScopeFactory;
+use Flex\Foundation\Context\Contracts\ProviderEffectLedger;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Context\Data\AdmissionTicket;
+use Flex\Foundation\Context\Data\ProviderAttempt;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Features\Data\FeatureFlagDefinition;
+use Flex\Foundation\Foundation\Contracts\ReferenceAdmission;
+use Flex\Foundation\Foundation\Contracts\ReferenceOwners;
+use Flex\Foundation\Foundation\Data\CleanupAction;
+use Flex\Foundation\Foundation\Data\ModuleRef;
+use Flex\Foundation\Foundation\Data\OwnerLease;
+use Flex\Foundation\Foundation\Exceptions\LifecycleBlocked;
+use Flex\Foundation\Foundation\Internal\LifecycleCatalogue;
+use Flex\Foundation\Foundation\Internal\LifecycleFrame;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

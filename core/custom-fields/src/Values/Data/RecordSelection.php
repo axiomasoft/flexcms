@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Values\Data;
+namespace Flex\CustomFields\Values\Data;
 
-use FlexCMS\CustomFields\Types\Data\FieldList;
-use FlexCMS\Foundation\Data\Data\RecordRef;
+use Flex\CustomFields\Types\Data\FieldList;
+use Flex\Foundation\Data\Data\RecordRef;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

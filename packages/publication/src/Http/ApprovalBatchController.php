@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Http;
+namespace Flex\Publication\Http;
 
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Tools\Mcp\Laravel\ElicitationUrlIssuer;
-use FlexCMS\Workflow\Approvals\ApprovalBatch;
-use FlexCMS\Workflow\Approvals\ApprovalBatchRepository;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Tools\Mcp\Laravel\ElicitationUrlIssuer;
+use Flex\Workflow\Approvals\ApprovalBatch;
+use Flex\Workflow\Approvals\ApprovalBatchRepository;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;

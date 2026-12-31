@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Schemas\Internal;
+namespace Flex\CustomFields\Schemas\Internal;
 
-use FlexCMS\CustomFields\Schemas\Data\FieldDefinition;
-use FlexCMS\CustomFields\Schemas\Data\FieldId;
-use FlexCMS\CustomFields\Types\Data\FieldInput;
-use FlexCMS\CustomFields\Types\Data\FieldTypeId;
-use FlexCMS\Foundation\Data\Data\EntityHandle;
-use FlexCMS\Foundation\Data\Enums\FieldUse;
+use Flex\CustomFields\Schemas\Data\FieldDefinition;
+use Flex\CustomFields\Schemas\Data\FieldId;
+use Flex\CustomFields\Types\Data\FieldInput;
+use Flex\CustomFields\Types\Data\FieldTypeId;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Enums\FieldUse;
 use Packman\Attributes\Internal;
 
 /**

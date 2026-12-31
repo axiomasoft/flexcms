@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Site\Adapters;
+namespace Flex\Site\Adapters;
 
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Setup\Contracts\SiteDirectoryPort;
-use FlexCMS\Site\Capabilities\SiteCapabilities;
-use FlexCMS\Site\Models\Site;
-use FlexCMS\Site\Models\SiteBinding;
-use FlexCMS\Site\SiteModule;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Setup\Contracts\SiteDirectoryPort;
+use Flex\Site\Capabilities\SiteCapabilities;
+use Flex\Site\Models\Site;
+use Flex\Site\Models\SiteBinding;
+use Flex\Site\SiteModule;
 
 final readonly class SetupSiteDirectoryAdapter implements SiteDirectoryPort
 {

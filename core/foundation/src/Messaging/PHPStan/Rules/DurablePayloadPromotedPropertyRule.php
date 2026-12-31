@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Messaging\PHPStan\Rules;
+namespace Flex\Foundation\Messaging\PHPStan\Rules;
 
-use FlexCMS\Foundation\Messaging\PHPStan\DurablePayloadTypeChecker;
+use Flex\Foundation\Messaging\PHPStan\DurablePayloadTypeChecker;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use PhpParser\Node;

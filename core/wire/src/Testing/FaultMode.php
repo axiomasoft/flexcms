@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Wire\Testing;
+namespace Flex\Wire\Testing;
 
 enum FaultMode: string
 {

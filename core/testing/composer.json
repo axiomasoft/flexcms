@@ -19,7 +19,7 @@
     },
     "autoload": {
         "psr-4": {
-            "FlexCMS\\Testing\\": "src/"
+            "Flex\\Testing\\": "src/"
         }
     },
     "extra": {

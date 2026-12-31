@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Chat\Internal;
+namespace Flex\Chat\Internal;
 
 use Chatom\Attachments\AttachmentsServiceProvider;
 use Chatom\ChatomServiceProvider;
@@ -10,8 +10,8 @@ use Chatom\Forum\ForumServiceProvider;
 use Chatom\Poll\PollServiceProvider;
 use Chatom\VoiceMessage\VoiceMessageServiceProvider;
 use Chatom\Webhooks\WebhooksServiceProvider;
-use FlexCMS\Chat\Contracts\ChatCapabilities;
-use FlexCMS\Chat\Data\ChatCapabilityReport;
+use Flex\Chat\Contracts\ChatCapabilities;
+use Flex\Chat\Data\ChatCapabilityReport;
 use Packman\Attributes\Internal;
 
 #[Internal]

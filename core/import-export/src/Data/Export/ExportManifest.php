@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\ImportExport\Data\Export;
+namespace Flex\ImportExport\Data\Export;
 
-use FlexCMS\Foundation\Data\Data\JsonDocument;
+use Flex\Foundation\Data\Data\JsonDocument;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

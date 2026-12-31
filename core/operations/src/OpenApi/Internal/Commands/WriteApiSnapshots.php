@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\OpenApi\Internal\Commands;
+namespace Flex\Operations\OpenApi\Internal\Commands;
 
-use FlexCMS\Operations\Definition\Contracts\OperationRegistry;
-use FlexCMS\Operations\Laravel\Support\ApiOptions;
-use FlexCMS\Operations\OpenApi\Contracts\ContractSnapshotSection;
-use FlexCMS\Operations\OpenApi\Internal\ContractSnapshotBuilder;
-use FlexCMS\Operations\OpenApi\Internal\OpenApiDocumentGenerator;
-use FlexCMS\Operations\Versioning\Contracts\ApiProfiles as ApiProfileFactory;
+use Flex\Operations\Definition\Contracts\OperationRegistry;
+use Flex\Operations\Laravel\Support\ApiOptions;
+use Flex\Operations\OpenApi\Contracts\ContractSnapshotSection;
+use Flex\Operations\OpenApi\Internal\ContractSnapshotBuilder;
+use Flex\Operations\OpenApi\Internal\OpenApiDocumentGenerator;
+use Flex\Operations\Versioning\Contracts\ApiProfiles as ApiProfileFactory;
 use Illuminate\Console\Command;
 use Packman\Attributes\Internal;
 use Packman\Errors\Contracts\ProblemRegistry;

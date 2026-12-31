@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Wire;
+namespace Flex\Runtime\Wire;
 
-use FlexCMS\Runtime\FileSecrets;
-use FlexCMS\Wire\Signing\KeyRingInterface;
-use FlexCMS\Wire\Signing\WireKey;
+use Flex\Runtime\FileSecrets;
+use Flex\Wire\Signing\KeyRingInterface;
+use Flex\Wire\Signing\WireKey;
 use RuntimeException;
 
 final readonly class MountedWireKeys implements KeyRingInterface

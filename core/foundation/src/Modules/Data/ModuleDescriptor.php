@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Modules\Data;
+namespace Flex\Foundation\Modules\Data;
 
-use FlexCMS\Foundation\Modules\Enums\DiscoverySource;
+use Flex\Foundation\Modules\Enums\DiscoverySource;
 
 /**
  * Scalar-safe compile-time representation of one discovered module.

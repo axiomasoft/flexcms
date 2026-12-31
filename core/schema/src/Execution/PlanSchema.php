@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Schema\Execution;
+namespace Flex\Schema\Execution;
 
-use FlexCMS\Schema\Analysis\MigrationInspector;
-use FlexCMS\Schema\Analysis\MigrationStaticAnalyzer;
-use FlexCMS\Schema\Analysis\PlanIndexValidator;
-use FlexCMS\Schema\Data\SchemaCatalogSnapshot;
-use FlexCMS\Schema\Data\SchemaPlan;
-use FlexCMS\Schema\Data\SchemaPolicy;
-use FlexCMS\Schema\Exceptions\SchemaPlanException;
-use FlexCMS\Schema\Introspection\CatalogDeltaValidator;
+use Flex\Schema\Analysis\MigrationInspector;
+use Flex\Schema\Analysis\MigrationStaticAnalyzer;
+use Flex\Schema\Analysis\PlanIndexValidator;
+use Flex\Schema\Data\SchemaCatalogSnapshot;
+use Flex\Schema\Data\SchemaPlan;
+use Flex\Schema\Data\SchemaPolicy;
+use Flex\Schema\Exceptions\SchemaPlanException;
+use Flex\Schema\Introspection\CatalogDeltaValidator;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Database\Migrations\Migrator;
 use Packman\Schema\Contracts\Migration\SchemaSets;

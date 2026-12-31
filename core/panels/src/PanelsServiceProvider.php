@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Panels;
+namespace Flex\Panels;
 
-use FlexCMS\Foundation\Foundation\Contracts\ModuleReferences;
-use FlexCMS\Foundation\Settings\SettingsSchemaRegistry as FoundationSettingsSchemaRegistry;
-use FlexCMS\Panels\Http\Middleware\EnterPackmanPanel;
-use FlexCMS\Panels\Laravel\FencedSavedViewRepository;
-use FlexCMS\Panels\Laravel\SavedViewModuleReferences;
-use FlexCMS\Panels\Registries\AppPlacementRegistry;
-use FlexCMS\Panels\Registries\NavigationRegistry;
-use FlexCMS\Panels\Registries\SearchProviderRegistry;
-use FlexCMS\Panels\Registries\SettingsSchemaRegistry;
-use FlexCMS\Panels\Registries\SlotRegistry;
-use FlexCMS\Panels\Registry\PanelContributionRegistry;
-use FlexCMS\Panels\Security\FeatureGatedFilamentSurfaceGate;
-use FlexCMS\Panels\Support\ThemeColorSanitizer;
+use Flex\Foundation\Foundation\Contracts\ModuleReferences;
+use Flex\Foundation\Settings\SettingsSchemaRegistry as FoundationSettingsSchemaRegistry;
+use Flex\Panels\Http\Middleware\EnterPackmanPanel;
+use Flex\Panels\Laravel\FencedSavedViewRepository;
+use Flex\Panels\Laravel\SavedViewModuleReferences;
+use Flex\Panels\Registries\AppPlacementRegistry;
+use Flex\Panels\Registries\NavigationRegistry;
+use Flex\Panels\Registries\SearchProviderRegistry;
+use Flex\Panels\Registries\SettingsSchemaRegistry;
+use Flex\Panels\Registries\SlotRegistry;
+use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Security\FeatureGatedFilamentSurfaceGate;
+use Flex\Panels\Support\ThemeColorSanitizer;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Foundation\Application;
 use Illuminate\Routing\Router;

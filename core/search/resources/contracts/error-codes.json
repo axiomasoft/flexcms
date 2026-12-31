@@ -4,7 +4,7 @@
     "codes": [
         {
             "package": "flexcms/search",
-            "enum": "FlexCMS\\Search\\Errors\\Enums\\SearchErrorCode",
+            "enum": "Flex\\Search\\Errors\\Enums\\SearchErrorCode",
             "case": "SearchFeatureUnavailable",
             "code": "search.feature_unavailable",
             "type": "urn:packman:problem:search.feature_unavailable",
@@ -15,7 +15,7 @@
         },
         {
             "package": "flexcms/search",
-            "enum": "FlexCMS\\Search\\Errors\\Enums\\SearchErrorCode",
+            "enum": "Flex\\Search\\Errors\\Enums\\SearchErrorCode",
             "case": "GenerationChanged",
             "code": "search.generation_changed",
             "type": "urn:packman:problem:search.generation_changed",
@@ -26,7 +26,7 @@
         },
         {
             "package": "flexcms/search",
-            "enum": "FlexCMS\\Search\\Errors\\Enums\\SearchErrorCode",
+            "enum": "Flex\\Search\\Errors\\Enums\\SearchErrorCode",
             "case": "IndexNotReady",
             "code": "search.index_not_ready",
             "type": "urn:packman:problem:search.index_not_ready",
@@ -37,7 +37,7 @@
         },
         {
             "package": "flexcms/search",
-            "enum": "FlexCMS\\Search\\Errors\\Enums\\SearchErrorCode",
+            "enum": "Flex\\Search\\Errors\\Enums\\SearchErrorCode",
             "case": "InvalidSearchCursor",
             "code": "search.invalid_cursor",
             "type": "urn:packman:problem:search.invalid_cursor",
@@ -48,7 +48,7 @@
         },
         {
             "package": "flexcms/search",
-            "enum": "FlexCMS\\Search\\Errors\\Enums\\SearchErrorCode",
+            "enum": "Flex\\Search\\Errors\\Enums\\SearchErrorCode",
             "case": "InvalidSearchConfiguration",
             "code": "search.invalid_search_configuration",
             "type": "urn:packman:problem:search.invalid_search_configuration",
@@ -59,7 +59,7 @@
         },
         {
             "package": "flexcms/search",
-            "enum": "FlexCMS\\Search\\Errors\\Enums\\SearchErrorCode",
+            "enum": "Flex\\Search\\Errors\\Enums\\SearchErrorCode",
             "case": "MetadataDenied",
             "code": "search.metadata_denied",
             "type": "urn:packman:problem:search.metadata_denied",
@@ -70,7 +70,7 @@
         },
         {
             "package": "flexcms/search",
-            "enum": "FlexCMS\\Search\\Errors\\Enums\\SearchErrorCode",
+            "enum": "Flex\\Search\\Errors\\Enums\\SearchErrorCode",
             "case": "SearchWitnessChanged",
             "code": "search.witness_changed",
             "type": "urn:packman:problem:search.witness_changed",

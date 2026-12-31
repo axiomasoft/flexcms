@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Wire\Server;
+namespace Flex\Wire\Server;
 
-use FlexCMS\Wire\Signing\WireContext;
+use Flex\Wire\Signing\WireContext;
 use Illuminate\Database\ConnectionInterface;
 use InvalidArgumentException;
 use PDOException;

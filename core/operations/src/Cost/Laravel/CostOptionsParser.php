@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Cost\Laravel;
+namespace Flex\Operations\Cost\Laravel;
 
-use FlexCMS\Operations\Cost\Data\CostOptions;
+use Flex\Operations\Cost\Data\CostOptions;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Packman\Config\Data\SecretRef;

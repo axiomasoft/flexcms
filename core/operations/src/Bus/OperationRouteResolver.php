@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Bus;
+namespace Flex\Operations\Bus;
 
 interface OperationRouteResolver
 {

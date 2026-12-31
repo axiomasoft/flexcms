@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Pagination\Data;
+namespace Flex\Operations\Pagination\Data;
 
 use Packman\Attributes\Api;
 

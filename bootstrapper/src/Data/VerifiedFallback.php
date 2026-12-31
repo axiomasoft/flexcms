@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Bootstrapper\Data;
+namespace Flex\Bootstrapper\Data;
 
 final readonly class VerifiedFallback
 {

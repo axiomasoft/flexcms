@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Rebuild\Data;
+namespace Flex\Search\Rebuild\Data;
 
 use Packman\Attributes\Api;
 

@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Messaging\Internal;
+namespace Flex\Foundation\Messaging\Internal;
 
 use DateInterval;
 use DateTimeImmutable;
 use DateTimeInterface;
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Data\Contracts\DataScopeCodec;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\EntityHandle;
-use FlexCMS\Foundation\Messaging\Contracts\OutboxRelay;
-use FlexCMS\Foundation\Messaging\Data\LeasedMessage;
-use FlexCMS\Foundation\Messaging\Data\MessageEnvelope;
-use FlexCMS\Foundation\Messaging\Data\MessagePayload;
-use FlexCMS\Foundation\Messaging\Enums\PiiClass;
-use FlexCMS\Foundation\Messaging\Exceptions\OutboxLeaseLost;
-use FlexCMS\Outbox\Classic\ClassicOutboxDriver;
-use FlexCMS\Outbox\Classic\ClassicOutboxEvent;
-use FlexCMS\Outbox\Classic\ClassicOutboxSchema;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Data\Contracts\DataScopeCodec;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Messaging\Contracts\OutboxRelay;
+use Flex\Foundation\Messaging\Data\LeasedMessage;
+use Flex\Foundation\Messaging\Data\MessageEnvelope;
+use Flex\Foundation\Messaging\Data\MessagePayload;
+use Flex\Foundation\Messaging\Enums\PiiClass;
+use Flex\Foundation\Messaging\Exceptions\OutboxLeaseLost;
+use Flex\Outbox\Classic\ClassicOutboxDriver;
+use Flex\Outbox\Classic\ClassicOutboxEvent;
+use Flex\Outbox\Classic\ClassicOutboxSchema;
 use Illuminate\Database\Connection;
 use Override;
 use Packman\Attributes\Internal;

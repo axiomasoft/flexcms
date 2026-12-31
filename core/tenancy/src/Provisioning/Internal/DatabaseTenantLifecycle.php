@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Provisioning\Internal;
+namespace Flex\Tenancy\Provisioning\Internal;
 
-use FlexCMS\Foundation\Context\Contracts\TenantDatabaseLifecycle;
-use FlexCMS\Foundation\Context\Data\AccountRef;
-use FlexCMS\Tenancy\Account\Events\AccountPurged;
-use FlexCMS\Tenancy\Account\Events\ExportReady;
-use FlexCMS\Tenancy\Provisioning\Contracts\AccountResources;
-use FlexCMS\Tenancy\Provisioning\Data\AccountArchive;
+use Flex\Foundation\Context\Contracts\TenantDatabaseLifecycle;
+use Flex\Foundation\Context\Data\AccountRef;
+use Flex\Tenancy\Account\Events\AccountPurged;
+use Flex\Tenancy\Account\Events\ExportReady;
+use Flex\Tenancy\Provisioning\Contracts\AccountResources;
+use Flex\Tenancy\Provisioning\Data\AccountArchive;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;

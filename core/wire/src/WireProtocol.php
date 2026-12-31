@@ -2,25 +2,25 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Wire;
+namespace Flex\Wire;
 
 use Closure;
-use FlexCMS\Kernel\Identifiers\UuidV7;
-use FlexCMS\Kernel\Json\DuplicateJsonKeyException;
-use FlexCMS\Kernel\Json\JcsCanonicalizer;
-use FlexCMS\Kernel\Json\JcsDigest;
-use FlexCMS\Kernel\Json\JsonObject as ParsedJsonObject;
-use FlexCMS\Kernel\Json\StreamingJsonLexer;
-use FlexCMS\Wire\Client\WireDeadlineBudget;
-use FlexCMS\Wire\Client\WireReceipt;
-use FlexCMS\Wire\Server\WireCall;
-use FlexCMS\Wire\Signing\KeyRingInterface;
-use FlexCMS\Wire\Signing\NonceReplayStoreInterface;
-use FlexCMS\Wire\Signing\WireContext;
-use FlexCMS\Wire\Signing\WireContextHeader;
-use FlexCMS\Wire\Signing\WireHeaderConfig;
-use FlexCMS\Wire\Signing\WireSignatureVerifier;
-use FlexCMS\Wire\Signing\WireSigner;
+use Flex\Kernel\Identifiers\UuidV7;
+use Flex\Kernel\Json\DuplicateJsonKeyException;
+use Flex\Kernel\Json\JcsCanonicalizer;
+use Flex\Kernel\Json\JcsDigest;
+use Flex\Kernel\Json\JsonObject as ParsedJsonObject;
+use Flex\Kernel\Json\StreamingJsonLexer;
+use Flex\Wire\Client\WireDeadlineBudget;
+use Flex\Wire\Client\WireReceipt;
+use Flex\Wire\Server\WireCall;
+use Flex\Wire\Signing\KeyRingInterface;
+use Flex\Wire\Signing\NonceReplayStoreInterface;
+use Flex\Wire\Signing\WireContext;
+use Flex\Wire\Signing\WireContextHeader;
+use Flex\Wire\Signing\WireHeaderConfig;
+use Flex\Wire\Signing\WireSignatureVerifier;
+use Flex\Wire\Signing\WireSigner;
 use HashContext;
 use InvalidArgumentException;
 use JsonException;

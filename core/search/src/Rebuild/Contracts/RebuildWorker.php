@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Rebuild\Contracts;
+namespace Flex\Search\Rebuild\Contracts;
 
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Search\Rebuild\Data\RebuildRef;
-use FlexCMS\Search\Rebuild\Data\RebuildStatus;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Search\Rebuild\Data\RebuildRef;
+use Flex\Search\Rebuild\Data\RebuildStatus;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

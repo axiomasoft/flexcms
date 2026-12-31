@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Query\Internal;
+namespace Flex\Search\Query\Internal;
 
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Search\Index\Data\IndexTarget;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Search\Index\Data\IndexTarget;
 use Packman\Attributes\Internal;
 
 #[Internal]

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Setup\Contracts;
+namespace Flex\Setup\Contracts;
 
 interface SiteDirectoryPort
 {

@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature\Modules;
 
 use Closure;
-use FlexCMS\Foundation\Modules\Bridge\PackmanPluginBridge;
-use FlexCMS\Foundation\Modules\Compiler\CompiledRegistryStore;
-use FlexCMS\Foundation\Modules\Compiler\ConflictDetector;
-use FlexCMS\Foundation\Modules\Compiler\DependencyGraphSolver;
-use FlexCMS\Foundation\Modules\Compiler\ModuleCompiler;
-use FlexCMS\Foundation\Modules\Data\ModuleDescriptor;
-use FlexCMS\Foundation\Modules\Enums\DiscoverySource;
-use FlexCMS\Foundation\Modules\Exceptions\ModuleCompilationException;
+use Flex\Foundation\Modules\Bridge\PackmanPluginBridge;
+use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
+use Flex\Foundation\Modules\Compiler\ConflictDetector;
+use Flex\Foundation\Modules\Compiler\DependencyGraphSolver;
+use Flex\Foundation\Modules\Compiler\ModuleCompiler;
+use Flex\Foundation\Modules\Data\ModuleDescriptor;
+use Flex\Foundation\Modules\Enums\DiscoverySource;
+use Flex\Foundation\Modules\Exceptions\ModuleCompilationException;
 use PHPUnit\Framework\TestCase;
 
 final class ConflictDetectorTest extends TestCase
@@ -45,7 +45,7 @@ final class ConflictDetectorTest extends TestCase
     public function test_detects_semver_version_mismatch(): void
     {
         $solver = new DependencyGraphSolver;
-        $core = new ModuleDescriptor(name: 'flexcms/foundation', class: 'FlexCMS\\Foundation\\CoreModule', source: DiscoverySource::Core, version: '1.9.0');
+        $core = new ModuleDescriptor(name: 'flexcms/foundation', class: 'Flex\\Foundation\\CoreModule', source: DiscoverySource::Core, version: '1.9.0');
         $forms = new ModuleDescriptor(
             name: 'flexcms/forms',
             class: 'Fake\\Forms\\FormsModule',
@@ -103,10 +103,10 @@ final class ConflictDetectorTest extends TestCase
         $detector = new ConflictDetector;
         $owner = new ModuleDescriptor(
             name: 'flexcms/foundation',
-            class: 'FlexCMS\\Foundation\\CoreModule',
+            class: 'Flex\\Foundation\\CoreModule',
             source: DiscoverySource::Core,
             definedSlots: ['App\\Slots\\Checkout' => ['kind' => 'handler', 'cardinality' => 'required-single']],
-            slotContributions: [['slot' => 'App\\Slots\\Checkout', 'id' => 'default', 'implementation' => 'FlexCMS\\Foundation\\DefaultCheckout']],
+            slotContributions: [['slot' => 'App\\Slots\\Checkout', 'id' => 'default', 'implementation' => 'Flex\\Foundation\\DefaultCheckout']],
         );
         $extra = new ModuleDescriptor(
             name: 'studio/checkout',
@@ -139,11 +139,11 @@ final class ConflictDetectorTest extends TestCase
     {
         $core = new ModuleDescriptor(
             name: 'flexcms/foundation',
-            class: 'FlexCMS\\Foundation\\CoreModule',
+            class: 'Flex\\Foundation\\CoreModule',
             source: DiscoverySource::Core,
             version: '2.1.0',
             tablePrefix: 'sys',
-            slotContributions: [['slot' => 'OutboxConsumer', 'id' => 'core-relay', 'implementation' => 'FlexCMS\\Foundation\\Relay', 'priority' => 10]],
+            slotContributions: [['slot' => 'OutboxConsumer', 'id' => 'core-relay', 'implementation' => 'Flex\\Foundation\\Relay', 'priority' => 10]],
         );
         $site = new ModuleDescriptor(
             name: 'flexcms/sites',
@@ -152,7 +152,7 @@ final class ConflictDetectorTest extends TestCase
             version: '2.0.0',
             tablePrefix: 'sit',
             requires: ['flexcms/foundation' => '^2.0'],
-            slotContributions: [['slot' => 'OutboxConsumer', 'id' => 'sites-sync', 'implementation' => 'FlexCMS\\SitesSync', 'priority' => 5]],
+            slotContributions: [['slot' => 'OutboxConsumer', 'id' => 'sites-sync', 'implementation' => 'Flex\\SitesSync', 'priority' => 5]],
         );
 
         $compiled = (new ModuleCompiler)->compile([$site, $core]);

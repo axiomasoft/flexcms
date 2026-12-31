@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Core;
 
-use FlexCMS\CustomFields\Enums\FieldVisibility;
-use FlexCMS\CustomFields\Schemas\JsonSchemaExporter;
-use FlexCMS\ImportExport\Data\FieldVisibilityProfile;
-use FlexCMS\Intl\IntlDeferredServiceProvider;
-use FlexCMS\Intl\Locale\LocaleContext;
-use FlexCMS\Search\Data\ScopedSearchDocument;
-use FlexCMS\Webhooks\Internal\StandardWebhookVerifier;
+use Flex\CustomFields\Enums\FieldVisibility;
+use Flex\CustomFields\Schemas\JsonSchemaExporter;
+use Flex\ImportExport\Data\FieldVisibilityProfile;
+use Flex\Intl\IntlDeferredServiceProvider;
+use Flex\Intl\Locale\LocaleContext;
+use Flex\Search\Data\ScopedSearchDocument;
+use Flex\Webhooks\Internal\StandardWebhookVerifier;
 use Illuminate\Contracts\Support\DeferrableProvider;
 use PHPUnit\Framework\TestCase;
 

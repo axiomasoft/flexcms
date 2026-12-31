@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Panels\Pages;
+namespace Flex\Panels\Pages;
 
 use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
 use DomainException;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Foundation\Settings\CascadeSettingsStore;
-use FlexCMS\Panels\Clusters\SettingsCluster;
-use FlexCMS\Panels\Data\SettingsContribution;
-use FlexCMS\Panels\Registry\PanelContributionRegistry;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Settings\CascadeSettingsStore;
+use Flex\Panels\Clusters\SettingsCluster;
+use Flex\Panels\Data\SettingsContribution;
+use Flex\Panels\Registry\PanelContributionRegistry;
 
 final class SettingsOverviewPage extends Page
 {

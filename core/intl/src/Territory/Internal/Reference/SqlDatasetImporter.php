@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Intl\Territory\Internal\Reference;
+namespace Flex\Intl\Territory\Internal\Reference;
 
 use DateTimeZone;
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Data\Contracts\DataScopeAuthorizer;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\FieldSelection;
-use FlexCMS\Foundation\Data\Data\RecordRef;
-use FlexCMS\Foundation\Data\Enums\FieldUse;
-use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
-use FlexCMS\Intl\Territory\Contracts\DatasetImporter;
-use FlexCMS\Intl\Territory\Data\DatasetCandidate;
-use FlexCMS\Intl\Territory\Data\DatasetGeneration;
-use FlexCMS\Intl\Territory\Data\DatasetReceipt;
-use FlexCMS\Intl\Territory\Exceptions\AccessDeniedException;
-use FlexCMS\Intl\Territory\Exceptions\OperationConflictException;
-use FlexCMS\Intl\Territory\Exceptions\SchemaMismatchException;
-use FlexCMS\Intl\Territory\Internal\Value;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Data\Enums\FieldUse;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Intl\Territory\Contracts\DatasetImporter;
+use Flex\Intl\Territory\Data\DatasetCandidate;
+use Flex\Intl\Territory\Data\DatasetGeneration;
+use Flex\Intl\Territory\Data\DatasetReceipt;
+use Flex\Intl\Territory\Exceptions\AccessDeniedException;
+use Flex\Intl\Territory\Exceptions\OperationConflictException;
+use Flex\Intl\Territory\Exceptions\SchemaMismatchException;
+use Flex\Intl\Territory\Internal\Value;
 use Illuminate\Database\Connection;
 use Override;
 use Packman\Attributes\Internal;

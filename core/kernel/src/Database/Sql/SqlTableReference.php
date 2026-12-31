@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Kernel\Database\Sql;
+namespace Flex\Kernel\Database\Sql;
 
 final readonly class SqlTableReference
 {

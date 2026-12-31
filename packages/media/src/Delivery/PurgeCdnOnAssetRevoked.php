@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Media\Delivery;
+namespace Flex\Media\Delivery;
 
-use FlexCMS\Dam\Events\AssetRevoked;
+use Flex\Dam\Events\AssetRevoked;
 
 final readonly class PurgeCdnOnAssetRevoked
 {

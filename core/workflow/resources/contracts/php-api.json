@@ -2,7 +2,7 @@
     "schema": "php-api/1",
     "package": "flexcms/workflow",
     "symbols": {
-        "FlexCMS\\Workflow\\Contracts\\EngineAdapter": {
+        "Flex\\Workflow\\Contracts\\EngineAdapter": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -23,7 +23,7 @@
                     "parameters": [
                         {
                             "name": "request",
-                            "type": "FlexCMS\\Workflow\\Data\\DefinitionRequest",
+                            "type": "Flex\\Workflow\\Data\\DefinitionRequest",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -31,7 +31,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "?FlexCMS\\Workflow\\Data\\EngineProvider",
+                    "return": "?Flex\\Workflow\\Data\\EngineProvider",
                     "doc": []
                 },
                 "reconcile": {
@@ -43,7 +43,7 @@
                     "parameters": [
                         {
                             "name": "effect",
-                            "type": "FlexCMS\\Workflow\\Data\\EngineEffectRef",
+                            "type": "Flex\\Workflow\\Data\\EngineEffectRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -51,7 +51,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Workflow\\Data\\StartResult",
+                    "return": "Flex\\Workflow\\Data\\StartResult",
                     "doc": []
                 },
                 "signal": {
@@ -63,7 +63,7 @@
                     "parameters": [
                         {
                             "name": "request",
-                            "type": "FlexCMS\\Workflow\\Data\\SignalRequest",
+                            "type": "Flex\\Workflow\\Data\\SignalRequest",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -71,7 +71,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Workflow\\Data\\SignalResult",
+                    "return": "Flex\\Workflow\\Data\\SignalResult",
                     "doc": []
                 },
                 "start": {
@@ -83,7 +83,7 @@
                     "parameters": [
                         {
                             "name": "request",
-                            "type": "FlexCMS\\Workflow\\Data\\TriggerRequest",
+                            "type": "Flex\\Workflow\\Data\\TriggerRequest",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -91,7 +91,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Workflow\\Data\\StartResult",
+                    "return": "Flex\\Workflow\\Data\\StartResult",
                     "doc": []
                 },
                 "transition": {
@@ -103,7 +103,7 @@
                     "parameters": [
                         {
                             "name": "request",
-                            "type": "FlexCMS\\Workflow\\Data\\TransitionRequest",
+                            "type": "Flex\\Workflow\\Data\\TransitionRequest",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -111,7 +111,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Workflow\\Data\\TransitionResult",
+                    "return": "Flex\\Workflow\\Data\\TransitionResult",
                     "doc": []
                 }
             },
@@ -121,7 +121,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "FlexCMS\\Workflow\\Contracts\\WorkflowBinding": {
+        "Flex\\Workflow\\Contracts\\WorkflowBinding": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -142,7 +142,7 @@
                     "parameters": [
                         {
                             "name": "request",
-                            "type": "FlexCMS\\Workflow\\Data\\TriggerRequest",
+                            "type": "Flex\\Workflow\\Data\\TriggerRequest",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -159,7 +159,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Workflow\\Data\\CaptureResult",
+                    "return": "Flex\\Workflow\\Data\\CaptureResult",
                     "doc": []
                 },
                 "signal": {
@@ -171,7 +171,7 @@
                     "parameters": [
                         {
                             "name": "request",
-                            "type": "FlexCMS\\Workflow\\Data\\SignalRequest",
+                            "type": "Flex\\Workflow\\Data\\SignalRequest",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -179,7 +179,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Workflow\\Data\\SignalResult",
+                    "return": "Flex\\Workflow\\Data\\SignalResult",
                     "doc": []
                 },
                 "transition": {
@@ -191,7 +191,7 @@
                     "parameters": [
                         {
                             "name": "request",
-                            "type": "FlexCMS\\Workflow\\Data\\TransitionRequest",
+                            "type": "Flex\\Workflow\\Data\\TransitionRequest",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -199,7 +199,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Workflow\\Data\\TransitionResult",
+                    "return": "Flex\\Workflow\\Data\\TransitionResult",
                     "doc": []
                 }
             },
@@ -209,7 +209,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "FlexCMS\\Workflow\\Data\\CaptureResult": {
+        "Flex\\Workflow\\Data\\CaptureResult": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -230,7 +230,7 @@
                     "parameters": [
                         {
                             "name": "status",
-                            "type": "FlexCMS\\Workflow\\Enums\\CaptureStatus",
+                            "type": "Flex\\Workflow\\Enums\\CaptureStatus",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -265,7 +265,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Workflow\\Data\\DefinitionRequest": {
+        "Flex\\Workflow\\Data\\DefinitionRequest": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -286,7 +286,7 @@
                     "parameters": [
                         {
                             "name": "context",
-                            "type": "FlexCMS\\Foundation\\Context\\Data\\TenantContext",
+                            "type": "Flex\\Foundation\\Context\\Data\\TenantContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -348,7 +348,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Workflow\\Data\\EngineEffectRef": {
+        "Flex\\Workflow\\Data\\EngineEffectRef": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -369,7 +369,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "FlexCMS\\Foundation\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -413,7 +413,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Workflow\\Data\\EngineProvider": {
+        "Flex\\Workflow\\Data\\EngineProvider": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -469,7 +469,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Workflow\\Data\\SignalRequest": {
+        "Flex\\Workflow\\Data\\SignalRequest": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -490,7 +490,7 @@
                     "parameters": [
                         {
                             "name": "context",
-                            "type": "FlexCMS\\Foundation\\Context\\Data\\TenantContext",
+                            "type": "Flex\\Foundation\\Context\\Data\\TenantContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -517,7 +517,7 @@
                         },
                         {
                             "name": "payload",
-                            "type": "FlexCMS\\Foundation\\Data\\Data\\JsonDocument",
+                            "type": "Flex\\Foundation\\Data\\Data\\JsonDocument",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -552,7 +552,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Workflow\\Data\\SignalResult": {
+        "Flex\\Workflow\\Data\\SignalResult": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -590,7 +590,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Workflow\\Data\\StartResult": {
+        "Flex\\Workflow\\Data\\StartResult": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -611,7 +611,7 @@
                     "parameters": [
                         {
                             "name": "status",
-                            "type": "FlexCMS\\Workflow\\Enums\\StartOutcome",
+                            "type": "Flex\\Workflow\\Enums\\StartOutcome",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -646,7 +646,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Workflow\\Data\\TransitionRequest": {
+        "Flex\\Workflow\\Data\\TransitionRequest": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -667,7 +667,7 @@
                     "parameters": [
                         {
                             "name": "context",
-                            "type": "FlexCMS\\Foundation\\Context\\Data\\TenantContext",
+                            "type": "Flex\\Foundation\\Context\\Data\\TenantContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -703,7 +703,7 @@
                         },
                         {
                             "name": "payload",
-                            "type": "FlexCMS\\Foundation\\Data\\Data\\JsonDocument",
+                            "type": "Flex\\Foundation\\Data\\Data\\JsonDocument",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -729,7 +729,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Workflow\\Data\\TransitionResult": {
+        "Flex\\Workflow\\Data\\TransitionResult": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -767,7 +767,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Workflow\\Data\\TriggerRequest": {
+        "Flex\\Workflow\\Data\\TriggerRequest": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -788,7 +788,7 @@
                     "parameters": [
                         {
                             "name": "context",
-                            "type": "FlexCMS\\Foundation\\Context\\Data\\TenantContext",
+                            "type": "Flex\\Foundation\\Context\\Data\\TenantContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -797,7 +797,7 @@
                         },
                         {
                             "name": "scope",
-                            "type": "FlexCMS\\Foundation\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -869,7 +869,7 @@
                         },
                         {
                             "name": "scalarSnapshot",
-                            "type": "FlexCMS\\Foundation\\Data\\Data\\JsonDocument",
+                            "type": "Flex\\Foundation\\Data\\Data\\JsonDocument",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -905,7 +905,7 @@
                     "abstract": false,
                     "by_reference": false,
                     "parameters": [],
-                    "return": "FlexCMS\\Workflow\\Data\\DefinitionRequest",
+                    "return": "Flex\\Workflow\\Data\\DefinitionRequest",
                     "doc": []
                 }
             },
@@ -914,7 +914,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "FlexCMS\\Workflow\\Enums\\CaptureStatus": {
+        "Flex\\Workflow\\Enums\\CaptureStatus": {
             "kind": "enum",
             "layer": "api",
             "since": "2.0.0",
@@ -944,7 +944,7 @@
                 }
             ]
         },
-        "FlexCMS\\Workflow\\Enums\\StartOutcome": {
+        "Flex\\Workflow\\Enums\\StartOutcome": {
             "kind": "enum",
             "layer": "api",
             "since": "2.0.0",
@@ -986,7 +986,7 @@
                 }
             ]
         },
-        "FlexCMS\\Workflow\\Laravel\\WorkflowBindingFactory": {
+        "Flex\\Workflow\\Laravel\\WorkflowBindingFactory": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -1015,7 +1015,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "FlexCMS\\Workflow\\Contracts\\WorkflowBinding",
+                    "return": "Flex\\Workflow\\Contracts\\WorkflowBinding",
                     "doc": []
                 }
             },
@@ -1025,7 +1025,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "FlexCMS\\Workflow\\WorkflowModule": {
+        "Flex\\Workflow\\WorkflowModule": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -1080,7 +1080,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "FlexCMS\\Workflow\\WorkflowServiceProvider": {
+        "Flex\\Workflow\\WorkflowServiceProvider": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Core\Kernel;
 
-use FlexCMS\Kernel\Json\DuplicateJsonKeyException;
-use FlexCMS\Kernel\Json\JcsCanonicalizer;
-use FlexCMS\Kernel\Json\JcsDigest;
-use FlexCMS\Kernel\Json\JsonObject;
-use FlexCMS\Kernel\Json\StreamingJsonLexer;
+use Flex\Kernel\Json\DuplicateJsonKeyException;
+use Flex\Kernel\Json\JcsCanonicalizer;
+use Flex\Kernel\Json\JcsDigest;
+use Flex\Kernel\Json\JsonObject;
+use Flex\Kernel\Json\StreamingJsonLexer;
 use JsonException;
 use JsonSerializable;
 use PHPUnit\Framework\TestCase;

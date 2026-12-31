@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Index\Laravel;
+namespace Flex\Search\Index\Laravel;
 
-use FlexCMS\Foundation\Context\Contracts\DataScopeFactory;
-use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
-use FlexCMS\Foundation\Data\Data\EntityHandle;
-use FlexCMS\Search\Index\Contracts\IndexWorker;
+use Flex\Foundation\Context\Contracts\DataScopeFactory;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Search\Index\Contracts\IndexWorker;
 use Illuminate\Console\Command;
 use Packman\Attributes\Internal;
 

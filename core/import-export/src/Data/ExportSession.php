@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\ImportExport\Data;
+namespace Flex\ImportExport\Data;
 
-use FlexCMS\ImportExport\Contracts\CancellationSignal;
-use FlexCMS\ImportExport\Contracts\ExportRunner;
-use FlexCMS\ImportExport\Contracts\TransferResultReader;
-use FlexCMS\ImportExport\Data\Export\ExportCursor;
-use FlexCMS\ImportExport\Data\Export\ExportManifest;
+use Flex\ImportExport\Contracts\CancellationSignal;
+use Flex\ImportExport\Contracts\ExportRunner;
+use Flex\ImportExport\Contracts\TransferResultReader;
+use Flex\ImportExport\Data\Export\ExportCursor;
+use Flex\ImportExport\Data\Export\ExportManifest;
 use Packman\Attributes\Api;
 
 #[Api(since: '1.0')]

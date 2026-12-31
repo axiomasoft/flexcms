@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\System\Contracts;
+namespace Flex\System\Contracts;
 
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Database\ConnectionInterface;
 
 /**

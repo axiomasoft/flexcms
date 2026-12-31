@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Entitlements;
+namespace Flex\Runtime\Entitlements;
 
 use Closure;
 use DateTimeImmutable;
-use FlexCMS\Kernel\Entitlements\EntitlementDecision;
-use FlexCMS\Kernel\Entitlements\TariffGatePort;
-use FlexCMS\Kernel\Json\JcsCanonicalizer;
-use FlexCMS\Runtime\ConnectionHygiene;
-use FlexCMS\Runtime\FileSecrets;
+use Flex\Kernel\Entitlements\EntitlementDecision;
+use Flex\Kernel\Entitlements\TariffGatePort;
+use Flex\Kernel\Json\JcsCanonicalizer;
+use Flex\Runtime\ConnectionHygiene;
+use Flex\Runtime\FileSecrets;
 use Illuminate\Contracts\Redis\Factory;
 use RuntimeException;
 use stdClass;

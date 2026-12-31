@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Sdk\Operations;
+namespace Flex\Sdk\Operations;
 
-use FlexCMS\Sdk\Attributes\RequiresEntitlement;
-use FlexCMS\Sdk\Hierarchy\LtreePathCodec;
-use FlexCMS\Sdk\ValueObjects\UuidV7;
+use Flex\Sdk\Attributes\RequiresEntitlement;
+use Flex\Sdk\Hierarchy\LtreePathCodec;
+use Flex\Sdk\ValueObjects\UuidV7;
 use InvalidArgumentException;
 
 /**

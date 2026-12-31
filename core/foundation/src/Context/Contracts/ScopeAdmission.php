@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Context\Contracts;
+namespace Flex\Foundation\Context\Contracts;
 
-use FlexCMS\Foundation\Context\Data\AdmissionTicket;
-use FlexCMS\Foundation\Context\Data\AttemptEvidence;
-use FlexCMS\Foundation\Context\Data\OperationKey;
-use FlexCMS\Foundation\Context\Enums\AdmissionKind;
-use FlexCMS\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Context\Data\AdmissionTicket;
+use Flex\Foundation\Context\Data\AttemptEvidence;
+use Flex\Foundation\Context\Data\OperationKey;
+use Flex\Foundation\Context\Enums\AdmissionKind;
+use Flex\Foundation\Data\Data\DataScope;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

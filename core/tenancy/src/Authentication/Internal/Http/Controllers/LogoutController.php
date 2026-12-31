@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Authentication\Internal\Http\Controllers;
+namespace Flex\Tenancy\Authentication\Internal\Http\Controllers;
 
-use FlexCMS\Tenancy\Laravel\Support\TenancyOptions;
+use Flex\Tenancy\Laravel\Support\TenancyOptions;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Database\ConnectionResolverInterface;

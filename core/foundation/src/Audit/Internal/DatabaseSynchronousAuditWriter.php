@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Audit\Internal;
+namespace Flex\Foundation\Audit\Internal;
 
-use FlexCMS\Foundation\Audit\Contracts\SynchronousAuditWriter;
-use FlexCMS\Foundation\Audit\Data\AuditEntry;
-use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Audit\Contracts\SynchronousAuditWriter;
+use Flex\Foundation\Audit\Data\AuditEntry;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
 use Illuminate\Database\ConnectionResolverInterface;
 use Packman\Attributes\Internal;
 use RuntimeException;

@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\System\Recovery;
+namespace Flex\System\Recovery;
 
-use FlexCMS\Foundation\Context\Data\AccountRef;
-use FlexCMS\Foundation\Context\Laravel\DatabaseScopeControl;
-use FlexCMS\System\Recovery\Data\AuthenticatedCheckpoint;
-use FlexCMS\System\Recovery\Data\RecoveryIntent;
-use FlexCMS\System\Recovery\Data\RecoveryReport;
-use FlexCMS\System\Recovery\Data\RestoreEvidence;
+use Flex\Foundation\Context\Data\AccountRef;
+use Flex\Foundation\Context\Laravel\DatabaseScopeControl;
+use Flex\System\Recovery\Data\AuthenticatedCheckpoint;
+use Flex\System\Recovery\Data\RecoveryIntent;
+use Flex\System\Recovery\Data\RecoveryReport;
+use Flex\System\Recovery\Data\RestoreEvidence;
 use Illuminate\Database\ConnectionInterface;
 
 final readonly class ReconcileRecovery

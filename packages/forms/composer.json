@@ -24,18 +24,18 @@
     },
     "autoload": {
         "psr-4": {
-            "FlexCMS\\Forms\\": "src/",
-            "FlexCMS\\Forms\\Blocks\\": "blocks/"
+            "Flex\\Forms\\": "src/",
+            "Flex\\Forms\\Blocks\\": "blocks/"
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "FlexCMS\\Forms\\FormsServiceProvider"
+                "Flex\\Forms\\FormsServiceProvider"
             ]
         },
         "packman": {
-            "module": "FlexCMS\\Forms\\FormsModule"
+            "module": "Flex\\Forms\\FormsModule"
         },
         "flexcms": {
             "layer": "cms"

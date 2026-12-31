@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Observability\Data;
+namespace Flex\Foundation\Observability\Data;
 
-use FlexCMS\Foundation\Observability\Enums\OperationOutcome;
+use Flex\Foundation\Observability\Enums\OperationOutcome;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Messaging\Internal;
+namespace Flex\Foundation\Messaging\Internal;
 
 use DateTimeImmutable;
 use DateTimeZone;
 use Exception;
-use FlexCMS\Foundation\Data\Contracts\DataScopeCodec;
-use FlexCMS\Foundation\Data\Data\EntityHandle;
-use FlexCMS\Foundation\Data\Data\RecordRef;
-use FlexCMS\Foundation\Data\Exceptions\InvalidScopePayload;
-use FlexCMS\Foundation\Messaging\Contracts\CloudEventCodec;
-use FlexCMS\Foundation\Messaging\Contracts\MessageContractRegistry;
-use FlexCMS\Foundation\Messaging\Data\MessageEnvelope;
-use FlexCMS\Foundation\Messaging\Data\MessagePayload;
-use FlexCMS\Foundation\Messaging\Enums\PiiClass;
-use FlexCMS\Foundation\Messaging\Exceptions\InvalidMessage;
+use Flex\Foundation\Data\Contracts\DataScopeCodec;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Data\Exceptions\InvalidScopePayload;
+use Flex\Foundation\Messaging\Contracts\CloudEventCodec;
+use Flex\Foundation\Messaging\Contracts\MessageContractRegistry;
+use Flex\Foundation\Messaging\Data\MessageEnvelope;
+use Flex\Foundation\Messaging\Data\MessagePayload;
+use Flex\Foundation\Messaging\Enums\PiiClass;
+use Flex\Foundation\Messaging\Exceptions\InvalidMessage;
 use InvalidArgumentException;
 use JsonException;
 use Override;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Operations;
+namespace Flex\Runtime\Operations;
 
 /**
  * Product-neutral host-injected field policy projection hook for OperationPipeline (S17).

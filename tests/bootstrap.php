@@ -1,8 +1,8 @@
 <?php
 
 declare(strict_types=1);
-use FlexCMS\Release\LocalAutoload;
-use FlexCMS\Render\CompileBlocks;
+use Flex\Release\LocalAutoload;
+use Flex\Render\CompileBlocks;
 
 $repoRoot = dirname(__DIR__);
 $candidates = [

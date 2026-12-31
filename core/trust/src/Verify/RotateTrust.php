@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Trust\Verify;
+namespace Flex\Trust\Verify;
 
 use DateTimeImmutable;
-use FlexCMS\Trust\Verify\Data\RootProposal;
-use FlexCMS\Trust\Verify\Data\TrustRoots;
-use FlexCMS\Trust\Verify\Data\VerifiedTrustRoots;
+use Flex\Trust\Verify\Data\RootProposal;
+use Flex\Trust\Verify\Data\TrustRoots;
+use Flex\Trust\Verify\Data\VerifiedTrustRoots;
 
 final readonly class RotateTrust
 {

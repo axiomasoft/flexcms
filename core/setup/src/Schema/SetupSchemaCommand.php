@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Setup\Schema;
+namespace Flex\Setup\Schema;
 
 use Composer\InstalledVersions;
-use FlexCMS\Schema\Data\SchemaCatalogSnapshot;
-use FlexCMS\Schema\Data\SchemaComposition;
-use FlexCMS\Schema\Data\SchemaPolicy;
-use FlexCMS\Schema\Exceptions\SchemaException;
-use FlexCMS\Schema\Exceptions\SchemaPlanException;
-use FlexCMS\Schema\Execution\ApplySchema;
-use FlexCMS\Schema\Execution\CompareSchema;
-use FlexCMS\Schema\Execution\PlanSchema;
-use FlexCMS\Setup\Contracts\ProfileRuntimeContext;
+use Flex\Schema\Data\SchemaCatalogSnapshot;
+use Flex\Schema\Data\SchemaComposition;
+use Flex\Schema\Data\SchemaPolicy;
+use Flex\Schema\Exceptions\SchemaException;
+use Flex\Schema\Exceptions\SchemaPlanException;
+use Flex\Schema\Execution\ApplySchema;
+use Flex\Schema\Execution\CompareSchema;
+use Flex\Schema\Execution\PlanSchema;
+use Flex\Setup\Contracts\ProfileRuntimeContext;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Database\DatabaseManager;

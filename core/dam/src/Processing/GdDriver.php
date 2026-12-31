@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Processing;
+namespace Flex\Dam\Processing;
 
-use FlexCMS\Dam\Contracts\ImageProcessor;
-use FlexCMS\Dam\Data\ImageProbeResult;
-use FlexCMS\Dam\Data\TransformedAsset;
-use FlexCMS\Dam\Data\TransformSpec;
-use FlexCMS\Dam\Exceptions\MediaProcessingException;
-use FlexCMS\Dam\Exceptions\MediaSecurityException;
-use FlexCMS\Dam\Security\UploadSecurityInspector;
+use Flex\Dam\Contracts\ImageProcessor;
+use Flex\Dam\Data\ImageProbeResult;
+use Flex\Dam\Data\TransformedAsset;
+use Flex\Dam\Data\TransformSpec;
+use Flex\Dam\Exceptions\MediaProcessingException;
+use Flex\Dam\Exceptions\MediaSecurityException;
+use Flex\Dam\Security\UploadSecurityInspector;
 use GdImage;
 
 /**

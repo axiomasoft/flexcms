@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Entitlements;
+namespace Flex\Runtime\Entitlements;
 
 use stdClass;
 

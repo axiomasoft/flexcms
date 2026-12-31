@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\ImportExport\Contracts;
+namespace Flex\ImportExport\Contracts;
 
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\ImportExport\Data\StepToken;
-use FlexCMS\ImportExport\Data\TransferReceipt;
-use FlexCMS\ImportExport\Data\TransferRef;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\ImportExport\Data\StepToken;
+use Flex\ImportExport\Data\TransferReceipt;
+use Flex\ImportExport\Data\TransferRef;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

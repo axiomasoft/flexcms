@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Cost\Contracts;
+namespace Flex\Operations\Cost\Contracts;
 
 use Closure;
-use FlexCMS\Operations\Cost\Data\BudgetAttempt;
-use FlexCMS\Operations\Cost\Data\BudgetInvocationResult;
-use FlexCMS\Operations\Cost\Data\BudgetReceipt;
-use FlexCMS\Operations\Invocation\Data\OperationInvocation;
-use FlexCMS\Operations\Invocation\Data\OperationResult;
+use Flex\Operations\Cost\Data\BudgetAttempt;
+use Flex\Operations\Cost\Data\BudgetInvocationResult;
+use Flex\Operations\Cost\Data\BudgetReceipt;
+use Flex\Operations\Invocation\Data\OperationInvocation;
+use Flex\Operations\Invocation\Data\OperationResult;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

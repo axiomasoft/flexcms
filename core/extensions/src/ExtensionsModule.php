@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Extensions;
+namespace Flex\Extensions;
 
-use FlexCMS\Extensions\Blocks\Notice\Definition as NoticeDefinition;
-use FlexCMS\Extensions\Diagnostics\ExtensionsHealthCheck;
-use FlexCMS\Extensions\Filament\ExtensionsPanelContribution;
-use FlexCMS\Foundation\Modules\Contracts\WithBlocks;
-use FlexCMS\Foundation\Modules\Contracts\WithPermissions;
+use Flex\Extensions\Blocks\Notice\Definition as NoticeDefinition;
+use Flex\Extensions\Diagnostics\ExtensionsHealthCheck;
+use Flex\Extensions\Filament\ExtensionsPanelContribution;
+use Flex\Foundation\Modules\Contracts\WithBlocks;
+use Flex\Foundation\Modules\Contracts\WithPermissions;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
 use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Persistence\WithSchema;

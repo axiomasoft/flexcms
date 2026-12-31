@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Membership\Internal\Projection;
+namespace Flex\Tenancy\Membership\Internal\Projection;
 
 use Closure;
-use FlexCMS\Tenancy\Membership\Data\MembershipSnapshot;
-use FlexCMS\Tenancy\Membership\Data\PairKey;
-use FlexCMS\Tenancy\Membership\Data\PairState;
-use FlexCMS\Tenancy\Membership\Data\PairWitness;
-use FlexCMS\Tenancy\Membership\Enums\MembershipState;
-use FlexCMS\Tenancy\Membership\Exceptions\CredentialIssuanceDenied;
-use FlexCMS\Tenancy\Membership\Exceptions\ProjectionDenied;
-use FlexCMS\Tenancy\Membership\Internal\Credentials\CredentialCookieQueue;
-use FlexCMS\Tenancy\Membership\Internal\Credentials\FencedCredentialIssuer;
-use FlexCMS\Tenancy\Membership\Internal\Expiration\ExpiryScheduler;
-use FlexCMS\Tenancy\Membership\Internal\Inbox\DurableInbox;
-use FlexCMS\Tenancy\Membership\Internal\Persistence\PairStore;
-use FlexCMS\Tenancy\Membership\Internal\Refresh\RefreshCoordinator;
-use FlexCMS\Tenancy\Membership\Internal\Timing\Lease;
-use FlexCMS\Tenancy\Membership\Internal\Transport\MembershipTrigger;
+use Flex\Tenancy\Membership\Data\MembershipSnapshot;
+use Flex\Tenancy\Membership\Data\PairKey;
+use Flex\Tenancy\Membership\Data\PairState;
+use Flex\Tenancy\Membership\Data\PairWitness;
+use Flex\Tenancy\Membership\Enums\MembershipState;
+use Flex\Tenancy\Membership\Exceptions\CredentialIssuanceDenied;
+use Flex\Tenancy\Membership\Exceptions\ProjectionDenied;
+use Flex\Tenancy\Membership\Internal\Credentials\CredentialCookieQueue;
+use Flex\Tenancy\Membership\Internal\Credentials\FencedCredentialIssuer;
+use Flex\Tenancy\Membership\Internal\Expiration\ExpiryScheduler;
+use Flex\Tenancy\Membership\Internal\Inbox\DurableInbox;
+use Flex\Tenancy\Membership\Internal\Persistence\PairStore;
+use Flex\Tenancy\Membership\Internal\Refresh\RefreshCoordinator;
+use Flex\Tenancy\Membership\Internal\Timing\Lease;
+use Flex\Tenancy\Membership\Internal\Transport\MembershipTrigger;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Internal;
 

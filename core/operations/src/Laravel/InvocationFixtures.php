@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Laravel;
+namespace Flex\Operations\Laravel;
 
 use Closure;
-use FlexCMS\Operations\Authorization\Contracts\ClientScopeAuthorizer;
-use FlexCMS\Operations\Authorization\Contracts\OperationAuthorizer;
-use FlexCMS\Operations\Authorization\Contracts\OperationFieldAuthorizer;
-use FlexCMS\Operations\Cost\Contracts\OperationBudget;
-use FlexCMS\Operations\Cost\Contracts\OperationCostEstimator;
-use FlexCMS\Operations\Cost\Data\CostInput;
-use FlexCMS\Operations\Cost\Internal\BudgetAdmission;
-use FlexCMS\Operations\Cost\Internal\DeclaredCostEstimator;
-use FlexCMS\Operations\Cost\Internal\SqlOperationBudget;
-use FlexCMS\Operations\Invocation\Contracts\OperationInvoker;
-use FlexCMS\Operations\Invocation\Data\OperationInvocation;
-use FlexCMS\Operations\Invocation\Internal\DefaultOperationInvoker;
+use Flex\Operations\Authorization\Contracts\ClientScopeAuthorizer;
+use Flex\Operations\Authorization\Contracts\OperationAuthorizer;
+use Flex\Operations\Authorization\Contracts\OperationFieldAuthorizer;
+use Flex\Operations\Cost\Contracts\OperationBudget;
+use Flex\Operations\Cost\Contracts\OperationCostEstimator;
+use Flex\Operations\Cost\Data\CostInput;
+use Flex\Operations\Cost\Internal\BudgetAdmission;
+use Flex\Operations\Cost\Internal\DeclaredCostEstimator;
+use Flex\Operations\Cost\Internal\SqlOperationBudget;
+use Flex\Operations\Invocation\Contracts\OperationInvoker;
+use Flex\Operations\Invocation\Data\OperationInvocation;
+use Flex\Operations\Invocation\Internal\DefaultOperationInvoker;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Database\Connection;

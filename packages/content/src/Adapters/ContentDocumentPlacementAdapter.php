@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Adapters;
+namespace Flex\Content\Adapters;
 
-use FlexCMS\Content\Documents\Placement;
-use FlexCMS\Extensions\Contracts\DocumentPlacementPort;
+use Flex\Content\Documents\Placement;
+use Flex\Extensions\Contracts\DocumentPlacementPort;
 
 final readonly class ContentDocumentPlacementAdapter implements DocumentPlacementPort
 {

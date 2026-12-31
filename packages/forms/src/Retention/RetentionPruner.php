@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Forms\Retention;
+namespace Flex\Forms\Retention;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use FlexCMS\Forms\FormsRepository;
-use FlexCMS\Foundation\Scheduling\Contracts\DueWakeupHandler;
-use FlexCMS\Foundation\Scheduling\Data\WakeupDelivery;
-use FlexCMS\Foundation\Scheduling\Data\WakeupHandlerDefinition;
+use Flex\Forms\FormsRepository;
+use Flex\Foundation\Scheduling\Contracts\DueWakeupHandler;
+use Flex\Foundation\Scheduling\Data\WakeupDelivery;
+use Flex\Foundation\Scheduling\Data\WakeupHandlerDefinition;
 use Psr\Clock\ClockInterface;
 
 /**

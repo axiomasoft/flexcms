@@ -2,23 +2,23 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Dam;
+namespace Flex\Dam\Dam;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use FlexCMS\Dam\Contracts\AssetManager;
-use FlexCMS\Dam\Contracts\ImageProcessor;
-use FlexCMS\Dam\Data\AssetPage;
-use FlexCMS\Dam\Data\AssetRecord;
-use FlexCMS\Dam\Data\AssetUpload;
-use FlexCMS\Dam\Enums\AssetStatus;
-use FlexCMS\Dam\Enums\AssetVisibility;
-use FlexCMS\Dam\Exceptions\MediaNotFoundException;
-use FlexCMS\Dam\Exceptions\MediaRevokedException;
-use FlexCMS\Dam\Exceptions\MediaSecurityException;
-use FlexCMS\Dam\Security\SvgSanitizer;
-use FlexCMS\Dam\Security\UploadSecurityInspector;
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Dam\Contracts\AssetManager;
+use Flex\Dam\Contracts\ImageProcessor;
+use Flex\Dam\Data\AssetPage;
+use Flex\Dam\Data\AssetRecord;
+use Flex\Dam\Data\AssetUpload;
+use Flex\Dam\Enums\AssetStatus;
+use Flex\Dam\Enums\AssetVisibility;
+use Flex\Dam\Exceptions\MediaNotFoundException;
+use Flex\Dam\Exceptions\MediaRevokedException;
+use Flex\Dam\Exceptions\MediaSecurityException;
+use Flex\Dam\Security\SvgSanitizer;
+use Flex\Dam\Security\UploadSecurityInspector;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;

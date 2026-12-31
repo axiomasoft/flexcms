@@ -2,28 +2,28 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Notifications\Runtime\Internal;
+namespace Flex\Notifications\Runtime\Internal;
 
 use DateTimeImmutable;
 use DateTimeInterface;
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
-use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
-use FlexCMS\Notifications\Inbox\Contracts\NotificationCenter;
-use FlexCMS\Notifications\Inbox\Contracts\NotificationPolicy;
-use FlexCMS\Notifications\Inbox\Data\CancelResult;
-use FlexCMS\Notifications\Inbox\Data\EntityReference;
-use FlexCMS\Notifications\Inbox\Data\InboxPage;
-use FlexCMS\Notifications\Inbox\Data\InboxQuery;
-use FlexCMS\Notifications\Inbox\Data\NotificationAction;
-use FlexCMS\Notifications\Inbox\Data\NotificationContext;
-use FlexCMS\Notifications\Inbox\Data\NotificationInput;
-use FlexCMS\Notifications\Inbox\Data\NotificationRef;
-use FlexCMS\Notifications\Inbox\Data\NotificationSubject;
-use FlexCMS\Notifications\Inbox\Data\UnreadCount;
-use FlexCMS\Notifications\Inbox\Exceptions\NotificationAccessDenied;
-use FlexCMS\Notifications\Inbox\Exceptions\NotificationOperationConflict;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Notifications\Inbox\Contracts\NotificationCenter;
+use Flex\Notifications\Inbox\Contracts\NotificationPolicy;
+use Flex\Notifications\Inbox\Data\CancelResult;
+use Flex\Notifications\Inbox\Data\EntityReference;
+use Flex\Notifications\Inbox\Data\InboxPage;
+use Flex\Notifications\Inbox\Data\InboxQuery;
+use Flex\Notifications\Inbox\Data\NotificationAction;
+use Flex\Notifications\Inbox\Data\NotificationContext;
+use Flex\Notifications\Inbox\Data\NotificationInput;
+use Flex\Notifications\Inbox\Data\NotificationRef;
+use Flex\Notifications\Inbox\Data\NotificationSubject;
+use Flex\Notifications\Inbox\Data\UnreadCount;
+use Flex\Notifications\Inbox\Exceptions\NotificationAccessDenied;
+use Flex\Notifications\Inbox\Exceptions\NotificationOperationConflict;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Contracts\Encryption\StringEncrypter;
 use Illuminate\Database\ConnectionInterface;

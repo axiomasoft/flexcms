@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Observability\Contracts;
+namespace Flex\Foundation\Observability\Contracts;
 
-use FlexCMS\Foundation\Observability\Data\OperationCompleted;
-use FlexCMS\Foundation\Observability\Data\OperationFailed;
-use FlexCMS\Foundation\Observability\Data\OperationStarted;
+use Flex\Foundation\Observability\Data\OperationCompleted;
+use Flex\Foundation\Observability\Data\OperationFailed;
+use Flex\Foundation\Observability\Data\OperationStarted;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

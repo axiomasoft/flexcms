@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Internal;
+namespace Flex\Search\Internal;
 
 use Packman\Attributes\Internal;
 use Packman\Config\Data\SecretRef;

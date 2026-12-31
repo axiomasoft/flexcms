@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Security;
+namespace Flex\Dam\Security;
 
-use FlexCMS\Dam\Exceptions\MediaSecurityException;
+use Flex\Dam\Exceptions\MediaSecurityException;
 
 /**
  * Enforces K06 invariant: `ffi.enable=true` is STRICTLY forbidden in public php-fpm.

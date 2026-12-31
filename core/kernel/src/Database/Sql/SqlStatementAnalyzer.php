@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Kernel\Database\Sql;
+namespace Flex\Kernel\Database\Sql;
 
-use FlexCMS\Kernel\Database\DirectStateMutationException;
+use Flex\Kernel\Database\DirectStateMutationException;
 
 final class SqlStatementAnalyzer
 {

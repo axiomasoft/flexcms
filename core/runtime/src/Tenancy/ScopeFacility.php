@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Tenancy;
+namespace Flex\Runtime\Tenancy;
 
 use Closure;
-use FlexCMS\Outbox\DirtySet\RuntimePoisonedException;
-use FlexCMS\Runtime\ConnectionHygiene;
+use Flex\Outbox\DirtySet\RuntimePoisonedException;
+use Flex\Runtime\ConnectionHygiene;
 use Illuminate\Container\Container;
 use Tenant\Contracts\Runtime\Facility;
 use Tenant\Contracts\Runtime\FrameState;

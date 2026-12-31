@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Setup;
+namespace Flex\Setup;
 
-use FlexCMS\Foundation\Context\Data\AccountRef;
-use FlexCMS\Foundation\Context\Laravel\DatabaseScopeControl;
+use Flex\Foundation\Context\Data\AccountRef;
+use Flex\Foundation\Context\Laravel\DatabaseScopeControl;
 use Illuminate\Support\Facades\DB;
 
 final class ProvisionRoute

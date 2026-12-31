@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Bus;
+namespace Flex\Operations\Bus;
 
 use Closure;
-use FlexCMS\Kernel\Database\TransactionState;
-use FlexCMS\Operations\Exceptions\BusInTransactionException;
+use Flex\Kernel\Database\TransactionState;
+use Flex\Operations\Exceptions\BusInTransactionException;
 use Illuminate\Database\ConnectionInterface;
 
 /**

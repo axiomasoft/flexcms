@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Chat\Internal;
+namespace Flex\Chat\Internal;
 
 use Chatom\Spaces\Contracts\TenantContext;
 use Chatom\Spaces\Data\TenantKey;
-use FlexCMS\Foundation\Context\Contracts\TenancyManager;
+use Flex\Foundation\Context\Contracts\TenancyManager;
 use Packman\Attributes\Internal;
 
 /**
@@ -21,6 +21,6 @@ final readonly class CoreXTenantContextBridge implements TenantContext
     {
         $context = $this->tenancy->context();
 
-        return $context instanceof \FlexCMS\Foundation\Context\Data\TenantContext ? TenantKey::from($context->account->id) : null;
+        return $context instanceof \Flex\Foundation\Context\Data\TenantContext ? TenantKey::from($context->account->id) : null;
     }
 }

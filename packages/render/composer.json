@@ -12,17 +12,17 @@
     },
     "autoload": {
         "psr-4": {
-            "FlexCMS\\Render\\": "src/"
+            "Flex\\Render\\": "src/"
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "FlexCMS\\Render\\RenderServiceProvider"
+                "Flex\\Render\\RenderServiceProvider"
             ]
         },
         "packman": {
-            "module": "FlexCMS\\Render\\RenderModule"
+            "module": "Flex\\Render\\RenderModule"
         },
         "flexcms": {
             "layer": "cms"

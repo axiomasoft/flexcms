@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Contracts;
+namespace Flex\Outbox\Contracts;
 
-use FlexCMS\Wire\Client\WireReceipt;
+use Flex\Wire\Client\WireReceipt;
 
 /**
  * External transport abstraction for 3-phase remote custody intents and effects.

@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Audit\Data;
+namespace Flex\Foundation\Audit\Data;
 
 use DateTimeImmutable;
-use FlexCMS\Foundation\Audit\Enums\ActorType;
-use FlexCMS\Foundation\Context\Data\ImpersonationState;
-use FlexCMS\Foundation\Data\Data\JsonDocument;
-use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Audit\Enums\ActorType;
+use Flex\Foundation\Context\Data\ImpersonationState;
+use Flex\Foundation\Data\Data\JsonDocument;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
 use Packman\Attributes\Api;
 
 /**
  * One append-only audit record. Built by the caller (HasAuditLog trait or
- * FlexCMS\Foundation\Audit\Internal\AuditObserver) and handed to AuditLogger::record().
+ * Flex\Foundation\Audit\Internal\AuditObserver) and handed to AuditLogger::record().
  *
  * `occurredAt`/`workspaceId` are the event-time snapshot: the synchronous
  * path (QueuedAuditLogger::record) stamps them via withSnapshot() while the

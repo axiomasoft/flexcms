@@ -2,26 +2,26 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Laravel;
+namespace Flex\Tenancy\Laravel;
 
-use FlexCMS\Foundation\Audit\Contracts\SynchronousAuditWriter;
-use FlexCMS\Foundation\Context\Contracts\ImpersonationService;
-use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
-use FlexCMS\Tenancy\Account\Contracts\AccountRead;
-use FlexCMS\Tenancy\Authentication\Internal\Http\Controllers\LogoutController;
-use FlexCMS\Tenancy\Authentication\Internal\Http\Controllers\OidcLoginController;
-use FlexCMS\Tenancy\Authentication\Internal\Oidc\IdTokenVerifier;
-use FlexCMS\Tenancy\Authentication\Internal\Oidc\JwksKeySet;
-use FlexCMS\Tenancy\Authentication\Internal\Oidc\OidcClient;
-use FlexCMS\Tenancy\Authentication\Internal\Oidc\OidcDiscovery;
-use FlexCMS\Tenancy\Identity\Contracts\IdentitySyncer;
-use FlexCMS\Tenancy\Impersonation\Contracts\ImpersonationAuditSink;
-use FlexCMS\Tenancy\Impersonation\Contracts\ImpersonationGrantStore;
-use FlexCMS\Tenancy\Impersonation\Internal\DatabaseImpersonationGrantStore;
-use FlexCMS\Tenancy\Impersonation\Internal\DatabaseImpersonationService;
-use FlexCMS\Tenancy\Impersonation\Internal\DualImpersonationAuditSink;
-use FlexCMS\Tenancy\Laravel\Support\ImpersonationPolicy;
-use FlexCMS\Tenancy\Laravel\Support\TenancyOptions;
+use Flex\Foundation\Audit\Contracts\SynchronousAuditWriter;
+use Flex\Foundation\Context\Contracts\ImpersonationService;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Tenancy\Account\Contracts\AccountRead;
+use Flex\Tenancy\Authentication\Internal\Http\Controllers\LogoutController;
+use Flex\Tenancy\Authentication\Internal\Http\Controllers\OidcLoginController;
+use Flex\Tenancy\Authentication\Internal\Oidc\IdTokenVerifier;
+use Flex\Tenancy\Authentication\Internal\Oidc\JwksKeySet;
+use Flex\Tenancy\Authentication\Internal\Oidc\OidcClient;
+use Flex\Tenancy\Authentication\Internal\Oidc\OidcDiscovery;
+use Flex\Tenancy\Identity\Contracts\IdentitySyncer;
+use Flex\Tenancy\Impersonation\Contracts\ImpersonationAuditSink;
+use Flex\Tenancy\Impersonation\Contracts\ImpersonationGrantStore;
+use Flex\Tenancy\Impersonation\Internal\DatabaseImpersonationGrantStore;
+use Flex\Tenancy\Impersonation\Internal\DatabaseImpersonationService;
+use Flex\Tenancy\Impersonation\Internal\DualImpersonationAuditSink;
+use Flex\Tenancy\Laravel\Support\ImpersonationPolicy;
+use Flex\Tenancy\Laravel\Support\TenancyOptions;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Contracts\Events\Dispatcher;

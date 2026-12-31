@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Http;
+namespace Flex\Runtime\Http;
 
 use Closure;
-use FlexCMS\Runtime\Fpm\ChildHygienePoisonException;
-use FlexCMS\Runtime\Fpm\FpmChildHygieneGuard;
-use FlexCMS\Runtime\Tenancy\RecoveryGenerationFence;
+use Flex\Runtime\Fpm\ChildHygienePoisonException;
+use Flex\Runtime\Fpm\FpmChildHygieneGuard;
+use Flex\Runtime\Tenancy\RecoveryGenerationFence;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Contracts\Http\Kernel;

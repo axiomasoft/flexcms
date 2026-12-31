@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Scheduling\Contracts;
+namespace Flex\Foundation\Scheduling\Contracts;
 
-use FlexCMS\Foundation\Scheduling\Data\WakeupDelivery;
+use Flex\Foundation\Scheduling\Data\WakeupDelivery;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

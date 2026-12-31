@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Sdk\Entity;
+namespace Flex\Sdk\Entity;
 
-use FlexCMS\Sdk\ValueObjects\UuidV7;
+use Flex\Sdk\ValueObjects\UuidV7;
 use InvalidArgumentException;
 
 /**

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Sdk\Placements;
+namespace Flex\Sdk\Placements;
 
 /**
  * Unified platform shell UI slots (SDK contract) for native modules, verticals and federated sibling apps.

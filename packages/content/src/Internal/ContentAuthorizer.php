@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Internal;
+namespace Flex\Content\Internal;
 
-use FlexCMS\Access\Contracts\AccessChecker;
-use FlexCMS\Access\Enums\PrincipalKind;
-use FlexCMS\Access\GuestPrincipal;
-use FlexCMS\Access\Principal as AccessPrincipal;
-use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Access\Enums\PrincipalKind;
+use Flex\Access\GuestPrincipal;
+use Flex\Access\Principal as AccessPrincipal;
+use Flex\Content\Exceptions\ContentException;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Support\Facades\Auth;
 
 /**

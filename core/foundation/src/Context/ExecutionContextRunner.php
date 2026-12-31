@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Context;
+namespace Flex\Foundation\Context;
 
 use Closure;
-use FlexCMS\Foundation\Context\Exceptions\StaleEpochJobException;
+use Flex\Foundation\Context\Exceptions\StaleEpochJobException;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\DatabaseManager;

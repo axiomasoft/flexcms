@@ -2,35 +2,35 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Query\Internal;
+namespace Flex\Search\Query\Internal;
 
 use Closure;
-use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
-use FlexCMS\Foundation\Context\Contracts\WorkScopeRunner;
-use FlexCMS\Foundation\Data\Contracts\FieldUsePolicy;
-use FlexCMS\Foundation\Data\Contracts\FieldUseSnapshot;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\EntityHandle;
-use FlexCMS\Foundation\Data\Data\FieldSelection;
-use FlexCMS\Foundation\Data\Data\FieldUsePlan;
-use FlexCMS\Foundation\Data\Data\FieldUseRequest;
-use FlexCMS\Foundation\Data\Enums\FieldUse;
-use FlexCMS\Foundation\Data\Enums\FieldUsePlanKind;
-use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
-use FlexCMS\Search\Errors\Exceptions\IndexNotReady;
-use FlexCMS\Search\Errors\Exceptions\SearchFeatureUnavailable;
-use FlexCMS\Search\Errors\Exceptions\SearchMetadataDenied;
-use FlexCMS\Search\Index\Contracts\ActiveGenerations;
-use FlexCMS\Search\Index\Contracts\IndexDriver;
-use FlexCMS\Search\Index\Data\IndexTarget;
-use FlexCMS\Search\Projection\Contracts\SearchProjectionContributor;
-use FlexCMS\Search\Projection\Data\ProjectionContext;
-use FlexCMS\Search\Projection\Data\ProjectionFields;
-use FlexCMS\Search\Query\Contracts\CandidateDriver;
-use FlexCMS\Search\Query\Contracts\LiveCandidateDriver;
-use FlexCMS\Search\Query\Contracts\SearchMetadata;
-use FlexCMS\Search\Query\Data\DriverCapabilities;
-use FlexCMS\Search\Query\Data\SearchDescription;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Contracts\WorkScopeRunner;
+use Flex\Foundation\Data\Contracts\FieldUsePolicy;
+use Flex\Foundation\Data\Contracts\FieldUseSnapshot;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\FieldUsePlan;
+use Flex\Foundation\Data\Data\FieldUseRequest;
+use Flex\Foundation\Data\Enums\FieldUse;
+use Flex\Foundation\Data\Enums\FieldUsePlanKind;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Search\Errors\Exceptions\IndexNotReady;
+use Flex\Search\Errors\Exceptions\SearchFeatureUnavailable;
+use Flex\Search\Errors\Exceptions\SearchMetadataDenied;
+use Flex\Search\Index\Contracts\ActiveGenerations;
+use Flex\Search\Index\Contracts\IndexDriver;
+use Flex\Search\Index\Data\IndexTarget;
+use Flex\Search\Projection\Contracts\SearchProjectionContributor;
+use Flex\Search\Projection\Data\ProjectionContext;
+use Flex\Search\Projection\Data\ProjectionFields;
+use Flex\Search\Query\Contracts\CandidateDriver;
+use Flex\Search\Query\Contracts\LiveCandidateDriver;
+use Flex\Search\Query\Contracts\SearchMetadata;
+use Flex\Search\Query\Data\DriverCapabilities;
+use Flex\Search\Query\Data\SearchDescription;
 use Packman\Attributes\Internal;
 
 #[Internal]

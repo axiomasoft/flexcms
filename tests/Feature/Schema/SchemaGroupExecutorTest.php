@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Schema;
 
-use FlexCMS\Schema\Execution\CompareSchema;
-use FlexCMS\Schema\Execution\SchemaGroupExecutor;
-use FlexCMS\Schema\Execution\SchemaLockGuard;
+use Flex\Schema\Execution\CompareSchema;
+use Flex\Schema\Execution\SchemaGroupExecutor;
+use Flex\Schema\Execution\SchemaLockGuard;
 use Illuminate\Database\DatabaseManager;
 use Packman\Schema\Contracts\Migration\SchemaMigrator;
 use Packman\Schema\Contracts\Migration\SchemaSets;

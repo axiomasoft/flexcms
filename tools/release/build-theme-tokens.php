@@ -1,8 +1,8 @@
 <?php
 
 declare(strict_types=1);
-use FlexCMS\Release\LocalAutoload;
-use FlexCMS\Render\Themes\BuildTokens;
+use Flex\Release\LocalAutoload;
+use Flex\Render\Themes\BuildTokens;
 
 // Run from the selected profile's /app (vendor is read only).
 require getcwd().'/vendor/autoload.php';

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Contracts;
+namespace Flex\Tenancy\Contracts;
 
-use FlexCMS\Tenancy\Membership\Data\MembershipQuery;
-use FlexCMS\Tenancy\Membership\Data\MembershipSnapshot;
-use FlexCMS\Tenancy\Membership\Data\RevokeMembershipReceipt;
-use FlexCMS\Tenancy\Membership\Data\RevokeMembershipRequest;
+use Flex\Tenancy\Membership\Data\MembershipQuery;
+use Flex\Tenancy\Membership\Data\MembershipSnapshot;
+use Flex\Tenancy\Membership\Data\RevokeMembershipReceipt;
+use Flex\Tenancy\Membership\Data\RevokeMembershipRequest;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

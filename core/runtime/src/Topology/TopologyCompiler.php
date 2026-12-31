@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Topology;
+namespace Flex\Runtime\Topology;
 
-use FlexCMS\Runtime\Bootstrap\AppBootstrap;
-use FlexCMS\Runtime\Enums\RuntimeTopology;
-use FlexCMS\Sdk\Attributes\AllowInTransaction;
+use Flex\Runtime\Bootstrap\AppBootstrap;
+use Flex\Runtime\Enums\RuntimeTopology;
+use Flex\Sdk\Attributes\AllowInTransaction;
 use InvalidArgumentException;
 use ReflectionClass;
 use RuntimeException;

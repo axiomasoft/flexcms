@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Panels\Contracts;
+namespace Flex\Panels\Contracts;
 
-use FlexCMS\Panels\Data\SlotContext;
-use FlexCMS\Panels\Data\SlotState;
-use FlexCMS\Panels\Enums\SlotConsistency;
+use Flex\Panels\Data\SlotContext;
+use Flex\Panels\Data\SlotState;
+use Flex\Panels\Enums\SlotConsistency;
 
 /**
  * Lifecycle contract for form slot extensions (ADR-007, K09).

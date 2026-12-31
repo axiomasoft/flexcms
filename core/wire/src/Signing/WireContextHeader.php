@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Wire\Signing;
+namespace Flex\Wire\Signing;
 
-use FlexCMS\Kernel\Json\JcsCanonicalizer;
-use FlexCMS\Kernel\Json\JsonObject;
-use FlexCMS\Kernel\Json\StreamingJsonLexer;
-use FlexCMS\Wire\WireError;
+use Flex\Kernel\Json\JcsCanonicalizer;
+use Flex\Kernel\Json\JsonObject;
+use Flex\Kernel\Json\StreamingJsonLexer;
+use Flex\Wire\WireError;
 use JsonException;
 
 final readonly class WireContextHeader

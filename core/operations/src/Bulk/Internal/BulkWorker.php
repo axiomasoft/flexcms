@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Bulk\Internal;
+namespace Flex\Operations\Bulk\Internal;
 
 use Closure;
 use DateInterval;
-use FlexCMS\Foundation\Context\Data\OperationKey;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
-use FlexCMS\Operations\Bulk\Contracts\BulkExecutor;
-use FlexCMS\Operations\Bulk\Contracts\BulkOperationStore;
-use FlexCMS\Operations\Bulk\Data\BulkOperation;
-use FlexCMS\Operations\Bulk\Data\BulkStep;
-use FlexCMS\Operations\Bulk\Data\BulkStepResult;
-use FlexCMS\Operations\Bulk\Enums\BulkOperationStatus;
-use FlexCMS\Operations\Bulk\Enums\BulkStepStatus;
-use FlexCMS\Operations\Bulk\Laravel\BulkReferences;
-use FlexCMS\Operations\Errors\Enums\OperationsErrorCode;
-use FlexCMS\Operations\Errors\Exceptions\ApiError;
-use FlexCMS\Operations\Validation\Laravel\JsonCanonical;
+use Flex\Foundation\Context\Data\OperationKey;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Operations\Bulk\Contracts\BulkExecutor;
+use Flex\Operations\Bulk\Contracts\BulkOperationStore;
+use Flex\Operations\Bulk\Data\BulkOperation;
+use Flex\Operations\Bulk\Data\BulkStep;
+use Flex\Operations\Bulk\Data\BulkStepResult;
+use Flex\Operations\Bulk\Enums\BulkOperationStatus;
+use Flex\Operations\Bulk\Enums\BulkStepStatus;
+use Flex\Operations\Bulk\Laravel\BulkReferences;
+use Flex\Operations\Errors\Enums\OperationsErrorCode;
+use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Operations\Validation\Laravel\JsonCanonical;
 use Packman\Attributes\Internal;
 use Psr\Clock\ClockInterface;
 use Throwable;

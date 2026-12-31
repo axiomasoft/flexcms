@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Issuer;
 
-use FlexCMS\Bootstrapper\Setup;
-use FlexCMS\Release\LocalAutoload;
-use FlexCMS\Trust\Verify\CanonicalJson;
+use Flex\Bootstrapper\Setup;
+use Flex\Release\LocalAutoload;
+use Flex\Trust\Verify\CanonicalJson;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Tests\Support\Publisher\PublisherKeyring;
@@ -159,7 +159,7 @@ final class IssuerBoundaryTest extends TestCase
 declare(strict_types=1);
 $repoRoot = $argv[1];
 require_once $repoRoot.'/tools/release/LocalAutoload.php';
-\FlexCMS\Release\LocalAutoload::register($repoRoot);
+\Flex\Release\LocalAutoload::register($repoRoot);
 require_once $repoRoot.'/tests/Support/Publisher/PublisherKeyring.php';
 require_once $repoRoot.'/tests/Support/Publisher/PublisherStore.php';
 require_once $repoRoot.'/tests/Support/Publisher/ActivationEndpoint.php';

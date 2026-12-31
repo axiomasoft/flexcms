@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Panels\Clusters;
+namespace Flex\Panels\Clusters;
 
 use BackedEnum;
 use Filament\Clusters\Cluster;
 use Filament\Support\Icons\Heroicon;
-use FlexCMS\Panels\Registries\NavigationRegistry;
+use Flex\Panels\Registries\NavigationRegistry;
 
 final class DeveloperCluster extends Cluster
 {

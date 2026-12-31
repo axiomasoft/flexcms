@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Internal;
+namespace Flex\Operations\Internal;
 
-use FlexCMS\Operations\Laravel\ApiSchemaConnections;
+use Flex\Operations\Laravel\ApiSchemaConnections;
 use Packman\Attributes\Internal;
 use Packman\Schema\Contracts\Migration\SchemaSetProvider;
 use Packman\Schema\Data\Migration\SchemaSet;

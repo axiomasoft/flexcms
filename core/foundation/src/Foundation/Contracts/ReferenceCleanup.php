@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Foundation\Contracts;
+namespace Flex\Foundation\Foundation\Contracts;
 
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Foundation\Data\CleanupAction;
-use FlexCMS\Foundation\Foundation\Data\CleanupReceipt;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Foundation\Data\CleanupAction;
+use Flex\Foundation\Foundation\Data\CleanupReceipt;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Integration\Intl\Projection\Internal;
+namespace Flex\Search\Integration\Intl\Projection\Internal;
 
-use FlexCMS\Intl\Locale\Data\LocaleResolution;
-use FlexCMS\Intl\Translation\Contracts\TranslationReader;
-use FlexCMS\Intl\Translation\Data\LocalizedText;
+use Flex\Intl\Locale\Data\LocaleResolution;
+use Flex\Intl\Translation\Contracts\TranslationReader;
+use Flex\Intl\Translation\Data\LocalizedText;
 use Packman\Attributes\Internal;
 
 #[Internal]

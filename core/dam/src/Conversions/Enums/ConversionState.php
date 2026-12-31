@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Conversions\Enums;
+namespace Flex\Dam\Conversions\Enums;
 
 use Packman\Attributes\Api;
 

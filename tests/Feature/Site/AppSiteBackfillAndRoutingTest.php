@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Site;
 
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Site\Exceptions\MisdirectedHostException;
-use FlexCMS\Site\Http\ResolveSite;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Site\Exceptions\MisdirectedHostException;
+use Flex\Site\Http\ResolveSite;
 use Illuminate\Container\Container;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Events\Dispatcher;

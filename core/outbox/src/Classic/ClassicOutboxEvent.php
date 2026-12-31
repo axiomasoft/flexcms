@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Classic;
+namespace Flex\Outbox\Classic;
 
 /**
  * Immutable claimed row from `sys_outbox_events`.

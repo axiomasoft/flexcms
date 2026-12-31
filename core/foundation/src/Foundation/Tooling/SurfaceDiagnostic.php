@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Foundation\Tooling;
+namespace Flex\Foundation\Foundation\Tooling;
 
 use Packman\Attributes\Internal;
 

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Panels\Registries;
+namespace Flex\Panels\Registries;
 
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Panels\Contracts\ScopedSearchProvider;
-use FlexCMS\Panels\Data\SearchResultItem;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Panels\Contracts\ScopedSearchProvider;
+use Flex\Panels\Data\SearchResultItem;
 
 /**
  * Open registry of scope-agnostic search providers (K09, ADMIN-KIT-SPEC).

@@ -20,13 +20,13 @@
     },
     "autoload": {
         "psr-4": {
-            "FlexCMS\\AdminKit\\": "src/"
+            "Flex\\AdminKit\\": "src/"
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "FlexCMS\\AdminKit\\AdminKitServiceProvider"
+                "Flex\\AdminKit\\AdminKitServiceProvider"
             ]
         },
         "branch-alias": {

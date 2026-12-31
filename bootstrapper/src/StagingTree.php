@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Bootstrapper;
+namespace Flex\Bootstrapper;
 
-use FlexCMS\Bootstrapper\Data\VerifiedTree;
-use FlexCMS\Trust\Clients\Data\InstallLocation;
-use FlexCMS\Trust\Verify\CanonicalJson;
-use FlexCMS\Trust\Verify\Data\VerifiedArchive;
-use FlexCMS\Trust\Verify\Data\VerifiedManifest;
+use Flex\Bootstrapper\Data\VerifiedTree;
+use Flex\Trust\Clients\Data\InstallLocation;
+use Flex\Trust\Verify\CanonicalJson;
+use Flex\Trust\Verify\Data\VerifiedArchive;
+use Flex\Trust\Verify\Data\VerifiedManifest;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use ZipArchive;

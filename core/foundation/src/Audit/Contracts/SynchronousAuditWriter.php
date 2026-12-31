@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Audit\Contracts;
+namespace Flex\Foundation\Audit\Contracts;
 
-use FlexCMS\Foundation\Audit\Data\AuditEntry;
+use Flex\Foundation\Audit\Data\AuditEntry;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Notifications\Inbox\Data;
+namespace Flex\Notifications\Inbox\Data;
 
 use DateTimeImmutable;
-use FlexCMS\Notifications\Delivery\Data\RecipientReference;
+use Flex\Notifications\Delivery\Data\RecipientReference;
 use Packman\Attributes\Api;
 
 #[Api(since: '1.0')]

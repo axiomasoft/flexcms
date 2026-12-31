@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Laravel\Http\Middleware;
+namespace Flex\Tenancy\Laravel\Http\Middleware;
 
 use Closure;
-use FlexCMS\Foundation\Context\Contracts\ImpersonationService;
-use FlexCMS\Tenancy\Laravel\Support\StatusGatePolicy;
+use Flex\Foundation\Context\Contracts\ImpersonationService;
+use Flex\Tenancy\Laravel\Support\StatusGatePolicy;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Packman\Attributes\Spi;

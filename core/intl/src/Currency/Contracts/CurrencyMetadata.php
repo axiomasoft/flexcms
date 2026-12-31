@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Intl\Currency\Contracts;
+namespace Flex\Intl\Currency\Contracts;
 
-use FlexCMS\Intl\Currency\Data\CurrencyInfo;
+use Flex\Intl\Currency\Data\CurrencyInfo;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Wire\Client;
+namespace Flex\Wire\Client;
 
 use Closure;
 use CurlHandle;
 use CurlShareHandle;
 use CurlSharePersistentHandle;
-use FlexCMS\Wire\WireRequest;
-use FlexCMS\Wire\WireResponse;
+use Flex\Wire\WireRequest;
+use Flex\Wire\WireResponse;
 use LogicException;
 
 final class CurlWireTransport implements WireTransportInterface

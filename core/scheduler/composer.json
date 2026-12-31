@@ -17,25 +17,25 @@
     },
     "autoload": {
         "psr-4": {
-            "FlexCMS\\Scheduler\\": "src/"
+            "Flex\\Scheduler\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "FlexCMS\\Scheduler\\Tests\\": "tests/"
+            "Flex\\Scheduler\\Tests\\": "tests/"
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "FlexCMS\\Scheduler\\SchedulerServiceProvider"
+                "Flex\\Scheduler\\SchedulerServiceProvider"
             ]
         },
         "branch-alias": {
             "dev-main": "2.0.x-dev"
         },
         "packman": {
-            "module": "FlexCMS\\Scheduler\\SchedulerModule",
+            "module": "Flex\\Scheduler\\SchedulerModule",
             "schema-version": 1,
             "package-type": "capability",
             "stability": "stable",

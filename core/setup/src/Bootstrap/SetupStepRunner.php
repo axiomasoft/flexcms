@@ -2,35 +2,35 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Setup\Bootstrap;
+namespace Flex\Setup\Bootstrap;
 
 use DateTimeImmutable;
-use FlexCMS\Bootstrapper\BootstrapException;
-use FlexCMS\Bootstrapper\Data\EnvironmentReport;
-use FlexCMS\Bootstrapper\Data\SetupInput;
-use FlexCMS\Bootstrapper\Data\VerifiedTree;
-use FlexCMS\Bootstrapper\HttpTransport;
-use FlexCMS\Bootstrapper\Preflight;
-use FlexCMS\Bootstrapper\StagingTree;
-use FlexCMS\Trust\Clients\CatalogClient;
-use FlexCMS\Trust\Clients\Data\ActivationProof;
-use FlexCMS\Trust\Clients\Data\InstallLocation;
-use FlexCMS\Trust\Clients\Data\LocalState;
-use FlexCMS\Trust\Clients\Data\TemporaryTarget;
-use FlexCMS\Trust\Clients\DeliveryVerifier;
-use FlexCMS\Trust\Clients\LocalPolicy;
-use FlexCMS\Trust\Clients\PrivateState;
-use FlexCMS\Trust\Clients\SecretScrubber;
-use FlexCMS\Trust\Verify\CanonicalJson;
-use FlexCMS\Trust\Verify\Data\DeliveryRequest;
-use FlexCMS\Trust\Verify\Data\InstallationIdentity;
-use FlexCMS\Trust\Verify\Data\RequestedAction;
-use FlexCMS\Trust\Verify\Data\TrustRoots;
-use FlexCMS\Trust\Verify\Data\VerificationPurpose;
-use FlexCMS\Trust\Verify\Data\VerifiedReceipt;
-use FlexCMS\Trust\Verify\EnvelopeVerifier;
-use FlexCMS\Trust\Verify\ReleaseVerifier;
-use FlexCMS\Trust\Verify\TrustException;
+use Flex\Bootstrapper\BootstrapException;
+use Flex\Bootstrapper\Data\EnvironmentReport;
+use Flex\Bootstrapper\Data\SetupInput;
+use Flex\Bootstrapper\Data\VerifiedTree;
+use Flex\Bootstrapper\HttpTransport;
+use Flex\Bootstrapper\Preflight;
+use Flex\Bootstrapper\StagingTree;
+use Flex\Trust\Clients\CatalogClient;
+use Flex\Trust\Clients\Data\ActivationProof;
+use Flex\Trust\Clients\Data\InstallLocation;
+use Flex\Trust\Clients\Data\LocalState;
+use Flex\Trust\Clients\Data\TemporaryTarget;
+use Flex\Trust\Clients\DeliveryVerifier;
+use Flex\Trust\Clients\LocalPolicy;
+use Flex\Trust\Clients\PrivateState;
+use Flex\Trust\Clients\SecretScrubber;
+use Flex\Trust\Verify\CanonicalJson;
+use Flex\Trust\Verify\Data\DeliveryRequest;
+use Flex\Trust\Verify\Data\InstallationIdentity;
+use Flex\Trust\Verify\Data\RequestedAction;
+use Flex\Trust\Verify\Data\TrustRoots;
+use Flex\Trust\Verify\Data\VerificationPurpose;
+use Flex\Trust\Verify\Data\VerifiedReceipt;
+use Flex\Trust\Verify\EnvelopeVerifier;
+use Flex\Trust\Verify\ReleaseVerifier;
+use Flex\Trust\Verify\TrustException;
 
 /**
  * Executes Stage 0 installation steps: state initialization/resume verification,

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Setup\Contracts;
+namespace Flex\Setup\Contracts;
 
 /**
  * Read-only runtime context describing the verified host boot profile,

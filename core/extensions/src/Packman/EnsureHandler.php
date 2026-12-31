@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Extensions\Packman;
+namespace Flex\Extensions\Packman;
 
-use FlexCMS\Extensions\ClaimRequest;
-use FlexCMS\Extensions\Exceptions\ExtensionException;
-use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Extensions\ClaimRequest;
+use Flex\Extensions\Exceptions\ExtensionException;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 use Packman\Modules\Contracts\Lifecycle\ModuleActivationGate;

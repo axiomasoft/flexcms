@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use FlexCMS\Content\Documents\NodeKind;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Publication\Cache\LaravelPageCache;
-use FlexCMS\Publication\Data\ExpectedHead;
-use FlexCMS\Publication\Events\PublicationReleased;
-use FlexCMS\Publication\Events\WarmPublishedPage;
-use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Internal\ReleaseRows;
+use Flex\Content\Documents\NodeKind;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Publication\Cache\LaravelPageCache;
+use Flex\Publication\Data\ExpectedHead;
+use Flex\Publication\Events\PublicationReleased;
+use Flex\Publication\Events\WarmPublishedPage;
+use Flex\Publication\Exceptions\PublicationException;
+use Flex\Publication\Internal\ReleaseRows;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Repository as CacheRepository;
 use Illuminate\Database\Capsule\Manager as Capsule;

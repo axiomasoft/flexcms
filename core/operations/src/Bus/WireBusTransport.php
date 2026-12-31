@@ -2,28 +2,28 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Operations\Bus;
+namespace Flex\Operations\Bus;
 
 use Closure;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
-use FlexCMS\Kernel\Identifiers\UuidV7;
-use FlexCMS\Kernel\Scope\ScopeMode;
-use FlexCMS\Operations\Definition\Enums\OperationMode;
-use FlexCMS\Operations\Errors\Enums\OperationsErrorCode;
-use FlexCMS\Operations\Errors\Exceptions\ApiError;
-use FlexCMS\Operations\Invocation\Data\OperationInvocation;
-use FlexCMS\Operations\Invocation\Data\OperationResult;
-use FlexCMS\Wire\Client\WireClient;
-use FlexCMS\Wire\Client\WireDeadlineClass;
-use FlexCMS\Wire\Signing\WireContext;
-use FlexCMS\Wire\Signing\WireHeaderConfig;
-use FlexCMS\Wire\WireError;
-use FlexCMS\Wire\WireOperation;
-use FlexCMS\Wire\WireOutcome;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Kernel\Identifiers\UuidV7;
+use Flex\Kernel\Scope\ScopeMode;
+use Flex\Operations\Definition\Enums\OperationMode;
+use Flex\Operations\Errors\Enums\OperationsErrorCode;
+use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Operations\Invocation\Data\OperationInvocation;
+use Flex\Operations\Invocation\Data\OperationResult;
+use Flex\Wire\Client\WireClient;
+use Flex\Wire\Client\WireDeadlineClass;
+use Flex\Wire\Signing\WireContext;
+use Flex\Wire\Signing\WireHeaderConfig;
+use Flex\Wire\WireError;
+use Flex\Wire\WireOperation;
+use Flex\Wire\WireOutcome;
 
 /**
- * Cross-cell OperationBus transport backed by FlexCMS\Wire\Client\WireClient.
+ * Cross-cell OperationBus transport backed by Flex\Wire\Client\WireClient.
  * Uses `wire:<appSlug>` route keys (never UUIDs) and shares identical error semantics.
  */
 final readonly class WireBusTransport implements BusTransport

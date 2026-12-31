@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Context\Data;
+namespace Flex\Foundation\Context\Data;
 
-use FlexCMS\Foundation\Context\Exceptions\ScopeStale;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\ScopeIdentity;
+use Flex\Foundation\Context\Exceptions\ScopeStale;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\ScopeIdentity;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

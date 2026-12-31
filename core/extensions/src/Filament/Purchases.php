@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Extensions\Filament;
+namespace Flex\Extensions\Filament;
 
-use FlexCMS\Access\Contracts\AccessChecker;
-use FlexCMS\Extensions\Access;
-use FlexCMS\Extensions\Catalog;
-use FlexCMS\Extensions\Contracts\DisablePackageAction;
-use FlexCMS\Extensions\Contracts\PublicationHeadReader;
-use FlexCMS\Extensions\DisablePackage;
-use FlexCMS\Extensions\Exceptions\ExtensionException;
-use FlexCMS\Extensions\ExtensionsModule;
-use FlexCMS\Extensions\Internal\ExtensionScope;
-use FlexCMS\Extensions\RequestInstall;
-use FlexCMS\Foundation\Context\Contracts\Principal;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\System\Contracts\InstallationMarkerReader;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Extensions\Access;
+use Flex\Extensions\Catalog;
+use Flex\Extensions\Contracts\DisablePackageAction;
+use Flex\Extensions\Contracts\PublicationHeadReader;
+use Flex\Extensions\DisablePackage;
+use Flex\Extensions\Exceptions\ExtensionException;
+use Flex\Extensions\ExtensionsModule;
+use Flex\Extensions\Internal\ExtensionScope;
+use Flex\Extensions\RequestInstall;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\System\Contracts\InstallationMarkerReader;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;

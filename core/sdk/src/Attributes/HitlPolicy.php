@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Sdk\Attributes;
+namespace Flex\Sdk\Attributes;
 
 /**
  * Human-in-the-loop policy of an operation (`ConfirmationGate`, `CF-19`).

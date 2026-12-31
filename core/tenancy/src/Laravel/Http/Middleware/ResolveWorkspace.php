@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Laravel\Http\Middleware;
+namespace Flex\Tenancy\Laravel\Http\Middleware;
 
 use Closure;
-use FlexCMS\Foundation\Context\Contracts\TenancyManager;
-use FlexCMS\Tenancy\Laravel\Support\TenancyOptions;
-use FlexCMS\Tenancy\Workspace\Contracts\WorkspaceResolver;
-use FlexCMS\Tenancy\Workspace\Exceptions\NoDefaultWorkspaceException;
+use Flex\Foundation\Context\Contracts\TenancyManager;
+use Flex\Tenancy\Laravel\Support\TenancyOptions;
+use Flex\Tenancy\Workspace\Contracts\WorkspaceResolver;
+use Flex\Tenancy\Workspace\Exceptions\NoDefaultWorkspaceException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
@@ -24,7 +24,7 @@ use Packman\Attributes\SpiKind;
  * `->middleware(['tenant', 'tenancy.workspace'])` narrows AFTER `'tenant'`
  * has already proven the session belongs to this account. Every failure is
  * fail-closed 403: a pass-through would leave {@see
- * \FlexCMS\Tenancy\Laravel\Scopes\WorkspaceScope} unfiltered, showing every workspace
+ * \Flex\Tenancy\Laravel\Scopes\WorkspaceScope} unfiltered, showing every workspace
  * in the account.
  */
 #[Spi(kind: SpiKind::Call, since: '1.0')]

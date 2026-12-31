@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Intl\Currency\Data;
+namespace Flex\Intl\Currency\Data;
 
 use Packman\Attributes\Api;
 

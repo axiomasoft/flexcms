@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Core\Kernel;
 
-use FlexCMS\Kernel\Database\FlexTenantMigration;
-use FlexCMS\Kernel\Database\MigrationDownGuard;
-use FlexCMS\Kernel\Database\MigrationDownGuardConfig;
-use FlexCMS\Kernel\Database\RlsPolicyBuilder;
-use FlexCMS\Kernel\Database\UnsafeMigrationDownException;
+use Flex\Kernel\Database\FlexTenantMigration;
+use Flex\Kernel\Database\MigrationDownGuard;
+use Flex\Kernel\Database\MigrationDownGuardConfig;
+use Flex\Kernel\Database\RlsPolicyBuilder;
+use Flex\Kernel\Database\UnsafeMigrationDownException;
 use Illuminate\Container\Container;
 use Illuminate\Database\ConnectionInterface;
 use InvalidArgumentException;

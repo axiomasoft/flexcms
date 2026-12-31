@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Site\Data;
+namespace Flex\Site\Data;
 
 final readonly class BindingMatch
 {

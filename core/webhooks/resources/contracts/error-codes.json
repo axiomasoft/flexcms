@@ -4,7 +4,7 @@
     "codes": [
         {
             "package": "flexcms/webhooks",
-            "enum": "FlexCMS\\Webhooks\\Errors\\Enums\\WebhooksErrorCode",
+            "enum": "Flex\\Webhooks\\Errors\\Enums\\WebhooksErrorCode",
             "case": "UnknownMessageContract",
             "code": "webhooks.unknown_message_contract",
             "type": "urn:packman:problem:webhooks.unknown_message_contract",
@@ -15,7 +15,7 @@
         },
         {
             "package": "flexcms/webhooks",
-            "enum": "FlexCMS\\Webhooks\\Errors\\Enums\\WebhooksErrorCode",
+            "enum": "Flex\\Webhooks\\Errors\\Enums\\WebhooksErrorCode",
             "case": "UnknownMessageSchema",
             "code": "webhooks.unknown_message_schema",
             "type": "urn:packman:problem:webhooks.unknown_message_schema",
@@ -26,7 +26,7 @@
         },
         {
             "package": "flexcms/webhooks",
-            "enum": "FlexCMS\\Webhooks\\Errors\\Enums\\WebhooksErrorCode",
+            "enum": "Flex\\Webhooks\\Errors\\Enums\\WebhooksErrorCode",
             "case": "WebhookEgressDenied",
             "code": "webhooks.webhook_egress_denied",
             "type": "urn:packman:problem:webhooks.webhook_egress_denied",
@@ -37,7 +37,7 @@
         },
         {
             "package": "flexcms/webhooks",
-            "enum": "FlexCMS\\Webhooks\\Errors\\Enums\\WebhooksErrorCode",
+            "enum": "Flex\\Webhooks\\Errors\\Enums\\WebhooksErrorCode",
             "case": "WebhookEndpointChanged",
             "code": "webhooks.webhook_endpoint_changed",
             "type": "urn:packman:problem:webhooks.webhook_endpoint_changed",
@@ -48,7 +48,7 @@
         },
         {
             "package": "flexcms/webhooks",
-            "enum": "FlexCMS\\Webhooks\\Errors\\Enums\\WebhooksErrorCode",
+            "enum": "Flex\\Webhooks\\Errors\\Enums\\WebhooksErrorCode",
             "case": "WebhookPayloadTooLarge",
             "code": "webhooks.webhook_payload_too_large",
             "type": "urn:packman:problem:webhooks.webhook_payload_too_large",
@@ -59,7 +59,7 @@
         },
         {
             "package": "flexcms/webhooks",
-            "enum": "FlexCMS\\Webhooks\\Errors\\Enums\\WebhooksErrorCode",
+            "enum": "Flex\\Webhooks\\Errors\\Enums\\WebhooksErrorCode",
             "case": "WebhookReplayExpired",
             "code": "webhooks.webhook_replay_expired",
             "type": "urn:packman:problem:webhooks.webhook_replay_expired",
@@ -70,7 +70,7 @@
         },
         {
             "package": "flexcms/webhooks",
-            "enum": "FlexCMS\\Webhooks\\Errors\\Enums\\WebhooksErrorCode",
+            "enum": "Flex\\Webhooks\\Errors\\Enums\\WebhooksErrorCode",
             "case": "WebhookSecretDenied",
             "code": "webhooks.webhook_secret_denied",
             "type": "urn:packman:problem:webhooks.webhook_secret_denied",
@@ -81,7 +81,7 @@
         },
         {
             "package": "flexcms/webhooks",
-            "enum": "FlexCMS\\Webhooks\\Errors\\Enums\\WebhooksErrorCode",
+            "enum": "Flex\\Webhooks\\Errors\\Enums\\WebhooksErrorCode",
             "case": "WebhookSensitiveDenied",
             "code": "webhooks.webhook_sensitive_denied",
             "type": "urn:packman:problem:webhooks.webhook_sensitive_denied",
@@ -92,7 +92,7 @@
         },
         {
             "package": "flexcms/webhooks",
-            "enum": "FlexCMS\\Webhooks\\Errors\\Enums\\WebhooksErrorCode",
+            "enum": "Flex\\Webhooks\\Errors\\Enums\\WebhooksErrorCode",
             "case": "WebhookSubscriptionCap",
             "code": "webhooks.webhook_subscription_cap",
             "type": "urn:packman:problem:webhooks.webhook_subscription_cap",

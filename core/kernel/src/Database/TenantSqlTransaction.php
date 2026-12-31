@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Kernel\Database;
+namespace Flex\Kernel\Database;
 
-use FlexCMS\Kernel\Scope\ScopeContext;
+use Flex\Kernel\Scope\ScopeContext;
 use Illuminate\Database\ConnectionInterface;
 use InvalidArgumentException;
 use PDO;

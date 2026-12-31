@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\ImportExport\Internal\Export;
+namespace Flex\ImportExport\Internal\Export;
 
-use FlexCMS\ImportExport\Data\CanonicalRecord;
-use FlexCMS\ImportExport\Exceptions\ExportUnavailable;
+use Flex\ImportExport\Data\CanonicalRecord;
+use Flex\ImportExport\Exceptions\ExportUnavailable;
 use Packman\Attributes\Internal;
 
 #[Internal]

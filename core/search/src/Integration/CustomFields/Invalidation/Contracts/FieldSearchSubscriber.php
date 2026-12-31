@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Integration\CustomFields\Invalidation\Contracts;
+namespace Flex\Search\Integration\CustomFields\Invalidation\Contracts;
 
-use FlexCMS\Foundation\Messaging\Enums\BrokerReceipt;
+use Flex\Foundation\Messaging\Enums\BrokerReceipt;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

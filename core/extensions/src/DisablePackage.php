@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Extensions;
+namespace Flex\Extensions;
 
-use FlexCMS\Extensions\Contracts\DisablePackageAction;
-use FlexCMS\Extensions\Exceptions\ExtensionException;
+use Flex\Extensions\Contracts\DisablePackageAction;
+use Flex\Extensions\Exceptions\ExtensionException;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 

@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Integration\Intl;
+namespace Flex\Search\Integration\Intl;
 
-use FlexCMS\Intl\Locale\Contracts\LocaleValidation;
-use FlexCMS\Search\Integration\Intl\Contracts\LocalizedSearchValues;
-use FlexCMS\Search\Integration\Intl\Contracts\SavedViewLabelReader;
-use FlexCMS\Search\Integration\Intl\Internal\SearchIntlOptions;
-use FlexCMS\Search\Integration\Intl\Internal\SqlSavedViewLabelReader;
-use FlexCMS\Search\Integration\Intl\Projection\Internal\LocalizedFieldContributor;
-use FlexCMS\Search\Integration\Intl\Projection\Internal\LocalizedFieldProjector;
-use FlexCMS\Search\Projection\Contracts\SearchProjectionContributor;
+use Flex\Intl\Locale\Contracts\LocaleValidation;
+use Flex\Search\Integration\Intl\Contracts\LocalizedSearchValues;
+use Flex\Search\Integration\Intl\Contracts\SavedViewLabelReader;
+use Flex\Search\Integration\Intl\Internal\SearchIntlOptions;
+use Flex\Search\Integration\Intl\Internal\SqlSavedViewLabelReader;
+use Flex\Search\Integration\Intl\Projection\Internal\LocalizedFieldContributor;
+use Flex\Search\Integration\Intl\Projection\Internal\LocalizedFieldProjector;
+use Flex\Search\Projection\Contracts\SearchProjectionContributor;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;

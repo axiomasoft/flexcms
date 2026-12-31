@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Messaging\Internal;
+namespace Flex\Foundation\Messaging\Internal;
 
 use Closure;
-use FlexCMS\Foundation\Messaging\Contracts\TraceContextBridge;
-use FlexCMS\Foundation\Observability\Contracts\TracePropagation as OpenTelemetryBridge;
-use FlexCMS\Foundation\Observability\Data\OperationContext;
+use Flex\Foundation\Messaging\Contracts\TraceContextBridge;
+use Flex\Foundation\Observability\Contracts\TracePropagation as OpenTelemetryBridge;
+use Flex\Foundation\Observability\Data\OperationContext;
 use Packman\Attributes\Internal;
 
 /**

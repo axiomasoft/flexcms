@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Values\Events;
+namespace Flex\CustomFields\Values\Events;
 
 use DateTimeImmutable;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\RecordRef;
-use FlexCMS\Foundation\Messaging\Data\MessageEnvelope;
-use FlexCMS\Foundation\Messaging\Data\MessagePayload;
-use FlexCMS\Foundation\Messaging\Enums\PiiClass;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Messaging\Data\MessageEnvelope;
+use Flex\Foundation\Messaging\Data\MessagePayload;
+use Flex\Foundation\Messaging\Enums\PiiClass;
 use Packman\Attributes\Api;
 
 #[Api(since: '2.0.0')]

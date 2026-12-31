@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Membership\Data;
+namespace Flex\Tenancy\Membership\Data;
 
 use DateTimeImmutable;
-use FlexCMS\Tenancy\Membership\Enums\MembershipState;
-use FlexCMS\Tenancy\Membership\Exceptions\CentralProtocolViolation;
-use FlexCMS\Tenancy\Membership\Internal\Transport\CentralValue;
+use Flex\Tenancy\Membership\Enums\MembershipState;
+use Flex\Tenancy\Membership\Exceptions\CentralProtocolViolation;
+use Flex\Tenancy\Membership\Internal\Transport\CentralValue;
 use Packman\Attributes\Api;
 
 #[Api(since: '1.0')]

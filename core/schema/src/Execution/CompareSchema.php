@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Schema\Execution;
+namespace Flex\Schema\Execution;
 
-use FlexCMS\Schema\Data\SchemaCatalogSnapshot;
-use FlexCMS\Schema\Data\SchemaDiff;
-use FlexCMS\Schema\Data\SchemaPlan;
-use FlexCMS\Schema\Exceptions\SchemaSplitConnectionException;
-use FlexCMS\Schema\Introspection\CatalogSnapshotDiffer;
-use FlexCMS\Schema\Introspection\PgCatalogIntrospector;
+use Flex\Schema\Data\SchemaCatalogSnapshot;
+use Flex\Schema\Data\SchemaDiff;
+use Flex\Schema\Data\SchemaPlan;
+use Flex\Schema\Exceptions\SchemaSplitConnectionException;
+use Flex\Schema\Introspection\CatalogSnapshotDiffer;
+use Flex\Schema\Introspection\PgCatalogIntrospector;
 use Illuminate\Database\DatabaseManager;
 use Packman\Schema\Contracts\Migration\SchemaMigrator;
 use Packman\Schema\Enums\SchemaScope;

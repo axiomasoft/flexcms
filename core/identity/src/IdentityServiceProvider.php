@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Identity;
+namespace Flex\Identity;
 
-use FlexCMS\Identity\Http\StaffPanelRequestGuard;
-use FlexCMS\Identity\Models\Customer;
-use FlexCMS\Identity\Models\StaffUser;
-use FlexCMS\Panels\Contracts\PanelRequestGuard;
+use Flex\Identity\Http\StaffPanelRequestGuard;
+use Flex\Identity\Models\Customer;
+use Flex\Identity\Models\StaffUser;
+use Flex\Panels\Contracts\PanelRequestGuard;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;

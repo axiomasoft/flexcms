@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Laravel\Http\Middleware;
+namespace Flex\Tenancy\Laravel\Http\Middleware;
 
 use Carbon\CarbonImmutable;
 use Closure;
-use FlexCMS\Foundation\Context\Contracts\ImpersonationService;
-use FlexCMS\Tenancy\Laravel\Support\TenancyOptions;
+use Flex\Foundation\Context\Contracts\ImpersonationService;
+use Flex\Tenancy\Laravel\Support\TenancyOptions;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;

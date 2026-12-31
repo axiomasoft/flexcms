@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Extensions;
+namespace Flex\Extensions;
 
-use FlexCMS\Extensions\Exceptions\ExtensionException;
-use FlexCMS\System\Release\WriteBarrier;
+use Flex\Extensions\Exceptions\ExtensionException;
+use Flex\System\Release\WriteBarrier;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Extensions\Internal;
+namespace Flex\Extensions\Internal;
 
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ExecutionContext;
 
 /**
  * Pure scope normalizer bridging CoreX ExecutionContext, FlexCMS SiteRef,

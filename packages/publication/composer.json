@@ -24,7 +24,7 @@
     },
     "autoload": {
         "psr-4": {
-            "FlexCMS\\Publication\\": "src/"
+            "Flex\\Publication\\": "src/"
         }
     },
     "autoload-dev": {
@@ -35,11 +35,11 @@
     "extra": {
         "laravel": {
             "providers": [
-                "FlexCMS\\Publication\\PublicationServiceProvider"
+                "Flex\\Publication\\PublicationServiceProvider"
             ]
         },
         "packman": {
-            "module": "FlexCMS\\Publication\\PublicationModule"
+            "module": "Flex\\Publication\\PublicationModule"
         },
         "flexcms": {
             "layer": "cms"

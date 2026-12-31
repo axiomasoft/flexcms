@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Consumer;
+namespace Flex\Outbox\Consumer;
 
 use Closure;
-use FlexCMS\Outbox\Contracts\ConsumedDelivery;
-use FlexCMS\Outbox\Support\ErrorRedactor;
-use FlexCMS\Wire\WireError;
+use Flex\Outbox\Contracts\ConsumedDelivery;
+use Flex\Outbox\Support\ErrorRedactor;
+use Flex\Wire\WireError;
 use Illuminate\Database\ConnectionInterface;
 use stdClass;
 use Throwable;

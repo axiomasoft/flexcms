@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\CustomFields\Internal;
+namespace Flex\CustomFields\Internal;
 
-use FlexCMS\CustomFields\Schemas\Events\FieldSchemaChanged;
-use FlexCMS\CustomFields\Schemas\Events\FieldSchemaChangeRequested;
-use FlexCMS\CustomFields\Values\Events\FieldValuesChanged;
-use FlexCMS\Foundation\Messaging\Data\MessageContract;
-use FlexCMS\Foundation\Messaging\Enums\MessageClass;
-use FlexCMS\Foundation\Messaging\Enums\PiiClass;
+use Flex\CustomFields\Schemas\Events\FieldSchemaChanged;
+use Flex\CustomFields\Schemas\Events\FieldSchemaChangeRequested;
+use Flex\CustomFields\Values\Events\FieldValuesChanged;
+use Flex\Foundation\Messaging\Data\MessageContract;
+use Flex\Foundation\Messaging\Enums\MessageClass;
+use Flex\Foundation\Messaging\Enums\PiiClass;
 use Packman\Attributes\Internal;
 
 #[Internal]

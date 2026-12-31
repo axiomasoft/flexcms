@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Setup;
+namespace Flex\Setup;
 
-use FlexCMS\Setup\Contracts\InstallationStore;
-use FlexCMS\Trust\TrustReceiptStore;
+use Flex\Setup\Contracts\InstallationStore;
+use Flex\Trust\TrustReceiptStore;
 use Illuminate\Support\Facades\DB;
 
 final class InstallationMarker

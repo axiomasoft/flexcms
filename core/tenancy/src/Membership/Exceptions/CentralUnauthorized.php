@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Membership\Exceptions;
+namespace Flex\Tenancy\Membership\Exceptions;
 
 use DomainException;
-use FlexCMS\Tenancy\Errors\Enums\TenancyErrorCode;
+use Flex\Tenancy\Errors\Enums\TenancyErrorCode;
 use Packman\Attributes\Api;
 use Packman\Errors\Contracts\DescribesError;
 use Packman\Errors\Data\ErrorDescriptor;

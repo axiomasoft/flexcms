@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Internal;
+namespace Flex\Dam\Internal;
 
 use Closure;
-use FlexCMS\Dam\Data\MediaContext;
-use FlexCMS\Dam\Exceptions\MediaOperationConflict;
-use FlexCMS\Foundation\Context\Contracts\DataScopeFactory;
-use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Dam\Data\MediaContext;
+use Flex\Dam\Exceptions\MediaOperationConflict;
+use Flex\Foundation\Context\Contracts\DataScopeFactory;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\DatabaseManager;
 use Packman\Attributes\Internal;

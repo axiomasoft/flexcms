@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Projection\Contracts;
+namespace Flex\Search\Projection\Contracts;
 
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\EntityHandle;
-use FlexCMS\Foundation\Data\Data\RecordRef;
-use FlexCMS\Search\Projection\Data\RecordBatch;
-use FlexCMS\Search\Projection\Data\RecordRefs;
-use FlexCMS\Search\Projection\Data\SourceRecords;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Search\Projection\Data\RecordBatch;
+use Flex\Search\Projection\Data\RecordRefs;
+use Flex\Search\Projection\Data\SourceRecords;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

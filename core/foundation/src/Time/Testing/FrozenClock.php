@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Time\Testing;
+namespace Flex\Foundation\Time\Testing;
 
 use DateInterval;
 use DateTimeImmutable;

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Integration\Intl\Contracts;
+namespace Flex\Search\Integration\Intl\Contracts;
 
-use FlexCMS\Foundation\Data\Data\RecordRef;
-use FlexCMS\Intl\Locale\Data\LocaleResolution;
-use FlexCMS\Intl\Translation\Data\LocalizedText;
-use FlexCMS\Search\Integration\Intl\Projection\Data\LocalizedFieldBinding;
-use FlexCMS\Search\Projection\Data\ProjectionContext;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Intl\Locale\Data\LocaleResolution;
+use Flex\Intl\Translation\Data\LocalizedText;
+use Flex\Search\Integration\Intl\Projection\Data\LocalizedFieldBinding;
+use Flex\Search\Projection\Data\ProjectionContext;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

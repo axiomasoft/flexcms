@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Modules\Contracts;
+namespace Flex\Foundation\Modules\Contracts;
 
 /**
  * Declares HTTP routes validated by ConflictDetector using Uri\Rfc3986\Uri.

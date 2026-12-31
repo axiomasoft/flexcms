@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Access\Exceptions;
+namespace Flex\Access\Exceptions;
 
-use FlexCMS\Access\Errors\Enums\AccessErrorCode;
+use Flex\Access\Errors\Enums\AccessErrorCode;
 use Packman\Attributes\Api;
 use Packman\Errors\Data\ErrorDescriptor;
 use Packman\Errors\Enums\ErrorCategory;

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Chat;
 
-use FlexCMS\Chat\Blocks\ChatWidget\Definition as ChatWidgetDefinition;
-use FlexCMS\Chat\ChatModule;
-use FlexCMS\Chat\SchemaSets;
+use Flex\Chat\Blocks\ChatWidget\Definition as ChatWidgetDefinition;
+use Flex\Chat\ChatModule;
+use Flex\Chat\SchemaSets;
 use Packman\Modules\Data\Entities\Entity;
 use Packman\Schema\Enums\SchemaLifecycle;
 use Packman\Schema\Enums\SchemaScope;
@@ -69,9 +69,9 @@ final class ChatModuleBoundaryTest extends TestCase
             'Commerz\\',
             'FlexChat\\',
             'Studio\\Pickup',
-            'FlexCMS\\Foundation\\Chat\\',
-            'FlexCMS\\Sites\\',
-            'use FlexCMS\\Site\\',
+            'Flex\\Foundation\\Chat\\',
+            'Flex\\Sites\\',
+            'use Flex\\Site\\',
             'SiteChatChannelService',
         ];
 

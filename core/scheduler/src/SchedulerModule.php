@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Scheduler;
+namespace Flex\Scheduler;
 
-use FlexCMS\Scheduler\Internal\SchedulerSchemaSets;
+use Flex\Scheduler\Internal\SchedulerSchemaSets;
 use Override;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

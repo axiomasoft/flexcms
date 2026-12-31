@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Blueprints\Compiler;
+namespace Flex\Content\Blueprints\Compiler;
 
-use FlexCMS\Content\Blueprints\Exceptions\SchemaCompileException;
-use FlexCMS\Content\Blueprints\Field;
-use FlexCMS\Content\Blueprints\TypeDefinition;
+use Flex\Content\Blueprints\Exceptions\SchemaCompileException;
+use Flex\Content\Blueprints\Field;
+use Flex\Content\Blueprints\TypeDefinition;
 
 /**
  * Imports a Filament studio-mode FormProposal into a verifiable PHP unified diff and updated TypeDefinition,

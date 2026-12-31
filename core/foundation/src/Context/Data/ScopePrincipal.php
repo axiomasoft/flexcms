@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Context\Data;
+namespace Flex\Foundation\Context\Data;
 
-use FlexCMS\Foundation\Data\Data\ScopeIdentity;
+use Flex\Foundation\Data\Data\ScopeIdentity;
 use Packman\Attributes\Api;
 
 #[Api(since: '2.0.0')]

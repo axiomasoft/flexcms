@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Errors\Laravel;
+namespace Flex\Foundation\Errors\Laravel;
 
 use Illuminate\Config\Repository;
 use Illuminate\Container\Container;

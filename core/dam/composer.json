@@ -28,25 +28,25 @@
     },
     "autoload": {
         "psr-4": {
-            "FlexCMS\\Dam\\": "src/"
+            "Flex\\Dam\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "FlexCMS\\Dam\\Tests\\": "tests/"
+            "Flex\\Dam\\Tests\\": "tests/"
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "FlexCMS\\Dam\\MediaServiceProvider"
+                "Flex\\Dam\\MediaServiceProvider"
             ]
         },
         "branch-alias": {
             "dev-main": "2.0.x-dev"
         },
         "packman": {
-            "module": "FlexCMS\\Dam\\MediaModule",
+            "module": "Flex\\Dam\\MediaModule",
             "schema-version": 1,
             "package-type": "capability",
             "stability": "stable",

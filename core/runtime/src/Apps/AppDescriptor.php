@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Runtime\Apps;
+namespace Flex\Runtime\Apps;
 
 use InvalidArgumentException;
 use Tenant\Enums\IsolationMode;

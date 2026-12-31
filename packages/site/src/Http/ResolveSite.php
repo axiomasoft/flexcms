@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Site\Http;
+namespace Flex\Site\Http;
 
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Site\Data\BindingMatch;
-use FlexCMS\Site\Exceptions\MisdirectedHostException;
-use FlexCMS\Site\Models\Site;
-use FlexCMS\Site\Models\SiteBinding;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Site\Data\BindingMatch;
+use Flex\Site\Exceptions\MisdirectedHostException;
+use Flex\Site\Models\Site;
+use Flex\Site\Models\SiteBinding;
 use Illuminate\Database\DatabaseManager;
 
 /**

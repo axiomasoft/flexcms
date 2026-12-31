@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Extensions\Console;
+namespace Flex\Extensions\Console;
 
-use FlexCMS\Extensions\ApplyPackage;
-use FlexCMS\Extensions\ClaimRequest;
-use FlexCMS\Extensions\Exceptions\ExtensionException;
-use FlexCMS\System\Release\ReleaseException;
-use FlexCMS\System\Release\WriteBarrier;
+use Flex\Extensions\ApplyPackage;
+use Flex\Extensions\ClaimRequest;
+use Flex\Extensions\Exceptions\ExtensionException;
+use Flex\System\Release\ReleaseException;
+use Flex\System\Release\WriteBarrier;
 use Illuminate\Console\Command;
 use Throwable;
 

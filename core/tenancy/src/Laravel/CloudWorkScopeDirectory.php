@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Laravel;
+namespace Flex\Tenancy\Laravel;
 
-use FlexCMS\Foundation\Context\Contracts\WorkScopeDirectory;
-use FlexCMS\Foundation\Context\Data\AccountRef;
-use FlexCMS\Foundation\Context\Data\WorkspaceRef;
-use FlexCMS\Foundation\Context\Exceptions\ScopeContextMismatch;
-use FlexCMS\Tenancy\Account\Contracts\AccountRead;
-use FlexCMS\Tenancy\Laravel\Support\TenancyOptions;
-use FlexCMS\Tenancy\Workspace\Internal\Models\Workspace;
+use Flex\Foundation\Context\Contracts\WorkScopeDirectory;
+use Flex\Foundation\Context\Data\AccountRef;
+use Flex\Foundation\Context\Data\WorkspaceRef;
+use Flex\Foundation\Context\Exceptions\ScopeContextMismatch;
+use Flex\Tenancy\Account\Contracts\AccountRead;
+use Flex\Tenancy\Laravel\Support\TenancyOptions;
+use Flex\Tenancy\Workspace\Internal\Models\Workspace;
 use Packman\Attributes\Internal;
 
 #[Internal]

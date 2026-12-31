@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Internal\Index;
+namespace Flex\Search\Internal\Index;
 
 use DateTimeImmutable;
-use FlexCMS\Foundation\Context\Contracts\ProviderEffectLedger;
-use FlexCMS\Foundation\Context\Contracts\ProviderEffectRecovery;
-use FlexCMS\Foundation\Context\Contracts\ProviderReceiptProjector;
-use FlexCMS\Foundation\Context\Data\ProviderEffectStatus;
-use FlexCMS\Foundation\Context\Data\ProviderObservation;
-use FlexCMS\Foundation\Context\Enums\ProviderObservationKind;
-use FlexCMS\Foundation\Data\Data\EntityHandle;
-use FlexCMS\Search\Index\Contracts\IndexDriver;
-use FlexCMS\Search\Index\Data\IndexReceipt;
-use FlexCMS\Search\Index\Enums\IndexOutcome;
-use FlexCMS\Search\Internal\Value;
+use Flex\Foundation\Context\Contracts\ProviderEffectLedger;
+use Flex\Foundation\Context\Contracts\ProviderEffectRecovery;
+use Flex\Foundation\Context\Contracts\ProviderReceiptProjector;
+use Flex\Foundation\Context\Data\ProviderEffectStatus;
+use Flex\Foundation\Context\Data\ProviderObservation;
+use Flex\Foundation\Context\Enums\ProviderObservationKind;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Search\Index\Contracts\IndexDriver;
+use Flex\Search\Index\Data\IndexReceipt;
+use Flex\Search\Index\Enums\IndexOutcome;
+use Flex\Search\Internal\Value;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\DatabaseManager;

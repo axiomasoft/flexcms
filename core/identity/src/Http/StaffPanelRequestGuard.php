@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Identity\Http;
+namespace Flex\Identity\Http;
 
-use FlexCMS\Identity\Models\StaffUser;
-use FlexCMS\Panels\Contracts\PanelRequestGuard;
+use Flex\Identity\Models\StaffUser;
+use Flex\Panels\Contracts\PanelRequestGuard;
 use Illuminate\Http\Request;
 
 final readonly class StaffPanelRequestGuard implements PanelRequestGuard

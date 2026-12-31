@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Settings\Laravel;
+namespace Flex\Foundation\Settings\Laravel;
 
-use FlexCMS\Foundation\Config\Data\CoreOptions;
-use FlexCMS\Foundation\Settings\CascadeSettingsStore;
-use FlexCMS\Foundation\Settings\Contracts\SettingsRepository;
-use FlexCMS\Foundation\Settings\Internal\NullSettingDefaultsProvider;
-use FlexCMS\Foundation\Settings\SettingsSchemaRegistry;
-use FlexCMS\Foundation\Settings\SettingsSecretCipher;
+use Flex\Foundation\Config\Data\CoreOptions;
+use Flex\Foundation\Settings\CascadeSettingsStore;
+use Flex\Foundation\Settings\Contracts\SettingsRepository;
+use Flex\Foundation\Settings\Internal\NullSettingDefaultsProvider;
+use Flex\Foundation\Settings\SettingsSchemaRegistry;
+use Flex\Foundation\Settings\SettingsSecretCipher;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;

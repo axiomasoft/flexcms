@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Outbox\Classic;
+namespace Flex\Outbox\Classic;
 
 use Closure;
 use DateTimeZone;
-use FlexCMS\Kernel\Database\TransactionState;
-use FlexCMS\Kernel\Events\EventEnvelope;
-use FlexCMS\Kernel\Json\JcsCanonicalizer;
-use FlexCMS\Kernel\Json\JcsDigest;
-use FlexCMS\Outbox\Consumer\EqualJitterBackoff;
-use FlexCMS\Outbox\Contracts\EventPublisherInterface;
-use FlexCMS\Outbox\Contracts\OutboxPublishReceipt;
-use FlexCMS\Outbox\Schema\OutboxSchemaConfig;
-use FlexCMS\Outbox\Writer\OutboxEnvelopeMismatchException;
-use FlexCMS\Outbox\Writer\OutboxTransactionRequiredException;
+use Flex\Kernel\Database\TransactionState;
+use Flex\Kernel\Events\EventEnvelope;
+use Flex\Kernel\Json\JcsCanonicalizer;
+use Flex\Kernel\Json\JcsDigest;
+use Flex\Outbox\Consumer\EqualJitterBackoff;
+use Flex\Outbox\Contracts\EventPublisherInterface;
+use Flex\Outbox\Contracts\OutboxPublishReceipt;
+use Flex\Outbox\Schema\OutboxSchemaConfig;
+use Flex\Outbox\Writer\OutboxEnvelopeMismatchException;
+use Flex\Outbox\Writer\OutboxTransactionRequiredException;
 use Illuminate\Database\ConnectionInterface;
 use InvalidArgumentException;
 use LogicException;

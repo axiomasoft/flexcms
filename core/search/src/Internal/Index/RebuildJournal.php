@@ -2,25 +2,25 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Internal\Index;
+namespace Flex\Search\Internal\Index;
 
 use Closure;
 use DateTimeImmutable;
-use FlexCMS\Foundation\Context\Data\OperationKey;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\EntityHandle;
-use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
-use FlexCMS\Search\Index\Contracts\IndexDriver;
-use FlexCMS\Search\Index\Data\IndexTarget;
-use FlexCMS\Search\Internal\Value;
-use FlexCMS\Search\Rebuild\Contracts\RebuildWorker;
-use FlexCMS\Search\Rebuild\Contracts\SearchRebuilds;
-use FlexCMS\Search\Rebuild\Data\GenerationRef;
-use FlexCMS\Search\Rebuild\Data\RebuildInput;
-use FlexCMS\Search\Rebuild\Data\RebuildPlan;
-use FlexCMS\Search\Rebuild\Data\RebuildPlanRef;
-use FlexCMS\Search\Rebuild\Data\RebuildRef;
-use FlexCMS\Search\Rebuild\Data\RebuildStatus;
+use Flex\Foundation\Context\Data\OperationKey;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Search\Index\Contracts\IndexDriver;
+use Flex\Search\Index\Data\IndexTarget;
+use Flex\Search\Internal\Value;
+use Flex\Search\Rebuild\Contracts\RebuildWorker;
+use Flex\Search\Rebuild\Contracts\SearchRebuilds;
+use Flex\Search\Rebuild\Data\GenerationRef;
+use Flex\Search\Rebuild\Data\RebuildInput;
+use Flex\Search\Rebuild\Data\RebuildPlan;
+use Flex\Search\Rebuild\Data\RebuildPlanRef;
+use Flex\Search\Rebuild\Data\RebuildRef;
+use Flex\Search\Rebuild\Data\RebuildStatus;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Str;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Chat\Contracts;
+namespace Flex\Chat\Contracts;
 
 use Chatom\Actors\Data\ActorRef;
 use Chatom\Channels\Data\ChannelId;

@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Core;
 
-use FlexCMS\Foundation\Context\ContextCacheKey;
-use FlexCMS\Foundation\Context\ContextStateHolder;
-use FlexCMS\Foundation\Context\Exceptions\StaleEpochJobException;
-use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Foundation\Context\ExecutionContextRunner;
-use FlexCMS\Foundation\Context\ScopeDimension;
-use FlexCMS\Foundation\Context\UnboundContext;
+use Flex\Foundation\Context\ContextCacheKey;
+use Flex\Foundation\Context\ContextStateHolder;
+use Flex\Foundation\Context\Exceptions\StaleEpochJobException;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ExecutionContextRunner;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Foundation\Context\UnboundContext;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Foundation\Application;

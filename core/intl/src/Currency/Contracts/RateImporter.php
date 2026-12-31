@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Intl\Currency\Contracts;
+namespace Flex\Intl\Currency\Contracts;
 
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Data\WriteToken;
-use FlexCMS\Intl\Currency\Data\RateBatch;
-use FlexCMS\Intl\Currency\Data\RateImportReceipt;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\WriteToken;
+use Flex\Intl\Currency\Data\RateBatch;
+use Flex\Intl\Currency\Data\RateImportReceipt;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

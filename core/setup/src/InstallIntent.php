@@ -2,28 +2,28 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Setup;
+namespace Flex\Setup;
 
-use FlexCMS\Bootstrapper\Data\DatabaseConnectionSpec;
-use FlexCMS\Bootstrapper\Data\SetupInput;
-use FlexCMS\Bootstrapper\StagingTree;
-use FlexCMS\Setup\Bootstrap\SharedConfiguration;
-use FlexCMS\Setup\InstallFailure as Guard;
-use FlexCMS\Trust\Clients\ApplyReceipt;
-use FlexCMS\Trust\Clients\Data\InstallLocation;
-use FlexCMS\Trust\Clients\Data\LocalState;
-use FlexCMS\Trust\Clients\LocalPolicy;
-use FlexCMS\Trust\Verify\CanonicalJson as Json;
-use FlexCMS\Trust\Verify\Data\InstallationIdentity;
-use FlexCMS\Trust\Verify\Data\ReleaseExpectation;
-use FlexCMS\Trust\Verify\Data\RequestedAction;
-use FlexCMS\Trust\Verify\Data\SequenceFloor;
-use FlexCMS\Trust\Verify\Data\TrustRoots;
-use FlexCMS\Trust\Verify\Data\VerificationPurpose;
-use FlexCMS\Trust\Verify\Data\VerifiedReceipt;
-use FlexCMS\Trust\Verify\EnvelopeVerifier;
-use FlexCMS\Trust\Verify\ReceiptVerifier;
-use FlexCMS\Trust\Verify\ReleaseVerifier;
+use Flex\Bootstrapper\Data\DatabaseConnectionSpec;
+use Flex\Bootstrapper\Data\SetupInput;
+use Flex\Bootstrapper\StagingTree;
+use Flex\Setup\Bootstrap\SharedConfiguration;
+use Flex\Setup\InstallFailure as Guard;
+use Flex\Trust\Clients\ApplyReceipt;
+use Flex\Trust\Clients\Data\InstallLocation;
+use Flex\Trust\Clients\Data\LocalState;
+use Flex\Trust\Clients\LocalPolicy;
+use Flex\Trust\Verify\CanonicalJson as Json;
+use Flex\Trust\Verify\Data\InstallationIdentity;
+use Flex\Trust\Verify\Data\ReleaseExpectation;
+use Flex\Trust\Verify\Data\RequestedAction;
+use Flex\Trust\Verify\Data\SequenceFloor;
+use Flex\Trust\Verify\Data\TrustRoots;
+use Flex\Trust\Verify\Data\VerificationPurpose;
+use Flex\Trust\Verify\Data\VerifiedReceipt;
+use Flex\Trust\Verify\EnvelopeVerifier;
+use Flex\Trust\Verify\ReceiptVerifier;
+use Flex\Trust\Verify\ReleaseVerifier;
 
 final readonly class InstallIntent
 {

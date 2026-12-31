@@ -73,7 +73,7 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "FlexCMS\\Foundation\\Testing\\": "tests/Support/"
+            "Flex\\Foundation\\Testing\\": "tests/Support/"
         },
         "classmap": [
             "tests/Fixtures",
@@ -82,13 +82,13 @@
     },
     "autoload": {
         "psr-4": {
-            "FlexCMS\\Foundation\\": "src/"
+            "Flex\\Foundation\\": "src/"
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "FlexCMS\\Foundation\\CoreServiceProvider"
+                "Flex\\Foundation\\CoreServiceProvider"
             ]
         },
         "branch-alias": {

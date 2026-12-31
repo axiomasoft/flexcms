@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Intl\Territory\Internal\Reference;
+namespace Flex\Intl\Territory\Internal\Reference;
 
 use DateTimeImmutable;
-use FlexCMS\Foundation\Data\Data\DataScope;
-use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
-use FlexCMS\Intl\Currency\Exceptions\SnapshotExpiredException;
-use FlexCMS\Intl\Territory\Contracts\GeographyProvider;
-use FlexCMS\Intl\Territory\Data\DatasetManifest;
-use FlexCMS\Intl\Territory\Data\GeographyQuery;
-use FlexCMS\Intl\Territory\Data\ReferenceCursor;
-use FlexCMS\Intl\Territory\Data\ReferencePage;
-use FlexCMS\Intl\Territory\Internal\Value;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Intl\Currency\Exceptions\SnapshotExpiredException;
+use Flex\Intl\Territory\Contracts\GeographyProvider;
+use Flex\Intl\Territory\Data\DatasetManifest;
+use Flex\Intl\Territory\Data\GeographyQuery;
+use Flex\Intl\Territory\Data\ReferenceCursor;
+use Flex\Intl\Territory\Data\ReferencePage;
+use Flex\Intl\Territory\Internal\Value;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Query\Builder;
 use InvalidArgumentException;

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Foundation\Modules\Middleware;
+namespace Flex\Foundation\Modules\Middleware;
 
 use Closure;
-use FlexCMS\Foundation\Modules\Contracts\ModuleStateStore;
+use Flex\Foundation\Modules\Contracts\ModuleStateStore;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 

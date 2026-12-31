@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Extensions;
+namespace Flex\Extensions;
 
-use FlexCMS\Extensions\Contracts\DisablePackageAction;
-use FlexCMS\Extensions\Contracts\ExtensionGrantRepository;
-use FlexCMS\Extensions\Filament\ExtensionsPanelContribution;
-use FlexCMS\Extensions\Internal\CompositeModuleDiscovery;
-use FlexCMS\Extensions\Internal\StoredExtensionGrantRepository;
-use FlexCMS\Extensions\Packman\HandlerPolicy;
-use FlexCMS\Panels\Registry\PanelContributionRegistry;
+use Flex\Extensions\Contracts\DisablePackageAction;
+use Flex\Extensions\Contracts\ExtensionGrantRepository;
+use Flex\Extensions\Filament\ExtensionsPanelContribution;
+use Flex\Extensions\Internal\CompositeModuleDiscovery;
+use Flex\Extensions\Internal\StoredExtensionGrantRepository;
+use Flex\Extensions\Packman\HandlerPolicy;
+use Flex\Panels\Registry\PanelContributionRegistry;
 use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Support\ServiceProvider;
 use Packman\Modules\Contracts\Definition\ModuleDiscovery;

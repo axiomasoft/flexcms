@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Panels\Registries;
+namespace Flex\Panels\Registries;
 
-use FlexCMS\Foundation\Settings\SettingsSchemaRegistry as FoundationSettingsSchemaRegistry;
-use FlexCMS\Panels\Data\ScopePath;
-use FlexCMS\Panels\Data\SettingsContribution;
-use FlexCMS\Sdk\Settings\SettingsDtoContract;
+use Flex\Foundation\Settings\SettingsSchemaRegistry as FoundationSettingsSchemaRegistry;
+use Flex\Panels\Data\ScopePath;
+use Flex\Panels\Data\SettingsContribution;
+use Flex\Sdk\Settings\SettingsDtoContract;
 use InvalidArgumentException;
 
 /**

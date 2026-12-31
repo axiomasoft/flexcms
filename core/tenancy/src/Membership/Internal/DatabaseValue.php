@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Tenancy\Membership\Internal;
+namespace Flex\Tenancy\Membership\Internal;
 
 use Packman\Attributes\Internal;
 use RuntimeException;

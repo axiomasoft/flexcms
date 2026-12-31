@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Dam\Contracts;
+namespace Flex\Dam\Contracts;
 
-use FlexCMS\Dam\Data\AssetPage;
-use FlexCMS\Dam\Data\AssetRecord;
-use FlexCMS\Dam\Data\AssetUpload;
-use FlexCMS\Dam\Enums\AssetVisibility;
-use FlexCMS\Foundation\Context\ExecutionContext;
+use Flex\Dam\Data\AssetPage;
+use Flex\Dam\Data\AssetRecord;
+use Flex\Dam\Data\AssetUpload;
+use Flex\Dam\Enums\AssetVisibility;
+use Flex\Foundation\Context\ExecutionContext;
 
 interface AssetManager
 {

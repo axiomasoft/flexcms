@@ -2,6 +2,6 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Schema\Exceptions;
+namespace Flex\Schema\Exceptions;
 
 final class UnsafeDatabaseResetException extends SchemaException {}

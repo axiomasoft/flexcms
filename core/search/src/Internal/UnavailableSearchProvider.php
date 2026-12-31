@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Search\Internal;
+namespace Flex\Search\Internal;
 
-use FlexCMS\Search\Errors\Exceptions\SearchFeatureUnavailable;
-use FlexCMS\Search\Query\Contracts\CandidateDriver;
-use FlexCMS\Search\Query\Data\CandidatePage;
-use FlexCMS\Search\Query\Data\CandidateRequest;
-use FlexCMS\Search\Query\Data\DriverCapabilities;
+use Flex\Search\Errors\Exceptions\SearchFeatureUnavailable;
+use Flex\Search\Query\Contracts\CandidateDriver;
+use Flex\Search\Query\Data\CandidatePage;
+use Flex\Search\Query\Data\CandidateRequest;
+use Flex\Search\Query\Data\DriverCapabilities;
 use Packman\Attributes\Internal;
 
 #[Internal]
