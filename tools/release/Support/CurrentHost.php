@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Release\Support;
+namespace Flex\Release\Support;
 
-use CoreX\Schema\Data\SchemaComposition;
-use FlexCMS\Content\ContentServiceProvider;
-use FlexCMS\Forms\FormsServiceProvider;
-use FlexCMS\Media\MediaServiceProvider;
-use FlexCMS\Publication\PublicationServiceProvider;
-use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Render\RenderServiceProvider;
+use Flex\Content\ContentServiceProvider;
+use Flex\Forms\FormsServiceProvider;
+use Flex\Media\MediaServiceProvider;
+use Flex\Publication\PublicationServiceProvider;
+use Flex\Render\Data\BlockRegistry;
+use Flex\Render\RenderServiceProvider;
+use Flex\Schema\Data\SchemaComposition;
 use Illuminate\Foundation\Application;
 use RuntimeException;
 

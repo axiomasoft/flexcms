@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Preview;
+namespace Flex\Content\Preview;
 
 use Closure;
 use DateTimeImmutable;

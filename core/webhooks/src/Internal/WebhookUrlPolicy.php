@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Internal;
+namespace Flex\Webhooks\Internal;
 
 use Closure;
-use CoreX\Webhooks\Data\ValidatedWebhookRequest;
-use CoreX\Webhooks\Data\WebhookDestination;
-use CoreX\Webhooks\Data\WebhookSignedHeaders;
+use Flex\Webhooks\Data\ValidatedWebhookRequest;
+use Flex\Webhooks\Data\WebhookDestination;
+use Flex\Webhooks\Data\WebhookSignedHeaders;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;

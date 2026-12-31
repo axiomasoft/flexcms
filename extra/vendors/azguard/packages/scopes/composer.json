@@ -1,5 +1,5 @@
 {
-    "name": "azguard/scopes",
+    "name": "axiomasoft/azguard-scopes",
     "description": "Scoped role and permission assignment filtering for AzGuard panels",
     "type": "library",
     "license": "MIT",
@@ -19,9 +19,9 @@
     ],
     "require": {
         "php": ">=8.5 <8.7",
-        "azguard/core": "^2.0",
-        "packman/core": "^0.1",
-        "packman/plugins": "^0.1.1",
+        "axiomasoft/azguard": "^2.0",
+        "axiomasoft/packman": "^0.1",
+        "axiomasoft/packman-plugins": "^0.1.1",
         "illuminate/contracts": "^13.0",
         "illuminate/database": "^13.0"
     },

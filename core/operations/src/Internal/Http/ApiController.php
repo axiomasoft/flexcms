@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Internal\Http;
+namespace Flex\Operations\Internal\Http;
 
-use CoreX\Operations\Laravel\Contracts\HttpOperationDispatcher;
+use Flex\Operations\Laravel\Contracts\HttpOperationDispatcher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Packman\Attributes\Internal;

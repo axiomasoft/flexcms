@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace CoreX\ImportExport\Internal\Transfer;
+namespace Flex\ImportExport\Internal\Transfer;
 
-use CoreX\Data\Contracts\DataScopeAuthorizer;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\FieldSelection;
-use CoreX\Data\Data\RecordRef;
-use CoreX\Data\Enums\FieldUse;
-use CoreX\ImportExport\Contracts\TransferResultReader;
-use CoreX\ImportExport\Data\TransferRef;
-use CoreX\ImportExport\Data\Validation;
-use CoreX\ImportExport\Exceptions\ExportUnavailable;
-use CoreX\ImportExport\Exceptions\ImportUnavailable;
-use CoreX\ImportExport\Internal\Export\CurrentExportSchema;
-use CoreX\ImportExport\Internal\Export\SealedExportParts;
-use CoreX\ImportExport\Internal\SessionIdentity;
-use CoreX\ImportExport\Internal\SessionRuntime;
-use CoreX\ImportExport\Internal\Value;
-use CoreX\Storage\Contracts\TenantStorage;
+use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Data\Enums\FieldUse;
+use Flex\Foundation\Storage\Contracts\TenantStorage;
+use Flex\ImportExport\Contracts\TransferResultReader;
+use Flex\ImportExport\Data\TransferRef;
+use Flex\ImportExport\Data\Validation;
+use Flex\ImportExport\Exceptions\ExportUnavailable;
+use Flex\ImportExport\Exceptions\ImportUnavailable;
+use Flex\ImportExport\Internal\Export\CurrentExportSchema;
+use Flex\ImportExport\Internal\Export\SealedExportParts;
+use Flex\ImportExport\Internal\SessionIdentity;
+use Flex\ImportExport\Internal\SessionRuntime;
+use Flex\ImportExport\Internal\Value;
 use Illuminate\Database\Connection;
 use Override;
 use Packman\Attributes\Internal;
@@ -54,7 +54,7 @@ final readonly class SqlTransferResultReader implements TransferResultReader
             return ['records' => [], 'next' => null];
         }
 
-        $query = $this->connection->table('corex_transfer_rows')
+        $query = $this->connection->table('xfer_rows')
             ->where('job_id', $ref->id)
             ->whereIn('result', ['invalid', 'conflict', 'unsupported'])
             ->orderBy('ordinal');
@@ -135,7 +135,7 @@ final readonly class SqlTransferResultReader implements TransferResultReader
     {
         $this->runtime?->assertCurrent(connection: $this->connection, scope: $scope);
         $this->runtime?->assertTransfer($ref->id);
-        $job = $this->connection->table('corex_transfer_jobs')->where('id', $ref->id)->first();
+        $job = $this->connection->table('xfer_jobs')->where('id', $ref->id)->first();
 
         if ($job === null || ! hash_equals(Value::text($job->restore_epoch), $scope->restoreEpoch)) {
             throw new ImportUnavailable('Transfer result is not available under the current authority.');

@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 namespace Tests\Acceptance\Journey;
 
-use FlexCMS\Bootstrapper\BootstrapException;
-use FlexCMS\Bootstrapper\SetupTtlGuard;
-use FlexCMS\Release\BuildSetup;
-use FlexCMS\Release\SetupSources;
-use FlexCMS\System\Release\Console\DoctorCommand;
-use FlexCMS\Trust\Verify\CanonicalJson;
-use FlexCMS\Trust\Verify\Data\SequenceDecision;
-use FlexCMS\Trust\Verify\Data\SequenceFloor;
-use FlexCMS\Trust\Verify\Data\TrustKey;
-use FlexCMS\Trust\Verify\Data\TrustRoots;
-use FlexCMS\Trust\Verify\Data\VerificationPurpose;
-use FlexCMS\Trust\Verify\EnvelopeVerifier;
-use FlexCMS\Trust\Verify\SequenceGuard;
-use FlexCMS\Trust\Verify\TrustException;
+use Flex\Bootstrapper\BootstrapException;
+use Flex\Bootstrapper\SetupTtlGuard;
+use Flex\Release\BuildSetup;
+use Flex\Release\SetupSources;
+use Flex\System\Release\Console\DoctorCommand;
+use Flex\Trust\Verify\CanonicalJson;
+use Flex\Trust\Verify\Data\SequenceDecision;
+use Flex\Trust\Verify\Data\SequenceFloor;
+use Flex\Trust\Verify\Data\TrustKey;
+use Flex\Trust\Verify\Data\TrustRoots;
+use Flex\Trust\Verify\Data\VerificationPurpose;
+use Flex\Trust\Verify\EnvelopeVerifier;
+use Flex\Trust\Verify\SequenceGuard;
+use Flex\Trust\Verify\TrustException;
 use Illuminate\Console\Command;
 use Illuminate\Container\Container;
 use Illuminate\Database\Capsule\Manager as Capsule;
@@ -95,9 +95,9 @@ final class StageOneInstallAndEditionsTest extends TestCase
 
         $names = array_merge(array_keys($composer['require']), array_column($lock['packages'], 'name'));
         foreach ($names as $name) {
-            self::assertStringStartsNotWith('commerz/', $name);
+            self::assertStringStartsNotWith('axiomasoft/commerz', $name);
             self::assertStringStartsNotWith('flexstore/', $name);
-            self::assertNotSame('corex/tenancy', $name);
+            self::assertNotSame('flexcms/tenancy', $name);
         }
     }
 
@@ -167,7 +167,7 @@ final class StageOneInstallAndEditionsTest extends TestCase
     public static function editions(): iterable
     {
         yield 'cms' => ['cms'];
-        yield 'store' => ['store'];
+        yield 'agency' => ['agency'];
     }
 
     #[DataProvider('editions')]
@@ -188,9 +188,10 @@ final class StageOneInstallAndEditionsTest extends TestCase
         $conn->statement("SET search_path TO {$this->schema}, pg_temp");
 
         foreach ([
-            $root.'/packages/trust/database/migrations/2026_12_15_000010_create_trs_tables.php',
-            $root.'/packages/setup/database/migrations/2026_12_15_000020_create_stp_tables.php',
-            $root.'/packages/system/database/migrations/tenant/2026_12_15_000030_create_sys_tables.php',
+            $root.'/core/identity/database/migrations/2026_12_30_000100_create_identity_tables.php',
+            $root.'/core/trust/database/migrations/2026_12_15_000010_create_trs_tables.php',
+            $root.'/core/setup/database/migrations/2026_12_15_000020_create_stp_tables.php',
+            $root.'/core/system/database/migrations/tenant/2026_12_15_000030_create_sys_tables.php',
             $root.'/packages/site/database/migrations/2026_12_16_000030_create_site_tables.php',
         ] as $migPath) {
             $mig = require $migPath;

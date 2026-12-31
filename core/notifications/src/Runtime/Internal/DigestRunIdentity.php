@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Runtime\Internal;
+namespace Flex\Notifications\Runtime\Internal;
 
 use DateTimeImmutable;
 use DateTimeZone;

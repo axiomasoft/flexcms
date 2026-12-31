@@ -12,7 +12,7 @@ use Packman\Schema\Data\Migration\SchemaSet;
 use Packman\Schema\Enums\SchemaScope;
 
 /**
- * Declares the versioned database schema sets owned by `vaulter/media`.
+ * Declares the versioned database schema sets owned by `axiomasoft/vaulter-media`.
  */
 #[Spi(kind: SpiKind::Call, since: '1.0')]
 final class MediaSchemaSets implements SchemaSetProvider
@@ -23,7 +23,7 @@ final class MediaSchemaSets implements SchemaSetProvider
     {
         return [
             new SchemaSet(
-                package: 'vaulter/media',
+                package: 'axiomasoft/vaulter-media',
                 name: 'media',
                 scope: SchemaScope::Central,
                 path: dirname(__DIR__, 2).'/database/migrations',

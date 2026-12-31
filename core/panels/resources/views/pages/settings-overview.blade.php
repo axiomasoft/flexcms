@@ -15,7 +15,7 @@
                     <div class="flex items-center justify-between gap-2">
                         <div>
                             <h3 class="text-sm font-semibold">{{ $setting->label }}</h3>
-                            <p class="text-xs text-gray-500">{{ $setting->key }} · {{ $setting->category->label() }}</p>
+                            <p class="text-xs text-gray-500">{{ $setting->key }} · {{ $setting->categoryLabel() }}</p>
                         </div>
                         @if ($setting->envLocked)
                             <span class="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-200" data-env-locked="true">

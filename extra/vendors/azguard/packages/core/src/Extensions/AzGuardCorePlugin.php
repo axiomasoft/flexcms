@@ -54,7 +54,7 @@ final class AzGuardCorePlugin implements ExtensionPlugin, WithCapabilities, With
     public function manifest(): PluginManifest
     {
         return new PluginManifest(
-            id: 'azguard.core',
+            id: 'axiomasoft.azguard',
             version: '2.0.0',
             resourceRoot: dirname(__DIR__, 2),
             databases: ['sqlite', 'pgsql', 'mysql'],

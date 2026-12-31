@@ -39,7 +39,7 @@ final class SiteAccessBoundaryTest extends TestCase
     {
         $root = dirname(__DIR__, 2);
         $checked = [];
-        foreach (['app', 'packages', 'products'] as $directory) {
+        foreach (['app', 'packages'] as $directory) {
             foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root.'/'.$directory)) as $file) {
                 if (! $file instanceof \SplFileInfo) {
                     continue;
@@ -62,10 +62,10 @@ final class SiteAccessBoundaryTest extends TestCase
     public function test_rejects_resource_import_resolution_and_facade_without_changing_sources(): void
     {
         $sources = [
-            'use CoreX\Data\Contracts\DataScopeAuthorizer as Bypass; class Resource { public function __construct(Bypass $service) {} }',
-            'class Resource { public function read() { return app("CoreX\\\\Data\\\\Contracts\\\\FieldUsePolicy"); } }',
-            'class Resource { public function list() { return \Facades\CoreX\Data\Contracts\FieldUsePolicy::plan(); } }',
-            'class Resource { public function edit() { return app()->make(\CoreX\Data\Contracts\DataScopeAuthorizer::class); } }',
+            'use Flex\Foundation\Data\Contracts\DataScopeAuthorizer as Bypass; class Resource { public function __construct(Bypass $service) {} }',
+            'class Resource { public function read() { return app("Flex\\\\Foundation\\\\Data\\\\Contracts\\\\FieldUsePolicy"); } }',
+            'class Resource { public function list() { return \Facades\Flex\Foundation\Data\Contracts\FieldUsePolicy::plan(); } }',
+            'class Resource { public function edit() { return app()->make(\Flex\Foundation\Data\Contracts\DataScopeAuthorizer::class); } }',
         ];
         foreach ($sources as $source) {
             $file = tempnam(sys_get_temp_dir(), 'resource-');

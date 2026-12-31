@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Errors\Exceptions;
+namespace Flex\Operations\Errors\Exceptions;
 
-use CoreX\Data\Data\JsonDocument;
-use CoreX\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Data\Data\JsonDocument;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
 use Packman\Attributes\Api;
 use Packman\Errors\Contracts\DescribesError;
 use Packman\Errors\Contracts\ErrorCode;

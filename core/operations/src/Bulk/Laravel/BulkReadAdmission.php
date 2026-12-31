@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Bulk\Laravel;
+namespace Flex\Operations\Bulk\Laravel;
 
-use CoreX\Data\Data\DataScope;
-use CoreX\Invocation\Contracts\RequestContext;
-use CoreX\Operations\Authorization\Contracts\ClientScopeAuthorizer;
-use CoreX\Operations\Authorization\Contracts\OperationAuthorizer;
-use CoreX\Operations\Authorization\Contracts\PrincipalResolver;
-use CoreX\Operations\Bulk\Data\BulkOperationDefinition;
-use CoreX\Operations\Definition\Contracts\OperationRegistry;
-use CoreX\Operations\Definition\Data\Operation;
-use CoreX\Operations\Invocation\Contracts\ClientRequestContext;
-use CoreX\Operations\Invocation\Contracts\ContextResolver;
-use CoreX\Operations\Invocation\Internal\AuthenticatedRequestContext;
-use CoreX\Operations\Invocation\Laravel\InvocationMetadataFactory;
-use CoreX\Operations\Invocation\Laravel\OperationContextResolver;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Operations\Authorization\Contracts\ClientScopeAuthorizer;
+use Flex\Operations\Authorization\Contracts\OperationAuthorizer;
+use Flex\Operations\Authorization\Contracts\PrincipalResolver;
+use Flex\Operations\Bulk\Data\BulkOperationDefinition;
+use Flex\Operations\Definition\Contracts\OperationRegistry;
+use Flex\Operations\Definition\Data\Operation;
+use Flex\Operations\Invocation\Contracts\ClientRequestContext;
+use Flex\Operations\Invocation\Contracts\ContextResolver;
+use Flex\Operations\Invocation\Internal\AuthenticatedRequestContext;
+use Flex\Operations\Invocation\Laravel\InvocationMetadataFactory;
+use Flex\Operations\Invocation\Laravel\OperationContextResolver;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Request;
 use Packman\Attributes\Internal;

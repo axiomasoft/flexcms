@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Schema;
+namespace Flex\Schema;
 
-use CoreX\Schema\Analysis\MigrationStaticAnalyzer;
-use CoreX\Schema\Execution\SchemaGroupExecutor;
-use CoreX\Schema\Execution\SchemaLockGuard;
+use Flex\Schema\Analysis\MigrationStaticAnalyzer;
+use Flex\Schema\Execution\SchemaGroupExecutor;
+use Flex\Schema\Execution\SchemaLockGuard;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\ServiceProvider;

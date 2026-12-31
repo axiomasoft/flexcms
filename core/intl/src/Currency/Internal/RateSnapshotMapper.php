@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Currency\Internal;
+namespace Flex\Intl\Currency\Internal;
 
-use CoreX\Intl\Currency\Data\RateSnapshot;
 use DateTimeImmutable;
+use Flex\Intl\Currency\Data\RateSnapshot;
 use Packman\Attributes\Internal;
 use stdClass;
 

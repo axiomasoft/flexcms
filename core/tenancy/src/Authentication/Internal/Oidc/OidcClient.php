@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Authentication\Internal\Oidc;
+namespace Flex\Tenancy\Authentication\Internal\Oidc;
 
-use CoreX\Tenancy\Authentication\Exceptions\OidcAuthenticationException;
+use Flex\Tenancy\Authentication\Exceptions\OidcAuthenticationException;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -24,11 +24,11 @@ use SensitiveParameter;
 #[Internal]
 final readonly class OidcClient
 {
-    public const string SESSION_STATE_KEY = 'corex_tenancy_oidc.state';
+    public const string SESSION_STATE_KEY = 'tnt_oidc.state';
 
-    public const string SESSION_NONCE_KEY = 'corex_tenancy_oidc.nonce';
+    public const string SESSION_NONCE_KEY = 'tnt_oidc.nonce';
 
-    public const string SESSION_CODE_VERIFIER_KEY = 'corex_tenancy_oidc.code_verifier';
+    public const string SESSION_CODE_VERIFIER_KEY = 'tnt_oidc.code_verifier';
 
     public function __construct(
         private HttpFactory $http,

@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace Tests\Feature\Render;
 
 use DomainException;
-use FlexCMS\Blocks\TextMedia\Definition as TextMediaDefinition;
-use FlexCMS\Render\CompileBlocks;
-use FlexCMS\Render\Data\BlockPackageSource;
-use FlexCMS\Render\Data\OverrideDescriptor;
-use FlexCMS\Render\Data\ReleaseInputs;
-use FlexCMS\Render\Data\ViewContract;
-use FlexCMS\Render\ResolveVariant;
-use FlexCMS\Render\Themes\BuildLayers;
-use FlexCMS\Render\Themes\CheckOverride;
+use Flex\Blocks\TextMedia\Definition as TextMediaDefinition;
+use Flex\Render\CompileBlocks;
+use Flex\Render\Data\BlockPackageSource;
+use Flex\Render\Data\OverrideDescriptor;
+use Flex\Render\Data\ReleaseInputs;
+use Flex\Render\Data\ViewContract;
+use Flex\Render\ResolveVariant;
+use Flex\Render\Themes\BuildLayers;
+use Flex\Render\Themes\CheckOverride;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -208,7 +208,7 @@ final class ResolveVariant15CasesTest extends TestCase
                 releaseId: 'r-stale',
                 baseRelease: 'r1',
                 profile: 'studio',
-                sources: [new BlockPackageSource(ModuleManifest::make('flexcms/blocks')->components([TextMediaDefinition::class]), $root.'/packages/blocks', 'FlexCMS\\Blocks\\')],
+                sources: [new BlockPackageSource(ModuleManifest::make('flexcms/blocks')->components([TextMediaDefinition::class]), $root.'/packages/blocks', 'Flex\\Blocks\\')],
                 themes: [$theme],
                 projects: [],
                 allowedRoots: [$root.'/packages/blocks', $theme, $studioSite],
@@ -232,7 +232,7 @@ final class ResolveVariant15CasesTest extends TestCase
         $root = dirname(__DIR__, 3);
         $themeply = $this->createThemeply($this->tempDir.'/themeply-assets');
         $theme = $this->createTheme($this->tempDir.'/theme-assets');
-        $source = new BlockPackageSource(ModuleManifest::make('flexcms/blocks')->components([TextMediaDefinition::class]), $root.'/packages/blocks', 'FlexCMS\\Blocks\\');
+        $source = new BlockPackageSource(ModuleManifest::make('flexcms/blocks')->components([TextMediaDefinition::class]), $root.'/packages/blocks', 'Flex\\Blocks\\');
 
         $assetsDir = $this->tempDir.'/public/assets';
         $bladeDir = $this->tempDir.'/views';

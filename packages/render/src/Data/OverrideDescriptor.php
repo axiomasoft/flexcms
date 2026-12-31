@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Render\Data;
+namespace Flex\Render\Data;
 
 /**
  * Parsed override.json metadata and template contents for compatibility verification.

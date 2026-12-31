@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Render\Data;
+namespace Flex\Render\Data;
 
 /**
  * Expected view contract for a block variant during CheckOverride::handle().

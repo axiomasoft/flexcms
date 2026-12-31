@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Projection\Data;
+namespace Flex\Search\Projection\Data;
 
 use InvalidArgumentException;
 use Packman\Attributes\Internal;

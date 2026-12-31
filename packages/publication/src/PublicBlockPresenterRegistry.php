@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication;
+namespace Flex\Publication;
 
 use Closure;
-use FlexCMS\Publication\Contracts\PublicBlockPresenter;
-use FlexCMS\Publication\Data\PageView;
-use FlexCMS\Render\Data\BlockPresentation;
+use Flex\Publication\Contracts\PublicBlockPresenter;
+use Flex\Publication\Data\PageView;
+use Flex\Render\Data\BlockPresentation;
 use Symfony\Component\HttpFoundation\Response;
 
 /**

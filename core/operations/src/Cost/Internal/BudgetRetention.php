@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Cost\Internal;
+namespace Flex\Operations\Cost\Internal;
 
-use CoreX\Operations\Validation\Laravel\JsonCanonical;
 use DateInterval;
 use DateTimeImmutable;
 use DateTimeInterface;
+use Flex\Operations\Validation\Laravel\JsonCanonical;
 use Illuminate\Database\Connection;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;

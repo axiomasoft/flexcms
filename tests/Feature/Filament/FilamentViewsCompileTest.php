@@ -34,12 +34,18 @@ final class FilamentViewsCompileTest extends TestCase
             'packages/content/resources/views/filament/blueprints-page.blade.php',
             'packages/publication/resources/views/filament/publication-page.blade.php',
             'packages/media/resources/views/filament/media-library-page.blade.php',
-            'packages/media/resources/views/filament/media-picker-field.blade.php',
+            'core/admin-kit/resources/views/filament/media-picker-field.blade.php',
+            'core/admin-kit/resources/views/components/approval-banner.blade.php',
+            'core/admin-kit/resources/views/components/diff-viewer.blade.php',
+            'core/admin-kit/resources/views/components/empty-state.blade.php',
+            'core/admin-kit/resources/views/components/saved-view-bar.blade.php',
+            'core/admin-kit/resources/views/components/stat-card.blade.php',
             'packages/media/resources/views/filament/media-uses-modal.blade.php',
-            'packages/extensions/resources/views/filament/extensions-page.blade.php',
-            'packages/system/resources/views/filament/doctor-page.blade.php',
-            'packages/system/resources/views/filament/updates-page.blade.php',
-            'packages/system/resources/views/filament/recovery-page.blade.php',
+            'packages/seo/resources/views/overview.blade.php',
+            'core/extensions/resources/views/filament/extensions-page.blade.php',
+            'core/system/resources/views/filament/doctor-page.blade.php',
+            'core/system/resources/views/filament/updates-page.blade.php',
+            'core/system/resources/views/filament/recovery-page.blade.php',
         ];
 
         $tmp = sys_get_temp_dir().'/flexcms-blade-test-'.bin2hex(random_bytes(4));

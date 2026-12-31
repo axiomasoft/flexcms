@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Query\Data;
+namespace Flex\Search\Query\Data;
 
-use CoreX\Data\Data\EntityHandle;
-use CoreX\Data\Data\FieldSelection;
-use CoreX\Search\Projection\Data\ProjectionInput;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Search\Projection\Data\ProjectionInput;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

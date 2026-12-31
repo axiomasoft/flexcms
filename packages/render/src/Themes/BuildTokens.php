@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Render\Themes;
+namespace Flex\Render\Themes;
 
 use DomainException;
-use FlexCMS\Render\Internal\PathGuard;
+use Flex\Render\Internal\PathGuard;
 
 /** Materializes authoring tokens into the existing theme manifest contract. */
 final class BuildTokens

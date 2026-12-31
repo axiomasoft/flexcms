@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Errors\Exceptions;
+namespace Flex\Search\Errors\Exceptions;
 
-use CoreX\Search\Errors\Enums\SearchErrorCode;
+use Flex\Search\Errors\Enums\SearchErrorCode;
 use Packman\Attributes\Internal;
 use Packman\Errors\Data\ErrorDescriptor;
 use Packman\Errors\Enums\ErrorCategory;

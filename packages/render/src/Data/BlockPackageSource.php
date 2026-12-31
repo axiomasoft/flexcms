@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Render\Data;
+namespace Flex\Render\Data;
 
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Index\Data;
+namespace Flex\Search\Index\Data;
 
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\EntityHandle;
-use CoreX\Data\Data\RecordRef;
-use CoreX\Data\Data\ScopeIdentity;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Data\Data\ScopeIdentity;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

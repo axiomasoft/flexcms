@@ -11,9 +11,15 @@ COMPOSE_FILE="${REPO_DIR}/docker-compose.test.yml"
 
 mkdir -p "${COMPOSER_CACHE}"
 
+if docker info -f '{{.SecurityOptions}}' 2>/dev/null | grep -q 'rootless'; then
+    CONTAINER_USER="0:0"
+else
+    CONTAINER_USER="$(id -u):$(id -g)"
+fi
+
 docker_exec() {
     docker run --rm \
-        --user "$(id -u):$(id -g)" \
+        --user "${CONTAINER_USER}" \
         --network host \
         -e HOME=/tmp \
         -e COMPOSER_HOME=/tmp/composer-cache \
@@ -63,7 +69,7 @@ case "${cmd}" in
         ensure_pg
         if [[ $# -eq 0 ]]; then
             echo "==> Running PostgreSQL 17 test suites inside ${IMAGE}"
-            docker_exec vendor/bin/phpunit --testsuite=filament,feature-cms,feature-studio,feature-chat,feature-store,acceptance-journeys,performance
+            docker_exec vendor/bin/phpunit --testsuite=filament,feature-cms,feature-studio,feature-chat,acceptance-journeys,performance
         else
             echo "==> Running targeted PostgreSQL 17 PHPUnit inside ${IMAGE}: $*"
             docker_exec vendor/bin/phpunit "$@"

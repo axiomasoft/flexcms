@@ -1,0 +1,36 @@
+{
+    "name": "flexcms/wire",
+    "description": "Signed cross-cell RPC, canonical JSON and PostgreSQL command idempotency.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.5 <8.7",
+        "ext-curl": "*",
+        "ext-hash": "*",
+        "ext-json": "*",
+        "ext-mbstring": "*",
+        "ext-pdo": "*",
+        "flexcms/kernel": "2.0.0",
+        "flexcms/sdk": "2.0.0",
+        "illuminate/database": "^13.0",
+        "illuminate/routing": "^13.0"
+    },
+    "suggest": {
+        "ext-redis": "Optional Redis extension required by RedisNonceReplayStore."
+    },
+    "autoload": {
+        "psr-4": {
+            "Flex\\Wire\\": "src/"
+        }
+    },
+    "extra": {
+        "flexcms": {
+            "layer": "foundation"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

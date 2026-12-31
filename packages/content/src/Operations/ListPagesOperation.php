@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Operations;
+namespace Flex\Content\Operations;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Tools\Attributes\McpExposure;
-use CoreX\Tools\Attributes\ToolAnnotations;
-use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Content\Documents\DocumentKey;
+use Flex\Content\Contracts\DocumentRepository;
+use Flex\Content\Documents\DocumentKey;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Tools\Attributes\McpExposure;
+use Flex\Tools\Attributes\ToolAnnotations;
 
 #[McpExposure(
     toolName: 'cms.page.list',

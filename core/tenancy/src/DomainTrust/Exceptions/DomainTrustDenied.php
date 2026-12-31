@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\DomainTrust\Exceptions;
+namespace Flex\Tenancy\DomainTrust\Exceptions;
 
-use CoreX\Tenancy\Errors\Enums\TenancyErrorCode;
+use Flex\Tenancy\Errors\Enums\TenancyErrorCode;
 use Packman\Attributes\Api;
 use Packman\Errors\Data\ErrorDescriptor;
 use Packman\Errors\Enums\ErrorCategory;

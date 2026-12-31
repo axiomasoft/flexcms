@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Validation\Laravel;
+namespace Flex\Operations\Validation\Laravel;
 
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

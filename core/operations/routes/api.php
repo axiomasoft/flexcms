@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use CoreX\Operations\Internal\Http\ApiController;
-use CoreX\Operations\Internal\Http\DiscoveryController;
+use Flex\Operations\Internal\Http\ApiController;
+use Flex\Operations\Internal\Http\DiscoveryController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [DiscoveryController::class, 'root'])->name('corex.api.discovery');

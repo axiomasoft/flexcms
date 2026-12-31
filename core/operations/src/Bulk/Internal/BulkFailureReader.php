@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Bulk\Internal;
+namespace Flex\Operations\Bulk\Internal;
 
 use Closure;
-use CoreX\Data\Data\DataScope;
-use CoreX\Operations\Bulk\Contracts\BulkOwner;
-use CoreX\Operations\Bulk\Data\BulkOperation;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Operations\Bulk\Contracts\BulkOwner;
+use Flex\Operations\Bulk\Data\BulkOperation;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;
 

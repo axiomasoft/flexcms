@@ -1,0 +1,36 @@
+{
+    "name": "flexcms/setup",
+    "description": "FlexCMS Stage-2 setup orchestrator, step idempotency, and flex:schema command",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.5 <8.7",
+        "flexcms/foundation": "^2.0",
+        "flexcms/identity": "^2.0",
+        "flexcms/schema": "^2.0",
+        "flexcms/bootstrapper": "^2.0",
+        "flexcms/trust": "^2.0",
+        "axiomasoft/packman-modules": "^0.1",
+        "axiomasoft/packman-schema": "^0.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "Flex\\Setup\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Flex\\Setup\\SetupServiceProvider"
+            ]
+        },
+        "packman": {
+            "module": "Flex\\Setup\\SetupModule"
+        },
+        "flexcms": {
+            "layer": "platform"
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Schema\Execution;
+namespace Flex\Schema\Execution;
 
-use CoreX\Schema\Data\SchemaPlan;
-use CoreX\Schema\Exceptions\SchemaLockTimeoutException;
-use CoreX\Schema\Exceptions\SchemaSplitConnectionException;
+use Flex\Schema\Data\SchemaPlan;
+use Flex\Schema\Exceptions\SchemaLockTimeoutException;
+use Flex\Schema\Exceptions\SchemaSplitConnectionException;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Events\ConnectionEstablished;

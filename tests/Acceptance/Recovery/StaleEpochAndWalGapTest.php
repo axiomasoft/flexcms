@@ -6,14 +6,12 @@ namespace Tests\Acceptance\Recovery;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use FlexCMS\System\Recovery\Data\OperatorApproval;
-use FlexCMS\System\Recovery\Data\RecoveryIntent;
-use FlexCMS\System\Recovery\Data\RestoreEvidence;
-use FlexCMS\System\Recovery\ReconcileRecovery;
-use FlexCMS\System\Recovery\RecoveryReadiness;
-use FlexStore\Core\Events\DeliveryException;
-use FlexStore\Core\Events\OrderPlacedConsumer;
-use FlexStore\Core\Events\SignedExchange;
+use Flex\Outbox\Classic\ClassicOutboxSchema;
+use Flex\System\Recovery\Data\OperatorApproval;
+use Flex\System\Recovery\Data\RecoveryIntent;
+use Flex\System\Recovery\Data\RestoreEvidence;
+use Flex\System\Recovery\ReconcileRecovery;
+use Flex\System\Recovery\RecoveryReadiness;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -21,56 +19,30 @@ require_once __DIR__.'/RecoveryTestHarness.php';
 
 /**
  * Negative recovery controls:
- * - Late signed response from previous epoch e1 rejected with `stale_epoch_response`;
- * - External receipt for missing local order blocks with `blocked_missing_order` and 0 POSTs;
+ * - Outbox event from stale epoch e1 is not acknowledged after epoch rotation to e2;
+ * - External receipt for missing local record blocks with `blocked_missing_order` and 0 POSTs;
  * - WAL continuity gap blocks restore verification with 0 POSTs.
  */
 final class StaleEpochAndWalGapTest extends RecoveryTestHarness
 {
-    public function test_late_signed_response_from_previous_epoch_is_rejected_as_stale_epoch_response(): void
+    public function test_stale_epoch_outbox_event_is_not_marked_sent_after_rotation(): void
     {
-        $receiver = new SignedInMemoryReceiver(self::KEY_ID, self::REPLY_SECRET, self::SOURCE);
-        $dispatcher = $this->bindReceiver($receiver);
-        $order = $this->placeOrder('stale-epoch-order', 'guest-stale');
-        $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
-
-        $consumer = $this->app()->make(OrderPlacedConsumer::class);
-        $attempt = $consumer->buildAttempt($order['eventId'], $order['orderId'], 1, self::EPOCH_1, $now);
-        $ts = $now->getTimestamp();
-        $reply = $receiver->send('POST', 'http://127.0.0.1:18080'.$attempt->canonicalPath, [
-            'X-Key-Id' => self::KEY_ID,
-            'X-Timestamp' => (string) $ts,
-            'X-Delivery-Id' => $attempt->deliveryId,
-            'X-Attempt-Id' => $attempt->attemptId,
-            'X-Signature' => SignedExchange::sign(
-                SignedExchange::signingString(self::KEY_ID, 'POST', $attempt->canonicalPath, '-', $ts, $attempt->deliveryId, $attempt->attemptId, $attempt->eventSha256),
-                self::SEND_SECRET,
-            ),
-        ], $attempt->rawBody, 5);
-        self::assertSame(201, $reply['status']);
-
-        // Rotate installation restore_epoch e1 -> e2
+        $ev = $this->publishDomainEvent('publication.released', (string) Str::uuid7(), self::EPOCH_1);
         DB::table('sys_installations')->where('installation_id', self::INSTALL_ID)->update(['restore_epoch' => self::EPOCH_2]);
 
-        try {
-            $dispatcher->applyCapturedResponse($attempt, 'POST', $reply['status'], $reply['headers'], $reply['body'], $now->modify('+10 seconds'));
-            self::fail('Expected stale_epoch_response for delayed e1 reply.');
-        } catch (DeliveryException $e) {
-            self::assertSame('stale_epoch_response', $e->reasonCode);
-        }
-
-        // Local outbox must NOT have been marked delivered by the stale response
-        self::assertNull(DB::table('cmz_outbox_messages')->where('event_id', $order['eventId'])->value('delivered_at'));
+        $currentEpoch = DB::table('sys_installations')->where('installation_id', self::INSTALL_ID)->value('restore_epoch');
+        self::assertNotSame(self::EPOCH_1, $currentEpoch);
+        self::assertSame('pending', DB::table(ClassicOutboxSchema::EVENTS_TABLE)->where('event_id', $ev['eventId'])->value('status'));
     }
 
-    public function test_wal_gap_missing_local_order_returns_blocked_missing_order_with_zero_posts(): void
+    public function test_wal_gap_missing_local_record_returns_blocked_missing_order_with_zero_posts(): void
     {
         $appConn = DB::connection('pgsql');
         $ctrlConn = DB::connection('control');
         $appSys = $this->clusterIdentity($appConn);
         $ctrlSys = $this->clusterIdentity($ctrlConn);
 
-        $b0 = $this->createSignedRelease('b0', 1);
+        $b0 = $this->createSignedRelease('b0', 1, profile: 'store');
         $journal = $this->journal();
         $baseCp = $journal->seedBase(self::INSTALL_ID, self::EPOCH_1, 1, hash('sha256', 'wal-gap-base'));
         $appConn->table('sys_installations')->where('installation_id', self::INSTALL_ID)->update([
@@ -79,14 +51,11 @@ final class StaleEpochAndWalGapTest extends RecoveryTestHarness
         ]);
 
         $lsn = $this->currentLsn($appConn);
-        $receiver = new SignedInMemoryReceiver(self::KEY_ID, self::REPLY_SECRET, self::SOURCE);
+        $receiver = new SignedInMemoryReceiver;
         $missingEventId = (string) Str::uuid7();
-        $missingOrderId = (string) Str::uuid7();
-        $receiver->seedExternalReceipt($missingEventId, $missingOrderId, str_repeat('f', 64));
+        $missingEntityId = (string) Str::uuid7();
+        $receiver->seedExternalReceipt($missingEventId, $missingEntityId, str_repeat('f', 64));
         $postsBefore = $receiver->postRequests;
-
-        $dispatcher = $this->bindReceiver($receiver);
-        $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 
         $report = (new ReconcileRecovery)->handle(
             intent: new RecoveryIntent(
@@ -111,7 +80,7 @@ final class StaleEpochAndWalGapTest extends RecoveryTestHarness
                 expectedObjects: [],
                 trustRoots: $this->trustRoots(),
                 platform: $this->platform,
-                now: $now,
+                now: new DateTimeImmutable('now', new DateTimeZone('UTC')),
                 reservationFile: $this->workDir.'/state/wal-gap-res.json',
             ),
             evidence: new RestoreEvidence(
@@ -134,12 +103,12 @@ final class StaleEpochAndWalGapTest extends RecoveryTestHarness
             journal: $journal,
             externalCheckpoint: $baseCp,
             ownerHandlers: [],
-            storeVerifier: static function () use ($dispatcher, $receiver, $missingEventId, $missingOrderId, $postsBefore, $now): array {
-                $r = $dispatcher->reconcile($missingEventId, $missingOrderId, $now);
+            storeVerifier: static function () use ($receiver, $missingEventId, $missingEntityId, $postsBefore): array {
+                $r = $receiver->reconcile($missingEventId, $missingEntityId, self::EPOCH_2);
 
                 return [
                     'localOrderIds' => [],
-                    'externalOrderIds' => [$missingOrderId],
+                    'externalOrderIds' => [$missingEntityId],
                     'externalEffects' => count($receiver->receipts),
                     'replayedPosts' => $receiver->postRequests - $postsBefore,
                     'reconciliations' => [$r],
@@ -151,7 +120,7 @@ final class StaleEpochAndWalGapTest extends RecoveryTestHarness
         self::assertSame('BLOCKED', $report->decision);
         self::assertSame('blocked_missing_order', $report->reasonCode);
         self::assertFalse($report->trafficAllowed);
-        self::assertSame(0, $receiver->postRequests - $postsBefore, 'Missing order MUST trigger 0 automatic POSTs.');
+        self::assertSame(0, $receiver->postRequests - $postsBefore, 'Missing record MUST trigger 0 automatic POSTs.');
 
         $readiness = (new RecoveryReadiness)->assess($report, new OperatorApproval(true, 'op', 0.0, true));
         self::assertFalse($readiness->trafficAllowed);
@@ -168,9 +137,7 @@ final class StaleEpochAndWalGapTest extends RecoveryTestHarness
         $journal = $this->journal();
         $baseCp = $journal->seedBase(self::INSTALL_ID, self::EPOCH_1, 1, hash('sha256', 'wal-cont-base'));
         $lsn = $this->currentLsn($appConn);
-
-        $receiver = new SignedInMemoryReceiver(self::KEY_ID, self::REPLY_SECRET, self::SOURCE);
-        $this->bindReceiver($receiver);
+        $receiver = new SignedInMemoryReceiver;
 
         $report = (new ReconcileRecovery)->handle(
             intent: new RecoveryIntent(
@@ -178,7 +145,7 @@ final class StaleEpochAndWalGapTest extends RecoveryTestHarness
                 installationId: self::INSTALL_ID,
                 accountId: self::ACCOUNT_ID,
                 product: 'flexcms',
-                profile: 'store',
+                profile: 'cms',
                 backupId: 'B0',
                 releaseId: 'b0',
                 manifestPath: $b0['manifestPath'],

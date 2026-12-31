@@ -34,9 +34,9 @@ final class ScopesExtensionPlugin implements ExtensionPlugin, WithCapabilities, 
     public function manifest(): PluginManifest
     {
         return new PluginManifest(
-            id: 'azguard.scopes',
+            id: 'axiomasoft.azguard-scopes',
             version: '2.0.0',
-            optional: ['azguard.core'],
+            optional: ['axiomasoft.azguard'],
             resourceRoot: dirname(__DIR__, 2),
             databases: ['sqlite', 'pgsql', 'mysql', 'mariadb'],
         );

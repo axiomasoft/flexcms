@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Trust;
 
-use FlexCMS\Trust\Verify\Data\SequenceDecision;
-use FlexCMS\Trust\Verify\Data\SequenceFloor;
-use FlexCMS\Trust\Verify\SequenceGuard;
-use FlexCMS\Trust\Verify\TrustException;
+use Flex\Trust\Verify\Data\SequenceDecision;
+use Flex\Trust\Verify\Data\SequenceFloor;
+use Flex\Trust\Verify\SequenceGuard;
+use Flex\Trust\Verify\TrustException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Internal;
+namespace Flex\CustomFields\Internal;
 
 use Packman\Attributes\Internal;
 use Packman\Schema\Contracts\Migration\SchemaSetProvider;
@@ -18,7 +18,7 @@ final readonly class CustomFieldsSchemaSets implements SchemaSetProvider
         $root = dirname(__DIR__, 2).'/database/migrations';
 
         return [
-            new SchemaSet(package: 'corex/custom-fields', name: 'tenant', scope: SchemaScope::Tenant, path: $root.'/tenant', version: 2),
+            new SchemaSet(package: 'flexcms/custom-fields', name: 'tenant', scope: SchemaScope::Tenant, path: $root.'/tenant', version: 2),
         ];
     }
 }

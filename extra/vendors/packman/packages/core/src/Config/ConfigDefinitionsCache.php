@@ -24,7 +24,7 @@ final readonly class ConfigDefinitionsCache
      */
     public function __construct(
         string $path,
-        array $packagePrefixes = ['packman/'],
+        array $packagePrefixes = ['axiomasoft/packman'],
         string $tempPrefix = 'packman',
         ?array $allowedNamespaces = null,
     ) {
@@ -68,7 +68,7 @@ final readonly class ConfigDefinitionsCache
         CompileContext $context,
         array $schemaInputs = [],
         mixed $plugins = null,
-        array $packagePrefixes = ['packman/'],
+        array $packagePrefixes = ['axiomasoft/packman'],
     ): string {
         return DefinitionsCache::fingerprint($roots, $sectionClasses, $context, $schemaInputs, $plugins, $packagePrefixes);
     }
@@ -106,7 +106,7 @@ final readonly class ConfigDefinitionsCache
      * @param  list<string>  $packagePrefixes
      * @return array<string, string>
      */
-    public static function codeVersions(array $packagePrefixes = ['packman/']): array
+    public static function codeVersions(array $packagePrefixes = ['axiomasoft/packman']): array
     {
         return DefinitionsCache::codeVersions($packagePrefixes);
     }

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Panels\Data;
+namespace Flex\Panels\Data;
 
 final readonly class SavedViewPreset
 {

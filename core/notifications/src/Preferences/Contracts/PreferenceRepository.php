@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Preferences\Contracts;
+namespace Flex\Notifications\Preferences\Contracts;
 
-use CoreX\Notifications\Inbox\Data\NotificationContext;
-use CoreX\Notifications\Preferences\Data\NotificationPreference;
-use CoreX\Notifications\Preferences\Data\PreferenceInput;
+use Flex\Notifications\Inbox\Data\NotificationContext;
+use Flex\Notifications\Preferences\Data\NotificationPreference;
+use Flex\Notifications\Preferences\Data\PreferenceInput;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

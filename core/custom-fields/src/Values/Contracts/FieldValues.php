@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Values\Contracts;
+namespace Flex\CustomFields\Values\Contracts;
 
-use CoreX\CustomFields\Values\Data\FieldPatch;
-use CoreX\CustomFields\Values\Data\FieldValueBatch;
-use CoreX\CustomFields\Values\Data\FieldValueSnapshot;
-use CoreX\CustomFields\Values\Data\FieldWriteReceipt;
-use CoreX\CustomFields\Values\Data\RecordSelection;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\FieldSelection;
-use CoreX\Data\Data\RecordRef;
-use CoreX\Data\Data\WriteToken;
+use Flex\CustomFields\Values\Data\FieldPatch;
+use Flex\CustomFields\Values\Data\FieldValueBatch;
+use Flex\CustomFields\Values\Data\FieldValueSnapshot;
+use Flex\CustomFields\Values\Data\FieldWriteReceipt;
+use Flex\CustomFields\Values\Data\RecordSelection;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Data\Data\WriteToken;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

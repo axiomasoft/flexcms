@@ -55,7 +55,7 @@ final class AzGuardSurfaceTraitArchTest extends TestCase
         $violations = [];
         $checked = 0;
 
-        foreach (['app', 'core/panels/src', 'packages', 'products'] as $dir) {
+        foreach (['app', 'core/admin-kit/src', 'core/panels/src', 'packages', 'products'] as $dir) {
             $abs = $root.'/'.$dir;
             if (! is_dir($abs)) {
                 continue;

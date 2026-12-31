@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "tenant/postgres",
+    "package": "axiomasoft/tenant-postgres",
     "symbols": {
         "Tenant\\Postgres\\Admission": {
             "kind": "class",

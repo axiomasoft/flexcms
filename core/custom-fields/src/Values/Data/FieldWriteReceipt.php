@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Values\Data;
+namespace Flex\CustomFields\Values\Data;
 
-use CoreX\CustomFields\Schemas\Data\SchemaRevision;
-use CoreX\Data\Data\RecordRef;
+use Flex\CustomFields\Schemas\Data\SchemaRevision;
+use Flex\Foundation\Data\Data\RecordRef;
 use Packman\Attributes\Api;
 
 #[Api(since: '2.0.0')]

@@ -12,17 +12,17 @@ final class VendorReadOnlyArchTest extends TestCase
     private const array EXPECTED_VENDORS = [
         'azguard',
         'chatom',
-        'commerz',
         'packman',
         'tenant',
         'themeply',
         'vaulter',
     ];
 
-    public function test_all_seven_vendors_match_manifest_sha256_and_packman_plugins_exists(): void
+    public function test_all_six_vendors_match_manifest_sha256_and_packman_plugins_exists(): void
     {
         $root = dirname(__DIR__, 2);
         self::assertDirectoryDoesNotExist($root.'/extra/corex');
+        self::assertDirectoryDoesNotExist($root.'/extra/vendors/commerz');
         self::assertFileExists($root.'/extra/vendors/packman/packages/plugins/composer.json');
 
         $manifestPath = $root.'/extra/manifest.json';
@@ -46,10 +46,10 @@ final class VendorReadOnlyArchTest extends TestCase
 
         // 1. Flip 1 hex character in a vendor digest in a temp copy of manifest.json.
         $tampered = $manifest;
-        $origDigest = $tampered['vendors']['packman']['digests']['packman/plugins'];
+        $origDigest = $tampered['vendors']['packman']['digests']['axiomasoft/packman-plugins'];
         self::assertIsString($origDigest);
         $flipped = ($origDigest[0] === '0' ? '1' : '0').substr($origDigest, 1);
-        $tampered['vendors']['packman']['digests']['packman/plugins'] = $flipped;
+        $tampered['vendors']['packman']['digests']['axiomasoft/packman-plugins'] = $flipped;
 
         $tmpManifest = tempnam(sys_get_temp_dir(), 'vendor-manifest-');
         self::assertIsString($tmpManifest);
@@ -83,7 +83,7 @@ final class VendorReadOnlyArchTest extends TestCase
         try {
             [$exitCode, , $stderr] = self::runVerifier($root, ['--verify', '--root='.$tmpRoot]);
             self::assertNotSame(0, $exitCode, 'Single-byte modification in vendor file must fail verification.');
-            self::assertStringContainsString('Digest mismatch for packman/plugins', $stderr);
+            self::assertStringContainsString('Digest mismatch for axiomasoft/packman-plugins', $stderr);
         } finally {
             self::removeDir($tmpRoot);
         }

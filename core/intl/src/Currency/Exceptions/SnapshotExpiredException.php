@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Currency\Exceptions;
+namespace Flex\Intl\Currency\Exceptions;
 
-use CoreX\Intl\Errors\Enums\IntlErrorCode;
+use Flex\Intl\Errors\Enums\IntlErrorCode;
 use Packman\Attributes\Api;
 use Packman\Errors\Data\ErrorDescriptor;
 use Packman\Errors\Enums\ErrorCategory;

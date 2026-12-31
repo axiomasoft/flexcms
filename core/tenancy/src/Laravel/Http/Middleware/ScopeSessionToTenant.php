@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Laravel\Http\Middleware;
+namespace Flex\Tenancy\Laravel\Http\Middleware;
 
 use Closure;
-use CoreX\Context\Contracts\TenancyManager;
-use CoreX\Tenancy\Runtime\Exceptions\TenantContextUnavailable;
+use Flex\Foundation\Context\Contracts\TenancyManager;
+use Flex\Tenancy\Runtime\Exceptions\TenantContextUnavailable;
 use Illuminate\Http\Request;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

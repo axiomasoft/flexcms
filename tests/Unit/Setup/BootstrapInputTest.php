@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Setup;
 
-use FlexCMS\Bootstrapper\BootstrapException;
-use FlexCMS\Bootstrapper\Data\InputStream;
-use FlexCMS\Bootstrapper\Data\SetupInput;
-use FlexCMS\Bootstrapper\Input;
+use Flex\Bootstrapper\BootstrapException;
+use Flex\Bootstrapper\Data\InputStream;
+use Flex\Bootstrapper\Data\SetupInput;
+use Flex\Bootstrapper\Input;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 

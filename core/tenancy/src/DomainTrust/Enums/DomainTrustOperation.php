@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\DomainTrust\Enums;
+namespace Flex\Tenancy\DomainTrust\Enums;
 
 use Packman\Attributes\Api;
 

@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Internal;
+namespace Flex\Publication\Internal;
 
 use DateTimeImmutable;
-use FlexCMS\Content\Documents\StrictJsonDecoder;
-use FlexCMS\Publication\Contracts\GenerationRepository;
-use FlexCMS\Publication\Contracts\PublicationGuard;
-use FlexCMS\Publication\Contracts\ReleaseRepository;
-use FlexCMS\Publication\Data\ExpectedHead;
-use FlexCMS\Publication\Data\Manifest;
-use FlexCMS\Publication\Data\PublishedGrantKey;
-use FlexCMS\Publication\Data\ReleaseRef;
-use FlexCMS\Publication\Data\RouteMap;
-use FlexCMS\Publication\Exceptions\PublicationException;
+use Flex\Content\Documents\StrictJsonDecoder;
+use Flex\Publication\Contracts\GenerationRepository;
+use Flex\Publication\Contracts\PublicationGuard;
+use Flex\Publication\Contracts\ReleaseRepository;
+use Flex\Publication\Data\ExpectedHead;
+use Flex\Publication\Data\Manifest;
+use Flex\Publication\Data\PublishedGrantKey;
+use Flex\Publication\Data\ReleaseRef;
+use Flex\Publication\Data\RouteMap;
+use Flex\Publication\Exceptions\PublicationException;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 

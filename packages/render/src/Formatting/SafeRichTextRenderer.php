@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Render\Formatting;
+namespace Flex\Render\Formatting;
 
 /**
  * Zero-XSS safe Markdown subset parser producing structured AST nodes so public

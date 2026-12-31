@@ -19,10 +19,10 @@ import re
 import sys
 
 SHA_PIN_RE = re.compile(
-    r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_./-]+)?@([0-9a-f]{40})\s+#\s*v\d+(?:\.\d+)*(?:[-.][0-9A-Za-z.-]+)?\s*$"
+    r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_./-]+)?@([0-9a-f]{40})\s+#\s*v?\d+(?:\.\d+)*(?:[-.][0-9A-Za-z.-]+)?\s*$"
 )
 DOCKER_PIN_RE = re.compile(r"^docker://[^\s@]+@sha256:[0-9a-f]{64}(?:\s+#.*)?$")
-LOCAL_USE_RE = re.compile(r"^\./[A-Za-z0-9_./-]+(?:\s+#.*)?$")
+LOCAL_USE_RE = re.compile(r"^(?:\./|\$/)[A-Za-z0-9_./-]+(?:\s+#.*)?$")
 USES_LINE_RE = re.compile(r"^\s*(?:-\s+)?uses\s*:\s*(.+?)\s*$")
 RUN_LINE_RE = re.compile(r"^(\s*)(?:-\s+)?run\s*:\s*(.*)$")
 GITHUB_EVENT_EXPR_RE = re.compile(r"\$\{\{\s*github\.event\.[^}]*\}\}")
@@ -123,7 +123,7 @@ def check_uses_value(rel_path: str, line_no: int, raw_value: str) -> Violation |
     else:
         candidate = cleaned
 
-    if candidate.startswith("./"):
+    if candidate.startswith(("./", "$/")):
         target_only = strip_inline_comment(candidate).strip()
         if ".." in Path(target_only).parts:
             return Violation(rel_path, line_no, "unsafe-local-uses", f"Local action path must not traverse parents: {target_only}")

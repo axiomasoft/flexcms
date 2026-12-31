@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Laravel\Http\Middleware;
+namespace Flex\Tenancy\Laravel\Http\Middleware;
 
 use Closure;
-use CoreX\Tenancy\Identity\Internal\Models\User;
-use CoreX\Tenancy\Laravel\Support\TenancyOptions;
+use Flex\Tenancy\Identity\Internal\Models\User;
+use Flex\Tenancy\Laravel\Support\TenancyOptions;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;

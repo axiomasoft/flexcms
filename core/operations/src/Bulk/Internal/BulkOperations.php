@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Bulk\Internal;
+namespace Flex\Operations\Bulk\Internal;
 
 use Closure;
-use CoreX\Context\Exceptions\ScopeContextMismatch;
-use CoreX\Context\Exceptions\ScopeStale;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Operations\Bulk\Contracts\BulkOperationStore;
-use CoreX\Operations\Bulk\Data\BulkOperation;
-use CoreX\Operations\Bulk\Data\BulkOperationDefinition;
-use CoreX\Operations\Bulk\Enums\BulkOperationStatus;
+use Flex\Foundation\Context\Exceptions\ScopeContextMismatch;
+use Flex\Foundation\Context\Exceptions\ScopeStale;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Operations\Bulk\Contracts\BulkOperationStore;
+use Flex\Operations\Bulk\Data\BulkOperation;
+use Flex\Operations\Bulk\Data\BulkOperationDefinition;
+use Flex\Operations\Bulk\Enums\BulkOperationStatus;
 use Illuminate\Http\JsonResponse;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;

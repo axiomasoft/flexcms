@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Cost\Contracts;
+namespace Flex\Operations\Cost\Contracts;
 
-use CoreX\Operations\Cost\Data\BudgetReceipt;
-use CoreX\Operations\Cost\Data\BudgetScope;
-use CoreX\Operations\Cost\Data\EstimatedCost;
+use Flex\Operations\Cost\Data\BudgetReceipt;
+use Flex\Operations\Cost\Data\BudgetScope;
+use Flex\Operations\Cost\Data\EstimatedCost;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

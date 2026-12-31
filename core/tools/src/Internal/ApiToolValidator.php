@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tools\Internal;
+namespace Flex\Tools\Internal;
 
-use CoreX\Invocation\Contracts\OperationHandler;
-use CoreX\Operations\Definition\Contracts\OperationDefinitionValidator;
+use Flex\Foundation\Invocation\Contracts\OperationHandler;
+use Flex\Operations\Definition\Contracts\OperationDefinitionValidator;
 use JsonException;
 use Packman\Attributes\Internal;
 use Packman\Modules\Data\Extenders\Api;

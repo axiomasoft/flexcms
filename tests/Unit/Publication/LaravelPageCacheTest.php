@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Publication;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
-use FlexCMS\Publication\Cache\LaravelPageCache;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Publication\Cache\LaravelPageCache;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Repository;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -86,6 +86,7 @@ final class LaravelPageCacheTest extends TestCase
             locale: 'ru',
             channel: $channel,
             restoreEpoch: $epoch,
+            appId: '01950000-0000-7000-8000-000000000002',
         );
     }
 }

@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Forms;
+namespace Flex\Forms;
 
-use CoreX\Modules\Contracts\WithBlocks;
-use CoreX\Modules\Contracts\WithEvents;
-use CoreX\Modules\Contracts\WithOperations;
-use CoreX\Modules\Contracts\WithPermissions;
-use CoreX\Modules\Contracts\WithRoutes;
-use FlexCMS\Forms\Filament\FormsPanelContribution;
-use FlexCMS\Forms\Http\SubmitFormController;
-use FlexCMS\Forms\Operations\SubmitFormOperation;
+use Flex\Forms\Filament\FormsPanelContribution;
+use Flex\Forms\Http\SubmitFormController;
+use Flex\Forms\Operations\SubmitFormOperation;
+use Flex\Foundation\Modules\Contracts\WithBlocks;
+use Flex\Foundation\Modules\Contracts\WithEvents;
+use Flex\Foundation\Modules\Contracts\WithOperations;
+use Flex\Foundation\Modules\Contracts\WithPermissions;
+use Flex\Foundation\Modules\Contracts\WithRoutes;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
 use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Persistence\WithSchema;

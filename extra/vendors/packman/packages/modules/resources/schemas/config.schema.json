@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "title": "packman/modules configuration",
+    "title": "axiomasoft/packman-modules configuration",
     "type": "object",
     "properties": {
         "modules": {
@@ -40,7 +40,7 @@
                 },
                 "compiler_package": {
                     "type": "string",
-                    "default": "packman/modules"
+                    "default": "axiomasoft/packman-modules"
                 },
                 "connection": {
                     "type": [

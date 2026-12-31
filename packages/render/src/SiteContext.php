@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Render;
+namespace Flex\Render;
 
 use InvalidArgumentException;
 

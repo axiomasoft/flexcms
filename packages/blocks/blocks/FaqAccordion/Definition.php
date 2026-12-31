@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Blocks\FaqAccordion;
+namespace Flex\Blocks\FaqAccordion;
 
 final class Definition
 {

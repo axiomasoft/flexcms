@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tools\Data;
+namespace Flex\Tools\Data;
 
-use CoreX\Data\Data\JsonDocument;
-use CoreX\Operations\Invocation\Data\AcceptedOperation;
-use CoreX\Operations\Validation\Data\JsonObject;
+use Flex\Foundation\Data\Data\JsonDocument;
+use Flex\Operations\Invocation\Data\AcceptedOperation;
+use Flex\Operations\Validation\Data\JsonObject;
 use Packman\Attributes\Api;
 
 /** Typed tool outcome without leaking infrastructure details. */

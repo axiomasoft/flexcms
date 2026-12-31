@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Render;
+namespace Flex\Render;
 
 /**
  * Separates public rendering from authenticated preview rendering with studio trace metadata.

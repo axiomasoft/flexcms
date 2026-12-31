@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Contracts;
+namespace Flex\Webhooks\Contracts;
 
-use CoreX\Data\Data\DataScope;
-use CoreX\Webhooks\Data\WebhookDestination;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Webhooks\Data\WebhookDestination;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

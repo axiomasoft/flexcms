@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Identity\Internal\Membership;
+namespace Flex\Tenancy\Identity\Internal\Membership;
 
-use CoreX\Context\Contracts\TenancyManager;
-use CoreX\Context\Data\AccountRef;
-use CoreX\Tenancy\Account\Contracts\AccountRead;
-use CoreX\Tenancy\Contracts\CentralApiClient;
-use CoreX\Tenancy\Identity\Contracts\MembershipProjection;
-use CoreX\Tenancy\Identity\Internal\Models\User;
-use CoreX\Tenancy\Membership\Data\MembershipQuery;
-use CoreX\Tenancy\Membership\Enums\MembershipState;
+use Flex\Foundation\Context\Contracts\TenancyManager;
+use Flex\Foundation\Context\Data\AccountRef;
+use Flex\Tenancy\Account\Contracts\AccountRead;
+use Flex\Tenancy\Contracts\CentralApiClient;
+use Flex\Tenancy\Identity\Contracts\MembershipProjection;
+use Flex\Tenancy\Identity\Internal\Models\User;
+use Flex\Tenancy\Membership\Data\MembershipQuery;
+use Flex\Tenancy\Membership\Enums\MembershipState;
 use Illuminate\Cache\Repository as CacheRepository;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Contracts\Cache\Lock;

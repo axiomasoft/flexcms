@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Access\Laravel;
+namespace Flex\Access\Laravel;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\Enums\PrincipalType;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\Enums\PrincipalType;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Override;
 use Packman\Attributes\Spi;
@@ -69,7 +69,7 @@ final readonly class PrincipalIdentity implements Authenticatable, Principal
      * An empty string for the `agent`/`api_key` lanes (no password) and for the OIDC
      * lane (never constructed with a hash — `Auth::loginUsingId()` skips
      * credential validation entirely); the local login lane
-     * ({@see CoreX\Access\Identity\Laravel\PrincipalUserProvider}) is the only constructor of a
+     * ({@see Flex\Access\Identity\Laravel\PrincipalUserProvider}) is the only constructor of a
      * `PrincipalIdentity` that passes one.
      */
     #[Override]

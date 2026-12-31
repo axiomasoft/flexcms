@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\DomainTrust\Data;
+namespace Flex\Tenancy\DomainTrust\Data;
 
 use Packman\Attributes\Api;
 

@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Filament;
 
-use CoreX\Context\ContextStateHolder;
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ExecutionContextRunner;
-use CoreX\Context\ScopeDimension;
-use CoreX\Context\UnboundContext;
 use Filament\Notifications\Notification;
 use Filament\Support\Exceptions\Halt;
-use FlexCMS\Content\Filament\BlockInspector;
-use FlexCMS\Content\Filament\Resources\Pages\EditPageRecord;
+use Flex\Content\Filament\BlockInspector;
+use Flex\Content\Filament\Resources\Pages\EditPageRecord;
+use Flex\Foundation\Context\ContextStateHolder;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ExecutionContextRunner;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Foundation\Context\UnboundContext;
 use Illuminate\Config\Repository;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Facade;
@@ -123,6 +123,7 @@ final class OptimisticLockBeforeSaveTest extends TestCase
                 locale: 'ru',
                 channel: 'web',
                 restoreEpoch: str_repeat('a', 64),
+                appId: '01950000-0000-7000-8000-000000000002',
             );
             try {
                 $runner->run($ctx, new Purpose('flexcms:web.request'), static function (ExecutionContext $active) use ($siteId): string {

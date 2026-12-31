@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tools\Internal;
+namespace Flex\Tools\Internal;
 
 use Packman\Attributes\Internal;
 use Packman\Modules\Contracts\Compiler\ManifestSectionCompiler;

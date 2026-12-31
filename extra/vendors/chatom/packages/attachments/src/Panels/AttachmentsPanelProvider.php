@@ -50,7 +50,7 @@ final class AttachmentsPanelProvider extends BuilderPanelProvider implements Pan
         return new PanelDescriptor(
             version: 'panel/1',
             key: 'chatom.attachments',
-            owningModule: 'chatom/attachments',
+            owningModule: 'axiomasoft/chatom-attachments',
             requiredCapability: 'attachments',
             supportedActions: self::SUPPORTED_ACTIONS,
             label: 'Chatom Attachments',

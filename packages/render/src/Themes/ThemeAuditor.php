@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Render\Themes;
+namespace Flex\Render\Themes;
 
 use DomainException;
 use FilesystemIterator;
-use FlexCMS\Render\Internal\TemplateGuard;
+use Flex\Render\Internal\TemplateGuard;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\View\Compilers\BladeCompiler;
 use RecursiveDirectoryIterator;

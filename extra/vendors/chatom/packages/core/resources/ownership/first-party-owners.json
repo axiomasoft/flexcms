@@ -12,12 +12,12 @@
         "core"
     ],
     "composer_packages": [
-        "chatom/core",
-        "chatom/attachments",
-        "chatom/forum",
-        "chatom/poll",
-        "chatom/testkit",
-        "chatom/voice-message",
-        "chatom/webhooks"
+        "axiomasoft/chatom",
+        "axiomasoft/chatom-attachments",
+        "axiomasoft/chatom-forum",
+        "axiomasoft/chatom-poll",
+        "axiomasoft/chatom-testkit",
+        "axiomasoft/chatom-voice-message",
+        "axiomasoft/chatom-webhooks"
     ]
 }

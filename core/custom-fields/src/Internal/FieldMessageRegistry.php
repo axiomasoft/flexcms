@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Internal;
+namespace Flex\CustomFields\Internal;
 
-use CoreX\Messaging\Contracts\MessageContractRegistry;
-use CoreX\Messaging\Data\MessageContract;
+use Flex\Foundation\Messaging\Contracts\MessageContractRegistry;
+use Flex\Foundation\Messaging\Data\MessageContract;
 use InvalidArgumentException;
 use Override;
 use Packman\Attributes\Internal;

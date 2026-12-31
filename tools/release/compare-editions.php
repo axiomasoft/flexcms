@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Release;
+namespace Flex\Release;
 
 use RuntimeException;
 
 /**
- * Pure-PHP deterministic release comparator across all 4 editions.
+ * Pure-PHP deterministic release comparator across built editions.
  * Verifies every artifact digest and confirms bit-for-bit equality between two independent builds.
  */
 final class CompareEditions
 {
     /** @var list<string> */
-    public const array EDITIONS = ['cms', 'store', 'store-enterprise', 'agency'];
+    public const array EDITIONS = ['cms', 'agency'];
 
     public static function run(string $dirA, string $dirB): void
     {

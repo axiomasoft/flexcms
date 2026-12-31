@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Impersonation\Events;
+namespace Flex\Tenancy\Impersonation\Events;
 
-use CoreX\Messaging\Events\DomainEvent;
+use Flex\Foundation\Messaging\Events\DomainEvent;
 use Override;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 
 /**
- * Fired after {@see CoreX\Tenancy\Impersonation\Internal\DatabaseImpersonationService::start()}
+ * Fired after {@see Flex\Tenancy\Impersonation\Internal\DatabaseImpersonationService::start()}
  * has claimed the grant, mirrored `root_account_events`, and opened the
  * tenant session.
  */

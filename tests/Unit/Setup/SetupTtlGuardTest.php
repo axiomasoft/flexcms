@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Setup;
 
-use FlexCMS\Bootstrapper\BootstrapException;
-use FlexCMS\Bootstrapper\SetupTtlGuard;
+use Flex\Bootstrapper\BootstrapException;
+use Flex\Bootstrapper\SetupTtlGuard;
 use PHPUnit\Framework\TestCase;
 
 final class SetupTtlGuardTest extends TestCase

@@ -2,37 +2,37 @@
 
 declare(strict_types=1);
 
-namespace CoreX\ImportExport\Internal\Transfer;
+namespace Flex\ImportExport\Internal\Transfer;
 
-use CoreX\Context\Data\AdmissionTicket;
-use CoreX\Context\Enums\ProviderObservationKind;
-use CoreX\Data\Contracts\DataScopeAuthorizer;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\FieldSelection;
-use CoreX\Data\Data\RecordRef;
-use CoreX\Data\Data\WriteToken;
-use CoreX\Data\Enums\FieldUse;
-use CoreX\ImportExport\Contracts\CancellationSignal;
-use CoreX\ImportExport\Contracts\RecordMapper;
-use CoreX\ImportExport\Contracts\TransferRunner;
-use CoreX\ImportExport\Contracts\TransferSink;
-use CoreX\ImportExport\Contracts\TransferSource;
-use CoreX\ImportExport\Data\CanonicalRecord;
-use CoreX\ImportExport\Data\ConflictRule;
-use CoreX\ImportExport\Data\MappingSnapshot;
-use CoreX\ImportExport\Data\RowBatch;
-use CoreX\ImportExport\Data\SourceCursor;
-use CoreX\ImportExport\Data\SourceManifest;
-use CoreX\ImportExport\Data\StepToken;
-use CoreX\ImportExport\Data\TargetResult;
-use CoreX\ImportExport\Data\TransferLimits;
-use CoreX\ImportExport\Data\TransferReceipt;
-use CoreX\ImportExport\Data\TransferRef;
-use CoreX\ImportExport\Exceptions\ImportUnavailable;
-use CoreX\ImportExport\Internal\SessionIdentity;
-use CoreX\ImportExport\Internal\SessionRuntime;
-use CoreX\ImportExport\Internal\TransferReferences;
-use CoreX\ImportExport\Internal\Value;
+use Flex\Foundation\Context\Data\AdmissionTicket;
+use Flex\Foundation\Context\Enums\ProviderObservationKind;
+use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Data\Data\WriteToken;
+use Flex\Foundation\Data\Enums\FieldUse;
+use Flex\ImportExport\Contracts\CancellationSignal;
+use Flex\ImportExport\Contracts\RecordMapper;
+use Flex\ImportExport\Contracts\TransferRunner;
+use Flex\ImportExport\Contracts\TransferSink;
+use Flex\ImportExport\Contracts\TransferSource;
+use Flex\ImportExport\Data\CanonicalRecord;
+use Flex\ImportExport\Data\ConflictRule;
+use Flex\ImportExport\Data\MappingSnapshot;
+use Flex\ImportExport\Data\RowBatch;
+use Flex\ImportExport\Data\SourceCursor;
+use Flex\ImportExport\Data\SourceManifest;
+use Flex\ImportExport\Data\StepToken;
+use Flex\ImportExport\Data\TargetResult;
+use Flex\ImportExport\Data\TransferLimits;
+use Flex\ImportExport\Data\TransferReceipt;
+use Flex\ImportExport\Data\TransferRef;
+use Flex\ImportExport\Exceptions\ImportUnavailable;
+use Flex\ImportExport\Internal\SessionIdentity;
+use Flex\ImportExport\Internal\SessionRuntime;
+use Flex\ImportExport\Internal\TransferReferences;
+use Flex\ImportExport\Internal\Value;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Str;
 use Override;
@@ -75,7 +75,7 @@ final readonly class SqlTransferExecutor implements TransferRunner
 
             return $this->connection->transaction(function () use ($scope, $transfer, $token, $guard, $prepared): TransferReceipt {
                 $this->runtime?->assertCurrent(connection: $this->connection, scope: $scope);
-                $job = $this->connection->table('corex_transfer_jobs')->where('id', $transfer->id)->lockForUpdate()->first();
+                $job = $this->connection->table('xfer_jobs')->where('id', $transfer->id)->lockForUpdate()->first();
 
                 if ($job === null) {
                     throw new ImportUnavailable('Transfer job is not available.');
@@ -165,7 +165,7 @@ final readonly class SqlTransferExecutor implements TransferRunner
                 $state = $gaps !== [] ? 'unknown' : ($batch->remaining ? 'running' : 'completed');
 
                 if (! $dryRun || $token->stepKey !== null) {
-                    $changed = $this->connection->table('corex_transfer_jobs')
+                    $changed = $this->connection->table('xfer_jobs')
                         ->where('id', $transfer->id)
                         ->where('checkpoint_seq', $token->checkpointSequence)
                         ->where('claim_epoch', $token->epoch)
@@ -207,7 +207,7 @@ final readonly class SqlTransferExecutor implements TransferRunner
 
         return $this->connection->transaction(function () use ($scope, $transfer, $token, $guard): TransferReceipt|RowBatch {
             $this->runtime?->assertCurrent(connection: $this->connection, scope: $scope);
-            $job = $this->connection->table('corex_transfer_jobs')->where('id', $transfer->id)->lockForUpdate()->first()
+            $job = $this->connection->table('xfer_jobs')->where('id', $transfer->id)->lockForUpdate()->first()
                 ?? throw new ImportUnavailable('Transfer job is not available.');
             $this->assertAuthority(job: $job, scope: $scope);
             $receipt = $this->storedReceipt(transfer: $transfer, token: $token);
@@ -218,7 +218,7 @@ final readonly class SqlTransferExecutor implements TransferRunner
 
             $this->assertFence(job: $job, scope: $scope, token: $token);
             $this->references?->enlist(scope: $scope, connection: $this->connection, stamp: $this->mapping->definition);
-            $this->connection->table('corex_transfer_steps')->insertOrIgnore([
+            $this->connection->table('xfer_steps')->insertOrIgnore([
                 'job_id' => $transfer->id, 'step_key' => $token->stepKey, 'digest' => $this->stepDigest($token),
             ]);
             $manifest = $this->currentManifest(job: $job, scope: $scope, token: $token);
@@ -258,7 +258,7 @@ final readonly class SqlTransferExecutor implements TransferRunner
             return null;
         }
 
-        $row = $this->connection->table('corex_transfer_steps')->where('job_id', $transfer->id)->where('step_key', $token->stepKey)->first();
+        $row = $this->connection->table('xfer_steps')->where('job_id', $transfer->id)->where('step_key', $token->stepKey)->first();
 
         if ($row === null) {
             return null;
@@ -289,7 +289,7 @@ final readonly class SqlTransferExecutor implements TransferRunner
     private function saveReceipt(TransferRef $transfer, StepToken $token, TransferReceipt $receipt): void
     {
         if ($token->stepKey !== null) {
-            $this->connection->table('corex_transfer_steps')->where('job_id', $transfer->id)->where('step_key', $token->stepKey)
+            $this->connection->table('xfer_steps')->where('job_id', $transfer->id)->where('step_key', $token->stepKey)
                 ->whereNull('receipt')->update(['receipt' => json_encode($receipt, JSON_THROW_ON_ERROR)]);
         }
     }
@@ -315,7 +315,7 @@ final readonly class SqlTransferExecutor implements TransferRunner
         }
 
         $digest = hash('sha256', json_encode($batch, JSON_THROW_ON_ERROR));
-        $query = $this->connection->table('corex_transfer_steps')->where('job_id', $transfer->id)->where('step_key', $token->stepKey);
+        $query = $this->connection->table('xfer_steps')->where('job_id', $transfer->id)->where('step_key', $token->stepKey);
         $previous = $query->value('batch_hash');
 
         if ($previous !== null && ! hash_equals(Value::text($previous), $digest)) {
@@ -377,7 +377,7 @@ final readonly class SqlTransferExecutor implements TransferRunner
     private function cancelled(string $jobId, SourceCursor $cursor, string $checkpointSequence, array $stats, bool $dryRun): TransferReceipt
     {
         if (! $dryRun) {
-            $this->connection->table('corex_transfer_jobs')->where('id', $jobId)->update([
+            $this->connection->table('xfer_jobs')->where('id', $jobId)->update([
                 'state' => 'cancelled',
                 'updated_at' => $this->clock->now(),
             ]);
@@ -468,7 +468,7 @@ final readonly class SqlTransferExecutor implements TransferRunner
 
     private function lockReference(DataScope $scope, string $jobId, CanonicalRecord $record): bool
     {
-        $inserted = $this->connection->table('corex_transfer_refs')->insertOrIgnore([
+        $inserted = $this->connection->table('xfer_refs')->insertOrIgnore([
             'id' => Value::text(Str::uuid()), 'job_id' => $jobId, 'logical_scope' => $this->logicalScope($scope), 'entity' => $record->entity,
             'external_system' => $record->externalSystem, 'external_id' => $record->externalId,
             'source_revision' => $record->sourceRevision, 'source_updated_at' => $record->sourceUpdatedAt,
@@ -479,7 +479,7 @@ final readonly class SqlTransferExecutor implements TransferRunner
             return false;
         }
 
-        $existing = $this->connection->table('corex_transfer_refs')
+        $existing = $this->connection->table('xfer_refs')
             ->where('logical_scope', $this->logicalScope($scope))
             ->where('entity', $record->entity)
             ->where('external_system', $record->externalSystem)
@@ -496,7 +496,7 @@ final readonly class SqlTransferExecutor implements TransferRunner
 
     private function storeReference(DataScope $scope, CanonicalRecord $record, TargetResult $result): void
     {
-        $this->connection->table('corex_transfer_refs')
+        $this->connection->table('xfer_refs')
             ->where('logical_scope', $this->logicalScope($scope))
             ->where('entity', $record->entity)->where('external_system', $record->externalSystem)->where('external_id', $record->externalId)
             ->update(['target_id' => $result->target?->id, 'payload_hash' => $record->payloadHash, 'source_revision' => $record->sourceRevision, 'source_updated_at' => $record->sourceUpdatedAt, 'state' => $result->status, 'result' => json_encode(['status' => $result->status], JSON_THROW_ON_ERROR), 'updated_at' => $this->clock->now()]);
@@ -509,7 +509,7 @@ final readonly class SqlTransferExecutor implements TransferRunner
 
     private function saveRow(string $jobId, string $ordinal, string $result, string $payloadHash, string $epoch, ?string $errorCode, ?string $providerTask = null, ?string $path = null, ?string $operationKey = null): void
     {
-        $this->connection->table('corex_transfer_rows')->updateOrInsert(
+        $this->connection->table('xfer_rows')->updateOrInsert(
             attributes: ['job_id' => $jobId, 'ordinal' => $ordinal],
             values: [
                 'id' => Value::text(Str::uuid()),

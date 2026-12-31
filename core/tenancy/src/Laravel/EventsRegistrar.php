@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Laravel;
+namespace Flex\Tenancy\Laravel;
 
-use CoreX\Tenancy\Account\Internal\Models\Account;
-use CoreX\Tenancy\DomainTrust\Internal\Models\Domain;
-use CoreX\Tenancy\Impersonation\Internal\ImpersonatedModelWriteGuard;
-use CoreX\Tenancy\Laravel\Support\HostResolverCacheInvalidator;
-use CoreX\Tenancy\Laravel\Support\TenancyOptions;
+use Flex\Tenancy\Account\Internal\Models\Account;
+use Flex\Tenancy\DomainTrust\Internal\Models\Domain;
+use Flex\Tenancy\Impersonation\Internal\ImpersonatedModelWriteGuard;
+use Flex\Tenancy\Laravel\Support\HostResolverCacheInvalidator;
+use Flex\Tenancy\Laravel\Support\TenancyOptions;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
 use Override;

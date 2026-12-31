@@ -3,19 +3,19 @@
 declare(strict_types=1);
 
 use Commerz\Sales\Checkout\Contracts\Checkout;
-use CoreX\Context\Data\AccountRef;
-use CoreX\Context\Data\TenantContext;
-use CoreX\Media\Contracts\AssetUsageProvider;
 use Filament\Contracts\Plugin;
-use FlexCMS\Media\Usage\CmsPlacementUsageProvider;
-use FlexCMS\Publication\Adapters\StudioPoints;
-use FlexCMS\Publication\Contracts\SnapshotVerifier;
-use FlexCMS\Publication\PreparePublication;
-use FlexCMS\Publication\Publish;
-use FlexCMS\Publication\Queries\ReadPublishedPage;
-use FlexCMS\Release\Support\CapturedApplication;
-use FlexCMS\Release\Support\ProfileBootPlan;
-use FlexCMS\Render\Data\BlockRegistry;
+use Flex\Dam\Contracts\AssetUsageProvider;
+use Flex\Foundation\Context\Data\AccountRef;
+use Flex\Foundation\Context\Data\TenantContext;
+use Flex\Media\Usage\CmsPlacementUsageProvider;
+use Flex\Publication\Adapters\StudioPoints;
+use Flex\Publication\Contracts\SnapshotVerifier;
+use Flex\Publication\PreparePublication;
+use Flex\Publication\Publish;
+use Flex\Publication\Queries\ReadPublishedPage;
+use Flex\Release\Support\CapturedApplication;
+use Flex\Release\Support\ProfileBootPlan;
+use Flex\Render\Data\BlockRegistry;
 use FlexStore\Core\Queries\ListOffers;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Console\Kernel;
@@ -56,7 +56,7 @@ try {
     $scope = new TenantContext(
         new AccountRef('offline', 'offline', 'inactive', [], []), boxed: true
     );
-    $decision = $gate->check($scope, 'corex/media', 'standard');
+    $decision = $gate->check($scope, 'flexcms/dam', 'standard');
     $discovered = $app->make(ModuleDiscovery::class)->discover();
     $compiled = $app->make(ModuleRegistry::class)->all();
     $sets = $app->make(SchemaSets::class)->all();

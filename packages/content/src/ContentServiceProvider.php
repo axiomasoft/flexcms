@@ -2,46 +2,49 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content;
+namespace Flex\Content;
 
-use CoreX\Access\Contracts\AccessChecker;
-use CoreX\Panels\Registry\PanelContributionRegistry;
-use FlexCMS\Content\Blueprints\BlueprintRegistry;
-use FlexCMS\Content\Blueprints\BlueprintRepository;
-use FlexCMS\Content\Blueprints\BlueprintTypeGenerator;
-use FlexCMS\Content\Blueprints\Compiler\CompileType;
-use FlexCMS\Content\Console\ContentTypesGenerateCommand;
-use FlexCMS\Content\Console\MakeBlockCommand;
-use FlexCMS\Content\Console\MakeBlueprintCommand;
-use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Content\Contracts\SaveTransportHook;
-use FlexCMS\Content\Documents\CollectReferences;
-use FlexCMS\Content\Documents\DocumentManager;
-use FlexCMS\Content\Documents\ValidateDocument;
-use FlexCMS\Content\Editing\ImpactPreview;
-use FlexCMS\Content\Editing\NoopPrepareImages;
-use FlexCMS\Content\Editing\NoopSaveTransportHook;
-use FlexCMS\Content\Editing\PageDraftMapper;
-use FlexCMS\Content\Editing\PrepareImages;
-use FlexCMS\Content\Editing\ResolveField;
-use FlexCMS\Content\Editing\SaveDraft as EditingSaveDraft;
-use FlexCMS\Content\Editing\SealRevision as EditingSealRevision;
-use FlexCMS\Content\Filament\BlockInspector;
-use FlexCMS\Content\Filament\ContentPanelContribution;
-use FlexCMS\Content\Filament\EditPage;
-use FlexCMS\Content\Http\ContentRoutes;
-use FlexCMS\Content\Internal\ContentAuthorizer;
-use FlexCMS\Content\Internal\DocumentRows;
-use FlexCMS\Content\Operations\CreatePageDraftOperation;
-use FlexCMS\Content\Operations\GetPageOperation;
-use FlexCMS\Content\Operations\InspectBlueprintsOperation;
-use FlexCMS\Content\Operations\ListPagesOperation;
-use FlexCMS\Content\Operations\SavePageDraftOperation;
-use FlexCMS\Content\Preview\BlockPreviewRegistry;
-use FlexCMS\Content\Preview\IssuePreview;
-use FlexCMS\Content\Preview\PreviewTicketStore;
-use FlexCMS\Content\Preview\ResolveSelection;
-use FlexCMS\Render\Data\BlockRegistry;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Content\Adapters\ContentDocumentPlacementAdapter;
+use Flex\Content\Blueprints\BlueprintRegistry;
+use Flex\Content\Blueprints\BlueprintRepository;
+use Flex\Content\Blueprints\BlueprintTypeGenerator;
+use Flex\Content\Blueprints\Compiler\CompileType;
+use Flex\Content\Console\ContentTypesGenerateCommand;
+use Flex\Content\Console\MakeBlockCommand;
+use Flex\Content\Console\MakeBlueprintCommand;
+use Flex\Content\Contracts\DocumentRepository;
+use Flex\Content\Contracts\SaveTransportHook;
+use Flex\Content\Documents\CollectReferences;
+use Flex\Content\Documents\DocumentManager;
+use Flex\Content\Documents\ValidateDocument;
+use Flex\Content\Editing\ImpactPreview;
+use Flex\Content\Editing\NoopPrepareImages;
+use Flex\Content\Editing\NoopSaveTransportHook;
+use Flex\Content\Editing\PageDraftMapper;
+use Flex\Content\Editing\PrepareImages;
+use Flex\Content\Editing\ResolveField;
+use Flex\Content\Editing\SaveDraft as EditingSaveDraft;
+use Flex\Content\Editing\SealRevision as EditingSealRevision;
+use Flex\Content\Filament\BlockInspector;
+use Flex\Content\Filament\ContentPanelContribution;
+use Flex\Content\Filament\EditPage;
+use Flex\Content\Http\ContentRoutes;
+use Flex\Content\Internal\ContentAuthorizer;
+use Flex\Content\Internal\DocumentRows;
+use Flex\Content\Operations\CreatePageDraftOperation;
+use Flex\Content\Operations\GetPageOperation;
+use Flex\Content\Operations\InspectBlueprintsOperation;
+use Flex\Content\Operations\ListPagesOperation;
+use Flex\Content\Operations\SavePageDraftOperation;
+use Flex\Content\Operations\SavePageSeoOperation;
+use Flex\Content\Preview\BlockPreviewRegistry;
+use Flex\Content\Preview\IssuePreview;
+use Flex\Content\Preview\PreviewTicketStore;
+use Flex\Content\Preview\ResolveSelection;
+use Flex\Extensions\Contracts\DocumentPlacementPort;
+use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Render\Data\BlockRegistry;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Routing\Router;
@@ -68,6 +71,7 @@ final class ContentServiceProvider extends ServiceProvider
         }
 
         $this->app->bindIf(PrepareImages::class, NoopPrepareImages::class);
+        $this->app->singleton(DocumentPlacementPort::class, ContentDocumentPlacementAdapter::class);
 
         $this->app->singleton(ResolveField::class);
         $this->app->singleton(CollectReferences::class);
@@ -172,6 +176,10 @@ final class ContentServiceProvider extends ServiceProvider
         ));
         $this->app->bind(SavePageDraftOperation::class, static fn (Application $app): SavePageDraftOperation => new SavePageDraftOperation(
             saveDraft: $app->make(SaveDraft::class),
+        ));
+        $this->app->scoped(SavePageSeoOperation::class, static fn (Application $app): SavePageSeoOperation => new SavePageSeoOperation(
+            connection: $app->make(ConnectionInterface::class),
+            saveDraft: $app->make(EditingSaveDraft::class),
         ));
     }
 

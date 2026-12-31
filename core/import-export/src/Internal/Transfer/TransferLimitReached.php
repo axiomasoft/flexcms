@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\ImportExport\Internal\Transfer;
+namespace Flex\ImportExport\Internal\Transfer;
 
-use CoreX\ImportExport\Data\SourceCursor;
+use Flex\ImportExport\Data\SourceCursor;
 use Packman\Attributes\Internal;
 use RuntimeException;
 

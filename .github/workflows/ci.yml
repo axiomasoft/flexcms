@@ -95,10 +95,13 @@ jobs:
           annotations: true
 
       - name: Scan repository secrets with gitleaks
-        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLEAKS_CONFIG: .gitleaks.toml
+        run: |
+          set -euo pipefail
+          curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o /tmp/gitleaks.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  /tmp/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          /tmp/gitleaks detect --source . --config .gitleaks.toml --redact --no-banner
+          rm -f /tmp/gitleaks.tar.gz /tmp/gitleaks
 
   # ---------------------------------------------------------------------------
   # Stage 1: Fast parallel quality, static analysis, unit/arch, and security
@@ -116,7 +119,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup PHP 8.5
-        uses: ./.github/actions/setup-php
+        uses: $/.github/actions/setup-php
         with:
           php-version: '8.5'
 
@@ -124,7 +127,7 @@ jobs:
         run: |
           set -euo pipefail
           composer validate --no-check-publish
-          for manifest in core/*/composer.json packages/*/composer.json products/*/composer.json products/store/*/composer.json bootstrapper/composer.json; do
+          for manifest in core/*/composer.json packages/*/composer.json bootstrapper/composer.json; do
             echo "Validating ${manifest}"
             composer validate --no-check-lock --no-check-publish "${manifest}"
           done
@@ -147,6 +150,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    env:
+      APP_ENV: testing
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -154,7 +159,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup PHP 8.5
-        uses: ./.github/actions/setup-php
+        uses: $/.github/actions/setup-php
         with:
           php-version: '8.5'
 
@@ -177,7 +182,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup PHP 8.5
-        uses: ./.github/actions/setup-php
+        uses: $/.github/actions/setup-php
         with:
           php-version: '8.5'
 
@@ -217,7 +222,7 @@ jobs:
           fetch-depth: 0
 
       - name: Setup PHP 8.5 (no install needed for audit)
-        uses: ./.github/actions/setup-php
+        uses: $/.github/actions/setup-php
         with:
           php-version: '8.5'
           install-composer: 'false'
@@ -240,19 +245,22 @@ jobs:
               if spec.get("license") != "MIT":
                   violations.append(f"{label}: license={spec.get('license')}")
               for name in spec.get("packages", {}).values():
-                  if name.startswith(("axiomasoft/", "axioma-studio/")):
-                      violations.append(f"{label}: forbidden vendor prefix {name}")
+                  if name.startswith("axioma-studio/"):
+                      violations.append(f"{label}: forbidden legacy vendor prefix {name}")
           if violations:
               print(f"FAIL: embedded ecosystem policy violations: {violations}", file=sys.stderr)
               sys.exit(1)
-          print("OK: all embedded extra/ packages are MIT licensed with zero axiomasoft/axioma-studio prefixes.")
+          print("OK: all embedded extra/ packages are MIT licensed with zero legacy axioma-studio prefixes.")
           PY
 
       - name: Scan secrets with gitleaks
-        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLEAKS_CONFIG: .gitleaks.toml
+        run: |
+          set -euo pipefail
+          curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o /tmp/gitleaks.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  /tmp/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          /tmp/gitleaks detect --source . --config .gitleaks.toml --redact --no-banner
+          rm -f /tmp/gitleaks.tar.gz /tmp/gitleaks
 
   # ---------------------------------------------------------------------------
   # Stage 2: Parallel PostgreSQL 17 test matrices across PHP 8.5 and 8.6
@@ -295,6 +303,7 @@ jobs:
           --health-timeout=3s
           --health-retries=20
     env:
+      APP_ENV: testing
       PG_APP_HOST: 127.0.0.1
       PG_APP_PORT: '55431'
       PG_APP_DB: test_app
@@ -316,9 +325,10 @@ jobs:
           PGPASSWORD="${PG_PASSWORD}" psql -h "${PG_CONTROL_HOST}" -p "${PG_CONTROL_PORT}" -U "${PG_USER}" -d "${PG_CONTROL_DB}" -v ON_ERROR_STOP=1 -f tools/docker/pg-init.sql
 
       - name: Setup PHP ${{ matrix.php }}
-        uses: ./.github/actions/setup-php
+        uses: $/.github/actions/setup-php
         with:
           php-version: ${{ matrix.php }}
+          composer-install-args: ${{ matrix.php == '8.6' && '--ignore-platform-req=php+' || '' }}
 
       - name: Run CMS, Studio, Chat, Filament, and performance test suites
         run: vendor/bin/phpunit --testsuite=filament,feature-cms,feature-studio,feature-chat,performance
@@ -374,6 +384,7 @@ jobs:
           --health-timeout=3s
           --health-retries=20
     env:
+      APP_ENV: testing
       PG_APP_HOST: 127.0.0.1
       PG_APP_PORT: '55431'
       PG_APP_DB: test_app
@@ -399,12 +410,13 @@ jobs:
           PGPASSWORD="${PG_PASSWORD}" psql -h "${PG_RECEIVER_HOST}" -p "${PG_RECEIVER_PORT}" -U "${PG_USER}" -d "${PG_RECEIVER_DB}" -v ON_ERROR_STOP=1 -f tools/docker/pg-init.sql
 
       - name: Setup PHP ${{ matrix.php }}
-        uses: ./.github/actions/setup-php
+        uses: $/.github/actions/setup-php
         with:
           php-version: ${{ matrix.php }}
+          composer-install-args: ${{ matrix.php == '8.6' && '--ignore-platform-req=php+' || '' }}
 
-      - name: Run Storefront, Filament, acceptance journeys, and performance test suites
-        run: vendor/bin/phpunit --testsuite=filament,feature-store,acceptance-journeys,performance
+      - name: Run acceptance journeys, Filament, and performance test suites
+        run: vendor/bin/phpunit --testsuite=filament,acceptance-journeys,performance
 
   # ---------------------------------------------------------------------------
   # Stage 3: Benchmarks and reproducible release builds
@@ -422,7 +434,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup PHP 8.5
-        uses: ./.github/actions/setup-php
+        uses: $/.github/actions/setup-php
         with:
           php-version: '8.5'
 
@@ -453,14 +465,19 @@ jobs:
           persist-credentials: false
 
       - name: Setup PHP 8.5
-        uses: ./.github/actions/setup-php
+        uses: $/.github/actions/setup-php
         with:
           php-version: '8.5'
-          install-composer: 'false'
 
-      - name: Build pair and compare deterministic 4-edition releases
+      - name: Build pair and compare deterministic edition releases
         run: |
           set -euo pipefail
+          HOME_DIR="$(composer config home --absolute)"
+          CACHE_DIR="$(composer config cache-dir --absolute)"
+          CACHE_FILES_DIR="$(composer config cache-files-dir --absolute)"
+          export COMPOSER_HOME="${HOME_DIR}"
+          export COMPOSER_CACHE_DIR="${CACHE_DIR}"
+          export COMPOSER_CACHE_FILES_DIR="${CACHE_FILES_DIR}"
           trap 'rm -rf /tmp/ci-a /tmp/ci-b' EXIT
           php tools/release/build-editions.php /tmp/ci-a
           php tools/release/build-editions.php /tmp/ci-b

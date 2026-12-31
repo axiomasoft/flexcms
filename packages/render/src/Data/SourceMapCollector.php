@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Render\Data;
+namespace Flex\Render\Data;
 
-use FlexCMS\Render\RenderMode;
+use Flex\Render\RenderMode;
 
 /**
  * Preview-only Content Source Map annotator and collector enabling click-to-edit overlays

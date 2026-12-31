@@ -1,5 +1,5 @@
 {
-    "name": "packman/filament",
+    "name": "axiomasoft/packman-filament",
     "description": "Universal Packman Filament 5 plugin wiring, Livewire/Filament security hooks, and stateless encrypted BindingEditor helpers.",
     "type": "library",
     "license": "MIT",
@@ -11,8 +11,8 @@
     ],
     "require": {
         "php": ">=8.5 <8.7",
-        "packman/core": "^0.1",
-        "packman/panels": "^0.1",
+        "axiomasoft/packman": "^0.1",
+        "axiomasoft/packman-panels": "^0.1",
         "filament/filament": "^5.0",
         "illuminate/contracts": "^12.0|^13.0",
         "illuminate/database": "^12.0|^13.0",

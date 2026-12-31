@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Data;
+namespace Flex\Publication\Data;
 
-use FlexCMS\Media\Publication\PlacementRef;
-use FlexCMS\Media\Publication\PreparedPlacement;
-use FlexCMS\Publication\Contracts\CatalogRouteAdapter;
-use FlexCMS\Publication\Exceptions\PublicationException;
+use Flex\Media\Publication\PlacementRef;
+use Flex\Media\Publication\PreparedPlacement;
+use Flex\Publication\Contracts\CatalogRouteAdapter;
+use Flex\Publication\Exceptions\PublicationException;
 
 final readonly class ChangeSet
 {

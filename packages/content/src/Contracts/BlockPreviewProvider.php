@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Contracts;
+namespace Flex\Content\Contracts;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
-use FlexCMS\Content\Documents\Placement;
+use Flex\Content\Documents\Placement;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
 use stdClass;
 
 /**

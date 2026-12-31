@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Query\Internal;
+namespace Flex\Search\Query\Internal;
 
-use CoreX\Data\Contracts\DataScopeAuthorizer;
-use CoreX\Data\Data\FieldSelection;
-use CoreX\Data\Enums\FieldUse;
-use CoreX\Search\Errors\Exceptions\SearchWitnessChanged;
-use CoreX\Search\Projection\Contracts\SearchProjectionContributor;
-use CoreX\Search\Projection\Contracts\SearchSource;
-use CoreX\Search\Projection\Data\ProjectedValues;
-use CoreX\Search\Projection\Data\ProjectionContext;
-use CoreX\Search\Projection\Data\ProjectionSelection;
-use CoreX\Search\Projection\Data\RecordRefs;
-use CoreX\Search\Query\Data\Candidate;
-use CoreX\Search\Query\Data\SearchHit;
-use CoreX\Search\Query\Data\SearchQuery;
+use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Enums\FieldUse;
+use Flex\Search\Errors\Exceptions\SearchWitnessChanged;
+use Flex\Search\Projection\Contracts\SearchProjectionContributor;
+use Flex\Search\Projection\Contracts\SearchSource;
+use Flex\Search\Projection\Data\ProjectedValues;
+use Flex\Search\Projection\Data\ProjectionContext;
+use Flex\Search\Projection\Data\ProjectionSelection;
+use Flex\Search\Projection\Data\RecordRefs;
+use Flex\Search\Query\Data\Candidate;
+use Flex\Search\Query\Data\SearchHit;
+use Flex\Search\Query\Data\SearchQuery;
 use Packman\Attributes\Internal;
 
 #[Internal]

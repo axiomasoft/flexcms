@@ -2,39 +2,40 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Values\Internal;
+namespace Flex\CustomFields\Values\Internal;
 
 use Closure;
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Contracts\WorkScopeRunner;
-use CoreX\CustomFields\Errors\Enums\CustomFieldsErrorCode;
-use CoreX\CustomFields\Errors\Exceptions\FieldFailure;
-use CoreX\CustomFields\Schemas\Contracts\SchemaHeads;
-use CoreX\CustomFields\Schemas\Data\LockedFieldMapping;
-use CoreX\CustomFields\Schemas\Data\SchemaRevision;
-use CoreX\CustomFields\Types\Contracts\FieldConversions;
-use CoreX\CustomFields\Types\Contracts\FieldTypes;
-use CoreX\CustomFields\Types\Data\FieldReferences;
-use CoreX\CustomFields\Types\Data\FieldValue;
-use CoreX\CustomFields\Values\Contracts\FieldValues;
-use CoreX\CustomFields\Values\Data\DocumentRevision;
-use CoreX\CustomFields\Values\Data\FieldPatch;
-use CoreX\CustomFields\Values\Data\FieldValueBatch;
-use CoreX\CustomFields\Values\Data\FieldValueSnapshot;
-use CoreX\CustomFields\Values\Data\FieldWriteReceipt;
-use CoreX\CustomFields\Values\Data\RecordSelection;
-use CoreX\CustomFields\Values\Data\RemoveField;
-use CoreX\CustomFields\Values\Events\FieldValuesChanged;
-use CoreX\Data\Contracts\DataScopeAuthorizer;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\EntityHandle;
-use CoreX\Data\Data\FieldSelection;
-use CoreX\Data\Data\JsonDocument;
-use CoreX\Data\Data\RecordRef;
-use CoreX\Data\Data\WriteToken;
-use CoreX\Data\Enums\FieldUse;
-use CoreX\Foundation\Laravel\ReferenceWrites;
-use CoreX\Messaging\Contracts\Outbox;
+use Flex\CustomFields\Errors\Enums\CustomFieldsErrorCode;
+use Flex\CustomFields\Errors\Exceptions\FieldFailure;
+use Flex\CustomFields\Schemas\Contracts\SchemaHeads;
+use Flex\CustomFields\Schemas\Data\LockedFieldMapping;
+use Flex\CustomFields\Schemas\Data\SchemaRevision;
+use Flex\CustomFields\Types\Contracts\FieldConversions;
+use Flex\CustomFields\Types\Contracts\FieldTypes;
+use Flex\CustomFields\Types\Data\FieldReferences;
+use Flex\CustomFields\Types\Data\FieldValue;
+use Flex\CustomFields\Values\Contracts\FieldValues;
+use Flex\CustomFields\Values\Data\DocumentRevision;
+use Flex\CustomFields\Values\Data\FieldPatch;
+use Flex\CustomFields\Values\Data\FieldValueBatch;
+use Flex\CustomFields\Values\Data\FieldValueSnapshot;
+use Flex\CustomFields\Values\Data\FieldWriteReceipt;
+use Flex\CustomFields\Values\Data\RecordSelection;
+use Flex\CustomFields\Values\Data\RemoveField;
+use Flex\CustomFields\Values\Events\FieldValuesChanged;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Contracts\WorkScopeRunner;
+use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\JsonDocument;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Data\Data\WriteToken;
+use Flex\Foundation\Data\Enums\FieldUse;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Foundation\Messaging\Support\MessageEnvelopeMapper;
+use Flex\Outbox\Contracts\EventPublisherInterface;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Query\Builder;
@@ -51,7 +52,7 @@ final readonly class JsonbFieldValues implements FieldValues
     public function __construct(
         private DatabaseManager $databases, private WorkScopeRunner $runner, private CurrentWorkScope $current,
         private SchemaHeads $heads, private DataScopeAuthorizer $access, private FieldTypes $types,
-        private FieldConversions $conversions, private Outbox $outbox, private ClockInterface $clock,
+        private FieldConversions $conversions, private EventPublisherInterface $eventPublisher, private ClockInterface $clock,
     ) {}
 
     public function read(DataScope $scope, RecordRef $record, FieldSelection $selection): FieldValueSnapshot
@@ -138,7 +139,7 @@ final readonly class JsonbFieldValues implements FieldValues
     public function update(DataScope $scope, RecordRef $record, FieldPatch $patch, WriteToken $token): FieldWriteReceipt
     {
         return $this->transaction(scope: $scope, work: function (ConnectionInterface $db) use ($scope, $record, $patch, $token): FieldWriteReceipt {
-            ReferenceWrites::enlist(connection: $db, scope: $scope, producer: 'corex/custom-fields', kind: 'field-write', witness: ['entity' => $record->entity, 'patch' => $patch]);
+            ReferenceWrites::enlist(connection: $db, scope: $scope, producer: 'flexcms/custom-fields', kind: 'field-write', witness: ['entity' => $record->entity, 'patch' => $patch]);
             $selection = new FieldSelection(array_map(static fn ($op): string => $op->field->value, $patch->operations));
 
             if (! $this->permits(scope: $scope, record: $record, selection: $selection, use: FieldUse::Write)) {
@@ -244,7 +245,8 @@ final readonly class JsonbFieldValues implements FieldValues
             $db->table('sys_attribute_write_tokens')->insert([...$receiptKey, 'request_digest' => $digest, 'schema_revision' => $mapping->schema->revision->value,
                 'document_revision' => $revision->value, 'message_id' => $messageId, 'receipt_id' => $receiptId]);
             $event = new FieldValuesChanged(scope: $scope, subject: $record, fieldIds: $selection->fields, schemaRevision: $mapping->schema->revision->value, valueRevision: $revision->value);
-            $this->outbox->append(connection: $db, message: $event->envelope(messageId: $messageId, occurredAt: $this->clock->now(), correlationId: $receiptId, causationId: $token->operationKey));
+            $message = $event->envelope(messageId: $messageId, occurredAt: $this->clock->now(), correlationId: $receiptId, causationId: $token->operationKey);
+            $this->eventPublisher->publish($db, MessageEnvelopeMapper::toEventEnvelope($message));
 
             return new FieldWriteReceipt(record: $record, schemaRevision: $mapping->schema->revision, valueRevision: $revision, messageId: $messageId, operationKey: $token->operationKey, receiptId: $receiptId);
         });

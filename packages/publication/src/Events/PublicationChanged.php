@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Events;
+namespace Flex\Publication\Events;
 
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\RecordRef;
-use CoreX\Messaging\Data\MessageContract;
-use CoreX\Messaging\Data\MessageEnvelope;
-use CoreX\Messaging\Data\MessagePayload;
-use CoreX\Messaging\Enums\MessageClass;
-use CoreX\Messaging\Enums\PiiClass;
 use DateTimeImmutable;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Messaging\Data\MessageContract;
+use Flex\Foundation\Messaging\Data\MessageEnvelope;
+use Flex\Foundation\Messaging\Data\MessagePayload;
+use Flex\Foundation\Messaging\Enums\MessageClass;
+use Flex\Foundation\Messaging\Enums\PiiClass;
 
 final readonly class PublicationChanged
 {

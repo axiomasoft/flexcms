@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Access\Data;
+namespace Flex\Access\Data;
 
 /**
  * Ternary authorization decision (K04).

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Errors\Exceptions;
+namespace Flex\CustomFields\Errors\Exceptions;
 
-use CoreX\CustomFields\Errors\Enums\CustomFieldsErrorCode;
+use Flex\CustomFields\Errors\Enums\CustomFieldsErrorCode;
 use Packman\Attributes\Api;
 use Packman\Errors\Contracts\DescribesError;
 use Packman\Errors\Data\ErrorDescriptor;

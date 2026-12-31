@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Query\Contracts;
+namespace Flex\Search\Query\Contracts;
 
-use CoreX\Data\Data\DataScope;
-use CoreX\Search\Query\Data\SearchPage;
-use CoreX\Search\Query\Data\SearchQuery;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Search\Query\Data\SearchPage;
+use Flex\Search\Query\Data\SearchQuery;
 use Packman\Attributes\Api;
 
 #[Api(since: '2.0.0')]

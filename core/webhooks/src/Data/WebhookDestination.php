@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Data;
+namespace Flex\Webhooks\Data;
 
-use CoreX\Webhooks\Internal\WebhookUrlPolicy;
+use Flex\Webhooks\Internal\WebhookUrlPolicy;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

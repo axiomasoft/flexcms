@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Laravel;
+namespace Flex\Webhooks\Laravel;
 
-use CoreX\Errors\Enums\CoreErrorCode;
-use CoreX\Operations\Definition\Contracts\OperationRegistry;
-use CoreX\Operations\Definition\Data\Operation;
-use CoreX\Operations\Errors\Enums\OperationsErrorCode;
-use CoreX\Operations\Errors\Exceptions\ApiError;
-use CoreX\Operations\Idempotency\Enums\IdempotencyRequirement;
-use CoreX\Operations\Laravel\Contracts\HttpOperationDispatcher;
-use CoreX\Operations\Laravel\Support\ApiOptions;
+use Flex\Foundation\Errors\Enums\CoreErrorCode;
+use Flex\Operations\Definition\Contracts\OperationRegistry;
+use Flex\Operations\Definition\Data\Operation;
+use Flex\Operations\Errors\Enums\OperationsErrorCode;
+use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Operations\Idempotency\Enums\IdempotencyRequirement;
+use Flex\Operations\Laravel\Contracts\HttpOperationDispatcher;
+use Flex\Operations\Laravel\Support\ApiOptions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Packman\Attributes\Spi;

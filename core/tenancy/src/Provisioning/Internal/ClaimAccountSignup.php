@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Provisioning\Internal;
+namespace Flex\Tenancy\Provisioning\Internal;
 
-use CoreX\Tenancy\Contracts\ProvisioningClaim;
-use CoreX\Tenancy\Contracts\TemplateIntegrityVerifier;
-use CoreX\Tenancy\Provisioning\Data\ClaimRequest;
-use CoreX\Tenancy\Provisioning\Data\ClaimResult;
-use CoreX\Tenancy\Provisioning\Data\QualifiedTemplate;
-use CoreX\Tenancy\Provisioning\Exceptions\ClaimConflict;
-use CoreX\Tenancy\Provisioning\Exceptions\ClaimUnavailable;
+use Flex\Tenancy\Contracts\ProvisioningClaim;
+use Flex\Tenancy\Contracts\TemplateIntegrityVerifier;
+use Flex\Tenancy\Provisioning\Data\ClaimRequest;
+use Flex\Tenancy\Provisioning\Data\ClaimResult;
+use Flex\Tenancy\Provisioning\Data\QualifiedTemplate;
+use Flex\Tenancy\Provisioning\Exceptions\ClaimConflict;
+use Flex\Tenancy\Provisioning\Exceptions\ClaimUnavailable;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\QueryException;

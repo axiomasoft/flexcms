@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "packman/core",
+    "package": "axiomasoft/packman",
     "symbols": {
         "Packman\\Attributes\\Api": {
             "kind": "class",
@@ -261,7 +261,7 @@
                             "by_reference": false,
                             "variadic": false,
                             "optional": true,
-                            "default": "['packman/']",
+                            "default": "['axiomasoft/packman']",
                             "flags": 0
                         },
                         {
@@ -309,7 +309,7 @@
                             "by_reference": false,
                             "variadic": false,
                             "optional": true,
-                            "default": "['packman/']",
+                            "default": "['axiomasoft/packman']",
                             "flags": 0
                         }
                     ],
@@ -430,7 +430,7 @@
                             "by_reference": false,
                             "variadic": false,
                             "optional": true,
-                            "default": "['packman/']",
+                            "default": "['axiomasoft/packman']",
                             "flags": 0
                         }
                     ],

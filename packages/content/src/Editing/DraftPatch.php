@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Editing;
+namespace Flex\Content\Editing;
 
-use FlexCMS\Content\Documents\DraftDocument;
-use FlexCMS\Content\Exceptions\ContentException;
+use Flex\Content\Documents\DraftDocument;
+use Flex\Content\Exceptions\ContentException;
 
 /**
  * Validated, typed command payload accepted by SaveDraft::handle().

@@ -2,25 +2,25 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Laravel;
+namespace Flex\Notifications\Laravel;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Contracts\DataScopeFactory;
-use CoreX\Context\Contracts\StoredWorkIssuer;
-use CoreX\Context\Contracts\StoredWorkRunner;
-use CoreX\Data\Contracts\DataScopeCodec;
-use CoreX\Notifications\Digest\Contracts\DigestBuilder;
-use CoreX\Notifications\Internal\NotificationsOptions;
-use CoreX\Notifications\Preferences\Contracts\PreferenceRepository;
-use CoreX\Notifications\Runtime\Internal\DeliveryIntents;
-use CoreX\Notifications\Runtime\Internal\DigestTick;
-use CoreX\Notifications\Runtime\Internal\DigestWakeupAdapter;
-use CoreX\Notifications\Runtime\Internal\DigestWakeupHandler;
-use CoreX\Notifications\Runtime\Internal\NotificationDigestDueSource;
-use CoreX\Notifications\Runtime\Internal\SqlDigestBuilder;
-use CoreX\Scheduling\Contracts\DueWakeupSource;
-use CoreX\Scheduling\Contracts\WakeupScheduler;
-use CoreX\Scheduling\Data\WakeupHandlerDefinition;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Contracts\DataScopeFactory;
+use Flex\Foundation\Context\Contracts\StoredWorkIssuer;
+use Flex\Foundation\Context\Contracts\StoredWorkRunner;
+use Flex\Foundation\Data\Contracts\DataScopeCodec;
+use Flex\Foundation\Scheduling\Contracts\DueWakeupSource;
+use Flex\Foundation\Scheduling\Contracts\WakeupScheduler;
+use Flex\Foundation\Scheduling\Data\WakeupHandlerDefinition;
+use Flex\Notifications\Digest\Contracts\DigestBuilder;
+use Flex\Notifications\Internal\NotificationsOptions;
+use Flex\Notifications\Preferences\Contracts\PreferenceRepository;
+use Flex\Notifications\Runtime\Internal\DeliveryIntents;
+use Flex\Notifications\Runtime\Internal\DigestTick;
+use Flex\Notifications\Runtime\Internal\DigestWakeupAdapter;
+use Flex\Notifications\Runtime\Internal\DigestWakeupHandler;
+use Flex\Notifications\Runtime\Internal\NotificationDigestDueSource;
+use Flex\Notifications\Runtime\Internal\SqlDigestBuilder;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;

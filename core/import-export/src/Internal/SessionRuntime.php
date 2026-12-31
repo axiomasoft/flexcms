@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\ImportExport\Internal;
+namespace Flex\ImportExport\Internal;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Exceptions\ScopeContextMismatch;
-use CoreX\Context\Exceptions\ScopeStale;
-use CoreX\Data\Data\DataScope;
-use CoreX\ImportExport\Exceptions\SessionUnavailable;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Exceptions\ScopeContextMismatch;
+use Flex\Foundation\Context\Exceptions\ScopeStale;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\ImportExport\Exceptions\SessionUnavailable;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Internal;
 

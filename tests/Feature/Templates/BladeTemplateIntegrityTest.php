@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Templates;
 
-use FlexCMS\Render\Internal\TemplateGuard;
+use Flex\Render\Internal\TemplateGuard;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\View\Factory as ViewFactoryContract;
 use Illuminate\Events\Dispatcher;

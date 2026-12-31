@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Types\Enums;
+namespace Flex\CustomFields\Types\Enums;
 
 use Packman\Attributes\Api;
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Blocks\RichText;
+namespace Flex\Blocks\RichText;
 
 final class Definition
 {

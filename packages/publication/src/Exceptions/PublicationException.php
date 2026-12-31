@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Exceptions;
+namespace Flex\Publication\Exceptions;
 
 use RuntimeException;
 use Throwable;

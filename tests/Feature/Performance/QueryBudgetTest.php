@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Performance;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
-use CoreX\Media\Processing\GdDriver;
-use FlexCMS\Publication\Cache\LaravelPageCache;
+use Flex\Dam\Processing\GdDriver;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Publication\Cache\LaravelPageCache;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Repository;
 use Illuminate\Container\Container;
@@ -111,6 +111,7 @@ final class QueryBudgetTest extends TestCase
             locale: 'ru',
             channel: 'web',
             restoreEpoch: str_repeat('a', 64),
+            appId: '01950000-0000-7000-8000-000000000002',
         );
         $key = LaravelPageCache::buildKey($scope, 1, '/catalog', 'ru');
         $cache->put($key, ['html' => '<main>Cached</main>', 'etag' => 'W/"v1"']);

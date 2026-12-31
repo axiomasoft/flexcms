@@ -4,24 +4,24 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Tools;
 
-use CoreX\Access\Enums\PrincipalKind;
-use CoreX\Access\Principal as AccessPrincipal;
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
-use CoreX\Media\Contracts\AssetManager;
-use CoreX\Tools\Mcp\Laravel\ElicitationUrlIssuer;
-use CoreX\Workflow\Approvals\ApprovalBatchRepository;
 use FilesystemIterator;
-use FlexCMS\Content\Blueprints\BlueprintRegistry;
-use FlexCMS\Content\Blueprints\Field;
-use FlexCMS\Content\Blueprints\TypeDefinition;
-use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Content\Enums\ContentKind;
-use FlexCMS\Media\Filament\Components\MediaPickerField;
-use FlexCMS\Publication\Contracts\ReleaseRepository;
-use FlexCMS\Publication\Data\ReleaseRef;
-use FlexCMS\Publication\Http\ApprovalBatchController;
-use FlexCMS\Publication\Mcp\CmsMcpServerFactory;
+use Flex\Access\Enums\PrincipalKind;
+use Flex\Access\Principal as AccessPrincipal;
+use Flex\Content\Blueprints\BlueprintRegistry;
+use Flex\Content\Blueprints\Field;
+use Flex\Content\Blueprints\TypeDefinition;
+use Flex\Content\Contracts\DocumentRepository;
+use Flex\Content\Enums\ContentKind;
+use Flex\Dam\Contracts\AssetManager;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Media\Filament\Components\MediaPickerField;
+use Flex\Publication\Contracts\ReleaseRepository;
+use Flex\Publication\Data\ReleaseRef;
+use Flex\Publication\Http\ApprovalBatchController;
+use Flex\Publication\Mcp\CmsMcpServerFactory;
+use Flex\Tools\Mcp\Laravel\ElicitationUrlIssuer;
+use Flex\Workflow\Approvals\ApprovalBatchRepository;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Database\Connection;
 use Illuminate\Foundation\Application;
@@ -155,6 +155,7 @@ final class CmsMcpAndCliTest extends TestCase
             locale: 'en',
             channel: 'web',
             restoreEpoch: str_repeat('a', 64),
+            appId: '01950000-0000-7000-8000-000000000002',
         );
         $app->instance(ExecutionContext::class, $ctx);
         $app->instance(ElicitationUrlIssuer::class, new ElicitationUrlIssuer($conn));
@@ -339,7 +340,7 @@ final class CmsMcpAndCliTest extends TestCase
         self::assertIsArray($introspect);
         self::assertSame('2025-11-25', $introspect['mcpProtocolVersion']);
         self::assertSame(12, $introspect['counts']['mcpTools']);
-        self::assertGreaterThanOrEqual(20, $introspect['counts']['blocks']);
+        self::assertGreaterThanOrEqual(19, $introspect['counts']['blocks']);
 
         // flex:theme:audit --json
         self::assertSame(0, $kernel->call('flex:theme:audit', ['--json' => true]));

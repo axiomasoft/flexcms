@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Documents;
+namespace Flex\Content\Documents;
 
-use FlexCMS\Content\Exceptions\ContentException;
+use Flex\Content\Exceptions\ContentException;
 
 final readonly class PageBody
 {
@@ -46,8 +46,10 @@ final readonly class PageBody
             'ogTitle',
             'ogDescription',
             'ogImage',
+            'ogImageId',
             'ogType',
             'twitterCard',
+            'robots',
             'jsonLd',
             'layout',
         ];

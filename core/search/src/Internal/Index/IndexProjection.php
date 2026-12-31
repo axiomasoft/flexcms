@@ -2,26 +2,26 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Internal\Index;
+namespace Flex\Search\Internal\Index;
 
-use CoreX\Data\Contracts\DataScopeAuthorizer;
-use CoreX\Data\Contracts\FieldUsePolicy;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\EntityHandle;
-use CoreX\Data\Data\FieldSelection;
-use CoreX\Data\Data\FieldUseRequest;
-use CoreX\Data\Data\RecordRef;
-use CoreX\Data\Enums\FieldUse;
-use CoreX\Data\Enums\FieldUsePlanKind;
-use CoreX\Search\Index\Data\IndexBatch;
-use CoreX\Search\Index\Data\IndexDocument;
-use CoreX\Search\Index\Enums\IndexAction;
-use CoreX\Search\Projection\Contracts\SearchProjectionContributor;
-use CoreX\Search\Projection\Contracts\SearchSource;
-use CoreX\Search\Projection\Data\ProjectedValues;
-use CoreX\Search\Projection\Data\ProjectionContext;
-use CoreX\Search\Projection\Data\ProjectionSelection;
-use CoreX\Search\Projection\Data\RecordRefs;
+use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
+use Flex\Foundation\Data\Contracts\FieldUsePolicy;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\FieldUseRequest;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Data\Enums\FieldUse;
+use Flex\Foundation\Data\Enums\FieldUsePlanKind;
+use Flex\Search\Index\Data\IndexBatch;
+use Flex\Search\Index\Data\IndexDocument;
+use Flex\Search\Index\Enums\IndexAction;
+use Flex\Search\Projection\Contracts\SearchProjectionContributor;
+use Flex\Search\Projection\Contracts\SearchSource;
+use Flex\Search\Projection\Data\ProjectedValues;
+use Flex\Search\Projection\Data\ProjectionContext;
+use Flex\Search\Projection\Data\ProjectionSelection;
+use Flex\Search\Projection\Data\RecordRefs;
 use LogicException;
 use Packman\Attributes\Internal;
 

@@ -10,7 +10,7 @@ use Packman\Config\Contracts\OptionsFactory;
 use Packman\Config\Laravel\ConfigurationValidator;
 
 /**
- * Compiled configuration snapshot for `packman/panels`.
+ * Compiled configuration snapshot for `axiomasoft/packman-panels`.
  */
 #[Internal]
 final readonly class PanelsOptions implements OptionsFactory

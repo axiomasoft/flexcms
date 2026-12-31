@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Schemas\Data;
+namespace Flex\CustomFields\Schemas\Data;
 
 use Packman\Attributes\Internal;
 

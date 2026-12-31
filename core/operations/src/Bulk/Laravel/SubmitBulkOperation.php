@@ -2,29 +2,29 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Bulk\Laravel;
+namespace Flex\Operations\Bulk\Laravel;
 
-use CoreX\Context\Contracts\DataScopeFactory;
-use CoreX\Context\Exceptions\ScopeContextMismatch;
-use CoreX\Context\Exceptions\ScopeStale;
-use CoreX\Data\Contracts\DataScopeCodec;
-use CoreX\Data\Data\DataScope;
-use CoreX\Foundation\Contracts\ReferenceAdmission;
-use CoreX\Foundation\Data\ModuleRef;
-use CoreX\Invocation\Contracts\OperationHandler;
-use CoreX\Invocation\Contracts\RequestContext;
-use CoreX\Operations\Bulk\Contracts\BulkDraftFactory;
-use CoreX\Operations\Bulk\Contracts\BulkExecutor;
-use CoreX\Operations\Bulk\Contracts\BulkOperationStore;
-use CoreX\Operations\Bulk\Contracts\BulkOwner;
-use CoreX\Operations\Bulk\Data\BulkOperationDefinition;
-use CoreX\Operations\Bulk\Data\BulkOptions;
-use CoreX\Operations\Errors\Enums\OperationsErrorCode;
-use CoreX\Operations\Errors\Exceptions\ApiError;
-use CoreX\Operations\Invocation\Contracts\OperationAcceptance;
-use CoreX\Operations\Invocation\Data\AcceptedOperation;
-use CoreX\Operations\Invocation\Data\OperationInvocation;
-use CoreX\Operations\Laravel\ApiSchemaConnections;
+use Flex\Foundation\Context\Contracts\DataScopeFactory;
+use Flex\Foundation\Context\Exceptions\ScopeContextMismatch;
+use Flex\Foundation\Context\Exceptions\ScopeStale;
+use Flex\Foundation\Data\Contracts\DataScopeCodec;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Foundation\Contracts\ReferenceAdmission;
+use Flex\Foundation\Foundation\Data\ModuleRef;
+use Flex\Foundation\Invocation\Contracts\OperationHandler;
+use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Operations\Bulk\Contracts\BulkDraftFactory;
+use Flex\Operations\Bulk\Contracts\BulkExecutor;
+use Flex\Operations\Bulk\Contracts\BulkOperationStore;
+use Flex\Operations\Bulk\Contracts\BulkOwner;
+use Flex\Operations\Bulk\Data\BulkOperationDefinition;
+use Flex\Operations\Bulk\Data\BulkOptions;
+use Flex\Operations\Errors\Enums\OperationsErrorCode;
+use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Operations\Invocation\Contracts\OperationAcceptance;
+use Flex\Operations\Invocation\Data\AcceptedOperation;
+use Flex\Operations\Invocation\Data\OperationInvocation;
+use Flex\Operations\Laravel\ApiSchemaConnections;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Database\Connection;
@@ -77,7 +77,7 @@ final class SubmitBulkOperation implements OperationAcceptance, OperationHandler
             rowLimit: min($draft->rowLimit, $this->limits->rowLimit), timeLimitSeconds: min($draft->timeLimitSeconds, $this->limits->timeLimitSeconds),
         );
         $this->app->make(BulkOwner::class)->admit($definition->context($scope));
-        $this->admission->enlist($scope, $connection, new ModuleRef('corex/operations'), new ModuleRef($invocation->operation->module), ...BulkReferences::targets($definition));
+        $this->admission->enlist($scope, $connection, new ModuleRef('flexcms/operations'), new ModuleRef($invocation->operation->module), ...BulkReferences::targets($definition));
         $this->prepared = $definition;
         $this->context = $invocation->context;
 

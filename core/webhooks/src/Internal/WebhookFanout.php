@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Internal;
+namespace Flex\Webhooks\Internal;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Contracts\StoredWorkIssuer;
-use CoreX\Data\Contracts\DataScopeCodec;
-use CoreX\Foundation\Laravel\ReferenceWrites;
-use CoreX\Messaging\Contracts\CloudEventCodec;
-use CoreX\Messaging\Contracts\Inbox;
-use CoreX\Messaging\Data\ConsumerId;
-use CoreX\Messaging\Data\MessageEnvelope;
-use CoreX\Operations\Validation\Laravel\JsonCanonical;
-use CoreX\Webhooks\Contracts\WebhookPayloadProjector;
-use CoreX\Webhooks\Enums\WebhookFailureReason;
 use DateInterval;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Contracts\StoredWorkIssuer;
+use Flex\Foundation\Data\Contracts\DataScopeCodec;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Foundation\Messaging\Contracts\CloudEventCodec;
+use Flex\Foundation\Messaging\Contracts\Inbox;
+use Flex\Foundation\Messaging\Data\ConsumerId;
+use Flex\Foundation\Messaging\Data\MessageEnvelope;
+use Flex\Operations\Validation\Laravel\JsonCanonical;
+use Flex\Webhooks\Contracts\WebhookPayloadProjector;
+use Flex\Webhooks\Enums\WebhookFailureReason;
 use Illuminate\Database\Connection;
 use Packman\Attributes\Internal;
 use Psr\Clock\ClockInterface;
@@ -49,7 +49,7 @@ final readonly class WebhookFanout
         $scope = $message->scope;
         $this->connection->transaction(function () use ($message, $scope): void {
             $this->current->assert(scope: $scope, connection: $this->connection);
-            ReferenceWrites::enlist(connection: $this->connection, scope: $scope, producer: 'corex/webhooks', kind: 'webhook-fanout', witness: ['contract' => $message->name, 'source' => $message->source]);
+            ReferenceWrites::enlist(connection: $this->connection, scope: $scope, producer: 'flexcms/webhooks', kind: 'webhook-fanout', witness: ['contract' => $message->name, 'source' => $message->source]);
 
             if (! $this->inbox->claim(connection: $this->connection, consumer: new ConsumerId(name: self::Consumer, version: 1), message: $message)) {
                 return;

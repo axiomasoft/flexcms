@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Release;
+namespace Flex\Release;
 
 /**
  * Generates a single deterministic, zero-dependency PSR-4 autoloader for isolated release
@@ -14,30 +14,25 @@ final class LocalAutoload
 {
     /** @var array<string, string> */
     private const array KNOWN_PREFIXES = [
-        'FlexCMS\\Bootstrapper\\' => 'bootstrapper/src/',
-        'FlexCMS\\Trust\\' => 'packages/trust/src/',
-        'FlexCMS\\Setup\\' => 'packages/setup/src/',
-        'FlexCMS\\System\\' => 'packages/system/src/',
-        'FlexCMS\\Site\\' => 'packages/site/src/',
-        'FlexCMS\\Render\\' => 'packages/render/src/',
-        'FlexChat\\Blocks\\' => 'products/chat/blocks/',
-        'FlexChat\\' => 'products/chat/src/',
-        'FlexCMS\\Blocks\\' => 'packages/blocks/blocks/',
-        'FlexCMS\\Content\\' => 'packages/content/src/',
-        'FlexCMS\\Media\\' => 'packages/media/src/',
-        'FlexCMS\\Migrate\\' => 'packages/migrate/src/',
-        'FlexCMS\\Publication\\' => 'packages/publication/src/',
-        'FlexCMS\\Forms\\Blocks\\' => 'packages/forms/blocks/',
-        'FlexCMS\\Forms\\' => 'packages/forms/src/',
-        'FlexCMS\\Extensions\\Blocks\\' => 'packages/extensions/blocks/',
-        'FlexCMS\\Extensions\\' => 'packages/extensions/src/',
-        'FlexStore\\Core\\' => 'products/store/core/src/',
-        'FlexStore\\CmsBridge\\Blocks\\' => 'products/store/cms-bridge/blocks/',
-        'FlexStore\\CmsBridge\\' => 'products/store/cms-bridge/src/',
-        'FlexStore\\Promotions\\' => 'products/store/promotions/src/',
-        'FlexStore\\B2b\\' => 'products/store/b2b/src/',
-        'FlexStore\\Subscriptions\\' => 'products/store/subscriptions/src/',
-        'FlexStore\\StoredValue\\' => 'products/store/stored-value/src/',
+        'Flex\\Bootstrapper\\' => 'bootstrapper/src/',
+        'Flex\\Identity\\' => 'core/identity/src/',
+        'Flex\\Trust\\' => 'core/trust/src/',
+        'Flex\\Setup\\' => 'core/setup/src/',
+        'Flex\\System\\' => 'core/system/src/',
+        'Flex\\Site\\' => 'packages/site/src/',
+        'Flex\\Render\\' => 'packages/render/src/',
+        'Flex\\Chat\\Blocks\\' => 'packages/chat/blocks/',
+        'Flex\\Chat\\' => 'packages/chat/src/',
+        'Flex\\Blocks\\' => 'packages/blocks/blocks/',
+        'Flex\\Bundle\\' => 'packages/bundle/src/',
+        'Flex\\Content\\' => 'packages/content/src/',
+        'Flex\\Media\\' => 'packages/media/src/',
+        'Flex\\Publication\\' => 'packages/publication/src/',
+        'Flex\\Seo\\' => 'packages/seo/src/',
+        'Flex\\Forms\\Blocks\\' => 'packages/forms/blocks/',
+        'Flex\\Forms\\' => 'packages/forms/src/',
+        'Flex\\Extensions\\Blocks\\' => 'core/extensions/blocks/',
+        'Flex\\Extensions\\' => 'core/extensions/src/',
         'App\\Filament\\' => 'app/Filament/',
         'App\\Providers\\' => 'app/Providers/',
     ];

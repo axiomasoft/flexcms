@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Errors\Internal;
+namespace Flex\Notifications\Errors\Internal;
 
-use CoreX\Notifications\Errors\Enums\NotificationsErrorCode;
+use Flex\Notifications\Errors\Enums\NotificationsErrorCode;
 use Packman\Attributes\Internal;
 use Packman\Errors\Contracts\ProblemDefinitionProvider;
 use Packman\Errors\Data\ProblemDefinition;

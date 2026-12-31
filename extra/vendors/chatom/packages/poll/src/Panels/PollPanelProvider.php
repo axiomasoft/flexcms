@@ -45,7 +45,7 @@ final class PollPanelProvider extends BuilderPanelProvider implements PanelProvi
         return new PanelDescriptor(
             version: 'panel/1',
             key: 'chatom.poll',
-            owningModule: 'chatom/poll',
+            owningModule: 'axiomasoft/chatom-poll',
             requiredCapability: null,
             supportedActions: self::SUPPORTED_ACTIONS,
             label: 'Chatom Polls',

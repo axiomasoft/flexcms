@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Runtime\Internal;
+namespace Flex\Notifications\Runtime\Internal;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Contracts\DataScopeFactory;
-use CoreX\Context\Contracts\TenantContextResolver;
-use CoreX\Data\Data\DataScope;
 use DateTimeImmutable;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Contracts\DataScopeFactory;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Data\Data\DataScope;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Query\Builder;
 use LogicException;

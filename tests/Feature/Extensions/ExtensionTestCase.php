@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Extensions;
 
-use CoreX\Access\Contracts\AccessChecker;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\Enums\PrincipalType;
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\Enums\PrincipalType;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
 use Illuminate\Container\Container;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\ConnectionInterface;
@@ -86,7 +86,7 @@ abstract class ExtensionTestCase extends TestCase
         });
 
         $this->keys = PublisherKeyring::deterministicTestFixture();
-        $this->runMigrationFile(dirname(__DIR__, 3).'/packages/extensions/database/migrations/2026_12_30_000300_create_ext_tables.php');
+        $this->runMigrationFile(dirname(__DIR__, 3).'/core/extensions/database/migrations/2026_12_30_000300_create_ext_tables.php');
     }
 
     protected function tearDown(): void
@@ -122,6 +122,7 @@ abstract class ExtensionTestCase extends TestCase
             locale: 'ru',
             channel: 'web',
             restoreEpoch: $epoch,
+            appId: '01950000-0000-7000-8000-000000000002',
         );
     }
 

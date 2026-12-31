@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Access\Access\Internal;
+namespace Flex\Access\Access\Internal;
 
 use AzGuard\Kernel\Identity\AccessScope;
 use AzGuard\Kernel\Identity\AssignmentScopeRef;
 use AzGuard\Kernel\Identity\SubjectRef;
 use AzGuard\Kernel\Identity\TenantRef;
-use CoreX\Access\Data\RecordContext;
-use CoreX\Access\GuestPrincipal;
-use CoreX\Access\Principal as AccessPrincipal;
-use CoreX\Context\ContextStateHolder;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\Contracts\TenancyManager;
-use CoreX\Context\Data\TenantContext;
-use CoreX\Context\Data\WorkspaceRef;
-use CoreX\Context\ExecutionContext;
+use Flex\Access\Data\RecordContext;
+use Flex\Access\GuestPrincipal;
+use Flex\Access\Principal as AccessPrincipal;
+use Flex\Foundation\Context\ContextStateHolder;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\Contracts\TenancyManager;
+use Flex\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Context\Data\WorkspaceRef;
+use Flex\Foundation\Context\ExecutionContext;
 use Packman\Attributes\Internal;
 
 /** @internal Maps trusted CoreX identity and ExecutionContext into AzGuard references. */

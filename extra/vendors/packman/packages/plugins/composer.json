@@ -1,5 +1,5 @@
 {
-    "name": "packman/plugins",
+    "name": "axiomasoft/packman-plugins",
     "description": "Universal Packman intra-package plugin graph compiler, capabilities, typed slots, and immutable contribution registry.",
     "type": "library",
     "license": "MIT",
@@ -11,17 +11,17 @@
     ],
     "require": {
         "php": ">=8.5 <8.7",
-        "packman/core": "^0.1.1",
+        "axiomasoft/packman": "^0.1.1",
         "illuminate/console": "^12.0|^13.0",
         "illuminate/container": "^12.0|^13.0",
         "illuminate/contracts": "^12.0|^13.0",
         "illuminate/support": "^12.0|^13.0"
     },
     "conflict": {
-        "packman/schema": "<0.1.1"
+        "axiomasoft/packman-schema": "<0.1.1"
     },
     "suggest": {
-        "packman/schema": "Optional schema ownership integration for plugins declaring owned schema nouns."
+        "axiomasoft/packman-schema": "Optional schema ownership integration for plugins declaring owned schema nouns."
     },
     "autoload": {
         "psr-4": {

@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Editing;
+namespace Flex\Content\Editing;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
-use FlexCMS\Content\Documents\DraftDocument;
-use FlexCMS\Content\Documents\GlobalBody;
-use FlexCMS\Content\Documents\InternalLink;
-use FlexCMS\Content\Documents\MenuBody;
-use FlexCMS\Content\Documents\PageBody;
-use FlexCMS\Content\Documents\SectionBody;
-use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Content\Preview\BlockPreviewRegistry;
-use FlexCMS\Render\Data\BlockRegistry;
+use Flex\Content\Documents\DraftDocument;
+use Flex\Content\Documents\GlobalBody;
+use Flex\Content\Documents\InternalLink;
+use Flex\Content\Documents\MenuBody;
+use Flex\Content\Documents\PageBody;
+use Flex\Content\Documents\SectionBody;
+use Flex\Content\Exceptions\ContentException;
+use Flex\Content\Preview\BlockPreviewRegistry;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Render\Data\BlockRegistry;
 
 /**
  * Bidirectional coordinator between server DraftDocument and Filament Builder FormState.

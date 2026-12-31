@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "title": "chatom/attachments configuration",
+    "title": "axiomasoft/chatom-attachments configuration",
     "type": "object",
     "properties": {
         "chatom-attachments": {

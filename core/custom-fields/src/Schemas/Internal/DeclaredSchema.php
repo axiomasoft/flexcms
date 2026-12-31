@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Schemas\Internal;
+namespace Flex\CustomFields\Schemas\Internal;
 
 use Closure;
-use CoreX\Context\Data\TenantContext;
-use CoreX\CustomFields\Errors\Enums\CustomFieldsErrorCode;
-use CoreX\CustomFields\Errors\Exceptions\FieldFailure;
-use CoreX\CustomFields\Schemas\Contracts\DeclaredFields;
-use CoreX\CustomFields\Schemas\Data\FieldDefinition;
-use CoreX\CustomFields\Schemas\Data\FieldId;
-use CoreX\CustomFields\Types\Contracts\FieldTypes;
-use CoreX\CustomFields\Types\Data\FieldTypeId;
-use CoreX\Data\Data\EntityHandle;
-use CoreX\Data\Enums\FieldUse;
+use Flex\CustomFields\Errors\Enums\CustomFieldsErrorCode;
+use Flex\CustomFields\Errors\Exceptions\FieldFailure;
+use Flex\CustomFields\Schemas\Contracts\DeclaredFields;
+use Flex\CustomFields\Schemas\Data\FieldDefinition;
+use Flex\CustomFields\Schemas\Data\FieldId;
+use Flex\CustomFields\Types\Contracts\FieldTypes;
+use Flex\CustomFields\Types\Data\FieldTypeId;
+use Flex\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Enums\FieldUse;
 use Packman\Attributes\Internal;
 use Packman\Modules\Contracts\Entities\EntityRegistry;
 use Packman\Modules\Contracts\Registry\ModuleRegistry;

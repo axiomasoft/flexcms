@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Render;
 
-use FlexCMS\Render\Data\OverrideDescriptor;
-use FlexCMS\Render\Data\ViewContract;
-use FlexCMS\Render\Themes\CheckOverride;
+use Flex\Render\Data\OverrideDescriptor;
+use Flex\Render\Data\ViewContract;
+use Flex\Render\Themes\CheckOverride;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 

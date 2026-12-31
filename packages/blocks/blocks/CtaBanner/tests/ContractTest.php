@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Blocks\CtaBanner\Tests;
+namespace Flex\Blocks\CtaBanner\Tests;
 
-use FlexCMS\Blocks\CtaBanner\Definition;
+use Flex\Blocks\CtaBanner\Definition;
 use PHPUnit\Framework\TestCase;
 
 final class ContractTest extends TestCase

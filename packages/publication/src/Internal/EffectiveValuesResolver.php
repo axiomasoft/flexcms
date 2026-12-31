@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Internal;
+namespace Flex\Publication\Internal;
 
-use FlexCMS\Content\Documents\Revision;
-use FlexCMS\Content\Documents\SectionBody;
-use FlexCMS\Content\Editing\ResolveField;
-use FlexCMS\Publication\BlockSnapshotRegistry;
-use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Render\Themes\BuildLayers;
+use Flex\Content\Documents\Revision;
+use Flex\Content\Documents\SectionBody;
+use Flex\Content\Editing\ResolveField;
+use Flex\Publication\BlockSnapshotRegistry;
+use Flex\Render\Data\BlockRegistry;
+use Flex\Render\Themes\BuildLayers;
 
 /**
  * Single effective-value resolver shared by PreparePublication, CompareImpact, Publish, and ReadPublishedPage

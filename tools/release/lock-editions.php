@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Release;
+namespace Flex\Release;
 
 use RuntimeException;
 
@@ -17,9 +17,8 @@ final class LockEditions
     /** @var list<string> */
     public const array EDITIONS = [
         'cms',
-        'store',
-        'store-enterprise',
         'agency',
+        'platform-core',
     ];
 
     /** @var list<string> */

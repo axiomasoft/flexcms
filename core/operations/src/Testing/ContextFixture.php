@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Testing;
+namespace Flex\Operations\Testing;
 
 use Closure;
-use CoreX\Context\Contracts\TenancyManager;
-use CoreX\Context\Contracts\TenantContextResolver;
-use CoreX\Context\Data\AccountRef;
-use CoreX\Context\Data\TenantContext;
-use CoreX\Context\Data\WorkspaceRef;
-use CoreX\Context\Exceptions\CentralContextException;
+use Flex\Foundation\Context\Contracts\TenancyManager;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Context\Data\AccountRef;
+use Flex\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Context\Data\WorkspaceRef;
+use Flex\Foundation\Context\Exceptions\CentralContextException;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

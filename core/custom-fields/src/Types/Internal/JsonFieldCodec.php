@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Types\Internal;
+namespace Flex\CustomFields\Types\Internal;
 
-use CoreX\CustomFields\Types\Contracts\FieldCodec;
-use CoreX\CustomFields\Types\Data\FieldValue;
-use CoreX\Data\Data\JsonDocument;
+use Flex\CustomFields\Types\Contracts\FieldCodec;
+use Flex\CustomFields\Types\Data\FieldValue;
+use Flex\Foundation\Data\Data\JsonDocument;
 use Packman\Attributes\Internal;
 
 #[Internal]

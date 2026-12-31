@@ -1,0 +1,36 @@
+# Audited pre-existing historical false-positive fingerprints (test constants,
+# migration/schema-map keys, documentation examples, and package names).
+# New leaks anywhere in the repository or future commits still fail CI.
+
+0eb657312d5b286e0c92a3779878c3faea4e03d1:profiles/schema-map.json:generic-api-key:1201
+0fd3598d2561f2e8554772699acfea93f35993fe:tests/Acceptance/Wave2/EditorialAccessTest.php:generic-api-key:38
+2259288d96263f945455bdacf4eb64651ad58d5c:packages/storefront/tests/Feature/CheckoutRetryTest.php:generic-api-key:46
+536735cc7472813b42156f895ec2278a5a3f0f91:tests/Acceptance/Bootstrap/BootstrapTrustTest.php:generic-api-key:2286
+536735cc7472813b42156f895ec2278a5a3f0f91:tests/Acceptance/Bootstrap/BootstrapTrustTest.php:generic-api-key:2296
+536735cc7472813b42156f895ec2278a5a3f0f91:tests/Acceptance/Bootstrap/BootstrapTrustTest.php:generic-api-key:2328
+536735cc7472813b42156f895ec2278a5a3f0f91:tests/Issuer/IssuerBoundaryTest.php:generic-api-key:341
+575504f41fd4487083c3ff806e20b70e14399c2c:profiles/schema-map.json:generic-api-key:2300
+575504f41fd4487083c3ff806e20b70e14399c2c:profiles/schema-map.json:generic-api-key:2302
+6fb115365f9d0dfc676aead46cf0365bde4b8897:tools/schema/studio/pickup.export.json:generic-api-key:5
+6fd044f66d578cc0fe76955b9a052c0e9423b573:tests/Support/RetryTestCase.php:generic-api-key:31
+c5e6a6ff03334a8fd30d5a924b97a50f919ef7ee:profiles/schema-map.json:generic-api-key:102
+c5e6a6ff03334a8fd30d5a924b97a50f919ef7ee:profiles/schema-map.json:generic-api-key:104
+c5e6a6ff03334a8fd30d5a924b97a50f919ef7ee:profiles/schema-map.json:generic-api-key:808
+c5e6a6ff03334a8fd30d5a924b97a50f919ef7ee:profiles/schema-map.json:generic-api-key:810
+e29b11295431561fca5c8f486b7d0cfbf8e0c3b5:profiles/schema-map.json:generic-api-key:1200
+e695daa15588ff6b3cd7e2d4d724286178698b5f:tests/Feature/Delivery/ReleaseRecoveryTest.php:generic-api-key:134
+f30f9299e9d6905fd8e3a3e44f67bb697ece1858:tests/Acceptance/Bootstrap/BootstrapTrustTest.php:generic-api-key:1139
+f30f9299e9d6905fd8e3a3e44f67bb697ece1858:tests/Acceptance/Bootstrap/BootstrapTrustTest.php:generic-api-key:441
+f30f9299e9d6905fd8e3a3e44f67bb697ece1858:tests/Acceptance/Bootstrap/BootstrapTrustTest.php:generic-api-key:455
+f30f9299e9d6905fd8e3a3e44f67bb697ece1858:tests/Issuer/IssuerBoundaryTest.php:generic-api-key:130
+f30f9299e9d6905fd8e3a3e44f67bb697ece1858:tests/Issuer/IssuerBoundaryTest.php:generic-api-key:78
+f30f9299e9d6905fd8e3a3e44f67bb697ece1858:tests/Issuer/IssuerBoundaryTest.php:generic-api-key:79
+f645e8035d5420f4af15c772cd4723adceb916e5:plan/product-launch/synthesis/converted/14.md:generic-api-key:1312
+f645e8035d5420f4af15c772cd4723adceb916e5:plan/product-launch/synthesis/converted/14.md:generic-api-key:1313
+f645e8035d5420f4af15c772cd4723adceb916e5:plan/product-launch/synthesis/converted/18.md:generic-api-key:585
+f645e8035d5420f4af15c772cd4723adceb916e5:plan/product-launch/synthesis/converted/21.md:generic-api-key:1183
+f645e8035d5420f4af15c772cd4723adceb916e5:plan/product-launch/synthesis/converted/26.md:generic-api-key:2025
+f645e8035d5420f4af15c772cd4723adceb916e5:plan/product-launch/wave1/examples/J6.md:generic-api-key:90
+f7eff52358ddf4ea007d23e18acf874118bc29b0:extra/corex/packages/intl/config/corex-intl.php:generic-api-key:23
+f7eff52358ddf4ea007d23e18acf874118bc29b0:extra/corex/packages/intl/src/Internal/IntlConfigSection.php:generic-api-key:31
+f7eff52358ddf4ea007d23e18acf874118bc29b0:extra/manifest.json:generic-api-key:62

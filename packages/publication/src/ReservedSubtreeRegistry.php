@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication;
+namespace Flex\Publication;
 
-use FlexCMS\Publication\Contracts\ReservedSubtreeContributor;
+use Flex\Publication\Contracts\ReservedSubtreeContributor;
 
 /**
  * Registry of reserved URL subtrees contributed by installed modules.

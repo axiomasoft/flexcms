@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Examples\PickupDemo\Contracts;
 
-use CoreX\Context\ExecutionContext;
+use Flex\Foundation\Context\ExecutionContext;
 
 /**
  * Narrow Store/Shipping adapter port for linked pickup cards ({provider, code}).

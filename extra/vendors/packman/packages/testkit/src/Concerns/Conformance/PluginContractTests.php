@@ -30,7 +30,7 @@ trait PluginContractTests
     public function test_plugin_declares_valid_manifest_and_compiles_deterministically(): void
     {
         if (! class_exists(PluginGraph::class)) {
-            throw new RuntimeException('packman/plugins is required to execute PluginContractTests.');
+            throw new RuntimeException('axiomasoft/packman-plugins is required to execute PluginContractTests.');
         }
 
         $plugin = $this->pluginUnderTest();

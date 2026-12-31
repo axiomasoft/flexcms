@@ -135,6 +135,30 @@
                 <label><input type="checkbox" name="page-index" @checked($form->seo['index'] ?? false) wire:change="setPageMetadata('index', $event.target.checked)"> Разрешить индексацию</label>
             </fieldset>
         @endif
+        @if (!empty($mountedSlots))
+            <section class="cms-editor__slots-ext" data-slot-region="content.document.edit" aria-label="Расширения редактора">
+                @foreach ($mountedSlots as $slotContribution)
+                    @php
+                        $slotKey = $slotContribution->slotKey();
+                        $slotData = $slotValues[$slotKey] ?? [];
+                    @endphp
+                    <fieldset data-slot-key="{{ $slotKey }}" wire:key="slot-{{ $slotKey }}">
+                        <legend>{{ $slotContribution->labelKey ?? $slotKey }}</legend>
+                        @foreach ($slotData as $fieldName => $fieldVal)
+                            <label>
+                                {{ $fieldName }}
+                                <input
+                                    type="text"
+                                    name="slots[{{ $slotKey }}][{{ $fieldName }}]"
+                                    value="{{ is_scalar($fieldVal) ? (string) $fieldVal : '' }}"
+                                    wire:change="setSlotField(@js($slotKey), @js($fieldName), $event.target.value)"
+                                >
+                            </label>
+                        @endforeach
+                    </fieldset>
+                @endforeach
+            </section>
+        @endif
         @if ($form->kind->value === 'menu')
             <fieldset aria-label="Меню сайта">
                 <ol>
@@ -184,7 +208,7 @@
             <div class="cms-editor__slots" @if ($activePane === 'preview') data-pane-hidden="true" @endif>
                 @php
                     $availableSections = $page->availableSections();
-                    $blockPaletteHelper = app(\FlexCMS\Content\Editing\BlockPalette::class);
+                    $blockPaletteHelper = app(\Flex\Content\Editing\BlockPalette::class);
                 @endphp
                 @foreach ($form->slots as $slotName => $items)
                     @php

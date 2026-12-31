@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Panels\Laravel;
+namespace Flex\Panels\Laravel;
 
 use Closure;
-use CoreX\Foundation\Contracts\ReferenceAdmission;
-use CoreX\Foundation\Data\ModuleRef;
-use CoreX\Foundation\Exceptions\LifecycleBlocked;
-use CoreX\Foundation\Laravel\ReferenceWrites;
-use CoreX\Panels\Contracts\SavedViewInventory;
+use Flex\Foundation\Foundation\Contracts\ReferenceAdmission;
+use Flex\Foundation\Foundation\Data\ModuleRef;
+use Flex\Foundation\Foundation\Exceptions\LifecycleBlocked;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Panels\Contracts\SavedViewInventory;
 use Illuminate\Contracts\Foundation\Application;
 use Packman\Attributes\Internal;
 use Packman\Panels\SavedViews\Contracts\SavedViewRepository;
@@ -74,7 +74,7 @@ final readonly class FencedSavedViewRepository implements SavedViewRepository
 
         return $db->transaction(function () use ($db, $scope, $inventory, $context, $operation, $id, $input, $write): mixed {
             $targets = $inventory->targets($scope, $context, $operation, $id, $input);
-            $this->app->make(ReferenceAdmission::class)->enlist($scope, $db, new ModuleRef('packman/panels'), ...$targets);
+            $this->app->make(ReferenceAdmission::class)->enlist($scope, $db, new ModuleRef('axiomasoft/packman-panels'), ...$targets);
 
             return $write();
         });

@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Content;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\Enums\PrincipalType;
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
-use FlexCMS\Content\Documents\CollectReferences;
-use FlexCMS\Content\Documents\DocumentManager;
-use FlexCMS\Content\Documents\NodeKind;
-use FlexCMS\Content\Documents\ReferenceSet;
-use FlexCMS\Content\Editing\DocumentDraftPatch;
-use FlexCMS\Content\Editing\RevisionRequest;
-use FlexCMS\Content\Editing\SaveDraft;
-use FlexCMS\Content\Editing\SealRevision;
-use FlexCMS\Content\Exceptions\ContentException;
+use Flex\Content\Documents\CollectReferences;
+use Flex\Content\Documents\DocumentManager;
+use Flex\Content\Documents\NodeKind;
+use Flex\Content\Documents\ReferenceSet;
+use Flex\Content\Editing\DocumentDraftPatch;
+use Flex\Content\Editing\RevisionRequest;
+use Flex\Content\Editing\SaveDraft;
+use Flex\Content\Editing\SealRevision;
+use Flex\Content\Exceptions\ContentException;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\Enums\PrincipalType;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
 use Illuminate\Container\Container;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\ConnectionInterface;
@@ -195,6 +195,7 @@ final class ReferenceMultisetTest extends TestCase
             locale: 'ru',
             channel: 'admin',
             restoreEpoch: '0000000000000000000000000000000000000000000000000000000000000001',
+            appId: '01950000-0000-7000-8000-000000000002',
         );
     }
 

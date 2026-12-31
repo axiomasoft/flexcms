@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Runtime\Internal;
+namespace Flex\Notifications\Runtime\Internal;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Data\Data\DataScope;
-use CoreX\Foundation\Contracts\ModuleTableReferences;
-use CoreX\Foundation\Data\LifecycleBlocker;
-use CoreX\Foundation\Data\ModuleRef;
-use CoreX\Foundation\Data\ReferenceCursor;
-use CoreX\Foundation\Data\ReferencePage;
-use CoreX\Foundation\Laravel\SqlReferenceInventory;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Foundation\Contracts\ModuleTableReferences;
+use Flex\Foundation\Foundation\Data\LifecycleBlocker;
+use Flex\Foundation\Foundation\Data\ModuleRef;
+use Flex\Foundation\Foundation\Data\ReferenceCursor;
+use Flex\Foundation\Foundation\Data\ReferencePage;
+use Flex\Foundation\Foundation\Laravel\SqlReferenceInventory;
 use Illuminate\Database\DatabaseManager;
 use Packman\Attributes\Internal;
 
@@ -22,7 +22,7 @@ final readonly class NotificationModuleReferences implements ModuleTableReferenc
 
     public function owner(): string
     {
-        return 'corex/notifications';
+        return 'flexcms/notifications';
     }
 
     public function moduleTables(): array

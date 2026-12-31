@@ -19,7 +19,7 @@ final readonly class AttachmentsSchemaSets implements SchemaSetProvider
     {
         return [
             new SchemaSet(
-                package: 'chatom/attachments',
+                package: 'axiomasoft/chatom-attachments',
                 name: 'attachments',
                 scope: SchemaScope::Central,
                 path: dirname(__DIR__, 2).'/database/migrations',

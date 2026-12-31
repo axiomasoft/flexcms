@@ -4,24 +4,24 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Content;
 
-use CoreX\Access\GuestPrincipal;
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
-use FlexCMS\Content\Documents\DocumentKey;
-use FlexCMS\Content\Documents\DraftDocument;
-use FlexCMS\Content\Documents\InternalLink;
-use FlexCMS\Content\Documents\MenuBody;
-use FlexCMS\Content\Documents\NodeKind;
-use FlexCMS\Content\Documents\PageBody;
-use FlexCMS\Content\Documents\Placement;
-use FlexCMS\Content\Documents\SectionBody;
-use FlexCMS\Content\Documents\Slot;
-use FlexCMS\Content\Documents\ValidatedDocument;
-use FlexCMS\Content\Documents\ValidateDocument;
-use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Render\Data\BlockSpec;
-use FlexCMS\Render\Data\ReleaseAssets;
+use Flex\Access\GuestPrincipal;
+use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\DraftDocument;
+use Flex\Content\Documents\InternalLink;
+use Flex\Content\Documents\MenuBody;
+use Flex\Content\Documents\NodeKind;
+use Flex\Content\Documents\PageBody;
+use Flex\Content\Documents\Placement;
+use Flex\Content\Documents\SectionBody;
+use Flex\Content\Documents\Slot;
+use Flex\Content\Documents\ValidatedDocument;
+use Flex\Content\Documents\ValidateDocument;
+use Flex\Content\Exceptions\ContentException;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Render\Data\BlockRegistry;
+use Flex\Render\Data\BlockSpec;
+use Flex\Render\Data\ReleaseAssets;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Tenant\Enums\IsolationMode;
@@ -43,6 +43,7 @@ final class ValidateDocumentTest extends TestCase
             locale: 'ru',
             channel: 'web',
             restoreEpoch: str_repeat('a', 64),
+            appId: '01950000-0000-7000-8000-000000000002',
         );
 
         $heroSpec = new BlockSpec(
@@ -161,6 +162,7 @@ final class ValidateDocumentTest extends TestCase
             locale: 'ru',
             channel: 'web',
             restoreEpoch: $this->scope()->restoreEpoch,
+            appId: '01950000-0000-7000-8000-000000000002',
         );
         $wrongSite = new DraftDocument(1, 1, NodeKind::Section, new DocumentKey($otherScope, 's', 'ru'), 1, null, new SectionBody([]));
         $this->assertThrowsCode('site_mismatch', fn (): ValidatedDocument => $this->validator()->handle($this->scope(), GuestPrincipal::instance(), $wrongSite));

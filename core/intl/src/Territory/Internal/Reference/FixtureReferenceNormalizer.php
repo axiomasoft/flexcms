@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Territory\Internal\Reference;
+namespace Flex\Intl\Territory\Internal\Reference;
 
-use CoreX\Intl\Territory\Data\DatasetManifest;
-use CoreX\Intl\Territory\Exceptions\SchemaMismatchException;
-use CoreX\Intl\Territory\Internal\Value;
 use DateTimeImmutable;
+use Flex\Intl\Territory\Data\DatasetManifest;
+use Flex\Intl\Territory\Exceptions\SchemaMismatchException;
+use Flex\Intl\Territory\Internal\Value;
 use JsonException;
 use Packman\Attributes\Internal;
 

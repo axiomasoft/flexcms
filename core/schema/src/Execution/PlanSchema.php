@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Schema\Execution;
+namespace Flex\Schema\Execution;
 
-use CoreX\Schema\Analysis\MigrationInspector;
-use CoreX\Schema\Analysis\MigrationStaticAnalyzer;
-use CoreX\Schema\Analysis\PlanIndexValidator;
-use CoreX\Schema\Data\SchemaCatalogSnapshot;
-use CoreX\Schema\Data\SchemaPlan;
-use CoreX\Schema\Data\SchemaPolicy;
-use CoreX\Schema\Exceptions\SchemaPlanException;
-use CoreX\Schema\Introspection\CatalogDeltaValidator;
+use Flex\Schema\Analysis\MigrationInspector;
+use Flex\Schema\Analysis\MigrationStaticAnalyzer;
+use Flex\Schema\Analysis\PlanIndexValidator;
+use Flex\Schema\Data\SchemaCatalogSnapshot;
+use Flex\Schema\Data\SchemaPlan;
+use Flex\Schema\Data\SchemaPolicy;
+use Flex\Schema\Exceptions\SchemaPlanException;
+use Flex\Schema\Introspection\CatalogDeltaValidator;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Database\Migrations\Migrator;
 use Packman\Schema\Contracts\Migration\SchemaSets;
@@ -33,7 +33,7 @@ final readonly class PlanSchema
         private SchemaPolicy $policy,
         private MigrationStaticAnalyzer $analyzer = new MigrationStaticAnalyzer,
         private bool $moduleBoundaryAvailable = true,
-        private ?string $modulePrerequisiteSetId = 'packman/modules:tenant',
+        private ?string $modulePrerequisiteSetId = 'axiomasoft/packman-modules:tenant',
     ) {}
 
     /**

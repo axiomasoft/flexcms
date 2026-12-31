@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Delivery\Data;
+namespace Flex\Notifications\Delivery\Data;
 
-use CoreX\Context\Data\StoredWorkProof;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\JsonDocument;
 use DateTimeImmutable;
+use Flex\Foundation\Context\Data\StoredWorkProof;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\JsonDocument;
 use Packman\Attributes\Api;
 
 #[Api(since: '1.0')]

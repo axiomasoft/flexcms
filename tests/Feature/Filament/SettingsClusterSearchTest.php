@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Filament;
 
-use CoreX\Panels\Enums\SettingsCategory;
-use CoreX\Panels\Pages\SettingsOverviewPage;
-use CoreX\Panels\Registry\PanelContributionRegistry;
 use DomainException;
-use FlexCMS\Site\Filament\SitePanelContribution;
+use Flex\Panels\Data\SettingsContribution;
+use Flex\Panels\Pages\SettingsOverviewPage;
+use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Seo\Admin\SeoPanelContribution;
+use Flex\Site\Filament\SitePanelContribution;
 use Illuminate\Container\Container;
 use PHPUnit\Framework\TestCase;
 
@@ -20,17 +21,33 @@ final class SettingsClusterSearchTest extends TestCase
         Container::setInstance($container);
 
         $registry = (new PanelContributionRegistry)
-            ->register(SitePanelContribution::contribution());
+            ->register(SitePanelContribution::contribution())
+            ->register(SeoPanelContribution::contribution());
         $container->instance(PanelContributionRegistry::class, $registry);
 
         try {
-            // All 6 categories represented.
-            foreach (SettingsCategory::cases() as $category) {
+            // seo.robots_indexing moved out of SitePanelContribution into SeoPanelContribution (P07).
+            $siteKeys = array_map(
+                static fn (SettingsContribution $s): string => $s->key,
+                SitePanelContribution::contribution()->settings,
+            );
+            self::assertNotContains('seo.robots_indexing', $siteKeys);
+
+            // All 6 baseline categories represented without closed enum.
+            foreach (['general', 'domains', 'localization', 'seo', 'mail', 'security'] as $category) {
                 self::assertNotEmpty(
                     $registry->settingsByCategory($category),
-                    "Expected at least one setting in category {$category->value}.",
+                    "Expected at least one setting in category {$category}.",
                 );
             }
+
+            // Open custom category works without modifying core/panels.
+            $registry->settingsSchemas()->registerContribution(new SettingsContribution(
+                key: 'billing.currency',
+                category: 'billing',
+                label: 'Default Currency',
+            ));
+            self::assertCount(1, $registry->settingsSchemas()->contributionsByCategory('billing'));
 
             // Keyword search finds .env-locked APP_URL parameter.
             $matches = $registry->searchSettings('APP_URL');

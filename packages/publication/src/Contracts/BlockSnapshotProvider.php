@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Contracts;
+namespace Flex\Publication\Contracts;
 
-use FlexCMS\Content\Documents\Placement;
-use FlexCMS\Publication\Data\Manifest;
+use Flex\Content\Documents\Placement;
+use Flex\Publication\Data\Manifest;
 
 /**
  * Extension contract allowing optional modules to participate in publication

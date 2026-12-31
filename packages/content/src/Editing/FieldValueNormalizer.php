@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Editing;
+namespace Flex\Content\Editing;
 
-use FlexCMS\Content\Documents\Placement;
-use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Render\Data\BlockRegistry;
+use Flex\Content\Documents\Placement;
+use Flex\Content\Exceptions\ContentException;
+use Flex\Render\Data\BlockRegistry;
 
 /**
  * Normalizes UI field inputs, resolves block/section schemas, validates explicit overrides,

@@ -1,0 +1,25 @@
+{
+    "name": "flexcms/sdk",
+    "description": "Ring-1 zero-I/O platform SDK: ModuleContract, operation attributes, scalar OperationContext, ltree codec, settings hierarchies, placements, and pure value objects.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.5 <8.7",
+        "ext-json": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "Flex\\Sdk\\": "src/"
+        }
+    },
+    "extra": {
+        "flexcms": {
+            "layer": "foundation"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

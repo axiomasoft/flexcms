@@ -2,13 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Filament;
+namespace Flex\Content\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
-use CoreX\Panels\Enums\AdminNavGroup;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -19,8 +16,10 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
-use FlexCMS\Content\CreateMenu;
-use UnitEnum;
+use Flex\Content\CreateMenu;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Panels\Registries\NavigationRegistry;
 
 final class MenusPage extends Page implements HasTable
 {
@@ -37,9 +36,9 @@ final class MenusPage extends Page implements HasTable
 
     protected string $view = 'content::filament.menus-page';
 
-    public static function getNavigationGroup(): UnitEnum
+    public static function getNavigationGroup(): string
     {
-        return AdminNavGroup::Content;
+        return NavigationRegistry::GROUP_CONTENT;
     }
 
     public static function getNavigationLabel(): string

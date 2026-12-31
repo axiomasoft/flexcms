@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Impersonation\Data;
+namespace Flex\Tenancy\Impersonation\Data;
 
-use CoreX\Tenancy\Impersonation\Enums\ImpersonationProfile;
 use DateTimeImmutable;
+use Flex\Tenancy\Impersonation\Enums\ImpersonationProfile;
 use Packman\Attributes\Api;
 
 #[Api(since: '1.0')]

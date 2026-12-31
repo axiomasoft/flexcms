@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Membership\Internal\Transport;
+namespace Flex\Tenancy\Membership\Internal\Transport;
 
-use CoreX\Tenancy\Membership\Exceptions\CentralProtocolViolation;
+use Flex\Tenancy\Membership\Exceptions\CentralProtocolViolation;
 use JsonException;
 use Packman\Attributes\Internal;
 use stdClass;

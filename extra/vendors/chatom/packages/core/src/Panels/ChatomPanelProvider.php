@@ -58,7 +58,7 @@ final class ChatomPanelProvider extends BuilderPanelProvider implements PanelPro
         return new PanelDescriptor(
             version: 'panel/1',
             key: 'chatom.core',
-            owningModule: 'chatom/core',
+            owningModule: 'axiomasoft/chatom',
             requiredCapability: null,
             supportedActions: self::SUPPORTED_ACTIONS,
             label: 'Chatom Spaces & Channels',

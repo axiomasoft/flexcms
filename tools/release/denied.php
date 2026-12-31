@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use CoreX\Context\Exceptions\ScopeAuthorityUnavailable;
+use Flex\Foundation\Context\Exceptions\ScopeAuthorityUnavailable;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\DB;
@@ -28,7 +28,7 @@ $snapshot = static fn (): array => DB::table('mod_modules')->selectRaw('to_jsonb
 for ($i = 0; $i < 2; $i++) {
     $before = $snapshot();
     try {
-        $lifecycle->enable('corex/media');
+        $lifecycle->enable('flexcms/dam');
         throw new RuntimeException('unexpected enable');
     } catch (ScopeAuthorityUnavailable $error) {
         DB::purge();

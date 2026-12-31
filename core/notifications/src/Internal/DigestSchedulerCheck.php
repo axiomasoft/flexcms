@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Internal;
+namespace Flex\Notifications\Internal;
 
-use CoreX\Scheduling\Contracts\WakeupScheduler;
+use Flex\Foundation\Scheduling\Contracts\WakeupScheduler;
 use Illuminate\Contracts\Foundation\Application;
 use Override;
 use Packman\Attributes\Internal;
@@ -26,6 +26,6 @@ final readonly class DigestSchedulerCheck implements RuntimeConfigCheck
             return [];
         }
 
-        return ['corex-notifications.digest.enabled requires a bound CoreX\\Scheduling\\Contracts\\WakeupScheduler'];
+        return ['corex-notifications.digest.enabled requires a bound Flex\\Foundation\\Scheduling\\Contracts\\WakeupScheduler'];
     }
 }

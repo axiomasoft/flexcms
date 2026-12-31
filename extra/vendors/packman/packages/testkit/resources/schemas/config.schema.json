@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "title": "packman/testkit configuration",
+    "title": "axiomasoft/packman-testkit configuration",
     "type": "object",
     "properties": {
         "sections": {

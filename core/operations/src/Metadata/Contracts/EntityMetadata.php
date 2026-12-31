@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Metadata\Contracts;
+namespace Flex\Operations\Metadata\Contracts;
 
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\EntityHandle;
-use CoreX\Operations\Metadata\Data\MetadataView;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Operations\Metadata\Data\MetadataView;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

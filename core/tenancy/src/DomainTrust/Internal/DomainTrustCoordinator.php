@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\DomainTrust\Internal;
+namespace Flex\Tenancy\DomainTrust\Internal;
 
-use CoreX\Tenancy\Contracts\DomainChallengeStore;
-use CoreX\Tenancy\Contracts\DomainOwnershipProofVerifier;
-use CoreX\Tenancy\Contracts\DomainTrustAuthorizer;
-use CoreX\Tenancy\Contracts\DomainTrustPolicy;
-use CoreX\Tenancy\DomainTrust\Data\DomainChallengeDraft;
-use CoreX\Tenancy\DomainTrust\Data\DomainTrustActor;
-use CoreX\Tenancy\DomainTrust\Data\DomainTrustTransition;
-use CoreX\Tenancy\DomainTrust\Data\IssuedDomainChallenge;
-use CoreX\Tenancy\DomainTrust\Enums\DomainTrustOperation;
-use CoreX\Tenancy\DomainTrust\Exceptions\DomainTrustDenied;
 use DateInterval;
+use Flex\Tenancy\Contracts\DomainChallengeStore;
+use Flex\Tenancy\Contracts\DomainOwnershipProofVerifier;
+use Flex\Tenancy\Contracts\DomainTrustAuthorizer;
+use Flex\Tenancy\Contracts\DomainTrustPolicy;
+use Flex\Tenancy\DomainTrust\Data\DomainChallengeDraft;
+use Flex\Tenancy\DomainTrust\Data\DomainTrustActor;
+use Flex\Tenancy\DomainTrust\Data\DomainTrustTransition;
+use Flex\Tenancy\DomainTrust\Data\IssuedDomainChallenge;
+use Flex\Tenancy\DomainTrust\Enums\DomainTrustOperation;
+use Flex\Tenancy\DomainTrust\Exceptions\DomainTrustDenied;
 use Packman\Attributes\Internal;
 use Psr\Clock\ClockInterface;
 

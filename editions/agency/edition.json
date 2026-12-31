@@ -10,6 +10,8 @@
         "chat"
     ],
     "packages": [
+        "flexcms/identity",
+        "flexcms/admin-kit",
         "flexcms/site",
         "flexcms/trust",
         "flexcms/setup",
@@ -19,11 +21,13 @@
         "flexcms/content",
         "flexcms/publication",
         "flexcms/media",
+        "flexcms/seo",
         "flexcms/forms",
         "flexcms/extensions",
-        "flexcms/migrate"
+        "flexcms/bundle"
     ],
     "schemaSets": [
+        "flexcms/identity:tenant",
         "flexcms/trust:tenant",
         "flexcms/setup:tenant",
         "flexcms/system:scope-control",
@@ -31,9 +35,10 @@
         "flexcms/site:tenant",
         "flexcms/content:tenant",
         "flexcms/media:tenant",
+        "flexcms/seo:tenant",
         "flexcms/publication:tenant",
         "flexcms/forms:tenant",
         "flexcms/extensions:tenant",
-        "flexcms/migrate:tenant"
+        "flexcms/bundle:tenant"
     ]
 }

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Bootstrapper\Data;
+namespace Flex\Bootstrapper\Data;
 
-use FlexCMS\Trust\Clients\Data\LocalState;
+use Flex\Trust\Clients\Data\LocalState;
 
 final readonly class SetupResult
 {

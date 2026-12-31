@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Types\Data;
+namespace Flex\CustomFields\Types\Data;
 
-use CoreX\CustomFields\Schemas\Data\FieldDefinition;
-use CoreX\Data\Contracts\DataScopeAuthorizer;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\FieldSelection;
-use CoreX\Data\Data\RecordRef;
-use CoreX\Data\Enums\FieldUse;
+use Flex\CustomFields\Schemas\Data\FieldDefinition;
+use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Data\Enums\FieldUse;
 use Packman\Attributes\Internal;
 use stdClass;
 

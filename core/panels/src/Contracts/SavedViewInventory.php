@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Panels\Contracts;
+namespace Flex\Panels\Contracts;
 
-use CoreX\Data\Data\DataScope;
-use CoreX\Foundation\Contracts\ReferenceExclusion;
-use CoreX\Foundation\Data\ModuleRef;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Foundation\Contracts\ReferenceExclusion;
+use Flex\Foundation\Foundation\Data\ModuleRef;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

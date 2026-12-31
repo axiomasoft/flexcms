@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Errors\Contracts;
+namespace Flex\Operations\Errors\Contracts;
 
-use CoreX\Invocation\Data\InvocationMetadata;
-use CoreX\Operations\Errors\Exceptions\ApiError;
+use Flex\Foundation\Invocation\Data\InvocationMetadata;
+use Flex\Operations\Errors\Exceptions\ApiError;
 use Illuminate\Http\JsonResponse;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

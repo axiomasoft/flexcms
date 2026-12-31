@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Bulk\Contracts;
+namespace Flex\Operations\Bulk\Contracts;
 
-use CoreX\Operations\Bulk\Data\BulkContext;
-use CoreX\Operations\Bulk\Data\BulkStep;
-use CoreX\Operations\Bulk\Data\BulkStepResult;
+use Flex\Operations\Bulk\Data\BulkContext;
+use Flex\Operations\Bulk\Data\BulkStep;
+use Flex\Operations\Bulk\Data\BulkStepResult;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Invocation\Internal;
+namespace Flex\Operations\Invocation\Internal;
 
 use Illuminate\Http\Request;
 use Override;

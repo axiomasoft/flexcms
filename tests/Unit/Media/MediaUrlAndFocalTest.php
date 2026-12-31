@@ -6,9 +6,9 @@ namespace Tests\Unit\Media;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use FlexCMS\Media\Delivery\HostSignedUrlSigner;
-use FlexCMS\Media\Delivery\MediaUrlBuilder;
-use FlexCMS\Media\View\ImageComponent;
+use Flex\Media\Delivery\HostSignedUrlSigner;
+use Flex\Media\Delivery\MediaUrlBuilder;
+use Flex\Media\View\ImageComponent;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use Vaulter\Media\Content\ImmutableContentIdentity;

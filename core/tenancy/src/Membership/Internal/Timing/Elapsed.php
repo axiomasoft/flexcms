@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Membership\Internal\Timing;
+namespace Flex\Tenancy\Membership\Internal\Timing;
 
-use CoreX\Tenancy\Membership\Data\ClockReading;
+use Flex\Tenancy\Membership\Data\ClockReading;
 use LogicException;
 use Packman\Attributes\Internal;
 

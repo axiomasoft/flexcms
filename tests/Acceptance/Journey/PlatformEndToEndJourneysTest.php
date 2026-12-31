@@ -5,64 +5,61 @@ declare(strict_types=1);
 namespace Tests\Acceptance\Journey;
 
 use AzGuard\Filament\AzGuardPlugin;
-use CoreX\Access\Enums\PrincipalKind;
-use CoreX\Context\ContextStateHolder;
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ExecutionContextRunner;
-use CoreX\Context\ScopeDimension;
-use CoreX\Context\UnboundContext;
-use CoreX\Media\Security\SvgSanitizer;
-use CoreX\Operations\Errors\Enums\OperationsErrorCode;
-use CoreX\Operations\Errors\Exceptions\ApiError;
-use CoreX\Operations\Idempotency\Internal\SqlIdempotencyStore;
-use CoreX\Panels\Registry\PanelContributionRegistry;
-use CoreX\Tools\Exceptions\AiActionForbiddenException;
-use CoreX\Tools\Internal\AiAgentPolicyGuard;
-use FlexChat\ChatModule;
-use FlexCMS\Blocks\BlocksModule;
-use FlexCMS\Content\Blueprints\Compiler\CompileType;
-use FlexCMS\Content\Blueprints\Field;
-use FlexCMS\Content\Blueprints\TypeDefinition;
-use FlexCMS\Content\Filament\BlockInspector;
-use FlexCMS\Content\Filament\ContentPanelContribution;
-use FlexCMS\Extensions\Filament\ExtensionsPanelContribution;
-use FlexCMS\Forms\Filament\FormsPanelContribution;
-use FlexCMS\Media\Filament\MediaPanelContribution;
-use FlexCMS\Migrate\SiteBundle\BundleManifestV2;
-use FlexCMS\Migrate\SiteBundle\IdRemapper;
-use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Filament\PublicationPanelContribution;
-use FlexCMS\Publication\Routes\CompileRoutes;
-use FlexCMS\Release\BuildSetup;
-use FlexCMS\Release\SetupSources;
-use FlexCMS\Render\CompileBlocks;
-use FlexCMS\Render\Data\BlockPackageSource;
-use FlexCMS\Render\Data\BlockPresentation;
-use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Render\Data\PagePresentation;
-use FlexCMS\Render\Data\ReleaseInputs;
-use FlexCMS\Render\RenderMode;
-use FlexCMS\Render\RenderPage;
-use FlexCMS\Render\ResolveVariant;
-use FlexCMS\Site\Exceptions\MisdirectedHostException;
-use FlexCMS\Site\Filament\SitePanelContribution;
-use FlexCMS\Site\Http\ResolveSite;
-use FlexCMS\Site\Models\Customer;
-use FlexCMS\Site\Models\StaffUser;
-use FlexCMS\System\Control\IndependentControlStore;
-use FlexCMS\System\Filament\SystemPanelContribution;
-use FlexCMS\Trust\Verify\CanonicalJson;
-use FlexCMS\Trust\Verify\Data\SequenceDecision;
-use FlexCMS\Trust\Verify\Data\SequenceFloor;
-use FlexCMS\Trust\Verify\Data\TrustKey;
-use FlexCMS\Trust\Verify\Data\TrustRoots;
-use FlexCMS\Trust\Verify\Data\VerificationPurpose;
-use FlexCMS\Trust\Verify\EnvelopeVerifier;
-use FlexCMS\Trust\Verify\SequenceGuard;
-use FlexCMS\Trust\Verify\TrustException;
-use FlexStore\Core\Events\OrderPlacedConsumer;
-use FlexStore\Core\Events\SignedExchange;
-use FlexStore\Core\Filament\StoreCorePanelContribution;
+use Flex\Access\Enums\PrincipalKind;
+use Flex\Blocks\BlocksModule;
+use Flex\Bundle\SiteBundle\BundleManifestV2;
+use Flex\Bundle\SiteBundle\IdRemapper;
+use Flex\Chat\ChatModule;
+use Flex\Content\Blueprints\Compiler\CompileType;
+use Flex\Content\Blueprints\Field;
+use Flex\Content\Blueprints\TypeDefinition;
+use Flex\Content\Filament\BlockInspector;
+use Flex\Content\Filament\ContentPanelContribution;
+use Flex\Dam\Security\SvgSanitizer;
+use Flex\Extensions\Filament\ExtensionsPanelContribution;
+use Flex\Forms\Filament\FormsPanelContribution;
+use Flex\Foundation\Context\ContextStateHolder;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ExecutionContextRunner;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Foundation\Context\UnboundContext;
+use Flex\Identity\Models\Customer;
+use Flex\Identity\Models\StaffUser;
+use Flex\Media\Filament\MediaPanelContribution;
+use Flex\Operations\Errors\Enums\OperationsErrorCode;
+use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Operations\Idempotency\Internal\SqlIdempotencyStore;
+use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Publication\Exceptions\PublicationException;
+use Flex\Publication\Filament\PublicationPanelContribution;
+use Flex\Publication\Routes\CompileRoutes;
+use Flex\Release\BuildSetup;
+use Flex\Release\SetupSources;
+use Flex\Render\CompileBlocks;
+use Flex\Render\Data\BlockPackageSource;
+use Flex\Render\Data\BlockPresentation;
+use Flex\Render\Data\BlockRegistry;
+use Flex\Render\Data\PagePresentation;
+use Flex\Render\Data\ReleaseInputs;
+use Flex\Render\RenderMode;
+use Flex\Render\RenderPage;
+use Flex\Render\ResolveVariant;
+use Flex\Site\Exceptions\MisdirectedHostException;
+use Flex\Site\Filament\SitePanelContribution;
+use Flex\Site\Http\ResolveSite;
+use Flex\System\Control\IndependentControlStore;
+use Flex\System\Filament\SystemPanelContribution;
+use Flex\Tools\Exceptions\AiActionForbiddenException;
+use Flex\Tools\Internal\AiAgentPolicyGuard;
+use Flex\Trust\Verify\CanonicalJson;
+use Flex\Trust\Verify\Data\SequenceDecision;
+use Flex\Trust\Verify\Data\SequenceFloor;
+use Flex\Trust\Verify\Data\TrustKey;
+use Flex\Trust\Verify\Data\TrustRoots;
+use Flex\Trust\Verify\Data\VerificationPurpose;
+use Flex\Trust\Verify\EnvelopeVerifier;
+use Flex\Trust\Verify\SequenceGuard;
+use Flex\Trust\Verify\TrustException;
 use Illuminate\Container\Container;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\Connection;
@@ -70,10 +67,6 @@ use Illuminate\Events\Dispatcher;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Str;
-use PhpParser\Node\Name\FullyQualified;
-use PhpParser\NodeFinder;
-use PhpParser\NodeTraverser;
-use PhpParser\NodeVisitor\NameResolver;
 use PhpParser\ParserFactory;
 use PHPUnit\Framework\TestCase;
 use stdClass;
@@ -160,10 +153,12 @@ final class PlatformEndToEndJourneysTest extends TestCase
         }
 
         $legacyDirs = [
-            'extra/corex', 'tools/schema', 'installer', 'profiles',
+            'extra/corex', 'extra/vendors/commerz', 'tools/schema', 'installer', 'profiles',
             'packages/delivery', 'packages/sites', 'packages/media-publication',
-            'packages/studio-pickup', 'packages/storefront', 'packages/chat',
-            'core/chat', 'app/Bridge', 'app/Publication', 'app/Compat/LegacySites',
+            'packages/studio-pickup', 'packages/storefront', 'packages/migrate',
+            'core/chat', 'core/search-meilisearch', 'products/chat', 'products/store',
+            'editions/store', 'editions/store-enterprise',
+            'app/Bridge', 'app/Publication', 'app/Compat/LegacySites',
         ];
         $legacyRemaining = 0;
         foreach ($legacyDirs as $rel) {
@@ -173,8 +168,8 @@ final class PlatformEndToEndJourneysTest extends TestCase
         }
 
         $editionsBuilt = count(array_filter(
-            ['cms', 'store', 'store-enterprise', 'agency'],
-            static fn (string $e): bool => is_file($root.'/editions/'.$e.'/composer.lock') && is_file($root.'/editions/'.$e.'/edition.json'),
+            ['cms', 'agency', 'platform-core'],
+            static fn (string $e): bool => is_file($root.'/editions/'.$e.'/composer.json'),
         ));
 
         $report = [
@@ -220,15 +215,15 @@ final class PlatformEndToEndJourneysTest extends TestCase
         /** @var array{require: array<string, string>} $cmsComposer */
         $cmsComposer = json_decode((string) file_get_contents($root.'/editions/cms/composer.json'), true, flags: JSON_THROW_ON_ERROR);
         foreach (array_keys($cmsComposer['require']) as $pkg) {
-            self::assertStringStartsNotWith('commerz/', $pkg);
+            self::assertStringStartsNotWith('axiomasoft/commerz', $pkg);
             self::assertStringStartsNotWith('flexstore/', $pkg);
-            self::assertNotSame('corex/tenancy', $pkg);
+            self::assertNotSame('flexcms/tenancy', $pkg);
         }
 
         // Singleton sys_installations on PG 17
         $conn = $this->bootAppDb();
         $this->runMigrationFiles($conn, [
-            $root.'/packages/system/database/migrations/tenant/2026_12_15_000030_create_sys_tables.php',
+            $root.'/core/system/database/migrations/tenant/2026_12_15_000030_create_sys_tables.php',
         ]);
         $installId = '01950000-0000-7000-8000-000000000001';
         for ($i = 0; $i < 2; $i++) {
@@ -346,7 +341,7 @@ final class PlatformEndToEndJourneysTest extends TestCase
         $exceptionsCaught = 0;
         for ($i = 0; $i < 500; $i++) {
             $site = $sites[$i % 3];
-            $ctx = new ExecutionContext('01950000-0000-7000-8000-000000000001', '01950000-0000-7000-8000-000000000010', IsolationMode::Single, new ScopeDimension('01950000-0000-7000-8000-000000000010', 'site', $site), 'ru', 'web', str_repeat('a', 64));
+            $ctx = new ExecutionContext('01950000-0000-7000-8000-000000000001', '01950000-0000-7000-8000-000000000010', IsolationMode::Single, new ScopeDimension('01950000-0000-7000-8000-000000000010', 'site', $site), 'ru', 'web', str_repeat('a', 64), '01950000-0000-7000-8000-000000000002');
             try {
                 $runner->run($ctx, new Purpose('j03:request'), static function () use ($site): void {
                     if ($site === 's2') {
@@ -413,7 +408,7 @@ final class PlatformEndToEndJourneysTest extends TestCase
             releaseId: 'p12-j04',
             baseRelease: 'p12-j04',
             profile: 'cms',
-            sources: [new BlockPackageSource((new BlocksModule)->manifest(), $root.'/packages/blocks', 'FlexCMS\\Blocks\\')],
+            sources: [new BlockPackageSource((new BlocksModule)->manifest(), $root.'/packages/blocks', 'Flex\\Blocks\\')],
             themes: [$themeDir],
             projects: [],
             allowedRoots: [$root.'/packages/blocks', $themeDir],
@@ -483,8 +478,7 @@ final class PlatformEndToEndJourneysTest extends TestCase
             ->register(MediaPanelContribution::contribution())
             ->register(ExtensionsPanelContribution::contribution())
             ->register(SystemPanelContribution::contribution())
-            ->register(FormsPanelContribution::contribution())
-            ->register(StoreCorePanelContribution::contribution());
+            ->register(FormsPanelContribution::contribution());
         self::assertCount(7, $registry->navigationMenu());
         self::assertTrue(class_exists(AzGuardPlugin::class));
         self::assertNotSame(StaffUser::AUTH_GUARD, Customer::AUTH_GUARD);
@@ -583,43 +577,35 @@ final class PlatformEndToEndJourneysTest extends TestCase
         self::record('J07', $start, ['conflict409' => $got409, 'mismatch422' => $got422, 'aiForbiddenBlocked' => $blockedCount], true);
     }
 
-    public function test_j08_flexstore_hmac_outbox_and_isolation(): void
+    public function test_j08_extracted_repos_receipts_and_six_base_vendors(): void
     {
         $start = hrtime(true);
         $root = dirname(__DIR__, 3);
 
-        // Verify 9-line HMAC signing string and 7-field canonical payload
-        $str = SignedExchange::signingString('k1', 'GET', '/v1/events/1', '-', 1735516800, 'd1', 'a1', str_repeat('a', 64));
-        self::assertCount(9, explode("\n", $str));
-
-        $body = OrderPlacedConsumer::canonicalEventBody('i1/s1/retail', '01950000-0000-7000-8000-000000004001', 's1', '01950000-0000-7000-8000-000000004010', true);
-        /** @var array<string, mixed> $decoded */
-        $decoded = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
-        self::assertSame(['source', 'eventId', 'type', 'version', 'testMode', 'scopeRef', 'orderId'], array_keys($decoded));
-
-        // Verify products/store/core has zero FlexCMS\* AST imports/references (ignoring doc comments)
-        $parser = (new ParserFactory)->createForNewestSupportedVersion();
-        $finder = new NodeFinder;
-        $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root.'/products/store/core/src', \FilesystemIterator::SKIP_DOTS));
-        $violations = 0;
-        foreach ($it as $file) {
-            if (! $file instanceof \SplFileInfo || ! $file->isFile() || $file->getExtension() !== 'php') {
-                continue;
-            }
-            $ast = $parser->parse((string) file_get_contents($file->getPathname()));
-            if ($ast === null) {
-                continue;
-            }
-            $nodes = (new NodeTraverser(new NameResolver))->traverse($ast);
-            foreach ($finder->findInstanceOf($nodes, FullyQualified::class) as $nameNode) {
-                if (str_starts_with($nameNode->toString(), 'FlexCMS\\')) {
-                    $violations++;
-                }
-            }
+        // Verify all 3 extraction receipts exist and reference pre-extraction-p09
+        foreach (['flexstore', 'flexcms-bitrix-migrate', 'flexcms-search-meilisearch'] as $repo) {
+            $receiptPath = $root.'/docs/extraction-receipts/'.$repo.'.json';
+            self::assertFileExists($receiptPath);
+            /** @var array{tag: string, head_sha: string, archive_sha256: string} $receipt */
+            $receipt = json_decode((string) file_get_contents($receiptPath), true, flags: JSON_THROW_ON_ERROR);
+            self::assertSame('pre-extraction-p09', $receipt['tag']);
+            self::assertMatchesRegularExpression('/^[0-9a-f]{40}$/', $receipt['head_sha']);
+            self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $receipt['archive_sha256']);
         }
-        self::assertSame(0, $violations);
 
-        self::record('J08', $start, ['hmacLines' => 9, 'payloadFields' => 7, 'flexCmsInStoreCore' => $violations], true);
+        // Verify exactly 6 base vendors remain and commerz/extracted repos are removed
+        $vendors = glob($root.'/extra/vendors/*', GLOB_ONLYDIR);
+        self::assertIsArray($vendors);
+        $vendorNames = array_map('basename', $vendors);
+        sort($vendorNames, SORT_STRING);
+        self::assertSame(['azguard', 'chatom', 'packman', 'tenant', 'themeply', 'vaulter'], $vendorNames);
+        self::assertDirectoryDoesNotExist($root.'/products/store');
+        self::assertDirectoryDoesNotExist($root.'/packages/migrate');
+        self::assertDirectoryDoesNotExist($root.'/core/search-meilisearch');
+        self::assertDirectoryExists($root.'/packages/chat');
+        self::assertTrue(class_exists(ParserFactory::class));
+
+        self::record('J08', $start, ['baseVendors' => 6, 'extractionReceipts' => 3], true);
     }
 
     public function test_j09_extensions_forms_and_chat_permissions(): void
@@ -633,7 +619,7 @@ final class PlatformEndToEndJourneysTest extends TestCase
         self::assertSame('cht', $chat->tablePrefix());
 
         $root = dirname(__DIR__, 3);
-        self::assertFileExists($root.'/packages/extensions/src/ClaimRequest.php');
+        self::assertFileExists($root.'/core/extensions/src/ClaimRequest.php');
         self::assertFileExists($root.'/packages/forms/src/Operations/SubmitFormOperation.php');
 
         self::record('J09', $start, ['chatPermissionsSeparated' => true, 'chatPrefix' => 'cht'], true);

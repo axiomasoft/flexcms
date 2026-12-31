@@ -18,18 +18,22 @@ final class StageOneZeroDepArchTest extends TestCase
     private const array FORBIDDEN_PREFIXES = [
         'Illuminate\\',
         'Laravel\\',
-        'CoreX\\',
         'Packman\\',
         'Filament\\',
         'Livewire\\',
         'AzGuard\\',
         'Vaulter\\',
         'Commerz\\',
-        'FlexCMS\\Site\\',
-        'FlexCMS\\System\\',
-        'FlexCMS\\Sites\\',
+        'Flex\\',
         'FlexStore\\',
         'App\\',
+    ];
+
+    /** @var list<string> */
+    private const array ALLOWED_STAGE1_PREFIXES = [
+        'Flex\\Bootstrapper\\',
+        'Flex\\Trust\\Clients\\',
+        'Flex\\Trust\\Verify\\',
     ];
 
     public function test_bootstrapper_and_trust_verify_have_zero_framework_or_vendor_imports(): void
@@ -40,7 +44,7 @@ final class StageOneZeroDepArchTest extends TestCase
         $violations = [];
         $scanned = 0;
 
-        foreach ([$root.'/bootstrapper/src', $root.'/packages/trust/src/Verify'] as $dir) {
+        foreach ([$root.'/bootstrapper/src', $root.'/core/trust/src/Verify'] as $dir) {
             self::assertDirectoryExists($dir);
             foreach (self::phpFiles($dir) as $file) {
                 $scanned++;
@@ -51,7 +55,7 @@ final class StageOneZeroDepArchTest extends TestCase
         }
 
         self::assertGreaterThan(20, $scanned, 'Expected Stage-1 bootstrapper and Trust/Verify sources to be scanned.');
-        self::assertSame([], array_values(array_unique($violations)), 'ARCH-12: bootstrapper/ and packages/trust/src/Verify/ must have zero framework/vendor imports.');
+        self::assertSame([], array_values(array_unique($violations)), 'ARCH-12: bootstrapper/ and core/trust/src/Verify/ must have zero framework/vendor imports.');
     }
 
     public function test_zero_dep_guard_rejects_framework_and_vendor_imports(): void
@@ -62,10 +66,10 @@ final class StageOneZeroDepArchTest extends TestCase
         foreach ([
             'Illuminate\\Support\\Facades\\DB',
             'Laravel\\'.'Prompts\\Note',
-            'CoreX\\'.'CoreServiceProvider',
+            'Flex\\Foundation\\'.'CoreServiceProvider',
             'Packman\\Schema\\SchemaSet',
-            'FlexCMS\\'.'Site\\Models\\Site',
-            'FlexCMS\\'.'System\\Release\\WriteBarrier',
+            'Flex\\'.'Site\\Models\\Site',
+            'Flex\\'.'System\\Release\\WriteBarrier',
         ] as $fqcn) {
             $source = "<?php\nuse {$fqcn};\nfinal class Bad { public function run(): void { new \\{$fqcn}(); } }\n";
             self::assertNotEmpty(
@@ -89,7 +93,16 @@ final class StageOneZeroDepArchTest extends TestCase
             $fqcn = $nameNode->toString();
             foreach (self::FORBIDDEN_PREFIXES as $prefix) {
                 if (str_starts_with($fqcn, $prefix)) {
-                    $violations[] = "{$label}:{$nameNode->getStartLine()} -> {$fqcn}";
+                    $allowed = false;
+                    foreach (self::ALLOWED_STAGE1_PREFIXES as $allowedPrefix) {
+                        if (str_starts_with($fqcn, $allowedPrefix)) {
+                            $allowed = true;
+                            break;
+                        }
+                    }
+                    if (! $allowed) {
+                        $violations[] = "{$label}:{$nameNode->getStartLine()} -> {$fqcn}";
+                    }
                     break;
                 }
             }

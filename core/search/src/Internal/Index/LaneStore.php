@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Internal\Index;
+namespace Flex\Search\Internal\Index;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\EntityHandle;
-use CoreX\Foundation\Laravel\ReferenceWrites;
-use CoreX\Search\Index\Contracts\ActiveGenerations;
-use CoreX\Search\Index\Data\IndexTarget;
-use CoreX\Search\Internal\Value;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Search\Index\Contracts\ActiveGenerations;
+use Flex\Search\Index\Data\IndexTarget;
+use Flex\Search\Internal\Value;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Query\Builder;
@@ -21,15 +21,15 @@ use stdClass;
 #[Internal]
 final readonly class LaneStore implements ActiveGenerations
 {
-    public const string LANES = 'corex_search_lanes';
+    public const string LANES = 'srch_lanes';
 
-    public const string GENERATIONS = 'corex_search_generations';
+    public const string GENERATIONS = 'srch_generations';
 
-    public const string DIRTY = 'corex_search_dirty';
+    public const string DIRTY = 'srch_dirty';
 
-    public const string RUNS = 'corex_search_rebuilds';
+    public const string RUNS = 'srch_rebuilds';
 
-    public const string SUBMISSIONS = 'corex_search_submissions';
+    public const string SUBMISSIONS = 'srch_submissions';
 
     public function __construct(private DatabaseManager $database, private CurrentWorkScope $current, public string $backend, public string $cluster) {}
 
@@ -70,7 +70,7 @@ final readonly class LaneStore implements ActiveGenerations
         $identity = $this->laneIdentity(scope: $scope, entity: $entity);
 
         if ($create) {
-            ReferenceWrites::enlist(connection: $db, scope: $scope, producer: 'corex/search', kind: 'search-lane', witness: ['entity' => $entity->value, 'backend' => $this->backend]);
+            ReferenceWrites::enlist(connection: $db, scope: $scope, producer: 'flexcms/search', kind: 'search-lane', witness: ['entity' => $entity->value, 'backend' => $this->backend]);
             $db->table(self::LANES)->insertOrIgnore($identity);
         }
 

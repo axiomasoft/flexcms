@@ -2,29 +2,29 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Editing;
+namespace Flex\Content\Editing;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
-use FlexCMS\Content\Documents\DocumentKey;
-use FlexCMS\Content\Documents\DraftDocument;
-use FlexCMS\Content\Documents\PageBody;
-use FlexCMS\Content\Documents\Placement;
-use FlexCMS\Content\Documents\SectionBody;
-use FlexCMS\Content\Documents\Slot;
-use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Content\Filament\EditPage;
-use FlexCMS\Content\Internal\ContentAuthorizer;
-use FlexCMS\Content\Internal\DocumentRows;
-use FlexCMS\Content\Preview\DraftVersion;
-use FlexCMS\Content\Preview\FieldTarget;
-use FlexCMS\Content\Preview\IssuePreview;
-use FlexCMS\Content\Preview\PreviewSelection;
-use FlexCMS\Content\Preview\PreviewSession;
-use FlexCMS\Content\Preview\PreviewTicket;
-use FlexCMS\Content\Preview\ResolveSelection;
-use FlexCMS\Content\SaveDraft;
-use FlexCMS\Render\Data\BlockRegistry;
+use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\DraftDocument;
+use Flex\Content\Documents\PageBody;
+use Flex\Content\Documents\Placement;
+use Flex\Content\Documents\SectionBody;
+use Flex\Content\Documents\Slot;
+use Flex\Content\Exceptions\ContentException;
+use Flex\Content\Filament\EditPage;
+use Flex\Content\Internal\ContentAuthorizer;
+use Flex\Content\Internal\DocumentRows;
+use Flex\Content\Preview\DraftVersion;
+use Flex\Content\Preview\FieldTarget;
+use Flex\Content\Preview\IssuePreview;
+use Flex\Content\Preview\PreviewSelection;
+use Flex\Content\Preview\PreviewSession;
+use Flex\Content\Preview\PreviewTicket;
+use Flex\Content\Preview\ResolveSelection;
+use Flex\Content\SaveDraft;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Render\Data\BlockRegistry;
 use Illuminate\Support\Facades\DB;
 
 /**

@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Workflow;
+namespace Flex\Workflow;
 
-use CoreX\Context\Contracts\ProviderReceiptProjector;
-use CoreX\Foundation\Contracts\ModuleReferences;
-use CoreX\Workflow\Contracts\EngineAdapter;
-use CoreX\Workflow\Contracts\WorkflowBinding;
-use CoreX\Workflow\Execution\Internal\SqlWorkflowBinding;
-use CoreX\Workflow\Execution\Internal\UnavailableEngineAdapter;
-use CoreX\Workflow\Execution\Internal\WorkflowModuleReferences;
-use CoreX\Workflow\Execution\Internal\WorkflowReceiptProjector;
-use CoreX\Workflow\Execution\Laravel\Commands\SweepWorkflowIntents;
-use CoreX\Workflow\Internal\DangerousModesCheck;
-use CoreX\Workflow\Internal\WorkflowOptions;
-use CoreX\Workflow\Laravel\WorkflowBindingFactory;
+use Flex\Foundation\Context\Contracts\ProviderReceiptProjector;
+use Flex\Foundation\Foundation\Contracts\ModuleReferences;
+use Flex\Workflow\Contracts\EngineAdapter;
+use Flex\Workflow\Contracts\WorkflowBinding;
+use Flex\Workflow\Execution\Internal\SqlWorkflowBinding;
+use Flex\Workflow\Execution\Internal\UnavailableEngineAdapter;
+use Flex\Workflow\Execution\Internal\WorkflowModuleReferences;
+use Flex\Workflow\Execution\Internal\WorkflowReceiptProjector;
+use Flex\Workflow\Execution\Laravel\Commands\SweepWorkflowIntents;
+use Flex\Workflow\Internal\DangerousModesCheck;
+use Flex\Workflow\Internal\WorkflowOptions;
+use Flex\Workflow\Laravel\WorkflowBindingFactory;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;

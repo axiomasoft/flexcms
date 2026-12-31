@@ -2,16 +2,20 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Events;
+namespace Flex\Publication\Events;
 
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\RecordRef;
-use CoreX\Messaging\Data\MessageContract;
-use CoreX\Messaging\Data\MessageEnvelope;
-use CoreX\Messaging\Data\MessagePayload;
-use CoreX\Messaging\Enums\MessageClass;
-use CoreX\Messaging\Enums\PiiClass;
 use DateTimeImmutable;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Messaging\Data\MessageContract;
+use Flex\Foundation\Messaging\Data\MessageEnvelope;
+use Flex\Foundation\Messaging\Data\MessagePayload;
+use Flex\Foundation\Messaging\Enums\MessageClass;
+use Flex\Foundation\Messaging\Enums\PiiClass;
+use Flex\Kernel\Events\EventEnvelope;
+use Flex\Kernel\Json\JcsCanonicalizer;
+use Flex\Kernel\Json\JcsDigest;
+use Flex\Publication\Internal\ScopeContext;
 
 final readonly class PublicationReleased
 {
@@ -63,6 +67,50 @@ final readonly class PublicationReleased
             piiClass: PiiClass::None,
             subject: new RecordRef(entity: 'cms.site', id: $this->siteId),
             correlationId: $correlationId,
+        );
+    }
+
+    public function toEventEnvelope(
+        ScopeContext $scope,
+        string $eventId,
+        string $correlationId,
+        DateTimeImmutable $occurredAt,
+    ): EventEnvelope {
+        $payload = [
+            'installationId' => $this->installationId,
+            'siteId' => $this->siteId,
+            'restoreEpoch' => $scope->restoreEpoch,
+            'previousReleaseNo' => $this->previousReleaseNo,
+            'releaseNo' => $this->releaseNo,
+            'manifestHash' => $this->manifestHash,
+        ];
+        $canonical = (new JcsCanonicalizer)->canonicalize(json_encode(
+            $payload,
+            JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION,
+        ));
+
+        return new EventEnvelope(
+            eventId: $eventId,
+            eventType: self::CONTRACT_NAME,
+            schemaVersion: self::CONTRACT_VERSION,
+            occurredAt: $occurredAt,
+            producerCell: 'flexcms.publication',
+            routingScope: 'intra_account',
+            accountId: $scope->tenantId,
+            scopeId: $scope->siteId,
+            originScopeType: 'site',
+            originScopeId: $scope->siteId,
+            actorType: 'system',
+            actorId: null,
+            activeRoleId: null,
+            orderingKey: 'cms.site:'.$this->siteId,
+            orderingSeq: max(1, $this->releaseNo),
+            revision: max(0, $this->releaseNo),
+            payloadSha256: JcsDigest::ofCanonical($canonical)->value,
+            traceparent: null,
+            causationId: null,
+            correlationId: $correlationId,
+            payload: $payload,
         );
     }
 }

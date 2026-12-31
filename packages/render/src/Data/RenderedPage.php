@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Render\Data;
+namespace Flex\Render\Data;
 
-use FlexCMS\Render\RenderMode;
+use Flex\Render\RenderMode;
 
 /**
  * Rendered page output with deduplicated styles and preview-only studio trace.

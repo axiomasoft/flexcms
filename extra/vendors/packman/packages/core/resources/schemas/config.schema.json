@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "title": "packman/core configuration",
+    "title": "axiomasoft/packman configuration",
     "type": "object",
     "properties": {
         "packman": {

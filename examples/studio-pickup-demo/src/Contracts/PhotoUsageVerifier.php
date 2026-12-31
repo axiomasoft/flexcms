@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Examples\PickupDemo\Contracts;
 
-use CoreX\Context\ExecutionContext;
+use Flex\Foundation\Context\ExecutionContext;
 
 /**
  * Verifies that a media file UUID has approved usage for the exact ExecutionContext (installation, site, locale).

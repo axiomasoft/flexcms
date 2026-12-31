@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Query\Data;
+namespace Flex\Search\Query\Data;
 
-use CoreX\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\FieldSelection;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

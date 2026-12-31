@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "packman/devtools",
+    "package": "axiomasoft/packman-devtools",
     "symbols": {
         "Packman\\DevTools\\Commands\\Contracts\\AbstractSyncCommand": {
             "kind": "class",

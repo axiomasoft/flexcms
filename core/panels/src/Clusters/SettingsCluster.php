@@ -2,13 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Panels\Clusters;
+namespace Flex\Panels\Clusters;
 
 use BackedEnum;
-use CoreX\Panels\Enums\AdminNavGroup;
 use Filament\Clusters\Cluster;
 use Filament\Support\Icons\Heroicon;
-use UnitEnum;
+use Flex\Panels\Registries\NavigationRegistry;
 
 final class SettingsCluster extends Cluster
 {
@@ -18,9 +17,9 @@ final class SettingsCluster extends Cluster
 
     protected static ?int $navigationSort = 50;
 
-    public static function getNavigationGroup(): UnitEnum
+    public static function getNavigationGroup(): string
     {
-        return AdminNavGroup::System;
+        return NavigationRegistry::GROUP_SYSTEM;
     }
 
     public static function getNavigationLabel(): string

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Translation\Internal;
+namespace Flex\Intl\Translation\Internal;
 
-use CoreX\Intl\Locale\Data\LocaleResolution;
-use CoreX\Intl\Territory\Exceptions\SchemaMismatchException;
-use CoreX\Intl\Translation\Contracts\TranslationReader;
-use CoreX\Intl\Translation\Data\LocalizedText;
-use CoreX\Intl\Translation\Data\TranslationResult;
+use Flex\Intl\Locale\Data\LocaleResolution;
+use Flex\Intl\Territory\Exceptions\SchemaMismatchException;
+use Flex\Intl\Translation\Contracts\TranslationReader;
+use Flex\Intl\Translation\Data\LocalizedText;
+use Flex\Intl\Translation\Data\TranslationResult;
 use Illuminate\Contracts\Translation\Translator;
 use Override;
 use Packman\Attributes\Internal;

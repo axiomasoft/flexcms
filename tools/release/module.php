@@ -1,9 +1,9 @@
 <?php
 
 declare(strict_types=1);
-use CoreX\Context\Data\AccountRef;
-use CoreX\Context\Data\TenantContext;
-use FlexCMS\Release\ModuleProbe\PickupModule;
+use Flex\Foundation\Context\Data\AccountRef;
+use Flex\Foundation\Context\Data\TenantContext;
+use Flex\Release\ModuleProbe\PickupModule;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Gate;

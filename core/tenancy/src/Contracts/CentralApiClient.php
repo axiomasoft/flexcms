@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Contracts;
+namespace Flex\Tenancy\Contracts;
 
-use CoreX\Tenancy\Membership\Data\MembershipQuery;
-use CoreX\Tenancy\Membership\Data\MembershipSnapshot;
-use CoreX\Tenancy\Membership\Data\RevokeMembershipReceipt;
-use CoreX\Tenancy\Membership\Data\RevokeMembershipRequest;
+use Flex\Tenancy\Membership\Data\MembershipQuery;
+use Flex\Tenancy\Membership\Data\MembershipSnapshot;
+use Flex\Tenancy\Membership\Data\RevokeMembershipReceipt;
+use Flex\Tenancy\Membership\Data\RevokeMembershipRequest;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

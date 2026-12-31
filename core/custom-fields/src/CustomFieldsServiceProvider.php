@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields;
+namespace Flex\CustomFields;
 
-use CoreX\CustomFields\Errors\Internal\PackageProblemDefinitions;
-use CoreX\CustomFields\Internal\CustomFieldsSchemaSets;
-use CoreX\CustomFields\Laravel\FieldBindingsRegistrar;
-use CoreX\CustomFields\Schemas\Laravel\FieldSchemaRegistrar;
+use Flex\CustomFields\Errors\Internal\PackageProblemDefinitions;
+use Flex\CustomFields\Internal\CustomFieldsSchemaSets;
+use Flex\CustomFields\Laravel\FieldBindingsRegistrar;
+use Flex\CustomFields\Schemas\Laravel\FieldSchemaRegistrar;
 use Illuminate\Support\ServiceProvider;
 use Override;
 use Packman\Attributes\Spi;

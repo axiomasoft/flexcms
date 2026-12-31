@@ -1,5 +1,5 @@
 {
-    "name": "tenant/laravel",
+    "name": "axiomasoft/tenant-laravel",
     "description": "Guarded Laravel facilities for the Tenant runtime.",
     "license": "MIT",
     "type": "library",
@@ -7,8 +7,8 @@
         "php": ">=8.5 <8.7",
         "ext-intl": "*",
         "ext-posix": "*",
-        "packman/core": "^0.1.2",
-        "tenant/core": "self.version",
+        "axiomasoft/packman": "^0.1.2",
+        "axiomasoft/tenant": "self.version",
         "illuminate/cache": "^12.0 || ^13.0",
         "illuminate/database": "^12.0 || ^13.0",
         "illuminate/events": "^12.0 || ^13.0",
@@ -21,7 +21,7 @@
         "league/flysystem-local": "^3.0"
     },
     "suggest": {
-        "tenant/postgres": "Provides SchemaSearchPath and PostgreSQL physical isolation ownership (^1.0)."
+        "axiomasoft/tenant-postgres": "Provides SchemaSearchPath and PostgreSQL physical isolation ownership (^1.0)."
     },
     "autoload": {
         "psr-4": {

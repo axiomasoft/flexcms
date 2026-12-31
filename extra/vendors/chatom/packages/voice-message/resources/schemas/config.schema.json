@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "title": "chatom/voice-message configuration",
+    "title": "axiomasoft/chatom-voice-message configuration",
     "type": "object",
     "properties": {
         "chatom-voice-message": {

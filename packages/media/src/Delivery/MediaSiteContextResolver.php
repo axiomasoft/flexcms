@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Media\Delivery;
+namespace Flex\Media\Delivery;
 
-use CoreX\Context\ExecutionContext;
+use Flex\Foundation\Context\ExecutionContext;
 
 interface MediaSiteContextResolver
 {

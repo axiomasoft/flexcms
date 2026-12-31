@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use CoreX\Schema\Data\SchemaCatalogSnapshot;
-use CoreX\Schema\Data\SchemaExecutionHooks;
-use CoreX\Schema\Data\SchemaPolicy;
-use CoreX\Schema\Execution\ApplySchema;
-use CoreX\Schema\Execution\CompareSchema;
-use CoreX\Schema\Execution\PlanSchema;
+use Flex\Schema\Data\SchemaCatalogSnapshot;
+use Flex\Schema\Data\SchemaExecutionHooks;
+use Flex\Schema\Data\SchemaPolicy;
+use Flex\Schema\Execution\ApplySchema;
+use Flex\Schema\Execution\CompareSchema;
+use Flex\Schema\Execution\PlanSchema;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Connection;
 use Packman\Schema\Contracts\Migration\ModuleMigrationBoundary;

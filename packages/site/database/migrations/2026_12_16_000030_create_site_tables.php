@@ -93,45 +93,5 @@ return new class extends PackmanMigration
             .'REFERENCES site_bindings (installation_id, site_id, binding_id) '
             .'DEFERRABLE INITIALLY DEFERRED',
         );
-
-        $this->create('users', function (Blueprint $table): void {
-            $table->uuid('id');
-            $table->uuid('installation_id');
-            $table->string('email', 191)->collation('C');
-            $table->string('name', 160);
-            $table->string('password', 255);
-            $table->text('mfa_secret')->nullable();
-            $table->timestampTz('mfa_confirmed_at', 6)->nullable();
-            $table->boolean('is_active')->default(true);
-            $table->bigInteger('version')->default(1);
-            $table->timestampTz('revoked_at', 6)->nullable();
-            $table->timestampTz('created_at', 6);
-            $table->timestampTz('updated_at', 6);
-            $table->primary(['id'], 'users_pk');
-            $table->unique(['installation_id', 'email'], 'users_email_uq');
-        });
-        $this->check('users', 'ck', "email = lower(email) AND btrim(email) <> '' AND version > 0");
-
-        $this->create('customers', function (Blueprint $table): void {
-            $table->uuid('id');
-            $table->uuid('installation_id');
-            $table->uuid('site_id');
-            $table->string('email', 191)->collation('C');
-            $table->string('name', 160);
-            $table->string('password', 255);
-            $table->timestampTz('email_verified_at', 6)->nullable();
-            $table->boolean('is_active')->default(true);
-            $table->bigInteger('version')->default(1);
-            $table->timestampTz('revoked_at', 6)->nullable();
-            $table->timestampTz('created_at', 6);
-            $table->timestampTz('updated_at', 6);
-            $table->primary(['id'], 'customers_pk');
-            $table->unique(['installation_id', 'site_id', 'email'], 'customers_email_uq');
-            $table->foreign(['installation_id', 'site_id'], 'customers_site_fk')
-                ->references(['installation_id', 'site_id'])
-                ->on('site_sites')
-                ->restrictOnDelete();
-        });
-        $this->check('customers', 'ck', "email = lower(email) AND btrim(email) <> '' AND version > 0");
     }
 };

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Contracts;
+namespace Flex\Webhooks\Contracts;
 
-use CoreX\Context\Data\ProviderObservation;
-use CoreX\Webhooks\Data\WebhookProviderReference;
+use Flex\Foundation\Context\Data\ProviderObservation;
+use Flex\Webhooks\Data\WebhookProviderReference;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

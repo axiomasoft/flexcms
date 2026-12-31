@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Release;
+namespace Flex\Release;
 
-use FlexCMS\Trust\Verify\CanonicalJson;
-use FlexCMS\Trust\Verify\Data\TrustRoots;
+use Flex\Trust\Verify\CanonicalJson;
+use Flex\Trust\Verify\Data\TrustRoots;
 use RuntimeException;
 use Tests\Support\Publisher\PublisherKeyring;
 
@@ -27,50 +27,50 @@ final readonly class SetupSources
 
         // Explicit topological order of pure Trust + Stage 0 Bootstrap sources (NO autoload.php, NO Laravel/vendor)
         $trustFiles = [
-            $root.'/packages/trust/src/Verify/TrustException.php',
-            $root.'/packages/trust/src/Verify/CanonicalJson.php',
-            $root.'/packages/trust/src/Verify/Data/VerificationPurpose.php',
-            $root.'/packages/trust/src/Verify/Data/TrustKey.php',
-            $root.'/packages/trust/src/Verify/Data/TrustRoots.php',
-            $root.'/packages/trust/src/Verify/Data/VerifiedPayload.php',
-            $root.'/packages/trust/src/Verify/Data/ReleaseExpectation.php',
-            $root.'/packages/trust/src/Verify/Data/VerifiedManifest.php',
-            $root.'/packages/trust/src/Verify/Data/InstallationIdentity.php',
-            $root.'/packages/trust/src/Verify/Data/VerifiedReceipt.php',
-            $root.'/packages/trust/src/Verify/Data/DeliveryRequest.php',
-            $root.'/packages/trust/src/Verify/Data/VerifiedDelivery.php',
-            $root.'/packages/trust/src/Verify/Data/RootProposal.php',
-            $root.'/packages/trust/src/Verify/Data/VerifiedTrustRoots.php',
-            $root.'/packages/trust/src/Verify/Data/SequenceFloor.php',
-            $root.'/packages/trust/src/Verify/Data/SequenceDecision.php',
-            $root.'/packages/trust/src/Verify/Data/ExternalCheckpoint.php',
-            $root.'/packages/trust/src/Verify/Data/ReceiptDecision.php',
-            $root.'/packages/trust/src/Verify/Data/RequestedAction.php',
-            $root.'/packages/trust/src/Verify/Data/PolicyDecision.php',
-            $root.'/packages/trust/src/Verify/Data/VerifiedArchive.php',
-            $root.'/packages/trust/src/Verify/EnvelopeVerifier.php',
-            $root.'/packages/trust/src/Verify/ReleaseVerifier.php',
-            $root.'/packages/trust/src/Verify/ReceiptVerifier.php',
-            $root.'/packages/trust/src/Verify/BlockDataVerifier.php',
-            $root.'/packages/trust/src/Verify/RotateTrust.php',
-            $root.'/packages/trust/src/Verify/SequenceGuard.php',
-            $root.'/packages/trust/src/Clients/ClientException.php',
-            $root.'/packages/trust/src/Clients/Contracts/ClientHttpTransport.php',
-            $root.'/packages/trust/src/Clients/SecretScrubber.php',
-            $root.'/packages/trust/src/Clients/Data/InstallLocation.php',
-            $root.'/packages/trust/src/Clients/Data/LocalState.php',
-            $root.'/packages/trust/src/Clients/Data/ActivationRequest.php',
-            $root.'/packages/trust/src/Clients/Data/ActivationProof.php',
-            $root.'/packages/trust/src/Clients/Data/SignedEnvelope.php',
-            $root.'/packages/trust/src/Clients/Data/ActivationLookup.php',
-            $root.'/packages/trust/src/Clients/Data/TemporaryTarget.php',
-            $root.'/packages/trust/src/Clients/Data/DownloadResult.php',
-            $root.'/packages/trust/src/Clients/DeliveryVerifier.php',
-            $root.'/packages/trust/src/Clients/ApplyReceipt.php',
-            $root.'/packages/trust/src/Clients/LocalPolicy.php',
-            $root.'/packages/trust/src/Clients/PrivateState.php',
-            $root.'/packages/trust/src/Clients/ActivationClient.php',
-            $root.'/packages/trust/src/Clients/CatalogClient.php',
+            $root.'/core/trust/src/Verify/TrustException.php',
+            $root.'/core/trust/src/Verify/CanonicalJson.php',
+            $root.'/core/trust/src/Verify/Data/VerificationPurpose.php',
+            $root.'/core/trust/src/Verify/Data/TrustKey.php',
+            $root.'/core/trust/src/Verify/Data/TrustRoots.php',
+            $root.'/core/trust/src/Verify/Data/VerifiedPayload.php',
+            $root.'/core/trust/src/Verify/Data/ReleaseExpectation.php',
+            $root.'/core/trust/src/Verify/Data/VerifiedManifest.php',
+            $root.'/core/trust/src/Verify/Data/InstallationIdentity.php',
+            $root.'/core/trust/src/Verify/Data/VerifiedReceipt.php',
+            $root.'/core/trust/src/Verify/Data/DeliveryRequest.php',
+            $root.'/core/trust/src/Verify/Data/VerifiedDelivery.php',
+            $root.'/core/trust/src/Verify/Data/RootProposal.php',
+            $root.'/core/trust/src/Verify/Data/VerifiedTrustRoots.php',
+            $root.'/core/trust/src/Verify/Data/SequenceFloor.php',
+            $root.'/core/trust/src/Verify/Data/SequenceDecision.php',
+            $root.'/core/trust/src/Verify/Data/ExternalCheckpoint.php',
+            $root.'/core/trust/src/Verify/Data/ReceiptDecision.php',
+            $root.'/core/trust/src/Verify/Data/RequestedAction.php',
+            $root.'/core/trust/src/Verify/Data/PolicyDecision.php',
+            $root.'/core/trust/src/Verify/Data/VerifiedArchive.php',
+            $root.'/core/trust/src/Verify/EnvelopeVerifier.php',
+            $root.'/core/trust/src/Verify/ReleaseVerifier.php',
+            $root.'/core/trust/src/Verify/ReceiptVerifier.php',
+            $root.'/core/trust/src/Verify/BlockDataVerifier.php',
+            $root.'/core/trust/src/Verify/RotateTrust.php',
+            $root.'/core/trust/src/Verify/SequenceGuard.php',
+            $root.'/core/trust/src/Clients/ClientException.php',
+            $root.'/core/trust/src/Clients/Contracts/ClientHttpTransport.php',
+            $root.'/core/trust/src/Clients/SecretScrubber.php',
+            $root.'/core/trust/src/Clients/Data/InstallLocation.php',
+            $root.'/core/trust/src/Clients/Data/LocalState.php',
+            $root.'/core/trust/src/Clients/Data/ActivationRequest.php',
+            $root.'/core/trust/src/Clients/Data/ActivationProof.php',
+            $root.'/core/trust/src/Clients/Data/SignedEnvelope.php',
+            $root.'/core/trust/src/Clients/Data/ActivationLookup.php',
+            $root.'/core/trust/src/Clients/Data/TemporaryTarget.php',
+            $root.'/core/trust/src/Clients/Data/DownloadResult.php',
+            $root.'/core/trust/src/Clients/DeliveryVerifier.php',
+            $root.'/core/trust/src/Clients/ApplyReceipt.php',
+            $root.'/core/trust/src/Clients/LocalPolicy.php',
+            $root.'/core/trust/src/Clients/PrivateState.php',
+            $root.'/core/trust/src/Clients/ActivationClient.php',
+            $root.'/core/trust/src/Clients/CatalogClient.php',
         ];
 
         $bootstrapFiles = [
@@ -94,10 +94,10 @@ final readonly class SetupSources
             $root.'/bootstrapper/src/StagingTree.php',
             $root.'/bootstrapper/src/StageOne.php',
             $root.'/bootstrapper/src/EmergencySwitch.php',
-            $root.'/packages/setup/src/Bootstrap/SharedConfiguration.php',
-            $root.'/packages/setup/src/Bootstrap/SetupActivationFlow.php',
-            $root.'/packages/setup/src/Bootstrap/SetupStepRunner.php',
-            $root.'/packages/setup/src/Bootstrap/Setup.php',
+            $root.'/core/setup/src/Bootstrap/SharedConfiguration.php',
+            $root.'/core/setup/src/Bootstrap/SetupActivationFlow.php',
+            $root.'/core/setup/src/Bootstrap/SetupStepRunner.php',
+            $root.'/core/setup/src/Bootstrap/Setup.php',
         ];
 
         return new self($root, $trustFiles, $bootstrapFiles);
@@ -127,7 +127,7 @@ final readonly class BuildSetup
         'Filament\\',
         'Livewire\\',
         'Commerz\\',
-        'CoreX\\',
+        'Flex\\Foundation\\',
         'Packman\\',
         'AzGuard\\',
         'Vaulter\\',
@@ -247,20 +247,20 @@ PHP;
 
         return <<<PHP
 namespace {
-    use FlexCMS\Bootstrapper\BootstrapException;
-    use FlexCMS\Bootstrapper\Data\InputStream;
-    use FlexCMS\Bootstrapper\EmergencySwitch;
-    use FlexCMS\Bootstrapper\Input;
-    use FlexCMS\Bootstrapper\Preflight;
-    use FlexCMS\Bootstrapper\ReleaseLock;
-    use FlexCMS\Bootstrapper\SetupTtlGuard;
-    use FlexCMS\Setup\Bootstrap\Setup;
-    use FlexCMS\Trust\Clients\ClientException;
-    use FlexCMS\Trust\Clients\Data\InstallLocation;
-    use FlexCMS\Trust\Verify\CanonicalJson;
-    use FlexCMS\Trust\Verify\Data\RootProposal;
-    use FlexCMS\Trust\Verify\Data\TrustRoots;
-    use FlexCMS\Trust\Verify\TrustException;
+    use Flex\Bootstrapper\BootstrapException;
+    use Flex\Bootstrapper\Data\InputStream;
+    use Flex\Bootstrapper\EmergencySwitch;
+    use Flex\Bootstrapper\Input;
+    use Flex\Bootstrapper\Preflight;
+    use Flex\Bootstrapper\ReleaseLock;
+    use Flex\Bootstrapper\SetupTtlGuard;
+    use Flex\Setup\Bootstrap\Setup;
+    use Flex\Trust\Clients\ClientException;
+    use Flex\Trust\Clients\Data\InstallLocation;
+    use Flex\Trust\Verify\CanonicalJson;
+    use Flex\Trust\Verify\Data\RootProposal;
+    use Flex\Trust\Verify\Data\TrustRoots;
+    use Flex\Trust\Verify\TrustException;
 
     const FLEXCMS_SETUP_TRUST_ROOTS_JSON = {$exportedTrust};
     const FLEXCMS_SETUP_SOURCE_MANIFEST_JSON = {$exportedSources};

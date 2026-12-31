@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Blueprints;
+namespace Flex\Content\Blueprints;
 
-use FlexCMS\Content\Enums\ContentKind;
+use Flex\Content\Enums\ContentKind;
 use JsonSerializable;
 
 final readonly class TypeDefinition implements JsonSerializable

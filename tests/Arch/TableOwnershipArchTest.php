@@ -16,24 +16,31 @@ final class TableOwnershipArchTest extends TestCase
     /** @var array<string, string> */
     private const array PREFIX_OWNER = [
         'site_' => 'site',
-        'trs_' => 'trust',
-        'stp_' => 'setup',
-        'sys_' => 'system',
+        'trs_' => 'core/trust',
+        'stp_' => 'core/setup',
+        'sys_' => 'core/system',
+        'rt_' => 'core/runtime',
+        'tnt_' => 'core/tenancy',
         'cms_med_' => 'media',
         'cms_' => 'content',
         'pub_' => 'publication',
-        'med_' => 'core/media',
+        'med_' => 'core/dam',
+        'scp_' => 'core/foundation',
+        'srch_' => 'core/search',
+        'xfer_' => 'core/import-export',
+        'intl_' => 'core/intl',
         'frm_' => 'forms',
-        'ext_' => 'extensions',
-        'str_' => 'products/store/core',
-        'cht_' => 'products/chat',
-        'mig_' => 'migrate',
+        'ext_' => 'core/extensions',
+        'cht_' => 'chat',
+        'seo_' => 'seo',
+        'bnd_' => 'bundle',
     ];
 
     /** @var array<string, string> */
     private const array TABLE_OWNER = [
-        'users' => 'site',
-        'customers' => 'site',
+        'users' => 'core/identity',
+        'customers' => 'core/identity',
+        'sessions' => 'core/identity',
     ];
 
     /**
@@ -44,11 +51,11 @@ final class TableOwnershipArchTest extends TestCase
      */
     private const array READ_ONLY_ALLOWLIST = [
         // Setup read-only verification of active module row & control-plane scope routing.
-        'packages/setup/src/RunInstall.php' => ['mod_modules'],
-        'packages/setup/src/ProvisionRoute.php' => ['corex_scope_routes'],
-        'packages/setup/src/PlanInstall.php' => ['corex_scope_routes'],
+        'core/setup/src/RunInstall.php' => ['mod_modules'],
+        'core/setup/src/ProvisionRoute.php' => ['scp_routes'],
+        'core/setup/src/PlanInstall.php' => ['scp_routes'],
         // System control-plane scope routing & ticket recovery verification.
-        'packages/system/src/Recovery/RecoverRoute.php' => ['corex_scope_routes', 'corex_scope_tickets'],
+        'core/system/src/Recovery/RecoverRoute.php' => ['scp_routes', 'scp_tickets'],
     ];
 
     public function test_package_sources_only_query_owned_tables(): void
@@ -59,15 +66,13 @@ final class TableOwnershipArchTest extends TestCase
         $violations = [];
 
         $targets = [];
+        foreach (['identity', 'trust', 'setup', 'system', 'extensions'] as $corePkg) {
+            $targets['core/'.$corePkg] = $root.'/core/'.$corePkg.'/src';
+        }
         $packageDirs = glob($root.'/packages/*', GLOB_ONLYDIR);
         foreach ($packageDirs !== false ? $packageDirs : [] as $dir) {
             $targets[basename($dir)] = $dir.'/src';
         }
-        $storeDirs = glob($root.'/products/store/*', GLOB_ONLYDIR);
-        foreach ($storeDirs !== false ? $storeDirs : [] as $dir) {
-            $targets['products/store/'.basename($dir)] = $dir.'/src';
-        }
-        $targets['products/chat'] = $root.'/products/chat/src';
 
         foreach ($targets as $pkg => $src) {
             if (! is_dir($src)) {
@@ -167,7 +172,7 @@ final class TableOwnershipArchTest extends TestCase
             }
         }
 
-        return 'corex/other';
+        return 'platform/other';
     }
 
     /** @return list<string> */

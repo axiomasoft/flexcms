@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Schemas\Internal;
+namespace Flex\CustomFields\Schemas\Internal;
 
 use Closure;
-use CoreX\CustomFields\Schemas\Contracts\FieldSchemaDependencies;
-use CoreX\CustomFields\Schemas\Data\FieldId;
-use CoreX\CustomFields\Schemas\Data\SchemaRevision;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\EntityHandle;
+use Flex\CustomFields\Schemas\Contracts\FieldSchemaDependencies;
+use Flex\CustomFields\Schemas\Data\FieldId;
+use Flex\CustomFields\Schemas\Data\SchemaRevision;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
 use Packman\Attributes\Internal;
 
 #[Internal]

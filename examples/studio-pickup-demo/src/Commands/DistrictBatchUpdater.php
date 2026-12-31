@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Examples\PickupDemo\Commands;
 
-use CoreX\Context\ExecutionContext;
 use Examples\PickupDemo\Exceptions\PickupDomainException;
 use Examples\PickupDemo\Internal\PointRows;
 use Examples\PickupDemo\PickupModule;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 

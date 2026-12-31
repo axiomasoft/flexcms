@@ -13,7 +13,7 @@ return [
     'store' => env('SESSION_STORE'),
     'cookie' => env('SESSION_COOKIE', 'flexcms_session'),
     'staff_cookie' => env('STAFF_SESSION_COOKIE', '__Host-staff_sid'),
-    'customer_cookie' => env('CUSTOMER_SESSION_COOKIE', 'storefront_sid'),
+    'customer_cookie' => env('CUSTOMER_SESSION_COOKIE', '__Host-customer_sid'),
     'path' => '/',
     'domain' => env('SESSION_DOMAIN'),
     'secure' => env('SESSION_SECURE_COOKIE'),

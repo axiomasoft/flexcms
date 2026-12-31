@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Postgres\Data;
+namespace Flex\Search\Postgres\Data;
 
 use Illuminate\Database\Query\Builder;
 use InvalidArgumentException;

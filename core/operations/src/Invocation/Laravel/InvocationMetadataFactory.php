@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Invocation\Laravel;
+namespace Flex\Operations\Invocation\Laravel;
 
-use CoreX\Invocation\Data\InvocationMetadata;
+use Flex\Foundation\Invocation\Data\InvocationMetadata;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Packman\Attributes\Spi;

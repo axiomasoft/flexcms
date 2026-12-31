@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Workflow\Data;
+namespace Flex\Workflow\Data;
 
-use CoreX\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\DataScope;
 use Packman\Attributes\Api;
 
 #[Api(since: '2.0.0')]

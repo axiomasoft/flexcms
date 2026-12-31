@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Site\Models;
+namespace Flex\Site\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * @property string $installation_id
  * @property string $site_id
+ * @property string $app_id
  * @property string|null $group_id
  * @property string $account_id
  * @property string $handle
@@ -35,6 +36,7 @@ final class Site extends Model
     protected $fillable = [
         'installation_id',
         'site_id',
+        'app_id',
         'group_id',
         'account_id',
         'handle',

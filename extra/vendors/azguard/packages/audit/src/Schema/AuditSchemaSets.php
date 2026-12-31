@@ -27,7 +27,7 @@ final readonly class AuditSchemaSets implements SchemaSetProvider
     {
         return [
             new SchemaSet(
-                package: 'azguard/audit',
+                package: 'axiomasoft/azguard-audit',
                 name: 'azguard-audit-log',
                 scope: $this->resolveScope(),
                 path: dirname(__DIR__, 2).'/database/migrations',

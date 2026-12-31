@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication;
+namespace Flex\Publication;
 
 /**
  * Compatibility subclass delegating to PublishRelease.

@@ -17,7 +17,7 @@ use Packman\PackmanServiceProvider;
 use Packman\Plugins\Laravel\PluginsServiceProvider;
 
 /**
- * Composition root of `azguard/scopes`.
+ * Composition root of `axiomasoft/azguard-scopes`.
  */
 #[Api(since: '1.0')]
 final class ScopesServiceProvider extends ServiceProvider

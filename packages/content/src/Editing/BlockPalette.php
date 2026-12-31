@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Editing;
+namespace Flex\Content\Editing;
 
-use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Render\Data\BlockRegistry;
+use Flex\Content\Exceptions\ContentException;
+use Flex\Render\Data\BlockRegistry;
 
 /** The compiled release is the only source of enabled block and field types. */
 final readonly class BlockPalette

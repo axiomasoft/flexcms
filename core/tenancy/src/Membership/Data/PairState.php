@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Membership\Data;
+namespace Flex\Tenancy\Membership\Data;
 
-use CoreX\Tenancy\Membership\Exceptions\PairStoreViolation;
-use CoreX\Tenancy\Membership\Internal\Transport\Value;
+use Flex\Tenancy\Membership\Exceptions\PairStoreViolation;
+use Flex\Tenancy\Membership\Internal\Transport\Value;
 use Packman\Attributes\Api;
 
 #[Api(since: '1.0')]

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Authorization\Contracts;
+namespace Flex\Operations\Authorization\Contracts;
 
-use CoreX\Context\Contracts\Principal;
+use Flex\Foundation\Context\Contracts\Principal;
 use Illuminate\Http\Request;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Workflow\Internal;
+namespace Flex\Workflow\Internal;
 
 use Packman\Attributes\Internal;
 use Packman\Config\Laravel\ConfigurationValidator;

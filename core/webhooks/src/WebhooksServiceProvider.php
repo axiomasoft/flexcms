@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks;
+namespace Flex\Webhooks;
 
-use CoreX\Webhooks\Data\WebhookOptions;
-use CoreX\Webhooks\Errors\Internal\PackageProblemDefinitions;
-use CoreX\Webhooks\Internal\Commands\DeliverWebhooks;
-use CoreX\Webhooks\Internal\Commands\PruneWebhooks;
-use CoreX\Webhooks\Internal\WebhooksSchemaSets;
-use CoreX\Webhooks\Laravel\WebhookBindingsRegistrar;
+use Flex\Webhooks\Data\WebhookOptions;
+use Flex\Webhooks\Errors\Internal\PackageProblemDefinitions;
+use Flex\Webhooks\Internal\Commands\DeliverWebhooks;
+use Flex\Webhooks\Internal\Commands\PruneWebhooks;
+use Flex\Webhooks\Internal\WebhooksSchemaSets;
+use Flex\Webhooks\Laravel\WebhookBindingsRegistrar;
 use Illuminate\Console\Events\ArtisanStarting;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\ServiceProvider;

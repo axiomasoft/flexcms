@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Bootstrapper\Data;
+namespace Flex\Bootstrapper\Data;
 
 use DateTimeImmutable;
-use FlexCMS\Trust\Clients\Data\InstallLocation;
-use FlexCMS\Trust\Verify\CanonicalJson;
+use Flex\Trust\Clients\Data\InstallLocation;
+use Flex\Trust\Verify\CanonicalJson;
 
 final readonly class SetupInput
 {

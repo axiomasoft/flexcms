@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Render;
+namespace Flex\Render;
 
 use DomainException;
-use FlexCMS\Render\Compiler\BlockDefinitionCompiler;
-use FlexCMS\Render\Compiler\BlockDiscovery;
-use FlexCMS\Render\Compiler\OverrideAssetResolver;
-use FlexCMS\Render\Compiler\RegistryCacheWriter;
-use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Render\Data\ReleaseInputs;
-use FlexCMS\Render\Themes\CheckOverride;
+use Flex\Render\Compiler\BlockDefinitionCompiler;
+use Flex\Render\Compiler\BlockDiscovery;
+use Flex\Render\Compiler\OverrideAssetResolver;
+use Flex\Render\Compiler\RegistryCacheWriter;
+use Flex\Render\Data\BlockRegistry;
+use Flex\Render\Data\ReleaseInputs;
+use Flex\Render\Themes\CheckOverride;
 
 /**
  * Compiles trusted block definitions, themes, project overrides, CSS/JS manifests,

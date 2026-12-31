@@ -2,27 +2,27 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Laravel;
+namespace Flex\Tenancy\Laravel;
 
-use CoreX\Context\Contracts\ImpersonationService;
-use CoreX\Context\Contracts\TenancyManager;
-use CoreX\Context\Contracts\TenantContextResolver;
-use CoreX\Tenancy\Account\Contracts\AccountRead;
-use CoreX\Tenancy\Impersonation\Internal\Models\ImpersonationGrant;
-use CoreX\Tenancy\Laravel\Http\Middleware\AccountStatusGate;
-use CoreX\Tenancy\Laravel\Http\Middleware\AllowImpersonatedWrites;
-use CoreX\Tenancy\Laravel\Http\Middleware\DenyImpersonatedWrites;
-use CoreX\Tenancy\Laravel\Http\Middleware\EnforceSessionLifetime;
-use CoreX\Tenancy\Laravel\Http\Middleware\ImpersonationSessionGuard;
-use CoreX\Tenancy\Laravel\Http\Middleware\RequireActiveMembership;
-use CoreX\Tenancy\Laravel\Http\Middleware\ResolveTenantFromHost;
-use CoreX\Tenancy\Laravel\Http\Middleware\ResolveWorkspace;
-use CoreX\Tenancy\Laravel\Http\Middleware\ScopeSessionToTenant;
-use CoreX\Tenancy\Laravel\Support\HostResolverCacheInvalidator;
-use CoreX\Tenancy\Laravel\Support\StatusGatePolicy;
-use CoreX\Tenancy\Laravel\Support\TenancyOptions;
-use CoreX\Tenancy\Runtime\Internal\HostAccountResolver;
-use CoreX\Tenancy\Workspace\Contracts\WorkspaceResolver;
+use Flex\Foundation\Context\Contracts\ImpersonationService;
+use Flex\Foundation\Context\Contracts\TenancyManager;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Tenancy\Account\Contracts\AccountRead;
+use Flex\Tenancy\Impersonation\Internal\Models\ImpersonationGrant;
+use Flex\Tenancy\Laravel\Http\Middleware\AccountStatusGate;
+use Flex\Tenancy\Laravel\Http\Middleware\AllowImpersonatedWrites;
+use Flex\Tenancy\Laravel\Http\Middleware\DenyImpersonatedWrites;
+use Flex\Tenancy\Laravel\Http\Middleware\EnforceSessionLifetime;
+use Flex\Tenancy\Laravel\Http\Middleware\ImpersonationSessionGuard;
+use Flex\Tenancy\Laravel\Http\Middleware\RequireActiveMembership;
+use Flex\Tenancy\Laravel\Http\Middleware\ResolveTenantFromHost;
+use Flex\Tenancy\Laravel\Http\Middleware\ResolveWorkspace;
+use Flex\Tenancy\Laravel\Http\Middleware\ScopeSessionToTenant;
+use Flex\Tenancy\Laravel\Support\HostResolverCacheInvalidator;
+use Flex\Tenancy\Laravel\Support\StatusGatePolicy;
+use Flex\Tenancy\Laravel\Support\TenancyOptions;
+use Flex\Tenancy\Runtime\Internal\HostAccountResolver;
+use Flex\Tenancy\Workspace\Contracts\WorkspaceResolver;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;

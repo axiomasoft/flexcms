@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Forms;
+namespace Flex\Forms;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use FlexCMS\Forms\Data\FormDefinition;
-use FlexCMS\Forms\Exceptions\FormException;
-use FlexCMS\Forms\Internal\FormScope;
+use Flex\Forms\Data\FormDefinition;
+use Flex\Forms\Exceptions\FormException;
+use Flex\Forms\Internal\FormScope;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;

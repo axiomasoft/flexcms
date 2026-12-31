@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Forms;
+namespace Flex\Forms;
 
 use Closure;
-use CoreX\Operations\Invocation\Data\OperationContext;
 use DateTimeImmutable;
-use FlexCMS\Forms\Data\FormDefinition;
-use FlexCMS\Forms\Data\SubmissionResult;
-use FlexCMS\Forms\Operations\SubmitFormOperation;
-use FlexCMS\Forms\Retention\RetentionPruner;
+use Flex\Forms\Data\FormDefinition;
+use Flex\Forms\Data\SubmissionResult;
+use Flex\Forms\Operations\SubmitFormOperation;
+use Flex\Forms\Retention\RetentionPruner;
+use Flex\Operations\Invocation\Data\OperationContext;
 
 /**
  * Clean, typed facade for forms management, idempotent submission, inbox listing, and retention pruning.

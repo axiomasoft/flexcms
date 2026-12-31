@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Scheduling;
+namespace Flex\Publication\Scheduling;
 
-use CoreX\Access\Principal as AccessPrincipal;
-use CoreX\Context\ExecutionContext;
-use CoreX\Scheduling\Contracts\DueWakeupHandler;
-use CoreX\Scheduling\Data\WakeupDelivery;
-use CoreX\Scheduling\Data\WakeupHandlerDefinition;
-use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Publication\Contracts\ReleaseRepository;
-use FlexCMS\Publication\Data\ChangeSet;
-use FlexCMS\Publication\Data\Manifest;
-use FlexCMS\Publication\PublicationManager;
-use FlexCMS\Publication\ReservedSubtreeRegistry;
+use Flex\Access\Principal as AccessPrincipal;
+use Flex\Content\Contracts\DocumentRepository;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Scheduling\Contracts\DueWakeupHandler;
+use Flex\Foundation\Scheduling\Data\WakeupDelivery;
+use Flex\Foundation\Scheduling\Data\WakeupHandlerDefinition;
+use Flex\Publication\Contracts\ReleaseRepository;
+use Flex\Publication\Data\ChangeSet;
+use Flex\Publication\Data\Manifest;
+use Flex\Publication\PublicationManager;
+use Flex\Publication\ReservedSubtreeRegistry;
 use Override;
 use RuntimeException;
 

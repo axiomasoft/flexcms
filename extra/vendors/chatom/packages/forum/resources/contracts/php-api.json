@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "chatom/forum",
+    "package": "axiomasoft/chatom-forum",
     "symbols": {
         "Chatom\\Forum\\Configuration\\ForumOptions": {
             "kind": "class",

@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Authentication\Internal\Http\Controllers;
+namespace Flex\Tenancy\Authentication\Internal\Http\Controllers;
 
-use CoreX\Context\Contracts\ImpersonationService;
-use CoreX\Context\Contracts\TenantContextResolver;
-use CoreX\Context\Data\AccountRef;
-use CoreX\Tenancy\Authentication\Exceptions\OidcAuthenticationException;
-use CoreX\Tenancy\Authentication\Internal\Oidc\IdTokenVerifier;
-use CoreX\Tenancy\Authentication\Internal\Oidc\OidcClient;
-use CoreX\Tenancy\Authentication\Internal\Oidc\OidcDiscovery;
-use CoreX\Tenancy\Identity\Contracts\IdentitySyncer;
-use CoreX\Tenancy\Laravel\Support\ImpersonationPolicy;
-use CoreX\Tenancy\Laravel\Support\TenancyOptions;
+use Flex\Foundation\Context\Contracts\ImpersonationService;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Context\Data\AccountRef;
+use Flex\Tenancy\Authentication\Exceptions\OidcAuthenticationException;
+use Flex\Tenancy\Authentication\Internal\Oidc\IdTokenVerifier;
+use Flex\Tenancy\Authentication\Internal\Oidc\OidcClient;
+use Flex\Tenancy\Authentication\Internal\Oidc\OidcDiscovery;
+use Flex\Tenancy\Identity\Contracts\IdentitySyncer;
+use Flex\Tenancy\Laravel\Support\ImpersonationPolicy;
+use Flex\Tenancy\Laravel\Support\TenancyOptions;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -34,8 +34,8 @@ use Psr\Clock\ClockInterface;
  * equality — the enum is three-valued, `invited` must NOT pass) →
  * {@see IdentitySyncer::syncToAccount()}. Both lanes converge on
  * `session()->regenerate()` → `Guard::loginUsingId()` (the ONLY seam that
- * constructs the Principal — never a class from `corex/access`) →
- * `_corex_auth_at` marker (read by `EnforceSessionLifetime`). Any
+ * constructs the Principal — never a class from `flexcms/access`) →
+ * `_flex_auth_at` marker (read by `EnforceSessionLifetime`). Any
  * failure is an {@see OidcAuthenticationException} and prevents a partial login.
  */
 #[Internal]
@@ -99,7 +99,7 @@ final readonly class OidcLoginController
 
             $this->impersonation->start(grantId: $grantId, staffIdentityId: $sub);
 
-            $request->session()->put('_corex_auth_at', $this->clock->now()->format(DATE_ATOM));
+            $request->session()->put('_flex_auth_at', $this->clock->now()->format(DATE_ATOM));
 
             return redirect()->intended('/');
         }
@@ -122,7 +122,7 @@ final readonly class OidcLoginController
             throw OidcAuthenticationException::loginFailed();
         }
 
-        $request->session()->put('_corex_auth_at', $this->clock->now()->format(DATE_ATOM));
+        $request->session()->put('_flex_auth_at', $this->clock->now()->format(DATE_ATOM));
 
         return redirect()->intended('/');
     }

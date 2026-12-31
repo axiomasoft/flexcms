@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Filament;
+namespace Flex\Publication\Filament;
 
-use CoreX\Panels\Contracts\ContributesToPanel;
-use CoreX\Panels\Data\PanelContribution;
-use FlexCMS\Publication\Filament\Clusters\PublicationCluster;
+use Flex\Panels\Contracts\ContributesToPanel;
+use Flex\Panels\Data\PanelContribution;
+use Flex\Publication\Filament\Clusters\PublicationCluster;
 
 final class PublicationPanelContribution implements ContributesToPanel
 {

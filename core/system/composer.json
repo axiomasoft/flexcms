@@ -1,0 +1,34 @@
+{
+    "name": "flexcms/system",
+    "description": "FlexCMS release lifecycle, PITR recovery, independent control store, and flex:doctor",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.5 <8.7",
+        "flexcms/foundation": "^2.0",
+        "flexcms/schema": "^2.0",
+        "flexcms/setup": "^2.0",
+        "flexcms/trust": "^2.0",
+        "axiomasoft/packman-schema": "^0.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "Flex\\System\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Flex\\System\\SystemServiceProvider"
+            ]
+        },
+        "packman": {
+            "module": "Flex\\System\\SystemModule"
+        },
+        "flexcms": {
+            "layer": "platform"
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

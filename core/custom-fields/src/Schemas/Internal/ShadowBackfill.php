@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Schemas\Internal;
+namespace Flex\CustomFields\Schemas\Internal;
 
-use CoreX\CustomFields\Errors\Exceptions\FieldFailure;
-use CoreX\CustomFields\Types\Contracts\FieldConversions;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\JsonDocument;
 use DateTimeImmutable;
+use Flex\CustomFields\Errors\Exceptions\FieldFailure;
+use Flex\CustomFields\Types\Contracts\FieldConversions;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\JsonDocument;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Query\Builder;
 use InvalidArgumentException;

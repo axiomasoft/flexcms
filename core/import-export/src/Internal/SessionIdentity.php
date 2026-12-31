@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\ImportExport\Internal;
+namespace Flex\ImportExport\Internal;
 
-use CoreX\Data\Data\DataScope;
-use CoreX\ImportExport\Exceptions\SessionUnavailable;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\ImportExport\Exceptions\SessionUnavailable;
 use Packman\Attributes\Internal;
 
 /** Durable session metadata lives inside the package-owned source manifest. */

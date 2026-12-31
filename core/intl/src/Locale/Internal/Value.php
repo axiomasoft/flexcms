@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Locale\Internal;
+namespace Flex\Intl\Locale\Internal;
 
 use Packman\Attributes\Internal;
 use RuntimeException;

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Adapters;
+namespace Flex\Publication\Adapters;
 
-use FlexCMS\Extensions\Contracts\DisablePackageAction;
-use FlexCMS\Extensions\DisablePackage;
-use FlexCMS\Extensions\ReadGrant;
-use FlexCMS\Publication\Data\FallbackRequest;
-use FlexCMS\Publication\Exceptions\PublicationException;
+use Flex\Extensions\Contracts\DisablePackageAction;
+use Flex\Extensions\DisablePackage;
+use Flex\Extensions\ReadGrant;
+use Flex\Publication\Data\FallbackRequest;
+use Flex\Publication\Exceptions\PublicationException;
 
 final readonly class DisableExtensionCoordinator implements DisablePackageAction
 {

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\DomainTrust\Laravel;
+namespace Flex\Tenancy\DomainTrust\Laravel;
 
-use CoreX\Tenancy\DomainTrust\Internal\Models\Domain;
+use Flex\Tenancy\DomainTrust\Internal\Models\Domain;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Packman\Attributes\Spi;

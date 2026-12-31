@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Workflow\Execution\Internal;
+namespace Flex\Workflow\Execution\Internal;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Contracts\TenantContextResolver;
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Foundation\Laravel\ReferenceWrites;
-use CoreX\Workflow\Contracts\EngineAdapter;
-use CoreX\Workflow\Contracts\WorkflowBinding;
-use CoreX\Workflow\Data\CaptureResult;
-use CoreX\Workflow\Data\SignalRequest;
-use CoreX\Workflow\Data\SignalResult;
-use CoreX\Workflow\Data\TransitionRequest;
-use CoreX\Workflow\Data\TransitionResult;
-use CoreX\Workflow\Data\TriggerRequest;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Workflow\Contracts\EngineAdapter;
+use Flex\Workflow\Contracts\WorkflowBinding;
+use Flex\Workflow\Data\CaptureResult;
+use Flex\Workflow\Data\SignalRequest;
+use Flex\Workflow\Data\SignalResult;
+use Flex\Workflow\Data\TransitionRequest;
+use Flex\Workflow\Data\TransitionResult;
+use Flex\Workflow\Data\TriggerRequest;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Internal;
 use Packman\Modules\Contracts\Registry\ModuleRegistry;
@@ -70,7 +70,7 @@ final readonly class SqlWorkflowBinding implements WorkflowBinding
             'principal_id' => $request->scope->principalId,
         ], stamp: $stamp);
 
-        ReferenceWrites::enlist(connection: $connection, scope: $request->scope, producer: 'corex/workflow', kind: 'workflow-capture', witness: ['package' => $request->module, 'entity' => $request->entityHandle, 'version' => $request->versionRef, 'provider' => $provider->namespace]);
+        ReferenceWrites::enlist(connection: $connection, scope: $request->scope, producer: 'flexcms/workflow', kind: 'workflow-capture', witness: ['package' => $request->module, 'entity' => $request->entityHandle, 'version' => $request->versionRef, 'provider' => $provider->namespace]);
 
         return $this->intents->capture(connection: $connection, request: $request, provider: $provider, payload: $stored);
     }

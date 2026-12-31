@@ -11,7 +11,7 @@ use Packman\Schema\Enums\SchemaLifecycle;
 use Packman\Schema\Enums\SchemaScope;
 
 /**
- * Registers the tenant-scoped `sys_saved_view*` schema set owned by `packman/panels`.
+ * Registers the tenant-scoped `sys_saved_view*` schema set owned by `axiomasoft/packman-panels`.
  */
 #[Internal]
 final readonly class PanelsSchemaSets implements SchemaSetProvider
@@ -23,7 +23,7 @@ final readonly class PanelsSchemaSets implements SchemaSetProvider
 
         return [
             new SchemaSet(
-                package: 'packman/panels',
+                package: 'axiomasoft/packman-panels',
                 name: 'tenant',
                 scope: SchemaScope::Tenant,
                 path: $root.'/tenant',

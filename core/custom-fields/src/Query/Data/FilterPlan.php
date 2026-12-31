@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Query\Data;
+namespace Flex\CustomFields\Query\Data;
 
-use CoreX\CustomFields\Schemas\Data\FieldId;
-use CoreX\CustomFields\Schemas\Data\SchemaRevision;
-use CoreX\CustomFields\Types\Enums\FieldOperator;
-use CoreX\Data\Data\EntityHandle;
-use CoreX\Data\Data\JsonDocument;
+use Flex\CustomFields\Schemas\Data\FieldId;
+use Flex\CustomFields\Schemas\Data\SchemaRevision;
+use Flex\CustomFields\Types\Enums\FieldOperator;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Data\JsonDocument;
 use Packman\Attributes\Api;
 
 #[Api(since: '2.0.0')]

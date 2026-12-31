@@ -22,7 +22,7 @@ use Symfony\Component\Process\Process;
 use Throwable;
 
 /**
- * Server-authoritative media probe for voice-message attachments (chatom/voice-message). It shells
+ * Server-authoritative media probe for voice-message attachments (axiomasoft/chatom-voice-message). It shells
  * out to `ffprobe` on the raw uploaded file for a measured `duration_ms` (plus the
  * detected codec), then to `ffmpeg` to distil a compact WAVEFORM PEAK envelope
  * (`waveform_peaks`) the voice-message renderer scrubs — so both the bubble length and

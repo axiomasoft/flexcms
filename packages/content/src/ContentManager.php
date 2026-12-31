@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content;
+namespace Flex\Content;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
-use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Content\Documents\DocumentKey;
-use FlexCMS\Content\Documents\DraftDocument;
-use FlexCMS\Content\Documents\Revision;
-use FlexCMS\Content\Documents\RevisionKey;
-use FlexCMS\Content\Editing\DraftPatch;
-use FlexCMS\Content\Editing\DraftReceipt;
+use Flex\Content\Contracts\DocumentRepository;
+use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\DraftDocument;
+use Flex\Content\Documents\Revision;
+use Flex\Content\Documents\RevisionKey;
+use Flex\Content\Editing\DraftPatch;
+use Flex\Content\Editing\DraftReceipt;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
 
 /**
  * Clean, typed facade for page/menu creation, draft editing, revision sealing,

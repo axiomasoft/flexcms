@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Internal\Commands;
+namespace Flex\Webhooks\Internal\Commands;
 
-use CoreX\Context\Contracts\DataScopeFactory;
-use CoreX\Context\Contracts\TenantContextResolver;
-use CoreX\Context\Exceptions\CentralContextException;
-use CoreX\Context\Exceptions\ScopeContextMismatch;
-use CoreX\Context\Exceptions\ScopeStale;
-use CoreX\Webhooks\Internal\WebhookDeliveryWorker;
+use Flex\Foundation\Context\Contracts\DataScopeFactory;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Context\Exceptions\CentralContextException;
+use Flex\Foundation\Context\Exceptions\ScopeContextMismatch;
+use Flex\Foundation\Context\Exceptions\ScopeStale;
+use Flex\Webhooks\Internal\WebhookDeliveryWorker;
 use Illuminate\Console\Command;
 use Packman\Attributes\Internal;
 

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Membership\Internal\Switcher;
+namespace Flex\Tenancy\Membership\Internal\Switcher;
 
-use CoreX\Tenancy\Membership\Data\AvailableAccounts;
+use Flex\Tenancy\Membership\Data\AvailableAccounts;
 use Packman\Attributes\Internal;
 
 /** @internal An unavailable read deliberately exposes an empty menu. */

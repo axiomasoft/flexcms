@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "tenant/core",
+    "package": "axiomasoft/tenant",
     "symbols": {
         "Tenant\\Composition\\CompiledComposition": {
             "kind": "class",

@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search;
+namespace Flex\Search;
 
-use CoreX\Search\Errors\Internal\PackageProblemDefinitions;
-use CoreX\Search\Index\Laravel\IndexBindings;
-use CoreX\Search\Internal\SearchManager;
-use CoreX\Search\Internal\SearchOptions;
-use CoreX\Search\Internal\SearchSchemaSets;
-use CoreX\Search\Internal\Support\SearchConfigSection;
-use CoreX\Search\Laravel\SearchPortBindings;
+use Flex\Search\Errors\Internal\PackageProblemDefinitions;
+use Flex\Search\Index\Laravel\IndexBindings;
+use Flex\Search\Internal\SearchManager;
+use Flex\Search\Internal\SearchOptions;
+use Flex\Search\Internal\SearchSchemaSets;
+use Flex\Search\Internal\Support\SearchConfigSection;
+use Flex\Search\Laravel\SearchPortBindings;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;

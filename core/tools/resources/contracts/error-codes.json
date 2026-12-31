@@ -1,10 +1,10 @@
 {
     "schema": "packman-error-codes/1",
-    "package": "corex/tools",
+    "package": "flexcms/tools",
     "codes": [
         {
-            "package": "corex/tools",
-            "enum": "CoreX\\Tools\\Errors\\Enums\\ToolsErrorCode",
+            "package": "flexcms/tools",
+            "enum": "Flex\\Tools\\Errors\\Enums\\ToolsErrorCode",
             "case": "ApprovalInvalid",
             "code": "tools.approval_invalid",
             "type": "urn:packman:problem:tools.approval_invalid",
@@ -14,8 +14,8 @@
             "category": "authorization"
         },
         {
-            "package": "corex/tools",
-            "enum": "CoreX\\Tools\\Errors\\Enums\\ToolsErrorCode",
+            "package": "flexcms/tools",
+            "enum": "Flex\\Tools\\Errors\\Enums\\ToolsErrorCode",
             "case": "ApprovalRequired",
             "code": "tools.approval_required",
             "type": "urn:packman:problem:tools.approval_required",
@@ -25,8 +25,8 @@
             "category": "authorization"
         },
         {
-            "package": "corex/tools",
-            "enum": "CoreX\\Tools\\Errors\\Enums\\ToolsErrorCode",
+            "package": "flexcms/tools",
+            "enum": "Flex\\Tools\\Errors\\Enums\\ToolsErrorCode",
             "case": "Forbidden",
             "code": "tools.forbidden",
             "type": "urn:packman:problem:tools.forbidden",
@@ -36,8 +36,8 @@
             "category": "authorization"
         },
         {
-            "package": "corex/tools",
-            "enum": "CoreX\\Tools\\Errors\\Enums\\ToolsErrorCode",
+            "package": "flexcms/tools",
+            "enum": "Flex\\Tools\\Errors\\Enums\\ToolsErrorCode",
             "case": "IdempotencyConflict",
             "code": "tools.idempotency_conflict",
             "type": "urn:packman:problem:tools.idempotency_conflict",
@@ -47,8 +47,8 @@
             "category": "conflict"
         },
         {
-            "package": "corex/tools",
-            "enum": "CoreX\\Tools\\Errors\\Enums\\ToolsErrorCode",
+            "package": "flexcms/tools",
+            "enum": "Flex\\Tools\\Errors\\Enums\\ToolsErrorCode",
             "case": "InputInvalid",
             "code": "tools.input_invalid",
             "type": "urn:packman:problem:tools.input_invalid",
@@ -58,8 +58,8 @@
             "category": "validation"
         },
         {
-            "package": "corex/tools",
-            "enum": "CoreX\\Tools\\Errors\\Enums\\ToolsErrorCode",
+            "package": "flexcms/tools",
+            "enum": "Flex\\Tools\\Errors\\Enums\\ToolsErrorCode",
             "case": "InternalError",
             "code": "tools.internal_error",
             "type": "urn:packman:problem:tools.internal_error",
@@ -69,8 +69,8 @@
             "category": "internal"
         },
         {
-            "package": "corex/tools",
-            "enum": "CoreX\\Tools\\Errors\\Enums\\ToolsErrorCode",
+            "package": "flexcms/tools",
+            "enum": "Flex\\Tools\\Errors\\Enums\\ToolsErrorCode",
             "case": "OutputContractFailed",
             "code": "tools.output_contract_failed",
             "type": "urn:packman:problem:tools.output_contract_failed",
@@ -80,8 +80,8 @@
             "category": "internal"
         },
         {
-            "package": "corex/tools",
-            "enum": "CoreX\\Tools\\Errors\\Enums\\ToolsErrorCode",
+            "package": "flexcms/tools",
+            "enum": "Flex\\Tools\\Errors\\Enums\\ToolsErrorCode",
             "case": "RateLimited",
             "code": "tools.rate_limited",
             "type": "urn:packman:problem:tools.rate_limited",
@@ -91,8 +91,8 @@
             "category": "rate_limit"
         },
         {
-            "package": "corex/tools",
-            "enum": "CoreX\\Tools\\Errors\\Enums\\ToolsErrorCode",
+            "package": "flexcms/tools",
+            "enum": "Flex\\Tools\\Errors\\Enums\\ToolsErrorCode",
             "case": "SchemaLimit",
             "code": "tools.schema_limit",
             "type": "urn:packman:problem:tools.schema_limit",
@@ -102,8 +102,8 @@
             "category": "validation"
         },
         {
-            "package": "corex/tools",
-            "enum": "CoreX\\Tools\\Errors\\Enums\\ToolsErrorCode",
+            "package": "flexcms/tools",
+            "enum": "Flex\\Tools\\Errors\\Enums\\ToolsErrorCode",
             "case": "SchemaUnavailable",
             "code": "tools.schema_unavailable",
             "type": "urn:packman:problem:tools.schema_unavailable",
@@ -113,8 +113,8 @@
             "category": "unavailable"
         },
         {
-            "package": "corex/tools",
-            "enum": "CoreX\\Tools\\Errors\\Enums\\ToolsErrorCode",
+            "package": "flexcms/tools",
+            "enum": "Flex\\Tools\\Errors\\Enums\\ToolsErrorCode",
             "case": "ToolRevisionConflict",
             "code": "tools.tool_revision_conflict",
             "type": "urn:packman:problem:tools.tool_revision_conflict",
@@ -124,8 +124,8 @@
             "category": "conflict"
         },
         {
-            "package": "corex/tools",
-            "enum": "CoreX\\Tools\\Errors\\Enums\\ToolsErrorCode",
+            "package": "flexcms/tools",
+            "enum": "Flex\\Tools\\Errors\\Enums\\ToolsErrorCode",
             "case": "ToolUnavailable",
             "code": "tools.tool_unavailable",
             "type": "urn:packman:problem:tools.tool_unavailable",
@@ -135,8 +135,8 @@
             "category": "not_found"
         },
         {
-            "package": "corex/tools",
-            "enum": "CoreX\\Tools\\Errors\\Enums\\ToolsErrorCode",
+            "package": "flexcms/tools",
+            "enum": "Flex\\Tools\\Errors\\Enums\\ToolsErrorCode",
             "case": "UnknownEffect",
             "code": "tools.unknown_effect",
             "type": "urn:packman:problem:tools.unknown_effect",

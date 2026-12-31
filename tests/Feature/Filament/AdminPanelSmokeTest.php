@@ -6,20 +6,19 @@ namespace Tests\Feature\Filament;
 
 use App\Providers\Filament\AdminPanelProvider;
 use AzGuard\Filament\AzGuardPlugin;
-use CoreX\Panels\Data\PanelContribution;
-use CoreX\Panels\Registry\PanelContributionRegistry;
 use Filament\FilamentManager;
 use Filament\Panel;
 use Filament\PanelRegistry;
-use FlexChat\Filament\ChatPanelContribution;
-use FlexCMS\Content\Filament\ContentPanelContribution;
-use FlexCMS\Extensions\Filament\ExtensionsPanelContribution;
-use FlexCMS\Forms\Filament\FormsPanelContribution;
-use FlexCMS\Media\Filament\MediaPanelContribution;
-use FlexCMS\Publication\Filament\PublicationPanelContribution;
-use FlexCMS\Site\Filament\SitePanelContribution;
-use FlexCMS\System\Filament\SystemPanelContribution;
-use FlexStore\Core\Filament\StoreCorePanelContribution;
+use Flex\Chat\Filament\ChatPanelContribution;
+use Flex\Content\Filament\ContentPanelContribution;
+use Flex\Extensions\Filament\ExtensionsPanelContribution;
+use Flex\Forms\Filament\FormsPanelContribution;
+use Flex\Media\Filament\MediaPanelContribution;
+use Flex\Panels\Data\PanelContribution;
+use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Publication\Filament\PublicationPanelContribution;
+use Flex\Site\Filament\SitePanelContribution;
+use Flex\System\Filament\SystemPanelContribution;
 use Illuminate\Config\Repository;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Routing\Registrar;
@@ -77,15 +76,12 @@ final class AdminPanelSmokeTest extends TestCase
         $fullRoutes = $this->collectPanelRouteUris([
             ...$coreContributions,
             FormsPanelContribution::contribution(),
-            StoreCorePanelContribution::contribution(),
             ChatPanelContribution::contribution(),
-        ], ['forms', 'store', 'chat']);
+        ], ['forms', 'chat']);
 
         foreach ([
             'admin/forms',
             'admin/submissions',
-            'admin/catalog',
-            'admin/orders',
             'admin/chat-spaces',
         ] as $expected) {
             self::assertContains($expected, $fullRoutes, "Missing full Filament route: {$expected}");

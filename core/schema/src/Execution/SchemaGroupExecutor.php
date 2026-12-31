@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Schema\Execution;
+namespace Flex\Schema\Execution;
 
-use CoreX\Schema\Data\SchemaCatalogSnapshot;
-use CoreX\Schema\Data\SchemaDiff;
-use CoreX\Schema\Data\SchemaExecutionHooks;
-use CoreX\Schema\Data\SchemaPlan;
-use CoreX\Schema\Exceptions\SchemaDriftException;
-use CoreX\Schema\Exceptions\SchemaLockTimeoutException;
-use CoreX\Schema\Exceptions\SchemaPlanException;
-use CoreX\Schema\Exceptions\SchemaSplitConnectionException;
+use Flex\Schema\Data\SchemaCatalogSnapshot;
+use Flex\Schema\Data\SchemaDiff;
+use Flex\Schema\Data\SchemaExecutionHooks;
+use Flex\Schema\Data\SchemaPlan;
+use Flex\Schema\Exceptions\SchemaDriftException;
+use Flex\Schema\Exceptions\SchemaLockTimeoutException;
+use Flex\Schema\Exceptions\SchemaPlanException;
+use Flex\Schema\Exceptions\SchemaSplitConnectionException;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Events\ConnectionEstablished;

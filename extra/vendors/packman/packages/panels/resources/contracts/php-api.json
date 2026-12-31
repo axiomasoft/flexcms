@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "packman/panels",
+    "package": "axiomasoft/packman-panels",
     "symbols": {
         "Packman\\Panels\\Builder\\Panel": {
             "kind": "class",

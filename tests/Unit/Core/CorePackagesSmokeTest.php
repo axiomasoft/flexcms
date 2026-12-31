@@ -4,29 +4,39 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Core;
 
-use CoreX\Operations\OperationsServiceProvider;
-use CoreX\Scheduler\SchedulerModule;
-use CoreX\Scheduler\SchedulerServiceProvider;
-use CoreX\Search\Integration\CustomFields\Invalidation\Contracts\FieldSearchSubscriber;
-use CoreX\Search\Integration\CustomFields\Laravel\SearchCustomFieldsOptions;
-use CoreX\Search\Integration\CustomFields\SearchCustomFieldsServiceProvider;
-use CoreX\Search\Integration\Intl\Contracts\LocalizedSearchValues;
-use CoreX\Search\Integration\Intl\Contracts\SavedViewLabelReader;
-use CoreX\Search\Integration\Intl\Internal\SearchIntlOptions;
-use CoreX\Search\Integration\Intl\SearchIntlServiceProvider;
-use CoreX\SearchMeilisearch\Contracts\MeilisearchCredentialProvider;
-use CoreX\SearchMeilisearch\Enums\MeilisearchAccess;
-use CoreX\SearchMeilisearch\Exceptions\InvalidMeilisearchConfiguration;
-use CoreX\SearchMeilisearch\SearchMeilisearchServiceProvider;
-use CoreX\Tools\Contracts\ToolCatalogue;
-use CoreX\Tools\Contracts\ToolInvoker;
-use CoreX\Tools\Data\ToolCall;
-use CoreX\Tools\ToolsServiceProvider;
-use CoreX\Workflow\Contracts\WorkflowBinding;
-use CoreX\Workflow\Enums\CaptureStatus;
-use CoreX\Workflow\Enums\StartOutcome;
-use CoreX\Workflow\WorkflowModule;
-use CoreX\Workflow\WorkflowServiceProvider;
+use Flex\Kernel\Database\TenantSqlTransaction;
+use Flex\Kernel\Json\JcsCanonicalizer;
+use Flex\Operations\OperationsServiceProvider;
+use Flex\Outbox\Classic\ClassicOutboxDispatcher;
+use Flex\Outbox\Classic\ClassicOutboxDriver;
+use Flex\Outbox\Consumer\FencedConsumer;
+use Flex\Outbox\Intent\IntentWorker;
+use Flex\Outbox\Writer\OutboxWriter;
+use Flex\Outbox\Writer\PartitionedPgOutboxDriver;
+use Flex\Scheduler\SchedulerModule;
+use Flex\Scheduler\SchedulerServiceProvider;
+use Flex\Sdk\Hierarchy\LtreePathCodec;
+use Flex\Sdk\ModuleContract;
+use Flex\Sdk\Operations\OperationContext;
+use Flex\Search\Integration\CustomFields\Invalidation\Contracts\FieldSearchSubscriber;
+use Flex\Search\Integration\CustomFields\Laravel\SearchCustomFieldsOptions;
+use Flex\Search\Integration\CustomFields\SearchCustomFieldsServiceProvider;
+use Flex\Search\Integration\Intl\Contracts\LocalizedSearchValues;
+use Flex\Search\Integration\Intl\Contracts\SavedViewLabelReader;
+use Flex\Search\Integration\Intl\Internal\SearchIntlOptions;
+use Flex\Search\Integration\Intl\SearchIntlServiceProvider;
+use Flex\Testing\GuardedPostgresProvisioner;
+use Flex\Tools\Contracts\ToolCatalogue;
+use Flex\Tools\Contracts\ToolInvoker;
+use Flex\Tools\Data\ToolCall;
+use Flex\Tools\ToolsServiceProvider;
+use Flex\Wire\Client\WireClient;
+use Flex\Wire\Server\WireCommandStore;
+use Flex\Workflow\Contracts\WorkflowBinding;
+use Flex\Workflow\Enums\CaptureStatus;
+use Flex\Workflow\Enums\StartOutcome;
+use Flex\Workflow\WorkflowModule;
+use Flex\Workflow\WorkflowServiceProvider;
 use Illuminate\Support\ServiceProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -34,22 +44,27 @@ final class CorePackagesSmokeTest extends TestCase
 {
     /** @var list<string> */
     private const array TARGET_CORE_PACKAGES = [
-        'core',
+        'foundation',
+        'sdk',
+        'kernel',
         'access',
-        'media',
+        'dam',
         'custom-fields',
         'intl',
         'search',
-        'search-meilisearch',
         'notifications',
         'webhooks',
         'import-export',
         'scheduler',
+        'schema',
         'workflow',
         'tenancy',
         'panels',
         'operations',
+        'outbox',
         'tools',
+        'testing',
+        'wire',
     ];
 
     /** @var list<string> */
@@ -67,7 +82,7 @@ final class CorePackagesSmokeTest extends TestCase
         foreach (self::TARGET_CORE_PACKAGES as $pkg) {
             self::assertFileExists("{$root}/core/{$pkg}/composer.json", "Missing core/{$pkg}/composer.json");
         }
-        self::assertDirectoryDoesNotExist("{$root}/core/chat", 'core/chat must be removed after consolidation into products/chat.');
+        self::assertDirectoryDoesNotExist("{$root}/core/chat", 'core/chat must be removed after consolidation into packages/chat.');
 
         foreach (self::EXCLUDED_CRM_PACKAGES as $pkg) {
             self::assertDirectoryDoesNotExist("{$root}/core/{$pkg}", "CRM-only package core/{$pkg} must not be absorbed.");
@@ -112,10 +127,27 @@ final class CorePackagesSmokeTest extends TestCase
         self::assertServiceProvider(SchedulerServiceProvider::class);
         self::assertTrue(class_exists(SchedulerModule::class));
 
-        self::assertServiceProvider(SearchMeilisearchServiceProvider::class);
-        self::assertTrue(interface_exists(MeilisearchCredentialProvider::class));
-        self::assertTrue(class_exists(InvalidMeilisearchConfiguration::class));
-        self::assertNotEmpty(MeilisearchAccess::cases());
+        self::assertTrue(interface_exists(ModuleContract::class));
+        self::assertTrue(class_exists(LtreePathCodec::class));
+        self::assertTrue(class_exists(OperationContext::class));
+        self::assertTrue(class_exists(JcsCanonicalizer::class));
+        self::assertTrue(class_exists(TenantSqlTransaction::class));
+        self::assertTrue(class_exists(GuardedPostgresProvisioner::class));
+        self::assertTrue(class_exists(WireCommandStore::class));
+        self::assertTrue(class_exists(WireClient::class));
+        self::assertTrue(class_exists(ClassicOutboxDriver::class));
+        self::assertTrue(class_exists(ClassicOutboxDispatcher::class));
+        self::assertTrue(class_exists(OutboxWriter::class));
+        self::assertTrue(class_exists(PartitionedPgOutboxDriver::class));
+        self::assertTrue(class_exists(IntentWorker::class));
+        self::assertTrue(class_exists(FencedConsumer::class));
+
+        $root = dirname(__DIR__, 3);
+        self::assertFileDoesNotExist($root.'/core/wire/src/Server/PgServerVersion.php');
+        self::assertFileDoesNotExist($root.'/core/testing/src/Verticals/VerticalComplianceSuite.php');
+        self::assertFileExists($root.'/core/testing/src/LaravelDestructiveGuard.php');
+        self::assertFileExists($root.'/core/testing/src/PostgresAdmin.php');
+        self::assertFileExists($root.'/core/testing/src/ServiceComponentTestCase.php');
     }
 
     /** @param class-string $class */

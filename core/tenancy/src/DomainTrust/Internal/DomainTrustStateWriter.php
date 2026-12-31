@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\DomainTrust\Internal;
+namespace Flex\Tenancy\DomainTrust\Internal;
 
 use Carbon\CarbonImmutable;
-use CoreX\Tenancy\Contracts\DomainChallengeStore;
-use CoreX\Tenancy\DomainTrust\Data\DomainChallengeBinding;
-use CoreX\Tenancy\DomainTrust\Data\DomainTrustTransition;
-use CoreX\Tenancy\DomainTrust\Data\NormalizedHost;
-use CoreX\Tenancy\DomainTrust\Data\ObservedDomainProof;
-use CoreX\Tenancy\DomainTrust\Enums\DomainTrustChangeReason;
-use CoreX\Tenancy\DomainTrust\Events\DomainTrustChanged;
-use CoreX\Tenancy\DomainTrust\Exceptions\DomainTrustDenied;
-use CoreX\Tenancy\DomainTrust\Internal\Models\Domain;
+use Flex\Tenancy\Contracts\DomainChallengeStore;
+use Flex\Tenancy\DomainTrust\Data\DomainChallengeBinding;
+use Flex\Tenancy\DomainTrust\Data\DomainTrustTransition;
+use Flex\Tenancy\DomainTrust\Data\NormalizedHost;
+use Flex\Tenancy\DomainTrust\Data\ObservedDomainProof;
+use Flex\Tenancy\DomainTrust\Enums\DomainTrustChangeReason;
+use Flex\Tenancy\DomainTrust\Events\DomainTrustChanged;
+use Flex\Tenancy\DomainTrust\Exceptions\DomainTrustDenied;
+use Flex\Tenancy\DomainTrust\Internal\Models\Domain;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;

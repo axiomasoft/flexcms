@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\ImportExport\Internal;
+namespace Flex\ImportExport\Internal;
 
 use Packman\Attributes\Internal;
 use Packman\Schema\Contracts\Migration\SchemaSetProvider;
@@ -18,7 +18,7 @@ final readonly class ImportExportSchemaSets implements SchemaSetProvider
         $root = dirname(__DIR__, 2).'/database/migrations';
 
         return [
-            new SchemaSet(package: 'corex/import-export', name: 'tenant', scope: SchemaScope::Tenant, path: $root.'/tenant', version: 3, drivers: ['pgsql', 'sqlite']),
+            new SchemaSet(package: 'flexcms/import-export', name: 'tenant', scope: SchemaScope::Tenant, path: $root.'/tenant', version: 3, drivers: ['pgsql', 'sqlite']),
         ];
     }
 }

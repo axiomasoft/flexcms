@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Blueprints;
+namespace Flex\Content\Blueprints;
 
-use FlexCMS\Content\Blueprints\Exceptions\SchemaCompileException;
+use Flex\Content\Blueprints\Exceptions\SchemaCompileException;
 
 /**
  * Immutable code-first field definition with stable ID, storage mapping,

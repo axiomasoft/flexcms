@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\ImportExport\Internal\Transfer;
+namespace Flex\ImportExport\Internal\Transfer;
 
-use CoreX\ImportExport\Contracts\CancellationSignal;
+use Flex\ImportExport\Contracts\CancellationSignal;
 use Override;
 use Packman\Attributes\Internal;
 

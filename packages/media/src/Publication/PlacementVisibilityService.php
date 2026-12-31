@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Media\Publication;
+namespace Flex\Media\Publication;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Media\Contracts\AssetManager;
-use CoreX\Media\Data\AssetRecord;
-use CoreX\Media\Exceptions\MediaNotFoundException;
-use CoreX\Media\Exceptions\MediaRevokedException;
-use FlexCMS\Media\Usage\PlacementRepository;
+use Flex\Dam\Contracts\AssetManager;
+use Flex\Dam\Data\AssetRecord;
+use Flex\Dam\Exceptions\MediaNotFoundException;
+use Flex\Dam\Exceptions\MediaRevokedException;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Media\Usage\PlacementRepository;
 use Illuminate\Database\ConnectionInterface;
 
 /**

@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Console;
+namespace Flex\Publication\Console;
 
-use CoreX\Modules\Discovery\ModuleDiscoverer;
-use CoreX\Tools\Mcp\McpServer;
-use FlexCMS\Content\Blueprints\BlueprintRegistry;
-use FlexCMS\Content\Blueprints\TypeDefinition;
-use FlexCMS\Publication\Mcp\CmsMcpServerFactory;
-use FlexCMS\Publication\Operations\InspectBlockCatalogOperation;
+use Flex\Content\Blueprints\BlueprintRegistry;
+use Flex\Content\Blueprints\TypeDefinition;
+use Flex\Foundation\Modules\Discovery\ModuleDiscoverer;
+use Flex\Publication\Mcp\CmsMcpServerFactory;
+use Flex\Publication\Operations\InspectBlockCatalogOperation;
+use Flex\Tools\Mcp\McpServer;
 use Illuminate\Console\Command;
 use Illuminate\Routing\Router;
 use Throwable;
@@ -146,6 +146,7 @@ final class IntrospectCommand extends Command
 
         $base = $this->laravel->basePath();
         $patterns = [
+            $base.'/core/*/blocks/*/Definition.php',
             $base.'/packages/*/blocks/*/Definition.php',
             $base.'/products/*/blocks/*/Definition.php',
             $base.'/products/*/*/blocks/*/Definition.php',

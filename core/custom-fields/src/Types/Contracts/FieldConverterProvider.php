@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Types\Contracts;
+namespace Flex\CustomFields\Types\Contracts;
 
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

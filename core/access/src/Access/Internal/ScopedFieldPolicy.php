@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Access\Access\Internal;
+namespace Flex\Access\Access\Internal;
 
 use Closure;
-use CoreX\Access\Contracts\AccessChecker;
-use CoreX\Access\Exceptions\ExactVisibilityUnavailable;
-use CoreX\Access\Laravel\ScopeResolver;
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Data\Contracts\DataScopeAuthorizer;
-use CoreX\Data\Contracts\FieldUseSnapshot;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\DataScopeAccessDecision;
-use CoreX\Data\Data\EntityHandle;
-use CoreX\Data\Data\FieldSelection;
-use CoreX\Data\Data\FieldUsePlan;
-use CoreX\Data\Data\FieldUseRequest;
-use CoreX\Data\Data\RecordRef;
-use CoreX\Data\Enums\FieldUse;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Access\Exceptions\ExactVisibilityUnavailable;
+use Flex\Access\Laravel\ScopeResolver;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
+use Flex\Foundation\Data\Contracts\FieldUseSnapshot;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\DataScopeAccessDecision;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\FieldUsePlan;
+use Flex\Foundation\Data\Data\FieldUseRequest;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Data\Enums\FieldUse;
 use Illuminate\Contracts\Auth\Factory;
 use Illuminate\Database\Eloquent\Model;
 use Packman\Attributes\Internal;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Locale;
+namespace Flex\Intl\Locale;
 
 use InvalidArgumentException;
 

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Contracts;
+namespace Flex\Content\Contracts;
 
-use FlexCMS\Content\Blueprints\TypeDefinition;
+use Flex\Content\Blueprints\TypeDefinition;
 
 /**
  * Extension port implemented by packages or Studio code to register code-first Blueprints.

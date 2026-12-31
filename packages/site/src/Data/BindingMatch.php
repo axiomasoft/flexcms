@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Site\Data;
+namespace Flex\Site\Data;
 
 final readonly class BindingMatch
 {
@@ -14,6 +14,7 @@ final readonly class BindingMatch
         public string $pathPrefix,
         public string $locale,
         public string $defaultLocale,
+        public string $appId = '',
     ) {}
 
     public function siteRef(): SiteRef

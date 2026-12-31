@@ -2,27 +2,27 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Http;
+namespace Flex\Content\Http;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
-use FlexCMS\Content\CreatePage;
-use FlexCMS\Content\Documents\DocumentKey;
-use FlexCMS\Content\Documents\NodeKind;
-use FlexCMS\Content\Documents\RevisionKey;
-use FlexCMS\Content\Documents\StrictJsonDecoder;
-use FlexCMS\Content\Editing\DraftPatch;
-use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Content\Internal\ContentAuthorizer;
-use FlexCMS\Content\Internal\DocumentRows;
-use FlexCMS\Content\Preview\DraftVersion;
-use FlexCMS\Content\Preview\IssuePreview;
-use FlexCMS\Content\Preview\PreviewSelection;
-use FlexCMS\Content\Preview\PreviewSession;
-use FlexCMS\Content\Preview\ResolveSelection;
-use FlexCMS\Content\SaveDraft;
-use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Site\Http\ResolveSite;
+use Flex\Content\CreatePage;
+use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\NodeKind;
+use Flex\Content\Documents\RevisionKey;
+use Flex\Content\Documents\StrictJsonDecoder;
+use Flex\Content\Editing\DraftPatch;
+use Flex\Content\Exceptions\ContentException;
+use Flex\Content\Internal\ContentAuthorizer;
+use Flex\Content\Internal\DocumentRows;
+use Flex\Content\Preview\DraftVersion;
+use Flex\Content\Preview\IssuePreview;
+use Flex\Content\Preview\PreviewSelection;
+use Flex\Content\Preview\PreviewSession;
+use Flex\Content\Preview\ResolveSelection;
+use Flex\Content\SaveDraft;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Render\Data\BlockRegistry;
+use Flex\Site\Http\ResolveSite;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Auth;

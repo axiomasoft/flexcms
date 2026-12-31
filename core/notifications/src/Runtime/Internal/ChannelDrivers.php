@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Runtime\Internal;
+namespace Flex\Notifications\Runtime\Internal;
 
-use CoreX\Notifications\Delivery\Contracts\NotificationChannelDriver;
-use CoreX\Notifications\Inbox\Exceptions\NotificationOperationConflict;
+use Flex\Notifications\Delivery\Contracts\NotificationChannelDriver;
+use Flex\Notifications\Inbox\Exceptions\NotificationOperationConflict;
 use Packman\Attributes\Internal;
 
 #[Internal]

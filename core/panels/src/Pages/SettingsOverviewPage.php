@@ -2,19 +2,18 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Panels\Pages;
+namespace Flex\Panels\Pages;
 
 use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
-use CoreX\Context\ExecutionContext;
-use CoreX\Panels\Clusters\SettingsCluster;
-use CoreX\Panels\Data\SettingsContribution;
-use CoreX\Panels\Enums\SettingsCategory;
-use CoreX\Panels\Registry\PanelContributionRegistry;
-use CoreX\Settings\CascadeSettingsStore;
 use DomainException;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Settings\CascadeSettingsStore;
+use Flex\Panels\Clusters\SettingsCluster;
+use Flex\Panels\Data\SettingsContribution;
+use Flex\Panels\Registry\PanelContributionRegistry;
 
 final class SettingsOverviewPage extends Page
 {
@@ -60,17 +59,30 @@ final class SettingsOverviewPage extends Page
         if ($this->selectedCategory !== null && $this->selectedCategory !== '') {
             $settings = array_values(array_filter(
                 $settings,
-                fn (SettingsContribution $item): bool => $item->category->value === $this->selectedCategory,
+                fn (SettingsContribution $item): bool => $item->category === $this->selectedCategory,
             ));
         }
 
         return $settings;
     }
 
-    /** @return list<SettingsCategory> */
+    /** @return list<array{id: string, label: string}> */
     public function categories(): array
     {
-        return SettingsCategory::cases();
+        $seen = [];
+        $categories = [];
+        foreach (app(PanelContributionRegistry::class)->allSettings() as $setting) {
+            if (isset($seen[$setting->category])) {
+                continue;
+            }
+            $seen[$setting->category] = true;
+            $categories[] = [
+                'id' => $setting->category,
+                'label' => $setting->categoryLabel(),
+            ];
+        }
+
+        return $categories;
     }
 
     public function persistedValue(string $key): mixed

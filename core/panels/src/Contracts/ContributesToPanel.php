@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Panels\Contracts;
+namespace Flex\Panels\Contracts;
 
-use CoreX\Panels\Data\PanelContribution;
+use Flex\Panels\Data\PanelContribution;
 
 interface ContributesToPanel
 {

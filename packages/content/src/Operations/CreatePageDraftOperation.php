@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Operations;
+namespace Flex\Content\Operations;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
-use CoreX\Tools\Attributes\McpExposure;
-use CoreX\Tools\Attributes\ToolAnnotations;
-use FlexCMS\Content\CreatePage;
+use Flex\Content\CreatePage;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Tools\Attributes\McpExposure;
+use Flex\Tools\Attributes\ToolAnnotations;
 
 #[McpExposure(
     toolName: 'cms.page.create_draft',

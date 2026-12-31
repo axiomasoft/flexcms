@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Editing;
+namespace Flex\Content\Editing;
 
-use FlexCMS\Content\Documents\DraftDocument;
-use FlexCMS\Content\Documents\PageBody;
-use FlexCMS\Content\Documents\Placement;
-use FlexCMS\Content\Documents\Slot;
-use FlexCMS\Content\Exceptions\ContentException;
+use Flex\Content\Documents\DraftDocument;
+use Flex\Content\Documents\PageBody;
+use Flex\Content\Documents\Placement;
+use Flex\Content\Documents\Slot;
+use Flex\Content\Exceptions\ContentException;
 
 /**
  * Diffs edited FormState slot trees against server PageBody slots into minimal operations,

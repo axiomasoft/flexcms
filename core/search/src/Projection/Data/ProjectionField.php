@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Projection\Data;
+namespace Flex\Search\Projection\Data;
 
-use CoreX\Data\Data\FieldSelection;
-use CoreX\Data\Enums\FieldUse;
-use CoreX\Search\Projection\Contracts\ProjectionFilter;
-use CoreX\Search\Projection\Enums\FieldType;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Enums\FieldUse;
+use Flex\Search\Projection\Contracts\ProjectionFilter;
+use Flex\Search\Projection\Enums\FieldType;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

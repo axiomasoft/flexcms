@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Invocation\Internal;
+namespace Flex\Operations\Invocation\Internal;
 
-use CoreX\Operations\Errors\Enums\OperationsErrorCode;
-use CoreX\Operations\Errors\Exceptions\ApiError;
-use CoreX\Operations\Validation\Laravel\JsonCanonical;
+use Flex\Operations\Errors\Enums\OperationsErrorCode;
+use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Operations\Validation\Laravel\JsonCanonical;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
 use Override;

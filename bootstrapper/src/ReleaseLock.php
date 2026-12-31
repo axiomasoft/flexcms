@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Bootstrapper;
+namespace Flex\Bootstrapper;
 
-use FlexCMS\Bootstrapper\Data\LockHandle;
-use FlexCMS\Trust\Clients\Data\InstallLocation;
-use FlexCMS\Trust\Verify\CanonicalJson;
+use Flex\Bootstrapper\Data\LockHandle;
+use Flex\Trust\Clients\Data\InstallLocation;
+use Flex\Trust\Verify\CanonicalJson;
 
 final readonly class ReleaseLock
 {

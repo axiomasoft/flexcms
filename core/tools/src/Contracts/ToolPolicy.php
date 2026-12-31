@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tools\Contracts;
+namespace Flex\Tools\Contracts;
 
-use CoreX\Invocation\Contracts\RequestContext;
-use CoreX\Operations\Validation\Data\JsonObject;
-use CoreX\Tools\Data\ToolDescriptor;
+use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Operations\Validation\Data\JsonObject;
+use Flex\Tools\Data\ToolDescriptor;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

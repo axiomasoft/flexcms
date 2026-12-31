@@ -35,7 +35,7 @@ final class TrustTablesPgTest extends TestCase
         $conn->statement("CREATE SCHEMA {$this->schema}");
         $conn->statement("SET search_path TO {$this->schema}, pg_temp");
 
-        $migration = require dirname(__DIR__, 3).'/packages/trust/database/migrations/2026_12_15_000010_create_trs_tables.php';
+        $migration = require dirname(__DIR__, 3).'/core/trust/database/migrations/2026_12_15_000010_create_trs_tables.php';
         self::assertIsObject($migration);
         self::assertTrue(method_exists($migration, 'up'));
         $migration->up();

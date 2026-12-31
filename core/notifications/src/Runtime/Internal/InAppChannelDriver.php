@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Runtime\Internal;
+namespace Flex\Notifications\Runtime\Internal;
 
-use CoreX\Notifications\Delivery\Contracts\NotificationChannelDriver;
-use CoreX\Notifications\Delivery\Data\ChannelDescriptor;
-use CoreX\Notifications\Delivery\Data\DeliveryInput;
-use CoreX\Notifications\Delivery\Data\DeliveryOutcome;
-use CoreX\Notifications\Delivery\Enums\DeliveryOutcomeKind;
+use Flex\Notifications\Delivery\Contracts\NotificationChannelDriver;
+use Flex\Notifications\Delivery\Data\ChannelDescriptor;
+use Flex\Notifications\Delivery\Data\DeliveryInput;
+use Flex\Notifications\Delivery\Data\DeliveryOutcome;
+use Flex\Notifications\Delivery\Enums\DeliveryOutcomeKind;
 use Packman\Attributes\Internal;
 
 #[Internal]

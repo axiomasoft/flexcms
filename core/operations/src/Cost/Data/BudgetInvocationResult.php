@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Cost\Data;
+namespace Flex\Operations\Cost\Data;
 
-use CoreX\Operations\Invocation\Data\OperationResult;
+use Flex\Operations\Invocation\Data\OperationResult;
 use Packman\Attributes\Api;
 
 #[Api(since: '2.0.0')]

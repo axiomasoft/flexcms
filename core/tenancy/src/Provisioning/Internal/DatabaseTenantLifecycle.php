@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Provisioning\Internal;
+namespace Flex\Tenancy\Provisioning\Internal;
 
-use CoreX\Context\Contracts\TenantDatabaseLifecycle;
-use CoreX\Context\Data\AccountRef;
-use CoreX\Tenancy\Account\Events\AccountPurged;
-use CoreX\Tenancy\Account\Events\ExportReady;
-use CoreX\Tenancy\Provisioning\Contracts\AccountResources;
-use CoreX\Tenancy\Provisioning\Data\AccountArchive;
+use Flex\Foundation\Context\Contracts\TenantDatabaseLifecycle;
+use Flex\Foundation\Context\Data\AccountRef;
+use Flex\Tenancy\Account\Events\AccountPurged;
+use Flex\Tenancy\Account\Events\ExportReady;
+use Flex\Tenancy\Provisioning\Contracts\AccountResources;
+use Flex\Tenancy\Provisioning\Data\AccountArchive;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;

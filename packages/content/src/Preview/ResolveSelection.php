@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Preview;
+namespace Flex\Content\Preview;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
 use DateTimeImmutable;
-use FlexCMS\Content\Documents\DocumentKey;
-use FlexCMS\Content\Documents\DraftDocument;
-use FlexCMS\Content\Editing\SharedSections;
-use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Content\Internal\ContentAuthorizer;
-use FlexCMS\Content\Internal\DocumentRows;
-use FlexCMS\Render\Data\BlockRegistry;
+use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\DraftDocument;
+use Flex\Content\Editing\SharedSections;
+use Flex\Content\Exceptions\ContentException;
+use Flex\Content\Internal\ContentAuthorizer;
+use Flex\Content\Internal\DocumentRows;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Render\Data\BlockRegistry;
 
 /**
  * Resolves an opaque preview click marker into a server-verified FieldTarget.

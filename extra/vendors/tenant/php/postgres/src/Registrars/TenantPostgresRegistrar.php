@@ -44,7 +44,7 @@ final class TenantPostgresRegistrar implements PackageRegistrar
         SchemaExtensions::register(
             $app,
             TenantPostgresExtension::class,
-            'tenant/postgres',
+            'axiomasoft/tenant-postgres',
         );
 
         $app->singletonIf(FacetAccessFactory::class, PhysicalAccessFactory::class);

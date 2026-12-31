@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Query\Internal;
+namespace Flex\Search\Query\Internal;
 
-use CoreX\Data\Contracts\FieldUsePolicy;
-use CoreX\Data\Data\FieldSelection;
-use CoreX\Data\Data\FieldUsePlan;
-use CoreX\Data\Data\FieldUseRequest;
-use CoreX\Data\Enums\FieldUse;
-use CoreX\Data\Enums\FieldUsePlanKind;
-use CoreX\Search\Errors\Exceptions\SearchFeatureUnavailable;
-use CoreX\Search\Projection\Data\ProjectionContext;
-use CoreX\Search\Projection\Data\ProjectionField;
-use CoreX\Search\Projection\Data\ProjectionFields;
-use CoreX\Search\Projection\Enums\FieldType;
-use CoreX\Search\Query\Data\DriverCapabilities;
-use CoreX\Search\Query\Data\SearchFilter;
-use CoreX\Search\Query\Data\SearchQuery;
+use Flex\Foundation\Data\Contracts\FieldUsePolicy;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\FieldUsePlan;
+use Flex\Foundation\Data\Data\FieldUseRequest;
+use Flex\Foundation\Data\Enums\FieldUse;
+use Flex\Foundation\Data\Enums\FieldUsePlanKind;
+use Flex\Search\Errors\Exceptions\SearchFeatureUnavailable;
+use Flex\Search\Projection\Data\ProjectionContext;
+use Flex\Search\Projection\Data\ProjectionField;
+use Flex\Search\Projection\Data\ProjectionFields;
+use Flex\Search\Projection\Enums\FieldType;
+use Flex\Search\Query\Data\DriverCapabilities;
+use Flex\Search\Query\Data\SearchFilter;
+use Flex\Search\Query\Data\SearchQuery;
 use Packman\Attributes\Internal;
 
 #[Internal]

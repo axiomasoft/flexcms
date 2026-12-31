@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Postgres\Contracts;
+namespace Flex\Search\Postgres\Contracts;
 
-use CoreX\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\DataScope;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

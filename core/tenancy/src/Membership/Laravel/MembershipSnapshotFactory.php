@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Membership\Laravel;
+namespace Flex\Tenancy\Membership\Laravel;
 
-use CoreX\Tenancy\Membership\Data\MembershipSnapshot;
-use CoreX\Tenancy\Membership\Enums\MembershipState;
-use CoreX\Tenancy\Membership\Exceptions\CentralProtocolViolation;
-use CoreX\Tenancy\Membership\Internal\Transport\CentralValue;
+use Flex\Tenancy\Membership\Data\MembershipSnapshot;
+use Flex\Tenancy\Membership\Enums\MembershipState;
+use Flex\Tenancy\Membership\Exceptions\CentralProtocolViolation;
+use Flex\Tenancy\Membership\Internal\Transport\CentralValue;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Definition\Contracts;
+namespace Flex\Operations\Definition\Contracts;
 
-use CoreX\Operations\Definition\Data\Operation;
+use Flex\Operations\Definition\Data\Operation;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

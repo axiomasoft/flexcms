@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Territory\Internal\Reference;
+namespace Flex\Intl\Territory\Internal\Reference;
 
 use Packman\Attributes\Internal;
 

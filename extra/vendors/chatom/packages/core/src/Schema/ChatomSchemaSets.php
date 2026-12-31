@@ -31,7 +31,7 @@ final readonly class ChatomSchemaSets implements SchemaSetProvider
         $coreDir = dirname(__DIR__, 2).'/database/migrations';
         $sets = [
             new SchemaSet(
-                package: 'chatom/core',
+                package: 'axiomasoft/chatom',
                 name: 'core',
                 scope: SchemaScope::Central,
                 path: $coreDir,
@@ -51,14 +51,14 @@ final readonly class ChatomSchemaSets implements SchemaSetProvider
 
         if (is_dir($spaceDir) && $this->canonicalPath($spaceDir) !== $realCore) {
             $sets[] = new SchemaSet(
-                package: 'chatom/core',
+                package: 'axiomasoft/chatom',
                 name: 'spaces',
                 scope: SchemaScope::Central,
                 path: $spaceDir,
                 version: 1,
                 drivers: ['sqlite', 'mysql', 'pgsql'],
                 lifecycle: SchemaLifecycle::Platform,
-                requires: ['chatom/core'],
+                requires: ['axiomasoft/chatom'],
             );
         }
 
@@ -86,14 +86,14 @@ final readonly class ChatomSchemaSets implements SchemaSetProvider
 
                     $dedicated = $space->connection !== '' && $space->connection !== $defaultConnection;
                     $sets[] = new SchemaSet(
-                        package: 'chatom/core',
+                        package: 'axiomasoft/chatom',
                         name: 'space-'.$slug,
                         scope: $dedicated ? SchemaScope::Dedicated : SchemaScope::Central,
                         path: $candidateDir,
                         version: 1,
                         drivers: ['sqlite', 'mysql', 'pgsql'],
                         lifecycle: SchemaLifecycle::Platform,
-                        requires: ['chatom/core'],
+                        requires: ['axiomasoft/chatom'],
                         connection: $dedicated ? $space->connection : null,
                     );
 

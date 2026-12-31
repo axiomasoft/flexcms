@@ -1,0 +1,40 @@
+{
+    "id": "flexcms/seo:tenant",
+    "package": "flexcms/seo",
+    "name": "tenant",
+    "version": 1,
+    "scope": "tenant",
+    "lifecycle": "module",
+    "connection": "app",
+    "drivers": [
+        "pgsql"
+    ],
+    "requires": [],
+    "prerequisiteSets": [
+        "flexcms/site:tenant"
+    ],
+    "migrations": [
+        {
+            "migration": "2026_12_31_000100_create_seo_meta_revisions",
+            "sha256": "dacfc046af300e76050a8d1b74519ac0c7932386085937e87aa7b463b27d957a",
+            "tables": [
+                "seo_meta_revisions"
+            ],
+            "alteredTables": [],
+            "hasTablesFalse": true,
+            "extendsClass": "PackmanMigration",
+            "indexes": [
+                {
+                    "name": "seo_meta_revisions_pub_uq",
+                    "table": "seo_meta_revisions",
+                    "owner": "flexcms/seo"
+                },
+                {
+                    "name": "seo_meta_revisions_draft_uq",
+                    "table": "seo_meta_revisions",
+                    "owner": "flexcms/seo"
+                }
+            ]
+        }
+    ]
+}

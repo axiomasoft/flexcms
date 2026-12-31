@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Invocation\Internal;
+namespace Flex\Operations\Invocation\Internal;
 
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Operations\Errors\Enums\OperationsErrorCode;
-use CoreX\Operations\Errors\Exceptions\ApiError;
-use CoreX\Operations\Invocation\Data\OperationInvocation;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Operations\Errors\Enums\OperationsErrorCode;
+use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Operations\Invocation\Data\OperationInvocation;
 use Illuminate\Contracts\Validation\Factory;
 use Packman\Attributes\Internal;
 

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Extensions;
 
-use FlexCMS\Extensions\ApplyPackage;
-use FlexCMS\Extensions\ClaimRequest;
-use FlexCMS\Extensions\Exceptions\ExtensionException;
-use FlexCMS\Extensions\PackageStore;
-use FlexCMS\Extensions\RequestInstall;
+use Flex\Extensions\ApplyPackage;
+use Flex\Extensions\ClaimRequest;
+use Flex\Extensions\Exceptions\ExtensionException;
+use Flex\Extensions\PackageStore;
+use Flex\Extensions\RequestInstall;
 use Illuminate\Support\Facades\DB;
 
 require_once __DIR__.'/ExtensionTestCase.php';
@@ -94,7 +94,7 @@ final class ExtensionLeaseCasTest extends ExtensionTestCase
         self::assertNotNull($row);
         self::assertSame('enabled', $row->stage);
         self::assertNull($row->lease_owner);
-        self::assertSame(1, $this->conn()->table('ext_site_grants')->count());
-        self::assertSame(1, $this->conn()->table('ext_site_grants')->value('grant_version'));
+        self::assertSame(1, $this->conn()->table('ext_scope_grants')->count());
+        self::assertSame(1, $this->conn()->table('ext_scope_grants')->value('grant_version'));
     }
 }

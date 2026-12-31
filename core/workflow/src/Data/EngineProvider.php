@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Workflow\Data;
+namespace Flex\Workflow\Data;
 
 use InvalidArgumentException;
 use Packman\Attributes\Api;

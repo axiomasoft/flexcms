@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Console;
+namespace Flex\Content\Console;
 
-use FlexCMS\Content\Enums\ContentKind;
+use Flex\Content\Enums\ContentKind;
 use Illuminate\Console\Command;
 
 /**
@@ -65,9 +65,9 @@ final class MakeBlueprintCommand extends Command
 
 declare(strict_types=1);
 
-use FlexCMS\Content\Blueprints\Field;
-use FlexCMS\Content\Blueprints\TypeDefinition;
-use FlexCMS\Content\Enums\ContentKind;
+use Flex\Content\Blueprints\Field;
+use Flex\Content\Blueprints\TypeDefinition;
+use Flex\Content\Enums\ContentKind;
 
 return new TypeDefinition(
     typeKey: 'studio.{$snake}',

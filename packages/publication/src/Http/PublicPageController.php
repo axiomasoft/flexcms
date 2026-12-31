@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Http;
+namespace Flex\Publication\Http;
 
-use CoreX\Context\ExecutionContext;
-use FlexCMS\Publication\Queries\ReadPublishedPage;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Publication\Queries\ReadPublishedPage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;

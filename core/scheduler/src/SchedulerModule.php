@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Scheduler;
+namespace Flex\Scheduler;
 
-use CoreX\Scheduler\Internal\SchedulerSchemaSets;
+use Flex\Scheduler\Internal\SchedulerSchemaSets;
 use Override;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
@@ -21,7 +21,7 @@ final class SchedulerModule extends ModuleDefinition implements WithSchema
     #[Override]
     public function manifest(): ModuleManifest
     {
-        return ModuleManifest::make('corex/scheduler')
+        return ModuleManifest::make('flexcms/scheduler')
             ->title('Scheduler')
             ->description('Durable local wakeup requests.')
             ->tablePrefix($this->tablePrefix());
@@ -29,7 +29,7 @@ final class SchedulerModule extends ModuleDefinition implements WithSchema
 
     public function tablePrefix(): string
     {
-        return 'sys';
+        return 'sch';
     }
 
     /** @return list<class-string> */

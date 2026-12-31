@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Editing;
+namespace Flex\Content\Editing;
 
-use FlexCMS\Content\Exceptions\ContentException;
+use Flex\Content\Exceptions\ContentException;
 
 /** Three-way comparison of sparse, mapper-produced edits. Never diff an old form against the winner. */
 final class DraftConflict

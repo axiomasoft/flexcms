@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Laravel\Support;
+namespace Flex\Tenancy\Laravel\Support;
 
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

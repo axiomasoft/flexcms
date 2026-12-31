@@ -2,28 +2,28 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Invocation\Internal;
+namespace Flex\Operations\Invocation\Internal;
 
 use Closure;
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Errors\Enums\CoreErrorCode;
-use CoreX\Invocation\Contracts\OperationHandler;
-use CoreX\Invocation\Contracts\RequestContext;
-use CoreX\Operations\Authorization\Contracts\ClientScopeAuthorizer;
-use CoreX\Operations\Authorization\Contracts\OperationAuthorizer;
-use CoreX\Operations\Authorization\Contracts\OperationFieldAuthorizer;
-use CoreX\Operations\Authorization\Laravel\DeclaredFieldAuthorizer;
-use CoreX\Operations\Cost\Contracts\BudgetExecution as BudgetAdmission;
-use CoreX\Operations\Cost\Data\BudgetAttempt;
-use CoreX\Operations\Cost\Data\BudgetInvocationResult;
-use CoreX\Operations\Errors\Enums\OperationsErrorCode;
-use CoreX\Operations\Errors\Exceptions\ApiError;
-use CoreX\Operations\Invocation\Contracts\OperationAcceptance;
-use CoreX\Operations\Invocation\Contracts\OperationInvoker;
-use CoreX\Operations\Invocation\Contracts\TransactionalOperationInvoker;
-use CoreX\Operations\Invocation\Data\OperationInvocation;
-use CoreX\Operations\Invocation\Data\OperationResult;
-use CoreX\Operations\Metadata\Contracts\MetadataOperation;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Errors\Enums\CoreErrorCode;
+use Flex\Foundation\Invocation\Contracts\OperationHandler;
+use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Operations\Authorization\Contracts\ClientScopeAuthorizer;
+use Flex\Operations\Authorization\Contracts\OperationAuthorizer;
+use Flex\Operations\Authorization\Contracts\OperationFieldAuthorizer;
+use Flex\Operations\Authorization\Laravel\DeclaredFieldAuthorizer;
+use Flex\Operations\Cost\Contracts\BudgetExecution as BudgetAdmission;
+use Flex\Operations\Cost\Data\BudgetAttempt;
+use Flex\Operations\Cost\Data\BudgetInvocationResult;
+use Flex\Operations\Errors\Enums\OperationsErrorCode;
+use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Operations\Invocation\Contracts\OperationAcceptance;
+use Flex\Operations\Invocation\Contracts\OperationInvoker;
+use Flex\Operations\Invocation\Contracts\TransactionalOperationInvoker;
+use Flex\Operations\Invocation\Data\OperationInvocation;
+use Flex\Operations\Invocation\Data\OperationResult;
+use Flex\Operations\Metadata\Contracts\MetadataOperation;
 use Illuminate\Contracts\Container\Container;
 use LogicException;
 use Packman\Attributes\Internal;

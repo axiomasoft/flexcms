@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Types\Data;
+namespace Flex\CustomFields\Types\Data;
 
-use CoreX\CustomFields\Types\Enums\FieldOperator;
+use Flex\CustomFields\Types\Enums\FieldOperator;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

@@ -1,0 +1,15 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Flex\Trust\Clients\Data;
+
+final readonly class ActivationLookup
+{
+    public function __construct(
+        public bool $found,
+        public int $httpStatus,
+        public string $outcomeCode,
+        public ?SignedEnvelope $envelope = null,
+    ) {}
+}

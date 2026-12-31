@@ -2,23 +2,23 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Integration\CustomFields\Projection\Internal;
+namespace Flex\Search\Integration\CustomFields\Projection\Internal;
 
-use CoreX\CustomFields\Errors\Enums\CustomFieldsErrorCode;
-use CoreX\CustomFields\Errors\Exceptions\FieldFailure;
-use CoreX\CustomFields\Query\Contracts\FieldFilter;
-use CoreX\CustomFields\Query\Data\FilterNode;
-use CoreX\CustomFields\Schemas\Contracts\FieldCatalogue;
-use CoreX\CustomFields\Schemas\Data\FieldId;
-use CoreX\CustomFields\Schemas\Data\FieldProjectionSchema;
-use CoreX\CustomFields\Types\Data\FieldInput;
-use CoreX\CustomFields\Types\Enums\FieldOperator;
-use CoreX\Data\Data\FieldUsePlan;
-use CoreX\Data\Enums\FieldUsePlanKind;
-use CoreX\Search\Errors\Exceptions\SearchFeatureUnavailable;
-use CoreX\Search\Errors\Exceptions\SearchWitnessChanged;
-use CoreX\Search\Projection\Contracts\ProjectionFilter;
-use CoreX\Search\Projection\Data\ProjectionContext;
+use Flex\CustomFields\Errors\Enums\CustomFieldsErrorCode;
+use Flex\CustomFields\Errors\Exceptions\FieldFailure;
+use Flex\CustomFields\Query\Contracts\FieldFilter;
+use Flex\CustomFields\Query\Data\FilterNode;
+use Flex\CustomFields\Schemas\Contracts\FieldCatalogue;
+use Flex\CustomFields\Schemas\Data\FieldId;
+use Flex\CustomFields\Schemas\Data\FieldProjectionSchema;
+use Flex\CustomFields\Types\Data\FieldInput;
+use Flex\CustomFields\Types\Enums\FieldOperator;
+use Flex\Foundation\Data\Data\FieldUsePlan;
+use Flex\Foundation\Data\Enums\FieldUsePlanKind;
+use Flex\Search\Errors\Exceptions\SearchFeatureUnavailable;
+use Flex\Search\Errors\Exceptions\SearchWitnessChanged;
+use Flex\Search\Projection\Contracts\ProjectionFilter;
+use Flex\Search\Projection\Data\ProjectionContext;
 use InvalidArgumentException;
 use JsonException;
 use Packman\Attributes\Internal;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Schema\Data;
+namespace Flex\Schema\Data;
 
 /**
  * Verified release/host policy governing PlanSchema, CompareSchema, and ApplySchema.
@@ -17,7 +17,7 @@ final readonly class SchemaPolicy
      * @param  array<string, string>  $trustedRoots  package => absolute trusted root directory
      * @param  array<string, string>  $ownerPrefixes  owner package => 2..3-char lowercase table prefix (e.g. 'studio/pickup' => 'cst')
      * @param  array<string, string>  $frozenMigrationHashes  already-applied migration name => expected SHA-256
-     * @param  array<string, list<string>>  $packageTablePrefixes  package => list of allowed physical table prefixes (e.g. 'corex/media' => ['med_'])
+     * @param  array<string, list<string>>  $packageTablePrefixes  package => list of allowed physical table prefixes (e.g. 'flexcms/dam' => ['med_'])
      * @param  ?SchemaCatalogSnapshot  $expectedCatalog  Optional expected post-migration catalog snapshot
      * @param  ?SchemaCatalogSnapshot  $previousCatalog  Optional clean previous catalog snapshot for compatibility comparison
      * @param  bool  $enforceCompatibleExpansionOnly  Reject destructive / NOT NULL / type changes in expansion phase

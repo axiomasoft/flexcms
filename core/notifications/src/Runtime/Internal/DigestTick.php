@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Runtime\Internal;
+namespace Flex\Notifications\Runtime\Internal;
 
-use CoreX\Context\Data\TenantContext;
-use CoreX\Data\Data\DataScope;
-use CoreX\Scheduling\Data\WakeupWindow;
+use Flex\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Scheduling\Data\WakeupWindow;
 use Packman\Attributes\Internal;
 
 #[Internal]

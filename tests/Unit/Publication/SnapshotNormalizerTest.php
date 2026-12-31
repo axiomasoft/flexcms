@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Publication;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
-use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Internal\SnapshotNormalizer;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Publication\Exceptions\PublicationException;
+use Flex\Publication\Internal\SnapshotNormalizer;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Tenant\Enums\IsolationMode;
@@ -27,6 +27,7 @@ final class SnapshotNormalizerTest extends TestCase
             locale: 'ru',
             channel: 'web',
             restoreEpoch: str_repeat('a', 64),
+            appId: '01950000-0000-7000-8000-000000000002',
         );
     }
 

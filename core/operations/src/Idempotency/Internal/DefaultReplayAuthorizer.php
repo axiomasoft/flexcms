@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Idempotency\Internal;
+namespace Flex\Operations\Idempotency\Internal;
 
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Operations\Authorization\Contracts\ClientScopeAuthorizer;
-use CoreX\Operations\Authorization\Contracts\OperationAuthorizer;
-use CoreX\Operations\Authorization\Contracts\OperationFieldAuthorizer;
-use CoreX\Operations\Authorization\Contracts\ReplayAuthorizer;
-use CoreX\Operations\Authorization\Laravel\DeclaredFieldAuthorizer;
-use CoreX\Operations\Errors\Enums\OperationsErrorCode;
-use CoreX\Operations\Errors\Exceptions\ApiError;
-use CoreX\Operations\Idempotency\Data\StoredOperationOutcome;
-use CoreX\Operations\Invocation\Data\OperationInvocation;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Operations\Authorization\Contracts\ClientScopeAuthorizer;
+use Flex\Operations\Authorization\Contracts\OperationAuthorizer;
+use Flex\Operations\Authorization\Contracts\OperationFieldAuthorizer;
+use Flex\Operations\Authorization\Contracts\ReplayAuthorizer;
+use Flex\Operations\Authorization\Laravel\DeclaredFieldAuthorizer;
+use Flex\Operations\Errors\Enums\OperationsErrorCode;
+use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Operations\Idempotency\Data\StoredOperationOutcome;
+use Flex\Operations\Invocation\Data\OperationInvocation;
 use Override;
 use Packman\Attributes\Internal;
 use Packman\Modules\Contracts\Registry\ModuleRegistry;

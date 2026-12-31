@@ -2,6 +2,6 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Schema\Exceptions;
+namespace Flex\Schema\Exceptions;
 
 final class SchemaPlanException extends SchemaException {}

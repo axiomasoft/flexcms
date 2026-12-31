@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Bootstrapper;
+namespace Flex\Bootstrapper;
 
-use FlexCMS\Trust\Clients\Contracts\ClientHttpTransport;
+use Flex\Trust\Clients\Contracts\ClientHttpTransport;
 
 final class HttpTransport implements ClientHttpTransport
 {

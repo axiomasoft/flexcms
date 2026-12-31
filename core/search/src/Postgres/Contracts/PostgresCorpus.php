@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Postgres\Contracts;
+namespace Flex\Search\Postgres\Contracts;
 
-use CoreX\Search\Index\Data\IndexTarget;
-use CoreX\Search\Postgres\Data\PostgresCorpusRows;
+use Flex\Search\Index\Data\IndexTarget;
+use Flex\Search\Postgres\Data\PostgresCorpusRows;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

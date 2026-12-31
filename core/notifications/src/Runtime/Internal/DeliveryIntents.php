@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Runtime\Internal;
+namespace Flex\Notifications\Runtime\Internal;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Contracts\StoredWorkIssuer;
-use CoreX\Data\Contracts\DataScopeCodec;
-use CoreX\Data\Data\DataScope;
-use CoreX\Notifications\Inbox\Exceptions\NotificationOperationConflict;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Contracts\StoredWorkIssuer;
+use Flex\Foundation\Data\Contracts\DataScopeCodec;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Notifications\Inbox\Exceptions\NotificationOperationConflict;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Str;
 use Packman\Attributes\Internal;

@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace CoreX\ImportExport\Internal;
+namespace Flex\ImportExport\Internal;
 
-use CoreX\Context\Contracts\ProviderEffectLedger;
-use CoreX\Context\Contracts\ScopeAdmission;
-use CoreX\Context\Data\AdmissionTicket;
-use CoreX\Context\Data\AttemptEvidence;
-use CoreX\Context\Data\ProviderAttempt;
-use CoreX\Context\Data\ProviderEffectRef;
-use CoreX\Context\Data\ProviderEffectStatus;
-use CoreX\Context\Data\ProviderObservation;
-use CoreX\Context\Enums\ProviderObservationKind;
-use CoreX\Data\Data\DataScope;
-use CoreX\Foundation\Contracts\ReferenceAdmission;
-use CoreX\Foundation\Data\ModuleRef;
-use CoreX\ImportExport\Exceptions\SessionUnavailable;
+use Flex\Foundation\Context\Contracts\ProviderEffectLedger;
+use Flex\Foundation\Context\Contracts\ScopeAdmission;
+use Flex\Foundation\Context\Data\AdmissionTicket;
+use Flex\Foundation\Context\Data\AttemptEvidence;
+use Flex\Foundation\Context\Data\ProviderAttempt;
+use Flex\Foundation\Context\Data\ProviderEffectRef;
+use Flex\Foundation\Context\Data\ProviderEffectStatus;
+use Flex\Foundation\Context\Data\ProviderObservation;
+use Flex\Foundation\Context\Enums\ProviderObservationKind;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Foundation\Contracts\ReferenceAdmission;
+use Flex\Foundation\Foundation\Data\ModuleRef;
+use Flex\ImportExport\Exceptions\SessionUnavailable;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Internal;
 use Psr\Clock\ClockInterface;
@@ -24,7 +24,7 @@ use Psr\Clock\ClockInterface;
 #[Internal]
 final readonly class TransferReferences
 {
-    private const string OWNER = 'corex/import-export';
+    private const string OWNER = 'flexcms/import-export';
 
     public function __construct(
         private ReferenceAdmission $admission,

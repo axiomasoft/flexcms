@@ -1,5 +1,5 @@
 {
-    "name": "packman/core",
+    "name": "axiomasoft/packman",
     "description": "Packman unified ecosystem kernel \u2014 attributes, foundation registrars, context contracts, JsonDocument, configuration options/compiler/cache, RFC 9457 error registry, doctor diagnostics, domain events, features, and settings contracts.",
     "type": "library",
     "license": "MIT",

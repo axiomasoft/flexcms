@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Editing;
+namespace Flex\Content\Editing;
 
 /**
  * Immutable receipt returned by Editing\SaveDraft after CAS commit or exact replay.

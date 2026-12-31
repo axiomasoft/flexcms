@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Site;
 
-use FlexCMS\Site\Exceptions\InvalidHostException;
-use FlexCMS\Site\Http\HostNormalizer;
+use Flex\Site\Exceptions\InvalidHostException;
+use Flex\Site\Http\HostNormalizer;
 use Illuminate\Http\Request;
 use PHPUnit\Framework\TestCase;
 

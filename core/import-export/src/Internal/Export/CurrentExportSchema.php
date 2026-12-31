@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\ImportExport\Internal\Export;
+namespace Flex\ImportExport\Internal\Export;
 
 use Closure;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\JsonDocument;
-use CoreX\ImportExport\Contracts\ExportSchemaWitness;
-use CoreX\ImportExport\Exceptions\ExportUnavailable;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\JsonDocument;
+use Flex\ImportExport\Contracts\ExportSchemaWitness;
+use Flex\ImportExport\Exceptions\ExportUnavailable;
 use Packman\Attributes\Internal;
 use Throwable;
 

@@ -16,8 +16,8 @@ if (! class_exists(Inbox::class)) {
     }
 }
 
-use FlexCMS\Release\LocalAutoload;
-use FlexCMS\Trust\Verify\CanonicalJson;
+use Flex\Release\LocalAutoload;
+use Flex\Trust\Verify\CanonicalJson;
 use Tests\Support\ReceiptReceiver\Inbox;
 use Tests\Support\ReceiptReceiver\VerifiedEvent;
 

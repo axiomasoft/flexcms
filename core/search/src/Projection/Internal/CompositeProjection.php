@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Projection\Internal;
+namespace Flex\Search\Projection\Internal;
 
-use CoreX\Data\Data\RecordRef;
-use CoreX\Search\Errors\Exceptions\SearchWitnessChanged;
-use CoreX\Search\Projection\Contracts\ProjectionSnapshotCapabilities;
-use CoreX\Search\Projection\Contracts\SearchProjectionContributor;
-use CoreX\Search\Projection\Data\ProjectedValues;
-use CoreX\Search\Projection\Data\ProjectionContext;
-use CoreX\Search\Projection\Data\ProjectionFields;
-use CoreX\Search\Projection\Data\ProjectionSelection;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Search\Errors\Exceptions\SearchWitnessChanged;
+use Flex\Search\Projection\Contracts\ProjectionSnapshotCapabilities;
+use Flex\Search\Projection\Contracts\SearchProjectionContributor;
+use Flex\Search\Projection\Data\ProjectedValues;
+use Flex\Search\Projection\Data\ProjectionContext;
+use Flex\Search\Projection\Data\ProjectionFields;
+use Flex\Search\Projection\Data\ProjectionSelection;
 use Packman\Attributes\Internal;
 
 #[Internal]

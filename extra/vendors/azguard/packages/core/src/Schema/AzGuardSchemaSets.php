@@ -27,7 +27,7 @@ final readonly class AzGuardSchemaSets implements SchemaSetProvider
     {
         return [
             new SchemaSet(
-                package: 'azguard/core',
+                package: 'axiomasoft/azguard',
                 name: 'azguard-storage',
                 scope: $this->resolveScope(),
                 path: dirname(__DIR__, 2).'/database/migrations',

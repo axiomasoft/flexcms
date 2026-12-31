@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Render\Data;
+namespace Flex\Render\Data;
 
 /**
  * Pre-resolved page presentation input for RenderPage::handle() (no DB or Eloquent models).

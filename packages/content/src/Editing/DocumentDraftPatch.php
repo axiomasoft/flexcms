@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Editing;
+namespace Flex\Content\Editing;
 
 /**
  * Clean-slate v2 draft patch DTO for Editing\SaveDraft (K07 CAS + replay memory).

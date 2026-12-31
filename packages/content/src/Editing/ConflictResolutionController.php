@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Editing;
+namespace Flex\Content\Editing;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
-use FlexCMS\Content\Documents\DocumentKey;
-use FlexCMS\Content\Documents\DraftDocument;
-use FlexCMS\Content\Documents\SectionBody;
-use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Content\Filament\EditPage;
-use FlexCMS\Content\Internal\ContentAuthorizer;
-use FlexCMS\Content\Internal\DocumentRows;
-use FlexCMS\Content\SaveDraft;
+use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\DraftDocument;
+use Flex\Content\Documents\SectionBody;
+use Flex\Content\Exceptions\ContentException;
+use Flex\Content\Filament\EditPage;
+use Flex\Content\Internal\ContentAuthorizer;
+use Flex\Content\Internal\DocumentRows;
+use Flex\Content\SaveDraft;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Support\Facades\DB;
 
 /**

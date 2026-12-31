@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Site;
+namespace Flex\Site;
 
 use Packman\Schema\Contracts\Migration\SchemaSetProvider;
 use Packman\Schema\Data\Migration\SchemaSet;
@@ -33,6 +33,7 @@ final readonly class SiteSchemaSets implements SchemaSetProvider
                 version: 1,
                 drivers: ['pgsql'],
                 lifecycle: SchemaLifecycle::Module,
+                prerequisiteSets: ['flexcms/runtime:tenant'],
             ),
         ];
     }

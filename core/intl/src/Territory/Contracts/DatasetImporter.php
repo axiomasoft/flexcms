@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Territory\Contracts;
+namespace Flex\Intl\Territory\Contracts;
 
-use CoreX\Data\Data\DataScope;
-use CoreX\Intl\Territory\Data\DatasetCandidate;
-use CoreX\Intl\Territory\Data\DatasetGeneration;
-use CoreX\Intl\Territory\Data\DatasetReceipt;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Intl\Territory\Data\DatasetCandidate;
+use Flex\Intl\Territory\Data\DatasetGeneration;
+use Flex\Intl\Territory\Data\DatasetReceipt;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\DomainTrust\Data;
+namespace Flex\Tenancy\DomainTrust\Data;
 
-use CoreX\Tenancy\DomainTrust\Enums\DomainTrustChangeReason;
 use DateTimeImmutable;
+use Flex\Tenancy\DomainTrust\Enums\DomainTrustChangeReason;
 use Packman\Attributes\Api;
 
 #[Api(since: '1.0')]

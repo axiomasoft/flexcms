@@ -11,6 +11,7 @@ final class ZeroLegacyDirectoriesTest extends TestCase
     /** @var list<string> */
     private const array LEGACY_DIRECTORIES = [
         'extra/corex',
+        'extra/vendors/commerz',
         'tools/schema',
         'installer',
         'profiles',
@@ -19,8 +20,13 @@ final class ZeroLegacyDirectoriesTest extends TestCase
         'packages/media-publication',
         'packages/studio-pickup',
         'packages/storefront',
-        'packages/chat',
+        'packages/migrate',
         'core/chat',
+        'core/search-meilisearch',
+        'products/chat',
+        'products/store',
+        'editions/store',
+        'editions/store-enterprise',
         'app/Bridge',
         'app/Publication',
         'app/Compat/LegacySites',
@@ -30,7 +36,6 @@ final class ZeroLegacyDirectoriesTest extends TestCase
     private const array EXPECTED_VENDORS = [
         'azguard',
         'chatom',
-        'commerz',
         'packman',
         'tenant',
         'themeply',
@@ -41,14 +46,13 @@ final class ZeroLegacyDirectoriesTest extends TestCase
     private const array EXPECTED_EDITIONS = [
         'agency',
         'cms',
-        'store',
-        'store-enterprise',
+        'platform-core',
     ];
 
-    public function test_all_fourteen_legacy_directories_are_removed(): void
+    public function test_all_legacy_and_extracted_directories_are_removed(): void
     {
         $root = dirname(__DIR__, 2);
-        self::assertCount(14, self::LEGACY_DIRECTORIES);
+        self::assertCount(20, self::LEGACY_DIRECTORIES);
         self::assertSame([], self::findLeftovers($root));
     }
 
@@ -57,10 +61,12 @@ final class ZeroLegacyDirectoriesTest extends TestCase
         $root = dirname(__DIR__, 2);
 
         self::assertSame(self::EXPECTED_VENDORS, self::listSubdirs($root.'/extra/vendors'));
-        self::assertCount(17, self::listSubdirs($root.'/core'));
-        self::assertCount(12, self::listSubdirs($root.'/packages'));
-        self::assertCount(6, self::listSubdirs($root.'/products/store'));
-        self::assertDirectoryExists($root.'/products/chat');
+        self::assertCount(28, self::listSubdirs($root.'/core'));
+        self::assertCount(10, self::listSubdirs($root.'/packages'));
+        self::assertDirectoryExists($root.'/packages/chat');
+        self::assertDirectoryExists($root.'/packages/bundle');
+        self::assertDirectoryExists($root.'/packages/seo');
+        self::assertDirectoryDoesNotExist($root.'/products');
         self::assertDirectoryExists($root.'/bootstrapper/src');
         self::assertSame(self::EXPECTED_EDITIONS, self::listSubdirs($root.'/editions'));
     }

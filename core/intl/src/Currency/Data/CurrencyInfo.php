@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Currency\Data;
+namespace Flex\Intl\Currency\Data;
 
 use Packman\Attributes\Api;
 

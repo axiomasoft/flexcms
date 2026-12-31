@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "tenant/laravel",
+    "package": "axiomasoft/tenant-laravel",
     "symbols": {
         "Tenant\\Laravel\\Codec\\JsonContextCodec": {
             "kind": "class",

@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Media;
 
-use CoreX\Access\Contracts\AccessChecker;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\Enums\PrincipalType;
-use CoreX\Context\ExecutionContext;
-use CoreX\Media\Data\AssetUpload;
-use CoreX\Media\Enums\AssetVisibility;
-use CoreX\Media\Security\SvgSanitizer;
-use FlexCMS\Media\Delivery\MediaController;
-use FlexCMS\Media\Delivery\MediaSiteContextResolver;
-use FlexCMS\Media\Delivery\MediaUrlBuilder;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Dam\Data\AssetUpload;
+use Flex\Dam\Enums\AssetVisibility;
+use Flex\Dam\Security\SvgSanitizer;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\Enums\PrincipalType;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Media\Delivery\MediaController;
+use Flex\Media\Delivery\MediaSiteContextResolver;
+use Flex\Media\Delivery\MediaUrlBuilder;
 use Illuminate\Http\Request;
 
 require_once __DIR__.'/MediaTestCase.php';

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Errors\Enums;
+namespace Flex\CustomFields\Errors\Enums;
 
 use Packman\Attributes\Api;
 use Packman\Errors\Contracts\ErrorCode;

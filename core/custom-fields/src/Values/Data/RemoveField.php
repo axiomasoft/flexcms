@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Values\Data;
+namespace Flex\CustomFields\Values\Data;
 
-use CoreX\CustomFields\Schemas\Data\FieldId;
+use Flex\CustomFields\Schemas\Data\FieldId;
 use Packman\Attributes\Api;
 
 #[Api(since: '2.0.0')]

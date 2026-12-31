@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Schemas\Internal;
+namespace Flex\CustomFields\Schemas\Internal;
 
 use Closure;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
 use Illuminate\Database\Connection;
 use Packman\Attributes\Internal;
 use stdClass;

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Schemas\Data;
+namespace Flex\CustomFields\Schemas\Data;
 
-use CoreX\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Data\EntityHandle;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Runtime\Internal;
+namespace Flex\Notifications\Runtime\Internal;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Foundation\Laravel\ReferenceWrites;
-use CoreX\Notifications\Inbox\Data\NotificationContext;
-use CoreX\Notifications\Inbox\Exceptions\NotificationOperationConflict;
-use CoreX\Notifications\Preferences\Contracts\PreferenceRepository;
-use CoreX\Notifications\Preferences\Data\NotificationPreference;
-use CoreX\Notifications\Preferences\Data\PreferenceInput;
-use CoreX\Settings\Contracts\SettingsRepository;
-use CoreX\Settings\Data\SettingsScope;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Foundation\Settings\Contracts\SettingsRepository;
+use Flex\Foundation\Settings\Data\SettingsScope;
+use Flex\Notifications\Inbox\Data\NotificationContext;
+use Flex\Notifications\Inbox\Exceptions\NotificationOperationConflict;
+use Flex\Notifications\Preferences\Contracts\PreferenceRepository;
+use Flex\Notifications\Preferences\Data\NotificationPreference;
+use Flex\Notifications\Preferences\Data\PreferenceInput;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Internal;
 
@@ -49,7 +49,7 @@ final readonly class SettingsPreferenceRepository implements PreferenceRepositor
         $recipient = $this->recipient($scope);
 
         return $this->connection->transaction(function () use ($scope, $recipient, $input): NotificationPreference {
-            ReferenceWrites::enlist(connection: $this->connection, scope: $scope, producer: 'corex/notifications', kind: 'preference', witness: ['recipient' => $recipient, 'preference' => $input]);
+            ReferenceWrites::enlist(connection: $this->connection, scope: $scope, producer: 'flexcms/notifications', kind: 'preference', witness: ['recipient' => $recipient, 'preference' => $input]);
             $this->current->assert(scope: $scope, connection: $this->connection);
             $this->connection->table('ntf_recipient_state')->insertOrIgnore($recipient + ['preference_revision' => '1']);
             $state = $this->connection->table('ntf_recipient_state')->where($recipient)->lockForUpdate()->firstOrFail();

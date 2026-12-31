@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Publisher;
 
-use FlexCMS\Trust\Verify\CanonicalJson;
+use Flex\Trust\Verify\CanonicalJson;
 use RuntimeException;
 use ZipArchive;
 

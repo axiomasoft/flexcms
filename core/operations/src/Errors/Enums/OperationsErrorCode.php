@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Errors\Enums;
+namespace Flex\Operations\Errors\Enums;
 
 use Packman\Attributes\Api;
 use Packman\Errors\Contracts\ErrorCode;
@@ -15,6 +15,7 @@ enum OperationsErrorCode: string implements ErrorCode
     case AuthenticationRequired = 'operations.authentication_required';
     case BudgetRateLimited = 'operations.budget_rate_limited';
     case BudgetStoreUnavailable = 'operations.budget_store_unavailable';
+    case BusInTransaction = 'bus_in_transaction';
     case BulkNotReady = 'operations.bulk_not_ready';
     case BulkReconciliationRequired = 'operations.bulk_reconciliation_required';
     case BulkResultExpired = 'operations.bulk_result_expired';
@@ -44,6 +45,7 @@ enum OperationsErrorCode: string implements ErrorCode
     case RequestRejected = 'operations.request_rejected';
     case ResourceNotFound = 'operations.resource_not_found';
     case ScopeRequired = 'operations.scope_required';
+    case TopologyRouteUnavailable = 'topology_route_unavailable';
     case UnknownMessageContract = 'operations.unknown_message_contract';
     case ValidationFailed = 'operations.validation_failed';
 

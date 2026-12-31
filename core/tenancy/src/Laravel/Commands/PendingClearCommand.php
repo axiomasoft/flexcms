@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Laravel\Commands;
+namespace Flex\Tenancy\Laravel\Commands;
 
-use CoreX\Tenancy\Account\Internal\PendingPool;
+use Flex\Tenancy\Account\Internal\PendingPool;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Date;
 use InvalidArgumentException;

@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Contracts;
+namespace Flex\Publication\Contracts;
 
 use DateTimeImmutable;
-use FlexCMS\Publication\Data\ExpectedHead;
-use FlexCMS\Publication\Data\Manifest;
-use FlexCMS\Publication\Data\PublishedGrantKey;
-use FlexCMS\Publication\Data\ReleaseRef;
-use FlexCMS\Publication\Data\RouteMap;
+use Flex\Publication\Data\ExpectedHead;
+use Flex\Publication\Data\Manifest;
+use Flex\Publication\Data\PublishedGrantKey;
+use Flex\Publication\Data\ReleaseRef;
+use Flex\Publication\Data\RouteMap;
 use Illuminate\Database\ConnectionInterface;
 
 /**

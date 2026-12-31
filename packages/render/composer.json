@@ -7,22 +7,25 @@
         "php": ">=8.5 <8.7",
         "illuminate/support": "^13.0",
         "illuminate/view": "^13.0",
-        "packman/core": "^0.1",
-        "packman/modules": "^0.1"
+        "axiomasoft/packman": "^0.1",
+        "axiomasoft/packman-modules": "^0.1"
     },
     "autoload": {
         "psr-4": {
-            "FlexCMS\\Render\\": "src/"
+            "Flex\\Render\\": "src/"
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "FlexCMS\\Render\\RenderServiceProvider"
+                "Flex\\Render\\RenderServiceProvider"
             ]
         },
         "packman": {
-            "module": "FlexCMS\\Render\\RenderModule"
+            "module": "Flex\\Render\\RenderModule"
+        },
+        "flexcms": {
+            "layer": "cms"
         }
     },
     "minimum-stability": "dev",

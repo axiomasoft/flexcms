@@ -1,9 +1,9 @@
 {
     "schema": "packman-error-codes/1",
-    "package": "chatom/webhooks",
+    "package": "axiomasoft/chatom-webhooks",
     "codes": [
         {
-            "package": "chatom/webhooks",
+            "package": "axiomasoft/chatom-webhooks",
             "enum": "Chatom\\Webhooks\\Enums\\WebhooksErrorCode",
             "case": "UnknownEndpoint",
             "code": "webhooks.unknown_endpoint",

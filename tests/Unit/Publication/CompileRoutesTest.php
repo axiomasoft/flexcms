@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Publication;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
 use DateTimeImmutable;
-use FlexCMS\Content\Documents\DocumentKey;
-use FlexCMS\Content\Documents\NodeKind;
-use FlexCMS\Content\Documents\PageBody;
-use FlexCMS\Content\Documents\Revision;
-use FlexCMS\Content\Documents\RevisionKey;
-use FlexCMS\Publication\Data\RouteContribution;
-use FlexCMS\Publication\Data\RouteContributions;
-use FlexCMS\Publication\Data\RouteEntry;
-use FlexCMS\Publication\Data\RouteMap;
-use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Routes\CompileRoutes;
+use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\NodeKind;
+use Flex\Content\Documents\PageBody;
+use Flex\Content\Documents\Revision;
+use Flex\Content\Documents\RevisionKey;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Publication\Data\RouteContribution;
+use Flex\Publication\Data\RouteContributions;
+use Flex\Publication\Data\RouteEntry;
+use Flex\Publication\Data\RouteMap;
+use Flex\Publication\Exceptions\PublicationException;
+use Flex\Publication\Routes\CompileRoutes;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Tenant\Enums\IsolationMode;
@@ -37,6 +37,7 @@ final class CompileRoutesTest extends TestCase
             locale: 'ru',
             channel: 'web',
             restoreEpoch: str_repeat('a', 64),
+            appId: '01950000-0000-7000-8000-000000000002',
         );
     }
 

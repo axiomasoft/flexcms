@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Render\Compiler;
+namespace Flex\Render\Compiler;
 
 use DomainException;
-use FlexCMS\Render\BlockCompilePolicy;
-use FlexCMS\Render\Data\BlockPackageSource;
-use FlexCMS\Render\Data\BlockSpec;
-use FlexCMS\Render\Data\ReleaseInputs;
-use FlexCMS\Render\Internal\PathGuard;
-use FlexCMS\Render\Internal\TemplateGuard;
+use Flex\Render\BlockCompilePolicy;
+use Flex\Render\Data\BlockPackageSource;
+use Flex\Render\Data\BlockSpec;
+use Flex\Render\Data\ReleaseInputs;
+use Flex\Render\Internal\PathGuard;
+use Flex\Render\Internal\TemplateGuard;
 
 /**
  * Validates block Definition.php schemas, slots, variants, capabilities,

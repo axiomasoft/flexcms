@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Adapters;
+namespace Flex\Publication\Adapters;
 
-use FlexCMS\Extensions\Contracts\PublicationHeadReader;
-use FlexCMS\Publication\Contracts\GenerationRepository;
+use Flex\Extensions\Contracts\PublicationHeadReader;
+use Flex\Publication\Contracts\GenerationRepository;
 
 /**
  * Bridges Publication's GenerationRepository to Extensions' PublicationHeadReader port.

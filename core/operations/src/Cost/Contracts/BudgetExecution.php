@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Cost\Contracts;
+namespace Flex\Operations\Cost\Contracts;
 
 use Closure;
-use CoreX\Operations\Cost\Data\BudgetAttempt;
-use CoreX\Operations\Cost\Data\BudgetInvocationResult;
-use CoreX\Operations\Cost\Data\BudgetReceipt;
-use CoreX\Operations\Invocation\Data\OperationInvocation;
-use CoreX\Operations\Invocation\Data\OperationResult;
+use Flex\Operations\Cost\Data\BudgetAttempt;
+use Flex\Operations\Cost\Data\BudgetInvocationResult;
+use Flex\Operations\Cost\Data\BudgetReceipt;
+use Flex\Operations\Invocation\Data\OperationInvocation;
+use Flex\Operations\Invocation\Data\OperationResult;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

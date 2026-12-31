@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Pagination\Data;
+namespace Flex\Operations\Pagination\Data;
 
 use InvalidArgumentException;
 use Packman\Attributes\Api;

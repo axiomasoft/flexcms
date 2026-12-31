@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Contracts;
+namespace Flex\Publication\Contracts;
 
-use FlexCMS\Publication\Data\Manifest;
+use Flex\Publication\Data\Manifest;
 
 /**
  * Extension port allowing optional products/modules (e.g. Store catalog, Docs, Blog)

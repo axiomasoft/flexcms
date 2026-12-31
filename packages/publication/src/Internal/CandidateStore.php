@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Internal;
+namespace Flex\Publication\Internal;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use FlexCMS\Publication\Contracts\CatalogRouteAdapter;
-use FlexCMS\Publication\Data\ReleaseCandidate;
+use Flex\Publication\Contracts\CatalogRouteAdapter;
+use Flex\Publication\Data\ReleaseCandidate;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Support\Facades\Cache;

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesWidget;
-use CoreX\Panels\Widgets\SafeWidgetBoundary;
+use Flex\Panels\Widgets\SafeWidgetBoundary;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\View\Factory as ViewFactoryContract;
 use Illuminate\Contracts\View\View;

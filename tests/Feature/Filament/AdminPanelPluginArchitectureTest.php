@@ -10,47 +10,45 @@ use AzGuard\Filament\AzGuardPlugin;
 use AzGuard\Filament\Concerns\AuthorizesPage;
 use AzGuard\Filament\Concerns\AuthorizesResource;
 use AzGuard\Filament\Concerns\AuthorizesWidget;
-use CoreX\Panels\Clusters\DeveloperCluster;
-use CoreX\Panels\Clusters\SettingsCluster;
-use CoreX\Panels\Data\PanelContribution;
-use CoreX\Panels\Enums\AdminNavGroup;
-use CoreX\Panels\Pages\FlexDashboard;
-use CoreX\Panels\Pages\SettingsOverviewPage;
-use CoreX\Panels\Registry\PanelContributionRegistry;
 use Filament\Navigation\NavigationGroup;
 use Filament\Pages\Page;
 use Filament\Panel;
 use Filament\Resources\Resource;
-use FlexChat\Filament\ChatPanelContribution;
-use FlexChat\Filament\ChatSpaceResource;
-use FlexCMS\Content\Filament\BlueprintsPage;
-use FlexCMS\Content\Filament\ContentPanelContribution;
-use FlexCMS\Content\Filament\MenusPage;
-use FlexCMS\Content\Filament\PageEditorPage;
-use FlexCMS\Content\Filament\PageResource;
-use FlexCMS\Content\Filament\PagesPage;
-use FlexCMS\Content\Filament\SectionsPage;
-use FlexCMS\Extensions\Filament\ExtensionResource;
-use FlexCMS\Extensions\Filament\ExtensionsPage;
-use FlexCMS\Extensions\Filament\ExtensionsPanelContribution;
-use FlexCMS\Forms\Filament\FormResource;
-use FlexCMS\Forms\Filament\FormsPanelContribution;
-use FlexCMS\Forms\Filament\SubmissionResource;
-use FlexCMS\Media\Filament\MediaLibraryPage;
-use FlexCMS\Media\Filament\MediaPanelContribution;
-use FlexCMS\Publication\Filament\Clusters\PublicationCluster;
-use FlexCMS\Publication\Filament\PublicationPage;
-use FlexCMS\Publication\Filament\PublicationPanelContribution;
-use FlexCMS\Publication\Filament\RedirectResource;
-use FlexCMS\Publication\Filament\RedirectsPage;
-use FlexCMS\Site\Filament\SitePanelContribution;
-use FlexCMS\System\Filament\DoctorPage;
-use FlexCMS\System\Filament\RecoveryPage;
-use FlexCMS\System\Filament\SystemPanelContribution;
-use FlexCMS\System\Filament\UpdatesPage;
-use FlexStore\Core\Filament\CatalogResource;
-use FlexStore\Core\Filament\OrderResource;
-use FlexStore\Core\Filament\StoreCorePanelContribution;
+use Flex\Chat\Filament\ChatPanelContribution;
+use Flex\Chat\Filament\ChatSpaceResource;
+use Flex\Content\Filament\BlueprintsPage;
+use Flex\Content\Filament\ContentPanelContribution;
+use Flex\Content\Filament\MenusPage;
+use Flex\Content\Filament\PageEditorPage;
+use Flex\Content\Filament\PageResource;
+use Flex\Content\Filament\PagesPage;
+use Flex\Content\Filament\SectionsPage;
+use Flex\Extensions\Filament\ExtensionResource;
+use Flex\Extensions\Filament\ExtensionsPage;
+use Flex\Extensions\Filament\ExtensionsPanelContribution;
+use Flex\Forms\Filament\FormResource;
+use Flex\Forms\Filament\FormsPanelContribution;
+use Flex\Forms\Filament\SubmissionResource;
+use Flex\Media\Filament\MediaLibraryPage;
+use Flex\Media\Filament\MediaPanelContribution;
+use Flex\Panels\Clusters\DeveloperCluster;
+use Flex\Panels\Clusters\SettingsCluster;
+use Flex\Panels\Data\NavGroupContribution;
+use Flex\Panels\Data\PanelContribution;
+use Flex\Panels\Pages\FlexDashboard;
+use Flex\Panels\Pages\SettingsOverviewPage;
+use Flex\Panels\Registries\NavigationRegistry;
+use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Publication\Filament\Clusters\PublicationCluster;
+use Flex\Publication\Filament\PublicationPage;
+use Flex\Publication\Filament\PublicationPanelContribution;
+use Flex\Publication\Filament\RedirectResource;
+use Flex\Publication\Filament\RedirectsPage;
+use Flex\Site\Filament\SitePanelContribution;
+use Flex\System\Filament\DoctorPage;
+use Flex\System\Filament\RecoveryPage;
+use Flex\System\Filament\SystemPanelContribution;
+use Flex\System\Filament\UpdatesPage;
 use Illuminate\Config\Repository;
 use Illuminate\Container\Container;
 use Illuminate\Filesystem\Filesystem;
@@ -129,7 +127,6 @@ final class AdminPanelPluginArchitectureTest extends TestCase
         $registry->register(ExtensionsPanelContribution::contribution());
         $registry->register(SystemPanelContribution::contribution());
         $registry->register(FormsPanelContribution::contribution());
-        $registry->register(StoreCorePanelContribution::contribution());
         $registry->register(ChatPanelContribution::contribution());
 
         $activeIds = array_map(static fn (PanelContribution $c): string => $c->moduleId, $registry->activeContributions());
@@ -142,11 +139,10 @@ final class AdminPanelPluginArchitectureTest extends TestCase
             'flexcms/system',
         ], $activeIds);
 
-        $registry->enableFeature('forms')->enableFeature('store')->enableFeature('chat');
+        $registry->enableFeature('forms')->enableFeature('chat');
         $fullIds = array_map(static fn (PanelContribution $c): string => $c->moduleId, $registry->activeContributions());
         self::assertContains('flexcms/forms', $fullIds);
-        self::assertContains('flexstore/store-core', $fullIds);
-        self::assertContains('flexchat/chat', $fullIds);
+        self::assertContains('flexcms/chat', $fullIds);
     }
 
     public function test_every_surface_uses_azguard_concerns_and_keeps_methods(): void
@@ -187,8 +183,6 @@ final class AdminPanelPluginArchitectureTest extends TestCase
             FormResource::class,
             SubmissionResource::class,
             ExtensionResource::class,
-            CatalogResource::class,
-            OrderResource::class,
             ChatSpaceResource::class,
         ];
 
@@ -198,6 +192,8 @@ final class AdminPanelPluginArchitectureTest extends TestCase
         }
 
         self::assertArrayHasKey(AuthorizesWidget::class, class_uses_recursive(SiteOverviewWidget::class));
+        self::assertSame(NavigationRegistry::GROUP_SYSTEM, ExtensionResource::getNavigationGroup());
+        self::assertSame(NavigationRegistry::GROUP_SYSTEM, ExtensionsPage::getNavigationGroup());
     }
 
     public function test_admin_panel_provider_enables_both_packman_and_azguard_enforce_true(): void
@@ -228,9 +224,22 @@ final class AdminPanelPluginArchitectureTest extends TestCase
         self::assertInstanceOf(AzGuardPlugin::class, $azguard);
         self::assertSame('admin', $azguard->getGuardPanel());
         self::assertTrue($azguard->isEnforced());
+        self::assertSame(NavigationRegistry::GROUP_ACCESS, $azguard->getNavigationGroup());
         foreach (['roles', 'role_grants', 'permission_grants', 'permissions', 'panels', 'doctor'] as $editor) {
             self::assertTrue($azguard->hasEditor($editor), "Expected AzGuard editor '{$editor}' to be enabled.");
         }
+
+        $registeredGroups = $panel->getNavigationGroups();
+        self::assertSame(
+            [
+                NavigationRegistry::GROUP_CONTENT,
+                NavigationRegistry::GROUP_STORE,
+                NavigationRegistry::GROUP_COMMUNICATIONS,
+                NavigationRegistry::GROUP_ACCESS,
+                NavigationRegistry::GROUP_SYSTEM,
+            ],
+            array_keys($registeredGroups),
+        );
 
         $groups = array_map(
             static function (NavigationGroup|string $group): string {
@@ -242,10 +251,10 @@ final class AdminPanelPluginArchitectureTest extends TestCase
 
                 return $group;
             },
-            $panel->getNavigationGroups(),
+            array_values($registeredGroups),
         );
         self::assertSame(
-            array_map(static fn (AdminNavGroup $g): string => $g->getLabel(), AdminNavGroup::cases()),
+            ['Content', 'Store', 'Communications', 'Access', 'System'],
             $groups,
         );
 
@@ -255,5 +264,47 @@ final class AdminPanelPluginArchitectureTest extends TestCase
         self::assertContains(SettingsCluster::class, $panel->getClusters());
         self::assertContains(DeveloperCluster::class, $panel->getClusters());
         self::assertContains(PublicationCluster::class, $panel->getClusters());
+    }
+
+    public function test_internal_panel_nav_group_does_not_leak_into_admin_panel(): void
+    {
+        $navigation = NavigationRegistry::withCoreGroups();
+        $registry = new PanelContributionRegistry(navigation: $navigation);
+        $registry->register(new PanelContribution(
+            moduleId: 'flexcms/internal-only',
+            panels: ['internal'],
+            navGroups: [new NavGroupContribution(
+                id: 'internal-ops',
+                labelKey: 'internal::nav.ops',
+                fallbackLabel: 'Internal Ops',
+                after: NavigationRegistry::GROUP_CONTENT,
+            )],
+        ));
+        $registry->register(new PanelContribution(
+            moduleId: 'flexcms/admin-extra',
+            panels: ['admin'],
+            navGroups: [new NavGroupContribution(
+                id: 'admin-extra',
+                labelKey: 'admin::nav.extra',
+                fallbackLabel: 'Admin Extra',
+                after: NavigationRegistry::GROUP_CONTENT,
+            )],
+        ));
+
+        $this->app()->instance(NavigationRegistry::class, $navigation);
+        $this->app()->instance(PanelContributionRegistry::class, $registry);
+
+        $adminGroups = AdminPanelProvider::navigationGroups('admin');
+        self::assertArrayHasKey('admin-extra', $adminGroups);
+        self::assertArrayNotHasKey('internal-ops', $adminGroups);
+
+        $panel = AdminPanelProvider::configurePanel(Panel::make()->id('admin')->path('admin'));
+        $configuredGroups = $panel->getNavigationGroups();
+        self::assertArrayHasKey('admin-extra', $configuredGroups);
+        self::assertArrayNotHasKey('internal-ops', $configuredGroups);
+
+        $internalGroups = AdminPanelProvider::navigationGroups('internal');
+        self::assertArrayHasKey('internal-ops', $internalGroups);
+        self::assertArrayNotHasKey('admin-extra', $internalGroups);
     }
 }

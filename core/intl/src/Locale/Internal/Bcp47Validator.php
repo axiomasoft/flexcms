@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Locale\Internal;
+namespace Flex\Intl\Locale\Internal;
 
-use CoreX\Intl\Locale\Contracts\LocaleValidation;
-use CoreX\Intl\Locale\Exceptions\InvalidLocaleException;
+use Flex\Intl\Locale\Contracts\LocaleValidation;
+use Flex\Intl\Locale\Exceptions\InvalidLocaleException;
 use Locale;
 use Packman\Attributes\Internal;
 

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Internal;
+namespace Flex\Webhooks\Internal;
 
-use CoreX\Webhooks\Contracts\WebhookHttpTransport;
-use CoreX\Webhooks\Data\ValidatedWebhookRequest;
-use CoreX\Webhooks\Data\WebhookHttpResult;
-use CoreX\Webhooks\Enums\WebhookFailureReason;
+use Flex\Webhooks\Contracts\WebhookHttpTransport;
+use Flex\Webhooks\Data\ValidatedWebhookRequest;
+use Flex\Webhooks\Data\WebhookHttpResult;
+use Flex\Webhooks\Enums\WebhookFailureReason;
 use Packman\Attributes\Internal;
 use Throwable;
 

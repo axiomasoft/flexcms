@@ -7,13 +7,6 @@ namespace App\Providers\Filament;
 use App\Filament\Widgets\SiteOverviewWidget;
 use AzGuard\Filament\AzGuardPlugin;
 use AzGuard\Filament\FilamentDefinitions;
-use CoreX\Panels\Enums\AdminNavGroup;
-use CoreX\Panels\Http\Middleware\UsePanelSessionCookie;
-use CoreX\Panels\Pages\FlexDashboard;
-use CoreX\Panels\Pages\SettingsOverviewPage;
-use CoreX\Panels\Registry\PanelContributionRegistry;
-use CoreX\Panels\Search\FlexGlobalSearchProvider;
-use CoreX\Panels\Support\ThemeplyOklchPalette;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -21,7 +14,16 @@ use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
-use FlexCMS\Site\Models\StaffUser;
+use Flex\AdminKit\AdminKitServiceProvider;
+use Flex\AdminKit\Http\Middleware\ApplySitePanelColors;
+use Flex\Identity\Models\StaffUser;
+use Flex\Panels\Http\Middleware\UsePanelSessionCookie;
+use Flex\Panels\Pages\FlexDashboard;
+use Flex\Panels\Pages\SettingsOverviewPage;
+use Flex\Panels\Registries\NavigationRegistry;
+use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Panels\Search\FlexGlobalSearchProvider;
+use Flex\Panels\Support\ThemeplyOklchPalette;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -32,6 +34,15 @@ use Packman\Filament\PackmanFilamentPlugin;
 
 final class AdminPanelProvider extends PanelProvider
 {
+    public function register(): void
+    {
+        parent::register();
+
+        if (class_exists(AdminKitServiceProvider::class)) {
+            $this->app->register(AdminKitServiceProvider::class);
+        }
+    }
+
     public function panel(Panel $panel): Panel
     {
         return self::configurePanel(
@@ -71,10 +82,9 @@ final class AdminPanelProvider extends PanelProvider
             ->globalSearch(FlexGlobalSearchProvider::class)
             ->databaseNotifications()
             ->login()
-            ->navigationGroups(self::navigationGroups())
             ->discoverClusters(
                 in: dirname(__DIR__, 3).'/core/panels/src/Clusters',
-                for: 'CoreX\\Panels\\Clusters',
+                for: 'Flex\\Panels\\Clusters',
             )
             ->pages([
                 FlexDashboard::class,
@@ -85,6 +95,7 @@ final class AdminPanelProvider extends PanelProvider
             ])
             ->middleware([
                 UsePanelSessionCookie::class,
+                ApplySitePanelColors::class,
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
@@ -103,6 +114,8 @@ final class AdminPanelProvider extends PanelProvider
             app(PanelContributionRegistry::class)->applyToPanel($panel);
         }
 
+        $panel->navigationGroups(self::navigationGroups($panel->getId()));
+
         $panel->plugins([
             PackmanFilamentPlugin::make()
                 ->guardPanel('admin')
@@ -111,7 +124,7 @@ final class AdminPanelProvider extends PanelProvider
                 ->guardPanel('admin')
                 ->enforce(true)
                 ->definitions(FilamentDefinitions::Resources)
-                ->navigationGroup(AdminNavGroup::Access)
+                ->navigationGroup(NavigationRegistry::GROUP_ACCESS)
                 ->resources(
                     roles: true,
                     roleGrants: true,
@@ -125,9 +138,24 @@ final class AdminPanelProvider extends PanelProvider
         return $panel;
     }
 
-    /** @return list<NavigationGroup> */
-    public static function navigationGroups(): array
+    /** @return array<string, NavigationGroup> */
+    public static function navigationGroups(?string $panelId = null): array
     {
-        return AdminNavGroup::navigationGroups();
+        $targetPanel = $panelId ?? 'admin';
+        $registry = NavigationRegistry::withCoreGroups();
+
+        if (function_exists('app') && app()->bound(NavigationRegistry::class)) {
+            foreach (app(NavigationRegistry::class)->groups($targetPanel) as $group) {
+                $registry->registerGroup($group);
+            }
+        }
+
+        if (function_exists('app') && app()->bound(PanelContributionRegistry::class)) {
+            foreach (app(PanelContributionRegistry::class)->navigationForPanel($targetPanel)->groups() as $group) {
+                $registry->registerGroup($group);
+            }
+        }
+
+        return $registry->filamentNavigationGroups();
     }
 }

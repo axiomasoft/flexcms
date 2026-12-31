@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Adapters;
+namespace Flex\Publication\Adapters;
 
-use FlexCMS\Publication\Contracts\ExtensionGate;
-use FlexCMS\Publication\Internal\ScopeContext;
+use Flex\Publication\Contracts\ExtensionGate;
+use Flex\Publication\Internal\ScopeContext;
 
 final class ExtensionDisplay implements ExtensionGate
 {

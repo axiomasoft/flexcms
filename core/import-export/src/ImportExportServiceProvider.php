@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\ImportExport;
+namespace Flex\ImportExport;
 
-use CoreX\ImportExport\Internal\ImportExportBindings;
-use CoreX\ImportExport\Internal\ImportExportOptions;
-use CoreX\ImportExport\Internal\ImportExportSchemaSets;
+use Flex\ImportExport\Internal\ImportExportBindings;
+use Flex\ImportExport\Internal\ImportExportOptions;
+use Flex\ImportExport\Internal\ImportExportSchemaSets;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;

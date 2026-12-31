@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Adapters;
+namespace Flex\Publication\Adapters;
 
 use Closure;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
-use FlexCMS\Content\Blueprints\Snapshots\CollectionKey;
-use FlexCMS\Content\Blueprints\Snapshots\ExpectedSourceDigest;
-use FlexCMS\Content\Blueprints\Snapshots\RecordSnapshot;
-use FlexCMS\Content\Blueprints\Snapshots\SnapshotCheck;
-use FlexCMS\Publication\Contracts\SnapshotVerifier;
-use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Internal\ScopeContext;
-use FlexCMS\Publication\Support\SnapshotNormalizer;
+use Flex\Content\Blueprints\Snapshots\CollectionKey;
+use Flex\Content\Blueprints\Snapshots\ExpectedSourceDigest;
+use Flex\Content\Blueprints\Snapshots\RecordSnapshot;
+use Flex\Content\Blueprints\Snapshots\SnapshotCheck;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Publication\Contracts\SnapshotVerifier;
+use Flex\Publication\Exceptions\PublicationException;
+use Flex\Publication\Internal\ScopeContext;
+use Flex\Publication\Support\SnapshotNormalizer;
 
 final readonly class StudioPoints implements SnapshotVerifier
 {

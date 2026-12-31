@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Publication;
 
-use FlexCMS\Content\Documents\NodeKind;
-use FlexCMS\Publication\Data\PageRequest;
-use FlexCMS\Publication\Data\ReleaseRef;
-use FlexCMS\Publication\Internal\ReleaseRows;
-use FlexCMS\Publication\Queries\ResolvePage;
+use Flex\Content\Documents\NodeKind;
+use Flex\Publication\Data\PageRequest;
+use Flex\Publication\Data\ReleaseRef;
+use Flex\Publication\Internal\ReleaseRows;
+use Flex\Publication\Queries\ResolvePage;
 
 final class LostOutboxOriginFreshTest extends PublicationTestCase
 {

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Integration\Intl\Internal;
+namespace Flex\Search\Integration\Intl\Internal;
 
 use Packman\Attributes\Internal;
 

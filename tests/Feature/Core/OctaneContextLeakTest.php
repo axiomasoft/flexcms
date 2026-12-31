@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Core;
 
-use CoreX\Context\ContextCacheKey;
-use CoreX\Context\ContextStateHolder;
-use CoreX\Context\Exceptions\StaleEpochJobException;
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ExecutionContextRunner;
-use CoreX\Context\ScopeDimension;
-use CoreX\Context\UnboundContext;
+use Flex\Foundation\Context\ContextCacheKey;
+use Flex\Foundation\Context\ContextStateHolder;
+use Flex\Foundation\Context\Exceptions\StaleEpochJobException;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ExecutionContextRunner;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Foundation\Context\UnboundContext;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Foundation\Application;
@@ -43,6 +43,7 @@ final class OctaneContextLeakTest extends TestCase
             locale: 'ru',
             channel: 'web',
             restoreEpoch: $epoch,
+            appId: '01950000-0000-7000-8000-000000000002',
         );
         $ctxB = new ExecutionContext(
             installationId: '01950000-0000-7000-8000-000000000001',
@@ -52,6 +53,7 @@ final class OctaneContextLeakTest extends TestCase
             locale: 'en',
             channel: 'admin_ui',
             restoreEpoch: $epoch,
+            appId: '01950000-0000-7000-8000-000000000002',
         );
 
         $purpose = new Purpose('test:http');
@@ -117,6 +119,7 @@ final class OctaneContextLeakTest extends TestCase
             locale: $s['locale'],
             channel: $s['channel'],
             restoreEpoch: $s['restoreEpoch'],
+            appId: '01950000-0000-7000-8000-000000000002',
         );
 
         self::assertSame($s['expectedCacheKey'], ContextCacheKey::for($ctx, 'page:delivery'));

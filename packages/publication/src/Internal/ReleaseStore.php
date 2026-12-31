@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Internal;
+namespace Flex\Publication\Internal;
 
-use FlexCMS\Publication\Cache\PersistentReleaseStore;
-use FlexCMS\Render\Data\BlockRegistry;
+use Flex\Publication\Cache\PersistentReleaseStore;
+use Flex\Render\Data\BlockRegistry;
 
 /**
  * Retains compiled BlockRegistry bundles keyed by releaseId so active generations

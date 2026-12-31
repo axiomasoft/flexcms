@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Editing;
+namespace Flex\Content\Editing;
 
 /**
  * Request DTO for clean-slate v2 Editing\SealRevision.

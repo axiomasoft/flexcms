@@ -1,10 +1,10 @@
 {
     "schema": "packman-error-codes/1",
-    "package": "corex/notifications",
+    "package": "flexcms/notifications",
     "codes": [
         {
-            "package": "corex/notifications",
-            "enum": "CoreX\\Notifications\\Errors\\Enums\\NotificationsErrorCode",
+            "package": "flexcms/notifications",
+            "enum": "Flex\\Notifications\\Errors\\Enums\\NotificationsErrorCode",
             "case": "NotificationAccessDenied",
             "code": "notifications.notification_access_denied",
             "type": "urn:packman:problem:notifications.notification_access_denied",
@@ -14,8 +14,8 @@
             "category": "authorization"
         },
         {
-            "package": "corex/notifications",
-            "enum": "CoreX\\Notifications\\Errors\\Enums\\NotificationsErrorCode",
+            "package": "flexcms/notifications",
+            "enum": "Flex\\Notifications\\Errors\\Enums\\NotificationsErrorCode",
             "case": "NotificationOperationConflict",
             "code": "notifications.notification_operation_conflict",
             "type": "urn:packman:problem:notifications.notification_operation_conflict",

@@ -2,25 +2,25 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Internal;
+namespace Flex\Webhooks\Internal;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Invocation\Contracts\OperationHandler;
-use CoreX\Invocation\Contracts\RequestContext;
-use CoreX\Operations\Definition\Data\Operation;
-use CoreX\Operations\Definition\Enums\OperationMode;
-use CoreX\Operations\Errors\Enums\OperationsErrorCode;
-use CoreX\Operations\Errors\Exceptions\ApiError;
-use CoreX\Operations\Idempotency\Enums\IdempotencyRequirement;
-use CoreX\Operations\Pagination\Contracts\CursorCodec;
-use CoreX\Operations\Pagination\Contracts\OrderingRegistry;
-use CoreX\Operations\Pagination\Laravel\CursorPageBuilder;
-use CoreX\Operations\Pagination\Laravel\OrderingFactory;
-use CoreX\Operations\Validation\Laravel\JsonCanonical;
 use DateTimeImmutable;
 use DateTimeInterface;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Invocation\Contracts\OperationHandler;
+use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Operations\Definition\Data\Operation;
+use Flex\Operations\Definition\Enums\OperationMode;
+use Flex\Operations\Errors\Enums\OperationsErrorCode;
+use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Operations\Idempotency\Enums\IdempotencyRequirement;
+use Flex\Operations\Pagination\Contracts\CursorCodec;
+use Flex\Operations\Pagination\Contracts\OrderingRegistry;
+use Flex\Operations\Pagination\Laravel\CursorPageBuilder;
+use Flex\Operations\Pagination\Laravel\OrderingFactory;
+use Flex\Operations\Validation\Laravel\JsonCanonical;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Query\Builder;
 use InvalidArgumentException;
@@ -172,7 +172,7 @@ final readonly class WebhookManagement
     public static function deliveryOrdering(): OrderingRegistry
     {
         return OrderingFactory::fromOperations([new Operation(
-            module: 'corex/operations',
+            module: 'flexcms/operations',
             id: 'webhook-deliveries.list',
             version: 'v2',
             method: 'GET',

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Testing;
+namespace Flex\Operations\Testing;
 
 use LogicException;
 use Packman\Attributes\Spi;

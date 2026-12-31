@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Locale\Contracts;
+namespace Flex\Intl\Locale\Contracts;
 
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

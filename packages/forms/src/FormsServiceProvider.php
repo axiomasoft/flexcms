@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Forms;
+namespace Flex\Forms;
 
-use CoreX\Messaging\Contracts\Outbox;
-use CoreX\Notifications\Inbox\Contracts\NotificationCenter;
-use CoreX\Panels\Registry\PanelContributionRegistry;
-use CoreX\Scheduling\Data\WakeupHandlerDefinition;
-use CoreX\Webhooks\Contracts\WebhookHttpTransport;
-use CoreX\Webhooks\Contracts\WebhookSigner;
-use FlexCMS\Forms\Filament\FormsPanelContribution;
-use FlexCMS\Forms\Http\ContactFormController;
-use FlexCMS\Forms\Http\SubmitFormController;
-use FlexCMS\Forms\Operations\SubmitFormOperation;
-use FlexCMS\Forms\Retention\RetentionPruner;
-use FlexCMS\Publication\PublicBlockPresenterRegistry;
+use Flex\Forms\Filament\FormsPanelContribution;
+use Flex\Forms\Http\ContactFormController;
+use Flex\Forms\Http\SubmitFormController;
+use Flex\Forms\Operations\SubmitFormOperation;
+use Flex\Forms\Retention\RetentionPruner;
+use Flex\Foundation\Scheduling\Data\WakeupHandlerDefinition;
+use Flex\Notifications\Inbox\Contracts\NotificationCenter;
+use Flex\Outbox\Contracts\EventPublisherInterface;
+use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Publication\PublicBlockPresenterRegistry;
+use Flex\Webhooks\Contracts\WebhookHttpTransport;
+use Flex\Webhooks\Contracts\WebhookSigner;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -41,7 +41,7 @@ final class FormsServiceProvider extends ServiceProvider
             webhookSigner: $app->bound(WebhookSigner::class) ? $app->make(WebhookSigner::class) : null,
             webhookTransport: $app->bound(WebhookHttpTransport::class) ? $app->make(WebhookHttpTransport::class) : null,
             clock: $app->bound(ClockInterface::class) ? $app->make(ClockInterface::class) : null,
-            outbox: $app->bound(Outbox::class) ? $app->make(Outbox::class) : null,
+            eventPublisher: $app->bound(EventPublisherInterface::class) ? $app->make(EventPublisherInterface::class) : null,
         ));
         $this->app->bind(ReceiveSubmission::class, static fn (Application $app): ReceiveSubmission => new ReceiveSubmission(
             submit: $app->make(SubmitFormOperation::class),

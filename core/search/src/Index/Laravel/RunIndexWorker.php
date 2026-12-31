@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Index\Laravel;
+namespace Flex\Search\Index\Laravel;
 
-use CoreX\Context\Contracts\DataScopeFactory;
-use CoreX\Context\Contracts\TenantContextResolver;
-use CoreX\Data\Data\EntityHandle;
-use CoreX\Search\Index\Contracts\IndexWorker;
+use Flex\Foundation\Context\Contracts\DataScopeFactory;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Search\Index\Contracts\IndexWorker;
 use Illuminate\Console\Command;
 use Packman\Attributes\Internal;
 

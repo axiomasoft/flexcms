@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content;
+namespace Flex\Content;
 
-use FlexCMS\Content\Exceptions\ContentException;
+use Flex\Content\Exceptions\ContentException;
 
 final readonly class SealRequest
 {

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Publication;
 
-use FlexCMS\Content\Documents\NodeKind;
-use FlexCMS\Publication\Data\PageRequest;
-use FlexCMS\Publication\Data\RouteContribution;
+use Flex\Content\Documents\NodeKind;
+use Flex\Publication\Data\PageRequest;
+use Flex\Publication\Data\RouteContribution;
 use Illuminate\Database\QueryException;
 
 final class RedirectDeferredTriggerTest extends PublicationTestCase

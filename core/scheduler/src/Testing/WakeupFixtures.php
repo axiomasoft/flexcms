@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Scheduler\Testing;
+namespace Flex\Scheduler\Testing;
 
-use CoreX\Scheduler\Internal\WakeupHandlerRegistry;
+use Flex\Scheduler\Internal\WakeupHandlerRegistry;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

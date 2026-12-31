@@ -2,21 +2,22 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations;
+namespace Flex\Operations;
 
-use CoreX\Operations\Bulk\Data\BulkOptions;
-use CoreX\Operations\Bulk\Internal\Commands\WorkBulkOperations;
-use CoreX\Operations\Bulk\Laravel\BulkBindingsRegistrar;
-use CoreX\Operations\Cost\Laravel\CostBindingsRegistrar;
-use CoreX\Operations\Errors\Internal\PackageProblemDefinitions;
-use CoreX\Operations\Internal\OperationsSchemaSets;
-use CoreX\Operations\Laravel\ApiSchemaBindingsRegistrar;
-use CoreX\Operations\Laravel\Commands\PruneApiOperations;
-use CoreX\Operations\Laravel\HttpRegistrar;
-use CoreX\Operations\Laravel\IdempotencyRegistrar;
-use CoreX\Operations\Laravel\OperationsBindingsRegistrar;
-use CoreX\Operations\Laravel\PaginationRegistrar;
-use CoreX\Operations\OpenApi\Internal\Commands\WriteApiSnapshots;
+use Flex\Operations\Bulk\Data\BulkOptions;
+use Flex\Operations\Bulk\Internal\Commands\WorkBulkOperations;
+use Flex\Operations\Bulk\Laravel\BulkBindingsRegistrar;
+use Flex\Operations\Cost\Laravel\CostBindingsRegistrar;
+use Flex\Operations\Errors\Internal\PackageProblemDefinitions;
+use Flex\Operations\Internal\OperationsSchemaSets;
+use Flex\Operations\Laravel\ApiSchemaBindingsRegistrar;
+use Flex\Operations\Laravel\Commands\PruneApiOperations;
+use Flex\Operations\Laravel\HttpRegistrar;
+use Flex\Operations\Laravel\IdempotencyRegistrar;
+use Flex\Operations\Laravel\OperationBusRegistrar;
+use Flex\Operations\Laravel\OperationsBindingsRegistrar;
+use Flex\Operations\Laravel\PaginationRegistrar;
+use Flex\Operations\OpenApi\Internal\Commands\WriteApiSnapshots;
 use Illuminate\Console\Events\ArtisanStarting;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\ServiceProvider;
@@ -35,6 +36,7 @@ final class OperationsServiceProvider extends ServiceProvider
     private const array REGISTRARS = [
         OperationsBindingsRegistrar::class,
         IdempotencyRegistrar::class,
+        OperationBusRegistrar::class,
         PaginationRegistrar::class,
         HttpRegistrar::class,
         ApiSchemaBindingsRegistrar::class,

@@ -1,0 +1,33 @@
+{
+    "name": "flexcms/kernel",
+    "description": "Product-neutral platform kernel providing scope descriptors, single-RTT tenant SQL transactions, migration and local port guards, declarative state machines, event/port contracts, ltree codec, and zero-float money arithmetic.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.5 <8.7",
+        "ext-hash": "*",
+        "ext-json": "*",
+        "ext-mbstring": "*",
+        "ext-pdo": "*",
+        "brick/math": "^1.0",
+        "illuminate/database": "^13.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.5 || ^12.0 || ^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Flex\\Kernel\\": "src/"
+        }
+    },
+    "extra": {
+        "flexcms": {
+            "layer": "foundation"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

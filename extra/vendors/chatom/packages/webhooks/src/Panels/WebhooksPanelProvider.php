@@ -52,7 +52,7 @@ final class WebhooksPanelProvider extends BuilderPanelProvider implements PanelP
         return new PanelDescriptor(
             version: 'panel/1',
             key: 'chatom.webhooks',
-            owningModule: 'chatom/webhooks',
+            owningModule: 'axiomasoft/chatom-webhooks',
             requiredCapability: 'webhooks',
             supportedActions: self::SUPPORTED_ACTIONS,
             label: 'Chatom Webhooks',

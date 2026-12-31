@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Account\Events;
+namespace Flex\Tenancy\Account\Events;
 
-use CoreX\Context\Data\AccountRef;
-use CoreX\Context\Data\TenantContext;
-use CoreX\Messaging\Events\DomainEvent;
+use Flex\Foundation\Context\Data\AccountRef;
+use Flex\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Messaging\Events\DomainEvent;
 use Override;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 
 /**
- * Fired by {@see CoreX\Tenancy\Provisioning\Internal\DatabaseTenantLifecycle::export()} once the
+ * Fired by {@see Flex\Tenancy\Provisioning\Internal\DatabaseTenantLifecycle::export()} once the
  * `root_account_exports` row reaches `status=ready`. Built with
  * an explicit {@see TenantContext} — see {@see AccountPurged}'s docblock
  * for why.

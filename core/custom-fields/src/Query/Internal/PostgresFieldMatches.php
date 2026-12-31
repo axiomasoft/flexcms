@@ -2,23 +2,23 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Query\Internal;
+namespace Flex\CustomFields\Query\Internal;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Contracts\WorkScopeRunner;
-use CoreX\CustomFields\Query\Contracts\FieldFilter;
-use CoreX\CustomFields\Query\Data\FilterNode;
-use CoreX\CustomFields\Query\Data\FilterPlan;
-use CoreX\CustomFields\Schemas\Contracts\FieldCatalogue;
-use CoreX\CustomFields\Schemas\Contracts\SchemaHeads;
-use CoreX\CustomFields\Types\Enums\FieldOperator;
-use CoreX\CustomFields\Values\Data\RecordSelection;
-use CoreX\Data\Contracts\DataScopeAuthorizer;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\EntityHandle;
-use CoreX\Data\Data\FieldSelection;
-use CoreX\Data\Data\RecordRef;
-use CoreX\Data\Enums\FieldUse;
+use Flex\CustomFields\Query\Contracts\FieldFilter;
+use Flex\CustomFields\Query\Data\FilterNode;
+use Flex\CustomFields\Query\Data\FilterPlan;
+use Flex\CustomFields\Schemas\Contracts\FieldCatalogue;
+use Flex\CustomFields\Schemas\Contracts\SchemaHeads;
+use Flex\CustomFields\Types\Enums\FieldOperator;
+use Flex\CustomFields\Values\Data\RecordSelection;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Contracts\WorkScopeRunner;
+use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Data\Enums\FieldUse;
 use Illuminate\Database\DatabaseManager;
 use Packman\Attributes\Internal;
 use RuntimeException;

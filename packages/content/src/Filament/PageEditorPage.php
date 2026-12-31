@@ -2,21 +2,35 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Filament;
+namespace Flex\Content\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
-use CoreX\Context\ExecutionContext;
-use CoreX\Panels\Enums\AdminNavGroup;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Flex\AdminKit\Foundation\FormSlotCoordinator;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Panels\Data\SlotContext;
+use Flex\Panels\Data\SlotContribution;
+use Flex\Panels\Data\SlotState;
+use Flex\Panels\Registries\NavigationRegistry;
+use Illuminate\Database\ConnectionInterface;
 use Livewire\Attributes\Locked;
-use UnitEnum;
 
 final class PageEditorPage extends Page
 {
     use AuthorizesPage;
+
+    public const string SLOT_REGION = 'content.document.edit';
+
+    public const string SLOT_FORM_TABS = 'content.document.form.tabs';
+
+    /** @var list<string> */
+    public const array SLOT_REGIONS = [
+        self::SLOT_REGION,
+        self::SLOT_FORM_TABS,
+    ];
 
     protected static ?string $slug = 'pages/{nodeId}/visual';
 
@@ -34,9 +48,9 @@ final class PageEditorPage extends Page
     #[Locked]
     public string $locale = 'ru';
 
-    public static function getNavigationGroup(): UnitEnum
+    public static function getNavigationGroup(): string
     {
-        return AdminNavGroup::Content;
+        return NavigationRegistry::GROUP_CONTENT;
     }
 
     public function getTitle(): string
@@ -53,6 +67,98 @@ final class PageEditorPage extends Page
         } elseif (app()->bound(ExecutionContext::class)) {
             $this->locale = app(ExecutionContext::class)->locale;
         }
+    }
+
+    /**
+     * Returns all mounted Filament slot contributions targeting this editor.
+     *
+     * @return list<SlotContribution>
+     */
+    public function mountedSlots(): array
+    {
+        if (! app()->bound(FormSlotCoordinator::class)) {
+            return [];
+        }
+
+        return app(FormSlotCoordinator::class)->slotsForRegions(self::SLOT_REGIONS);
+    }
+
+    /**
+     * Hydrates all mounted `FormSlotHandler` slots for the active page document.
+     *
+     * @param  array<string, mixed>  $hostData
+     * @return array{
+     *     contributions: list<SlotContribution>,
+     *     schemas: array<string, list<mixed>>,
+     *     states: array<string, SlotState>,
+     * }
+     */
+    public function hydrateSlots(ExecutionContext $ctx, array $hostData = []): array
+    {
+        if (! app()->bound(FormSlotCoordinator::class)) {
+            return [
+                'contributions' => [],
+                'schemas' => [],
+                'states' => [],
+            ];
+        }
+
+        $slotContext = new SlotContext(
+            slotId: self::SLOT_REGION,
+            entityType: 'content.document',
+            entityId: $this->nodeId,
+            executionContext: $ctx,
+            locale: $this->locale,
+            hostData: $hostData,
+        );
+
+        return app(FormSlotCoordinator::class)->hydrateAll(self::SLOT_REGIONS, $slotContext);
+    }
+
+    /**
+     * Persists the host draft and any dirty `Atomic` slots inside a single DB transaction.
+     *
+     * @param  array<string, mixed>  $formData
+     * @param  callable(array<string, mixed>): mixed  $persistHost
+     * @param  array<string, int>  $expectedSlotVersions
+     * @return array{hostResult: mixed, persistedSlots: list<string>, outboxSlots: list<string>}
+     */
+    public function persistDraftWithSlots(
+        ConnectionInterface $connection,
+        ExecutionContext $ctx,
+        array $formData,
+        callable $persistHost,
+        array $expectedSlotVersions = [],
+    ): array {
+        if (! app()->bound(FormSlotCoordinator::class)) {
+            unset($formData['slots']);
+
+            return [
+                'hostResult' => $persistHost($formData),
+                'persistedSlots' => [],
+                'outboxSlots' => [],
+            ];
+        }
+
+        $rawConnectionName = method_exists($connection, 'getName') ? $connection->getName() : null;
+        $slotContext = new SlotContext(
+            slotId: self::SLOT_REGION,
+            entityType: 'content.document',
+            entityId: $this->nodeId,
+            executionContext: $ctx,
+            hostConnection: is_string($rawConnectionName) ? $rawConnectionName : null,
+            locale: $this->locale,
+            hostData: $formData,
+        );
+
+        return app(FormSlotCoordinator::class)->persistTransactionally(
+            connection: $connection,
+            regions: self::SLOT_REGIONS,
+            baseContext: $slotContext,
+            formData: $formData,
+            persistHost: $persistHost,
+            expectedSlotVersions: $expectedSlotVersions,
+        );
     }
 
     /** @return list<Action> */

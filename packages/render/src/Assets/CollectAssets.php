@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Render\Assets;
+namespace Flex\Render\Assets;
 
 use DomainException;
-use FlexCMS\Render\Data\AssetList;
-use FlexCMS\Render\Data\ReleaseAssets;
-use FlexCMS\Render\Data\SelectedViews;
+use Flex\Render\Data\AssetList;
+use Flex\Render\Data\ReleaseAssets;
+use Flex\Render\Data\SelectedViews;
 
 /**
  * Collects and deduplicates ordered CSS and JS assets for a page in order of first appearance.

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Impersonation\Contracts;
+namespace Flex\Tenancy\Impersonation\Contracts;
 
-use CoreX\Tenancy\Impersonation\Data\ImpersonationAuditEvent;
+use Flex\Tenancy\Impersonation\Data\ImpersonationAuditEvent;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

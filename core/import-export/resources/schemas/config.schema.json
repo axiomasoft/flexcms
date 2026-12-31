@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "title": "corex/import-export configuration",
+    "title": "flexcms/import-export configuration",
     "type": "object",
     "properties": {
         "corex-import-export": {

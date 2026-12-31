@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Territory\Internal\Reference;
+namespace Flex\Intl\Territory\Internal\Reference;
 
-use CoreX\Intl\Territory\Data\GeographyQuery;
-use CoreX\Intl\Territory\Data\ReferenceCursor;
-use CoreX\Intl\Territory\Internal\Value;
+use Flex\Intl\Territory\Data\GeographyQuery;
+use Flex\Intl\Territory\Data\ReferenceCursor;
+use Flex\Intl\Territory\Internal\Value;
 use InvalidArgumentException;
 use JsonException;
 use Packman\Attributes\Internal;

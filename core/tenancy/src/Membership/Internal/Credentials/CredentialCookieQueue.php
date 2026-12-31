@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Membership\Internal\Credentials;
+namespace Flex\Tenancy\Membership\Internal\Credentials;
 
 use Packman\Attributes\Internal;
 

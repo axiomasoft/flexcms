@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Types\Contracts;
+namespace Flex\CustomFields\Types\Contracts;
 
-use CoreX\CustomFields\Schemas\Data\FieldDefinition;
-use CoreX\CustomFields\Types\Data\FieldValue;
+use Flex\CustomFields\Schemas\Data\FieldDefinition;
+use Flex\CustomFields\Types\Data\FieldValue;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

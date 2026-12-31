@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Query\Data;
+namespace Flex\Search\Query\Data;
 
-use CoreX\Data\Data\RecordRef;
-use CoreX\Search\Index\Data\IndexTarget;
-use CoreX\Search\Projection\Data\FieldWitnesses;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Search\Index\Data\IndexTarget;
+use Flex\Search\Projection\Data\FieldWitnesses;
 use Packman\Attributes\Api;
 
 #[Api(since: '2.0.0')]

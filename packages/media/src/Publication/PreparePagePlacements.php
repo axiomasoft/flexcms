@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Media\Publication;
+namespace Flex\Media\Publication;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Media\Contracts\AssetManager;
-use CoreX\Media\Data\AssetRecord;
-use FlexCMS\Media\Usage\PlacementRepository;
+use Flex\Dam\Contracts\AssetManager;
+use Flex\Dam\Data\AssetRecord;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Media\Usage\PlacementRepository;
 
 /**
  * Records `cms_med_placements` for image references and returns `PreparedPlacement` receipts.
- * Wired to FlexCMS\Content\Editing\PrepareImages inside the host composition root (PublicationBindings)
+ * Wired to Flex\Content\Editing\PrepareImages inside the host composition root (PublicationBindings)
  * to keep the package dependency graph strictly acyclic (content -> media).
  */
 final readonly class PreparePagePlacements

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Versioning\Data;
+namespace Flex\Operations\Versioning\Data;
 
 use DateTimeImmutable;
 use InvalidArgumentException;

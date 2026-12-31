@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace Tests\Feature\Render;
 
 use Examples\PickupDemo\Blocks\PickupPoints\Definition as PickupDefinition;
-use FlexCMS\Blocks\BlocksModule;
-use FlexCMS\Render\CompileBlocks;
-use FlexCMS\Render\Data\BlockPackageSource;
-use FlexCMS\Render\Data\BlockPresentation;
-use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Render\Data\PagePresentation;
-use FlexCMS\Render\Data\ReleaseInputs;
-use FlexCMS\Render\RenderMode;
-use FlexCMS\Render\RenderPage;
+use Flex\Blocks\BlocksModule;
+use Flex\Render\CompileBlocks;
+use Flex\Render\Data\BlockPackageSource;
+use Flex\Render\Data\BlockPresentation;
+use Flex\Render\Data\BlockRegistry;
+use Flex\Render\Data\PagePresentation;
+use Flex\Render\Data\ReleaseInputs;
+use Flex\Render\RenderMode;
+use Flex\Render\RenderPage;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 use PHPUnit\Framework\TestCase;
 use stdClass;
@@ -49,7 +49,7 @@ final class RenderZeroJsZeroScanTest extends TestCase
             baseRelease: 'j04-r1',
             profile: 'studio',
             sources: [
-                new BlockPackageSource((new BlocksModule)->manifest(), $root.'/packages/blocks', 'FlexCMS\\Blocks\\'),
+                new BlockPackageSource((new BlocksModule)->manifest(), $root.'/packages/blocks', 'Flex\\Blocks\\'),
                 new BlockPackageSource(
                     ModuleManifest::make('examples/studio-pickup-demo')->title('Pickup Demo')->components([PickupDefinition::class]),
                     $root.'/examples/studio-pickup-demo',

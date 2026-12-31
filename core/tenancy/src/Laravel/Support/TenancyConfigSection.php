@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Laravel\Support;
+namespace Flex\Tenancy\Laravel\Support;
 
-use CoreX\Context\Contracts\NamedWorkPrincipal;
-use CoreX\Messaging\Enums\PubSubDriver;
-use CoreX\Scheduling\Contracts\DueWakeupSweeper;
-use CoreX\Tenancy\Contracts\TemplateIntegrityVerifier;
-use CoreX\Tenancy\Provisioning\Contracts\AccountResources;
-use CoreX\Tenancy\Provisioning\Contracts\TemplateIntegrityChecks;
-use CoreX\Tenancy\Runtime\Contracts\AccountIsolationMapper;
+use Flex\Foundation\Context\Contracts\NamedWorkPrincipal;
+use Flex\Foundation\Messaging\Enums\PubSubDriver;
+use Flex\Foundation\Scheduling\Contracts\DueWakeupSweeper;
+use Flex\Tenancy\Contracts\TemplateIntegrityVerifier;
+use Flex\Tenancy\Provisioning\Contracts\AccountResources;
+use Flex\Tenancy\Provisioning\Contracts\TemplateIntegrityChecks;
+use Flex\Tenancy\Runtime\Contracts\AccountIsolationMapper;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Packman\Config\Contracts\ConfigReportSectionInterface as ConfigReportSection;

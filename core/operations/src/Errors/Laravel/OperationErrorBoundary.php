@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Errors\Laravel;
+namespace Flex\Operations\Errors\Laravel;
 
 use Closure;
-use CoreX\Invocation\Data\InvocationMetadata;
-use CoreX\Operations\Errors\Contracts\ErrorMapping;
-use CoreX\Operations\Errors\Contracts\ResponseSerializer;
-use CoreX\Operations\Invocation\Laravel\InvocationMetadataFactory;
+use Flex\Foundation\Invocation\Data\InvocationMetadata;
+use Flex\Operations\Errors\Contracts\ErrorMapping;
+use Flex\Operations\Errors\Contracts\ResponseSerializer;
+use Flex\Operations\Invocation\Laravel\InvocationMetadataFactory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;

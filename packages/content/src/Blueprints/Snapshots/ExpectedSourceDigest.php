@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Blueprints\Snapshots;
+namespace Flex\Content\Blueprints\Snapshots;
 
 final readonly class ExpectedSourceDigest
 {

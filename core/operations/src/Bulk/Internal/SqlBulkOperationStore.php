@@ -2,25 +2,25 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Bulk\Internal;
+namespace Flex\Operations\Bulk\Internal;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Data\Contracts\DataScopeCodec;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Foundation\Contracts\ReferenceAdmission;
-use CoreX\Foundation\Data\ModuleRef;
-use CoreX\Operations\Bulk\Contracts\BulkOperationStore;
-use CoreX\Operations\Bulk\Data\BulkCheckpoint;
-use CoreX\Operations\Bulk\Data\BulkOperation;
-use CoreX\Operations\Bulk\Data\BulkOperationDefinition;
-use CoreX\Operations\Bulk\Data\BulkOwnerRef;
-use CoreX\Operations\Bulk\Enums\BulkOperationStatus;
-use CoreX\Operations\Bulk\Laravel\BulkReferences;
-use CoreX\Operations\Validation\Laravel\JsonCanonical;
 use DateInterval;
 use DateTimeImmutable;
 use DateTimeInterface;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Data\Contracts\DataScopeCodec;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Foundation\Contracts\ReferenceAdmission;
+use Flex\Foundation\Foundation\Data\ModuleRef;
+use Flex\Operations\Bulk\Contracts\BulkOperationStore;
+use Flex\Operations\Bulk\Data\BulkCheckpoint;
+use Flex\Operations\Bulk\Data\BulkOperation;
+use Flex\Operations\Bulk\Data\BulkOperationDefinition;
+use Flex\Operations\Bulk\Data\BulkOwnerRef;
+use Flex\Operations\Bulk\Enums\BulkOperationStatus;
+use Flex\Operations\Bulk\Laravel\BulkReferences;
+use Flex\Operations\Validation\Laravel\JsonCanonical;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Query\Builder;
 use InvalidArgumentException;
@@ -473,7 +473,7 @@ final readonly class SqlBulkOperationStore implements BulkOperationStore
 
     private function enlist(DataScope $scope, BulkOperationDefinition $definition): void
     {
-        $this->admission?->enlist($scope, $this->connection, new ModuleRef('corex/operations'), ...BulkReferences::targets($definition));
+        $this->admission?->enlist($scope, $this->connection, new ModuleRef('flexcms/operations'), ...BulkReferences::targets($definition));
     }
 
     private function logicalScope(DataScope $scope): string

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Runtime\Contracts;
+namespace Flex\Tenancy\Runtime\Contracts;
 
-use CoreX\Context\Data\AccountRef;
-use CoreX\Context\Data\TenantContext;
-use CoreX\Context\Data\WorkspaceRef;
+use Flex\Foundation\Context\Data\AccountRef;
+use Flex\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Context\Data\WorkspaceRef;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Tenant\Data\Context\ContextState;

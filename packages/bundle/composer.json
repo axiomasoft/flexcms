@@ -1,0 +1,41 @@
+{
+    "name": "flexcms/bundle",
+    "description": "FlexCMS portable SiteBundle v2 graph exporter/importer and CatalogProductSink port",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.5 <8.7",
+        "ext-zip": "*",
+        "flexcms/access": "^2.0",
+        "flexcms/foundation": "^2.0",
+        "flexcms/dam": "^2.0",
+        "flexcms/content": "self.version",
+        "flexcms/forms": "self.version",
+        "flexcms/media": "self.version",
+        "flexcms/publication": "self.version",
+        "flexcms/site": "self.version",
+        "axiomasoft/packman": "^0.1",
+        "axiomasoft/packman-modules": "^0.1",
+        "axiomasoft/packman-schema": "^0.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "Flex\\Bundle\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Flex\\Bundle\\BundleServiceProvider"
+            ]
+        },
+        "packman": {
+            "module": "Flex\\Bundle\\BundleModule"
+        },
+        "flexcms": {
+            "layer": "cms"
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

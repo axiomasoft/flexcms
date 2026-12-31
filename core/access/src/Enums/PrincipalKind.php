@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Access\Enums;
+namespace Flex\Access\Enums;
 
-use CoreX\Context\Enums\PrincipalType;
+use Flex\Foundation\Context\Enums\PrincipalType;
 
 /**
  * Six canonical principal kinds for FlexCMS v2 (contract K04).

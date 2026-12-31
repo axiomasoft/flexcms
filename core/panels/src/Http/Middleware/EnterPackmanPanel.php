@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Panels\Http\Middleware;
+namespace Flex\Panels\Http\Middleware;
 
 use Closure;
-use CoreX\Panels\Contracts\PanelRequestGuard;
+use Flex\Panels\Contracts\PanelRequestGuard;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Database\Eloquent\Model;

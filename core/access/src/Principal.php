@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Access;
+namespace Flex\Access;
 
-use CoreX\Access\Enums\PrincipalKind;
-use CoreX\Context\Contracts\Principal as PrincipalContract;
-use CoreX\Context\Enums\PrincipalType;
+use Flex\Access\Enums\PrincipalKind;
+use Flex\Foundation\Context\Contracts\Principal as PrincipalContract;
+use Flex\Foundation\Context\Enums\PrincipalType;
 use InvalidArgumentException;
 use Override;
 

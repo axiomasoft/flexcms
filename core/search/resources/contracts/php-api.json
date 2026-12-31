@@ -1,8 +1,8 @@
 {
     "schema": "php-api/1",
-    "package": "corex/search",
+    "package": "flexcms/search",
     "symbols": {
-        "CoreX\\Search\\Errors\\Enums\\SearchErrorCode": {
+        "Flex\\Search\\Errors\\Enums\\SearchErrorCode": {
             "kind": "enum",
             "layer": "api",
             "since": "1.0",
@@ -61,7 +61,7 @@
                 }
             ]
         },
-        "CoreX\\Search\\Errors\\Exceptions\\GenerationChanged": {
+        "Flex\\Search\\Errors\\Exceptions\\GenerationChanged": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -101,7 +101,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Errors\\Exceptions\\IndexNotReady": {
+        "Flex\\Search\\Errors\\Exceptions\\IndexNotReady": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -141,7 +141,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Errors\\Exceptions\\InvalidSearchCursor": {
+        "Flex\\Search\\Errors\\Exceptions\\InvalidSearchCursor": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -181,7 +181,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Errors\\Exceptions\\SearchFeatureUnavailable": {
+        "Flex\\Search\\Errors\\Exceptions\\SearchFeatureUnavailable": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -221,7 +221,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Errors\\Exceptions\\SearchWitnessChanged": {
+        "Flex\\Search\\Errors\\Exceptions\\SearchWitnessChanged": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -261,7 +261,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Exceptions\\InvalidSearchConfiguration": {
+        "Flex\\Search\\Exceptions\\InvalidSearchConfiguration": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -301,7 +301,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Index\\Contracts\\ActiveGenerations": {
+        "Flex\\Search\\Index\\Contracts\\ActiveGenerations": {
             "kind": "interface",
             "layer": "spi",
             "since": "2.0.0",
@@ -322,7 +322,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -331,7 +331,7 @@
                         },
                         {
                             "name": "entity",
-                            "type": "CoreX\\Data\\Data\\EntityHandle",
+                            "type": "Flex\\Foundation\\Data\\Data\\EntityHandle",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -339,7 +339,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "?CoreX\\Search\\Index\\Data\\IndexTarget",
+                    "return": "?Flex\\Search\\Index\\Data\\IndexTarget",
                     "doc": []
                 }
             },
@@ -349,7 +349,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Search\\Index\\Contracts\\IndexDriver": {
+        "Flex\\Search\\Index\\Contracts\\IndexDriver": {
             "kind": "interface",
             "layer": "spi",
             "since": "2.0.0",
@@ -370,7 +370,7 @@
                     "parameters": [
                         {
                             "name": "target",
-                            "type": "CoreX\\Search\\Index\\Data\\IndexTarget",
+                            "type": "Flex\\Search\\Index\\Data\\IndexTarget",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -390,7 +390,7 @@
                     "parameters": [
                         {
                             "name": "batch",
-                            "type": "CoreX\\Search\\Index\\Data\\IndexBatch",
+                            "type": "Flex\\Search\\Index\\Data\\IndexBatch",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -399,7 +399,7 @@
                         },
                         {
                             "name": "receipt",
-                            "type": "?CoreX\\Search\\Index\\Data\\IndexReceipt",
+                            "type": "?Flex\\Search\\Index\\Data\\IndexReceipt",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -407,7 +407,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Search\\Index\\Enums\\IndexOutcome",
+                    "return": "Flex\\Search\\Index\\Enums\\IndexOutcome",
                     "doc": []
                 },
                 "submit": {
@@ -419,7 +419,7 @@
                     "parameters": [
                         {
                             "name": "batch",
-                            "type": "CoreX\\Search\\Index\\Data\\IndexBatch",
+                            "type": "Flex\\Search\\Index\\Data\\IndexBatch",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -427,7 +427,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Search\\Index\\Data\\IndexReceipt",
+                    "return": "Flex\\Search\\Index\\Data\\IndexReceipt",
                     "doc": []
                 }
             },
@@ -437,7 +437,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Search\\Index\\Contracts\\IndexLookupAccess": {
+        "Flex\\Search\\Index\\Contracts\\IndexLookupAccess": {
             "kind": "interface",
             "layer": "spi",
             "since": "2.0.0",
@@ -458,7 +458,7 @@
                     "parameters": [
                         {
                             "name": "batch",
-                            "type": "CoreX\\Search\\Index\\Data\\IndexBatch",
+                            "type": "Flex\\Search\\Index\\Data\\IndexBatch",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -476,7 +476,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Search\\Index\\Contracts\\IndexNamespaceExclusion": {
+        "Flex\\Search\\Index\\Contracts\\IndexNamespaceExclusion": {
             "kind": "interface",
             "layer": "spi",
             "since": "2.0.0",
@@ -484,8 +484,8 @@
             "readonly": false,
             "abstract": false,
             "extends": [
-                "CoreX\\Foundation\\Contracts\\ModuleReferences",
-                "CoreX\\Foundation\\Contracts\\ReferenceExclusion"
+                "Flex\\Foundation\\Foundation\\Contracts\\ModuleReferences",
+                "Flex\\Foundation\\Foundation\\Contracts\\ReferenceExclusion"
             ],
             "implements": [],
             "uses": [],
@@ -500,7 +500,7 @@
                     "parameters": [
                         {
                             "name": "target",
-                            "type": "CoreX\\Search\\Index\\Data\\IndexTarget",
+                            "type": "Flex\\Search\\Index\\Data\\IndexTarget",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -509,7 +509,7 @@
                         },
                         {
                             "name": "lease",
-                            "type": "CoreX\\Foundation\\Data\\OwnerLease",
+                            "type": "Flex\\Foundation\\Foundation\\Data\\OwnerLease",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -527,7 +527,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Search\\Index\\Contracts\\IndexRemovalEvidence": {
+        "Flex\\Search\\Index\\Contracts\\IndexRemovalEvidence": {
             "kind": "interface",
             "layer": "spi",
             "since": "2.0.0",
@@ -548,7 +548,7 @@
                     "parameters": [
                         {
                             "name": "target",
-                            "type": "CoreX\\Search\\Index\\Data\\IndexTarget",
+                            "type": "Flex\\Search\\Index\\Data\\IndexTarget",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -566,7 +566,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Search\\Index\\Contracts\\IndexWorker": {
+        "Flex\\Search\\Index\\Contracts\\IndexWorker": {
             "kind": "interface",
             "layer": "spi",
             "since": "2.0.0",
@@ -587,7 +587,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -596,7 +596,7 @@
                         },
                         {
                             "name": "entity",
-                            "type": "CoreX\\Data\\Data\\EntityHandle",
+                            "type": "Flex\\Foundation\\Data\\Data\\EntityHandle",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -623,7 +623,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Search\\Index\\Data\\IndexBatch": {
+        "Flex\\Search\\Index\\Data\\IndexBatch": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -644,7 +644,7 @@
                     "parameters": [
                         {
                             "name": "target",
-                            "type": "CoreX\\Search\\Index\\Data\\IndexTarget",
+                            "type": "Flex\\Search\\Index\\Data\\IndexTarget",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -662,7 +662,7 @@
                         },
                         {
                             "name": "action",
-                            "type": "CoreX\\Search\\Index\\Enums\\IndexAction",
+                            "type": "Flex\\Search\\Index\\Enums\\IndexAction",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -688,7 +688,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Index\\Data\\IndexDocument": {
+        "Flex\\Search\\Index\\Data\\IndexDocument": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -709,7 +709,7 @@
                     "parameters": [
                         {
                             "name": "record",
-                            "type": "CoreX\\Data\\Data\\RecordRef",
+                            "type": "Flex\\Foundation\\Data\\Data\\RecordRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -718,7 +718,7 @@
                         },
                         {
                             "name": "values",
-                            "type": "CoreX\\Search\\Projection\\Data\\ProjectedValues",
+                            "type": "Flex\\Search\\Projection\\Data\\ProjectedValues",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -735,7 +735,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Index\\Data\\IndexReceipt": {
+        "Flex\\Search\\Index\\Data\\IndexReceipt": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -773,7 +773,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Index\\Data\\IndexTarget": {
+        "Flex\\Search\\Index\\Data\\IndexTarget": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -794,7 +794,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -803,7 +803,7 @@
                         },
                         {
                             "name": "entity",
-                            "type": "CoreX\\Data\\Data\\EntityHandle",
+                            "type": "Flex\\Foundation\\Data\\Data\\EntityHandle",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -877,7 +877,7 @@
                     "parameters": [
                         {
                             "name": "record",
-                            "type": "CoreX\\Data\\Data\\RecordRef",
+                            "type": "Flex\\Foundation\\Data\\Data\\RecordRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -897,7 +897,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -906,7 +906,7 @@
                         },
                         {
                             "name": "entity",
-                            "type": "CoreX\\Data\\Data\\EntityHandle",
+                            "type": "Flex\\Foundation\\Data\\Data\\EntityHandle",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -959,7 +959,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Index\\Enums\\IndexAction": {
+        "Flex\\Search\\Index\\Enums\\IndexAction": {
             "kind": "enum",
             "layer": "api",
             "since": "2.0.0",
@@ -993,7 +993,7 @@
                 }
             ]
         },
-        "CoreX\\Search\\Index\\Enums\\IndexOutcome": {
+        "Flex\\Search\\Index\\Enums\\IndexOutcome": {
             "kind": "enum",
             "layer": "api",
             "since": "2.0.0",
@@ -1027,7 +1027,7 @@
                 }
             ]
         },
-        "CoreX\\Search\\Lane\\Contracts\\SearchInvalidations": {
+        "Flex\\Search\\Lane\\Contracts\\SearchInvalidations": {
             "kind": "interface",
             "layer": "spi",
             "since": "2.0.0",
@@ -1057,7 +1057,7 @@
                         },
                         {
                             "name": "event",
-                            "type": "CoreX\\Messaging\\Data\\MessageEnvelope",
+                            "type": "Flex\\Foundation\\Messaging\\Data\\MessageEnvelope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1066,7 +1066,7 @@
                         },
                         {
                             "name": "entity",
-                            "type": "CoreX\\Data\\Data\\EntityHandle",
+                            "type": "Flex\\Foundation\\Data\\Data\\EntityHandle",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1093,7 +1093,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Search\\Lane\\Contracts\\SearchMappingInvalidations": {
+        "Flex\\Search\\Lane\\Contracts\\SearchMappingInvalidations": {
             "kind": "interface",
             "layer": "spi",
             "since": "2.0.0",
@@ -1123,7 +1123,7 @@
                         },
                         {
                             "name": "event",
-                            "type": "CoreX\\Messaging\\Data\\MessageEnvelope",
+                            "type": "Flex\\Foundation\\Messaging\\Data\\MessageEnvelope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1132,7 +1132,7 @@
                         },
                         {
                             "name": "entity",
-                            "type": "CoreX\\Data\\Data\\EntityHandle",
+                            "type": "Flex\\Foundation\\Data\\Data\\EntityHandle",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1170,7 +1170,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1179,7 +1179,7 @@
                         },
                         {
                             "name": "entity",
-                            "type": "CoreX\\Data\\Data\\EntityHandle",
+                            "type": "Flex\\Foundation\\Data\\Data\\EntityHandle",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1197,7 +1197,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Search\\Laravel\\SearchPortBindings": {
+        "Flex\\Search\\Laravel\\SearchPortBindings": {
             "kind": "class",
             "layer": "spi",
             "since": "2.0.0",
@@ -1236,7 +1236,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Search\\Postgres\\Contracts\\PostgresCorpus": {
+        "Flex\\Search\\Postgres\\Contracts\\PostgresCorpus": {
             "kind": "interface",
             "layer": "spi",
             "since": "2.0.0",
@@ -1257,7 +1257,7 @@
                     "parameters": [
                         {
                             "name": "target",
-                            "type": "CoreX\\Search\\Index\\Data\\IndexTarget",
+                            "type": "Flex\\Search\\Index\\Data\\IndexTarget",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1274,7 +1274,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Search\\Postgres\\Data\\PostgresCorpusRows",
+                    "return": "Flex\\Search\\Postgres\\Data\\PostgresCorpusRows",
                     "doc": []
                 }
             },
@@ -1284,7 +1284,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Search\\Postgres\\Contracts\\PostgresSnapshotAuthority": {
+        "Flex\\Search\\Postgres\\Contracts\\PostgresSnapshotAuthority": {
             "kind": "interface",
             "layer": "spi",
             "since": "2.0.0",
@@ -1305,7 +1305,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1332,7 +1332,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Search\\Postgres\\Data\\PostgresCorpusRows": {
+        "Flex\\Search\\Postgres\\Data\\PostgresCorpusRows": {
             "kind": "class",
             "layer": "spi",
             "since": "2.0.0",
@@ -1416,7 +1416,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Search\\Projection\\Contracts\\ProjectionFilter": {
+        "Flex\\Search\\Projection\\Contracts\\ProjectionFilter": {
             "kind": "interface",
             "layer": "spi",
             "since": "2.0.0",
@@ -1446,7 +1446,7 @@
                         },
                         {
                             "name": "grant",
-                            "type": "CoreX\\Data\\Data\\FieldUsePlan",
+                            "type": "Flex\\Foundation\\Data\\Data\\FieldUsePlan",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1464,7 +1464,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Search\\Projection\\Contracts\\ProjectionSnapshotCapabilities": {
+        "Flex\\Search\\Projection\\Contracts\\ProjectionSnapshotCapabilities": {
             "kind": "interface",
             "layer": "spi",
             "since": "2.0.0",
@@ -1493,7 +1493,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Search\\Projection\\Contracts\\SearchProjectionContributor": {
+        "Flex\\Search\\Projection\\Contracts\\SearchProjectionContributor": {
             "kind": "interface",
             "layer": "spi",
             "since": "2.0.0",
@@ -1514,7 +1514,7 @@
                     "parameters": [
                         {
                             "name": "context",
-                            "type": "CoreX\\Search\\Projection\\Data\\ProjectionContext",
+                            "type": "Flex\\Search\\Projection\\Data\\ProjectionContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1522,7 +1522,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Search\\Projection\\Data\\ProjectionFields",
+                    "return": "Flex\\Search\\Projection\\Data\\ProjectionFields",
                     "doc": []
                 },
                 "project": {
@@ -1534,7 +1534,7 @@
                     "parameters": [
                         {
                             "name": "context",
-                            "type": "CoreX\\Search\\Projection\\Data\\ProjectionContext",
+                            "type": "Flex\\Search\\Projection\\Data\\ProjectionContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1543,7 +1543,7 @@
                         },
                         {
                             "name": "record",
-                            "type": "CoreX\\Data\\Data\\RecordRef",
+                            "type": "Flex\\Foundation\\Data\\Data\\RecordRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1552,7 +1552,7 @@
                         },
                         {
                             "name": "selection",
-                            "type": "CoreX\\Search\\Projection\\Data\\ProjectionSelection",
+                            "type": "Flex\\Search\\Projection\\Data\\ProjectionSelection",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1560,7 +1560,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Search\\Projection\\Data\\ProjectedValues",
+                    "return": "Flex\\Search\\Projection\\Data\\ProjectedValues",
                     "doc": []
                 }
             },
@@ -1570,7 +1570,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Search\\Projection\\Contracts\\SearchSource": {
+        "Flex\\Search\\Projection\\Contracts\\SearchSource": {
             "kind": "interface",
             "layer": "spi",
             "since": "2.0.0",
@@ -1591,7 +1591,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1600,7 +1600,7 @@
                         },
                         {
                             "name": "records",
-                            "type": "CoreX\\Search\\Projection\\Data\\RecordRefs",
+                            "type": "Flex\\Search\\Projection\\Data\\RecordRefs",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1608,7 +1608,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Search\\Projection\\Data\\SourceRecords",
+                    "return": "Flex\\Search\\Projection\\Data\\SourceRecords",
                     "doc": []
                 },
                 "page": {
@@ -1620,7 +1620,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1629,7 +1629,7 @@
                         },
                         {
                             "name": "entity",
-                            "type": "CoreX\\Data\\Data\\EntityHandle",
+                            "type": "Flex\\Foundation\\Data\\Data\\EntityHandle",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1638,7 +1638,7 @@
                         },
                         {
                             "name": "after",
-                            "type": "?CoreX\\Data\\Data\\RecordRef",
+                            "type": "?Flex\\Foundation\\Data\\Data\\RecordRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1655,7 +1655,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Search\\Projection\\Data\\RecordBatch",
+                    "return": "Flex\\Search\\Projection\\Data\\RecordBatch",
                     "doc": []
                 }
             },
@@ -1665,7 +1665,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Search\\Projection\\Data\\FieldWitnesses": {
+        "Flex\\Search\\Projection\\Data\\FieldWitnesses": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -1706,7 +1706,7 @@
                     "parameters": [
                         {
                             "name": "values",
-                            "type": "CoreX\\Search\\Projection\\Data\\ProjectedValues",
+                            "type": "Flex\\Search\\Projection\\Data\\ProjectedValues",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1715,7 +1715,7 @@
                         },
                         {
                             "name": "selection",
-                            "type": "CoreX\\Search\\Projection\\Data\\ProjectionSelection",
+                            "type": "Flex\\Search\\Projection\\Data\\ProjectionSelection",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1735,7 +1735,7 @@
                     "parameters": [
                         {
                             "name": "values",
-                            "type": "CoreX\\Search\\Projection\\Data\\ProjectedValues",
+                            "type": "Flex\\Search\\Projection\\Data\\ProjectedValues",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1744,7 +1744,7 @@
                         },
                         {
                             "name": "selection",
-                            "type": "CoreX\\Search\\Projection\\Data\\ProjectionSelection",
+                            "type": "Flex\\Search\\Projection\\Data\\ProjectionSelection",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1761,7 +1761,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Projection\\Data\\ProjectedValues": {
+        "Flex\\Search\\Projection\\Data\\ProjectedValues": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -1819,7 +1819,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Projection\\Data\\ProjectionContext": {
+        "Flex\\Search\\Projection\\Data\\ProjectionContext": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -1840,7 +1840,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1849,7 +1849,7 @@
                         },
                         {
                             "name": "entity",
-                            "type": "CoreX\\Data\\Data\\EntityHandle",
+                            "type": "Flex\\Foundation\\Data\\Data\\EntityHandle",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1866,7 +1866,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Projection\\Data\\ProjectionField": {
+        "Flex\\Search\\Projection\\Data\\ProjectionField": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -1896,7 +1896,7 @@
                         },
                         {
                             "name": "type",
-                            "type": "CoreX\\Search\\Projection\\Enums\\FieldType",
+                            "type": "Flex\\Search\\Projection\\Enums\\FieldType",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1932,7 +1932,7 @@
                         },
                         {
                             "name": "filter",
-                            "type": "?CoreX\\Search\\Projection\\Contracts\\ProjectionFilter",
+                            "type": "?Flex\\Search\\Projection\\Contracts\\ProjectionFilter",
                             "by_reference": false,
                             "variadic": false,
                             "optional": true,
@@ -1958,7 +1958,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Projection\\Data\\ProjectionFields": {
+        "Flex\\Search\\Projection\\Data\\ProjectionFields": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -2005,7 +2005,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Projection\\Data\\ProjectionSelection": {
+        "Flex\\Search\\Projection\\Data\\ProjectionSelection": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -2043,7 +2043,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Projection\\Data\\RecordBatch": {
+        "Flex\\Search\\Projection\\Data\\RecordBatch": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -2064,7 +2064,7 @@
                     "parameters": [
                         {
                             "name": "records",
-                            "type": "CoreX\\Search\\Projection\\Data\\RecordRefs",
+                            "type": "Flex\\Search\\Projection\\Data\\RecordRefs",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2073,7 +2073,7 @@
                         },
                         {
                             "name": "next",
-                            "type": "?CoreX\\Data\\Data\\RecordRef",
+                            "type": "?Flex\\Foundation\\Data\\Data\\RecordRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2090,7 +2090,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Projection\\Data\\RecordRefs": {
+        "Flex\\Search\\Projection\\Data\\RecordRefs": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -2128,7 +2128,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Projection\\Data\\SourceRecord": {
+        "Flex\\Search\\Projection\\Data\\SourceRecord": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -2149,7 +2149,7 @@
                     "parameters": [
                         {
                             "name": "record",
-                            "type": "CoreX\\Data\\Data\\RecordRef",
+                            "type": "Flex\\Foundation\\Data\\Data\\RecordRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2167,7 +2167,7 @@
                         },
                         {
                             "name": "values",
-                            "type": "CoreX\\Search\\Projection\\Data\\ProjectedValues",
+                            "type": "Flex\\Search\\Projection\\Data\\ProjectedValues",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2184,7 +2184,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Projection\\Data\\SourceRecords": {
+        "Flex\\Search\\Projection\\Data\\SourceRecords": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -2222,7 +2222,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Projection\\Enums\\FieldType": {
+        "Flex\\Search\\Projection\\Enums\\FieldType": {
             "kind": "enum",
             "layer": "api",
             "since": "2.0.0",
@@ -2273,7 +2273,7 @@
                 }
             ]
         },
-        "CoreX\\Search\\Query\\Contracts\\CandidateDriver": {
+        "Flex\\Search\\Query\\Contracts\\CandidateDriver": {
             "kind": "interface",
             "layer": "spi",
             "since": "2.0.0",
@@ -2294,7 +2294,7 @@
                     "parameters": [
                         {
                             "name": "request",
-                            "type": "CoreX\\Search\\Query\\Data\\CandidateRequest",
+                            "type": "Flex\\Search\\Query\\Data\\CandidateRequest",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2302,7 +2302,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Search\\Query\\Data\\CandidatePage",
+                    "return": "Flex\\Search\\Query\\Data\\CandidatePage",
                     "doc": []
                 },
                 "capabilities": {
@@ -2312,7 +2312,7 @@
                     "abstract": false,
                     "by_reference": false,
                     "parameters": [],
-                    "return": "CoreX\\Search\\Query\\Data\\DriverCapabilities",
+                    "return": "Flex\\Search\\Query\\Data\\DriverCapabilities",
                     "doc": []
                 }
             },
@@ -2322,7 +2322,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Search\\Query\\Contracts\\ExactCandidateDriver": {
+        "Flex\\Search\\Query\\Contracts\\ExactCandidateDriver": {
             "kind": "interface",
             "layer": "spi",
             "since": "2.0.0",
@@ -2330,7 +2330,7 @@
             "readonly": false,
             "abstract": false,
             "extends": [
-                "CoreX\\Search\\Query\\Contracts\\LiveCandidateDriver"
+                "Flex\\Search\\Query\\Contracts\\LiveCandidateDriver"
             ],
             "implements": [],
             "uses": [],
@@ -2345,7 +2345,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2362,7 +2362,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Search\\Query\\Data\\SearchPage",
+                    "return": "Flex\\Search\\Query\\Data\\SearchPage",
                     "doc": []
                 },
                 "statistics": {
@@ -2374,7 +2374,7 @@
                     "parameters": [
                         {
                             "name": "request",
-                            "type": "CoreX\\Search\\Query\\Data\\CandidateRequest",
+                            "type": "Flex\\Search\\Query\\Data\\CandidateRequest",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2400,7 +2400,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Search\\Query\\Data\\SearchStatistics",
+                    "return": "Flex\\Search\\Query\\Data\\SearchStatistics",
                     "doc": []
                 }
             },
@@ -2410,7 +2410,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Search\\Query\\Contracts\\LiveCandidateDriver": {
+        "Flex\\Search\\Query\\Contracts\\LiveCandidateDriver": {
             "kind": "interface",
             "layer": "spi",
             "since": "2.0.0",
@@ -2418,7 +2418,7 @@
             "readonly": false,
             "abstract": false,
             "extends": [
-                "CoreX\\Search\\Query\\Contracts\\CandidateDriver"
+                "Flex\\Search\\Query\\Contracts\\CandidateDriver"
             ],
             "implements": [],
             "uses": [],
@@ -2433,7 +2433,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2442,7 +2442,7 @@
                         },
                         {
                             "name": "entity",
-                            "type": "CoreX\\Data\\Data\\EntityHandle",
+                            "type": "Flex\\Foundation\\Data\\Data\\EntityHandle",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2459,7 +2459,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Search\\Index\\Data\\IndexTarget",
+                    "return": "Flex\\Search\\Index\\Data\\IndexTarget",
                     "doc": []
                 }
             },
@@ -2469,7 +2469,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Search\\Query\\Contracts\\Search": {
+        "Flex\\Search\\Query\\Contracts\\Search": {
             "kind": "interface",
             "layer": "api",
             "since": "2.0.0",
@@ -2490,7 +2490,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2499,7 +2499,7 @@
                         },
                         {
                             "name": "query",
-                            "type": "CoreX\\Search\\Query\\Data\\SearchQuery",
+                            "type": "Flex\\Search\\Query\\Data\\SearchQuery",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2507,7 +2507,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Search\\Query\\Data\\SearchPage",
+                    "return": "Flex\\Search\\Query\\Data\\SearchPage",
                     "doc": []
                 }
             },
@@ -2516,7 +2516,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Query\\Contracts\\SearchDriverRegistry": {
+        "Flex\\Search\\Query\\Contracts\\SearchDriverRegistry": {
             "kind": "interface",
             "layer": "spi",
             "since": "2.0.0",
@@ -2593,7 +2593,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Search\\Query\\Contracts\\SearchMetadata": {
+        "Flex\\Search\\Query\\Contracts\\SearchMetadata": {
             "kind": "interface",
             "layer": "spi",
             "since": "2.0.0",
@@ -2614,7 +2614,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2623,7 +2623,7 @@
                         },
                         {
                             "name": "entity",
-                            "type": "CoreX\\Data\\Data\\EntityHandle",
+                            "type": "Flex\\Foundation\\Data\\Data\\EntityHandle",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2631,7 +2631,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Search\\Query\\Data\\SearchDescription",
+                    "return": "Flex\\Search\\Query\\Data\\SearchDescription",
                     "doc": []
                 }
             },
@@ -2641,7 +2641,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Search\\Query\\Data\\Candidate": {
+        "Flex\\Search\\Query\\Data\\Candidate": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -2662,7 +2662,7 @@
                     "parameters": [
                         {
                             "name": "generation",
-                            "type": "CoreX\\Search\\Index\\Data\\IndexTarget",
+                            "type": "Flex\\Search\\Index\\Data\\IndexTarget",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2671,7 +2671,7 @@
                         },
                         {
                             "name": "record",
-                            "type": "CoreX\\Data\\Data\\RecordRef",
+                            "type": "Flex\\Foundation\\Data\\Data\\RecordRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2689,7 +2689,7 @@
                         },
                         {
                             "name": "textWitnesses",
-                            "type": "?CoreX\\Search\\Projection\\Data\\FieldWitnesses",
+                            "type": "?Flex\\Search\\Projection\\Data\\FieldWitnesses",
                             "by_reference": false,
                             "variadic": false,
                             "optional": true,
@@ -2706,7 +2706,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Query\\Data\\CandidatePage": {
+        "Flex\\Search\\Query\\Data\\CandidatePage": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -2753,7 +2753,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Query\\Data\\CandidateRequest": {
+        "Flex\\Search\\Query\\Data\\CandidateRequest": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -2774,7 +2774,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2783,7 +2783,7 @@
                         },
                         {
                             "name": "generation",
-                            "type": "CoreX\\Search\\Index\\Data\\IndexTarget",
+                            "type": "Flex\\Search\\Index\\Data\\IndexTarget",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2863,7 +2863,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Query\\Data\\DriverCapabilities": {
+        "Flex\\Search\\Query\\Data\\DriverCapabilities": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -2928,7 +2928,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Query\\Data\\SearchCount": {
+        "Flex\\Search\\Query\\Data\\SearchCount": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -2973,7 +2973,7 @@
             "properties": {
                 "status": {
                     "flags": 1,
-                    "type": "CoreX\\Search\\Query\\Enums\\StatisticStatus",
+                    "type": "Flex\\Search\\Query\\Enums\\StatisticStatus",
                     "readonly": true,
                     "visibility": "public",
                     "static": false,
@@ -2986,7 +2986,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Query\\Data\\SearchDescription": {
+        "Flex\\Search\\Query\\Data\\SearchDescription": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -3007,7 +3007,7 @@
                     "parameters": [
                         {
                             "name": "body",
-                            "type": "CoreX\\Data\\Data\\JsonDocument",
+                            "type": "Flex\\Foundation\\Data\\Data\\JsonDocument",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3033,7 +3033,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Query\\Data\\SearchFacets": {
+        "Flex\\Search\\Query\\Data\\SearchFacets": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -3078,7 +3078,7 @@
             "properties": {
                 "status": {
                     "flags": 1,
-                    "type": "CoreX\\Search\\Query\\Enums\\StatisticStatus",
+                    "type": "Flex\\Search\\Query\\Enums\\StatisticStatus",
                     "readonly": true,
                     "visibility": "public",
                     "static": false,
@@ -3091,7 +3091,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Query\\Data\\SearchFilter": {
+        "Flex\\Search\\Query\\Data\\SearchFilter": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -3138,7 +3138,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Query\\Data\\SearchHit": {
+        "Flex\\Search\\Query\\Data\\SearchHit": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -3159,7 +3159,7 @@
                     "parameters": [
                         {
                             "name": "record",
-                            "type": "CoreX\\Data\\Data\\RecordRef",
+                            "type": "Flex\\Foundation\\Data\\Data\\RecordRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3168,7 +3168,7 @@
                         },
                         {
                             "name": "projection",
-                            "type": "CoreX\\Search\\Projection\\Data\\ProjectedValues",
+                            "type": "Flex\\Search\\Projection\\Data\\ProjectedValues",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3185,7 +3185,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Query\\Data\\SearchPage": {
+        "Flex\\Search\\Query\\Data\\SearchPage": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -3224,7 +3224,7 @@
                         },
                         {
                             "name": "count",
-                            "type": "CoreX\\Search\\Query\\Data\\SearchCount",
+                            "type": "Flex\\Search\\Query\\Data\\SearchCount",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3233,7 +3233,7 @@
                         },
                         {
                             "name": "facets",
-                            "type": "CoreX\\Search\\Query\\Data\\SearchFacets",
+                            "type": "Flex\\Search\\Query\\Data\\SearchFacets",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3250,7 +3250,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Query\\Data\\SearchQuery": {
+        "Flex\\Search\\Query\\Data\\SearchQuery": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -3271,7 +3271,7 @@
                     "parameters": [
                         {
                             "name": "entity",
-                            "type": "CoreX\\Data\\Data\\EntityHandle",
+                            "type": "Flex\\Foundation\\Data\\Data\\EntityHandle",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3369,7 +3369,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Query\\Data\\SearchSort": {
+        "Flex\\Search\\Query\\Data\\SearchSort": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -3416,7 +3416,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Query\\Data\\SearchStatistics": {
+        "Flex\\Search\\Query\\Data\\SearchStatistics": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -3463,7 +3463,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Query\\Enums\\StatisticStatus": {
+        "Flex\\Search\\Query\\Enums\\StatisticStatus": {
             "kind": "enum",
             "layer": "api",
             "since": "2.0.0",
@@ -3493,7 +3493,7 @@
                 }
             ]
         },
-        "CoreX\\Search\\Rebuild\\Contracts\\RebuildWorker": {
+        "Flex\\Search\\Rebuild\\Contracts\\RebuildWorker": {
             "kind": "interface",
             "layer": "spi",
             "since": "2.0.0",
@@ -3514,7 +3514,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3523,7 +3523,7 @@
                         },
                         {
                             "name": "ref",
-                            "type": "CoreX\\Search\\Rebuild\\Data\\RebuildRef",
+                            "type": "Flex\\Search\\Rebuild\\Data\\RebuildRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3531,7 +3531,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Search\\Rebuild\\Data\\RebuildStatus",
+                    "return": "Flex\\Search\\Rebuild\\Data\\RebuildStatus",
                     "doc": []
                 },
                 "publish": {
@@ -3543,7 +3543,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3552,7 +3552,7 @@
                         },
                         {
                             "name": "ref",
-                            "type": "CoreX\\Search\\Rebuild\\Data\\RebuildRef",
+                            "type": "Flex\\Search\\Rebuild\\Data\\RebuildRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3560,7 +3560,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Search\\Rebuild\\Data\\RebuildStatus",
+                    "return": "Flex\\Search\\Rebuild\\Data\\RebuildStatus",
                     "doc": []
                 }
             },
@@ -3570,7 +3570,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Search\\Rebuild\\Contracts\\SearchRebuilds": {
+        "Flex\\Search\\Rebuild\\Contracts\\SearchRebuilds": {
             "kind": "interface",
             "layer": "api",
             "since": "2.0.0",
@@ -3591,7 +3591,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3600,7 +3600,7 @@
                         },
                         {
                             "name": "ref",
-                            "type": "CoreX\\Search\\Rebuild\\Data\\RebuildRef",
+                            "type": "Flex\\Search\\Rebuild\\Data\\RebuildRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3608,7 +3608,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Search\\Rebuild\\Data\\RebuildStatus",
+                    "return": "Flex\\Search\\Rebuild\\Data\\RebuildStatus",
                     "doc": []
                 },
                 "inspect": {
@@ -3620,7 +3620,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3629,7 +3629,7 @@
                         },
                         {
                             "name": "ref",
-                            "type": "CoreX\\Search\\Rebuild\\Data\\RebuildRef",
+                            "type": "Flex\\Search\\Rebuild\\Data\\RebuildRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3637,7 +3637,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Search\\Rebuild\\Data\\RebuildStatus",
+                    "return": "Flex\\Search\\Rebuild\\Data\\RebuildStatus",
                     "doc": []
                 },
                 "plan": {
@@ -3649,7 +3649,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3658,7 +3658,7 @@
                         },
                         {
                             "name": "input",
-                            "type": "CoreX\\Search\\Rebuild\\Data\\RebuildInput",
+                            "type": "Flex\\Search\\Rebuild\\Data\\RebuildInput",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3666,7 +3666,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Search\\Rebuild\\Data\\RebuildPlan",
+                    "return": "Flex\\Search\\Rebuild\\Data\\RebuildPlan",
                     "doc": []
                 },
                 "rollback": {
@@ -3678,7 +3678,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3687,7 +3687,7 @@
                         },
                         {
                             "name": "ref",
-                            "type": "CoreX\\Search\\Rebuild\\Data\\RebuildRef",
+                            "type": "Flex\\Search\\Rebuild\\Data\\RebuildRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3696,7 +3696,7 @@
                         },
                         {
                             "name": "expected",
-                            "type": "CoreX\\Search\\Rebuild\\Data\\GenerationRef",
+                            "type": "Flex\\Search\\Rebuild\\Data\\GenerationRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3704,7 +3704,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Search\\Rebuild\\Data\\RebuildRef",
+                    "return": "Flex\\Search\\Rebuild\\Data\\RebuildRef",
                     "doc": []
                 },
                 "start": {
@@ -3716,7 +3716,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "Flex\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3725,7 +3725,7 @@
                         },
                         {
                             "name": "plan",
-                            "type": "CoreX\\Search\\Rebuild\\Data\\RebuildPlanRef",
+                            "type": "Flex\\Search\\Rebuild\\Data\\RebuildPlanRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3734,7 +3734,7 @@
                         },
                         {
                             "name": "key",
-                            "type": "CoreX\\Context\\Data\\OperationKey",
+                            "type": "Flex\\Foundation\\Context\\Data\\OperationKey",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3742,7 +3742,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Search\\Rebuild\\Data\\RebuildRef",
+                    "return": "Flex\\Search\\Rebuild\\Data\\RebuildRef",
                     "doc": []
                 }
             },
@@ -3751,7 +3751,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Rebuild\\Data\\GenerationRef": {
+        "Flex\\Search\\Rebuild\\Data\\GenerationRef": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -3789,7 +3789,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Rebuild\\Data\\RebuildInput": {
+        "Flex\\Search\\Rebuild\\Data\\RebuildInput": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -3810,7 +3810,7 @@
                     "parameters": [
                         {
                             "name": "entity",
-                            "type": "CoreX\\Data\\Data\\EntityHandle",
+                            "type": "Flex\\Foundation\\Data\\Data\\EntityHandle",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3827,7 +3827,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Rebuild\\Data\\RebuildPlan": {
+        "Flex\\Search\\Rebuild\\Data\\RebuildPlan": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -3848,7 +3848,7 @@
                     "parameters": [
                         {
                             "name": "ref",
-                            "type": "CoreX\\Search\\Rebuild\\Data\\RebuildPlanRef",
+                            "type": "Flex\\Search\\Rebuild\\Data\\RebuildPlanRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3883,7 +3883,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Rebuild\\Data\\RebuildPlanRef": {
+        "Flex\\Search\\Rebuild\\Data\\RebuildPlanRef": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -3921,7 +3921,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Rebuild\\Data\\RebuildRef": {
+        "Flex\\Search\\Rebuild\\Data\\RebuildRef": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -3959,7 +3959,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\Rebuild\\Data\\RebuildStatus": {
+        "Flex\\Search\\Rebuild\\Data\\RebuildStatus": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",
@@ -3980,7 +3980,7 @@
                     "parameters": [
                         {
                             "name": "ref",
-                            "type": "CoreX\\Search\\Rebuild\\Data\\RebuildRef",
+                            "type": "Flex\\Search\\Rebuild\\Data\\RebuildRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -4033,7 +4033,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Search\\SearchServiceProvider": {
+        "Flex\\Search\\SearchServiceProvider": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -4074,7 +4074,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Search\\Testing\\SearchFixtures": {
+        "Flex\\Search\\Testing\\SearchFixtures": {
             "kind": "class",
             "layer": "spi",
             "since": "2.0.0",
@@ -4095,7 +4095,7 @@
                     "parameters": [
                         {
                             "name": "record",
-                            "type": "CoreX\\Data\\Data\\RecordRef",
+                            "type": "Flex\\Foundation\\Data\\Data\\RecordRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -4112,7 +4112,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Search\\Projection\\Data\\SourceRecord",
+                    "return": "Flex\\Search\\Projection\\Data\\SourceRecord",
                     "doc": []
                 }
             },

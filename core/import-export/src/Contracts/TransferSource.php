@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\ImportExport\Contracts;
+namespace Flex\ImportExport\Contracts;
 
-use CoreX\Data\Data\DataScope;
-use CoreX\ImportExport\Data\RowBatch;
-use CoreX\ImportExport\Data\SourceCursor;
-use CoreX\ImportExport\Data\SourceManifest;
-use CoreX\ImportExport\Data\TransferLimits;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\ImportExport\Data\RowBatch;
+use Flex\ImportExport\Data\SourceCursor;
+use Flex\ImportExport\Data\SourceManifest;
+use Flex\ImportExport\Data\TransferLimits;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

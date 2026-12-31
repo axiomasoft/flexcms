@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Media\Filament;
+namespace Flex\Media\Filament;
 
-use CoreX\Panels\Contracts\ContributesToPanel;
-use CoreX\Panels\Data\PanelContribution;
+use Flex\Panels\Contracts\ContributesToPanel;
+use Flex\Panels\Data\PanelContribution;
 
 final class MediaPanelContribution implements ContributesToPanel
 {

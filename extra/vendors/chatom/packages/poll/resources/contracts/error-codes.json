@@ -1,9 +1,9 @@
 {
     "schema": "packman-error-codes/1",
-    "package": "chatom/poll",
+    "package": "axiomasoft/chatom-poll",
     "codes": [
         {
-            "package": "chatom/poll",
+            "package": "axiomasoft/chatom-poll",
             "enum": "Chatom\\Poll\\Enums\\PollErrorCode",
             "case": "InvalidState",
             "code": "poll.invalid_state",
@@ -14,7 +14,7 @@
             "category": "conflict"
         },
         {
-            "package": "chatom/poll",
+            "package": "axiomasoft/chatom-poll",
             "enum": "Chatom\\Poll\\Enums\\PollErrorCode",
             "case": "InvalidVote",
             "code": "poll.invalid_vote",

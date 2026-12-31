@@ -2,30 +2,30 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Query\Internal;
+namespace Flex\CustomFields\Query\Internal;
 
-use CoreX\Context\Contracts\WorkScopeRunner;
-use CoreX\CustomFields\Errors\Enums\CustomFieldsErrorCode;
-use CoreX\CustomFields\Errors\Exceptions\FieldFailure;
-use CoreX\CustomFields\Query\Contracts\FieldFilter;
-use CoreX\CustomFields\Query\Data\FilterNode;
-use CoreX\CustomFields\Query\Data\FilterPlan;
-use CoreX\CustomFields\Schemas\Contracts\FieldCatalogue;
-use CoreX\CustomFields\Schemas\Data\FieldDefinition;
-use CoreX\CustomFields\Schemas\Data\FieldSchemaSnapshot;
-use CoreX\CustomFields\Types\Contracts\FieldType;
-use CoreX\CustomFields\Types\Contracts\FieldTypes;
-use CoreX\CustomFields\Types\Data\FieldInput;
-use CoreX\CustomFields\Types\Data\FieldReferences;
-use CoreX\CustomFields\Types\Enums\FieldOperator;
-use CoreX\Data\Contracts\DataScopeAuthorizer;
-use CoreX\Data\Contracts\FieldUsePolicy;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\FieldSelection;
-use CoreX\Data\Data\FieldUseRequest;
-use CoreX\Data\Data\JsonDocument;
-use CoreX\Data\Enums\FieldUse;
-use CoreX\Data\Enums\FieldUsePlanKind;
+use Flex\CustomFields\Errors\Enums\CustomFieldsErrorCode;
+use Flex\CustomFields\Errors\Exceptions\FieldFailure;
+use Flex\CustomFields\Query\Contracts\FieldFilter;
+use Flex\CustomFields\Query\Data\FilterNode;
+use Flex\CustomFields\Query\Data\FilterPlan;
+use Flex\CustomFields\Schemas\Contracts\FieldCatalogue;
+use Flex\CustomFields\Schemas\Data\FieldDefinition;
+use Flex\CustomFields\Schemas\Data\FieldSchemaSnapshot;
+use Flex\CustomFields\Types\Contracts\FieldType;
+use Flex\CustomFields\Types\Contracts\FieldTypes;
+use Flex\CustomFields\Types\Data\FieldInput;
+use Flex\CustomFields\Types\Data\FieldReferences;
+use Flex\CustomFields\Types\Enums\FieldOperator;
+use Flex\Foundation\Context\Contracts\WorkScopeRunner;
+use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
+use Flex\Foundation\Data\Contracts\FieldUsePolicy;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\FieldUseRequest;
+use Flex\Foundation\Data\Data\JsonDocument;
+use Flex\Foundation\Data\Enums\FieldUse;
+use Flex\Foundation\Data\Enums\FieldUsePlanKind;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;
 

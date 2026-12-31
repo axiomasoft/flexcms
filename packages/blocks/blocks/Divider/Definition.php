@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Blocks\Divider;
+namespace Flex\Blocks\Divider;
 
 final class Definition
 {

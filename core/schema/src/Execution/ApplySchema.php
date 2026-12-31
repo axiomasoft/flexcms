@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Schema\Execution;
+namespace Flex\Schema\Execution;
 
-use CoreX\Schema\Data\SchemaExecutionHooks;
-use CoreX\Schema\Data\SchemaPlan;
-use CoreX\Schema\Data\SchemaReport;
-use CoreX\Schema\Exceptions\SchemaDriftException;
-use CoreX\Schema\Exceptions\SchemaLockTimeoutException;
-use CoreX\Schema\Exceptions\SchemaPlanException;
-use CoreX\Schema\Exceptions\SchemaSplitConnectionException;
+use Flex\Schema\Data\SchemaExecutionHooks;
+use Flex\Schema\Data\SchemaPlan;
+use Flex\Schema\Data\SchemaReport;
+use Flex\Schema\Exceptions\SchemaDriftException;
+use Flex\Schema\Exceptions\SchemaLockTimeoutException;
+use Flex\Schema\Exceptions\SchemaPlanException;
+use Flex\Schema\Exceptions\SchemaSplitConnectionException;
 use Illuminate\Database\DatabaseManager;
 use Packman\Schema\Contracts\Migration\SchemaMigrator;
 

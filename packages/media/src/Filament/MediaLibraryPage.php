@@ -2,14 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Media\Filament;
+namespace Flex\Media\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
-use CoreX\Context\ExecutionContext;
-use CoreX\Media\Contracts\AssetManager;
-use CoreX\Media\Revocation\RevokeAsset;
-use CoreX\Panels\Enums\AdminNavGroup;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
 use Filament\Notifications\Notification;
@@ -19,11 +15,14 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Flex\Dam\Contracts\AssetManager;
+use Flex\Dam\Revocation\RevokeAsset;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Panels\Registries\NavigationRegistry;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
-use UnitEnum;
 
 final class MediaLibraryPage extends Page implements HasTable
 {
@@ -48,9 +47,9 @@ final class MediaLibraryPage extends Page implements HasTable
 
     public float $focalY = 0.5;
 
-    public static function getNavigationGroup(): UnitEnum
+    public static function getNavigationGroup(): string
     {
-        return AdminNavGroup::Content;
+        return NavigationRegistry::GROUP_CONTENT;
     }
 
     public function setFocalPoint(float $x, float $y): void

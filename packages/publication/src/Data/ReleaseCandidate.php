@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Data;
+namespace Flex\Publication\Data;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use FlexCMS\Publication\Contracts\CatalogRouteAdapter;
-use FlexCMS\Publication\Internal\ScopeContext;
+use Flex\Publication\Contracts\CatalogRouteAdapter;
+use Flex\Publication\Internal\ScopeContext;
 
 readonly class ReleaseCandidate
 {

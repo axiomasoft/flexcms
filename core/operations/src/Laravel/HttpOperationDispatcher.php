@@ -2,26 +2,26 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Laravel;
+namespace Flex\Operations\Laravel;
 
 use ArrayAccess;
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Invocation\Data\InvocationMetadata;
-use CoreX\Operations\Bulk\Enums\BulkOperationStatus;
-use CoreX\Operations\Definition\Contracts\OperationRegistry;
-use CoreX\Operations\Errors\Contracts\ErrorMapping;
-use CoreX\Operations\Errors\Contracts\ResponseSerializer;
-use CoreX\Operations\Errors\Enums\OperationsErrorCode;
-use CoreX\Operations\Errors\Exceptions\ApiError;
-use CoreX\Operations\Internal\Http\HttpOperationResponder;
-use CoreX\Operations\Invocation\Contracts\OperationInvoker;
-use CoreX\Operations\Invocation\Data\OperationInvocation;
-use CoreX\Operations\Invocation\Enums\InputEnvelope;
-use CoreX\Operations\Invocation\Internal\JsonObjectEnvelopeReader;
-use CoreX\Operations\Invocation\Internal\QueryEnvelopeReader;
-use CoreX\Operations\Invocation\Laravel\InvocationMetadataFactory;
-use CoreX\Operations\Invocation\Laravel\OperationContextResolver;
-use CoreX\Operations\Laravel\Contracts\HttpOperationDispatcher as Dispatcher;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Invocation\Data\InvocationMetadata;
+use Flex\Operations\Bulk\Enums\BulkOperationStatus;
+use Flex\Operations\Definition\Contracts\OperationRegistry;
+use Flex\Operations\Errors\Contracts\ErrorMapping;
+use Flex\Operations\Errors\Contracts\ResponseSerializer;
+use Flex\Operations\Errors\Enums\OperationsErrorCode;
+use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Operations\Internal\Http\HttpOperationResponder;
+use Flex\Operations\Invocation\Contracts\OperationInvoker;
+use Flex\Operations\Invocation\Data\OperationInvocation;
+use Flex\Operations\Invocation\Enums\InputEnvelope;
+use Flex\Operations\Invocation\Internal\JsonObjectEnvelopeReader;
+use Flex\Operations\Invocation\Internal\QueryEnvelopeReader;
+use Flex\Operations\Invocation\Laravel\InvocationMetadataFactory;
+use Flex\Operations\Invocation\Laravel\OperationContextResolver;
+use Flex\Operations\Laravel\Contracts\HttpOperationDispatcher as Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

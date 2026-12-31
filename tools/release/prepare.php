@@ -2,12 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Release;
+namespace Flex\Release;
 
-use CoreX\Schema\Data\SchemaComposition;
-use FlexCMS\Extensions\Packman\DeclarativeBlockModule;
-use FlexCMS\Release\Support\ProfileBootPlan;
-use FlexStore\Core\SchemaSets;
+use Flex\Extensions\Packman\DeclarativeBlockModule;
+use Flex\Release\Support\ProfileBootPlan;
+use Flex\Schema\Data\SchemaComposition;
 
 require __DIR__.'/CompileProfile.php';
 require_once __DIR__.'/LocalAutoload.php';
@@ -24,7 +23,7 @@ foreach (['bootstrap/cache', 'storage/framework/views', 'storage/framework/cache
         mkdir($dir, 0755, true);
     }
 }
-foreach (['corex' => 'corex/core', 'corex-access' => 'corex/access', 'packman' => 'packman/core', 'modules' => 'packman/modules'] as $key => $package) {
+foreach (['corex' => 'flexcms/foundation', 'corex-access' => 'flexcms/access', 'packman' => 'axiomasoft/packman', 'modules' => 'axiomasoft/packman-modules'] as $key => $package) {
     copy("vendor/$package/config/$key.php", "config/$key.php");
 }
 copy(__DIR__.'/../../bootstrap/app.php', 'bootstrap/app.php');
@@ -48,7 +47,7 @@ $copyTree = static function (string $source, string $dest) use (&$copyTree): voi
     }
 };
 foreach (['src', 'database'] as $sub) {
-    $copyTree(__DIR__."/../../packages/system/$sub", "packages/system/$sub");
+    $copyTree(__DIR__."/../../core/system/$sub", "core/system/$sub");
 }
 $copyTree(__DIR__.'/../../packages/site', 'packages/site');
 if ($plan->profile === 'store') {
@@ -68,26 +67,6 @@ if (! is_dir('config/platform')) {
     mkdir('config/platform', 0755, true);
 }
 copy(__DIR__.'/../../config/platform/schema-map.json', 'config/platform/schema-map.json');
-if ($plan->profile === 'store') {
-    /** @var array<string, mixed> $baseSchemaMap */
-    $baseSchemaMap = readJson('config/platform/schema-map.json');
-    /** @var array<string, mixed> $storeDelta */
-    $storeDelta = readJson(__DIR__.'/../../products/store/core/schema-delta.json');
-    $map = SchemaSets::extend($baseSchemaMap, $storeDelta);
-    $bytes = json_encode($map, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-    check(file_put_contents('config/platform/schema-map.json', $bytes) === strlen($bytes), 'write Storefront schema');
-    $plan = new ProfileBootPlan(
-        profile: $plan->profile,
-        providers: $plan->providers,
-        modules: $plan->modules,
-        permissions: $plan->permissions,
-        writers: $plan->writers,
-        lock: $plan->lock,
-        schemaMap: hash('sha256', $bytes),
-        schemaModules: $plan->schemaModules,
-        release: $plan->release,
-    );
-}
 $current = ($argv[2] ?? null) === '--current';
 if ($current || ($argv[2] ?? null) === '--with-schema-modules') {
     check(in_array($plan->profile, ['cms', 'store'], true), 'unsupported module profile');

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Formatting\Contracts;
+namespace Flex\Intl\Formatting\Contracts;
 
 use Brick\Money\Money;
-use CoreX\Intl\Formatting\Data\FormatPolicy;
-use CoreX\Intl\Formatting\Data\FormattedMoney;
-use CoreX\Intl\Locale\Data\LocaleResolution;
+use Flex\Intl\Formatting\Data\FormatPolicy;
+use Flex\Intl\Formatting\Data\FormattedMoney;
+use Flex\Intl\Locale\Data\LocaleResolution;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

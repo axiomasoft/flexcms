@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Cost\Internal;
+namespace Flex\Operations\Cost\Internal;
 
-use CoreX\Operations\Cost\Contracts\BudgetReservation;
-use CoreX\Operations\Cost\Data\ActualCost;
-use CoreX\Operations\Cost\Data\ThrottleStatus;
+use Flex\Operations\Cost\Contracts\BudgetReservation;
+use Flex\Operations\Cost\Data\ActualCost;
+use Flex\Operations\Cost\Data\ThrottleStatus;
 use Override;
 use Packman\Attributes\Internal;
 

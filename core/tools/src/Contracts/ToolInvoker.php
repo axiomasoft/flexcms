@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tools\Contracts;
+namespace Flex\Tools\Contracts;
 
-use CoreX\Invocation\Contracts\RequestContext;
-use CoreX\Tools\Data\ToolCall;
-use CoreX\Tools\Data\ToolResult;
+use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Tools\Data\ToolCall;
+use Flex\Tools\Data\ToolResult;
 use Packman\Attributes\Api;
 
 #[Api(since: '1.0')]

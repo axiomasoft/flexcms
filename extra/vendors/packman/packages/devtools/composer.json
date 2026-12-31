@@ -1,5 +1,5 @@
 {
-    "name": "packman/devtools",
+    "name": "axiomasoft/packman-devtools",
     "description": "Shared monorepo quality gates, API/error/config scanners, scaffolding stubs, Rector rules, AI pack sync, and subtree split tools for Packman.",
     "type": "library",
     "license": "MIT",
@@ -14,7 +14,7 @@
     ],
     "require": {
         "php": ">=8.5 <8.7",
-        "packman/core": "^0.1",
+        "axiomasoft/packman": "^0.1",
         "illuminate/support": "^12.0|^13.0",
         "nette/neon": "^3.4",
         "nikic/php-parser": "^5.4",

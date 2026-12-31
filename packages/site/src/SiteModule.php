@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Site;
+namespace Flex\Site;
 
-use FlexCMS\Site\Filament\SitePanelContribution;
-use FlexCMS\Site\Models\Site;
+use Flex\Site\Filament\SitePanelContribution;
+use Flex\Site\Models\Site;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
 use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Persistence\WithSchema;
@@ -19,7 +19,7 @@ final class SiteModule extends ModuleDefinition implements WithPanels, WithSchem
 
     public const string NAME = 'flexcms/site';
 
-    public const string TABLE_PREFIX = 'site';
+    public const string TABLE_PREFIX = 'sit';
 
     public function manifest(): ModuleManifest
     {

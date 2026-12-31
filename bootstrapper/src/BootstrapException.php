@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Bootstrapper;
+namespace Flex\Bootstrapper;
 
 use RuntimeException;
 use Throwable;

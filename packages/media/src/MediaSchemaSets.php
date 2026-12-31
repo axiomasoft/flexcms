@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Media;
+namespace Flex\Media;
 
 use Packman\Schema\Contracts\Migration\SchemaSetProvider;
 use Packman\Schema\Data\Migration\SchemaSet;
@@ -34,8 +34,8 @@ final readonly class MediaSchemaSets implements SchemaSetProvider
                 drivers: ['pgsql'],
                 lifecycle: SchemaLifecycle::Module,
                 prerequisiteSets: [
-                    'packman/modules:tenant',
-                    'corex/media:tenant',
+                    'axiomasoft/packman-modules:tenant',
+                    'flexcms/dam:tenant',
                 ],
             ),
         ];

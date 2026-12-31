@@ -2,31 +2,31 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Query\Internal;
+namespace Flex\Search\Query\Internal;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Data\Contracts\FieldUsePolicy;
-use CoreX\Search\Errors\Exceptions\GenerationChanged;
-use CoreX\Search\Errors\Exceptions\IndexNotReady;
-use CoreX\Search\Errors\Exceptions\InvalidSearchCursor;
-use CoreX\Search\Errors\Exceptions\SearchFeatureUnavailable;
-use CoreX\Search\Errors\Exceptions\SearchWitnessChanged;
-use CoreX\Search\Index\Contracts\ActiveGenerations;
-use CoreX\Search\Index\Data\IndexTarget;
-use CoreX\Search\Projection\Contracts\ProjectionSnapshotCapabilities;
-use CoreX\Search\Projection\Contracts\SearchProjectionContributor;
-use CoreX\Search\Projection\Data\ProjectionContext;
-use CoreX\Search\Query\Contracts\CandidateDriver;
-use CoreX\Search\Query\Contracts\ExactCandidateDriver;
-use CoreX\Search\Query\Contracts\LiveCandidateDriver;
-use CoreX\Search\Query\Data\CandidateRequest;
-use CoreX\Search\Query\Data\SearchCount;
-use CoreX\Search\Query\Data\SearchFacets;
-use CoreX\Search\Query\Data\SearchFilter;
-use CoreX\Search\Query\Data\SearchPage;
-use CoreX\Search\Query\Data\SearchQuery;
-use CoreX\Search\Query\Data\SearchSort;
-use CoreX\Search\Query\Data\SearchStatistics;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Data\Contracts\FieldUsePolicy;
+use Flex\Search\Errors\Exceptions\GenerationChanged;
+use Flex\Search\Errors\Exceptions\IndexNotReady;
+use Flex\Search\Errors\Exceptions\InvalidSearchCursor;
+use Flex\Search\Errors\Exceptions\SearchFeatureUnavailable;
+use Flex\Search\Errors\Exceptions\SearchWitnessChanged;
+use Flex\Search\Index\Contracts\ActiveGenerations;
+use Flex\Search\Index\Data\IndexTarget;
+use Flex\Search\Projection\Contracts\ProjectionSnapshotCapabilities;
+use Flex\Search\Projection\Contracts\SearchProjectionContributor;
+use Flex\Search\Projection\Data\ProjectionContext;
+use Flex\Search\Query\Contracts\CandidateDriver;
+use Flex\Search\Query\Contracts\ExactCandidateDriver;
+use Flex\Search\Query\Contracts\LiveCandidateDriver;
+use Flex\Search\Query\Data\CandidateRequest;
+use Flex\Search\Query\Data\SearchCount;
+use Flex\Search\Query\Data\SearchFacets;
+use Flex\Search\Query\Data\SearchFilter;
+use Flex\Search\Query\Data\SearchPage;
+use Flex\Search\Query\Data\SearchQuery;
+use Flex\Search\Query\Data\SearchSort;
+use Flex\Search\Query\Data\SearchStatistics;
 use Packman\Attributes\Internal;
 
 /** One verified caller and one query. No mutable state is retained across calls. */

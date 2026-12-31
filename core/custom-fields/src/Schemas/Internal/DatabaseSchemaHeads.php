@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Schemas\Internal;
+namespace Flex\CustomFields\Schemas\Internal;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\CustomFields\Schemas\Contracts\SchemaHeads;
-use CoreX\CustomFields\Schemas\Data\FieldSchemaSnapshot;
-use CoreX\CustomFields\Schemas\Data\LockedFieldMapping;
-use CoreX\CustomFields\Schemas\Data\SchemaRevision;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\EntityHandle;
-use CoreX\Foundation\Laravel\ReferenceWrites;
+use Flex\CustomFields\Schemas\Contracts\SchemaHeads;
+use Flex\CustomFields\Schemas\Data\FieldSchemaSnapshot;
+use Flex\CustomFields\Schemas\Data\LockedFieldMapping;
+use Flex\CustomFields\Schemas\Data\SchemaRevision;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Internal;
 use stdClass;
@@ -41,7 +41,7 @@ final readonly class DatabaseSchemaHeads implements SchemaHeads
         $row = (clone $query)->lock($lock)->first();
 
         if ($row === null) {
-            ReferenceWrites::enlist(connection: $db, scope: $scope, producer: 'corex/custom-fields', kind: 'schema-head', witness: ['entity' => $entity->value, 'entries' => $declared->entries]);
+            ReferenceWrites::enlist(connection: $db, scope: $scope, producer: 'flexcms/custom-fields', kind: 'schema-head', witness: ['entity' => $entity->value, 'entries' => $declared->entries]);
             $digest = $declared->digest();
             $inserted = $db->table('sys_field_schema_heads')->insertOrIgnoreReturning([...$key, 'mapping' => SchemaRows::json($declared->entries),
                 'effective_revision' => $digest, 'mapping_digest' => $digest, 'manifest_digest' => $digest], ['entity'], ['account_id', 'account_incarnation', 'workspace_scope', 'entity']);

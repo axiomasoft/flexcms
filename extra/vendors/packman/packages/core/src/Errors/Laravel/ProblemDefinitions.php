@@ -171,7 +171,7 @@ final class ProblemDefinitions
             return null;
         }
 
-        if ($package === 'packman/core') {
+        if ($package === 'axiomasoft/packman') {
             return 'packman';
         }
 

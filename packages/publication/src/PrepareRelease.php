@@ -2,39 +2,39 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication;
+namespace Flex\Publication;
 
-use CoreX\Context\ExecutionContext;
 use DateTimeImmutable;
 use DateTimeZone;
-use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Content\Documents\CollectReferences;
-use FlexCMS\Content\Documents\MenuBody;
-use FlexCMS\Content\Documents\Revision;
-use FlexCMS\Content\Documents\RevisionKey;
-use FlexCMS\Content\Documents\ValidateDocument;
-use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Publication\Contracts\CatalogRouteAdapter;
-use FlexCMS\Publication\Contracts\ReleaseRepository;
-use FlexCMS\Publication\Contracts\SnapshotVerifier;
-use FlexCMS\Publication\Data\BeforeAfter;
-use FlexCMS\Publication\Data\ChangeSet;
-use FlexCMS\Publication\Data\Manifest;
-use FlexCMS\Publication\Data\ReleaseCandidate;
-use FlexCMS\Publication\Data\RouteContributions;
-use FlexCMS\Publication\Data\RouteMap;
-use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Internal\CandidateStore;
-use FlexCMS\Publication\Internal\CanonicalJson;
-use FlexCMS\Publication\Internal\ContentBridge;
-use FlexCMS\Publication\Internal\EffectiveValuesResolver;
-use FlexCMS\Publication\Internal\PublicationAuthorizer;
-use FlexCMS\Publication\Internal\ReleaseStore;
-use FlexCMS\Publication\Internal\ScopeContext;
-use FlexCMS\Publication\Routes\CompileRoutes;
-use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Render\Data\ThemeSelection;
-use FlexCMS\Render\Themes\BuildLayers;
+use Flex\Content\Contracts\DocumentRepository;
+use Flex\Content\Documents\CollectReferences;
+use Flex\Content\Documents\MenuBody;
+use Flex\Content\Documents\Revision;
+use Flex\Content\Documents\RevisionKey;
+use Flex\Content\Documents\ValidateDocument;
+use Flex\Content\Exceptions\ContentException;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Publication\Contracts\CatalogRouteAdapter;
+use Flex\Publication\Contracts\ReleaseRepository;
+use Flex\Publication\Contracts\SnapshotVerifier;
+use Flex\Publication\Data\BeforeAfter;
+use Flex\Publication\Data\ChangeSet;
+use Flex\Publication\Data\Manifest;
+use Flex\Publication\Data\ReleaseCandidate;
+use Flex\Publication\Data\RouteContributions;
+use Flex\Publication\Data\RouteMap;
+use Flex\Publication\Exceptions\PublicationException;
+use Flex\Publication\Internal\CandidateStore;
+use Flex\Publication\Internal\CanonicalJson;
+use Flex\Publication\Internal\ContentBridge;
+use Flex\Publication\Internal\EffectiveValuesResolver;
+use Flex\Publication\Internal\PublicationAuthorizer;
+use Flex\Publication\Internal\ReleaseStore;
+use Flex\Publication\Internal\ScopeContext;
+use Flex\Publication\Routes\CompileRoutes;
+use Flex\Render\Data\BlockRegistry;
+use Flex\Render\Data\ThemeSelection;
+use Flex\Render\Themes\BuildLayers;
 
 /**
  * Prepares a deterministic, verified ReleaseCandidate outside any write transaction.

@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "chatom/poll",
+    "package": "axiomasoft/chatom-poll",
     "symbols": {
         "Chatom\\Poll\\Data\\PollData": {
             "kind": "class",

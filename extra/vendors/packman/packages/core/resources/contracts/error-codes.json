@@ -1,9 +1,9 @@
 {
     "schema": "packman-error-codes/1",
-    "package": "packman/core",
+    "package": "axiomasoft/packman",
     "codes": [
         {
-            "package": "packman/core",
+            "package": "axiomasoft/packman",
             "enum": "Packman\\Errors\\Enums\\CoreErrorCode",
             "case": "DuplicateCode",
             "code": "packman.duplicate_code",
@@ -14,7 +14,7 @@
             "category": "internal"
         },
         {
-            "package": "packman/core",
+            "package": "axiomasoft/packman",
             "enum": "Packman\\Errors\\Enums\\CoreErrorCode",
             "case": "DuplicateType",
             "code": "packman.duplicate_type",
@@ -25,7 +25,7 @@
             "category": "internal"
         },
         {
-            "package": "packman/core",
+            "package": "axiomasoft/packman",
             "enum": "Packman\\Errors\\Enums\\CoreErrorCode",
             "case": "ForeignPrefix",
             "code": "packman.foreign_prefix",
@@ -36,7 +36,7 @@
             "category": "internal"
         },
         {
-            "package": "packman/core",
+            "package": "axiomasoft/packman",
             "enum": "Packman\\Errors\\Enums\\CoreErrorCode",
             "case": "InternalError",
             "code": "packman.internal_error",
@@ -47,7 +47,7 @@
             "category": "internal"
         },
         {
-            "package": "packman/core",
+            "package": "axiomasoft/packman",
             "enum": "Packman\\Errors\\Enums\\CoreErrorCode",
             "case": "InvalidConfiguration",
             "code": "packman.invalid_configuration",
@@ -58,7 +58,7 @@
             "category": "internal"
         },
         {
-            "package": "packman/core",
+            "package": "axiomasoft/packman",
             "enum": "Packman\\Errors\\Enums\\CoreErrorCode",
             "case": "InvalidDefinition",
             "code": "packman.invalid_definition",
@@ -69,7 +69,7 @@
             "category": "internal"
         },
         {
-            "package": "packman/core",
+            "package": "axiomasoft/packman",
             "enum": "Packman\\Errors\\Enums\\CoreErrorCode",
             "case": "InvalidScopePayload",
             "code": "packman.invalid_scope_payload",
@@ -80,7 +80,7 @@
             "category": "validation"
         },
         {
-            "package": "packman/core",
+            "package": "axiomasoft/packman",
             "enum": "Packman\\Errors\\Enums\\CoreErrorCode",
             "case": "InvalidStatus",
             "code": "packman.invalid_status",
@@ -91,7 +91,7 @@
             "category": "internal"
         },
         {
-            "package": "packman/core",
+            "package": "axiomasoft/packman",
             "enum": "Packman\\Errors\\Enums\\CoreErrorCode",
             "case": "RegistryFrozen",
             "code": "packman.registry_frozen",
@@ -102,7 +102,7 @@
             "category": "internal"
         },
         {
-            "package": "packman/core",
+            "package": "axiomasoft/packman",
             "enum": "Packman\\Errors\\Enums\\CoreErrorCode",
             "case": "SchemaDuplicateMigration",
             "code": "packman.schema_duplicate_migration",
@@ -113,7 +113,7 @@
             "category": "internal"
         },
         {
-            "package": "packman/core",
+            "package": "axiomasoft/packman",
             "enum": "Packman\\Errors\\Enums\\CoreErrorCode",
             "case": "SchemaDuplicateSet",
             "code": "packman.schema_duplicate_set",
@@ -124,7 +124,7 @@
             "category": "internal"
         },
         {
-            "package": "packman/core",
+            "package": "axiomasoft/packman",
             "enum": "Packman\\Errors\\Enums\\CoreErrorCode",
             "case": "SchemaInvalidSet",
             "code": "packman.schema_invalid_set",
@@ -135,7 +135,7 @@
             "category": "internal"
         },
         {
-            "package": "packman/core",
+            "package": "axiomasoft/packman",
             "enum": "Packman\\Errors\\Enums\\CoreErrorCode",
             "case": "SchemaUnknownSet",
             "code": "packman.schema_unknown_set",
@@ -146,7 +146,7 @@
             "category": "not_found"
         },
         {
-            "package": "packman/core",
+            "package": "axiomasoft/packman",
             "enum": "Packman\\Errors\\Enums\\CoreErrorCode",
             "case": "SchemaUnsupportedDriver",
             "code": "packman.schema_unsupported_driver",
@@ -157,7 +157,7 @@
             "category": "unsupported"
         },
         {
-            "package": "packman/core",
+            "package": "axiomasoft/packman",
             "enum": "Packman\\Errors\\Enums\\CoreErrorCode",
             "case": "ScopeUnavailable",
             "code": "packman.scope_unavailable",
@@ -168,7 +168,7 @@
             "category": "conflict"
         },
         {
-            "package": "packman/core",
+            "package": "axiomasoft/packman",
             "enum": "Packman\\Errors\\Enums\\CoreErrorCode",
             "case": "UnknownCode",
             "code": "packman.unknown_code",
@@ -179,7 +179,7 @@
             "category": "internal"
         },
         {
-            "package": "packman/core",
+            "package": "axiomasoft/packman",
             "enum": "Packman\\Errors\\Enums\\CoreErrorCode",
             "case": "UnsupportedScope",
             "code": "packman.unsupported_scope",

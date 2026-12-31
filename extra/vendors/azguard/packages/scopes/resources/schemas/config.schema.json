@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "title": "azguard/scopes configuration",
+    "title": "axiomasoft/azguard-scopes configuration",
     "type": "object",
     "properties": {
         "azguard-scopes": {

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Bulk\Laravel;
+namespace Flex\Operations\Bulk\Laravel;
 
-use CoreX\Operations\Bulk\Data\BulkOptions;
-use CoreX\Operations\Errors\Laravel\OperationErrorBoundary;
-use CoreX\Operations\Laravel\Support\ApiOptions;
+use Flex\Operations\Bulk\Data\BulkOptions;
+use Flex\Operations\Errors\Laravel\OperationErrorBoundary;
+use Flex\Operations\Laravel\Support\ApiOptions;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Override;

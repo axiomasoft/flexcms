@@ -12,7 +12,7 @@ use Packman\Schema\Data\Migration\SchemaSet;
 use Packman\Schema\Enums\SchemaScope;
 
 /**
- * Declares the versioned database schema sets owned by `vaulter/core`.
+ * Declares the versioned database schema sets owned by `axiomasoft/vaulter-core`.
  */
 #[Spi(kind: SpiKind::Call, since: '1.0')]
 final class CoreSchemaSets implements SchemaSetProvider
@@ -23,7 +23,7 @@ final class CoreSchemaSets implements SchemaSetProvider
     {
         return [
             new SchemaSet(
-                package: 'vaulter/core',
+                package: 'axiomasoft/vaulter-core',
                 name: 'core',
                 scope: SchemaScope::Central,
                 path: dirname(__DIR__, 2).'/database/migrations',

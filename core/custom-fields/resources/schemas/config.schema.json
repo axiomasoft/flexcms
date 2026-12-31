@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "title": "corex/custom-fields configuration",
+    "title": "flexcms/custom-fields configuration",
     "type": "object",
     "properties": {
         "corex-custom-fields": {

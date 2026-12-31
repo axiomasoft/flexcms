@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Types\Data;
+namespace Flex\CustomFields\Types\Data;
 
-use CoreX\CustomFields\Types\Contracts\FieldCodec;
-use CoreX\Data\Enums\FieldUse;
+use Flex\CustomFields\Types\Contracts\FieldCodec;
+use Flex\Foundation\Data\Enums\FieldUse;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

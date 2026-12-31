@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tools\Internal;
+namespace Flex\Tools\Internal;
 
-use CoreX\Operations\Validation\Laravel\JsonCanonical;
+use Flex\Operations\Validation\Laravel\JsonCanonical;
 use Packman\Attributes\Internal;
 use Packman\Modules\Data\Extenders\Api;
 

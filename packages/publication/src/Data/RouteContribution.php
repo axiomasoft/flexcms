@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Data;
+namespace Flex\Publication\Data;
 
 final readonly class RouteContribution
 {

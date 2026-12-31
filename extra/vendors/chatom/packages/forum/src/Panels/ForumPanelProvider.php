@@ -50,7 +50,7 @@ final class ForumPanelProvider extends BuilderPanelProvider implements PanelProv
         return new PanelDescriptor(
             version: 'panel/1',
             key: 'chatom.forum',
-            owningModule: 'chatom/forum',
+            owningModule: 'axiomasoft/chatom-forum',
             requiredCapability: null,
             supportedActions: self::SUPPORTED_ACTIONS,
             label: 'Chatom Forum',

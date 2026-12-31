@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\ImportExport\Data;
+namespace Flex\ImportExport\Data;
 
 use InvalidArgumentException;
 use Packman\Attributes\Api;

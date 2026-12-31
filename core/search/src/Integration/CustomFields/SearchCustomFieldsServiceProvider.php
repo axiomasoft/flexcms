@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Integration\CustomFields;
+namespace Flex\Search\Integration\CustomFields;
 
-use CoreX\Search\Integration\CustomFields\Invalidation\Contracts\FieldSearchSubscriber;
-use CoreX\Search\Integration\CustomFields\Invalidation\Internal\CommittedFieldSearchSubscriber;
-use CoreX\Search\Integration\CustomFields\Laravel\SearchCustomFieldsOptions;
-use CoreX\Search\Integration\CustomFields\Projection\Internal\FieldProjectionContributor;
-use CoreX\Search\Projection\Contracts\SearchProjectionContributor;
+use Flex\Search\Integration\CustomFields\Invalidation\Contracts\FieldSearchSubscriber;
+use Flex\Search\Integration\CustomFields\Invalidation\Internal\CommittedFieldSearchSubscriber;
+use Flex\Search\Integration\CustomFields\Laravel\SearchCustomFieldsOptions;
+use Flex\Search\Integration\CustomFields\Projection\Internal\FieldProjectionContributor;
+use Flex\Search\Projection\Contracts\SearchProjectionContributor;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;

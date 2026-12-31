@@ -1,0 +1,160 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Flex\Foundation\Context\Laravel;
+
+use Flex\Foundation\Config\Data\CoreOptions;
+use Flex\Foundation\Context\ContextStateHolder;
+use Flex\Foundation\Context\Contracts\CentralWorkRunner;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Contracts\DataScopeFactory;
+use Flex\Foundation\Context\Contracts\ImpersonationGuard;
+use Flex\Foundation\Context\Contracts\ImpersonationService;
+use Flex\Foundation\Context\Contracts\PhysicalBindingVerifier;
+use Flex\Foundation\Context\Contracts\ProviderEffectLedger;
+use Flex\Foundation\Context\Contracts\ProviderEffectRecovery;
+use Flex\Foundation\Context\Contracts\ScopeAdmission;
+use Flex\Foundation\Context\Contracts\ScopeAuthority;
+use Flex\Foundation\Context\Contracts\StoredWorkIssuer;
+use Flex\Foundation\Context\Contracts\StoredWorkRunner;
+use Flex\Foundation\Context\Contracts\TenancyManager;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Context\Contracts\WorkPrincipalAuthority;
+use Flex\Foundation\Context\Contracts\WorkScopeDirectory;
+use Flex\Foundation\Context\Contracts\WorkScopeRunner;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ExecutionContextRunner;
+use Flex\Foundation\Context\Internal\AuthenticatedWorkPrincipal;
+use Flex\Foundation\Context\Internal\BoxedCentralWorkRunner;
+use Flex\Foundation\Context\Internal\BoxedWorkScopeDirectory;
+use Flex\Foundation\Context\Internal\ImpersonationGuard as ImpersonationGuardImplementation;
+use Flex\Foundation\Context\Internal\LocalWorkTransactions;
+use Flex\Foundation\Context\Internal\NullTenancyManager;
+use Flex\Foundation\Context\Internal\RequiredPhysicalBindingVerifier;
+use Flex\Foundation\Context\Internal\StoredWorkOrigins;
+use Flex\Foundation\Context\Internal\VerifiedWorkScope;
+use Flex\Foundation\Context\Internal\WorkProcessHealth;
+use Illuminate\Container\Container;
+use Illuminate\Contracts\Config\Repository;
+use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\ConnectionResolverInterface;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\Events\TransactionCommitted;
+use Illuminate\Database\Events\TransactionRolledBack;
+use Illuminate\Log\Context\Repository as LogContextRepository;
+use Illuminate\Queue\Events\JobAttempted;
+use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Queue\Queue;
+use Illuminate\Queue\QueueManager;
+use Illuminate\Support\Facades\Context;
+use Override;
+use Packman\Attributes\Spi;
+use Packman\Attributes\SpiKind;
+use Packman\Config\Laravel\ConfiguredImplementation;
+use Packman\Foundation\Contracts\PackageRegistrar;
+use Tenant\Tenant;
+
+/** Composition of the kernel module; the public provider delegates here. */
+#[Spi(kind: SpiKind::Call, since: '1.0')]
+final class ContextRegistrar implements PackageRegistrar
+{
+    #[Override]
+    public function register(Application $app): void
+    {
+        $app->afterResolving('queue', static fn (QueueManager $queues) => $queues->addConnector('sync', static fn (): ScopedSyncConnector => new ScopedSyncConnector));
+        $app->make(Dispatcher::class)->listen(JobProcessing::class, [WorkQueueBoundary::class, 'processing']);
+        $app->bind(ImpersonationGuard::class, ImpersonationGuardImplementation::class);
+        $app->singleton(TenantContextResolver::class, static fn (Application $app): TenantContextResolver => ConfiguredImplementation::resolve(app: $app, contract: TenantContextResolver::class, implementation: $app->make(CoreOptions::class)->tenantContextResolver));
+        $app->singleton(ScopeOptions::class, static fn (Application $app): ScopeOptions => ScopeOptionsFactory::fromArray(
+            (array) $app->make(Repository::class)->get('corex.scope', []),
+        ));
+        $app->singleton(ContextStateHolder::class);
+        $app->singleton(ExecutionContextRunner::class, static fn (Application $app): ExecutionContextRunner => new ExecutionContextRunner(
+            holder: $app->make(ContextStateHolder::class),
+            connections: $app->bound(ConnectionResolverInterface::class) ? $app->make(ConnectionResolverInterface::class) : null,
+            tenant: $app->bound(Tenant::class) ? $app->make(Tenant::class) : null,
+        ));
+        $app->singleton(WorkProcessHealth::class);
+        $app->singleton(LocalWorkTransactions::class);
+        $app->singleton(WorkQueueHandlers::class);
+        $app->singleton(WorkQueueBoundary::class, static fn (Application $app): WorkQueueBoundary => new WorkQueueBoundary(handlers: $app->make(WorkQueueHandlers::class), application: static fn (): Container => Container::getInstance()));
+        $app->bind(CentralWorkRunner::class, BoxedCentralWorkRunner::class);
+        $app->scoped(VerifiedWorkScope::class, static fn (): VerifiedWorkScope => new VerifiedWorkScope(static fn (): Container => Container::getInstance()));
+        $app->alias(VerifiedWorkScope::class, CurrentWorkScope::class);
+        $app->alias(VerifiedWorkScope::class, ProviderEffectRecovery::class);
+        $app->alias(VerifiedWorkScope::class, DataScopeFactory::class);
+        $app->alias(VerifiedWorkScope::class, WorkScopeRunner::class);
+        $app->alias(VerifiedWorkScope::class, StoredWorkRunner::class);
+        $app->scoped(StoredWorkIssuer::class, StoredWorkOrigins::class);
+        $app->scoped(ScopeAuthority::class, DatabaseScopeControl::class);
+        $app->scoped(ScopeAdmission::class, DatabaseScopeControl::class);
+        $app->scoped(ProviderEffectLedger::class, DatabaseScopeControl::class);
+        $app->scoped(PhysicalBindingVerifier::class, RequiredPhysicalBindingVerifier::class);
+        $app->scoped(WorkScopeDirectory::class, BoxedWorkScopeDirectory::class);
+        $app->scoped(WorkPrincipalAuthority::class, AuthenticatedWorkPrincipal::class);
+        $app->bind(NullTenancyManager::class, static fn (): NullTenancyManager => new NullTenancyManager(static fn (): TenantContextResolver => Container::getInstance()->make(TenantContextResolver::class)));
+        $app->singleton(TenancyManager::class, static fn (Application $app): TenancyManager => ConfiguredImplementation::resolve(app: $app, contract: TenancyManager::class, implementation: $app->make(CoreOptions::class)->tenancyManager));
+        $app->singleton(ImpersonationService::class, static fn (Application $app): ImpersonationService => ConfiguredImplementation::resolve(app: $app, contract: ImpersonationService::class, implementation: $app->make(CoreOptions::class)->impersonationService));
+    }
+
+    #[Override]
+    public function boot(Application $app): void
+    {
+        Queue::createPayloadUsing(static function (string $connection, ?string $queue, array $payload): array {
+            /** @var array<string, mixed> $payload */
+            return self::payloadHook($payload);
+        });
+        $events = $app->make(Dispatcher::class);
+
+        // Clear ExecutionContext, principal state, and DB modification flags on all Octane lifecycle boundaries.
+        $worker = $app->make(Container::class);
+        $runner = $app->make(ExecutionContextRunner::class);
+        $flush = static function () use ($worker, $runner): void {
+            $runner->resetForOctane();
+            $worker->forgetScopedInstances();
+        };
+        foreach ([
+            'Laravel\\Octane\\Events\\RequestReceived',
+            'Laravel\\Octane\\Events\\RequestTerminated',
+            'Laravel\\Octane\\Events\\WorkerErrorOccurred',
+            'Laravel\\Octane\\Events\\OperationTerminated',
+        ] as $octaneEvent) {
+            $events->listen($octaneEvent, $flush);
+        }
+
+        if (class_exists(Context::class) && $app->bound(LogContextRepository::class)) {
+            Context::dehydrating(static function (LogContextRepository $context) use ($app): void {
+                $holder = $app->make(ContextStateHolder::class);
+                $current = $holder->current();
+                if ($current instanceof ExecutionContext) {
+                    $context->addHidden(ExecutionContextRunner::LARAVEL_CONTEXT_KEY, $current->toScalarProjection());
+                }
+            });
+            Context::hydrated(static function (LogContextRepository $context) use ($app): void {
+                $payload = $context->getHidden(ExecutionContextRunner::LARAVEL_CONTEXT_KEY);
+                if (is_array($payload)) {
+                    $app->make(ContextStateHolder::class)->bind(ExecutionContext::fromScalarProjection($payload));
+                }
+            });
+        }
+        $events->listen(QueryExecuted::class, [LocalWorkTransactions::class, 'query']);
+        $events->listen([TransactionCommitted::class, TransactionRolledBack::class], [LocalWorkTransactions::class, 'completed']);
+
+        $events->listen(JobAttempted::class, [WorkQueueBoundary::class, 'finished']);
+    }
+
+    /** @param array<string,mixed> $payload
+     * @return array<string,mixed> */
+    private static function payloadHook(array $payload): array
+    {
+        $container = Container::getInstance();
+
+        if (! $container->bound(WorkQueueBoundary::class) || ($payload['job'] ?? null) === WorkQueueHandler::class.'@fire') {
+            return [];
+        }
+
+        return $container->make(WorkQueueBoundary::class)->stamp($payload);
+    }
+}

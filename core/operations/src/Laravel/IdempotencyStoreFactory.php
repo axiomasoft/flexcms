@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Laravel;
+namespace Flex\Operations\Laravel;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Operations\Idempotency\Contracts\IdempotencyStore;
-use CoreX\Operations\Idempotency\Internal\SqlIdempotencyStore;
-use CoreX\Operations\Laravel\Support\ApiOptions;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Operations\Idempotency\Contracts\IdempotencyStore;
+use Flex\Operations\Idempotency\Internal\SqlIdempotencyStore;
+use Flex\Operations\Laravel\Support\ApiOptions;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Connection;

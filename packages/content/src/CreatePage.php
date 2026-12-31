@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content;
+namespace Flex\Content;
 
 use Closure;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
-use FlexCMS\Content\Documents\DocumentKey;
-use FlexCMS\Content\Documents\DraftDocument;
-use FlexCMS\Content\Documents\NodeKind;
-use FlexCMS\Content\Documents\PageBody;
-use FlexCMS\Content\Editing\DraftPatch;
-use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Content\Internal\ContentAuthorizer;
-use FlexCMS\Content\Internal\DocumentRows;
-use FlexCMS\Render\Data\BlockRegistry;
+use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\DraftDocument;
+use Flex\Content\Documents\NodeKind;
+use Flex\Content\Documents\PageBody;
+use Flex\Content\Editing\DraftPatch;
+use Flex\Content\Exceptions\ContentException;
+use Flex\Content\Internal\ContentAuthorizer;
+use Flex\Content\Internal\DocumentRows;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Render\Data\BlockRegistry;
 use Illuminate\Support\Facades\DB;
 
 /** Creates Content's node and first draft under one admission and transaction. */

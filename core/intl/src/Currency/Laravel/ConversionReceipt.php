@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Currency\Laravel;
+namespace Flex\Intl\Currency\Laravel;
 
 use Brick\Money\Money;
 use Packman\Attributes\Spi;

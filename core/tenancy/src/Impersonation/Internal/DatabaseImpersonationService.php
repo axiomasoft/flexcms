@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Impersonation\Internal;
+namespace Flex\Tenancy\Impersonation\Internal;
 
-use CoreX\Context\Contracts\ImpersonationService;
-use CoreX\Context\Contracts\TenantContextResolver;
-use CoreX\Context\Data\ImpersonationState;
-use CoreX\Context\Exceptions\CentralContextException;
-use CoreX\Tenancy\Account\Contracts\AccountRead;
-use CoreX\Tenancy\Authentication\Exceptions\OidcAuthenticationException;
-use CoreX\Tenancy\Impersonation\Contracts\ImpersonationAuditSink;
-use CoreX\Tenancy\Impersonation\Contracts\ImpersonationGrantStore;
-use CoreX\Tenancy\Impersonation\Data\GrantClaim;
-use CoreX\Tenancy\Impersonation\Data\ImpersonationAuditEvent;
-use CoreX\Tenancy\Impersonation\Events\ImpersonationEnded;
-use CoreX\Tenancy\Impersonation\Events\ImpersonationStarted;
-use CoreX\Tenancy\Laravel\Support\ImpersonationPolicy;
 use DateTimeImmutable;
+use Flex\Foundation\Context\Contracts\ImpersonationService;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Context\Data\ImpersonationState;
+use Flex\Foundation\Context\Exceptions\CentralContextException;
+use Flex\Tenancy\Account\Contracts\AccountRead;
+use Flex\Tenancy\Authentication\Exceptions\OidcAuthenticationException;
+use Flex\Tenancy\Impersonation\Contracts\ImpersonationAuditSink;
+use Flex\Tenancy\Impersonation\Contracts\ImpersonationGrantStore;
+use Flex\Tenancy\Impersonation\Data\GrantClaim;
+use Flex\Tenancy\Impersonation\Data\ImpersonationAuditEvent;
+use Flex\Tenancy\Impersonation\Events\ImpersonationEnded;
+use Flex\Tenancy\Impersonation\Events\ImpersonationStarted;
+use Flex\Tenancy\Laravel\Support\ImpersonationPolicy;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Contracts\Events\Dispatcher;

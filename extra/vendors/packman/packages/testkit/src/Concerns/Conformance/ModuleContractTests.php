@@ -34,7 +34,7 @@ trait ModuleContractTests
     public function test_module_manifest_passes_extension_contract_and_facet_inspection(): void
     {
         if (! class_exists(ExtensionContract::class)) {
-            throw new RuntimeException('packman/modules is required to execute ModuleContractTests.');
+            throw new RuntimeException('axiomasoft/packman-modules is required to execute ModuleContractTests.');
         }
 
         $module = $this->moduleUnderTest();

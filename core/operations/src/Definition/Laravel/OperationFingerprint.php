@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Definition\Laravel;
+namespace Flex\Operations\Definition\Laravel;
 
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Operations\Idempotency\Data\IdempotencyScope;
-use CoreX\Operations\Invocation\Data\OperationInvocation;
-use CoreX\Operations\Validation\Laravel\JsonCanonical;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Operations\Idempotency\Data\IdempotencyScope;
+use Flex\Operations\Invocation\Data\OperationInvocation;
+use Flex\Operations\Validation\Laravel\JsonCanonical;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

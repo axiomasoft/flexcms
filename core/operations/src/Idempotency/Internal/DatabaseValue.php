@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Idempotency\Internal;
+namespace Flex\Operations\Idempotency\Internal;
 
 use Packman\Attributes\Internal;
 use RuntimeException;

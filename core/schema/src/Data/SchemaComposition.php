@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Schema\Data;
+namespace Flex\Schema\Data;
 
-use CoreX\Schema\Exceptions\SchemaPlanException;
+use Flex\Schema\Exceptions\SchemaPlanException;
 
 /** Compiles package-owned pins into the existing, self-contained Delivery release map. */
 final class SchemaComposition
@@ -20,17 +20,17 @@ final class SchemaComposition
 
     /** @var array<string, class-string> */
     public const array PROVIDERS = [
-        'flexcms/content' => 'FlexCMS\\'.'Content\\Internal\\SchemaSets',
-        'flexcms/extensions' => 'FlexCMS\\'.'Extensions\\SchemaSets',
-        'flexcms/forms' => 'FlexCMS\\'.'Forms\\SchemaSets',
-        'flexcms/media' => 'FlexCMS\\'.'Media\\MediaSchemaSets',
-        'flexcms/publication' => 'FlexCMS\\'.'Publication\\Internal\\SchemaSets',
+        'flexcms/content' => 'Flex\\'.'Content\\Internal\\SchemaSets',
+        'flexcms/extensions' => 'Flex\\'.'Extensions\\SchemaSets',
+        'flexcms/forms' => 'Flex\\'.'Forms\\SchemaSets',
+        'flexcms/media' => 'Flex\\'.'Media\\MediaSchemaSets',
+        'flexcms/publication' => 'Flex\\'.'Publication\\Internal\\SchemaSets',
     ];
 
     /** @var array<string, string> */
     public const array DIRECTORIES = [
         'flexcms/content' => 'packages/content',
-        'flexcms/extensions' => 'packages/extensions',
+        'flexcms/extensions' => 'core/extensions',
         'flexcms/forms' => 'packages/forms',
         'flexcms/media' => 'packages/media',
         'flexcms/publication' => 'packages/publication',
@@ -119,8 +119,8 @@ final class SchemaComposition
                 $deltaData = is_array($rawDelta) ? $rawDelta : [];
                 $delta = SchemaCatalogSnapshot::pinned($deltaData, $release['deltaDigest'] ?? null);
                 $prereqs = $owner === 'flexcms/content'
-                    ? ['packman/modules:tenant', 'flexcms/sites:tenant']
-                    : ['packman/modules:tenant'];
+                    ? ['axiomasoft/packman-modules:tenant', 'flexcms/sites:tenant']
+                    : ['axiomasoft/packman-modules:tenant'];
                 $set = [
                     'id' => is_string($rawSet['setId'] ?? null) ? $rawSet['setId'] : ($owner.':tenant'),
                     'package' => is_string($rawSet['package'] ?? null) ? $rawSet['package'] : $owner,

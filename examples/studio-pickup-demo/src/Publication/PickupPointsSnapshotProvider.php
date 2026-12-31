@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace Examples\PickupDemo\Publication;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
 use Examples\PickupDemo\Queries\ListPickupPoints;
 use Examples\PickupDemo\Queries\PointSelection;
 use Examples\PickupDemo\Queries\PreparePointSnapshot;
-use FlexCMS\Content\Blueprints\Snapshots\CollectionKey;
-use FlexCMS\Content\Blueprints\Snapshots\ConfirmedSnapshot;
-use FlexCMS\Content\Documents\Placement;
-use FlexCMS\Publication\Contracts\BlockSnapshotProvider;
-use FlexCMS\Publication\Data\Manifest;
-use FlexCMS\Publication\Support\SnapshotNormalizer;
+use Flex\Content\Blueprints\Snapshots\CollectionKey;
+use Flex\Content\Blueprints\Snapshots\ConfirmedSnapshot;
+use Flex\Content\Documents\Placement;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Publication\Contracts\BlockSnapshotProvider;
+use Flex\Publication\Data\Manifest;
+use Flex\Publication\Support\SnapshotNormalizer;
 
 final readonly class PickupPointsSnapshotProvider implements BlockSnapshotProvider
 {

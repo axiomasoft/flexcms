@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Media\Publication;
+namespace Flex\Media\Publication;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
-use FlexCMS\Media\Usage\PlacementRepository;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Media\Usage\PlacementRepository;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 

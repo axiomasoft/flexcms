@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Examples\PickupDemo\Schema;
 
 use Examples\PickupDemo\Types\PickupPointType;
-use FlexCMS\Content\Blueprints\Compiler\CompileType;
-use FlexCMS\Content\Blueprints\TypeDefinition;
+use Flex\Content\Blueprints\Compiler\CompileType;
+use Flex\Content\Blueprints\TypeDefinition;
 
 /**
  * Studio facade matching plan/specs/ddl/classes.md (`CompilePickupType::handle`).
- * Delegates directly to off-web FlexCMS\Content\Blueprints\Compiler\CompileType.
+ * Delegates directly to off-web Flex\Content\Blueprints\Compiler\CompileType.
  */
 final readonly class CompilePickupType
 {

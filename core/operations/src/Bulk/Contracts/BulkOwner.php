@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Bulk\Contracts;
+namespace Flex\Operations\Bulk\Contracts;
 
-use CoreX\Data\Data\JsonDocument;
-use CoreX\Operations\Bulk\Data\BulkContext;
-use CoreX\Operations\Bulk\Data\BulkFailurePage;
-use CoreX\Operations\Bulk\Data\BulkOwnerRef;
+use Flex\Foundation\Data\Data\JsonDocument;
+use Flex\Operations\Bulk\Data\BulkContext;
+use Flex\Operations\Bulk\Data\BulkFailurePage;
+use Flex\Operations\Bulk\Data\BulkOwnerRef;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

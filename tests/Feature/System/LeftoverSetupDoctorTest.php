@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\System;
 
-use FlexCMS\System\Release\Console\DoctorCommand;
-use FlexCMS\System\Release\WriteBarrier;
+use Flex\System\Release\Console\DoctorCommand;
+use Flex\System\Release\WriteBarrier;
 use Illuminate\Console\Command;
 use Illuminate\Container\Container;
 use Illuminate\Foundation\Application;

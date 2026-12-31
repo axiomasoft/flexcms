@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Site\Contracts;
+namespace Flex\Site\Contracts;
 
 interface SiteChannelValidator
 {

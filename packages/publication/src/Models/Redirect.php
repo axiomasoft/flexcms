@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Models;
+namespace Flex\Publication\Models;
 
 use Illuminate\Database\Eloquent\Model;
 

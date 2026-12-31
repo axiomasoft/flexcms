@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Media;
+namespace Flex\Media;
 
-use FlexCMS\Media\Filament\MediaPanelContribution;
+use Flex\Media\Filament\MediaPanelContribution;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
 use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Persistence\WithSchema;
@@ -19,7 +19,7 @@ final class MediaModule extends ModuleDefinition implements WithPanels, WithSche
 
     public const string SET_ID = 'flexcms/media:tenant';
 
-    public const string TABLE_PREFIX = 'cms_med';
+    public const string TABLE_PREFIX = 'cme';
 
     public function manifest(): ModuleManifest
     {

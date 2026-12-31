@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Internal;
+namespace Flex\Search\Internal;
 
-use CoreX\Search\Errors\Exceptions\SearchFeatureUnavailable;
-use CoreX\Search\Query\Contracts\CandidateDriver;
-use CoreX\Search\Query\Data\CandidatePage;
-use CoreX\Search\Query\Data\CandidateRequest;
-use CoreX\Search\Query\Data\DriverCapabilities;
+use Flex\Search\Errors\Exceptions\SearchFeatureUnavailable;
+use Flex\Search\Query\Contracts\CandidateDriver;
+use Flex\Search\Query\Data\CandidatePage;
+use Flex\Search\Query\Data\CandidateRequest;
+use Flex\Search\Query\Data\DriverCapabilities;
 use Packman\Attributes\Internal;
 
 #[Internal]

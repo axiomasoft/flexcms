@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Access\Laravel;
+namespace Flex\Access\Laravel;
 
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
@@ -50,9 +50,9 @@ final readonly class AuthOptions
         $defaults = [
             'id' => 'id',
             'email' => 'email',
-            'password' => 'password_hash',
+            'password' => 'password',
             'active' => 'is_active',
-            'deleted_at' => 'deleted_at',
+            'deleted_at' => 'revoked_at',
         ];
         $rawColumns = is_array($identity['columns'] ?? null) ? $identity['columns'] : null;
         $identityColumns = [];

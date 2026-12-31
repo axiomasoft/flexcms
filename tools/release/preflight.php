@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-use FlexCMS\Release\ReadWorkspace;
+use Flex\Release\ReadWorkspace;
 
 require __DIR__.'/ReadWorkspace.php';
 $workspace = (new ReadWorkspace)->read(__DIR__.'/../../config/platform/workspace.json');

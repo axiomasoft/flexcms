@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Blueprints;
+namespace Flex\Content\Blueprints;
 
-use FlexCMS\Content\Blueprints\Exceptions\SchemaCompileException;
+use Flex\Content\Blueprints\Exceptions\SchemaCompileException;
 
 /**
  * Configurable field naming policy for Blueprint definitions.

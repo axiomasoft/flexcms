@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Territory\Internal\Reference;
+namespace Flex\Intl\Territory\Internal\Reference;
 
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Intl\Currency\Exceptions\SnapshotExpiredException;
-use CoreX\Intl\Territory\Contracts\GeographyProvider;
-use CoreX\Intl\Territory\Data\DatasetManifest;
-use CoreX\Intl\Territory\Data\GeographyQuery;
-use CoreX\Intl\Territory\Data\ReferenceCursor;
-use CoreX\Intl\Territory\Data\ReferenceIdentity;
-use CoreX\Intl\Territory\Data\ReferencePage;
-use CoreX\Intl\Territory\Internal\Value;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Intl\Currency\Exceptions\SnapshotExpiredException;
+use Flex\Intl\Territory\Contracts\GeographyProvider;
+use Flex\Intl\Territory\Data\DatasetManifest;
+use Flex\Intl\Territory\Data\GeographyQuery;
+use Flex\Intl\Territory\Data\ReferenceCursor;
+use Flex\Intl\Territory\Data\ReferenceIdentity;
+use Flex\Intl\Territory\Data\ReferencePage;
+use Flex\Intl\Territory\Internal\Value;
 use Packman\Attributes\Internal;
 
 #[Internal]

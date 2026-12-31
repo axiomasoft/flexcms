@@ -2,30 +2,30 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Internal\Index;
+namespace Flex\Search\Internal\Index;
 
 use Closure;
-use CoreX\Context\Contracts\ProviderEffectLedger;
-use CoreX\Context\Contracts\ScopeAdmission;
-use CoreX\Context\Data\AdmissionTicket;
-use CoreX\Context\Data\AttemptEvidence;
-use CoreX\Context\Data\ProviderAttempt;
-use CoreX\Context\Data\ProviderObservation;
-use CoreX\Context\Enums\ProviderObservationKind;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\EntityHandle;
-use CoreX\Data\Data\RecordRef;
-use CoreX\Foundation\Laravel\ReferenceWrites;
-use CoreX\Search\Index\Contracts\IndexDriver;
-use CoreX\Search\Index\Contracts\IndexWorker;
-use CoreX\Search\Index\Data\IndexBatch;
-use CoreX\Search\Index\Data\IndexDocument;
-use CoreX\Search\Index\Data\IndexReceipt;
-use CoreX\Search\Index\Enums\IndexAction;
-use CoreX\Search\Index\Enums\IndexOutcome;
-use CoreX\Search\Internal\Value;
-use CoreX\Search\Projection\Data\ProjectedValues;
 use DateTimeImmutable;
+use Flex\Foundation\Context\Contracts\ProviderEffectLedger;
+use Flex\Foundation\Context\Contracts\ScopeAdmission;
+use Flex\Foundation\Context\Data\AdmissionTicket;
+use Flex\Foundation\Context\Data\AttemptEvidence;
+use Flex\Foundation\Context\Data\ProviderAttempt;
+use Flex\Foundation\Context\Data\ProviderObservation;
+use Flex\Foundation\Context\Enums\ProviderObservationKind;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Search\Index\Contracts\IndexDriver;
+use Flex\Search\Index\Contracts\IndexWorker;
+use Flex\Search\Index\Data\IndexBatch;
+use Flex\Search\Index\Data\IndexDocument;
+use Flex\Search\Index\Data\IndexReceipt;
+use Flex\Search\Index\Enums\IndexAction;
+use Flex\Search\Index\Enums\IndexOutcome;
+use Flex\Search\Internal\Value;
+use Flex\Search\Projection\Data\ProjectedValues;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Str;
@@ -67,7 +67,7 @@ final readonly class GenerationWorker implements IndexWorker
                 ->whereIn('state', ['planned', 'sending', 'accepted', 'unknown'])->lockForUpdate()->first();
 
             if ($row === null) {
-                ReferenceWrites::enlist(connection: $db, scope: $scope, producer: 'corex/search', kind: 'generation', witness: ['entity' => $entity->value, 'generation' => $generation]);
+                ReferenceWrites::enlist(connection: $db, scope: $scope, producer: 'flexcms/search', kind: 'generation', witness: ['entity' => $entity->value, 'generation' => $generation]);
 
                 if ($gen->state === 'retained' && $gen->retain_until !== null && new DateTimeImmutable(Value::text($gen->retain_until)) <= $this->clock->now()) {
                     LaneStore::one(LaneStore::generation(db: $db, lane: $lane, number: $generation)->where('state', 'retained')->where('claim_epoch', $gen->claim_epoch)->update(['state' => 'retired']));
@@ -189,7 +189,7 @@ final readonly class GenerationWorker implements IndexWorker
                 $ticket = $prior->ticket;
             } else {
                 $ticket = ReferenceWrites::reserveEffect(scope: $target->scope, attempt: new ProviderAttempt(effect: $work->effect(), ownerRef: $work->batch->submissionId,
-                    claimToken: Value::text($row->claim_epoch), attempt: 1, deadline: $until, digest: Value::text($row->batch_digest), singleInstanceReference: true), producer: 'corex/search', ledger: $this->effects);
+                    claimToken: Value::text($row->claim_epoch), attempt: 1, deadline: $until, digest: Value::text($row->batch_digest), singleInstanceReference: true), producer: 'flexcms/search', ledger: $this->effects);
             }
             LaneStore::one(self::query(db: $db, row: $row)->where('state', 'planned')->update(['state' => 'sending', 'provider_ticket' => $ticket->id,
                 'lease_until' => $until->format('Y-m-d H:i:s.uP')]));
@@ -304,7 +304,7 @@ final readonly class GenerationWorker implements IndexWorker
         }
         $batch = new IndexBatch(target: $this->store->target(scope: $scope, entity: $entity, generation: $gen), submissionId: (string) Str::uuid7(), action: $action, documents: $documents);
         $claim = Value::integer($gen->claim_epoch) + 1;
-        $db->table('corex_search_submissions')->insert([
+        $db->table('srch_submissions')->insert([
             'lane_key' => $lane->lane_key, 'generation' => $gen->generation, 'uid' => $gen->uid,
             'submission_id' => $batch->submissionId, 'claim_epoch' => $claim, 'state' => 'planned', 'action' => $action->value,
             'deployment_id' => $scope->deploymentId, 'binding_id' => $scope->bindingId, 'binding_generation' => $scope->bindingGeneration,
@@ -363,7 +363,7 @@ final readonly class GenerationWorker implements IndexWorker
             LaneStore::one($genQuery->where('confirmed_seq', $before)->update(['confirmed_seq' => $row->last_seq]));
 
             if ($gen->state === 'active') {
-                LaneStore::one($db->table('corex_search_lanes')->where('lane_key', $lane->lane_key)->where('writer_generation', $gen->generation)
+                LaneStore::one($db->table('srch_lanes')->where('lane_key', $lane->lane_key)->where('writer_generation', $gen->generation)
                     ->where('next_seq', $row->first_seq)->update(['next_seq' => Value::integer($row->last_seq) + 1]));
             }
         } elseif ($row->scan_next !== null) {
@@ -375,7 +375,7 @@ final readonly class GenerationWorker implements IndexWorker
 
     private static function scanDone(ConnectionInterface $db, stdClass $lane, stdClass $gen): void
     {
-        $run = $db->table('corex_search_rebuilds')->where('lane_key', $lane->lane_key)->where('rebuild_id', $lane->rebuild_id)->where('to_generation', $gen->generation)->where('state', 'scanning');
+        $run = $db->table('srch_rebuilds')->where('lane_key', $lane->lane_key)->where('rebuild_id', $lane->rebuild_id)->where('to_generation', $gen->generation)->where('state', 'scanning');
         $row = (clone $run)->lockForUpdate()->firstOrFail();
         LaneStore::one(LaneStore::generation(db: $db, lane: $lane, number: Value::integer($gen->generation))->where('state', 'scanning')->where('claim_epoch', $gen->claim_epoch)
             ->update(['state' => 'catching-up', 'confirmed_seq' => $row->start_seq]));

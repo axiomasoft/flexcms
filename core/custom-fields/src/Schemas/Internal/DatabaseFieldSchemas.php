@@ -2,27 +2,27 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Schemas\Internal;
+namespace Flex\CustomFields\Schemas\Internal;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Contracts\StoredWorkIssuer;
-use CoreX\Context\Contracts\WorkScopeRunner;
-use CoreX\Context\Data\OperationKey;
-use CoreX\CustomFields\Schemas\Contracts\FieldSchemas;
-use CoreX\CustomFields\Schemas\Contracts\SchemaFacts;
-use CoreX\CustomFields\Schemas\Data\ClaimGeneration;
-use CoreX\CustomFields\Schemas\Data\FieldSchemaChange;
-use CoreX\CustomFields\Schemas\Data\PlanDigest;
-use CoreX\CustomFields\Schemas\Data\SchemaOperationRef;
-use CoreX\CustomFields\Schemas\Data\SchemaOperationStatus;
-use CoreX\CustomFields\Schemas\Data\SchemaPlan;
-use CoreX\CustomFields\Schemas\Data\SchemaPlanRef;
-use CoreX\CustomFields\Schemas\Data\SchemaRevision;
-use CoreX\Data\Contracts\DataScopeCodec;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\EntityHandle;
-use CoreX\Data\Enums\FieldUse;
-use CoreX\Foundation\Laravel\ReferenceWrites;
+use Flex\CustomFields\Schemas\Contracts\FieldSchemas;
+use Flex\CustomFields\Schemas\Contracts\SchemaFacts;
+use Flex\CustomFields\Schemas\Data\ClaimGeneration;
+use Flex\CustomFields\Schemas\Data\FieldSchemaChange;
+use Flex\CustomFields\Schemas\Data\PlanDigest;
+use Flex\CustomFields\Schemas\Data\SchemaOperationRef;
+use Flex\CustomFields\Schemas\Data\SchemaOperationStatus;
+use Flex\CustomFields\Schemas\Data\SchemaPlan;
+use Flex\CustomFields\Schemas\Data\SchemaPlanRef;
+use Flex\CustomFields\Schemas\Data\SchemaRevision;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Contracts\StoredWorkIssuer;
+use Flex\Foundation\Context\Contracts\WorkScopeRunner;
+use Flex\Foundation\Context\Data\OperationKey;
+use Flex\Foundation\Data\Contracts\DataScopeCodec;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Enums\FieldUse;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\Str;
 use Packman\Attributes\Internal;
@@ -43,7 +43,7 @@ final readonly class DatabaseFieldSchemas implements FieldSchemas
             return $db->transaction(function () use ($db, $scope, $change, $expected): SchemaPlan {
                 $this->current->assert(scope: $scope, connection: $db);
                 $this->access->manage(scope: $scope, entity: $change->entity);
-                ReferenceWrites::enlist(connection: $db, scope: $scope, producer: 'corex/custom-fields', kind: 'schema-plan', witness: ['entity' => $change->entity->value, 'change' => $change]);
+                ReferenceWrites::enlist(connection: $db, scope: $scope, producer: 'flexcms/custom-fields', kind: 'schema-plan', witness: ['entity' => $change->entity->value, 'change' => $change]);
                 $head = $this->heads->row(db: $db, scope: $scope, entity: $change->entity, allowManifestChange: true);
 
                 if ($head->effective_revision !== $expected->value) {
@@ -89,7 +89,7 @@ final readonly class DatabaseFieldSchemas implements FieldSchemas
                 $head = $this->heads->row(db: $db, scope: $scope, entity: $entity, exclusive: true, allowManifestChange: true);
                 $row = (clone $query)->lockForUpdate()->first() ?? throw new SchemaConflict('unknown-plan');
                 $body = SchemaRows::decode($row->plan);
-                ReferenceWrites::enlist(connection: $db, scope: $scope, producer: 'corex/custom-fields', kind: 'schema-apply', witness: ['entity' => $entity->value, 'plan' => $body]);
+                ReferenceWrites::enlist(connection: $db, scope: $scope, producer: 'flexcms/custom-fields', kind: 'schema-apply', witness: ['entity' => $entity->value, 'plan' => $body]);
 
                 if ($row->plan_digest !== $expected->value || $expected->value !== SchemaRows::digest(['fields.plan.v2', SchemaRows::logical($scope), SchemaRows::fence($scope), $body])
                     || ($key->deadline !== null && $key->deadline <= $this->clock->now())) {

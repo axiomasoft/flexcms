@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Membership\Internal\Timing;
+namespace Flex\Tenancy\Membership\Internal\Timing;
 
 use Packman\Attributes\Internal;
 

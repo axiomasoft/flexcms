@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Support;
+namespace Flex\Publication\Support;
 
-use FlexCMS\Publication\Internal\SnapshotNormalizer as InternalSnapshotNormalizer;
+use Flex\Publication\Internal\SnapshotNormalizer as InternalSnapshotNormalizer;
 
 /**
  * Public facade for snapshot normalization/verification, preventing external

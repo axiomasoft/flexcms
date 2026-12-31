@@ -14,118 +14,118 @@ use PHPUnit\Framework\TestCase;
 
 final class PackageDependencyArchTest extends TestCase
 {
-    /** @var array<string, string> */
-    private const array NAMESPACE_OWNERS = [
-        'FlexCMS\\Site\\' => 'site',
-        'FlexCMS\\Trust\\' => 'trust',
-        'FlexCMS\\Setup\\' => 'setup',
-        'FlexCMS\\System\\' => 'system',
-        'FlexCMS\\Render\\' => 'render',
-        'FlexCMS\\Blocks\\' => 'blocks',
-        'FlexCMS\\Content\\' => 'content',
-        'FlexCMS\\Publication\\' => 'publication',
-        'FlexCMS\\Media\\' => 'media',
-        'FlexCMS\\Forms\\' => 'forms',
-        'FlexCMS\\Extensions\\' => 'extensions',
-        'FlexCMS\\Migrate\\' => 'migrate',
-        'FlexStore\\Core\\' => 'products/store/core',
-        'FlexStore\\CmsBridge\\' => 'products/store/cms-bridge',
-        'FlexStore\\Promotions\\' => 'products/store/promotions',
-        'FlexStore\\B2b\\' => 'products/store/b2b',
-        'FlexStore\\Subscriptions\\' => 'products/store/subscriptions',
-        'FlexStore\\StoredValue\\' => 'products/store/stored-value',
-        'FlexChat\\' => 'products/chat',
-    ];
-
     /** @var list<string> */
-    private const array CMS_CORE_PACKAGES = [
-        'site',
-        'trust',
+    private const array EXPECTED_CORE_PACKAGES = [
+        'access',
+        'admin-kit',
+        'custom-fields',
+        'dam',
+        'extensions',
+        'foundation',
+        'identity',
+        'import-export',
+        'intl',
+        'kernel',
+        'notifications',
+        'operations',
+        'outbox',
+        'panels',
+        'runtime',
+        'scheduler',
+        'schema',
+        'sdk',
+        'search',
         'setup',
         'system',
-        'render',
-        'blocks',
-        'content',
-        'publication',
-        'media',
-        'forms',
-        'extensions',
-        'migrate',
+        'tenancy',
+        'testing',
+        'tools',
+        'trust',
+        'webhooks',
+        'wire',
+        'workflow',
     ];
 
     /** @var list<string> */
-    private const array FORBIDDEN_CORE_PREFIXES = [
-        'FlexStore\\',
-        'Commerz\\',
-        'Studio\\Pickup\\',
-        'FlexChat\\',
-        'Chatom\\',
+    private const array VALID_LAYERS = [
+        'foundation',
+        'platform',
+        'cms',
+        'product',
     ];
 
     /** @var list<string> */
-    private const array FORBIDDEN_TIER1_CORE_PREFIXES = [
-        'FlexCMS\\',
+    private const array FORBIDDEN_EXTERNAL_FOR_CORE = [
         'FlexStore\\',
         'FlexChat\\',
+        'FlexCrm\\',
         'App\\',
         'Studio\\',
     ];
 
     /** @var list<string> */
-    private const array EXPECTED_TIER1_CORE_PACKAGES = [
-        'core',
-        'access',
-        'media',
-        'custom-fields',
-        'intl',
-        'search',
-        'search-meilisearch',
-        'notifications',
-        'webhooks',
-        'import-export',
-        'scheduler',
-        'workflow',
-        'tenancy',
-        'panels',
-        'operations',
-        'schema',
-        'tools',
+    private const array FORBIDDEN_EXTERNAL_FOR_CMS = [
+        'FlexStore\\',
+        'Commerz\\',
+        'Studio\\Pickup\\',
+        'FlexChat\\',
+        'Chatom\\',
+        'FlexCrm\\',
+        'App\\',
     ];
 
     /** @var list<string> */
     private const array FORBIDDEN_VENDOR_PREFIXES = [
-        'CoreX\\',
-        'FlexCMS\\',
+        'Core'.'X\\',
+        'Flex\\',
+        'Flex'.'CMS\\',
         'FlexStore\\',
         'FlexChat\\',
+        'FlexCrm\\',
         'App\\',
     ];
 
-    public function test_package_dependency_graph_is_acyclic_and_respects_layer_boundaries(): void
+    public function test_package_dependency_graph_is_acyclic_and_respects_dynamic_layer_boundaries(): void
     {
         $root = dirname(__DIR__, 2);
+        $registry = self::discoverPackages($root);
+        $prefixMap = self::buildPrefixMap($registry);
+
         $parser = (new ParserFactory)->createForNewestSupportedVersion();
         $finder = new NodeFinder;
 
-        /** @var array<string, array<string, true>> $graph */
-        $graph = [];
-        $upwardAppViolations = [];
-        $coreIsolationViolations = [];
+        /** @var array<string, array<string, true>> $cmsGraph */
+        $cmsGraph = [];
+        $layerViolations = [];
         $extensionsToPublicationViolations = [];
         $blocksIsolationViolations = [];
 
-        $packageDirs = glob($root.'/packages/*', GLOB_ONLYDIR);
-        foreach ($packageDirs !== false ? $packageDirs : [] as $dir) {
-            $pkg = basename($dir);
-            $src = $dir.'/src';
+        foreach ($registry as $meta) {
+            if ($meta['layer'] === 'product') {
+                continue;
+            }
+            $src = $root.'/'.$meta['relDir'].'/src';
             if (! is_dir($src)) {
                 continue;
             }
-            $graph[$pkg] = [];
+
+            $pkgName = $meta['name'];
+            $pkgDirName = basename($meta['relDir']);
+            $sourceLayer = $meta['layer'];
+            if ($sourceLayer === 'cms') {
+                $cmsGraph[$pkgDirName] = [];
+            }
 
             foreach (self::phpFiles($src) as $file) {
-                $rel = substr($file, strlen($root) + 1);
-                $ast = $parser->parse((string) file_get_contents($file));
+                $rel = str_replace('\\', '/', substr($file, strlen($root) + 1));
+                $source = (string) file_get_contents($file);
+
+                array_push(
+                    $layerViolations,
+                    ...self::findLayerViolations($parser, $finder, $source, $rel, $pkgName, $sourceLayer, $prefixMap),
+                );
+
+                $ast = $parser->parse($source);
                 if ($ast === null) {
                     continue;
                 }
@@ -135,45 +135,66 @@ final class PackageDependencyArchTest extends TestCase
                     $fqcn = $nameNode->toString();
                     $line = $nameNode->getStartLine();
 
-                    if (str_starts_with($fqcn, 'App\\')) {
-                        $upwardAppViolations[] = "{$rel}:{$line} -> {$fqcn}";
-                    }
-
-                    if (in_array($pkg, self::CMS_CORE_PACKAGES, true)) {
-                        foreach (self::FORBIDDEN_CORE_PREFIXES as $prefix) {
-                            if (str_starts_with($fqcn, $prefix)) {
-                                $coreIsolationViolations[] = "{$rel}:{$line} -> {$fqcn}";
-                            }
-                        }
-                    }
-
-                    if ($pkg === 'extensions' && str_starts_with($fqcn, 'FlexCMS\\Publication\\')) {
+                    if ($sourceLayer === 'cms' && $pkgDirName === 'extensions' && str_starts_with($fqcn, 'Flex\\Publication\\')) {
                         $extensionsToPublicationViolations[] = "{$rel}:{$line} -> {$fqcn}";
                     }
 
-                    if ($pkg === 'blocks') {
-                        foreach (['FlexCMS\\Publication\\', 'FlexCMS\\Content\\', 'FlexCMS\\Render\\', 'FlexStore\\', 'Commerz\\', 'FlexChat\\'] as $forbiddenBlockPrefix) {
+                    if ($sourceLayer === 'cms' && $pkgDirName === 'blocks') {
+                        foreach (['Flex\\Publication\\', 'Flex\\Content\\', 'Flex\\Render\\', 'FlexStore\\', 'Commerz\\', 'FlexChat\\', 'FlexCrm\\'] as $forbiddenBlockPrefix) {
                             if (str_starts_with($fqcn, $forbiddenBlockPrefix)) {
                                 $blocksIsolationViolations[] = "{$rel}:{$line} -> {$fqcn}";
                             }
                         }
                     }
 
-                    $target = self::ownerOf($fqcn);
-                    if ($target !== null && $target !== $pkg) {
-                        $graph[$pkg][$target] = true;
+                    if ($sourceLayer === 'cms') {
+                        $owner = self::ownerOf($fqcn, $prefixMap);
+                        if ($owner !== null && $owner['layer'] === 'cms') {
+                            $targetPkg = basename($owner['relDir']);
+                            if ($targetPkg !== $pkgDirName) {
+                                $cmsGraph[$pkgDirName][$targetPkg] = true;
+                            }
+                        }
                     }
                 }
             }
         }
 
-        self::assertSame([], array_values(array_unique($upwardAppViolations)), 'Packages must not import upward App\\* classes.');
-        self::assertSame([], array_values(array_unique($coreIsolationViolations)), 'CMS core packages must not import Storefront/Commerz/StudioPickup/Chat.');
+        self::assertSame([], array_values(array_unique($layerViolations)), 'Layer boundary violations detected based on extra.flexcms.layer.');
         self::assertSame([], array_values(array_unique($extensionsToPublicationViolations)), 'Extensions package must not depend on Publication.');
-        self::assertSame([], array_values(array_unique($blocksIsolationViolations)), 'Blocks package must have zero dependencies on Publication, Content, Render, Storefront, Commerz, or Chat.');
+        self::assertSame([], array_values(array_unique($blocksIsolationViolations)), 'Blocks package must have zero dependencies on Publication, Content, Render, Storefront, Commerz, Chat, or CRM.');
 
-        $cycles = self::findCycles($graph);
+        $cycles = self::findCycles($cmsGraph);
         self::assertSame([], $cycles, 'Package dependency graph must be acyclic: '.implode('; ', $cycles));
+    }
+
+    public function test_core_packages_declare_valid_layers_and_match_expected_inventory(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $registry = self::discoverPackages($root);
+
+        $corePackages = [];
+        foreach ($registry as $meta) {
+            self::assertContains(
+                $meta['layer'],
+                self::VALID_LAYERS,
+                "Package {$meta['name']} ({$meta['relDir']}) must declare valid extra.flexcms.layer.",
+            );
+            if (str_starts_with($meta['relDir'], 'core/')) {
+                $corePackages[] = basename($meta['relDir']);
+                self::assertContains(
+                    $meta['layer'],
+                    ['foundation', 'platform'],
+                    "core/* package {$meta['name']} must be foundation or platform.",
+                );
+            }
+            if (str_starts_with($meta['relDir'], 'packages/')) {
+                self::assertSame('cms', $meta['layer'], "packages/* package {$meta['name']} must declare layer 'cms'.");
+            }
+        }
+
+        sort($corePackages, SORT_STRING);
+        self::assertSame(self::EXPECTED_CORE_PACKAGES, $corePackages, 'core/* must contain exactly the 28 target platform/foundation packages.');
     }
 
     public function test_bootstrapper_and_trust_verify_have_zero_framework_imports(): void
@@ -184,76 +205,60 @@ final class PackageDependencyArchTest extends TestCase
         $violations = [];
         $scanned = 0;
 
-        foreach ([$root.'/bootstrapper/src', $root.'/packages/trust/src/Verify'] as $dir) {
+        foreach ([$root.'/bootstrapper/src', $root.'/core/trust/src/Verify'] as $dir) {
             self::assertDirectoryExists($dir);
             foreach (self::phpFiles($dir) as $file) {
                 $scanned++;
-                $rel = substr($file, strlen($root) + 1);
-                $ast = $parser->parse((string) file_get_contents($file));
-                if ($ast === null) {
-                    continue;
-                }
-                $nodes = (new NodeTraverser(new NameResolver))->traverse($ast);
-
-                foreach ($finder->findInstanceOf($nodes, Node\Name\FullyQualified::class) as $nameNode) {
-                    $fqcn = $nameNode->toString();
-                    if (str_starts_with($fqcn, 'Illuminate\\') || str_starts_with($fqcn, 'Laravel\\')) {
-                        $violations[] = "{$rel}:{$nameNode->getStartLine()} -> {$fqcn}";
-                    }
-                }
+                $rel = str_replace('\\', '/', substr($file, strlen($root) + 1));
+                $source = (string) file_get_contents($file);
+                array_push($violations, ...self::findForbiddenImports($parser, $finder, $source, $rel, ['Illuminate\\', 'Laravel\\']));
             }
         }
 
         self::assertGreaterThan(0, $scanned);
-        self::assertSame([], array_values(array_unique($violations)), 'bootstrapper/src and packages/trust/src/Verify must remain framework-free.');
+        self::assertSame([], array_values(array_unique($violations)), 'bootstrapper/src and core/trust/src/Verify must remain framework-free.');
     }
 
-    public function test_core_packages_have_zero_upward_imports_and_respect_tier1_boundary(): void
-    {
-        $root = dirname(__DIR__, 2);
-        $parser = (new ParserFactory)->createForNewestSupportedVersion();
-        $finder = new NodeFinder;
-        $violations = [];
-        $scanned = [];
-
-        $coreDirs = glob($root.'/core/*', GLOB_ONLYDIR);
-        foreach ($coreDirs !== false ? $coreDirs : [] as $dir) {
-            $pkg = basename($dir);
-            $src = $dir.'/src';
-            if (! is_dir($src)) {
-                continue;
-            }
-            $scanned[] = $pkg;
-
-            foreach (self::phpFiles($src) as $file) {
-                $rel = substr($file, strlen($root) + 1);
-                $source = (string) file_get_contents($file);
-                array_push($violations, ...self::findForbiddenImports($parser, $finder, $source, $rel, self::FORBIDDEN_TIER1_CORE_PREFIXES));
-            }
-        }
-
-        sort($scanned);
-        $expected = self::EXPECTED_TIER1_CORE_PACKAGES;
-        sort($expected);
-        self::assertSame($expected, $scanned, 'core/* must contain exactly the 17 target CoreX packages.');
-        self::assertSame([], array_values(array_unique($violations)), 'core/* packages must not import FlexCMS\\*, FlexStore\\*, FlexChat\\*, App\\*, or Studio\\*.');
-    }
-
-    public function test_core_boundary_guard_rejects_upward_imports(): void
+    public function test_dynamic_layer_guard_rejects_upward_imports_including_new_cms_packages(): void
     {
         $parser = (new ParserFactory)->createForNewestSupportedVersion();
         $finder = new NodeFinder;
-        $samples = [
-            'FlexCMS\\Content\\Document',
-            'FlexStore\\Core\\Order',
-            'FlexChat\\Room',
-            'App\\Models\\User',
+
+        $prefixMap = [
+            'Flex\\Foundation\\' => ['name' => 'flexcms/foundation', 'relDir' => 'core/foundation', 'layer' => 'foundation'],
+            'Flex\\Panels\\' => ['name' => 'flexcms/panels', 'relDir' => 'core/panels', 'layer' => 'platform'],
+            'Flex\\Seo\\' => ['name' => 'flexcms/seo', 'relDir' => 'packages/seo', 'layer' => 'cms'],
+            'Flex\\Content\\' => ['name' => 'flexcms/content', 'relDir' => 'packages/content', 'layer' => 'cms'],
         ];
 
-        foreach ($samples as $fqcn) {
+        // 1. Platform importing a newly declared CMS package (Flex\Seo) must FAIL automatically.
+        $platformBad = "<?php\nuse Flex\\Seo\\MetaTag;\nfinal class Bad { public function x(): void { new \\Flex\\Seo\\MetaTag(); } }\n";
+        self::assertNotEmpty(
+            self::findLayerViolations($parser, $finder, $platformBad, 'core/panels/src/Bad.php', 'flexcms/panels', 'platform', $prefixMap),
+            'Dynamic layer guard must reject platform -> cms (including new Flex\\Seo package).',
+        );
+
+        // 2. Foundation importing platform (Flex\Panels) must FAIL automatically.
+        $foundationBad = "<?php\nuse Flex\\Panels\\Registry;\nfinal class Bad { public function x(): void { new \\Flex\\Panels\\Registry(); } }\n";
+        self::assertNotEmpty(
+            self::findLayerViolations($parser, $finder, $foundationBad, 'core/foundation/src/Bad.php', 'flexcms/foundation', 'foundation', $prefixMap),
+            'Dynamic layer guard must reject foundation -> platform.',
+        );
+
+        // 3. Platform importing foundation is ALLOWED.
+        $platformOk = "<?php\nuse Flex\\Foundation\\Context\\ExecutionContext;\nfinal class Good { public function x(): void { new \\Flex\\Foundation\\Context\\ExecutionContext(); } }\n";
+        self::assertSame(
+            [],
+            self::findLayerViolations($parser, $finder, $platformOk, 'core/panels/src/Good.php', 'flexcms/panels', 'platform', $prefixMap),
+        );
+
+        // 4. Platform importing external vertical namespaces must FAIL.
+        foreach (['FlexStore\\Core\\Order', 'FlexChat\\Room', 'FlexCrm\\Deals\\Deal', 'App\\Models\\User'] as $fqcn) {
             $source = "<?php\nuse {$fqcn};\nfinal class Bad { public function x(): void { new \\{$fqcn}(); } }\n";
-            $violations = self::findForbiddenImports($parser, $finder, $source, 'synthetic.php', self::FORBIDDEN_TIER1_CORE_PREFIXES);
-            self::assertNotEmpty($violations, "Expected Tier-1 boundary guard to reject {$fqcn}.");
+            self::assertNotEmpty(
+                self::findLayerViolations($parser, $finder, $source, 'synthetic.php', 'flexcms/panels', 'platform', $prefixMap),
+                "Expected dynamic layer guard to reject {$fqcn} from platform.",
+            );
         }
     }
 
@@ -274,7 +279,7 @@ final class PackageDependencyArchTest extends TestCase
             foreach ($dirs !== false ? $dirs : [] as $src) {
                 $scannedDirs++;
                 foreach (self::phpFiles($src) as $file) {
-                    $rel = substr($file, strlen($root) + 1);
+                    $rel = str_replace('\\', '/', substr($file, strlen($root) + 1));
                     $source = (string) file_get_contents($file);
                     array_push($violations, ...self::findForbiddenImports($parser, $finder, $source, $rel, self::FORBIDDEN_VENDOR_PREFIXES));
                 }
@@ -282,32 +287,183 @@ final class PackageDependencyArchTest extends TestCase
         }
 
         self::assertGreaterThan(0, $scannedDirs, 'Expected read-only vendor source directories to be scanned.');
-        self::assertSame([], array_values(array_unique($violations)), 'extra/vendors/* must not import CoreX\\*, FlexCMS\\*, FlexStore\\*, FlexChat\\*, or App\\*.');
+        self::assertSame([], array_values(array_unique($violations)), 'extra/vendors/* must not import legacy Core'.'X\\*, Flex\\*, FlexStore\\*, FlexChat\\*, FlexCrm\\*, or App\\*.');
     }
 
-    public function test_migrate_package_has_zero_corex_import_export_imports(): void
+    public function test_migrate_removed_and_chat_package_is_isolated_from_extracted_and_site(): void
     {
         $root = dirname(__DIR__, 2);
-        $src = $root.'/packages/migrate/src';
+        self::assertDirectoryDoesNotExist($root.'/packages/migrate');
+        self::assertDirectoryDoesNotExist($root.'/core/search-meilisearch');
+        self::assertDirectoryDoesNotExist($root.'/products/store');
+        self::assertDirectoryDoesNotExist($root.'/products/chat');
+
+        $src = $root.'/packages/chat/src';
         self::assertDirectoryExists($src);
 
         $parser = (new ParserFactory)->createForNewestSupportedVersion();
         $finder = new NodeFinder;
-        $forbidden = ['CoreX\\ImportExport\\'];
+        $forbidden = ['FlexStore\\', 'Commerz\\', 'FlexChat\\', 'Flex\\Site\\'];
         $violations = [];
         $files = self::phpFiles($src);
         self::assertNotEmpty($files);
 
         foreach ($files as $file) {
-            $rel = substr($file, strlen($root) + 1);
+            $rel = str_replace('\\', '/', substr($file, strlen($root) + 1));
             $source = (string) file_get_contents($file);
             array_push($violations, ...self::findForbiddenImports($parser, $finder, $source, $rel, $forbidden));
         }
 
-        self::assertSame([], array_values(array_unique($violations)), 'packages/migrate must never import CoreX\\ImportExport\\*.');
+        self::assertSame([], array_values(array_unique($violations)), 'packages/chat must never import FlexStore\\*, Commerz\\*, FlexChat\\*, or Flex\\Site\\*.');
+    }
 
-        $synthetic = "<?php\nuse CoreX\\ImportExport\\Importer;\nfinal class Bad { public function x(): void { new \\CoreX\\ImportExport\\Importer(); } }\n";
-        self::assertNotEmpty(self::findForbiddenImports($parser, $finder, $synthetic, 'synthetic.php', $forbidden));
+    public function test_bundle_package_has_zero_import_export_and_migrate_imports(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $src = $root.'/packages/bundle/src';
+        self::assertDirectoryExists($src);
+
+        $parser = (new ParserFactory)->createForNewestSupportedVersion();
+        $finder = new NodeFinder;
+        $forbidden = ['Flex\\ImportExport\\', 'Flex\\Migrate\\'];
+        $violations = [];
+        $files = self::phpFiles($src);
+        self::assertNotEmpty($files);
+
+        foreach ($files as $file) {
+            $rel = str_replace('\\', '/', substr($file, strlen($root) + 1));
+            $source = (string) file_get_contents($file);
+            array_push($violations, ...self::findForbiddenImports($parser, $finder, $source, $rel, $forbidden));
+        }
+
+        self::assertSame([], array_values(array_unique($violations)), 'packages/bundle must never import Flex\\ImportExport\\* or Flex\\Migrate\\*.');
+    }
+
+    /**
+     * @return list<array{name: string, relDir: string, layer: string, prefixes: list<string>}>
+     */
+    private static function discoverPackages(string $root): array
+    {
+        $patterns = [
+            'core/*/composer.json',
+            'packages/*/composer.json',
+            'bootstrapper/composer.json',
+        ];
+        $result = [];
+
+        foreach ($patterns as $pattern) {
+            $files = glob($root.'/'.$pattern);
+            if ($files === false) {
+                continue;
+            }
+            sort($files, SORT_STRING);
+            foreach ($files as $composerPath) {
+                $raw = file_get_contents($composerPath);
+                self::assertIsString($raw);
+                $decoded = json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
+                self::assertIsArray($decoded);
+
+                $name = $decoded['name'] ?? null;
+                self::assertIsString($name, "Missing name in {$composerPath}");
+
+                $layer = $decoded['extra']['flexcms']['layer'] ?? null;
+                if ($layer === null && str_ends_with(str_replace('\\', '/', $composerPath), '/bootstrapper/composer.json')) {
+                    $layer = 'platform';
+                }
+                self::assertIsString($layer, "Missing extra.flexcms.layer in {$composerPath}");
+
+                $psr4 = $decoded['autoload']['psr-4'] ?? [];
+                $prefixes = is_array($psr4) ? array_values(array_filter(array_keys($psr4), 'is_string')) : [];
+
+                $relDir = str_replace('\\', '/', substr(dirname($composerPath), strlen($root) + 1));
+                $result[] = [
+                    'name' => $name,
+                    'relDir' => $relDir,
+                    'layer' => $layer,
+                    'prefixes' => $prefixes,
+                ];
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param  list<array{name: string, relDir: string, layer: string, prefixes: list<string>}>  $registry
+     * @return array<string, array{name: string, relDir: string, layer: string}>
+     */
+    private static function buildPrefixMap(array $registry): array
+    {
+        $map = [];
+        foreach ($registry as $meta) {
+            foreach ($meta['prefixes'] as $prefix) {
+                $map[$prefix] = [
+                    'name' => $meta['name'],
+                    'relDir' => $meta['relDir'],
+                    'layer' => $meta['layer'],
+                ];
+            }
+        }
+        uksort($map, static fn (string $a, string $b): int => strlen($b) <=> strlen($a));
+
+        return $map;
+    }
+
+    /**
+     * @param  array<string, array{name: string, relDir: string, layer: string}>  $prefixMap
+     * @return list<string>
+     */
+    private static function findLayerViolations(
+        Parser $parser,
+        NodeFinder $finder,
+        string $source,
+        string $label,
+        string $sourcePkg,
+        string $sourceLayer,
+        array $prefixMap,
+    ): array {
+        $ast = $parser->parse($source);
+        if ($ast === null) {
+            return [];
+        }
+        $nodes = (new NodeTraverser(new NameResolver))->traverse($ast);
+        $violations = [];
+
+        $forbiddenExternal = match ($sourceLayer) {
+            'foundation', 'platform' => self::FORBIDDEN_EXTERNAL_FOR_CORE,
+            'cms' => self::FORBIDDEN_EXTERNAL_FOR_CMS,
+            default => [],
+        };
+
+        $allowedTargetLayers = match ($sourceLayer) {
+            'foundation' => ['foundation'],
+            'platform' => ['foundation', 'platform'],
+            'cms' => ['foundation', 'platform', 'cms'],
+            default => self::VALID_LAYERS,
+        };
+
+        foreach ($finder->findInstanceOf($nodes, Node\Name\FullyQualified::class) as $nameNode) {
+            $fqcn = $nameNode->toString();
+            $line = $nameNode->getStartLine();
+
+            foreach ($forbiddenExternal as $prefix) {
+                if ($prefix === 'Chatom\\' && $sourcePkg === 'flexcms/chat') {
+                    continue;
+                }
+                if (str_starts_with($fqcn, $prefix)) {
+                    $violations[] = "{$label}:{$line} [{$sourceLayer}] -> {$fqcn}";
+
+                    continue 2;
+                }
+            }
+
+            $owner = self::ownerOf($fqcn, $prefixMap);
+            if ($owner !== null && $owner['name'] !== $sourcePkg && ! in_array($owner['layer'], $allowedTargetLayers, true)) {
+                $violations[] = "{$label}:{$line} [{$sourceLayer} -> {$owner['layer']}] {$fqcn} ({$owner['name']})";
+            }
+        }
+
+        return $violations;
     }
 
     /**
@@ -341,9 +497,13 @@ final class PackageDependencyArchTest extends TestCase
         return $violations;
     }
 
-    private static function ownerOf(string $fqcn): ?string
+    /**
+     * @param  array<string, array{name: string, relDir: string, layer: string}>  $prefixMap
+     * @return array{name: string, relDir: string, layer: string}|null
+     */
+    private static function ownerOf(string $fqcn, array $prefixMap): ?array
     {
-        foreach (self::NAMESPACE_OWNERS as $prefix => $owner) {
+        foreach ($prefixMap as $prefix => $owner) {
             if (str_starts_with($fqcn, $prefix)) {
                 return $owner;
             }
@@ -374,7 +534,7 @@ final class PackageDependencyArchTest extends TestCase
     private static function findCycles(array $graph): array
     {
         $cycles = [];
-        $state = []; // 0 = unvisited, 1 = visiting, 2 = done
+        $state = [];
         $stack = [];
 
         $dfs = static function (string $node) use (&$dfs, &$graph, &$state, &$stack, &$cycles): void {

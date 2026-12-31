@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication;
+namespace Flex\Publication;
 
-use FlexCMS\Media\Publication\PreparedPlacement;
-use FlexCMS\Publication\Contracts\ReleaseRepository;
-use FlexCMS\Publication\Data\ChangeSet;
-use FlexCMS\Publication\Data\Manifest;
-use FlexCMS\Publication\Data\PageRequest;
-use FlexCMS\Publication\Data\PageView;
-use FlexCMS\Publication\Data\PublishInput;
-use FlexCMS\Publication\Data\ReleaseCandidate;
-use FlexCMS\Publication\Data\ReleaseReceipt;
-use FlexCMS\Publication\Data\ReleaseRef;
-use FlexCMS\Publication\Internal\ScopeContext;
-use FlexCMS\Publication\Queries\ReadPublishedPage;
-use FlexCMS\Publication\Queries\ResolvePage;
+use Flex\Media\Publication\PreparedPlacement;
+use Flex\Publication\Contracts\ReleaseRepository;
+use Flex\Publication\Data\ChangeSet;
+use Flex\Publication\Data\Manifest;
+use Flex\Publication\Data\PageRequest;
+use Flex\Publication\Data\PageView;
+use Flex\Publication\Data\PublishInput;
+use Flex\Publication\Data\ReleaseCandidate;
+use Flex\Publication\Data\ReleaseReceipt;
+use Flex\Publication\Data\ReleaseRef;
+use Flex\Publication\Internal\ScopeContext;
+use Flex\Publication\Queries\ReadPublishedPage;
+use Flex\Publication\Queries\ResolvePage;
 
 /**
  * Clean, typed facade for preparing/publishing releases, rolling back via a new release_no,

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Workflow;
+namespace Flex\Workflow;
 
-use CoreX\Workflow\Internal\WorkflowSchemaSets;
+use Flex\Workflow\Internal\WorkflowSchemaSets;
 use Override;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
@@ -21,7 +21,7 @@ final class WorkflowModule extends ModuleDefinition implements WithSchema
     #[Override]
     public function manifest(): ModuleManifest
     {
-        return ModuleManifest::make('corex/workflow')
+        return ModuleManifest::make('flexcms/workflow')
             ->title('Workflow')
             ->description('Optional durable workflow engine binding.')
             ->tablePrefix($this->tablePrefix());

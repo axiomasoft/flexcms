@@ -1,9 +1,9 @@
 {
     "schema": "packman-error-codes/1",
-    "package": "chatom/testkit",
+    "package": "axiomasoft/chatom-testkit",
     "codes": [
         {
-            "package": "chatom/testkit",
+            "package": "axiomasoft/chatom-testkit",
             "enum": "Chatom\\Testkit\\Internal\\Enums\\TestkitErrorCode",
             "case": "UnsafeDatabase",
             "code": "testkit.unsafe_database",

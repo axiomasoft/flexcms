@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Territory\Contracts;
+namespace Flex\Intl\Territory\Contracts;
 
-use CoreX\Data\Data\DataScope;
-use CoreX\Intl\Territory\Data\DatasetManifest;
-use CoreX\Intl\Territory\Data\GeographyQuery;
-use CoreX\Intl\Territory\Data\ReferenceCursor;
-use CoreX\Intl\Territory\Data\ReferencePage;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Intl\Territory\Data\DatasetManifest;
+use Flex\Intl\Territory\Data\GeographyQuery;
+use Flex\Intl\Territory\Data\ReferenceCursor;
+use Flex\Intl\Territory\Data\ReferencePage;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

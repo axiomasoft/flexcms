@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Currency\Contracts;
+namespace Flex\Intl\Currency\Contracts;
 
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\WriteToken;
-use CoreX\Intl\Currency\Data\RateBatch;
-use CoreX\Intl\Currency\Data\RateImportReceipt;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\WriteToken;
+use Flex\Intl\Currency\Data\RateBatch;
+use Flex\Intl\Currency\Data\RateImportReceipt;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

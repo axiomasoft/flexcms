@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Site;
 
-use FlexCMS\Site\Exceptions\InvalidHostException;
-use FlexCMS\Site\Exceptions\MisdirectedHostException;
-use FlexCMS\Site\Http\HostNormalizer;
-use FlexCMS\Site\Http\ResolveSite;
-use FlexCMS\Site\Http\TrustHostsMiddleware;
-use FlexCMS\Site\Models\Site;
+use Flex\Site\Exceptions\InvalidHostException;
+use Flex\Site\Exceptions\MisdirectedHostException;
+use Flex\Site\Http\HostNormalizer;
+use Flex\Site\Http\ResolveSite;
+use Flex\Site\Http\TrustHostsMiddleware;
+use Flex\Site\Models\Site;
 use Illuminate\Container\Container;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Events\Dispatcher;

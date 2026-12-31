@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "azguard/scopes",
+    "package": "axiomasoft/azguard-scopes",
     "symbols": {
         "AzGuard\\Scopes\\AssignmentScopeSettings": {
             "kind": "class",

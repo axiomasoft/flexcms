@@ -22,7 +22,7 @@ final class PackageAnatomyArchTest extends TestCase
     {
         $root = dirname(__DIR__, 2);
         $packageDirs = $this->discoverPackageDirectories($root);
-        self::assertGreaterThanOrEqual(19, count($packageDirs), 'Expected at least 12 CMS packages + 7 product packages.');
+        self::assertGreaterThanOrEqual(10, count($packageDirs), 'Expected at least 10 CMS packages.');
 
         $violations = [];
 
@@ -85,11 +85,9 @@ final class PackageAnatomyArchTest extends TestCase
     private function discoverPackageDirectories(string $root): array
     {
         $dirs = [];
-        foreach (['packages/*', 'products/chat', 'products/store/*'] as $pattern) {
-            $found = glob($root.'/'.$pattern, GLOB_ONLYDIR);
-            if ($found !== false) {
-                array_push($dirs, ...$found);
-            }
+        $found = glob($root.'/packages/*', GLOB_ONLYDIR);
+        if ($found !== false) {
+            array_push($dirs, ...$found);
         }
         sort($dirs, SORT_STRING);
 

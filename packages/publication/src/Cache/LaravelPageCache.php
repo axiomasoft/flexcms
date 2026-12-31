@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Cache;
+namespace Flex\Publication\Cache;
 
-use FlexCMS\Publication\Contracts\PageCache;
-use FlexCMS\Publication\Internal\CanonicalJson;
-use FlexCMS\Publication\Internal\ScopeContext;
+use Flex\Publication\Contracts\PageCache;
+use Flex\Publication\Internal\CanonicalJson;
+use Flex\Publication\Internal\ScopeContext;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Support\Facades\Cache;

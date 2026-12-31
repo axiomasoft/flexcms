@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Integration\Intl\Projection\Internal;
+namespace Flex\Search\Integration\Intl\Projection\Internal;
 
-use CoreX\Intl\Locale\Data\LocaleResolution;
-use CoreX\Intl\Translation\Contracts\TranslationReader;
-use CoreX\Intl\Translation\Data\LocalizedText;
+use Flex\Intl\Locale\Data\LocaleResolution;
+use Flex\Intl\Translation\Contracts\TranslationReader;
+use Flex\Intl\Translation\Data\LocalizedText;
 use Packman\Attributes\Internal;
 
 #[Internal]

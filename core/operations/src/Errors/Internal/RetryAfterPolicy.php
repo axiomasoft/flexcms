@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Errors\Internal;
+namespace Flex\Operations\Errors\Internal;
 
 use Packman\Attributes\Internal;
 

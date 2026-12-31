@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Invocation\Data;
+namespace Flex\Operations\Invocation\Data;
 
-use CoreX\Access\Enums\PrincipalKind;
-use CoreX\Access\GuestPrincipal;
-use CoreX\Access\Principal as AccessPrincipal;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\Enums\PrincipalType;
-use CoreX\Context\ScopeDimension;
-use CoreX\Operations\Invocation\Enums\ExecutionMode;
+use Flex\Access\Enums\PrincipalKind;
+use Flex\Access\GuestPrincipal;
+use Flex\Access\Principal as AccessPrincipal;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\Enums\PrincipalType;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Operations\Invocation\Enums\ExecutionMode;
 use InvalidArgumentException;
 
 /**

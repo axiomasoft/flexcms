@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Site\Contracts;
+namespace Flex\Site\Contracts;
 
-use FlexCMS\Site\Models\Site;
+use Flex\Site\Models\Site;
 
 interface SiteDirectory
 {

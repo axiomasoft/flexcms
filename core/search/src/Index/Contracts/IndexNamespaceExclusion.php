@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Index\Contracts;
+namespace Flex\Search\Index\Contracts;
 
-use CoreX\Foundation\Contracts\ModuleReferences;
-use CoreX\Foundation\Contracts\ReferenceExclusion;
-use CoreX\Foundation\Data\OwnerLease;
-use CoreX\Search\Index\Data\IndexTarget;
+use Flex\Foundation\Foundation\Contracts\ModuleReferences;
+use Flex\Foundation\Foundation\Contracts\ReferenceExclusion;
+use Flex\Foundation\Foundation\Data\OwnerLease;
+use Flex\Search\Index\Data\IndexTarget;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

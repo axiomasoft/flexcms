@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Internal;
+namespace Flex\Content\Internal;
 
-use CoreX\Context\ExecutionContext;
 use DateTimeImmutable;
-use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Content\Documents\DocumentKey;
-use FlexCMS\Content\Documents\DraftDocument;
-use FlexCMS\Content\Documents\NodeKind;
-use FlexCMS\Content\Documents\ReferenceEntry;
-use FlexCMS\Content\Documents\ReferenceSet;
-use FlexCMS\Content\Documents\Revision;
-use FlexCMS\Content\Documents\RevisionKey;
-use FlexCMS\Content\Documents\StrictJsonDecoder;
-use FlexCMS\Content\Editing\DraftReceipt;
-use FlexCMS\Content\Exceptions\ContentException;
+use Flex\Content\Contracts\DocumentRepository;
+use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\DraftDocument;
+use Flex\Content\Documents\NodeKind;
+use Flex\Content\Documents\ReferenceEntry;
+use Flex\Content\Documents\ReferenceSet;
+use Flex\Content\Documents\Revision;
+use Flex\Content\Documents\RevisionKey;
+use Flex\Content\Documents\StrictJsonDecoder;
+use Flex\Content\Editing\DraftReceipt;
+use Flex\Content\Exceptions\ContentException;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;

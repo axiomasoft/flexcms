@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Membership\Internal\Inbox;
+namespace Flex\Tenancy\Membership\Internal\Inbox;
 
-use CoreX\Tenancy\Membership\Exceptions\InboxConflict;
-use CoreX\Tenancy\Membership\Internal\DatabaseValue;
-use CoreX\Tenancy\Membership\Internal\Transport\MembershipTrigger;
+use Flex\Tenancy\Membership\Exceptions\InboxConflict;
+use Flex\Tenancy\Membership\Internal\DatabaseValue;
+use Flex\Tenancy\Membership\Internal\Transport\MembershipTrigger;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Internal;
 

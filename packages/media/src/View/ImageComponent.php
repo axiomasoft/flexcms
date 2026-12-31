@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Media\View;
+namespace Flex\Media\View;
 
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;

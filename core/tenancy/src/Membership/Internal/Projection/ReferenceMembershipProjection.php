@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Membership\Internal\Projection;
+namespace Flex\Tenancy\Membership\Internal\Projection;
 
 use Closure;
-use CoreX\Tenancy\Membership\Data\MembershipSnapshot;
-use CoreX\Tenancy\Membership\Data\PairKey;
-use CoreX\Tenancy\Membership\Data\PairState;
-use CoreX\Tenancy\Membership\Data\PairWitness;
-use CoreX\Tenancy\Membership\Enums\MembershipState;
-use CoreX\Tenancy\Membership\Exceptions\CredentialIssuanceDenied;
-use CoreX\Tenancy\Membership\Exceptions\ProjectionDenied;
-use CoreX\Tenancy\Membership\Internal\Credentials\CredentialCookieQueue;
-use CoreX\Tenancy\Membership\Internal\Credentials\FencedCredentialIssuer;
-use CoreX\Tenancy\Membership\Internal\Expiration\ExpiryScheduler;
-use CoreX\Tenancy\Membership\Internal\Inbox\DurableInbox;
-use CoreX\Tenancy\Membership\Internal\Persistence\PairStore;
-use CoreX\Tenancy\Membership\Internal\Refresh\RefreshCoordinator;
-use CoreX\Tenancy\Membership\Internal\Timing\Lease;
-use CoreX\Tenancy\Membership\Internal\Transport\MembershipTrigger;
+use Flex\Tenancy\Membership\Data\MembershipSnapshot;
+use Flex\Tenancy\Membership\Data\PairKey;
+use Flex\Tenancy\Membership\Data\PairState;
+use Flex\Tenancy\Membership\Data\PairWitness;
+use Flex\Tenancy\Membership\Enums\MembershipState;
+use Flex\Tenancy\Membership\Exceptions\CredentialIssuanceDenied;
+use Flex\Tenancy\Membership\Exceptions\ProjectionDenied;
+use Flex\Tenancy\Membership\Internal\Credentials\CredentialCookieQueue;
+use Flex\Tenancy\Membership\Internal\Credentials\FencedCredentialIssuer;
+use Flex\Tenancy\Membership\Internal\Expiration\ExpiryScheduler;
+use Flex\Tenancy\Membership\Internal\Inbox\DurableInbox;
+use Flex\Tenancy\Membership\Internal\Persistence\PairStore;
+use Flex\Tenancy\Membership\Internal\Refresh\RefreshCoordinator;
+use Flex\Tenancy\Membership\Internal\Timing\Lease;
+use Flex\Tenancy\Membership\Internal\Transport\MembershipTrigger;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Internal;
 

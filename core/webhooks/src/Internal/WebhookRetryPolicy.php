@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Internal;
+namespace Flex\Webhooks\Internal;
 
 use Closure;
-use CoreX\Context\Enums\ProviderObservationKind;
-use CoreX\Webhooks\Data\WebhookDelivery;
-use CoreX\Webhooks\Data\WebhookHttpResult;
-use CoreX\Webhooks\Data\WebhookOptions;
-use CoreX\Webhooks\Enums\WebhookFailureReason;
 use DateInterval;
 use DateTimeImmutable;
+use Flex\Foundation\Context\Enums\ProviderObservationKind;
+use Flex\Webhooks\Data\WebhookDelivery;
+use Flex\Webhooks\Data\WebhookHttpResult;
+use Flex\Webhooks\Data\WebhookOptions;
+use Flex\Webhooks\Enums\WebhookFailureReason;
 use Packman\Attributes\Internal;
 use Throwable;
 

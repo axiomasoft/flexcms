@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Examples\PickupDemo\Queries;
 
-use CoreX\Access\GuestPrincipal;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
 use Examples\PickupDemo\Internal\PointRows;
+use Flex\Access\GuestPrincipal;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Database\DatabaseManager;
 
 /**

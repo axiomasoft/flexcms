@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Errors\Internal;
+namespace Flex\Intl\Errors\Internal;
 
-use CoreX\Intl\Errors\Enums\IntlErrorCode;
+use Flex\Intl\Errors\Enums\IntlErrorCode;
 use Packman\Attributes\Internal;
 use Packman\Errors\Contracts\ProblemDefinitionProvider;
 use Packman\Errors\Data\ProblemDefinition;

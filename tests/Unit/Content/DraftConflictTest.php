@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Content;
 
-use FlexCMS\Content\Documents\NodeKind;
-use FlexCMS\Content\Editing\DraftConflict;
-use FlexCMS\Content\Editing\DraftPatch;
-use FlexCMS\Content\Editing\FormState;
-use FlexCMS\Content\Exceptions\ContentException;
+use Flex\Content\Documents\NodeKind;
+use Flex\Content\Editing\DraftConflict;
+use Flex\Content\Editing\DraftPatch;
+use Flex\Content\Editing\FormState;
+use Flex\Content\Exceptions\ContentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 

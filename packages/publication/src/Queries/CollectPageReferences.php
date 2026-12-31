@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Queries;
+namespace Flex\Publication\Queries;
 
 use AzGuard\Kernel\Identity\SubjectRef;
-use FlexCMS\Publication\BlockSnapshotRegistry;
-use FlexCMS\Publication\Data\Manifest;
-use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Internal\CanonicalJson;
-use FlexCMS\Publication\Internal\ScopeContext;
+use Flex\Publication\BlockSnapshotRegistry;
+use Flex\Publication\Data\Manifest;
+use Flex\Publication\Exceptions\PublicationException;
+use Flex\Publication\Internal\CanonicalJson;
+use Flex\Publication\Internal\ScopeContext;
 use Throwable;
 
 /**

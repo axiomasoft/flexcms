@@ -39,7 +39,7 @@ use Commerz\Shipping\Zones\Data\CreateZone;
 use Commerz\Shipping\Zones\Data\ZoneMember;
 use Commerz\Stores\Data\CreateChannel;
 use Commerz\Stores\Data\CreateStore;
-use CoreX\Context\ExecutionContext;
+use Flex\Foundation\Context\ExecutionContext;
 use FlexStore\Core\Commerz\StoreBinding;
 use FlexStore\Core\Data\DemoRefs;
 

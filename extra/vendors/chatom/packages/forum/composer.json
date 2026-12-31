@@ -1,5 +1,5 @@
 {
-    "name": "chatom/forum",
+    "name": "axiomasoft/chatom-forum",
     "description": "Forum bounded context for Chatom: topics, taxonomy, votes, moderation, ranking, search, subscriptions, read state.",
     "type": "library",
     "license": "MIT",
@@ -18,11 +18,11 @@
     "require": {
         "php": ">=8.5 <8.7",
         "ext-mbstring": "*",
-        "chatom/core": "^1.0",
-        "packman/core": "^0.1.2",
-        "packman/panels": "^0.1.2",
-        "packman/plugins": "^0.1.2",
-        "packman/schema": "^0.1.2",
+        "axiomasoft/chatom": "^1.0",
+        "axiomasoft/packman": "^0.1.2",
+        "axiomasoft/packman-panels": "^0.1.2",
+        "axiomasoft/packman-plugins": "^0.1.2",
+        "axiomasoft/packman-schema": "^0.1.2",
         "illuminate/collections": "^13.0",
         "illuminate/console": "^13.0",
         "illuminate/contracts": "^13.0",
@@ -37,7 +37,7 @@
         "ext-filter": "*"
     },
     "suggest": {
-        "chatom/attachments": "Files in forum posts (any MessageFileSource provider works)."
+        "axiomasoft/chatom-attachments": "Files in forum posts (any MessageFileSource provider works)."
     },
     "autoload": {
         "psr-4": {
@@ -108,9 +108,9 @@
                     "chatom.forum.*"
                 ],
                 "npm-exports": [
-                    "@chatom/forum",
-                    "@chatom/forum/vue",
-                    "@chatom/forum/vue/style.css"
+                    "@axiomasoft/chatom-forum",
+                    "@axiomasoft/chatom-forum/vue",
+                    "@axiomasoft/chatom-forum/vue/style.css"
                 ],
                 "plugin-ids": [
                     "chatom.forum"

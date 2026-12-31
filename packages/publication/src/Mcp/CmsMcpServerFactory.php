@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Mcp;
+namespace Flex\Publication\Mcp;
 
-use CoreX\Access\Enums\PrincipalKind;
-use CoreX\Access\Principal as AccessPrincipal;
-use CoreX\Context\ExecutionContext;
-use CoreX\Tools\Mcp\McpServer;
-use FlexCMS\Content\Operations\CreatePageDraftOperation;
-use FlexCMS\Content\Operations\GetPageOperation;
-use FlexCMS\Content\Operations\InspectBlueprintsOperation;
-use FlexCMS\Content\Operations\ListPagesOperation;
-use FlexCMS\Content\Operations\SavePageDraftOperation;
-use FlexCMS\Publication\Operations\AuditSeoOperation;
-use FlexCMS\Publication\Operations\InspectBlockCatalogOperation;
-use FlexCMS\Publication\Operations\InspectReleaseImpactOperation;
-use FlexCMS\Publication\Operations\InspectSiteOperation;
-use FlexCMS\Publication\Operations\PublishReleaseToolOperation;
-use FlexCMS\Publication\Operations\RequestReleaseApprovalOperation;
-use FlexCMS\Publication\Operations\UpsertRedirectOperation;
+use Flex\Access\Enums\PrincipalKind;
+use Flex\Access\Principal as AccessPrincipal;
+use Flex\Content\Operations\CreatePageDraftOperation;
+use Flex\Content\Operations\GetPageOperation;
+use Flex\Content\Operations\InspectBlueprintsOperation;
+use Flex\Content\Operations\ListPagesOperation;
+use Flex\Content\Operations\SavePageDraftOperation;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Publication\Operations\AuditSeoOperation;
+use Flex\Publication\Operations\InspectBlockCatalogOperation;
+use Flex\Publication\Operations\InspectReleaseImpactOperation;
+use Flex\Publication\Operations\InspectSiteOperation;
+use Flex\Publication\Operations\PublishReleaseToolOperation;
+use Flex\Publication\Operations\RequestReleaseApprovalOperation;
+use Flex\Publication\Operations\UpsertRedirectOperation;
+use Flex\Tools\Mcp\McpServer;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Str;

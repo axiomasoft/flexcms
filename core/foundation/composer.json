@@ -1,0 +1,135 @@
+{
+    "name": "flexcms/foundation",
+    "description": "CoreX application foundation — tenant context, settings, audit and messaging on Packman modules and schema.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "laravel",
+        "kernel",
+        "multi-tenancy",
+        "uuid",
+        "entity-registry",
+        "audit",
+        "settings"
+    ],
+    "authors": [
+        {
+            "name": "Dmitry Vostrikov",
+            "email": "dv.vostrikov@gmail.com"
+        }
+    ],
+    "require": {
+        "ext-ctype": "*",
+        "ext-filter": "*",
+        "php": ">=8.5 <8.7",
+        "illuminate/auth": "^13.0",
+        "illuminate/console": "^13.0",
+        "illuminate/contracts": "^13.0",
+        "illuminate/database": "^13.0",
+        "illuminate/events": "^13.0",
+        "illuminate/queue": "^13.0",
+        "illuminate/support": "^13.0",
+        "flexcms/kernel": "^2.0",
+        "flexcms/outbox": "^2.0",
+        "laravel/framework": "^13.0",
+        "psr/clock": "^1.0",
+        "axiomasoft/packman": "^0.1",
+        "axiomasoft/packman-modules": "^0.1.1",
+        "axiomasoft/packman-plugins": "^0.1",
+        "axiomasoft/packman-schema": "^0.1",
+        "axiomasoft/tenant": "^1.0"
+    },
+    "provide": {
+        "psr/clock-implementation": "1.0"
+    },
+    "require-dev": {
+        "ext-pdo": "*",
+        "ext-posix": "*",
+        "phpstan/phpstan": "^2.2.16",
+        "larastan/larastan": "^3.12",
+        "mockery/mockery": "^1.6",
+        "nikic/php-parser": "^5.4",
+        "phpstan/phpdoc-parser": "^2.3",
+        "open-telemetry/api": "^1.4",
+        "open-telemetry/sdk": "^1.4",
+        "orchestra/testbench": "^11.3",
+        "orchestra/testbench-core": "^11.5",
+        "psr/log": "^3.0",
+        "symfony/console": "^7.2|^8.0",
+        "symfony/process": "^7.2|^8.0",
+        "symfony/filesystem": "^7.2|^8.0",
+        "phpunit/phpunit": "^12.0",
+        "laravel/octane": "2.21.0",
+        "monolog/monolog": "^3.10"
+    },
+    "suggest": {
+        "axiomasoft/tenant-laravel": "Optional Laravel runtime boundary adapter for SaaS isolation.",
+        "axiomasoft/tenant-postgres": "Optional PostgreSQL per-tenant binding and search_path isolation for SaaS profile.",
+        "open-telemetry/api": "Optional operation and messaging traces. CoreX boots without it.",
+        "psr/log": "Optional PSR-3 projection of operation lifecycle events.",
+        "nikic/php-parser": "Development tooling for source API and error registry scans.",
+        "phpstan/phpdoc-parser": "Development tooling for source API PHPDoc parsing.",
+        "phpstan/phpstan": "Development tooling for shipped static analysis rules."
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Flex\\Foundation\\Testing\\": "tests/Support/"
+        },
+        "classmap": [
+            "tests/Fixtures",
+            "tests/Release/octane-consumer/LifecycleServiceProvider.php"
+        ]
+    },
+    "autoload": {
+        "psr-4": {
+            "Flex\\Foundation\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Flex\\Foundation\\CoreServiceProvider"
+            ]
+        },
+        "branch-alias": {
+            "dev-main": "2.0.x-dev"
+        },
+        "phpstan": {
+            "includes": [
+                "extension.neon"
+            ]
+        },
+        "packman": {
+            "schema-version": 1,
+            "package-type": "kernel",
+            "stability": "stable",
+            "profile": "laravel-package",
+            "error-prefix": "core",
+            "owns": [
+                "Audit",
+                "Config",
+                "Context",
+                "Data",
+                "Database",
+                "Departments",
+                "Errors",
+                "Features",
+                "Foundation",
+                "Invocation",
+                "Messaging",
+                "Modules",
+                "Observability",
+                "Scheduling",
+                "Settings",
+                "Storage",
+                "Time"
+            ]
+        },
+        "flexcms": {
+            "layer": "foundation"
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "repositories": []
+}

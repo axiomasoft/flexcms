@@ -1,7 +1,4 @@
 [
-    ["media", "corex/media", ["cms", "store", "store-enterprise", "agency"]],
-    ["access", "corex/access", ["cms", "store", "store-enterprise", "agency"]],
-    ["price", "commerz/pricing", ["store", "store-enterprise"]],
-    ["stock", "commerz/inventory", ["store", "store-enterprise"]],
-    ["checkout", "commerz/sales", ["store", "store-enterprise"]]
+    ["media", "flexcms/dam", ["cms", "agency"]],
+    ["access", "flexcms/access", ["cms", "agency"]]
 ]

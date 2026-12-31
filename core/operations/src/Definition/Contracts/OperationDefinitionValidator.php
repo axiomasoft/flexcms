@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Definition\Contracts;
+namespace Flex\Operations\Definition\Contracts;
 
-use CoreX\Invocation\OperationDefinitionValidator as InvocationValidator;
+use Flex\Foundation\Invocation\OperationDefinitionValidator as InvocationValidator;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Packman\Modules\Data\Extenders\Api;

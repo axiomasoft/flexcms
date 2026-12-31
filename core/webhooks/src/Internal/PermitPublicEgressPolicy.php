@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Internal;
+namespace Flex\Webhooks\Internal;
 
-use CoreX\Data\Data\DataScope;
-use CoreX\Webhooks\Contracts\WebhookEgressPolicy;
-use CoreX\Webhooks\Data\WebhookDestination;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Webhooks\Contracts\WebhookEgressPolicy;
+use Flex\Webhooks\Data\WebhookDestination;
 use Override;
 use Packman\Attributes\Internal;
 

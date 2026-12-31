@@ -18,21 +18,21 @@ use Chatom\Operations\Enums\ReceiptCode;
 use Chatom\Spaces\Data\SpaceId;
 use Chatom\Spaces\Data\SpaceView;
 use Chatom\Support\Data\Page;
-use CoreX\Access\Contracts\AccessChecker;
-use CoreX\Access\Principal;
-use CoreX\Context\ContextStateHolder;
-use CoreX\Context\Contracts\Principal as PrincipalContract;
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ExecutionContextRunner;
-use CoreX\Context\ScopeDimension;
-use CoreX\Schema\Contracts\VendorMigrationResolver;
 use DateTimeImmutable;
-use FlexChat\ChatManager;
-use FlexChat\ChatModule;
-use FlexChat\Contracts\ChatGateway;
-use FlexChat\Filament\ChatSpaceResource;
-use FlexChat\Schema\ChatomMigrationResolver;
-use FlexChat\SiteSpaceRepository;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Access\Principal;
+use Flex\Chat\ChatManager;
+use Flex\Chat\ChatModule;
+use Flex\Chat\Contracts\ChatGateway;
+use Flex\Chat\Filament\ChatSpaceResource;
+use Flex\Chat\Schema\ChatomMigrationResolver;
+use Flex\Chat\SiteSpaceRepository;
+use Flex\Foundation\Context\ContextStateHolder;
+use Flex\Foundation\Context\Contracts\Principal as PrincipalContract;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ExecutionContextRunner;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Schema\Contracts\VendorMigrationResolver;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Config\Repository;
 use Illuminate\Container\Container;
@@ -93,7 +93,7 @@ final class ChatAuditFixesTest extends TestCase
         DB::statement("SET search_path TO {$this->schemaName}");
 
         /** @var object $migration */
-        $migration = require dirname(__DIR__, 3).'/products/chat/database/migrations/2026_12_26_000100_create_cht_site_spaces.php';
+        $migration = require dirname(__DIR__, 3).'/packages/chat/database/migrations/2026_12_26_000100_create_cht_site_spaces.php';
         if (method_exists($migration, 'up')) {
             $migration->up();
         }
@@ -179,7 +179,7 @@ final class ChatAuditFixesTest extends TestCase
 
     public function test_bug2_and_bug3_chat_space_resource_uses_chat_manager_and_separates_read_write_permissions(): void
     {
-        $source = (string) file_get_contents(dirname(__DIR__, 3).'/products/chat/src/Filament/ChatSpaceResource.php');
+        $source = (string) file_get_contents(dirname(__DIR__, 3).'/packages/chat/src/Filament/ChatSpaceResource.php');
         self::assertStringNotContainsString('SiteChatChannelService', $source);
         self::assertStringContainsString('ChatManager', $source);
         self::assertArrayHasKey(AuthorizesResource::class, class_uses_recursive(ChatSpaceResource::class));
@@ -289,6 +289,7 @@ final class ChatAuditFixesTest extends TestCase
             locale: 'ru',
             channel: 'web',
             restoreEpoch: str_repeat('a', 64),
+            appId: '01950000-0000-7000-8000-000000000002',
         );
     }
 }

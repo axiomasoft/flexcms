@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Schema;
 
-use CoreX\Schema\Execution\CompareSchema;
-use CoreX\Schema\Execution\SchemaGroupExecutor;
-use CoreX\Schema\Execution\SchemaLockGuard;
+use Flex\Schema\Execution\CompareSchema;
+use Flex\Schema\Execution\SchemaGroupExecutor;
+use Flex\Schema\Execution\SchemaLockGuard;
 use Illuminate\Database\DatabaseManager;
 use Packman\Schema\Contracts\Migration\SchemaMigrator;
 use Packman\Schema\Contracts\Migration\SchemaSets;
@@ -28,14 +28,14 @@ final class SchemaGroupExecutorTest extends TestCase
             connection: 'control',
         );
         $centralSet = new SchemaSet(
-            package: 'azguard/core',
+            package: 'axiomasoft/azguard',
             name: 'central',
             scope: SchemaScope::Central,
             path: '/tmp/azguard',
             version: 1,
         );
         $tenantSet = new SchemaSet(
-            package: 'packman/modules',
+            package: 'axiomasoft/packman-modules',
             name: 'tenant',
             scope: SchemaScope::Tenant,
             path: '/tmp/packman',
@@ -57,45 +57,45 @@ final class SchemaGroupExecutorTest extends TestCase
 
         $applied = $executor->executeSetsByScope(
             $sets,
-            ['packman/modules:tenant', 'azguard/core:central'],
+            ['axiomasoft/packman-modules:tenant', 'axiomasoft/azguard:central'],
             defaultConnection: 'pgsql',
         );
 
         self::assertCount(2, $calls);
-        self::assertSame(['ids' => ['azguard/core:central'], 'connection' => 'pgsql'], $calls[0]);
-        self::assertSame(['ids' => ['packman/modules:tenant'], 'connection' => 'pgsql'], $calls[1]);
-        self::assertSame(['mig:azguard/core:central', 'mig:packman/modules:tenant'], $applied);
+        self::assertSame(['ids' => ['axiomasoft/azguard:central'], 'connection' => 'pgsql'], $calls[0]);
+        self::assertSame(['ids' => ['axiomasoft/packman-modules:tenant'], 'connection' => 'pgsql'], $calls[1]);
+        self::assertSame(['mig:axiomasoft/azguard:central', 'mig:axiomasoft/packman-modules:tenant'], $applied);
 
         /** @var list<array{ids: list<string>, connection: ?string}> $calls */
         $calls = [];
         $appliedAll = $executor->executeSetsByScope(
             $sets,
-            ['packman/modules:tenant', 'azguard/core:central', 'flexcms/delivery:control'],
+            ['axiomasoft/packman-modules:tenant', 'axiomasoft/azguard:central', 'flexcms/delivery:control'],
             defaultConnection: 'pgsql',
         );
 
         self::assertCount(3, $calls);
         self::assertSame(['ids' => ['flexcms/delivery:control'], 'connection' => null], $calls[0]);
-        self::assertSame(['ids' => ['azguard/core:central'], 'connection' => 'pgsql'], $calls[1]);
-        self::assertSame(['ids' => ['packman/modules:tenant'], 'connection' => 'pgsql'], $calls[2]);
+        self::assertSame(['ids' => ['axiomasoft/azguard:central'], 'connection' => 'pgsql'], $calls[1]);
+        self::assertSame(['ids' => ['axiomasoft/packman-modules:tenant'], 'connection' => 'pgsql'], $calls[2]);
         self::assertSame([
             'mig:flexcms/delivery:control',
-            'mig:azguard/core:central',
-            'mig:packman/modules:tenant',
+            'mig:axiomasoft/azguard:central',
+            'mig:axiomasoft/packman-modules:tenant',
         ], $appliedAll);
     }
 
     public function test_failure_in_earlier_scope_prevents_running_later_scope(): void
     {
         $centralSet = new SchemaSet(
-            package: 'azguard/core',
+            package: 'axiomasoft/azguard',
             name: 'central',
             scope: SchemaScope::Central,
             path: '/tmp/azguard',
             version: 1,
         );
         $tenantSet = new SchemaSet(
-            package: 'packman/modules',
+            package: 'axiomasoft/packman-modules',
             name: 'tenant',
             scope: SchemaScope::Tenant,
             path: '/tmp/packman',
@@ -120,7 +120,7 @@ final class SchemaGroupExecutorTest extends TestCase
             public function migrateSets(array $ids, ?string $connection = null): array
             {
                 $this->calls[] = ['ids' => $ids, 'connection' => $connection];
-                if (in_array('azguard/core:central', $ids, true)) {
+                if (in_array('axiomasoft/azguard:central', $ids, true)) {
                     throw new RuntimeException('central scope failed');
                 }
 
@@ -142,14 +142,14 @@ final class SchemaGroupExecutorTest extends TestCase
         );
 
         try {
-            $executor->executeSetsByScope($sets, ['packman/modules:tenant', 'azguard/core:central'], 'pgsql');
+            $executor->executeSetsByScope($sets, ['axiomasoft/packman-modules:tenant', 'axiomasoft/azguard:central'], 'pgsql');
             self::fail('Expected RuntimeException from central scope.');
         } catch (RuntimeException $e) {
             self::assertSame('central scope failed', $e->getMessage());
         }
 
         self::assertCount(1, $calls);
-        self::assertSame(['azguard/core:central'], $calls[0]['ids']);
+        self::assertSame(['axiomasoft/azguard:central'], $calls[0]['ids']);
     }
 
     /** @param list<SchemaSet> $items */

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Render;
+namespace Flex\Render;
 
-use FlexCMS\Render\Contracts\BlockDataSource;
+use Flex\Render\Contracts\BlockDataSource;
 
 /**
  * Registry of block data sources contributed by installed modules.

@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Account\Laravel;
+namespace Flex\Tenancy\Account\Laravel;
 
 use Closure;
-use CoreX\Context\Contracts\TenancyManager;
-use CoreX\Context\Data\AccountRef;
-use CoreX\Tenancy\Account\Internal\DatabaseValue;
-use CoreX\Tenancy\Account\Internal\Models\Account;
-use CoreX\Tenancy\Account\Internal\Models\AccountSchemaState;
-use CoreX\Tenancy\Provisioning\Contracts\TemplateIntegrityChecks;
-use CoreX\Tenancy\Provisioning\Data\TemplateAccountView;
-use CoreX\Tenancy\Provisioning\Internal\Models\MigrationBatch;
+use Flex\Foundation\Context\Contracts\TenancyManager;
+use Flex\Foundation\Context\Data\AccountRef;
+use Flex\Tenancy\Account\Internal\DatabaseValue;
+use Flex\Tenancy\Account\Internal\Models\Account;
+use Flex\Tenancy\Account\Internal\Models\AccountSchemaState;
+use Flex\Tenancy\Provisioning\Contracts\TemplateIntegrityChecks;
+use Flex\Tenancy\Provisioning\Data\TemplateAccountView;
+use Flex\Tenancy\Provisioning\Internal\Models\MigrationBatch;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Packman\Attributes\Spi;

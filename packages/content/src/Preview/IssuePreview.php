@@ -2,30 +2,30 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Preview;
+namespace Flex\Content\Preview;
 
 use Closure;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
 use DateInterval;
 use DateTimeImmutable;
-use FlexCMS\Content\Contracts\BlockPreviewProvider;
-use FlexCMS\Content\Documents\DocumentKey;
-use FlexCMS\Content\Documents\DraftDocument;
-use FlexCMS\Content\Documents\PageBody;
-use FlexCMS\Content\Documents\Placement;
-use FlexCMS\Content\Editing\FieldSchemaValidator;
-use FlexCMS\Content\Editing\ResolveField;
-use FlexCMS\Content\Editing\SharedSections;
-use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Content\Internal\ContentAuthorizer;
-use FlexCMS\Content\Internal\DocumentRows;
-use FlexCMS\Render\Data\BlockPresentation;
-use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Render\Data\PagePresentation;
-use FlexCMS\Render\RenderMode;
-use FlexCMS\Render\RenderPage;
-use FlexCMS\Render\SiteContext;
+use Flex\Content\Contracts\BlockPreviewProvider;
+use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\DraftDocument;
+use Flex\Content\Documents\PageBody;
+use Flex\Content\Documents\Placement;
+use Flex\Content\Editing\FieldSchemaValidator;
+use Flex\Content\Editing\ResolveField;
+use Flex\Content\Editing\SharedSections;
+use Flex\Content\Exceptions\ContentException;
+use Flex\Content\Internal\ContentAuthorizer;
+use Flex\Content\Internal\DocumentRows;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Render\Data\BlockPresentation;
+use Flex\Render\Data\BlockRegistry;
+use Flex\Render\Data\PagePresentation;
+use Flex\Render\RenderMode;
+use Flex\Render\RenderPage;
+use Flex\Render\SiteContext;
 use stdClass;
 
 /**

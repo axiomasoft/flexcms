@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Cost\Contracts;
+namespace Flex\Operations\Cost\Contracts;
 
-use CoreX\Operations\Cost\Data\ActualCost;
+use Flex\Operations\Cost\Data\ActualCost;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

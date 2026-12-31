@@ -2,11 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Filament;
+namespace Flex\Publication\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
-use CoreX\Context\ExecutionContext;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -19,8 +18,9 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
-use FlexCMS\Publication\Filament\Clusters\PublicationCluster;
-use FlexCMS\Publication\Redirects\RedirectManager;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Publication\Filament\Clusters\PublicationCluster;
+use Flex\Publication\Redirects\RedirectManager;
 
 final class RedirectsPage extends Page implements HasTable
 {

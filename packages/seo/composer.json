@@ -1,0 +1,41 @@
+{
+    "name": "flexcms/seo",
+    "description": "Built-in isolated FlexCMS SEO module over core/panels, core/admin-kit, content PageBody.seo, and pub_redirects.",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.5 <8.7",
+        "axiomasoft/packman": "^0.1",
+        "axiomasoft/packman-modules": "^0.1",
+        "axiomasoft/packman-schema": "^0.1",
+        "filament/filament": "^5.0",
+        "flexcms/access": "^2.0",
+        "flexcms/admin-kit": "^2.0",
+        "flexcms/content": "self.version",
+        "flexcms/foundation": "^2.0",
+        "flexcms/panels": "^2.0",
+        "flexcms/publication": "self.version",
+        "flexcms/sdk": "^2.0",
+        "flexcms/site": "self.version"
+    },
+    "autoload": {
+        "psr-4": {
+            "Flex\\Seo\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Flex\\Seo\\SeoServiceProvider"
+            ]
+        },
+        "packman": {
+            "module": "Flex\\Seo\\SeoModule"
+        },
+        "flexcms": {
+            "layer": "cms"
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

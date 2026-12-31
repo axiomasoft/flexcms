@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Delivery\Data;
+namespace Flex\Notifications\Delivery\Data;
 
 use Packman\Attributes\Api;
 

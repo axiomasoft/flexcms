@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\ImportExport\Contracts;
+namespace Flex\ImportExport\Contracts;
 
-use CoreX\ImportExport\Data\MappingResult;
-use CoreX\ImportExport\Data\MappingSnapshot;
-use CoreX\ImportExport\Data\SourceRow;
+use Flex\ImportExport\Data\MappingResult;
+use Flex\ImportExport\Data\MappingSnapshot;
+use Flex\ImportExport\Data\SourceRow;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

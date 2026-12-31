@@ -1,5 +1,5 @@
 {
-    "name": "packman/modules",
+    "name": "axiomasoft/packman-modules",
     "description": "Universal Packman Composer-discovered DB-backed platform module and plugin compiler, lifecycle FSM, schema ownership claims, and PHPStan boundary rules.",
     "type": "library",
     "license": "MIT",
@@ -11,8 +11,8 @@
     ],
     "require": {
         "php": ">=8.5 <8.7",
-        "packman/core": "^0.1",
-        "packman/schema": "^0.1",
+        "axiomasoft/packman": "^0.1",
+        "axiomasoft/packman-schema": "^0.1",
         "illuminate/console": "^12.0|^13.0",
         "illuminate/container": "^12.0|^13.0",
         "illuminate/contracts": "^12.0|^13.0",

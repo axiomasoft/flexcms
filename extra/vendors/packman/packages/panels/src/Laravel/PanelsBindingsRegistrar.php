@@ -41,7 +41,7 @@ use Packman\Plugins\Contracts\Registry\PluginInspector;
 use Packman\Plugins\Laravel\ExtensionRegistrar;
 use WeakMap;
 
-/** Composition of `packman/panels`. */
+/** Composition of `axiomasoft/packman-panels`. */
 #[Spi(kind: SpiKind::Call, since: '1.0')]
 final class PanelsBindingsRegistrar implements PackageRegistrar
 {

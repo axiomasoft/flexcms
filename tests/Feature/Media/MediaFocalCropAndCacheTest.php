@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Media;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Media\Data\AssetUpload;
-use CoreX\Media\Data\TransformSpec;
-use FlexCMS\Media\Delivery\MediaController;
-use FlexCMS\Media\Delivery\MediaSiteContextResolver;
-use FlexCMS\Media\Delivery\MediaUrlBuilder;
+use Flex\Dam\Data\AssetUpload;
+use Flex\Dam\Data\TransformSpec;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Media\Delivery\MediaController;
+use Flex\Media\Delivery\MediaSiteContextResolver;
+use Flex\Media\Delivery\MediaUrlBuilder;
 use Illuminate\Http\Request;
 
 require_once __DIR__.'/MediaTestCase.php';

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Blueprints\Compiler;
+namespace Flex\Content\Blueprints\Compiler;
 
-use FlexCMS\Content\Blueprints\Exceptions\SchemaCompileException;
+use Flex\Content\Blueprints\Exceptions\SchemaCompileException;
 
 /**
  * Canonical normalized representation of `schema.lock.json`.

@@ -1,0 +1,11 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Flex\Dam\Exceptions;
+
+use Packman\Attributes\Api;
+use RuntimeException;
+
+#[Api(since: '1.0')]
+final class MediaAccessDenied extends RuntimeException {}

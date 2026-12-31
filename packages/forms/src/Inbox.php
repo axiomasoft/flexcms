@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Forms;
+namespace Flex\Forms;
 
-use CoreX\Access\Contracts\AccessChecker;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
-use FlexCMS\Forms\Exceptions\FormException;
-use FlexCMS\Forms\Internal\FormScope;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Forms\Exceptions\FormException;
+use Flex\Forms\Internal\FormScope;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Contracts\Auth\Guard;
 use Illuminate\Support\Str;
 

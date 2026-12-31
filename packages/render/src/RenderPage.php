@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Render;
+namespace Flex\Render;
 
 use DomainException;
-use FlexCMS\Render\Assets\CollectAssets;
-use FlexCMS\Render\Data\BlockPresentation;
-use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Render\Data\PagePresentation;
-use FlexCMS\Render\Data\RenderedPage;
-use FlexCMS\Render\Data\SelectedViews;
-use FlexCMS\Render\Data\SourceMapCollector;
-use FlexCMS\Render\Data\ThemeSelection;
-use FlexCMS\Render\Internal\PathGuard;
-use FlexCMS\Render\Internal\TemplateGuard;
-use FlexCMS\Render\Themes\BuildLayers;
+use Flex\Render\Assets\CollectAssets;
+use Flex\Render\Data\BlockPresentation;
+use Flex\Render\Data\BlockRegistry;
+use Flex\Render\Data\PagePresentation;
+use Flex\Render\Data\RenderedPage;
+use Flex\Render\Data\SelectedViews;
+use Flex\Render\Data\SourceMapCollector;
+use Flex\Render\Data\ThemeSelection;
+use Flex\Render\Internal\PathGuard;
+use Flex\Render\Internal\TemplateGuard;
+use Flex\Render\Themes\BuildLayers;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\View\Engines\EngineResolver;

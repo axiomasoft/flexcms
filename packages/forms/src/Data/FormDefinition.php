@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Forms\Data;
+namespace Flex\Forms\Data;
 
 final readonly class FormDefinition
 {

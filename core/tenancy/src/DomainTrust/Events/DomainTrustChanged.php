@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\DomainTrust\Events;
+namespace Flex\Tenancy\DomainTrust\Events;
 
-use CoreX\Tenancy\DomainTrust\Data\DomainTrustTransition;
+use Flex\Tenancy\DomainTrust\Data\DomainTrustTransition;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Data;
+namespace Flex\Publication\Data;
 
-use FlexCMS\Publication\Internal\CanonicalJson;
-use FlexCMS\Publication\Internal\EffectiveValuesResolver;
+use Flex\Publication\Internal\CanonicalJson;
+use Flex\Publication\Internal\EffectiveValuesResolver;
 use stdClass;
 
 final readonly class Manifest

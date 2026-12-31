@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Identity\Contracts;
+namespace Flex\Tenancy\Identity\Contracts;
 
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

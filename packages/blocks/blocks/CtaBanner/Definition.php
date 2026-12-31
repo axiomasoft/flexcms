@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Blocks\CtaBanner;
+namespace Flex\Blocks\CtaBanner;
 
 final class Definition
 {

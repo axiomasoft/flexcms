@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tools\Mcp\Laravel;
+namespace Flex\Tools\Mcp\Laravel;
 
 use DateInterval;
 use DateTimeImmutable;

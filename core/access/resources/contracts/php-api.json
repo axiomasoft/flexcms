@@ -1,5 +1,5 @@
 {
     "schemaVersion": 2,
-    "package": "corex/access",
+    "package": "flexcms/access",
     "note": "Shrunk to AzGuard-native access facade in P03."
 }

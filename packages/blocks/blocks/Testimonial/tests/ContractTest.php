@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Blocks\Testimonial\Tests;
+namespace Flex\Blocks\Testimonial\Tests;
 
-use FlexCMS\Blocks\Testimonial\Definition;
+use Flex\Blocks\Testimonial\Definition;
 use PHPUnit\Framework\TestCase;
 
 final class ContractTest extends TestCase

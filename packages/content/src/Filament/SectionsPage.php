@@ -2,14 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Filament;
+namespace Flex\Content\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
-use CoreX\Panels\Enums\AdminNavGroup;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
-use UnitEnum;
+use Flex\Panels\Registries\NavigationRegistry;
 
 final class SectionsPage extends Page
 {
@@ -25,9 +24,9 @@ final class SectionsPage extends Page
 
     protected string $view = 'content::filament.sections-page';
 
-    public static function getNavigationGroup(): UnitEnum
+    public static function getNavigationGroup(): string
     {
-        return AdminNavGroup::Content;
+        return NavigationRegistry::GROUP_CONTENT;
     }
 
     public static function getNavigationLabel(): string

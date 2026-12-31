@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Publication;
 
-use CoreX\Context\ExecutionContext;
-use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Routes\CompileRoutes;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Publication\Exceptions\PublicationException;
+use Flex\Publication\Routes\CompileRoutes;
 use Illuminate\Database\QueryException;
 
 final class RouteKeyBoundAndLocaleTest extends PublicationTestCase

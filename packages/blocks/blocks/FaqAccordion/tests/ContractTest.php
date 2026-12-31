@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Blocks\FaqAccordion\Tests;
+namespace Flex\Blocks\FaqAccordion\Tests;
 
-use FlexCMS\Blocks\FaqAccordion\Definition;
+use Flex\Blocks\FaqAccordion\Definition;
 use PHPUnit\Framework\TestCase;
 
 final class ContractTest extends TestCase

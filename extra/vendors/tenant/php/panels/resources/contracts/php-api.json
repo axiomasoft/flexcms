@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "tenant/panels",
+    "package": "axiomasoft/tenant-panels",
     "symbols": {
         "Tenant\\Panels\\Contracts\\PanelScopeResolver": {
             "kind": "interface",

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Workflow\Internal;
+namespace Flex\Workflow\Internal;
 
-use CoreX\Config\Data\CoreOptions;
+use Flex\Foundation\Config\Data\CoreOptions;
 use Override;
 use Packman\Attributes\Internal;
 use Packman\Config\Contracts\RuntimeConfigCheck;

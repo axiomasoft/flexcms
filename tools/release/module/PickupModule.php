@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Release\ModuleProbe;
+namespace Flex\Release\ModuleProbe;
 
 use Filament\Actions\Action;
 use Illuminate\Support\Facades\Gate;

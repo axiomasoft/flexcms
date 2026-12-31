@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Laravel\Support;
+namespace Flex\Operations\Laravel\Support;
 
-use CoreX\Operations\Versioning\Data\ApiVersion;
-use CoreX\Operations\Versioning\Data\ApiVersionStatus;
-use CoreX\Operations\Versioning\Data\CapabilityDescriptor;
+use Flex\Operations\Versioning\Data\ApiVersion;
+use Flex\Operations\Versioning\Data\ApiVersionStatus;
+use Flex\Operations\Versioning\Data\CapabilityDescriptor;
 use InvalidArgumentException;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

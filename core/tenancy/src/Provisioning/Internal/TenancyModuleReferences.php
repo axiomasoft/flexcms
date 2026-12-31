@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Provisioning\Internal;
+namespace Flex\Tenancy\Provisioning\Internal;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Data\Data\DataScope;
-use CoreX\Foundation\Contracts\ModuleReferences;
-use CoreX\Foundation\Data\ModuleRef;
-use CoreX\Foundation\Data\ReferenceCursor;
-use CoreX\Foundation\Data\ReferencePage;
-use CoreX\Foundation\Exceptions\LifecycleBlocked;
-use CoreX\Foundation\Laravel\SqlReferenceInventory;
-use CoreX\Tenancy\Laravel\Support\TenancyOptions;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Foundation\Contracts\ModuleReferences;
+use Flex\Foundation\Foundation\Data\ModuleRef;
+use Flex\Foundation\Foundation\Data\ReferenceCursor;
+use Flex\Foundation\Foundation\Data\ReferencePage;
+use Flex\Foundation\Foundation\Exceptions\LifecycleBlocked;
+use Flex\Foundation\Foundation\Laravel\SqlReferenceInventory;
+use Flex\Tenancy\Laravel\Support\TenancyOptions;
 use Illuminate\Database\DatabaseManager;
 use Packman\Attributes\Internal;
 
@@ -23,7 +23,7 @@ final readonly class TenancyModuleReferences implements ModuleReferences
 
     public function owner(): string
     {
-        return 'corex/tenancy';
+        return 'flexcms/tenancy';
     }
 
     public function scan(ModuleRef $module, DataScope $scope, ?ReferenceCursor $after): ReferencePage
@@ -57,11 +57,10 @@ final readonly class TenancyModuleReferences implements ModuleReferences
             'root_account_exports' => [$central, ['kind']],
             'root_wakeup_hints' => [$central, []],
             'root_wakeup_reconciliation_state' => [$central, []],
-            'users' => [$tenant, []],
+            'tnt_user_profiles' => [$tenant, []],
             'wsp_workspaces' => [$tenant, []],
             'wsp_workspace_members' => [$tenant, []],
             'wsp_invitations' => [$tenant, []],
-            'sessions' => [$tenant, []],
             'tnt_membership_pairs' => [$tenant, ['operation_id']],
             'tnt_membership_inbox' => [$tenant, []],
         ], module: $module, scope: $scope, after: $after);

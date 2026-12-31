@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Internal;
+namespace Flex\Publication\Internal;
 
-use FlexCMS\Publication\Exceptions\PublicationException;
+use Flex\Publication\Exceptions\PublicationException;
 
 /**
  * Validates and canonicalizes external pickup-point collection snapshots so PostgreSQL jsonb

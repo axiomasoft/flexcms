@@ -1,9 +1,9 @@
 {
     "schema": "packman-error-codes/1",
-    "package": "azguard/core",
+    "package": "axiomasoft/azguard",
     "codes": [
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "AmbiguousPanel",
             "code": "azguard.ambiguous_panel",
@@ -14,7 +14,7 @@
             "category": "conflict"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "ChangeCancelled",
             "code": "azguard.change_cancelled",
@@ -25,7 +25,7 @@
             "category": "conflict"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "ConflictingPanel",
             "code": "azguard.conflicting_panel",
@@ -36,7 +36,7 @@
             "category": "conflict"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "Consistency",
             "code": "azguard.consistency",
@@ -47,7 +47,7 @@
             "category": "unavailable"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "AssignmentScopeNotAccepted",
             "code": "azguard.context_not_accepted",
@@ -58,7 +58,7 @@
             "category": "validation"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "AssignmentScopeRequired",
             "code": "azguard.context_required",
@@ -69,7 +69,7 @@
             "category": "validation"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "DecisionSetTooLarge",
             "code": "azguard.decision_set_too_large",
@@ -80,7 +80,7 @@
             "category": "rate_limit"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "DefaultPanelConflict",
             "code": "azguard.default_panel_conflict",
@@ -91,7 +91,7 @@
             "category": "conflict"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "Definition",
             "code": "azguard.definition",
@@ -102,7 +102,7 @@
             "category": "validation"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "DirectoryScanLimit",
             "code": "azguard.directory_scan_limit",
@@ -113,7 +113,7 @@
             "category": "validation"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "DuplicatePanel",
             "code": "azguard.duplicate_panel",
@@ -124,7 +124,7 @@
             "category": "conflict"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "DuplicatePermission",
             "code": "azguard.duplicate_permission",
@@ -135,7 +135,7 @@
             "category": "conflict"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "DuplicatePolicyBinding",
             "code": "azguard.duplicate_policy_binding",
@@ -146,7 +146,7 @@
             "category": "conflict"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "DuplicateRole",
             "code": "azguard.duplicate_role",
@@ -157,7 +157,7 @@
             "category": "conflict"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "InvalidChangeFields",
             "code": "azguard.invalid_change_fields",
@@ -168,7 +168,7 @@
             "category": "validation"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "InvalidConfiguration",
             "code": "azguard.invalid_configuration",
@@ -179,7 +179,7 @@
             "category": "validation"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "InvalidAssignmentScope",
             "code": "azguard.invalid_context",
@@ -190,7 +190,7 @@
             "category": "validation"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "InvalidIdentity",
             "code": "azguard.invalid_identity",
@@ -201,7 +201,7 @@
             "category": "validation"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "InvalidPanelId",
             "code": "azguard.invalid_panel_id",
@@ -212,7 +212,7 @@
             "category": "validation"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "InvalidPermissionKey",
             "code": "azguard.invalid_permission_key",
@@ -223,7 +223,7 @@
             "category": "validation"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "InvalidPolicyStructure",
             "code": "azguard.invalid_policy_structure",
@@ -234,7 +234,7 @@
             "category": "validation"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "InvalidRoleKey",
             "code": "azguard.invalid_role_key",
@@ -245,7 +245,7 @@
             "category": "validation"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "InvalidSourceContribution",
             "code": "azguard.invalid_source_contribution",
@@ -256,7 +256,7 @@
             "category": "validation"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "MissingPermissionCheck",
             "code": "azguard.missing_permission_check",
@@ -267,7 +267,7 @@
             "category": "authorization"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "PanelNotResolved",
             "code": "azguard.panel_not_resolved",
@@ -278,7 +278,7 @@
             "category": "not_found"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "PanelNotWritable",
             "code": "azguard.panel_not_writable",
@@ -289,7 +289,7 @@
             "category": "authorization"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "PermissionNotGrantable",
             "code": "azguard.permission_not_grantable",
@@ -300,7 +300,7 @@
             "category": "authorization"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "PluginConflict",
             "code": "azguard.plugin_conflict",
@@ -311,7 +311,7 @@
             "category": "conflict"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "PrefixConflict",
             "code": "azguard.prefix_conflict",
@@ -322,7 +322,7 @@
             "category": "conflict"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "RecursionDetected",
             "code": "azguard.recursion_detected",
@@ -333,7 +333,7 @@
             "category": "unavailable"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "RegistryFrozen",
             "code": "azguard.registry_frozen",
@@ -344,7 +344,7 @@
             "category": "conflict"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "RoleNotGrantable",
             "code": "azguard.role_not_grantable",
@@ -355,7 +355,7 @@
             "category": "authorization"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "StaleSelection",
             "code": "azguard.stale_selection",
@@ -366,7 +366,7 @@
             "category": "conflict"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "StorageMismatch",
             "code": "azguard.storage_mismatch",
@@ -377,7 +377,7 @@
             "category": "conflict"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "SubjectNotAccepted",
             "code": "azguard.subject_not_accepted",
@@ -388,7 +388,7 @@
             "category": "validation"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "TenantMismatch",
             "code": "azguard.tenant_mismatch",
@@ -399,7 +399,7 @@
             "category": "validation"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "TenantRequired",
             "code": "azguard.tenant_required",
@@ -410,7 +410,7 @@
             "category": "validation"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "UnknownPanel",
             "code": "azguard.unknown_panel",
@@ -421,7 +421,7 @@
             "category": "not_found"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "UnknownPermission",
             "code": "azguard.unknown_permission",
@@ -432,7 +432,7 @@
             "category": "not_found"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "UnknownRole",
             "code": "azguard.unknown_role",
@@ -443,7 +443,7 @@
             "category": "not_found"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "UnknownSource",
             "code": "azguard.unknown_source",
@@ -454,7 +454,7 @@
             "category": "not_found"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "UnsupportedDirectWrite",
             "code": "azguard.unsupported_direct_write",
@@ -465,7 +465,7 @@
             "category": "unsupported"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "VisibilityNotSupported",
             "code": "azguard.visibility_not_supported",
@@ -476,7 +476,7 @@
             "category": "unsupported"
         },
         {
-            "package": "azguard/core",
+            "package": "axiomasoft/azguard",
             "enum": "AzGuard\\Errors\\AzGuardErrorCode",
             "case": "WriterConflict",
             "code": "azguard.writer_conflict",

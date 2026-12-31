@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Laravel;
+namespace Flex\Tenancy\Laravel;
 
-use CoreX\Context\Laravel\WorkspaceScopeProvider;
-use CoreX\Tenancy\Contracts\PrincipalWorkspaceResolver;
-use CoreX\Tenancy\Workspace\Contracts\WorkspaceResolver;
-use CoreX\Tenancy\Workspace\Internal\DatabaseWorkspaceResolver;
-use CoreX\Tenancy\Workspace\Internal\TenancyWorkspaceScopeProvider;
+use Flex\Foundation\Context\Laravel\WorkspaceScopeProvider;
+use Flex\Tenancy\Contracts\PrincipalWorkspaceResolver;
+use Flex\Tenancy\Workspace\Contracts\WorkspaceResolver;
+use Flex\Tenancy\Workspace\Internal\DatabaseWorkspaceResolver;
+use Flex\Tenancy\Workspace\Internal\TenancyWorkspaceScopeProvider;
 use Illuminate\Contracts\Foundation\Application;
 use Override;
 use Packman\Attributes\Spi;

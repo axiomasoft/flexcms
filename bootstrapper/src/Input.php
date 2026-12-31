@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Bootstrapper;
+namespace Flex\Bootstrapper;
 
-use FlexCMS\Bootstrapper\Data\DatabaseConnectionSpec;
-use FlexCMS\Bootstrapper\Data\InputStream;
-use FlexCMS\Bootstrapper\Data\SetupInput;
-use FlexCMS\Trust\Clients\Data\InstallLocation;
-use FlexCMS\Trust\Verify\CanonicalJson;
-use FlexCMS\Trust\Verify\TrustException;
+use Flex\Bootstrapper\Data\DatabaseConnectionSpec;
+use Flex\Bootstrapper\Data\InputStream;
+use Flex\Bootstrapper\Data\SetupInput;
+use Flex\Trust\Clients\Data\InstallLocation;
+use Flex\Trust\Verify\CanonicalJson;
+use Flex\Trust\Verify\TrustException;
 
 final readonly class Input
 {

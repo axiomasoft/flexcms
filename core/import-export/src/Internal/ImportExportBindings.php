@@ -2,23 +2,23 @@
 
 declare(strict_types=1);
 
-namespace CoreX\ImportExport\Internal;
+namespace Flex\ImportExport\Internal;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Contracts\ProviderEffectLedger;
-use CoreX\Context\Contracts\ScopeAdmission;
-use CoreX\Data\Contracts\DataScopeAuthorizer;
-use CoreX\Foundation\Contracts\ModuleReferences;
-use CoreX\Foundation\Contracts\ReferenceAdmission;
-use CoreX\ImportExport\Contracts\ExportPublications;
-use CoreX\ImportExport\Contracts\ExportSchemaWitness;
-use CoreX\ImportExport\Contracts\ImportExportFactory;
-use CoreX\ImportExport\Contracts\TransferResultReader;
-use CoreX\ImportExport\Data\TransferLimits;
-use CoreX\ImportExport\Internal\Export\CurrentExportSchema;
-use CoreX\ImportExport\Internal\Export\SqlExportPublications;
-use CoreX\ImportExport\Internal\Transfer\SqlTransferResultReader;
-use CoreX\Storage\Contracts\TenantStorage;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Contracts\ProviderEffectLedger;
+use Flex\Foundation\Context\Contracts\ScopeAdmission;
+use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
+use Flex\Foundation\Foundation\Contracts\ModuleReferences;
+use Flex\Foundation\Foundation\Contracts\ReferenceAdmission;
+use Flex\Foundation\Storage\Contracts\TenantStorage;
+use Flex\ImportExport\Contracts\ExportPublications;
+use Flex\ImportExport\Contracts\ExportSchemaWitness;
+use Flex\ImportExport\Contracts\ImportExportFactory;
+use Flex\ImportExport\Contracts\TransferResultReader;
+use Flex\ImportExport\Data\TransferLimits;
+use Flex\ImportExport\Internal\Export\CurrentExportSchema;
+use Flex\ImportExport\Internal\Export\SqlExportPublications;
+use Flex\ImportExport\Internal\Transfer\SqlTransferResultReader;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;
 use Packman\Attributes\Internal;

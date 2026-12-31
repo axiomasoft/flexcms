@@ -2,28 +2,28 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication;
+namespace Flex\Publication;
 
-use CoreX\Context\ExecutionContext;
-use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Content\Documents\CollectReferences;
-use FlexCMS\Content\Documents\MenuBody;
-use FlexCMS\Content\Documents\NodeKind;
-use FlexCMS\Content\Documents\PageBody;
-use FlexCMS\Content\Documents\Placement;
-use FlexCMS\Content\Documents\Revision;
-use FlexCMS\Content\Documents\SectionBody;
-use FlexCMS\Content\Documents\Slot;
-use FlexCMS\Content\Documents\ValidatedDocument;
-use FlexCMS\Content\Editing\ResolveField;
-use FlexCMS\Content\Editing\SealRevision;
-use FlexCMS\Publication\Data\BeforeAfter;
-use FlexCMS\Publication\Data\ImpactReport;
-use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Internal\CanonicalJson;
-use FlexCMS\Publication\Internal\ContentBridge;
-use FlexCMS\Publication\Internal\EffectiveValuesResolver;
-use FlexCMS\Publication\Internal\ScopeContext;
+use Flex\Content\Contracts\DocumentRepository;
+use Flex\Content\Documents\CollectReferences;
+use Flex\Content\Documents\MenuBody;
+use Flex\Content\Documents\NodeKind;
+use Flex\Content\Documents\PageBody;
+use Flex\Content\Documents\Placement;
+use Flex\Content\Documents\Revision;
+use Flex\Content\Documents\SectionBody;
+use Flex\Content\Documents\Slot;
+use Flex\Content\Documents\ValidatedDocument;
+use Flex\Content\Editing\ResolveField;
+use Flex\Content\Editing\SealRevision;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Publication\Data\BeforeAfter;
+use Flex\Publication\Data\ImpactReport;
+use Flex\Publication\Exceptions\PublicationException;
+use Flex\Publication\Internal\CanonicalJson;
+use Flex\Publication\Internal\ContentBridge;
+use Flex\Publication\Internal\EffectiveValuesResolver;
+use Flex\Publication\Internal\ScopeContext;
 use Illuminate\Database\ConnectionInterface;
 
 /**

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Panels\Support;
+namespace Flex\Panels\Support;
 
 final class ThemeColorSanitizer
 {

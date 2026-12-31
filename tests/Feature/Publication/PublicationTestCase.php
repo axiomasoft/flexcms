@@ -4,43 +4,44 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Publication;
 
-use CoreX\Audit\Contracts\AuditLogger;
-use CoreX\Audit\Data\AuditEntry;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\Enums\PrincipalType;
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
-use CoreX\Messaging\Contracts\Outbox;
-use CoreX\Messaging\Data\MessageEnvelope;
-use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Content\Documents\CollectReferences;
-use FlexCMS\Content\Documents\DocumentKey;
-use FlexCMS\Content\Documents\DocumentManager;
-use FlexCMS\Content\Documents\DraftDocument;
-use FlexCMS\Content\Documents\NodeKind;
-use FlexCMS\Content\Documents\ReferenceSet;
-use FlexCMS\Content\Documents\Revision;
-use FlexCMS\Content\Documents\RevisionKey;
-use FlexCMS\Content\Editing\DocumentDraftPatch;
-use FlexCMS\Content\Editing\RevisionRequest;
-use FlexCMS\Content\Editing\SaveDraft;
-use FlexCMS\Content\Editing\SealRevision;
-use FlexCMS\Media\Usage\PlacementRepository;
-use FlexCMS\Publication\CompareImpact;
-use FlexCMS\Publication\Contracts\ReleaseRepository;
-use FlexCMS\Publication\Data\ChangeSet;
-use FlexCMS\Publication\Data\Manifest;
-use FlexCMS\Publication\Data\ReleaseCandidate;
-use FlexCMS\Publication\Data\ReleaseReceipt;
-use FlexCMS\Publication\Data\RouteContribution;
-use FlexCMS\Publication\Data\RouteContributions;
-use FlexCMS\Publication\Internal\CandidateStore;
-use FlexCMS\Publication\Internal\CanonicalJson;
-use FlexCMS\Publication\Internal\ReleaseRows;
-use FlexCMS\Publication\Internal\ScopeContext;
-use FlexCMS\Publication\PublishRelease;
-use FlexCMS\Publication\Queries\ResolvePage;
-use FlexCMS\Publication\Routes\CompileRoutes;
+use Flex\Content\Contracts\DocumentRepository;
+use Flex\Content\Documents\CollectReferences;
+use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\DocumentManager;
+use Flex\Content\Documents\DraftDocument;
+use Flex\Content\Documents\NodeKind;
+use Flex\Content\Documents\ReferenceSet;
+use Flex\Content\Documents\Revision;
+use Flex\Content\Documents\RevisionKey;
+use Flex\Content\Editing\DocumentDraftPatch;
+use Flex\Content\Editing\RevisionRequest;
+use Flex\Content\Editing\SaveDraft;
+use Flex\Content\Editing\SealRevision;
+use Flex\Foundation\Audit\Contracts\AuditLogger;
+use Flex\Foundation\Audit\Data\AuditEntry;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\Enums\PrincipalType;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Kernel\Events\EventEnvelope;
+use Flex\Media\Usage\PlacementRepository;
+use Flex\Outbox\Contracts\EventPublisherInterface;
+use Flex\Outbox\Contracts\OutboxPublishReceipt;
+use Flex\Publication\CompareImpact;
+use Flex\Publication\Contracts\ReleaseRepository;
+use Flex\Publication\Data\ChangeSet;
+use Flex\Publication\Data\Manifest;
+use Flex\Publication\Data\ReleaseCandidate;
+use Flex\Publication\Data\ReleaseReceipt;
+use Flex\Publication\Data\RouteContribution;
+use Flex\Publication\Data\RouteContributions;
+use Flex\Publication\Internal\CandidateStore;
+use Flex\Publication\Internal\CanonicalJson;
+use Flex\Publication\Internal\ReleaseRows;
+use Flex\Publication\Internal\ScopeContext;
+use Flex\Publication\PublishRelease;
+use Flex\Publication\Queries\ResolvePage;
+use Flex\Publication\Routes\CompileRoutes;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Repository as CacheRepository;
 use Illuminate\Container\Container;
@@ -87,7 +88,7 @@ abstract class PublicationTestCase extends TestCase
     /** @var list<AuditEntry> */
     protected array $auditEntries = [];
 
-    /** @var list<MessageEnvelope> */
+    /** @var list<EventEnvelope> */
     protected array $outboxEnvelopes = [];
 
     protected bool $dropOutbox = false;
@@ -119,8 +120,8 @@ abstract class PublicationTestCase extends TestCase
         DB::statement("SET search_path TO {$this->schemaName}");
 
         $root = dirname(__DIR__, 3);
-        $this->runMigration($root.'/core/core/database/migrations/tenant/2026_10_01_010050_create_sys_audit_log.php');
-        $this->runMigration($root.'/core/core/database/migrations/tenant/2026_10_01_010120_create_sys_outbox_messages.php');
+        $this->runMigration($root.'/core/foundation/database/migrations/tenant/2026_10_01_010050_create_sys_audit_log.php');
+        $this->runMigration($root.'/core/foundation/database/migrations/tenant/2026_10_01_010120_create_sys_outbox_events.php');
         $this->runMigration($root.'/packages/content/database/migrations/tenant/2026_12_30_000100_create_cms_content_tables.php');
         $this->runMigration($root.'/packages/media/database/migrations/2026_12_30_000100_create_cms_med_tables.php');
         $this->runMigration($root.'/packages/publication/database/migrations/tenant/2026_12_30_000200_create_pub_release_tables.php');
@@ -174,6 +175,7 @@ abstract class PublicationTestCase extends TestCase
             locale: $locale,
             channel: 'web',
             restoreEpoch: $epoch ?? str_repeat('a', 64),
+            appId: '01950000-0000-7000-8000-000000000002',
         );
     }
 
@@ -276,25 +278,32 @@ abstract class PublicationTestCase extends TestCase
         };
     }
 
-    protected function makeOutbox(): Outbox
+    protected function makeOutbox(): EventPublisherInterface
     {
         $bucket = &$this->outboxEnvelopes;
         $dropFlag = &$this->dropOutbox;
 
-        return new class($bucket, $dropFlag) implements Outbox
+        return new class($bucket, $dropFlag) implements EventPublisherInterface
         {
-            /** @param list<MessageEnvelope> $envelopes */
+            /** @param list<EventEnvelope> $envelopes */
             public function __construct(
                 private array &$envelopes,
                 private bool &$drop,
             ) {}
 
-            public function append(ConnectionInterface $connection, MessageEnvelope $envelope): void
+            public function publish(ConnectionInterface $db, EventEnvelope $envelope, array $consumers = []): OutboxPublishReceipt
             {
-                if ($this->drop) {
-                    return;
+                if (! $this->drop) {
+                    $this->envelopes[] = $envelope;
                 }
-                $this->envelopes[] = $envelope;
+
+                return new OutboxPublishReceipt(
+                    eventId: $envelope->eventId,
+                    createdAtRaw: $envelope->occurredAt->format(DATE_ATOM),
+                    occurredAtMs: $envelope->occurredAt->getTimestamp() * 1000,
+                    signaled: false,
+                    consumers: $consumers,
+                );
             }
         };
     }
@@ -416,7 +425,7 @@ abstract class PublicationTestCase extends TestCase
             releases: new ReleaseRows($c),
             compareImpact: new CompareImpact($this->noopDocumentRepo(), new CollectReferences),
             candidates: new CandidateStore(new CacheRepository(new ArrayStore)),
-            outbox: $this->makeOutbox(),
+            eventPublisher: $this->makeOutbox(),
             placements: new PlacementRepository($c),
             auditLogger: $this->makeAuditLogger(),
         );

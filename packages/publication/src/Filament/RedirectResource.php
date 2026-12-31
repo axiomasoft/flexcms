@@ -2,25 +2,25 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Filament;
+namespace Flex\Publication\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesResource;
 use BackedEnum;
-use CoreX\Panels\Concerns\ScopesToActiveSite;
 use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use FlexCMS\Publication\Filament\Clusters\PublicationCluster;
-use FlexCMS\Publication\Filament\Resources\Redirects\ListRedirects;
-use FlexCMS\Publication\Models\Redirect;
+use Flex\Panels\Concerns\ScopesToActiveScope;
+use Flex\Publication\Filament\Clusters\PublicationCluster;
+use Flex\Publication\Filament\Resources\Redirects\ListRedirects;
+use Flex\Publication\Models\Redirect;
 
 final class RedirectResource extends Resource
 {
-    use AuthorizesResource, ScopesToActiveSite {
-        ScopesToActiveSite::modifyEloquentQuery insteadof AuthorizesResource;
+    use AuthorizesResource, ScopesToActiveScope {
+        ScopesToActiveScope::modifyEloquentQuery insteadof AuthorizesResource;
     }
 
     protected static ?string $model = Redirect::class;

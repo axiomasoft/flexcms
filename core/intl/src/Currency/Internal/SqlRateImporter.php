@@ -2,25 +2,25 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Currency\Internal;
+namespace Flex\Intl\Currency\Internal;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Data\Contracts\DataScopeAuthorizer;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\FieldSelection;
-use CoreX\Data\Data\RecordRef;
-use CoreX\Data\Data\WriteToken;
-use CoreX\Data\Enums\FieldUse;
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Foundation\Laravel\ReferenceWrites;
-use CoreX\Intl\Currency\Contracts\RateImporter;
-use CoreX\Intl\Currency\Data\RateBatch;
-use CoreX\Intl\Currency\Data\RateImportReceipt;
-use CoreX\Intl\Currency\Data\RateSnapshot;
-use CoreX\Intl\Currency\Exceptions\InvalidRateException;
-use CoreX\Intl\Territory\Exceptions\AccessDeniedException;
-use CoreX\Intl\Territory\Exceptions\OperationConflictException;
 use DateTimeZone;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Data\Data\WriteToken;
+use Flex\Foundation\Data\Enums\FieldUse;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Intl\Currency\Contracts\RateImporter;
+use Flex\Intl\Currency\Data\RateBatch;
+use Flex\Intl\Currency\Data\RateImportReceipt;
+use Flex\Intl\Currency\Data\RateSnapshot;
+use Flex\Intl\Currency\Exceptions\InvalidRateException;
+use Flex\Intl\Territory\Exceptions\AccessDeniedException;
+use Flex\Intl\Territory\Exceptions\OperationConflictException;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Str;
 use Override;
@@ -55,7 +55,7 @@ final readonly class SqlRateImporter implements RateImporter
             $this->validateSnapshot(snapshot: $snapshot);
         }
 
-        $existing = $this->connection->table('corex_rate_batches')
+        $existing = $this->connection->table('intl_rate_batches')
             ->where('operation_key', $token->operationKey)
             ->first();
 
@@ -78,13 +78,13 @@ final readonly class SqlRateImporter implements RateImporter
         $conflicts = 0;
 
         return $this->connection->transaction(function () use ($scope, $batch, $token, &$imported, &$noop, &$conflicts): RateImportReceipt {
-            ReferenceWrites::enlist(connection: $this->connection, scope: $scope, producer: 'corex/intl', kind: 'rate-import', witness: ['batch' => $batch]);
+            ReferenceWrites::enlist(connection: $this->connection, scope: $scope, producer: 'flexcms/intl', kind: 'rate-import', witness: ['batch' => $batch]);
             $this->current->assert(scope: $scope, connection: $this->connection);
             $generation = $batch->expectedGeneration;
 
             foreach ($batch->snapshots as $snapshot) {
                 $payloadHash = RateSnapshotMapper::payloadHash(snapshot: $snapshot);
-                $existingRow = $this->connection->table('corex_rate_snapshots')
+                $existingRow = $this->connection->table('intl_rate_snapshots')
                     ->where('source', $snapshot->source)
                     ->where('publication_id', $snapshot->publicationId)
                     ->where('publication_revision', $snapshot->publicationRevision)
@@ -107,7 +107,7 @@ final readonly class SqlRateImporter implements RateImporter
 
                 $id = $snapshot->id !== '' ? $snapshot->id : (string) Str::ulid();
 
-                $this->connection->table('corex_rate_snapshots')->insert([
+                $this->connection->table('intl_rate_snapshots')->insert([
                     'id' => $id,
                     'schema_version' => $snapshot->schema,
                     'base' => strtoupper($snapshot->base),
@@ -121,7 +121,7 @@ final readonly class SqlRateImporter implements RateImporter
                     'payload_hash' => $payloadHash,
                 ]);
 
-                $this->connection->table('corex_rate_current')->upsert([
+                $this->connection->table('intl_rate_current')->upsert([
                     [
                         'base' => strtoupper($snapshot->base),
                         'quote' => strtoupper($snapshot->quote),
@@ -134,7 +134,7 @@ final readonly class SqlRateImporter implements RateImporter
                 $imported++;
             }
 
-            $this->connection->table('corex_rate_batches')->insert([
+            $this->connection->table('intl_rate_batches')->insert([
                 'id' => (string) Str::ulid(),
                 'operation_key' => $token->operationKey,
                 'payload_hash' => $token->payloadHash,

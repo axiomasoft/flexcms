@@ -26,7 +26,7 @@ final class ProblemCatalog
         return new ProblemSource(
             owner: 'packman',
             provider: new PackageProblemDefinitions($urnPrefix),
-            package: 'packman/core',
+            package: 'axiomasoft/packman',
         );
     }
 

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Membership\Internal\Transport;
+namespace Flex\Tenancy\Membership\Internal\Transport;
 
-use CoreX\Tenancy\Membership\Enums\MembershipEventKind;
-use CoreX\Tenancy\Membership\Enums\MembershipReason;
-use CoreX\Tenancy\Membership\Exceptions\CentralProtocolViolation;
-use CoreX\Tenancy\Membership\Exceptions\CentralUnauthorized;
 use DateTimeImmutable;
+use Flex\Tenancy\Membership\Enums\MembershipEventKind;
+use Flex\Tenancy\Membership\Enums\MembershipReason;
+use Flex\Tenancy\Membership\Exceptions\CentralProtocolViolation;
+use Flex\Tenancy\Membership\Exceptions\CentralUnauthorized;
 use Packman\Attributes\Internal;
 
 /** @internal Bounded in-memory conflict fixture. The durable inbox has its own storage. */

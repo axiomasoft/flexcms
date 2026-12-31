@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Membership\Internal\Transport;
+namespace Flex\Tenancy\Membership\Internal\Transport;
 
-use CoreX\Tenancy\Membership\Enums\MembershipEventKind;
-use CoreX\Tenancy\Membership\Enums\MembershipReason;
 use DateTimeImmutable;
+use Flex\Tenancy\Membership\Enums\MembershipEventKind;
+use Flex\Tenancy\Membership\Enums\MembershipReason;
 use Packman\Attributes\Internal;
 
 /** @internal Trigger data only: no active state, positive lease or grant method. */

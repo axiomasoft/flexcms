@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Data;
+namespace Flex\Webhooks\Data;
 
 use InvalidArgumentException;
 use Packman\Attributes\Api;

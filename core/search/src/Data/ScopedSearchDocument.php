@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Data;
+namespace Flex\Search\Data;
 
 use InvalidArgumentException;
 

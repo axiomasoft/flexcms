@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Projection\Contracts;
+namespace Flex\Search\Projection\Contracts;
 
-use CoreX\Data\Data\RecordRef;
-use CoreX\Search\Projection\Data\ProjectedValues;
-use CoreX\Search\Projection\Data\ProjectionContext;
-use CoreX\Search\Projection\Data\ProjectionFields;
-use CoreX\Search\Projection\Data\ProjectionSelection;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Search\Projection\Data\ProjectedValues;
+use Flex\Search\Projection\Data\ProjectionContext;
+use Flex\Search\Projection\Data\ProjectionFields;
+use Flex\Search\Projection\Data\ProjectionSelection;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

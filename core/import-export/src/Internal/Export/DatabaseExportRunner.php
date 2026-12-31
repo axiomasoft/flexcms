@@ -2,32 +2,32 @@
 
 declare(strict_types=1);
 
-namespace CoreX\ImportExport\Internal\Export;
+namespace Flex\ImportExport\Internal\Export;
 
-use CoreX\Context\Enums\ProviderObservationKind;
-use CoreX\Data\Contracts\DataScopeAuthorizer;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\FieldSelection;
-use CoreX\Data\Data\RecordRef;
-use CoreX\Data\Enums\FieldUse;
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\ImportExport\Contracts\CancellationSignal;
-use CoreX\ImportExport\Contracts\ExportRunner;
-use CoreX\ImportExport\Contracts\ExportSource;
-use CoreX\ImportExport\Data\CanonicalRecord;
-use CoreX\ImportExport\Data\Export\ExportCursor;
-use CoreX\ImportExport\Data\Export\ExportManifest;
-use CoreX\ImportExport\Data\Export\ExportPart;
-use CoreX\ImportExport\Data\SourceCursor;
-use CoreX\ImportExport\Data\TransferLimits;
-use CoreX\ImportExport\Exceptions\ExportUnavailable;
-use CoreX\ImportExport\Internal\SessionIdentity;
-use CoreX\ImportExport\Internal\SessionRuntime;
-use CoreX\ImportExport\Internal\Transfer\ExecutionGuard;
-use CoreX\ImportExport\Internal\Transfer\NeverCancelled;
-use CoreX\ImportExport\Internal\TransferReferences;
-use CoreX\ImportExport\Internal\Value;
-use CoreX\Storage\Contracts\TenantStorage;
+use Flex\Foundation\Context\Enums\ProviderObservationKind;
+use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Data\Enums\FieldUse;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Storage\Contracts\TenantStorage;
+use Flex\ImportExport\Contracts\CancellationSignal;
+use Flex\ImportExport\Contracts\ExportRunner;
+use Flex\ImportExport\Contracts\ExportSource;
+use Flex\ImportExport\Data\CanonicalRecord;
+use Flex\ImportExport\Data\Export\ExportCursor;
+use Flex\ImportExport\Data\Export\ExportManifest;
+use Flex\ImportExport\Data\Export\ExportPart;
+use Flex\ImportExport\Data\SourceCursor;
+use Flex\ImportExport\Data\TransferLimits;
+use Flex\ImportExport\Exceptions\ExportUnavailable;
+use Flex\ImportExport\Internal\SessionIdentity;
+use Flex\ImportExport\Internal\SessionRuntime;
+use Flex\ImportExport\Internal\Transfer\ExecutionGuard;
+use Flex\ImportExport\Internal\Transfer\NeverCancelled;
+use Flex\ImportExport\Internal\TransferReferences;
+use Flex\ImportExport\Internal\Value;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -75,7 +75,7 @@ final readonly class DatabaseExportRunner implements ExportRunner
             }
             $this->runtime?->assertCurrent(connection: $this->connection, scope: $scope);
             $this->assertCaptureAccess(scope: $scope, manifest: $draft);
-            $existing = $this->connection->table('corex_export_manifests')->where('id', $draft->id)->where('job_id', $jobId)
+            $existing = $this->connection->table('xfer_export_manifests')->where('id', $draft->id)->where('job_id', $jobId)
                 ->lockForUpdate()->first() ?? throw new ExportUnavailable('The export capture is unavailable.');
 
             if (in_array(Value::field(row: $existing, name: 'state'), ['sealed', 'published'], true)) {
@@ -128,12 +128,12 @@ final readonly class DatabaseExportRunner implements ExportRunner
             )));
 
             if ($draft->partsHash !== str_repeat('0', 64) && ! hash_equals($draft->partsHash, $partsHash)) {
-                $this->connection->table('corex_export_manifests')->where('id', $draft->id)->update(['state' => 'aborted']);
+                $this->connection->table('xfer_export_manifests')->where('id', $draft->id)->update(['state' => 'aborted']);
 
                 throw new ExportUnavailable('Export part verification does not match the supplied manifest.');
             }
 
-            $this->connection->table('corex_export_manifests')->where('id', $draft->id)->update([
+            $this->connection->table('xfer_export_manifests')->where('id', $draft->id)->update([
                 'parts_hash' => $partsHash,
                 'state' => 'sealed',
             ]);
@@ -162,7 +162,7 @@ final readonly class DatabaseExportRunner implements ExportRunner
             }
             $this->runtime?->assertCurrent(connection: $this->connection, scope: $scope);
             $this->assertEmitAccess(scope: $scope, manifest: $manifest, cursor: $cursor);
-            $jobId = $this->connection->table('corex_export_manifests')->where('id', $manifest->id)->value('job_id');
+            $jobId = $this->connection->table('xfer_export_manifests')->where('id', $manifest->id)->value('job_id');
 
             if (! is_string($jobId)) {
                 throw new ExportUnavailable('Export cursor does not address a sealed immutable part.');
@@ -171,7 +171,7 @@ final readonly class DatabaseExportRunner implements ExportRunner
             $this->assertJobScope(jobId: $jobId, scope: $scope);
             $verify = new SealedExportParts(connection: $this->connection, storage: $this->storage, authorizer: $this->authorizer, schema: $this->schema);
             $stored = $verify->manifest(scope: $scope, jobId: $jobId, published: false);
-            $part = $this->connection->table('corex_export_parts')->where('manifest_id', $manifest->id)
+            $part = $this->connection->table('xfer_export_parts')->where('manifest_id', $manifest->id)
                 ->where('part_no', $cursor->partNumber)->first();
 
             if ($part === null || $cursor->rowOrdinal !== '0' || Value::field(row: $stored, name: 'id') !== $manifest->id
@@ -243,7 +243,7 @@ final readonly class DatabaseExportRunner implements ExportRunner
             $this->references?->observe(ticket: $ticket, kind: ProviderObservationKind::Confirmed, reference: $effectKey);
         }
         $part = new ExportPart(number: $number, immutableRef: $ref, sha256: $hash, byteLength: strlen($bytes), rowCounts: ['records' => count($records)]);
-        $this->connection->table('corex_export_parts')->updateOrInsert(
+        $this->connection->table('xfer_export_parts')->updateOrInsert(
             attributes: ['manifest_id' => $manifest->id, 'part_no' => $number],
             values: [
                 'id' => (string) Str::uuid(),
@@ -270,7 +270,7 @@ final readonly class DatabaseExportRunner implements ExportRunner
     private function assertJobScope(string $jobId, DataScope $scope): void
     {
         $this->runtime?->assertTransfer($jobId);
-        $job = $this->connection->table('corex_transfer_jobs')->where('id', $jobId)->first();
+        $job = $this->connection->table('xfer_jobs')->where('id', $jobId)->first();
 
         if ($job === null) {
             throw new ExportUnavailable('The export job is unavailable.');
@@ -302,12 +302,12 @@ final readonly class DatabaseExportRunner implements ExportRunner
         $this->connection->transaction(function () use ($scope, $jobId, $draft): void {
             $this->runtime?->assertCurrent(connection: $this->connection, scope: $scope);
             $this->assertJobScope(jobId: $jobId, scope: $scope);
-            $job = $this->connection->table('corex_transfer_jobs')->where('id', $jobId)->lockForUpdate()->first();
+            $job = $this->connection->table('xfer_jobs')->where('id', $jobId)->lockForUpdate()->first();
 
             if ($job === null || Value::field(row: $job, name: 'mode') !== 'export' || Value::field(row: $job, name: 'schema_hash') !== $draft->schemaHash) {
                 throw new ExportUnavailable('Export capture does not match its job.');
             }
-            $existing = $this->connection->table('corex_export_manifests')->where('job_id', $jobId)->orWhere('id', $draft->id)->first();
+            $existing = $this->connection->table('xfer_export_manifests')->where('job_id', $jobId)->orWhere('id', $draft->id)->first();
             $attempt = hash('sha256', json_encode([$jobId, $draft], JSON_THROW_ON_ERROR));
 
             if ($existing !== null) {
@@ -319,7 +319,7 @@ final readonly class DatabaseExportRunner implements ExportRunner
                 return;
             }
             $this->references?->enlist(scope: $scope, connection: $this->connection, stamp: JsonDocuments::map($draft->roster));
-            $this->connection->table('corex_export_manifests')->insert([
+            $this->connection->table('xfer_export_manifests')->insert([
                 'id' => $draft->id, 'job_id' => $jobId, 'capture_attempt' => $attempt, 'schema_hash' => $draft->schemaHash,
                 'restore_epoch' => $draft->restoreEpoch, 'roster' => json_encode(JsonDocuments::map($draft->roster), JSON_THROW_ON_ERROR),
                 'parts_hash' => null, 'snapshot_mode' => $draft->snapshotMode, 'state' => 'capturing',

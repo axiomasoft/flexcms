@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Schema\Analysis;
+namespace Flex\Schema\Analysis;
 
-use CoreX\Schema\Data\SchemaCatalogSnapshot;
-use CoreX\Schema\Data\SchemaPolicy;
-use CoreX\Schema\Exceptions\SchemaPlanException;
+use Flex\Schema\Data\SchemaCatalogSnapshot;
+use Flex\Schema\Data\SchemaPolicy;
+use Flex\Schema\Exceptions\SchemaPlanException;
 use Packman\Schema\Data\Migration\SchemaSet;
 use Packman\Schema\Enums\SchemaScope;
 

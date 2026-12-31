@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Workflow\Execution\Internal;
+namespace Flex\Workflow\Execution\Internal;
 
-use CoreX\Context\Contracts\ProviderEffectRecovery;
-use CoreX\Context\Contracts\ProviderReceiptProjector;
-use CoreX\Context\Contracts\ScopeAdmission;
-use CoreX\Context\Data\AttemptEvidence;
-use CoreX\Context\Data\ProviderEffectStatus;
-use CoreX\Context\Data\ProviderObservation;
-use CoreX\Context\Enums\ProviderObservationKind;
-use CoreX\Workflow\Contracts\EngineAdapter;
-use CoreX\Workflow\Data\EngineEffectRef;
-use CoreX\Workflow\Enums\StartOutcome;
+use Flex\Foundation\Context\Contracts\ProviderEffectRecovery;
+use Flex\Foundation\Context\Contracts\ProviderReceiptProjector;
+use Flex\Foundation\Context\Contracts\ScopeAdmission;
+use Flex\Foundation\Context\Data\AttemptEvidence;
+use Flex\Foundation\Context\Data\ProviderEffectStatus;
+use Flex\Foundation\Context\Data\ProviderObservation;
+use Flex\Foundation\Context\Enums\ProviderObservationKind;
+use Flex\Workflow\Contracts\EngineAdapter;
+use Flex\Workflow\Data\EngineEffectRef;
+use Flex\Workflow\Enums\StartOutcome;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Query\Builder;

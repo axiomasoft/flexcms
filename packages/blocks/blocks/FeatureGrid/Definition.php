@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Blocks\FeatureGrid;
+namespace Flex\Blocks\FeatureGrid;
 
 final class Definition
 {

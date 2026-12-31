@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Cache;
+namespace Flex\Publication\Cache;
 
-use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Render\Data\BlockSpec;
-use FlexCMS\Render\Data\CompatibilityEntry;
-use FlexCMS\Render\Data\ReleaseAssets;
+use Flex\Render\Data\BlockRegistry;
+use Flex\Render\Data\BlockSpec;
+use Flex\Render\Data\CompatibilityEntry;
+use Flex\Render\Data\ReleaseAssets;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Support\Facades\Cache;

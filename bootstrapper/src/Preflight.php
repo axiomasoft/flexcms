@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Bootstrapper;
+namespace Flex\Bootstrapper;
 
-use FlexCMS\Bootstrapper\Data\DatabaseConnectionSpec;
-use FlexCMS\Bootstrapper\Data\EnvironmentReport;
-use FlexCMS\Bootstrapper\Data\SetupInput;
-use FlexCMS\Trust\Clients\Data\LocalState;
-use FlexCMS\Trust\Clients\PrivateState;
-use FlexCMS\Trust\Verify\Data\VerifiedManifest;
+use Flex\Bootstrapper\Data\DatabaseConnectionSpec;
+use Flex\Bootstrapper\Data\EnvironmentReport;
+use Flex\Bootstrapper\Data\SetupInput;
+use Flex\Trust\Clients\Data\LocalState;
+use Flex\Trust\Clients\PrivateState;
+use Flex\Trust\Verify\Data\VerifiedManifest;
 use PDO;
 use PDOException;
 

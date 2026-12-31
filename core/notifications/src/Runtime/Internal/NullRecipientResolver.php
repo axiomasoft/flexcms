@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Runtime\Internal;
+namespace Flex\Notifications\Runtime\Internal;
 
-use CoreX\Notifications\Delivery\Contracts\RecipientResolver;
-use CoreX\Notifications\Delivery\Data\DeliveryTarget;
-use CoreX\Notifications\Delivery\Data\RecipientReference;
-use CoreX\Notifications\Inbox\Data\NotificationContext;
+use Flex\Notifications\Delivery\Contracts\RecipientResolver;
+use Flex\Notifications\Delivery\Data\DeliveryTarget;
+use Flex\Notifications\Delivery\Data\RecipientReference;
+use Flex\Notifications\Inbox\Data\NotificationContext;
 use Packman\Attributes\Internal;
 
 #[Internal]

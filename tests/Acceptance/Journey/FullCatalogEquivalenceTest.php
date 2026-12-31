@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Acceptance\Journey;
 
-use CoreX\Schema\Data\SchemaCatalogSnapshot;
-use CoreX\Schema\Data\SchemaPlan;
-use CoreX\Schema\Execution\ApplySchema;
-use CoreX\Schema\Execution\CompareSchema;
+use Flex\Schema\Data\SchemaCatalogSnapshot;
+use Flex\Schema\Data\SchemaPlan;
+use Flex\Schema\Execution\ApplySchema;
+use Flex\Schema\Execution\CompareSchema;
 use Illuminate\Config\Repository;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Filesystem\Factory;
@@ -25,7 +25,7 @@ use Symfony\Component\Process\Process;
 use Tests\Support\TestEnvironment;
 
 /**
- * 4-way PostgreSQL 17 catalog equivalence verification via CoreX\Schema\Execution\CompareSchema:
+ * 4-way PostgreSQL 17 catalog equivalence verification via Flex\Schema\Execution\CompareSchema:
  *   1. Clean apply (N) on pg-app
  *   2. Independent replay + idempotent repeat (N) on pg-app
  *   3. 2-CLI concurrent race under advisory lock (N) on pg-app
@@ -39,31 +39,37 @@ final class FullCatalogEquivalenceTest extends TestCase
 
     /** @var list<string> */
     private const array APP_MIGRATIONS = [
-        'core/core/database/migrations/tenant/2026_10_01_010040_create_sys_settings.php',
+        'core/foundation/database/migrations/tenant/2026_10_01_010040_create_sys_settings.php',
+        'core/foundation/database/migrations/tenant/2026_12_30_010045_harden_sys_settings.php',
+        'core/runtime/database/migrations/2026_12_30_000100_create_rt_apps_tables.php',
         'extra/vendors/vaulter/packages/media/database/migrations/0001_01_01_000101_create_v_blobs_table.php',
         'extra/vendors/vaulter/packages/media/database/migrations/0001_01_01_000102_create_v_blob_references_table.php',
         'extra/vendors/vaulter/packages/media/database/migrations/0001_01_01_000103_add_wrapped_dek_to_v_blobs_table.php',
-        'core/media/database/migrations/tenant/2026_10_01_100010_create_med_files.php',
-        'core/media/database/migrations/tenant/2026_10_01_100020_create_med_relations.php',
-        'core/media/database/migrations/tenant/2026_10_01_100030_create_med_operations.php',
-        'core/media/database/migrations/tenant/2026_10_01_100040_create_med_conversions.php',
-        'core/media/database/migrations/tenant/2026_10_01_100995_add_lookup_indexes.php',
-        'core/media/database/migrations/tenant/2026_12_30_100100_create_med_dam_tables.php',
-        'packages/trust/database/migrations/2026_12_15_000010_create_trs_tables.php',
-        'packages/setup/database/migrations/2026_12_15_000020_create_stp_tables.php',
-        'packages/system/database/migrations/tenant/2026_12_15_000030_create_sys_tables.php',
+        'core/dam/database/migrations/tenant/2026_10_01_100010_create_med_files.php',
+        'core/dam/database/migrations/tenant/2026_10_01_100020_create_med_relations.php',
+        'core/dam/database/migrations/tenant/2026_10_01_100030_create_med_operations.php',
+        'core/dam/database/migrations/tenant/2026_10_01_100040_create_med_conversions.php',
+        'core/dam/database/migrations/tenant/2026_10_01_100995_add_lookup_indexes.php',
+        'core/dam/database/migrations/tenant/2026_12_30_100100_create_med_dam_tables.php',
+        'core/identity/database/migrations/2026_12_30_000100_create_identity_tables.php',
+        'core/identity/database/migrations/2026_12_30_000110_create_sessions.php',
+        'core/trust/database/migrations/2026_12_15_000010_create_trs_tables.php',
+        'core/setup/database/migrations/2026_12_15_000020_create_stp_tables.php',
+        'core/system/database/migrations/tenant/2026_12_15_000030_create_sys_tables.php',
         'packages/site/database/migrations/2026_12_16_000030_create_site_tables.php',
+        'packages/site/database/migrations/2026_12_30_000200_add_app_id_to_site_sites.php',
         'packages/content/database/migrations/tenant/2026_12_30_000100_create_cms_content_tables.php',
         'packages/media/database/migrations/2026_12_30_000100_create_cms_med_tables.php',
         'packages/publication/database/migrations/tenant/2026_12_30_000200_create_pub_release_tables.php',
-        'packages/extensions/database/migrations/2026_12_30_000300_create_ext_tables.php',
+        'core/extensions/database/migrations/2026_12_30_000300_create_ext_tables.php',
         'packages/forms/database/migrations/2026_12_30_000400_create_frm_tables.php',
-        'packages/migrate/database/migrations/2026_12_30_000500_create_mig_tables.php',
+        'packages/bundle/database/migrations/2026_12_31_000200_create_bnd_tables.php',
+        'packages/chat/database/migrations/2026_12_26_000100_create_cht_site_spaces.php',
     ];
 
     /** @var list<string> */
     private const array CONTROL_MIGRATIONS = [
-        'packages/system/database/migrations/control/2026_12_15_000010_install_corex_scope_control.php',
+        'core/system/database/migrations/control/2026_12_15_000010_install_scp_control.php',
     ];
 
     private ?DatabaseManager $dbManager = null;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Schema\Data;
+namespace Flex\Schema\Data;
 
 /**
  * Immutable execution report returned by ApplySchema::handle().

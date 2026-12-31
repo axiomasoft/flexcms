@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Laravel\Commands;
+namespace Flex\Operations\Laravel\Commands;
 
-use CoreX\Context\Contracts\DataScopeFactory;
-use CoreX\Context\Contracts\TenantContextResolver;
-use CoreX\Context\Contracts\WorkScopeRunner;
-use CoreX\Context\Exceptions\CentralContextException;
-use CoreX\Context\Exceptions\ScopeContextMismatch;
-use CoreX\Context\Exceptions\ScopeStale;
-use CoreX\Operations\Bulk\Internal\BulkRetention;
-use CoreX\Operations\Cost\Internal\BudgetRetention;
+use Flex\Foundation\Context\Contracts\DataScopeFactory;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Context\Contracts\WorkScopeRunner;
+use Flex\Foundation\Context\Exceptions\CentralContextException;
+use Flex\Foundation\Context\Exceptions\ScopeContextMismatch;
+use Flex\Foundation\Context\Exceptions\ScopeStale;
+use Flex\Operations\Bulk\Internal\BulkRetention;
+use Flex\Operations\Cost\Internal\BudgetRetention;
 use Illuminate\Console\Command;
 use Packman\Attributes\Internal;
 

@@ -2,30 +2,30 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content;
+namespace Flex\Content;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
-use FlexCMS\Content\Documents\CollectReferences;
-use FlexCMS\Content\Documents\DocumentKey;
-use FlexCMS\Content\Documents\DraftDocument;
-use FlexCMS\Content\Documents\MenuBody;
-use FlexCMS\Content\Documents\NodeKind;
-use FlexCMS\Content\Documents\PageBody;
-use FlexCMS\Content\Documents\Placement;
-use FlexCMS\Content\Documents\SectionBody;
-use FlexCMS\Content\Documents\Slot;
-use FlexCMS\Content\Documents\ValidatedDocument;
-use FlexCMS\Content\Documents\ValidateDocument;
-use FlexCMS\Content\Editing\BlockPalette;
-use FlexCMS\Content\Editing\DraftPatch;
-use FlexCMS\Content\Editing\DraftReceipt;
-use FlexCMS\Content\Editing\PageDraftMapper;
-use FlexCMS\Content\Editing\SharedSections;
-use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Content\Internal\ContentAuthorizer;
-use FlexCMS\Content\Internal\DocumentRows;
-use FlexCMS\Render\Data\BlockRegistry;
+use Flex\Content\Documents\CollectReferences;
+use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\DraftDocument;
+use Flex\Content\Documents\MenuBody;
+use Flex\Content\Documents\NodeKind;
+use Flex\Content\Documents\PageBody;
+use Flex\Content\Documents\Placement;
+use Flex\Content\Documents\SectionBody;
+use Flex\Content\Documents\Slot;
+use Flex\Content\Documents\ValidatedDocument;
+use Flex\Content\Documents\ValidateDocument;
+use Flex\Content\Editing\BlockPalette;
+use Flex\Content\Editing\DraftPatch;
+use Flex\Content\Editing\DraftReceipt;
+use Flex\Content\Editing\PageDraftMapper;
+use Flex\Content\Editing\SharedSections;
+use Flex\Content\Exceptions\ContentException;
+use Flex\Content\Internal\ContentAuthorizer;
+use Flex\Content\Internal\DocumentRows;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Render\Data\BlockRegistry;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -33,7 +33,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Guarantees:
  * - Authorization & scope verified before AND inside transaction after shared role/user locks.
- * - Runs inside CoreX WorkScopeRunner so corex_scope_tickets never leak.
+ * - Runs inside CoreX WorkScopeRunner so scp_tickets never leak.
  * - Exact replay of the latest operation_key (same author + same input_hash) returns the existing version
  *   BEFORE expectedVersion comparison, preventing duplicate blocks on network retry.
  * - Different payload under the same operation_key fails with 409 idempotency_conflict.

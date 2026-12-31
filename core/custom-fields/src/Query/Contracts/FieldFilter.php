@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Query\Contracts;
+namespace Flex\CustomFields\Query\Contracts;
 
-use CoreX\CustomFields\Query\Data\FilterNode;
-use CoreX\CustomFields\Query\Data\FilterPlan;
-use CoreX\CustomFields\Schemas\Data\FieldSchemaSnapshot;
-use CoreX\Data\Data\DataScope;
+use Flex\CustomFields\Query\Data\FilterNode;
+use Flex\CustomFields\Query\Data\FilterPlan;
+use Flex\CustomFields\Schemas\Data\FieldSchemaSnapshot;
+use Flex\Foundation\Data\Data\DataScope;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

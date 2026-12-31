@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Media\Delivery;
+namespace Flex\Media\Delivery;
 
 final class NullCdnPurgeAdapter implements CdnPurgeAdapter
 {

@@ -2,13 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Filament;
+namespace Flex\Content\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
-use CoreX\Panels\Enums\AdminNavGroup;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -19,10 +16,12 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
-use FlexCMS\Content\CreatePage;
-use FlexCMS\Content\PageWorkspace;
+use Flex\Content\CreatePage;
+use Flex\Content\PageWorkspace;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Panels\Registries\NavigationRegistry;
 use Illuminate\Support\Str;
-use UnitEnum;
 
 final class PagesPage extends Page implements HasTable
 {
@@ -41,9 +40,9 @@ final class PagesPage extends Page implements HasTable
 
     protected string $view = 'content::filament.pages-page';
 
-    public static function getNavigationGroup(): UnitEnum
+    public static function getNavigationGroup(): string
     {
-        return AdminNavGroup::Content;
+        return NavigationRegistry::GROUP_CONTENT;
     }
 
     public static function getNavigationLabel(): string

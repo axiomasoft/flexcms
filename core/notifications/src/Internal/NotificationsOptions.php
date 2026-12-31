@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Internal;
+namespace Flex\Notifications\Internal;
 
 use Packman\Attributes\Internal;
 use Packman\Config\Laravel\ConfigurationValidator;

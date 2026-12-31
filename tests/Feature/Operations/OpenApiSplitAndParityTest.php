@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Operations;
 
-use CoreX\Data\Data\JsonDocument;
-use CoreX\Invocation\Contracts\OperationHandler;
-use CoreX\Invocation\Contracts\RequestContext;
-use CoreX\Operations\Definition\Contracts\OperationRegistry;
-use CoreX\Operations\Definition\Contracts\SchemaContributor;
-use CoreX\Operations\Definition\Data\Operation;
-use CoreX\Operations\Definition\Enums\OperationAudience;
-use CoreX\Operations\OpenApi\Internal\OpenApiDocumentGenerator;
+use Flex\Foundation\Data\Data\JsonDocument;
+use Flex\Foundation\Invocation\Contracts\OperationHandler;
+use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Operations\Definition\Contracts\OperationRegistry;
+use Flex\Operations\Definition\Contracts\SchemaContributor;
+use Flex\Operations\Definition\Data\Operation;
+use Flex\Operations\Definition\Enums\OperationAudience;
+use Flex\Operations\OpenApi\Internal\OpenApiDocumentGenerator;
 use PHPUnit\Framework\TestCase;
 
 final class OpenApiSplitAndParityTest extends TestCase

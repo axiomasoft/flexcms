@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Membership\Internal\Transport;
+namespace Flex\Tenancy\Membership\Internal\Transport;
 
-use CoreX\Tenancy\Membership\Exceptions\CentralUnauthorized;
-use CoreX\Tenancy\Membership\Exceptions\CentralUnavailable;
+use Flex\Tenancy\Membership\Exceptions\CentralUnauthorized;
+use Flex\Tenancy\Membership\Exceptions\CentralUnavailable;
 use Packman\Attributes\Internal;
 
 /** @internal Supplied local profile; no guessed endpoint or runtime registration. */

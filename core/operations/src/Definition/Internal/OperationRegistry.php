@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Definition\Internal;
+namespace Flex\Operations\Definition\Internal;
 
-use CoreX\Operations\Definition\Data\Operation;
-use CoreX\Operations\Definition\Laravel\OperationFactory;
-use CoreX\Operations\Errors\Enums\OperationsErrorCode;
-use CoreX\Operations\Errors\Exceptions\ApiError;
+use Flex\Operations\Definition\Data\Operation;
+use Flex\Operations\Definition\Laravel\OperationFactory;
+use Flex\Operations\Errors\Enums\OperationsErrorCode;
+use Flex\Operations\Errors\Exceptions\ApiError;
 use LogicException;
 use Packman\Attributes\Internal;
 use Packman\Modules\Contracts\Registry\ModuleRegistry;
 
 #[Internal]
-final readonly class OperationRegistry implements \CoreX\Operations\Definition\Contracts\OperationRegistry
+final readonly class OperationRegistry implements \Flex\Operations\Definition\Contracts\OperationRegistry
 {
     public function __construct(private ModuleRegistry $modules) {}
 

@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Pagination\Internal;
+namespace Flex\Operations\Pagination\Internal;
 
-use CoreX\Operations\Errors\Enums\OperationsErrorCode;
-use CoreX\Operations\Errors\Exceptions\ApiError;
-use CoreX\Operations\Pagination\Contracts\CursorCodec;
-use CoreX\Operations\Pagination\Contracts\CursorKeyring;
-use CoreX\Operations\Pagination\Contracts\OrderingRegistry;
-use CoreX\Operations\Pagination\Data\CursorPayload;
-use CoreX\Operations\Pagination\Data\CursorPosition;
-use CoreX\Operations\Validation\Laravel\JsonCanonical;
+use Flex\Operations\Errors\Enums\OperationsErrorCode;
+use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Operations\Pagination\Contracts\CursorCodec;
+use Flex\Operations\Pagination\Contracts\CursorKeyring;
+use Flex\Operations\Pagination\Contracts\OrderingRegistry;
+use Flex\Operations\Pagination\Data\CursorPayload;
+use Flex\Operations\Pagination\Data\CursorPosition;
+use Flex\Operations\Validation\Laravel\JsonCanonical;
 use InvalidArgumentException;
 use JsonException;
 use Packman\Attributes\Internal;

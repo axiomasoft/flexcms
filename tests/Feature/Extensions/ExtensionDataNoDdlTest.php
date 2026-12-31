@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Extensions;
 
-use FlexCMS\Extensions\ApplyPackage;
-use FlexCMS\Extensions\ClaimRequest;
-use FlexCMS\Extensions\Exceptions\ExtensionException;
-use FlexCMS\Extensions\PackageStore;
-use FlexCMS\Extensions\RequestInstall;
+use Flex\Extensions\ApplyPackage;
+use Flex\Extensions\ClaimRequest;
+use Flex\Extensions\Exceptions\ExtensionException;
+use Flex\Extensions\PackageStore;
+use Flex\Extensions\RequestInstall;
 use Illuminate\Foundation\Application;
 use Packman\Context\Contracts\ContextScopeInterface;
 use Packman\Modules\Contracts\Lifecycle\ModuleActivationGate;
@@ -80,7 +80,7 @@ final class ExtensionDataNoDdlTest extends ExtensionTestCase
         );
         self::assertEquals($beforeTables, $afterTables);
         self::assertSame(0, $this->conn()->table('ext_packages')->count());
-        self::assertSame(0, $this->conn()->table('ext_site_grants')->count());
+        self::assertSame(0, $this->conn()->table('ext_scope_grants')->count());
     }
 
     public function test_module_activation_gate_is_fail_closed_when_unconfigured(): void

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Laravel\Commands;
+namespace Flex\Tenancy\Laravel\Commands;
 
-use CoreX\Tenancy\Account\Laravel\MigrationWaveOrchestrator;
+use Flex\Tenancy\Account\Laravel\MigrationWaveOrchestrator;
 use Illuminate\Console\Command;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

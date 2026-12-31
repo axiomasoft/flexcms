@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Console;
+namespace Flex\Publication\Console;
 
-use FlexCMS\Render\Themes\ThemeAuditor;
+use Flex\Render\Themes\ThemeAuditor;
 use Illuminate\Console\Command;
 
 /**

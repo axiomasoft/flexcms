@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Filament;
+namespace Flex\Content\Filament;
 
 use Filament\Schemas\Schema;
 use Illuminate\Contracts\View\View;

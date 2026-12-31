@@ -12,7 +12,7 @@ use Packman\Errors\Data\ProblemDefinition;
 use Packman\Errors\Enums\ErrorCategory;
 
 /**
- * Registers RFC 9457 problem definitions for all `vaulter/media` error codes.
+ * Registers RFC 9457 problem definitions for all `axiomasoft/vaulter-media` error codes.
  */
 #[Spi(kind: SpiKind::Call, since: '1.0')]
 final class MediaProblemDefinitions implements ProblemDefinitionProvider

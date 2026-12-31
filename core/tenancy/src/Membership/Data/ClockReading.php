@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Membership\Data;
+namespace Flex\Tenancy\Membership\Data;
 
 use LogicException;
 use Packman\Attributes\Api;

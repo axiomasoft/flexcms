@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Forms\Blocks\Contact;
+namespace Flex\Forms\Blocks\Contact;
 
 final class Definition
 {

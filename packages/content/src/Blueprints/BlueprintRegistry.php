@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Blueprints;
+namespace Flex\Content\Blueprints;
 
-use FlexCMS\Content\Contracts\BlueprintProvider;
-use FlexCMS\Content\Enums\ContentKind;
+use Flex\Content\Contracts\BlueprintProvider;
+use Flex\Content\Enums\ContentKind;
 
 /**
  * Code-first Blueprint registry aggregating TypeDefinitions from modules,

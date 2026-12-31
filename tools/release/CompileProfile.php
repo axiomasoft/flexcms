@@ -2,13 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Release;
+namespace Flex\Release;
 
 use Composer\InstalledVersions;
 use FilesystemIterator;
-use FlexCMS\Release\Support\ProfileBootPlan;
-use FlexCMS\Site\SiteModule;
-use FlexStore\Core\StoreCoreServiceProvider;
+use Flex\Release\Support\ProfileBootPlan;
+use Flex\Site\SiteModule;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use ZipArchive;
@@ -56,7 +55,7 @@ final class CompileProfile
             foreach (['version', 'dist', 'extra', 'autoload', 'require', 'type'] as $key) {
                 check(($entry[$key] ?? null) === ($pkg[$key] ?? null), "installed $key $name");
             }
-            if (preg_match('~^(?:corex|packman|azguard|vaulter|chatom|commerz|tenant)/~', $name) === 1) {
+            if (preg_match('~^(?:flexcms|axiomasoft)/~', $name) === 1) {
                 $digest = $input->workspace->origins[$name]['sha256'] ?? null;
                 check(is_string($digest), "unknown origin $name");
                 self::checkFiles("$root/vendor/$name", $name, $digest);
@@ -75,7 +74,7 @@ final class CompileProfile
             }
         }
         check($expected === [], 'missing '.implode(',', array_keys($expected)));
-        check(isset($modules['corex/media']), 'missing media module');
+        check(isset($modules['flexcms/dam']), 'missing media module');
         foreach (readJson("$base/writers.json") as $row) {
             $rowArr = asArray($row, 'invalid writer row');
             $key = asString($rowArr[0] ?? null, 'invalid writer key');
@@ -87,9 +86,6 @@ final class CompileProfile
             }
         }
         $providers = array_values(array_intersect_key($map, $providers));
-        if ($profile === 'store' || $profile === 'store-enterprise') {
-            $providers[] = StoreCoreServiceProvider::class;
-        }
         if (! class_exists(InstalledVersions::class)) {
             require_once $root.'/vendor/autoload.php';
         }

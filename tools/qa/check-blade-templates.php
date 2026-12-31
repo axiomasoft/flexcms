@@ -9,7 +9,7 @@ declare(strict_types=1);
  * 3. Scans for unsafe single-quoted JS interpolation in wire:/x-/on* attributes ('{{ ... }}').
  * 4. Reports unescaped {!! ... !!} output outside the explicit reviewed allowlist.
  * 5. Flags full HTML documents (<!doctype / <html) missing <meta name="viewport".
- * 6. Runs FlexCMS\Render\Internal\TemplateGuard::assertSafeTemplate() on every public block template.
+ * 6. Runs Flex\Render\Internal\TemplateGuard::assertSafeTemplate() on every public block template.
  *
  * Usage:
  *   php tools/qa/check-blade-templates.php [--report-only] [--json]
@@ -39,7 +39,7 @@ if (! $loaded) {
     exit(2);
 }
 
-use FlexCMS\Render\Internal\TemplateGuard;
+use Flex\Render\Internal\TemplateGuard;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\View\Factory as ViewFactoryContract;
 use Illuminate\Events\Dispatcher;
@@ -67,7 +67,7 @@ const REVIEWED_RAW_OUTPUT_ALLOWLIST = [
 ];
 
 /** @var list<string> */
-$scanDirs = ['app', 'core/panels', 'packages', 'products', 'themes', 'studio'];
+$scanDirs = ['app', 'core/extensions', 'core/panels', 'core/system', 'packages', 'products', 'themes', 'studio'];
 
 /** @var list<string> */
 $templates = [];
@@ -97,7 +97,8 @@ foreach ($scanDirs as $dir) {
 sort($templates, SORT_STRING);
 
 $isPublicBlockTemplate = static function (string $relPath): bool {
-    return preg_match('#^packages/[^/]+/blocks/[^/]+/views/[^/]+\.blade\.php$#', $relPath) === 1
+    return preg_match('#^core/[^/]+/blocks/[^/]+/views/[^/]+\.blade\.php$#', $relPath) === 1
+        || preg_match('#^packages/[^/]+/blocks/[^/]+/views/[^/]+\.blade\.php$#', $relPath) === 1
         || preg_match('#^products/(?:[^/]+/)*blocks/[^/]+/views/[^/]+\.blade\.php$#', $relPath) === 1
         || preg_match('#^themes/[^/]+/blocks/[^/]+/[^/]+\.blade\.php$#', $relPath) === 1
         || preg_match('#^studio/[^/]+/blocks/[^/]+/[^/]+\.blade\.php$#', $relPath) === 1;
@@ -244,7 +245,7 @@ try {
             }
         }
 
-        // 5. Public block templates must satisfy FlexCMS\Render\Internal\TemplateGuard.
+        // 5. Public block templates must satisfy Flex\Render\Internal\TemplateGuard.
         if ($isPublicBlockTemplate($relPath)) {
             $summary['publicBlockTemplates']++;
             try {

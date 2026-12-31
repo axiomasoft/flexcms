@@ -2,26 +2,26 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Forms\Filament;
+namespace Flex\Forms\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesResource;
 use BackedEnum;
-use CoreX\Panels\Concerns\ScopesToActiveSite;
-use CoreX\Panels\Enums\AdminNavGroup;
 use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use FlexCMS\Forms\Filament\Resources\Forms\ListForms;
-use FlexCMS\Forms\Models\Form;
-use UnitEnum;
+use Flex\Forms\Filament\Resources\Forms\ListForms;
+use Flex\Forms\Models\Form;
+use Flex\Panels\Concerns\GatesNavigationByFeature;
+use Flex\Panels\Concerns\ScopesToActiveScope;
+use Flex\Panels\Registries\NavigationRegistry;
 
 final class FormResource extends Resource
 {
-    use AuthorizesResource, ScopesToActiveSite {
-        ScopesToActiveSite::modifyEloquentQuery insteadof AuthorizesResource;
+    use AuthorizesResource, GatesNavigationByFeature, ScopesToActiveScope {
+        ScopesToActiveScope::modifyEloquentQuery insteadof AuthorizesResource;
     }
 
     protected static ?string $model = Form::class;
@@ -34,9 +34,9 @@ final class FormResource extends Resource
 
     protected static ?int $navigationSort = 11;
 
-    public static function getNavigationGroup(): UnitEnum
+    public static function getNavigationGroup(): string
     {
-        return AdminNavGroup::Communications;
+        return NavigationRegistry::GROUP_COMMUNICATIONS;
     }
 
     public static function table(Table $table): Table

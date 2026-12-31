@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Tests\Unit\Trust;
 
 use DateTimeImmutable;
-use FlexCMS\Trust\Verify\Data\TrustKey;
-use FlexCMS\Trust\Verify\Data\TrustRoots;
-use FlexCMS\Trust\Verify\Data\VerifiedDelivery;
-use FlexCMS\Trust\Verify\Data\VerifiedManifest;
-use FlexCMS\Trust\Verify\EnvelopeVerifier;
-use FlexCMS\Trust\Verify\ReleaseVerifier;
-use FlexCMS\Trust\Verify\TrustException;
+use Flex\Trust\Verify\Data\TrustKey;
+use Flex\Trust\Verify\Data\TrustRoots;
+use Flex\Trust\Verify\Data\VerifiedDelivery;
+use Flex\Trust\Verify\Data\VerifiedManifest;
+use Flex\Trust\Verify\EnvelopeVerifier;
+use Flex\Trust\Verify\ReleaseVerifier;
+use Flex\Trust\Verify\TrustException;
 use PHPUnit\Framework\TestCase;
 use ZipArchive;
 

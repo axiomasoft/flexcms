@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Invocation\Laravel;
+namespace Flex\Operations\Invocation\Laravel;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Invocation\Data\InvocationMetadata;
-use CoreX\Operations\Authorization\Contracts\PrincipalResolver;
-use CoreX\Operations\Definition\Data\Operation;
-use CoreX\Operations\Errors\Enums\OperationsErrorCode;
-use CoreX\Operations\Errors\Exceptions\ApiError;
-use CoreX\Operations\Invocation\Contracts\ClientRequestContext;
-use CoreX\Operations\Invocation\Contracts\ContextResolver;
-use CoreX\Operations\Invocation\Internal\AuthenticatedRequestContext;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Invocation\Data\InvocationMetadata;
+use Flex\Operations\Authorization\Contracts\PrincipalResolver;
+use Flex\Operations\Definition\Data\Operation;
+use Flex\Operations\Errors\Enums\OperationsErrorCode;
+use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Operations\Invocation\Contracts\ClientRequestContext;
+use Flex\Operations\Invocation\Contracts\ContextResolver;
+use Flex\Operations\Invocation\Internal\AuthenticatedRequestContext;
 use Illuminate\Http\Request;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

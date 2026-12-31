@@ -2,88 +2,88 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication;
+namespace Flex\Publication;
 
-use CoreX\Access\Contracts\AccessChecker;
-use CoreX\Audit\Contracts\AuditLogger;
-use CoreX\Messaging\Contracts\MessageContractRegistry;
-use CoreX\Messaging\Contracts\Outbox;
-use CoreX\Operations\Invocation\LocalOperationExecutor;
-use CoreX\Panels\Registry\PanelContributionRegistry;
-use CoreX\Scheduling\Contracts\WakeupScheduler;
-use CoreX\Scheduling\Data\WakeupHandlerDefinition;
-use CoreX\Tools\Mcp\Laravel\ElicitationUrlIssuer;
-use CoreX\Workflow\Approvals\ApprovalBatchRepository;
-use FlexCMS\Content\Blueprints\BlueprintRegistry;
-use FlexCMS\Content\Blueprints\BlueprintTypeGenerator;
-use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Content\Documents\CollectReferences;
-use FlexCMS\Content\Documents\ValidateDocument;
-use FlexCMS\Content\Editing\ResolveField;
-use FlexCMS\Extensions\Contracts\DisablePackageAction;
-use FlexCMS\Extensions\Contracts\PublicationHeadReader;
-use FlexCMS\Extensions\DisablePackage;
-use FlexCMS\Extensions\ReadGrant;
-use FlexCMS\Media\Usage\PlacementRepository;
-use FlexCMS\Publication\Adapters\DisableExtensionCoordinator;
-use FlexCMS\Publication\Adapters\ExtensionDisplay;
-use FlexCMS\Publication\Adapters\ExtensionGateAdapter;
-use FlexCMS\Publication\Adapters\ExtensionPublicationGuard;
-use FlexCMS\Publication\Adapters\GenerationPublicationHeadReader;
-use FlexCMS\Publication\Adapters\HideExtension;
-use FlexCMS\Publication\Adapters\PublishHome;
-use FlexCMS\Publication\Cache\LaravelPageCache;
-use FlexCMS\Publication\Cache\PersistentReleaseStore;
-use FlexCMS\Publication\Console\IntrospectCommand;
-use FlexCMS\Publication\Console\McpServeCommand;
-use FlexCMS\Publication\Console\ThemeAuditCommand;
-use FlexCMS\Publication\Contracts\ExtensionGate;
-use FlexCMS\Publication\Contracts\FieldPolicy;
-use FlexCMS\Publication\Contracts\GenerationRepository;
-use FlexCMS\Publication\Contracts\PageCache;
-use FlexCMS\Publication\Contracts\PublicationGuard;
-use FlexCMS\Publication\Contracts\ReleaseRepository;
-use FlexCMS\Publication\Contracts\SitemapUrlContributor;
-use FlexCMS\Publication\Contracts\SnapshotVerifier;
-use FlexCMS\Publication\Events\PublicationReleased;
-use FlexCMS\Publication\Events\WarmPublishedPage;
-use FlexCMS\Publication\Filament\PublicationPanelContribution;
-use FlexCMS\Publication\Http\ApprovalBatchController;
-use FlexCMS\Publication\Http\McpHttpController;
-use FlexCMS\Publication\Http\PublicationRoutes;
-use FlexCMS\Publication\Http\PublicPageController;
-use FlexCMS\Publication\Http\V1\PageMapper;
-use FlexCMS\Publication\Http\V1\ReadPage;
-use FlexCMS\Publication\Internal\CandidateStore;
-use FlexCMS\Publication\Internal\DecoratingMessageContractRegistry;
-use FlexCMS\Publication\Internal\PublicationAuthorizer;
-use FlexCMS\Publication\Internal\ReleaseRows;
-use FlexCMS\Publication\Internal\ReleaseStore;
-use FlexCMS\Publication\Internal\SchemaSets;
-use FlexCMS\Publication\Mcp\CmsMcpPromptProvider;
-use FlexCMS\Publication\Mcp\CmsMcpResourceProvider;
-use FlexCMS\Publication\Mcp\CmsMcpServerFactory;
-use FlexCMS\Publication\Operations\AuditSeoOperation;
-use FlexCMS\Publication\Operations\InspectBlockCatalogOperation;
-use FlexCMS\Publication\Operations\InspectReleaseImpactOperation;
-use FlexCMS\Publication\Operations\InspectSiteOperation;
-use FlexCMS\Publication\Operations\PublishReleaseToolOperation;
-use FlexCMS\Publication\Operations\RequestReleaseApprovalOperation;
-use FlexCMS\Publication\Operations\UpsertRedirectOperation;
-use FlexCMS\Publication\Queries\CollectPageReferences;
-use FlexCMS\Publication\Queries\ContainsGrant;
-use FlexCMS\Publication\Queries\ReadPublishedPage;
-use FlexCMS\Publication\Queries\ResolvePage;
-use FlexCMS\Publication\Routes\CompileRoutes;
-use FlexCMS\Publication\Scheduling\ScheduledReleaseHandler;
-use FlexCMS\Publication\Scheduling\ScheduledReleasePlanner;
-use FlexCMS\Publication\Search\PublishedPageSearchProjector;
-use FlexCMS\Publication\Search\PublishedPageSearchService;
-use FlexCMS\Publication\Seo\SeoGraphBuilder;
-use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Render\RenderPage;
-use FlexCMS\Render\Themes\BuildLayers;
-use FlexCMS\Setup\Contracts\HomePublisher;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Content\Blueprints\BlueprintRegistry;
+use Flex\Content\Blueprints\BlueprintTypeGenerator;
+use Flex\Content\Contracts\DocumentRepository;
+use Flex\Content\Documents\CollectReferences;
+use Flex\Content\Documents\ValidateDocument;
+use Flex\Content\Editing\ResolveField;
+use Flex\Extensions\Contracts\DisablePackageAction;
+use Flex\Extensions\Contracts\PublicationHeadReader;
+use Flex\Extensions\DisablePackage;
+use Flex\Extensions\ReadGrant;
+use Flex\Foundation\Audit\Contracts\AuditLogger;
+use Flex\Foundation\Messaging\Contracts\MessageContractRegistry;
+use Flex\Foundation\Scheduling\Contracts\WakeupScheduler;
+use Flex\Foundation\Scheduling\Data\WakeupHandlerDefinition;
+use Flex\Media\Usage\PlacementRepository;
+use Flex\Operations\Invocation\LocalOperationExecutor;
+use Flex\Outbox\Contracts\EventPublisherInterface;
+use Flex\Panels\Registry\PanelContributionRegistry;
+use Flex\Publication\Adapters\DisableExtensionCoordinator;
+use Flex\Publication\Adapters\ExtensionDisplay;
+use Flex\Publication\Adapters\ExtensionGateAdapter;
+use Flex\Publication\Adapters\ExtensionPublicationGuard;
+use Flex\Publication\Adapters\GenerationPublicationHeadReader;
+use Flex\Publication\Adapters\HideExtension;
+use Flex\Publication\Adapters\PublishHome;
+use Flex\Publication\Cache\LaravelPageCache;
+use Flex\Publication\Cache\PersistentReleaseStore;
+use Flex\Publication\Console\IntrospectCommand;
+use Flex\Publication\Console\McpServeCommand;
+use Flex\Publication\Console\ThemeAuditCommand;
+use Flex\Publication\Contracts\ExtensionGate;
+use Flex\Publication\Contracts\FieldPolicy;
+use Flex\Publication\Contracts\GenerationRepository;
+use Flex\Publication\Contracts\PageCache;
+use Flex\Publication\Contracts\PublicationGuard;
+use Flex\Publication\Contracts\ReleaseRepository;
+use Flex\Publication\Contracts\SitemapUrlContributor;
+use Flex\Publication\Contracts\SnapshotVerifier;
+use Flex\Publication\Events\PublicationReleased;
+use Flex\Publication\Events\WarmPublishedPage;
+use Flex\Publication\Filament\PublicationPanelContribution;
+use Flex\Publication\Http\ApprovalBatchController;
+use Flex\Publication\Http\McpHttpController;
+use Flex\Publication\Http\PublicationRoutes;
+use Flex\Publication\Http\PublicPageController;
+use Flex\Publication\Http\V1\PageMapper;
+use Flex\Publication\Http\V1\ReadPage;
+use Flex\Publication\Internal\CandidateStore;
+use Flex\Publication\Internal\DecoratingMessageContractRegistry;
+use Flex\Publication\Internal\PublicationAuthorizer;
+use Flex\Publication\Internal\ReleaseRows;
+use Flex\Publication\Internal\ReleaseStore;
+use Flex\Publication\Internal\SchemaSets;
+use Flex\Publication\Mcp\CmsMcpPromptProvider;
+use Flex\Publication\Mcp\CmsMcpResourceProvider;
+use Flex\Publication\Mcp\CmsMcpServerFactory;
+use Flex\Publication\Operations\AuditSeoOperation;
+use Flex\Publication\Operations\InspectBlockCatalogOperation;
+use Flex\Publication\Operations\InspectReleaseImpactOperation;
+use Flex\Publication\Operations\InspectSiteOperation;
+use Flex\Publication\Operations\PublishReleaseToolOperation;
+use Flex\Publication\Operations\RequestReleaseApprovalOperation;
+use Flex\Publication\Operations\UpsertRedirectOperation;
+use Flex\Publication\Queries\CollectPageReferences;
+use Flex\Publication\Queries\ContainsGrant;
+use Flex\Publication\Queries\ReadPublishedPage;
+use Flex\Publication\Queries\ResolvePage;
+use Flex\Publication\Routes\CompileRoutes;
+use Flex\Publication\Scheduling\ScheduledReleaseHandler;
+use Flex\Publication\Scheduling\ScheduledReleasePlanner;
+use Flex\Publication\Search\PublishedPageSearchProjector;
+use Flex\Publication\Search\PublishedPageSearchService;
+use Flex\Publication\Seo\SeoGraphBuilder;
+use Flex\Render\Data\BlockRegistry;
+use Flex\Render\RenderPage;
+use Flex\Render\Themes\BuildLayers;
+use Flex\Setup\Contracts\HomePublisher;
+use Flex\Tools\Mcp\Laravel\ElicitationUrlIssuer;
+use Flex\Workflow\Approvals\ApprovalBatchRepository;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;
@@ -206,7 +206,7 @@ final class PublicationServiceProvider extends ServiceProvider
             documentRows: $app->bound(DocumentRepository::class) ? $app->make(DocumentRepository::class) : null,
             compareImpact: $app->bound(CompareImpact::class) ? $app->make(CompareImpact::class) : null,
             candidates: $app->make(CandidateStore::class),
-            outbox: $app->bound(Outbox::class) ? $app->make(Outbox::class) : null,
+            eventPublisher: $app->bound(EventPublisherInterface::class) ? $app->make(EventPublisherInterface::class) : null,
             placements: $app->bound(PlacementRepository::class) ? $app->make(PlacementRepository::class) : null,
             snapshotVerifier: $app->bound(SnapshotVerifier::class) ? $app->make(SnapshotVerifier::class) : null,
             authorizer: $app->make(PublicationAuthorizer::class),
@@ -218,7 +218,7 @@ final class PublicationServiceProvider extends ServiceProvider
             documentRows: $app->bound(DocumentRepository::class) ? $app->make(DocumentRepository::class) : null,
             compareImpact: $app->bound(CompareImpact::class) ? $app->make(CompareImpact::class) : null,
             candidates: $app->make(CandidateStore::class),
-            outbox: $app->bound(Outbox::class) ? $app->make(Outbox::class) : null,
+            eventPublisher: $app->bound(EventPublisherInterface::class) ? $app->make(EventPublisherInterface::class) : null,
             placements: $app->bound(PlacementRepository::class) ? $app->make(PlacementRepository::class) : null,
             snapshotVerifier: $app->bound(SnapshotVerifier::class) ? $app->make(SnapshotVerifier::class) : null,
             authorizer: $app->make(PublicationAuthorizer::class),

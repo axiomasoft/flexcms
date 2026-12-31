@@ -2,17 +2,15 @@
 
 declare(strict_types=1);
 
-use FlexCMS\Blocks\BlocksModule;
-use FlexCMS\Release\LocalAutoload;
-use FlexCMS\Render\BlockCompilePolicy;
-use FlexCMS\Render\CompileBlocks;
-use FlexCMS\Render\Data\BlockPackageSource;
-use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Render\Data\ReleaseInputs;
-use FlexCMS\Render\RenderModule;
-use FlexCMS\Render\Themes\BuildTokens;
-use FlexStore\CmsBridge\Blocks\OfferGrid\Definition;
-use Packman\Modules\Data\Lifecycle\ModuleManifest;
+use Flex\Blocks\BlocksModule;
+use Flex\Release\LocalAutoload;
+use Flex\Render\BlockCompilePolicy;
+use Flex\Render\CompileBlocks;
+use Flex\Render\Data\BlockPackageSource;
+use Flex\Render\Data\BlockRegistry;
+use Flex\Render\Data\ReleaseInputs;
+use Flex\Render\RenderModule;
+use Flex\Render\Themes\BuildTokens;
 
 /**
  * Host CLI for compiling block definitions, theme layers, overrides, and Themeply CSS into a release bundle.
@@ -188,8 +186,8 @@ if ($isFixtures) {
     }
 
     $planModules = is_array($plan['modules'] ?? null) ? $plan['modules'] : [];
-    if (! isset($planModules['corex/media'])) {
-        fwrite(STDERR, "T01 plan missing corex/media\n");
+    if (! isset($planModules['flexcms/dam'])) {
+        fwrite(STDERR, "T01 plan missing flexcms/dam\n");
         exit(3);
     }
     $planWriters = is_array($plan['writers'] ?? null) ? $plan['writers'] : [];
@@ -212,13 +210,13 @@ if ($isFixtures) {
     $installed = json_decode((string) file_get_contents($installedJson), true, flags: JSON_THROW_ON_ERROR);
     $installedPkgs = is_array($installed) && is_array($installed['packages'] ?? null) ? $installed['packages'] : [];
     $installedNames = array_column($installedPkgs, 'name');
-    if (! in_array('packman/modules', $installedNames, true)) {
-        fwrite(STDERR, "T01 vendor missing packman/modules\n");
+    if (! in_array('axiomasoft/packman-modules', $installedNames, true)) {
+        fwrite(STDERR, "T01 vendor missing axiomasoft/packman-modules\n");
         exit(3);
     }
     if ($profile !== 'store') {
         foreach ($installedNames as $pkgName) {
-            if (is_string($pkgName) && str_starts_with($pkgName, 'commerz/core')) {
+            if (is_string($pkgName) && str_starts_with($pkgName, 'axiomasoft/commerz')) {
                 fwrite(STDERR, "Forbidden commerce package {$pkgName} in profile {$profile}\n");
                 exit(3);
             }
@@ -329,17 +327,9 @@ $sources = [
     new BlockPackageSource(
         (new BlocksModule)->manifest(),
         $sourceRoot.'/packages/blocks',
-        'FlexCMS\\Blocks\\',
+        'Flex\\Blocks\\',
     ),
 ];
-
-if ($profile === 'store') {
-    require_once $sourceRoot.'/products/store/cms-bridge/blocks/OfferGrid/Definition.php';
-    $sources[] = new BlockPackageSource(
-        ModuleManifest::make('flexstore/cms-bridge')->components([Definition::class]),
-        $sourceRoot.'/products/store/cms-bridge', 'FlexStore\\CmsBridge\\Blocks\\',
-    );
-}
 
 $includeStudio = ($profile === 'studio') && ($releaseId !== 'b1') && is_dir($sourceRoot.'/studio/s1');
 
@@ -352,7 +342,6 @@ $inputs = new ReleaseInputs(
     projects: [],
     allowedRoots: [
         $sourceRoot.'/packages/blocks',
-        ...($profile === 'store' ? [$sourceRoot.'/products/store/cms-bridge'] : []),
         $sourceRoot.'/themes',
         $sourceRoot.'/studio',
     ],

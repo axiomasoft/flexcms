@@ -1,5 +1,5 @@
 {
-    "name": "chatom/voice-message",
+    "name": "axiomasoft/chatom-voice-message",
     "description": "Voice messages for Chatom with measured duration and waveform.",
     "type": "library",
     "license": "MIT",
@@ -19,10 +19,10 @@
     "require": {
         "php": ">=8.5 <8.7",
         "ext-fileinfo": "*",
-        "chatom/core": "^1.0",
-        "packman/core": "^0.1.2",
-        "packman/panels": "^0.1.2",
-        "packman/plugins": "^0.1.2",
+        "axiomasoft/chatom": "^1.0",
+        "axiomasoft/packman": "^0.1.2",
+        "axiomasoft/packman-panels": "^0.1.2",
+        "axiomasoft/packman-plugins": "^0.1.2",
         "illuminate/contracts": "^13.0",
         "illuminate/http": "^13.0",
         "illuminate/support": "^13.0",
@@ -74,7 +74,7 @@
                 "routes": [],
                 "event-types": [],
                 "npm-exports": [
-                    "@chatom/voice-message"
+                    "@axiomasoft/chatom-voice-message"
                 ],
                 "plugin-ids": [
                     "chatom.voice-message"
@@ -90,7 +90,7 @@
         }
     },
     "suggest": {
-        "chatom/attachments": "Provides the upload route and file storage that voice-message uploads ride on; any other message file provider works too."
+        "axiomasoft/chatom-attachments": "Provides the upload route and file storage that voice-message uploads ride on; any other message file provider works too."
     },
     "minimum-stability": "dev",
     "prefer-stable": true

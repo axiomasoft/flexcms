@@ -48,7 +48,7 @@ final class CoreAccessBoundaryArchTest extends TestCase
         self::assertDirectoryDoesNotExist($root.'/core/access/database/migrations');
     }
 
-    public function test_corex_context_config_exists_and_disables_tenancy_for_single_and_multi_site(): void
+    public function test_foundation_context_config_exists_and_disables_tenancy_for_single_and_multi_site(): void
     {
         $path = dirname(__DIR__, 2).'/config/corex-context.php';
         self::assertFileExists($path);

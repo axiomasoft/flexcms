@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Query\Contracts;
+namespace Flex\Search\Query\Contracts;
 
-use CoreX\Search\Query\Data\CandidatePage;
-use CoreX\Search\Query\Data\CandidateRequest;
-use CoreX\Search\Query\Data\DriverCapabilities;
+use Flex\Search\Query\Data\CandidatePage;
+use Flex\Search\Query\Data\CandidateRequest;
+use Flex\Search\Query\Data\DriverCapabilities;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

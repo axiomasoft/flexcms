@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Workflow\Data;
+namespace Flex\Workflow\Data;
 
-use CoreX\Context\Data\TenantContext;
-use CoreX\Data\Data\JsonDocument;
 use DateTimeImmutable;
+use Flex\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Data\Data\JsonDocument;
 use Packman\Attributes\Api;
 
 #[Api(since: '1.0')]

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\ImportExport\Data;
+namespace Flex\ImportExport\Data;
 
-use CoreX\ImportExport\Contracts\CancellationSignal;
-use CoreX\ImportExport\Contracts\ExportRunner;
-use CoreX\ImportExport\Contracts\TransferResultReader;
-use CoreX\ImportExport\Data\Export\ExportCursor;
-use CoreX\ImportExport\Data\Export\ExportManifest;
+use Flex\ImportExport\Contracts\CancellationSignal;
+use Flex\ImportExport\Contracts\ExportRunner;
+use Flex\ImportExport\Contracts\TransferResultReader;
+use Flex\ImportExport\Data\Export\ExportCursor;
+use Flex\ImportExport\Data\Export\ExportManifest;
 use Packman\Attributes\Api;
 
 #[Api(since: '1.0')]

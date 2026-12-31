@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Schemas\Laravel;
+namespace Flex\CustomFields\Schemas\Laravel;
 
-use CoreX\CustomFields\Schemas\Internal\SchemaWorker;
+use Flex\CustomFields\Schemas\Internal\SchemaWorker;
 use Illuminate\Console\Command;
 use Packman\Attributes\Internal;
 

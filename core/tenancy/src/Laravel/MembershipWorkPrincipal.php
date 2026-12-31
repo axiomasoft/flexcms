@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Laravel;
+namespace Flex\Tenancy\Laravel;
 
 use Closure;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\Contracts\WorkPrincipalAuthority;
-use CoreX\Context\Data\ScopePrincipal;
-use CoreX\Context\Data\TenantContext;
-use CoreX\Context\Exceptions\ScopeContextMismatch;
-use CoreX\Context\Laravel\WorkAuthentication;
-use CoreX\Data\Data\DataScope;
-use CoreX\Tenancy\Account\Contracts\AccountRead;
-use CoreX\Tenancy\Identity\Internal\Models\User;
-use CoreX\Tenancy\Laravel\Support\TenancyOptions;
-use CoreX\Tenancy\Workspace\Internal\Models\WorkspaceMember;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\Contracts\WorkPrincipalAuthority;
+use Flex\Foundation\Context\Data\ScopePrincipal;
+use Flex\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Context\Exceptions\ScopeContextMismatch;
+use Flex\Foundation\Context\Laravel\WorkAuthentication;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Tenancy\Account\Contracts\AccountRead;
+use Flex\Tenancy\Identity\Internal\Models\User;
+use Flex\Tenancy\Laravel\Support\TenancyOptions;
+use Flex\Tenancy\Workspace\Internal\Models\WorkspaceMember;
 use Illuminate\Auth\AuthManager;
 use Illuminate\Auth\RequestGuard;
 use Illuminate\Auth\SessionGuard;

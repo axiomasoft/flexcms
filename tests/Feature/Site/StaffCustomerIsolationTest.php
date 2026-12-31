@@ -8,9 +8,9 @@ use AzGuard\Contracts\Subjects\AzGuardSubject;
 use AzGuard\Kernel\Identity\AssignmentScopeRef;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
-use FlexCMS\Site\Models\Customer;
-use FlexCMS\Site\Models\StaffUser;
-use FlexCMS\Site\Scopes\SiteMembership;
+use Flex\Identity\Models\Customer;
+use Flex\Identity\Models\StaffUser;
+use Flex\Site\Scopes\SiteMembership;
 use Illuminate\Container\Container;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Events\Dispatcher;
@@ -41,6 +41,11 @@ final class StaffCustomerIsolationTest extends TestCase
         $conn = $capsule->getConnection('default');
         $conn->statement("CREATE SCHEMA {$this->schema}");
         $conn->statement("SET search_path TO {$this->schema}, pg_temp");
+
+        $identityMigration = require dirname(__DIR__, 3).'/core/identity/database/migrations/2026_12_30_000100_create_identity_tables.php';
+        self::assertIsObject($identityMigration);
+        self::assertTrue(method_exists($identityMigration, 'up'));
+        $identityMigration->up();
 
         $migration = require dirname(__DIR__, 3).'/packages/site/database/migrations/2026_12_16_000030_create_site_tables.php';
         self::assertIsObject($migration);
@@ -94,10 +99,21 @@ final class StaffCustomerIsolationTest extends TestCase
             'is_active' => true,
             'version' => 1,
         ]);
+        $ssoStaff = StaffUser::query()->create([
+            'id' => '01950000-0000-7000-8000-000000000301',
+            'installation_id' => $installId,
+            'email' => 'sso-person@example.com',
+            'name' => 'SSO Staff Person',
+            'password' => null,
+            'is_active' => true,
+            'version' => 1,
+        ]);
+        self::assertNull($ssoStaff->password);
         Customer::query()->create([
             'id' => $customerId,
             'installation_id' => $installId,
-            'site_id' => $siteId,
+            'scope_type' => 'site',
+            'scope_id' => $siteId,
             'email' => 'person@example.com',
             'name' => 'Customer Person',
             'password' => 'hashed-customer',
@@ -108,7 +124,7 @@ final class StaffCustomerIsolationTest extends TestCase
         self::assertSame('staff', StaffUser::AUTH_GUARD);
         self::assertSame('__Host-staff_sid', StaffUser::SESSION_COOKIE);
         self::assertSame('customer', Customer::AUTH_GUARD);
-        self::assertSame('storefront_sid', Customer::SESSION_COOKIE);
+        self::assertSame('__Host-customer_sid', Customer::SESSION_COOKIE);
 
         $customerRef = new \ReflectionClass(Customer::class);
         self::assertInstanceOf(AzGuardSubject::class, $staff);

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Bulk\Data;
+namespace Flex\Operations\Bulk\Data;
 
-use CoreX\Context\Data\OperationKey;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\JsonDocument;
-use CoreX\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Context\Data\OperationKey;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\JsonDocument;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
 use InvalidArgumentException;
 use JsonException;
 use Packman\Attributes\Api;

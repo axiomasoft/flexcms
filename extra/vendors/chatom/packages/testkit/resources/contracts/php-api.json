@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "chatom/testkit",
+    "package": "axiomasoft/chatom-testkit",
     "symbols": {
         "Chatom\\Testkit\\ContractSchema": {
             "kind": "class",

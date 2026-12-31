@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Index\Data;
+namespace Flex\Search\Index\Data;
 
-use CoreX\Data\Data\RecordRef;
-use CoreX\Search\Projection\Data\ProjectedValues;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Search\Projection\Data\ProjectedValues;
 use Packman\Attributes\Api;
 
 #[Api(since: '2.0.0')]

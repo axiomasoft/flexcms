@@ -4,33 +4,33 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Schema;
 
-use CoreX\Schema\Analysis\MigrationInspector;
-use CoreX\Schema\Analysis\MigrationStaticAnalyzer;
-use CoreX\Schema\Analysis\PlanIndexValidator;
-use CoreX\Schema\Analysis\SqlTokenLexer;
-use CoreX\Schema\Contracts\VendorMigrationResolver;
-use CoreX\Schema\Data\SchemaCatalogSnapshot;
-use CoreX\Schema\Data\SchemaComposition;
-use CoreX\Schema\Data\SchemaDiff;
-use CoreX\Schema\Data\SchemaExecutionHooks;
-use CoreX\Schema\Data\SchemaPlan;
-use CoreX\Schema\Data\SchemaPolicy;
-use CoreX\Schema\Data\SchemaReport;
-use CoreX\Schema\Exceptions\SchemaDriftException;
-use CoreX\Schema\Exceptions\SchemaException;
-use CoreX\Schema\Exceptions\SchemaLockTimeoutException;
-use CoreX\Schema\Exceptions\SchemaPlanException;
-use CoreX\Schema\Exceptions\SchemaSplitConnectionException;
-use CoreX\Schema\Exceptions\UnsafeDatabaseResetException;
-use CoreX\Schema\Execution\ApplySchema;
-use CoreX\Schema\Execution\CompareSchema;
-use CoreX\Schema\Execution\DisposableDatabaseGuard;
-use CoreX\Schema\Execution\PlanSchema;
-use CoreX\Schema\Execution\SchemaGroupExecutor;
-use CoreX\Schema\Execution\SchemaLockGuard;
-use CoreX\Schema\Introspection\CatalogDeltaValidator;
-use CoreX\Schema\Introspection\CatalogSnapshotDiffer;
-use CoreX\Schema\Introspection\PgCatalogIntrospector;
+use Flex\Schema\Analysis\MigrationInspector;
+use Flex\Schema\Analysis\MigrationStaticAnalyzer;
+use Flex\Schema\Analysis\PlanIndexValidator;
+use Flex\Schema\Analysis\SqlTokenLexer;
+use Flex\Schema\Contracts\VendorMigrationResolver;
+use Flex\Schema\Data\SchemaCatalogSnapshot;
+use Flex\Schema\Data\SchemaComposition;
+use Flex\Schema\Data\SchemaDiff;
+use Flex\Schema\Data\SchemaExecutionHooks;
+use Flex\Schema\Data\SchemaPlan;
+use Flex\Schema\Data\SchemaPolicy;
+use Flex\Schema\Data\SchemaReport;
+use Flex\Schema\Exceptions\SchemaDriftException;
+use Flex\Schema\Exceptions\SchemaException;
+use Flex\Schema\Exceptions\SchemaLockTimeoutException;
+use Flex\Schema\Exceptions\SchemaPlanException;
+use Flex\Schema\Exceptions\SchemaSplitConnectionException;
+use Flex\Schema\Exceptions\UnsafeDatabaseResetException;
+use Flex\Schema\Execution\ApplySchema;
+use Flex\Schema\Execution\CompareSchema;
+use Flex\Schema\Execution\DisposableDatabaseGuard;
+use Flex\Schema\Execution\PlanSchema;
+use Flex\Schema\Execution\SchemaGroupExecutor;
+use Flex\Schema\Execution\SchemaLockGuard;
+use Flex\Schema\Introspection\CatalogDeltaValidator;
+use Flex\Schema\Introspection\CatalogSnapshotDiffer;
+use Flex\Schema\Introspection\PgCatalogIntrospector;
 use PHPUnit\Framework\TestCase;
 
 final class SchemaEngineContractTest extends TestCase
@@ -73,7 +73,7 @@ final class SchemaEngineContractTest extends TestCase
         foreach ($types as $type) {
             self::assertTrue(
                 class_exists($type) || interface_exists($type),
-                "CoreX\\Schema type {$type} failed to autoload.",
+                "Flex\\Schema type {$type} failed to autoload.",
             );
         }
     }

@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Routes;
+namespace Flex\Publication\Routes;
 
-use FlexCMS\Content\Documents\PageBody;
-use FlexCMS\Content\Documents\Revision;
-use FlexCMS\Publication\Contracts\CatalogRouteAdapter;
-use FlexCMS\Publication\Data\RouteContribution;
-use FlexCMS\Publication\Data\RouteContributions;
-use FlexCMS\Publication\Data\RouteEntry;
-use FlexCMS\Publication\Data\RouteMap;
-use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Internal\CanonicalJson;
-use FlexCMS\Publication\Internal\ScopeContext;
+use Flex\Content\Documents\PageBody;
+use Flex\Content\Documents\Revision;
+use Flex\Publication\Contracts\CatalogRouteAdapter;
+use Flex\Publication\Data\RouteContribution;
+use Flex\Publication\Data\RouteContributions;
+use Flex\Publication\Data\RouteEntry;
+use Flex\Publication\Data\RouteMap;
+use Flex\Publication\Exceptions\PublicationException;
+use Flex\Publication\Internal\CanonicalJson;
+use Flex\Publication\Internal\ScopeContext;
 
 /**
  * Compiles and validates the complete URL route map for a publication generation (C4 / J4).

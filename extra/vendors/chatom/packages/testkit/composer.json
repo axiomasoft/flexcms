@@ -1,14 +1,14 @@
 {
-    "name": "chatom/testkit",
+    "name": "axiomasoft/chatom-testkit",
     "description": "Shared isolated test harness and fixtures for Chatom packages.",
     "type": "library",
     "license": "MIT",
     "require": {
         "php": ">=8.5 <8.7",
-        "chatom/core": "^1.0",
-        "packman/core": "^0.1.2",
-        "packman/plugins": "^0.1.2",
-        "packman/testkit": "^0.1.2",
+        "axiomasoft/chatom": "^1.0",
+        "axiomasoft/packman": "^0.1.2",
+        "axiomasoft/packman-plugins": "^0.1.2",
+        "axiomasoft/packman-testkit": "^0.1.2",
         "orchestra/testbench": "^11.3",
         "pestphp/pest": "^5.0",
         "symfony/process": "^7.0|^8.0",
@@ -61,7 +61,7 @@
                 "routes": [],
                 "event-types": [],
                 "npm-exports": [
-                    "@chatom/testkit"
+                    "@axiomasoft/chatom-testkit"
                 ],
                 "plugin-ids": [],
                 "schema-components": []

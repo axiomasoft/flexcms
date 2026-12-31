@@ -2,35 +2,35 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Query\Internal;
+namespace Flex\Search\Query\Internal;
 
 use Closure;
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Contracts\WorkScopeRunner;
-use CoreX\Data\Contracts\FieldUsePolicy;
-use CoreX\Data\Contracts\FieldUseSnapshot;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\EntityHandle;
-use CoreX\Data\Data\FieldSelection;
-use CoreX\Data\Data\FieldUsePlan;
-use CoreX\Data\Data\FieldUseRequest;
-use CoreX\Data\Enums\FieldUse;
-use CoreX\Data\Enums\FieldUsePlanKind;
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Search\Errors\Exceptions\IndexNotReady;
-use CoreX\Search\Errors\Exceptions\SearchFeatureUnavailable;
-use CoreX\Search\Errors\Exceptions\SearchMetadataDenied;
-use CoreX\Search\Index\Contracts\ActiveGenerations;
-use CoreX\Search\Index\Contracts\IndexDriver;
-use CoreX\Search\Index\Data\IndexTarget;
-use CoreX\Search\Projection\Contracts\SearchProjectionContributor;
-use CoreX\Search\Projection\Data\ProjectionContext;
-use CoreX\Search\Projection\Data\ProjectionFields;
-use CoreX\Search\Query\Contracts\CandidateDriver;
-use CoreX\Search\Query\Contracts\LiveCandidateDriver;
-use CoreX\Search\Query\Contracts\SearchMetadata;
-use CoreX\Search\Query\Data\DriverCapabilities;
-use CoreX\Search\Query\Data\SearchDescription;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Contracts\WorkScopeRunner;
+use Flex\Foundation\Data\Contracts\FieldUsePolicy;
+use Flex\Foundation\Data\Contracts\FieldUseSnapshot;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\FieldUsePlan;
+use Flex\Foundation\Data\Data\FieldUseRequest;
+use Flex\Foundation\Data\Enums\FieldUse;
+use Flex\Foundation\Data\Enums\FieldUsePlanKind;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Search\Errors\Exceptions\IndexNotReady;
+use Flex\Search\Errors\Exceptions\SearchFeatureUnavailable;
+use Flex\Search\Errors\Exceptions\SearchMetadataDenied;
+use Flex\Search\Index\Contracts\ActiveGenerations;
+use Flex\Search\Index\Contracts\IndexDriver;
+use Flex\Search\Index\Data\IndexTarget;
+use Flex\Search\Projection\Contracts\SearchProjectionContributor;
+use Flex\Search\Projection\Data\ProjectionContext;
+use Flex\Search\Projection\Data\ProjectionFields;
+use Flex\Search\Query\Contracts\CandidateDriver;
+use Flex\Search\Query\Contracts\LiveCandidateDriver;
+use Flex\Search\Query\Contracts\SearchMetadata;
+use Flex\Search\Query\Data\DriverCapabilities;
+use Flex\Search\Query\Data\SearchDescription;
 use Packman\Attributes\Internal;
 
 #[Internal]

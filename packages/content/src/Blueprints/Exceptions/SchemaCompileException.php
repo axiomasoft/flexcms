@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Blueprints\Exceptions;
+namespace Flex\Content\Blueprints\Exceptions;
 
 use RuntimeException;
 use Throwable;

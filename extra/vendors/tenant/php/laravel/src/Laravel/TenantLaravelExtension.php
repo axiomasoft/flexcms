@@ -15,7 +15,7 @@ use Tenant\Laravel\Configuration\TenantOptions;
 use Tenant\Laravel\Diagnostics\TenantDoctorCheck;
 
 /**
- * Declarative Packman extension facet descriptor for `tenant/laravel`.
+ * Declarative Packman extension facet descriptor for `axiomasoft/tenant-laravel`.
  */
 #[Api(since: '1.0')]
 final class TenantLaravelExtension implements WithConfiguration, WithDiagnostics

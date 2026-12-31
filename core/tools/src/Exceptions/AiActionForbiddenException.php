@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tools\Exceptions;
+namespace Flex\Tools\Exceptions;
 
 use RuntimeException;
 

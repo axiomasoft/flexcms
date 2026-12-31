@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Forms\Events;
+namespace Flex\Forms\Events;
 
 /**
  * Non-PII domain event emitted when a new public form submission is accepted.

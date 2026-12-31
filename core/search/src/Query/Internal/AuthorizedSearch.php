@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Query\Internal;
+namespace Flex\Search\Query\Internal;
 
 use Closure;
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Contracts\WorkScopeRunner;
-use CoreX\Data\Data\DataScope;
-use CoreX\Search\Errors\Exceptions\GenerationChanged;
-use CoreX\Search\Errors\Exceptions\IndexNotReady;
-use CoreX\Search\Errors\Exceptions\InvalidSearchCursor;
-use CoreX\Search\Errors\Exceptions\SearchFeatureUnavailable;
-use CoreX\Search\Errors\Exceptions\SearchWitnessChanged;
-use CoreX\Search\Query\Contracts\Search;
-use CoreX\Search\Query\Data\SearchPage;
-use CoreX\Search\Query\Data\SearchQuery;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Context\Contracts\WorkScopeRunner;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Search\Errors\Exceptions\GenerationChanged;
+use Flex\Search\Errors\Exceptions\IndexNotReady;
+use Flex\Search\Errors\Exceptions\InvalidSearchCursor;
+use Flex\Search\Errors\Exceptions\SearchFeatureUnavailable;
+use Flex\Search\Errors\Exceptions\SearchWitnessChanged;
+use Flex\Search\Query\Contracts\Search;
+use Flex\Search\Query\Data\SearchPage;
+use Flex\Search\Query\Data\SearchQuery;
 use Packman\Attributes\Internal;
 use Packman\Errors\Exceptions\CodedException;
 

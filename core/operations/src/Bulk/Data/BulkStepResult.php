@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Bulk\Data;
+namespace Flex\Operations\Bulk\Data;
 
-use CoreX\Operations\Bulk\Enums\BulkStepStatus;
+use Flex\Operations\Bulk\Enums\BulkStepStatus;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

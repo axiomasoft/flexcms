@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Laravel;
+namespace Flex\Tenancy\Laravel;
 
-use CoreX\Context\Contracts\ImpersonationGuard;
-use CoreX\Context\Contracts\TenancyManager;
-use CoreX\Context\Contracts\TenantDatabaseLifecycle;
-use CoreX\Foundation\Contracts\ModuleReferences;
-use CoreX\Tenancy\Account\Internal\DatabaseTenantProvisioner;
-use CoreX\Tenancy\Account\Internal\Lifecycle\AccountLifecycle;
-use CoreX\Tenancy\Account\Internal\Lifecycle\AccountLifecycleFsm;
-use CoreX\Tenancy\Account\Internal\PendingPool;
-use CoreX\Tenancy\Account\Laravel\MigrationWaveOrchestrator;
-use CoreX\Tenancy\Laravel\Support\AccountLifecyclePolicy;
-use CoreX\Tenancy\Laravel\Support\HostResolverCacheInvalidator;
-use CoreX\Tenancy\Laravel\Support\TenancyOptions;
-use CoreX\Tenancy\Provisioning\Contracts\AccountResources;
-use CoreX\Tenancy\Provisioning\Contracts\TemplateIntegrityChecks;
-use CoreX\Tenancy\Provisioning\Internal\DatabaseTenantLifecycle;
-use CoreX\Tenancy\Provisioning\Internal\TenancyModuleReferences;
+use Flex\Foundation\Context\Contracts\ImpersonationGuard;
+use Flex\Foundation\Context\Contracts\TenancyManager;
+use Flex\Foundation\Context\Contracts\TenantDatabaseLifecycle;
+use Flex\Foundation\Foundation\Contracts\ModuleReferences;
+use Flex\Tenancy\Account\Internal\DatabaseTenantProvisioner;
+use Flex\Tenancy\Account\Internal\Lifecycle\AccountLifecycle;
+use Flex\Tenancy\Account\Internal\Lifecycle\AccountLifecycleFsm;
+use Flex\Tenancy\Account\Internal\PendingPool;
+use Flex\Tenancy\Account\Laravel\MigrationWaveOrchestrator;
+use Flex\Tenancy\Laravel\Support\AccountLifecyclePolicy;
+use Flex\Tenancy\Laravel\Support\HostResolverCacheInvalidator;
+use Flex\Tenancy\Laravel\Support\TenancyOptions;
+use Flex\Tenancy\Provisioning\Contracts\AccountResources;
+use Flex\Tenancy\Provisioning\Contracts\TemplateIntegrityChecks;
+use Flex\Tenancy\Provisioning\Internal\DatabaseTenantLifecycle;
+use Flex\Tenancy\Provisioning\Internal\TenancyModuleReferences;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\ConnectionResolverInterface;

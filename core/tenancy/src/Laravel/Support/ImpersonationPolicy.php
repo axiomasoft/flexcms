@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Laravel\Support;
+namespace Flex\Tenancy\Laravel\Support;
 
-use CoreX\Tenancy\Impersonation\Enums\ImpersonationProfile;
+use Flex\Tenancy\Impersonation\Enums\ImpersonationProfile;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

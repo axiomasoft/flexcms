@@ -25,7 +25,7 @@ final class NoEnvOutsideConfigArchTest extends TestCase
         if (is_dir($root.'/app')) {
             $scanDirs[] = $root.'/app';
         }
-        foreach (['core/*/src', 'packages/*/src', 'products/*/src', 'products/store/*/src'] as $pattern) {
+        foreach (['core/*/src', 'packages/*/src'] as $pattern) {
             $dirs = glob($root.'/'.$pattern, GLOB_ONLYDIR);
             if ($dirs !== false) {
                 array_push($scanDirs, ...$dirs);

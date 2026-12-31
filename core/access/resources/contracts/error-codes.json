@@ -1,10 +1,10 @@
 {
     "schema": "packman-error-codes/1",
-    "package": "corex/access",
+    "package": "flexcms/access",
     "codes": [
         {
-            "package": "corex/access",
-            "enum": "CoreX\\Access\\Errors\\Enums\\AccessErrorCode",
+            "package": "flexcms/access",
+            "enum": "Flex\\Access\\Errors\\Enums\\AccessErrorCode",
             "case": "ExactVisibilityUnavailable",
             "code": "access.exact_visibility_unavailable",
             "type": "urn:packman:problem:access.exact_visibility_unavailable",
@@ -14,8 +14,8 @@
             "category": "unsupported"
         },
         {
-            "package": "corex/access",
-            "enum": "CoreX\\Access\\Errors\\Enums\\AccessErrorCode",
+            "package": "flexcms/access",
+            "enum": "Flex\\Access\\Errors\\Enums\\AccessErrorCode",
             "case": "ScopeCapabilityMismatch",
             "code": "access.scope_capability_mismatch",
             "type": "urn:packman:problem:access.scope_capability_mismatch",

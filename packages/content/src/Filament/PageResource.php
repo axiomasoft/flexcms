@@ -2,12 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Filament;
+namespace Flex\Content\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesResource;
 use BackedEnum;
-use CoreX\Panels\Concerns\ScopesToActiveSite;
-use CoreX\Panels\Enums\AdminNavGroup;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -17,15 +15,16 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use FlexCMS\Content\Filament\Resources\Pages\EditPageRecord;
-use FlexCMS\Content\Filament\Resources\Pages\ListPages;
-use FlexCMS\Content\Models\Document;
-use UnitEnum;
+use Flex\Content\Filament\Resources\Pages\EditPageRecord;
+use Flex\Content\Filament\Resources\Pages\ListPages;
+use Flex\Content\Models\Document;
+use Flex\Panels\Concerns\ScopesToActiveScope;
+use Flex\Panels\Registries\NavigationRegistry;
 
 final class PageResource extends Resource
 {
-    use AuthorizesResource, ScopesToActiveSite {
-        ScopesToActiveSite::modifyEloquentQuery insteadof AuthorizesResource;
+    use AuthorizesResource, ScopesToActiveScope {
+        ScopesToActiveScope::modifyEloquentQuery insteadof AuthorizesResource;
     }
 
     protected static ?string $model = Document::class;
@@ -38,9 +37,9 @@ final class PageResource extends Resource
 
     protected static ?int $navigationSort = 10;
 
-    public static function getNavigationGroup(): UnitEnum
+    public static function getNavigationGroup(): string
     {
-        return AdminNavGroup::Content;
+        return NavigationRegistry::GROUP_CONTENT;
     }
 
     public static function getNavigationLabel(): string

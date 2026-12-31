@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Types\Contracts;
+namespace Flex\CustomFields\Types\Contracts;
 
-use CoreX\CustomFields\Types\Data\FieldValue;
-use CoreX\Data\Data\JsonDocument;
+use Flex\CustomFields\Types\Data\FieldValue;
+use Flex\Foundation\Data\Data\JsonDocument;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

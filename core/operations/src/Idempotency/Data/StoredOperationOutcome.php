@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Idempotency\Data;
+namespace Flex\Operations\Idempotency\Data;
 
-use CoreX\Data\Data\JsonDocument;
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Errors\Enums\CoreErrorCode;
-use CoreX\Operations\Cost\Data\BudgetReceipt;
-use CoreX\Operations\Errors\Exceptions\ApiError;
-use CoreX\Operations\Invocation\Data\AcceptedOperation;
-use CoreX\Operations\Invocation\Data\OperationResult;
-use CoreX\Operations\Validation\Laravel\JsonCanonical;
+use Flex\Foundation\Data\Data\JsonDocument;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Errors\Enums\CoreErrorCode;
+use Flex\Operations\Cost\Data\BudgetReceipt;
+use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Operations\Invocation\Data\AcceptedOperation;
+use Flex\Operations\Invocation\Data\OperationResult;
+use Flex\Operations\Validation\Laravel\JsonCanonical;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 use Packman\Errors\Contracts\ProblemRegistry;

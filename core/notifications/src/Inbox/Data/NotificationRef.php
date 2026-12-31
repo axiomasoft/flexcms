@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Inbox\Data;
+namespace Flex\Notifications\Inbox\Data;
 
-use CoreX\Notifications\Delivery\Data\RecipientReference;
 use DateTimeImmutable;
+use Flex\Notifications\Delivery\Data\RecipientReference;
 use Packman\Attributes\Api;
 
 #[Api(since: '1.0')]

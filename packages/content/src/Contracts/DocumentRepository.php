@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Contracts;
+namespace Flex\Content\Contracts;
 
-use CoreX\Context\ExecutionContext;
-use FlexCMS\Content\Documents\DocumentKey;
-use FlexCMS\Content\Documents\DraftDocument;
-use FlexCMS\Content\Documents\NodeKind;
-use FlexCMS\Content\Documents\ReferenceSet;
-use FlexCMS\Content\Documents\Revision;
-use FlexCMS\Content\Documents\RevisionKey;
+use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\DraftDocument;
+use Flex\Content\Documents\NodeKind;
+use Flex\Content\Documents\ReferenceSet;
+use Flex\Content\Documents\Revision;
+use Flex\Content\Documents\RevisionKey;
+use Flex\Foundation\Context\ExecutionContext;
 
 /**
  * Public read contract over Content-owned document/revision storage, preventing
- * cross-package imports of `FlexCMS\Content\Internal\DocumentRows`.
+ * cross-package imports of `Flex\Content\Internal\DocumentRows`.
  */
 interface DocumentRepository
 {

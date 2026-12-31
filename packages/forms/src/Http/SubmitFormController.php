@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Forms\Http;
+namespace Flex\Forms\Http;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Operations\Invocation\Data\OperationContext;
-use FlexCMS\Forms\Exceptions\FormException;
-use FlexCMS\Forms\Operations\SubmitFormOperation;
+use Flex\Forms\Exceptions\FormException;
+use Flex\Forms\Operations\SubmitFormOperation;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Operations\Invocation\Data\OperationContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 

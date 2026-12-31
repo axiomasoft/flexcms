@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Forms;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
-use CoreX\Modules\Compiler\ModuleCompiler;
-use CoreX\Modules\Discovery\ModuleDiscoverer;
-use CoreX\Modules\Enums\DiscoverySource;
-use FlexCMS\Forms\FormsModule;
-use FlexCMS\Forms\PresentForm;
-use FlexCMS\Publication\Data\PageView;
-use FlexCMS\Render\Data\BlockPresentation;
+use Flex\Forms\FormsModule;
+use Flex\Forms\PresentForm;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Foundation\Modules\Compiler\ModuleCompiler;
+use Flex\Foundation\Modules\Discovery\ModuleDiscoverer;
+use Flex\Foundation\Modules\Enums\DiscoverySource;
+use Flex\Publication\Data\PageView;
+use Flex\Render\Data\BlockPresentation;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
@@ -35,6 +35,7 @@ final class PresentFormTest extends TestCase
             locale: 'ru',
             channel: 'web',
             restoreEpoch: str_repeat('a', 64),
+            appId: '01950000-0000-7000-8000-000000000002',
         );
         $this->presenter = new PresentForm;
     }

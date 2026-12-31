@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Http\V1;
+namespace Flex\Publication\Http\V1;
 
 use Closure;
-use CoreX\Access\Data\AccessDecision;
-use CoreX\Context\ExecutionContext;
-use CoreX\Operations\Invocation\Data\OperationContext;
-use CoreX\Operations\Invocation\LocalOperationExecutor;
-use FlexCMS\Publication\Data\PageRequest;
-use FlexCMS\Publication\Data\PageView;
-use FlexCMS\Publication\Queries\ResolvePage;
+use Flex\Access\Data\AccessDecision;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Operations\Invocation\Data\OperationContext;
+use Flex\Operations\Invocation\LocalOperationExecutor;
+use Flex\Publication\Data\PageRequest;
+use Flex\Publication\Data\PageView;
+use Flex\Publication\Queries\ResolvePage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 

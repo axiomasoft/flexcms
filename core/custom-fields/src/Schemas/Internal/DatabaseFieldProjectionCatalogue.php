@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Schemas\Internal;
+namespace Flex\CustomFields\Schemas\Internal;
 
-use CoreX\Context\Contracts\WorkScopeRunner;
-use CoreX\CustomFields\Schemas\Contracts\FieldProjectionCatalogue;
-use CoreX\CustomFields\Schemas\Data\FieldProjectionSchema;
-use CoreX\CustomFields\Schemas\Data\FieldProjectionShape;
-use CoreX\CustomFields\Types\Contracts\FieldTypes;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\EntityHandle;
-use CoreX\Data\Enums\FieldUse;
+use Flex\CustomFields\Schemas\Contracts\FieldProjectionCatalogue;
+use Flex\CustomFields\Schemas\Data\FieldProjectionSchema;
+use Flex\CustomFields\Schemas\Data\FieldProjectionShape;
+use Flex\CustomFields\Types\Contracts\FieldTypes;
+use Flex\Foundation\Context\Contracts\WorkScopeRunner;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Data\Enums\FieldUse;
 use Illuminate\Database\DatabaseManager;
 use Packman\Attributes\Internal;
 

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content;
+namespace Flex\Content;
 
-use FlexCMS\Content\Filament\ContentPanelContribution;
-use FlexCMS\Content\Internal\SchemaSets;
+use Flex\Content\Filament\ContentPanelContribution;
+use Flex\Content\Internal\SchemaSets;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
 use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Persistence\WithSchema;

@@ -1,0 +1,8 @@
+@layer flexcms-seo {
+    [data-seo-preview] {
+        display: block;
+        border: 1px solid oklch(0.88 0.01 255);
+        border-radius: 0.75rem;
+        padding: 1rem;
+    }
+}

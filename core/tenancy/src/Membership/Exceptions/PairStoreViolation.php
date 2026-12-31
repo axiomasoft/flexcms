@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Membership\Exceptions;
+namespace Flex\Tenancy\Membership\Exceptions;
 
-use CoreX\Tenancy\Errors\Enums\TenancyErrorCode;
+use Flex\Tenancy\Errors\Enums\TenancyErrorCode;
 use LogicException;
 use Packman\Attributes\Api;
 use Packman\Errors\Contracts\DescribesError;

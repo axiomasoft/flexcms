@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Schema\Analysis;
+namespace Flex\Schema\Analysis;
 
-use CoreX\Schema\Contracts\VendorMigrationResolver;
-use CoreX\Schema\Data\SchemaPolicy;
-use CoreX\Schema\Exceptions\SchemaPlanException;
+use Flex\Schema\Contracts\VendorMigrationResolver;
+use Flex\Schema\Data\SchemaPolicy;
+use Flex\Schema\Exceptions\SchemaPlanException;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Config\Repository;
 use Packman\Schema\Data\Compiler\ConstraintNames;

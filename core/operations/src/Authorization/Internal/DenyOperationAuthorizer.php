@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Authorization\Internal;
+namespace Flex\Operations\Authorization\Internal;
 
-use CoreX\Invocation\Contracts\RequestContext;
-use CoreX\Operations\Authorization\Contracts\OperationAuthorizer;
-use CoreX\Operations\Definition\Data\Operation;
+use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Operations\Authorization\Contracts\OperationAuthorizer;
+use Flex\Operations\Definition\Data\Operation;
 use Override;
 use Packman\Attributes\Internal;
 

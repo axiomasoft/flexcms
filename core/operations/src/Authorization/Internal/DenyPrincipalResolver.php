@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Authorization\Internal;
+namespace Flex\Operations\Authorization\Internal;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Operations\Authorization\Contracts\PrincipalResolver;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Operations\Authorization\Contracts\PrincipalResolver;
 use Illuminate\Http\Request;
 use Override;
 use Packman\Attributes\Internal;

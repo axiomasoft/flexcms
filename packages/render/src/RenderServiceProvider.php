@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Render;
+namespace Flex\Render;
 
-use FlexCMS\Render\Assets\CollectAssets;
-use FlexCMS\Render\Themes\BuildLayers;
-use FlexCMS\Render\Themes\BuildTokens;
-use FlexCMS\Render\Themes\CheckOverride;
-use FlexCMS\Render\Themes\ThemeAuditor;
+use Flex\Render\Assets\CollectAssets;
+use Flex\Render\Themes\BuildLayers;
+use Flex\Render\Themes\BuildTokens;
+use Flex\Render\Themes\CheckOverride;
+use Flex\Render\Themes\ThemeAuditor;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Delivery\Laravel;
+namespace Flex\Notifications\Delivery\Laravel;
 
-use CoreX\Notifications\Delivery\Contracts\DeliveryExecution;
-use CoreX\Notifications\Runtime\Internal\DeliveryCoordinator;
+use Flex\Notifications\Delivery\Contracts\DeliveryExecution;
+use Flex\Notifications\Runtime\Internal\DeliveryCoordinator;
 use Illuminate\Contracts\Foundation\Application;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

@@ -25,8 +25,8 @@ final class ApplicationFactory
     public static function create(?string $rootPath = null, array $extraCommands = [], ?GateRunner $gateRunner = null): Application
     {
         $resolvedRoot = $rootPath ?? self::detectRootPath();
-        $version = InstalledVersions::isInstalled('packman/devtools')
-            ? InstalledVersions::getPrettyVersion('packman/devtools')
+        $version = InstalledVersions::isInstalled('axiomasoft/packman-devtools')
+            ? InstalledVersions::getPrettyVersion('axiomasoft/packman-devtools')
             : null;
         $application = new Application('Packman DevTools', $version ?? 'UNKNOWN');
 

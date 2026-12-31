@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Blocks\Testimonial;
+namespace Flex\Blocks\Testimonial;
 
 final class Definition
 {

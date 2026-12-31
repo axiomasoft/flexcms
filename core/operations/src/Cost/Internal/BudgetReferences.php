@@ -2,31 +2,31 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Cost\Internal;
+namespace Flex\Operations\Cost\Internal;
 
-use CoreX\Context\Contracts\DataScopeFactory;
-use CoreX\Context\Contracts\ProviderEffectLedger;
-use CoreX\Context\Contracts\ScopeAdmission;
-use CoreX\Context\Data\AdmissionTicket;
-use CoreX\Context\Data\AttemptEvidence;
-use CoreX\Context\Data\ProviderAttempt;
-use CoreX\Context\Data\ProviderEffectRef;
-use CoreX\Context\Data\ProviderObservation;
-use CoreX\Context\Enums\ProviderObservationKind;
-use CoreX\Foundation\Contracts\ReferenceAdmission;
-use CoreX\Foundation\Data\ModuleRef;
-use CoreX\Operations\Bulk\Laravel\BulkReferences;
-use CoreX\Operations\Cost\Data\BudgetScope;
-use CoreX\Operations\Cost\Data\EstimatedCost;
-use CoreX\Operations\Cost\Exceptions\BudgetStoreUnavailable;
-use CoreX\Operations\Invocation\Data\OperationInvocation;
+use Flex\Foundation\Context\Contracts\DataScopeFactory;
+use Flex\Foundation\Context\Contracts\ProviderEffectLedger;
+use Flex\Foundation\Context\Contracts\ScopeAdmission;
+use Flex\Foundation\Context\Data\AdmissionTicket;
+use Flex\Foundation\Context\Data\AttemptEvidence;
+use Flex\Foundation\Context\Data\ProviderAttempt;
+use Flex\Foundation\Context\Data\ProviderEffectRef;
+use Flex\Foundation\Context\Data\ProviderObservation;
+use Flex\Foundation\Context\Enums\ProviderObservationKind;
+use Flex\Foundation\Foundation\Contracts\ReferenceAdmission;
+use Flex\Foundation\Foundation\Data\ModuleRef;
+use Flex\Operations\Bulk\Laravel\BulkReferences;
+use Flex\Operations\Cost\Data\BudgetScope;
+use Flex\Operations\Cost\Data\EstimatedCost;
+use Flex\Operations\Cost\Exceptions\BudgetStoreUnavailable;
+use Flex\Operations\Invocation\Data\OperationInvocation;
 use Packman\Attributes\Internal;
 use Psr\Clock\ClockInterface;
 
 #[Internal]
 final readonly class BudgetReferences
 {
-    private const string OWNER = 'corex/operations';
+    private const string OWNER = 'flexcms/operations';
 
     public function __construct(
         private DataScopeFactory $scopes,

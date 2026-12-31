@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Rebuild\Contracts;
+namespace Flex\Search\Rebuild\Contracts;
 
-use CoreX\Data\Data\DataScope;
-use CoreX\Search\Rebuild\Data\RebuildRef;
-use CoreX\Search\Rebuild\Data\RebuildStatus;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Search\Rebuild\Data\RebuildRef;
+use Flex\Search\Rebuild\Data\RebuildStatus;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

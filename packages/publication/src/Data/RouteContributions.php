@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Data;
+namespace Flex\Publication\Data;
 
-use FlexCMS\Publication\Contracts\CatalogRouteAdapter;
+use Flex\Publication\Contracts\CatalogRouteAdapter;
 
 final readonly class RouteContributions
 {

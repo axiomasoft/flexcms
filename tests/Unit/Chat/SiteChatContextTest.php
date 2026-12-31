@@ -30,17 +30,17 @@ use Chatom\Spaces\Data\FindSpace;
 use Chatom\Spaces\Data\SpaceId;
 use Chatom\Spaces\Data\SpaceView;
 use Chatom\Support\Data\Page;
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
 use DateTimeImmutable;
 use DomainException;
-use FlexChat\Blocks\ChatWidget\Definition as ChatWidgetDefinition;
-use FlexChat\ChatManager;
-use FlexChat\ChatThreadRef;
-use FlexChat\Internal\ChatomGateway;
-use FlexChat\SiteChatContext;
-use FlexChat\SiteSpaceRepository;
-use FlexCMS\Render\Internal\TemplateGuard;
+use Flex\Chat\Blocks\ChatWidget\Definition as ChatWidgetDefinition;
+use Flex\Chat\ChatManager;
+use Flex\Chat\ChatThreadRef;
+use Flex\Chat\Internal\ChatomGateway;
+use Flex\Chat\SiteChatContext;
+use Flex\Chat\SiteSpaceRepository;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Render\Internal\TemplateGuard;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use Tenant\Enums\IsolationMode;
@@ -73,6 +73,7 @@ final class SiteChatContextTest extends TestCase
             locale: 'ru',
             channel: 'web',
             restoreEpoch: str_repeat('a', 64),
+            appId: '01950000-0000-7000-8000-000000000002',
         );
         $chat = SiteChatContext::fromExecutionContext($ctx);
 
@@ -222,7 +223,7 @@ final class SiteChatContextTest extends TestCase
     public function test_chat_widget_view_passes_template_guard_and_required_slots(): void
     {
         $definition = ChatWidgetDefinition::describe();
-        $viewPath = dirname(__DIR__, 3).'/products/chat/blocks/ChatWidget/'.$definition['variants']['default']['view'];
+        $viewPath = dirname(__DIR__, 3).'/packages/chat/blocks/ChatWidget/'.$definition['variants']['default']['view'];
         $source = (string) file_get_contents($viewPath);
 
         TemplateGuard::assertSafeTemplate($source, 'blocks/ChatWidget/views/default.blade.php');

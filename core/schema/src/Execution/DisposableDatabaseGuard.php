@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Schema\Execution;
+namespace Flex\Schema\Execution;
 
-use CoreX\Schema\Exceptions\UnsafeDatabaseResetException;
+use Flex\Schema\Exceptions\UnsafeDatabaseResetException;
 use Illuminate\Database\Connection;
 
 /**

@@ -13,7 +13,7 @@ use Packman\Schema\Enums\SchemaLifecycle;
 use Packman\Schema\Enums\SchemaScope;
 
 /**
- * Declares the central PostgreSQL catalog migration set owned by `tenant/postgres`.
+ * Declares the central PostgreSQL catalog migration set owned by `axiomasoft/tenant-postgres`.
  */
 #[Spi(kind: SpiKind::Call, since: '1.0')]
 final readonly class TenantPostgresSchemaSets implements SchemaSetProvider
@@ -24,7 +24,7 @@ final readonly class TenantPostgresSchemaSets implements SchemaSetProvider
     {
         return [
             new SchemaSet(
-                package: 'tenant/postgres',
+                package: 'axiomasoft/tenant-postgres',
                 name: 'tenant-postgres',
                 scope: SchemaScope::Central,
                 path: dirname(__DIR__, 2).'/database/migrations',

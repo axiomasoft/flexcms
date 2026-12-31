@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Integration\Intl\Projection\Internal;
+namespace Flex\Search\Integration\Intl\Projection\Internal;
 
-use CoreX\Data\Data\RecordRef;
-use CoreX\Intl\Locale\Contracts\LocaleValidation;
-use CoreX\Intl\Locale\Data\LocaleResolution;
-use CoreX\Intl\Translation\Data\LocalizedText;
-use CoreX\Search\Integration\Intl\Contracts\LocalizedSearchValues;
-use CoreX\Search\Integration\Intl\Projection\Data\LocalizedFieldBinding;
-use CoreX\Search\Projection\Contracts\SearchProjectionContributor;
-use CoreX\Search\Projection\Data\ProjectedValues;
-use CoreX\Search\Projection\Data\ProjectionContext;
-use CoreX\Search\Projection\Data\ProjectionField;
-use CoreX\Search\Projection\Data\ProjectionFields;
-use CoreX\Search\Projection\Data\ProjectionSelection;
-use CoreX\Search\Projection\Enums\FieldType;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Intl\Locale\Contracts\LocaleValidation;
+use Flex\Intl\Locale\Data\LocaleResolution;
+use Flex\Intl\Translation\Data\LocalizedText;
+use Flex\Search\Integration\Intl\Contracts\LocalizedSearchValues;
+use Flex\Search\Integration\Intl\Projection\Data\LocalizedFieldBinding;
+use Flex\Search\Projection\Contracts\SearchProjectionContributor;
+use Flex\Search\Projection\Data\ProjectedValues;
+use Flex\Search\Projection\Data\ProjectionContext;
+use Flex\Search\Projection\Data\ProjectionField;
+use Flex\Search\Projection\Data\ProjectionFields;
+use Flex\Search\Projection\Data\ProjectionSelection;
+use Flex\Search\Projection\Enums\FieldType;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Site\Capabilities;
+namespace Flex\Site\Capabilities;
 
 final class SiteCapabilities
 {

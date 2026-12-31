@@ -1,6 +1,6 @@
 # FlexCMS Invariants, Data Ownership & Security Architecture
 
-This document distills all durable security, data ownership, locking, UI safety, and vendor boundary invariants enforced by FlexCMS and `tests/Arch/*`.
+This document distills all durable security, data ownership, locking, UI safety, and vendor boundary invariants enforced by FlexCMS and `tests/Arch/*` (with zero extra allowlists verified by `ZeroArchAllowlistTest`).
 
 ---
 
@@ -8,54 +8,62 @@ This document distills all durable security, data ownership, locking, UI safety,
 
 Every table prefix has exactly **one** writer package (enforced by `tests/Arch/TableOwnershipArchTest.php`):
 
-| Prefix | Owner Package | Scope |
+| Prefix / Table | Owner Package | Scope |
 |---|---|---|
-| `mod_`, `sys_`, `corex_scope_` | `core/core` (`packman/modules`, `system` control) | Dedicated(`control`) / Central / Tenant |
-| `azg_` | `extra/vendors/azguard` | Central / Tenant |
-| `tenant_pg_` | `extra/vendors/tenant` | Central |
-| `v_` | `extra/vendors/vaulter` | Tenant |
-| `med_` | `core/media` | Tenant |
-| `site_` | `packages/site` | Tenant |
-| `trs_` | `packages/trust` | Tenant |
-| `stp_` | `packages/setup` | Tenant |
+| `mod_`, `scp_` | `core/foundation` (`axiomasoft/packman-modules`) | Dedicated(`control`) / Central / Tenant |
+| `rt_` | `core/runtime` | Tenant |
+| `trs_` | `core/trust` | Tenant |
+| `stp_` | `core/setup` | Tenant |
+| `sys_` | `core/system` / `core/foundation` / `core/outbox` | Dedicated(`control`) / Tenant |
+| `tnt_` (incl. `tnt_user_profiles`) | `core/tenancy` | Tenant |
+| `users`, `customers`, `sessions` | `core/identity` | Tenant |
+| `med_` | `core/dam` | Tenant |
+| `srch_` | `core/search` | Tenant |
+| `xfer_` | `core/import-export` | Tenant |
+| `intl_` | `core/intl` | Tenant |
+| `ext_` | `core/extensions` | Tenant |
+| `site_` (incl. `site_sites.app_id`) | `packages/site` | Tenant |
 | `cms_med_` | `packages/media` | Tenant |
 | `cms_`, `ct_` | `packages/content` | Tenant |
 | `pub_` | `packages/publication` | Tenant |
+| `seo_` (`seo_meta_revisions` CHECK excludes `content.document`) | `packages/seo` | Tenant |
 | `frm_` | `packages/forms` | Tenant |
-| `ext_` | `packages/extensions` | Tenant |
-| `mig_` | `packages/migrate` | Tenant |
-| `str_` | `products/store/core` | Tenant |
-| `cmz_` | `extra/vendors/commerz` | Tenant |
-| `cht_`, `chatom_` | `products/chat` / `extra/vendors/chatom` | Tenant |
+| `cht_` | `packages/chat` | Tenant |
+| `bnd_` | `packages/bundle` | Tenant |
+| `azg_` | `extra/vendors/azguard` | Central / Tenant |
+| `tenant_pg_` | `extra/vendors/tenant` | Central |
+| `v_` | `extra/vendors/vaulter` | Tenant |
+| `chatom_` | `extra/vendors/chatom` | Tenant |
 
 ### `SchemaGroupExecutor` Scope Ordering
-Migrations are never loaded via `loadMigrationsFrom()` and never executed in web requests. `CoreX\Schema\Execution\SchemaGroupExecutor` applies schema sets strictly in order:
+Migrations are never loaded via `loadMigrationsFrom()` and never executed in web requests. `FlexCMS\Schema\Execution\SchemaGroupExecutor` applies schema sets strictly in order:
 1. `Dedicated('control')`
 2. `Central`
 3. `Tenant`
 
-### Global 5-Level PostgreSQL 17 Lock Ordering (`READ COMMITTED`)
-To prevent deadlocks across concurrent releases, checkouts, and module operations, always acquire locks in strict ascending order:
+### Global Lock Ordering (`READ COMMITTED`)
+To prevent deadlocks across concurrent releases, module lifecycle operations, and outbox relays, always acquire locks in strict ascending order:
 1. Release / Module lifecycle locks (`pg_try_advisory_xact_lock`, `sys_lifecycle_locks`).
-2. Commerce sale-terms guard (`SaleTermsGuard`, advisory key `(1129142785, 1)`).
-3. Installation and site rows (`sys_installations` → `site_sites`).
-4. Domain entity groups ordered deterministically by primary key (`ORDER BY id`).
-5. External side effects (webhooks, CDN purge, signed outbox HTTP relay) **strictly after `COMMIT`**.
+2. Installation and site rows (`sys_installations` → `site_sites`).
+3. Domain entity groups ordered deterministically by primary key (`ORDER BY id`).
+4. External side effects (webhooks, CDN purge, signed outbox HTTP relay) **strictly after `COMMIT`**.
 
 ---
 
-## 2. Host, Identity & Authorization Invariants
+## 2. Host, Identity, Topology & Authorization Invariants
 
-- **Strict Host Resolution (`421 Misdirected Request`):** Unknown `Host` headers are rejected with `421` by `TrustHostsMiddleware` — never falling back to a "primary" site. `TrustProxiesConfig` restricts forwarded headers to explicitly configured proxies.
-- **Separated Guard & Cookie Isolation:** `StaffUser` (`staff` guard, `__Host-staff_sid`) and `Customer` (`customer` guard, `storefront_sid`) use separate Eloquent tables, providers, and cookies.
-- **Dual Enforcement on `/admin`:** `AdminPanelProvider` unconditionally enforces both `PackmanFilamentPlugin::enforce(true)` and `AzGuardPlugin::enforce(true)` with the `packman.panel` middleware alias. Forbidden symbols (`enforce(false)`, `isAdminBypass`, `overrideAccess`, `MatrixPanel`, `beforeGate() => true`) are rejected by `ZeroArchAllowlistTest`.
-- **Fail-Closed Everywhere:** Authorizers (`ContentAuthorizer`, `PublicationAuthorizer`, `Extensions\Access`, `MediaController`) must deny access when `AccessChecker` is unbound or when the actor lacks the required site-scoped permission.
-- **Cross-Site Record Isolation:** Site-scoped models implement `ProvidesAccessScope`, Filament Resources filter `getEloquentQuery()` by active `ExecutionContext` `site_id`, and `FlexGlobalSearchProvider` applies `site_id` filtering directly to the executed query.
+- **Strict `Host → App → Site → 421 Misdirected Request`:** Unknown `Host` headers or mismatched `app_id` bindings are rejected with `421` by `ResolveSite` and `TrustHostsMiddleware` — never falling back to a "primary" site. `TrustProxiesConfig` restricts forwarded headers to explicitly configured proxies.
+- **Separated Guard & Cookie Isolation:** `StaffUser` (`staff` guard, `__Host-staff_sid`) and `Customer` (`customer` guard, `__Host-customer_sid`) live in `core/identity` with separate Eloquent tables, providers, and cookies. `Customer` never implements `AzGuardSubject` or `FilamentUser`. SaaS extensions reside in `tnt_user_profiles` (`core/tenancy`, prerequisite: `flexcms/identity:tenant`).
+- **Location-Transparent `OperationBus` & `BusInTransactionGuard`:** Calling `OperationBus::dispatch()` while `transactionLevel() > 0` fails with HTTP `409` `bus_in_transaction` across **all** topologies (`classic`, `modular-box`, `distributed`) unless the operation is a read-only local query or annotated `#[AllowInTransaction]` (forbidden on `wire:*` routes in every profile).
+- **Portable PG 17+ `WireCommandStore`:** Uses a single PostgreSQL 17+ SQL contract with zero server-version branching, non-blocking `pg_try_advisory_xact_lock`, InitPlan RLS (`SET LOCAL ROLE` + `set_config(..., true)`), advisory-locked `purge()`, and strict RFC 8785 JCS canonicalization rejecting duplicate JSON keys (`400 duplicate_json_key`).
+- **Dual Enforcement on `/admin`:** `AdminPanelProvider` unconditionally enforces both `PackmanFilamentPlugin::enforce(true)` and `AzGuardPlugin::enforce(true)` with the `packman.panel` middleware alias. Forbidden bypass symbols (`enforce(false)`, `isAdminBypass`, `overrideAccess`, `MatrixPanel`) are rejected by `ZeroArchAllowlistTest`.
+- **Fail-Closed Everywhere:** Authorizers (`ContentAuthorizer`, `PublicationAuthorizer`, `SeoMetaTabSlot`, `Extensions\Access`, `MediaController`) deny access when `AccessChecker` is unbound or when the actor lacks the required scoped permission.
+- **Cross-Site Record Isolation:** Site-scoped models implement `ProvidesAccessScope`, Filament Resources filter `getEloquentQuery()` by active `ExecutionContext` scope, and `FlexGlobalSearchProvider` applies scope filtering directly to the executed query.
 - **MCP Dual-Identity Audit:** AI agent calls enforce `delegating_user ∩ agent_ceiling`, write dual-identity audit rows (`actor_kind = 'ai_agent'`, `agent_client_id`, `delegating_user_id`), and require human approval via `/admin/approvals/{batchId}` for high-impact actions.
 
 ---
 
-## 3. Media / DAM Security Invariants (`core/media` & `packages/media`)
+## 3. Media / DAM Security Invariants (`core/dam` & `packages/media`)
 
 1. **Three Delivery Tiers (`docs/deploy/nginx-media.conf`):**
    - `/media/p/{site}/{shortId}/v{ver}-{specHash}/{slug}-{w}w.{ext}` — public immutable derivative (`max-age=31536000, immutable`), served via Nginx `0%` PHP-FPM on cache hit or generated on miss.
@@ -68,47 +76,63 @@ To prevent deadlocks across concurrent releases, checkouts, and module operation
 
 ---
 
-## 4. Filament 5 & Livewire 4 UI Safety Rules
+## 4. Filament 5, Livewire 4 & `core/admin-kit` Safety Rules
 
 - Never wrap Livewire modals, slide-overs, or block inspectors in `@island` (enforced by `VisualEditorBladeGuardTest`).
-- Guard concurrent edits with atomic optimistic locking (`WHERE lock_version = ?` + increment, halting Filament save on conflict).
-- Media selection uses `MediaPickerField` (`slideOver`) with fail-closed `dehydrateStateUsing` asset verification.
+- Guard concurrent host and slot edits with atomic optimistic locking (`FormSlotHandler` + `WHERE version = ?` returning `409 version_conflict` identifying `host` or `slot:<id>` and rolling back the host write on slot conflict).
+- Publish module assets exclusively from the compiled manifest `bootstrap/cache/flex-admin-assets.php` via `renderHook(HEAD_END)` with CSP nonce and SRI integrity attributes.
+- Media selection uses `MediaPickerField` (`slideOver`) over `core/dam` with fail-closed `dehydrateStateUsing` asset verification.
 - Sanitize all white-label brand colors via `ThemeColorSanitizer::sanitize()` before rendering CSS custom properties.
 - Never expose inline-editable table columns (`TextInputColumn`, `ToggleColumn`) on `AzGuard`-protected tables without per-action authorization checks.
 - Wrap dashboard widgets in `SafeWidgetBoundary` so a single widget error cannot break `/admin`.
 
 ---
 
-## 5. Forbidden Antipatterns & Upstream Integration Traps
+## 5. Forbidden Antipatterns
 
-Enforced by `tests/Arch/*` and code review:
-1. No upward imports (`extra/vendors/*` → `core/*` → `packages/*` → `products/*` → `app/`).
+Enforced by `tests/Arch/*`:
+1. No upward imports (`extra/vendors/*` → `foundation`/`platform` → `cms` → `app/`).
 2. No cross-package `\Internal\` imports (`InternalEncapsulationArchTest`).
 3. No `loadMigrationsFrom()` or web-request DDL (`NoAutoMigrationsArchTest`).
 4. No `env()` calls outside `config/*.php` (`NoEnvOutsideConfigArchTest`).
 5. No Pest test syntax (`NoPestUsageArchTest`); PHPUnit 12 strictly.
 6. No direct edits inside `extra/vendors/*` (`VendorReadOnlyArchTest`).
-7. No auth bypasses (`ZeroArchAllowlistTest`).
+7. No auth bypasses, extra allowlists, or skipped tests in `tests/Arch/*` (`ZeroArchAllowlistTest`).
 8. No `class_exists()` hacks to cross domain boundaries — use explicit contracts/registries.
-9. Never rebind `ModuleLifecycle` bypassing `GuardedModuleLifecycle`, never use `AllowAllActivationGate`, and never model per-site declarative data packages as global `ExtensionPlugin`s (disabling a shared handler for one site must never disable the module globally).
-10. Keep `orders.cart_id` non-unique (supports split/multi-order groups) while `cmz_cart_placements.cart_id` remains unique (`mode = 'single'`).
+9. Never rebind `ModuleLifecycle` bypassing `GuardedModuleLifecycle`, never use `AllowAllActivationGate`, and never duplicate PSR-4 prefixes (`Psr4UniquenessArchTest`).
+10. Never store `content.document` rows in `seo_meta_revisions` (enforced by repository guard and PostgreSQL `CHECK` constraint).
 
 ---
 
-## 6. Standard RFC 9457 Problem Codes
+## 6. Standard RFC 9457 Problem Codes (`application/problem+json`)
 
-All API, Operations, and MCP errors serialize as `application/problem+json` with stable machine codes:
-- `validation_failed` (`422`), `missing_idempotency_key` (`400`), `idempotency_conflict` (`409`), `misdirected_host` (`421`)
-- `forbidden` (`403`), `ai_action_forbidden` (`403`), `not_found` (`404`), `asset_revoked` (`410`), `write_barrier_active` (`503`)
-- `stale_epoch_job` (`409`), `stale_epoch_response` (`409`), `blocked_missing_order` (`409`)
-
----
-
-## 7. Active Upstream Vendor Tracking (`extra/vendors/*`)
-
-| Vendor | Tracking Item | Host Fallback / Status |
+| Code | HTTP | Meaning |
 |---|---|---|
-| `packman` | Universal compile-time discovery facets, PG schema engine promotion, `AiContextContributor` SPI | Active host implementation in `core/core/src/Modules` & `core/schema` |
-| `azguard` | Configurable `azguard.schema.scope` (`central \| tenant`) on `AzGuardSchemaSets` / `AuditSchemaSets` | Active host fallback in `SchemaGroupExecutor` (separate scope runs) |
-| `vaulter` | Align `MediaModule` scan config key (`vaulter-media.scan.scanner` instead of `vaulter-drive.scan.scanner`) | Active explicit DI bridge in `core/media/src/MediaServiceProvider.php` |
-| `commerz` | `cmz_checkout_offers` composite FK, prune index, immutability trigger | **Synced & active** in `extra/vendors/commerz` |
+| `validation_failed` | `422` | Input DTO / JSON Schema validation failure |
+| `missing_idempotency_key` | `422` | Missing required `Idempotency-Key` (uniform for `local` and `wire`) |
+| `idempotency_scope_mismatch` | `409` | Idempotency key bound to a different actor/scope/operation |
+| `idempotency_payload_mismatch` | `409` | Idempotency key bound to a different JCS payload hash |
+| `command_in_progress` | `409` | Non-blocking `pg_try_advisory_xact_lock` not acquired |
+| `version_conflict` | `409` | Optimistic lock conflict (source: `host` or `slot:<id>`) |
+| `policy_epoch_drift` | `409` | Stale access/policy epoch during command execution |
+| `bus_in_transaction` | `409` | `OperationBus::dispatch()` called inside an open DB transaction without `#[AllowInTransaction]` |
+| `misdirected_host` | `421` | Unknown `Host` or mismatched `app_id` binding |
+| `forbidden` / `ai_action_forbidden` | `403` | `AzGuard` denial, `envLocked` write attempt, or blocked AI action |
+| `asset_revoked` | `410` | Revoked media asset (`med_tombstones` / `RestrictionJournal`) |
+| `write_barrier_active` | `503` | Write barrier active during upgrade or recovery |
+| `topology_route_unavailable` | `503` | Target `appSlug` route missing in `OperationBus` |
+
+---
+
+## 7. Active Upstream Base Vendors (`extra/vendors/*`, 6 total)
+
+All 6 vendors are read-only SHA-256-verified snapshots synced strictly from upstream repositories (`axiomasoft/*` Composer names preserved with zero aliasing):
+
+| Vendor | Kind | Status / Integration Note |
+|---|---|---|
+| `packman` | Composer | Universal module/schema/panel contracts; host compilation in `core/foundation/src/Modules` & `core/schema` |
+| `azguard` | Composer | RBAC, scopes & audit; separate `central`/`tenant` scope runs in `SchemaGroupExecutor` |
+| `tenant` | Composer | `IsolationMode` & PostgreSQL DB-per-account isolation (`distributed` profile only; forbidden in `modular-box` and `cms`/`agency`) |
+| `vaulter` | Composer | Encrypted media storage; explicit DI scanner bridge in `core/dam/src/MediaServiceProvider.php` |
+| `chatom` | Composer | Messaging/comments/forum engine consumed by built-in `packages/chat` (with offline console provider guard) |
+| `themeply` | npm (`@themeply/css`) | CSS reset & token baseline verified via SHA-256 provenance in `build-platform-dist.php` |

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Contracts;
+namespace Flex\Tenancy\Contracts;
 
-use CoreX\Tenancy\DomainTrust\Data\NormalizedHost;
-use CoreX\Tenancy\DomainTrust\Data\ObservedDomainProof;
+use Flex\Tenancy\DomainTrust\Data\NormalizedHost;
+use Flex\Tenancy\DomainTrust\Data\ObservedDomainProof;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

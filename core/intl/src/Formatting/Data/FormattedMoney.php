@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Formatting\Data;
+namespace Flex\Intl\Formatting\Data;
 
 use Packman\Attributes\Api;
 

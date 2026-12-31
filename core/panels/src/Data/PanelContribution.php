@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Panels\Data;
+namespace Flex\Panels\Data;
+
+use Flex\Sdk\Placements\AppPlacementDescriptor;
+use Flex\Sdk\Settings\SettingsDtoContract;
 
 final readonly class PanelContribution
 {
@@ -14,6 +17,12 @@ final readonly class PanelContribution
      * @param  list<SettingsContribution>  $settings
      * @param  list<SlotContribution>  $slots
      * @param  list<SavedViewPreset>  $savedViews
+     * @param  list<string>  $panels
+     * @param  list<NavGroupContribution>  $navGroups
+     * @param  list<NavItemContribution>  $navItems
+     * @param  list<class-string<SettingsDtoContract>>  $settingsDtoClasses
+     * @param  list<AdminAssetDescriptor>  $adminAssets
+     * @param  list<AppPlacementDescriptor>  $placements
      */
     public function __construct(
         public string $moduleId,
@@ -25,5 +34,16 @@ final readonly class PanelContribution
         public array $slots = [],
         public array $savedViews = [],
         public ?string $requiredFeature = null,
+        public array $panels = ['admin'],
+        public array $navGroups = [],
+        public array $navItems = [],
+        public array $settingsDtoClasses = [],
+        public array $adminAssets = [],
+        public array $placements = [],
     ) {}
+
+    public function appliesToPanel(string $panelId): bool
+    {
+        return in_array($panelId, $this->panels, true);
+    }
 }

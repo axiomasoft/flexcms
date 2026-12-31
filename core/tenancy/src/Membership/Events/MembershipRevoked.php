@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Membership\Events;
+namespace Flex\Tenancy\Membership\Events;
 
-use CoreX\Tenancy\Membership\Data\ActorRef;
-use CoreX\Tenancy\Membership\Enums\MembershipReason;
-use CoreX\Tenancy\Membership\Internal\Transport\CentralValue;
 use DateTimeImmutable;
+use Flex\Tenancy\Membership\Data\ActorRef;
+use Flex\Tenancy\Membership\Enums\MembershipReason;
+use Flex\Tenancy\Membership\Internal\Transport\CentralValue;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

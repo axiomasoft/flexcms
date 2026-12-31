@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace CoreX\ImportExport\Internal\Export;
+namespace Flex\ImportExport\Internal\Export;
 
-use CoreX\Data\Contracts\DataScopeAuthorizer;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\FieldSelection;
-use CoreX\Data\Data\RecordRef;
-use CoreX\Data\Enums\FieldUse;
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\ImportExport\Exceptions\ExportUnavailable;
-use CoreX\ImportExport\Internal\SessionIdentity;
-use CoreX\ImportExport\Internal\Value;
-use CoreX\Storage\Contracts\TenantStorage;
+use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\FieldSelection;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Data\Enums\FieldUse;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Storage\Contracts\TenantStorage;
+use Flex\ImportExport\Exceptions\ExportUnavailable;
+use Flex\ImportExport\Internal\SessionIdentity;
+use Flex\ImportExport\Internal\Value;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Internal;
 use Throwable;
@@ -41,7 +41,7 @@ final readonly class SealedExportParts
         if (! $this->storage->capabilities()->export) {
             throw new ExportUnavailable('Export storage is unavailable.');
         }
-        $job = $this->connection->table('corex_transfer_jobs')->where('id', $jobId)->where('mode', 'export')->first()
+        $job = $this->connection->table('xfer_jobs')->where('id', $jobId)->where('mode', 'export')->first()
             ?? throw new ExportUnavailable('Export job is unavailable.');
         SessionIdentity::assertScope(job: $job, scope: $scope);
 
@@ -50,7 +50,7 @@ final readonly class SealedExportParts
         }
         $this->authorize(scope: $scope, entity: 'import-export.transfer', id: $jobId, use: FieldUse::Read);
 
-        $manifest = $this->connection->table('corex_export_manifests')->where('job_id', $jobId)
+        $manifest = $this->connection->table('xfer_export_manifests')->where('job_id', $jobId)
             ->whereIn('state', $published ? ['published'] : ['sealed', 'published'])->first()
             ?? throw new ExportUnavailable('Export manifest is unavailable.');
 
@@ -71,7 +71,7 @@ final readonly class SealedExportParts
         $partsHash = Value::text(Value::field(row: $manifest, name: 'parts_hash'));
         $parts = [];
         $identity = [];
-        foreach ($this->connection->table('corex_export_parts')->where('manifest_id', $id)->orderBy('part_no')->get() as $part) {
+        foreach ($this->connection->table('xfer_export_parts')->where('manifest_id', $id)->orderBy('part_no')->get() as $part) {
             $number = Value::text(Value::field(row: $part, name: 'part_no'));
             $hash = Value::text(Value::field(row: $part, name: 'hash'));
             $length = Value::integer(Value::field(row: $part, name: 'byte_length'));

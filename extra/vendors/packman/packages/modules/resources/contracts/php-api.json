@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "packman/modules",
+    "package": "axiomasoft/packman-modules",
     "symbols": {
         "Packman\\Modules\\Contracts\\Compiler\\Extender": {
             "kind": "interface",

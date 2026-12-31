@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Provisioning\Contracts;
+namespace Flex\Tenancy\Provisioning\Contracts;
 
-use CoreX\Context\Data\AccountRef;
-use CoreX\Context\Data\ProvisionParams;
-use CoreX\Tenancy\Provisioning\Data\AccountArchive;
+use Flex\Foundation\Context\Data\AccountRef;
+use Flex\Foundation\Context\Data\ProvisionParams;
+use Flex\Tenancy\Provisioning\Data\AccountArchive;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

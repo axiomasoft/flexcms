@@ -4,27 +4,27 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Publication;
 
-use CoreX\Access\Contracts\AccessChecker;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Operations\Invocation\Data\OperationContext;
-use CoreX\Operations\Invocation\LocalOperationExecutor;
-use FlexCMS\Content\Documents\DocumentManager;
-use FlexCMS\Content\Documents\NodeKind;
-use FlexCMS\Content\Editing\DocumentDraftPatch;
-use FlexCMS\Content\Editing\RevisionRequest;
-use FlexCMS\Content\Editing\SaveDraft;
-use FlexCMS\Content\Editing\SealRevision;
-use FlexCMS\Media\Usage\PlacementRepository;
-use FlexCMS\Publication\Data\PageRequest;
-use FlexCMS\Publication\Data\RouteContribution;
-use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Http\V1\PageMapper;
-use FlexCMS\Publication\Http\V1\ReadPage;
-use FlexCMS\Publication\Internal\ReleaseRows;
-use FlexCMS\Publication\Queries\ResolvePage;
-use FlexCMS\Publication\Routes\CompileRoutes;
-use FlexCMS\Publication\Seo\RobotsGenerator;
-use FlexCMS\Publication\Seo\SitemapGenerator;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Content\Documents\DocumentManager;
+use Flex\Content\Documents\NodeKind;
+use Flex\Content\Editing\DocumentDraftPatch;
+use Flex\Content\Editing\RevisionRequest;
+use Flex\Content\Editing\SaveDraft;
+use Flex\Content\Editing\SealRevision;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Media\Usage\PlacementRepository;
+use Flex\Operations\Invocation\Data\OperationContext;
+use Flex\Operations\Invocation\LocalOperationExecutor;
+use Flex\Publication\Data\PageRequest;
+use Flex\Publication\Data\RouteContribution;
+use Flex\Publication\Exceptions\PublicationException;
+use Flex\Publication\Http\V1\PageMapper;
+use Flex\Publication\Http\V1\ReadPage;
+use Flex\Publication\Internal\ReleaseRows;
+use Flex\Publication\Queries\ResolvePage;
+use Flex\Publication\Routes\CompileRoutes;
+use Flex\Publication\Seo\RobotsGenerator;
+use Flex\Publication\Seo\SitemapGenerator;
 use Illuminate\Database\QueryException;
 
 /**
@@ -97,7 +97,8 @@ final class AuthoringAndReleaseJourneyTest extends PublicationTestCase
         self::assertTrue($placements->isPlacementActive($ctx->installationId, $ctx->scope->scopeId, $placementId, self::FILE_ID, 1));
         self::assertCount(1, $this->auditEntries);
         self::assertCount(1, $this->outboxEnvelopes);
-        self::assertSame('publication.released.v1', $this->outboxEnvelopes[0]->contract());
+        self::assertSame('publication.released', $this->outboxEnvelopes[0]->eventType);
+        self::assertSame(1, $this->outboxEnvelopes[0]->schemaVersion);
 
         // Step 5: Create d3 ("Обновление"), seal r2; verify readers still see r1 BEFORE PublishRelease
         $d3 = $saver->handle($ctx, new DocumentDraftPatch($docId, 'ru', 2, 'j02-d3', [

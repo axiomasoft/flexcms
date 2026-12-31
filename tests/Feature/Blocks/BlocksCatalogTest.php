@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Blocks;
 
-use FlexCMS\Blocks\BlocksModule;
-use FlexCMS\Render\CompileBlocks;
-use FlexCMS\Render\Data\BlockPackageSource;
-use FlexCMS\Render\Data\ReleaseInputs;
+use Flex\Blocks\BlocksModule;
+use Flex\Render\CompileBlocks;
+use Flex\Render\Data\BlockPackageSource;
+use Flex\Render\Data\ReleaseInputs;
 use PHPUnit\Framework\TestCase;
 
 final class BlocksCatalogTest extends TestCase
@@ -79,7 +79,7 @@ final class BlocksCatalogTest extends TestCase
             baseRelease: 'p06-blocks',
             profile: 'cms',
             sources: [
-                new BlockPackageSource($manifest, $root.'/packages/blocks', 'FlexCMS\\Blocks\\'),
+                new BlockPackageSource($manifest, $root.'/packages/blocks', 'Flex\\Blocks\\'),
             ],
             themes: [$themeDir],
             projects: [],

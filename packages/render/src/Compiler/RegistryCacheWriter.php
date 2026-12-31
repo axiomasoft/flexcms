@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Render\Compiler;
+namespace Flex\Render\Compiler;
 
 use DomainException;
 use FilesystemIterator;
-use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Render\Data\BlockSpec;
-use FlexCMS\Render\Data\CompatibilityEntry;
-use FlexCMS\Render\Data\ReleaseAssets;
-use FlexCMS\Render\Data\ReleaseInputs;
-use FlexCMS\Render\Internal\PathGuard;
-use FlexCMS\Render\RenderMode;
+use Flex\Render\Data\BlockRegistry;
+use Flex\Render\Data\BlockSpec;
+use Flex\Render\Data\CompatibilityEntry;
+use Flex\Render\Data\ReleaseAssets;
+use Flex\Render\Data\ReleaseInputs;
+use Flex\Render\Internal\PathGuard;
+use Flex\Render\RenderMode;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\View\Compilers\BladeCompiler;
 use PhpToken;

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\ImportExport\Data;
+namespace Flex\ImportExport\Data;
 
-use CoreX\Data\Data\RecordRef;
+use Flex\Foundation\Data\Data\RecordRef;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

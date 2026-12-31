@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Inbox\Contracts;
+namespace Flex\Notifications\Inbox\Contracts;
 
-use CoreX\Notifications\Inbox\Data\CancelResult;
-use CoreX\Notifications\Inbox\Data\InboxPage;
-use CoreX\Notifications\Inbox\Data\InboxQuery;
-use CoreX\Notifications\Inbox\Data\NotificationContext;
-use CoreX\Notifications\Inbox\Data\NotificationInput;
-use CoreX\Notifications\Inbox\Data\NotificationRef;
-use CoreX\Notifications\Inbox\Data\UnreadCount;
+use Flex\Notifications\Inbox\Data\CancelResult;
+use Flex\Notifications\Inbox\Data\InboxPage;
+use Flex\Notifications\Inbox\Data\InboxQuery;
+use Flex\Notifications\Inbox\Data\NotificationContext;
+use Flex\Notifications\Inbox\Data\NotificationInput;
+use Flex\Notifications\Inbox\Data\NotificationRef;
+use Flex\Notifications\Inbox\Data\UnreadCount;
 use Packman\Attributes\Api;
 
 #[Api(since: '1.0')]

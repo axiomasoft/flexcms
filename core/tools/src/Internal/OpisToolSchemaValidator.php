@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tools\Internal;
+namespace Flex\Tools\Internal;
 
-use CoreX\Operations\Validation\Data\JsonObject;
-use CoreX\Operations\Validation\Data\JsonValue;
-use CoreX\Operations\Validation\Data\SchemaHandle;
-use CoreX\Operations\Validation\Data\SchemaValidation;
-use CoreX\Operations\Validation\Laravel\JsonCanonical;
-use CoreX\Operations\Validation\Laravel\SchemaBudget;
-use CoreX\Operations\Validation\Laravel\SchemaProfile;
+use Flex\Operations\Validation\Data\JsonObject;
+use Flex\Operations\Validation\Data\JsonValue;
+use Flex\Operations\Validation\Data\SchemaHandle;
+use Flex\Operations\Validation\Data\SchemaValidation;
+use Flex\Operations\Validation\Laravel\JsonCanonical;
+use Flex\Operations\Validation\Laravel\SchemaBudget;
+use Flex\Operations\Validation\Laravel\SchemaProfile;
 use InvalidArgumentException;
 use Opis\JsonSchema\Errors\ValidationError;
 use Opis\JsonSchema\Validator;

@@ -53,7 +53,7 @@ final readonly class RegistryCompiler implements ModuleCompilation
         FieldCastRegistry $casts = new FieldCastMap,
         iterable $sections = [],
         private ?string $installedJsonPath = null,
-        private string $compilerPackage = 'packman/modules',
+        private string $compilerPackage = 'axiomasoft/packman-modules',
     ) {
         $collected = [];
         foreach ($sections as $section) {

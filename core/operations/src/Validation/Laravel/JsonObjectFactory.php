@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Validation\Laravel;
+namespace Flex\Operations\Validation\Laravel;
 
-use CoreX\Operations\Validation\Data\JsonObject;
+use Flex\Operations\Validation\Data\JsonObject;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Values\Data;
+namespace Flex\CustomFields\Values\Data;
 
-use CoreX\CustomFields\Schemas\Data\SchemaRevision;
-use CoreX\CustomFields\Types\Data\FieldJson;
-use CoreX\CustomFields\Types\Data\FieldList;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\RecordRef;
-use CoreX\Data\Data\WriteToken;
+use Flex\CustomFields\Schemas\Data\SchemaRevision;
+use Flex\CustomFields\Types\Data\FieldJson;
+use Flex\CustomFields\Types\Data\FieldList;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\RecordRef;
+use Flex\Foundation\Data\Data\WriteToken;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

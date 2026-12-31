@@ -2,32 +2,32 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Internal;
+namespace Flex\Webhooks\Internal;
 
 use Closure;
-use CoreX\Context\Contracts\ProviderEffectLedger;
-use CoreX\Context\Contracts\ProviderEffectRecovery;
-use CoreX\Context\Contracts\ScopeAdmission;
-use CoreX\Context\Contracts\StoredWorkRunner;
-use CoreX\Context\Data\AttemptEvidence;
-use CoreX\Context\Data\ProviderAttempt;
-use CoreX\Context\Data\ProviderObservation;
-use CoreX\Context\Data\TenantContext;
-use CoreX\Context\Enums\ProviderObservationKind;
-use CoreX\Context\Exceptions\ScopeContextMismatch;
-use CoreX\Context\Exceptions\ScopeStale;
-use CoreX\Data\Contracts\DataScopeCodec;
-use CoreX\Data\Data\DataScope;
-use CoreX\Foundation\Laravel\ReferenceWrites;
-use CoreX\Operations\Errors\Enums\OperationsErrorCode;
-use CoreX\Operations\Errors\Exceptions\ApiError;
-use CoreX\Webhooks\Contracts\WebhookEgressPolicy;
-use CoreX\Webhooks\Contracts\WebhookHttpTransport;
-use CoreX\Webhooks\Contracts\WebhookSigner;
-use CoreX\Webhooks\Data\WebhookDelivery;
-use CoreX\Webhooks\Data\WebhookDestination;
-use CoreX\Webhooks\Data\WebhookHttpResult;
-use CoreX\Webhooks\Enums\WebhookFailureReason;
+use Flex\Foundation\Context\Contracts\ProviderEffectLedger;
+use Flex\Foundation\Context\Contracts\ProviderEffectRecovery;
+use Flex\Foundation\Context\Contracts\ScopeAdmission;
+use Flex\Foundation\Context\Contracts\StoredWorkRunner;
+use Flex\Foundation\Context\Data\AttemptEvidence;
+use Flex\Foundation\Context\Data\ProviderAttempt;
+use Flex\Foundation\Context\Data\ProviderObservation;
+use Flex\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Context\Enums\ProviderObservationKind;
+use Flex\Foundation\Context\Exceptions\ScopeContextMismatch;
+use Flex\Foundation\Context\Exceptions\ScopeStale;
+use Flex\Foundation\Data\Contracts\DataScopeCodec;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Operations\Errors\Enums\OperationsErrorCode;
+use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Webhooks\Contracts\WebhookEgressPolicy;
+use Flex\Webhooks\Contracts\WebhookHttpTransport;
+use Flex\Webhooks\Contracts\WebhookSigner;
+use Flex\Webhooks\Data\WebhookDelivery;
+use Flex\Webhooks\Data\WebhookDestination;
+use Flex\Webhooks\Data\WebhookHttpResult;
+use Flex\Webhooks\Enums\WebhookFailureReason;
 use Illuminate\Container\Container;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;
@@ -189,7 +189,7 @@ final readonly class WebhookDeliveryWorker
         $ticket = ReferenceWrites::reserveEffect(scope: $scope, attempt: new ProviderAttempt(
             effect: $effect, ownerRef: $delivery->id, claimToken: $delivery->claimToken, attempt: $delivery->attempt,
             deadline: $delivery->leaseUntil, digest: WebhookWork::deliveryDigest($delivery),
-        ), producer: 'corex/webhooks', ledger: $ledger);
+        ), producer: 'flexcms/webhooks', ledger: $ledger);
 
         if (! $this->store->startSending(scope: $scope, delivery: $delivery, ticket: $ticket->id)) {
             $ledger->observe($ticket, new ProviderObservation(kind: ProviderObservationKind::Absent, reference: 'owner-send-not-started', observer: WebhookWork::Owner));

@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "packman/schema",
+    "package": "axiomasoft/packman-schema",
     "symbols": {
         "Packman\\Schema\\Contracts\\Compiler\\RetiresSteps": {
             "kind": "interface",

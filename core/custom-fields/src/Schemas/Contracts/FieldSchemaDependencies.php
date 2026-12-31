@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Schemas\Contracts;
+namespace Flex\CustomFields\Schemas\Contracts;
 
-use CoreX\CustomFields\Schemas\Data\FieldId;
-use CoreX\CustomFields\Schemas\Data\SchemaRevision;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\EntityHandle;
+use Flex\CustomFields\Schemas\Data\FieldId;
+use Flex\CustomFields\Schemas\Data\SchemaRevision;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

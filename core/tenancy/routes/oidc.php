@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use CoreX\Tenancy\Authentication\Internal\Http\Controllers\LogoutController;
-use CoreX\Tenancy\Authentication\Internal\Http\Controllers\OidcLoginController;
+use Flex\Tenancy\Authentication\Internal\Http\Controllers\LogoutController;
+use Flex\Tenancy\Authentication\Internal\Http\Controllers\OidcLoginController;
 use Illuminate\Support\Facades\Route;
 
 // The provider loads these routes when corex-tenancy.oidc.enabled is true.

@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Identity\Internal\Membership;
+namespace Flex\Tenancy\Identity\Internal\Membership;
 
-use CoreX\Context\Contracts\TenancyManager;
-use CoreX\Context\Data\AccountRef;
-use CoreX\Tenancy\Identity\Internal\DatabaseValue;
-use CoreX\Tenancy\Identity\Internal\Models\User;
 use DateTimeImmutable;
 use DomainException;
+use Flex\Foundation\Context\Contracts\TenancyManager;
+use Flex\Foundation\Context\Data\AccountRef;
+use Flex\Tenancy\Identity\Internal\DatabaseValue;
+use Flex\Tenancy\Identity\Internal\Models\User;
 use Illuminate\Database\ConnectionResolverInterface;
 use Packman\Attributes\Internal;
 use Throwable;

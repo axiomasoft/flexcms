@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Internal;
+namespace Flex\Publication\Internal;
 
-use FlexCMS\Publication\Contracts\PageCache;
+use Flex\Publication\Contracts\PageCache;
 
 final class InMemoryPageCache implements PageCache
 {

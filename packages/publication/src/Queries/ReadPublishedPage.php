@@ -2,29 +2,29 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Queries;
+namespace Flex\Publication\Queries;
 
 use Closure;
-use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Content\Editing\ResolveField;
-use FlexCMS\Publication\BlockSnapshotRegistry;
-use FlexCMS\Publication\Contracts\ExtensionGate;
-use FlexCMS\Publication\Contracts\FieldPolicy;
-use FlexCMS\Publication\Contracts\PageCache;
-use FlexCMS\Publication\Contracts\PublicBlockPresenter;
-use FlexCMS\Publication\Contracts\ReleaseRepository;
-use FlexCMS\Publication\Data\PageRequest;
-use FlexCMS\Publication\Data\PageView;
-use FlexCMS\Publication\Enums\CacheEnvelope;
-use FlexCMS\Publication\Internal\CanonicalJson;
-use FlexCMS\Publication\Internal\PublicationAuthorizer;
-use FlexCMS\Publication\Internal\ReleaseStore;
-use FlexCMS\Publication\Internal\ScopeContext;
-use FlexCMS\Publication\Seo\SeoGraphBuilder;
-use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Render\Data\PagePresentation;
-use FlexCMS\Render\RenderMode;
-use FlexCMS\Render\RenderPage;
+use Flex\Content\Contracts\DocumentRepository;
+use Flex\Content\Editing\ResolveField;
+use Flex\Publication\BlockSnapshotRegistry;
+use Flex\Publication\Contracts\ExtensionGate;
+use Flex\Publication\Contracts\FieldPolicy;
+use Flex\Publication\Contracts\PageCache;
+use Flex\Publication\Contracts\PublicBlockPresenter;
+use Flex\Publication\Contracts\ReleaseRepository;
+use Flex\Publication\Data\PageRequest;
+use Flex\Publication\Data\PageView;
+use Flex\Publication\Enums\CacheEnvelope;
+use Flex\Publication\Internal\CanonicalJson;
+use Flex\Publication\Internal\PublicationAuthorizer;
+use Flex\Publication\Internal\ReleaseStore;
+use Flex\Publication\Internal\ScopeContext;
+use Flex\Publication\Seo\SeoGraphBuilder;
+use Flex\Render\Data\BlockRegistry;
+use Flex\Render\Data\PagePresentation;
+use Flex\Render\RenderMode;
+use Flex\Render\RenderPage;
 use Symfony\Component\HttpFoundation\Response;
 
 /**

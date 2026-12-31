@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Content\Editing;
+namespace Flex\Content\Editing;
 
-use CoreX\Context\ExecutionContext;
-use FlexCMS\Content\Contracts\SaveTransportHook;
+use Flex\Content\Contracts\SaveTransportHook;
+use Flex\Foundation\Context\ExecutionContext;
 
 final class NoopSaveTransportHook implements SaveTransportHook
 {

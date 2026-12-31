@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Access;
 
-use CoreX\Access\Access\Internal\CoreXAccessContextMapper;
-use CoreX\Access\Data\AccessDecision;
-use CoreX\Access\Enums\PrincipalKind;
-use CoreX\Access\GuestPrincipal;
-use CoreX\Access\Principal;
-use CoreX\Access\Sources\ModuleManifestPermissionSource;
-use CoreX\Context\ContextStateHolder;
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
-use CoreX\Modules\Contracts\WithPermissions;
+use Flex\Access\Access\Internal\CoreXAccessContextMapper;
+use Flex\Access\Data\AccessDecision;
+use Flex\Access\Enums\PrincipalKind;
+use Flex\Access\GuestPrincipal;
+use Flex\Access\Principal;
+use Flex\Access\Sources\ModuleManifestPermissionSource;
+use Flex\Foundation\Context\ContextStateHolder;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Foundation\Modules\Contracts\WithPermissions;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use Tenant\Enums\IsolationMode;
@@ -53,6 +53,7 @@ final class CoreAccessShrinkAndAzGuardTest extends TestCase
             locale: 'ru',
             channel: 'web',
             restoreEpoch: str_repeat('0', 63).'1',
+            appId: '01950000-0000-7000-8000-000000000002',
         ));
 
         $mapper = new CoreXAccessContextMapper(contextHolder: $holder);

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Examples\PickupDemo\Publication;
 
-use FlexCMS\Publication\Contracts\BlockApiProjector;
-use FlexCMS\Publication\Exceptions\PublicationException;
+use Flex\Publication\Contracts\BlockApiProjector;
+use Flex\Publication\Exceptions\PublicationException;
 
 final class PickupPointsApiProjector implements BlockApiProjector
 {

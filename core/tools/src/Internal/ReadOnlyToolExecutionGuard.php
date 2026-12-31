@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tools\Internal;
+namespace Flex\Tools\Internal;
 
 use Closure;
-use CoreX\Invocation\Contracts\RequestContext;
-use CoreX\Tools\Contracts\ToolExecutionGuard;
-use CoreX\Tools\Data\ToolCall;
-use CoreX\Tools\Data\ToolDescriptor;
-use CoreX\Tools\Data\ToolOutcome;
-use CoreX\Tools\Data\ToolResult;
-use CoreX\Tools\Errors\Enums\ToolsErrorCode;
+use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Tools\Contracts\ToolExecutionGuard;
+use Flex\Tools\Data\ToolCall;
+use Flex\Tools\Data\ToolDescriptor;
+use Flex\Tools\Data\ToolOutcome;
+use Flex\Tools\Data\ToolResult;
+use Flex\Tools\Errors\Enums\ToolsErrorCode;
 use Override;
 use Packman\Attributes\Internal;
 

@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Release;
+namespace Flex\Release;
 
-use FlexCMS\Release\Support\ProfileBootPlan;
-use FlexCMS\Trust\Verify\CanonicalJson;
-use FlexCMS\Trust\Verify\Data\ReleaseExpectation;
-use FlexCMS\Trust\Verify\Data\VerificationPurpose;
-use FlexCMS\Trust\Verify\EnvelopeVerifier;
-use FlexCMS\Trust\Verify\ReleaseVerifier;
+use Flex\Release\Support\ProfileBootPlan;
+use Flex\Trust\Verify\CanonicalJson;
+use Flex\Trust\Verify\Data\ReleaseExpectation;
+use Flex\Trust\Verify\Data\VerificationPurpose;
+use Flex\Trust\Verify\EnvelopeVerifier;
+use Flex\Trust\Verify\ReleaseVerifier;
 use Tests\Support\Publisher\PublisherKeyring;
 use ZipArchive;
 

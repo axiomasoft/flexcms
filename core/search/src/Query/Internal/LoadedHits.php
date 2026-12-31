@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Query\Internal;
+namespace Flex\Search\Query\Internal;
 
-use CoreX\Search\Query\Data\Candidate;
-use CoreX\Search\Query\Data\SearchHit;
+use Flex\Search\Query\Data\Candidate;
+use Flex\Search\Query\Data\SearchHit;
 use Packman\Attributes\Internal;
 
 #[Internal]

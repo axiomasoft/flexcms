@@ -2,27 +2,27 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Laravel;
+namespace Flex\Webhooks\Laravel;
 
-use CoreX\Context\Contracts\DataScopeFactory;
-use CoreX\Context\Contracts\WorkScopeRunner;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Invocation\Contracts\OperationHandler;
-use CoreX\Invocation\Contracts\RequestContext;
-use CoreX\Operations\Authorization\Contracts\OperationResourceAuthorizer;
-use CoreX\Operations\Errors\Enums\OperationsErrorCode;
-use CoreX\Operations\Errors\Exceptions\ApiError;
-use CoreX\Operations\Idempotency\Data\StoredOperationOutcome;
-use CoreX\Operations\Invocation\Contracts\ClientRequestContext;
-use CoreX\Operations\Invocation\Data\OperationInvocation;
-use CoreX\Webhooks\Contracts\WebhookSubscriptionStore;
-use CoreX\Webhooks\Data\WebhookSubscription;
-use CoreX\Webhooks\Data\WebhookTopic;
-use CoreX\Webhooks\Internal\WebhookManagement;
-use CoreX\Webhooks\Internal\WebhookReplay;
-use CoreX\Webhooks\Internal\WebhookTopicCatalogue;
 use DateTimeImmutable;
+use Flex\Foundation\Context\Contracts\DataScopeFactory;
+use Flex\Foundation\Context\Contracts\WorkScopeRunner;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Invocation\Contracts\OperationHandler;
+use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Operations\Authorization\Contracts\OperationResourceAuthorizer;
+use Flex\Operations\Errors\Enums\OperationsErrorCode;
+use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Operations\Idempotency\Data\StoredOperationOutcome;
+use Flex\Operations\Invocation\Contracts\ClientRequestContext;
+use Flex\Operations\Invocation\Data\OperationInvocation;
+use Flex\Webhooks\Contracts\WebhookSubscriptionStore;
+use Flex\Webhooks\Data\WebhookSubscription;
+use Flex\Webhooks\Data\WebhookTopic;
+use Flex\Webhooks\Internal\WebhookManagement;
+use Flex\Webhooks\Internal\WebhookReplay;
+use Flex\Webhooks\Internal\WebhookTopicCatalogue;
 use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Support\Str;
 use InvalidArgumentException;

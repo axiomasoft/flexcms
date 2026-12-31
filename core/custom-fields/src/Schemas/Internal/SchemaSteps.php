@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Schemas\Internal;
+namespace Flex\CustomFields\Schemas\Internal;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\CustomFields\Schemas\Contracts\SchemaFacts;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\EntityHandle;
-use CoreX\Foundation\Laravel\ReferenceWrites;
+use Flex\CustomFields\Schemas\Contracts\SchemaFacts;
+use Flex\Foundation\Context\Contracts\CurrentWorkScope;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
+use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 use Packman\Attributes\Internal;
@@ -31,7 +31,7 @@ final readonly class SchemaSteps
         if ($claim->cancel_requested !== true) {
             // runStored retains this claim ticket through the dedicated CIC
             // dispatch and acknowledgment, beyond this local transaction.
-            $db->transaction(fn () => ReferenceWrites::enlist(connection: $db, scope: $scope, producer: 'corex/custom-fields',
+            $db->transaction(fn () => ReferenceWrites::enlist(connection: $db, scope: $scope, producer: 'flexcms/custom-fields',
                 kind: 'schema-step', witness: ['entity' => $entity->value, 'operation' => SchemaValue::text($claim->id)]));
         }
         $plan = SchemaRows::decode($claim->plan);

@@ -8,14 +8,6 @@ use AzGuard\AzGuardServiceProvider;
 use AzGuard\Filament\AzGuardFilamentServiceProvider;
 use AzGuard\Scopes\ScopesServiceProvider;
 use BladeUI\Icons\BladeIconsServiceProvider;
-use CoreX\Access\AccessServiceProvider;
-use CoreX\CoreServiceProvider;
-use CoreX\Media\MediaServiceProvider as CoreMediaServiceProvider;
-use CoreX\Modules\ModulesServiceProvider;
-use CoreX\Operations\OperationsServiceProvider;
-use CoreX\Panels\PanelsServiceProvider;
-use CoreX\Schema\SchemaServiceProvider;
-use CoreX\Tools\ToolsServiceProvider;
 use Filament\Actions\ActionsServiceProvider;
 use Filament\FilamentServiceProvider;
 use Filament\Forms\FormsServiceProvider;
@@ -24,19 +16,29 @@ use Filament\Schemas\SchemasServiceProvider;
 use Filament\Support\SupportServiceProvider;
 use Filament\Tables\TablesServiceProvider;
 use Filament\Widgets\WidgetsServiceProvider;
-use FlexCMS\Blocks\BlocksServiceProvider;
-use FlexCMS\Content\ContentServiceProvider;
-use FlexCMS\Extensions\ExtensionsServiceProvider;
-use FlexCMS\Forms\FormsServiceProvider as CmsFormsServiceProvider;
-use FlexCMS\Media\MediaServiceProvider as CmsMediaServiceProvider;
-use FlexCMS\Migrate\MigrateServiceProvider;
-use FlexCMS\Publication\PublicationServiceProvider;
-use FlexCMS\Render\RenderServiceProvider;
-use FlexCMS\Setup\SetupServiceProvider;
-use FlexCMS\Site\AzGuard\AdminAzGuardPanelProvider;
-use FlexCMS\Site\SiteServiceProvider;
-use FlexCMS\System\SystemServiceProvider;
-use FlexCMS\Trust\TrustServiceProvider;
+use Flex\Access\AccessServiceProvider;
+use Flex\Blocks\BlocksServiceProvider;
+use Flex\Chat\ChatServiceProvider;
+use Flex\Content\ContentServiceProvider;
+use Flex\Dam\MediaServiceProvider as CoreMediaServiceProvider;
+use Flex\Extensions\ExtensionsServiceProvider;
+use Flex\Forms\FormsServiceProvider as CmsFormsServiceProvider;
+use Flex\Foundation\CoreServiceProvider;
+use Flex\Foundation\Modules\ModulesServiceProvider;
+use Flex\Identity\AzGuard\AdminAzGuardPanelProvider;
+use Flex\Identity\IdentityServiceProvider;
+use Flex\Media\MediaServiceProvider as CmsMediaServiceProvider;
+use Flex\Operations\OperationsServiceProvider;
+use Flex\Panels\PanelsServiceProvider;
+use Flex\Publication\PublicationServiceProvider;
+use Flex\Render\RenderServiceProvider;
+use Flex\Runtime\RuntimeServiceProvider;
+use Flex\Schema\SchemaServiceProvider;
+use Flex\Setup\SetupServiceProvider;
+use Flex\Site\SiteServiceProvider;
+use Flex\System\SystemServiceProvider;
+use Flex\Tools\ToolsServiceProvider;
+use Flex\Trust\TrustServiceProvider;
 use Illuminate\Support\ServiceProvider;
 use Livewire\LivewireServiceProvider;
 use Packman\Filament\PackmanFilamentServiceProvider;
@@ -60,6 +62,7 @@ $candidates = [
     SchemaServiceProvider::class,
     AccessServiceProvider::class,
     OperationsServiceProvider::class,
+    RuntimeServiceProvider::class,
     ToolsServiceProvider::class,
     VaulterServiceProvider::class,
     VaulterMediaServiceProvider::class,
@@ -70,6 +73,7 @@ $candidates = [
     AuditServiceProvider::class,
     ScopesServiceProvider::class,
     AzGuardFilamentServiceProvider::class,
+    IdentityServiceProvider::class,
     SiteServiceProvider::class,
     AdminAzGuardPanelProvider::class,
     AdminPanelProvider::class,
@@ -83,7 +87,7 @@ $candidates = [
     PublicationServiceProvider::class,
     CmsFormsServiceProvider::class,
     ExtensionsServiceProvider::class,
-    MigrateServiceProvider::class,
+    ChatServiceProvider::class,
 ];
 
 return array_values(array_filter(

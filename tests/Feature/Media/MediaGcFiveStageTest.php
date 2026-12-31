@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Media;
 
-use CoreX\Media\Data\AssetUpload;
-use CoreX\Media\Gc\CompositeDeletionBlocker;
-use CoreX\Media\Gc\FiveStageGarbageCollector;
-use FlexCMS\Media\Usage\CmsPlacementUsageProvider;
-use FlexCMS\Media\Usage\PlacementRepository;
+use Flex\Dam\Data\AssetUpload;
+use Flex\Dam\Gc\CompositeDeletionBlocker;
+use Flex\Dam\Gc\FiveStageGarbageCollector;
+use Flex\Media\Usage\CmsPlacementUsageProvider;
+use Flex\Media\Usage\PlacementRepository;
 use Psr\Clock\ClockInterface;
 use Vaulter\Database\VaulterDatabase;
 use Vaulter\Media\Cas\BlobGarbageCollector;

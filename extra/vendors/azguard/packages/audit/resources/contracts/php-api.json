@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "azguard/audit",
+    "package": "axiomasoft/azguard-audit",
     "symbols": {
         "AzGuard\\Audit\\AuditOptions": {
             "kind": "class",

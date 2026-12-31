@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Access\Access\Internal;
+namespace Flex\Access\Access\Internal;
 
 use AzGuard\AzGuard;
 use AzGuard\Contracts\Scopes\ProvidesAccessScope;
@@ -10,16 +10,16 @@ use AzGuard\Exceptions\Authorization\VisibilityNotSupportedException;
 use AzGuard\Kernel\Decision\AccessRequest;
 use AzGuard\Kernel\Identity\AccessScope;
 use AzGuard\Kernel\Identity\PermissionKey;
-use CoreX\Access\Contracts\AccessChecker;
-use CoreX\Access\Data\AccessDecision;
-use CoreX\Access\Data\RecordContext;
-use CoreX\Access\Enums\PrincipalKind;
-use CoreX\Access\Exceptions\ExactVisibilityUnavailable;
-use CoreX\Access\GuestPrincipal;
-use CoreX\Access\Laravel\AuthOptions;
-use CoreX\Access\Laravel\ScopeResolver;
-use CoreX\Access\Principal as AccessPrincipal;
-use CoreX\Context\Contracts\Principal;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Access\Data\AccessDecision;
+use Flex\Access\Data\RecordContext;
+use Flex\Access\Enums\PrincipalKind;
+use Flex\Access\Exceptions\ExactVisibilityUnavailable;
+use Flex\Access\GuestPrincipal;
+use Flex\Access\Laravel\AuthOptions;
+use Flex\Access\Laravel\ScopeResolver;
+use Flex\Access\Principal as AccessPrincipal;
+use Flex\Foundation\Context\Contracts\Principal;
 use Illuminate\Database\Eloquent\Builder;
 use NoDiscard;
 use Packman\Attributes\Internal;

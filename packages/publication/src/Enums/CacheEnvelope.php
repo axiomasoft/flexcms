@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Enums;
+namespace Flex\Publication\Enums;
 
 /**
  * Three-tier HTTP response caching classification for published pages:

@@ -4,36 +4,37 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Access;
 
-use CoreX\Access\Contracts\AccessChecker;
-use CoreX\Access\GuestPrincipal;
-use CoreX\Access\Principal as AccessPrincipal;
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
-use CoreX\Media\Contracts\AssetManager;
-use CoreX\Messaging\Contracts\Outbox;
-use CoreX\Messaging\Data\MessageEnvelope;
-use CoreX\Operations\Invocation\Data\OperationContext;
-use CoreX\Search\Data\ScopedSearchDocument;
-use CoreX\Webhooks\Contracts\WebhookHttpTransport;
-use CoreX\Webhooks\Contracts\WebhookSigner;
-use CoreX\Webhooks\Data\WebhookSignedHeaders;
-use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Extensions\Access as ExtensionsAccess;
-use FlexCMS\Extensions\Exceptions\ExtensionException;
-use FlexCMS\Forms\Exceptions\FormException;
-use FlexCMS\Forms\FormsRepository;
-use FlexCMS\Forms\Operations\SubmitFormOperation;
-use FlexCMS\Media\Delivery\MediaController;
-use FlexCMS\Media\Delivery\MediaSiteContextResolver;
-use FlexCMS\Publication\Contracts\ReleaseRepository;
-use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Redirects\RedirectManager;
-use FlexCMS\Publication\Redirects\RedirectRepository;
-use FlexCMS\Publication\Search\PublishedPageSearchProjector;
-use FlexCMS\Publication\Search\PublishedPageSearchService;
-use FlexCMS\Site\Http\ResolveSite;
-use FlexCMS\Site\Http\TrustHostsMiddleware;
-use FlexCMS\Site\Models\StaffUser;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Access\GuestPrincipal;
+use Flex\Access\Principal as AccessPrincipal;
+use Flex\Content\Contracts\DocumentRepository;
+use Flex\Dam\Contracts\AssetManager;
+use Flex\Extensions\Access as ExtensionsAccess;
+use Flex\Extensions\Exceptions\ExtensionException;
+use Flex\Forms\Exceptions\FormException;
+use Flex\Forms\FormsRepository;
+use Flex\Forms\Operations\SubmitFormOperation;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
+use Flex\Identity\Models\StaffUser;
+use Flex\Kernel\Events\EventEnvelope;
+use Flex\Media\Delivery\MediaController;
+use Flex\Media\Delivery\MediaSiteContextResolver;
+use Flex\Operations\Invocation\Data\OperationContext;
+use Flex\Outbox\Contracts\EventPublisherInterface;
+use Flex\Outbox\Contracts\OutboxPublishReceipt;
+use Flex\Publication\Contracts\ReleaseRepository;
+use Flex\Publication\Exceptions\PublicationException;
+use Flex\Publication\Redirects\RedirectManager;
+use Flex\Publication\Redirects\RedirectRepository;
+use Flex\Publication\Search\PublishedPageSearchProjector;
+use Flex\Publication\Search\PublishedPageSearchService;
+use Flex\Search\Data\ScopedSearchDocument;
+use Flex\Site\Http\ResolveSite;
+use Flex\Site\Http\TrustHostsMiddleware;
+use Flex\Webhooks\Contracts\WebhookHttpTransport;
+use Flex\Webhooks\Contracts\WebhookSigner;
+use Flex\Webhooks\Data\WebhookSignedHeaders;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
@@ -282,14 +283,16 @@ final class SecurityHardeningRegressionTest extends TestCase
         );
 
         $queued = [];
-        $outbox = new class($queued) implements Outbox
+        $outbox = new class($queued) implements EventPublisherInterface
         {
-            /** @param list<MessageEnvelope> $queued */
+            /** @param list<EventEnvelope> $queued */
             public function __construct(private array &$queued) {}
 
-            public function append(ConnectionInterface $connection, MessageEnvelope $message): void
+            public function publish(ConnectionInterface $db, EventEnvelope $envelope, array $consumers = []): OutboxPublishReceipt
             {
-                $this->queued[] = $message;
+                $this->queued[] = $envelope;
+
+                return new OutboxPublishReceipt($envelope->eventId, $envelope->occurredAt->format(DATE_ATOM), 0, false, $consumers);
             }
         };
 
@@ -300,7 +303,7 @@ final class SecurityHardeningRegressionTest extends TestCase
             signatures: ['v1,'.base64_encode(hash_hmac('sha256', 'payload', 'secret', true))],
         ));
 
-        $op = new SubmitFormOperation(forms: $repo, webhookSigner: $signer, outbox: $outbox);
+        $op = new SubmitFormOperation(forms: $repo, webhookSigner: $signer, eventPublisher: $outbox);
         $opCtx = OperationContext::full(
             principal: GuestPrincipal::instance(),
             scope: $ctx->scope,
@@ -331,7 +334,7 @@ final class SecurityHardeningRegressionTest extends TestCase
 
         self::assertFalse($result->replayed);
         self::assertCount(1, $queued);
-        self::assertSame('forms.webhook.dispatch', $queued[0]->name);
+        self::assertSame('forms.webhook.dispatch', $queued[0]->eventType);
 
         // SSRF check: private/loopback webhook destination rejected on direct transport path
         $repo->createForm(
@@ -433,6 +436,7 @@ final class SecurityHardeningRegressionTest extends TestCase
             locale: 'en',
             channel: 'web',
             restoreEpoch: str_repeat('c', 64),
+            appId: '01950000-0000-7000-8000-000000000002',
         );
     }
 }

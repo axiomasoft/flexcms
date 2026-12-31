@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Internal;
+namespace Flex\Publication\Internal;
 
-use FlexCMS\Publication\PublicationModule;
+use Flex\Publication\PublicationModule;
 use Packman\Schema\Contracts\Migration\SchemaSetProvider;
 use Packman\Schema\Data\Migration\SchemaSet;
 use Packman\Schema\Enums\SchemaLifecycle;
@@ -35,7 +35,7 @@ final readonly class SchemaSets implements SchemaSetProvider
                 drivers: ['pgsql'],
                 lifecycle: SchemaLifecycle::Module,
                 prerequisiteSets: [
-                    'packman/modules:tenant',
+                    'axiomasoft/packman-modules:tenant',
                     'flexcms/site:tenant',
                     'flexcms/content:tenant',
                     'flexcms/media:tenant',

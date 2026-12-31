@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Publication\Data;
+namespace Flex\Publication\Data;
 
-use FlexCMS\Render\Data\BlockPresentation;
-use FlexCMS\Render\Data\BlockRegistry;
+use Flex\Render\Data\BlockPresentation;
+use Flex\Render\Data\BlockRegistry;
 
 /**
  * Typed public page resolution DTO produced by ResolvePage and consumed by
