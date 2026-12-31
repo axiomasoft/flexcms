@@ -468,11 +468,12 @@ jobs:
         uses: $/.github/actions/setup-php
         with:
           php-version: '8.5'
-          install-composer: 'false'
 
       - name: Build pair and compare deterministic edition releases
         run: |
           set -euo pipefail
+          export COMPOSER_HOME="$(composer config home)"
+          export COMPOSER_CACHE_DIR="$(composer config cache-dir)"
           trap 'rm -rf /tmp/ci-a /tmp/ci-b' EXIT
           php tools/release/build-editions.php /tmp/ci-a
           php tools/release/build-editions.php /tmp/ci-b
