@@ -2835,9 +2835,9 @@
             "description": "CoreX application foundation \u2014 tenant context, settings, audit and messaging on Packman modules and schema.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/fb60a55d9d8736d622323a85846aec79bbc2bd27423c5f713afe65f137fea0ae.zip",
+                "url": "file:///dist/5141d0d7b6c7ed248e1fe4fc70d60fe7b84b6be84d0e8a336b1051b0e6a64ad3.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "bfeaf4cacc080edaa0510f4027325d9026e9114d"
+                "shasum": "548f45d62aaf16de94871945abe19ee4fc88fc8f"
             },
             "extra": {
                 "laravel": {

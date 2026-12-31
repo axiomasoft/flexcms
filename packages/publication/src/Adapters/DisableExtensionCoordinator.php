@@ -7,6 +7,8 @@ namespace Flex\Publication\Adapters;
 use Flex\Extensions\Contracts\DisablePackageAction;
 use Flex\Extensions\DisablePackage;
 use Flex\Extensions\ReadGrant;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Data\FallbackRequest;
 use Flex\Publication\Exceptions\PublicationException;
 
@@ -18,7 +20,7 @@ final readonly class DisableExtensionCoordinator implements DisablePackageAction
     ) {}
 
     /** @param array<string, mixed> $input */
-    public function handle(object $site, ?object $viewer, array $input): string
+    public function handle(ExecutionContext $site, ?Principal $viewer, array $input): string
     {
         $operation = $this->disablePackage->handle($site, $viewer, $input);
 

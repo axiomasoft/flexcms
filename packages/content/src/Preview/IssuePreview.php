@@ -20,12 +20,12 @@ use Flex\Content\Internal\ContentAuthorizer;
 use Flex\Content\Internal\DocumentRows;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
 use Flex\Render\Data\BlockPresentation;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Data\PagePresentation;
 use Flex\Render\RenderMode;
 use Flex\Render\RenderPage;
-use Flex\Render\SiteContext;
 use stdClass;
 
 /**
@@ -165,8 +165,20 @@ final class IssuePreview
                         blocks: [$blockPresentation],
                         registry: $this->registry,
                     );
+                    $renderScope = $draftVersion->siteAlias !== null && $draftVersion->siteAlias !== ''
+                        ? new ExecutionContext(
+                            installationId: $scope->installationId,
+                            tenantId: $scope->tenantId,
+                            isolationMode: $scope->isolationMode,
+                            scope: new ScopeDimension($scope->tenantId, 'site', $draftVersion->siteAlias),
+                            locale: $scope->locale,
+                            channel: $scope->channel,
+                            restoreEpoch: $scope->restoreEpoch,
+                            appId: $scope->appId,
+                        )
+                        : $scope;
                     $rendered = $this->renderer->handle(
-                        new SiteContext($draftVersion->siteAlias ?? $scope->scope->scopeId),
+                        $renderScope,
                         $singlePage,
                         RenderMode::Preview,
                     );

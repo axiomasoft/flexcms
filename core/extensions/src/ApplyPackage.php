@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace Flex\Extensions;
 
 use Flex\Extensions\Exceptions\ExtensionException;
-use Flex\Extensions\Internal\ExtensionScope;
 use Flex\Extensions\Packman\EnsureHandler;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
 use Flex\Trust\Verify\Data\TrustRoots;
 use Flex\Trust\Verify\TrustException;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
+use Tenant\Enums\IsolationMode;
 
 final readonly class ApplyPackage
 {
@@ -28,8 +31,8 @@ final readonly class ApplyPackage
      */
     public function handle(
         \stdClass $claim,
-        ?object $scope = null,
-        ?object $actor = null,
+        ?ExecutionContext $scope = null,
+        ?Principal $actor = null,
         ?TrustRoots $roots = null,
         ?callable $bytesProvider = null,
         ?ConnectionInterface $db = null,
@@ -41,14 +44,23 @@ final readonly class ApplyPackage
             $siteId = $claim->site_id ?? null;
             $restoreEpoch = $claim->restore_epoch ?? null;
             $subjectId = $claim->subject_id ?? null;
-            if (! is_string($installationId) || ! is_string($siteId) || ! is_string($restoreEpoch)
+            if (! is_string($installationId) || $installationId === ''
+                || ! is_string($siteId) || $siteId === ''
+                || ! is_string($restoreEpoch) || preg_match('/\A[0-9a-f]{64}\z/D', $restoreEpoch) !== 1
                 || ! is_string($subjectId) || $subjectId === '') {
                 throw new ExtensionException('forbidden', 403);
             }
 
-            $extScope = $scope !== null
-                ? ExtensionScope::from($scope)
-                : new ExtensionScope($installationId, $installationId, $siteId, $restoreEpoch);
+            $extScope = $scope ?? new ExecutionContext(
+                installationId: $installationId,
+                tenantId: $installationId,
+                isolationMode: IsolationMode::Single,
+                scope: new ScopeDimension($installationId, 'site', $siteId),
+                locale: 'ru',
+                channel: 'cli',
+                restoreEpoch: $restoreEpoch,
+                appId: ExecutionContext::defaultAppIdForInstallation($installationId),
+            );
 
             if ($extScope->restoreEpoch !== $restoreEpoch) {
                 throw new ExtensionException('lease_lost', 409);
@@ -80,8 +92,8 @@ final readonly class ApplyPackage
 
     /** @param ?(callable(\stdClass): string) $bytesProvider */
     private function apply(
-        ExtensionScope $scope,
-        ?object $actor,
+        ExecutionContext $scope,
+        ?Principal $actor,
         \stdClass $claim,
         ?TrustRoots $roots,
         ?callable $bytesProvider,
@@ -176,7 +188,12 @@ final readonly class ApplyPackage
             ];
 
             $count = $expectedVersion === 0
-                ? $conn->table('ext_scope_grants')->insertOrIgnore($values + $scope->scopeColumns() + ['package_id' => $packageId])
+                ? $conn->table('ext_scope_grants')->insertOrIgnore($values + [
+                    'installation_id' => $scope->installationId,
+                    'scope_type' => $scope->scope->scopeType,
+                    'scope_id' => $scope->scope->scopeId,
+                    'package_id' => $packageId,
+                ])
                 : Catalog::grant($scope, $packageId, $conn)
                     ->where('grant_version', $expectedVersion)
                     ->whereNull('revoked_at')

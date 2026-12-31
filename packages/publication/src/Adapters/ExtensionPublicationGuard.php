@@ -10,6 +10,7 @@ use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Documents\Slot;
 use Flex\Extensions\ReadGrant;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Contracts\PublicationGuard;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\ExpectedHead;
@@ -59,7 +60,7 @@ final readonly class ExtensionPublicationGuard implements PublicationGuard
      * @param  array<string, Slot>  $slots
      * @param  list<array<string, mixed>>  $bindings
      */
-    private function checkSlots(object $site, array $slots, array $bindings): void
+    private function checkSlots(ExecutionContext $site, array $slots, array $bindings): void
     {
         foreach ($slots as $slot) {
             foreach ($slot->placements as $placement) {

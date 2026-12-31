@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Foundation\Context;
 
 use Closure;
+use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Kernel\Runtime\Resettable;
 use LogicException;
 
@@ -12,7 +13,7 @@ final class ContextStateHolder implements Resettable
 {
     private ExecutionContext|UnboundContext $current;
 
-    private ?object $principal = null;
+    private ?Principal $principal = null;
 
     /** @var list<Closure(): void> */
     private array $flushCallbacks = [];
@@ -65,12 +66,12 @@ final class ContextStateHolder implements Resettable
         }
     }
 
-    public function setPrincipal(?object $principal): void
+    public function setPrincipal(?Principal $principal): void
     {
         $this->principal = $principal;
     }
 
-    public function principal(): ?object
+    public function principal(): ?Principal
     {
         return $this->principal;
     }

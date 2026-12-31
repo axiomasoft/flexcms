@@ -8,7 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Flex\Forms\Data\FormDefinition;
 use Flex\Forms\Exceptions\FormException;
-use Flex\Forms\Internal\FormScope;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -32,7 +32,7 @@ final readonly class FormsRepository
      * @param  array<string, mixed>  $notifyConfig
      */
     public function createForm(
-        object $scope,
+        ExecutionContext $scope,
         string $handle,
         string $title,
         array $schemaJson,
@@ -46,13 +46,12 @@ final readonly class FormsRepository
             throw new FormException('invalid_retention_days', 422, 'retention_days must be between 1 and 3650.');
         }
 
-        $formScope = FormScope::from($scope);
         $formId = $id ?? (string) Str::uuid7();
 
         $this->connection()->table('frm_forms')->insert([
             'id' => $formId,
-            'installation_id' => $formScope->installationId,
-            'site_id' => $formScope->siteId,
+            'installation_id' => $scope->installationId,
+            'site_id' => $scope->scope->scopeId,
             'handle' => $handle,
             'title' => $title,
             'schema_json' => json_encode($schemaJson, JSON_THROW_ON_ERROR),
@@ -65,8 +64,8 @@ final readonly class FormsRepository
 
         return new FormDefinition(
             id: $formId,
-            installationId: $formScope->installationId,
-            siteId: $formScope->siteId,
+            installationId: $scope->installationId,
+            siteId: $scope->scope->scopeId,
             handle: $handle,
             title: $title,
             schemaJson: $schemaJson,
@@ -78,11 +77,11 @@ final readonly class FormsRepository
         );
     }
 
-    public function findFormByHandle(object $scope, string $handle): ?FormDefinition
+    public function findFormByHandle(ExecutionContext $scope, string $handle): ?FormDefinition
     {
-        $formScope = FormScope::from($scope);
         $row = $this->connection()->table('frm_forms')
-            ->where($formScope->columns())
+            ->where('installation_id', $scope->installationId)
+            ->where('site_id', $scope->scope->scopeId)
             ->where('handle', $handle)
             ->first();
 
@@ -90,11 +89,11 @@ final readonly class FormsRepository
     }
 
     /** @return list<FormDefinition> */
-    public function listForms(object $scope): array
+    public function listForms(ExecutionContext $scope): array
     {
-        $formScope = FormScope::from($scope);
         $rows = $this->connection()->table('frm_forms')
-            ->where($formScope->columns())
+            ->where('installation_id', $scope->installationId)
+            ->where('site_id', $scope->scope->scopeId)
             ->orderBy('handle')
             ->get();
 
@@ -109,11 +108,11 @@ final readonly class FormsRepository
     /**
      * @return list<\stdClass>
      */
-    public function listSubmissions(object $scope, ?string $formId = null, int $limit = 100): array
+    public function listSubmissions(ExecutionContext $scope, ?string $formId = null, int $limit = 100): array
     {
-        $formScope = FormScope::from($scope);
         $query = $this->connection()->table('frm_submissions')
-            ->where($formScope->columns())
+            ->where('installation_id', $scope->installationId)
+            ->where('site_id', $scope->scope->scopeId)
             ->orderByDesc('created_at')
             ->limit($limit);
 
@@ -132,12 +131,11 @@ final readonly class FormsRepository
         ])->all());
     }
 
-    public function deleteSubmission(object $scope, string $submissionId): bool
+    public function deleteSubmission(ExecutionContext $scope, string $submissionId): bool
     {
-        $formScope = FormScope::from($scope);
-
         return $this->connection()->table('frm_submissions')
-            ->where($formScope->columns())
+            ->where('installation_id', $scope->installationId)
+            ->where('site_id', $scope->scope->scopeId)
             ->where('id', $submissionId)
             ->delete() > 0;
     }

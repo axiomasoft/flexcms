@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace Flex\Extensions;
 
 use Flex\Extensions\Contracts\DocumentPlacementPort;
-use Flex\Extensions\Internal\ExtensionScope;
 use Flex\Extensions\Packman\HandlerPolicy;
+use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Trust\Verify\Data\TrustRoots;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
@@ -29,8 +30,8 @@ final class ReadGrant
 
     /** @return array{placement: object, binding: array{package: string, packageId: string, blockType: string, grantVersion: int, digest: string}}|null */
     public function palette(
-        object $site,
-        ?object $viewer,
+        ExecutionContext $site,
+        ?Principal $viewer,
         string $id,
         ?TrustRoots $roots = null,
         ?ConnectionInterface $db = null,
@@ -84,7 +85,7 @@ final class ReadGrant
 
     /** @return array{allowed: bool, fallback: bool, grantVersion: int, reason: string} */
     public function forRender(
-        object $scope,
+        ExecutionContext $scope,
         string $package,
         int $grantVersion,
         ?TrustRoots $roots = null,
@@ -112,12 +113,11 @@ final class ReadGrant
         ];
     }
 
-    private function currentGrantRow(object $scope, string $id, ?ConnectionInterface $db): ?\stdClass
+    private function currentGrantRow(ExecutionContext $scope, string $id, ?ConnectionInterface $db): ?\stdClass
     {
         try {
             $conn = $db ?? DB::connection();
-            $ext = ExtensionScope::from($scope);
-            $grant = Catalog::grant($ext, $id, $conn)
+            $grant = Catalog::grant($scope, $id, $conn)
                 ->where('enabled', true)
                 ->whereNull('disabled_at')
                 ->whereNull('revoked_at')
@@ -126,7 +126,7 @@ final class ReadGrant
             if (! $grant instanceof \stdClass) {
                 return null;
             }
-            $purchase = Catalog::purchases($ext, $conn)
+            $purchase = Catalog::purchases($scope, $conn)
                 ->where('package_id', $id)
                 ->where('receipt_digest', $grant->digest)
                 ->when($conn->transactionLevel() > 0, static fn ($query) => $query->sharedLock())
@@ -135,7 +135,7 @@ final class ReadGrant
                 return null;
             }
             $pkgExists = $conn->table('ext_packages')
-                ->where('installation_id', $ext->installationId)
+                ->where('installation_id', $scope->installationId)
                 ->where('package_id', $id)
                 ->where('digest', $grant->digest)
                 ->where('status', 'active')
@@ -156,17 +156,16 @@ final class ReadGrant
     }
 
     /** @return array{0: \stdClass, 1: array<string, mixed>}|null */
-    private function current(object $scope, string $id, ?TrustRoots $roots, ?ConnectionInterface $db): ?array
+    private function current(ExecutionContext $scope, string $id, ?TrustRoots $roots, ?ConnectionInterface $db): ?array
     {
         try {
             $conn = $db ?? DB::connection();
-            $ext = ExtensionScope::from($scope);
-            $grant = $this->currentGrantRow($ext, $id, $conn);
+            $grant = $this->currentGrantRow($scope, $id, $conn);
             if (! $grant instanceof \stdClass) {
                 return null;
             }
             $pkg = $conn->table('ext_packages')
-                ->where('installation_id', $ext->installationId)
+                ->where('installation_id', $scope->installationId)
                 ->where('package_id', $id)
                 ->where('digest', $grant->digest)
                 ->first();
@@ -177,7 +176,7 @@ final class ReadGrant
                     return [$grant, $decoded];
                 }
             }
-            $purchase = Catalog::purchases($ext, $conn)
+            $purchase = Catalog::purchases($scope, $conn)
                 ->where('package_id', $id)
                 ->where('receipt_digest', $grant->digest)
                 ->first();

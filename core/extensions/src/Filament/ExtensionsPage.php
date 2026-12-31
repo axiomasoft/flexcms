@@ -18,8 +18,8 @@ use Flex\Extensions\Catalog;
 use Flex\Extensions\Contracts\DisablePackageAction;
 use Flex\Extensions\Contracts\PublicationHeadReader;
 use Flex\Extensions\DisablePackage;
-use Flex\Extensions\Internal\ExtensionScope;
 use Flex\Extensions\RequestInstall;
+use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Panels\Registries\NavigationRegistry;
 use Flex\System\Contracts\InstallationMarkerReader;
@@ -118,17 +118,17 @@ final class ExtensionsPage extends Page implements HasTable
     private function dispatchPackageAction(string $action, array $record): void
     {
         $scope = $this->resolveScope();
-        if ($scope === null) {
+        if (! $scope instanceof ExecutionContext) {
             return;
         }
-        $ext = ExtensionScope::from($scope);
         $actor = auth()->guard()->user();
+        $principal = $actor instanceof Principal ? $actor : null;
         $purchase = $record['purchase'] ?? '';
         $package = $record['package'] ?? '';
         $expected = $record['expected'] ?? 0;
         $digest = $record['digest'] ?? '';
         $release = app()->bound(InstallationMarkerReader::class)
-            ? app(InstallationMarkerReader::class)->activeRelease($ext->installationId)
+            ? app(InstallationMarkerReader::class)->activeRelease($scope->installationId)
             : 'b1';
 
         $generation = null;
@@ -150,7 +150,7 @@ final class ExtensionsPage extends Page implements HasTable
         ];
 
         if ($action === 'install') {
-            app(RequestInstall::class)->handle($ext, is_object($actor) ? $actor : null, $payload);
+            app(RequestInstall::class)->handle($scope, $principal, $payload);
 
             return;
         }
@@ -158,22 +158,21 @@ final class ExtensionsPage extends Page implements HasTable
         $disabler = app()->bound(DisablePackageAction::class)
             ? app(DisablePackageAction::class)
             : app(DisablePackage::class);
-        $disabler->handle($ext, is_object($actor) ? $actor : null, $payload);
+        $disabler->handle($scope, $principal, $payload);
     }
 
     /** @return array<string, array<string, mixed>> */
     private function loadRecords(): array
     {
         $scope = $this->resolveScope();
-        if ($scope === null) {
+        if (! $scope instanceof ExecutionContext) {
             return [];
         }
-        $ext = ExtensionScope::from($scope);
         $rows = [];
 
-        foreach (Catalog::purchases($ext)->get() as $purchase) {
+        foreach (Catalog::purchases($scope)->get() as $purchase) {
             $packageId = is_string($purchase->package_id ?? null) ? $purchase->package_id : '';
-            $grant = Catalog::grant($ext, $packageId)->first();
+            $grant = Catalog::grant($scope, $packageId)->first();
             $enabled = $grant !== null && ($grant->enabled ?? false) === true && ($grant->revoked_at ?? null) === null;
             $status = $enabled ? 'enabled' : ($grant !== null ? 'disabled' : 'available');
             $entitlementId = is_string($purchase->entitlement_id ?? null) ? $purchase->entitlement_id : '';
@@ -196,7 +195,7 @@ final class ExtensionsPage extends Page implements HasTable
         return $rows;
     }
 
-    private function resolveScope(): ?object
+    private function resolveScope(): ?ExecutionContext
     {
         if (app()->bound(ExecutionContext::class)) {
             return app(ExecutionContext::class);

@@ -6,6 +6,8 @@ namespace Flex\Extensions;
 
 use Flex\Extensions\Contracts\DisablePackageAction;
 use Flex\Extensions\Exceptions\ExtensionException;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 
@@ -17,8 +19,8 @@ final class DisablePackage implements DisablePackageAction
 {
     /** @param array<string, mixed> $input */
     public function handle(
-        object $site,
-        ?object $viewer,
+        ExecutionContext $site,
+        ?Principal $viewer,
         array $input,
         ?ConnectionInterface $db = null,
     ): string {

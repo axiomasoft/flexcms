@@ -5,19 +5,23 @@ declare(strict_types=1);
 namespace Flex\Render\Themes;
 
 use DomainException;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Data\ThemeSelection;
 use Flex\Render\Data\ViewLayers;
-use Flex\Render\SiteContext;
+use InvalidArgumentException;
 
 /**
  * Builds site- and release-bound view layers in order: studio, theme, parent, package.
  */
 final class BuildLayers
 {
-    public function handle(object $scope, ThemeSelection $selection, BlockRegistry $registry): ViewLayers
+    public function handle(ExecutionContext $scope, ThemeSelection $selection, BlockRegistry $registry): ViewLayers
     {
-        $siteId = SiteContext::siteIdOf($scope);
+        $siteId = $scope->scope->scopeId;
+        if (preg_match('/^[a-z0-9][a-z0-9_-]*$/i', $siteId) !== 1) {
+            throw new InvalidArgumentException("invalid_site_id:{$siteId}");
+        }
         $themeKey = $selection->theme;
 
         if (! isset($registry->themes[$themeKey])) {

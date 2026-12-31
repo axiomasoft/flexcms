@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Render;
 
 use DomainException;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Render\Assets\CollectAssets;
 use Flex\Render\Data\BlockPresentation;
 use Flex\Render\Data\BlockRegistry;
@@ -51,14 +52,14 @@ final class RenderPage
     }
 
     public function handle(
-        object $scope,
+        ExecutionContext $scope,
         PagePresentation $presentation,
         RenderMode $mode,
     ): RenderedPage {
         $scansBefore = PathGuard::directoryScanCount();
         $finderLookups = 0;
 
-        $siteId = SiteContext::siteIdOf($scope);
+        $siteId = $scope->scope->scopeId;
         $registry = $presentation->registry;
         $layers = $this->buildLayers->handle($scope, new ThemeSelection($presentation->theme), $registry);
 

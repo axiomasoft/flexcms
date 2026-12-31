@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Flex\Forms;
 
 use Closure;
-use Flex\Forms\Internal\FormScope;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Kernel\Encoding\Base64Url;
 use Flex\Publication\Contracts\PublicBlockPresenter;
 use Flex\Publication\Data\PageView;
@@ -17,7 +17,7 @@ use Symfony\Component\HttpFoundation\Response;
 final class PresentForm implements PublicBlockPresenter
 {
     /** @param Closure(): Response $next */
-    public function respond(object $site, PageView $page, Closure $next): Response
+    public function respond(ExecutionContext $site, PageView $page, Closure $next): Response
     {
         if ($page->status === 200 && ($page->owner === null || $page->owner === 'cms.content')) {
             foreach ($page->presentations as $block) {
@@ -39,9 +39,8 @@ final class PresentForm implements PublicBlockPresenter
         return $next();
     }
 
-    public function present(object $site, PageView $page): array
+    public function present(ExecutionContext $site, PageView $page): array
     {
-        $scope = FormScope::from($site);
         $result = [];
         foreach ($page->presentations as $block) {
             if ($block->blockKey !== 'forms.contact' || ! function_exists('request') || ! request()->hasSession() || auth()->guard()->check()) {
@@ -60,9 +59,9 @@ final class PresentForm implements PublicBlockPresenter
                 continue;
             }
             $permit = [
-                'installation' => $scope->installationId,
-                'site' => $scope->siteId,
-                'epoch' => $scope->restoreEpoch,
+                'installation' => $site->installationId,
+                'site' => $site->scope->scopeId,
+                'epoch' => $site->restoreEpoch,
                 'page' => $page->nodeId,
                 'locale' => $page->locale,
                 'generation' => $page->generation,

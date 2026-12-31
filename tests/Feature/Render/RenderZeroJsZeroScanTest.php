@@ -6,6 +6,8 @@ namespace Tests\Feature\Render;
 
 use Examples\PickupDemo\Blocks\PickupPoints\Definition as PickupDefinition;
 use Flex\Blocks\BlocksModule;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
 use Flex\Render\CompileBlocks;
 use Flex\Render\Data\BlockPackageSource;
 use Flex\Render\Data\BlockPresentation;
@@ -17,6 +19,7 @@ use Flex\Render\RenderPage;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 use PHPUnit\Framework\TestCase;
 use stdClass;
+use Tenant\Enums\IsolationMode;
 
 final class RenderZeroJsZeroScanTest extends TestCase
 {
@@ -80,8 +83,16 @@ final class RenderZeroJsZeroScanTest extends TestCase
             $assetsDir,
         );
 
-        $scope = new stdClass;
-        $scope->siteId = 'site-j04';
+        $scope = new ExecutionContext(
+            installationId: 'i1',
+            tenantId: 't1',
+            isolationMode: IsolationMode::Single,
+            scope: new ScopeDimension('t1', 'site', 'site-j04'),
+            locale: 'ru',
+            channel: 'web',
+            restoreEpoch: str_repeat('0', 64),
+            appId: ExecutionContext::defaultAppIdForInstallation('i1'),
+        );
 
         $cards = [];
         for ($i = 1; $i <= 24; $i++) {

@@ -12,7 +12,6 @@ use Flex\Extensions\Contracts\PublicationHeadReader;
 use Flex\Extensions\DisablePackage;
 use Flex\Extensions\Exceptions\ExtensionException;
 use Flex\Extensions\ExtensionsModule;
-use Flex\Extensions\Internal\ExtensionScope;
 use Flex\Extensions\RequestInstall;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
@@ -33,21 +32,20 @@ final class Purchases
         if (! $user instanceof Principal) {
             throw new ExtensionException('forbidden', 403);
         }
-        $ext = ExtensionScope::from($scope);
         $checker = app(AccessChecker::class);
         $canInstall = $checker->allowed($user, ExtensionsModule::ENTITY_KEY, 'extensions.install')
             || $checker->allowed($user, 'sit.node', 'install');
         $canDisable = $checker->allowed($user, ExtensionsModule::ENTITY_KEY, 'extensions.disable')
             || $checker->allowed($user, 'sit.node', 'extensions_disable');
-        $subject = Access::check($ext, $user, $canInstall ? 'install' : 'disable');
+        $subject = Access::check($scope, $user, $canInstall ? 'install' : 'disable');
 
         $offers = [];
-        foreach (Catalog::purchases($ext)->get() as $purchase) {
+        foreach (Catalog::purchases($scope)->get() as $purchase) {
             $packageId = $purchase->package_id ?? null;
             if (! is_string($packageId)) {
                 continue;
             }
-            $grant = Catalog::grant($ext, $packageId)->first();
+            $grant = Catalog::grant($scope, $packageId)->first();
             $active = $grant !== null && ($grant->enabled ?? false) === true && ($grant->revoked_at ?? null) === null;
             $action = $active && $canDisable ? 'disable' : 'install';
             $purchaseDigest = is_string($purchase->receipt_digest ?? null) ? $purchase->receipt_digest : '';
@@ -56,7 +54,7 @@ final class Purchases
                 continue;
             }
             $release = app()->bound(InstallationMarkerReader::class)
-                ? app(InstallationMarkerReader::class)->activeRelease($ext->installationId)
+                ? app(InstallationMarkerReader::class)->activeRelease($scope->installationId)
                 : 'b1';
             $generation = null;
             if ($action === 'disable' && app()->bound(PublicationHeadReader::class)) {
@@ -77,7 +75,8 @@ final class Purchases
             $offers[] = [$purchase, $action, Crypt::encryptString(json_encode($confirmation, JSON_THROW_ON_ERROR))];
         }
         $requests = DB::table('ext_requests')
-            ->where($ext->columns())
+            ->where('installation_id', $scope->installationId)
+            ->where('site_id', $scope->scope->scopeId)
             ->where('subject_id', $subject)
             ->latest('available_at')
             ->limit(20)
@@ -85,7 +84,7 @@ final class Purchases
 
         return response()->view(
             'extensions::purchases',
-            ['site' => $ext, 'offers' => $offers, 'requests' => $requests],
+            ['site' => $scope, 'offers' => $offers, 'requests' => $requests],
             200,
             ['Cache-Control' => 'private, no-store'],
         );
@@ -95,7 +94,7 @@ final class Purchases
     {
         $scope = $this->resolveScope();
         $user = auth()->guard()->user();
-        $actor = is_object($user) ? $user : null;
+        $actor = $user instanceof Principal ? $user : null;
         Access::check($scope, $actor, $action === 'install' ? 'install' : 'disable');
         $token = $request->input('confirmation');
         if (array_diff(array_keys($request->all()), ['confirmation', '_token']) !== []
@@ -123,7 +122,7 @@ final class Purchases
         return $this->index();
     }
 
-    private function resolveScope(): object
+    private function resolveScope(): ExecutionContext
     {
         if (app()->bound(ExecutionContext::class)) {
             return app(ExecutionContext::class);

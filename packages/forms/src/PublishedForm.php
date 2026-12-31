@@ -10,8 +10,8 @@ use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Documents\Slot;
 use Flex\Forms\Exceptions\FormException;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Contracts\ReleaseRepository;
-use ReflectionClass;
 
 final class PublishedForm
 {
@@ -20,7 +20,7 @@ final class PublishedForm
      *
      * @param  array{generation: int, page: string, locale: string, revision: int, form: string, sender: string, key: string}  $permit
      */
-    public function assertCurrent(object $site, array $permit): void
+    public function assertCurrent(ExecutionContext $site, array $permit): void
     {
         $rows = app(ReleaseRepository::class);
         $head = $rows->head($site);
@@ -32,11 +32,10 @@ final class PublishedForm
         if ($revision !== $permit['revision']) {
             throw new FormException('form_changed', 409);
         }
-        $docKey = (new ReflectionClass(DocumentKey::class))->newInstanceArgs([$site, $permit['page'], $permit['locale']]);
+        $docKey = new DocumentKey($site, $permit['page'], $permit['locale']);
         $revKey = new RevisionKey($docKey, $revision);
-        $repo = app(DocumentRepository::class);
-        $rev = (new ReflectionClass($repo))->getMethod('read')->invokeArgs($repo, [$site, $revKey]);
-        $body = is_object($rev) && property_exists($rev, 'body') ? $rev->body : null;
+        $rev = app(DocumentRepository::class)->read($site, $revKey);
+        $body = $rev->body;
         if (! $body instanceof PageBody || ! $this->contains($body->slots, $permit['form'])) {
             throw new FormException('form_changed', 409);
         }

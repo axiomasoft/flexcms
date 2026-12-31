@@ -6,7 +6,6 @@ namespace Flex\Forms;
 
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Forms\Exceptions\FormException;
-use Flex\Forms\Internal\FormScope;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Contracts\Auth\Guard;
@@ -24,7 +23,7 @@ final readonly class Inbox
     ) {}
 
     /** @return list<\stdClass> */
-    public function index(?object $scope = null, ?object $actor = null): array
+    public function index(?ExecutionContext $scope = null, ?Principal $actor = null): array
     {
         $resolvedScope = $this->resolveScope($scope);
         $this->authorize($actor, 'submissions.read');
@@ -32,7 +31,7 @@ final readonly class Inbox
         return $this->repo()->listSubmissions($resolvedScope);
     }
 
-    public function delete(string $submissionId, ?object $scope = null, ?object $actor = null): void
+    public function delete(string $submissionId, ?ExecutionContext $scope = null, ?Principal $actor = null): void
     {
         $resolvedScope = $this->resolveScope($scope);
         $this->authorize($actor, 'submissions.delete');
@@ -45,12 +44,12 @@ final readonly class Inbox
         }
     }
 
-    private function authorize(?object $actor, string $permission): void
+    private function authorize(?Principal $actor, string $permission): void
     {
         $principal = $actor;
-        if ($principal === null && function_exists('app') && app()->bound(Guard::class)) {
+        if (! $principal instanceof Principal && function_exists('app') && app()->bound(Guard::class)) {
             $user = app(Guard::class)->user();
-            $principal = is_object($user) ? $user : null;
+            $principal = $user instanceof Principal ? $user : null;
         }
         if (! $principal instanceof Principal) {
             throw new FormException('forbidden', 403);
@@ -67,13 +66,13 @@ final readonly class Inbox
         }
     }
 
-    private function resolveScope(?object $scope): FormScope
+    private function resolveScope(?ExecutionContext $scope): ExecutionContext
     {
-        if ($scope !== null) {
-            return FormScope::from($scope);
+        if ($scope instanceof ExecutionContext) {
+            return $scope;
         }
         if (function_exists('app') && app()->bound(ExecutionContext::class)) {
-            return FormScope::from(app(ExecutionContext::class));
+            return app(ExecutionContext::class);
         }
 
         throw new FormException('forbidden', 403);
