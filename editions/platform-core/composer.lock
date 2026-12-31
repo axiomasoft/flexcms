@@ -2602,9 +2602,9 @@
             "description": "CoreX authorization, record visibility, role matrices and direct grants on AzGuard.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/d58f4a7ad4e1a8b0de2ce4d86a60bbb24bce86a56da88a4a1f901bdcae9a40f5.zip",
+                "url": "file:///dist/4f6187677a0c5408f8b48f77e78d99d92482b2a64a22c3ddf80b360e03e6b542.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "b599aff6ec8ee9cbd9f3f81777f1aea759a7df35"
+                "shasum": "8c4e246a2e4e34240fb3e2d84d011a75eb46f197"
             },
             "extra": {
                 "laravel": {
@@ -2657,6 +2657,7 @@
                 "axiomasoft/azguard": "^2.0",
                 "axiomasoft/azguard-scopes": "^2.0",
                 "axiomasoft/azguard-audit": "^2.0",
+                "axiomasoft/tenant": "^1.0",
                 "illuminate/auth": "^13.0",
                 "illuminate/contracts": "^13.0",
                 "illuminate/database": "^13.0",
@@ -2690,9 +2691,9 @@
             "description": "Filament 5 and Livewire 4 AdminKit layer with SRI HEAD_END assets, MediaPickerField, JsonSchemaSettingsForm, and FormSlotCoordinator.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/4dab637a1ed53277980cf85e028c5326aeeb13e5d54a676acfd430c8f9eb138d.zip",
+                "url": "file:///dist/95ca122c63175dcfeadaa7635c15b5b94b432df8373dd7edddbe54feb0d85743.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "203a0d50212e0e764f1bf364944ce57f1b43214a"
+                "shasum": "5d7919d10039a88d2dc13ca018bbb4ba096c3387"
             },
             "extra": {
                 "laravel": {
@@ -2715,11 +2716,13 @@
                 "axiomasoft/azguard-filament": "^2.0",
                 "axiomasoft/packman-filament": "^0.1",
                 "filament/filament": "^5.0",
+                "flexcms/access": "^2.0",
                 "flexcms/dam": "^2.0",
                 "flexcms/foundation": "^2.0",
                 "flexcms/kernel": "^2.0",
                 "flexcms/panels": "^2.0",
                 "flexcms/sdk": "^2.0",
+                "illuminate/auth": "^13.0",
                 "illuminate/console": "^13.0",
                 "illuminate/contracts": "^13.0",
                 "illuminate/support": "^13.0",
@@ -2739,9 +2742,9 @@
             "description": "Tenant-scoped private media lifecycle primitives for CoreX.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/6170a130d515a797712a77a9704924ca9b951497aea9acf6bd2f548c43fda463.zip",
+                "url": "file:///dist/4d9e29a24bca57b65112a0cb9d73ba7f7904fd1d688e8f2832d9b3c2611ea796.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "5dc13279096f129d8003b036841bfc9b804e0471"
+                "shasum": "b5733a736aac9a9f5225c7fc1e2f94dfba434af7"
             },
             "extra": {
                 "laravel": {
@@ -2829,9 +2832,9 @@
             "description": "CoreX application foundation \u2014 tenant context, settings, audit and messaging on Packman modules and schema.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/6a79ad84ddcc930112e6e9191e89c6ff7fe2a5907686d21ac10f2b6e1d3eec07.zip",
+                "url": "file:///dist/be48256ff4396db8b7618b41f95bcee910ddf524858665660769449b8ce998af.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "de23d1ed19ad5b983b2c27e6bfdf9f8171304f3c"
+                "shasum": "0f17285262edf3146325c7054f5376277c7dd48d"
             },
             "extra": {
                 "laravel": {
@@ -2992,9 +2995,9 @@
             "description": "Opt-in module operation dispatch, trusted context contracts and OpenAPI projection for Laravel.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/87208897b79b29d4f7e455c8943cac0ae1faa820301394d907ab6ebc44c5209e.zip",
+                "url": "file:///dist/90dbcf4fb163b65bd1fe484bbcf1feb530feb43e3591d3e221cc33c596cfb7b0.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "ab6f6dd602d3c931fdb4ccfe9c1a14a28a1c9527"
+                "shasum": "b1af964ed7164ea79d933b4ef19e26dd43b13e0b"
             },
             "extra": {
                 "branch-alias": {
@@ -3124,9 +3127,9 @@
             "description": "Trusted CoreX context integration for Packman panels and saved views.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/fbfcb968af332131094daddb4b9c4d53489d4f984b63292c584a58aa4187bd9f.zip",
+                "url": "file:///dist/6de9e5d08e04a2f89495f621879214cad5b46f8ae712f30e5abcdf4379835192.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "5b8c8722687873f80e39ae51009412f8655139a1"
+                "shasum": "f530c6f6d56acafd80f08ced1b4eb3f66c34d0a9"
             },
             "extra": {
                 "laravel": {
@@ -3243,9 +3246,9 @@
             "description": "CoreX PostgreSQL 17 schema introspection, static analysis, planning, locking, and execution engine.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/648fc47c0888039ca6f250ea40678d84624982a5ce233f024db06dfed0c6d58a.zip",
+                "url": "file:///dist/5d506dcd78a0c3aec82df82257db476d02e2fe4c56eaedaead98e9eb3b802391.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "7ab136e4ed79605c264727d57645a8c438744c6a"
+                "shasum": "0f8b019ff231cb5e04aa987866ce6413382aeaca"
             },
             "extra": {
                 "laravel": {
