@@ -22,16 +22,12 @@ final readonly class MountedWireKeys implements KeyRingInterface
 
     public function verificationKey(string $issuerCell, string $kid): ?WireKey
     {
-        $ring = json_decode($this->files->read($issuerCell.'.json'), true, flags: JSON_THROW_ON_ERROR);
-        if (! is_array($ring) || ! is_array($ring['keys'] ?? null)) {
-            throw new RuntimeException('Invalid wire verification keyring payload.');
-        }
-        if (preg_match('/\A[a-zA-Z0-9_-]{1,64}\z/', $kid) !== 1 || ! array_key_exists($kid, $ring['keys'])) {
+        $ring = $this->files->keyring($issuerCell.'.json');
+        if (preg_match('/\A[a-zA-Z0-9_-]{1,64}\z/', $kid) !== 1 || ! array_key_exists($kid, $ring->keys)) {
             return null;
         }
-        $encoded = $ring['keys'][$kid];
-        $key = is_string($encoded) ? base64_decode($encoded, true) : false;
-        if ($key === false || strlen($key) < 32) {
+        $key = $ring->key($kid, 32);
+        if ($key === null) {
             throw new RuntimeException('Invalid wire verification key material.');
         }
 

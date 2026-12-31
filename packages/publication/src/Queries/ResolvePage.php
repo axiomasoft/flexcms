@@ -20,6 +20,7 @@ use Flex\Publication\Contracts\FieldPolicy;
 use Flex\Publication\Contracts\PageCache;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\Manifest;
+use Flex\Publication\Data\PageOperationResult;
 use Flex\Publication\Data\PageRequest;
 use Flex\Publication\Data\PageView;
 use Flex\Publication\Exceptions\PublicationException;
@@ -65,14 +66,17 @@ final class ResolvePage
         private readonly ?Closure $revisionLoader = null,
         private readonly ?AccessChecker $accessChecker = null,
         private readonly ?RedirectManager $redirects = null,
+        private readonly ?EffectiveValuesResolver $effectiveValues = null,
     ) {
         $this->mediaFilter = new MediaGrantVisibilityFilter;
+        $effective = $this->effectiveValues ?? new EffectiveValuesResolver($this->snapshotRegistry);
         if ($this->documentRows instanceof DocumentRepository) {
             $this->hydrator = new PageBlockHydrator(
                 documentRows: $this->documentRows,
                 resolveField: $this->resolveField,
                 extensionGate: $this->extensionGate,
                 fieldPolicy: $this->fieldPolicy,
+                effectiveValues: $effective,
             );
             $this->assembler = new PageResponseAssembler($this->documentRows, $this->mediaFilter);
         } else {
@@ -86,7 +90,6 @@ final class ResolvePage
      * enforcing default-deny authorization even in `ExecutionMode::LocalFastRead`.
      *
      * @param  ?(Closure(OperationContext, string, string): AccessDecision)  $policy
-     * @return array{decision: AccessDecision, status: int, data: array<string, mixed>|null, error: string|null, view: ?PageView}
      */
     public function executeOperation(
         ExecutionContext $ctx,
@@ -94,9 +97,8 @@ final class ResolvePage
         PageRequest $request,
         ?LocalOperationExecutor $executor = null,
         ?Closure $policy = null,
-    ): array {
-        $checker = $this->accessChecker ?? (function_exists('app') && app()->bound(AccessChecker::class) ? app(AccessChecker::class) : null);
-        $exec = $executor ?? new LocalOperationExecutor($checker);
+    ): PageOperationResult {
+        $exec = $executor ?? new LocalOperationExecutor($this->accessChecker);
 
         $resolvedView = null;
         $result = $exec->executeRead(
@@ -113,13 +115,10 @@ final class ResolvePage
             policy: $policy,
         );
 
-        return [
-            'decision' => $result['decision'],
-            'status' => $resolvedView instanceof PageView ? $resolvedView->status : $result['status'],
-            'data' => $result['data'],
-            'error' => $result['error'],
-            'view' => $resolvedView,
-        ];
+        return new PageOperationResult(
+            read: $result,
+            view: $resolvedView,
+        );
     }
 
     public function handle(object $scope, ?object $viewer, PageRequest $request): PageView
@@ -161,10 +160,19 @@ final class ResolvePage
                     generationLabel: 'r'.$pinnedRel,
                 );
             }
-            $supportedLocales = $manifest->supportedLocales !== [] ? $manifest->supportedLocales : ['ru', 'en'];
+            $supportedLocales = $manifest->supportedLocales !== [] ? $manifest->supportedLocales : [$ctx->locale];
             $locale = CompileRoutes::detectLocale($normalizedPath, $ctx->locale, $supportedLocales);
             $route = $this->releases->resolveRoute($ctx, $locale, $normalizedPath, $pinnedRel);
-            $canonicalDomain = $manifest->canonicalDomain !== '' ? $manifest->canonicalDomain : 'site.test';
+            if ($manifest->canonicalDomain === '') {
+                return new PageView(
+                    status: 500,
+                    code: 'manifest_incomplete',
+                    headers: $baseHeaders,
+                    generation: $pinnedRel,
+                    generationLabel: 'r'.$pinnedRel,
+                );
+            }
+            $canonicalDomain = $manifest->canonicalDomain;
             if ($manifest->domainAliases === []) {
                 $domainAliases = [];
             } else {
@@ -180,9 +188,8 @@ final class ResolvePage
 
         if ($route === null) {
             try {
-                $redirects = $this->redirects ?? (function_exists('app') && app()->bound(RedirectManager::class) ? app(RedirectManager::class) : null);
-                if ($redirects instanceof RedirectManager) {
-                    $manual = $redirects->match($ctx, $normalizedPath, $locale);
+                if ($this->redirects instanceof RedirectManager) {
+                    $manual = $this->redirects->match($ctx, $normalizedPath, $locale);
                     if ($manual !== null) {
                         if ($manual['statusCode'] === 410) {
                             return new PageView(
@@ -456,7 +463,13 @@ final class ResolvePage
             );
         }
 
-        $hydrator = $this->hydrator ?? new PageBlockHydrator($this->documentRows, $this->resolveField, $this->extensionGate, $this->fieldPolicy);
+        $hydrator = $this->hydrator ?? new PageBlockHydrator(
+            $this->documentRows,
+            $this->resolveField,
+            $this->extensionGate,
+            $this->fieldPolicy,
+            $this->effectiveValues ?? new EffectiveValuesResolver($this->snapshotRegistry),
+        );
         $assembler = $this->assembler ?? new PageResponseAssembler($this->documentRows, $this->mediaFilter);
 
         $resolvedSections = $hydrator->loadPinnedResolvedSections($scope, $manifest, $locale);
@@ -466,9 +479,6 @@ final class ResolvePage
             : EffectiveValuesResolver::resolveThemeDefaults($pinnedRegistry, $manifest->theme);
 
         $snapshotRegistry = $this->snapshotRegistry;
-        if (! $snapshotRegistry instanceof BlockSnapshotRegistry && function_exists('app') && app()->bound(BlockSnapshotRegistry::class)) {
-            $snapshotRegistry = app(BlockSnapshotRegistry::class);
-        }
 
         $planned = $hydrator->plan(
             scope: $scope,
@@ -605,10 +615,9 @@ final class ResolvePage
 
     private function resolveRelease(string $releaseId): ?BlockRegistry
     {
-        $store = $this->releaseStore ?? (function_exists('app') && app()->bound(ReleaseStore::class) ? app(ReleaseStore::class) : null);
-        if ($store !== null) {
-            $found = $store->find($releaseId, $this->registry);
-            if ($found !== null) {
+        if ($this->releaseStore instanceof ReleaseStore) {
+            $found = $this->releaseStore->find($releaseId, $this->registry);
+            if ($found instanceof BlockRegistry) {
                 return $found;
             }
         }

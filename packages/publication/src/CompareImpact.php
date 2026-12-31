@@ -39,6 +39,7 @@ final class CompareImpact
         private readonly DocumentRepository $documentRows,
         private readonly CollectReferences $collectReferences = new CollectReferences,
         private readonly ResolveField $resolveField = new ResolveField,
+        private readonly EffectiveValuesResolver $effectiveValues = new EffectiveValuesResolver,
     ) {}
 
     /**
@@ -716,7 +717,7 @@ final class CompareImpact
 
             $locked = $lockedByInstance[$afterP->instance] ?? [];
             $theme = $themeDefaults[$afterP->type] ?? [];
-            $schema = EffectiveValuesResolver::schemaDefaultsFor($afterP->type);
+            $schema = $this->effectiveValues->schemaDefaults($afterP->type);
 
             $fieldNames = array_values(array_unique(array_merge(
                 array_keys($afterP->overrides),
@@ -732,7 +733,7 @@ final class CompareImpact
             $placementChangedFields = [];
 
             foreach ($fieldNames as $field) {
-                $afterRes = EffectiveValuesResolver::resolveFieldValue(
+                $afterRes = $this->effectiveValues->resolveField(
                     resolveField: $this->resolveField,
                     blockType: $afterP->type,
                     field: $field,
@@ -742,7 +743,7 @@ final class CompareImpact
                     themeDefaults: $theme,
                 );
 
-                $beforeRes = $beforeP !== null ? EffectiveValuesResolver::resolveFieldValue(
+                $beforeRes = $beforeP !== null ? $this->effectiveValues->resolveField(
                     resolveField: $this->resolveField,
                     blockType: $beforeP->type,
                     field: $field,

@@ -55,6 +55,7 @@ use Flex\Publication\Http\V1\PageMapper;
 use Flex\Publication\Http\V1\ReadPage;
 use Flex\Publication\Internal\CandidateStore;
 use Flex\Publication\Internal\DecoratingMessageContractRegistry;
+use Flex\Publication\Internal\EffectiveValuesResolver;
 use Flex\Publication\Internal\ManifestMemo;
 use Flex\Publication\Internal\PublicationAuthorizer;
 use Flex\Publication\Internal\ReleaseRows;
@@ -187,10 +188,14 @@ final class PublicationServiceProvider extends ServiceProvider
         });
         $this->app->bind(ReleaseRepository::class, static fn (Application $app): ReleaseRepository => $app->make(ReleaseRows::class));
 
+        $this->app->bind(EffectiveValuesResolver::class, static fn (Application $app): EffectiveValuesResolver => new EffectiveValuesResolver(
+            snapshots: $app->bound(BlockSnapshotRegistry::class) ? $app->make(BlockSnapshotRegistry::class) : null,
+        ));
         $this->app->bind(CompareImpact::class, static fn (Application $app): CompareImpact => new CompareImpact(
             documentRows: $app->make(DocumentRepository::class),
             collectReferences: $app->make(CollectReferences::class),
             resolveField: $app->make(ResolveField::class),
+            effectiveValues: $app->make(EffectiveValuesResolver::class),
         ));
 
         $this->app->bind(PrepareRelease::class, static fn (Application $app): PrepareRelease => new PrepareRelease(
@@ -257,6 +262,7 @@ final class PublicationServiceProvider extends ServiceProvider
             snapshotRegistry: $app->make(BlockSnapshotRegistry::class),
             accessChecker: $app->bound(AccessChecker::class) ? $app->make(AccessChecker::class) : null,
             redirects: $app->bound(Redirects\RedirectManager::class) ? $app->make(Redirects\RedirectManager::class) : null,
+            effectiveValues: $app->make(EffectiveValuesResolver::class),
         ));
 
         $this->app->singleton(PageMapper::class, static fn (Application $app): PageMapper => new PageMapper(

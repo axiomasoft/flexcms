@@ -32,6 +32,7 @@ final readonly class PageBlockHydrator
         private ResolveField $resolveField = new ResolveField,
         private ?ExtensionGate $extensionGate = null,
         private ?FieldPolicy $fieldPolicy = null,
+        private EffectiveValuesResolver $effectiveValues = new EffectiveValuesResolver,
     ) {}
 
     /**
@@ -117,7 +118,7 @@ final readonly class PageBlockHydrator
 
                 $snapshotProvider = $snapshotRegistry?->forBlock($placement->type);
                 if ($snapshotProvider instanceof BlockSnapshotProvider && ! $snapshotProvider->isLive($placement->type)) {
-                    $limitRes = EffectiveValuesResolver::resolveFieldValue(
+                    $limitRes = $this->effectiveValues->resolveField(
                         resolveField: $this->resolveField,
                         blockType: $placement->type,
                         field: 'limit',
@@ -158,7 +159,7 @@ final readonly class PageBlockHydrator
 
                 $formData = null;
                 if ($placement->type === 'forms.contact') {
-                    $heading = EffectiveValuesResolver::resolveFieldValue(
+                    $heading = $this->effectiveValues->resolveField(
                         $this->resolveField,
                         $placement->type,
                         'heading',
@@ -252,7 +253,7 @@ final readonly class PageBlockHydrator
 
         $resolved = [];
         foreach (array_keys($spec->fields) as $field) {
-            $result = EffectiveValuesResolver::resolveFieldValue(
+            $result = $this->effectiveValues->resolveField(
                 resolveField: $this->resolveField,
                 blockType: $placement->type,
                 field: $field,

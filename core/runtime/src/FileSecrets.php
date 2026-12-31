@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Runtime;
 
+use Flex\Runtime\Data\KeyRing;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -11,6 +12,9 @@ final class FileSecrets
 {
     /** @var array<string, array{identity: string, contents: string}> */
     private array $files = [];
+
+    /** @var array<string, array{identity: string, ring: KeyRing}> */
+    private array $keyrings = [];
 
     public function __construct(private readonly string $directory) {}
 
@@ -22,7 +26,8 @@ final class FileSecrets
 
         $path = $this->directory.'/'.$name;
         for ($attempt = 0; $attempt < 3; $attempt++) {
-            clearstatcache(true);
+            clearstatcache(true, $path);
+            clearstatcache(true, $this->directory);
             $directory = @stat($this->directory);
             $file = @stat($path);
             if ($directory === false || $file === false || ($file['mode'] & 0170000) !== 0100000) {
@@ -59,24 +64,56 @@ final class FileSecrets
     }
 
     /**
+     * Parses and caches a keyring snapshot keyed by the underlying file identity.
+     * Each file is one atomic snapshot: {"active":"kid","keys":{"kid":"base64", "previous":"base64"}}.
+     */
+    public function keyring(string $file): KeyRing
+    {
+        $contents = $this->read($file);
+        $identity = $this->files[$file]['identity'] ?? '';
+        if (isset($this->keyrings[$file]) && $this->keyrings[$file]['identity'] === $identity) {
+            return $this->keyrings[$file]['ring'];
+        }
+
+        $decoded = json_decode($contents, true, flags: JSON_THROW_ON_ERROR);
+        if (! is_array($decoded) || ! is_array($decoded['keys'] ?? null)) {
+            throw new RuntimeException('Invalid secret keyring payload.');
+        }
+
+        $active = is_string($decoded['active'] ?? null) ? $decoded['active'] : '';
+        /** @var array<string, string> $keys */
+        $keys = [];
+        foreach ($decoded['keys'] as $kid => $encoded) {
+            if (! is_string($kid) || preg_match('/\A[a-zA-Z0-9_-]{1,64}\z/', $kid) !== 1 || ! is_string($encoded)) {
+                continue;
+            }
+            $bytes = base64_decode($encoded, true);
+            if ($bytes === false) {
+                throw new RuntimeException('Invalid secret key material.');
+            }
+            $keys[$kid] = $bytes;
+        }
+
+        $ring = new KeyRing($active, $keys);
+        $this->keyrings[$file] = ['identity' => $identity, 'ring' => $ring];
+
+        return $ring;
+    }
+
+    /**
      * Each file is one atomic snapshot: {"active":"kid","keys":{"kid":"base64", "previous":"base64"}}.
      *
      * @return array{kid: string, key: string}
      */
     public function key(string $file, int $minimumBytes, ?string $kid = null, ?int $maximumBytes = null): array
     {
-        $ring = json_decode($this->read($file), true, flags: JSON_THROW_ON_ERROR);
-        if (! is_array($ring)) {
-            throw new RuntimeException('Invalid secret keyring payload.');
-        }
-        $kid ??= $ring['active'] ?? null;
-        if (! is_string($kid) || preg_match('/\A[a-zA-Z0-9_-]{1,64}\z/', $kid) !== 1) {
+        $ring = $this->keyring($file);
+        $kid ??= $ring->active;
+        if (preg_match('/\A[a-zA-Z0-9_-]{1,64}\z/', $kid) !== 1) {
             throw new RuntimeException('Invalid secret key ID.');
         }
-        $keys = $ring['keys'] ?? null;
-        $encoded = is_array($keys) ? ($keys[$kid] ?? null) : null;
-        $key = is_string($encoded) ? base64_decode($encoded, true) : false;
-        if ($key === false || strlen($key) < $minimumBytes || ($maximumBytes !== null && strlen($key) > $maximumBytes)) {
+        $key = $ring->key($kid, $minimumBytes, $maximumBytes);
+        if ($key === null) {
             throw new RuntimeException('Unknown key ID or invalid secret key size.');
         }
 

@@ -80,6 +80,12 @@ final class ValidateDocument
         );
     }
 
+    /** @var array<string, array<string, mixed>> */
+    private array $descriptorCache = [];
+
+    /** @var array<string, list<array<string, mixed>>>|null */
+    private ?array $sectionFieldsCache = null;
+
     /**
      * @return array<string, mixed>
      */
@@ -88,8 +94,11 @@ final class ValidateDocument
         if (isset($this->extraBlockSchemas[$blockType])) {
             return $this->extraBlockSchemas[$blockType];
         }
+        if (isset($this->descriptorCache[$blockType])) {
+            return $this->descriptorCache[$blockType];
+        }
         if (isset($this->registry->blocks[$blockType])) {
-            return $this->registry->blocks[$blockType]->toEditorDescriptor();
+            return $this->descriptorCache[$blockType] = $this->registry->blocks[$blockType]->toEditorDescriptor();
         }
 
         throw new ContentException(
@@ -339,10 +348,14 @@ final class ValidateDocument
      */
     private function collectAllowedSectionFields(): array
     {
+        if ($this->sectionFieldsCache !== null) {
+            return $this->sectionFieldsCache;
+        }
+
         $fields = [];
         $allSchemas = [];
-        foreach ($this->registry->blocks as $spec) {
-            $allSchemas[] = $spec->toEditorDescriptor();
+        foreach ($this->registry->blocks as $blockType => $spec) {
+            $allSchemas[] = $this->descriptorCache[$blockType] ??= $spec->toEditorDescriptor();
         }
         foreach ($this->extraBlockSchemas as $schema) {
             $allSchemas[] = $schema;
@@ -361,7 +374,7 @@ final class ValidateDocument
             }
         }
 
-        return $fields;
+        return $this->sectionFieldsCache = $fields;
     }
 
     private function validateMenuBody(MenuBody $body): void

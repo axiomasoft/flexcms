@@ -50,9 +50,9 @@ final class ChannelParityTest extends PublicationTestCase
         $denyReadPage = new ReadPage($denyResolver, new PageMapper, new LocalOperationExecutor(null));
 
         $deniedPhp = $denyResolver->executeOperation($ctx, $opCtx, new PageRequest('/delivery', 'shop.test'));
-        self::assertFalse($deniedPhp['decision']->isAllowed());
-        self::assertSame(403, $deniedPhp['status']);
-        self::assertNull($deniedPhp['data']);
+        self::assertFalse($deniedPhp->read->isAllowed());
+        self::assertSame(403, $deniedPhp->status());
+        self::assertNull($deniedPhp->read->data);
 
         $deniedHttp = $denyReadPage->handle($ctx, $opCtx, new PageRequest('/delivery', 'shop.test'));
         self::assertSame(403, $deniedHttp->getStatusCode());
@@ -76,8 +76,8 @@ final class ChannelParityTest extends PublicationTestCase
         $readPage = new ReadPage($resolver, new PageMapper, $executor);
 
         $phpResult = $resolver->executeOperation($ctx, $opCtx, new PageRequest('/delivery', 'shop.test'), $executor);
-        self::assertTrue($phpResult['decision']->isAllowed());
-        $phpView = $phpResult['view'];
+        self::assertTrue($phpResult->read->isAllowed());
+        $phpView = $phpResult->view;
         self::assertNotNull($phpView);
         self::assertSame(200, $phpView->status);
         self::assertSame(1, $phpView->releaseNo);

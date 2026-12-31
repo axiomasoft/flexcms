@@ -35,10 +35,10 @@ final class LocalFastReadDefaultDenyTest extends TestCase
         );
 
         self::assertFalse($handlerCalled, 'Handler must never execute on default-deny.');
-        self::assertSame(AccessDecision::Deny, $result['decision']);
-        self::assertSame(403, $result['status']);
-        self::assertNull($result['data']);
-        self::assertSame('forbidden', $result['error']);
+        self::assertSame(AccessDecision::Deny, $result->decision);
+        self::assertSame(403, $result->status);
+        self::assertNull($result->data);
+        self::assertSame('forbidden', $result->error);
 
         // When policy grants Allow, field visibility pruning still applies.
         $staff = OperationContext::localFastRead(Principal::staff('01950000-0000-7000-8000-000000000001'), $scope, 'ru', 'web');
@@ -52,9 +52,9 @@ final class LocalFastReadDefaultDenyTest extends TestCase
             policy: static fn (): AccessDecision => AccessDecision::Allow,
         );
 
-        self::assertSame(AccessDecision::Allow, $allowed['decision']);
-        self::assertSame(200, $allowed['status']);
-        self::assertSame(['id' => 'p1', 'title' => 'Public'], $allowed['data']);
+        self::assertSame(AccessDecision::Allow, $allowed->decision);
+        self::assertSame(200, $allowed->status);
+        self::assertSame(['id' => 'p1', 'title' => 'Public'], $allowed->data);
 
         // Mutations are strictly rejected in LocalFastRead mode.
         $this->expectException(InvalidArgumentException::class);
