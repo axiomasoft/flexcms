@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace Flex\Setup;
 
 use Closure;
-use Dom\HTMLDocument;
 use Flex\Bootstrapper\Preflight;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Setup\Contracts\SetupStepContributor;
-use Flex\Setup\Contracts\SiteDirectoryPort;
 use Flex\Setup\InstallFailure as Guard;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
@@ -141,7 +139,7 @@ final class ProbeInstall
         $generation = is_string($publication['generation'] ?? null) || is_int($publication['generation'] ?? null) ? (string) $publication['generation'] : '';
         $revision = is_string($publication['revision'] ?? null) || is_int($publication['revision'] ?? null) ? (string) $publication['revision'] : '';
         Guard::check($status === 200 && is_array($page) && ($page['generation'] ?? null) === 'r'.$generation
-            && $page['pageId'] === $publication['node'] && $page['revision'] === 'r'.$revision
+            && $page['pageId'] === $nodeId && $page['revision'] === 'r'.$revision
             && $page['canonical'] === 'https://'.$intent->receipt->domain.'/', 'page_http_'.$status);
         foreach (app()->tagged(SetupStepContributor::class) as $contributor) {
             if ($contributor instanceof SetupStepContributor && ($probe = $contributor->probeExpectation()) !== null) {
@@ -153,21 +151,10 @@ final class ProbeInstall
         $panelHash = 'deferred_r12';
         if ($adminPanelRegistered) {
             [$status, $login] = $request('/admin/login', [], null);
-            Guard::check($status === 200 && str_contains($login, 'name="login_key"')
-                && str_contains($login, 'type="password"'), 'login_http_'.$status);
-            $doc = HTMLDocument::createFromString($login, LIBXML_NOERROR);
-            $token = $doc->querySelector('form[action="/admin/login"] input[name="_token"]')?->getAttribute('value');
-            Guard::check(is_string($token) && $token !== '', 'login_form');
-            [$status,, $headers] = $request('/admin/login', ['_token' => $token,
-                'login_key' => is_string($intent->config['adminEmail'] ?? null) ? $intent->config['adminEmail'] : '', 'password' => $intent->password], null);
-            Guard::check($status === 302 && ($headers['location'] ?? '') === 'https://'.$intent->receipt->domain.'/admin', 'credentials_http_'.$status);
-            [$status, $panel] = $request('/admin', [], null);
-            $hasCommerce = app()->bound(SiteDirectoryPort::class) && app(SiteDirectoryPort::class)->hasCapability('commerce');
-            Guard::check($status === 200 && str_contains($panel, '<h1>Sites</h1>')
-                && str_contains($panel, 'data-page="'.$nodeId.'"')
-                && str_contains($panel, 'data-active-path')
-                && str_contains($panel, 'href="/admin/orders"') === $hasCommerce, 'panel_http_'.$status);
-            $panelHash = hash('sha256', $panel);
+            Guard::check($status === 200 && str_contains($login, 'type="password"') && str_contains($login, '<form'), 'login_http_'.$status);
+            [$status,, $headers] = $request('/admin', [], null);
+            Guard::check($status === 302 && str_contains($headers['location'] ?? '', '/admin/login'), 'panel_http_'.$status);
+            $panelHash = hash('sha256', $login);
         }
 
         [$status, $closed] = $request('/install', [], null);

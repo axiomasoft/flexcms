@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Filament\Clusters;
 
+use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
 use Filament\Clusters\Cluster;
 use Filament\Support\Icons\Heroicon;
@@ -11,7 +12,11 @@ use Flex\Panels\Registries\NavigationRegistry;
 
 final class PublicationCluster extends Cluster
 {
+    use AuthorizesPage;
+
     protected static ?string $slug = 'publication';
+
+    protected static ?string $azguardKey = 'publication';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRocketLaunch;
 

@@ -7,10 +7,12 @@ namespace Tests\Feature\Site;
 use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\ExecutionContext;
+use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Identity\Models\StaffUser;
 use Flex\Media\Delivery\MediaSiteContextResolver;
 use Flex\Site\Http\TrustHostsMiddleware;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -104,5 +106,97 @@ final class SiteRequestContextTest extends AssembledAppTestCase
         Context::hydrate($withoutSite);
         self::assertFalse($holder->isBound());
         self::assertFalse($this->app->bound(ExecutionContext::class));
+    }
+
+    public function test_admin_login_and_guest_redirect_and_unknown_host(): void
+    {
+        $root = dirname(__DIR__, 3);
+        self::assertSame(
+            0,
+            Artisan::call('migrate', [
+                '--path' => $root.'/core/foundation/database/migrations/tenant',
+                '--realpath' => true,
+                '--force' => true,
+            ]),
+            Artisan::output(),
+        );
+        DB::table('site_sites')->where('site_id', $this->siteId)->update(['account_id' => (string) Str::uuid7()]);
+
+        $this->get('https://main.example.test/admin/login')
+            ->assertStatus(200)
+            ->assertSee('type="password"', false)
+            ->assertSee('<form', false);
+
+        $this->get('https://unknown.example.test/admin/login')
+            ->assertStatus(421);
+
+        $this->get('https://main.example.test/admin')
+            ->assertStatus(302)
+            ->assertRedirect('https://main.example.test/admin/login');
+    }
+
+    public function test_staff_pages_list_enforces_packman_and_azguard_site_grants(): void
+    {
+        $root = dirname(__DIR__, 3);
+        foreach ([
+            '/core/foundation/database/migrations/tenant',
+            '/packages/content/database/migrations/tenant',
+        ] as $path) {
+            self::assertSame(
+                0,
+                Artisan::call('migrate', [
+                    '--path' => $root.$path,
+                    '--realpath' => true,
+                    '--force' => true,
+                ]),
+                Artisan::output(),
+            );
+        }
+        $accountId = (string) Str::uuid7();
+        DB::table('site_sites')->where('site_id', $this->siteId)->update(['account_id' => $accountId]);
+
+        $otherSiteId = $this->createSite('other-admin-site');
+        DB::table('cms_documents')->insert([
+            [
+                'installation_id' => $this->installationId,
+                'site_id' => $this->siteId,
+                'document_id' => (string) Str::uuid7(),
+                'handle' => 'active-site-page',
+                'kind' => 'page',
+                'sort_order' => 0,
+                'lock_version' => 1,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'installation_id' => $this->installationId,
+                'site_id' => $otherSiteId,
+                'document_id' => (string) Str::uuid7(),
+                'handle' => 'other-site-page',
+                'kind' => 'page',
+                'sort_order' => 0,
+                'lock_version' => 1,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ]);
+
+        $staff = $this->createStaff();
+        $this->actingAs($staff, StaffUser::AUTH_GUARD);
+
+        // No grant -> 403
+        $this->get('https://main.example.test/admin/pages')->assertStatus(403);
+
+        // Site owner grant -> 200 and only active site's documents visible
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($staff, $this->siteId);
+        $this->get('https://main.example.test/admin/pages')
+            ->assertStatus(200)
+            ->assertSee('active-site-page')
+            ->assertDontSee('other-site-page');
+
+        // Deactivated staff -> 403 even with stored grant
+        $staff->forceFill(['is_active' => false])->save();
+        $this->actingAs($staff, StaffUser::AUTH_GUARD);
+        $this->get('https://main.example.test/admin/pages')->assertStatus(403);
     }
 }

@@ -44,6 +44,9 @@ final class AdminAzGuardPanelProvider extends PanelProvider
             ->tenantResolvers([
                 FilamentTenantResolver::class,
             ])
+            ->scopeResolvers([
+                ExecutionContextScopeResolver::class,
+            ])
             ->plugins($plugins);
     }
 }

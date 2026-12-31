@@ -104,6 +104,7 @@ $config
     ], [ErrorType::SHADOW_DEPENDENCY])
     // Sub-packages bundled by meta-packages filament/filament and laravel/framework.
     ->ignoreErrorsOnPackages([
+        'blade-ui-kit/blade-heroicons',
         'blade-ui-kit/blade-icons',
         'brick/math',
         'filament/actions',
