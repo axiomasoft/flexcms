@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** R-15 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, R-12, R-13, R-07, A-01, T-02, T-06, T-03, T-04, R-24, T-05, R-28, R-01, R-08, R-11, and R-14 are done).
+**Next node:** R-16 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, R-12, R-13, R-07, A-01, T-02, T-06, T-03, T-04, R-24, T-05, R-28, R-01, R-08, R-11, R-14, and R-15 are done).
 
 ## Coverage
 
@@ -265,3 +265,9 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Added `AgentPrincipalIdentity`, optional `AiAgent` abilities, `CoreXAccessContextMapper` delegation to `staff_user`, `idn_agent_tokens` migration (SHA-256 `token_hash` only), `AgentTokenStore`, and stateless `AgentBearerGuard` (`mcp` guard).
 - Locked `McpHttpController` strictly to `Auth::guard('mcp')->user()`, ignoring staff sessions and removing all `X-Agent-Client-Id` header trust.
 - Verified by `AssembledMcpHttpAuthTest` and updated `AssembledOperationParityTest`; refreshed dist locks via `lock-editions.php`; full `qa` (Pint 2904, Rector, PHPStan L8 2584, deps 1609, Blade 41/41, unit 403/403, arch 69/69, octane 14/14, templates 3/3, `ci-pins`), `pg` (250/250, 6,012 assertions), and `phpbench` passed.
+
+### R-15: OIDC `exp`/`azp` enforcement and parse-before-cache JWKS (84d7d9a9)
+
+- Required numeric `exp` claim and matching `azp` for multi-audience or `azp`-bearing ID tokens in `IdTokenVerifier`.
+- Rewrote `JwksKeySet` to validate non-empty parsed key sets before writing to cache (on both cache miss and forced refetch), preserving previously cached valid keys on transient failures.
+- Verified by `IdTokenVerifierAndJwksKeySetTest` (5/5, 19 assertions), refreshed dist locks via `lock-editions.php`, full `qa` (Pint 2905, Rector, PHPStan L8 2585, deps 1610, Blade 41/41, unit 408/408, arch 69/69, octane 14/14, templates 3/3, `ci-pins`), `pg` (250/250, 6,012 assertions), and `phpbench` passed.
