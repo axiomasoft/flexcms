@@ -8,6 +8,11 @@ use Flex\Dam\Enums\AssetVisibility;
 
 final readonly class AssetUpload
 {
+    /** Sources uploaded by page editors must only be served through checked derivatives. */
+    public const string PAGE_IMAGE = 'page-image';
+
+    public const array PAGE_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
     /**
      * @param  list<string>  $tagSlugs
      */

@@ -2744,9 +2744,9 @@
             "description": "Tenant-scoped private media lifecycle primitives for Flex.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/e3627847d4b4494b090ad0e11f09e7eac256d0271bd27839918e8bcb6eb4a8ab.zip",
+                "url": "file:///dist/f7d1503c14f1482d39268c68d0a1661ba18dc569e422a6b7b8771726985ee15e.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "93367a1bbda37721eb814bac2e201b0343631f44"
+                "shasum": "37a2bad61fb77feb3bad1bc29a6784f4fb7328fd"
             },
             "extra": {
                 "laravel": {

@@ -6,6 +6,7 @@ namespace Flex\Media\Publication;
 
 use Flex\Dam\Contracts\AssetManager;
 use Flex\Dam\Data\AssetRecord;
+use Flex\Dam\Data\AssetUpload;
 use Flex\Dam\Enums\AssetStatus;
 use Flex\Dam\Enums\AssetVisibility;
 use Flex\Dam\Exceptions\MediaNotFoundException;
@@ -77,8 +78,8 @@ final readonly class PlacementVisibilityService
     public static function isPublicImage(AssetRecord $asset): bool
     {
         return $asset->visibility === AssetVisibility::Public && $asset->status === AssetStatus::Active
-            && $asset->deletedAt === null && $asset->revokedAt === null && $asset->blobId !== null
-            && in_array($asset->mimeType, ['image/jpeg', 'image/png', 'image/webp'], true)
+            && ! $asset->deletedAt instanceof \DateTimeImmutable && ! $asset->revokedAt instanceof \DateTimeImmutable && $asset->blobId !== null
+            && in_array($asset->mimeType, AssetUpload::PAGE_IMAGE_TYPES, true)
             && ($asset->width ?? 0) > 0 && ($asset->height ?? 0) > 0 && $asset->sizeBytes > 0 && $asset->version > 0;
     }
 

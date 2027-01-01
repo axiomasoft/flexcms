@@ -47,6 +47,7 @@ use Flex\Publication\CompareImpact;
 use Flex\Publication\Contracts\PublishReleaseObserver;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Contracts\SnapshotVerifier;
+use Flex\Publication\Data\ApprovalConsumption;
 use Flex\Publication\Data\ChangeSet;
 use Flex\Publication\Data\PageRequest;
 use Flex\Publication\Data\PublishInput;
@@ -1264,5 +1265,20 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
             'nodeId' => array_key_first($candidate->manifest->documents),
             'locale' => 'ru', 'instance' => 'welcome', 'slot' => 'image',
         ], $uses[0]->toLegacyArray()['locations'][0]);
+    }
+
+    public function test_image_approval_cannot_substitute_an_unpinned_file(): void
+    {
+        [$scope, $staff, $manager, $candidate] = $this->prepareImageRelease();
+        $approval = new ApprovalConsumption('batch', str_repeat('a', 64));
+        $input = PublishInput::fromCandidate($candidate, 'image-approval', $approval);
+        $outbox = DB::table('sys_outbox_events')->count();
+        try {
+            $manager->publish($scope, $staff, $input);
+            self::fail('Document approvals do not pin new image bytes.');
+        } catch (PublicationException $error) {
+            self::assertSame('unapproved_media', $error->errorCode);
+        }
+        $this->assertImageReleaseRolledBack($outbox);
     }
 }

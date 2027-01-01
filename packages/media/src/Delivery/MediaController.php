@@ -9,6 +9,7 @@ use Flex\Dam\Contracts\AssetConversionResolver;
 use Flex\Dam\Contracts\AssetManager;
 use Flex\Dam\Data\AssetConversionRecord;
 use Flex\Dam\Data\AssetRecord;
+use Flex\Dam\Data\AssetUpload;
 use Flex\Dam\Enums\AssetVisibility;
 use Flex\Dam\Security\SvgSanitizer;
 use Flex\Foundation\Context\Contracts\Principal;
@@ -67,6 +68,7 @@ final readonly class MediaController
         }
 
         if ($asset->deletedAt instanceof \DateTimeImmutable || $asset->visibility !== AssetVisibility::Public
+            || $asset->kind === AssetUpload::PAGE_IMAGE
             || $this->placements->hasPagePlacement($ctx, $asset->id)) {
             return $this->emptyResponse(404);
         }
@@ -128,6 +130,7 @@ final readonly class MediaController
         }
 
         if ($asset->deletedAt instanceof \DateTimeImmutable || $asset->visibility !== AssetVisibility::Public
+            || $asset->kind === AssetUpload::PAGE_IMAGE
             || $this->placements->hasPagePlacement($ctx, $asset->id)) {
             return $this->emptyResponse(404);
         }

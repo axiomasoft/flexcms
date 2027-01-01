@@ -22,6 +22,7 @@ use Flex\Media\Filament\MediaPicker;
 use Flex\Media\Publication\PlacementVisibilityService;
 use Flex\Media\Usage\PlacementRepository;
 use Illuminate\Http\Request;
+use PHPUnit\Framework\MockObject\Stub;
 
 require_once __DIR__.'/MediaTestCase.php';
 
@@ -52,7 +53,7 @@ final class MediaPublicStaticContractTest extends MediaTestCase
         $staff = self::createStub(StaffPrincipal::class);
         $staff->method('mayAct')->willReturn(true);
         $staff->method('belongsToInstallation')->willReturn(true);
-        $request->setUserResolver(static fn () => $staff);
+        $request->setUserResolver(static fn (): Stub => $staff);
         self::assertSame(403, $controller->preview($request, self::createStub(AccessChecker::class), $file->id)->getStatusCode());
         $response = $controller->preview($request, $access, $file->id);
         self::assertSame(200, $response->getStatusCode());
@@ -65,6 +66,21 @@ final class MediaPublicStaticContractTest extends MediaTestCase
         $assets->setVisibility($scope, $file->id, AssetVisibility::Private);
         self::assertSame(404, $controller->preview($request, $access, $file->id)->getStatusCode());
         self::assertNull($picker->find($scope, $file->id));
+    }
+
+    public function test_editor_rejects_non_image_before_creating_a_blob(): void
+    {
+        $scope = $this->ctx($this->siteAId);
+        $assets = $this->assetManager();
+        $pdf = "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n";
+        try {
+            $assets->upload($scope, new AssetUpload('invalid-photo', 'photo.jpg', $pdf, kind: 'page-image'));
+            self::fail('A document must not enter the page image library.');
+        } catch (MediaSecurityException $error) {
+            self::assertSame('unsupported_page_image', $error->reason);
+        }
+        self::assertSame(0, $this->conn()->table('med_files')->count());
+        self::assertSame(0, $this->conn()->table('v_blobs')->count());
     }
 
     public function test_three_delivery_modes_and_svg_csp_sandbox(): void
@@ -185,7 +201,13 @@ final class MediaPublicStaticContractTest extends MediaTestCase
         // through a static derivative miss or an alias, even after revocation.
         $source = $assets->upload($ctxA, new AssetUpload('page-image', 'page.jpg', $this->makeJpeg(64, 64)));
         $placements = new PlacementRepository($this->conn());
-        $id = $placements->recordPlacement($ctxA, $source->id, 1, 'page', 'home', 'image', markPublished: true);
+        $editor = $assets->upload($ctxA, new AssetUpload('editor', 'editor.jpg', $this->makeJpeg(64, 64), kind: 'page-image'));
+        self::assertSame(404, $controller->serveAlias(Request::create('/'), 's1', $editor->slug.'.jpg')->getStatusCode());
+        self::assertSame(404, $controller->servePublic(Request::create('/'), 's1', $editor->shortId, '1', $specHash, 'editor-64w.webp')->getStatusCode());
+        $id = $placements->recordPlacement($ctxA, $source->id, 1, 'page', 'home', 'image');
+        // Merely preparing a use cannot withdraw a separate, already public attachment.
+        self::assertSame(200, $controller->serveAlias(Request::create('/'), 's1', $source->slug.'.jpg')->getStatusCode());
+        self::assertSame(1, $placements->confirmPublished($ctxA->installationId, $ctxA->scope->scopeId, $id));
         $request = Request::create('/media/p/s1/'.$source->shortId.'/v1-'.$specHash.'/page-64w.webp');
         foreach ([false, true] as $revoked) {
             if ($revoked) {

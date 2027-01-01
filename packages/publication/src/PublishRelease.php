@@ -33,6 +33,7 @@ use Flex\Publication\Data\ReleaseReceipt;
 use Flex\Publication\Events\PublicationReleased;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Internal\CandidateStore;
+use Flex\Publication\Internal\CanonicalJson;
 use Flex\Publication\Internal\PublicationAuthorizer;
 use Flex\Publication\Internal\SnapshotNormalizer;
 use Flex\Publication\Routes\CompileRoutes;
@@ -125,6 +126,14 @@ class PublishRelease
                 throw new PublicationException('invalid_fallback_diff', 403, 'Extension fallback cannot alter document revisions.');
             }
 
+            if ($input->approval instanceof ApprovalConsumption && $manifest->placements !== []) {
+                $published = array_fill_keys(array_map(CanonicalJson::hash(...), $active->placements ?? []), true);
+                foreach ($manifest->placements as $entry) {
+                    if (! isset($published[CanonicalJson::hash($entry)])) {
+                        throw new PublicationException('unapproved_media', 409, 'Approval does not pin a new image placement.');
+                    }
+                }
+            }
             if ($manifest->placements !== []) {
                 $this->confirmPlacements($scope, $manifest, $connection);
                 // Media locks can wait. Recheck publication, asset and record permissions after that wait.

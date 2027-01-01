@@ -86,7 +86,9 @@ final readonly class PublicationManager
         ?string $operationKey = null,
         ?ApprovalConsumption $approval = null,
     ): ReleaseReceipt {
-        $candidate = $this->prepare->handle($scope, $viewer, $changeSet, $sessionId, prepareImages: $changeSet->purpose === 'publish' && $changeSet->grants === []);
+        // Approval items bind document revisions, but cannot authorize a new file version.
+        $prepareImages = ! $approval instanceof ApprovalConsumption && $changeSet->purpose === 'publish' && $changeSet->grants === [];
+        $candidate = $this->prepare->handle($scope, $viewer, $changeSet, $sessionId, prepareImages: $prepareImages);
 
         return $this->publish->handle(
             $scope,

@@ -103,6 +103,7 @@ final readonly class PlacementRepository
             ->where('installation_id', $scope->installationId)
             ->where('site_id', $scope->scope->scopeId)
             ->whereIn('owner_kind', ['page', 'cms.page'])
+            ->whereNotNull('first_published_at')
             ->where('file_id', $fileId)
             ->exists();
     }

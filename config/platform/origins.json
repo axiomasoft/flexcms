@@ -657,8 +657,8 @@
         "path": "core/dam",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "e3627847d4b4494b090ad0e11f09e7eac256d0271bd27839918e8bcb6eb4a8ab",
-        "sha1": "93367a1bbda37721eb814bac2e201b0343631f44",
+        "sha256": "f7d1503c14f1482d39268c68d0a1661ba18dc569e422a6b7b8771726985ee15e",
+        "sha1": "37a2bad61fb77feb3bad1bc29a6784f4fb7328fd",
         "license": "MIT",
         "requires": {
             "axiomasoft/packman": "^0.1",
@@ -674,7 +674,7 @@
             "php": ">=8.5 <8.7",
             "psr/clock": "^1.0"
         },
-        "bytes": 94436
+        "bytes": 94864
     },
     "flexcms/extensions": {
         "url": "https://github.com/axiomasoft/flexcms.git",

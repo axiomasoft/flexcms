@@ -15,6 +15,8 @@ use Flex\Dam\Contracts\AssetPicker;
 use Flex\Dam\Data\AssetPlacementUse;
 use Flex\Dam\Data\AssetRecord;
 use Flex\Dam\Data\AssetUpload;
+use Flex\Dam\Exceptions\MediaProcessingException;
+use Flex\Dam\Exceptions\MediaSecurityException;
 use Flex\Dam\Revocation\RevokeAsset;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
@@ -91,14 +93,19 @@ final readonly class MediaPickerController
         if (! is_string($bytes) || $bytes === '' || strlen($bytes) > 10_485_760) {
             throw new ContentException('upload', 422, 'Unable to read uploaded file.');
         }
-        $asset = $this->requirePicker($viewer)->upload(
-            $scope,
-            new AssetUpload(
-                requestKey: 'panel-'.hash('sha256', $bytes),
-                originalName: $file->getClientOriginalName(),
-                bytes: $bytes,
-            ),
-        );
+        try {
+            $asset = $this->requirePicker($viewer)->upload(
+                $scope,
+                new AssetUpload(
+                    requestKey: 'panel-'.hash('sha256', $bytes),
+                    originalName: $file->getClientOriginalName(),
+                    bytes: $bytes,
+                    kind: AssetUpload::PAGE_IMAGE,
+                ),
+            );
+        } catch (MediaSecurityException|MediaProcessingException $error) {
+            throw new ContentException('upload', 422, 'Choose a JPEG, PNG or WebP image.', previous: $error);
+        }
         $page->uploadedImage = $asset->id;
         $page->mediaFile = null;
     }
@@ -135,6 +142,9 @@ final readonly class MediaPickerController
             }
 
             if (! $sourceWide) {
+                if (! in_array($use->ownerKind, ['page', 'cms.page'], true)) {
+                    throw new ContentException('forbidden', 403, 'Only page placements can be revoked here.');
+                }
                 $sameDocument = $use->ownerId !== '' && $use->ownerId === $page->nodeId;
                 if (! $sameDocument && ! $this->authorizer->can($scope, $viewer, 'publish', $use->ownerId)) {
                     throw new ContentException('forbidden', 403, 'Publish permission on target document required to revoke this image use.');

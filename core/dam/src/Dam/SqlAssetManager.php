@@ -70,6 +70,9 @@ final readonly class SqlAssetManager implements AssetManager
         }
 
         $mimeType = $this->inspector->detectMimeType($bytes, $upload->declaredMimeType);
+        if ($upload->kind === AssetUpload::PAGE_IMAGE && ! in_array($mimeType, AssetUpload::PAGE_IMAGE_TYPES, true)) {
+            throw new MediaSecurityException('unsupported_page_image');
+        }
         $this->inspector->assertNotPolyglot($bytes, $mimeType);
 
         $width = null;
