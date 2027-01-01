@@ -10,9 +10,7 @@ use Flex\Content\Blueprints\BlueprintTypeGenerator;
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\Documents\CollectReferences;
 use Flex\Content\Documents\ValidateDocument;
-use Flex\Content\Editing\PageMetadataInput;
 use Flex\Content\Editing\ResolveField;
-use Flex\Content\Exceptions\ContentException;
 use Flex\Extensions\Contracts\DisablePackageAction;
 use Flex\Extensions\Contracts\PublicationHeadReader;
 use Flex\Extensions\DisablePackage;
@@ -61,7 +59,6 @@ use Flex\Publication\Events\IndexPublishedPagesConsumer;
 use Flex\Publication\Events\PublicationReleased;
 use Flex\Publication\Events\WarmPublishedPage;
 use Flex\Publication\Events\WarmPublishedPageConsumer;
-use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Filament\PublicationPanelContribution;
 use Flex\Publication\Http\ApprovalBatchController;
 use Flex\Publication\Http\McpHttpController;
@@ -220,13 +217,6 @@ final class PublicationServiceProvider extends ServiceProvider
         });
         $this->app->bind(ReleaseRepository::class, static fn (Application $app): ReleaseRepository => $app->make(ReleaseRows::class));
 
-        $this->app->singletonIf(PageMetadataInput::class, static fn (): PageMetadataInput => new PageMetadataInput(static function (string $slug): string {
-            try {
-                return CompileRoutes::normalizeCmsSegment($slug);
-            } catch (PublicationException $error) {
-                throw new ContentException('invalid_slug', 422, $error->getMessage(), previous: $error);
-            }
-        }));
         $this->app->bind(EffectiveValuesResolver::class, static fn (Application $app): EffectiveValuesResolver => new EffectiveValuesResolver(
             snapshots: $app->bound(BlockSnapshotRegistry::class) ? $app->make(BlockSnapshotRegistry::class) : null,
         ));

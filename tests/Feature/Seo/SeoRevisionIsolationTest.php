@@ -286,7 +286,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         );
         $resolveField = new ResolveField;
         $previewRegistry = new BlockPreviewRegistry;
-        $mapper = new PageDraftMapper($blockRegistry, $resolveField, previewRegistry: $previewRegistry);
+        $mapper = new PageDraftMapper($blockRegistry, new PageMetadataInput, $resolveField, previewRegistry: $previewRegistry);
         $validator = new ValidateDocument($blockRegistry, $resolveField);
         $allowAll = new class implements AccessChecker
         {
@@ -318,7 +318,6 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         $app->instance('encrypter', new Encrypter(str_repeat('a', 32), 'AES-256-CBC'));
         $app->instance('auth', $this->makeAuthFactory($principal));
         Facade::clearResolvedInstance('auth');
-        $app->instance(PageMetadataInput::class, new PageMetadataInput(static fn (string $slug): string => $slug));
         $contexts = new ContextStateHolder;
         $contexts->bind($ctx);
         $contexts->setPrincipal($principal);

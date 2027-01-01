@@ -5,18 +5,18 @@ declare(strict_types=1);
 namespace Flex\Content;
 
 use Closure;
-use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Data\PageCreation;
 use Flex\Content\Documents\DraftDocument;
 use Flex\Content\Documents\NodeKind;
-use Flex\Content\Documents\PageBody;
 use Flex\Content\Editing\DraftPatch;
+use Flex\Content\Editing\PageMetadataInput;
 use Flex\Content\Exceptions\ContentException;
 use Flex\Content\Internal\ContentAuthorizer;
 use Flex\Content\Internal\DocumentRows;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Render\Data\BlockRegistry;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Database\ConnectionInterface;
 
 /** Creates Content's node and first draft under one admission and transaction. */
 final readonly class CreatePage
@@ -26,6 +26,8 @@ final readonly class CreatePage
         private SaveDraft $saveDraft,
         private BlockRegistry $registry,
         private ContentAuthorizer $authorizer,
+        private PageMetadataInput $metadata,
+        private ConnectionInterface $connection,
     ) {}
 
     /**
@@ -37,41 +39,14 @@ final readonly class CreatePage
     {
         $this->authorizer->assertAllowed($scope, $viewer, 'write');
 
-        return DB::transaction(function () use ($scope, $viewer, $input): string {
+        return $this->connection->transaction(function () use ($scope, $viewer, $input): string {
             $principal = $this->authorizer->assertAllowed($scope, $viewer, 'write');
-            $payload = $input();
-            foreach (array_keys($payload) as $field) {
-                if (! in_array($field, ['operationKey', 'locale', 'title', 'slug', 'description', 'index'], true)) {
-                    throw new ContentException('unknown_field', 422, 'Unknown creation field.');
-                }
-            }
-            $operationKey = $payload['operationKey'] ?? null;
-            if (! is_string($operationKey) || trim($operationKey) === '' || strlen($operationKey) > 128) {
-                throw new ContentException('invalid_operation_key', 422, 'A repeat key of 1..128 bytes is required.');
-            }
-            $locale = $payload['locale'] ?? $scope->locale;
-            if (! is_string($locale)) {
-                throw new ContentException('invalid_locale', 422, 'Language must be a string.');
-            }
-            $nodeId = 'page-'.hash('sha256', $scope->installationId.'/'.$scope->scope->scopeId.'/'.$operationKey);
-            $key = new DocumentKey($scope, $nodeId, $locale);
-            $metadata = app(Editing\PageMetadataInput::class)->validate([
-                'slug' => $payload['slug'] ?? null,
-                'seo' => ['title' => $payload['title'] ?? null, 'description' => $payload['description'] ?? '', 'index' => $payload['index'] ?? false],
-            ]);
-            $body = PageBody::fromArray([
-                'slug' => $metadata['slug'],
-                'seo' => $metadata['seo'],
-                'slots' => ['main' => []],
-            ]);
-            if (trim($body->seo['title']) === '') {
-                throw new ContentException('invalid_title', 422, 'Page title is required.');
-            }
-            $hash = hash('sha256', json_encode([$locale, $body->slug, $body->seo], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+            $page = PageCreation::fromArray($scope, $input(), $this->metadata);
+            $nodeId = $page->key->nodeId;
             $this->rows->lockCreation($scope, $nodeId);
             $creation = $this->rows->creation($scope, $nodeId);
             if ($creation !== null) {
-                if ($creation['author'] !== $principal->principalId() || ! hash_equals($creation['inputHash'], $hash)) {
+                if ($creation['author'] !== $principal->principalId() || ! hash_equals($creation['inputHash'], $page->inputHash)) {
                     throw new ContentException('idempotency_conflict', 409, 'Repeat key was used for another input or author.');
                 }
 
@@ -81,14 +56,14 @@ final readonly class CreatePage
                 throw new ContentException('idempotency_conflict', 409, 'Creation identity has no matching receipt.');
             }
             $this->rows->createNode($scope, $nodeId, NodeKind::Page);
-            $initial = new DraftDocument(1, 1, NodeKind::Page, $key, 0, null, $body);
+            $initial = new DraftDocument(1, 1, NodeKind::Page, $page->key, 0, null, $page->body);
             $this->saveDraft->handle(
                 $scope,
                 $viewer,
-                new DraftPatch($nodeId, $locale, 0, $this->registry->releaseId, $operationKey, []),
+                new DraftPatch($nodeId, $page->key->locale, 0, $this->registry->releaseId, $page->operationKey, []),
                 $initial,
             );
-            $this->rows->rememberCreation($scope, $key, $principal->principalId(), $hash);
+            $this->rows->rememberCreation($scope, $page->key, $principal->principalId(), $page->inputHash);
 
             return $nodeId;
         });

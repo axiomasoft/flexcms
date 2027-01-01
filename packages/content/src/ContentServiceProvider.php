@@ -27,6 +27,7 @@ use Flex\Content\Editing\MediaPickerController;
 use Flex\Content\Editing\NoopPrepareImages;
 use Flex\Content\Editing\NoopSaveTransportHook;
 use Flex\Content\Editing\PageDraftMapper;
+use Flex\Content\Editing\PageMetadataInput;
 use Flex\Content\Editing\PrepareImages;
 use Flex\Content\Editing\ResolveField;
 use Flex\Content\Filament\BlockInspector;
@@ -84,6 +85,7 @@ final class ContentServiceProvider extends ServiceProvider
         $this->app->singleton(DocumentPlacementPort::class, ContentDocumentPlacementAdapter::class);
 
         $this->app->singleton(ResolveField::class);
+        $this->app->singleton(PageMetadataInput::class);
         $this->app->singleton(CollectReferences::class);
         $this->app->singleton(ContentAuthorizer::class, static fn (Application $app): ContentAuthorizer => new ContentAuthorizer(
             $app->make(AccessChecker::class),
@@ -111,6 +113,7 @@ final class ContentServiceProvider extends ServiceProvider
         ));
         $this->app->bind(PageDraftMapper::class, static fn (Application $app): PageDraftMapper => new PageDraftMapper(
             $app->make(BlockRegistry::class),
+            $app->make(PageMetadataInput::class),
             $app->make(ResolveField::class),
             previewRegistry: $app->make(BlockPreviewRegistry::class),
         ));

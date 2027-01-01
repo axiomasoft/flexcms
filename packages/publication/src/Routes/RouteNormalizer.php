@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Flex\Publication\Routes;
 
 use Flex\Publication\Exceptions\PublicationException;
+use Flex\Site\Data\CmsSegment;
+use Flex\Site\Exceptions\InvalidSegmentException;
 use Illuminate\Routing\Router;
 use Normalizer;
 
@@ -155,21 +157,11 @@ final class RouteNormalizer
      */
     public static function normalizeCmsSegment(string $segment): string
     {
-        if ($segment === '') {
-            throw new PublicationException('invalid_cms_segment', 422, 'CMS segment cannot be empty.');
+        try {
+            return (new CmsSegment($segment))->value;
+        } catch (InvalidSegmentException $error) {
+            throw new PublicationException($error->errorCode, 422, $error->getMessage(), previous: $error);
         }
-        if (! mb_check_encoding($segment, 'UTF-8')) {
-            throw new PublicationException('invalid_utf8', 422, 'Invalid UTF-8 in CMS slug.');
-        }
-        $nfc = Normalizer::normalize($segment, Normalizer::FORM_C);
-        if (! is_string($nfc) || $nfc === '') {
-            throw new PublicationException('nfc_normalization_failed', 422, 'NFC normalization failed.');
-        }
-        if (preg_match('/\A[\p{L}\p{N}-]+\z/u', $nfc) !== 1) {
-            throw new PublicationException('invalid_cms_segment', 422, "Invalid CMS segment '{$segment}'.");
-        }
-
-        return $nfc;
     }
 
     /**
