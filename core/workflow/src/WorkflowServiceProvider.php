@@ -39,9 +39,9 @@ final class WorkflowServiceProvider extends ServiceProvider
 
         $this->app->tag((new WorkflowModule)->schemaSetProviders(), SchemaSetProvider::class);
 
-        $this->mergeConfigFrom(__DIR__.'/../config/corex-workflow.php', 'corex-workflow');
+        $this->mergeConfigFrom(__DIR__.'/../config/flex-workflow.php', 'flex-workflow');
         $this->app->singleton(WorkflowOptions::class, static fn (Application $app): WorkflowOptions => WorkflowOptions::fromArray(
-            (array) $app->make(Repository::class)->get('corex-workflow', []),
+            (array) $app->make(Repository::class)->get('flex-workflow', []),
         ));
         $this->app->tag([DangerousModesCheck::class], RuntimeConfigCheck::class);
         $this->app->bindIf(EngineAdapter::class, UnavailableEngineAdapter::class);

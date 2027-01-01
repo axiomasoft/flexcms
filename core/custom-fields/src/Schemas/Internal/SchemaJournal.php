@@ -18,7 +18,7 @@ use stdClass;
 #[Internal]
 final readonly class SchemaJournal
 {
-    public const string OWNER = 'corex.custom-fields.schema';
+    public const string OWNER = 'flex.custom-fields.schema';
 
     public const int LEASE_SECONDS = 30;
 

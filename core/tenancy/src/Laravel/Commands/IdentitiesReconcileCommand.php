@@ -22,7 +22,7 @@ use Packman\Attributes\SpiKind;
 #[Spi(kind: SpiKind::Call, since: '1.0')]
 final class IdentitiesReconcileCommand extends Command
 {
-    protected $signature = 'corex:tenancy:reconcile-identities';
+    protected $signature = 'flex:tenancy:reconcile-identities';
 
     protected $description = 'Re-sync failed, pending, and stale identity projections into their account users tables.';
 

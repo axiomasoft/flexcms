@@ -60,8 +60,8 @@ final class ExtensionsServiceProvider extends ServiceProvider
     {
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'extensions');
         if ($this->app->runningInConsole()) {
-            $this->app->make(Gate::class)->define('corex.lifecycle.enable', [HandlerPolicy::class, 'enable']);
-            $this->app->make(Gate::class)->define('corex.lifecycle.inspect', [HandlerPolicy::class, 'inspect']);
+            $this->app->make(Gate::class)->define('flex.lifecycle.enable', [HandlerPolicy::class, 'enable']);
+            $this->app->make(Gate::class)->define('flex.lifecycle.inspect', [HandlerPolicy::class, 'inspect']);
             $this->commands([Console\RunRequests::class]);
         }
     }

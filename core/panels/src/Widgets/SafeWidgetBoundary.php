@@ -62,7 +62,7 @@ abstract class SafeWidgetBoundary extends Widget
     protected function degradedView(): View
     {
         /** @var view-string $viewName */
-        $viewName = 'corex-panels::widgets.safe-widget-boundary';
+        $viewName = 'flex-panels::widgets.safe-widget-boundary';
 
         return view($viewName, [
             'degradedMessage' => $this->degradedMessage ?? 'Widget temporarily unavailable.',

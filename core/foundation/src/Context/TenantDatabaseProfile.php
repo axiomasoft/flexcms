@@ -16,7 +16,7 @@ use Tenant\Postgres\SchemaSearchPath;
 final readonly class TenantDatabaseProfile
 {
     /**
-     * Determines whether core/tenancy should be loaded for the given corex-context config.
+     * Determines whether core/tenancy should be loaded for the given flex-context config.
      * Single-site and multi-site MUST never load core/tenancy.
      *
      * @param  array<string, mixed>  $contextConfig

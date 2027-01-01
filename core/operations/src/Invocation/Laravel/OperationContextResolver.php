@@ -26,7 +26,7 @@ final readonly class OperationContextResolver
     public function resolve(Request $request, InvocationMetadata $metadata): ClientRequestContext
     {
         $principal = $this->principals->resolve($request);
-        $client = $request->attributes->get('corex.client_id');
+        $client = $request->attributes->get('flex.client_id');
 
         if (! $principal instanceof Principal || ! is_string($client) || preg_match('/\A[^\x00-\x20\x7f]{1,191}\z/D', $client) !== 1) {
             throw new ApiError(errorCode: OperationsErrorCode::AuthenticationRequired, status: 401, message: 'Authentication is required.');

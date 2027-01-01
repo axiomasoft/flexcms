@@ -22,7 +22,7 @@ final readonly class CloudCentralWorkRunner implements CentralWorkRunner
     public function run(Closure $work): mixed
     {
         try {
-            return $this->runtime->run(Selection::central($this->profile), new Purpose('corex:central-job'), function () use ($work): mixed {
+            return $this->runtime->run(Selection::central($this->profile), new Purpose('flex:central-job'), function () use ($work): mixed {
                 $this->app->forgetScopedInstances();
 
                 return $this->auth->run(principal: null, work: $work);

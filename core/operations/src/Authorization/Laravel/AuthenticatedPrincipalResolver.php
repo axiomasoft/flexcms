@@ -30,8 +30,8 @@ final class AuthenticatedPrincipalResolver implements PrincipalResolver
         $agentHeader = $request->header('X-Agent-Client-Id');
         if (is_string($agentHeader) && trim($agentHeader) !== '') {
             $agentClientId = trim($agentHeader);
-            if (! $request->attributes->has('corex.client_id')) {
-                $request->attributes->set('corex.client_id', $agentClientId);
+            if (! $request->attributes->has('flex.client_id')) {
+                $request->attributes->set('flex.client_id', $agentClientId);
             }
 
             if ($user->principalType() === PrincipalType::Agent) {
@@ -50,8 +50,8 @@ final class AuthenticatedPrincipalResolver implements PrincipalResolver
             );
         }
 
-        if (! $request->attributes->has('corex.client_id')) {
-            $request->attributes->set('corex.client_id', 'http-staff');
+        if (! $request->attributes->has('flex.client_id')) {
+            $request->attributes->set('flex.client_id', 'http-staff');
         }
 
         return $user;

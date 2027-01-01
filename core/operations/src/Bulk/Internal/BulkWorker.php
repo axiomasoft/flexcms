@@ -128,7 +128,7 @@ final readonly class BulkWorker
     {
         $definition = $operation->definition;
         $token = hash('sha256', JsonCanonical::encode([
-            'corex.bulk.step/1', $definition->id, $definition->encodedScope, $definition->contractHash,
+            'flex.bulk.step/1', $definition->id, $definition->encodedScope, $definition->contractHash,
             JsonDocuments::map($definition->inputRef), JsonDocuments::map($definition->extensionStamp),
             $definition->rowLimit, $definition->timeLimitSeconds, $operation->checkpoint->sequence ?? 0,
         ]));

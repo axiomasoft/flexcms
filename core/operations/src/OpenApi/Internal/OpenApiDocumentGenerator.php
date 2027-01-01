@@ -156,8 +156,8 @@ final readonly class OpenApiDocumentGenerator implements OpenApiDocuments
             $entry = [
                 'operationId' => $operation->id,
                 'x-packman-module' => $operation->module,
-                'x-corex-ability' => $operation->ability,
-                'x-corex-authentication-required' => true,
+                'x-flex-ability' => $operation->ability,
+                'x-flex-authentication-required' => true,
                 'responses' => $responses,
             ];
 

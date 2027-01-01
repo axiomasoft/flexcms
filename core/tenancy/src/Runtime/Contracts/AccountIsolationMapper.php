@@ -12,7 +12,7 @@ use Packman\Attributes\SpiKind;
 use Tenant\Data\Context\ContextState;
 use Tenant\Data\Context\Selection;
 
-/** Host-owned projection between CoreX accounts and Tenant's verified resource binding. */
+/** Host-owned projection between Flex accounts and Tenant's verified resource binding. */
 #[Spi(kind: SpiKind::Implement, since: '1.0')]
 interface AccountIsolationMapper
 {

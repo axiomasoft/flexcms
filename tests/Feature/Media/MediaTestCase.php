@@ -197,7 +197,7 @@ abstract class MediaTestCase extends TestCase
         };
         $app->instance(ClockInterface::class, $clock);
 
-        // Run real Vaulter + CoreX Media + FlexCMS Media migrations inside the isolated PG17 schema.
+        // Run real Vaulter + Flex Media + FlexCMS Media migrations inside the isolated PG17 schema.
         $this->runMigrations([
             $root.'/extra/vendors/vaulter/packages/media/database/migrations/0001_01_01_000101_create_v_blobs_table.php',
             $root.'/extra/vendors/vaulter/packages/media/database/migrations/0001_01_01_000102_create_v_blob_references_table.php',

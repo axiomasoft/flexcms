@@ -13,7 +13,7 @@ use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 
 /**
- * @corex-model-extension Eloquent cast for configured minor-amount and ISO currency columns; no model substitution or relations.
+ * @flex-model-extension Eloquent cast for configured minor-amount and ISO currency columns; no model substitution or relations.
  * Casts a pair of columns (minor amount + currency) to a Brick\Money\Money
  * value object — money is stored in minor units, never as float (ADR-005).
  *

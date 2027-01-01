@@ -64,7 +64,7 @@ final readonly class DatabasePollPubSub implements PubSub
             ReferenceWrites::enlist(connection: $connection, scope: ReferenceWrites::current(), producer: 'flexcms/foundation', kind: 'pubsub-message', witness: ['channel' => $channel]);
             $connection->select(
                 query: 'SELECT pg_advisory_xact_lock(hashtext(?))',
-                bindings: ['corex-pubsub:'.$channel],
+                bindings: ['flex-pubsub:'.$channel],
             );
 
             $connection->table('sys_pubsub_messages')->insert([

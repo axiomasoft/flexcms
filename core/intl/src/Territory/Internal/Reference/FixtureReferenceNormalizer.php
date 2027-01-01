@@ -68,8 +68,8 @@ final class FixtureReferenceNormalizer
             normalizedHash: $normalizedHash,
             sourceVersion: TypedValue::text($decoded['sourceVersion'] ?? '1.0.0'),
             importerVersion: TypedValue::text($decoded['importerVersion'] ?? 'intl/1'),
-            licenseUri: TypedValue::text($decoded['licenseUri'] ?? 'https://corex.test/licenses/fixture'),
-            attribution: TypedValue::text($decoded['attribution'] ?? 'CoreX test fixture'),
+            licenseUri: TypedValue::text($decoded['licenseUri'] ?? 'https://flex.test/licenses/fixture'),
+            attribution: TypedValue::text($decoded['attribution'] ?? 'Flex test fixture'),
             coveredCountries: array_values(array_unique(array_map(
                 static fn (array $row): string => TypedValue::text((is_array($row['countryKey'] ?? null) ? ($row['countryKey']['sourceId'] ?? null) : null) ?? $row['sourceId'] ?? ''),
                 array_filter($records, static fn (array $row): bool => ($row['kind'] ?? '') === 'country'),

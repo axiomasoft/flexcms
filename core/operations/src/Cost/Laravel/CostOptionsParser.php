@@ -19,7 +19,7 @@ final class CostOptionsParser
     {
         $violations = new ConfigurationValidator;
         $enabled = self::bool(violations: $violations, path: 'enabled', value: $config['enabled'] ?? false);
-        $installationId = self::nonEmpty(violations: $violations, path: 'installation_id', value: $config['installation_id'] ?? 'corex');
+        $installationId = self::nonEmpty(violations: $violations, path: 'installation_id', value: $config['installation_id'] ?? 'flex');
         $scopeHmacSecret = self::secret(violations: $violations, value: $config['scope_hmac_secret'] ?? '');
         $capacity = self::boundedPositiveInt(violations: $violations, path: 'capacity', value: $config['capacity'] ?? 10_000);
         $restoreRate = self::boundedPositiveInt(violations: $violations, path: 'restore_rate', value: $config['restore_rate'] ?? 1_000);

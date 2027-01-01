@@ -124,10 +124,10 @@ final class AmbientContextIsolationTest extends AssembledAppTestCase
         ], JSON_THROW_ON_ERROR));
         chmod($this->topologyFile, 0600);
 
-        $this->app['config']->set('corex.scope.deployment_id', $this->deploymentId);
-        $this->app['config']->set('corex.scope.control_connection', 'control');
-        $this->app['config']->set('corex-operations.schema.tenant.database', $appIdentity->db);
-        $this->app['config']->set('corex-operations.schema.budget.database', $ctrlIdentity->db);
+        $this->app['config']->set('flex.scope.deployment_id', $this->deploymentId);
+        $this->app['config']->set('flex.scope.control_connection', 'control');
+        $this->app['config']->set('flex-operations.schema.tenant.database', $appIdentity->db);
+        $this->app['config']->set('flex-operations.schema.budget.database', $ctrlIdentity->db);
         $this->app['config']->set('flexcms.installation_id', $this->installationId);
         $this->app['config']->set('flexcms.restore_epoch', self::EPOCH);
         $this->app['config']->set('flexcms.topology_path', $this->topologyFile);

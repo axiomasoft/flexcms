@@ -12,7 +12,7 @@ return [
     | "{panel}.{entity_key}.{action}". One UI-matrix per account — the panel
     | is an interface plane (app/admin), not a module.
     */
-    'panel' => env('COREX_ACCESS_PANEL', 'app'),
+    'panel' => env('FLEX_ACCESS_PANEL', 'app'),
 
     // Permissions whose record checks and listing queries belong to an explicit host panel.
     'policy_panels' => [],
@@ -27,7 +27,7 @@ return [
     | for tenant isolation — this is checked, never assumed.
     */
     'cache' => [
-        'store' => env('COREX_ACCESS_CACHE_STORE'),
+        'store' => env('FLEX_ACCESS_CACHE_STORE'),
     ],
 
     /*
@@ -56,12 +56,12 @@ return [
     | STRING, never an imported model — flexcms/access does not depend on
     | flexcms/tenancy, so a boxed profile without it points `table` at
     | its own users table instead. `enabled=false` skips registering the
-    | `corex-principal` auth driver entirely.
+    | `flex-principal` auth driver entirely.
     */
     'identity' => [
-        'enabled' => (bool) env('COREX_ACCESS_IDENTITY_ENABLED', true),
-        'connection' => env('COREX_ACCESS_IDENTITY_CONNECTION'),
-        'table' => env('COREX_ACCESS_IDENTITY_TABLE', 'users'),
+        'enabled' => (bool) env('FLEX_ACCESS_IDENTITY_ENABLED', true),
+        'connection' => env('FLEX_ACCESS_IDENTITY_CONNECTION'),
+        'table' => env('FLEX_ACCESS_IDENTITY_TABLE', 'users'),
         'columns' => [
             'id' => 'id',
             'email' => 'email',

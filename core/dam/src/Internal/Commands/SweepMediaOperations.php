@@ -13,9 +13,9 @@ use Packman\Attributes\Internal;
 #[Internal]
 final class SweepMediaOperations extends Command
 {
-    protected $signature = 'corex:media:sweep {--limit=100 : Maximum due operations to dispatch}';
+    protected $signature = 'flex:media:sweep {--limit=100 : Maximum due operations to dispatch}';
 
-    protected $description = 'Dispatch due CoreX media operations.';
+    protected $description = 'Dispatch due Flex media operations.';
 
     public function handle(MediaOperationStore $operations): int
     {

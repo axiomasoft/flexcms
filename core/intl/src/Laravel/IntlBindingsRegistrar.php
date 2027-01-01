@@ -39,7 +39,7 @@ final class IntlBindingsRegistrar implements PackageRegistrar
         LocalePortBindings::register($app);
 
         $app->singleton(IntlOptions::class, static fn (Application $app): IntlOptions => IntlOptions::fromArray(
-            (array) $app->make(Repository::class)->get('corex-intl', []),
+            (array) $app->make(Repository::class)->get('flex-intl', []),
         ));
         $app->scoped(LocalePolicy::class, static fn (Application $app): LocalePolicy => (new LocalePolicyBuilder)->build(config: $app->make(IntlOptions::class)->localePolicyConfig()));
         $app->scoped(Bcp47Validator::class, static fn (Application $app): Bcp47Validator => new Bcp47Validator(

@@ -36,7 +36,7 @@ final class NotificationsServiceProvider extends ServiceProvider
 
         ProblemDefinitions::register(app: $this->app, composerManifest: __DIR__.'/../composer.json', provider: PackageProblemDefinitions::class);
 
-        $this->mergeConfigFrom(__DIR__.'/../config/corex-notifications.php', 'corex-notifications');
+        $this->mergeConfigFrom(__DIR__.'/../config/flex-notifications.php', 'flex-notifications');
 
         foreach (self::REGISTRARS as $registrar) {
             (new $registrar)->register($this->app);

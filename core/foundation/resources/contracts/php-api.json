@@ -5196,7 +5196,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "Flex\\Foundation\\CoreX": {
+        "Flex\\Foundation\\Flex": {
             "kind": "class",
             "layer": "api",
             "since": "2.0.0",

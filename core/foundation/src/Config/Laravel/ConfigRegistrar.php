@@ -24,7 +24,7 @@ final class ConfigRegistrar implements PackageRegistrar
         $app->singleton(CoreOptionsParser::class);
         $app->tag([KernelConfigSection::class], ConfigReportSection::class);
         $app->singleton(CoreOptions::class, static fn (Application $app): CoreOptions => CoreOptionsParser::fromArray(
-            (array) $app->make(Repository::class)->get('corex', []),
+            (array) $app->make(Repository::class)->get('flex', []),
         ));
     }
 

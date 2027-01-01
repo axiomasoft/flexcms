@@ -3,7 +3,7 @@
     "title": "flexcms/custom-fields configuration",
     "type": "object",
     "properties": {
-        "corex-custom-fields": {
+        "flex-custom-fields": {
             "type": "object",
             "properties": {
                 "ddl": {

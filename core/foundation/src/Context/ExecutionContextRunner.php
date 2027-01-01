@@ -17,7 +17,7 @@ use Throwable;
 
 final readonly class ExecutionContextRunner
 {
-    public const string LARAVEL_CONTEXT_KEY = 'corex.execution_context';
+    public const string LARAVEL_CONTEXT_KEY = 'flex.execution_context';
 
     /**
      * @param  (Closure(Throwable): void)|null  $onRestoreFailure

@@ -11,7 +11,7 @@ use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 
 /**
- * @corex-model-extension Exact User Eloquent relationship composition.
+ * @flex-model-extension Exact User Eloquent relationship composition.
  * The calling model supplies foreign/local keys; related model stays owner-private.
  */
 #[Spi(kind: SpiKind::Call, since: '1.0')]

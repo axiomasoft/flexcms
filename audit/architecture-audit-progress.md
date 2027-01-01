@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** R-30 (under *Target Architecture* execution order; all P0, T-*, P1 items, R-02..R-06, R-17, R-23, R-25, and R-26 are done).
+**Next node:** none — all 41 backlog items done (ready for final DoD verification).
 
 ## Coverage
 
@@ -369,3 +369,8 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 
 - Reduced `config/octane.php` `flush` strictly to `[WorkerStateRegistry::class]` (removing 11 hand-listed package classes); kept `SiteCapabilities` request-scoped (`$app->scoped()`).
 - Added AST arch test `OctaneSafetyArchTest::test_every_resettable_singleton_is_registered_in_worker_state_registry_by_a_provider()` and PG17 assembled-app test `tests/Feature/Core/AssembledOctaneStateTest.php`; verified `vendor-verify`, full `qa` (Pint 2893, Rector + `--clear-cache`, PHPStan L8 2573, deps 1596, Blade 41/41, unit 418/418, arch 75/75, octane 15/15, templates 3/3, `ci-pins`), `pg` (272/272, 6,666 assertions), and `phpbench` (16/16) passed.
+
+### R-30: Remove all legacy `corex` naming with zero compatibility shims (a5881155)
+
+- Renamed 21 files (3 root configs, 15 package configs, `CoreX.php` → `Flex.php`, `CoreXAccessContextMapper.php` → `FlexAccessContextMapper.php`, `CoreXTenantContextBridge.php` → `FlexTenantContextBridge.php`) and replaced every legacy `corex` identifier, config key, env var, command, view namespace, route name, header, URN, CloudEvent attribute, docblock tag, and comment across 283 files with zero shims.
+- Regenerated offline dist locks via `lock-editions.php`, added `tests/Arch/ZeroCorexNamingArchTest.php` (negative-guard files only), and verified `composer validate --no-check-publish`, `route:cache`/`config:cache`, `vendor-verify`, full `qa` (Pint 2894, Rector + `--clear-cache`, PHPStan L8 2574, deps 1597, Blade 41/41, unit 418/418, arch 76/76, octane 15/15, templates 3/3, `ci-pins`), `pg` (272/272, 6,666 assertions), and `phpbench` (16/16) passed.

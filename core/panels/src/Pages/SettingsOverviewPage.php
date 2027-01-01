@@ -31,7 +31,7 @@ final class SettingsOverviewPage extends Page
 
     protected static ?int $navigationSort = 1;
 
-    protected string $view = 'corex-panels::pages.settings-overview';
+    protected string $view = 'flex-panels::pages.settings-overview';
 
     public string $searchQuery = '';
 

@@ -1,6 +1,6 @@
 {
     "name": "flexcms/scheduler",
-    "description": "Durable tenant-local scheduling of one-shot work for CoreX.",
+    "description": "Durable tenant-local scheduling of one-shot work for Flex.",
     "type": "packman-module",
     "license": "MIT",
     "require": {

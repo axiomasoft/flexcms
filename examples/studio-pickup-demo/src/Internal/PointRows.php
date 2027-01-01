@@ -22,7 +22,7 @@ use Illuminate\Support\Str;
 
 /**
  * Single scoped repository for Studio Pickup tables (`cst_cities`, `cst_pickup_points`, `cst_pickup_photos`).
- * Every method takes ExecutionContext explicitly. All writes wrap CoreX WorkScopeRunner::run inside DB::transaction()
+ * Every method takes ExecutionContext explicitly. All writes wrap Flex WorkScopeRunner::run inside DB::transaction()
  * with zero SQL queries before the transaction; reads never open LocalWrite tickets.
  */
 final readonly class PointRows
@@ -507,7 +507,7 @@ final readonly class PointRows
     }
 
     /**
-     * Wraps a write closure in DB::transaction() + CoreX WorkScopeRunner::run() (T03 contract).
+     * Wraps a write closure in DB::transaction() + Flex WorkScopeRunner::run() (T03 contract).
      * Zero SQL queries run before DB::transaction().
      *
      * @template T

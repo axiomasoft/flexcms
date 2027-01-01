@@ -11,7 +11,7 @@ use Packman\Attributes\Internal;
 #[Internal]
 final class SweepWorkflowIntents extends Command
 {
-    protected $signature = 'corex:workflow:sweep {--limit=100 : Maximum runnable intents to claim}';
+    protected $signature = 'flex:workflow:sweep {--limit=100 : Maximum runnable intents to claim}';
 
     protected $description = 'Start or reconcile durable workflow intents for the current account.';
 

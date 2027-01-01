@@ -23,9 +23,9 @@ final class ImportExportServiceProvider extends ServiceProvider
     {
         $this->app->tag([ImportExportSchemaSets::class], SchemaSetProvider::class);
 
-        $this->mergeConfigFrom(__DIR__.'/../config/corex-import-export.php', 'corex-import-export');
+        $this->mergeConfigFrom(__DIR__.'/../config/flex-import-export.php', 'flex-import-export');
         $this->app->singleton(ImportExportOptions::class, static fn (Application $app): ImportExportOptions => ImportExportOptions::fromArray(
-            (array) $app->make(Repository::class)->get('corex-import-export', []),
+            (array) $app->make(Repository::class)->get('flex-import-export', []),
         ));
         ImportExportBindings::register($this->app);
     }

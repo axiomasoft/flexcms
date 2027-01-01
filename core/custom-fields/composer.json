@@ -1,6 +1,6 @@
 {
     "name": "flexcms/custom-fields",
-    "description": "Versioned custom field schemas, typed values and PostgreSQL storage for CoreX.",
+    "description": "Versioned custom field schemas, typed values and PostgreSQL storage for Flex.",
     "type": "library",
     "license": "MIT",
     "require": {

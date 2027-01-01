@@ -37,7 +37,7 @@ final readonly class DirectDdlSession
             throw new SchemaConflict('ddl-session-unavailable');
         }
         $this->writer = $writer;
-        $this->relationKey = 'corex.fields.relation/'.SchemaValue::text($spec['database_oid']).'/'.SchemaValue::text($spec['parent_oid']);
+        $this->relationKey = 'flex.fields.relation/'.SchemaValue::text($spec['database_oid']).'/'.SchemaValue::text($spec['parent_oid']);
         $db->setReconnector(static fn () => throw new RuntimeException('The dedicated DDL session was disconnected.'));
         $db->useWriteConnectionWhenReading();
         $this->backend = $this->identity(locked: false);

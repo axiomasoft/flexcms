@@ -82,15 +82,15 @@ final readonly class BulkManagementOperation implements OperationAcceptance, Ope
             $params = ['id' => $id];
 
             if ($status === BulkOperationStatus::Pending || $status === BulkOperationStatus::Running) {
-                $body['cancel_url'] = $this->urls->route('corex.api.bulk.cancel', $params, false);
+                $body['cancel_url'] = $this->urls->route('flex.api.bulk.cancel', $params, false);
             }
 
             if ($status === BulkOperationStatus::Completed) {
-                $body['result_url'] = $this->urls->route('corex.api.bulk.result', $params, false);
+                $body['result_url'] = $this->urls->route('flex.api.bulk.result', $params, false);
             }
 
             if ($status !== BulkOperationStatus::Expired && ($body['has_failures'] ?? false) === true) {
-                $body['failures_url'] = $this->urls->route('corex.api.bulk.failures', $params, false);
+                $body['failures_url'] = $this->urls->route('flex.api.bulk.failures', $params, false);
             }
         }
 
@@ -139,6 +139,6 @@ final readonly class BulkManagementOperation implements OperationAcceptance, Ope
             return null;
         }
 
-        return new AcceptedOperation(operationRef: $id, statusUri: $this->urls->route('corex.api.bulk.show', ['id' => $id], false));
+        return new AcceptedOperation(operationRef: $id, statusUri: $this->urls->route('flex.api.bulk.show', ['id' => $id], false));
     }
 }

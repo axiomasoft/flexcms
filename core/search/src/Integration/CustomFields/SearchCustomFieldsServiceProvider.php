@@ -22,10 +22,10 @@ final class SearchCustomFieldsServiceProvider extends ServiceProvider
     #[Override]
     public function register(): void
     {
-        $file = __DIR__.'/../../../config/corex-search-custom-fields.php';
-        $this->mergeConfigFrom($file, 'corex-search-custom-fields');
+        $file = __DIR__.'/../../../config/flex-search-custom-fields.php';
+        $this->mergeConfigFrom($file, 'flex-search-custom-fields');
         $this->app->singleton(SearchCustomFieldsOptions::class, static fn (Application $app): SearchCustomFieldsOptions => SearchCustomFieldsOptions::fromArray(
-            (array) $app->make(Repository::class)->get('corex-search-custom-fields', [])));
+            (array) $app->make(Repository::class)->get('flex-search-custom-fields', [])));
         $options = $this->app->make(SearchCustomFieldsOptions::class);
 
         if ($options->enabled) {
@@ -34,6 +34,6 @@ final class SearchCustomFieldsServiceProvider extends ServiceProvider
             $this->app->tag(FieldProjectionContributor::class, SearchProjectionContributor::class);
         }
 
-        $this->publishes([$file => $this->app->configPath('corex-search-custom-fields.php')], 'corex-search-custom-fields-config');
+        $this->publishes([$file => $this->app->configPath('flex-search-custom-fields.php')], 'flex-search-custom-fields-config');
     }
 }

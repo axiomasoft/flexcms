@@ -26,7 +26,7 @@ final class SchedulerServiceProvider extends ServiceProvider
     {
         $this->app->tag((new SchedulerModule)->schemaSetProviders(), SchemaSetProvider::class);
 
-        $this->mergeConfigFrom(__DIR__.'/../config/corex-scheduler.php', 'corex-scheduler');
+        $this->mergeConfigFrom(__DIR__.'/../config/flex-scheduler.php', 'flex-scheduler');
 
         foreach (self::REGISTRARS as $registrar) {
             (new $registrar)->register($this->app);

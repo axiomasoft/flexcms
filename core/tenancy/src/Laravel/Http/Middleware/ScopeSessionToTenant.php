@@ -21,7 +21,7 @@ use Symfony\Component\HttpFoundation\Response;
 #[Spi(kind: SpiKind::Call, since: '1.0')]
 final readonly class ScopeSessionToTenant
 {
-    private const string KEY = 'corex.tenancy.account_id';
+    private const string KEY = 'flex.tenancy.account_id';
 
     public function __construct(private TenancyManager $manager) {}
 

@@ -21,7 +21,7 @@ final class KernelConfigSection implements ConfigReportSection
 
     public function options(): array
     {
-        return [CoreOptionsParser::class => ['corex']];
+        return [CoreOptionsParser::class => ['flex']];
     }
 
     public function secretKeys(): array
@@ -36,10 +36,10 @@ final class KernelConfigSection implements ConfigReportSection
 
     public function drivers(): array
     {
-        $driver = config('corex.pubsub.driver');
+        $driver = config('flex.pubsub.driver');
 
         $lines = ['driver pubsub.driver='.$this->scalar($driver)];
-        $acknowledged = config('corex.acknowledged_dangerous_modes', []);
+        $acknowledged = config('flex.acknowledged_dangerous_modes', []);
 
         if (is_array($acknowledged)) {
             foreach ($acknowledged as $path) {
@@ -54,7 +54,7 @@ final class KernelConfigSection implements ConfigReportSection
 
     public function adapters(): array
     {
-        $driver = config('corex.pubsub.driver');
+        $driver = config('flex.pubsub.driver');
         $selected = $driver === PubSubDriver::Redis || $driver === 'redis';
         $available = PubSubAdapters::redisAvailable();
 

@@ -10,10 +10,10 @@ use Flex\Foundation\Context\Contracts\TenancyManager;
 use Packman\Attributes\Internal;
 
 /**
- * Zero-I/O projection of CoreX's tenant identity into Chatom.
+ * Zero-I/O projection of Flex's tenant identity into Chatom.
  */
 #[Internal]
-final readonly class CoreXTenantContextBridge implements TenantContext
+final readonly class FlexTenantContextBridge implements TenantContext
 {
     public function __construct(private TenancyManager $tenancy) {}
 

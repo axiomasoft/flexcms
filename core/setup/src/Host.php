@@ -197,7 +197,7 @@ final class Host
                 'flexcms.trust_roots_path' => $private.'/trust-roots.json',
                 'flexcms.release.write_barrier_file' => $private.'/write-barrier.json',
                 'app.key' => $key, 'app.url' => 'https://'.$domain, 'app.debug' => false,
-                'corex.scope.deployment_id' => $deployment, 'corex.scope.control_connection' => 'control',
+                'flex.scope.deployment_id' => $deployment, 'flex.scope.control_connection' => 'control',
                 'database.default' => 'pgsql', 'session.driver' => 'file', 'session.files' => "$storage/framework/sessions",
                 'view.compiled' => "$storage/framework/views", 'cache.default' => $cacheDriver, 'queue.default' => $queueDriver,
                 'hashing.bcrypt.rounds' => 12, 'hashing.rehash_on_login' => false]);
@@ -206,7 +206,7 @@ final class Host
                 $spec = $ddl[$name] ?? (is_array($connections[$alias] ?? null) ? $connections[$alias] : []);
                 $config->set('database.connections.'.$alias, ['driver' => 'pgsql', 'search_path' => 'public',
                     'charset' => 'utf8', 'sslmode' => $spec['sslMode'] ?? 'prefer'] + $spec);
-                $config->set('corex-operations.schema.'.($name === 'app' ? 'tenant' : 'budget').'.database', $spec['database'] ?? null);
+                $config->set('flex-operations.schema.'.($name === 'app' ? 'tenant' : 'budget').'.database', $spec['database'] ?? null);
             }
         });
 

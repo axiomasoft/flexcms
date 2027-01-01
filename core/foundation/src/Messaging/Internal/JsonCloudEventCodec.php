@@ -29,7 +29,7 @@ final readonly class JsonCloudEventCodec implements CloudEventCodec
 {
     private const int JsonFlags = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR;
 
-    private const array Attributes = ['specversion', 'id', 'source', 'type', 'subject', 'time', 'datacontenttype', 'dataschema', 'corexscope', 'corexpii', 'corexenvelope', 'corexproof', 'corexcorrelation', 'corexcausation', 'traceparent', 'tracestate', 'data'];
+    private const array Attributes = ['specversion', 'id', 'source', 'type', 'subject', 'time', 'datacontenttype', 'dataschema', 'flexscope', 'flexpii', 'flexenvelope', 'flexproof', 'flexcorrelation', 'flexcausation', 'traceparent', 'tracestate', 'data'];
 
     public function __construct(private MessageContractRegistry $contracts, private DataScopeCodec $scopes) {}
 
@@ -45,7 +45,7 @@ final readonly class JsonCloudEventCodec implements CloudEventCodec
         $event['subject'] = self::json($message->subjectData());
 
         if ($message->seal !== null) {
-            $event['corexproof'] = $message->seal;
+            $event['flexproof'] = $message->seal;
         }
 
         $event += self::content($message);
@@ -54,11 +54,11 @@ final readonly class JsonCloudEventCodec implements CloudEventCodec
             $event['dataschema'] = $schema;
         }
 
-        $event['corexscope'] = self::json((object) self::canonical($this->scopes->encode($message->scope)));
-        $event['corexpii'] = $message->piiClass->value;
-        $event['corexenvelope'] = $message->envelopeVersion;
+        $event['flexscope'] = self::json((object) self::canonical($this->scopes->encode($message->scope)));
+        $event['flexpii'] = $message->piiClass->value;
+        $event['flexenvelope'] = $message->envelopeVersion;
 
-        foreach (['corexcorrelation' => $message->correlationId, 'corexcausation' => $message->causationId] as $key => $value) {
+        foreach (['flexcorrelation' => $message->correlationId, 'flexcausation' => $message->causationId] as $key => $value) {
             if ($value !== null) {
                 $event[$key] = $value;
             }
@@ -122,18 +122,18 @@ final readonly class JsonCloudEventCodec implements CloudEventCodec
         if (array_diff(array_keys($attributes), self::Attributes) !== []
             || ($attributes['specversion'] ?? null) !== '1.0'
             || ($attributes['datacontenttype'] ?? null) !== 'application/json'
-            || ($attributes['corexenvelope'] ?? null) !== MessageEnvelope::ENVELOPE_VERSION
+            || ($attributes['flexenvelope'] ?? null) !== MessageEnvelope::ENVELOPE_VERSION
             || ! ($attributes['data'] ?? null) instanceof stdClass) {
             throw InvalidMessage::identity('CloudEvent attributes');
         }
 
-        foreach (['id', 'source', 'type', 'time', 'corexscope', 'corexpii', 'corexcorrelation', 'subject'] as $key) {
+        foreach (['id', 'source', 'type', 'time', 'flexscope', 'flexpii', 'flexcorrelation', 'subject'] as $key) {
             if (! is_string($attributes[$key] ?? null) || $attributes[$key] === '') {
                 throw InvalidMessage::identity("CloudEvent {$key}");
             }
         }
 
-        foreach (['corexproof', 'subject', 'dataschema', 'corexcorrelation', 'corexcausation', 'traceparent', 'tracestate'] as $key) {
+        foreach (['flexproof', 'subject', 'dataschema', 'flexcorrelation', 'flexcausation', 'traceparent', 'tracestate'] as $key) {
             if (array_key_exists($key, $attributes) && (! is_string($attributes[$key]) || $attributes[$key] === '')) {
                 throw InvalidMessage::identity("CloudEvent {$key}");
             }
@@ -146,15 +146,15 @@ final readonly class JsonCloudEventCodec implements CloudEventCodec
         }
 
         $schema = self::optionalString(attributes: $attributes, key: 'dataschema');
-        $pii = PiiClass::tryFrom($attributes['corexpii']);
+        $pii = PiiClass::tryFrom($attributes['flexpii']);
 
         if ($pii === null) {
             throw InvalidMessage::identity('CloudEvent PII class');
         }
 
         try {
-            $scopeObject = json_decode($attributes['corexscope'], false, 512, JSON_THROW_ON_ERROR);
-            $scope = json_decode($attributes['corexscope'], true, 512, JSON_THROW_ON_ERROR);
+            $scopeObject = json_decode($attributes['flexscope'], false, 512, JSON_THROW_ON_ERROR);
+            $scope = json_decode($attributes['flexscope'], true, 512, JSON_THROW_ON_ERROR);
         } catch (JsonException $e) {
             throw InvalidMessage::payloadShape($e->getMessage());
         }
@@ -179,8 +179,8 @@ final readonly class JsonCloudEventCodec implements CloudEventCodec
             messageId: $attributes['id'], source: $attributes['source'], name: $type[1], contractVersion: (int) $type[2],
             occurredAt: self::time($attributes['time']), scope: $decodedScope,
             payload: MessagePayload::fromJson(self::json($attributes['data'])), piiClass: $pii,
-            subject: $subject, correlationId: $attributes['corexcorrelation'],
-            causationId: self::optionalString(attributes: $attributes, key: 'corexcausation'), metadata: $metadata, seal: self::optionalString(attributes: $attributes, key: 'corexproof'),
+            subject: $subject, correlationId: $attributes['flexcorrelation'],
+            causationId: self::optionalString(attributes: $attributes, key: 'flexcausation'), metadata: $metadata, seal: self::optionalString(attributes: $attributes, key: 'flexproof'),
         );
 
         return [$message, $schema];

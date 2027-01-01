@@ -159,7 +159,7 @@ final readonly class IdempotentOperationInvoker implements OperationInputAdmissi
 
                 // Acquiring the owner row proves that no earlier same-transaction effect committed.
                 $budgetAttempt = new BudgetAttempt(hash('sha256', json_encode([
-                    'corex.operation-budget/2', $attempt->scopeHash, $attempt->keyHash, $attempt->requestFingerprint,
+                    'flex.operation-budget/2', $attempt->scopeHash, $attempt->keyHash, $attempt->requestFingerprint,
                     $scope->scope->bindingId, $scope->scope->bindingGeneration, $scope->scope->restoreEpoch,
                 ], JSON_THROW_ON_ERROR)));
 

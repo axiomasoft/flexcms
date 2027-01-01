@@ -42,7 +42,7 @@ final readonly class ApplyMembershipProjection implements MembershipProjection
             return;
         }
 
-        $key = 'corex:membership:'.hash('sha256', $accountId.'|'.$identityId);
+        $key = 'flex:membership:'.hash('sha256', $accountId.'|'.$identityId);
         $accountRef = $account;
 
         $this->lock($key)->block(seconds: 5, callback: function () use ($accountId, $accountRef, $identityId, $product, $requestId): void {

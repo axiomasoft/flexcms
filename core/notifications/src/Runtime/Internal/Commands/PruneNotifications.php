@@ -14,8 +14,8 @@ use Psr\Clock\ClockInterface;
 #[Internal]
 final class PruneNotifications extends Command
 {
-    protected $signature = 'corex:notifications:prune
-        {--older-than-days= : Minimum age of the read, dismissal and cancellation timestamps (default: corex-notifications.retention.settled_days)}
+    protected $signature = 'flex:notifications:prune
+        {--older-than-days= : Minimum age of the read, dismissal and cancellation timestamps (default: flex-notifications.retention.settled_days)}
         {--database= : Verified tenant connection (default: the app default)}
         {--batch=1000 : Maximum read notifications examined per transaction}';
 

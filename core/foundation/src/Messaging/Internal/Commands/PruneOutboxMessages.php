@@ -21,9 +21,9 @@ use Psr\Clock\ClockInterface;
 #[Internal]
 final class PruneOutboxMessages extends Command
 {
-    protected $signature = 'corex:messaging:prune
-        {--published-older-than= : DateInterval-parseable age for sent rows (default: corex.messaging.outbox_retention)}
-        {--dead-older-than= : DateInterval-parseable age for failed rows (default: corex.messaging.dead_retention)}
+    protected $signature = 'flex:messaging:prune
+        {--published-older-than= : DateInterval-parseable age for sent rows (default: flex.messaging.outbox_retention)}
+        {--dead-older-than= : DateInterval-parseable age for failed rows (default: flex.messaging.dead_retention)}
         {--database= : Connection to prune (default: the app default)}
         {--batch= : Rows deleted per statement (default: 1000)}';
 

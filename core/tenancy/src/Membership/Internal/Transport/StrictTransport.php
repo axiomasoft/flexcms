@@ -174,7 +174,7 @@ final class StrictTransport implements CentralApiClient
         return $this->http->createPendingRequest()->acceptJson()->asJson()->withToken($this->accessToken)
             ->timeout(5)->connectTimeout(5)
             ->withOptions(['cert' => $this->binding->certificatePath, 'ssl_key' => $this->binding->keyPath, 'verify' => $this->binding->caPath, 'allow_redirects' => false])
-            ->withHeaders(['Cache-Control' => 'no-store', 'X-CoreX-Membership-Profile' => 'corex-membership/1']);
+            ->withHeaders(['Cache-Control' => 'no-store', 'X-Flex-Membership-Profile' => 'flex-membership/1']);
     }
 
     private function assertResponse(Response $response, ?string $revokeId): void
@@ -194,7 +194,7 @@ final class StrictTransport implements CentralApiClient
         }
 
         if ($status !== 200 || $response->header('Cache-Control') !== 'no-store'
-            || $response->header('X-CoreX-Membership-Profile') !== 'corex-membership/1'
+            || $response->header('X-Flex-Membership-Profile') !== 'flex-membership/1'
             || strtolower(trim(explode(';', $response->header('Content-Type'))[0])) !== 'application/json'
             || $response->header('Age') !== '' || $response->header('ETag') !== '' || $response->header('Last-Modified') !== '') {
             throw new CentralProtocolViolation('Unexpected or cached membership response.');
@@ -216,7 +216,7 @@ final class StrictTransport implements CentralApiClient
         sort($keys);
 
         if ($keys !== $expected
-            || $payload['profile_version'] !== 'corex-membership/1'
+            || $payload['profile_version'] !== 'flex-membership/1'
             || $payload['request_id'] !== $requestId
             || $payload['identity_id'] !== $query->identityId
             || $payload['product'] !== $query->product

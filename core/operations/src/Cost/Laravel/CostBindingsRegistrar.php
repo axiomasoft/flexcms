@@ -35,10 +35,10 @@ final class CostBindingsRegistrar implements PackageRegistrar
     public function register(Application $app): void
     {
         // Registration below depends on enabled flags; this one-off read does not cache Options before boot.
-        $options = CostOptionsParser::fromArray((array) $app->make(Repository::class)->get('corex-operations.cost', []));
+        $options = CostOptionsParser::fromArray((array) $app->make(Repository::class)->get('flex-operations.cost', []));
 
         $app->singleton(CostOptions::class, static fn (Application $app): CostOptions => CostOptionsParser::fromArray(
-            (array) $app->make(Repository::class)->get('corex-operations.cost', []),
+            (array) $app->make(Repository::class)->get('flex-operations.cost', []),
         ));
         $app->singleton(OperationCostEstimator::class, DeclaredCostEstimator::class);
         $app->scoped(BudgetRetention::class, static fn (Application $app): BudgetRetention => new BudgetRetention(

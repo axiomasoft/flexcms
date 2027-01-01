@@ -12,7 +12,7 @@ use Packman\Foundation\Concerns\RegistersNothingOnBoot;
 use Packman\Foundation\Contracts\PackageRegistrar;
 use Packman\Schema\Contracts\Migration\SchemaSetProvider;
 
-/** Registers CoreX-owned schema; Packman owns execution and module claims. */
+/** Registers Flex-owned schema; Packman owns execution and module claims. */
 #[Spi(kind: SpiKind::Call, since: '1.0')]
 final class DatabaseRegistrar implements PackageRegistrar
 {

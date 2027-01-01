@@ -20,7 +20,7 @@ use RuntimeException;
 #[Internal]
 final class WriteApiSnapshots extends Command
 {
-    protected $signature = 'corex:operations:snapshot {directory : Destination for the v2 JSON carriers} {--check : Compare without writing} {--major=v2 : Required snapshot major}';
+    protected $signature = 'flex:operations:snapshot {directory : Destination for the v2 JSON carriers} {--check : Compare without writing} {--major=v2 : Required snapshot major}';
 
     protected $description = 'Write or check the deterministic v2 API contract snapshot';
 

@@ -16,10 +16,10 @@ use Packman\Attributes\Internal;
 #[Internal]
 final class ShowDeliveryHealth extends Command
 {
-    protected $signature = 'corex:messaging:health
+    protected $signature = 'flex:messaging:health
         {--max-age= : Fail when oldest pending age exceeds this many seconds (probe mode)}';
 
-    protected $description = 'Report CoreX outbox delivery health on the current trusted connection.';
+    protected $description = 'Report Flex outbox delivery health on the current trusted connection.';
 
     public function handle(SqlDeliveryHealth $health): int
     {

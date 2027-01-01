@@ -26,12 +26,12 @@ final class TenancyConfigSection implements ConfigReportSection
 
     public function options(): array
     {
-        return [TenancyOptions::class => ['corex-tenancy']];
+        return [TenancyOptions::class => ['flex-tenancy']];
     }
 
     public function secretKeys(): array
     {
-        return ['corex-tenancy.oidc.client_secret'];
+        return ['flex-tenancy.oidc.client_secret'];
     }
 
     public function secretDefaults(): array
@@ -41,15 +41,15 @@ final class TenancyConfigSection implements ConfigReportSection
 
     public function drivers(): array
     {
-        $driver = config('corex-tenancy.wakeup.driver');
-        $enabled = config('corex-tenancy.oidc.enabled');
+        $driver = config('flex-tenancy.wakeup.driver');
+        $enabled = config('flex-tenancy.oidc.enabled');
 
-        return ['driver corex-tenancy.wakeup.driver='.$this->scalar($driver), 'driver corex-tenancy.oidc.enabled='.$this->scalar($enabled)];
+        return ['driver flex-tenancy.wakeup.driver='.$this->scalar($driver), 'driver flex-tenancy.oidc.enabled='.$this->scalar($enabled)];
     }
 
     public function adapters(): array
     {
-        $selected = config('corex-tenancy.wakeup.driver') === 'root_registry';
+        $selected = config('flex-tenancy.wakeup.driver') === 'root_registry';
         $missing = array_filter([DueWakeupSweeper::class, NamedWorkPrincipal::class], static fn (string $contract): bool => ! app()->bound($contract));
         $available = $missing === [];
         $adapters = [[

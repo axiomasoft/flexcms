@@ -3,7 +3,7 @@
     "title": "flexcms/notifications configuration",
     "type": "object",
     "properties": {
-        "corex-notifications": {
+        "flex-notifications": {
             "type": "object",
             "properties": {
                 "delivery": {

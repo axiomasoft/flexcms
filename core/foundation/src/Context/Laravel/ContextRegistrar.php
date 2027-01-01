@@ -86,7 +86,7 @@ final class ContextRegistrar implements PackageRegistrar
         });
         $app->singleton(TenantContextResolver::class, static fn (Application $app): TenantContextResolver => ConfiguredImplementation::resolve(app: $app, contract: TenantContextResolver::class, implementation: $app->make(CoreOptions::class)->tenantContextResolver));
         $app->singleton(ScopeOptions::class, static fn (Application $app): ScopeOptions => ScopeOptionsFactory::fromArray(
-            (array) $app->make(Repository::class)->get('corex.scope', []),
+            (array) $app->make(Repository::class)->get('flex.scope', []),
         ));
         $app->singletonIf(WorkerStateRegistry::class);
         $app->singletonIf(OctaneLifecycleSubscriber::class);

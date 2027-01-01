@@ -37,7 +37,7 @@ final class BulkBindingsRegistrar implements PackageRegistrar
     #[Override]
     public function register(Application $app): void
     {
-        $options = BulkOptionsParser::fromArray((array) $app->make(Repository::class)->get('corex-operations.bulk', []));
+        $options = BulkOptionsParser::fromArray((array) $app->make(Repository::class)->get('flex-operations.bulk', []));
 
         $app->scoped(OperationsModuleReferences::class, static fn (Application $app): OperationsModuleReferences => new OperationsModuleReferences(
             connections: $app->make(ApiSchemaConnections::class), current: $app->make(CurrentWorkScope::class),
@@ -45,7 +45,7 @@ final class BulkBindingsRegistrar implements PackageRegistrar
         $app->tag([OperationsModuleReferences::class], ModuleReferences::class);
 
         $app->singleton(BulkOptions::class, static fn (Application $app): BulkOptions => BulkOptionsParser::fromArray(
-            (array) $app->make(Repository::class)->get('corex-operations.bulk', []),
+            (array) $app->make(Repository::class)->get('flex-operations.bulk', []),
         ));
         $app->scoped(BulkRetention::class, static fn (Application $app): BulkRetention => new BulkRetention(
             connection: $app->make(ApiSchemaConnections::class)->tenant(),

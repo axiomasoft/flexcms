@@ -125,7 +125,7 @@ final readonly class McpToolEndpoint
                         'resources' => (object) [],
                         'prompts' => (object) [],
                     ],
-                    'serverInfo' => ['name' => 'CoreX Tools', 'version' => '2.0.0'],
+                    'serverInfo' => ['name' => 'Flex Tools', 'version' => '2.0.0'],
                 ]),
                 'ping' => $this->result(id: $id, result: (object) []),
                 'tools/list' => $this->result(id: $id, result: ['tools' => $this->tools($context)]),

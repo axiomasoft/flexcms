@@ -16,7 +16,7 @@ use Throwable;
  * an `alg: none`/HS256-with-public-key-as-secret forgery must never reach
  * the decoder — then signature, then `iss`/`aud`/`azp`/`exp`/`nonce`/`sub`. Membership
  * (`acct`/`root_identity_accounts.status`) and the `imp` gate are NOT this
- * class's job (CoreX-specific, not generic OIDC) — the controller does
+ * class's job (Flex-specific, not generic OIDC) — the controller does
  * those against the claims this returns.
  *
  * @internal

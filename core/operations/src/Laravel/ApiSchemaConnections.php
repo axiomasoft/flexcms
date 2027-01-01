@@ -14,14 +14,14 @@ use Packman\Attributes\SpiKind;
 final readonly class ApiSchemaConnections
 {
     /**
-     * Builds the schema connections from the explicit `corex-operations.schema` settings.
+     * Builds the schema connections from the explicit `flex-operations.schema` settings.
      *
      * @internal Composition helper of the operations package.
      */
     public static function fromSchema(mixed $schema, DatabaseManager $database): self
     {
         if (! is_array($schema)) {
-            throw new InvalidArgumentException('Explicit corex-operations.schema budget and tenant settings are required.');
+            throw new InvalidArgumentException('Explicit flex-operations.schema budget and tenant settings are required.');
         }
 
         $budget = self::identity(schema: $schema, scope: 'budget');
@@ -83,7 +83,7 @@ final readonly class ApiSchemaConnections
         $identity = $schema[$scope] ?? null;
 
         if (! is_array($identity)) {
-            throw new InvalidArgumentException(sprintf('Explicit corex-operations.schema.%s settings are required.', $scope));
+            throw new InvalidArgumentException(sprintf('Explicit flex-operations.schema.%s settings are required.', $scope));
         }
 
         $connection = $identity['connection'] ?? null;
@@ -93,7 +93,7 @@ final readonly class ApiSchemaConnections
         if (! is_string($connection) || $connection === ''
             || ! is_string($driver) || $driver === ''
             || ! is_string($database) || $database === '') {
-            throw new InvalidArgumentException(sprintf('The corex-operations.schema.%s connection, driver and database must be non-empty strings.', $scope));
+            throw new InvalidArgumentException(sprintf('The flex-operations.schema.%s connection, driver and database must be non-empty strings.', $scope));
         }
 
         return ['connection' => $connection, 'driver' => $driver, 'database' => $database];

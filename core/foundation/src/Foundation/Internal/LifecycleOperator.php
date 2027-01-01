@@ -29,7 +29,7 @@ final readonly class LifecycleOperator
     public function authorize(DataScope $scope, ModuleRef $target, string $ability, ?LifecyclePlanRef $ref = null, ?PlanDigest $digest = null): void
     {
         $this->current->assert($scope);
-        $name = 'corex.lifecycle.'.$ability;
+        $name = 'flex.lifecycle.'.$ability;
 
         if (($scope->workspaceId !== null && ! in_array($ability, ['enable', 'inspect'], true)) || ! $this->gate->has($name)) {
             throw new AuthorizationException('Current account lifecycle grant required.');

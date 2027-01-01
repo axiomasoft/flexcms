@@ -9,7 +9,7 @@ use Packman\Config\Data\SecretRef;
 use Packman\Config\Laravel\ConfigurationValidator;
 
 /**
- * Shape of `corex-intl`. Locale semantics (BCP 47, fallback closure) are checked when the policy is built.
+ * Shape of `flex-intl`. Locale semantics (BCP 47, fallback closure) are checked when the policy is built.
  *
  * @internal Package composition type: read only by the provider and registrars.
  */

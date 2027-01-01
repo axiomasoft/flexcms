@@ -62,7 +62,7 @@ final readonly class ImpersonationSessionGuard
         if (! $response instanceof \Symfony\Component\HttpFoundation\Response) {
             throw new RuntimeException('Impersonation middleware requires an HTTP response.');
         }
-        $response->headers->set('X-CoreX-Impersonation', $state->grantId);
+        $response->headers->set('X-Flex-Impersonation', $state->grantId);
 
         return $response;
     }

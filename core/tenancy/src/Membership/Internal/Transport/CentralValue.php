@@ -33,7 +33,7 @@ final class CentralValue
 
     public static function profile(string $value): string
     {
-        if ($value !== 'corex-membership/1') {
+        if ($value !== 'flex-membership/1') {
             throw new CentralProtocolViolation('Unnegotiated membership profile.');
         }
 

@@ -69,7 +69,7 @@ final readonly class RootRegistryWakeupHint implements WakeupScheduleHint
         } catch (Throwable $exception) {
             // A hint only accelerates discovery. The tenant's committed request
             // remains the source of truth and reconciliation can recreate it.
-            $this->logger->warning('Unable to publish CoreX root wakeup hint.', [
+            $this->logger->warning('Unable to publish Flex root wakeup hint.', [
                 'account_id' => $context->account->id,
                 'exception' => $exception,
             ]);

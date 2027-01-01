@@ -180,7 +180,7 @@ final readonly class ClaimAccountSignup implements ProvisioningClaim
 
     private function advisoryLockId(string $requestKey): string
     {
-        $bytes = substr(hash('sha256', "corex:signup:v1:{$requestKey}", binary: true), 0, 8);
+        $bytes = substr(hash('sha256', "flex:signup:v1:{$requestKey}", binary: true), 0, 8);
 
         $unpacked = unpack('q', strrev($bytes));
 

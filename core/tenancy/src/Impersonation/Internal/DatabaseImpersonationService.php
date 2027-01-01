@@ -30,7 +30,7 @@ use Throwable;
 /**
  * Cloud implementation of support impersonation. Rebound
  * over the boxed `NullImpersonationService` in `TenancyServiceProvider`
- * under `corex-tenancy.oidc.impersonation.enabled`. `start()`/`stop()`
+ * under `flex-tenancy.oidc.impersonation.enabled`. `start()`/`stop()`
  * follow an atomic claim → dual-log mirror BEFORE the
  * session opens → session state + login; `stop()` reverses the
  * mirror order (session first) because the tenant session, not the audit
@@ -41,15 +41,15 @@ use Throwable;
 #[Internal]
 final class DatabaseImpersonationService implements ImpersonationService
 {
-    private const string SESSION_GRANT_ID = 'corex.impersonation.grant_id';
+    private const string SESSION_GRANT_ID = 'flex.impersonation.grant_id';
 
-    private const string SESSION_STAFF_ID = 'corex.impersonation.staff_identity_id';
+    private const string SESSION_STAFF_ID = 'flex.impersonation.staff_identity_id';
 
-    private const string SESSION_TARGET_ID = 'corex.impersonation.target_user_id';
+    private const string SESSION_TARGET_ID = 'flex.impersonation.target_user_id';
 
-    private const string SESSION_EXPIRES_AT = 'corex.impersonation.expires_at';
+    private const string SESSION_EXPIRES_AT = 'flex.impersonation.expires_at';
 
-    private const string SESSION_REASON = 'corex.impersonation.reason';
+    private const string SESSION_REASON = 'flex.impersonation.reason';
 
     /**
      * Request-scoped memo — this service is bound as a

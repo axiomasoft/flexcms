@@ -23,12 +23,12 @@ final class IntlConfigSection implements ConfigReportSection
 
     public function secretKeys(): array
     {
-        return ['corex-intl.reference.cursor_secret'];
+        return ['flex-intl.reference.cursor_secret'];
     }
 
     public function secretDefaults(): array
     {
-        return ['corex-intl.reference.cursor_secret' => '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'];
+        return ['flex-intl.reference.cursor_secret' => '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'];
     }
 
     public function drivers(): array

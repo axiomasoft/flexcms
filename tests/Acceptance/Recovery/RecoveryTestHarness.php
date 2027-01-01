@@ -191,7 +191,7 @@ abstract class RecoveryTestHarness extends TestCase
         $ctrlConn->statement("CREATE SCHEMA {$this->controlSchema}");
         $ctrlConn->statement("SET search_path TO {$this->controlSchema}");
 
-        // Install real CoreX scope control schema on independent pg-control cluster
+        // Install real Flex scope control schema on independent pg-control cluster
         ScopeControlSchema::install($ctrlConn);
 
         // Run real platform & CMS migrations on pg-app cluster

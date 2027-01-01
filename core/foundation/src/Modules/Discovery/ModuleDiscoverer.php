@@ -51,7 +51,7 @@ final readonly class ModuleDiscoverer
         WithFeatureFlags::class,
         WithLifecycleHooks::class,
         WithUpgradeHook::class,
-        // 8 CoreX platform facets
+        // 8 Flex platform facets
         WithPermissions::class,
         WithRoutes::class,
         WithOperations::class,

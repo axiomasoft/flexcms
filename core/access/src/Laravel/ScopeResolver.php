@@ -13,7 +13,7 @@ use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 
 /**
- * @corex-model-extension Narrows the caller's Eloquent query to visible records.
+ * @flex-model-extension Narrows the caller's Eloquent query to visible records.
  */
 #[Spi(kind: SpiKind::Implement, since: '1.0')]
 interface ScopeResolver

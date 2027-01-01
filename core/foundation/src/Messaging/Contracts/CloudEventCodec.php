@@ -29,6 +29,6 @@ interface CloudEventCodec
     /** @param EventData $data Public projected data; internal schema and metadata are omitted. */
     public function encodeExternal(MessageEnvelope $message, array $data): string;
 
-    /** Decode the internal profile, including its required CoreX extensions. */
+    /** Decode the internal profile, including its required Flex extensions. */
     public function decode(string $json): MessageEnvelope;
 }

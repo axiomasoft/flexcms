@@ -18,7 +18,7 @@ use Packman\Attributes\Internal;
 #[Internal]
 final class WorkBulkOperations extends Command
 {
-    protected $signature = 'corex:operations:bulk-work {--worker=api-bulk : Lease owner for one bounded step}';
+    protected $signature = 'flex:operations:bulk-work {--worker=api-bulk : Lease owner for one bounded step}';
 
     protected $description = 'Claim and advance one durable bulk operation';
 

@@ -3,7 +3,7 @@
     "title": "flexcms/workflow configuration",
     "type": "object",
     "properties": {
-        "corex-workflow": {
+        "flex-workflow": {
             "type": "object",
             "properties": {
                 "enforce_declarations": {

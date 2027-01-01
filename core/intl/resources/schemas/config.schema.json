@@ -3,7 +3,7 @@
     "title": "flexcms/intl configuration",
     "type": "object",
     "properties": {
-        "corex-intl": {
+        "flex-intl": {
             "type": "object",
             "properties": {
                 "formatting": {

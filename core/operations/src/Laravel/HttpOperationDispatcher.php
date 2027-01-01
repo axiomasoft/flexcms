@@ -116,7 +116,7 @@ final readonly class HttpOperationDispatcher implements Dispatcher
 
                 if (is_string($secret) && $secret !== '') {
                     $etag = hash_hmac('sha256', json_encode([
-                        'corex-entity-metadata/2', $operation->id, $context->clientId(),
+                        'flex-entity-metadata/2', $operation->id, $context->clientId(),
                         $context->principal()->principalType()->value, $context->principal()->principalId(),
                         $request->getLocale(), $request->headers->get('Accept-Language'),
                         $result->privateWitness, $data,

@@ -211,7 +211,7 @@ final readonly class DatabaseExportRunner implements ExportRunner
         }
 
         $hash = hash('sha256', $bytes);
-        $ref = "corex-exports/{$manifest->id}/{$number}-{$hash}.ndjson";
+        $ref = "flex-exports/{$manifest->id}/{$number}-{$hash}.ndjson";
         $disk = $this->storage->disk();
 
         $effectKey = hash('sha256', json_encode(['export-part/1', $manifest->id, $number], JSON_THROW_ON_ERROR));

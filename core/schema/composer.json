@@ -1,6 +1,6 @@
 {
     "name": "flexcms/schema",
-    "description": "CoreX PostgreSQL 17 schema introspection, static analysis, planning, locking, and execution engine.",
+    "description": "Flex PostgreSQL 17 schema introspection, static analysis, planning, locking, and execution engine.",
     "type": "library",
     "license": "MIT",
     "require": {

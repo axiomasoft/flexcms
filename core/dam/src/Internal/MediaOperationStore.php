@@ -41,7 +41,7 @@ use Throwable;
 #[Internal]
 final readonly class MediaOperationStore
 {
-    private const string ConversionOwner = 'corex.media.conversion';
+    private const string ConversionOwner = 'flex.media.conversion';
 
     public function __construct(
         private ConnectionInterface $connection,
@@ -61,7 +61,7 @@ final readonly class MediaOperationStore
         $this->blobs->assertConnection($this->connection);
         $scope = $this->enlist();
         $key = 'purge:'.$fileId;
-        $proof = $this->issuer->issue(scope: $scope, owner: 'corex.media.purge', reference: $key);
+        $proof = $this->issuer->issue(scope: $scope, owner: 'flex.media.purge', reference: $key);
         $this->connection->table('med_operations')->insertOrIgnore([
             ...$this->conversionIdentity($scope), ...$this->conversionFence($scope),
             'conversion_scope' => json_encode($this->codec->encode($scope), JSON_THROW_ON_ERROR),
@@ -93,7 +93,7 @@ final readonly class MediaOperationStore
         if ($row === null) {
             return;
         }
-        $this->runner->runStored(scope: $this->conversionScope($row), proof: new StoredWorkProof(owner: 'corex.media.purge', reference: 'purge:'.$fileId, seal: TypedValue::text($row->scope_seal)), work: function () use ($fileId): void {
+        $this->runner->runStored(scope: $this->conversionScope($row), proof: new StoredWorkProof(owner: 'flex.media.purge', reference: 'purge:'.$fileId, seal: TypedValue::text($row->scope_seal)), work: function () use ($fileId): void {
             $claim = $this->claimPurge($fileId);
 
             if ($claim !== null) {
@@ -157,14 +157,14 @@ final readonly class MediaOperationStore
             foreach ($conversions as $conversion) {
                 if ($conversion->blob_id !== null) {
                     $key = TypedValue::text($conversion->id);
-                    $this->blobs->unpin(blobId: TypedValue::text($conversion->blob_id), ownerType: 'corex.media.conversion', referenceKey: $key);
-                    $released[] = [$conversion->blob_id, 'corex.media.conversion', $key];
+                    $this->blobs->unpin(blobId: TypedValue::text($conversion->blob_id), ownerType: 'flex.media.conversion', referenceKey: $key);
+                    $released[] = [$conversion->blob_id, 'flex.media.conversion', $key];
                 }
             }
 
             if ($file->blob_id !== null) {
-                $this->blobs->unpin(blobId: TypedValue::text($file->blob_id), ownerType: 'corex.media.file', referenceKey: $claim->fileId);
-                $released[] = [$file->blob_id, 'corex.media.file', $claim->fileId];
+                $this->blobs->unpin(blobId: TypedValue::text($file->blob_id), ownerType: 'flex.media.file', referenceKey: $claim->fileId);
+                $released[] = [$file->blob_id, 'flex.media.file', $claim->fileId];
             }
             $this->connection->table('med_conversions')->where('file_id', $claim->fileId)->update(['blob_id' => null, 'state' => 'deleted']);
             $this->connection->table('med_files')->where('id', $claim->fileId)->update([
@@ -391,7 +391,7 @@ final readonly class MediaOperationStore
 
             $this->admission->enlist($claim->scope, $this->connection, new ModuleRef('flexcms/dam'), ...ReferenceWrites::targets(scope: $claim->scope, producer: 'flexcms/dam', kind: 'conversion-profile', witness: ['profile' => $claim->profileKey, 'digest' => $claim->profileDigest]));
             $blob = $this->blobs->commit(bytes: $bytes, accountId: $claim->accountId);
-            $this->blobs->pin(blobId: $blob->id, ownerType: 'corex.media.conversion', referenceKey: (string) $claim->conversionId);
+            $this->blobs->pin(blobId: $blob->id, ownerType: 'flex.media.conversion', referenceKey: (string) $claim->conversionId);
             $this->connection->table('med_conversions')->where('id', $claim->conversionId)->update([
                 'state' => 'ready',
                 'blob_id' => $blob->id,

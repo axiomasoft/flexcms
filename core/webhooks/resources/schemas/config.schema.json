@@ -3,7 +3,7 @@
     "title": "flexcms/webhooks configuration",
     "type": "object",
     "properties": {
-        "corex-webhooks": {
+        "flex-webhooks": {
             "type": "object",
             "properties": {
                 "body_retention_seconds": {

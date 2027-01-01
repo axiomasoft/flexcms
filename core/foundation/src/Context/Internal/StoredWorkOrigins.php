@@ -37,6 +37,6 @@ final readonly class StoredWorkOrigins implements StoredWorkIssuer
     {
         $key = ApplicationLocator::current()->make(Encrypter::class)->getKey();
 
-        return hash_hmac('sha256', json_encode(['corex.stored-work.v1', $owner, $reference, $this->codec->encode($scope)], JSON_THROW_ON_ERROR), $key);
+        return hash_hmac('sha256', json_encode(['flex.stored-work.v1', $owner, $reference, $this->codec->encode($scope)], JSON_THROW_ON_ERROR), $key);
     }
 }

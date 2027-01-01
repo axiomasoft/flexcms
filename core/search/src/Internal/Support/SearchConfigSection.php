@@ -23,7 +23,7 @@ final class SearchConfigSection implements ConfigReportSection
 
     public function secretKeys(): array
     {
-        return ['corex-search.cursor_secret'];
+        return ['flex-search.cursor_secret'];
     }
 
     public function secretDefaults(): array

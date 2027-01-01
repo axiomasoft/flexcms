@@ -831,7 +831,7 @@ final class SurfaceScanner
             }
 
             if ($tag->value instanceof Doc\PhpDoc\GenericTagValueNode) {
-                if ($tag->name === '@corex-model-extension') {
+                if ($tag->name === '@flex-model-extension') {
                     $out[$tag->name][] = 'laravel-model';
                 }
 
@@ -964,8 +964,8 @@ final class SurfaceScanner
 
         if (str_starts_with($meta['layer'], 'spi-') && ! $event) {
             foreach ($this->payloads[$type->name] ?? [] as $reference) {
-                if ($this->isModelOrCollection(name: $reference['target'], visited: []) && (! str_contains($type->name, '\\Laravel\\') || ! str_contains($node->getDocComment()?->getText() ?? '', '@corex-model-extension'))) {
-                    $this->error(type: $type, code: 'API-MODEL-SPI', path: $reference['path'], message: 'Model extension requires Laravel placement and @corex-model-extension', line: $reference['line']);
+                if ($this->isModelOrCollection(name: $reference['target'], visited: []) && (! str_contains($type->name, '\\Laravel\\') || ! str_contains($node->getDocComment()?->getText() ?? '', '@flex-model-extension'))) {
+                    $this->error(type: $type, code: 'API-MODEL-SPI', path: $reference['path'], message: 'Model extension requires Laravel placement and @flex-model-extension', line: $reference['line']);
                 }
             }
         }

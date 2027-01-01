@@ -46,7 +46,7 @@ final class WakeupBindingsRegistrar implements PackageRegistrar
         $app->tag(WakeupModuleReferences::class, ModuleReferences::class);
 
         $app->singleton(SchedulerOptions::class, static fn (Application $app): SchedulerOptions => SchedulerOptions::fromArray(
-            (array) $app->make(Repository::class)->get('corex-scheduler', []),
+            (array) $app->make(Repository::class)->get('flex-scheduler', []),
         ));
 
         if (! $app->bound(ClockInterface::class)) {
@@ -114,7 +114,7 @@ final class WakeupBindingsRegistrar implements PackageRegistrar
 
             if (isset($seen[$definition->kind])) {
                 throw new InvalidConfiguration([
-                    'corex-scheduler.handlers.'.$definition->kind.': duplicate wakeup handler kind',
+                    'flex-scheduler.handlers.'.$definition->kind.': duplicate wakeup handler kind',
                 ]);
             }
 

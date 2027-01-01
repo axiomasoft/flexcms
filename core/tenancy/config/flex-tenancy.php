@@ -12,7 +12,7 @@ return [
     | database, never a tenant/account database. Override per-host if the
     | central DB uses a different Laravel connection name.
     */
-    'central_connection' => env('COREX_TENANCY_CENTRAL_CONNECTION', 'pgsql'),
+    'central_connection' => env('FLEX_TENANCY_CENTRAL_CONNECTION', 'pgsql'),
 
     // Runtime facilities and template attestations belong to the external Tenant host.
     // Bind TenantRuntime, AccountIsolationMapper, AccountResources and the integrity ports.
@@ -28,9 +28,9 @@ return [
     |
     */
     'storage' => [
-        'durable_driver' => env('COREX_TENANCY_STORAGE_DURABLE_DRIVER', 'local'),
-        'durable_root' => env('COREX_TENANCY_STORAGE_DURABLE_ROOT', storage_path('app/corex/tenancy-durable')),
-        'ephemeral_root' => env('COREX_TENANCY_STORAGE_EPHEMERAL_ROOT', storage_path('app/corex/tenancy-ephemeral')),
+        'durable_driver' => env('FLEX_TENANCY_STORAGE_DURABLE_DRIVER', 'local'),
+        'durable_root' => env('FLEX_TENANCY_STORAGE_DURABLE_ROOT', storage_path('app/flex/tenancy-durable')),
+        'ephemeral_root' => env('FLEX_TENANCY_STORAGE_EPHEMERAL_ROOT', storage_path('app/flex/tenancy-ephemeral')),
     ],
 
     /*
@@ -44,7 +44,7 @@ return [
     | a host-owned central store; the Tenant host must keep it outside tenant facilities.
     */
     'host_identification' => [
-        'enabled' => (bool) env('COREX_TENANCY_HOST_IDENTIFICATION_ENABLED', false),
+        'enabled' => (bool) env('FLEX_TENANCY_HOST_IDENTIFICATION_ENABLED', false),
         'cache' => true,
         'cache_ttl' => 300,
         'cache_store' => null, // null = default store
@@ -55,15 +55,15 @@ return [
     | Custom-domain trust SPI
     |--------------------------------------------------------------------------
     |
-    | CoreX owns only the durable trusted-state transition. A consuming
+    | Flex owns only the durable trusted-state transition. A consuming
     | application must bind all four contracts when it deliberately enables
     | this lane; no default DNS, HTTP, TLS, credential, or proof adapter ships
     | with the package.
     |
     */
     'domain_trust' => [
-        'enabled' => (bool) env('COREX_TENANCY_DOMAIN_TRUST_ENABLED', false),
-        'challenge_ttl_seconds' => (int) env('COREX_TENANCY_DOMAIN_TRUST_CHALLENGE_TTL_SECONDS', 300),
+        'enabled' => (bool) env('FLEX_TENANCY_DOMAIN_TRUST_ENABLED', false),
+        'challenge_ttl_seconds' => (int) env('FLEX_TENANCY_DOMAIN_TRUST_CHALLENGE_TTL_SECONDS', 300),
     ],
 
     /*
@@ -93,33 +93,33 @@ return [
     | the Discovery document (`Oidc\OidcDiscovery`), never hardcoded.
     */
     'oidc' => [
-        'enabled' => (bool) env('COREX_TENANCY_OIDC_ENABLED', false),
+        'enabled' => (bool) env('FLEX_TENANCY_OIDC_ENABLED', false),
 
-        'issuer' => env('COREX_TENANCY_OIDC_ISSUER'),
-        'client_id' => env('COREX_TENANCY_OIDC_CLIENT_ID'),
-        'client_secret' => env('COREX_TENANCY_OIDC_CLIENT_SECRET'),
-        'redirect_uri' => env('COREX_TENANCY_OIDC_REDIRECT_URI'),
+        'issuer' => env('FLEX_TENANCY_OIDC_ISSUER'),
+        'client_id' => env('FLEX_TENANCY_OIDC_CLIENT_ID'),
+        'client_secret' => env('FLEX_TENANCY_OIDC_CLIENT_SECRET'),
+        'redirect_uri' => env('FLEX_TENANCY_OIDC_REDIRECT_URI'),
 
         // RS256-only allow-list — checked against the id_token
         // HEADER before JWT::decode() ever runs (Oidc\IdTokenVerifier).
         'allowed_algs' => ['RS256'],
-        'leeway_seconds' => (int) env('COREX_TENANCY_OIDC_LEEWAY_SECONDS', 30),
+        'leeway_seconds' => (int) env('FLEX_TENANCY_OIDC_LEEWAY_SECONDS', 30),
 
         // The guard `Auth::loginUsingId()`/`Auth::logout()` operate on —
         // the consuming app's own guard name, this package assumes nothing
         // beyond what it is told.
-        'guard' => env('COREX_TENANCY_OIDC_GUARD', 'web'),
+        'guard' => env('FLEX_TENANCY_OIDC_GUARD', 'web'),
 
         'discovery' => [
-            'cache_store' => env('COREX_TENANCY_OIDC_DISCOVERY_CACHE_STORE'), // null = default store
-            'cache_ttl' => (int) env('COREX_TENANCY_OIDC_DISCOVERY_CACHE_TTL', 3600),
+            'cache_store' => env('FLEX_TENANCY_OIDC_DISCOVERY_CACHE_STORE'), // null = default store
+            'cache_ttl' => (int) env('FLEX_TENANCY_OIDC_DISCOVERY_CACHE_TTL', 3600),
         ],
 
         'jwks' => [
-            'cache_store' => env('COREX_TENANCY_OIDC_JWKS_CACHE_STORE'), // null = default store
-            'cache_ttl' => (int) env('COREX_TENANCY_OIDC_JWKS_CACHE_TTL', 3600),
+            'cache_store' => env('FLEX_TENANCY_OIDC_JWKS_CACHE_STORE'), // null = default store
+            'cache_ttl' => (int) env('FLEX_TENANCY_OIDC_JWKS_CACHE_TTL', 3600),
             // Allow one forced refetch per unknown kid, gated by this cooldown.
-            'refetch_cooldown_seconds' => (int) env('COREX_TENANCY_OIDC_JWKS_REFETCH_COOLDOWN_SECONDS', 60),
+            'refetch_cooldown_seconds' => (int) env('FLEX_TENANCY_OIDC_JWKS_REFETCH_COOLDOWN_SECONDS', 60),
         ],
 
         // Grant validation (`root_impersonation_grants`) +
@@ -128,18 +128,18 @@ return [
         // nor the Eloquent listeners are registered.
         //
         'impersonation' => [
-            'enabled' => (bool) env('COREX_TENANCY_OIDC_IMPERSONATION_ENABLED', false),
+            'enabled' => (bool) env('FLEX_TENANCY_OIDC_IMPERSONATION_ENABLED', false),
         ],
 
         // Enforced by Http\Middleware\EnforceSessionLifetime
         // regardless of the consuming app's own `session.lifetime`.
-        'max_session_lifetime_minutes' => (int) env('COREX_TENANCY_OIDC_MAX_SESSION_LIFETIME_MINUTES', 720),
+        'max_session_lifetime_minutes' => (int) env('FLEX_TENANCY_OIDC_MAX_SESSION_LIFETIME_MINUTES', 720),
     ],
 
     // Profile rules are enforced in the atomic grant claim. Production dev
     // requires an explicit dangerous-mode acknowledgement.
     'impersonation' => [
-        'profile' => env('COREX_TENANCY_IMPERSONATION_PROFILE', 'standard'),
+        'profile' => env('FLEX_TENANCY_IMPERSONATION_PROFILE', 'standard'),
     ],
 
     /*
@@ -154,7 +154,7 @@ return [
     | route-binding are the consuming application's concern.
     */
     'workspace' => [
-        'path_segment' => env('COREX_TENANCY_WORKSPACE_PATH_SEGMENT', 'w'),
+        'path_segment' => env('FLEX_TENANCY_WORKSPACE_PATH_SEGMENT', 'w'),
     ],
 
     /*
@@ -166,25 +166,25 @@ return [
     | grants before `grace_until`; `purge_after` is always `grace_until` plus
     | a further fixed 30 days, not itself configurable.
     */
-    'trial_days' => (int) env('COREX_TENANCY_TRIAL_DAYS', 14),
-    'grace_days' => (int) env('COREX_TENANCY_GRACE_DAYS', 30),
+    'trial_days' => (int) env('FLEX_TENANCY_TRIAL_DAYS', 14),
+    'grace_days' => (int) env('FLEX_TENANCY_GRACE_DAYS', 30),
 
     /*
     |--------------------------------------------------------------------------
     | Platform domain
     |--------------------------------------------------------------------------
-    | Own config key rather than a hardcoded product suffix (corex/*
+    | Own config key rather than a hardcoded product suffix (core/*
     | stays product-agnostic): `AccountLifecycle::startTrial()` provisions
     | the platform domain as `<slug>.<platform_domain>`. The default is only
     | a neutral placeholder — every real deployment overrides it.
     */
-    'platform_domain' => env('COREX_TENANCY_PLATFORM_DOMAIN', 'example.test'),
+    'platform_domain' => env('FLEX_TENANCY_PLATFORM_DOMAIN', 'example.test'),
 
     'wakeup' => [
         // The portable default never touches the root database. A deployment
         // explicitly chooses root_registry only after installing flexcms/scheduler.
-        'driver' => env('COREX_TENANCY_WAKEUP_DRIVER', 'local_sweep'),
-        'root_connection' => env('COREX_TENANCY_WAKEUP_ROOT_CONNECTION', 'pgsql'),
-        'lease_seconds' => (int) env('COREX_TENANCY_WAKEUP_LEASE_SECONDS', 60),
+        'driver' => env('FLEX_TENANCY_WAKEUP_DRIVER', 'local_sweep'),
+        'root_connection' => env('FLEX_TENANCY_WAKEUP_ROOT_CONNECTION', 'pgsql'),
+        'lease_seconds' => (int) env('FLEX_TENANCY_WAKEUP_LEASE_SECONDS', 60),
     ],
 ];

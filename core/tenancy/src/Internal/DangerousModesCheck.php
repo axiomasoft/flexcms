@@ -20,7 +20,7 @@ final readonly class DangerousModesCheck implements RuntimeConfigCheck
     #[Override]
     public function violations(bool $production): array
     {
-        $path = 'corex-tenancy.impersonation.profile';
+        $path = 'flex-tenancy.impersonation.profile';
 
         if (! $production || $this->options->impersonation->profile !== ImpersonationProfile::Dev
             || in_array($path, $this->core->acknowledgedDangerousModes, true)) {

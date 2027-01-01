@@ -92,7 +92,7 @@ final readonly class ContractSnapshotBuilder
             'files' => array_map(static fn (string $body): string => hash('sha256', $body), $bodies),
             'major' => $major,
             'registry_fingerprint' => $this->profile->registryFingerprint,
-            'schema' => 'corex-api-snapshot/1',
+            'schema' => 'flex-api-snapshot/1',
         ]);
 
         return $bodies;

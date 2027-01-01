@@ -3,7 +3,7 @@
     "title": "flexcms/foundation configuration",
     "type": "object",
     "properties": {
-        "corex": {
+        "flex": {
             "type": "object",
             "properties": {
                 "acknowledged_dangerous_modes": {
@@ -214,7 +214,7 @@
                     "properties": {
                         "cache_prefix": {
                             "type": "string",
-                            "default": "corex.settings"
+                            "default": "flex.settings"
                         },
                         "cache_store": {
                             "type": "string",

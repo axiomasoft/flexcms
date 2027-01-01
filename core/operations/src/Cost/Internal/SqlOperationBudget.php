@@ -385,7 +385,7 @@ final readonly class SqlOperationBudget implements DurableOperationBudget
     /** @return array{global: string, account: string, client: string, actor: string} */
     private function keys(BudgetScope $scope): array
     {
-        $prefix = ['namespace' => 'corex.api.budget', 'version' => 1, 'installation' => $scope->installationId];
+        $prefix = ['namespace' => 'flex.api.budget', 'version' => 1, 'installation' => $scope->installationId];
         $account = [...$prefix, 'account' => $scope->accountId];
 
         return [

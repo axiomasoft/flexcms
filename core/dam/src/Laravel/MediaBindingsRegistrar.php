@@ -51,10 +51,10 @@ final class MediaBindingsRegistrar implements PackageRegistrar
         $app->tag(MediaModuleReferences::class, ModuleReferences::class);
 
         // The conversion driver tag is needed to register drivers now; this one-off read does not cache Options before boot.
-        $options = MediaOptions::fromArray((array) $app->make(Repository::class)->get('corex-media', []));
+        $options = MediaOptions::fromArray((array) $app->make(Repository::class)->get('flex-media', []));
 
         $app->singleton(MediaOptions::class, static fn (Application $app): MediaOptions => MediaOptions::fromArray(
-            (array) $app->make(Repository::class)->get('corex-media', []),
+            (array) $app->make(Repository::class)->get('flex-media', []),
         ));
         $app->singleton(MediaPolicy::class, DenyMediaPolicy::class);
         $app->scoped(MediaBlobs::class, static fn (Application $app): MediaBlobs => new MediaBlobs(database: $app->make(VaulterDatabase::class), connections: $app->make(DatabaseManager::class), store: $app->make(BlobStore::class), pins: $app->make(BlobPins::class), tenants: $app->make(TenantContextResolver::class), scopes: $app->make(DataScopeFactory::class)));

@@ -211,7 +211,7 @@ final class BlockReleaseCommandTest extends AssembledAppTestCase
             ]],
         ));
         $this->app->make(SealRevision::class)->handle($scope, $staff, new SealRequest($nodeId, 'ru', $draft->version));
-        $this->app['config']->set('corex.audit.enabled', false);
+        $this->app['config']->set('flex.audit.enabled', false);
         $this->app->forgetInstance(CoreOptions::class);
         $this->app->forgetInstance(AuditLogger::class);
         $candidate = $this->app->make(PrepareRelease::class)->handle(
@@ -349,7 +349,7 @@ final class BlockReleaseCommandTest extends AssembledAppTestCase
             ]],
         ));
         $this->app->make(SealRevision::class)->handle($scope, $staff, new SealRequest($nodeId, 'ru', $draft->version));
-        $this->app['config']->set('corex.audit.enabled', false);
+        $this->app['config']->set('flex.audit.enabled', false);
         $this->app->forgetInstance(CoreOptions::class);
         $this->app->forgetInstance(AuditLogger::class);
         $candidate = $this->app->make(PrepareRelease::class)->handle(

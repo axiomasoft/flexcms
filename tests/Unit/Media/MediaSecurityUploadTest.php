@@ -260,7 +260,7 @@ final class MediaSecurityUploadTest extends TestCase
     {
         $app = new Application(dirname(__DIR__, 3));
         $app->singleton('config', static fn (): Repository => new Repository([
-            'corex-media' => [
+            'flex-media' => [
                 'scanner' => [
                     'driver' => 'clamav',
                     'endpoint' => 'unix:///run/clamav/clamd.ctl',

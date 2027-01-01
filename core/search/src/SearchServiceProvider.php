@@ -33,10 +33,10 @@ final class SearchServiceProvider extends ServiceProvider
 
         $this->app->tag([SearchConfigSection::class], ConfigReportSection::class);
 
-        $this->mergeConfigFrom(__DIR__.'/../config/corex-search.php', 'corex-search');
+        $this->mergeConfigFrom(__DIR__.'/../config/flex-search.php', 'flex-search');
 
         $this->app->singleton(SearchOptions::class, static fn (Application $app): SearchOptions => SearchOptions::fromArray(
-            (array) $app->make(Repository::class)->get('corex-search', []),
+            (array) $app->make(Repository::class)->get('flex-search', []),
         ));
 
         $this->app->singleton(SearchManager::class);

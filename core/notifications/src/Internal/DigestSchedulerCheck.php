@@ -26,6 +26,6 @@ final readonly class DigestSchedulerCheck implements RuntimeConfigCheck
             return [];
         }
 
-        return ['corex-notifications.digest.enabled requires a bound Flex\\Foundation\\Scheduling\\Contracts\\WakeupScheduler'];
+        return ['flex-notifications.digest.enabled requires a bound Flex\\Foundation\\Scheduling\\Contracts\\WakeupScheduler'];
     }
 }

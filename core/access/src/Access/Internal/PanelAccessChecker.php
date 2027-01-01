@@ -37,7 +37,7 @@ final readonly class PanelAccessChecker implements AccessChecker, AccessDecider,
 {
     public function __construct(
         private AzGuard $authorization,
-        private CoreXAccessContextMapper $contexts,
+        private FlexAccessContextMapper $contexts,
         private AuthOptions $options,
         private ?EntityRegistry $entities = null,
     ) {}

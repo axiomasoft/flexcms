@@ -1,6 +1,6 @@
 {
     "name": "flexcms/access",
-    "description": "CoreX authorization, record visibility, role matrices and direct grants on AzGuard.",
+    "description": "Flex authorization, record visibility, role matrices and direct grants on AzGuard.",
     "type": "library",
     "license": "MIT",
     "keywords": [

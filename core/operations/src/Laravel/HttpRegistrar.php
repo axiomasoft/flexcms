@@ -50,7 +50,7 @@ final class HttpRegistrar implements PackageRegistrar
     {
         $options = $app->make(ApiOptions::class);
 
-        if ($options->routesEnabled && ! $app->make('router')->has('corex.api.discovery')) {
+        if ($options->routesEnabled && ! $app->make('router')->has('flex.api.discovery')) {
             (new BulkHttpRegistrar)->boot($app);
             Route::prefix($options->routePrefix)
                 ->middleware([OperationErrorBoundary::class, ...$options->routeMiddleware])

@@ -87,7 +87,7 @@ final readonly class ApiOptions
         $routesEnabled = self::bool(violations: $violations, path: 'routes.enabled', value: $routes['enabled'] ?? true);
         $routePrefix = self::nonEmpty(violations: $violations, path: 'routes.prefix', value: $routes['prefix'] ?? 'api');
         $routeMiddleware = self::middleware(violations: $violations, value: $routes['middleware'] ?? []);
-        $product = self::nonEmpty(violations: $violations, path: 'product', value: $config['product'] ?? 'corex');
+        $product = self::nonEmpty(violations: $violations, path: 'product', value: $config['product'] ?? 'flex');
         $build = self::nonEmpty(violations: $violations, path: 'build', value: $config['build'] ?? 'dev');
         $retention = self::positiveInt(violations: $violations, path: 'idempotency.retention_seconds', value: $idempotency['retention_seconds'] ?? 86400);
         $lease = self::positiveInt(violations: $violations, path: 'idempotency.lease_seconds', value: $idempotency['lease_seconds'] ?? 30);

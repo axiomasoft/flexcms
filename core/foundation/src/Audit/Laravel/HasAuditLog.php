@@ -12,7 +12,7 @@ use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 
 /**
- * @corex-model-extension Auditable Eloquent models; observes attributes and created/updated/deleted/restored/forceDeleted lifecycle, no extra columns required.
+ * @flex-model-extension Auditable Eloquent models; observes attributes and created/updated/deleted/restored/forceDeleted lifecycle, no extra columns required.
  * Records an append-only change history via AuditObserver::record() (single
  * write path shared with the EntityRegistry-driven auto-observer, see
  * AuditObserver). Manual opt-in for models outside EntityRegistry (e.g. a

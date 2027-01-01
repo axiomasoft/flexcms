@@ -9,9 +9,9 @@ use Flex\Foundation\Audit\Contracts\AuditRetention;
 use Packman\Attributes\Internal;
 
 /**
- * Boxed-safe default: no retention boundary — `corex:audit:prune` deletes
+ * Boxed-safe default: no retention boundary — `flex:audit:prune` deletes
  * nothing. An append-only journal defaults to keeping everything; a host that
- * wants pruning binds its own AuditRetention (config `corex.bindings.audit_retention`).
+ * wants pruning binds its own AuditRetention (config `flex.bindings.audit_retention`).
  */
 #[Internal]
 final class NullAuditRetention implements AuditRetention

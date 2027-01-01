@@ -23,9 +23,9 @@ use Flex\Foundation\Context\ExecutionContext;
 use Packman\Attributes\Internal;
 use Tenant\Enums\IsolationMode;
 
-/** @internal Maps trusted CoreX identity and ExecutionContext into AzGuard references. */
+/** @internal Maps trusted Flex identity and ExecutionContext into AzGuard references. */
 #[Internal]
-final readonly class CoreXAccessContextMapper
+final readonly class FlexAccessContextMapper
 {
     public function __construct(
         private ?TenancyManager $tenancy = null,

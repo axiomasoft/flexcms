@@ -12,7 +12,7 @@ use Packman\Modules\Contracts\Entities\EntityRegistry;
 use Packman\Modules\Contracts\Entities\EntityRegistryHook;
 use Packman\Modules\Enums\Entities\Capability;
 
-/** Connects CoreX auditing to Packman's projected module entities. */
+/** Connects Flex auditing to Packman's projected module entities. */
 #[Internal]
 final readonly class ModuleAuditHook implements EntityRegistryHook
 {

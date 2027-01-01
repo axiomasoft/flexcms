@@ -23,7 +23,7 @@ final readonly class RecoverRoute
     ) {}
 
     /**
-     * Retires the active CoreX route on the independent control cluster:
+     * Retires the active Flex route on the independent control cluster:
      * `close(accountId, expectedRevision)` -> assert 0 unresolved tickets -> `drain(accountId, closingRev)`.
      */
     public function retire(
@@ -36,7 +36,7 @@ final readonly class RecoverRoute
         if ($before->mode === 'closed') {
             $unresolved = $this->countUnresolvedTickets($controlConnection, $before->deploymentId, $account->id);
             if ($unresolved > 0) {
-                throw new RecoveryException('recover_route', 'unresolved_scope_tickets', "Found {$unresolved} unresolved CoreX scope tickets.");
+                throw new RecoveryException('recover_route', 'unresolved_scope_tickets', "Found {$unresolved} unresolved Flex scope tickets.");
             }
 
             return new ClosedRoute(
@@ -61,7 +61,7 @@ final readonly class RecoverRoute
             throw new RecoveryException(
                 'recover_route',
                 'unresolved_scope_tickets',
-                "Cannot drain route with {$unresolved} outstanding/unknown/conflicting CoreX scope tickets.",
+                "Cannot drain route with {$unresolved} outstanding/unknown/conflicting Flex scope tickets.",
                 ['unresolvedTickets' => $unresolved],
             );
         }
@@ -162,7 +162,7 @@ final readonly class RecoverRoute
     }
 
     /**
-     * Rebinds the closed CoreX route on the control cluster to the verified restored physical target via `reopen()`.
+     * Rebinds the closed Flex route on the control cluster to the verified restored physical target via `reopen()`.
      * The verification closure inspects `sys_installations` directly on `$restoredApp` without side effects.
      */
     public function rebind(

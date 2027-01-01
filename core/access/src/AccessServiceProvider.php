@@ -31,7 +31,7 @@ final class AccessServiceProvider extends ServiceProvider
             $this->app->register(ScopesServiceProvider::class);
         }
 
-        $this->mergeConfigFrom(__DIR__.'/../config/corex-access.php', 'corex-access');
+        $this->mergeConfigFrom(__DIR__.'/../config/flex-access.php', 'flex-access');
 
         foreach (self::REGISTRARS as $registrar) {
             (new $registrar)->register($this->app);
@@ -45,7 +45,7 @@ final class AccessServiceProvider extends ServiceProvider
         }
 
         $this->publishes([
-            __DIR__.'/../config/corex-access.php' => config_path('corex-access.php'),
-        ], 'corex-access-config');
+            __DIR__.'/../config/flex-access.php' => config_path('flex-access.php'),
+        ], 'flex-access-config');
     }
 }

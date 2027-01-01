@@ -2990,7 +2990,7 @@
                     "readonly": false,
                     "visibility": "protected",
                     "static": false,
-                    "default": "'corex:tenancy:reconcile-identities'",
+                    "default": "'flex:tenancy:reconcile-identities'",
                     "doc": [],
                     "hooks": []
                 }
@@ -3052,7 +3052,7 @@
                     "readonly": false,
                     "visibility": "protected",
                     "static": false,
-                    "default": "'corex:tenancy:migrate {--batch=} {--p=8} {--skip-failing}'",
+                    "default": "'flex:tenancy:migrate {--batch=} {--p=8} {--skip-failing}'",
                     "doc": [],
                     "hooks": []
                 }

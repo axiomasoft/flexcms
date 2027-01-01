@@ -424,7 +424,7 @@ final readonly class MigrationInspector
             try {
                 $container = Container::getInstance();
                 $tags = [VendorMigrationResolver::class];
-                $legacyTags = $this->config->get('corex-schema.legacy_resolver_tags', []);
+                $legacyTags = $this->config->get('flex-schema.legacy_resolver_tags', []);
                 if (is_array($legacyTags)) {
                     foreach ($legacyTags as $legacyTag) {
                         if (is_string($legacyTag) && $legacyTag !== '' && ! in_array($legacyTag, $tags, true)) {

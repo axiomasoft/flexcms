@@ -50,7 +50,7 @@ final class RuntimeRegistrar implements PackageRegistrar
         $app->singleton(
             TenancyOptions::class,
             static fn (Application $app): TenancyOptions => TenancyOptions::fromArray(
-                config: self::configSection(app: $app, key: 'corex-tenancy'),
+                config: self::configSection(app: $app, key: 'flex-tenancy'),
             ),
         );
         $app->bind(

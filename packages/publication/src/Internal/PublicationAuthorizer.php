@@ -12,7 +12,7 @@ use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Exceptions\PublicationException;
 
 /**
- * Authorization gate for CMS Publication operations backed by CoreX AccessChecker.
+ * Authorization gate for CMS Publication operations backed by Flex AccessChecker.
  * Denies by default when a principal lacks the required right.
  */
 final readonly class PublicationAuthorizer

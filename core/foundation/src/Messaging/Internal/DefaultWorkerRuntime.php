@@ -29,7 +29,7 @@ final readonly class DefaultWorkerRuntime implements WorkerRuntime
     public function isOctane(): bool
     {
         // getenv(), not env(): env() is banned outside config/ (returns null
-        // once config is cached) — same seam CoreXTestCase uses for env reads
+        // once config is cached) — same seam FlexTestCase uses for env reads
         // in application code.
         return ($this->application)()->bound('Laravel\Octane\Octane') || getenv('LARAVEL_OCTANE') !== false;
     }

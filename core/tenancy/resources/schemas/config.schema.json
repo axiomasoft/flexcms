@@ -3,7 +3,7 @@
     "title": "flexcms/tenancy configuration",
     "type": "object",
     "properties": {
-        "corex-tenancy": {
+        "flex-tenancy": {
             "type": "object",
             "properties": {
                 "central_connection": {

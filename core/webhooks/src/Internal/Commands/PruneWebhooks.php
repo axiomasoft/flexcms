@@ -18,9 +18,9 @@ use Packman\Attributes\Internal;
 #[Internal]
 final class PruneWebhooks extends Command
 {
-    protected $signature = 'corex:webhooks:prune {--max=100 : Maximum rows in this pass}';
+    protected $signature = 'flex:webhooks:prune {--max=100 : Maximum rows in this pass}';
 
-    protected $description = 'Prune expired CoreX webhook bodies and attempt history.';
+    protected $description = 'Prune expired Flex webhook bodies and attempt history.';
 
     public function handle(): int
     {

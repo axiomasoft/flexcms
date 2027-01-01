@@ -36,7 +36,7 @@ return new class extends PackmanMigration
         DB::statement('CREATE INDEX wsp_workspace_members_user_ix ON wsp_workspace_members (user_id)');
         DB::statement('CREATE UNIQUE INDEX wsp_workspace_members_default_uq ON wsp_workspace_members (user_id) WHERE is_default');
 
-        DB::statement("COMMENT ON TABLE wsp_workspace_members IS 'Membership = fast admission flag for the resolver (403 without it); PERMISSIONS live only in axiomasoft/corex-access (roles) — role not stored in this pivot'");
+        DB::statement("COMMENT ON TABLE wsp_workspace_members IS 'Membership = fast admission flag for the resolver (403 without it); PERMISSIONS live only in flexcms/access (roles) — role not stored in this pivot'");
     }
 
     public function down(): void

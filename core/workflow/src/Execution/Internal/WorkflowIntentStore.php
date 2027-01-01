@@ -27,7 +27,7 @@ use Psr\Clock\ClockInterface;
 #[Internal]
 final readonly class WorkflowIntentStore
 {
-    public const string OWNER = 'corex.workflow';
+    public const string OWNER = 'flex.workflow';
 
     public function __construct(private DataScopeCodec $codec, private StoredWorkIssuer $issuer, private ClockInterface $clock) {}
 
@@ -40,7 +40,7 @@ final readonly class WorkflowIntentStore
         ], JSON_THROW_ON_ERROR));
         $digest = WorkflowDefinitionStamp::payloadHash(kind: 'trigger', requestKey: $request->requestKey, canonical: WorkflowDefinitionStamp::canonicalPayload($payload));
         $id = (string) Str::uuid7();
-        $effectKey = hash('sha256', "corex.workflow.start/1\0{$logicalScope}\0{$request->requestKey}");
+        $effectKey = hash('sha256', "flex.workflow.start/1\0{$logicalScope}\0{$request->requestKey}");
         $proof = $this->issuer->issue(scope: $scope, owner: self::OWNER, reference: self::proofReference(id: $id, digest: $digest, effectKey: $effectKey));
         $now = self::time($this->clock->now());
         $columns = [

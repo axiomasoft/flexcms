@@ -34,7 +34,7 @@ final readonly class ProviderEffectRef
 
     public function identity(): string
     {
-        return hash('sha256', json_encode(['corex.provider-effect.v2', $this->accountId, $this->accountIncarnation,
+        return hash('sha256', json_encode(['flex.provider-effect.v2', $this->accountId, $this->accountIncarnation,
             $this->workspaceId, $this->owner, $this->providerNamespace, $this->effectKey], JSON_THROW_ON_ERROR));
     }
 }

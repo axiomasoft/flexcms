@@ -50,7 +50,7 @@ final readonly class LocalizedFieldContributor implements BatchSearchProjectionC
             ];
         }
 
-        return new ProjectionFields(fields: $fields, revision: hash('sha256', json_encode(['corex.search-intl.projection.v1', $metadata], JSON_THROW_ON_ERROR)));
+        return new ProjectionFields(fields: $fields, revision: hash('sha256', json_encode(['flex.search-intl.projection.v1', $metadata], JSON_THROW_ON_ERROR)));
     }
 
     public function project(ProjectionContext $context, RecordRef $record, ProjectionSelection $selection): ProjectedValues
@@ -140,7 +140,7 @@ final readonly class LocalizedFieldContributor implements BatchSearchProjectionC
         foreach ($this->source->fields($context) as $binding) {
             foreach ($locales as $locale) {
                 $id = $binding->shapeId($locale->used);
-                $tuple = ['corex.search-intl.field.v1', $binding->fieldId, $locale->used];
+                $tuple = ['flex.search-intl.field.v1', $binding->fieldId, $locale->used];
                 $physical = 'l_'.substr(hash('sha256', json_encode($tuple, JSON_THROW_ON_ERROR)), 0, 60);
 
                 if (isset($shapes[$id]) || isset($physicalKeys[$physical])) {

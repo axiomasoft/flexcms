@@ -3,7 +3,7 @@
     "title": "flexcms/import-export configuration",
     "type": "object",
     "properties": {
-        "corex-import-export": {
+        "flex-import-export": {
             "type": "object",
             "properties": {
                 "limits": {

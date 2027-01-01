@@ -76,7 +76,7 @@ final readonly class FieldProjectionContributor implements BatchSearchProjection
         ksort($operatorWitness, SORT_STRING);
 
         return new ProjectionFields(fields: $descriptors, revision: hash('sha256', json_encode([
-            'corex.search.custom-fields.v1', $schema->revision->value, $schema->mappingDigest, $operatorWitness,
+            'flex.search.custom-fields.v1', $schema->revision->value, $schema->mappingDigest, $operatorWitness,
         ], JSON_THROW_ON_ERROR)));
     }
 

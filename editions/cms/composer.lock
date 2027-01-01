@@ -2533,12 +2533,12 @@
                     "Flex\\Access\\": "src/"
                 }
             },
-            "description": "CoreX authorization, record visibility, role matrices and direct grants on AzGuard.",
+            "description": "Flex authorization, record visibility, role matrices and direct grants on AzGuard.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/1220a5c3c21f379224faec363fa7a7d58681d5db7031c07a307f02849fb374ac.zip",
+                "url": "file:///dist/deef25560c4a9b93236824470fe964d1b7c17bd1e69941d32ce573bd773fb9b1.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "ef1bbe946ca4387bfff62f89609646f8ab4e1e44"
+                "shasum": "337a4148f06d8c1db0cbe3618388f1d8e574c995"
             },
             "extra": {
                 "laravel": {
@@ -2675,12 +2675,12 @@
                     "Flex\\Dam\\": "src/"
                 }
             },
-            "description": "Tenant-scoped private media lifecycle primitives for CoreX.",
+            "description": "Tenant-scoped private media lifecycle primitives for Flex.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/bea603cd8cee643f2c960eec0e34e8a0e9a1bf7d75178b95c9499b9cd7211c24.zip",
+                "url": "file:///dist/9747e9129e79cac6a842cf8ae0a61594c83bca9c2ed9e52121ac903d01b96a0a.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "7e0d1c5e59a3142b671f9e19ebb2257b1e15026b"
+                "shasum": "053470bc784fa7ba2ec18c813b58b3954c6068a7"
             },
             "extra": {
                 "laravel": {
@@ -2766,12 +2766,12 @@
                     "Flex\\Foundation\\": "src/"
                 }
             },
-            "description": "CoreX application foundation \u2014 tenant context, settings, audit and messaging on Packman modules and schema.",
+            "description": "Flex application foundation \u2014 tenant context, settings, audit and messaging on Packman modules and schema.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/2bf624dbfc6eaca9d67a6570ab39deecb98731c31330371e656c192b50be21d5.zip",
+                "url": "file:///dist/e2efca59a8a9ec81199795c21a8fb3eba1aa6afcabf06d8b1f03badf1fa8f72c.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "be1cbc92eefb262caea677e6a6c09e85e1152135"
+                "shasum": "ee37b44e5737ab96808c050a1ee01650f020b0f8"
             },
             "extra": {
                 "laravel": {
@@ -2878,7 +2878,7 @@
             "suggest": {
                 "axiomasoft/tenant-laravel": "Optional Laravel runtime boundary adapter for SaaS isolation.",
                 "axiomasoft/tenant-postgres": "Optional PostgreSQL per-tenant binding and search_path isolation for SaaS profile.",
-                "open-telemetry/api": "Optional operation and messaging traces. CoreX boots without it.",
+                "open-telemetry/api": "Optional operation and messaging traces. Flex boots without it.",
                 "psr/log": "Optional PSR-3 projection of operation lifecycle events.",
                 "nikic/php-parser": "Development tooling for source API and error registry scans.",
                 "phpstan/phpdoc-parser": "Development tooling for source API PHPDoc parsing.",
@@ -2931,12 +2931,12 @@
                     "Flex\\Notifications\\": "src/"
                 }
             },
-            "description": "Durable tenant-scoped notification primitives for CoreX.",
+            "description": "Durable tenant-scoped notification primitives for Flex.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/c2da15488c1952eec8e13aaea9274f9f641452c6a7d09210309415a070d5a22c.zip",
+                "url": "file:///dist/d103fd70c36cb36d345836dfd9f8391896185ec9c7a8f2211610d6a9958e0a1b.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "0dd07ee80f090cbe8580f715f1fde79307ad8122"
+                "shasum": "02f5176ea772ffba83973e0a27bb73774e6d5d10"
             },
             "extra": {
                 "laravel": {
@@ -3004,9 +3004,9 @@
             "description": "Opt-in module operation dispatch, trusted context contracts and OpenAPI projection for Laravel.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/9160bbcdaf33dc6aa632dd2c95909f47a0665fcb4d51bf97a47190ec6c553e73.zip",
+                "url": "file:///dist/9115566399dc19f0bb9e703a713f0a1677aa320879392dc43e13b1fcd253a423.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "e213ba0ddcabb810766c470bbf96aa2534de8adf"
+                "shasum": "e72d4dd44391349d4f9b18a0af7818d2a880f93e"
             },
             "extra": {
                 "branch-alias": {
@@ -3137,12 +3137,12 @@
                     "Flex\\Panels\\": "src/"
                 }
             },
-            "description": "Trusted CoreX context integration for Packman panels and saved views.",
+            "description": "Trusted Flex context integration for Packman panels and saved views.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/2e401da5c2bb938cc09111f5d7a7293998d95dfd438bd8a00c829d0a58525b4c.zip",
+                "url": "file:///dist/8c864b1109e4a0e439d4f4b2247a15cf278c3faa3a886164e97f7002fe77768a.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "321ae54c48a7e661da9141f54c9291d8df5f6fd2"
+                "shasum": "87a8ea67010029c4db792d0a254a3cdc2b0d1039"
             },
             "extra": {
                 "laravel": {
@@ -3202,12 +3202,12 @@
                     "Flex\\Scheduler\\": "src/"
                 }
             },
-            "description": "Durable tenant-local scheduling of one-shot work for CoreX.",
+            "description": "Durable tenant-local scheduling of one-shot work for Flex.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/561ce0120137a743bc1ae741f2f1edb8beea42493de9dc0d373b7281a3ef8aba.zip",
+                "url": "file:///dist/e0e9b395258f37560289ab4a1cb33671bda7114cfaed277954025bd95ef8ee57.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "bb62a18d1800f45f1bca4526f690863c5e4937fe"
+                "shasum": "bac26d0b312cf40b0448fb11eb056649ef189ea9"
             },
             "extra": {
                 "laravel": {
@@ -3267,12 +3267,12 @@
                     "Flex\\Schema\\": "src/"
                 }
             },
-            "description": "CoreX PostgreSQL 17 schema introspection, static analysis, planning, locking, and execution engine.",
+            "description": "Flex PostgreSQL 17 schema introspection, static analysis, planning, locking, and execution engine.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/28051bbda9c0b8bc299e722874de464981752daa54d630331d1afb9a67a6f99c.zip",
+                "url": "file:///dist/ce4fc7c467e45f3655dca08bc92e65f8a75efc7435f1e2005db819fa9721a59e.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "cd24e34f12b2098056333f261e856d4434aeeb56"
+                "shasum": "e4f1da14fc28df6bde370175f19003d7a32e38d5"
             },
             "extra": {
                 "laravel": {
@@ -3340,12 +3340,12 @@
                     "Flex\\Tools\\": "src/"
                 }
             },
-            "description": "Guarded tool runtime for CoreX operations: schemas, contract hash and MCP projection.",
+            "description": "Guarded tool runtime for Flex operations: schemas, contract hash and MCP projection.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/2b118a0a1370603df172031273dc6900c7bc332827d61f1e409fbcd5250b4261.zip",
+                "url": "file:///dist/2ee7387a07a5fc237cc4d43bc82f73320ff09d835e9befaacb1ed0e562cd3f07.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "c49364a3e4bfc7908f7259eac116d8003dc6bffe"
+                "shasum": "4e169a88a7b744b4c0d9519a5fb9b57c97f922bf"
             },
             "extra": {
                 "branch-alias": {
@@ -3467,12 +3467,12 @@
                     "Flex\\Workflow\\": "src/"
                 }
             },
-            "description": "Optional durable workflow engine binding for CoreX modules.",
+            "description": "Optional durable workflow engine binding for Flex modules.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/f48fcf2ea50cb63947ca47dda31f8ecb34de67559a5358a0a72bd750ac0fcb63.zip",
+                "url": "file:///dist/52ddf10112bdea8a449af050ae10f04feec5077d0b1ac7a1e874db25fbeb73d3.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "6943f579631a6dfb6985b150ef6b78a330bf3b48"
+                "shasum": "5ea9a0fd23992d84dd614010eed2fc3b25a129b4"
             },
             "extra": {
                 "laravel": {

@@ -61,8 +61,8 @@ final class CoreOptionsParser
         $departmentRepository = self::classString(violations: $violations, path: 'bindings.departments', value: $bindings['departments'] ?? DatabaseDepartmentRepository::class, contract: DepartmentRepository::class);
         $dataScopeAuthorizer = self::classString(violations: $violations, path: 'bindings.data_scope_authorizer', value: $bindings['data_scope_authorizer'] ?? DenyDataScopeAuthorizer::class, contract: DataScopeAuthorizer::class);
 
-        $durable = self::nonEmpty(violations: $violations, path: 'storage.durable_root', value: $storage['durable_root'] ?? 'storage/app/corex/durable');
-        $ephemeral = self::nonEmpty(violations: $violations, path: 'storage.ephemeral_root', value: $storage['ephemeral_root'] ?? 'storage/app/corex/ephemeral');
+        $durable = self::nonEmpty(violations: $violations, path: 'storage.durable_root', value: $storage['durable_root'] ?? 'storage/app/flex/durable');
+        $ephemeral = self::nonEmpty(violations: $violations, path: 'storage.ephemeral_root', value: $storage['ephemeral_root'] ?? 'storage/app/flex/ephemeral');
         $connection = $views['connection'] ?? null;
         $viewsConnection = is_string($connection) && $connection !== '' ? $connection : null;
         $auditEnabled = self::bool(violations: $violations, path: 'audit.enabled', value: $audit['enabled'] ?? true);
@@ -72,7 +72,7 @@ final class CoreOptionsParser
             path: 'settings.cache_ttl',
             value: array_key_exists('cache_ttl', $settings) ? $settings['cache_ttl'] : 3600,
         );
-        $cachePrefix = self::nonEmpty(violations: $violations, path: 'settings.cache_prefix', value: $settings['cache_prefix'] ?? 'corex.settings');
+        $cachePrefix = self::nonEmpty(violations: $violations, path: 'settings.cache_prefix', value: $settings['cache_prefix'] ?? 'flex.settings');
         $pubsubDriver = self::enum(violations: $violations, path: 'pubsub.driver', value: $pubsub['driver'] ?? PubSubDriver::Null, enumClass: PubSubDriver::class);
         $poll = self::positiveInt(violations: $violations, path: 'pubsub.poll_interval_microseconds', value: $pubsub['poll_interval_microseconds'] ?? 50_000);
         $optIn = self::bool(violations: $violations, path: 'pubsub.octane_worker_opt_in', value: $pubsub['octane_worker_opt_in'] ?? false);

@@ -11,7 +11,7 @@ use Packman\Attributes\Internal;
 use Packman\Features\Contracts\FeatureFlagsInterface;
 use Packman\Features\Data\FeatureFlagDefinition;
 
-/** Packman declares defaults; CoreX persists account feature state. */
+/** Packman declares defaults; Flex persists account feature state. */
 #[Internal]
 final readonly class PackmanFeatureFlags implements FeatureFlagsInterface
 {

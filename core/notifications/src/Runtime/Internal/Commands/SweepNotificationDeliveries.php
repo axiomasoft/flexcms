@@ -13,11 +13,11 @@ use Packman\Attributes\Internal;
 #[Internal]
 final class SweepNotificationDeliveries extends Command
 {
-    protected $signature = 'corex:notifications:sweep
+    protected $signature = 'flex:notifications:sweep
         {--limit=100 : Maximum due deliveries to dispatch}
         {--reconcile= : Reconcile one existing provider effect}';
 
-    protected $description = 'Recover and dispatch due CoreX notification deliveries.';
+    protected $description = 'Recover and dispatch due Flex notification deliveries.';
 
     public function handle(DeliveryStore $deliveries, DeliveryExecution $execution): int
     {

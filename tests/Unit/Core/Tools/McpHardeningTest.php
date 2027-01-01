@@ -82,7 +82,7 @@ final class McpHardeningTest extends TestCase
         );
 
         $pingReq = Request::create('/mcp/v1', 'POST', content: '{"jsonrpc":"2.0","id":1,"method":"ping"}');
-        $pingReq->attributes->set('corex.client_id', 'client-1');
+        $pingReq->attributes->set('flex.client_id', 'client-1');
         $pingResp = $endpoint($pingReq);
         self::assertSame(200, $pingResp->getStatusCode());
         $pingData = $pingResp->getData(true);
@@ -91,7 +91,7 @@ final class McpHardeningTest extends TestCase
 
         $bigContent = '{"jsonrpc":"2.0","id":2,"method":"ping","params":{"pad":"'.str_repeat('a', McpToolEndpoint::MAX_REQUEST_BYTES).'"}}';
         $bigReq = Request::create('/mcp/v1', 'POST', content: $bigContent);
-        $bigReq->attributes->set('corex.client_id', 'client-1');
+        $bigReq->attributes->set('flex.client_id', 'client-1');
         $bigResp = $endpoint($bigReq);
         $bigData = $bigResp->getData(true);
         self::assertIsArray($bigData);

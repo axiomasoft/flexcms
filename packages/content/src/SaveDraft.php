@@ -39,7 +39,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Guarantees:
  * - Authorization & scope verified before AND inside transaction after shared role/user locks.
- * - Runs inside CoreX WorkScopeRunner so scp_tickets never leak.
+ * - Runs inside Flex WorkScopeRunner so scp_tickets never leak.
  * - Exact replay of the latest operation_key (same author + same input_hash) returns the existing version
  *   BEFORE expectedVersion comparison, preventing duplicate blocks on network retry.
  * - Different payload under the same operation_key fails with 409 idempotency_conflict.

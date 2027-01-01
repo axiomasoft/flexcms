@@ -47,7 +47,7 @@ use Packman\Modules\Contracts\Definition\ModuleDiscovery;
 use Packman\Modules\Contracts\Entities\EntityRegistryHook;
 use Packman\Modules\Contracts\Lifecycle\ModuleLifecycle;
 
-/** CoreX's domain adapters for the Packman module runtime. */
+/** Flex's domain adapters for the Packman module runtime. */
 #[Spi(kind: SpiKind::Call, since: '1.0')]
 final class PackmanRegistrar implements PackageRegistrar
 {

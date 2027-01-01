@@ -54,7 +54,7 @@ final readonly class BulkReadAdmission
 
             $metadata = InvocationMetadataFactory::fromRequest(request: $request, version: $definition->major);
             $context ??= $this->contexts->resolve(request: $request, principal: $principal, metadata: $metadata);
-            $client = $context instanceof ClientRequestContext ? $context->clientId() : $request->attributes->get('corex.client_id');
+            $client = $context instanceof ClientRequestContext ? $context->clientId() : $request->attributes->get('flex.client_id');
 
             if (! is_string($client) || ! hash_equals($definition->clientId, $client)) {
                 return false;
@@ -69,7 +69,7 @@ final readonly class BulkReadAdmission
 
     public function allowsStatus(RequestContext $context): bool
     {
-        if (! $context instanceof ClientRequestContext || ! $this->app->make('router')->has('corex.api.bulk.show')) {
+        if (! $context instanceof ClientRequestContext || ! $this->app->make('router')->has('flex.api.bulk.show')) {
             return false;
         }
 

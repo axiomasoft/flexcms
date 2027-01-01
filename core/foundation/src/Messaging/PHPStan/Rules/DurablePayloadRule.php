@@ -23,9 +23,9 @@ use PHPStan\Rules\Rule;
 #[Spi(kind: SpiKind::Call, since: '1.0')]
 final class DurablePayloadRule implements Rule
 {
-    public const string IDENTIFIER = 'corex.durablePayload.nonSerializableProperty';
+    public const string IDENTIFIER = 'flex.durablePayload.nonSerializableProperty';
 
-    public const string UNTYPED_ARRAY_IDENTIFIER = 'corex.durablePayload.untypedArrayProperty';
+    public const string UNTYPED_ARRAY_IDENTIFIER = 'flex.durablePayload.untypedArrayProperty';
 
     public function getNodeType(): string
     {

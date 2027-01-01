@@ -50,7 +50,7 @@ final class CoreAccessBoundaryArchTest extends TestCase
 
     public function test_foundation_context_config_exists_and_disables_tenancy_for_single_and_multi_site(): void
     {
-        $path = dirname(__DIR__, 2).'/config/corex-context.php';
+        $path = dirname(__DIR__, 2).'/config/flex-context.php';
         self::assertFileExists($path);
         /** @var array{profiles: array{single_site: array{tenancy_enabled: bool}, multi_site: array{tenancy_enabled: bool}, saas: array{tenancy_enabled: bool}}} $config */
         $config = require $path;
