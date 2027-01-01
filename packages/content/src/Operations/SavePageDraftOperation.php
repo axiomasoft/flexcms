@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Content\Operations;
 
 use Flex\Content\Editing\DraftPatch;
+use Flex\Content\Exceptions\ContentException;
 use Flex\Content\SaveDraft;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
@@ -18,7 +19,6 @@ use Flex\Sdk\Attributes\HttpMethod;
 use Flex\Sdk\Attributes\IdempotencyPolicy;
 use Flex\Sdk\Attributes\Operation;
 use Flex\Sdk\Attributes\RequiresPermission;
-use Illuminate\Support\Str;
 
 #[Operation(
     id: self::OPERATION_ID,
@@ -45,10 +45,20 @@ use Illuminate\Support\Str;
             'locale' => ['type' => 'string'],
             'expectedVersion' => ['type' => 'integer', 'minimum' => 0],
             'schemaRef' => ['type' => 'string'],
-            'operationKey' => ['type' => 'string'],
-            'operations' => ['type' => 'array'],
+            'operationKey' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 128],
+            'operations' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['op']]],
         ],
         'additionalProperties' => false,
+    ],
+    // Derived rules only check top-level types. Reject malformed entries in the v2 validator.
+    inputRules: [
+        'nodeId' => ['required', 'string'],
+        'locale' => ['sometimes', 'string'],
+        'expectedVersion' => ['required', 'integer', 'min:0'],
+        'schemaRef' => ['required', 'string'],
+        'operationKey' => ['required', 'string', 'max:128'],
+        'operations' => ['required', 'array', 'list'],
+        'operations.*' => ['required', 'array', 'required_array_keys:op'],
     ],
     mcpCategory: 'draft',
 )]
@@ -69,16 +79,17 @@ final readonly class SavePageDraftOperation implements OperationHandler
     public function handle(RequestContext $context, array $input, array $parameters = []): array
     {
         $ctx = $this->contexts->require();
-        $rawOps = is_array($input['operations'] ?? null) ? $input['operations'] : [];
-        /** @var list<array<string, mixed>> $ops */
-        $ops = [];
-        foreach ($rawOps as $op) {
-            if (is_array($op)) {
-                /** @var array<string, mixed> $op */
-                $ops[] = $op;
+        $operations = $input['operations'] ?? null;
+        if (! is_array($operations) || ! array_is_list($operations)) {
+            throw new ContentException('invalid_input', 422, 'operations must be a list.');
+        }
+        foreach ($operations as $operation) {
+            if (! is_array($operation) || ! array_key_exists('op', $operation)) {
+                throw new ContentException('invalid_input', 422, 'Each operation must be an object with an op key.');
             }
         }
 
+        /** @var list<array<string, mixed>> $operations */
         return $this->execute(
             ctx: $ctx,
             actor: $context->principal(),
@@ -86,8 +97,8 @@ final readonly class SavePageDraftOperation implements OperationHandler
             locale: is_string($input['locale'] ?? null) ? $input['locale'] : $ctx->locale,
             expectedVersion: is_int($input['expectedVersion'] ?? null) ? $input['expectedVersion'] : 0,
             schemaRef: is_string($input['schemaRef'] ?? null) ? $input['schemaRef'] : '',
-            operationKey: is_string($input['operationKey'] ?? null) && $input['operationKey'] !== '' ? $input['operationKey'] : (string) Str::uuid7(),
-            operations: $ops,
+            operationKey: is_string($input['operationKey'] ?? null) ? $input['operationKey'] : '',
+            operations: $operations,
         );
     }
 
