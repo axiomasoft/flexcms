@@ -44,6 +44,7 @@ final class OperationContractHasher
         if ($binding !== null) {
             $policy = $binding->operation;
             $payload['policy'] = [
+                'audience' => $binding->schema?->audience->value,
                 'transactional' => $policy->transactional,
                 'timeoutMs' => $policy->defaultTimeoutMs,
                 'hitl' => $policy->hitl->value,

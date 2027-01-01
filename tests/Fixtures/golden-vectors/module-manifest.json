@@ -1,7 +1,7 @@
 {
-  "format": "flexcms.vector.module-manifest.v5",
+  "format": "flexcms.vector.module-manifest.v6",
   "compiledRegistry": {
-    "schemaVersion": 5,
+    "schemaVersion": 6,
     "stateEpoch": 1,
     "containsClosures": false,
     "discoveryOrder": ["core", "official", "studio", "marketplace", "bundled"],

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Flex\Operations\OpenApi\Internal;
 
 use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Invocation\Enums\OperationAudience;
 use Flex\Operations\Definition\Contracts\OperationRegistry;
 use Flex\Operations\Definition\Contracts\SchemaContributor;
-use Flex\Operations\Definition\Enums\OperationAudience;
 use Flex\Operations\Idempotency\Enums\IdempotencyRequirement;
 use Flex\Operations\OpenApi\Contracts\OpenApiDocuments;
 use InvalidArgumentException;

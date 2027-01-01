@@ -9,6 +9,7 @@ use Flex\Foundation\Invocation\Attributes\OperationSchema;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Flex\Foundation\Invocation\Data\OperationBinding;
+use Flex\Foundation\Invocation\Enums\OperationAudience;
 use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
 use Flex\Foundation\Modules\Contracts\WithOperations;
 use Flex\Foundation\Modules\Discovery\ModuleDiscoverer;
@@ -47,6 +48,7 @@ final class OperationBindingTest extends TestCase
         self::assertSame($data, $restored->toArray());
 
         $operation = OperationFactory::fromBinding($restored, 'example/archive');
+        self::assertSame(OperationAudience::Admin, $operation->audience);
         self::assertSame(IdempotencyRequirement::Required, $operation->idempotency);
         self::assertSame(604_800, $operation->idempotencyRetentionSeconds);
         self::assertSame(750, $operation->defaultTimeoutMs);
@@ -74,6 +76,8 @@ final class OperationBindingTest extends TestCase
         foreach ([
             ['permission', 'permissionKey', 'archive.item.manage'],
             ['schema', 'mcpCategory', 'publish'],
+            ['schema', 'audience', 'public'],
+            ['schema', 'capabilities', ['archive.v2']],
             ['schema', 'inputRules', ['name' => ['required', 'string', 'max:20']]],
             ['operation', 'defaultTimeoutMs', 2_500],
             ['operation', 'idempotency', IdempotencyPolicy::REQUIRED_JCS_30D->value],
@@ -164,6 +168,21 @@ final class OperationBindingTest extends TestCase
         OperationBinding::fromArray($data);
     }
 
+    public function test_public_discovery_is_explicit_and_never_relaxes_the_ability(): void
+    {
+        $binding = OperationBinding::read(PublicArchiveHandler::class);
+        $data = $binding->toArray();
+        CompiledRegistryStore::assertScalarSafe($data);
+        $operation = OperationFactory::fromBinding(OperationBinding::fromArray($data), 'example/archive');
+        self::assertSame(OperationAudience::Public, $operation->audience);
+        self::assertSame(['archive.v2'], $operation->capabilities);
+        self::assertSame('archive.item.read', $operation->ability);
+
+        unset($data['schema']['audience']);
+        $this->expectException(UnexpectedValueException::class);
+        OperationBinding::fromArray($data);
+    }
+
     public function test_private_operations_require_explicit_exposure_even_for_direct_factory_calls(): void
     {
         $binding = OperationBinding::read(PrivateHandler::class);
@@ -184,6 +203,18 @@ final class OperationBindingTest extends TestCase
 #[RequiresPermission('archive.item.edit')]
 #[OperationSchema(inputSchema: ['type' => 'object', 'required' => ['name'], 'properties' => ['name' => ['type' => 'string']]])]
 final readonly class ArchiveHandler implements OperationHandler
+{
+    public function handle(RequestContext $context, array $input, array $parameters): array
+    {
+        return [];
+    }
+}
+
+#[Operation('archive.item.list', version: 'v2')]
+#[ExposeRest(HttpMethod::GET, '/archive/items', version: 'v2')]
+#[RequiresPermission('archive.item.read')]
+#[OperationSchema(audience: OperationAudience::Public, capabilities: ['archive.v2'])]
+final readonly class PublicArchiveHandler implements OperationHandler
 {
     public function handle(RequestContext $context, array $input, array $parameters): array
     {

@@ -7,6 +7,7 @@ namespace Flex\Operations\Definition\Laravel;
 use Flex\Foundation\Data\Laravel\JsonDocuments;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Data\OperationBinding;
+use Flex\Foundation\Invocation\Enums\OperationAudience;
 use Flex\Foundation\Invocation\OperationDefinitionValidator;
 use Flex\Operations\Definition\Data\Operation;
 use Flex\Operations\Definition\Enums\OperationMode;
@@ -80,6 +81,7 @@ final class OperationFactory
             executionSupported: $api->executionSupported,
             cost: $cost,
             inputEnvelope: InputEnvelope::forMethod($api->method),
+            audience: $binding->schema->audience ?? OperationAudience::Admin,
             mcp: $mcp !== null,
             mcpCategory: $binding->schema->mcpCategory ?? 'read',
             description: $mcp->description ?? $policy->summary ?? '',

@@ -52,7 +52,7 @@ return static function (RectorConfig $rectorConfig): void {
         __DIR__.'/core/dam/src/Processing',
         __DIR__.'/core/dam/src/Revocation',
         __DIR__.'/core/dam/src/Security',
-        __DIR__.'/core/operations/src/Definition/Enums/OperationAudience.php',
+        __DIR__.'/core/foundation/src/Invocation/Enums/OperationAudience.php',
         __DIR__.'/core/operations/src/Invocation/Data/OperationContext.php',
         __DIR__.'/core/operations/src/Invocation/Enums/ExecutionMode.php',
         __DIR__.'/core/operations/src/Invocation/Laravel/OperationContextResolver.php',

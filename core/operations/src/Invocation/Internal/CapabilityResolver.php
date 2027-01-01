@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Flex\Operations\Invocation\Internal;
 
+use Flex\Foundation\Invocation\Enums\OperationAudience;
 use Flex\Foundation\Modules\ModuleCompositionPolicy;
 use Flex\Operations\Authorization\Contracts\ClientScopeAuthorizer;
 use Flex\Operations\Authorization\Contracts\OperationAuthorizer;
-use Flex\Operations\Definition\Enums\OperationAudience;
 use Flex\Operations\Invocation\Contracts\EffectiveCapabilities;
 use Flex\Operations\Invocation\Laravel\InvocationMetadataFactory;
 use Flex\Operations\Invocation\Laravel\OperationContextResolver;

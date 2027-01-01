@@ -6,6 +6,7 @@ namespace Flex\Foundation\Invocation\Data;
 
 use Flex\Foundation\Invocation\Attributes\OperationSchema;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
+use Flex\Foundation\Invocation\Enums\OperationAudience;
 use Flex\Sdk\Attributes\ExposeMcp;
 use Flex\Sdk\Attributes\ExposeRest;
 use Flex\Sdk\Attributes\ExposeWire;
@@ -125,6 +126,7 @@ final readonly class OperationBinding implements JsonSchemaValueObject
         );
         $api->declaringModule = $module;
         $api->requiredScopes = $schema->requiredScopes;
+        $api->capabilities = $schema->capabilities;
         $api->readFields = $schema->readFields;
         $api->writeFields = $schema->writeFields;
         $api->idempotency(match ($policy->idempotency) {
@@ -153,7 +155,7 @@ final readonly class OperationBinding implements JsonSchemaValueObject
             ] + get_object_vars($this->operation),
             'rest' => $this->rest === null ? null : ['method' => $this->rest->method->value] + get_object_vars($this->rest),
             'permission' => $this->permission === null ? null : get_object_vars($this->permission),
-            'schema' => $this->schema === null ? null : get_object_vars($this->schema),
+            'schema' => $this->schema === null ? null : ['audience' => $this->schema->audience->value] + get_object_vars($this->schema),
             'mcp' => $this->mcp === null ? null : get_object_vars($this->mcp),
         ];
     }
@@ -164,10 +166,12 @@ final readonly class OperationBinding implements JsonSchemaValueObject
         $handler = $data['handler'] ?? null;
         $operation = $data['operation'] ?? null;
         $rest = $data['rest'] ?? null;
+        $schema = $data['schema'] ?? null;
         // OperationFactory validates the handler before exposing it. Reading
         // another facet such as panel metadata must not autoload every handler.
         if (! is_string($handler) || trim($handler) === '' || ! is_array($operation)
             || ! is_string($operation['hitl'] ?? null) || ! is_string($operation['idempotency'] ?? null)
+            || ($schema !== null && (! is_array($schema) || ! is_string($schema['audience'] ?? null)))
             || ($rest !== null && (! is_array($rest) || ! is_string($rest['method'] ?? null)))) {
             throw new UnexpectedValueException('Invalid operation metadata. Rebuild the module registry.');
         }
@@ -177,13 +181,16 @@ final readonly class OperationBinding implements JsonSchemaValueObject
         if ($rest !== null) {
             $rest['method'] = HttpMethod::from($rest['method']);
         }
+        if ($schema !== null) {
+            $schema['audience'] = OperationAudience::from($schema['audience']);
+        }
         /** @var class-string $handler */
         $result = new self(
             $handler,
             new Operation(...$operation),
             $rest !== null ? new ExposeRest(...$rest) : null,
             is_array($data['permission'] ?? null) ? new RequiresPermission(...$data['permission']) : null,
-            is_array($data['schema'] ?? null) ? new OperationSchema(...$data['schema']) : null,
+            $schema !== null ? new OperationSchema(...$schema) : null,
             is_array($data['mcp'] ?? null) ? new ExposeMcp(...$data['mcp']) : null,
         );
         // Missing policy fields must never quietly acquire constructor defaults.

@@ -6,7 +6,7 @@ namespace Flex\Operations\Definition\Data;
 
 use Flex\Foundation\Data\Data\JsonDocument;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
-use Flex\Operations\Definition\Enums\OperationAudience;
+use Flex\Foundation\Invocation\Enums\OperationAudience;
 use Flex\Operations\Definition\Enums\OperationMode;
 use Flex\Operations\Idempotency\Enums\IdempotencyRequirement;
 use Flex\Operations\Invocation\Enums\InputEnvelope;

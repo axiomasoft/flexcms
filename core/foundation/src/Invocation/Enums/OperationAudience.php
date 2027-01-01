@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Flex\Operations\Definition\Enums;
+namespace Flex\Foundation\Invocation\Enums;
 
+/** Controls discovery. Both audiences require authorization for dispatch. */
 enum OperationAudience: string
 {
     case Public = 'public';

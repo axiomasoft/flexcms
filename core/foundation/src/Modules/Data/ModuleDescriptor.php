@@ -64,8 +64,9 @@ final readonly class ModuleDescriptor
         public array $operations = [],
         public array $placements = [],
     ) {
+        $declared = array_fill_keys($operationIds, true);
         foreach ($operations as $binding) {
-            if (! $binding->exposed() || ! in_array($binding->operation->id, $operationIds, true)) {
+            if (! $binding->exposed() || ! isset($declared[$binding->operation->id])) {
                 throw new UnexpectedValueException("Operation outside the public declarations of {$name}.");
             }
         }
