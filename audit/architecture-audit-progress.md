@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** R-06 (under *Target Architecture* execution order; all P0, T-*, P1 items, R-02, R-03, R-04, and R-05 are done).
+**Next node:** R-17 (under *Target Architecture* execution order; all P0, T-*, P1 items, R-02, R-03, R-04, R-05, and R-06 are done).
 
 ## Coverage
 
@@ -343,3 +343,9 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Added optional `?NavTarget $target = null` and `resolveTarget()` on `SettingsContribution`, defaulting to `NavTarget::page(SettingsOverviewPage::class, ['search' => $this->key])`.
 - Added single-pass `FlexGlobalSearchProvider::escapeLikePattern()` (`\`, `%`, `_`) before building `ILIKE` patterns in `searchScopedResource()`, scoped `searchSettings()` by `$panel->getId()`, and replaced all literal `/admin/settings` URLs with `NavTarget::resolveUrl($panelId)`.
 - Verified by `FlexGlobalSearchProviderTest` (19/19 Panels unit tests, 206 assertions) and `GlobalSearchHardeningTest` (real PG17 assembled app across `/admin` and `/backoffice` panels: `%`, `_`, `\` match only literal characters; settings URLs follow panel path and custom `NavTarget`), refreshed offline dist locks via `lock-editions.php`, `vendor-verify`, full `qa` (Pint 2890, Rector + `--clear-cache`, PHPStan L8 2570, deps 1593, Blade 41/41, unit 417/417, arch 71/71, octane 14/14, templates 3/3, `ci-pins`), `pg` (268/268, 6,583 assertions), and `phpbench` passed.
+
+### R-06: Replace sleep race with explicit barriers in `RestrictionJournalHardeningTest` (d581b579)
+
+- Audited `core/system/src/Recovery/RestrictionJournal.php` and ruled out any locking race in `core/system` (all mutations serialize via `flock(LOCK_EX)` on `journal.lock` + `AtomicFile::write()`).
+- Replaced `usleep(250000)` / wall-clock assertions with explicit file barriers across two child processes and a non-blocking `LOCK_EX | LOCK_NB` probe, and added `test_simultaneous_advance_epoch_and_begin_preserve_chain_regardless_of_winner()`.
+- Verified by 50/50 consecutive passes, `vendor-verify`, full `qa` (Pint 2890, Rector + `--clear-cache`, PHPStan L8 2570, deps 1593, Blade 41/41, unit 418/418, arch 71/71, octane 14/14, templates 3/3, `ci-pins`), `pg` (268/268, 6,583 assertions), and `phpbench` passed.
