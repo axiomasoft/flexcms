@@ -23,7 +23,8 @@ nginx=$!
 scripts/run-qa.sh exec bash "$tools/pool.sh" "/repo/$directory" "$pages" "$cache" >&2 &
 fixture=$!
 until [[ -f $directory/ready && -S $directory/fpm.sock && -S $directory/http.sock ]]; do
-    kill -0 "$fixture" "$nginx"
+    kill -0 "$fixture"
+    kill -0 "$nginx"
     ((SECONDS < 120)) || exit 1
     sleep .1
 done

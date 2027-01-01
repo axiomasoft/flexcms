@@ -97,6 +97,9 @@ final class EditorFixtureTest extends AssembledAppTestCase
         touch($dir.'/ready');
         $deadline = microtime(true) + 100;
         $committed = null;
+        $locked = $mirrored = null;
+        $drafts = static fn (): array => DB::table('cms_drafts')->where('version', 4)
+            ->orderBy('installation_id')->orderBy('document_id')->get()->all();
         while (! is_file($dir.'/done')) {
             if (is_file($dir.'/capture') && $committed === null) {
                 $committed = DB::table('cms_drafts')->where('version', 3)->sole();
@@ -112,10 +115,15 @@ final class EditorFixtureTest extends AssembledAppTestCase
             }
             if (is_file('/tmp/editor/locking') && ! is_file('/tmp/editor/moved')) {
                 $this->moveHandle();
+                $locked = $drafts();
+                self::assertCount(2, $locked);
                 touch('/tmp/editor/moved');
             }
             if (is_file($dir.'/switch') && ! is_file($dir.'/switched')) {
+                self::assertEquals($locked, $drafts());
                 $fixture['installation'] = $this->otherInstallation();
+                $mirrored = $drafts();
+                self::assertCount(3, $mirrored);
                 file_put_contents('/tmp/editor/fixture.json', json_encode($fixture, JSON_THROW_ON_ERROR));
                 touch($dir.'/switched');
             }
@@ -125,7 +133,7 @@ final class EditorFixtureTest extends AssembledAppTestCase
             usleep(10000);
         }
         // All identical versions must survive the handle transfer and cross-installation replay.
-        self::assertSame(3, DB::table('cms_drafts')->where('version', 4)->count());
+        self::assertEquals($mirrored, $drafts());
         self::assertSame(4, DB::table('cms_drafts')->max('version'));
     }
 

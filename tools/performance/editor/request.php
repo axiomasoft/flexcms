@@ -54,10 +54,11 @@ $app->afterBootstrapping(LoadConfiguration::class, static function (Application 
         'flexcms.installation_id' => $fixture['installation'],
         'flexcms.restore_epoch' => str_repeat('0', 64),
     ]);
-    $app['events']->listen(QueryExecuted::class, static function (QueryExecuted $event) use (&$queries): void {
+    $app['events']->listen(QueryExecuted::class, static function (QueryExecuted $event) use ($fixture, &$queries): void {
         preg_match('/\b(?:from|into|update)\s+"?([a-z0-9_.]+)/i', $event->sql, $match);
         $queries[] = [
             'table' => $match[1] ?? 'other',
+            'site_match' => ($match[1] ?? null) === 'site_bindings' && in_array($fixture['installation'], $event->bindings, true),
             'identity' => hash('xxh128', serialize([$event->sql, $event->bindings])),
             'ms' => $event->time,
             'write' => preg_match('/^\s*(update|insert into|delete from)\s+"?cms_drafts\b/i', $event->sql),
@@ -92,6 +93,7 @@ $response->headers->set('X-Probe', json_encode([
     'peak_bytes' => memory_get_peak_usage(true),
     'sql_ms' => array_sum(array_column($queries, 'ms')),
     'sql' => count($queries),
+    'resolved_installation' => in_array(true, array_column($queries, 'site_match'), true),
     'duplicates' => count($queries) - count(array_unique(array_column($queries, 'identity'))),
     'tables' => array_count_values(array_column($queries, 'table')),
     'draft_write_attempts' => array_sum(array_column($queries, 'write')),

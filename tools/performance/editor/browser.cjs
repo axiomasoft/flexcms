@@ -248,7 +248,10 @@ async function run(browser) {
   assert.equal(requests.find(r => r.step === 'transfer' && r.calls?.includes('save')).status, 404)
   await signal('switch', 'switched')
   assert.equal(await challenge(owner, 'installation', false), 'hidden')
-  assert.equal(requests.find(r => r.step === 'installation' && r.calls?.includes('save')).status, 404)
+  const switched = requests.find(r => r.step === 'installation' && r.calls?.includes('save'))
+  assert.equal(switched.status, 404)
+  assert.equal(switched.resolved_installation, true)
+  assert.equal(switched.draft_write_attempts, 0)
 }
 
 ;(async () => {
