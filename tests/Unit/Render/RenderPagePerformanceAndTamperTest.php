@@ -11,6 +11,7 @@ use Flex\Foundation\Context\ScopeDimension;
 use Flex\Render\CompileBlocks;
 use Flex\Render\Data\BlockPackageSource;
 use Flex\Render\Data\BlockPresentation;
+use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Data\PagePresentation;
 use Flex\Render\Data\ReleaseInputs;
 use Flex\Render\RenderMode;
@@ -109,16 +110,104 @@ final class RenderPagePerformanceAndTamperTest extends TestCase
         self::assertStringContainsString('Heading 1', $rendered->html);
         self::assertStringContainsString('Heading 20', $rendered->html);
 
-        // Tamper with the compiled PHP views on disk between two RenderPage::handle() calls.
-        foreach (array_keys($registry->compiledViews[RenderMode::Public->value]) as $compiledKey) {
-            $compiledPath = $registry->compiledViewFile(RenderMode::Public, $compiledKey);
-            $original = (string) file_get_contents($compiledPath);
-            file_put_contents($compiledPath, $original.'<!--tampered-->');
+        // Reload registry without reading source/asset/view artifacts and verify public render reads only rendered views.
+        $textMediaCompiledPath = '';
+        foreach ($registry->compiledViews[RenderMode::Public->value] as $key => $meta) {
+            if (str_contains($key, 'TextMedia')) {
+                $textMediaCompiledPath = $registry->compiledViewFile(RenderMode::Public, $key);
+                break;
+            }
+        }
+        self::assertNotSame('', $textMediaCompiledPath);
+
+        $cacheFile = $this->tempDir.'/bootstrap/cache/flex-blocks.php';
+        $bladeDir = $this->tempDir.'/storage/framework/views';
+        $assetsDir = $this->tempDir.'/public/assets';
+        $rootMap = ['pkg:flexcms/blocks' => $root.'/packages/blocks', 'theme:base' => $themeDir];
+
+        // Remove manifest, assets, all preview views, and every other public compiled view.
+        $this->removeDirectory($assetsDir);
+        $this->removeDirectory($bladeDir.'/perf-r1/preview');
+        $publicViews = glob($bladeDir.'/perf-r1/public/*.php');
+        foreach ($publicViews !== false ? $publicViews : [] as $compiledFile) {
+            if (realpath($compiledFile) !== realpath($textMediaCompiledPath)) {
+                @unlink($compiledFile);
+            }
+        }
+
+        // Runtime load succeeds on checksum alone and public render reads no file outside the rendered view.
+        $runtimeRegistry = BlockRegistry::fromCacheFile($cacheFile, $rootMap, $bladeDir, $assetsDir);
+        $runtimeRendered = $renderer->handle(
+            $scope,
+            new PagePresentation('page-20-cold', 'base', $blocks, $runtimeRegistry),
+            RenderMode::Public,
+        );
+        self::assertSame(0, $runtimeRendered->catalogScans);
+        self::assertStringContainsString('Heading 1', $runtimeRendered->html);
+
+        // Full artifact verification rejects missing manifest/assets/views.
+        try {
+            BlockRegistry::fromCacheFile($cacheFile, $rootMap, $bladeDir, $assetsDir, verifyArtifacts: true);
+            self::fail('Expected full verification to reject deleted release artifacts.');
+        } catch (DomainException $e) {
+            self::assertStringContainsString('release_manifest_missing', $e->getMessage());
+        }
+
+        // Tampering with the registry cache file itself is rejected immediately on runtime load.
+        $originalCache = (string) file_get_contents($cacheFile);
+        file_put_contents($cacheFile, str_replace("'perf-r1'", "'tampered-r1'", $originalCache));
+        try {
+            BlockRegistry::fromCacheFile($cacheFile, $rootMap, $bladeDir, $assetsDir);
+            self::fail('Expected registry_checksum_mismatch after editing registry cache file.');
+        } catch (DomainException $e) {
+            self::assertSame('registry_checksum_mismatch', $e->getMessage());
+        }
+        file_put_contents($cacheFile, $originalCache);
+
+        // Recompile a clean release to test preview tamper check and public verifyIntegrity() tamper check.
+        $cleanDir = $this->tempDir.'/clean';
+        $cleanRegistry = (new CompileBlocks)->handle(new ReleaseInputs(
+            releaseId: 'perf-r2',
+            baseRelease: 'perf-r2',
+            profile: 'cms',
+            sources: [
+                new BlockPackageSource((new BlocksModule)->manifest(), $root.'/packages/blocks', 'Flex\\Blocks\\'),
+            ],
+            themes: [$themeDir],
+            projects: [],
+            allowedRoots: [$root.'/packages/blocks', $themeDir],
+            cacheFile: $cleanDir.'/bootstrap/cache/flex-blocks.php',
+            bladeCacheDir: $cleanDir.'/storage/framework/views',
+            publicAssetsDir: $cleanDir.'/public/assets',
+            themeply: [
+                'commit' => str_repeat('a', 40),
+                'lock' => str_repeat('b', 64),
+                'export' => './reset.css',
+                'sourceSha256' => hash('sha256', $css),
+                'packageJsonPath' => $themeplyDir.'/package.json',
+                'distDir' => $themeplyDir.'/dist',
+                'variants' => ['cms' => '#0f4c81'],
+            ],
+        ));
+
+        foreach (array_keys($cleanRegistry->compiledViews[RenderMode::Preview->value]) as $compiledKey) {
+            $compiledPath = $cleanRegistry->compiledViewFile(RenderMode::Preview, $compiledKey);
+            file_put_contents($compiledPath, file_get_contents($compiledPath).'<!--tampered-->');
+        }
+        try {
+            $renderer->handle(
+                $scope,
+                new PagePresentation('page-20-preview', 'base', $blocks, $cleanRegistry),
+                RenderMode::Preview,
+            );
+            self::fail('Expected compiled_view_mismatch in preview mode after on-disk tampering.');
+        } catch (DomainException $e) {
+            self::assertStringContainsString('compiled_view_mismatch', $e->getMessage());
         }
 
         try {
-            $renderer->handle($scope, $presentation, RenderMode::Public);
-            self::fail('Expected compiled_view_mismatch after on-disk tampering.');
+            $cleanRegistry->verifyIntegrity();
+            self::fail('Expected verifyIntegrity() to reject tampered preview compiled view.');
         } catch (DomainException $e) {
             self::assertStringContainsString('compiled_view_mismatch', $e->getMessage());
         }

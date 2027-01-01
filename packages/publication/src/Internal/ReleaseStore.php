@@ -81,6 +81,14 @@ final class ReleaseStore implements Resettable
             if ($bound->releaseId === $releaseId) {
                 return $bound;
             }
+            if (app()->bound(BlockReleases::class)) {
+                $loaded = app(BlockReleases::class)->loadRelease($releaseId);
+                if ($loaded instanceof BlockRegistry) {
+                    $this->retained->put($releaseId, $loaded);
+
+                    return $loaded;
+                }
+            }
         }
 
         return null;

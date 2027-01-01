@@ -16,13 +16,17 @@ use Flex\Foundation\Config\Data\CoreOptions;
 use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Identity\Models\StaffUser;
+use Flex\Publication\Cache\PersistentReleaseStore;
+use Flex\Publication\Cache\RetainedReleaseDoctorCheck;
 use Flex\Publication\Data\ChangeSet;
 use Flex\Publication\Data\PublishInput;
 use Flex\Publication\PrepareRelease;
 use Flex\Publication\PublishRelease;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Exceptions\BlockReleaseUnavailableException;
+use Flex\Render\Release\BlockReleaseDoctorCheck;
 use Flex\Render\Release\BlockReleases;
+use Flex\Render\RenderMode;
 use Flex\Render\RenderServiceProvider;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Artisan;
@@ -259,6 +263,197 @@ final class BlockReleaseCommandTest extends AssembledAppTestCase
 
         $this->get('https://foreign.invalid/')
             ->assertStatus(421);
+    }
+
+    public function test_public_request_skips_full_verification_while_doctor_catches_tampering_and_retained_releases(): void
+    {
+        $root = dirname(__DIR__, 3);
+        foreach ([
+            $root.'/core/foundation/database/migrations/tenant/2026_10_01_010120_create_sys_outbox_events.php',
+            $root.'/packages/content/database/migrations/tenant',
+            $root.'/packages/publication/database/migrations/tenant',
+        ] as $migrationPath) {
+            self::assertSame(0, Artisan::call('migrate', ['--path' => $migrationPath, '--realpath' => true, '--force' => true]), Artisan::output());
+        }
+
+        $this->app['config']->set('flex-render.themes_path', $root.'/themes');
+        $this->app['config']->set('flex-render.themes', ['agency', 'showcase']);
+        $this->app['config']->set('flex-render.themeply.path', $root.'/extra/vendors/themeply/packages/css');
+        $this->app['config']->set('flex-render.themeply.sha256', 'df5408f98f9458ff32f3aa7744876b642c17b33909ac2272d6ed7d38401af3de');
+        $this->app['config']->set('flex-render.themeply.commit', 'cd643b9987e0d7e1d6b18907e7c7459954d9b4b6');
+        $this->app['config']->set('flex-render.themeply.lock', 'bfd0f6a0db77cbfaeb644577e2ef2f71b5349f93c3d43e5b12cbbb82c0cda73a');
+
+        $releasesDir = $this->directory.'/r18/releases';
+        $viewsDir = $this->directory.'/r18/views';
+        $assetsDir = $this->directory.'/r18/assets';
+        $retainedStoreDir = $this->directory.'/r18/retained-store';
+        $this->app->instance(BlockReleases::class, new BlockReleases($releasesDir, $viewsDir, $assetsDir, basePath: $root));
+        $this->app->instance(PersistentReleaseStore::class, new PersistentReleaseStore(storageDir: $retainedStoreDir));
+        self::assertSame(0, Artisan::call('flex:blocks:compile', ['release' => 'r1']), Artisan::output());
+
+        $registry = $this->bootRelease();
+        $exit = Artisan::call('flex:doctor', ['--public-path' => $this->directory, '--json' => true]);
+        $rawCleanDoctor = trim(Artisan::output());
+        self::assertSame(0, $exit, $rawCleanDoctor);
+        $cleanDoctor = json_decode($rawCleanDoctor, true, 512, JSON_THROW_ON_ERROR);
+        self::assertIsArray($cleanDoctor);
+        self::assertTrue($cleanDoctor['ok']);
+        self::assertSame([], $cleanDoctor['errors']);
+
+        // Publish a page using core.text-media.
+        $this->app->instance(ConfiguredInstallation::class, new ConfiguredInstallation($this->installationId));
+        DB::table('site_bindings')->insert([
+            'installation_id' => $this->installationId,
+            'binding_id' => (string) Str::uuid7(),
+            'site_id' => $this->siteId,
+            'host' => 'main.example.test',
+            'path_prefix' => '/',
+            'locale' => 'ru',
+            'is_canonical' => true,
+            'is_active' => true,
+            'created_at' => now(),
+        ]);
+        $this->enterSite($this->siteId);
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->createStaff();
+        $azg = $this->app->make(AzGuard::class)->panel('admin')->for($staff);
+        $siteScope = AssignmentScopeRef::of('site', $this->siteId);
+        $azg->grantPermission('cms.document.write', on: $siteScope);
+        $azg->grantPermission('cms.document.publish', on: $siteScope);
+        $azg->grantPermission('cms.publication.publish', on: $siteScope);
+        $this->actingAs($staff, StaffUser::AUTH_GUARD);
+
+        $nodeId = $this->app->make(CreatePage::class)->handle($scope, $staff, static fn (): array => [
+            'operationKey' => 'r18-home',
+            'slug' => 'first',
+            'title' => 'Первая',
+            'index' => true,
+        ]);
+        $draft = $this->app->make(SaveDraft::class)->handle($scope, $staff, new DraftPatch(
+            $nodeId,
+            'ru',
+            1,
+            'r1',
+            'r18-block',
+            [[
+                'op' => 'add',
+                'slot' => 'main',
+                'instance' => 'welcome',
+                'type' => 'core.text-media',
+                'variant' => 'default',
+                'overrides' => ['heading' => 'Заголовок R18', 'text' => 'Текст страницы.'],
+            ]],
+        ));
+        $this->app->make(SealRevision::class)->handle($scope, $staff, new SealRequest($nodeId, 'ru', $draft->version));
+        $this->app['config']->set('corex.audit.enabled', false);
+        $this->app->forgetInstance(CoreOptions::class);
+        $this->app->forgetInstance(AuditLogger::class);
+        $candidate = $this->app->make(PrepareRelease::class)->handle(
+            $scope,
+            $staff,
+            new ChangeSet(null, [$nodeId => ['ru' => 1]], theme: 'agency', release: 'r1', canonicalDomain: 'main.example.test'),
+            'r18-prepare',
+        );
+        $this->app->make(PublishRelease::class)->handle($scope, $staff, PublishInput::fromCandidate($candidate, 'r18-publish'));
+
+        // Remove manifest, public assets, preview views, and all public compiled views except core.text-media.
+        $textMediaCompiledPath = '';
+        foreach ($registry->compiledViews[RenderMode::Public->value] as $key => $meta) {
+            if (str_contains($key, 'TextMedia')) {
+                $textMediaCompiledPath = $registry->compiledViewFile(RenderMode::Public, $key);
+                break;
+            }
+        }
+        self::assertNotSame('', $textMediaCompiledPath);
+
+        $fs = new Filesystem;
+        $fs->deleteDirectory($assetsDir.'/r1');
+        $fs->deleteDirectory($viewsDir.'/r1/preview');
+        $publicViews = glob($viewsDir.'/r1/public/*.php');
+        foreach ($publicViews !== false ? $publicViews : [] as $compiledFile) {
+            if (realpath($compiledFile) !== realpath($textMediaCompiledPath)) {
+                @unlink($compiledFile);
+            }
+        }
+
+        // Force a cold BlockReleases::active() load just like a fresh PHP-FPM request.
+        $this->app->forgetInstance(BlockRegistry::class);
+        $this->get('https://main.example.test/first')
+            ->assertStatus(200)
+            ->assertSee('Заголовок R18')
+            ->assertSee('Текст страницы.');
+
+        // flex:doctor MUST still detect the missing/tampered release artifacts.
+        self::assertSame(1, Artisan::call('flex:doctor', ['--public-path' => $this->directory, '--json' => true]));
+        $tamperedDoctor = json_decode(trim(Artisan::output()), true, 512, JSON_THROW_ON_ERROR);
+        self::assertIsArray($tamperedDoctor);
+        self::assertFalse($tamperedDoctor['ok']);
+        self::assertNotSame([], array_filter(
+            $tamperedDoctor['errors'],
+            static fn (string $err): bool => str_starts_with($err, 'block_release_integrity_failed:r1:'),
+        ));
+
+        // Retained older release tampering is caught by flex:doctor while active release keeps loading.
+        $pairReleasesDir = $this->directory.'/r18-pair/releases';
+        $pairViewsDir = $this->directory.'/r18-pair/views';
+        $pairAssetsDir = $this->directory.'/r18-pair/assets';
+        $pairRetainedDir = $this->directory.'/r18-pair/retained-store';
+        $pairReleases = new BlockReleases($pairReleasesDir, $pairViewsDir, $pairAssetsDir, basePath: $root);
+        $pairStore = new PersistentReleaseStore(storageDir: $pairRetainedDir);
+        $this->app->instance(BlockReleases::class, $pairReleases);
+        $this->app->instance(PersistentReleaseStore::class, $pairStore);
+        $this->app->forgetInstance(BlockReleaseDoctorCheck::class);
+        $this->app->forgetInstance(RetainedReleaseDoctorCheck::class);
+
+        self::assertSame(0, Artisan::call('flex:blocks:compile', ['release' => 'r1']), Artisan::output());
+        $retainedR1 = $pairReleases->verifyActive();
+        $pairStore->register($retainedR1);
+        self::assertSame(0, Artisan::call('flex:blocks:compile', ['release' => 'r2']), Artisan::output());
+
+        $pairCleanExit = Artisan::call('flex:doctor', ['--public-path' => $this->directory, '--json' => true]);
+        self::assertSame(0, $pairCleanExit, Artisan::output());
+
+        // Tamper ONLY retained r1's compiled view; active r2 stays healthy.
+        $r1ViewKey = array_key_first($retainedR1->compiledViews[RenderMode::Public->value]);
+        self::assertIsString($r1ViewKey);
+        $r1ViewPath = $retainedR1->compiledViewFile(RenderMode::Public, $r1ViewKey);
+        file_put_contents($r1ViewPath, file_get_contents($r1ViewPath).'<!--tampered-->');
+
+        self::assertSame('r2', $pairReleases->active()->releaseId);
+        // PersistentReleaseStore runtime find() skips full disk verification.
+        $pairStore->flushMemory();
+        self::assertNotNull($pairStore->find('r1'));
+
+        self::assertSame(1, Artisan::call('flex:doctor', ['--public-path' => $this->directory, '--json' => true]));
+        $pairDoctor = json_decode(trim(Artisan::output()), true, 512, JSON_THROW_ON_ERROR);
+        self::assertIsArray($pairDoctor);
+        self::assertFalse($pairDoctor['ok']);
+        self::assertNotSame([], array_filter(
+            $pairDoctor['errors'],
+            static fn (string $err): bool => str_starts_with($err, 'block_release_integrity_failed:r1:compiled_view_mismatch'),
+        ));
+        self::assertNotSame([], array_filter(
+            $pairDoctor['errors'],
+            static fn (string $err): bool => str_starts_with($err, 'retained_release_integrity_failed:r1:compiled_view_mismatch'),
+        ));
+
+        // Editing the active registry file on disk is caught immediately on active() AND in flex:doctor.
+        $r2CacheFile = $pairReleasesDir.'/release-r2.php';
+        file_put_contents($r2CacheFile, str_replace("'r2'", "'r2-edited'", (string) file_get_contents($r2CacheFile)));
+        try {
+            $pairReleases->active();
+            self::fail('Expected registry_checksum_mismatch when active registry file is edited on disk.');
+        } catch (\DomainException $e) {
+            self::assertSame('registry_checksum_mismatch', $e->getMessage());
+        }
+
+        self::assertSame(1, Artisan::call('flex:doctor', ['--public-path' => $this->directory, '--json' => true]));
+        $editedDoctor = json_decode(trim(Artisan::output()), true, 512, JSON_THROW_ON_ERROR);
+        self::assertIsArray($editedDoctor);
+        self::assertNotSame([], array_filter(
+            $editedDoctor['errors'],
+            static fn (string $err): bool => str_starts_with($err, 'block_release_integrity_failed:r2:registry_checksum_mismatch'),
+        ));
     }
 
     /** What the next process does on boot: the provider finds the active release and binds it. */

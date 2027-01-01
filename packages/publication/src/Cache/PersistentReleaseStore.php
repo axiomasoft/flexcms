@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Cache;
 
+use DomainException;
 use Flex\Kernel\Runtime\Resettable;
 use Flex\Kernel\Support\AtomicFile;
 use Flex\Kernel\Support\BoundedCache;
@@ -122,7 +123,7 @@ final class PersistentReleaseStore implements Resettable
             return null;
         }
 
-        $registry = $this->hydrateAndVerify(self::stringKeyedArray($envelope));
+        $registry = $this->hydrateAndVerify(self::stringKeyedArray($envelope), verifyArtifacts: false);
         if (! $registry instanceof BlockRegistry || $registry->releaseId !== $releaseId) {
             return null;
         }
@@ -131,6 +132,51 @@ final class PersistentReleaseStore implements Resettable
         $this->trackedIds[$releaseId] = true;
 
         return $registry;
+    }
+
+    /**
+     * Runs full integrity verification on every persisted non-invalidated retained release.
+     *
+     * @return list<string>
+     */
+    public function verifyAll(): array
+    {
+        if (! is_dir($this->storageDir)) {
+            return [];
+        }
+
+        $files = glob($this->storageDir.DIRECTORY_SEPARATOR.'rel-*.json');
+        if (! is_array($files)) {
+            return [];
+        }
+        sort($files, SORT_STRING);
+
+        $errors = [];
+        foreach ($files as $file) {
+            $envelope = $this->readDiskFile($file);
+            if (! is_array($envelope)) {
+                $errors[] = sprintf('retained_release_integrity_failed:%s:unreadable_or_invalid_json', basename($file));
+
+                continue;
+            }
+            $meta = is_array($envelope['meta'] ?? null) ? $envelope['meta'] : [];
+            $regData = is_array($meta['registry'] ?? null) ? $meta['registry'] : [];
+            $releaseId = is_string($regData['releaseId'] ?? null) && $regData['releaseId'] !== ''
+                ? $regData['releaseId']
+                : basename($file, '.json');
+
+            if ($this->isInvalidated($releaseId)) {
+                continue;
+            }
+
+            try {
+                $this->decodeAndValidateEnvelope(self::stringKeyedArray($envelope), verifyArtifacts: true);
+            } catch (\Throwable $e) {
+                $errors[] = sprintf('retained_release_integrity_failed:%s:%s', $releaseId, $e->getMessage());
+            }
+        }
+
+        return $errors;
     }
 
     public function forget(string $releaseId): void
@@ -206,21 +252,31 @@ final class PersistentReleaseStore implements Resettable
     }
 
     /** @param array<string, mixed> $envelope */
-    private function hydrateAndVerify(array $envelope): ?BlockRegistry
+    private function hydrateAndVerify(array $envelope, bool $verifyArtifacts = false): ?BlockRegistry
+    {
+        try {
+            return $this->decodeAndValidateEnvelope($envelope, $verifyArtifacts);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /** @param array<string, mixed> $envelope */
+    private function decodeAndValidateEnvelope(array $envelope, bool $verifyArtifacts): BlockRegistry
     {
         $meta = $envelope['meta'] ?? null;
         $expectedMetaSha = $envelope['metaSha256'] ?? null;
         if (! is_array($meta) || ! is_string($expectedMetaSha)) {
-            return null;
+            throw new DomainException('retained_release_invalid_envelope');
         }
 
         try {
             $actualMetaSha = hash('sha256', json_encode($meta, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
-        } catch (JsonException) {
-            return null;
+        } catch (JsonException $e) {
+            throw new DomainException('retained_release_invalid_json', previous: $e);
         }
         if (! hash_equals($expectedMetaSha, $actualMetaSha)) {
-            return null;
+            throw new DomainException('retained_release_meta_checksum_mismatch');
         }
 
         $data = $meta['registry'] ?? null;
@@ -228,59 +284,57 @@ final class PersistentReleaseStore implements Resettable
         $bladeCacheDir = $meta['bladeCacheDir'] ?? null;
         $publicAssetsDir = $meta['publicAssetsDir'] ?? null;
         if (! is_array($data) || ! is_array($rootMap) || ! is_string($bladeCacheDir) || ! is_string($publicAssetsDir)) {
-            return null;
+            throw new DomainException('retained_release_incomplete_meta');
         }
 
         $expectedChecksum = $data['checksum'] ?? null;
         if (! is_string($expectedChecksum) || $expectedChecksum === '') {
-            return null;
+            throw new DomainException('retained_release_missing_checksum');
         }
 
         $payload = self::stringKeyedArray($data);
         unset($payload['checksum']);
         try {
             $actualChecksum = BlockRegistry::computeChecksum($payload);
-        } catch (JsonException) {
-            return null;
+        } catch (JsonException $e) {
+            throw new DomainException('retained_release_checksum_error', previous: $e);
         }
         if (! hash_equals($expectedChecksum, $actualChecksum)) {
-            return null;
+            throw new DomainException('registry_checksum_mismatch');
         }
 
-        try {
-            $blocks = [];
-            foreach ($data['blocks'] ?? [] as $key => $blockData) {
-                if (is_array($blockData)) {
-                    $blocks[(string) $key] = BlockSpec::fromArray(self::stringKeyedArray($blockData));
-                }
+        $blocks = [];
+        foreach ($data['blocks'] ?? [] as $key => $blockData) {
+            if (is_array($blockData)) {
+                $blocks[(string) $key] = BlockSpec::fromArray(self::stringKeyedArray($blockData));
             }
-            $compat = [];
-            foreach ($data['compatibility'] ?? [] as $entry) {
-                if (is_array($entry)) {
-                    $compat[] = CompatibilityEntry::fromArray(self::stringKeyedArray($entry));
-                }
+        }
+        $compat = [];
+        foreach ($data['compatibility'] ?? [] as $entry) {
+            if (is_array($entry)) {
+                $compat[] = CompatibilityEntry::fromArray(self::stringKeyedArray($entry));
             }
+        }
 
-            $registry = new BlockRegistry(
-                releaseId: is_string($data['releaseId'] ?? null) ? $data['releaseId'] : '',
-                baseRelease: is_string($data['baseRelease'] ?? null) ? $data['baseRelease'] : '',
-                profile: is_string($data['profile'] ?? null) ? $data['profile'] : '',
-                blocks: $blocks,
-                themes: self::nestedMap($data['themes'] ?? null),
-                projects: self::nestedMap($data['projects'] ?? null),
-                assets: ReleaseAssets::fromArray(is_array($data['assets'] ?? null) ? self::stringKeyedArray($data['assets']) : [], $publicAssetsDir),
-                compiledViews: self::compiledViewsMap($data['compiledViews'] ?? null),
-                compatibility: $compat,
-                rootMap: self::stringMap($rootMap),
-                bladeCacheDir: $bladeCacheDir,
-                checksum: $expectedChecksum,
-            );
+        $registry = new BlockRegistry(
+            releaseId: is_string($data['releaseId'] ?? null) ? $data['releaseId'] : '',
+            baseRelease: is_string($data['baseRelease'] ?? null) ? $data['baseRelease'] : '',
+            profile: is_string($data['profile'] ?? null) ? $data['profile'] : '',
+            blocks: $blocks,
+            themes: self::nestedMap($data['themes'] ?? null),
+            projects: self::nestedMap($data['projects'] ?? null),
+            assets: ReleaseAssets::fromArray(is_array($data['assets'] ?? null) ? self::stringKeyedArray($data['assets']) : [], $publicAssetsDir),
+            compiledViews: self::compiledViewsMap($data['compiledViews'] ?? null),
+            compatibility: $compat,
+            rootMap: self::stringMap($rootMap),
+            bladeCacheDir: $bladeCacheDir,
+            checksum: $expectedChecksum,
+        );
+        if ($verifyArtifacts) {
             $registry->verifyIntegrity();
-
-            return $registry;
-        } catch (\Throwable) {
-            return null;
         }
+
+        return $registry;
     }
 
     /** @param array<string, mixed> $payload */

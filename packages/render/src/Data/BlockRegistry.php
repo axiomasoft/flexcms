@@ -145,7 +145,9 @@ final readonly class BlockRegistry
     }
 
     /**
-     * Loads a previously cached bootstrap/cache/flex-blocks.php registry and verifies its full bundle integrity.
+     * Loads a previously cached block registry and verifies its checksum.
+     * Full source, manifest, asset, and compiled-view verification runs only when `$verifyArtifacts` is true
+     * (activation, compilation, and `flex:doctor`).
      *
      * @param  array<string, string>  $rootMap  Logical root aliases => absolute paths
      */
@@ -154,6 +156,7 @@ final readonly class BlockRegistry
         array $rootMap,
         string $bladeCacheDir,
         string $publicAssetsDir,
+        bool $verifyArtifacts = false,
     ): self {
         if (! is_file($cacheFile) || is_link($cacheFile)) {
             throw new DomainException("missing_registry_cache:{$cacheFile}");
@@ -227,7 +230,9 @@ final readonly class BlockRegistry
             checksum: $expectedChecksum,
         );
 
-        $registry->verifyIntegrity();
+        if ($verifyArtifacts) {
+            $registry->verifyIntegrity();
+        }
 
         return $registry;
     }

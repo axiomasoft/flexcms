@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\System\Release\Console;
 
+use Flex\Foundation\Foundation\Contracts\DoctorCheck;
 use Flex\Foundation\Messaging\Contracts\OutboxHealthReader;
 use Flex\System\Release\WriteBarrier;
 use Illuminate\Console\Command;
@@ -46,6 +47,16 @@ final class DoctorCommand extends Command
                     'outbox_failed_events: %d exhausted outbox event(s) in sys_outbox_events require operator inspection.',
                     $failedOutboxEvents,
                 );
+            }
+        }
+
+        $seenChecks = [];
+        foreach ($this->laravel->tagged(DoctorCheck::class) as $check) {
+            if ($check instanceof DoctorCheck && ! isset($seenChecks[$check::class])) {
+                $seenChecks[$check::class] = true;
+                foreach ($check->check() as $error) {
+                    $errors[] = $error;
+                }
             }
         }
 

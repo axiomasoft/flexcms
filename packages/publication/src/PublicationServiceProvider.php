@@ -20,6 +20,7 @@ use Flex\Extensions\ReadGrant;
 use Flex\Foundation\Audit\Contracts\AuditLogger;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Foundation\Contracts\DoctorCheck;
 use Flex\Foundation\Messaging\Contracts\MessageContractRegistry;
 use Flex\Foundation\Scheduling\Contracts\WakeupScheduler;
 use Flex\Foundation\Scheduling\Data\WakeupHandlerDefinition;
@@ -39,6 +40,7 @@ use Flex\Publication\Adapters\ReleaseHeadReaderAdapter;
 use Flex\Publication\Cache\CachePolicyRegistry;
 use Flex\Publication\Cache\LaravelPageCache;
 use Flex\Publication\Cache\PersistentReleaseStore;
+use Flex\Publication\Cache\RetainedReleaseDoctorCheck;
 use Flex\Publication\Console\IntrospectCommand;
 use Flex\Publication\Console\McpServeCommand;
 use Flex\Publication\Console\ThemeAuditCommand;
@@ -152,6 +154,10 @@ final class PublicationServiceProvider extends ServiceProvider
                 $app->make(WorkerStateRegistry::class)->register($store);
             }
         });
+        $this->app->singleton(RetainedReleaseDoctorCheck::class, static fn (Application $app): RetainedReleaseDoctorCheck => new RetainedReleaseDoctorCheck(
+            store: $app->make(PersistentReleaseStore::class),
+        ));
+        $this->app->tag([RetainedReleaseDoctorCheck::class], DoctorCheck::class);
         $this->app->singleton(ReleaseStore::class, static fn (Application $app): ReleaseStore => new ReleaseStore(
             persistent: $app->make(PersistentReleaseStore::class),
         ));
