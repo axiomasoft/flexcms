@@ -8,6 +8,8 @@ use Flex\Access\Contracts\AccessChecker;
 use Flex\Content\Operations\SavePageSeoOperation;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
+use Flex\Sdk\Attributes\IdempotencyPolicy;
+use Flex\Sdk\Attributes\Operation;
 use Flex\Seo\Repositories\SeoMetaRepository;
 use RuntimeException;
 
@@ -16,6 +18,7 @@ use RuntimeException;
  * - For `content.document`: delegates strictly to `SavePageSeoOperation` (writes `PageBody.seo`).
  * - For non-CMS entities: writes draft row into `seo_meta_revisions`.
  */
+#[Operation(id: self::OPERATION_ID, mutation: true, idempotency: IdempotencyPolicy::OPTIONAL, version: 'v2')]
 final readonly class UpdateSeoMetaOperation
 {
     public const string OPERATION_ID = 'seo.meta.update';

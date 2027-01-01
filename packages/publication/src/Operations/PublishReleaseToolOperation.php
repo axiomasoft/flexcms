@@ -7,7 +7,7 @@ namespace Flex\Publication\Operations;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Foundation\Invocation\Attributes\Operation;
+use Flex\Foundation\Invocation\Attributes\OperationSchema;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Flex\Publication\Data\ApprovalConsumption;
@@ -15,6 +15,12 @@ use Flex\Publication\Data\ChangeSet;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\PublicationManager;
 use Flex\Publication\ReservedSubtreeRegistry;
+use Flex\Sdk\Attributes\ExposeMcp;
+use Flex\Sdk\Attributes\ExposeRest;
+use Flex\Sdk\Attributes\HttpMethod;
+use Flex\Sdk\Attributes\IdempotencyPolicy;
+use Flex\Sdk\Attributes\Operation;
+use Flex\Sdk\Attributes\RequiresPermission;
 use Flex\Workflow\Approvals\ApprovalBatch;
 use Flex\Workflow\Approvals\ApprovalBatchRepository;
 
@@ -26,11 +32,21 @@ use Flex\Workflow\Approvals\ApprovalBatchRepository;
  */
 #[Operation(
     id: self::OPERATION_ID,
-    method: 'POST',
-    path: '/cms/releases/publish',
-    ability: 'cms.publication.publish',
-    mode: 'command',
-    idempotency: 'optional',
+    mutation: true,
+    idempotency: IdempotencyPolicy::OPTIONAL,
+    version: 'v2',
+)]
+#[ExposeRest(method: HttpMethod::POST, path: '/cms/releases/publish', version: 'v2')]
+#[RequiresPermission('cms.publication.publish')]
+#[ExposeMcp(
+    name: self::OPERATION_ID,
+    description: 'Publishes latest sealed revisions as a new atomic release (forbidden for AI agents; staff only).',
+    readOnlyHint: false,
+    destructiveHint: true,
+    idempotentHint: false,
+    useOperationId: true,
+)]
+#[OperationSchema(
     inputSchema: [
         'type' => 'object',
         'properties' => [
@@ -41,12 +57,7 @@ use Flex\Workflow\Approvals\ApprovalBatchRepository;
         ],
         'additionalProperties' => false,
     ],
-    mcp: true,
     mcpCategory: 'publish',
-    description: 'Publishes latest sealed revisions as a new atomic release (forbidden for AI agents; staff only).',
-    readOnlyHint: false,
-    destructiveHint: true,
-    idempotentHint: false,
 )]
 final readonly class PublishReleaseToolOperation implements OperationHandler
 {

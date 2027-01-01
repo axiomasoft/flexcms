@@ -10,22 +10,33 @@ use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\RevisionKey;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Foundation\Invocation\Attributes\Operation;
+use Flex\Foundation\Invocation\Attributes\OperationSchema;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Redirects\RedirectManager;
+use Flex\Sdk\Attributes\ExposeMcp;
+use Flex\Sdk\Attributes\ExposeRest;
+use Flex\Sdk\Attributes\HttpMethod;
+use Flex\Sdk\Attributes\Operation;
+use Flex\Sdk\Attributes\RequiresPermission;
 
 #[Operation(
     id: self::OPERATION_ID,
-    method: 'GET',
-    path: '/cms/seo/audit',
-    ability: 'cms.document.read',
-    mcp: true,
-    mcpCategory: 'read',
-    description: 'Audits published pages and redirects for missing SEO titles/descriptions, duplicate titles, and redirect chains.',
+    version: 'v2',
 )]
+#[ExposeRest(method: HttpMethod::GET, path: '/cms/seo/audit', version: 'v2')]
+#[RequiresPermission('cms.document.read')]
+#[ExposeMcp(
+    name: self::OPERATION_ID,
+    description: 'Audits published pages and redirects for missing SEO titles/descriptions, duplicate titles, and redirect chains.',
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    useOperationId: true,
+)]
+#[OperationSchema]
 final readonly class AuditSeoOperation implements OperationHandler
 {
     public const string OPERATION_ID = 'cms.seo.audit';

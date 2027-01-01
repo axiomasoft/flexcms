@@ -62,6 +62,7 @@ final readonly class Operation
         public bool $idempotentHint = true,
         public bool $openWorldHint = false,
         public bool $requiresElicitation = false,
+        public ?int $defaultTimeoutMs = null,
+        public ?int $idempotencyRetentionSeconds = null,
     ) {}
-
 }

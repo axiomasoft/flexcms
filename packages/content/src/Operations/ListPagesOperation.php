@@ -8,15 +8,30 @@ use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\Documents\DocumentKey;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Foundation\Invocation\Attributes\Operation;
+use Flex\Foundation\Invocation\Attributes\OperationSchema;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Sdk\Attributes\ExposeMcp;
+use Flex\Sdk\Attributes\ExposeRest;
+use Flex\Sdk\Attributes\HttpMethod;
+use Flex\Sdk\Attributes\Operation;
+use Flex\Sdk\Attributes\RequiresPermission;
 
 #[Operation(
     id: self::OPERATION_ID,
-    method: 'GET',
-    path: '/cms/pages',
-    ability: 'cms.document.read',
+    version: 'v2',
+)]
+#[ExposeRest(method: HttpMethod::GET, path: '/cms/pages', version: 'v2')]
+#[RequiresPermission('cms.document.read')]
+#[ExposeMcp(
+    name: self::OPERATION_ID,
+    description: 'Lists page documents in the active site scope with their latest sealed revision numbers.',
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    useOperationId: true,
+)]
+#[OperationSchema(
     inputSchema: [
         'type' => 'object',
         'properties' => [
@@ -25,9 +40,6 @@ use Flex\Foundation\Invocation\Contracts\RequestContext;
         ],
         'additionalProperties' => false,
     ],
-    mcp: true,
-    mcpCategory: 'read',
-    description: 'Lists page documents in the active site scope with their latest sealed revision numbers.',
 )]
 final readonly class ListPagesOperation implements OperationHandler
 {

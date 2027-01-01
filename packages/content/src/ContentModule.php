@@ -62,16 +62,16 @@ final class ContentModule extends ModuleDefinition implements WithOperations, Wi
         ];
     }
 
-    /** @return list<array{operationId: string, handler: class-string, mcpExposure: bool}> */
+    /** @return list<class-string> */
     public function operations(): array
     {
         return [
-            ['operationId' => InspectBlueprintsOperation::OPERATION_ID, 'handler' => InspectBlueprintsOperation::class, 'mcpExposure' => true],
-            ['operationId' => ListPagesOperation::OPERATION_ID, 'handler' => ListPagesOperation::class, 'mcpExposure' => true],
-            ['operationId' => GetPageOperation::OPERATION_ID, 'handler' => GetPageOperation::class, 'mcpExposure' => true],
-            ['operationId' => CreatePageDraftOperation::OPERATION_ID, 'handler' => CreatePageDraftOperation::class, 'mcpExposure' => true],
-            ['operationId' => SavePageDraftOperation::OPERATION_ID, 'handler' => SavePageDraftOperation::class, 'mcpExposure' => true],
-            ['operationId' => SavePageSeoOperation::OPERATION_ID, 'handler' => SavePageSeoOperation::class, 'mcpExposure' => false],
+            InspectBlueprintsOperation::class,
+            ListPagesOperation::class,
+            GetPageOperation::class,
+            CreatePageDraftOperation::class,
+            SavePageDraftOperation::class,
+            SavePageSeoOperation::class,
         ];
     }
 

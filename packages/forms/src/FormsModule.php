@@ -76,15 +76,11 @@ final class FormsModule extends ModuleDefinition implements WithBlocks, WithEven
         ];
     }
 
-    /** @return list<array{operationId: string, handler: class-string, mcpExposure: bool}> */
+    /** @return list<class-string> */
     public function operations(): array
     {
         return [
-            [
-                'operationId' => SubmitFormOperation::OPERATION_ID,
-                'handler' => SubmitFormOperation::class,
-                'mcpExposure' => false,
-            ],
+            SubmitFormOperation::class,
         ];
     }
 

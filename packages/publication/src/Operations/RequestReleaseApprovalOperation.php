@@ -7,19 +7,37 @@ namespace Flex\Publication\Operations;
 use Flex\Access\Principal as AccessPrincipal;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Foundation\Invocation\Attributes\Operation;
+use Flex\Foundation\Invocation\Attributes\OperationSchema;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Sdk\Attributes\ExposeMcp;
+use Flex\Sdk\Attributes\ExposeRest;
+use Flex\Sdk\Attributes\HitlPolicy;
+use Flex\Sdk\Attributes\HttpMethod;
+use Flex\Sdk\Attributes\IdempotencyPolicy;
+use Flex\Sdk\Attributes\Operation;
+use Flex\Sdk\Attributes\RequiresPermission;
 use Flex\Tools\Mcp\Laravel\ElicitationUrlIssuer;
 use Flex\Workflow\Approvals\ApprovalBatchRepository;
 
 #[Operation(
     id: self::OPERATION_ID,
-    method: 'POST',
-    path: '/cms/releases/approvals',
-    ability: 'cms.document.write',
-    mode: 'command',
-    idempotency: 'optional',
+    mutation: true,
+    idempotency: IdempotencyPolicy::OPTIONAL,
+    hitl: HitlPolicy::REQUIRED_CONFIRMATION_GATE,
+    version: 'v2',
+)]
+#[ExposeRest(method: HttpMethod::POST, path: '/cms/releases/approvals', version: 'v2')]
+#[RequiresPermission('cms.document.write')]
+#[ExposeMcp(
+    name: self::OPERATION_ID,
+    description: 'Creates a pending ApprovalBatch and returns a URL-mode Elicitation link (/admin/approvals/{batchId}) for human staff approval before publishing.',
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: false,
+    useOperationId: true,
+)]
+#[OperationSchema(
     inputSchema: [
         'type' => 'object',
         'properties' => [
@@ -29,13 +47,7 @@ use Flex\Workflow\Approvals\ApprovalBatchRepository;
         ],
         'additionalProperties' => false,
     ],
-    mcp: true,
     mcpCategory: 'approval',
-    description: 'Creates a pending ApprovalBatch and returns a URL-mode Elicitation link (/admin/approvals/{batchId}) for human staff approval before publishing.',
-    readOnlyHint: false,
-    destructiveHint: false,
-    idempotentHint: false,
-    requiresElicitation: true,
 )]
 final readonly class RequestReleaseApprovalOperation implements OperationHandler
 {

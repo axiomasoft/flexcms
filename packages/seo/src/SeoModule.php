@@ -54,20 +54,12 @@ final class SeoModule extends ModuleDefinition implements WithOperations, WithPa
         ];
     }
 
-    /** @return list<array{operationId: string, handler: class-string, mcpExposure: bool}> */
+    /** @return list<class-string> */
     public function operations(): array
     {
         return [
-            [
-                'operationId' => UpdateSeoMetaOperation::OPERATION_ID,
-                'handler' => UpdateSeoMetaOperation::class,
-                'mcpExposure' => false,
-            ],
-            [
-                'operationId' => ManageSeoRedirectOperation::OPERATION_ID,
-                'handler' => ManageSeoRedirectOperation::class,
-                'mcpExposure' => false,
-            ],
+            UpdateSeoMetaOperation::class,
+            ManageSeoRedirectOperation::class,
         ];
     }
 

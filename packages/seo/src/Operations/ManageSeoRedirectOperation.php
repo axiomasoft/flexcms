@@ -6,10 +6,13 @@ namespace Flex\Seo\Operations;
 
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Operations\UpsertRedirectOperation;
+use Flex\Sdk\Attributes\IdempotencyPolicy;
+use Flex\Sdk\Attributes\Operation;
 
 /**
  * Delegates all SEO redirect mutations strictly to `packages/publication`'s `pub_redirects` writer.
  */
+#[Operation(id: self::OPERATION_ID, mutation: true, idempotency: IdempotencyPolicy::OPTIONAL, version: 'v2')]
 final readonly class ManageSeoRedirectOperation
 {
     public const string OPERATION_ID = 'seo.redirect.upsert';

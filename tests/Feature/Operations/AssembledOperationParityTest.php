@@ -16,6 +16,8 @@ use Flex\Identity\Tokens\AgentTokenStore;
 use Flex\Operations\Authorization\Contracts\PrincipalResolver;
 use Flex\Operations\Definition\Contracts\OperationRegistry;
 use Flex\Operations\Definition\Data\Operation;
+use Flex\Operations\Definition\Enums\OperationMode;
+use Flex\Operations\Idempotency\Enums\IdempotencyRequirement;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -98,6 +100,21 @@ final class AssembledOperationParityTest extends AssembledAppTestCase
         ] as $expectedId) {
             self::assertContains($expectedId, $ids, "Expected {$expectedId} in OperationRegistry::all('v2').");
         }
+
+        foreach (['forms.submit', 'seo.meta.update', 'seo.redirect.upsert'] as $private) {
+            self::assertNull($registry->find('v2', $private));
+        }
+        $create = $registry->find('v2', 'cms.page.create_draft');
+        self::assertNotNull($create);
+        self::assertSame($create, $registry->match('v2', 'POST', '/cms/pages')[0]);
+        self::assertSame(201, $create->successStatus);
+        self::assertSame(OperationMode::Command, $create->mode);
+        self::assertSame(IdempotencyRequirement::Optional, $create->idempotency);
+        self::assertSame('tenant_transactional', $create->effectMode);
+        self::assertSame(5_000, $create->defaultTimeoutMs);
+        self::assertFalse($registry->find('v2', 'cms.page.save_seo')?->mcp);
+        self::assertTrue($registry->find('v2', 'cms.release.request_approval')?->requiresElicitation);
+        self::assertTrue($registry->find('v2', 'cms.release.publish')?->destructiveHint);
     }
 
     public function test_agent_header_only_delegates_current_staff_and_cannot_relabel_a_bearer(): void

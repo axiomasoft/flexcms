@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Flex\Foundation\Modules\Discovery;
 
-use Flex\Foundation\Invocation\Attributes\Operation;
+use Flex\Foundation\Invocation\Data\OperationBinding;
+use Flex\Foundation\Invocation\OperationDefinitionValidator;
 use Flex\Foundation\Modules\Contracts\WithBlocks;
 use Flex\Foundation\Modules\Contracts\WithBlueprints;
 use Flex\Foundation\Modules\Contracts\WithCompileTimeDiscovery;
@@ -30,7 +31,6 @@ use Packman\Extensions\Contracts\Runtime\WithLifecycleHooks;
 use Packman\Extensions\Contracts\Runtime\WithUpgradeHook;
 use Packman\Modules\Contracts\Definition\ModuleDefinition;
 use Packman\Schema\Contracts\Migration\SchemaSetProvider;
-use ReflectionClass;
 
 /**
  * Builds offline descriptors from the inventory in DiscoverySource order.
@@ -142,41 +142,12 @@ final readonly class ModuleDiscoverer
         $operationIds = [];
         $rawOperations = [];
         if ($definition instanceof WithOperations) {
-            foreach ($definition->operations() as $operation) {
-                $operationIds[] = $operation['operationId'];
-                $handlerClass = $operation['handler'];
-                if (class_exists($handlerClass)) {
-                    $attrs = (new ReflectionClass($handlerClass))->getAttributes(Operation::class);
-                    if ($attrs !== []) {
-                        $attr = $attrs[0]->newInstance();
-                        $rawOperations[] = [
-                            'module' => $manifest->composerName,
-                            'id' => $attr->id,
-                            'version' => $attr->version,
-                            'method' => $attr->method,
-                            'path' => $attr->path,
-                            'ability' => $attr->ability,
-                            'handler' => $handlerClass,
-                            'mode' => $attr->mode,
-                            'idempotency' => $attr->idempotency,
-                            'successStatus' => $attr->successStatus,
-                            'inputSchema' => $attr->inputSchema,
-                            'outputSchema' => $attr->outputSchema,
-                            'inputRules' => $attr->inputRules,
-                            'effectMode' => $attr->effectMode,
-                            'requiredScopes' => $attr->requiredScopes,
-                            'readFields' => $attr->readFields,
-                            'writeFields' => $attr->writeFields,
-                            'mcp' => $attr->mcp,
-                            'mcpCategory' => $attr->mcpCategory,
-                            'description' => $attr->description,
-                            'readOnlyHint' => $attr->readOnlyHint,
-                            'destructiveHint' => $attr->destructiveHint,
-                            'idempotentHint' => $attr->idempotentHint,
-                            'openWorldHint' => $attr->openWorldHint,
-                            'requiresElicitation' => $attr->requiresElicitation,
-                        ];
-                    }
+            foreach ($definition->operations() as $handlerClass) {
+                $binding = OperationBinding::read($handlerClass);
+                $operationIds[] = $binding->operation->id;
+                if ($binding->exposed()) {
+                    OperationDefinitionValidator::validate($binding->declaration($manifest->composerName));
+                    $rawOperations[] = $binding->toArray();
                 }
             }
         }

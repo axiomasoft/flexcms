@@ -16,5 +16,28 @@ final readonly class OperationInvocation
     /**
      * @param  array<string, string>  $parameters
      */
-    public function __construct(public Operation $operation, public RequestContext $context, public JsonDocument $input, public array $parameters, public ?string $idempotencyKey, public ?string $clientId = null, public ?BulkOperationDefinition $bulk = null, public ?int $deadlineMonotonicNs = null) {}
+    public function __construct(
+        public Operation $operation,
+        public RequestContext $context,
+        public JsonDocument $input,
+        public array $parameters,
+        public ?string $idempotencyKey,
+        public ?string $clientId = null,
+        public ?BulkOperationDefinition $bulk = null,
+        public ?int $deadlineMonotonicNs = null,
+    ) {}
+
+    /** A nested call preserves the absolute deadline it inherited from the caller. */
+    public function withDefaultDeadline(int $nowNs): self
+    {
+        if ($this->deadlineMonotonicNs !== null || $this->operation->defaultTimeoutMs === null) {
+            return $this;
+        }
+
+        return new self(
+            $this->operation, $this->context, $this->input, $this->parameters,
+            $this->idempotencyKey, $this->clientId, $this->bulk,
+            $nowNs + $this->operation->defaultTimeoutMs * 1_000_000,
+        );
+    }
 }

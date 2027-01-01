@@ -21,6 +21,8 @@ use Flex\Operations\Invocation\Data\OperationContext;
 use Flex\Operations\Invocation\Enums\ExecutionMode;
 use Flex\Operations\Invocation\LocalOperationExecutor;
 use Flex\Outbox\Contracts\EventPublisherInterface;
+use Flex\Sdk\Attributes\IdempotencyPolicy;
+use Flex\Sdk\Attributes\Operation;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -32,6 +34,7 @@ use Psr\Clock\ClockInterface;
  * atomically in a single database transaction; notifications and HMAC-signed webhooks
  * are delivered asynchronously and idempotently by `DeliverFormSubmissionConsumer`.
  */
+#[Operation(id: self::OPERATION_ID, mutation: true, idempotency: IdempotencyPolicy::OPTIONAL, version: 'v2')]
 final readonly class SubmitFormOperation
 {
     public const string OPERATION_ID = 'forms.submit';
