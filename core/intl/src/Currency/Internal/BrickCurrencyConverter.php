@@ -21,28 +21,6 @@ final class BrickCurrencyConverter implements CurrencyConverter
     {
         $sourceCode = $amount->getCurrency()->getCurrencyCode();
 
-        if ($sourceCode === $rate->quote && $rate->base === $sourceCode && $rate->rateDecimal === '1') {
-            return new ConversionReceipt(
-                source: $amount,
-                result: $amount,
-                rateSnapshotId: $rate->id,
-                rateHash: RateSnapshotMapper::payloadHash(snapshot: $rate),
-                policyHash: $this->policyHash(policy: $policy),
-                requestedDate: $rate->validOn,
-            );
-        }
-
-        if ($sourceCode === $rate->base && $rate->quote === $rate->base) {
-            return new ConversionReceipt(
-                source: $amount,
-                result: $amount,
-                rateSnapshotId: $rate->id,
-                rateHash: RateSnapshotMapper::payloadHash(snapshot: $rate),
-                policyHash: $this->policyHash(policy: $policy),
-                requestedDate: $rate->validOn,
-            );
-        }
-
         if ($sourceCode !== $rate->base) {
             throw new InvalidRateException('Conversion amount currency does not match the rate snapshot base.');
         }
