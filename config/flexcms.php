@@ -27,6 +27,12 @@ return [
     'brand_name' => env('FLEXCMS_BRAND_NAME', 'FlexCMS'),
     'brand_color' => env('FLEXCMS_BRAND_COLOR'),
 
+    'bundle' => [
+        'max_unpacked_bytes' => (int) env('FLEXCMS_BUNDLE_MAX_UNPACKED_BYTES', 268_435_456),
+        'max_blob_bytes' => (int) env('FLEXCMS_BUNDLE_MAX_BLOB_BYTES', 67_108_864),
+        'max_section_bytes' => (int) env('FLEXCMS_BUNDLE_MAX_SECTION_BYTES', 33_554_432),
+    ],
+
     /*
      * Optional platform/CMS capabilities mapped to their primary container binding.
      * `flex:doctor` reports any entry whose binding is absent in the active composition.

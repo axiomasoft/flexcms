@@ -67,6 +67,25 @@ final class IdRemapper
         return $this->maps[$namespace] ?? [];
     }
 
+    /** @return array<string, array<string, string>> */
+    public function toArray(): array
+    {
+        return $this->maps;
+    }
+
+    /** @param array<string, array<string, string>> $maps */
+    public static function fromArray(array $maps): self
+    {
+        $remapper = new self;
+        foreach ($maps as $namespace => $entries) {
+            foreach ($entries as $oldId => $newId) {
+                $remapper->registerExplicit($namespace, $oldId, $newId);
+            }
+        }
+
+        return $remapper;
+    }
+
     public function assertNoSourceCollisions(string $namespace): void
     {
         $map = $this->maps[$namespace] ?? [];

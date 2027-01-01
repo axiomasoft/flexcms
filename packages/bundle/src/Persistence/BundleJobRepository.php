@@ -83,9 +83,43 @@ final readonly class BundleJobRepository
         $this->db()->table('bnd_jobs')->where('job_id', strtolower($jobId))->update($update);
     }
 
+    public function findIncompleteImportJob(ExecutionContext $ctx, string $bundleSha256): ?BundleJob
+    {
+        $row = $this->db()->table('bnd_jobs')
+            ->where('installation_id', $ctx->installationId)
+            ->where('site_id', $ctx->scope->scopeId)
+            ->where('direction', 'import')
+            ->where('bundle_sha256', $bundleSha256)
+            ->whereIn('status', ['queued', 'running', 'failed'])
+            ->orderByDesc('created_at')
+            ->first();
+
+        return $row instanceof stdClass ? $this->hydrateJob($row) : null;
+    }
+
+    /** @param array<string, mixed> $checkpoint */
+    public function saveCheckpoint(string $jobId, array $checkpoint): void
+    {
+        $normalizedJobId = strtolower($jobId);
+        $report = $this->readReportMap($normalizedJobId);
+        $report['checkpoint'] = $checkpoint;
+
+        $this->db()->table('bnd_jobs')->where('job_id', $normalizedJobId)->update([
+            'report' => json_encode($report, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
+        ]);
+    }
+
     /** @param array<string, mixed> $report */
     public function markCompleted(string $jobId, array $report = [], ?string $bundleSha256 = null): void
     {
+        $normalizedJobId = strtolower($jobId);
+        if (! array_key_exists('checkpoint', $report)) {
+            $existing = $this->readReportMap($normalizedJobId);
+            if (array_key_exists('checkpoint', $existing)) {
+                $report['checkpoint'] = $existing['checkpoint'];
+            }
+        }
+
         $update = [
             'status' => 'completed',
             'report' => json_encode($report === [] ? new stdClass : $report, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
@@ -94,14 +128,22 @@ final readonly class BundleJobRepository
         if ($bundleSha256 !== null) {
             $update['bundle_sha256'] = $bundleSha256;
         }
-        $this->db()->table('bnd_jobs')->where('job_id', strtolower($jobId))->update($update);
+        $this->db()->table('bnd_jobs')->where('job_id', $normalizedJobId)->update($update);
     }
 
     /** @param array<string, mixed> $report */
     public function markFailed(string $jobId, string $errorCode, array $report = []): void
     {
+        $normalizedJobId = strtolower($jobId);
         $payload = ['errorCode' => substr($errorCode, 0, 64)] + $report;
-        $this->db()->table('bnd_jobs')->where('job_id', strtolower($jobId))->update([
+        if (! array_key_exists('checkpoint', $payload)) {
+            $existing = $this->readReportMap($normalizedJobId);
+            if (array_key_exists('checkpoint', $existing)) {
+                $payload['checkpoint'] = $existing['checkpoint'];
+            }
+        }
+
+        $this->db()->table('bnd_jobs')->where('job_id', $normalizedJobId)->update([
             'status' => 'failed',
             'report' => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
             'finished_at' => gmdate('Y-m-d H:i:s.u+00'),
@@ -172,12 +214,45 @@ final readonly class BundleJobRepository
             if ($existing->direction !== $direction) {
                 throw new BundleException('job_direction_mismatch', 422, "Bundle job '{$jobId}' has direction '{$existing->direction}', expected '{$direction}'.");
             }
-            $this->markRunning($existing->jobId, $bundleSha256);
+            if ($existing->bundleSha256 !== null && $bundleSha256 !== null && ! hash_equals($existing->bundleSha256, $bundleSha256)) {
+                throw new BundleException('job_bundle_mismatch', 409, "Bundle job '{$jobId}' belongs to a different bundle archive.");
+            }
+            if ($existing->status !== 'completed') {
+                $this->markRunning($existing->jobId, $bundleSha256);
+            }
 
             return $this->findJob($existing->jobId) ?? $existing;
         }
 
+        if ($direction === 'import' && $bundleSha256 !== null && $bundleSha256 !== '') {
+            $existing = $this->findIncompleteImportJob($ctx, $bundleSha256);
+            if ($existing instanceof BundleJob) {
+                $this->markRunning($existing->jobId, $bundleSha256);
+
+                return $this->findJob($existing->jobId) ?? $existing;
+            }
+        }
+
         return $this->createJob($ctx, $direction, $bundleSha256, status: 'running');
+    }
+
+    /** @return array<string, mixed> */
+    private function readReportMap(string $normalizedJobId): array
+    {
+        $row = $this->db()->table('bnd_jobs')->where('job_id', $normalizedJobId)->first(['report']);
+        if (! $row instanceof stdClass || ! is_string($row->report ?? null)) {
+            return [];
+        }
+        $decoded = json_decode($row->report, true);
+        if (! is_array($decoded)) {
+            return [];
+        }
+        $out = [];
+        foreach ($decoded as $k => $v) {
+            $out[(string) $k] = $v;
+        }
+
+        return $out;
     }
 
     private function hydrateJob(stdClass $row): BundleJob
