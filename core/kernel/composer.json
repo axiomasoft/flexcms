@@ -1,6 +1,6 @@
 {
     "name": "flexcms/kernel",
-    "description": "Product-neutral platform kernel providing scope descriptors, single-RTT tenant SQL transactions, migration and local port guards, declarative state machines, event/port contracts, ltree codec, and zero-float money arithmetic.",
+    "description": "Product-neutral platform kernel providing scope descriptors, single-RTT tenant SQL transactions, migration and local port guards, declarative state machines, event/port contracts, and zero-float money arithmetic.",
     "type": "library",
     "license": "MIT",
     "require": {

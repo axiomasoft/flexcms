@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Flex\Kernel\Hierarchy;
+namespace Flex\Sdk\Hierarchy;
 
 use InvalidArgumentException;
 
 /**
  * Product-neutral PostgreSQL ltree path codec and cycle-safe hierarchy primitive.
- * Keeps concrete domain tables strictly outside the kernel package.
+ * Scope paths cross process boundaries. Validate the public representation before using it.
  */
 final class LtreePathCodec
 {
@@ -49,15 +49,14 @@ final class LtreePathCodec
             throw new InvalidArgumentException(sprintf('ltree path depth %d exceeds maximum %d.', count($labels), $maxDepth));
         }
 
-        $validated = [];
         foreach ($labels as $label) {
             if (! is_string($label)) {
                 throw new InvalidArgumentException('ltree path labels must be strings.');
             }
-            $validated[] = self::validateLabel($label);
+            self::validateLabel($label);
         }
 
-        return implode('.', $validated);
+        return implode('.', $labels);
     }
 
     /**
@@ -65,6 +64,11 @@ final class LtreePathCodec
      */
     public static function decode(string $path, int $maxDepth = self::DEFAULT_MAX_DEPTH): array
     {
+        // Bound allocation before splitting a path supplied by another process.
+        if ($maxDepth < 1 || strlen($path) >= $maxDepth * (self::MAX_LABEL_LENGTH + 1)) {
+            throw new InvalidArgumentException('ltree path exceeds the configured size limit.');
+        }
+
         if ($path === '' || str_starts_with($path, '.') || str_ends_with($path, '.') || str_contains($path, '..')) {
             throw new InvalidArgumentException(sprintf('Invalid ltree path "%s".', $path));
         }
@@ -107,10 +111,10 @@ final class LtreePathCodec
 
     public static function appendChild(string $parentPath, string $childLabel, int $maxDepth = self::DEFAULT_MAX_DEPTH): string
     {
-        $labels = self::decode($parentPath, $maxDepth);
-        $labels[] = self::validateLabel($childLabel);
+        self::validateLabel($childLabel);
+        self::validatePath($parentPath, $maxDepth - 1);
 
-        return self::encode($labels, $maxDepth);
+        return $parentPath.'.'.$childLabel;
     }
 
     public static function isAncestorOf(string $ancestorPath, string $descendantPath, int $maxDepth = self::DEFAULT_MAX_DEPTH): bool
@@ -118,6 +122,12 @@ final class LtreePathCodec
         $ancestor = self::validatePath($ancestorPath, $maxDepth);
         $descendant = self::validatePath($descendantPath, $maxDepth);
 
+        return self::contains($ancestor, $descendant);
+    }
+
+    /** Both inputs have already passed the same depth and label checks. */
+    private static function contains(string $ancestor, string $descendant): bool
+    {
         return $ancestor === $descendant || str_starts_with($descendant, $ancestor.'.');
     }
 
@@ -131,23 +141,22 @@ final class LtreePathCodec
      */
     public static function reparentPath(string $nodePath, ?string $newParentPath, int $maxDepth = self::DEFAULT_MAX_DEPTH): string
     {
-        $validatedNode = self::validatePath($nodePath, $maxDepth);
-        $leaf = self::leafLabel($validatedNode, $maxDepth);
+        $leaf = self::leafLabel($nodePath, $maxDepth);
 
         if ($newParentPath === null) {
             return $leaf;
         }
 
-        $validatedTarget = self::validatePath($newParentPath, $maxDepth);
-        if (self::isAncestorOf($validatedNode, $validatedTarget, $maxDepth)) {
+        $validatedTarget = self::validatePath($newParentPath, $maxDepth - 1);
+        if (self::contains($nodePath, $validatedTarget)) {
             throw new InvalidArgumentException(sprintf(
                 'Cannot reparent ltree node "%s" beneath its own subtree "%s".',
-                $validatedNode,
+                $nodePath,
                 $validatedTarget,
             ));
         }
 
-        return self::appendChild($validatedTarget, $leaf, $maxDepth);
+        return $validatedTarget.'.'.$leaf;
     }
 
     /**
@@ -163,7 +172,7 @@ final class LtreePathCodec
         $oldRoot = self::validatePath($oldSubtreeRoot, $maxDepth);
         $newRoot = self::validatePath($newSubtreeRoot, $maxDepth);
 
-        if (! self::isAncestorOf($oldRoot, $descendant, $maxDepth)) {
+        if (! self::contains($oldRoot, $descendant)) {
             throw new InvalidArgumentException(sprintf('Path "%s" is not inside subtree "%s".', $descendant, $oldRoot));
         }
 

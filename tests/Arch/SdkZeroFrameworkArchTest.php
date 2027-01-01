@@ -16,6 +16,7 @@ final class SdkZeroFrameworkArchTest extends TestCase
     /** @var list<string> */
     private const array EXPECTED_SDK_FILES = [
         'Attributes/AllowInTransaction.php',
+        'Hierarchy/LtreePathCodec.php',
         'Placements/AppPlacementDescriptor.php',
         'Placements/PlacementSlot.php',
         'Placements/PlacementSurfaceMode.php',
@@ -163,7 +164,7 @@ final class SdkZeroFrameworkArchTest extends TestCase
     public static function forbiddenSnippets(): iterable
     {
         yield 'illuminate import' => ["<?php\ndeclare(strict_types=1);\nuse Illuminate\\Support\\Facades\\DB;\n"];
-        yield 'kernel import' => ["<?php\ndeclare(strict_types=1);\nuse Flex\\Kernel\\Hierarchy\\LtreePathCodec;\n"];
+        yield 'kernel import' => ["<?php\ndeclare(strict_types=1);\nuse Flex\\Kernel\\Identifiers\\UuidV7;\n"];
         yield 'flexchassis import' => ["<?php\ndeclare(strict_types=1);\nuse FlexChassis\\Kernel\\Json\\JcsCanonicalizer;\n"];
         yield 'flexcrm import' => ["<?php\ndeclare(strict_types=1);\nuse FlexCrm\\Sdk\\ModuleManifest;\n"];
         yield 'file_get_contents' => ["<?php\ndeclare(strict_types=1);\n\$x = file_get_contents('/etc/hosts');\n"];
