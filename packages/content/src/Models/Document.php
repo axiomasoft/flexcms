@@ -12,6 +12,7 @@ use Flex\Site\Models\Site;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * @property string $installation_id
@@ -61,6 +62,22 @@ final class Document extends Model implements MapsAssignmentScope, ProvidesAssig
             'sort_order' => 'integer',
             'lock_version' => 'integer',
         ];
+    }
+
+    /**
+     * A persisted document's UUID is unique only within its original installation and site.
+     * This also scopes primary-connection authorization reads through newQuery()->find().
+     */
+    #[\Override]
+    protected function newBaseQueryBuilder(): QueryBuilder
+    {
+        $query = parent::newBaseQueryBuilder();
+        if ($this->exists) {
+            $query->where($this->qualifyColumn('installation_id'), $this->getRawOriginal('installation_id'))
+                ->where($this->qualifyColumn('site_id'), $this->getRawOriginal('site_id'));
+        }
+
+        return $query;
     }
 
     public function azguardContextType(): string

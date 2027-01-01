@@ -17,10 +17,15 @@ use AzGuard\Kernel\Identity\AssignmentScopeRef;
 use AzGuard\Panels\PanelBuilder;
 use AzGuard\Roles\Attributes\Role;
 use AzGuard\Roles\BaseRole;
+use Flex\Content\Documents\DocumentManager;
+use Flex\Content\Documents\NodeKind;
+use Flex\Content\Editing\DocumentDraftPatch;
 use Flex\Content\Filament\PageResource;
 use Flex\Content\Models\Document;
+use Flex\Content\SaveDraft;
 use Flex\Extensions\Filament\ExtensionResource;
 use Flex\Foundation\Context\ConfiguredInstallation;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Identity\Models\StaffUser;
 use Flex\Publication\Filament\RedirectResource;
@@ -257,6 +262,44 @@ final class SingleEntryPointScreensTest extends AssembledAppTestCase
         $this->actingAs($this->createStaff(), StaffUser::AUTH_GUARD);
         Livewire::flushState();
         $this->get($base)->assertForbidden();
+    }
+
+    #[TestWith([false, false], 'editable page and another site')]
+    #[TestWith([true, true], 'protected page and another installation')]
+    public function test_page_list_and_editor_check_the_same_document_when_uuids_repeat(bool $otherInstallation, bool $protected): void
+    {
+        $site = $otherInstallation ? $this->siteId : $this->createSite('other');
+        $installation = $otherInstallation ? (string) Str::uuid7() : $this->installationId;
+        $id = $this->insertPage('elsewhere', $site, $installation);
+        $handle = $protected ? 'protected-page' : 'visible-page';
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->grantAdminStaff();
+        (new DocumentManager(DB::connection()))->create($scope, $handle, NodeKind::Page, 'ru', $handle, 'Active', documentId: $id);
+        $this->app->make(SaveDraft::class)->saveDocument($scope, new DocumentDraftPatch($id, 'ru', 0, 'draft-collision', [
+            'format' => 1,
+            'schemaVersion' => 1,
+            'nodeId' => $handle,
+            'locale' => 'ru',
+            'slug' => $handle,
+            'seo' => ['title' => 'Active', 'index' => true],
+            'slots' => ['main' => []],
+        ]), $staff);
+
+        $this->actingAs($staff, StaffUser::AUTH_GUARD);
+        $base = 'https://main.example.test/admin/pages';
+        $edit = $base.'/'.$id.'/edit';
+        $list = $this->get($base)->assertOk()->assertSee($handle)->assertDontSee('elsewhere');
+        if ($protected) {
+            $list->assertDontSee($edit, false);
+        } else {
+            $list->assertSee($edit, false);
+        }
+        Livewire::flushState();
+        $this->get($edit)->assertStatus($protected ? 403 : 200);
+
+        // A primary-key reread must be unambiguous regardless of PostgreSQL row order.
+        $record = Document::query()->where('installation_id', $this->installationId)->where('site_id', $this->siteId)->whereKey($id)->sole();
+        self::assertSame($handle, $record->newQuery()->whereKey($id)->sole()->handle);
     }
 
     private function insertPage(string $handle, string $site, ?string $installationId = null): string
