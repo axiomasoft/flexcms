@@ -14,11 +14,11 @@ use AzGuard\Kernel\Identity\PermissionKey;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Access\Contracts\AccessDecider;
 use Flex\Access\Data\AccessDecision;
+use Flex\Access\Data\AccessOptions;
 use Flex\Access\Data\RecordContext;
 use Flex\Access\Enums\PrincipalKind;
 use Flex\Access\Exceptions\ExactVisibilityUnavailable;
 use Flex\Access\GuestPrincipal;
-use Flex\Access\Laravel\AuthOptions;
 use Flex\Access\Laravel\ScopeResolver;
 use Flex\Access\Principal as AccessPrincipal;
 use Flex\Foundation\Context\Contracts\Principal;
@@ -38,7 +38,7 @@ final readonly class PanelAccessChecker implements AccessChecker, AccessDecider,
     public function __construct(
         private AzGuard $authorization,
         private FlexAccessContextMapper $contexts,
-        private AuthOptions $options,
+        private AccessOptions $options,
         private ?EntityRegistry $entities = null,
     ) {}
 
@@ -129,9 +129,8 @@ final readonly class PanelAccessChecker implements AccessChecker, AccessDecider,
     private function permission(string $entityKey, string $action): ?PermissionKey
     {
         foreach (str_contains($action, '.') ? [$entityKey.'.'.$action, $action] : [$entityKey.'.'.$action] as $local) {
-            $panelId = $this->options->policyPanels[$local] ?? $this->options->panel;
-            $key = PermissionKey::of($panelId, $local);
-            if ($this->authorization->panel($panelId)->catalog()->has($key)) {
+            $key = $this->options->permission($local);
+            if ($this->authorization->panel($key->panel())->catalog()->has($key)) {
                 return $key;
             }
         }
