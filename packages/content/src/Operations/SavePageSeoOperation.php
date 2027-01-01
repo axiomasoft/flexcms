@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Flex\Content\Operations;
 
-use Flex\Content\Editing\DocumentDraftPatch;
 use Flex\Content\Editing\PageSeoInput;
+use Flex\Content\Editing\PageSeoPatch;
 use Flex\Content\Exceptions\ContentException;
 use Flex\Content\Internal\DocumentRows;
 use Flex\Content\SaveDraft;
@@ -86,6 +86,7 @@ final readonly class SavePageSeoOperation implements OperationHandler
             ->where('site_id', $siteId)
             ->where('document_id', $docId)
             ->where('locale', $locale)
+            ->whereRaw("(document->'discarded') IS DISTINCT FROM 'true'::jsonb")
             ->first(['document', 'version', 'base_revision']);
 
         if ($draft instanceof stdClass) {
@@ -163,30 +164,11 @@ final readonly class SavePageSeoOperation implements OperationHandler
     ): array {
         $docId = $this->resolveDocumentId($ctx, $documentId);
         $targetLocale = $locale !== '' ? $locale : $ctx->locale;
+        $changes = [];
         foreach ($seoFields as $field => $value) {
             PageSeoInput::Slot->assertValid($field, $value);
+            $changes[$field] = $value;
         }
-
-        $current = $this->readResolvedSeo($ctx, $docId, $targetLocale);
-        $baseDoc = [];
-        $baseRevision = $current['baseRevision'];
-
-        if ($expectedVersion === 0 && $current['version'] === 0 && $baseRevision !== null) {
-            $revRow = $this->connection->table('cms_revisions')
-                ->where('installation_id', $ctx->installationId)
-                ->where('site_id', $ctx->scope->scopeId)
-                ->where('document_id', $docId)
-                ->where('locale', $targetLocale)
-                ->where('revision', $baseRevision)
-                ->first(['document']);
-            if ($revRow instanceof stdClass) {
-                $baseDoc = $this->decodeMap($revRow->document ?? '{}');
-            }
-        }
-
-        $mergedSeo = array_replace($current['seo'], $seoFields);
-        $patchPayload = $expectedVersion === 0 ? $baseDoc : [];
-        $patchPayload['seo'] = $mergedSeo;
 
         $opKey = ($operationKey !== null && $operationKey !== '')
             ? $operationKey
@@ -195,18 +177,18 @@ final readonly class SavePageSeoOperation implements OperationHandler
         try {
             $receipt = $this->saveDraft->saveDocument(
                 ctx: $ctx,
-                patch: new DocumentDraftPatch(
+                patch: new PageSeoPatch(
+                    nodeId: $documentId,
                     documentId: $docId,
                     locale: $targetLocale,
                     expectedVersion: $expectedVersion,
                     operationKey: $opKey,
-                    patch: $patchPayload,
-                    baseRevision: $baseRevision,
+                    fields: $changes,
                 ),
                 principal: $actor,
             );
         } catch (ContentException $e) {
-            if ($e->httpStatus === 409) {
+            if ($e->errorCode === 'version_conflict') {
                 $actual = $this->readResolvedSeo($ctx, $docId, $targetLocale)['version'];
 
                 throw SlotVersionConflictException::forSlot('seo', $expectedVersion, $actual);
@@ -217,7 +199,7 @@ final readonly class SavePageSeoOperation implements OperationHandler
 
         $savedSeo = is_array($receipt->document['seo'] ?? null)
             ? $this->normalizeMap($receipt->document['seo'])
-            : $mergedSeo;
+            : $changes;
 
         return [
             'documentId' => $docId,

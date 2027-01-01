@@ -567,6 +567,88 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         self::assertEquals($changes + ['index' => true], $saved['seo']);
     }
 
+    public function test_independent_seo_replays_the_request_and_not_the_merged_document(): void
+    {
+        [, , $ctx, $contexts] = $this->mountPageEditor();
+        $app = $this->app ?? throw new \LogicException('App not initialized.');
+        $slot = new SavePageSeoOperation($contexts, $this->conn(), $app->make(ContentSaveDraft::class));
+        $actor = $this->makePrincipal();
+        $edit = ['title' => 'Once'];
+        $first = $slot->execute($ctx, self::DOC_DELIVERY, 'ru', $edit, 1, $actor, 'once');
+        self::assertEquals($first, $slot->execute($ctx, self::DOC_DELIVERY, 'ru', $edit, 1, $actor, 'once'));
+        try {
+            $slot->execute($ctx, self::DOC_DELIVERY, 'ru', $edit + ['index' => true], 1, $actor, 'once');
+            self::fail('An explicit unchanged value is a different command.');
+        } catch (ContentException $error) {
+            self::assertSame('idempotency_conflict', $error->errorCode);
+        }
+        self::assertSame(2, $slot->readDraftSeo($ctx, self::DOC_DELIVERY, 'ru')['version']);
+
+        $this->createAndSeal($ctx, self::DOC_PROMO, 'promo', NodeKind::Page, 'promo', 'Promo', [
+            'parentId' => null, 'slug' => 'promo', 'seo' => ['index' => true], 'slots' => ['main' => []],
+        ], 'promo');
+        $this->conn()->table('cms_drafts')->where('document_id', self::DOC_PROMO)->delete();
+        $first = $slot->execute($ctx, self::DOC_PROMO, 'ru', $edit, 0, $actor, 'resume');
+        self::assertSame(true, $first['seo']['index']);
+        self::assertEquals($first, $slot->execute($ctx, self::DOC_PROMO, 'ru', $edit, 0, $actor, 'resume'));
+        self::assertSame(1, $slot->readDraftSeo($ctx, self::DOC_PROMO, 'ru')['version']);
+    }
+
+    public function test_seo_cannot_edit_the_discard_marker(): void
+    {
+        [$editor, , $ctx, $contexts] = $this->mountPageEditor();
+        $app = $this->app ?? throw new \LogicException('App not initialized.');
+        $slot = new SavePageSeoOperation($contexts, $this->conn(), $app->make(ContentSaveDraft::class));
+        $editor->discardDraft();
+        $draft = $this->conn()->table('cms_drafts')->where('document_id', self::DOC_DELIVERY);
+        $before = $draft->first();
+        self::assertSame(2, $before?->version);
+        try {
+            $slot->execute($ctx, self::DOC_DELIVERY, 'ru', ['title' => 'Ghost'], 2, $this->makePrincipal(), 'ghost');
+            self::fail('The marker is not a writable draft.');
+        } catch (SlotVersionConflictException $error) {
+            self::assertSame(0, $error->actualVersion);
+        }
+        self::assertEquals($before, $draft->first());
+        self::assertSame(0, $slot->readDraftSeo($ctx, self::DOC_DELIVERY, 'ru')['version']);
+    }
+
+    public function test_an_old_merged_seo_hash_fails_closed_and_only_pages_accept_seo(): void
+    {
+        [, , $ctx, $contexts] = $this->mountPageEditor();
+        $app = $this->app ?? throw new \LogicException('App not initialized.');
+        $save = $app->make(ContentSaveDraft::class);
+        $slot = new SavePageSeoOperation($contexts, $this->conn(), $save);
+        $actor = $this->makePrincipal();
+        $edit = ['title' => 'Accepted'];
+        $legacy = new DocumentDraftPatch(self::DOC_DELIVERY, 'ru', 1, 'legacy', ['seo' => $edit + ['index' => true]]);
+        $save->saveDocument($ctx, $legacy, $actor);
+        try {
+            $slot->execute($ctx, self::DOC_DELIVERY, 'ru', $edit, 1, $actor, 'legacy');
+            self::fail('The merged hash cannot prove which keys the client supplied.');
+        } catch (ContentException $error) {
+            self::assertSame('idempotency_conflict', $error->errorCode);
+        }
+        self::assertTrue($save->saveDocument($ctx, $legacy, $actor)->replayed);
+        $slot->execute($ctx, self::DOC_DELIVERY, 'ru', $edit, 2, $actor, 'new');
+        try {
+            $save->saveDocument($ctx, new DocumentDraftPatch(self::DOC_DELIVERY, 'ru', 2, 'new', $legacy->patch), $actor);
+            self::fail('A rolled back writer must not claim the new receipt.');
+        } catch (ContentException $error) {
+            self::assertSame('idempotency_conflict', $error->errorCode);
+        }
+        self::assertSame(3, $slot->readDraftSeo($ctx, self::DOC_DELIVERY, 'ru')['version']);
+
+        (new DocumentManager($this->conn()))->create($ctx, 'menu', NodeKind::Menu, 'ru', 'menu', 'Menu', documentId: self::DOC_PROMO);
+        $save->saveDocument($ctx, new DocumentDraftPatch(self::DOC_PROMO, 'ru', 0, 'menu', ['items' => []]), $actor);
+        try {
+            $slot->execute($ctx, self::DOC_PROMO, 'ru', $edit, 1, $actor, 'wrong-kind');
+            self::fail('A menu has no PageBody.');
+        } catch (ContentException $error) {
+            self::assertSame(404, $error->httpStatus);
+        }
+    }
+
     public function test_external_seo_errors_still_return_the_page_metadata_path(): void
     {
         [, $rows, $ctx, $contexts] = $this->mountPageEditor();
@@ -786,7 +868,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
             $ctx->locale, $ctx->channel, $ctx->restoreEpoch, $ctx->appId,
         );
         foreach ([
-            $tenant, $this->makeContext(siteId: self::DOC_PROMO), $this->makeContext(epoch: str_repeat('b', 64)), $ctx,
+            $tenant, $this->makeContext(installationId: self::DOC_PROMO), $this->makeContext(siteId: self::DOC_PROMO), $this->makeContext(epoch: str_repeat('b', 64)), $ctx,
         ] as $other) {
             $contexts->bind($other);
             $contexts->setPrincipal($other === $ctx ? $this->makePrincipal('other') : $this->makePrincipal());

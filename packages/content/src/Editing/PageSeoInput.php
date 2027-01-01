@@ -13,6 +13,7 @@ enum PageSeoInput
     case Metadata;
     case Slot;
 
+    /** @phpstan-assert string|bool|null $value */
     public function assertValid(string|int $field, mixed $value): void
     {
         $slot = $this === self::Slot;

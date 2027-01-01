@@ -22,6 +22,7 @@ use Flex\Content\Editing\DocumentDraftReceipt;
 use Flex\Content\Editing\DraftPatch;
 use Flex\Content\Editing\DraftReceipt;
 use Flex\Content\Editing\PageDraftMapper;
+use Flex\Content\Editing\PageSeoPatch;
 use Flex\Content\Editing\SharedSections;
 use Flex\Content\Exceptions\ContentException;
 use Flex\Content\Internal\ContentAuthorizer;
@@ -61,7 +62,7 @@ final readonly class SaveDraft
      */
     public function saveDocument(
         ExecutionContext $ctx,
-        DocumentDraftPatch $patch,
+        DocumentDraftPatch|PageSeoPatch $patch,
         Principal $principal,
     ): DocumentDraftReceipt {
         return (new RawDraftPersistence($this->rows->db(), $this->accessChecker))
