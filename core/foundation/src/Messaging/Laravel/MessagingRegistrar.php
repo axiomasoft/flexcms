@@ -5,22 +5,29 @@ declare(strict_types=1);
 namespace Flex\Foundation\Messaging\Laravel;
 
 use Flex\Foundation\Config\Data\CoreOptions;
+use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Foundation\Context\Contracts\CurrentWorkScope;
 use Flex\Foundation\Context\Contracts\StoredWorkIssuer;
+use Flex\Foundation\Context\ExecutionContextRunner;
 use Flex\Foundation\Data\Contracts\DataScopeCodec;
 use Flex\Foundation\Messaging\Contracts\BrokerReceiver;
 use Flex\Foundation\Messaging\Contracts\CloudEventCodec;
+use Flex\Foundation\Messaging\Contracts\DurableMessagePublisher;
 use Flex\Foundation\Messaging\Contracts\Inbox;
 use Flex\Foundation\Messaging\Contracts\MessageContractRegistry;
 use Flex\Foundation\Messaging\Contracts\Outbox;
+use Flex\Foundation\Messaging\Contracts\OutboxHealthReader;
 use Flex\Foundation\Messaging\Contracts\OutboxRelay;
 use Flex\Foundation\Messaging\Contracts\PubSub;
 use Flex\Foundation\Messaging\Contracts\TraceContextBridge;
 use Flex\Foundation\Messaging\Contracts\WorkerRuntime;
+use Flex\Foundation\Messaging\Data\EventConsumerDescriptor;
 use Flex\Foundation\Messaging\Enums\PubSubDriver;
+use Flex\Foundation\Messaging\EventConsumerRegistry;
 use Flex\Foundation\Messaging\Internal\ArrayMessageContractRegistry;
 use Flex\Foundation\Messaging\Internal\DatabasePollPubSub;
 use Flex\Foundation\Messaging\Internal\DefaultWorkerRuntime;
+use Flex\Foundation\Messaging\Internal\DistributedBrokerPublisherConsumer;
 use Flex\Foundation\Messaging\Internal\DurableBrokerReceiver;
 use Flex\Foundation\Messaging\Internal\JsonCloudEventCodec;
 use Flex\Foundation\Messaging\Internal\NullPubSub;
@@ -29,13 +36,19 @@ use Flex\Foundation\Messaging\Internal\RedisPubSub;
 use Flex\Foundation\Messaging\Internal\SqlDeliveryHealth;
 use Flex\Foundation\Messaging\Internal\SqlInbox;
 use Flex\Foundation\Messaging\Internal\SqlOutbox;
+use Flex\Foundation\Messaging\Internal\SqlOutboxHealthReader;
 use Flex\Foundation\Messaging\Internal\SqlOutboxRelay;
+use Flex\Foundation\Messaging\OutboxEventProcessor;
+use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
+use Flex\Foundation\Modules\Discovery\ModuleDiscoverer;
+use Flex\Outbox\Classic\ClassicOutboxDispatcher;
 use Flex\Outbox\Classic\ClassicOutboxDriver;
 use Flex\Outbox\Classic\ClassicOutboxSchema;
 use Flex\Outbox\Contracts\EventPublisherInterface;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Override;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
@@ -51,8 +64,61 @@ final class MessagingRegistrar implements PackageRegistrar
     public function register(Application $app): void
     {
         $app->singletonIf(
+            ClassicOutboxDriver::class,
+            static function (Application $app): ClassicOutboxDriver {
+                $maxAttempts = $app->bound(CoreOptions::class)
+                    ? max(1, $app->make(CoreOptions::class)->messagingMaxAttempts)
+                    : ClassicOutboxDriver::MAX_ATTEMPTS;
+
+                return new ClassicOutboxDriver(maxAttempts: $maxAttempts);
+            },
+        );
+        $app->singletonIf(
             EventPublisherInterface::class,
-            static fn (): EventPublisherInterface => new ClassicOutboxDriver,
+            static fn (Application $app): EventPublisherInterface => $app->make(ClassicOutboxDriver::class),
+        );
+        $app->singletonIf(
+            ClassicOutboxDispatcher::class,
+            static fn (Application $app): ClassicOutboxDispatcher => new ClassicOutboxDispatcher(
+                driver: $app->make(ClassicOutboxDriver::class),
+            ),
+        );
+        $app->singletonIf(
+            EventConsumerRegistry::class,
+            static fn (Application $app): EventConsumerRegistry => new EventConsumerRegistry(
+                compiledStore: $app->make(CompiledRegistryStore::class),
+                discoverer: $app->make(ModuleDiscoverer::class),
+            ),
+        );
+        $app->afterResolving(EventConsumerRegistry::class, static function (EventConsumerRegistry $registry, Application $app): void {
+            if ($app->bound(DurableMessagePublisher::class)) {
+                $registry->register(new EventConsumerDescriptor(
+                    module: 'flexcms/foundation',
+                    consumer: DistributedBrokerPublisherConsumer::CONSUMER_NAME,
+                    event: '*',
+                    version: 0,
+                    handler: DistributedBrokerPublisherConsumer::class,
+                ));
+            }
+        });
+        $app->singletonIf(
+            OutboxEventProcessor::class,
+            static fn (Application $app): OutboxEventProcessor => new OutboxEventProcessor(
+                dispatcher: $app->make(ClassicOutboxDispatcher::class),
+                consumers: $app->make(EventConsumerRegistry::class),
+                contextRunner: $app->make(ExecutionContextRunner::class),
+                installation: $app->make(ConfiguredInstallation::class),
+                scopeCodec: $app->make(DataScopeCodec::class),
+                container: $app,
+            ),
+        );
+        $app->singletonIf(
+            OutboxHealthReader::class,
+            static fn (Application $app): OutboxHealthReader => new SqlOutboxHealthReader(
+                connections: $app->bound(ConnectionResolverInterface::class)
+                    ? $app->make(ConnectionResolverInterface::class)
+                    : ($app->bound('db') ? $app->make('db') : null),
+            ),
         );
         $app->singleton(
             MessageContractRegistry::class,

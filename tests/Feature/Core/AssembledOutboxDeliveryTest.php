@@ -1,0 +1,541 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Core;
+
+use AzGuard\AzGuard;
+use AzGuard\Kernel\Identity\AssignmentScopeRef;
+use DateTimeImmutable;
+use DateTimeZone;
+use Flex\Access\GuestPrincipal;
+use Flex\Content\CreatePage;
+use Flex\Content\Editing\DraftPatch;
+use Flex\Content\SaveDraft;
+use Flex\Content\SealRequest;
+use Flex\Content\SealRevision;
+use Flex\Forms\FormsRepository;
+use Flex\Forms\Operations\SubmitFormOperation;
+use Flex\Foundation\Config\Data\CoreOptions;
+use Flex\Foundation\Context\ConfiguredInstallation;
+use Flex\Foundation\Context\Contracts\PhysicalBindingVerifier;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Context\Data\PhysicalBinding;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\Laravel\DatabaseScopeControl;
+use Flex\Foundation\Messaging\Contracts\OutboxEventConsumer;
+use Flex\Foundation\Messaging\Data\EventConsumerDescriptor;
+use Flex\Foundation\Messaging\EventConsumerRegistry;
+use Flex\Identity\Models\StaffUser;
+use Flex\Kernel\Events\EventEnvelope;
+use Flex\Kernel\Json\JcsCanonicalizer;
+use Flex\Kernel\Json\JcsDigest;
+use Flex\Notifications\Inbox\Contracts\NotificationPolicy;
+use Flex\Notifications\Inbox\Data\NotificationAction;
+use Flex\Notifications\Inbox\Data\NotificationContext;
+use Flex\Notifications\Inbox\Data\NotificationSubject;
+use Flex\Operations\Invocation\Data\OperationContext;
+use Flex\Outbox\Classic\ClassicOutboxEvent;
+use Flex\Outbox\Contracts\EventPublisherInterface;
+use Flex\Publication\Contracts\PageCache;
+use Flex\Publication\Contracts\ReleaseRepository;
+use Flex\Publication\Data\ChangeSet;
+use Flex\Publication\Data\PublishInput;
+use Flex\Publication\Data\ReleaseRef;
+use Flex\Publication\Events\IndexPublishedPagesConsumer;
+use Flex\Publication\Events\WarmPublishedPageConsumer;
+use Flex\Publication\Internal\InMemoryPageCache;
+use Flex\Publication\PrepareRelease;
+use Flex\Publication\PublishRelease;
+use Flex\Publication\Search\PublishedPageSearchService;
+use Flex\Render\Data\BlockRegistry;
+use Flex\Render\Release\BlockReleases;
+use Flex\Render\RenderServiceProvider;
+use Flex\Setup\SetupPhysicalBindingVerifier;
+use Illuminate\Console\Command;
+use Illuminate\Console\Scheduling\Event as ScheduledEvent;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Filesystem\Filesystem;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use RuntimeException;
+use Tests\Support\AssembledAppTestCase;
+use Tests\Support\TestEnvironment;
+
+/**
+ * End-to-end assembled-app tests for T-04 (multi-consumer outbox delivery,
+ * publication warming & search indexing, flex:events:work, flex:doctor reporting)
+ * and R-24 (transactional form submission outbox delivery) over real PostgreSQL 17.
+ */
+final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
+{
+    private const string EPOCH = '0000000000000000000000000000000000000000000000000000000000000000';
+
+    private string $directory = '';
+
+    private string $controlSchema = '';
+
+    private string $deploymentId = '';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $root = dirname(__DIR__, 3);
+        $this->controlSchema = 'assembled_outbox_ctrl_'.bin2hex(random_bytes(4));
+        $this->deploymentId = (string) Str::uuid7();
+        $this->directory = sys_get_temp_dir().'/flex-outbox-assembled-'.bin2hex(random_bytes(6));
+        mkdir($this->directory, 0700, true);
+
+        DB::table('site_sites')->where('site_id', $this->siteId)->update([
+            'account_id' => $this->installationId,
+        ]);
+
+        $ctrlDbConfig = TestEnvironment::pgConnectionConfig('control');
+        $this->app['config']->set('database.connections.control', ['search_path' => $this->controlSchema] + $ctrlDbConfig);
+
+        /** @var object{cluster: string, db: string} $appIdentity */
+        $appIdentity = DB::connection('pgsql')->selectOne('SELECT system_identifier::text AS cluster, current_database() AS db FROM pg_control_system()');
+        /** @var object{cluster: string, db: string} $ctrlIdentity */
+        $ctrlIdentity = DB::connection('control')->selectOne('SELECT system_identifier::text AS cluster, current_database() AS db FROM pg_control_system()');
+
+        $topologyFile = $this->directory.'/topology.json';
+        file_put_contents($topologyFile, json_encode([
+            'deployment' => $this->deploymentId,
+            'installation' => $this->installationId,
+            'appDatabase' => $appIdentity->db,
+            'appCluster' => $appIdentity->cluster,
+            'appRecovery' => 'app-recovery-1',
+            'controlDatabase' => $ctrlIdentity->db,
+            'controlCluster' => $ctrlIdentity->cluster,
+            'controlRecovery' => 'control-recovery-1',
+        ], JSON_THROW_ON_ERROR));
+        chmod($topologyFile, 0600);
+
+        $this->app['config']->set('corex.scope.deployment_id', $this->deploymentId);
+        $this->app['config']->set('corex.scope.control_connection', 'control');
+        $this->app['config']->set('corex-operations.schema.tenant.database', $appIdentity->db);
+        $this->app['config']->set('corex-operations.schema.budget.database', $ctrlIdentity->db);
+        $this->app['config']->set('flexcms.installation_id', $this->installationId);
+        $this->app['config']->set('flexcms.restore_epoch', self::EPOCH);
+        $this->app['config']->set('flexcms.topology_path', $topologyFile);
+        $this->app['config']->set('flexcms.profile', 'cms');
+        $this->app->instance(ConfiguredInstallation::class, new ConfiguredInstallation($this->installationId, restoreEpoch: self::EPOCH));
+        $this->app->scoped(PhysicalBindingVerifier::class, SetupPhysicalBindingVerifier::class);
+
+        DB::connection('control')->statement('DROP SCHEMA IF EXISTS '.$this->controlSchema.' CASCADE');
+        DB::connection('control')->statement('CREATE SCHEMA '.$this->controlSchema);
+        self::assertSame(0, Artisan::call('migrate', [
+            '--database' => 'control',
+            '--path' => $root.'/core/system/database/migrations/control/2026_12_15_000010_install_scp_control.php',
+            '--realpath' => true,
+            '--force' => true,
+        ]), Artisan::output());
+
+        foreach ([
+            $root.'/core/foundation/database/migrations/tenant/2026_10_01_010050_create_sys_audit_log.php',
+            $root.'/core/foundation/database/migrations/tenant/2026_10_01_010120_create_sys_outbox_events.php',
+            $root.'/core/notifications/database/migrations/tenant',
+            $root.'/packages/content/database/migrations/tenant',
+            $root.'/packages/publication/database/migrations/tenant',
+            $root.'/packages/forms/database/migrations',
+        ] as $migrationPath) {
+            self::assertSame(0, Artisan::call('migrate', ['--path' => $migrationPath, '--realpath' => true, '--force' => true]), Artisan::output());
+        }
+
+        $this->app->make(DatabaseScopeControl::class)->register(
+            $this->installationId,
+            new PhysicalBinding(
+                deploymentId: $this->deploymentId,
+                bindingId: (string) Str::uuid7(),
+                bindingGeneration: 1,
+                accountIncarnation: (string) Str::uuid7(),
+                restoreEpoch: self::EPOCH,
+                mode: 'open',
+                controlRevision: 1,
+            ),
+        );
+
+        $this->app['config']->set('flex-render.themes_path', $root.'/themes');
+        $this->app['config']->set('flex-render.themes', ['agency', 'showcase']);
+        $this->app['config']->set('flex-render.themeply.path', $root.'/extra/vendors/themeply/packages/css');
+        $this->app['config']->set('flex-render.themeply.sha256', 'df5408f98f9458ff32f3aa7744876b642c17b33909ac2272d6ed7d38401af3de');
+        $this->app['config']->set('flex-render.themeply.commit', 'cd643b9987e0d7e1d6b18907e7c7459954d9b4b6');
+        $this->app['config']->set('flex-render.themeply.lock', 'bfd0f6a0db77cbfaeb644577e2ef2f71b5349f93c3d43e5b12cbbb82c0cda73a');
+        $this->app->instance(BlockReleases::class, new BlockReleases($this->directory.'/releases', $this->directory.'/views', $this->directory.'/assets', basePath: $root));
+        self::assertSame(0, Artisan::call('flex:blocks:compile', ['release' => 'r1']), Artisan::output());
+        (new RenderServiceProvider($this->app))->register();
+        $this->app->make(BlockRegistry::class);
+
+        DB::table('site_bindings')->insert([
+            'installation_id' => $this->installationId,
+            'binding_id' => (string) Str::uuid7(),
+            'site_id' => $this->siteId,
+            'host' => 'main.example.test',
+            'path_prefix' => '/',
+            'locale' => 'ru',
+            'is_canonical' => true,
+            'is_active' => true,
+            'created_at' => now(),
+        ]);
+
+        $this->app->singleton(NotificationPolicy::class, static fn (): NotificationPolicy => new class implements NotificationPolicy
+        {
+            public function allows(NotificationContext $context, NotificationAction $action, NotificationSubject $subject): bool
+            {
+                return true;
+            }
+        });
+
+        $this->enterSite($this->siteId);
+    }
+
+    protected function tearDown(): void
+    {
+        if ($this->controlSchema !== '') {
+            DB::connection('control')->statement('DROP SCHEMA IF EXISTS '.$this->controlSchema.' CASCADE');
+        }
+        if ($this->directory !== '') {
+            (new Filesystem)->deleteDirectory($this->directory);
+        }
+        parent::tearDown();
+    }
+
+    public function test_publishing_page_warms_cache_and_indexes_search_via_events_worker(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->grantPublisherStaff();
+        $nodeId = $this->createPageWithHeading($scope, $staff, 'welcome', 'Добро пожаловать в FlexCMS', 't04-p1');
+
+        $cand = $this->app->make(PrepareRelease::class)->handle(
+            $scope,
+            $staff,
+            new ChangeSet(null, [$nodeId => ['ru' => 1]], theme: 'agency', release: 'r1', canonicalDomain: 'main.example.test'),
+            't04-session-1',
+        );
+        $receipt = $this->app->make(PublishRelease::class)->handle($scope, $staff, PublishInput::fromCandidate($cand, 't04-pub-1'));
+        self::assertSame(1, $receipt->releaseNo);
+
+        self::assertSame(
+            'pending',
+            DB::table('sys_outbox_events')->where('event_id', $receipt->eventId)->value('status'),
+        );
+
+        // Scheduler registers flex:events:work --once every minute.
+        $scheduled = $this->app->make(Schedule::class)->events();
+        $matches = array_filter(
+            $scheduled,
+            static fn (ScheduledEvent $event): bool => str_contains((string) $event->command, 'flex:events:work --once') && $event->expression === '* * * * *',
+        );
+        self::assertNotEmpty($matches, 'Expected flex:events:work --once to be scheduled every minute.');
+
+        $exit = Artisan::call('flex:events:work', ['--once' => true, '--json' => true]);
+        $out = trim(Artisan::output());
+        self::assertSame(Command::SUCCESS, $exit, $out);
+        /** @var array{ok: bool, claimed: int, sent: int, failed: int} $summary */
+        $summary = json_decode($out, true, flags: JSON_THROW_ON_ERROR);
+        self::assertTrue($summary['ok']);
+        self::assertSame(1, $summary['sent']);
+        self::assertSame(0, $summary['failed']);
+
+        self::assertSame(
+            'sent',
+            DB::table('sys_outbox_events')->where('event_id', $receipt->eventId)->value('status'),
+        );
+
+        $receipts = DB::table('sys_outbox_receipts')
+            ->where('event_id', $receipt->eventId)
+            ->orderBy('consumer')
+            ->pluck('consumer')
+            ->all();
+        self::assertSame([
+            IndexPublishedPagesConsumer::CONSUMER_NAME,
+            WarmPublishedPageConsumer::CONSUMER_NAME,
+        ], $receipts);
+
+        $manifest = $this->app->make(ReleaseRepository::class)->load(
+            $scope,
+            new ReleaseRef($scope->installationId, $scope->scope->scopeId, 1),
+        );
+        self::assertNotNull($manifest);
+        $releaseDigest = is_string($manifest->assets['releaseDigest'] ?? null)
+            ? $manifest->assets['releaseDigest']
+            : hash('sha256', $manifest->release);
+        $themeDigest = is_string($manifest->assets['themeDigest'] ?? null)
+            ? $manifest->assets['themeDigest']
+            : hash('sha256', $manifest->theme);
+
+        $warmKey = InMemoryPageCache::buildKey($scope, 'ru', 1, $releaseDigest, $themeDigest, $nodeId, 'html', 1);
+        $cache = $this->app->make(PageCache::class);
+        self::assertIsArray($cache->get($warmKey));
+
+        $searchKey = PublishedPageSearchService::indexCacheKey($scope, 1, 'ru');
+        self::assertIsArray($cache->get($searchKey));
+
+        $hits = $this->app->make(PublishedPageSearchService::class)->search($scope, 'FlexCMS', 'ru');
+        self::assertCount(1, $hits);
+        self::assertSame($nodeId, $hits[0]['nodeId']);
+    }
+
+    public function test_multi_consumer_fanout_retries_only_failed_consumer_inside_event_context(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+
+        $healthyConsumer = new class($this->app->make(TenantContextResolver::class)) implements OutboxEventConsumer
+        {
+            public int $runs = 0;
+
+            /** @var list<string> */
+            public array $seenSites = [];
+
+            public function __construct(
+                private readonly TenantContextResolver $resolver,
+            ) {}
+
+            public function consume(ExecutionContext $context, ClassicOutboxEvent $event): void
+            {
+                $this->runs++;
+                $this->seenSites[] = $context->scope->scopeId.':'.$this->resolver->current()->account->id;
+            }
+        };
+
+        $flakyConsumer = new class($this->app->make(TenantContextResolver::class)) implements OutboxEventConsumer
+        {
+            public int $runs = 0;
+
+            public bool $shouldFail = true;
+
+            /** @var list<string> */
+            public array $seenSites = [];
+
+            public function __construct(
+                private readonly TenantContextResolver $resolver,
+            ) {}
+
+            public function consume(ExecutionContext $context, ClassicOutboxEvent $event): void
+            {
+                $this->runs++;
+                $this->seenSites[] = $context->scope->scopeId.':'.$this->resolver->current()->account->id;
+                if ($this->shouldFail) {
+                    throw new RuntimeException('transient_consumer_failure');
+                }
+            }
+        };
+
+        $this->app->instance($healthyConsumer::class, $healthyConsumer);
+        $this->app->instance($flakyConsumer::class, $flakyConsumer);
+
+        $registry = $this->app->make(EventConsumerRegistry::class);
+        $registry->register(new EventConsumerDescriptor('test/mod', 'test:healthy', 'test.fanout', 1, $healthyConsumer::class));
+        $registry->register(new EventConsumerDescriptor('test/mod', 'test:flaky', 'test.fanout', 1, $flakyConsumer::class));
+
+        $eventId = $this->publishTestEvent($scope, 'test.fanout', 1);
+
+        // Pass 1: healthy succeeds and gets receipt; flaky fails -> event remains pending.
+        self::assertSame(Command::SUCCESS, Artisan::call('flex:events:work', ['--once' => true, '--json' => true]));
+        self::assertSame(1, $healthyConsumer->runs);
+        self::assertSame(1, $flakyConsumer->runs);
+        self::assertSame('pending', DB::table('sys_outbox_events')->where('event_id', $eventId)->value('status'));
+        self::assertSame(
+            ['test:healthy'],
+            DB::table('sys_outbox_receipts')->where('event_id', $eventId)->pluck('consumer')->all(),
+        );
+        self::assertSame([$this->siteId.':'.$this->installationId], $healthyConsumer->seenSites);
+        self::assertSame([$this->siteId.':'.$this->installationId], $flakyConsumer->seenSites);
+
+        // Pass 2: make event immediately due again; healthy is skipped via receipt, flaky retries and succeeds.
+        $flakyConsumer->shouldFail = false;
+        DB::table('sys_outbox_events')
+            ->where('event_id', $eventId)
+            ->update(['available_at' => DB::raw('pg_catalog.clock_timestamp()')]);
+
+        self::assertSame(Command::SUCCESS, Artisan::call('flex:events:work', ['--once' => true, '--json' => true]));
+        self::assertSame(1, $healthyConsumer->runs);
+        self::assertSame(2, $flakyConsumer->runs);
+        self::assertSame('sent', DB::table('sys_outbox_events')->where('event_id', $eventId)->value('status'));
+        self::assertSame(
+            ['test:flaky', 'test:healthy'],
+            DB::table('sys_outbox_receipts')->where('event_id', $eventId)->orderBy('consumer')->pluck('consumer')->all(),
+        );
+    }
+
+    public function test_unsubscribed_event_is_acked_and_exhausted_event_fails_doctor(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $unsubId = $this->publishTestEvent($scope, 'test.unsubscribed', 1);
+
+        self::assertSame(Command::SUCCESS, Artisan::call('flex:events:work', ['--once' => true]));
+        self::assertSame('sent', DB::table('sys_outbox_events')->where('event_id', $unsubId)->value('status'));
+
+        $failingConsumer = new class implements OutboxEventConsumer
+        {
+            public function consume(ExecutionContext $context, ClassicOutboxEvent $event): void
+            {
+                throw new RuntimeException('permanent_failure');
+            }
+        };
+        $this->app->instance($failingConsumer::class, $failingConsumer);
+        $this->app->make(EventConsumerRegistry::class)->register(
+            new EventConsumerDescriptor('test/mod', 'test:always_fail', 'test.exhaust', 1, $failingConsumer::class),
+        );
+
+        $maxAttempts = $this->app->make(CoreOptions::class)->messagingMaxAttempts;
+        $exhaustId = $this->publishTestEvent($scope, 'test.exhaust', 1);
+        DB::table('sys_outbox_events')
+            ->where('event_id', $exhaustId)
+            ->update(['attempts' => $maxAttempts - 1]);
+
+        self::assertSame(Command::SUCCESS, Artisan::call('flex:events:work', ['--once' => true]));
+        self::assertSame('failed', DB::table('sys_outbox_events')->where('event_id', $exhaustId)->value('status'));
+
+        $doctorExit = Artisan::call('flex:doctor', ['--json' => true]);
+        self::assertSame(Command::FAILURE, $doctorExit);
+        /** @var array{ok: bool, errors: list<string>, failedOutboxEvents: int} $report */
+        $report = json_decode(trim(Artisan::output()), true, flags: JSON_THROW_ON_ERROR);
+        self::assertFalse($report['ok']);
+        self::assertSame(1, $report['failedOutboxEvents']);
+        self::assertNotEmpty(array_filter($report['errors'], static fn (string $err): bool => str_starts_with($err, 'outbox_failed_events:')));
+    }
+
+    public function test_form_submission_delivers_notification_via_outbox_once_across_replay(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->createStaff();
+        $forms = $this->app->make(FormsRepository::class);
+
+        $forms->createForm(
+            scope: $scope,
+            handle: 'contact',
+            title: 'Contact',
+            schemaJson: [
+                'fields' => [
+                    'email' => ['type' => 'email', 'required' => true, 'maxLength' => 254],
+                    'message' => ['type' => 'string', 'required' => true, 'maxLength' => 2000],
+                ],
+            ],
+            notifyConfig: [
+                'recipients' => [['kind' => 'user', 'id' => $staff->id]],
+                'channels' => ['in_app'],
+            ],
+        );
+
+        $submit = $this->app->make(SubmitFormOperation::class);
+        $opCtx = OperationContext::full(GuestPrincipal::instance(), $scope->scope, 'ru', 'web');
+        $senderHash = hash('sha256', 'assembled-visitor');
+        $payload = ['email' => 'guest@example.test', 'message' => 'Hello via outbox'];
+
+        // Submission commits row + outbox event atomically; no notification exists yet.
+        $res = $submit->handle($scope, $opCtx, 'contact', $payload, 't04-form-1', $senderHash);
+        self::assertFalse($res->replayed);
+        self::assertSame($res->submissionId, $res->outboxEventId);
+        self::assertSame(1, DB::table('frm_submissions')->count());
+        self::assertSame(1, DB::table('sys_outbox_events')->where('event_type', SubmitFormOperation::EVENT_SUBMISSION_RECEIVED)->count());
+        self::assertSame(0, DB::table('ntf_notifications')->count());
+
+        // Replay does not insert a second outbox row.
+        $replay = $submit->handle($scope, $opCtx, 'contact', $payload, 't04-form-1', $senderHash);
+        self::assertTrue($replay->replayed);
+        self::assertSame(1, DB::table('sys_outbox_events')->where('event_type', SubmitFormOperation::EVENT_SUBMISSION_RECEIVED)->count());
+
+        // Worker delivers notification exactly once.
+        self::assertSame(Command::SUCCESS, Artisan::call('flex:events:work', ['--once' => true, '--json' => true]));
+        $row = DB::table('sys_outbox_events')->where('event_id', $res->submissionId)->first();
+        self::assertSame(1, DB::table('ntf_notifications')->count(), 'Outbox row: '.json_encode($row));
+        self::assertSame('sent', $row->status ?? null);
+
+        // Re-running worker does not duplicate notification.
+        self::assertSame(Command::SUCCESS, Artisan::call('flex:events:work', ['--once' => true]));
+        self::assertSame(1, DB::table('ntf_notifications')->count());
+    }
+
+    private function publishTestEvent(ExecutionContext $scope, string $eventType, int $version): string
+    {
+        $eventId = (string) Str::uuid7();
+        $payload = [
+            '_context' => $scope->toScalarProjection(),
+            '_eventVersion' => $version,
+            'installationId' => $scope->installationId,
+            'siteId' => $scope->scope->scopeId,
+            'restoreEpoch' => $scope->restoreEpoch,
+        ];
+        $canonical = (new JcsCanonicalizer)->canonicalize(json_encode(
+            $payload,
+            JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION,
+        ));
+        $envelope = new EventEnvelope(
+            eventId: $eventId,
+            eventType: $eventType,
+            schemaVersion: $version,
+            occurredAt: new DateTimeImmutable('now', new DateTimeZone('UTC')),
+            producerCell: 'test',
+            routingScope: 'intra_account',
+            accountId: $scope->tenantId,
+            scopeId: $scope->scope->scopeId,
+            originScopeType: 'site',
+            originScopeId: $scope->scope->scopeId,
+            actorType: 'system',
+            actorId: null,
+            activeRoleId: null,
+            orderingKey: 'test:'.$eventId,
+            orderingSeq: 1,
+            revision: 0,
+            payloadSha256: JcsDigest::ofCanonical($canonical)->value,
+            traceparent: null,
+            causationId: null,
+            correlationId: $eventId,
+            payload: $payload,
+        );
+
+        DB::transaction(function () use ($envelope): void {
+            $this->app->make(EventPublisherInterface::class)->publish(DB::connection(), $envelope);
+        });
+
+        return $eventId;
+    }
+
+    private function grantPublisherStaff(): StaffUser
+    {
+        $staff = $this->createStaff();
+        $azg = $this->app->make(AzGuard::class)->panel('admin')->for($staff);
+        $siteScope = AssignmentScopeRef::of('site', $this->siteId);
+        $azg->grantPermission('cms.document.write', on: $siteScope);
+        $azg->grantPermission('cms.document.publish', on: $siteScope);
+        $azg->grantPermission('cms.publication.publish', on: $siteScope);
+        $this->actingAs($staff, StaffUser::AUTH_GUARD);
+
+        return $staff;
+    }
+
+    private function createPageWithHeading(
+        ExecutionContext $scope,
+        StaffUser $staff,
+        string $slug,
+        string $heading,
+        string $opKey,
+    ): string {
+        $nodeId = $this->app->make(CreatePage::class)->handle($scope, $staff, static fn (): array => [
+            'operationKey' => $opKey.'-create',
+            'slug' => $slug,
+            'title' => $heading,
+            'index' => true,
+        ]);
+        $draft = $this->app->make(SaveDraft::class)->handle($scope, $staff, new DraftPatch(
+            $nodeId,
+            'ru',
+            1,
+            'r1',
+            $opKey.'-draft',
+            [[
+                'op' => 'add',
+                'slot' => 'main',
+                'instance' => 'welcome',
+                'type' => 'core.text-media',
+                'variant' => 'default',
+                'overrides' => ['heading' => $heading, 'text' => 'Текст страницы.'],
+            ]],
+        ));
+        $this->app->make(SealRevision::class)->handle($scope, $staff, new SealRequest($nodeId, 'ru', $draft->version));
+
+        return $nodeId;
+    }
+}

@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Access\GuestPrincipal;
+use Flex\Forms\Events\DeliverFormSubmissionConsumer;
 use Flex\Forms\Exceptions\FormException;
 use Flex\Forms\FormsRepository;
 use Flex\Forms\Inbox;
@@ -32,6 +33,10 @@ use Flex\Notifications\Inbox\Data\NotificationInput;
 use Flex\Notifications\Inbox\Data\NotificationRef;
 use Flex\Notifications\Inbox\Data\UnreadCount;
 use Flex\Operations\Invocation\Data\OperationContext;
+use Flex\Outbox\Classic\ClassicOutboxDispatcher;
+use Flex\Outbox\Classic\ClassicOutboxDriver;
+use Flex\Outbox\Classic\ClassicOutboxEvent;
+use Flex\Outbox\Classic\ClassicOutboxSchema;
 use Flex\Webhooks\Contracts\WebhookHttpTransport;
 use Flex\Webhooks\Contracts\WebhookSigner;
 use Flex\Webhooks\Data\ValidatedWebhookRequest;
@@ -90,6 +95,7 @@ final class FormIdempotencyAndRetentionTest extends TestCase
         if (method_exists($migration, 'up')) {
             $migration->up();
         }
+        (new ClassicOutboxSchema)->install($this->connection, $this->schemaName);
     }
 
     protected function tearDown(): void
@@ -204,13 +210,19 @@ final class FormIdempotencyAndRetentionTest extends TestCase
             webhookEvent: 'forms.submission.received',
         );
 
+        $outboxDriver = new ClassicOutboxDriver(schema: $this->schemaName);
         $op = new SubmitFormOperation(
+            forms: $repo,
+            rateLimitGuard: static fn (): bool => true,
+            eventPublisher: $outboxDriver,
+        );
+        $consumer = new DeliverFormSubmissionConsumer(
             forms: $repo,
             notifications: $notifications,
             webhookSigner: $signer,
             webhookTransport: $transport,
-            rateLimitGuard: static fn (): bool => true,
         );
+        $dispatcher = new ClassicOutboxDispatcher($outboxDriver);
 
         // 1. Missing Idempotency-Key rejected (400).
         try {
@@ -253,12 +265,23 @@ final class FormIdempotencyAndRetentionTest extends TestCase
         $now = new DateTimeImmutable('2026-12-30T10:00:00+00:00');
         $payload = ['email' => 'visitor@example.test', 'message' => 'Hello FlexCMS'];
 
-        // 4. First valid submission writes 1 row, 1 notification, 1 signed HMAC webhook.
+        // 4. First valid submission writes 1 row + 1 outbox event in the same transaction; nothing sent synchronously.
         $first = $op->handle($ctx, $opCtx, 'contact', $payload, 'idem-001', $senderHash, $now);
         self::assertFalse($first->replayed);
         self::assertSame(201, $first->httpStatus);
-        self::assertTrue($first->notificationDispatched);
-        self::assertTrue($first->webhookDispatched);
+        self::assertSame($first->submissionId, $first->outboxEventId);
+        self::assertSame(1, $conn->table('sys_outbox_events')->count());
+        self::assertCount(0, $notifications->sent);
+        self::assertCount(0, $transport->requests);
+
+        // 4b. Outbox delivery dispatches 1 notification and 1 valid HMAC-signed webhook.
+        $dispatched = $dispatcher->dispatchBatch(
+            db: $conn,
+            consumer: DeliverFormSubmissionConsumer::CONSUMER_NAME,
+            workerId: 'forms-test-worker',
+            handler: static fn (ClassicOutboxEvent $event) => $consumer->consume($ctx, $event),
+        );
+        self::assertSame(1, $dispatched->sentCount);
         self::assertCount(1, $notifications->sent);
         self::assertCount(1, $transport->requests);
 
@@ -273,15 +296,51 @@ final class FormIdempotencyAndRetentionTest extends TestCase
             now: $now->getTimestamp(),
         ));
 
-        // 5. Exact replay returns same ID with Idempotent-Replayed: true and NO extra notification/webhook.
+        // 5. Exact replay returns same ID with Idempotent-Replayed: true and NO extra outbox row / notification / webhook.
         $replay = $op->handle($ctx, $opCtx, 'contact', $payload, 'idem-001', $senderHash, $now);
         self::assertTrue($replay->replayed);
         self::assertSame($first->submissionId, $replay->submissionId);
         self::assertSame(200, $replay->httpStatus);
         self::assertSame('true', $replay->headers['Idempotent-Replayed'] ?? null);
+        self::assertNull($replay->outboxEventId);
         self::assertSame(1, $conn->table('frm_submissions')->count());
+        self::assertSame(1, $conn->table('sys_outbox_events')->count());
+        $dispatcher->dispatchBatch(
+            db: $conn,
+            consumer: DeliverFormSubmissionConsumer::CONSUMER_NAME,
+            workerId: 'forms-test-worker',
+            handler: static fn (ClassicOutboxEvent $event) => $consumer->consume($ctx, $event),
+        );
         self::assertCount(1, $notifications->sent);
         self::assertCount(1, $transport->requests);
+
+        // 5b. Absent NotificationCenter skips notification delivery gracefully.
+        $nullNotifConsumer = new DeliverFormSubmissionConsumer(forms: $repo);
+        $noNotifEvent = new ClassicOutboxEvent(
+            eventId: '01950000-0000-7000-8000-000000009999',
+            seq: 99,
+            installationId: $ctx->tenantId,
+            scopeType: 'site',
+            scopeId: $ctx->scope->scopeId,
+            orderingKey: 'frm.form:contact',
+            eventType: SubmitFormOperation::EVENT_SUBMISSION_RECEIVED,
+            payload: [
+                'installationId' => $ctx->installationId,
+                'siteId' => $ctx->scope->scopeId,
+                'formHandle' => 'contact',
+                'submissionId' => $first->submissionId,
+                'submittedAt' => $now->format(DATE_ATOM),
+            ],
+            status: 'processing',
+            attempts: 1,
+            leaseOwner: 'forms-test-worker',
+            leaseExpiresAtRaw: null,
+            availableAtRaw: $now->format(DATE_ATOM),
+            lastError: null,
+            createdAtRaw: $now->format(DATE_ATOM),
+        );
+        $nullNotifConsumer->consume($ctx, $noNotifEvent);
+        self::assertCount(1, $notifications->sent);
 
         // 6. Payload mismatch with same key -> 422 idempotency_payload_mismatch.
         try {

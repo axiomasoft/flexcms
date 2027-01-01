@@ -2835,9 +2835,9 @@
             "description": "CoreX application foundation \u2014 tenant context, settings, audit and messaging on Packman modules and schema.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/0bd4e6221ba786cc45258e1b3fd5ad6afdb439f10f93e30ba8ba1c0578f65d03.zip",
+                "url": "file:///dist/962cf4d2decbae4f0df36a3ba9ee59cb92d902ab7a15f8fb211cc360e1c7625d.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "6229f7b22febfac4e821ff4720c74550c46ed92b"
+                "shasum": "cc36b912c49af69cc510b1fdcc612700ed45cd79"
             },
             "extra": {
                 "laravel": {
@@ -3098,9 +3098,9 @@
             "description": "Product-neutral dual-mode transactional outbox (classic sys_outbox_events/receipts and partitioned PG with Dirty-Set coordinator, fenced consumer, and 3-phase remote custody intent worker).",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/e48c31a6d47b95e0417b19ccc0da821ba631bca398383edc2560c20d4ba265ac.zip",
+                "url": "file:///dist/07cc808e4c75f57509341ba48d41ededbda2a115cc1386d7993ebdf4a5705762.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "c02f09efe3dcef6ea0f9540e06a0a1f18b2dd847"
+                "shasum": "9186c1ebff5121a3b37858b8093d3d9cf8ce6aef"
             },
             "extra": {
                 "flexcms": {

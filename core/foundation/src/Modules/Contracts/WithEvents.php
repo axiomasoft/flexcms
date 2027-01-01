@@ -11,7 +11,11 @@ namespace Flex\Foundation\Modules\Contracts;
 interface WithEvents
 {
     /**
-     * @return array{publishes?: list<string>, listens?: array<string, list<class-string>>}
+     * @return array{
+     *     publishes?: list<string>,
+     *     consumers?: list<array{event: string, version: int, handler: class-string, consumer?: string}>,
+     *     listens?: array<string, list<class-string>>,
+     * }
      */
     public function events(): array;
 }

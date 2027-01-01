@@ -22,7 +22,7 @@ final readonly class ModuleDescriptor
      * @param  list<string>  $operationIds
      * @param  list<string>  $blueprints
      * @param  list<string>  $publicationPolicies
-     * @param  array{publishes?: list<string>, listens?: array<string, list<string>>}  $events
+     * @param  array{publishes?: list<string>, consumers?: list<array{event: string, version: int, handler: class-string, consumer?: string}>, listens?: array<string, list<string>>}  $events
      * @param  array<string, list<string>>  $discoverableClasses
      * @param  array<string, array{kind: string, cardinality?: string, shared?: bool}>  $definedSlots
      * @param  list<array{slot: string, id: string, implementation: string, priority?: int, key?: string|null}>  $slotContributions
@@ -112,7 +112,7 @@ final readonly class ModuleDescriptor
         $blueprints = is_array($data['blueprints'] ?? null) ? array_values(array_filter($data['blueprints'], 'is_string')) : [];
         /** @var list<string> $publicationPolicies */
         $publicationPolicies = is_array($data['publicationPolicies'] ?? null) ? array_values(array_filter($data['publicationPolicies'], 'is_string')) : [];
-        /** @var array{publishes?: list<string>, listens?: array<string, list<string>>} $events */
+        /** @var array{publishes?: list<string>, consumers?: list<array{event: string, version: int, handler: class-string, consumer?: string}>, listens?: array<string, list<string>>} $events */
         $events = is_array($data['events'] ?? null) ? $data['events'] : [];
         /** @var array<string, list<string>> $discoverableClasses */
         $discoverableClasses = is_array($data['discoverableClasses'] ?? null) ? $data['discoverableClasses'] : [];

@@ -47,8 +47,10 @@ use Flex\Publication\Contracts\PublicationGuard;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Contracts\SitemapUrlContributor;
 use Flex\Publication\Contracts\SnapshotVerifier;
+use Flex\Publication\Events\IndexPublishedPagesConsumer;
 use Flex\Publication\Events\PublicationReleased;
 use Flex\Publication\Events\WarmPublishedPage;
+use Flex\Publication\Events\WarmPublishedPageConsumer;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Filament\PublicationPanelContribution;
 use Flex\Publication\Http\ApprovalBatchController;
@@ -260,6 +262,14 @@ final class PublicationServiceProvider extends ServiceProvider
             cache: $app->make(PageCache::class),
             authorizer: $app->make(PublicationAuthorizer::class),
         ));
+        $this->app->bind(WarmPublishedPageConsumer::class, static fn (Application $app): WarmPublishedPageConsumer => new WarmPublishedPageConsumer(
+            warmer: $app->make(WarmPublishedPage::class),
+        ));
+        $this->app->bind(IndexPublishedPagesConsumer::class, static fn (Application $app): IndexPublishedPagesConsumer => new IndexPublishedPagesConsumer(
+            releases: $app->make(ReleaseRepository::class),
+            projector: $app->make(PublishedPageSearchProjector::class),
+            cache: $app->make(PageCache::class),
+        ));
 
         $this->app->bind(CollectPageReferences::class, static fn (Application $app): CollectPageReferences => new CollectPageReferences(
             snapshotRegistry: $app->make(BlockSnapshotRegistry::class),
@@ -350,6 +360,8 @@ final class PublicationServiceProvider extends ServiceProvider
         $this->app->bind(PublishedPageSearchService::class, static fn (Application $app): PublishedPageSearchService => new PublishedPageSearchService(
             projector: $app->make(PublishedPageSearchProjector::class),
             connection: $app->bound('db') ? $app->make(DatabaseManager::class)->connection() : null,
+            cache: $app->make(PageCache::class),
+            releases: $app->make(ReleaseRepository::class),
         ));
 
         $this->app->bind(ScheduledReleaseHandler::class, static fn (Application $app): ScheduledReleaseHandler => new ScheduledReleaseHandler(

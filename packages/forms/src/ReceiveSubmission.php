@@ -12,6 +12,7 @@ use Flex\Forms\Operations\SubmitFormOperation;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Kernel\Encoding\Base64Url;
 use Flex\Operations\Invocation\Data\OperationContext;
+use Flex\Outbox\Contracts\EventPublisherInterface;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -92,7 +93,10 @@ final class ReceiveSubmission
             ]);
         }
 
-        $op = $this->submit ?? new SubmitFormOperation($repo);
+        $op = $this->submit ?? new SubmitFormOperation(
+            forms: $repo,
+            eventPublisher: app()->bound(EventPublisherInterface::class) ? app(EventPublisherInterface::class) : null,
+        );
         $opCtx = OperationContext::full(
             principal: GuestPrincipal::instance(),
             scope: $site->scope,

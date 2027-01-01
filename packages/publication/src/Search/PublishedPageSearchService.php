@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Flex\Publication\Search;
 
 use Flex\Foundation\Context\ExecutionContext;
+use Flex\Publication\Contracts\PageCache;
+use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Search\Data\ScopedSearchDocument;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
@@ -21,7 +23,21 @@ final readonly class PublishedPageSearchService
     public function __construct(
         private PublishedPageSearchProjector $projector,
         private ?ConnectionInterface $connection = null,
+        private ?PageCache $cache = null,
+        private ?ReleaseRepository $releases = null,
     ) {}
+
+    public static function indexCacheKey(ExecutionContext $ctx, int $releaseNo, string $locale): string
+    {
+        return sprintf(
+            'flex:search:idx:%s:%s:%s:r%d:%s',
+            $ctx->installationId,
+            $ctx->scope->scopeId,
+            $ctx->restoreEpoch,
+            $releaseNo,
+            $locale,
+        );
+    }
 
     /**
      * Searches published indexable pages in the active release using PostgreSQL `websearch_to_tsquery`
@@ -41,7 +57,7 @@ final readonly class PublishedPageSearchService
         }
         $targetLocale = $locale !== null && $locale !== '' ? $locale : $ctx->locale;
         $boundedLimit = max(1, min(100, $limit));
-        $docs = $this->projector->projectActiveRelease($ctx, $targetLocale);
+        $docs = $this->loadDocuments($ctx, $targetLocale);
 
         if ($docs === []) {
             return [];
@@ -224,5 +240,40 @@ final readonly class PublishedPageSearchService
         }
 
         return $hits;
+    }
+
+    /**
+     * @return list<ScopedSearchDocument>
+     */
+    private function loadDocuments(ExecutionContext $ctx, string $targetLocale): array
+    {
+        if ($this->cache instanceof PageCache && $this->releases instanceof ReleaseRepository) {
+            $head = $this->releases->head($ctx);
+            if ($head->releaseNo === null) {
+                return [];
+            }
+            $cached = $this->cache->get(self::indexCacheKey($ctx, $head->releaseNo, $targetLocale));
+            if (is_array($cached) && is_array($cached['documents'] ?? null)) {
+                $docs = [];
+                foreach ($cached['documents'] as $entry) {
+                    if (! is_array($entry)) {
+                        continue;
+                    }
+                    $id = is_string($entry['id'] ?? null) ? $entry['id'] : '';
+                    $scopeId = is_string($entry['scopeId'] ?? null) ? $entry['scopeId'] : '';
+                    $locale = is_string($entry['locale'] ?? null) ? $entry['locale'] : '';
+                    $visibility = is_string($entry['visibility'] ?? null) ? $entry['visibility'] : 'public';
+                    /** @var array<string, mixed> $payload */
+                    $payload = is_array($entry['payload'] ?? null) ? $entry['payload'] : [];
+                    if ($id !== '' && $scopeId !== '' && $locale !== '') {
+                        $docs[] = new ScopedSearchDocument($id, $scopeId, $locale, $visibility, $payload);
+                    }
+                }
+
+                return $docs;
+            }
+        }
+
+        return $this->projector->projectActiveRelease($ctx, $targetLocale);
     }
 }
