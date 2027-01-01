@@ -4,6 +4,8 @@
 
 Сохраняет событие вместе с изменением владельца. Поддерживает [классический журнал](../../core/outbox/src/Classic/ClassicOutboxSchema.php) с таблицами `sys_outbox_events`, `sys_outbox_receipts` и [секционированный журнал PostgreSQL](../../core/outbox/src/Schema/SchemaDdlBuilder.php). Состав подписчиков и эффект от обработки остаются у модулей.
 
+В Classic и ModularBox таблицами журнала владеет Foundation. [Миграция](../../core/foundation/database/migrations/tenant/2026_10_01_010120_create_sys_outbox_events.php) в [области Tenant](../../core/foundation/src/Database/Internal/CoreSchemaSets.php) делегирует DDL классу ClassicOutboxSchema. Драйвер записи выбирает [MessagingRegistrar](../../core/foundation/src/Messaging/Laravel/MessagingRegistrar.php). Наличие SQL в классе драйвера само по себе не устанавливает владельца миграции.
+
 ## Пример
 
 Внутри транзакции владельца вызовите [`EventPublisherInterface`](../../core/outbox/src/Contracts/EventPublisherInterface.php) на том же соединении. Передайте имена зарегистрированных получателей.

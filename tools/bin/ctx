@@ -56,6 +56,11 @@ def locate(term):
             for migration in schema.get('migrations', []):
                 if term in migration.get('tables', []):
                     yield f"{schema['id']} {path} {migration['migration']}"
+    # A migration may delegate DDL to a library and never mention the table in its body.
+    if re.fullmatch(r'[a-z][a-z0-9_]*', term):
+        names = ('_create_'+term+'.php', '_create_'+term+'_table.php')
+        yield from (f for f in files if f.startswith(('core/', 'packages/'))
+                    and '/database/migrations/' in f and f.endswith(names))
     yield from (f for f in files if f.endswith('/'+term+'.php') and f.startswith(('app/', 'core/', 'packages/')))
     yield from matches(term, ('app/', 'core/', 'packages/'), migrations_first=True)
 
@@ -72,7 +77,10 @@ def query():
             for dep in data['require']:
                 if dep.startswith('flexcms/') and dep not in packages and dep != bootstrapper:
                     parser.error(f'{name} requires unknown {dep}')
-        yield f'{len(packages)} package cards and local dependency targets'
+        migration = next(locate('sys_outbox_events'), '')
+        if not migration.startswith('core/foundation/database/migrations/tenant/') or not migration.endswith('_create_sys_outbox_events.php'):
+            parser.error('expected the owning tenant migration before outbox consumers')
+        yield f'{len(packages)} package cards, local dependency targets and delegated outbox migration'
     elif action == 'overview':
         for name, (directory, data) in packages.items():
             yield f"{directory} {data['extra']['flexcms']['layer']} {data.get('description', '')[:90]}"
