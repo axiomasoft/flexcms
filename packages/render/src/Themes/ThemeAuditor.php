@@ -214,14 +214,7 @@ final readonly class ThemeAuditor
         } finally {
             $this->cleanupDir($tempDir);
         }
-
-        $hasErrors = false;
-        foreach ($issues as $issue) {
-            if ($issue['severity'] === 'error') {
-                $hasErrors = true;
-                break;
-            }
-        }
+        $hasErrors = array_any($issues, fn (array $issue): bool => $issue['severity'] === 'error');
 
         return [
             'ok' => ! $hasErrors,

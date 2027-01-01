@@ -13,10 +13,12 @@ use Illuminate\Console\Command;
 
 final class DoctorCommand extends Command
 {
+    #[\Override]
     protected $signature = 'flex:doctor
         {--public-path= : Override public directory path for inspection}
         {--json : Emit machine-readable JSON output}';
 
+    #[\Override]
     protected $description = 'Inspect FlexCMS installation hygiene, leftover Stage-1 installer, PHP extensions, write barrier, and optional features.';
 
     public function handle(WriteBarrier $barrier, DeploymentOptions $deployment): int

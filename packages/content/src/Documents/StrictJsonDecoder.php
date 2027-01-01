@@ -256,7 +256,7 @@ final class StrictJsonDecoder
 
                 continue;
             }
-            if (ord($ch) < 0x20) {
+            if (ord($ch[0]) < 0x20) {
                 throw new ContentException('invalid_json', 422, 'Unescaped control character in JSON string.');
             }
             $this->pos++;
@@ -379,7 +379,7 @@ final class StrictJsonDecoder
             return $out;
         }
         if (is_array($value)) {
-            return array_map(fn (mixed $item): mixed => $this->convertValue($item), $value);
+            return array_map($this->convertValue(...), $value);
         }
 
         return $value;

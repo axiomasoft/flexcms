@@ -26,7 +26,7 @@ final class PreviewTicketStore implements Resettable
     public const int DEFAULT_MAX_MEMORY_TICKETS = 256;
 
     /** @var BoundedCache<string, array<string, mixed>> Fallback only when Laravel cache is not bound */
-    private BoundedCache $tickets;
+    private readonly BoundedCache $tickets;
 
     /** @var Closure(): DateTimeImmutable */
     private Closure $clock;

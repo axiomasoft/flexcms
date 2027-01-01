@@ -177,9 +177,9 @@ final class PublicationRaceTest extends PublicationTestCase
                 self::DOC_DELIVERY => ['ru' => ['revision' => $r2['revision'], 'document' => $doc2, 'kind' => 'page', 'slug' => 'delivery']],
             ], operationKey: $opKey);
 
-            $observer = new class($failAt) implements PublishReleaseObserver
+            $observer = new readonly class($failAt) implements PublishReleaseObserver
             {
-                public function __construct(private readonly string $failAt) {}
+                public function __construct(private string $failAt) {}
 
                 public function afterRoutes(int $releaseNo): void
                 {

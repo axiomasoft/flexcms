@@ -28,11 +28,11 @@ use stdClass;
  * Operates over clean-slate cms_documents / cms_document_variants / cms_drafts /
  * cms_revisions / cms_references tables strictly scoped by (installation_id, site_id).
  */
-final class DocumentRows implements DocumentRepository
+final readonly class DocumentRows implements DocumentRepository
 {
     public function __construct(
-        private readonly ConnectionInterface $connection,
-        private readonly StrictJsonDecoder $jsonDecoder = new StrictJsonDecoder,
+        private ConnectionInterface $connection,
+        private StrictJsonDecoder $jsonDecoder = new StrictJsonDecoder,
     ) {}
 
     /** Writers must acquire locks, persist and commit on the repository's own connection. */

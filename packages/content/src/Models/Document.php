@@ -28,15 +28,20 @@ final class Document extends Model implements MapsAssignmentScope, ProvidesAssig
 {
     use ContextAware;
 
+    #[\Override]
     protected $table = 'cms_documents';
 
+    #[\Override]
     protected $primaryKey = 'document_id';
 
+    #[\Override]
     public $incrementing = false;
 
+    #[\Override]
     protected $keyType = 'string';
 
     /** @var list<string> */
+    #[\Override]
     protected $fillable = [
         'installation_id',
         'site_id',

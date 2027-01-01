@@ -85,7 +85,7 @@ final readonly class ReleaseJournal
                 ];
             }
         }
-        $lastPhase = $phases !== [] ? $phases[array_key_last($phases)]['phase'] : null;
+        $lastPhase = $phases !== [] ? array_last($phases)['phase'] : null;
         $targetReleaseId = is_array($doc) && is_string($doc['targetReleaseId'] ?? null) ? $doc['targetReleaseId'] : '';
 
         return new ReleaseProgress(

@@ -95,9 +95,7 @@ final class NavigationRegistry
     /** @param  ?list<string>  $panels */
     public function registerGroup(NavGroupContribution $group, ?array $panels = null): self
     {
-        if (! isset($this->groupOrder[$group->id])) {
-            $this->groupOrder[$group->id] = $this->groupSeq++;
-        }
+        $this->groupOrder[$group->id] ??= $this->groupSeq++;
         $this->groups[$group->id] = $group;
         $this->groupPanels[$group->id] = $this->mergePanelScope(
             $this->groupPanels[$group->id] ?? null,
@@ -114,9 +112,7 @@ final class NavigationRegistry
      */
     public function registerItem(NavItemContribution $item, ?array $panels = null, ?string $moduleFeature = null): self
     {
-        if (! isset($this->itemOrder[$item->id])) {
-            $this->itemOrder[$item->id] = $this->itemSeq++;
-        }
+        $this->itemOrder[$item->id] ??= $this->itemSeq++;
         $this->items[$item->id] = $item;
         $this->itemModuleFeatures[$item->id] = $moduleFeature;
         $this->itemPanels[$item->id] = $this->mergePanelScope(

@@ -269,9 +269,9 @@ final class ClassicOutboxPg17Test extends TestCase
                 ));
             }
         };
-        $issuer = new class($seal) implements StoredWorkIssuer
+        $issuer = new readonly class($seal) implements StoredWorkIssuer
         {
-            public function __construct(private readonly string $seal) {}
+            public function __construct(private string $seal) {}
 
             #[Override]
             public function issue(DataScope $scope, string $owner, string $reference): StoredWorkProof
@@ -279,11 +279,11 @@ final class ClassicOutboxPg17Test extends TestCase
                 return new StoredWorkProof(owner: $owner, reference: $reference, seal: $this->seal);
             }
         };
-        $traces = new class($traceparent, $tracestate) implements TraceContextBridge
+        $traces = new readonly class($traceparent, $tracestate) implements TraceContextBridge
         {
             public function __construct(
-                private readonly string $traceparent,
-                private readonly string $tracestate,
+                private string $traceparent,
+                private string $tracestate,
             ) {}
 
             #[Override]
@@ -302,9 +302,9 @@ final class ClassicOutboxPg17Test extends TestCase
                 return $work();
             }
         };
-        $clock = new class($now) implements ClockInterface
+        $clock = new readonly class($now) implements ClockInterface
         {
-            public function __construct(private readonly DateTimeImmutable $now) {}
+            public function __construct(private DateTimeImmutable $now) {}
 
             #[Override]
             public function now(): DateTimeImmutable

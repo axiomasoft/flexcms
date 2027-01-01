@@ -28,19 +28,19 @@ use Illuminate\Database\ConnectionInterface;
  * two placements of the same section on one page as two pages), and includes local/locked/detached
  * exceptions with provenance in the confirmation impactHash.
  */
-final class CompareImpact
+final readonly class CompareImpact
 {
-    private readonly CandidateGraphValidator $graphValidator;
+    private CandidateGraphValidator $graphValidator;
 
-    private readonly ReferenceParityChecker $parityChecker;
+    private ReferenceParityChecker $parityChecker;
 
-    private readonly PageImpactComparator $pageComparator;
+    private PageImpactComparator $pageComparator;
 
     public function __construct(
-        private readonly DocumentRepository $documentRows,
-        private readonly CollectReferences $collectReferences = new CollectReferences,
-        private readonly ResolveField $resolveField = new ResolveField,
-        private readonly EffectiveValuesResolver $effectiveValues = new EffectiveValuesResolver,
+        private DocumentRepository $documentRows,
+        private CollectReferences $collectReferences = new CollectReferences,
+        private ResolveField $resolveField = new ResolveField,
+        private EffectiveValuesResolver $effectiveValues = new EffectiveValuesResolver,
     ) {
         $this->graphValidator = new CandidateGraphValidator;
         $this->parityChecker = new ReferenceParityChecker;
@@ -176,17 +176,15 @@ final class CompareImpact
             $pagesByKey = [];
             foreach ($incoming as $inc) {
                 $pk = $inc['document_id'].':'.$inc['locale'];
-                if (! isset($pagesByKey[$pk])) {
-                    $pagesByKey[$pk] = [
-                        'documentId' => $inc['document_id'],
-                        'nodeId' => $inc['document_id'],
-                        'locale' => $inc['locale'],
-                        'revision' => $inc['revision'],
-                        'occurrences' => 0,
-                        'changedOccurrences' => 0,
-                        'locations' => [],
-                    ];
-                }
+                $pagesByKey[$pk] ??= [
+                    'documentId' => $inc['document_id'],
+                    'nodeId' => $inc['document_id'],
+                    'locale' => $inc['locale'],
+                    'revision' => $inc['revision'],
+                    'occurrences' => 0,
+                    'changedOccurrences' => 0,
+                    'locations' => [],
+                ];
                 $pagesByKey[$pk]['occurrences']++;
                 $pagesByKey[$pk]['locations'][] = $inc['location'];
             }

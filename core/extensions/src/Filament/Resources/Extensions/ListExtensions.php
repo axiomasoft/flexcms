@@ -16,6 +16,7 @@ final class ListExtensions extends Page implements HasTable
 {
     use InteractsWithTable;
 
+    #[\Override]
     protected static string $resource = ExtensionResource::class;
 
     public function content(Schema $schema): Schema

@@ -30,14 +30,14 @@ use Illuminate\Database\ConnectionInterface;
  * cms_revisions row + derived cms_references rows in ONE atomic PostgreSQL transaction.
  * Never mutates pub_heads or previously sealed revisions.
  */
-final class SealRevision
+final readonly class SealRevision
 {
     public function __construct(
-        private readonly DocumentRows $rows,
-        private readonly ContentAuthorizer $authorizer,
-        private readonly AccessChecker $accessChecker,
-        private readonly ?ValidateDocument $validateDocument = null,
-        private readonly CollectReferences $collectReferences = new CollectReferences,
+        private DocumentRows $rows,
+        private ContentAuthorizer $authorizer,
+        private AccessChecker $accessChecker,
+        private ?ValidateDocument $validateDocument = null,
+        private CollectReferences $collectReferences = new CollectReferences,
     ) {}
 
     public static function forConnection(

@@ -23,12 +23,12 @@ use Flex\Render\Data\BlockRegistry;
  * Coordinates block tree mutations (add/copy/move/remove/detach/createSharedSection/variant/link/field edits)
  * on behalf of EditPage without holding Livewire state.
  */
-final class BlockTreeController
+final readonly class BlockTreeController
 {
     public function __construct(
-        private readonly BlockPalette $palette,
-        private readonly BlockRegistry $registry,
-        private readonly SharedSections $shared,
+        private BlockPalette $palette,
+        private BlockRegistry $registry,
+        private SharedSections $shared,
     ) {}
 
     /** @return ?array<string, mixed> */

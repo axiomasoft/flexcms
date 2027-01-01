@@ -19,6 +19,7 @@ use JsonException;
  */
 final class ImportBlueprintProposalCommand extends Command
 {
+    #[\Override]
     protected $signature = 'flex:blueprint:import-proposal
         {blueprint : Path to blueprint PHP file returning a TypeDefinition or declaring a class with describe()}
         {proposal : Path to JSON FormProposal file}
@@ -26,6 +27,7 @@ final class ImportBlueprintProposalCommand extends Command
         {--class= : Optional expected blueprint class name for AST verification}
         {--json : Emit machine-readable JSON output}';
 
+    #[\Override]
     protected $description = 'Imports a Blueprint FormProposal into a verified unified PHP diff and ChangePlan (off-web).';
 
     public function handle(ProposalImporter $importer, CompileType $compiler): int

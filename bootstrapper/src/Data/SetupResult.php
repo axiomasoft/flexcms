@@ -57,12 +57,6 @@ final readonly class SetupResult
      */
     private function hasVendorAutoload(array $files): bool
     {
-        foreach ($files as $file) {
-            if (str_contains(str_replace('\\', '/', $file), '/vendor/autoload.php')) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($files, fn (string $file): bool => str_contains(str_replace('\\', '/', $file), '/vendor/autoload.php'));
     }
 }

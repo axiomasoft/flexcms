@@ -12,14 +12,14 @@ use Flex\Render\Data\BlockRegistry;
  * Normalizes UI field inputs, resolves block/section schemas, validates explicit overrides,
  * and allocates unique placement IDs for additions and nested copies.
  */
-final class FieldValueNormalizer
+final readonly class FieldValueNormalizer
 {
     /**
      * @param  array<string, array<string, mixed>>  $extraBlockSchemas
      */
     public function __construct(
-        private readonly BlockRegistry $registry,
-        private readonly array $extraBlockSchemas = [],
+        private BlockRegistry $registry,
+        private array $extraBlockSchemas = [],
     ) {}
 
     /** @return array<string, mixed> */

@@ -127,7 +127,6 @@ final class SchemaHardeningTest extends TestCase
         $planner = new PlanSchema(
             sets: $sets,
             config: $host,
-            tables: new MigrationTableNames($host),
             migrator: $migrator,
             policy: new SchemaPolicy(
                 releaseId: 'rel-1',
@@ -135,6 +134,7 @@ final class SchemaHardeningTest extends TestCase
                 expectedDatabase: 'test_app',
                 allowedSetIds: $allowed,
             ),
+            tables: new MigrationTableNames($host),
             moduleBoundaryAvailable: true,
         );
 
@@ -186,7 +186,7 @@ final class SchemaHardeningTest extends TestCase
             public function handle(mixed $event): void {}
         };
         $stringListener = 'App\\Listeners\\AuditListener@handle';
-        $arrayListener = [$target, 'handle'];
+        $arrayListener = $target->handle(...);
         $nonStaticListener = [$target::class, 'handle'];
         $otherClosure = static function (mixed $event): void {};
 

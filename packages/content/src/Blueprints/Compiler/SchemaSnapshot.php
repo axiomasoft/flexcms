@@ -121,7 +121,7 @@ final readonly class SchemaSnapshot
             return $value;
         }
         if (array_is_list($value)) {
-            return array_map(static fn (mixed $item): mixed => self::normalizeAssociativeKeys($item), $value);
+            return array_map(self::normalizeAssociativeKeys(...), $value);
         }
         ksort($value, SORT_STRING);
         $normalized = [];

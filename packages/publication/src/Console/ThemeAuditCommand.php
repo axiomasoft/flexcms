@@ -12,11 +12,13 @@ use Illuminate\Console\Command;
  */
 final class ThemeAuditCommand extends Command
 {
+    #[\Override]
     protected $signature = 'flex:theme:audit
         {--path=* : Optional custom directories to audit instead of themes/ and studio/}
         {--strict : Fail when warnings are present in addition to errors}
         {--json : Emit machine-readable JSON report}';
 
+    #[\Override]
     protected $description = 'Audits FlexCMS themes, token manifests, and Blade block templates for safety and contract compliance.';
 
     public function handle(ThemeAuditor $auditor): int

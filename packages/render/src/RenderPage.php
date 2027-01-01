@@ -32,18 +32,18 @@ use Illuminate\View\ViewFinderInterface;
  * Public renders execute OPcache-backed compiled views without per-request SHA-256 rehashing;
  * preview renders verify compiled view integrity once per handle() call.
  */
-final class RenderPage
+final readonly class RenderPage
 {
-    private readonly Filesystem $files;
+    private Filesystem $files;
 
-    private readonly PhpEngine $engine;
+    private PhpEngine $engine;
 
-    private readonly EngineResolver $engines;
+    private EngineResolver $engines;
 
     public function __construct(
-        private readonly BuildLayers $buildLayers = new BuildLayers,
-        private readonly ResolveVariant $resolveVariant = new ResolveVariant,
-        private readonly CollectAssets $collectAssets = new CollectAssets,
+        private BuildLayers $buildLayers = new BuildLayers,
+        private ResolveVariant $resolveVariant = new ResolveVariant,
+        private CollectAssets $collectAssets = new CollectAssets,
     ) {
         $this->files = new Filesystem;
         $this->engine = new PhpEngine($this->files);

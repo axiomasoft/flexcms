@@ -44,11 +44,11 @@ final class VerifiedInstallTest extends TestCase
         putenv('SITES_INSTALLER_ID='.Host::id('subject', 'installation'));
         try {
             $expired = null;
-            self::denied(static fn () => VerifiedInstall::run($authority, 'other', static fn () => null));
+            self::denied(static fn () => VerifiedInstall::run($authority, 'other', static fn (): null => null));
             try {
                 VerifiedInstall::run($authority, 'installation', static function (VerifiedInstall $install) use ($authority, &$expired): never {
                     $expired = $install;
-                    self::denied(static fn () => VerifiedInstall::run($authority, 'installation', static fn () => null));
+                    self::denied(static fn () => VerifiedInstall::run($authority, 'installation', static fn (): null => null));
                     throw new InstallFailure('interrupted');
                 });
             } catch (InstallFailure $failure) {

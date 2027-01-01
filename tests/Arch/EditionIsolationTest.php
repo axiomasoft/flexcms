@@ -53,7 +53,7 @@ final class EditionIsolationTest extends TestCase
         $root = dirname(__DIR__, 2);
         $editionDirs = glob($root.'/editions/*', GLOB_ONLYDIR);
         self::assertIsArray($editionDirs);
-        $actualEditions = array_map('basename', $editionDirs);
+        $actualEditions = array_map(basename(...), $editionDirs);
         sort($actualEditions, SORT_STRING);
         self::assertSame(self::EXPECTED_EDITIONS, $actualEditions);
 
@@ -206,9 +206,9 @@ final class EditionIsolationTest extends TestCase
         }
         $metaPackages = is_array($meta['packages'] ?? null) ? $meta['packages'] : [];
         $all = array_values(array_unique(array_merge(
-            array_filter($reqNames, 'is_string'),
+            array_filter($reqNames, is_string(...)),
             $lockNames,
-            array_filter($metaPackages, 'is_string'),
+            array_filter($metaPackages, is_string(...)),
         )));
 
         foreach ($all as $name) {

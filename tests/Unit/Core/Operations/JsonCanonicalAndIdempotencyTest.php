@@ -173,9 +173,9 @@ final class JsonCanonicalAndIdempotencyTest extends TestCase
 
     private function makeInvoker(Throwable $thrown, IdempotencyStore $store, DataScope $dataScope): IdempotentOperationInvoker
     {
-        $inner = new class($thrown) implements OperationInvoker
+        $inner = new readonly class($thrown) implements OperationInvoker
         {
-            public function __construct(private readonly Throwable $thrown) {}
+            public function __construct(private Throwable $thrown) {}
 
             public function invoke(OperationInvocation $invocation): OperationResult
             {
@@ -192,9 +192,9 @@ final class JsonCanonicalAndIdempotencyTest extends TestCase
         $scopes->method('forCurrentPrincipal')->willReturn($dataScope);
 
         $tenant = new TenantContext(new AccountRef($dataScope->accountId, 'default', 'active', [], []), boxed: true);
-        $current = new class($tenant) implements CurrentWorkScope
+        $current = new readonly class($tenant) implements CurrentWorkScope
         {
-            public function __construct(private readonly TenantContext $tenant) {}
+            public function __construct(private TenantContext $tenant) {}
 
             public function assert(DataScope $scope, ?ConnectionInterface $connection = null): TenantContext
             {

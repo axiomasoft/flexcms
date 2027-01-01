@@ -182,7 +182,7 @@ final readonly class BlockRegistry
         /** @var list<array<string, mixed>> $rawCompat */
         $rawCompat = $data['compatibility'];
         $compat = array_map(
-            static fn (array $entry): CompatibilityEntry => CompatibilityEntry::fromArray($entry),
+            CompatibilityEntry::fromArray(...),
             $rawCompat,
         );
 

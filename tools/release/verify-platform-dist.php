@@ -159,13 +159,7 @@ final class PlatformDistVerifier
             }
             if (str_starts_with($pkgName, 'axiomasoft/')) {
                 $short = substr($pkgName, strlen('axiomasoft/'));
-                $allowed = false;
-                foreach ($allowedVendors as $vendor) {
-                    if ($short === $vendor || str_starts_with($short, $vendor.'-')) {
-                        $allowed = true;
-                        break;
-                    }
-                }
+                $allowed = array_any($allowedVendors, fn (string $vendor): bool => $short === $vendor || str_starts_with($short, $vendor.'-'));
                 if (! $allowed) {
                     throw new RuntimeException("Unlisted vendor package found in manifest.json: '{$pkgName}'.");
                 }

@@ -38,13 +38,17 @@ final class StaffUser extends Authenticatable implements AzGuardSubject, Filamen
 
     public const string SESSION_COOKIE = PanelSession::DEFAULT_COOKIE;
 
+    #[\Override]
     protected $table = 'users';
 
+    #[\Override]
     public $incrementing = false;
 
+    #[\Override]
     protected $keyType = 'string';
 
     /** @var list<string> */
+    #[\Override]
     protected $fillable = [
         'id',
         'installation_id',
@@ -59,6 +63,7 @@ final class StaffUser extends Authenticatable implements AzGuardSubject, Filamen
     ];
 
     /** @var list<string> */
+    #[\Override]
     protected $hidden = [
         'password',
         'mfa_secret',

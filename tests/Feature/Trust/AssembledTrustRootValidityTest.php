@@ -223,7 +223,7 @@ final class AssembledTrustRootValidityTest extends AssembledAppTestCase
         self::assertIsArray($expired);
         self::assertFalse($expired['ok']);
         self::assertIsArray($expired['errors']);
-        self::assertStringContainsString('trust_root_expired', implode("\n", array_map('strval', $expired['errors'])));
+        self::assertStringContainsString('trust_root_expired', implode("\n", array_map(strval(...), $expired['errors'])));
 
         // 4. validFrom +1 day (not yet valid): exit 1, error trust_root_not_yet_valid
         $writeWindow($fmt($now->modify('+1 day')), $fmt($now->modify('+60 days')));
@@ -234,7 +234,7 @@ final class AssembledTrustRootValidityTest extends AssembledAppTestCase
         self::assertIsArray($future);
         self::assertFalse($future['ok']);
         self::assertIsArray($future['errors']);
-        self::assertStringContainsString('trust_root_not_yet_valid', implode("\n", array_map('strval', $future['errors'])));
+        self::assertStringContainsString('trust_root_not_yet_valid', implode("\n", array_map(strval(...), $future['errors'])));
 
         // Direct check instance sanity (injected clock)
         $check = new TrustRootsDoctorCheck($trustPath, static fn (): DateTimeImmutable => $now);

@@ -19,11 +19,11 @@ use Flex\Foundation\Context\ExecutionContext;
 /**
  * Coordinates page metadata (title/slug/SEO/parent), home selection, and menu item editing for EditPage.
  */
-final class PageMetadataController
+final readonly class PageMetadataController
 {
     public function __construct(
-        private readonly CreateMenu $createMenu,
-        private readonly PageWorkspace $workspace,
+        private CreateMenu $createMenu,
+        private PageWorkspace $workspace,
     ) {}
 
     /** @return ?array<string, mixed> */

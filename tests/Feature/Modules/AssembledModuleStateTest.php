@@ -280,11 +280,11 @@ final class AssembledModuleStateTest extends AssembledAppTestCase
             effectMode: 'read_only',
         );
         $innerRegistry = $this->app->make(OperationRegistry::class);
-        $this->app->instance(OperationRegistry::class, new class($innerRegistry, $operation) implements OperationRegistry
+        $this->app->instance(OperationRegistry::class, new readonly class($innerRegistry, $operation) implements OperationRegistry
         {
             public function __construct(
-                private readonly OperationRegistry $inner,
-                private readonly Operation $operation,
+                private OperationRegistry $inner,
+                private Operation $operation,
             ) {}
 
             public function fingerprint(): string

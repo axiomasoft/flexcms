@@ -170,12 +170,8 @@ final class ProposalDiffBuilder
 
             for ($i = $win['start']; $i <= $win['end']; $i++) {
                 $op = $ops[$i];
-                if ($oldStart === null) {
-                    $oldStart = $op['oldLine'];
-                }
-                if ($newStart === null) {
-                    $newStart = $op['newLine'];
-                }
+                $oldStart ??= $op['oldLine'];
+                $newStart ??= $op['newLine'];
                 if ($op['type'] === ' ') {
                     $oldCount++;
                     $newCount++;

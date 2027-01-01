@@ -13,16 +13,20 @@ final class FlexDashboard extends Page
 {
     use AuthorizesPage;
 
+    #[\Override]
     protected static ?string $slug = '/';
 
     protected static ?string $azguardKey = 'dashboard';
 
     protected static bool $isLazy = false;
 
+    #[\Override]
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedHome;
 
+    #[\Override]
     protected static ?int $navigationSort = -10;
 
+    #[\Override]
     protected string $view = 'flex-panels::pages.flex-dashboard';
 
     public static function getNavigationLabel(): string

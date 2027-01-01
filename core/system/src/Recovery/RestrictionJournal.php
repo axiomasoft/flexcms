@@ -24,7 +24,7 @@ use RuntimeException;
  *   missing/corrupted journal also denies access);
  * - Strict siteId level rules (null for installation-level owners like `delivery`, non-null for site-level owners).
  */
-final class RestrictionJournal
+final readonly class RestrictionJournal
 {
     /** @var list<string> */
     public const array INSTALLATION_LEVEL_OWNERS = ['delivery'];
@@ -33,8 +33,8 @@ final class RestrictionJournal
     public const array SITE_LEVEL_OWNERS = ['media', 'extensions', 'sites'];
 
     public function __construct(
-        private readonly string $storageDir,
-        private readonly string $hmacSecret,
+        private string $storageDir,
+        private string $hmacSecret,
     ) {
         if ($this->hmacSecret === '' || strlen($this->hmacSecret) < 16) {
             throw new RecoveryException('restriction_journal', 'invalid_journal_secret', 'RestrictionJournal requires a strong operator HMAC secret.');
@@ -382,13 +382,7 @@ final class RestrictionJournal
             return false;
         }
 
-        foreach ($records as $rec) {
-            if ($rec->owner === $owner && $rec->objectRef === $objectRef && $rec->siteId === $siteId) {
-                return false;
-            }
-        }
-
-        return true;
+        return array_all($records, fn (RecordedRestriction $rec): bool => ! ($rec->owner === $owner && $rec->objectRef === $objectRef && $rec->siteId === $siteId));
     }
 
     private function baseCheckpoint(string $installationId): AuthenticatedCheckpoint

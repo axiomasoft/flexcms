@@ -25,15 +25,20 @@ final class Redirect extends Model implements MapsAssignmentScope, ProvidesAssig
 {
     use ContextAware;
 
+    #[\Override]
     protected $table = 'pub_redirects';
 
+    #[\Override]
     public $incrementing = false;
 
+    #[\Override]
     public $timestamps = false;
 
+    #[\Override]
     protected $keyType = 'string';
 
     /** @var list<string> */
+    #[\Override]
     protected $fillable = [
         'id',
         'installation_id',

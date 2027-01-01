@@ -152,7 +152,7 @@ final readonly class SubmitFormOperation
             $actorId,
             $beforePersist,
         ): SubmissionResult {
-            if ($beforePersist !== null) {
+            if ($beforePersist instanceof Closure) {
                 $beforePersist();
             }
             $id = (string) Str::uuid7();
@@ -442,7 +442,7 @@ final readonly class SubmitFormOperation
             }
         }
         if ($type === 'select' && is_array($rules['options'] ?? null)) {
-            $allowed = array_values(array_filter($rules['options'], 'is_string'));
+            $allowed = array_values(array_filter($rules['options'], is_string(...)));
             if ($allowed !== [] && ! in_array($raw, $allowed, true)) {
                 throw new FormException('validation_failed', 422, "Field '{$key}' is not an allowed option.");
             }

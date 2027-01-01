@@ -17,6 +17,7 @@ use Illuminate\Support\Str;
 
 final class ListPages extends ListRecords
 {
+    #[\Override]
     protected static string $resource = PageResource::class;
 
     public string $viewMode = 'table';

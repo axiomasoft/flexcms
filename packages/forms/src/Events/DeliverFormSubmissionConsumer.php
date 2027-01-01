@@ -128,7 +128,7 @@ final readonly class DeliverFormSubmissionConsumer implements OutboxEventConsume
             }
 
             $channels = is_array($form->notifyConfig['channels'] ?? null)
-                ? array_values(array_filter($form->notifyConfig['channels'], 'is_string'))
+                ? array_values(array_filter($form->notifyConfig['channels'], is_string(...)))
                 : ['in_app'];
 
             $input = new NotificationInput(
@@ -200,7 +200,7 @@ final readonly class DeliverFormSubmissionConsumer implements OutboxEventConsume
         $url = is_string($webhookCfg['url'] ?? null) ? $webhookCfg['url'] : '';
         $secretRefsRaw = $webhookCfg['secretRefs'] ?? null;
         $secretRefs = is_array($secretRefsRaw)
-            ? array_values(array_filter($secretRefsRaw, 'is_string'))
+            ? array_values(array_filter($secretRefsRaw, is_string(...)))
             : [];
 
         if ($url === '' || $secretRefs === []) {

@@ -129,28 +129,28 @@ final class SharedSdkDomainTest extends TestCase
     public static function invalidDeclarations(): iterable
     {
         $ref = EntityRef::of('content.page', self::ID);
-        yield 'non-canonical UUID' => [static fn () => UuidV7::fromString(strtoupper(self::ID))];
-        yield 'wrong UUID version' => [static fn () => UuidV7::fromString(str_replace('-7000-', '-4000-', self::ID))];
-        yield 'unqualified entity' => [static fn () => EntityTypeKey::fromString('page')];
-        yield 'missing legal basis' => [static fn () => new RetentionProfile('')];
-        yield 'negative retention' => [static fn () => new RetentionProfile('standard', minRetentionDays: -1)];
-        yield 'wrong table namespace' => [static fn () => new EntityTypeDescriptor($ref->type, 'editor', 'pages', 'Page', new RetentionProfile('standard'))];
-        yield 'negative ACL floor' => [static fn () => new EntityAccessRequestItem($ref->type, $ref->id, -1)];
-        yield 'duplicate actions' => [static fn () => new EntityAccessDecision($ref->type, $ref->id, true, ['view', 'view'], 1, null, null)];
-        yield 'hidden action disclosure' => [static fn () => new EntityAccessDecision($ref->type, $ref->id, false, ['view'], null, null, null)];
-        yield 'hidden ACL disclosure' => [static fn () => new EntityAccessDecision($ref->type, $ref->id, false, [], 1, null, null)];
-        yield 'redaction violation' => [static fn () => new EntitySummaryItem($ref, 'Page', 'Restricted', null, '2024-02-29T00:00:00Z', 1, true)];
-        yield 'bad summary timestamp' => [static fn () => new EntitySummaryItem($ref, 'Page', null, null, '2023-02-29T00:00:00Z', 1)];
-        yield 'permission namespace mismatch' => [static fn () => new PermissionDefinition('content.page.view', 'other', 'title', 'description', ['site'])];
-        yield 'duplicate scopes' => [static fn () => new PermissionDefinition('content.page.view', 'content', 'title', 'description', ['site', 'site'])];
-        yield 'reserved role' => [static fn () => new RolePresetGrant('super_admin', ['content.page.view'])];
-        yield 'duplicate grants' => [static fn () => new RolePresetGrant('editor', ['content.page.view', 'content.page.view'])];
-        yield 'missing event version' => [static fn () => new ConsumerRegistration('content.index', 'content.page', 'Index')];
-        yield 'unsafe handler name' => [static fn () => new ConsumerRegistration('content.index', 'content.page.v1', '../Index')];
-        yield 'oversized batch' => [static fn () => new ConsumerRegistration('content.index', 'content.page.v1', 'Index', 501)];
-        yield 'nonexistent leap day' => [static fn () => new DateRangeValue('2023-02-29', '2023-03-02')];
-        yield 'timezone omitted' => [static fn () => new DateRangeValue('2024-03-01T01:00:00', '2024-03-02')];
-        yield 'reversed interval' => [static fn () => new DateRangeValue('2024-03-01T01:00:00Z', '2024-03-01T04:00:00+04:00')];
+        yield 'non-canonical UUID' => [static fn (): UuidV7 => UuidV7::fromString(strtoupper(self::ID))];
+        yield 'wrong UUID version' => [static fn (): UuidV7 => UuidV7::fromString(str_replace('-7000-', '-4000-', self::ID))];
+        yield 'unqualified entity' => [static fn (): EntityTypeKey => EntityTypeKey::fromString('page')];
+        yield 'missing legal basis' => [static fn (): RetentionProfile => new RetentionProfile('')];
+        yield 'negative retention' => [static fn (): RetentionProfile => new RetentionProfile('standard', minRetentionDays: -1)];
+        yield 'wrong table namespace' => [static fn (): EntityTypeDescriptor => new EntityTypeDescriptor($ref->type, 'editor', 'pages', 'Page', new RetentionProfile('standard'))];
+        yield 'negative ACL floor' => [static fn (): EntityAccessRequestItem => new EntityAccessRequestItem($ref->type, $ref->id, -1)];
+        yield 'duplicate actions' => [static fn (): EntityAccessDecision => new EntityAccessDecision($ref->type, $ref->id, true, ['view', 'view'], 1, null, null)];
+        yield 'hidden action disclosure' => [static fn (): EntityAccessDecision => new EntityAccessDecision($ref->type, $ref->id, false, ['view'], null, null, null)];
+        yield 'hidden ACL disclosure' => [static fn (): EntityAccessDecision => new EntityAccessDecision($ref->type, $ref->id, false, [], 1, null, null)];
+        yield 'redaction violation' => [static fn (): EntitySummaryItem => new EntitySummaryItem($ref, 'Page', 'Restricted', null, '2024-02-29T00:00:00Z', 1, true)];
+        yield 'bad summary timestamp' => [static fn (): EntitySummaryItem => new EntitySummaryItem($ref, 'Page', null, null, '2023-02-29T00:00:00Z', 1)];
+        yield 'permission namespace mismatch' => [static fn (): PermissionDefinition => new PermissionDefinition('content.page.view', 'other', 'title', 'description', ['site'])];
+        yield 'duplicate scopes' => [static fn (): PermissionDefinition => new PermissionDefinition('content.page.view', 'content', 'title', 'description', ['site', 'site'])];
+        yield 'reserved role' => [static fn (): RolePresetGrant => new RolePresetGrant('super_admin', ['content.page.view'])];
+        yield 'duplicate grants' => [static fn (): RolePresetGrant => new RolePresetGrant('editor', ['content.page.view', 'content.page.view'])];
+        yield 'missing event version' => [static fn (): ConsumerRegistration => new ConsumerRegistration('content.index', 'content.page', 'Index')];
+        yield 'unsafe handler name' => [static fn (): ConsumerRegistration => new ConsumerRegistration('content.index', 'content.page.v1', '../Index')];
+        yield 'oversized batch' => [static fn (): ConsumerRegistration => new ConsumerRegistration('content.index', 'content.page.v1', 'Index', 501)];
+        yield 'nonexistent leap day' => [static fn (): DateRangeValue => new DateRangeValue('2023-02-29', '2023-03-02')];
+        yield 'timezone omitted' => [static fn (): DateRangeValue => new DateRangeValue('2024-03-01T01:00:00', '2024-03-02')];
+        yield 'reversed interval' => [static fn (): DateRangeValue => new DateRangeValue('2024-03-01T01:00:00Z', '2024-03-01T04:00:00+04:00')];
     }
 
     /** @param Closure(): object $construct */

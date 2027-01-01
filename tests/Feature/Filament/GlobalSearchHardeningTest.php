@@ -213,6 +213,7 @@ final class SearchableDocumentResource extends Resource
 {
     use ScopesToActiveScope;
 
+    #[\Override]
     protected static ?string $model = Document::class;
 
     public static function getPluralModelLabel(): string

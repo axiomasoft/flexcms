@@ -7,6 +7,7 @@ namespace Flex\System\Recovery;
 use DateTimeImmutable;
 use DateTimeZone;
 use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Recovery\Data\RecordedRestriction;
 use Flex\System\Recovery\Data\RestrictionIntent;
 use Flex\System\Recovery\Data\RestrictionReceipt;
 use Illuminate\Support\Facades\DB;
@@ -61,18 +62,12 @@ final class MediaRestrictionJournalAdapter
 
     public function confirmed(ExecutionContext $site, string $changeId, string $target, int $position): bool
     {
-        foreach ($this->journal->records($this->installationId) as $rec) {
-            if ($rec->stage === 'confirmed'
-                && $rec->changeId === $changeId
-                && $rec->siteId === $site->scope->scopeId
-                && $rec->owner === 'media'
-                && $rec->objectRef === $target
-                && $rec->position >= $position) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($this->journal->records($this->installationId), fn (RecordedRestriction $rec): bool => $rec->stage === 'confirmed'
+            && $rec->changeId === $changeId
+            && $rec->siteId === $site->scope->scopeId
+            && $rec->owner === 'media'
+            && $rec->objectRef === $target
+            && $rec->position >= $position);
     }
 
     public function confirm(ExecutionContext $site, string $changeId, string $target, int $position): void

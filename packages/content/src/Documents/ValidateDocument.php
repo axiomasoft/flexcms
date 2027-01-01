@@ -268,7 +268,7 @@ final class ValidateDocument
 
                 if ($placement->slots !== []) {
                     /** @var list<string> $nestedAllowed */
-                    $nestedAllowed = array_values(array_map('strval', (array) ($schema['childSlots'] ?? [])));
+                    $nestedAllowed = array_values(array_map(strval(...), (array) ($schema['childSlots'] ?? [])));
                     if ($nestedAllowed === []) {
                         throw new ContentException(
                             'forbidden_slot',
@@ -323,13 +323,7 @@ final class ValidateDocument
                 );
             }
             $specs = $allowedSectionFields[$fieldId];
-            $accepted = false;
-            foreach ($specs as $fieldSpec) {
-                if (FieldSchemaValidator::accepts($fieldSpec, $value)) {
-                    $accepted = true;
-                    break;
-                }
-            }
+            $accepted = array_any($specs, fn (array $fieldSpec): bool => FieldSchemaValidator::accepts($fieldSpec, $value));
             if (! $accepted) {
                 throw new ContentException(
                     'field_out_of_range',

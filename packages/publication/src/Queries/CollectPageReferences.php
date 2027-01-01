@@ -20,7 +20,7 @@ use Throwable;
  * viewer, policy, allowed fields), executes ONE batched read per group, and projects
  * consistent public entity maps without leaking unpublished or closed fields (C6/T13).
  */
-final class CollectPageReferences
+final readonly class CollectPageReferences
 {
     /** @var list<string> */
     private const array FORBIDDEN_KEYS = [
@@ -37,7 +37,7 @@ final class CollectPageReferences
     ];
 
     public function __construct(
-        private readonly ?BlockSnapshotRegistry $snapshotRegistry = null,
+        private ?BlockSnapshotRegistry $snapshotRegistry = null,
     ) {}
 
     /**
@@ -111,22 +111,20 @@ final class CollectPageReferences
                 $closedFields,
             ]);
 
-            if (! isset($groups[$groupKey])) {
-                $groups[$groupKey] = [
-                    'groupKey' => $groupKey,
-                    'source' => $source,
-                    'sourceVersion' => $sourceVersion,
-                    'collection' => $collection,
-                    'entityPrefix' => $entityPrefix,
-                    'policyVersion' => $policyVersion,
-                    'allowedFields' => $allowedFields,
-                    'closedFields' => $closedFields,
-                    'requiredFields' => $requiredFields,
-                    'requestedIds' => [],
-                    'maxLimit' => 0,
-                    'placements' => [],
-                ];
-            }
+            $groups[$groupKey] ??= [
+                'groupKey' => $groupKey,
+                'source' => $source,
+                'sourceVersion' => $sourceVersion,
+                'collection' => $collection,
+                'entityPrefix' => $entityPrefix,
+                'policyVersion' => $policyVersion,
+                'allowedFields' => $allowedFields,
+                'closedFields' => $closedFields,
+                'requiredFields' => $requiredFields,
+                'requestedIds' => [],
+                'maxLimit' => 0,
+                'placements' => [],
+            ];
 
             $rawLimit = $placement['limit'] ?? null;
             $limit = max(1, is_int($rawLimit) ? $rawLimit : (is_string($rawLimit) ? (int) $rawLimit : 1));

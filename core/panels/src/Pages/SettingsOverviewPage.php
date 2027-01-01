@@ -19,18 +19,23 @@ final class SettingsOverviewPage extends Page
 {
     use AuthorizesPage;
 
+    #[\Override]
     protected static ?string $cluster = SettingsCluster::class;
 
+    #[\Override]
     protected static ?string $slug = 'overview';
 
     protected static ?string $azguardKey = 'settings.overview';
 
     protected static bool $isLazy = false;
 
+    #[\Override]
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAdjustmentsHorizontal;
 
+    #[\Override]
     protected static ?int $navigationSort = 1;
 
+    #[\Override]
     protected string $view = 'flex-panels::pages.settings-overview';
 
     public string $searchQuery = '';

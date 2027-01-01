@@ -25,16 +25,21 @@ final class ExtensionResource extends Resource
         ScopesToActiveScope::modifyEloquentQuery insteadof AuthorizesResource;
     }
 
+    #[\Override]
     protected static ?string $model = ExtensionPackage::class;
 
+    #[\Override]
     protected static ?string $slug = 'extensions';
 
     protected static ?string $azguardKey = 'extensions';
 
+    #[\Override]
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPuzzlePiece;
 
+    #[\Override]
     protected static ?int $navigationSort = 70;
 
+    #[\Override]
     protected static bool $isGloballySearchable = false;
 
     /** Packages are installed once per installation and shared by its sites. */

@@ -194,7 +194,7 @@ class PrepareRelease
             ?? ($activeManifest instanceof Manifest && $activeManifest->canonicalDomain !== '' ? $activeManifest->canonicalDomain : 'site.test');
         $previousRoutes = ($changeSet->preservePreviousRoutes && $activeManifest instanceof Manifest) ? $activeManifest->routes : [];
         $previousReservedSubtrees = ($changeSet->preservePreviousRoutes && $activeManifest instanceof Manifest) ? $activeManifest->reservedSubtrees : [];
-        $mergedAliases = array_values(array_unique(array_map('strtolower', [
+        $mergedAliases = array_values(array_unique(array_map(strtolower(...), [
             ...($activeManifest instanceof Manifest ? $activeManifest->domainAliases : []),
             ...$changeSet->domainAliases,
         ])));

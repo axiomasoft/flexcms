@@ -36,6 +36,7 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 final class SetupSchemaCommand extends Command
 {
+    #[\Override]
     protected $signature = 'flex:schema
         {--mode=compare : Execution mode: plan | compare | apply}
         {--profile= : Profile name (defaults to verified ProfileBootPlan profile)}
@@ -49,8 +50,10 @@ final class SetupSchemaCommand extends Command
         {--release=t02 : Release identifier}
         {--json : Emit machine-readable JSON}';
 
+    #[\Override]
     protected $aliases = ['flexcms:schema'];
 
+    #[\Override]
     protected $description = 'Single host schema coordinator (plan, compare, apply) over verified Packman SchemaSets.';
 
     public function handle(
@@ -162,7 +165,7 @@ final class SetupSchemaCommand extends Command
         $rawSets = is_string($setsOpt) ? trim($setsOpt) : '';
         $selectedSetIds = $rawSets === ''
             ? $allowedSetIds
-            : array_values(array_filter(array_map('trim', explode(',', $rawSets)), static fn (string $v): bool => $v !== ''));
+            : array_values(array_filter(array_map(trim(...), explode(',', $rawSets)), static fn (string $v): bool => $v !== ''));
 
         /** @var array<string, string> $ownerPrefixes */
         $ownerPrefixes = $profileSpec['ownerPrefixes'] ?? [];
@@ -364,9 +367,9 @@ final class SetupSchemaCommand extends Command
             $planner = new PlanSchema(
                 sets: $sets,
                 config: $config,
-                tables: $tables,
                 migrator: $this->laravel->make('migrator'),
                 policy: $policy,
+                tables: $tables,
                 moduleBoundaryAvailable: $this->laravel->bound(ModuleMigrationBoundary::class),
             );
             $comparer = new CompareSchema($db, $migrator);

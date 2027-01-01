@@ -12,8 +12,10 @@ use Illuminate\Console\Command;
  */
 final class ClearCompiledModulesCommand extends Command
 {
+    #[\Override]
     protected $signature = 'flex:modules:clear';
 
+    #[\Override]
     protected $description = 'Remove the compiled offline module registry cache file.';
 
     public function handle(CompiledRegistryStore $store): int

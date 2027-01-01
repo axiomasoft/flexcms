@@ -14,12 +14,15 @@ final class SettingsCluster extends Cluster
 {
     use AuthorizesPage;
 
+    #[\Override]
     protected static ?string $slug = 'settings';
 
     protected static ?string $azguardKey = 'settings';
 
+    #[\Override]
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
 
+    #[\Override]
     protected static ?int $navigationSort = 50;
 
     public static function getNavigationGroup(): string

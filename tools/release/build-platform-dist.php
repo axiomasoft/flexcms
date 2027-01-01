@@ -658,13 +658,7 @@ final class PlatformDistBuilder
         }
         if (str_starts_with($name, 'axiomasoft/')) {
             $short = substr($name, strlen('axiomasoft/'));
-            $allowed = false;
-            foreach (self::ALLOWED_AXIOMASOFT_VENDORS as $vendor) {
-                if ($short === $vendor || str_starts_with($short, $vendor.'-')) {
-                    $allowed = true;
-                    break;
-                }
-            }
+            $allowed = array_any(self::ALLOWED_AXIOMASOFT_VENDORS, fn (string $vendor): bool => $short === $vendor || str_starts_with($short, $vendor.'-'));
             if (! $allowed) {
                 throw new RuntimeException("Unlisted vendor package in platform-dist: '{$name}'.");
             }
@@ -761,13 +755,7 @@ final class PlatformDistBuilder
             }
             $rel = str_replace('\\', '/', substr($item->getPathname(), strlen($pkgDir) + 1));
             $segments = explode('/', $rel);
-            $excluded = false;
-            foreach ($segments as $seg) {
-                if (in_array($seg, self::EXCLUDED_PACKAGE_DIRS, true)) {
-                    $excluded = true;
-                    break;
-                }
-            }
+            $excluded = array_any($segments, fn ($seg): bool => in_array($seg, self::EXCLUDED_PACKAGE_DIRS, true));
             if ($excluded || ! $item->isFile()) {
                 continue;
             }

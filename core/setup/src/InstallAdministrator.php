@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Setup;
 
 use Filament\FilamentManager;
+use Filament\Panel;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Identity\Models\StaffUser;
@@ -92,7 +93,7 @@ final readonly class InstallAdministrator
                     && $staff->revoked_at === null
                     && $authUser instanceof StaffUser
                     && $authUser->id === $staff->id
-                    && $panel !== null
+                    && $panel instanceof Panel
                     && $authUser->canAccessPanel($panel)
                     && $this->access->allowed($staff, 'cms.document', 'write'),
                     'role_unavailable',

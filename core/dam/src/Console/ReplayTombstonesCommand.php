@@ -9,11 +9,13 @@ use Illuminate\Console\Command;
 
 final class ReplayTombstonesCommand extends Command
 {
+    #[\Override]
     protected $signature = 'flex:media:replay-tombstones
         {--epoch= : 64-character lowercase hex restore epoch}
         {--installation= : Optional installation UUID filter}
         {--source= : Optional JSON file containing external tombstone entries}';
 
+    #[\Override]
     protected $description = 'Replays med_tombstones for a restore epoch so revoked media assets cannot resurrect after PITR.';
 
     public function handle(TombstoneReplayer $replayer): int
@@ -45,7 +47,7 @@ final class ReplayTombstonesCommand extends Command
                 return self::FAILURE;
             }
             /** @var list<array{id?: string, installationId: string, scopeType: string, scopeId: string, fileId: string, fileVersion?: int|null, reason: string, restoreEpoch: string, revokedBy?: string|null, revokedAt?: string|null}> $external */
-            $external = array_values(array_filter($decoded, 'is_array'));
+            $external = array_values(array_filter($decoded, is_array(...)));
         }
 
         $report = $replayer->replayForEpoch($epoch, $installationId, $external);

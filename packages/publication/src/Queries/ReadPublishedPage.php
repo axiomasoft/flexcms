@@ -41,34 +41,34 @@ use Symfony\Component\HttpFoundation\Response;
  * `public, max-age=60, stale-while-revalidate=300` ONLY on strictly static public pages;
  * fails closed to `private, no-store` whenever any dynamic or revocable-media block is present.
  */
-final class ReadPublishedPage
+final readonly class ReadPublishedPage
 {
     public const string PUBLIC_CACHE_CONTROL = 'public, max-age=60, stale-while-revalidate=300';
 
     public const string PRIVATE_CACHE_CONTROL = 'private, no-store';
 
-    private readonly ResolvePage $resolvePage;
+    private ResolvePage $resolvePage;
 
-    private readonly PageCacheClassifier $cachePolicy;
+    private PageCacheClassifier $cachePolicy;
 
     public function __construct(
-        private readonly ReleaseRepository $releases,
-        private readonly DocumentRepository $documentRows,
-        private readonly BlockRegistry $registry,
-        private readonly PageCache $cache,
-        private readonly PublicationAuthorizer $authorizer,
-        private readonly ResolveField $resolveField = new ResolveField,
-        private readonly RenderPage $renderPage = new RenderPage,
-        private readonly ?ExtensionGate $extensionGate = null,
-        private readonly ?ReleaseStore $releaseStore = null,
-        private readonly ?PublicBlockPresenter $publicBlocks = null,
-        private readonly ?BlockSnapshotRegistry $snapshotRegistry = null,
+        private ReleaseRepository $releases,
+        private DocumentRepository $documentRows,
+        private BlockRegistry $registry,
+        private PageCache $cache,
+        private PublicationAuthorizer $authorizer,
+        private ResolveField $resolveField = new ResolveField,
+        private RenderPage $renderPage = new RenderPage,
+        private ?ExtensionGate $extensionGate = null,
+        private ?ReleaseStore $releaseStore = null,
+        private ?PublicBlockPresenter $publicBlocks = null,
+        private ?BlockSnapshotRegistry $snapshotRegistry = null,
         ?PageCacheClassifier $cachePolicy = null,
         ?FieldPolicy $fieldPolicy = null,
         ?RedirectManager $redirects = null,
         ?ResolvePage $resolvePage = null,
-        private readonly ?ViewFactory $viewFactory = null,
-        private readonly ?string $basePath = null,
+        private ?ViewFactory $viewFactory = null,
+        private ?string $basePath = null,
     ) {
         $this->cachePolicy = $cachePolicy ?? CachePolicyRegistry::defaults();
         if ($resolvePage instanceof ResolvePage) {

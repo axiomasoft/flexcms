@@ -27,9 +27,9 @@ use Illuminate\Support\Facades\Crypt;
 final readonly class EditorSessionController
 {
     public function __construct(
-        private readonly ContextStateHolder $contexts,
-        private readonly Request $request,
-        private readonly SharedSections $shared,
+        private ContextStateHolder $contexts,
+        private Request $request,
+        private SharedSections $shared,
     ) {}
 
     public function resolveSiteAndPrincipal(): EditorContext

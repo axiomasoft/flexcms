@@ -39,8 +39,8 @@ final readonly class FieldNamePolicy
         string $reasonLabel = 'forbidden policy',
     ): self {
         return new self(
-            forbiddenExactNames: array_map('strtolower', $exactNames),
-            forbiddenPrefixes: array_map('strtolower', $prefixes),
+            forbiddenExactNames: array_map(strtolower(...), $exactNames),
+            forbiddenPrefixes: array_map(strtolower(...), $prefixes),
             errorCode: $errorCode,
             reasonLabel: $reasonLabel,
         );

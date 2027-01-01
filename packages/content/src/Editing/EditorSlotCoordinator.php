@@ -37,7 +37,7 @@ final readonly class EditorSlotCoordinator
     /** @return list<SlotContribution> */
     public function mountedSlots(): array
     {
-        if ($this->slots === null) {
+        if (! $this->slots instanceof FormSlotCoordinator) {
             return [];
         }
 
@@ -54,7 +54,7 @@ final readonly class EditorSlotCoordinator
      */
     public function hydrateForDocument(ExecutionContext $ctx, string $nodeId, string $locale, array $hostData = []): array
     {
-        if ($this->slots === null) {
+        if (! $this->slots instanceof FormSlotCoordinator) {
             return [
                 'contributions' => [],
                 'schemas' => [],
@@ -76,7 +76,7 @@ final readonly class EditorSlotCoordinator
 
     public function hydrate(EditPage $page, ExecutionContext $scope): void
     {
-        if ($this->slots === null) {
+        if (! $this->slots instanceof FormSlotCoordinator) {
             return;
         }
         $coordinator = $this->slots;
@@ -110,7 +110,7 @@ final readonly class EditorSlotCoordinator
         callable $persistHost,
         array $expectedSlotVersions = [],
     ): array {
-        if ($this->slots === null) {
+        if (! $this->slots instanceof FormSlotCoordinator) {
             unset($formData['slots']);
 
             return [
@@ -156,7 +156,7 @@ final readonly class EditorSlotCoordinator
     ): void {
         $preHostDraftVersion = $page->form instanceof FormState ? $page->form->expectedVersion : 0;
 
-        if ($page->dirtySlotValues === [] || $this->slots === null) {
+        if ($page->dirtySlotValues === [] || ! $this->slots instanceof FormSlotCoordinator) {
             $saveHost();
             if ($page->status === 'accepted') {
                 $this->hydrate($page, $scope);

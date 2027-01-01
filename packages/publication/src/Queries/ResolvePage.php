@@ -46,30 +46,30 @@ use PDOException;
  * Single-head public page query — sole source of truth for PHP, Blade, and HTTP API v1
  * (0 internal HTTP calls). Always reads `pub_release_heads` directly on origin.
  */
-final class ResolvePage
+final readonly class ResolvePage
 {
-    private readonly PageBlockHydrator $hydrator;
+    private PageBlockHydrator $hydrator;
 
-    private readonly MediaGrantVisibilityFilter $mediaFilter;
+    private MediaGrantVisibilityFilter $mediaFilter;
 
-    private readonly PageResponseAssembler $assembler;
+    private PageResponseAssembler $assembler;
 
     public function __construct(
-        private readonly ReleaseRepository $releases,
-        private readonly PublicationAuthorizer $authorizer,
-        private readonly DocumentRepository $documentRows,
-        private readonly BlockRegistry $registry,
-        private readonly ?PageCache $cache = null,
+        private ReleaseRepository $releases,
+        private PublicationAuthorizer $authorizer,
+        private DocumentRepository $documentRows,
+        private BlockRegistry $registry,
+        private ?PageCache $cache = null,
         ResolveField $resolveField = new ResolveField,
         ?ExtensionGate $extensionGate = null,
-        private readonly ?ReleaseStore $releaseStore = null,
-        private readonly ?CollectPageReferences $collectReferences = null,
-        private readonly ?FieldPolicy $fieldPolicy = null,
-        private readonly ?BlockSnapshotRegistry $snapshotRegistry = null,
-        private readonly ?RedirectManager $redirects = null,
+        private ?ReleaseStore $releaseStore = null,
+        private ?CollectPageReferences $collectReferences = null,
+        private ?FieldPolicy $fieldPolicy = null,
+        private ?BlockSnapshotRegistry $snapshotRegistry = null,
+        private ?RedirectManager $redirects = null,
         ?EffectiveValuesResolver $effectiveValues = null,
         ?PlacementVisibilityService $mediaVisibility = null,
-        private readonly CachePolicyRegistry $cachePolicy = new CachePolicyRegistry,
+        private CachePolicyRegistry $cachePolicy = new CachePolicyRegistry,
     ) {
         $this->mediaFilter = new MediaGrantVisibilityFilter($mediaVisibility);
         $effective = $effectiveValues ?? new EffectiveValuesResolver($this->snapshotRegistry);
@@ -148,7 +148,7 @@ final class ResolvePage
         if (! $norm['redirectNeeded'] && $head->manifestHash !== null && $this->canShare($viewer)) {
             $key = PageRequest::buildKey($ctx, $pinnedRel, $normalizedPath, $ctx->locale, $request->representation, $head->manifestHash);
             $hit = $this->cached($key, $request->requestHost, $head->manifestHash, $pinnedRel);
-            if ($hit !== null) {
+            if ($hit instanceof PageView) {
                 return $hit;
             }
         }
@@ -182,7 +182,7 @@ final class ResolvePage
             } else {
                 $canonicalLowerTmp = strtolower($canonicalDomain);
                 $domainAliases = array_values(array_unique(array_filter(
-                    array_map('strtolower', $manifest->domainAliases),
+                    array_map(strtolower(...), $manifest->domainAliases),
                     static fn (string $h): bool => $h !== '' && $h !== $canonicalLowerTmp,
                 )));
             }
@@ -301,7 +301,7 @@ final class ResolvePage
     private function canShare(?Principal $viewer): bool
     {
         // Live visibility must be re-evaluated even if the previous decision closed no fields.
-        return $this->cache !== null && $this->fieldPolicy === null && ($viewer === null || $viewer instanceof GuestPrincipal);
+        return $this->cache instanceof PageCache && ! $this->fieldPolicy instanceof FieldPolicy && (! $viewer instanceof Principal || $viewer instanceof GuestPrincipal);
     }
 
     private function cached(string $key, string $host, string $hash, int $releaseNo): ?PageView
@@ -314,11 +314,11 @@ final class ResolvePage
         }
 
         $registry = $this->resolveRelease($data['release']);
-        if ($registry === null || $registry->checksum !== ($entry['checksum'] ?? null)) {
+        if (! $registry instanceof BlockRegistry || $registry->checksum !== ($entry['checksum'] ?? null)) {
             return null;
         }
         $view = PageView::fromCache($data, $registry);
-        if ($view === null || $view->privateResponse || ($host !== '' && parse_url($view->canonical, PHP_URL_HOST) !== strtolower($host))
+        if (! $view instanceof PageView || $view->privateResponse || ($host !== '' && parse_url($view->canonical, PHP_URL_HOST) !== strtolower($host))
             || $this->cachePolicy->classify($view, '') !== CacheEnvelope::ReleaseSnapshot) {
             return null;
         }
@@ -458,8 +458,8 @@ final class ResolvePage
             snapshotRegistry: $snapshotRegistry,
         );
 
-        $private = ! ($viewer === null || $viewer instanceof GuestPrincipal)
-            || $this->fieldPolicy !== null || $manifest->activeExtensions !== [];
+        $private = $viewer instanceof Principal && ! $viewer instanceof GuestPrincipal
+            || $this->fieldPolicy instanceof FieldPolicy || $manifest->activeExtensions !== [];
         foreach ($grantsByPlacement as $placement => $_) {
             if (str_starts_with($placement, "{$locale}|{$docId}|")) {
                 $private = true;
@@ -495,7 +495,7 @@ final class ResolvePage
             privateResponse: $private,
         );
 
-        if ($this->cache !== null && ! $private && $this->cachePolicy->classify($pageView, '') === CacheEnvelope::ReleaseSnapshot) {
+        if ($this->cache instanceof PageCache && ! $private && $this->cachePolicy->classify($pageView, '') === CacheEnvelope::ReleaseSnapshot) {
             $payload = $pageView->cachePayload();
             if ($payload !== null) {
                 $this->cache->put($cacheKey, [

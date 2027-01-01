@@ -89,7 +89,7 @@ final class CompiledRegistryStore
             throw new RuntimeException("Compiled module registry not found at '{$this->path}'.");
         }
 
-        if ($this->snapshot !== null && $this->identity === $identity) {
+        if ($this->snapshot instanceof CompiledModules && $this->identity === $identity) {
             return $this->snapshot;
         }
 

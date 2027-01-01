@@ -214,9 +214,9 @@ final class ReferenceMultisetTest extends TestCase
 
     private function makePrincipal(string $userId): Principal
     {
-        return new class($userId) implements Principal
+        return new readonly class($userId) implements Principal
         {
-            public function __construct(private readonly string $id) {}
+            public function __construct(private string $id) {}
 
             public function principalType(): PrincipalType
             {

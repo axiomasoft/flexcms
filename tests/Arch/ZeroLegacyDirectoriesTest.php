@@ -97,7 +97,7 @@ final class ZeroLegacyDirectoriesTest extends TestCase
         if ($entries === false) {
             return [];
         }
-        $names = array_map('basename', $entries);
+        $names = array_map(basename(...), $entries);
         sort($names, SORT_STRING);
 
         return $names;

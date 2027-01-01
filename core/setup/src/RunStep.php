@@ -45,7 +45,7 @@ final readonly class RunStep
                 break;
             }
             foreach ($key as $field => $value) {
-                Guard::check($value === $row->$field, 'stale_step');
+                Guard::check($value === $row->{$field}, 'stale_step');
             }
             if ($row->stage === 'running' && $step === Step::Module && $rows->count() === $index + 1) {
                 $done[$step->value] = null;

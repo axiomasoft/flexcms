@@ -20,8 +20,10 @@ use Throwable;
  */
 final class IntrospectCommand extends Command
 {
+    #[\Override]
     protected $signature = 'flex:introspect {--json : Emit machine-readable JSON output}';
 
+    #[\Override]
     protected $description = 'Introspects FlexCMS modules, blueprints, block catalog, themes, routes, and MCP capabilities without database access.';
 
     public function handle(

@@ -11,16 +11,16 @@ use Flex\Content\Preview\BlockPreviewRegistry;
  * Maps server DraftDocument slots recursively into sparse Filament Builder FormState arrays,
  * preserving field origin ladders without materializing inherited defaults.
  */
-final class SlotFormMapper
+final readonly class SlotFormMapper
 {
     /**
      * @param  array<string, array<string, mixed>>  $themeDefaultsByBlock
      */
     public function __construct(
-        private readonly FieldValueNormalizer $normalizer,
-        private readonly ResolveField $resolveField,
-        private readonly array $themeDefaultsByBlock = [],
-        private readonly ?BlockPreviewRegistry $previewRegistry = null,
+        private FieldValueNormalizer $normalizer,
+        private ResolveField $resolveField,
+        private array $themeDefaultsByBlock = [],
+        private ?BlockPreviewRegistry $previewRegistry = null,
     ) {}
 
     /**

@@ -293,7 +293,7 @@ final class EventsAndPortsTest extends TestCase
             }
         };
 
-        $retention = new class($now->modify('+5 years')) implements RetentionPolicy
+        $retention = new readonly class($now->modify('+5 years')) implements RetentionPolicy
         {
             public function __construct(private DateTimeImmutable $until) {}
 

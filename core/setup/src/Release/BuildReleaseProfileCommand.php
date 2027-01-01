@@ -17,8 +17,10 @@ final class BuildReleaseProfileCommand extends Command
 {
     private const string APPROVALS = 'config/platform/approved-compatibility.json';
 
+    #[\Override]
     protected $signature = 'flex:release:profile {release : Id of the release} {--profile=cms : Edition the release ships as} {--output= : Directory for the three files (defaults to bootstrap/)} {--json : Emit a machine-readable result}';
 
+    #[\Override]
     protected $description = 'Record the schema on two empty databases and write the release profile that the signed manifest pins.';
 
     public function handle(RecordSchema $schema, ModuleDiscoverer $discoverer, ModuleCompiler $compiler, Filesystem $files): int

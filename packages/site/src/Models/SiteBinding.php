@@ -21,15 +21,20 @@ final class SiteBinding extends Model
 {
     public const UPDATED_AT = null;
 
+    #[\Override]
     protected $table = 'site_bindings';
 
+    #[\Override]
     protected $primaryKey = 'binding_id';
 
+    #[\Override]
     public $incrementing = false;
 
+    #[\Override]
     protected $keyType = 'string';
 
     /** @var list<string> */
+    #[\Override]
     protected $fillable = [
         'installation_id',
         'binding_id',

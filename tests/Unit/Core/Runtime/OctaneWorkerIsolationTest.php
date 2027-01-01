@@ -108,12 +108,12 @@ final class OctaneWorkerIsolationTest extends TestCase
             $ticketStore = new PreviewTicketStore(maxMemoryTickets: 8);
 
             $moduleStatuses = ['tenant-a' => ['blog' => 'enabled'], 'tenant-b' => ['blog' => 'disabled']];
-            $stateStore = new class($holder, $moduleStatuses) implements ModuleStateStore
+            $stateStore = new readonly class($holder, $moduleStatuses) implements ModuleStateStore
             {
                 /** @param array<string, array<string, string>> $statuses */
                 public function __construct(
-                    private readonly ContextStateHolder $holder,
-                    private readonly array $statuses,
+                    private ContextStateHolder $holder,
+                    private array $statuses,
                 ) {}
 
                 public function currentEpoch(): int

@@ -159,7 +159,7 @@ final class AssembledModularBoxTest extends TopologyTestCase
     private function assertAuthorityLockIsReadOnly(): void
     {
         try {
-            DB::transaction(static function (): void {
+            DB::transaction(static function (): never {
                 DB::statement('SET LOCAL ROLE cms_runtime');
                 self::assertSame('admin', DB::scalar("SELECT panel FROM azg_panel_state WHERE panel = 'admin' FOR SHARE"));
                 DB::statement("UPDATE azg_panel_state SET panel = 'another' WHERE panel = 'admin'");

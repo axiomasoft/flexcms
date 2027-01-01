@@ -15,6 +15,7 @@ abstract class SafeWidgetBoundary extends Widget
 {
     use AuthorizesWidget;
 
+    #[\Override]
     protected static bool $isLazy = false;
 
     public bool $degraded = false;

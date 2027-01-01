@@ -16,7 +16,7 @@ use Flex\Render\Release\BlockReleases;
  * even after the host switches its default active BlockRegistry to a newer build (T11-R1-08).
  * Backed by PersistentReleaseStore when configured so registries survive PHP-FPM requests.
  */
-final class ReleaseStore implements Resettable
+final readonly class ReleaseStore implements Resettable
 {
     /** @var BoundedCache<string, BlockRegistry> */
     private BoundedCache $retained;
@@ -25,10 +25,10 @@ final class ReleaseStore implements Resettable
     private BoundedCache $invalidated;
 
     public function __construct(
-        private readonly ?PersistentReleaseStore $persistent = null,
+        private ?PersistentReleaseStore $persistent = null,
         int $maxRetained = 64,
         int $maxInvalidated = 256,
-        private readonly ?BlockReleases $blockReleases = null,
+        private ?BlockReleases $blockReleases = null,
     ) {
         $this->retained = new BoundedCache($maxRetained);
         $this->invalidated = new BoundedCache($maxInvalidated);

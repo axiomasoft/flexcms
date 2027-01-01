@@ -27,8 +27,10 @@ final class EditPageRecord extends EditRecord
     /** @var list<string> */
     public const array SLOT_REGIONS = EditorSlotCoordinator::SLOT_REGIONS;
 
+    #[\Override]
     protected static string $resource = PageResource::class;
 
+    #[\Override]
     protected string $view = 'content::filament.edit-page-record';
 
     #[Locked]

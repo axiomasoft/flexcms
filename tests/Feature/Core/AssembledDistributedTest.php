@@ -283,8 +283,8 @@ final class AssembledDistributedTest extends TopologyTestCase
             visibleScopeIds: [$this->siteId],
             actorId: UuidV7::generate(),
             activeRoleId: UuidV7::generate(),
-            activeRoleSlug: 'editor',
             searchPath: SchemaSearchPath::from('public'),
+            activeRoleSlug: 'editor',
             binding: $database->binding,
         );
         $this->configureWire($database, $scope, $mount);

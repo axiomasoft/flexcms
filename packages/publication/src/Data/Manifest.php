@@ -149,11 +149,11 @@ final readonly class Manifest
 
         $normLocked = EffectiveValuesResolver::normalizeNestedMap($lockedValues);
         $normThemeDefaults = EffectiveValuesResolver::normalizeNestedMap($themeDefaults);
-        $normSubtrees = array_values(array_unique(array_map('strval', $reservedSubtrees)));
+        $normSubtrees = array_values(array_unique(array_map(strval(...), $reservedSubtrees)));
         sort($normSubtrees, SORT_STRING);
-        $normAliases = array_values(array_unique(array_map(static fn (string $a): string => strtolower($a), $domainAliases)));
+        $normAliases = array_values(array_unique(array_map(strtolower(...), $domainAliases)));
         sort($normAliases, SORT_STRING);
-        $normLocales = array_values(array_unique(array_map('strval', $supportedLocales)));
+        $normLocales = array_values(array_unique(array_map(strval(...), $supportedLocales)));
         sort($normLocales, SORT_STRING);
         $normDomain = strtolower($canonicalDomain);
 

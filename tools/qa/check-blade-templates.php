@@ -16,7 +16,7 @@ declare(strict_types=1);
  */
 $repoRoot = dirname(__DIR__, 2);
 $rawArgv = $_SERVER['argv'] ?? null;
-$args = is_array($rawArgv) ? array_values(array_filter(array_slice($rawArgv, 1), 'is_string')) : [];
+$args = is_array($rawArgv) ? array_values(array_filter(array_slice($rawArgv, 1), is_string(...))) : [];
 $reportOnly = in_array('--report-only', $args, true);
 $jsonOutput = in_array('--json', $args, true);
 

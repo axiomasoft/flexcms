@@ -48,7 +48,7 @@ final readonly class DocumentDraftPatch
             return $value;
         }
         if (array_is_list($value)) {
-            return array_map(static fn (mixed $item): mixed => self::normalizeKeys($item), $value);
+            return array_map(self::normalizeKeys(...), $value);
         }
         ksort($value, SORT_STRING);
         $out = [];

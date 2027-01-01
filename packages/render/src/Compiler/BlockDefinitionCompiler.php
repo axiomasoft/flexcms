@@ -17,12 +17,12 @@ use Flex\Render\Internal\TemplateGuard;
  * Validates block Definition.php schemas, slots, variants, capabilities,
  * BlockCompilePolicy constraints, and Blade templates into BlockSpec records.
  */
-final class BlockDefinitionCompiler
+final readonly class BlockDefinitionCompiler
 {
     public function __construct(
-        private readonly BlockDiscovery $discovery,
-        private readonly OverrideAssetResolver $assets,
-        private readonly BlockCompilePolicy $policy,
+        private BlockDiscovery $discovery,
+        private OverrideAssetResolver $assets,
+        private BlockCompilePolicy $policy,
     ) {}
 
     /**
@@ -175,7 +175,7 @@ final class BlockDefinitionCompiler
             if ($viewValue === null || $viewValue === '') {
                 $explicitSlots = $variantCfg['requiredSlots'] ?? $raw['requiredSlots'] ?? null;
                 if (is_array($explicitSlots)) {
-                    $slots = array_values(array_unique(array_filter(array_map('strval', $explicitSlots), static fn (string $s): bool => $s !== '')));
+                    $slots = array_values(array_unique(array_filter(array_map(strval(...), $explicitSlots), static fn (string $s): bool => $s !== '')));
                     if ($slots === []) {
                         throw new DomainException("missing_view_contract:{$key}:{$variantName}");
                     }
@@ -219,9 +219,7 @@ final class BlockDefinitionCompiler
 
         if (isset($requiredSlotsByVariant['default'])) {
             foreach (array_keys($allowFallback) as $variantName) {
-                if (! isset($requiredSlotsByVariant[$variantName])) {
-                    $requiredSlotsByVariant[$variantName] = $requiredSlotsByVariant['default'];
-                }
+                $requiredSlotsByVariant[$variantName] ??= $requiredSlotsByVariant['default'];
             }
         }
 
@@ -263,7 +261,7 @@ final class BlockDefinitionCompiler
     private function normalizeSlots(array $raw, string $key): array
     {
         if (isset($raw['slots']) && is_array($raw['slots']) && $raw['slots'] !== []) {
-            return array_values(array_map('strval', $raw['slots']));
+            return array_values(array_map(strval(...), $raw['slots']));
         }
         if (isset($raw['slot']) && is_string($raw['slot']) && $raw['slot'] !== '') {
             return [$raw['slot']];
@@ -332,7 +330,7 @@ final class BlockDefinitionCompiler
         $entityVars = self::contractVariablesFor($publicData);
         $explicit = $variantCfg['requiredSlots'] ?? $raw['requiredSlots'] ?? null;
         if (is_array($explicit)) {
-            $slots = array_values(array_unique(array_filter(array_map('strval', $explicit), static fn (string $s): bool => $s !== '')));
+            $slots = array_values(array_unique(array_filter(array_map(strval(...), $explicit), static fn (string $s): bool => $s !== '')));
             if ($slots === []) {
                 throw new DomainException("missing_view_contract:{$blockKey}:{$variantName}");
             }
@@ -344,7 +342,7 @@ final class BlockDefinitionCompiler
             return $slots;
         }
 
-        $optionalData = array_flip(array_values(array_map('strval', $publicData['optional'] ?? [])));
+        $optionalData = array_flip(array_values(array_map(strval(...), $publicData['optional'] ?? [])));
         $slots = [];
         foreach (TemplateGuard::extractPropertiesForVariables($templateSource, $entityVars) as $prop) {
             if (! isset($optionalData[$prop])) {
@@ -376,9 +374,7 @@ final class BlockDefinitionCompiler
             if (preg_match('/^[a-z0-9][a-z0-9_-]*$/i', $name) !== 1) {
                 throw new DomainException("invalid_fallback_variant:{$key}:{$name}");
             }
-            if (! isset($allowFallback[$name])) {
-                $allowFallback[$name] = $enabled;
-            }
+            $allowFallback[$name] ??= $enabled;
         }
     }
 }

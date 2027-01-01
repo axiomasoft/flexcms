@@ -331,13 +331,7 @@ final class SdkZeroFrameworkArchTest extends TestCase
             return true;
         }
 
-        foreach (self::FORBIDDEN_FUNCTION_PREFIXES as $prefix) {
-            if (str_starts_with($name, $prefix)) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any(self::FORBIDDEN_FUNCTION_PREFIXES, fn (string $prefix): bool => str_starts_with($name, $prefix));
     }
 
     /** @param list<array{0: int, 1: string, 2: int}|string> $tokens */

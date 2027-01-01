@@ -123,7 +123,7 @@ final class BuildEditions
         $themeon = is_array($workspace['themeon'] ?? null) ? $workspace['themeon'] : [];
         $themeonCommit = is_string($themeon['commit'] ?? null) ? $themeon['commit'] : '';
 
-        foreach ($only === null ? Edition::cases() : [$only] as $variant) {
+        foreach ($only instanceof Edition ? [$only] : Edition::cases() as $variant) {
             $edition = $variant->value;
             self::buildEdition(
                 repoRoot: $repoRoot,

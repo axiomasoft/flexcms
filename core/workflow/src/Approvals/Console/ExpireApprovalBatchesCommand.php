@@ -9,8 +9,10 @@ use Illuminate\Console\Command;
 
 final class ExpireApprovalBatchesCommand extends Command
 {
+    #[\Override]
     protected $signature = 'flex:approvals:expire {--json : Emit machine-readable JSON output}';
 
+    #[\Override]
     protected $description = 'Expire overdue pending and approved workflow approval batches.';
 
     public function handle(ApprovalBatchRepository $approvals): int

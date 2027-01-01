@@ -24,6 +24,7 @@ use Flex\Publication\Internal\ReleaseStore;
 use Flex\Runtime\TenantSqlGuard;
 use Flex\Site\Capabilities\SiteCapabilities;
 use PhpParser\Node;
+use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\NodeFinder;
 use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitor;
@@ -215,7 +216,7 @@ final class OctaneSafetyArchTest extends TestCase
                         }
                         $firstArg = $call->args[0] ?? null;
                         if ($firstArg instanceof Node\Arg
-                            && $firstArg->value instanceof Node\Expr\ClassConstFetch
+                            && $firstArg->value instanceof ClassConstFetch
                             && $firstArg->value->class instanceof Node\Name
                             && $firstArg->value->name instanceof Node\Identifier
                             && $firstArg->value->name->toString() === 'class') {
@@ -234,7 +235,7 @@ final class OctaneSafetyArchTest extends TestCase
                         $firstArg = $call->args[0] ?? null;
                         $secondArg = $call->args[1] ?? null;
                         if (! $firstArg instanceof Node\Arg
-                            || ! $firstArg->value instanceof Node\Expr\ClassConstFetch
+                            || ! $firstArg->value instanceof ClassConstFetch
                             || ! $firstArg->value->class instanceof Node\Name
                             || ! $secondArg instanceof Node\Arg
                             || ! $secondArg->value instanceof Node\Expr\Closure) {
@@ -400,13 +401,7 @@ final class OctaneSafetyArchTest extends TestCase
                             if ($abstract === null || ! $closureArg instanceof Node\Arg || ! $closureArg->value instanceof Node\Expr\Closure) {
                                 continue;
                             }
-                            $usesWorkerStateRegistry = false;
-                            foreach ($finder->findInstanceOf($closureArg->value->stmts, Node\Expr\ClassConstFetch::class) as $constFetch) {
-                                if ($constFetch->class instanceof Node\Name && $constFetch->class->toString() === WorkerStateRegistry::class) {
-                                    $usesWorkerStateRegistry = true;
-                                    break;
-                                }
-                            }
+                            $usesWorkerStateRegistry = array_any($finder->findInstanceOf($closureArg->value->stmts, ClassConstFetch::class), fn (ClassConstFetch $constFetch): bool => $constFetch->class instanceof Node\Name && $constFetch->class->toString() === WorkerStateRegistry::class);
                             if (! $usesWorkerStateRegistry) {
                                 continue;
                             }
@@ -499,7 +494,7 @@ final class OctaneSafetyArchTest extends TestCase
                                 if ($arg->value instanceof Node\Scalar\String_ && $arg->value->value === 'request') {
                                     $violations[] = "{$rel}:{$innerCall->getStartLine()} singleton factory eagerly resolves 'request'";
                                 }
-                                if ($arg->value instanceof Node\Expr\ClassConstFetch
+                                if ($arg->value instanceof ClassConstFetch
                                     && $arg->value->class instanceof Node\Name
                                     && in_array($arg->value->class->getLast(), ['Connection', 'ConnectionInterface', 'Request'], true)) {
                                     $violations[] = "{$rel}:{$innerCall->getStartLine()} singleton factory eagerly resolves {$arg->value->class->getLast()}::class";
@@ -556,7 +551,7 @@ final class OctaneSafetyArchTest extends TestCase
                         }
                         $firstArg = $call->args[0] ?? null;
                         if ($firstArg instanceof Node\Arg
-                            && $firstArg->value instanceof Node\Expr\ClassConstFetch
+                            && $firstArg->value instanceof ClassConstFetch
                             && $firstArg->value->class instanceof Node\Name) {
                             $boundShortNames[$firstArg->value->class->getLast()] = true;
                         }
@@ -572,7 +567,7 @@ final class OctaneSafetyArchTest extends TestCase
                         }
                         $firstItem = $listenerArg->value->items[0] ?? null;
                         if ($firstItem instanceof Node\ArrayItem
-                            && $firstItem->value instanceof Node\Expr\ClassConstFetch
+                            && $firstItem->value instanceof ClassConstFetch
                             && $firstItem->value->class instanceof Node\Name) {
                             $target = $firstItem->value->class->getLast();
                             if (isset($boundShortNames[$target])) {
@@ -591,7 +586,7 @@ final class OctaneSafetyArchTest extends TestCase
     private function classConstFqcn(Node\Arg|Node\ArgPlaceholder|Node\VariadicPlaceholder|null $arg): ?string
     {
         if (! $arg instanceof Node\Arg
-            || ! $arg->value instanceof Node\Expr\ClassConstFetch
+            || ! $arg->value instanceof ClassConstFetch
             || ! $arg->value->class instanceof Node\Name
             || ! $arg->value->name instanceof Node\Identifier
             || $arg->value->name->toString() !== 'class') {

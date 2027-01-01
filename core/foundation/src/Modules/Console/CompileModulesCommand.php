@@ -15,8 +15,10 @@ use Illuminate\Console\Command;
  */
 final class CompileModulesCommand extends Command
 {
+    #[\Override]
     protected $signature = 'flex:modules:compile {--output= : Override output manifest path}';
 
+    #[\Override]
     protected $description = 'Compile the offline module registry without a database connection (0 Closures).';
 
     public function handle(

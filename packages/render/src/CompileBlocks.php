@@ -17,11 +17,11 @@ use Flex\Render\Themes\CheckOverride;
  * Compiles trusted block definitions, themes, project overrides, CSS/JS manifests,
  * and precompiled Blade templates into an immutable release BlockRegistry.
  */
-final class CompileBlocks
+final readonly class CompileBlocks
 {
     public function __construct(
-        private readonly CheckOverride $checkOverride = new CheckOverride,
-        private readonly BlockCompilePolicy $policy = new BlockCompilePolicy,
+        private CheckOverride $checkOverride = new CheckOverride,
+        private BlockCompilePolicy $policy = new BlockCompilePolicy,
     ) {}
 
     public function handle(ReleaseInputs $inputs): BlockRegistry

@@ -14,6 +14,7 @@ use Illuminate\Console\Command;
  */
 final class ContentTypesGenerateCommand extends Command
 {
+    #[\Override]
     protected $signature = 'flex:content:types
         {--source= : Optional blueprint directory to scan in addition to registered Blueprints}
         {--output= : Output directory for generated PHP DTOs (defaults to studio/content-types/Generated)}
@@ -21,6 +22,7 @@ final class ContentTypesGenerateCommand extends Command
         {--namespace=Studio\\ContentTypes\\Generated : PHP namespace for generated DTO classes}
         {--json : Emit machine-readable JSON output}';
 
+    #[\Override]
     protected $description = 'Generates strictly typed PHP 8.5 DTOs and JSON Schemas from registered code-first Blueprints.';
 
     public function handle(BlueprintRegistry $registry, BlueprintTypeGenerator $generator): int

@@ -29,12 +29,12 @@ use Flex\Render\Data\BlockRegistry;
 /**
  * Coordinates preview ticket issuance, inspector field selection, and staged/confirmed edits.
  */
-final class InspectorSelectionController
+final readonly class InspectorSelectionController
 {
     public function __construct(
-        private readonly SharedSectionImpactController $impactController,
-        private readonly BlockRegistry $registry,
-        private readonly PreviewSession $session,
+        private SharedSectionImpactController $impactController,
+        private BlockRegistry $registry,
+        private PreviewSession $session,
     ) {}
 
     public function preview(

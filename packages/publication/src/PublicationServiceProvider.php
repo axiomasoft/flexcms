@@ -290,7 +290,6 @@ final class PublicationServiceProvider extends ServiceProvider
             documentRows: $app->make(DocumentRepository::class),
             registry: $app->make(BlockRegistry::class),
             cache: $app->make(PageCache::class),
-            cachePolicy: $app->make(CachePolicyRegistry::class),
             resolveField: $app->make(ResolveField::class),
             extensionGate: $app->bound(ExtensionGate::class) ? $app->make(ExtensionGate::class) : null,
             releaseStore: $app->make(ReleaseStore::class),
@@ -300,6 +299,7 @@ final class PublicationServiceProvider extends ServiceProvider
             redirects: $app->bound(Redirects\RedirectManager::class) ? $app->make(Redirects\RedirectManager::class) : null,
             effectiveValues: $app->make(EffectiveValuesResolver::class),
             mediaVisibility: $app->bound(PlacementVisibilityService::class) ? $app->make(PlacementVisibilityService::class) : null,
+            cachePolicy: $app->make(CachePolicyRegistry::class),
         ));
 
         $this->app->singleton(PageMapper::class, static fn (Application $app): PageMapper => new PageMapper(
@@ -342,8 +342,8 @@ final class PublicationServiceProvider extends ServiceProvider
         ));
 
         $this->app->bind(PublicPageController::class, static fn (Application $app): PublicPageController => new PublicPageController(
-            auth: $app->make(AuthFactory::class),
             reader: $app->make(ReadPublishedPage::class),
+            auth: $app->make(AuthFactory::class),
             context: $app->make(ContextStateHolder::class),
         ));
 
@@ -498,13 +498,13 @@ final class PublicationServiceProvider extends ServiceProvider
             app: $app,
         ));
         $this->app->bind(McpHttpController::class, static fn (Application $app): McpHttpController => new McpHttpController(
-            auth: $app->make(AuthFactory::class),
             factory: $app->make(CmsMcpServerFactory::class),
+            auth: $app->make(AuthFactory::class),
         ));
         $this->app->bind(ApprovalBatchController::class, static fn (Application $app): ApprovalBatchController => new ApprovalBatchController(
-            auth: $app->make(AuthFactory::class),
             approvals: $app->make(ApprovalBatchRepository::class),
             access: $app->make(AccessChecker::class),
+            auth: $app->make(AuthFactory::class),
             executeRelease: static fn (ExecutionContext $ctx, Principal $staff, string $batchId, ?string $theme, ?string $releaseId, ?string $payloadHash): array => $app->make(PublishReleaseToolOperation::class)->executeApproved(
                 ctx: $ctx,
                 actor: $staff,

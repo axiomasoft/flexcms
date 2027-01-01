@@ -16,8 +16,10 @@ use Illuminate\Console\Command;
 /** Builds the block release that the editor, publication and public rendering run on. Needs no database. */
 final class CompileBlocksCommand extends Command
 {
+    #[\Override]
     protected $signature = 'flex:blocks:compile {release : Id of the new release} {--json : Emit a machine-readable result}';
 
+    #[\Override]
     protected $description = 'Compile module blocks, themes and studio overrides into a new active block release.';
 
     public function handle(

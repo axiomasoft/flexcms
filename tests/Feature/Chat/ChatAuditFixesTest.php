@@ -223,15 +223,15 @@ final class ChatAuditFixesTest extends TestCase
         $page = $manager->listThreads($ctx, $reader, $actor);
         self::assertCount(0, $page->items);
 
-        $app->instance('auth', new class($reader)
+        $app->instance('auth', new readonly class($reader)
         {
-            public function __construct(private readonly PrincipalContract $user) {}
+            public function __construct(private PrincipalContract $user) {}
 
             public function guard(?string $name = null): object
             {
-                return new class($this->user)
+                return new readonly class($this->user)
                 {
-                    public function __construct(private readonly PrincipalContract $user) {}
+                    public function __construct(private PrincipalContract $user) {}
 
                     public function user(): PrincipalContract
                     {

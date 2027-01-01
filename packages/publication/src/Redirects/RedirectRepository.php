@@ -11,10 +11,10 @@ use Illuminate\Support\Str;
 /**
  * Persistence adapter over DDL-04 `pub_redirects` (site & locale scoped redirects).
  */
-final class RedirectRepository
+final readonly class RedirectRepository
 {
     public function __construct(
-        private readonly ConnectionInterface $connection,
+        private ConnectionInterface $connection,
     ) {}
 
     /** @return ?array{id: string, locale: string, sourcePath: string, targetPath: string, statusCode: int, active: bool} */

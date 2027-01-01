@@ -204,7 +204,7 @@ final class CollectReferences
         array &$entries,
         int &$ordinal,
     ): void {
-        $slotNames = array_map('strval', array_keys($slots));
+        $slotNames = array_map(strval(...), array_keys($slots));
         sort($slotNames, SORT_STRING);
 
         foreach ($slotNames as $slotName) {
@@ -250,7 +250,7 @@ final class CollectReferences
 
                 $overrides = $placement['overrides'] ?? null;
                 if (is_array($overrides)) {
-                    $overrideKeys = array_map('strval', array_keys($overrides));
+                    $overrideKeys = array_map(strval(...), array_keys($overrides));
                     sort($overrideKeys, SORT_STRING);
 
                     foreach ($overrideKeys as $fieldId) {
