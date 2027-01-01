@@ -7,7 +7,12 @@
             "type": "object",
             "properties": {
                 "allowed_mime_types": {
-                    "type": "array"
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "string",
+                        "minLength": 1
+                    }
                 },
                 "conversion": {
                     "type": "object",
@@ -17,25 +22,22 @@
                             "properties": {
                                 "max_height": {
                                     "type": "integer",
+                                    "minimum": 1,
                                     "default": 4096
                                 },
                                 "max_output_bytes": {
-                                    "type": [
-                                        "string",
-                                        "integer",
-                                        "number",
-                                        "boolean",
-                                        "array",
-                                        "object",
-                                        "null"
-                                    ]
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "default": 10485760
                                 },
                                 "max_pixels": {
                                     "type": "integer",
-                                    "default": 20000000
+                                    "minimum": 1,
+                                    "default": 50000000
                                 },
                                 "max_width": {
                                     "type": "integer",
+                                    "minimum": 1,
                                     "default": 4096
                                 }
                             },
@@ -46,25 +48,139 @@
                 },
                 "conversion_driver_tag": {
                     "type": "string",
+                    "minLength": 1,
                     "default": "flex.media.conversion-drivers"
                 },
                 "max_image_pixels": {
                     "type": "integer",
-                    "default": 20000000
+                    "minimum": 1,
+                    "default": 50000000
                 },
                 "max_upload_bytes": {
-                    "type": [
-                        "string",
-                        "integer",
-                        "number",
-                        "boolean",
-                        "array",
-                        "object",
-                        "null"
-                    ]
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 10485760
+                },
+                "max_dimension": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 12000
+                },
+                "max_channels": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 5
                 },
                 "purposes": {
-                    "type": "array"
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                },
+                "scanner": {
+                    "type": "object",
+                    "properties": {
+                        "driver": {
+                            "type": "string",
+                            "minLength": 1,
+                            "default": "Vaulter\\Media\\Content\\ClamAvContentScanner"
+                        },
+                        "endpoint": {
+                            "type": "string",
+                            "minLength": 1,
+                            "default": "unix:///run/clamav/clamd.ctl"
+                        },
+                        "timeout_seconds": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "default": 60
+                        },
+                        "enabled_on_upload": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "processing": {
+                    "type": "object",
+                    "properties": {
+                        "driver": {
+                            "type": "string",
+                            "enum": [
+                                "gd",
+                                "vips",
+                                "imgproxy"
+                            ],
+                            "default": "gd"
+                        },
+                        "vips_binary": {
+                            "type": "string",
+                            "minLength": 1,
+                            "default": "vips"
+                        },
+                        "imgproxy": {
+                            "type": "object",
+                            "properties": {
+                                "base_url": {
+                                    "type": "string",
+                                    "format": "uri"
+                                },
+                                "key_hex": {
+                                    "type": "string",
+                                    "pattern": "^(?:[A-Fa-f0-9]{2})+$",
+                                    "writeOnly": true
+                                },
+                                "salt_hex": {
+                                    "type": "string",
+                                    "pattern": "^(?:[A-Fa-f0-9]{2})+$",
+                                    "writeOnly": true
+                                }
+                            },
+                            "additionalProperties": false,
+                            "dependentRequired": {
+                                "base_url": [
+                                    "key_hex",
+                                    "salt_hex"
+                                ],
+                                "key_hex": [
+                                    "base_url",
+                                    "salt_hex"
+                                ],
+                                "salt_hex": [
+                                    "base_url",
+                                    "key_hex"
+                                ]
+                            }
+                        }
+                    },
+                    "additionalProperties": false,
+                    "if": {
+                        "properties": {
+                            "driver": {
+                                "const": "imgproxy"
+                            }
+                        },
+                        "required": [
+                            "driver"
+                        ]
+                    },
+                    "then": {
+                        "required": [
+                            "imgproxy"
+                        ],
+                        "properties": {
+                            "imgproxy": {
+                                "required": [
+                                    "base_url",
+                                    "key_hex",
+                                    "salt_hex"
+                                ]
+                            }
+                        }
+                    }
                 }
             },
             "additionalProperties": false

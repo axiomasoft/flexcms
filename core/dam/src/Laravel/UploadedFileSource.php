@@ -12,13 +12,15 @@ use Packman\Attributes\SpiKind;
 
 /** Captures the framework upload before it enters the scalar media command contract. */
 #[Spi(kind: SpiKind::Call, since: '1.0')]
-final class UploadedFileSource
+final readonly class UploadedFileSource
 {
-    public static function fromFile(UploadedFile $file): UploadFile
+    public function __construct(private MediaOptions $options) {}
+
+    public function fromFile(UploadedFile $file): UploadFile
     {
         $path = $file->getRealPath();
         $size = (int) $file->getSize();
-        $limit = resolve(MediaOptions::class)->maxUploadBytes;
+        $limit = $this->options->maxUploadBytes;
         $bytes = $path !== false && $file->isValid() && $size > 0 && $size <= $limit
             ? file_get_contents($path, length: $limit + 1)
             : false;

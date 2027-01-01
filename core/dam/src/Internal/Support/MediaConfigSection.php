@@ -4,13 +4,50 @@ declare(strict_types=1);
 
 namespace Flex\Dam\Internal\Support;
 
+use Flex\Dam\Data\ImageLimits;
 use Packman\Attributes\Internal;
+use Packman\Config\Contracts\ConfigReader;
 use Packman\Config\Contracts\ConfigReportSectionInterface as ConfigReportSection;
+use Packman\Config\Contracts\ConfigSection;
 
-/** @internal Configuration report composition. */
+/** @internal */
 #[Internal]
-final class MediaConfigSection implements ConfigReportSection
+final class MediaConfigSection implements ConfigReportSection, ConfigSection
 {
+    public function key(): string
+    {
+        return 'flex-media';
+    }
+
+    public function settingsClass(): string
+    {
+        return MediaOptions::class;
+    }
+
+    public function compile(ConfigReader $config): MediaOptions
+    {
+        $purposes = $config->stringList('purposes', ['attachment']);
+        $allowed = $config->stringList('allowed_mime_types', []);
+        if ($purposes === []) {
+            $config->fail('purposes', 'must include at least one upload purpose');
+        }
+        if ($allowed === []) {
+            $config->fail('allowed_mime_types', 'must include at least one MIME type');
+        }
+
+        return new MediaOptions(
+            maxUploadBytes: $config->int('max_upload_bytes', 10_485_760, 1, PHP_INT_MAX - 1),
+            limits: new ImageLimits(
+                $config->int('max_image_pixels', ImageLimits::MAX_PIXELS, 1, PHP_INT_MAX),
+                $config->int('max_dimension', ImageLimits::MAX_DIMENSION, 1, PHP_INT_MAX),
+                $config->int('max_channels', ImageLimits::MAX_CHANNELS, 1, PHP_INT_MAX),
+            ),
+            purposes: $purposes,
+            allowedMimeTypes: $allowed,
+            conversionDriverTag: $config->string('conversion_driver_tag', 'flex.media.conversion-drivers'),
+        );
+    }
+
     public function order(): int
     {
         return 30;
@@ -18,12 +55,12 @@ final class MediaConfigSection implements ConfigReportSection
 
     public function options(): array
     {
-        return [MediaOptions::class => ['flex-media']];
+        return [];
     }
 
     public function secretKeys(): array
     {
-        return [];
+        return ['flex-media.processing.imgproxy.key_hex', 'flex-media.processing.imgproxy.salt_hex'];
     }
 
     public function secretDefaults(): array

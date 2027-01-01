@@ -10,6 +10,7 @@ use Flex\Dam\Contracts\ConversionDriver;
 use Flex\Dam\Contracts\MediaPolicy;
 use Flex\Dam\Conversions\Contracts\ConversionOperations;
 use Flex\Dam\Conversions\Laravel\ConversionCoordinator;
+use Flex\Dam\Data\ConversionProfile;
 use Flex\Dam\Files\Contracts\MediaLibrary;
 use Flex\Dam\Files\Laravel\SqlMediaLibrary;
 use Flex\Dam\Internal\ConversionProfiles;
@@ -18,7 +19,11 @@ use Flex\Dam\Internal\GdThumbnailDriver;
 use Flex\Dam\Internal\MediaBlobs;
 use Flex\Dam\Internal\MediaModuleReferences;
 use Flex\Dam\Internal\MediaOperationStore;
+use Flex\Dam\Internal\Support\MediaConfigSection;
 use Flex\Dam\Internal\Support\MediaOptions;
+use Flex\Dam\Internal\Support\ProcessingSection;
+use Flex\Dam\Internal\Support\ScannerSection;
+use Flex\Dam\Internal\Support\ThumbnailSection;
 use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Context\Contracts\CurrentWorkScope;
 use Flex\Foundation\Context\Contracts\DataScopeFactory;
@@ -50,7 +55,7 @@ final class MediaBindingsRegistrar implements PackageRegistrar
         $app->scoped(MediaModuleReferences::class);
         $app->tag(MediaModuleReferences::class, ModuleReferences::class);
 
-        Configuration::bind($app, 'flex-media', MediaOptions::class, MediaOptions::fromArray(...));
+        Configuration::register($app, new MediaConfigSection, new ScannerSection, new ProcessingSection, new ThumbnailSection);
         $options = $app->make(MediaOptions::class);
 
         $app->singleton(MediaPolicy::class, DenyMediaPolicy::class);
@@ -62,7 +67,7 @@ final class MediaBindingsRegistrar implements PackageRegistrar
         ));
 
         if (extension_loaded('gd')) {
-            $app->singleton(GdThumbnailDriver::class, static fn (Application $app): ConversionDriver => (new GdThumbnailDriverFactory)->make($app));
+            $app->singleton(GdThumbnailDriver::class, static fn (Application $app): ConversionDriver => new GdThumbnailDriver($app->make(ConversionProfile::class)));
             $app->tag(GdThumbnailDriver::class, $options->conversionDriverTag);
         }
 
@@ -74,10 +79,7 @@ final class MediaBindingsRegistrar implements PackageRegistrar
     }
 
     #[Override]
-    public function boot(Application $app): void
-    {
-        $app->make(MediaOptions::class);
-    }
+    public function boot(Application $app): void {}
 
     /** @return iterable<ConversionDriver> */
     private static function conversionDrivers(Application $app): iterable

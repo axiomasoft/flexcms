@@ -13,12 +13,16 @@ use Flex\Dam\Contracts\ImageProcessor;
 use Flex\Dam\Dam\AssetUrlBuilder;
 use Flex\Dam\Dam\SqlAssetManager;
 use Flex\Dam\Dam\SqlConversionResolver;
+use Flex\Dam\Enums\ImageDriver;
 use Flex\Dam\Gc\CompositeDeletionBlocker;
 use Flex\Dam\Gc\FiveStageGarbageCollector;
 use Flex\Dam\Internal\Commands\SweepMediaOperations;
 use Flex\Dam\Internal\Jobs\ConvertMedia;
 use Flex\Dam\Internal\Jobs\PurgeMedia;
 use Flex\Dam\Internal\Support\MediaConfigSection;
+use Flex\Dam\Internal\Support\MediaOptions;
+use Flex\Dam\Internal\Support\ProcessingOptions;
+use Flex\Dam\Internal\Support\ScannerOptions;
 use Flex\Dam\Laravel\MediaBindingsRegistrar;
 use Flex\Dam\Processing\GdDriver;
 use Flex\Dam\Processing\ImgproxyDriver;
@@ -72,13 +76,12 @@ final class MediaServiceProvider extends ServiceProvider
 
         $this->mergeConfigFrom(__DIR__.'/../config/flex-media.php', 'flex-media');
 
-        $this->configureVaulterContentScanner();
-
-        $this->registerDamServices();
-
         foreach (self::REGISTRARS as $registrar) {
             (new $registrar)->register($this->app);
         }
+
+        $this->configureVaulterContentScanner();
+        $this->registerDamServices();
 
         if ($this->app->runningInConsole()) {
             $this->app->make(Dispatcher::class)->listen(
@@ -101,92 +104,31 @@ final class MediaServiceProvider extends ServiceProvider
     private function configureVaulterContentScanner(): void
     {
         $config = $this->app->make(Repository::class);
-        $raw = $config->get('flex-media.scanner', []);
-        $scannerConfig = is_array($raw) ? $raw : [];
-
+        $scanner = $this->app->make(ScannerOptions::class);
+        // Vaulter owns the capability. An override supplied by the host wins.
         if ($config->get('vaulter-media.scan.scanner') === null) {
-            $driver = is_string($scannerConfig['driver'] ?? null) ? $scannerConfig['driver'] : 'clamav';
-            $scannerClass = match (true) {
-                $driver === 'clamav' => ClamAvContentScanner::class,
-                class_exists($driver) && is_a($driver, ContentScanner::class, true) => $driver,
-                default => ClamAvContentScanner::class,
-            };
-            $config->set('vaulter-media.scan.scanner', $scannerClass);
+            $config->set('vaulter-media.scan.scanner', $scanner->driver);
         }
-
-        $this->app->singleton(ClamAvContentScanner::class, static function (Application $app): ClamAvContentScanner {
-            $rawConfig = $app->make(Repository::class)->get('flex-media.scanner', []);
-            $cfg = is_array($rawConfig) ? $rawConfig : [];
-            $endpoint = is_string($cfg['endpoint'] ?? null)
-                ? $cfg['endpoint']
-                : 'unix:///run/clamav/clamd.ctl';
-            $timeout = isset($cfg['timeout_seconds']) && is_int($cfg['timeout_seconds'])
-                ? $cfg['timeout_seconds']
-                : 60;
-
-            return new ClamAvContentScanner(endpoint: $endpoint, timeoutSeconds: $timeout);
-        });
+        $this->app->singleton(ClamAvContentScanner::class, static fn (): ClamAvContentScanner => new ClamAvContentScanner(
+            endpoint: $scanner->endpoint, timeoutSeconds: $scanner->timeoutSeconds,
+        ));
     }
 
     private function registerDamServices(): void
     {
         $this->app->singleton(AssetUrlBuilder::class);
         $this->app->singleton(SvgSanitizer::class);
-        $this->app->singleton(UploadSecurityInspector::class);
+        $this->app->singleton(UploadSecurityInspector::class, static fn (Application $app): UploadSecurityInspector => new UploadSecurityInspector($app->make(MediaOptions::class)->limits));
+        $this->app->singleton(GdDriver::class);
+        $this->app->singleton(ImageProcessor::class, static function (Application $app): ImageProcessor {
+            $options = $app->make(ProcessingOptions::class);
+            $inspector = $app->make(UploadSecurityInspector::class);
 
-        $this->app->singleton(GdDriver::class, static function (Application $app): GdDriver {
-            $config = $app->make(Repository::class);
-            $maxMp = $config->get('flex-media.max_megapixels', 50);
-            $maxDim = $config->get('flex-media.max_dimension', 12_000);
-            $maxCh = $config->get('flex-media.max_channels', 5);
-
-            return new GdDriver(
-                inspector: $app->make(UploadSecurityInspector::class),
-                maxMegapixels: is_int($maxMp) ? $maxMp : 50,
-                maxDimension: is_int($maxDim) ? $maxDim : 12_000,
-                maxChannels: is_int($maxCh) ? $maxCh : 5,
-            );
-        });
-
-        $this->app->bind(ImageProcessor::class, static function (Application $app): ImageProcessor {
-            $config = $app->make(Repository::class);
-            $driver = $config->get('flex-media.processing.driver', 'gd');
-            $maxMp = $config->get('flex-media.max_megapixels', 50);
-            $maxDim = $config->get('flex-media.max_dimension', 12_000);
-            $maxCh = $config->get('flex-media.max_channels', 5);
-            $mp = is_int($maxMp) ? $maxMp : 50;
-            $dim = is_int($maxDim) ? $maxDim : 12_000;
-            $ch = is_int($maxCh) ? $maxCh : 5;
-
-            if ($driver === 'vips') {
-                $bin = $config->get('flex-media.processing.vips_binary', 'vips');
-
-                return new VipsDriver(
-                    vipsBinary: is_string($bin) && $bin !== '' ? $bin : 'vips',
-                    inspector: $app->make(UploadSecurityInspector::class),
-                    maxMegapixels: $mp,
-                    maxDimension: $dim,
-                    maxChannels: $ch,
-                );
-            }
-
-            if ($driver === 'imgproxy') {
-                $baseUrl = $config->get('flex-media.processing.imgproxy.base_url', '');
-                $keyHex = $config->get('flex-media.processing.imgproxy.key_hex', '');
-                $saltHex = $config->get('flex-media.processing.imgproxy.salt_hex', '');
-
-                return new ImgproxyDriver(
-                    baseUrl: is_string($baseUrl) ? $baseUrl : '',
-                    keyHex: is_string($keyHex) ? $keyHex : '',
-                    saltHex: is_string($saltHex) ? $saltHex : '',
-                    inspector: $app->make(UploadSecurityInspector::class),
-                    maxMegapixels: $mp,
-                    maxDimension: $dim,
-                    maxChannels: $ch,
-                );
-            }
-
-            return $app->make(GdDriver::class);
+            return match ($options->driver) {
+                ImageDriver::Gd => $app->make(GdDriver::class),
+                ImageDriver::Vips => new VipsDriver($options->vipsBinary, $inspector),
+                ImageDriver::Imgproxy => new ImgproxyDriver($options->baseUrl, $options->keyHex, $options->saltHex, $inspector),
+            };
         });
 
         $this->app->scoped(AssetConversionResolver::class, static fn (Application $app): SqlConversionResolver => new SqlConversionResolver(
@@ -194,9 +136,7 @@ final class MediaServiceProvider extends ServiceProvider
         ));
 
         $this->app->scoped(AssetManager::class, static function (Application $app): SqlAssetManager {
-            $config = $app->make(Repository::class);
-            $scanOnUpload = (bool) $config->get('flex-media.scanner.enabled_on_upload', false);
-            $maxBytes = $config->get('flex-media.max_upload_bytes', 10_485_760);
+            $scanOnUpload = $app->make(ScannerOptions::class)->enabledOnUpload;
 
             return new SqlAssetManager(
                 connection: $app->make(DatabaseManager::class)->connection(),
@@ -209,7 +149,7 @@ final class MediaServiceProvider extends ServiceProvider
                 clock: $app->make(ClockInterface::class),
                 contentScanner: $scanOnUpload ? $app->make(ContentScanner::class) : null,
                 scanOnUpload: $scanOnUpload,
-                maxUploadBytes: is_int($maxBytes) ? $maxBytes : 10_485_760,
+                maxUploadBytes: $app->make(MediaOptions::class)->maxUploadBytes,
             );
         });
 

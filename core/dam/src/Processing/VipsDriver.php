@@ -22,9 +22,6 @@ final readonly class VipsDriver implements ImageProcessor
     public function __construct(
         private string $vipsBinary = 'vips',
         private UploadSecurityInspector $inspector = new UploadSecurityInspector,
-        private int $maxMegapixels = 50,
-        private int $maxDimension = 12_000,
-        private int $maxChannels = 5,
         private ?string $sapiOverride = null,
     ) {
         FpmFfiGuard::assertWorkerCli($this->sapiOverride);
@@ -34,12 +31,7 @@ final readonly class VipsDriver implements ImageProcessor
     {
         FpmFfiGuard::assertWorkerCli($this->sapiOverride);
 
-        return $this->inspector->probeRasterHeader(
-            $bytes,
-            $this->maxMegapixels,
-            $this->maxDimension,
-            $this->maxChannels,
-        );
+        return $this->inspector->probeRasterHeader($bytes);
     }
 
     /** @param resource $stream */

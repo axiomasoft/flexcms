@@ -27,19 +27,11 @@ final class GdDriver implements ImageProcessor
 
     public function __construct(
         private readonly UploadSecurityInspector $inspector = new UploadSecurityInspector,
-        private readonly int $maxMegapixels = 50,
-        private readonly int $maxDimension = 12_000,
-        private readonly int $maxChannels = 5,
     ) {}
 
     public function probe(string $bytes): ImageProbeResult
     {
-        return $this->inspector->probeRasterHeader(
-            $bytes,
-            $this->maxMegapixels,
-            $this->maxDimension,
-            $this->maxChannels,
-        );
+        return $this->inspector->probeRasterHeader($bytes);
     }
 
     /** @param resource $stream */
