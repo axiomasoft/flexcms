@@ -10,8 +10,9 @@ use PhpParser\ParserFactory;
 final class ArchitectureMetrics
 {
     /** @return array<string, mixed> */
-    public static function collect(string $log = ''): array
+    public static function collect(string $log = '', bool $details = false): array
     {
+        $review = $details ? new ArchitectureReview : null;
         [$owners, $prefixes, $composer] = self::discover();
         $imports = array_fill_keys(array_keys($composer), []);
         $history = new History($log, $owners);
@@ -22,7 +23,10 @@ final class ArchitectureMetrics
             if ($code === false) {
                 throw new \RuntimeException("Cannot read $path");
             }
-            $source = new SourceMetrics($parser, $path, $code);
+            $source = new SourceMetrics($parser, $path, $code, $review);
+            if ($review instanceof ArchitectureReview && $source->counts['suppressions'] > 0) {
+                $review->rows['suppressions'][$path] = $source->counts['suppressions'];
+            }
             foreach ($source->imports as $use) {
                 $target = self::owner($use, $prefixes);
                 if ($target !== null && $target !== $package) {
@@ -50,9 +54,12 @@ final class ArchitectureMetrics
         }
 
         $duplicates = [];
-        foreach ($copies as $locations) {
+        foreach ($copies as $hash => $locations) {
             if (count($locations) > 1) {
                 $duplicates[] = array_column($locations, 1);
+                if ($review instanceof ArchitectureReview) {
+                    $review->rows['duplicates'][$hash] = preg_replace('/:\d+ /', ' ', array_column($locations, 1));
+                }
                 foreach ($locations as [$file]) {
                     $files[$file]['duplicates']++;
                 }
@@ -87,6 +94,11 @@ final class ArchitectureMetrics
         $summary['excludePaths'] = count($config['parameters']['excludePaths'] ?? []);
         $summary['ignoreErrors'] = count($config['parameters']['ignoreErrors'] ?? []);
 
+        $review?->dependencies('imports', $imports);
+        $review?->dependencies('requires', $composer);
+        $review?->exclusions('excludePaths', $config['parameters']['excludePaths'] ?? []);
+        $review?->exclusions('ignoreErrors', $config['parameters']['ignoreErrors'] ?? []);
+
         return [
             'schema' => 1,
             'summary' => $summary,
@@ -99,7 +111,7 @@ final class ArchitectureMetrics
             'composerCycles' => $composerCycles,
             'phpstanExcludes' => $config['parameters']['excludePaths'] ?? [],
             'history' => ['commits' => count($history->commits), 'latest' => $history->commits[0] ?? null, 'cochange' => $history->cochange],
-        ];
+        ] + ($review instanceof ArchitectureReview ? ['review' => $review->rows] : []);
     }
 
     /** @return array{array<string, string>, array<string, string>, array<string, array<string, int>>} */

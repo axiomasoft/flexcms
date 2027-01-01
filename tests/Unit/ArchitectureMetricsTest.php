@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use FlexQa\Architecture\ArchitectureMetrics;
+use FlexQa\Architecture\ArchitectureReview;
 use FlexQa\Architecture\History;
 use FlexQa\Architecture\SourceMetrics;
 use PhpParser\ParserFactory;
 use PHPUnit\Framework\TestCase;
 
+require_once __DIR__.'/../../tools/qa/architecture/ArchitectureReview.php';
 require_once __DIR__.'/../../tools/qa/architecture/MethodDepth.php';
 require_once __DIR__.'/../../tools/qa/architecture/SourceMetrics.php';
 require_once __DIR__.'/../../tools/qa/architecture/History.php';
@@ -17,6 +19,77 @@ require_once __DIR__.'/../../tools/qa/architecture/ArchitectureMetrics.php';
 
 final class ArchitectureMetricsTest extends TestCase
 {
+    public function test_review_keeps_both_methods_and_matches_them_across_line_shifts(): void
+    {
+        $code = <<<'CODE'
+            <?php
+            interface Api { public function get(?int $id): bool; }
+            class Record {
+                public int $limit = 2;
+                public function __construct(public ?bool $visible, public int|string|null $id) {}
+                public function get(?int $id): bool { return $id === $this->id; }
+            }
+            class Reader {
+                public function __construct(private Record $record) {}
+                private function call(): void { $this->send(1, 2, 3, 4, 5, 6, 7, id: $this->id); }
+            }
+            CODE;
+        $before = self::review($code);
+        self::assertSame([], ArchitectureReview::changes($before, self::review(str_replace('class Record', "\nclass Record", $code))));
+        $methods = $before['review']['methods'];
+        self::assertCount(5, $methods);
+        self::assertSame(0, $methods['s.php Api::get']['cc']);
+        self::assertSame(1, $methods['s.php Record::get']['cc']);
+        self::assertSame('record', $methods['s.php Record::__construct']['kind']);
+        self::assertSame('constructor', $methods['s.php Reader::__construct']['kind']);
+        self::assertSame(2, $methods['s.php Record::__construct']['nullable']);
+        self::assertSame(1, $methods['s.php Record::__construct']['bool']);
+        self::assertSame(3, $before['review']['publicFields']['s.php Record']);
+        self::assertSame(['args' => 8, 'named' => 1, 'forwarded' => 1], array_first($before['review']['wideCalls']));
+    }
+
+    public function test_smaller_entry_point_does_not_hide_more_methods_and_a_wider_signature(): void
+    {
+        $before = self::review('<?php function run($a) { if ($a) { echo 1; } }');
+        $after = self::review('<?php function run($a) { step($a); } function step($a,$b,$c,$d,$e,$f,$g,$h) { if ($a) { echo 1; } }');
+        $methods = ArchitectureReview::changes($before, $after)['methods'];
+        self::assertSame(2, $methods['s.php run']['before']['cc']);
+        self::assertSame(1, $methods['s.php run']['after']['cc']);
+        self::assertNull($methods['s.php step']['before']);
+        self::assertSame(8, $methods['s.php step']['after']['params']);
+        self::assertSame(2, $methods['s.php step']['after']['cc']);
+    }
+
+    public function test_replacing_one_dependency_or_exclusion_is_visible_with_unchanged_totals(): void
+    {
+        $base = new ArchitectureReview;
+        $base->dependencies('imports', ['app' => ['a' => 1]]);
+        $base->exclusions('excludePaths', ['a.php']);
+        $current = new ArchitectureReview;
+        $current->dependencies('imports', ['app' => ['b' => 1]]);
+        $current->exclusions('excludePaths', ['b.php']);
+        $changes = ArchitectureReview::changes(['review' => $base->rows], ['review' => $current->rows]);
+
+        self::assertSame(['before' => 1, 'after' => null], $changes['imports']['app -> a']);
+        self::assertSame(['before' => null, 'after' => 1], $changes['imports']['app -> b']);
+        self::assertSame(['a.php', 'b.php'], array_keys($changes['excludePaths']));
+    }
+
+    public function test_summary_only_baseline_is_not_an_empty_review(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        ArchitectureReview::changes(['schema' => 1], self::review('<?php'));
+    }
+
+    /** @return array{review: array<string, array<string, mixed>>} */
+    private static function review(string $code): array
+    {
+        $review = new ArchitectureReview;
+        new SourceMetrics((new ParserFactory)->createForHostVersion(), 's.php', $code, $review);
+
+        return ['review' => $review->rows];
+    }
+
     public function test_method_statistics_separate_declarations_and_executable_bodies(): void
     {
         $source = new SourceMetrics((new ParserFactory)->createForHostVersion(), 'src/Contracts/Api.php', <<<'CODE'
