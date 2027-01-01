@@ -16,9 +16,14 @@ final class QueueRegistry
     /** @var array<string, callable(array<string, bool|int|string|null>): mixed> */
     private array $handlers = [];
 
+    /** @param list<string> $allowedQueues */
     public function __construct(
         private readonly FileSecrets $secrets,
         private readonly ConnectionHygiene $hygiene,
+        private readonly QueueFactory $queues,
+        private readonly array $allowedQueues,
+        private readonly bool $synchronous,
+        private readonly string $defaultQueue,
     ) {}
 
     /** @param callable(array<string, bool|int|string|null>): mixed $handler */
@@ -93,18 +98,16 @@ final class QueueRegistry
     public function dispatch(string $type, array $payload, ?string $queue = null): mixed
     {
         $envelope = $this->seal($type, $payload);
-        if (config('queue.default') === 'sync') {
-            return app(QueueContextBoundary::class)->run($envelope);
+        if ($this->synchronous) {
+            return (new QueueContextBoundary($this, $this->hygiene))->run($envelope);
         }
 
-        $queues = config('runtime.queue_names');
-        $queue ??= config('queue.connections.database.queue');
-        if (! is_array($queues) || ! is_string($queue) || ! in_array($queue, $queues, true)) {
+        $queue ??= $this->defaultQueue;
+        if (! in_array($queue, $this->allowedQueues, true)) {
             throw new InvalidArgumentException('Queue is outside the service manifest.');
         }
-        $factory = app(QueueFactory::class);
 
-        return $factory->connection('database')->pushRaw(json_encode([
+        return $this->queues->connection('database')->pushRaw(json_encode([
             'uuid' => (string) Str::uuid(),
             'displayName' => $type,
             'job' => QueueContextBoundary::JOB,

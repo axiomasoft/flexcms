@@ -53,6 +53,7 @@ final readonly class ContextRequestBoundaryMiddleware
      *     redis: array<int|string, object|array<string, mixed>>,
      *     hasUnscopedCache: callable(): bool
      * })|null $hygieneSnapshotProvider
+     * @param  list<string>  $apcuAllowedPrefixes
      * @param  (Closure(ChildHygienePoisonException): never)|null  $poisonTerminator
      */
     public function __construct(
@@ -61,6 +62,7 @@ final readonly class ContextRequestBoundaryMiddleware
         ?FpmChildHygieneGuard $hygieneGuard = null,
         ?Closure $hygieneSnapshotProvider = null,
         ?Closure $poisonTerminator = null,
+        private array $apcuAllowedPrefixes = [],
     ) {
         // Always instantiate FpmChildHygieneGuard (fail-closed) so exit hygiene is enforced
         // and ChildHygienePoisonException is guaranteed declared before any catch block executes.
@@ -266,17 +268,7 @@ final readonly class ContextRequestBoundaryMiddleware
                 }
             }
 
-            $allowedPrefixes = [];
-            if (function_exists('config')) {
-                $rawPrefixes = config('runtime.apcu_allowed_prefixes', []);
-                if (is_array($rawPrefixes)) {
-                    foreach ($rawPrefixes as $prefix) {
-                        if (is_string($prefix) && $prefix !== '') {
-                            $allowedPrefixes[] = $prefix;
-                        }
-                    }
-                }
-            }
+            $allowedPrefixes = $this->apcuAllowedPrefixes;
             $hasUnscopedCache = static fn (): bool => FpmChildHygieneGuard::detectUnscopedApcuEntries($allowedPrefixes);
         }
 

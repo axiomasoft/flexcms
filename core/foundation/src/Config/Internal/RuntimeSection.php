@@ -44,7 +44,6 @@ final class RuntimeSection implements ConfigSection
         return new RuntimeOptions(
             topology: $topology,
             problemTypePrefix: $config->string('problem_type_prefix', 'urn:app:error:'),
-            emitLegacyV1Code: $config->bool('problem_emit_legacy_v1', true),
             serviceId: $config->nullableString('service_id'),
             secretsDir: $config->nullableString('secrets_dir'),
             fpmRequestTmpDir: $config->nullableString('fpm_request_tmp_dir'),

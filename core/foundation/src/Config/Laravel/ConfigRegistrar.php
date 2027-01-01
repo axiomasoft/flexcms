@@ -25,11 +25,22 @@ final class ConfigRegistrar implements PackageRegistrar
     #[Override]
     public function register(Application $app): void
     {
-        Configuration::register($app, new RuntimeSection, new SettingsSection);
-        Configuration::bind($app, 'app', ApplicationOptions::class, ApplicationOptions::fromArray(...));
+        self::registerHost($app);
+        Configuration::register($app, new SettingsSection);
         Configuration::bind($app, 'flex', CoreOptions::class, CoreOptionsParser::fromArray(...));
-        $app->singleton(RuntimeTopology::class, static fn (Application $app): RuntimeTopology => $app->make(RuntimeOptions::class)->topology);
         $app->tag([KernelConfigSection::class], ConfigReportSection::class);
+    }
+
+    /** Standalone runtime cells can boot without the module and schema providers. */
+    public static function registerHost(Application $app): void
+    {
+        if (! $app->bound(RuntimeOptions::class)) {
+            Configuration::register($app, new RuntimeSection);
+        }
+        if (! $app->bound(ApplicationOptions::class)) {
+            Configuration::bind($app, 'app', ApplicationOptions::class, ApplicationOptions::fromArray(...));
+        }
+        $app->singletonIf(RuntimeTopology::class, static fn (Application $app): RuntimeTopology => $app->make(RuntimeOptions::class)->topology);
     }
 
     #[Override]

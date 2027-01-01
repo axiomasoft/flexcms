@@ -68,7 +68,7 @@ final class ConfigurationTest extends TestCase
         $app = $this->application();
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage(RuntimeOptions::class);
-        (new ConfigRegistrar)->register($app);
+        Configuration::bind($app, 'other', RuntimeOptions::class, static fn (array $values): never => throw new LogicException);
     }
 
     private function application(): Application

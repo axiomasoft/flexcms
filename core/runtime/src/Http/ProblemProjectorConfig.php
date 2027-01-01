@@ -17,7 +17,6 @@ final readonly class ProblemProjectorConfig
 
     public function __construct(
         string $errorUrnPrefix = 'urn:chassis:error:',
-        public bool $emitLegacyV1Code = true,
         public bool $exposeDebugDetails = false,
     ) {
         $normalized = str_ends_with($errorUrnPrefix, ':') ? $errorUrnPrefix : $errorUrnPrefix.':';
@@ -35,11 +34,10 @@ final readonly class ProblemProjectorConfig
     public static function forEnvironment(
         string $environment,
         string $errorUrnPrefix = 'urn:chassis:error:',
-        bool $emitLegacyV1Code = true,
         bool $exposeDebugDetails = false,
     ): self {
         $isProduction = in_array(strtolower(trim($environment)), ['production', 'prod'], true);
 
-        return new self($errorUrnPrefix, $emitLegacyV1Code, $exposeDebugDetails && ! $isProduction);
+        return new self($errorUrnPrefix, $exposeDebugDetails && ! $isProduction);
     }
 }

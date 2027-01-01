@@ -19,7 +19,6 @@ final readonly class RuntimeOptions
     public function __construct(
         public RuntimeTopology $topology,
         public string $problemTypePrefix,
-        public bool $emitLegacyV1Code,
         public ?string $serviceId,
         public ?string $secretsDir,
         public ?string $fpmRequestTmpDir,

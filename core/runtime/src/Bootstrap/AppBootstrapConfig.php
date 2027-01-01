@@ -39,7 +39,6 @@ final readonly class AppBootstrapConfig
         ?bool $strictBackendAffinity = null,
         ?bool $enableContextRequestBoundary = null,
         ?int $pmMaxRequests = null,
-        public bool $emitLegacyV1Code = true,
         public bool $registerDatabaseConnections = false,
         public array $configurators = [],
         public array $registeredAppIds = [],

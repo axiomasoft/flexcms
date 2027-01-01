@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace Flex\Runtime\Bootstrap;
 
+use Flex\Foundation\Config\Data\ApplicationOptions;
+use Flex\Foundation\Config\Data\RuntimeOptions;
 use Flex\Runtime\Http\ProblemExceptionHandler;
 use Flex\Runtime\Http\ProblemProjector;
 use Flex\Runtime\Http\ProblemProjectorConfig;
 use Flex\Runtime\Json\StrictJsonLexicalGuard;
 use Flex\Wire\WireProtocol;
 use Illuminate\Container\Container;
-use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Foundation\Application;
 use Psr\Log\LoggerInterface;
 
@@ -25,14 +26,10 @@ final class OperationRuntimeBindings
     {
         $app->singleton(StrictJsonLexicalGuard::class, static fn (): StrictJsonLexicalGuard => new StrictJsonLexicalGuard);
         $app->singleton(ProblemProjectorConfig::class, static function (Application $app): ProblemProjectorConfig {
-            $config = $app->make(ConfigRepository::class);
-            $prefix = $config->get('runtime.problem_type_prefix');
-
             return ProblemProjectorConfig::forEnvironment(
                 $app->environment(),
-                is_string($prefix) && $prefix !== '' ? $prefix : 'urn:chassis:error:',
-                (bool) $config->get('runtime.problem_emit_legacy_v1', true),
-                (bool) $config->get('app.debug', false),
+                $app->make(RuntimeOptions::class)->problemTypePrefix,
+                $app->make(ApplicationOptions::class)->debug,
             );
         });
         $app->singleton(ProblemProjector::class, static fn (Application $app): ProblemProjector => new ProblemProjector($app->make(ProblemProjectorConfig::class)));

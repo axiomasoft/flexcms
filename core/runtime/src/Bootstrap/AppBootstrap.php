@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Runtime\Bootstrap;
 
 use Closure;
+use Flex\Foundation\Config\Data\RuntimeOptions;
 use Flex\Kernel\Runtime\RuntimeTopology;
 use Flex\Runtime\Apps\AppDescriptor;
 use Flex\Runtime\ConnectionHygiene;
@@ -70,7 +71,7 @@ final readonly class AppBootstrap
     #[\NoDiscard]
     public static function create(AppBootstrapConfig $config): Application
     {
-        $projectorConfig = new ProblemProjectorConfig($config->errorUrnPrefix, $config->emitLegacyV1Code);
+        $projectorConfig = new ProblemProjectorConfig($config->errorUrnPrefix);
         $cellId = str_replace('_', '-', $config->appId);
 
         $builder = Service::configure($config->basePath, $cellId);
@@ -92,7 +93,6 @@ final readonly class AppBootstrap
                 'runtime.octane_allowed' => $config->topology->allowsOctane(),
                 'runtime.strict_backend_affinity' => $config->strictBackendAffinity,
                 'runtime.problem_type_prefix' => $projectorConfig->errorUrnPrefix,
-                'runtime.problem_emit_legacy_v1' => $projectorConfig->emitLegacyV1Code,
                 'runtime.scheduler_lock_store' => $config->schedulerLockStore,
             ]);
             if (! $repository->has('cache.stores.'.$config->schedulerLockStore)) {
@@ -158,11 +158,12 @@ final readonly class AppBootstrap
     private static function registerHttpBoundary(Application $app, bool $required): void
     {
         $app->bindIf(ContextRequestBoundaryMiddleware::class, static function (Application $app): ContextRequestBoundaryMiddleware {
-            $prefix = $app->make(Repository::class)->get('runtime.problem_type_prefix');
+            $options = $app->make(RuntimeOptions::class);
 
             return new ContextRequestBoundaryMiddleware(
                 $app->make(ContextRequestBoundary::class),
-                is_string($prefix) && $prefix !== '' ? $prefix : 'urn:flexcms:error:',
+                $options->problemTypePrefix,
+                apcuAllowedPrefixes: $options->apcuAllowedPrefixes,
             );
         });
 
