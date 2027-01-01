@@ -6,6 +6,7 @@ namespace Flex\Panels\Registries;
 
 use Filament\Panel;
 use Filament\Widgets\Widget;
+use Flex\Foundation\Modules\Contracts\WithPanelContributions;
 use Flex\Foundation\Modules\Data\CompiledModules;
 use Flex\Kernel\Runtime\Resettable;
 use Flex\Panels\Contracts\ContributesToPanel;
@@ -35,6 +36,9 @@ final class PanelContributionRegistry implements Resettable
 
     /** @var array<string, true> */
     private array $registeredContributionKeys = [];
+
+    /** @var array<string, true> Module definitions already supplied by cache or provider. */
+    private array $loadedModules = [];
 
     /** @var WeakMap<Panel, true> */
     private WeakMap $appliedPanels;
@@ -204,11 +208,29 @@ final class PanelContributionRegistry implements Resettable
     {
         foreach ($compiled->modules as $descriptor) {
             $this->registerContributors($descriptor->name, $descriptor->panelContributions);
+            $this->loadedModules[$descriptor->class] = true;
         }
 
         $this->placements->loadFromCompiledModules($compiled);
 
         return $this;
+    }
+
+    /**
+     * A cold or isolated application has no compiled registry. Read the same
+     * declaration in that case, without instantiating modules on the warm path.
+     *
+     * @param  class-string<WithPanelContributions>  $module
+     */
+    public function registerModule(string $module): void
+    {
+        if (isset($this->loadedModules[$module])) {
+            return;
+        }
+
+        $definition = new $module;
+        $this->registerContributors($definition->manifest()->composerName, $definition->panelContributions());
+        $this->loadedModules[$module] = true;
     }
 
     /** @param list<class-string> $classes */

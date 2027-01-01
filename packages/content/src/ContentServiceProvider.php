@@ -31,7 +31,6 @@ use Flex\Content\Editing\PageMetadataInput;
 use Flex\Content\Editing\PrepareImages;
 use Flex\Content\Editing\ResolveField;
 use Flex\Content\Filament\BlockInspector;
-use Flex\Content\Filament\ContentPanelContribution;
 use Flex\Content\Filament\EditPage;
 use Flex\Content\Http\ContentRoutes;
 use Flex\Content\Internal\ContentAuthorizer;
@@ -52,7 +51,7 @@ use Flex\Extensions\Contracts\DocumentPlacementPort;
 use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Kernel\Runtime\WorkerStateRegistry;
-use Flex\Panels\Registries\PanelContributionRegistry;
+use Flex\Panels\Laravel\PanelContributions;
 use Flex\Render\Data\BlockRegistry;
 use Illuminate\Cache\CacheManager;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
@@ -76,11 +75,7 @@ final class ContentServiceProvider extends ServiceProvider
         Configuration::register($this->app, new PreviewConfigSection);
         SchemaExtensions::registerProviders($this->app, ...(new ContentModule)->schemaSetProviders());
 
-        if (class_exists(PanelContributionRegistry::class)) {
-            $this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry): void {
-                $registry->register(ContentPanelContribution::contribution());
-            });
-        }
+        PanelContributions::register($this->app, ContentModule::class);
 
         $this->app->bindIf(PrepareImages::class, NoopPrepareImages::class);
         $this->app->singleton(DocumentPlacementPort::class, ContentDocumentPlacementAdapter::class);

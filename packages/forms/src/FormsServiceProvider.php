@@ -7,7 +7,6 @@ namespace Flex\Forms;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Forms\Config\FormsConfigSection;
 use Flex\Forms\Events\DeliverFormSubmissionConsumer;
-use Flex\Forms\Filament\FormsPanelContribution;
 use Flex\Forms\Http\ContactFormController;
 use Flex\Forms\Http\SubmitFormController;
 use Flex\Forms\Operations\SubmitFormOperation;
@@ -21,7 +20,7 @@ use Flex\Foundation\Context\Laravel\WorkAuthentication;
 use Flex\Foundation\Scheduling\Data\WakeupHandlerDefinition;
 use Flex\Notifications\Inbox\Contracts\NotificationCenter;
 use Flex\Outbox\Contracts\EventPublisherInterface;
-use Flex\Panels\Registries\PanelContributionRegistry;
+use Flex\Panels\Laravel\PanelContributions;
 use Flex\Publication\PublicBlockPresenterRegistry;
 use Flex\Site\Http\SiteRoutes;
 use Flex\Webhooks\Contracts\WebhookHttpTransport;
@@ -77,12 +76,7 @@ final class FormsServiceProvider extends ServiceProvider
             $registry->registerForType('forms.contact', static fn (): PresentForm => $app->make(PresentForm::class));
         });
 
-        if (class_exists(PanelContributionRegistry::class)) {
-            $this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry): void {
-                $registry->installFeature('forms');
-                $registry->register(FormsPanelContribution::contribution());
-            });
-        }
+        PanelContributions::register($this->app, FormsModule::class, feature: 'forms');
     }
 
     public function boot(): void

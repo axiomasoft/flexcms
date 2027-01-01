@@ -6,11 +6,10 @@ namespace Flex\System;
 
 use Flex\Foundation\Context\Contracts\ControlStoreIsolation;
 use Flex\Foundation\Foundation\Contracts\DoctorCheck;
-use Flex\Panels\Registries\PanelContributionRegistry;
+use Flex\Panels\Laravel\PanelContributions;
 use Flex\Setup\Contracts\InstallationStore;
 use Flex\System\Contracts\InstallationMarkerReader;
 use Flex\System\Control\IndependentControlStore;
-use Flex\System\Filament\SystemPanelContribution;
 use Flex\System\Internal\StoredInstallationMarkerReader;
 use Flex\System\Release\Console\DoctorCommand;
 use Flex\System\Release\TrustRootsDoctorCheck;
@@ -64,11 +63,7 @@ final class SystemServiceProvider extends ServiceProvider
         $this->app->bind(InstallationStore::class, SystemInstallationStore::class);
         $this->app->bind(InstallationMarkerReader::class, StoredInstallationMarkerReader::class);
 
-        if (class_exists(PanelContributionRegistry::class)) {
-            $this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry): void {
-                $registry->register(SystemPanelContribution::contribution());
-            });
-        }
+        PanelContributions::register($this->app, SystemModule::class);
 
         SchemaExtensions::registerProviders($this->app, SystemSchemaSets::class);
     }

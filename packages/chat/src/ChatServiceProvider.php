@@ -14,14 +14,13 @@ use Flex\Chat\Contracts\ChatGateway;
 use Flex\Chat\Data\ChatHostDatabase;
 use Flex\Chat\Data\ChatomTables;
 use Flex\Chat\Data\ChatOptions;
-use Flex\Chat\Filament\ChatPanelContribution;
 use Flex\Chat\Internal\ChatomGateway;
 use Flex\Chat\Internal\FlexTenantContextBridge;
 use Flex\Chat\Internal\InstalledChatCapabilities;
 use Flex\Chat\Schema\ChatomMigrationResolver;
 use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Context\ExecutionContextRunner;
-use Flex\Panels\Registries\PanelContributionRegistry;
+use Flex\Panels\Laravel\PanelContributions;
 use Flex\Schema\Contracts\VendorMigrationResolver;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Foundation\Application;
@@ -81,12 +80,7 @@ final class ChatServiceProvider extends ServiceProvider
         $this->app->singleton(ChatomMigrationResolver::class);
         $this->app->tag(ChatomMigrationResolver::class, VendorMigrationResolver::class);
 
-        if (class_exists(PanelContributionRegistry::class)) {
-            $this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry): void {
-                $registry->installFeature('chat');
-                $registry->register(ChatPanelContribution::contribution());
-            });
-        }
+        PanelContributions::register($this->app, ChatModule::class, feature: 'chat');
 
         $siteCapabilitiesClass = 'Flex'.'\\Site\\Capabilities\\SiteCapabilities';
         if (class_exists($siteCapabilitiesClass)) {

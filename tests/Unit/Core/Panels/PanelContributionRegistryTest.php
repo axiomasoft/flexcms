@@ -10,6 +10,7 @@ use Flex\Extensions\Filament\ExtensionResource;
 use Flex\Forms\Filament\FormResource;
 use Flex\Forms\Filament\FormsPanelContribution;
 use Flex\Forms\Filament\SubmissionResource;
+use Flex\Forms\FormsModule;
 use Flex\Foundation\Modules\Contracts\WithPanelContributions;
 use Flex\Foundation\Modules\Data\CompiledModules;
 use Flex\Foundation\Modules\Data\ModuleDescriptor;
@@ -22,10 +23,12 @@ use Flex\Panels\Data\NavTarget;
 use Flex\Panels\Data\PanelContribution;
 use Flex\Panels\Data\SettingsContribution;
 use Flex\Panels\Data\SlotContribution;
+use Flex\Panels\Laravel\PanelContributions;
 use Flex\Panels\Pages\FlexDashboard;
 use Flex\Panels\Registries\NavigationRegistry;
 use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Panels\Security\FeatureGatedFilamentSurfaceGate;
+use Flex\Site\SiteModule;
 use Flex\System\Filament\DoctorPage;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Container\Container;
@@ -59,6 +62,46 @@ final class PanelContributionRegistryTest extends TestCase
         Container::setInstance($this->previousContainer);
         $this->app = null;
         parent::tearDown();
+    }
+
+    public function test_isolated_providers_register_before_and_after_first_resolution(): void
+    {
+        $app = $this->app;
+        self::assertNotNull($app);
+        $app->singleton(PanelContributionRegistry::class);
+        PanelContributions::register($app, FormsModule::class, feature: 'forms');
+        self::assertFalse($app->resolved(PanelContributionRegistry::class));
+
+        $registry = $app->make(PanelContributionRegistry::class);
+        self::assertTrue($registry->hasFeature('forms'));
+        self::assertCount(1, $registry->contributionsForModule('flexcms/forms'));
+
+        PanelContributions::register($app, SiteModule::class);
+        self::assertCount(1, $registry->contributionsForModule('flexcms/site'));
+    }
+
+    public function test_compiled_contributors_are_not_created_again_by_providers(): void
+    {
+        $app = $this->app;
+        self::assertNotNull($app);
+        $compiled = new CompiledModules(
+            schemaVersion: CompiledModules::SCHEMA_VERSION,
+            stateEpoch: 1,
+            containsClosures: false,
+            discoveryOrder: DiscoverySource::orderedValues(),
+            modules: [new ModuleDescriptor(
+                name: 'vendor/multi',
+                class: CompiledOnlyPanelModule::class,
+                source: DiscoverySource::Official,
+                panelContributions: [FirstMultiProvider::class],
+            )],
+        );
+        $registry = (new PanelContributionRegistry)->loadFromCompiledModules($compiled);
+        $app->instance(PanelContributionRegistry::class, $registry);
+        PanelContributions::register($app, CompiledOnlyPanelModule::class, feature: 'multi');
+
+        self::assertCount(1, $registry->contributionsForModule('vendor/multi'));
+        self::assertTrue($registry->hasFeature('multi'));
     }
 
     public function test_merges_multiple_panel_providers_for_same_module(): void
@@ -527,5 +570,18 @@ final class AllowAllSurfaceGate implements FilamentSurfaceGate
     public function canExport(FilamentPanelPlugin $plugin): bool
     {
         return true;
+    }
+}
+
+final class CompiledOnlyPanelModule implements WithPanelContributions
+{
+    public function manifest(): never
+    {
+        throw new \LogicException('A compiled module must not need its manifest at runtime.');
+    }
+
+    public function panelContributions(): never
+    {
+        throw new \LogicException('The compiled registry already contains these contributions.');
     }
 }

@@ -10,14 +10,13 @@ use AzGuard\Scopes\ModelAssignmentScopeDefinition;
 use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Context\Contracts\WorkScopeDirectory;
 use Flex\Identity\Contracts\AdminPanelPluginContributor;
-use Flex\Panels\Registries\PanelContributionRegistry;
+use Flex\Panels\Laravel\PanelContributions;
 use Flex\Setup\Contracts\SiteDirectoryPort;
 use Flex\Site\Adapters\EloquentSiteDirectory;
 use Flex\Site\Adapters\SetupSiteDirectoryAdapter;
 use Flex\Site\AzGuard\SiteAdminPanelPluginContributor;
 use Flex\Site\Capabilities\SiteCapabilities;
 use Flex\Site\Contracts\SiteDirectory;
-use Flex\Site\Filament\SitePanelContribution;
 use Flex\Site\Http\ResolveSite;
 use Flex\Site\Http\TrustConfiguredProxies;
 use Flex\Site\Http\TrustProxiesConfig;
@@ -59,9 +58,7 @@ final class SiteServiceProvider extends ServiceProvider
         $this->app->singleton(SiteDirectoryPort::class, SetupSiteDirectoryAdapter::class);
         $this->app->scoped(WorkScopeDirectory::class, SiteWorkScopeDirectory::class);
 
-        $this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry): void {
-            $registry->register(SitePanelContribution::contribution());
-        });
+        PanelContributions::register($this->app, SiteModule::class);
 
         SchemaExtensions::registerProviders($this->app, SiteSchemaSets::class);
     }

@@ -23,7 +23,6 @@ use Flex\Media\Delivery\MediaUrlBuilder;
 use Flex\Media\Delivery\NullCdnPurgeAdapter;
 use Flex\Media\Delivery\PurgeCdnOnAssetRevoked;
 use Flex\Media\Delivery\SiteDirectoryContextResolver;
-use Flex\Media\Filament\MediaPanelContribution;
 use Flex\Media\Filament\MediaPicker;
 use Flex\Media\Publication\ConfirmPlacements;
 use Flex\Media\Publication\PlacementVisibilityService;
@@ -31,7 +30,7 @@ use Flex\Media\Publication\PreparePagePlacements;
 use Flex\Media\Usage\CmsPlacementUsageProvider;
 use Flex\Media\Usage\PlacementRepository;
 use Flex\Media\View\ImageComponent;
-use Flex\Panels\Registries\PanelContributionRegistry;
+use Flex\Panels\Laravel\PanelContributions;
 use Flex\Site\Contracts\SiteDirectory;
 use Flex\Site\Http\SiteRoutes;
 use Illuminate\Container\Container;
@@ -119,11 +118,7 @@ final class MediaServiceProvider extends ServiceProvider
         ));
         $this->app->scoped(AssetPicker::class, static fn (Application $app): AssetPicker => $app->make(MediaPicker::class));
 
-        if (class_exists(PanelContributionRegistry::class)) {
-            $this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry): void {
-                $registry->register(MediaPanelContribution::contribution());
-            });
-        }
+        PanelContributions::register($this->app, MediaModule::class);
     }
 
     public function boot(): void

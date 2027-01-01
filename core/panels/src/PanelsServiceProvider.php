@@ -72,9 +72,9 @@ final class PanelsServiceProvider extends ServiceProvider
                 placements: $app->make(AppPlacementRegistry::class),
             );
 
-            if (class_exists(CompiledRegistryStore::class) && $app->bound(CompiledRegistryStore::class)) {
+            if ($app->bound(CompiledRegistryStore::class)) {
                 $store = $app->make(CompiledRegistryStore::class);
-                if (is_file($store->path())) {
+                if ($store->exists()) {
                     $registry->loadFromCompiledModules($store->load());
                 }
             }

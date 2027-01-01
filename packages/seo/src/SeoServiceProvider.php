@@ -8,7 +8,7 @@ use Flex\Access\Contracts\AccessChecker;
 use Flex\AdminKit\Assets\AdminAssetRegistry;
 use Flex\AdminKit\Events\EntityDeleted;
 use Flex\Content\Operations\SavePageSeoOperation;
-use Flex\Panels\Registries\PanelContributionRegistry;
+use Flex\Panels\Laravel\PanelContributions;
 use Flex\Panels\Registries\SettingsFormRegistry;
 use Flex\Publication\Operations\UpsertRedirectOperation;
 use Flex\Seo\Admin\SeoMetaTabSlot;
@@ -51,11 +51,7 @@ final class SeoServiceProvider extends ServiceProvider
             savePageSeo: $app->bound(SavePageSeoOperation::class) ? $app->make(SavePageSeoOperation::class) : null,
         ));
 
-        if (class_exists(PanelContributionRegistry::class)) {
-            $this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry): void {
-                $registry->register(SeoPanelContribution::contribution());
-            });
-        }
+        PanelContributions::register($this->app, SeoModule::class);
 
         if (class_exists(SettingsFormRegistry::class)) {
             $this->app->afterResolving(SettingsFormRegistry::class, static function (SettingsFormRegistry $registry): void {

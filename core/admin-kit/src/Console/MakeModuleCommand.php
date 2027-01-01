@@ -149,19 +149,14 @@ declare(strict_types=1);
 
 namespace {$namespace};
 
-use {$namespace}\\Admin\\{$studly}PanelContribution;
-use Flex\\Panels\\Registries\\PanelContributionRegistry;
+use Flex\\Panels\\Laravel\\PanelContributions;
 use Illuminate\\Support\\ServiceProvider;
 
 final class {$studly}ServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        if (class_exists(PanelContributionRegistry::class)) {
-            \$this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry \$registry): void {
-                \$registry->register({$studly}PanelContribution::contribution());
-            });
-        }
+        PanelContributions::register(\$this->app, {$studly}Module::class);
     }
 
     public function boot(): void

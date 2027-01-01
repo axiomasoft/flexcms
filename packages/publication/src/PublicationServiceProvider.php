@@ -30,7 +30,7 @@ use Flex\Media\Publication\PlacementVisibilityService;
 use Flex\Media\Usage\PlacementRepository;
 use Flex\Operations\Invocation\LocalOperationExecutor;
 use Flex\Outbox\Contracts\EventPublisherInterface;
-use Flex\Panels\Registries\PanelContributionRegistry;
+use Flex\Panels\Laravel\PanelContributions;
 use Flex\Publication\Adapters\DisableExtensionCoordinator;
 use Flex\Publication\Adapters\ExtensionDisplay;
 use Flex\Publication\Adapters\ExtensionGateAdapter;
@@ -59,7 +59,6 @@ use Flex\Publication\Events\IndexPublishedPagesConsumer;
 use Flex\Publication\Events\PublicationReleased;
 use Flex\Publication\Events\WarmPublishedPage;
 use Flex\Publication\Events\WarmPublishedPageConsumer;
-use Flex\Publication\Filament\PublicationPanelContribution;
 use Flex\Publication\Http\ApprovalBatchController;
 use Flex\Publication\Http\McpHttpController;
 use Flex\Publication\Http\PublicationRoutes;
@@ -398,11 +397,7 @@ final class PublicationServiceProvider extends ServiceProvider
             WakeupHandlerDefinition::TAG,
         );
 
-        if (class_exists(PanelContributionRegistry::class)) {
-            $this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry): void {
-                $registry->register(PublicationPanelContribution::contribution());
-            });
-        }
+        PanelContributions::register($this->app, PublicationModule::class);
 
         if (interface_exists(HomePublisher::class)) {
             $this->app->bindIf(HomePublisher::class, PublishHome::class);

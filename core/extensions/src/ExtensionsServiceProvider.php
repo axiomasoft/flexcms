@@ -6,14 +6,13 @@ namespace Flex\Extensions;
 
 use Flex\Extensions\Contracts\DisablePackageAction;
 use Flex\Extensions\Contracts\ExtensionGrantRepository;
-use Flex\Extensions\Filament\ExtensionsPanelContribution;
 use Flex\Extensions\Internal\StoredExtensionGrantRepository;
 use Flex\Extensions\Packman\DeclarativeBlockModule;
 use Flex\Extensions\Packman\EnsureHandler;
 use Flex\Extensions\Packman\HandlerPolicy;
 use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Modules\Discovery\ModuleInventory;
-use Flex\Panels\Registries\PanelContributionRegistry;
+use Flex\Panels\Laravel\PanelContributions;
 use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
@@ -44,11 +43,7 @@ final class ExtensionsServiceProvider extends ServiceProvider
         $this->app->tag(DeclarativeBlockModule::class, ModuleInventory::BUNDLED);
         $this->app->tag(HandlerPolicy::class, ModuleActivationGate::class);
 
-        if (class_exists(PanelContributionRegistry::class)) {
-            $this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry): void {
-                $registry->register(ExtensionsPanelContribution::contribution());
-            });
-        }
+        PanelContributions::register($this->app, ExtensionsModule::class);
     }
 
     public function boot(): void

@@ -13,6 +13,8 @@ use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
 use Flex\Foundation\Modules\Data\CompiledModules;
 use Flex\Foundation\Modules\Data\ModuleDescriptor;
 use Flex\Foundation\Modules\Enums\DiscoverySource;
+use Flex\Panels\Registries\PanelContributionRegistry;
+use Flex\PartnerPortal\PartnerPortalServiceProvider;
 use Flex\Seo\SeoModule;
 use Illuminate\Console\Application as ArtisanApplication;
 use Illuminate\Events\Dispatcher;
@@ -195,6 +197,14 @@ final class PublishAdminAssetsTest extends TestCase
         /** @var array{extra: array{flexcms: array{layer: string}}} $modComposer */
         $modComposer = json_decode((string) file_get_contents($this->tmpDir.'/gen-packages/partner-portal/composer.json'), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame('platform', $modComposer['extra']['flexcms']['layer']);
+
+        $source = $this->tmpDir.'/gen-packages/partner-portal/src';
+        require_once $source.'/PartnerPortalModule.php';
+        require_once $source.'/Admin/PartnerPortalPanelContribution.php';
+        require_once $source.'/PartnerPortalServiceProvider.php';
+        $app->singleton(PanelContributionRegistry::class);
+        $app->register(PartnerPortalServiceProvider::class);
+        self::assertTrue($app->make(PanelContributionRegistry::class)->has('flexcms/partner-portal'));
 
         // DX generator: flex:make:admin-page generates page, view, and PanelContribution
         $pageExit = $artisan->call('flex:make:admin-page', [
