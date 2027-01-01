@@ -12,11 +12,13 @@ use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Editing\DraftPatch;
 use Flex\Content\Editing\PageMetadataController;
 use Flex\Content\Exceptions\ContentException;
+use Flex\Content\PageWorkspace;
 use Flex\Content\SaveDraft;
 use Flex\Content\SealRequest;
 use Flex\Content\SealRevision;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Identity\Models\StaffUser;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -42,9 +44,8 @@ final class SaveDraftTest extends AssembledAppTestCase
         }
     }
 
-    public function test_navigation_reads_one_locale_in_constant_queries_and_rechecks_grants(): void
+    private function navigationEditor(): StaffUser
     {
-        $scope = $this->app->make(ExecutionContext::class);
         $staff = $this->createStaff();
         $grants = $this->app->make(AzGuard::class)->panel('admin')->for($staff);
         $site = AssignmentScopeRef::of('site', $this->siteId);
@@ -52,6 +53,14 @@ final class SaveDraftTest extends AssembledAppTestCase
             $grants->grantPermission('cms.document.'.$action, on: $site);
         }
         $this->actingAs($staff, StaffUser::AUTH_GUARD);
+
+        return $staff;
+    }
+
+    public function test_navigation_reads_one_locale_in_constant_queries_and_rechecks_grants(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->navigationEditor();
         $metadata = $this->app->make(PageMetadataController::class);
         $targets = static fn (): array => $metadata->navigationTargets($scope, $staff, 'ru');
         $create = $this->app->make(CreatePage::class);
@@ -76,11 +85,60 @@ final class SaveDraftTest extends AssembledAppTestCase
         ksort($expected);
         self::assertSame($expected, array_column($targets(), 'title', 'nodeId'));
         self::assertSame([], $metadata->navigationTargets($scope, $staff, 'en'));
+        $pageQueries = [];
+        DB::listen(static function (QueryExecuted $query) use (&$pageQueries): void {
+            if (preg_match('/\bcms_(documents|document_variants|drafts|revisions)\b/i', $query->sql) === 1) {
+                $pageQueries[] = $query->sql;
+            }
+        });
         self::assertGreaterThan(0, $one);
         self::assertSame($one, $this->captureQueryCount($targets));
+        self::assertCount(1, $pageQueries);
 
-        $grants->revokePermission('cms.document.preview', on: $site);
+        $this->app->make(AzGuard::class)->panel('admin')->for($staff)
+            ->revokePermission('cms.document.preview', on: AssignmentScopeRef::of('site', $this->siteId));
+        $pageQueries = [];
         self::assertSame([], $targets());
+        self::assertSame([], $pageQueries);
+    }
+
+    public function test_navigation_prefers_the_draft_then_verifies_the_latest_revision_after_discard(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->navigationEditor();
+        $workspace = $this->app->make(PageWorkspace::class);
+        $targets = static fn (): array => $workspace->navigationTargets($scope, $staff, 'ru');
+        $node = $this->app->make(CreatePage::class)->handle($scope, $staff, static fn (): array => [
+            'operationKey' => 'create', 'slug' => 'guide', 'title' => 'First revision',
+        ]);
+        $seal = $this->app->make(SealRevision::class);
+        $save = $this->app->make(SaveDraft::class);
+        $seal->handle($scope, $staff, new SealRequest($node, 'ru', 1));
+        $save->handle($scope, $staff, new DraftPatch($node, 'ru', 1, 'r1', 'rename', [[
+            'op' => 'set_page_metadata', 'seo' => ['title' => 'Second revision'],
+        ]]));
+        $seal->handle($scope, $staff, new SealRequest($node, 'ru', 2));
+        $save->handle($scope, $staff, new DraftPatch($node, 'ru', 2, 'r1', 'edit', [[
+            'op' => 'set_page_metadata', 'seo' => ['title' => 'Unsealed draft'],
+        ]]));
+
+        self::assertSame([['nodeId' => $node, 'title' => 'Unsealed draft']], $targets());
+        $save->discardDraft($scope, $staff, new DocumentKey($scope, $node, 'ru'), 3, 'discard');
+        self::assertSame([['nodeId' => $node, 'title' => 'Second revision']], $targets());
+
+        self::assertSame(1, DB::table('cms_revisions')
+            ->where('installation_id', $scope->installationId)
+            ->where('site_id', $this->siteId)
+            ->where('locale', 'ru')
+            ->where('revision', 2)
+            ->update(['document_hash' => str_repeat('0', 64)]));
+        try {
+            $targets();
+            self::fail('Navigation accepted a corrupt revision');
+        } catch (ContentException $e) {
+            self::assertSame('corrupt_revision', $e->errorCode);
+            self::assertSame(500, $e->httpStatus);
+        }
     }
 
     public function test_locked_draft_distinguishes_retry_no_op_stale_edit_and_recreation(): void
