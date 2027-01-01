@@ -36,6 +36,7 @@ final class SharedSdkHierarchyTest extends TestCase
         yield 'unrelated subtree' => [static fn (): string => LtreePathCodec::rewriteDescendantPath('a.bc', 'a.b', 'x')];
     }
 
+    /** @param \Closure(): string $operation */
     #[DataProvider('invalidPaths')]
     public function test_invalid_paths_fail_before_they_reach_persistence(\Closure $operation): void
     {

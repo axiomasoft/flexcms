@@ -265,7 +265,15 @@ final readonly class Manifest
         $placements = [];
         if (is_array($rawPlacements)) {
             foreach ($rawPlacements as $p) {
-                if (is_string($p) || is_array($p)) {
+                if (is_string($p)) {
+                    $placements[] = $p;
+                } elseif (is_array($p)) {
+                    foreach (array_keys($p) as $key) {
+                        if (! is_string($key)) {
+                            throw new \InvalidArgumentException('Placement fields must have string keys.');
+                        }
+                    }
+                    /** @var array<string, mixed> $p */
                     $placements[] = $p;
                 }
             }

@@ -22,6 +22,9 @@ final class TrustConfiguredProxiesTest extends TestCase
         self::assertSame(['192.0.2.0/24', '2001:db8::/32'], $options->proxies);
         $previous = Request::getTrustedProxies();
         $headers = Request::getTrustedHeaderSet();
+        if ($headers < 0 || $headers > 63) {
+            self::fail('Unexpected trusted proxy mask before test.');
+        }
         try {
             foreach (['192.0.2.12' => '198.51.100.1', '203.0.113.1' => '203.0.113.1'] as $peer => $expected) {
                 $request = Request::create('https://site.test/', server: [

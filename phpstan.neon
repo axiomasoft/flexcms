@@ -6,6 +6,9 @@ includes:
 
 parameters:
     level: 8
+    # PHPUnit runs setUp before every test method, including each data-provider case.
+    additionalConstructors:
+        - PHPUnit\Framework\TestCase::setUp
     phpVersion: 80500
     tmpDir: build/phpstan
     checkBenevolentUnionTypes: true
