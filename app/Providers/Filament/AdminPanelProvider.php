@@ -47,7 +47,7 @@ final class AdminPanelProvider extends PanelProvider
         // starts the session, including the first POST from the Filament login form.
         $this->app->booting(static function (): void {
             // Livewire prepends web unless it is explicitly present. Keep the configured upload throttle.
-            $middleware = config('livewire.temporary_file_upload.middleware') ?: 'throttle:60,1';
+            $middleware = config('livewire.temporary_file_upload.middleware') ?? 'throttle:60,1';
             config(['livewire.temporary_file_upload.middleware' => [
                 UsePanelSessionCookie::class, 'web', ...(array) $middleware,
             ]]);

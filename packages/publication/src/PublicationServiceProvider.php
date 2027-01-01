@@ -237,8 +237,8 @@ final class PublicationServiceProvider extends ServiceProvider
             snapshotVerifier: $app->bound(SnapshotVerifier::class) ? $app->make(SnapshotVerifier::class) : null,
             releaseStore: $app->make(ReleaseStore::class),
             snapshotRegistry: $app->make(BlockSnapshotRegistry::class),
-            pagePlacements: $app->bound(PreparePagePlacements::class) ? $app->make(PreparePagePlacements::class) : null,
             mediaVisibility: $app->bound(PlacementVisibilityService::class) ? $app->make(PlacementVisibilityService::class) : null,
+            pagePlacements: $app->bound(PreparePagePlacements::class) ? $app->make(PreparePagePlacements::class) : null,
         ));
 
         $this->app->bind(PublishRelease::class, static fn (Application $app): PublishRelease => new PublishRelease(

@@ -25,6 +25,7 @@ use Flex\Content\SealRevision;
 use Flex\Dam\Contracts\AssetManager;
 use Flex\Dam\Data\AssetRecord;
 use Flex\Dam\Data\AssetUpload;
+use Flex\Dam\Exceptions\MediaNotFoundException;
 use Flex\Dam\Exceptions\MediaRevokedException;
 use Flex\Dam\Revocation\RevokeAsset;
 use Flex\Foundation\Audit\Contracts\AuditLogger;
@@ -818,6 +819,7 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
     }
 
     #[TestWith(['med_files', 'visibility', 'protected'])]
+    #[TestWith(['med_files', 'version', 0])]
     #[TestWith(['med_files', 'version', 2])]
     #[TestWith(['med_files', 'deleted_at', '2026-01-01 00:00:00'])]
     #[TestWith(['med_files', 'sha256', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'])]
@@ -1149,5 +1151,65 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         self::assertArrayHasKey(1, $match);
 
         return $match[1] ?? throw new \RuntimeException('Expected an image address.');
+    }
+
+    public function test_image_preparation_cannot_cross_the_asset_account(): void
+    {
+        [$scope, , , , $asset] = $this->prepareImageRelease();
+        $other = ExecutionContext::fromScalarProjection(['tenantId' => (string) Str::uuid7()] + $scope->toScalarProjection());
+        $assets = $this->app->make(AssetManager::class);
+        self::assertNull($assets->find($other, $asset->id));
+        self::assertSame([], $assets->list($other)->items);
+        self::assertFalse($assets->delete($other, $asset->id));
+        self::assertTrue($assets->delete($scope, $asset->id));
+        try {
+            $assets->restore($other, $asset->id);
+            self::fail('Cross-account restore.');
+        } catch (MediaNotFoundException) {
+            self::assertNotNull($assets->find($scope, $asset->id)?->deletedAt);
+        }
+        $this->expectException(MediaNotFoundException::class);
+        $this->app->make(RevokeAsset::class)->revoke($other, $asset->id, 'cross-account');
+    }
+
+    public function test_image_rollback_must_not_substitute_a_new_source_version(): void
+    {
+        [$scope, $staff, $manager, $candidate, $asset] = $this->prepareImageRelease();
+        $manager->publish($scope, $staff, PublishInput::fromCandidate($candidate, 'image-publish'));
+        $node = array_key_first($candidate->manifest->documents);
+        self::assertIsString($node);
+        $draft = $this->app->make(SaveDraft::class)->handle($scope, $staff, new DraftPatch($node, 'ru', 2, 'r1', 'draft-2', [[
+            'op' => 'set_field', 'instance' => 'welcome', 'fieldId' => 'image', 'value' => null,
+        ]]));
+        $this->app->make(SealRevision::class)->handle($scope, $staff, new SealRequest($node, 'ru', $draft->version));
+        $manager->publishChanges($scope, $staff, new ChangeSet(1, [$node => ['ru' => 2]], release: 'r1'), 'remove', 'remove');
+        self::assertSame([], $manager->loadManifest($scope)?->placements);
+        DB::table('med_files')->where('id', $asset->id)->update(['version' => 2]);
+        try {
+            $manager->rollbackTo($scope, $staff, 1, 'rollback', operationKey: 'rollback');
+            self::fail('Version 2 was never approved for this release.');
+        } catch (PublicationException $error) {
+            self::assertSame('grant_changed', $error->errorCode);
+        }
+        self::assertSame(2, $manager->currentHead($scope)->releaseNo);
+        self::assertSame(1, DB::table('cms_med_placements')->count());
+    }
+
+    #[TestWith(['en', 'welcome', 'image'])]
+    #[TestWith(['ru', 'other', 'image'])]
+    #[TestWith(['ru', 'welcome', 'cover'])]
+    public function test_image_preparation_refuses_misbound_receipts(string $locale, string $instance, string $field): void
+    {
+        [$scope, $staff, $manager, $candidate, $asset] = $this->prepareImageRelease();
+        $node = array_key_first($candidate->manifest->documents);
+        self::assertIsString($node);
+        $wrong = $this->app->make(PreparePagePlacements::class)->prepareForFile(
+            $scope, $asset->id, $node, new ImageLocation($locale, $instance, $field),
+        );
+        self::assertNotNull($wrong);
+        $changes = new ChangeSet(null, [$node => ['ru' => 1]], grants: [$wrong], release: 'r1');
+        $this->expectException(PublicationException::class);
+        $this->expectExceptionMessage('grant_use_mismatch');
+        $manager->prepare($scope, $staff, $changes, 'wrong');
     }
 }

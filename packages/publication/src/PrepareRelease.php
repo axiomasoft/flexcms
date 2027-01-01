@@ -151,7 +151,7 @@ class PrepareRelease
         }
 
         $effectiveThemeDefaults = EffectiveValuesResolver::resolveThemeDefaults($pinnedRegistry, $changeSet->theme, $changeSet->themeDefaultsByBlock);
-        $effectiveLocked = $changeSet->lockedValuesByInstance !== []
+        $effectiveLocked = $changeSet->purpose === 'rollback' || $changeSet->lockedValuesByInstance !== []
             ? EffectiveValuesResolver::normalizeNestedMap($changeSet->lockedValuesByInstance)
             : ($activeManifest instanceof Manifest ? $activeManifest->lockedValues : []);
 
@@ -175,7 +175,7 @@ class PrepareRelease
         $this->compareImpact->validateGraphIntegrity($afterRevs);
 
         $manifestPlacements = $this->mediaVerifier->verify(
-            $scope, $viewer, $changeSet->grants, $activeManifest, $prepareImages,
+            $scope, $viewer, $changeSet->grants, $changeSet->purpose === 'rollback' ? null : $activeManifest, $prepareImages,
             $this->mediaVerifier->images($afterRevs, $pinnedRegistry, $sharedValuesByLocale, $effectiveLocked, $effectiveThemeDefaults),
         );
         $builtSnapshots = $this->snapshotBuilder->build($scope, $viewer, $changeSet, $afterRevs, $activeManifest, $releaseInfo, $manifestPlacements);

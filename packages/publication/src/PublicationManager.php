@@ -86,7 +86,7 @@ final readonly class PublicationManager
         ?string $operationKey = null,
         ?ApprovalConsumption $approval = null,
     ): ReleaseReceipt {
-        $candidate = $this->prepare->handle($scope, $viewer, $changeSet, $sessionId, prepareImages: $changeSet->grants === []);
+        $candidate = $this->prepare->handle($scope, $viewer, $changeSet, $sessionId, prepareImages: $changeSet->purpose === 'publish' && $changeSet->grants === []);
 
         return $this->publish->handle(
             $scope,
@@ -114,6 +114,20 @@ final readonly class PublicationManager
             throw new Exceptions\PublicationException('invalid_rollback_target', 409, "Cannot rollback to release r{$targetReleaseNo}.");
         }
 
+        $pinned = [];
+        foreach ($source->placements as $entry) {
+            if (! is_array($entry)) {
+                throw new Exceptions\PublicationException('media_not_ready', 409);
+            }
+            $receipt = PreparedPlacement::fromManifest($entry);
+            $pinned[$receipt->ref->id] = $receipt;
+        }
+        foreach ($grants as $grant) {
+            if (! isset($pinned[$grant->ref->id]) || ! $pinned[$grant->ref->id]->equals($grant)) {
+                throw new Exceptions\PublicationException('grant_changed', 409);
+            }
+        }
+
         $removed = [];
         foreach ($base->documents as $id => $locales) {
             foreach (array_diff_key($locales, $source->documents[$id] ?? []) as $locale => $revision) {
@@ -125,10 +139,12 @@ final readonly class PublicationManager
             baseGeneration: $base->releaseNo,
             revisions: $source->documents,
             snapshots: $source->snapshots,
-            grants: $grants,
+            grants: array_values($pinned),
             theme: $source->theme,
             release: $source->release,
             purpose: 'rollback',
+            lockedValuesByInstance: $source->lockedValues,
+            themeDefaultsByBlock: $source->themeDefaults,
             reservedSubtrees: $this->reservedSubtrees->all(),
             supportedLocales: $base->supportedLocales,
             withdrawals: $removed,

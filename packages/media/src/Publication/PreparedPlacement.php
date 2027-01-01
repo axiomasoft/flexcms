@@ -36,6 +36,17 @@ final readonly class PreparedPlacement
     /** @param array<string, mixed> $entry */
     public static function fromManifest(array $entry): self
     {
+        foreach (['grantId', 'consumer', 'useId', 'profile', 'sha256', 'mimeType', 'fileRef'] as $name) {
+            if (! is_string($entry[$name] ?? null) || $entry[$name] === '') {
+                throw new \InvalidArgumentException('Incomplete image identity.');
+            }
+        }
+        foreach (['version', 'sizeBytes', 'width', 'height'] as $name) {
+            if (! is_int($entry[$name] ?? null) || $entry[$name] < 1) {
+                throw new \InvalidArgumentException('Invalid image metadata.');
+            }
+        }
+
         return new self(
             new PlacementRef($entry['grantId'], $entry['version']),
             $entry['consumer'],

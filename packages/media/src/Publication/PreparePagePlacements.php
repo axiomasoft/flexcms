@@ -6,7 +6,6 @@ namespace Flex\Media\Publication;
 
 use Flex\Dam\Contracts\AssetManager;
 use Flex\Dam\Data\AssetRecord;
-use Flex\Dam\Enums\AssetVisibility;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Media\Usage\PlacementRepository;
 
@@ -24,7 +23,7 @@ final readonly class PreparePagePlacements
         ImageLocation $location,
     ): ?PreparedPlacement {
         $asset = $this->assets->find($ctx, $fileId);
-        if (! $asset instanceof AssetRecord || $asset->visibility !== AssetVisibility::Public || $asset->isRevoked() || $this->assets->isRevoked($ctx, $fileId)) {
+        if (! $asset instanceof AssetRecord || ! PlacementVisibilityService::isPublicImage($asset) || $this->assets->isRevoked($ctx, $fileId)) {
             return null;
         }
 
