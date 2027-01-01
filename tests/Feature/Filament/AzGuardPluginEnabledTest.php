@@ -10,6 +10,7 @@ use AzGuard\AzGuardServiceProvider;
 use AzGuard\Contracts\Panels\PanelRegistry as AzGuardPanelRegistry;
 use AzGuard\Filament\AzGuardFilamentServiceProvider;
 use AzGuard\Filament\AzGuardPlugin;
+use AzGuard\Filament\ResourceAbilities;
 use AzGuard\Panels\Internal\PanelRecipe;
 use AzGuard\Panels\PanelBuilder;
 use AzGuard\Scopes\ScopesPlugin;
@@ -132,6 +133,7 @@ final class AzGuardPluginEnabledTest extends TestCase
         $azguard = $panel->getPlugin(AzGuardPlugin::ID);
         self::assertInstanceOf(AzGuardPlugin::class, $azguard);
         self::assertTrue($azguard->isEnforced());
+        self::assertSame(ResourceAbilities::STANDARD, $azguard->getAbilities());
         foreach (['roles', 'role_grants', 'permission_grants', 'permissions', 'panels', 'doctor'] as $editor) {
             self::assertTrue($azguard->hasEditor($editor));
         }
