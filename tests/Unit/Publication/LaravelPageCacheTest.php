@@ -18,6 +18,7 @@ use Illuminate\Events\Dispatcher;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Carbon;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Tenant\Enums\IsolationMode;
 
@@ -62,14 +63,18 @@ final class LaravelPageCacheTest extends TestCase
         self::assertNotSame($base, PageRequest::buildKey($siteA, 1, '/', 'ru', 'json'));
     }
 
-    public function test_file_cache_reports_its_own_write_failure_to_the_caller(): void
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function test_file_cache_reports_its_own_write_failure_to_the_caller(bool $omitPath): void
     {
         $repository = new Repository(new FileStore(new Filesystem, __FILE__));
         $this->expectException(PageCacheWriteFailed::class);
-        $this->writeWithWarningsAsExceptions($repository);
+        $this->writeWithWarningsAsExceptions($repository, $omitPath);
     }
 
-    public function test_file_cache_does_not_swallow_a_listener_writing_an_unrelated_file(): void
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function test_file_cache_does_not_swallow_a_listener_writing_an_unrelated_file(bool $omitPath): void
     {
         $repository = new Repository(new FileStore(new Filesystem, __FILE__));
         $events = new Dispatcher;
@@ -78,14 +83,32 @@ final class LaravelPageCacheTest extends TestCase
         $repository->setEventDispatcher($events);
 
         $this->expectException(ErrorException::class);
-        $this->writeWithWarningsAsExceptions($repository);
+        $this->writeWithWarningsAsExceptions($repository, $omitPath);
     }
 
-    private function writeWithWarningsAsExceptions(Repository $repository): void
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function test_file_cache_propagates_a_listener_warning_even_for_the_same_path(bool $omitPath): void
+    {
+        $store = new FileStore(new Filesystem, __FILE__);
+        $repository = new Repository($store);
+        $events = new Dispatcher;
+        $events->listen(WritingKey::class, static fn (): int|false => file_put_contents($store->path('test-page'), 'data'));
+        $repository->setEventDispatcher($events);
+
+        $this->expectException(ErrorException::class);
+        $this->writeWithWarningsAsExceptions($repository, $omitPath);
+    }
+
+    private function writeWithWarningsAsExceptions(Repository $repository, bool $omitPath): void
     {
         $level = error_reporting(E_ALL);
-        set_error_handler(static function (int $severity, string $message): bool {
+        set_error_handler(static function (int $severity, string $message) use ($omitPath): bool {
             if ((error_reporting() & $severity) !== 0) {
+                if ($omitPath && str_starts_with($message, 'file_put_contents(')) {
+                    $message = 'file_put_contents(): Failed to open stream: No such file or directory';
+                }
+
                 throw new ErrorException($message, 0, $severity);
             }
 
