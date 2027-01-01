@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Filament;
 
 use AzGuard\AzGuard;
-use AzGuard\Contracts\Authorization\BeforeHook;
 use AzGuard\Contracts\Authorization\EvaluationContext;
 use AzGuard\Contracts\Authorization\FiltersAccessQueries;
+use AzGuard\Contracts\Authorization\Restriction;
 use AzGuard\Kernel\Decision\AccessPredicate;
 use AzGuard\Kernel\Decision\AccessRequest;
-use AzGuard\Kernel\Decision\BeforeResult;
 use AzGuard\Kernel\Decision\Grant;
+use AzGuard\Kernel\Decision\RestrictionResult;
 use AzGuard\Kernel\Decision\RoleContribution;
 use AzGuard\Kernel\Identity\AssignmentScopeRef;
 use AzGuard\Panels\PanelBuilder;
@@ -32,6 +32,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Support\AssembledAppTestCase;
 use Tests\Support\AssertsQueryBudget;
 use Tests\Support\CompilesCmsBlocks;
@@ -52,12 +53,13 @@ final class SingleEntryPointScreensTest extends AssembledAppTestCase
 
     protected function prepareAssembledApplication(Application $app): void
     {
+        $app->bind(ProtectPage::class, QueryableProtectPage::class);
         $app->booting(static function () use ($app): void {
             $app->make(AzGuard::class)->configurePanel(
                 'admin',
                 static fn (PanelBuilder $panel): PanelBuilder => $panel
                     ->roles([PageReaderRole::class])
-                    ->before(ProtectPage::class),
+                    ->restrictions([ProtectPage::class]),
             );
         });
     }
@@ -222,8 +224,13 @@ final class SingleEntryPointScreensTest extends AssembledAppTestCase
         self::assertLessThanOrEqual(56, $many);
     }
 
-    public function test_page_list_edit_links_require_update_and_recheck_it_on_navigation(): void
+    #[TestWith([new QueryableProtectPage], 'exact SQL predicate')]
+    #[TestWith([new QueryableProtectPage(false)], 'unsupported SQL predicate')]
+    #[TestWith([new ProtectPage], 'no SQL adapter')]
+    public function test_page_list_edit_links_require_update_and_recheck_it_on_navigation(ProtectPage $restriction): void
     {
+        $this->app->instance(ProtectPage::class, $restriction);
+
         $base = 'https://main.example.test/admin/pages';
         $id = $this->insertPage('visible-page', $this->siteId);
         $edit = $base.'/'.$id.'/edit';
@@ -291,16 +298,36 @@ final class PageReaderRole extends BaseRole
     }
 }
 
-final class ProtectPage implements BeforeHook, FiltersAccessQueries
+class ProtectPage implements Restriction
 {
-    public function before(AccessRequest $request, EvaluationContext $context): BeforeResult
+    public function key(): string
+    {
+        return 'protected_page';
+    }
+
+    public function appliesTo(AccessRequest $request, EvaluationContext $context): bool
+    {
+        return $request->permission()->local() === 'pages.update';
+    }
+
+    public function check(AccessRequest $request, EvaluationContext $context): RestrictionResult
     {
         $record = $request->resource();
 
-        return $request->permission()->local() === 'pages.update' && $record instanceof Document && $record->handle === 'protected-page'
-            ? BeforeResult::Deny
-            : BeforeResult::Continue;
+        return $record instanceof Document && $record->handle === 'protected-page'
+            ? RestrictionResult::deny('protected_page')
+            : RestrictionResult::pass();
     }
+
+    public function exemptsSuperAdmin(): bool
+    {
+        return false;
+    }
+}
+
+final class QueryableProtectPage extends ProtectPage implements FiltersAccessQueries
+{
+    public function __construct(private readonly bool $canProject = true) {}
 
     public function predicate(
         AccessRequest $request,
@@ -308,12 +335,12 @@ final class ProtectPage implements BeforeHook, FiltersAccessQueries
         EvaluationContext $context,
         Grant|RoleContribution|null $contribution = null,
     ): AccessPredicate {
-        if ($request->permission()->local() !== 'pages.update' || $resourceType !== Document::class) {
-            return AccessPredicate::beforeResult(BeforeResult::Continue);
+        if (! $this->appliesTo($request, $context) || $resourceType !== Document::class) {
+            return AccessPredicate::pass();
         }
 
-        $protected = AccessPredicate::eq('handle', 'protected-page');
-
-        return AccessPredicate::beforePartition($protected, AccessPredicate::not($protected));
+        return $this->canProject
+            ? AccessPredicate::not(AccessPredicate::eq('handle', 'protected-page'))
+            : AccessPredicate::unsupported();
     }
 }

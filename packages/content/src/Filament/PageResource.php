@@ -6,6 +6,7 @@ namespace Flex\Content\Filament;
 
 use AzGuard\AzGuard;
 use AzGuard\Contracts\Subjects\AzGuardSubject;
+use AzGuard\Exceptions\Authorization\VisibilityNotSupportedException;
 use AzGuard\Filament\AzGuardPlugin;
 use AzGuard\Filament\Concerns\AuthorizesResource;
 use AzGuard\Panels\Reads;
@@ -27,6 +28,7 @@ use Flex\Panels\Concerns\ScopesToActiveScope;
 use Flex\Panels\Registries\NavigationRegistry;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Packman\Filament\PackmanFilamentPlugin;
 
 final class PageResource extends Resource
@@ -129,9 +131,28 @@ final class PageResource extends Resource
             return;
         }
 
-        // A document ID is unique only within its installation and site.
-        $editable = $access->visibility()->visibleTo($access->definition(), Document::query(), $user, $permission);
         $documents = $query->getQuery()->useWritePdo();
+        try {
+            $editable = $access->visibility()->visibleTo($access->definition(), Document::query(), $user, $permission);
+        } catch (VisibilityNotSupportedException $failure) {
+            if (! in_array($failure->reason, ['missing_exact_adapter', 'unsupported_predicate'], true)) {
+                throw $failure;
+            }
+
+            // Only check rows returned by the scoped, paginated view query.
+            $query->afterQuery(static function (Collection $rows): void {
+                foreach ($rows as $record) {
+                    if ($record instanceof Document) {
+                        $record->setAttribute('editable_document_id', self::canEdit($record) ? $record->document_id : null);
+                        $record->syncOriginalAttribute('editable_document_id');
+                    }
+                }
+            });
+
+            return;
+        }
+
+        // A document ID is unique only within its installation and site.
         $documents->addSelect([
             'editable_document_id' => $documents->newQuery()
                 ->fromSub($editable, 'editable')
