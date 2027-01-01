@@ -184,22 +184,28 @@ final class AttemptCacheBuffer
      */
     public function confirm(bool $publish, ?AuthorityTransaction $transaction, array $stateKeys, array $memoKeys, array $states): void
     {
+        if (! $publish || $transaction !== null) {
+            $this->clearPending();
+
+            return;
+        }
+
         foreach ($stateKeys as $id => $key) {
             $key = $memoKeys[$id] ?? $key;
             $state = $states[$id] ?? null;
 
-            if ($publish && $transaction === null && $state !== null && (! isset($memoKeys[$id]) || $state->subjectRevision() !== null)) {
+            if ($state !== null && (! isset($memoKeys[$id]) || $state->subjectRevision() !== null)) {
                 $this->cache?->rememberState($key, $state);
             }
         }
 
         foreach ($this->pending as ['key' => $key, 'source' => $source, 'items' => $items, 'context' => $context, 'salt' => $salt]) {
-            if ($publish && $this->saltDimensions($context) === $salt) {
+            if ($this->saltDimensions($context) === $salt) {
                 $this->cache?->put($key, $context->panel(), $source->volatility(), $source instanceof FencesReads || $source instanceof DynamicRoleSource, $items, $context->now());
             }
         }
 
-        if ($publish && $transaction === null && $this->pendingCompiled !== null && $this->cache !== null) {
+        if ($this->pendingCompiled !== null && $this->cache !== null) {
             $pending = $this->pendingCompiled;
             $validUntil = $pending['index']['valid_until'];
             $allPresent = true;

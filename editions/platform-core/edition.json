@@ -5,10 +5,16 @@
     "tenancy": false,
     "chat": false,
     "optionalCapabilities": [
-        "cms",
-        "commerce",
+        "custom-fields",
+        "import-export",
+        "intl",
+        "notifications",
+        "scheduler",
+        "search",
         "tenancy",
-        "chat"
+        "tools",
+        "webhooks",
+        "workflow"
     ],
     "licenseAllowlist": {
         "foundation": [

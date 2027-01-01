@@ -16,7 +16,6 @@ use Flex\Publication\Data\ReleaseRef;
 use Flex\Publication\Data\RouteMap;
 use Flex\Publication\Exceptions\PublicationException;
 use Illuminate\Database\ConnectionInterface;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Low-level PostgreSQL repository owned exclusively by CMS Publication
@@ -27,7 +26,7 @@ class ReleaseRows implements ReleaseRepository
 {
     /** @param iterable<PublicationGuard> $guards */
     public function __construct(
-        private readonly ?ConnectionInterface $connection = null,
+        private readonly ConnectionInterface $connection,
         private readonly StrictJsonDecoder $jsonDecoder = new StrictJsonDecoder,
         private readonly iterable $guards = [],
         private readonly ?ManifestMemo $manifestMemo = null,
@@ -35,7 +34,7 @@ class ReleaseRows implements ReleaseRepository
 
     public function db(): ConnectionInterface
     {
-        return $this->connection ?? DB::connection();
+        return $this->connection;
     }
 
     public function ensureHead(ExecutionContext $scope): void

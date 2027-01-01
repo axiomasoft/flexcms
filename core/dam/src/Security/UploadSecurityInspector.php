@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Dam\Security;
 
+use Flex\Dam\Data\ImageLimits;
 use Flex\Dam\Data\ImageProbeResult;
 use Flex\Dam\Exceptions\MediaSecurityException;
 
@@ -17,6 +18,8 @@ final class UploadSecurityInspector
         'php', 'php3', 'php4', 'php5', 'php7', 'php8', 'phtml', 'phar',
         'sh', 'bash', 'cgi', 'pl', 'py', 'rb', 'exe', 'bat', 'cmd', 'js', 'html', 'htm',
     ];
+
+    public function __construct(private readonly ImageLimits $limits = new ImageLimits) {}
 
     public function assertSafeFilename(string $originalName): void
     {
@@ -128,16 +131,9 @@ final class UploadSecurityInspector
         }
     }
 
-    /**
-     * Pre-decode raster header probe (never decodes pixel buffers!).
-     * Enforces maxMegapixels, maxDimension, and maxChannels.
-     */
-    public function probeRasterHeader(
-        string $bytes,
-        int $maxMegapixels = 50,
-        int $maxDimension = 12_000,
-        int $maxChannels = 5,
-    ): ImageProbeResult {
+    /** Probe the header before any decoder allocates a pixel buffer. */
+    public function probeRasterHeader(string $bytes): ImageProbeResult
+    {
         $mime = $this->detectMimeType($bytes);
         $result = match ($mime) {
             'image/png' => $this->probePngHeader($bytes),
@@ -161,31 +157,7 @@ final class UploadSecurityInspector
             );
         }
 
-        $maxPixels = $maxMegapixels * 1_000_000;
-        if ($result->width < 1 || $result->height < 1) {
-            throw new MediaSecurityException('invalid_image', 422, 'Image dimensions must be positive.');
-        }
-        if ($result->width > $maxDimension || $result->height > $maxDimension) {
-            throw new MediaSecurityException(
-                'pixel_bomb',
-                422,
-                sprintf('Image dimension %dx%d exceeds limit %dpx.', $result->width, $result->height, $maxDimension),
-            );
-        }
-        if ($result->width > intdiv($maxPixels, $result->height)) {
-            throw new MediaSecurityException(
-                'pixel_bomb',
-                422,
-                sprintf('Image size %dx%d exceeds %d MP limit.', $result->width, $result->height, $maxMegapixels),
-            );
-        }
-        if ($result->channels > $maxChannels) {
-            throw new MediaSecurityException(
-                'pixel_bomb',
-                422,
-                sprintf('Image channel count %d exceeds limit %d.', $result->channels, $maxChannels),
-            );
-        }
+        $this->limits->check($result->width, $result->height, $result->channels);
 
         return $result;
     }

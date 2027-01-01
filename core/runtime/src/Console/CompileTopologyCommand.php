@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Flex\Runtime\Console;
 
-use Flex\Runtime\Enums\RuntimeTopology;
+use Flex\Kernel\Runtime\RuntimeTopology;
+use Flex\Runtime\Data\TopologyOptions;
 use Flex\Runtime\Topology\TopologyCompiler;
 use Illuminate\Console\Command;
-use Illuminate\Contracts\Config\Repository as ConfigRepository;
 
 final class CompileTopologyCommand extends Command
 {
@@ -15,62 +15,9 @@ final class CompileTopologyCommand extends Command
 
     protected $description = 'Compile installation-wide topology routes into a scalar closure-free cache file.';
 
-    public function handle(ConfigRepository $config, TopologyCompiler $compiler): int
+    public function handle(RuntimeTopology $topology, TopologyOptions $options, TopologyCompiler $compiler): int
     {
-        $rawTopology = $config->get('runtime.topology', RuntimeTopology::Classic->value);
-        $topology = RuntimeTopology::from(is_string($rawTopology) ? $rawTopology : RuntimeTopology::Classic->value);
-
-        /** @var array<string, string> $routes */
-        $routes = [];
-        $rawRoutes = $config->get('topology.routes', []);
-        if (is_array($rawRoutes)) {
-            foreach ($rawRoutes as $op => $target) {
-                if (is_string($op) && is_string($target)) {
-                    $routes[$op] = $target;
-                }
-            }
-        }
-
-        /** @var list<string> $appSlugs */
-        $appSlugs = [];
-        $rawApps = $config->get('topology.apps', []);
-        if (is_array($rawApps)) {
-            foreach ($rawApps as $slug) {
-                if (is_string($slug) && $slug !== '') {
-                    $appSlugs[] = $slug;
-                }
-            }
-        }
-
-        /** @var array<string, class-string> $handlers */
-        $handlers = [];
-        $rawHandlers = $config->get('topology.handlers', []);
-        if (is_array($rawHandlers)) {
-            foreach ($rawHandlers as $op => $cls) {
-                if (is_string($op) && is_string($cls) && class_exists($cls)) {
-                    $handlers[$op] = $cls;
-                }
-            }
-        }
-
-        /** @var array<string, array<string, string>> $profiles */
-        $profiles = [];
-        $rawProfiles = $config->get('topology.profiles', []);
-        if (is_array($rawProfiles)) {
-            foreach ($rawProfiles as $profileName => $map) {
-                if (is_string($profileName) && is_array($map)) {
-                    $profileMap = [];
-                    foreach ($map as $op => $target) {
-                        if (is_string($op) && is_string($target)) {
-                            $profileMap[$op] = $target;
-                        }
-                    }
-                    $profiles[$profileName] = $profileMap;
-                }
-            }
-        }
-
-        $compiled = $compiler->compile($topology, $routes, $appSlugs, $handlers, $profiles);
+        $compiled = $compiler->compile($topology, $options->routes, $options->apps, $options->handlers, $options->profiles);
 
         $outputOption = $this->option('output');
         $targetPath = is_string($outputOption) && $outputOption !== ''

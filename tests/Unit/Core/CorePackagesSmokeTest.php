@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Unit\Core;
 
 use Flex\Kernel\Database\TenantSqlTransaction;
-use Flex\Kernel\Hierarchy\LtreePathCodec;
 use Flex\Kernel\Json\JcsCanonicalizer;
 use Flex\Operations\OperationsServiceProvider;
 use Flex\Outbox\Classic\ClassicOutboxDispatcher;
@@ -16,6 +15,7 @@ use Flex\Outbox\Writer\OutboxWriter;
 use Flex\Outbox\Writer\PartitionedPgOutboxDriver;
 use Flex\Scheduler\SchedulerModule;
 use Flex\Scheduler\SchedulerServiceProvider;
+use Flex\Sdk\Hierarchy\LtreePathCodec;
 use Flex\Sdk\Placements\WithPlacements;
 use Flex\Sdk\Settings\SettingsScopeHierarchy;
 use Flex\Search\Integration\CustomFields\Invalidation\Contracts\FieldSearchSubscriber;

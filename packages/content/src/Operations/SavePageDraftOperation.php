@@ -6,21 +6,37 @@ namespace Flex\Content\Operations;
 
 use Flex\Content\Editing\DraftPatch;
 use Flex\Content\SaveDraft;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Foundation\Invocation\Attributes\Operation;
+use Flex\Foundation\Invocation\Attributes\OperationSchema;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Sdk\Attributes\ExposeMcp;
+use Flex\Sdk\Attributes\ExposeRest;
+use Flex\Sdk\Attributes\HttpMethod;
+use Flex\Sdk\Attributes\IdempotencyPolicy;
+use Flex\Sdk\Attributes\Operation;
+use Flex\Sdk\Attributes\RequiresPermission;
 use Illuminate\Support\Str;
-use RuntimeException;
 
 #[Operation(
     id: self::OPERATION_ID,
-    method: 'POST',
-    path: '/cms/pages/{nodeId}/draft',
-    ability: 'cms.document.write',
-    mode: 'command',
-    idempotency: 'optional',
+    mutation: true,
+    idempotency: IdempotencyPolicy::OPTIONAL,
+    version: 'v2',
+)]
+#[ExposeRest(method: HttpMethod::POST, path: '/cms/pages/{nodeId}/draft', version: 'v2')]
+#[RequiresPermission('cms.document.write')]
+#[ExposeMcp(
+    name: self::OPERATION_ID,
+    description: 'Applies validated block/field operations to an existing page draft using optimistic version & idempotency key.',
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    useOperationId: true,
+)]
+#[OperationSchema(
     inputSchema: [
         'type' => 'object',
         'required' => ['nodeId', 'expectedVersion', 'schemaRef', 'operationKey', 'operations'],
@@ -34,18 +50,14 @@ use RuntimeException;
         ],
         'additionalProperties' => false,
     ],
-    mcp: true,
     mcpCategory: 'draft',
-    description: 'Applies validated block/field operations to an existing page draft using optimistic version & idempotency key.',
-    readOnlyHint: false,
-    destructiveHint: false,
-    idempotentHint: true,
 )]
 final readonly class SavePageDraftOperation implements OperationHandler
 {
     public const string OPERATION_ID = 'cms.page.save_draft';
 
     public function __construct(
+        private ContextStateHolder $contexts,
         private SaveDraft $saveDraft,
     ) {}
 
@@ -56,10 +68,7 @@ final readonly class SavePageDraftOperation implements OperationHandler
      */
     public function handle(RequestContext $context, array $input, array $parameters = []): array
     {
-        if (! app()->bound(ExecutionContext::class)) {
-            throw new RuntimeException('ExecutionContext is not bound for the active site.');
-        }
-        $ctx = app(ExecutionContext::class);
+        $ctx = $this->contexts->require();
         $rawOps = is_array($input['operations'] ?? null) ? $input['operations'] : [];
         /** @var list<array<string, mixed>> $ops */
         $ops = [];

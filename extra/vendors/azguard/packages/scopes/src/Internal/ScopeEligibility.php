@@ -10,6 +10,7 @@ use AzGuard\Contracts\Scopes\AssignmentScopeDefinition;
 use AzGuard\Contracts\Scopes\QueryableAssignmentScopeDefinition;
 use AzGuard\Contracts\Scopes\ResolvedAssignmentScope;
 use AzGuard\Exceptions\Changes\AssignmentScopeNotAcceptedException;
+use AzGuard\Kernel\Identity\IdentityCodec;
 use AzGuard\Roles\BaseRole;
 use AzGuard\Scopes\Contracts\AssignmentScopeAccessAdapter;
 use AzGuard\Scopes\Contracts\AssignmentScopeFilter;
@@ -101,9 +102,28 @@ final readonly class ScopeEligibility
             }
         }
 
+        $adapterGroups = [];
         foreach ($checks as $i => [$runtime]) {
-            if ($answers[$i] && $runtime->phase === AssignmentScopePhase::Access) {
-                $answers[$i] = $this->adapterAllowsMany($runtime);
+            if (! $answers[$i] || $runtime->phase !== AssignmentScopePhase::Access) {
+                continue;
+            }
+            $adapter = $this->adapter($runtime);
+
+            if ($adapter === null) {
+                continue;
+            }
+            $groupKey = self::adapterGroupKey($adapter, $runtime);
+            $ref = $runtime->scope->context;
+            $adapterGroups[$groupKey]['adapter'] = $adapter;
+            $adapterGroups[$groupKey]['runtime'] = $runtime;
+            $adapterGroups[$groupKey]['refs'][$ref->key()] = $ref;
+            $adapterGroups[$groupKey]['checks'][$i] = $ref->key();
+        }
+
+        foreach ($adapterGroups as $group) {
+            $allowed = $group['adapter']->allowsMany(array_values($group['refs']), $group['runtime']);
+            foreach ($group['checks'] as $i => $refKey) {
+                $answers[$i] = ($allowed[$refKey] ?? false) === true;
             }
         }
 
@@ -206,16 +226,23 @@ final readonly class ScopeEligibility
         return $adapter === null || $adapter->allows($runtime->scope->context, $runtime);
     }
 
-    private function adapterAllowsMany(AssignmentScopeRuntime $runtime): bool
+    private static function adapterGroupKey(AssignmentScopeAccessAdapter $adapter, AssignmentScopeRuntime $runtime): string
     {
-        $adapter = $this->adapter($runtime);
-
-        if ($adapter === null) {
-            return true;
-        }
-        $ref = $runtime->scope->context;
-
-        return ($adapter->allowsMany([$ref], $runtime)[$ref->key()] ?? false) === true;
+        return IdentityCodec::compose([
+            spl_object_id($adapter),
+            $runtime->panel->id(),
+            $runtime->scope->tenant->key(),
+            $runtime->scope->context->type(),
+            $runtime->subject->key(),
+            $runtime->user === null ? null : spl_object_id($runtime->user),
+            $runtime->role === null ? null : spl_object_id($runtime->role),
+            $runtime->grant === null ? null : spl_object_id($runtime->grant),
+            $runtime->actor,
+            $runtime->actorModel === null ? null : spl_object_id($runtime->actorModel),
+            $runtime->now->format('U.u'),
+            $runtime->phase->value,
+            $runtime->proposed,
+        ]);
     }
 
     private function adapter(AssignmentScopeRuntime $runtime): ?AssignmentScopeAccessAdapter

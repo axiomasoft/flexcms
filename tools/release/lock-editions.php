@@ -4,23 +4,18 @@ declare(strict_types=1);
 
 namespace Flex\Release;
 
+use App\Composition\Edition;
 use RuntimeException;
 
+require_once dirname(__DIR__, 2).'/app/Composition/Edition.php';
 require_once __DIR__.'/EditionDistBuilder.php';
 
 /**
- * Generates deterministic `editions/{cms,store,store-enterprise,agency}/composer.lock`
+ * Generates deterministic `editions/<edition>/composer.lock`
  * and updates `config/platform/{origins.json,repository.sha256,locks.json}` 100% offline.
  */
 final class LockEditions
 {
-    /** @var list<string> */
-    public const array EDITIONS = [
-        'cms',
-        'agency',
-        'platform-core',
-    ];
-
     /** @var list<string> */
     private const array CONTENT_HASH_KEYS = [
         'name',
@@ -113,7 +108,8 @@ final class LockEditions
             /** @var array<string, list<string>> $providedMap */
             /** @var array<string, string> $locks */
             $locks = [];
-            foreach (self::EDITIONS as $edition) {
+            foreach (Edition::cases() as $variant) {
+                $edition = $variant->value;
                 $editionDir = $repoRoot.'/editions/'.$edition;
                 $composerRaw = file_get_contents($editionDir.'/composer.json');
                 if ($composerRaw === false) {

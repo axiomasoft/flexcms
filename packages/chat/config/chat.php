@@ -11,8 +11,4 @@ return [
         'voice_message' => true,
         'webhooks' => true,
     ],
-    'defaults' => [
-        'channel_type' => 'support',
-        'history_limit' => 50,
-    ],
 ];

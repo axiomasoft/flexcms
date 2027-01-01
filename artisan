@@ -19,7 +19,7 @@ if (is_file(__DIR__.'/bootstrap/local-autoload.php')) {
 
 $command = $argv[1] ?? null;
 $privateStateDir = getenv('FLEXCMS_PRIVATE_STATE_DIR');
-if ($command === 'flexcms:install-stage1' && is_string($privateStateDir) && $privateStateDir !== '') {
+if (class_exists(InstallIntent::class) && $command === 'flexcms:install-stage1' && is_string($privateStateDir) && $privateStateDir !== '') {
     try {
         $intent = InstallIntent::read(__DIR__);
         $app = Host::boot($intent);

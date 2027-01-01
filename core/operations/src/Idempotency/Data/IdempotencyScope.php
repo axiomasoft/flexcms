@@ -20,6 +20,8 @@ final readonly class IdempotencyScope
         public ?string $clientId,
         public string $apiMajor,
         public string $operationId,
+        // A storage policy, excluded from the caller's collision domain.
+        public ?int $retentionSeconds = null,
     ) {
         foreach ([
             'apiMajor' => $apiMajor,
@@ -30,6 +32,9 @@ final readonly class IdempotencyScope
             }
         }
 
+        if ($retentionSeconds !== null && $retentionSeconds < 1) {
+            throw new InvalidArgumentException('Operation retention must be positive.');
+        }
         if ($clientId !== null && ($clientId === '' || strlen($clientId) > 255)) {
             throw new InvalidArgumentException('Idempotency client ID must be null or contain 1-255 bytes.');
         }

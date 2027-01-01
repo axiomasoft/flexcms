@@ -95,7 +95,7 @@ final readonly class RuntimeInvoker
 
             if (! $this->accepts($type, $value)) {
                 if ($value === null && $param['has_default']) {
-                    $value = $param['default'];
+                    $value = $param['parameter']->getDefaultValue();
                 } else {
                     throw new RuntimeException('Missing or incompatible runtime input '.$slot.' for '.$name.'.');
                 }
@@ -118,7 +118,7 @@ final readonly class RuntimeInvoker
      * requests in a long-lived worker. Closures and magic methods are reflected only for this invocation.
      *
      * @param  callable(mixed...): mixed  $callback
-     * @return list<array{name: string, type: ?ReflectionType, is_model: bool, is_string: bool, has_default: bool, default: mixed, variadic: bool}>
+     * @return list<array{name: string, type: ?ReflectionType, is_model: bool, is_string: bool, has_default: bool, parameter: ReflectionParameter, variadic: bool}>
      */
     private static function describe(callable $callback): array
     {
@@ -135,7 +135,7 @@ final readonly class RuntimeInvoker
             $method = '__invoke';
         }
 
-        /** @var array<string, list<array{name: string, type: ?ReflectionType, is_model: bool, is_string: bool, has_default: bool, default: mixed, variadic: bool}>> $descriptors */
+        /** @var array<string, list<array{name: string, type: ?ReflectionType, is_model: bool, is_string: bool, has_default: bool, parameter: ReflectionParameter, variadic: bool}>> $descriptors */
         static $descriptors = [];
 
         if ($target !== null && method_exists($target, $method)) {
@@ -160,7 +160,7 @@ final readonly class RuntimeInvoker
 
     /**
      * @param  list<ReflectionParameter>  $parameters
-     * @return list<array{name: string, type: ?ReflectionType, is_model: bool, is_string: bool, has_default: bool, default: mixed, variadic: bool}>
+     * @return list<array{name: string, type: ?ReflectionType, is_model: bool, is_string: bool, has_default: bool, parameter: ReflectionParameter, variadic: bool}>
      */
     private static function compileParameters(array $parameters): array
     {
@@ -168,14 +168,14 @@ final readonly class RuntimeInvoker
 
         foreach ($parameters as $parameter) {
             $type = $parameter->getType();
-            $hasDefault = $parameter->isDefaultValueAvailable();
             $compiled[] = [
                 'name' => $parameter->getName(),
                 'type' => $type,
                 'is_model' => self::isModelType($type),
                 'is_string' => self::isStringType($type),
-                'has_default' => $hasDefault,
-                'default' => $hasDefault ? $parameter->getDefaultValue() : null,
+                'has_default' => $parameter->isDefaultValueAvailable(),
+                // The default is evaluated at the call: `new` in an initializer must not outlive one invocation.
+                'parameter' => $parameter,
                 'variadic' => $parameter->isVariadic(),
             ];
         }

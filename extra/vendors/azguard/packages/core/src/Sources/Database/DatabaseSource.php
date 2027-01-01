@@ -48,6 +48,7 @@ use AzGuard\Kernel\Internal\PrimaryReadContext;
 use AzGuard\Panels\Internal\PanelRegistry;
 use AzGuard\Panels\Panel;
 use AzGuard\Panels\Reads;
+use AzGuard\Panels\TransactionReads;
 use AzGuard\Schema\Field;
 use AzGuard\Schema\FieldTarget;
 use AzGuard\Sources\Database\Internal\ActionWriter;
@@ -69,6 +70,7 @@ use Closure;
 use DateTimeImmutable;
 use Illuminate\Container\Container as LaravelContainer;
 use Illuminate\Contracts\Container\Container;
+use Illuminate\Database\Connection;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
@@ -91,6 +93,8 @@ final class DatabaseSource implements ChecksHealth, DescribesSchema, FencesReads
     private bool $onlyRoles = false;
 
     private bool $dynamic = false;
+
+    private ?TransactionReads $sharedTransactionReads = null;
 
     private string|Storage $selectedStorage = 'default';
 
@@ -163,6 +167,19 @@ final class DatabaseSource implements ChecksHealth, DescribesSchema, FencesReads
     {
         $copy = clone $this;
         $copy->dynamic = true;
+
+        return $copy;
+    }
+
+    /**
+     * Recheck assignments on the primary handle in a Laravel-managed PostgreSQL transaction.
+     * Locked reads order writes against revocation. Snapshot reads authorize immutable data only
+     * and may observe an older grant. Neither mode publishes reads to shared or request caches.
+     */
+    public function withSharedTransactionReads(TransactionReads $mode = TransactionReads::Locked): static
+    {
+        $copy = clone $this;
+        $copy->sharedTransactionReads = $mode;
 
         return $copy;
     }
@@ -443,7 +460,7 @@ final class DatabaseSource implements ChecksHealth, DescribesSchema, FencesReads
         }
 
         $this->bindPanelServices($panel);
-        $session = $this->resolvedStorage()->readSession($panel->settings()->reads(), $panel->id());
+        $session = $this->readSession($panel->settings()->reads(), $panel->id());
         $fingerprint = $this->services()->make(PanelRegistry::class)->fingerprint($panel->id());
         $reader = $this->authorityReader();
         [, $rows] = $reader->consistently($session, $panel, $fingerprint, static fn (): array => $reader->permissionRows($session, $panel, $tenant));
@@ -457,7 +474,12 @@ final class DatabaseSource implements ChecksHealth, DescribesSchema, FencesReads
     {
         $this->bindContext($context);
 
-        return $this->resolvedStorage()->readSession($this->reads($context), $context->panel()->id());
+        return $this->readSession($this->reads($context), $context->panel()->id());
+    }
+
+    private function readSession(Reads $reads, string $panel): StorageReadSession
+    {
+        return $this->resolvedStorage()->readSession($reads, $panel, $this->sharedTransactionReads);
     }
 
     private function reads(EvaluationContext $context): Reads
@@ -500,7 +522,7 @@ final class DatabaseSource implements ChecksHealth, DescribesSchema, FencesReads
     /**
      * @template T
      *
-     * @param  Closure(): T  $callback
+     * @param  Closure(Connection): T  $callback
      * @return T
      */
     #[Internal('Joint root helper; the public host facade is defined separately.')]
@@ -731,7 +753,7 @@ final class DatabaseSource implements ChecksHealth, DescribesSchema, FencesReads
     public function state(Panel $panel, TenantRef $tenant): StateToken
     {
         $this->bindPanelServices($panel);
-        $session = $this->resolvedStorage()->readSession($panel->settings()->reads(), $panel->id());
+        $session = $this->readSession($panel->settings()->reads(), $panel->id());
 
         return $this->authorityReader()->token($session, $panel, $this->services()->make(PanelRegistry::class)->fingerprint($panel->id()));
     }
@@ -768,7 +790,7 @@ final class DatabaseSource implements ChecksHealth, DescribesSchema, FencesReads
     public function readContributions(SubjectRef $subject, array $scopes, EvaluationContext $context): array
     {
         $this->bindContext($context);
-        [$state, $items] = $this->materializeAssignments($this->resolvedStorage()->readSession($this->reads($context), $context->panel()->id()), $context, $subject, $scopes);
+        [$state, $items] = $this->materializeAssignments($this->readSession($this->reads($context), $context->panel()->id()), $context, $subject, $scopes);
 
         return ['state' => $state, ...$items];
     }
@@ -846,7 +868,7 @@ final class DatabaseSource implements ChecksHealth, DescribesSchema, FencesReads
 
         $this->bindContext($context);
 
-        return $this->materializeSelection($this->resolvedStorage()->readSession($this->reads($context), $context->panel()->id()), $subject, $key, $contextType, $context)[1];
+        return $this->materializeSelection($this->readSession($this->reads($context), $context->panel()->id()), $subject, $key, $contextType, $context)[1];
     }
 
     /**

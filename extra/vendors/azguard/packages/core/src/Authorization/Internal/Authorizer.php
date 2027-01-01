@@ -32,6 +32,7 @@ use AzGuard\Tenancy\Internal\TenantMembershipRestriction;
 use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
+use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -66,7 +67,7 @@ final class Authorizer
     /** @internal Joint host work on the panel's authority connection.
      * @template T
      *
-     * @param  Closure(): T  $callback
+     * @param  Closure(Connection): T  $callback
      * @return T
      */
     public function withinAuthorityTransaction(Panel $panel, Closure $callback): mixed

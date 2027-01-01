@@ -24,9 +24,9 @@ final class PendingCreateCommand extends Command
 
     protected $description = 'Top up (or explicitly seed) the pending account pool for one or all active clusters.';
 
-    public function handle(PendingPool $pool, ?TenancyOptions $options = null): int
+    public function handle(PendingPool $pool, TenancyOptions $options): int
     {
-        $centralConnection = ($options ?? $this->laravel->make(TenancyOptions::class))->centralConnection;
+        $centralConnection = $options->centralConnection;
         $explicitCount = $this->option('count') !== null ? (int) $this->option('count') : null;
         $clusterId = $this->option('cluster');
 

@@ -6,12 +6,15 @@ namespace Tests\Unit\System;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Flex\Foundation\Config\Laravel\Configuration;
+use Flex\Setup\Config\DeploymentSection;
 use Flex\System\Release\Data\PointerState;
 use Flex\System\Release\Data\ProcessReport;
 use Flex\System\Release\Data\ReadyEvidence;
 use Flex\System\Release\Data\ReleaseIntent;
 use Flex\System\Release\ReleaseException;
 use Flex\System\Release\WriteBarrier;
+use Flex\System\SystemServiceProvider;
 use Flex\Trust\Verify\Data\TrustRoots;
 use Illuminate\Config\Repository as ConfigRepository;
 use Illuminate\Container\Container;
@@ -91,23 +94,22 @@ final class WriteBarrierTest extends TestCase
     public function test_resolves_from_config_and_fails_closed_in_production_when_unconfigured(): void
     {
         $prevContainer = Container::getInstance();
-        $prevEnv = getenv(WriteBarrier::ENV_BARRIER_FILE);
         $dir = sys_get_temp_dir().'/flexcms_wb_cfg_'.bin2hex(random_bytes(5));
         mkdir($dir, 0700, true);
         $barrierFile = $dir.'/write-barrier.json';
         file_put_contents($barrierFile, json_encode(['format' => 'write-barrier.v1', 'paused' => true], JSON_THROW_ON_ERROR));
 
         try {
-            putenv(WriteBarrier::ENV_BARRIER_FILE);
-
             $app = new Application(dirname(__DIR__, 3));
             $app->instance('env', 'production');
             $app->instance('config', new ConfigRepository([
-                'runtime' => ['release' => ['write_barrier_file' => '']],
+                'flexcms' => ['deployment' => ['write_barrier_file' => '']],
             ]));
             Container::setInstance($app);
 
-            $barrier = new WriteBarrier;
+            Configuration::register($app, new DeploymentSection);
+            (new SystemServiceProvider($app))->register();
+            $barrier = $app->make(WriteBarrier::class);
             self::assertTrue($barrier->isWriteBlocked());
             try {
                 $barrier->assertWritable();
@@ -116,9 +118,14 @@ final class WriteBarrierTest extends TestCase
                 self::assertSame('write_barrier_unconfigured', $e->reasonCode);
             }
 
+            $app = new Application(dirname(__DIR__, 3));
+            $app->instance('env', 'production');
             $app->instance('config', new ConfigRepository([
-                'runtime' => ['release' => ['write_barrier_file' => $barrierFile]],
+                'flexcms' => ['deployment' => ['write_barrier_file' => $barrierFile]],
             ]));
+            Configuration::register($app, new DeploymentSection);
+            (new SystemServiceProvider($app))->register();
+            $barrier = $app->make(WriteBarrier::class);
             self::assertSame($barrierFile, $barrier->resolveBarrierFile());
             self::assertTrue($barrier->isWriteBlocked());
             try {
@@ -129,11 +136,6 @@ final class WriteBarrierTest extends TestCase
             }
         } finally {
             Container::setInstance($prevContainer);
-            if ($prevEnv === false) {
-                putenv(WriteBarrier::ENV_BARRIER_FILE);
-            } else {
-                putenv(WriteBarrier::ENV_BARRIER_FILE.'='.$prevEnv);
-            }
             @unlink($barrierFile);
             @rmdir($dir);
         }
@@ -148,10 +150,7 @@ final class WriteBarrierTest extends TestCase
 
         try {
             $app = new Application(dirname(__DIR__, 3));
-            $app->instance('config', new ConfigRepository([
-                'runtime' => ['release' => ['write_barrier_file' => $barrierFile]],
-            ]));
-            $barrier = new WriteBarrier;
+            $barrier = new WriteBarrier($barrierFile);
             $app->instance(WriteBarrier::class, $barrier);
             Container::setInstance($app);
 

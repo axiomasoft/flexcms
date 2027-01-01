@@ -18,9 +18,6 @@ use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Identity\Models\StaffUser;
 use Flex\Identity\Tokens\AgentTokenStore;
 use Flex\Publication\Operations\PublishReleaseToolOperation;
-use Flex\Render\Data\BlockRegistry;
-use Flex\Render\Release\BlockReleases;
-use Flex\Render\RenderServiceProvider;
 use Flex\Setup\SetupPhysicalBindingVerifier;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
@@ -30,6 +27,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use stdClass;
 use Tests\Support\AssembledAppTestCase;
+use Tests\Support\CompilesCmsBlocks;
 use Tests\Support\TestEnvironment;
 
 /**
@@ -43,6 +41,8 @@ use Tests\Support\TestEnvironment;
  */
 final class AssembledApprovalBatchExecutionTest extends AssembledAppTestCase
 {
+    use CompilesCmsBlocks;
+
     private const string EPOCH = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
 
     private string $controlSchema = '';
@@ -92,8 +92,7 @@ final class AssembledApprovalBatchExecutionTest extends AssembledAppTestCase
         $this->app['config']->set('flex-operations.schema.budget.database', $ctrlIdentity->db);
         $this->app['config']->set('flexcms.installation_id', $this->installationId);
         $this->app['config']->set('flexcms.restore_epoch', self::EPOCH);
-        $this->app['config']->set('flexcms.topology_path', $topologyFile);
-        $this->app['config']->set('flexcms.profile', 'cms');
+        $this->app['config']->set('flexcms.deployment.topology_path', $topologyFile);
         $this->app->instance(ConfiguredInstallation::class, new ConfiguredInstallation($this->installationId, restoreEpoch: self::EPOCH));
         $this->app->scoped(PhysicalBindingVerifier::class, SetupPhysicalBindingVerifier::class);
 
@@ -128,16 +127,7 @@ final class AssembledApprovalBatchExecutionTest extends AssembledAppTestCase
             ),
         );
 
-        $this->app['config']->set('flex-render.themes_path', $root.'/themes');
-        $this->app['config']->set('flex-render.themes', ['agency', 'showcase']);
-        $this->app['config']->set('flex-render.themeply.path', $root.'/extra/vendors/themeply/packages/css');
-        $this->app['config']->set('flex-render.themeply.sha256', 'df5408f98f9458ff32f3aa7744876b642c17b33909ac2272d6ed7d38401af3de');
-        $this->app['config']->set('flex-render.themeply.commit', 'cd643b9987e0d7e1d6b18907e7c7459954d9b4b6');
-        $this->app['config']->set('flex-render.themeply.lock', 'bfd0f6a0db77cbfaeb644577e2ef2f71b5349f93c3d43e5b12cbbb82c0cda73a');
-        $this->app->instance(BlockReleases::class, new BlockReleases($this->directory.'/releases', $this->directory.'/views', $this->directory.'/assets', basePath: $root));
-        self::assertSame(0, Artisan::call('flex:blocks:compile', ['release' => 'r1']), Artisan::output());
-        (new RenderServiceProvider($this->app))->register();
-        $this->app->make(BlockRegistry::class);
+        $this->compileCmsBlocks($this->directory);
 
         $this->otherSiteId = $this->createSite('other');
         DB::table('site_sites')->whereIn('site_id', [$this->siteId, $this->otherSiteId])->update([

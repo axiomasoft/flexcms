@@ -6,6 +6,7 @@ namespace Packman\Modules\Internal\Discovery;
 
 use Packman\Attributes\Internal;
 use Packman\Extensions\ExtensionInspector;
+use Packman\Modules\Contracts\Definition\ModuleClassSource;
 use Packman\Modules\Contracts\Definition\ModuleDefinition;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 use Packman\Modules\Data\Settings\DefaultSettingDefinition;
@@ -35,15 +36,25 @@ final readonly class ModuleDiscovery implements \Packman\Modules\Contracts\Defin
         private array $packageTypes = self::DEFAULT_PACKAGE_TYPES,
         private array $extraKeys = self::DEFAULT_EXTRA_KEYS,
         private array $localModules = [],
+        private ?ModuleClassSource $source = null,
     ) {}
 
     /** @return list<ModuleManifest> */
     public function discover(): array
     {
-        $discovered = $this->fallbackModules !== [] ? $this->fallbackModules : $this->scanInstalledJson();
-        $classes = array_values(array_unique([...$discovered, ...$this->localModules]));
+        // An empty host inventory is authoritative. Falling back to Composer here
+        // would reactivate modules deliberately excluded by the host.
+        $classes = $this->source?->moduleClasses() ?? $this->defaultClasses();
 
-        return array_map($this->manifestFor(...), $classes);
+        return array_map($this->manifestFor(...), array_values(array_unique($classes)));
+    }
+
+    /** @return list<string> */
+    private function defaultClasses(): array
+    {
+        $discovered = $this->fallbackModules !== [] ? $this->fallbackModules : $this->scanInstalledJson();
+
+        return [...$discovered, ...$this->localModules];
     }
 
     private function manifestFor(string $class): ModuleManifest

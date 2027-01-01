@@ -6,6 +6,7 @@ namespace Flex\System\Recovery;
 
 use Flex\Foundation\Context\Data\AccountRef;
 use Flex\Foundation\Context\Laravel\DatabaseScopeControl;
+use Flex\Foundation\Recovery\Data\RecordedRestriction;
 use Flex\System\Recovery\Data\AuthenticatedCheckpoint;
 use Flex\System\Recovery\Data\RecoveryIntent;
 use Flex\System\Recovery\Data\RecoveryReport;
@@ -33,7 +34,7 @@ final readonly class ReconcileRecovery
      *
      * NEVER opens external traffic (`trafficAllowed` is ALWAYS `false`; opening requires `RecoveryReadiness::assess`).
      *
-     * @param  array<string, callable(ConnectionInterface, Data\RecordedRestriction): int>  $ownerHandlers
+     * @param  array<string, callable(ConnectionInterface, RecordedRestriction): int>  $ownerHandlers
      * @param  ?callable(RecoveryIntent, Data\RouteEvidence): array{
      *     localOrderIds: list<string>,
      *     externalOrderIds: list<string>,
@@ -54,7 +55,7 @@ final readonly class ReconcileRecovery
         int $expectedControlRevision,
         RestrictionJournal $journal,
         AuthenticatedCheckpoint $externalCheckpoint,
-        array $ownerHandlers,
+        array $ownerHandlers = [],
         ?callable $storeVerifier = null,
         ?string $newBindingId = null,
         ?string $newAccountIncarnation = null,

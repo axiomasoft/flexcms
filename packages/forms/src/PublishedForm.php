@@ -9,34 +9,39 @@ use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Documents\Slot;
+use Flex\Forms\Data\ContactPermit;
 use Flex\Forms\Exceptions\FormException;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Contracts\ReleaseRepository;
 
-final class PublishedForm
+final readonly class PublishedForm
 {
-    /**
-     * Check the immutable revision selected by the CURRENT release head, including withdrawal. No draft reads.
-     *
-     * @param  array{generation: int, page: string, locale: string, revision: int, form: string, sender: string, key: string}  $permit
-     */
-    public function assertCurrent(ExecutionContext $site, array $permit): void
+    public function __construct(private ReleaseRepository $releases, private DocumentRepository $documents) {}
+
+    /** Called inside the same transaction that writes the form or submission. */
+    public function lockCurrent(ExecutionContext $site, ContactPermit $permit): void
     {
-        $rows = app(ReleaseRepository::class);
-        $head = $rows->head($site);
-        if ($head->releaseNo !== $permit['generation']) {
+        $this->releases->sharedLockHead($site);
+        $this->assertCurrent($site, $permit);
+    }
+
+    /** Check the immutable revision selected by the current head, including withdrawals. */
+    public function assertCurrent(ExecutionContext $site, ContactPermit $permit): void
+    {
+        $head = $this->releases->head($site);
+        if ($head->releaseNo !== $permit->generation) {
             throw new FormException('form_changed', 409);
         }
-        $manifest = $rows->load($site, $head);
-        $revision = $manifest?->documents[$permit['page']][$permit['locale']] ?? null;
-        if ($revision !== $permit['revision']) {
+        $manifest = $this->releases->load($site, $head);
+        $revision = $manifest?->documents[$permit->page][$permit->locale] ?? null;
+        if ($revision !== $permit->revision) {
             throw new FormException('form_changed', 409);
         }
-        $docKey = new DocumentKey($site, $permit['page'], $permit['locale']);
+        $docKey = new DocumentKey($site, $permit->page, $permit->locale);
         $revKey = new RevisionKey($docKey, $revision);
-        $rev = app(DocumentRepository::class)->read($site, $revKey);
+        $rev = $this->documents->read($site, $revKey);
         $body = $rev->body;
-        if (! $body instanceof PageBody || ! $this->contains($body->slots, $permit['form'])) {
+        if (! $body instanceof PageBody || ! $this->contains($body->slots, $permit->form)) {
             throw new FormException('form_changed', 409);
         }
     }

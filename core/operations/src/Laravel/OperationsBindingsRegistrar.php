@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Flex\Operations\Laravel;
 
 use Flex\Access\Contracts\AccessChecker;
+use Flex\Foundation\Config\Data\ApplicationOptions;
+use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Modules\ModuleCompositionPolicy;
 use Flex\Foundation\Time\Laravel\SystemClock;
 use Flex\Operations\Authorization\Contracts\ClientScopeAuthorizer;
@@ -32,7 +34,6 @@ use Flex\Operations\Invocation\Internal\CurrentRequestContext;
 use Flex\Operations\Invocation\Internal\DefaultOperationInvoker;
 use Flex\Operations\Laravel\Support\ApiOptions;
 use Flex\Operations\Laravel\Support\OperationsConfigSection;
-use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Override;
 use Packman\Attributes\Spi;
@@ -53,10 +54,8 @@ final class OperationsBindingsRegistrar implements PackageRegistrar
         OperationPortBindings::register($app);
         $app->tag([OperationsConfigSection::class], ConfigReportSectionInterface::class);
 
-        $app->singleton(ApiOptions::class, static fn (Application $app): ApiOptions => ApiOptions::fromArray(
-            (array) $app->make(Repository::class)->get('flex-operations', []),
-        ));
-        $app->bind(AppKeyCheck::class, static fn (Application $app): AppKeyCheck => new AppKeyCheck($app->make(Repository::class)->get('app.key')));
+        Configuration::bind($app, 'flex-operations', ApiOptions::class, ApiOptions::fromArray(...));
+        $app->bind(AppKeyCheck::class, static fn (Application $app): AppKeyCheck => new AppKeyCheck($app->make(ApplicationOptions::class)->key));
         $app->tag([AppKeyCheck::class], RuntimeConfigCheck::class);
         $app->bindIf(PrincipalResolver::class, AuthenticatedPrincipalResolver::class);
         $app->bindIf(RequestContextProvider::class, CurrentRequestContext::class);

@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace Flex\Setup\Schema;
 
 use Composer\InstalledVersions;
-use Flex\Identity\AzGuard\AuthorityConnection;
+use Flex\Schema\Analysis\MigrationTableNames;
 use Flex\Schema\Data\SchemaCatalogSnapshot;
 use Flex\Schema\Data\SchemaComposition;
 use Flex\Schema\Data\SchemaPolicy;
+use Flex\Schema\Enums\ModuleJournal;
 use Flex\Schema\Exceptions\SchemaException;
 use Flex\Schema\Exceptions\SchemaPlanException;
 use Flex\Schema\Execution\ApplySchema;
@@ -23,6 +24,8 @@ use Illuminate\Database\DatabaseManager;
 use Packman\Schema\Contracts\Migration\ModuleMigrationBoundary;
 use Packman\Schema\Contracts\Migration\SchemaMigrator;
 use Packman\Schema\Contracts\Migration\SchemaSets;
+use Packman\Schema\Enums\SchemaLifecycle;
+use Packman\Schema\Enums\SchemaScope;
 use Symfony\Component\Console\Output\NullOutput;
 use Symfony\Component\Console\Output\OutputInterface;
 
@@ -55,6 +58,7 @@ final class SetupSchemaCommand extends Command
         SchemaMigrator $migrator,
         DatabaseManager $db,
         Repository $config,
+        MigrationTableNames $tables,
     ): int {
         $modeOpt = $this->option('mode');
         $mode = is_string($modeOpt) ? $modeOpt : '';
@@ -360,6 +364,7 @@ final class SetupSchemaCommand extends Command
             $planner = new PlanSchema(
                 sets: $sets,
                 config: $config,
+                tables: $tables,
                 migrator: $this->laravel->make('migrator'),
                 policy: $policy,
                 moduleBoundaryAvailable: $this->laravel->bound(ModuleMigrationBoundary::class),
@@ -381,10 +386,7 @@ final class SetupSchemaCommand extends Command
             $output = match ($mode) {
                 'plan' => $plan->toArray(),
                 'compare' => $comparer->handle($plan)->toArray(),
-                'apply' => $this->laravel->make(AuthorityConnection::class)->migrating(
-                    $connection,
-                    static fn (): array => (new ApplySchema($db, $migrator, $comparer))->handle($plan)->toArray(),
-                ),
+                'apply' => (new ApplySchema($db, $migrator, $comparer))->handle($plan)->toArray(),
             };
         } catch (SchemaException $e) {
             return $this->emitError($e->errorCode, $e->getMessage(), $e->context);
@@ -432,8 +434,11 @@ final class SetupSchemaCommand extends Command
                 continue;
             }
             $deps = is_array($spec['prerequisiteSets'] ?? null) ? $spec['prerequisiteSets'] : [];
-            if (($spec['scope'] ?? null) === 'tenant' && ($spec['lifecycle'] ?? null) === 'module') {
-                $deps[] = 'axiomasoft/packman-modules:tenant';
+            if (($spec['lifecycle'] ?? null) === SchemaLifecycle::Module->value && is_string($spec['scope'] ?? null)) {
+                $scope = SchemaScope::tryFrom($spec['scope']);
+                if ($scope !== null && ($journal = ModuleJournal::prerequisite($scope)) !== null) {
+                    $deps[] = $journal;
+                }
             }
             foreach ($deps as $depId) {
                 if (is_string($depId) && ! isset($seen[$depId])) {

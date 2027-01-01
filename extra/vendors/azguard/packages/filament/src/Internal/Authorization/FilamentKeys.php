@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AzGuard\Filament\Internal\Authorization;
 
 use AzGuard\Exceptions\Configuration\InvalidConfigurationException;
+use AzGuard\Filament\Contracts\DeclaresResourceAbilities;
 use AzGuard\Kernel\Grammar\PermissionGrammar;
 use BackedEnum;
 use Filament\Clusters\Cluster;
@@ -121,7 +122,9 @@ final class FilamentKeys
             $model = $resource::getModel();
             $group = $this->group($resource::getNavigationGroup());
 
-            foreach ([...$this->abilities, ...array_diff($this->relationAbilities($resource), $this->abilities)] as $ability) {
+            // The source, generator and diagnostics all enumerate the same keys before the catalog freezes.
+            $declared = is_subclass_of($resource, DeclaresResourceAbilities::class) ? $resource::azGuardAbilities()->names : [];
+            foreach (array_unique([...$this->abilities, ...$declared, ...$this->relationAbilities($resource)]) as $ability) {
                 yield [
                     new FilamentKey(
                         local: $this->resource($resource, $ability, $configuration),

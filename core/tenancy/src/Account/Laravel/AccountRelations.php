@@ -17,6 +17,12 @@ use Packman\Attributes\SpiKind;
 #[Spi(kind: SpiKind::Call, since: '1.0')]
 final class AccountRelations
 {
+    /** @return class-string<Model> Eloquent metadata for integrations that require a model definition. */
+    public static function modelClass(): string
+    {
+        return Account::class;
+    }
+
     /** @template TModel of Model
      * @param  TModel  $model
      * @return BelongsTo<covariant Model, TModel>

@@ -19,8 +19,10 @@ use Packman\Attributes\SpiKind;
 interface ScopeResolver
 {
     /**
-     * @param  Builder<Model>  $q
-     * @return Builder<Model>
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $q
+     * @return Builder<TModel>
      *
      * @throws ExactVisibilityUnavailable when the permission has no exact SQL projection for the model
      */

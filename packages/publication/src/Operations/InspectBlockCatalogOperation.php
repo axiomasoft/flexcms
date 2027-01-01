@@ -4,16 +4,31 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Operations;
 
-use Flex\Foundation\Invocation\Attributes\Operation;
+use Flex\Foundation\Invocation\Attributes\OperationSchema;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Flex\Render\Data\BlockRegistry;
+use Flex\Sdk\Attributes\ExposeMcp;
+use Flex\Sdk\Attributes\ExposeRest;
+use Flex\Sdk\Attributes\HttpMethod;
+use Flex\Sdk\Attributes\Operation;
+use Flex\Sdk\Attributes\RequiresPermission;
 
 #[Operation(
     id: self::OPERATION_ID,
-    method: 'GET',
-    path: '/cms/blocks',
-    ability: 'cms.document.read',
+    version: 'v2',
+)]
+#[ExposeRest(method: HttpMethod::GET, path: '/cms/blocks', version: 'v2')]
+#[RequiresPermission('cms.document.read')]
+#[ExposeMcp(
+    name: self::OPERATION_ID,
+    description: 'Returns all registered declarative blocks with field schemas, allowed slots, and variants.',
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    useOperationId: true,
+)]
+#[OperationSchema(
     inputSchema: [
         'type' => 'object',
         'properties' => [
@@ -21,9 +36,6 @@ use Flex\Render\Data\BlockRegistry;
         ],
         'additionalProperties' => false,
     ],
-    mcp: true,
-    mcpCategory: 'read',
-    description: 'Returns all registered declarative blocks with field schemas, allowed slots, and variants.',
 )]
 final readonly class InspectBlockCatalogOperation implements OperationHandler
 {

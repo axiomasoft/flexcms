@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Foundation\Context\Laravel;
 
 use Flex\Foundation\Config\Data\CoreOptions;
+use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\CentralWorkRunner;
@@ -41,7 +42,6 @@ use Flex\Foundation\Context\Internal\WorkProcessHealth;
 use Flex\Foundation\Context\UnboundContext;
 use Flex\Kernel\Runtime\WorkerStateRegistry;
 use Illuminate\Container\Container;
-use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -85,14 +85,10 @@ final class ContextRegistrar implements PackageRegistrar
             }
         });
         $app->singleton(TenantContextResolver::class, static fn (Application $app): TenantContextResolver => ConfiguredImplementation::resolve(app: $app, contract: TenantContextResolver::class, implementation: $app->make(CoreOptions::class)->tenantContextResolver));
-        $app->singleton(ScopeOptions::class, static fn (Application $app): ScopeOptions => ScopeOptionsFactory::fromArray(
-            (array) $app->make(Repository::class)->get('flex.scope', []),
-        ));
+        Configuration::bind($app, 'flex.scope', ScopeOptions::class, ScopeOptionsFactory::fromArray(...));
         $app->singletonIf(WorkerStateRegistry::class);
         $app->singletonIf(OctaneLifecycleSubscriber::class);
-        $app->singleton(ConfiguredInstallation::class, static fn (Application $app): ConfiguredInstallation => ConfiguredInstallation::fromConfig(
-            $app->make(Repository::class)->get('flexcms'),
-        ));
+        Configuration::bind($app, 'flexcms', ConfiguredInstallation::class, ConfiguredInstallation::fromConfig(...));
         // The holder owns the active context; the container instance mirrors it for injection.
         $app->singleton(ContextStateHolder::class, static fn (): ContextStateHolder => new ContextStateHolder(
             static function (ExecutionContext|UnboundContext $context): void {

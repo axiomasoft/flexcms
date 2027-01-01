@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Operations\Laravel;
 
+use Flex\Operations\Data\SchemaOptions;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 use InvalidArgumentException;
@@ -13,27 +14,15 @@ use Packman\Attributes\SpiKind;
 #[Spi(kind: SpiKind::Call, since: '1.0')]
 final readonly class ApiSchemaConnections
 {
-    /**
-     * Builds the schema connections from the explicit `flex-operations.schema` settings.
-     *
-     * @internal Composition helper of the operations package.
-     */
-    public static function fromSchema(mixed $schema, DatabaseManager $database): self
+    public static function connect(SchemaOptions $schema, DatabaseManager $database): self
     {
-        if (! is_array($schema)) {
-            throw new InvalidArgumentException('Explicit flex-operations.schema budget and tenant settings are required.');
-        }
-
-        $budget = self::identity(schema: $schema, scope: 'budget');
-        $tenant = self::identity(schema: $schema, scope: 'tenant');
-
         return new self(
-            budget: $database->connection($budget['connection']),
-            budgetDriver: $budget['driver'],
-            budgetDatabase: $budget['database'],
-            tenant: $database->connection($tenant['connection']),
-            tenantDriver: $tenant['driver'],
-            tenantDatabase: $tenant['database'],
+            budget: $database->connection($schema->budget->connection),
+            budgetDriver: $schema->budget->driver,
+            budgetDatabase: $schema->budget->database,
+            tenant: $database->connection($schema->tenant->connection),
+            tenantDriver: $schema->tenant->driver,
+            tenantDatabase: $schema->tenant->database,
         );
     }
 
@@ -72,30 +61,5 @@ final readonly class ApiSchemaConnections
         if ($connection->getDriverName() !== $driver || $connection->getDatabaseName() !== $database) {
             throw new InvalidArgumentException(sprintf('The API %s schema connection identity does not match its configuration.', $scope));
         }
-    }
-
-    /**
-     * @param  array<array-key, mixed>  $schema
-     * @return array{connection: string, driver: string, database: string}
-     */
-    private static function identity(array $schema, string $scope): array
-    {
-        $identity = $schema[$scope] ?? null;
-
-        if (! is_array($identity)) {
-            throw new InvalidArgumentException(sprintf('Explicit flex-operations.schema.%s settings are required.', $scope));
-        }
-
-        $connection = $identity['connection'] ?? null;
-        $driver = $identity['driver'] ?? null;
-        $database = $identity['database'] ?? null;
-
-        if (! is_string($connection) || $connection === ''
-            || ! is_string($driver) || $driver === ''
-            || ! is_string($database) || $database === '') {
-            throw new InvalidArgumentException(sprintf('The flex-operations.schema.%s connection, driver and database must be non-empty strings.', $scope));
-        }
-
-        return ['connection' => $connection, 'driver' => $driver, 'database' => $database];
     }
 }

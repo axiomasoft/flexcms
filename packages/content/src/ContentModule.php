@@ -13,14 +13,14 @@ use Flex\Content\Operations\ListPagesOperation;
 use Flex\Content\Operations\SavePageDraftOperation;
 use Flex\Content\Operations\SavePageSeoOperation;
 use Flex\Foundation\Modules\Contracts\WithOperations;
+use Flex\Foundation\Modules\Contracts\WithPanelContributions;
 use Flex\Foundation\Modules\Contracts\WithPermissions;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
-use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Persistence\WithSchema;
 use Packman\Modules\Contracts\Definition\ModuleDefinition;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 
-final class ContentModule extends ModuleDefinition implements WithOperations, WithPanels, WithPermissions, WithSchema
+final class ContentModule extends ModuleDefinition implements WithOperations, WithPanelContributions, WithPermissions, WithSchema
 {
     use OwnsSchema;
 
@@ -62,16 +62,16 @@ final class ContentModule extends ModuleDefinition implements WithOperations, Wi
         ];
     }
 
-    /** @return list<array{operationId: string, handler: class-string, mcpExposure: bool}> */
+    /** @return list<class-string> */
     public function operations(): array
     {
         return [
-            ['operationId' => InspectBlueprintsOperation::OPERATION_ID, 'handler' => InspectBlueprintsOperation::class, 'mcpExposure' => true],
-            ['operationId' => ListPagesOperation::OPERATION_ID, 'handler' => ListPagesOperation::class, 'mcpExposure' => true],
-            ['operationId' => GetPageOperation::OPERATION_ID, 'handler' => GetPageOperation::class, 'mcpExposure' => true],
-            ['operationId' => CreatePageDraftOperation::OPERATION_ID, 'handler' => CreatePageDraftOperation::class, 'mcpExposure' => true],
-            ['operationId' => SavePageDraftOperation::OPERATION_ID, 'handler' => SavePageDraftOperation::class, 'mcpExposure' => true],
-            ['operationId' => SavePageSeoOperation::OPERATION_ID, 'handler' => SavePageSeoOperation::class, 'mcpExposure' => false],
+            InspectBlueprintsOperation::class,
+            ListPagesOperation::class,
+            GetPageOperation::class,
+            CreatePageDraftOperation::class,
+            SavePageDraftOperation::class,
+            SavePageSeoOperation::class,
         ];
     }
 
@@ -82,7 +82,7 @@ final class ContentModule extends ModuleDefinition implements WithOperations, Wi
     }
 
     /** @return list<class-string> */
-    public function panelProviders(): array
+    public function panelContributions(): array
     {
         return [ContentPanelContribution::class];
     }

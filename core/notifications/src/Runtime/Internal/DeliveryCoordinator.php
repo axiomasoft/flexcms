@@ -4,19 +4,16 @@ declare(strict_types=1);
 
 namespace Flex\Notifications\Runtime\Internal;
 
-use Flex\Foundation\Context\Contracts\ProviderEffectLedger;
-use Flex\Foundation\Context\Contracts\ProviderEffectRecovery;
-use Flex\Foundation\Context\Contracts\ScopeAdmission;
+use Closure;
 use Flex\Foundation\Context\Contracts\StoredWorkRunner;
 use Flex\Foundation\Context\Data\AdmissionTicket;
-use Flex\Foundation\Context\Data\AttemptEvidence;
 use Flex\Foundation\Context\Data\ProviderAttempt;
 use Flex\Foundation\Context\Data\ProviderObservation;
 use Flex\Foundation\Context\Data\TenantContext;
 use Flex\Foundation\Context\Enums\ProviderObservationKind;
 use Flex\Foundation\Context\Exceptions\ScopeContextMismatch;
 use Flex\Foundation\Context\Exceptions\ScopeStale;
-use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
+use Flex\Foundation\Context\ProviderDelivery;
 use Flex\Notifications\Delivery\Contracts\DeliveryExecution;
 use Flex\Notifications\Delivery\Contracts\NotificationChannelDriver;
 use Flex\Notifications\Delivery\Contracts\RecipientResolver;
@@ -27,7 +24,6 @@ use Flex\Notifications\Delivery\Enums\DeliveryOutcomeKind;
 use Flex\Notifications\Inbox\Contracts\NotificationPolicy;
 use Flex\Notifications\Inbox\Data\NotificationAction;
 use Flex\Notifications\Inbox\Data\NotificationContext;
-use Illuminate\Container\Container;
 use Packman\Attributes\Internal;
 use Throwable;
 
@@ -41,7 +37,9 @@ final readonly class DeliveryCoordinator implements DeliveryExecution
         private NotificationPolicy $policy,
         private NotificationVisibility $visibility,
         private StoredWorkRunner $work,
-        private Container $container,
+        private ProviderDelivery $effects,
+        /** @var Closure(): self */
+        private Closure $resolveWorker,
     ) {}
 
     public function deliver(string $deliveryId): void
@@ -53,8 +51,9 @@ final readonly class DeliveryCoordinator implements DeliveryExecution
         }
 
         try {
-            $this->work->runStored(scope: $claim->scope, proof: $claim->proof, work: static function (TenantContext $tenant) use ($claim): void {
-                Container::getInstance()->make(self::class)->send($claim, $tenant);
+            $this->work->runStored(scope: $claim->scope, proof: $claim->proof, work: function (TenantContext $tenant) use ($claim): void {
+                // Enter the stored tenant first. A previous job may have owned a different connection.
+                ($this->resolveWorker)()->send($claim, $tenant);
             });
         } catch (ScopeContextMismatch|ScopeStale $error) {
             $this->deliveries->quarantine($claim);
@@ -68,7 +67,7 @@ final readonly class DeliveryCoordinator implements DeliveryExecution
         $effect = $this->deliveries->effect($deliveryId);
 
         if ($effect !== null) {
-            $this->container->make(ProviderEffectRecovery::class)->recover($effect);
+            $this->effects->recover($effect);
         }
     }
 
@@ -136,27 +135,15 @@ final readonly class DeliveryCoordinator implements DeliveryExecution
         }
 
         $effect = DeliveryStore::effectRef(scope: $claim->scope, namespace: $namespace, key: $claim->deliveryKey);
-        $ledger = $this->container->make(ProviderEffectLedger::class);
-        $admission = $this->container->make(ScopeAdmission::class);
-        $prior = $ledger->inspect($effect);
-
-        if ($prior !== null && $prior->state !== 'reconciled'
-            && ! $this->container->make(ProviderEffectRecovery::class)->recover($effect)) {
-            return;
-        }
-        $ticket = ReferenceWrites::reserveEffect(scope: $claim->scope, attempt: new ProviderAttempt(
+        $ticket = $this->effects->start(scope: $claim->scope, attempt: new ProviderAttempt(
             effect: $effect,
             ownerRef: $claim->id,
             claimToken: $claim->token,
             attempt: $claim->attempts,
             deadline: $claim->deadline,
             digest: DeliveryStore::providerDigest(messageHash: $claim->messageHash, namespace: $namespace, target: $input->target->reference),
-        ), producer: 'flexcms/notifications', ledger: $ledger);
-
-        if (! $this->deliveries->startSending(claim: $claim, ticketId: $ticket->id)) {
-            $ledger->observe($ticket, new ProviderObservation(kind: ProviderObservationKind::Absent, reference: 'owner-send-not-started', observer: DeliveryIntents::Owner));
-            $this->container->make(ProviderEffectRecovery::class)->recover($effect);
-
+        ), producer: 'flexcms/notifications', start: fn (string $id): bool => $this->deliveries->startSending(claim: $claim, ticketId: $id));
+        if ($ticket === null) {
             return;
         }
 
@@ -164,15 +151,15 @@ final readonly class DeliveryCoordinator implements DeliveryExecution
             $outcome = $driver->send($input);
         } catch (Throwable $exception) {
             $outcome = new DeliveryOutcome(kind: DeliveryOutcomeKind::Unknown, providerRef: null, retryAfter: null, reason: 'worker-exception');
-            $this->record(claim: $claim, outcome: $outcome, ledger: $ledger, admission: $admission, ticket: $ticket);
+            $this->record(claim: $claim, outcome: $outcome, ticket: $ticket);
 
             throw $exception;
         }
 
-        $this->record(claim: $claim, outcome: $outcome, ledger: $ledger, admission: $admission, ticket: $ticket);
+        $this->record(claim: $claim, outcome: $outcome, ticket: $ticket);
     }
 
-    private function record(DeliveryClaim $claim, DeliveryOutcome $outcome, ProviderEffectLedger $ledger, ScopeAdmission $admission, AdmissionTicket $ticket): void
+    private function record(DeliveryClaim $claim, DeliveryOutcome $outcome, AdmissionTicket $ticket): void
     {
         if ($outcome->kind === DeliveryOutcomeKind::Completed && $outcome->providerRef === null) {
             $outcome = new DeliveryOutcome(kind: $outcome->kind, providerRef: $claim->deliveryKey, retryAfter: null, reason: $outcome->reason);
@@ -181,14 +168,10 @@ final readonly class DeliveryCoordinator implements DeliveryExecution
         if ($outcome->kind === DeliveryOutcomeKind::Retryable && ! $outcome->absenceProven) {
             $outcome = new DeliveryOutcome(kind: DeliveryOutcomeKind::Unknown, providerRef: null, retryAfter: null, reason: 'unproven-resend');
         }
-        $ledger->observe(ticket: $ticket, observation: self::observation(outcome: $outcome, effectKey: $claim->deliveryKey));
-
-        if ($this->deliveries->complete(claim: $claim, outcome: $outcome, state: DeliveryState::Sending)) {
-            $admission->settle(ticket: $ticket, evidence: new AttemptEvidence(
-                outcome: $outcome->kind === DeliveryOutcomeKind::Unknown ? 'unknown' : 'reconciled',
-                reference: $claim->id,
-            ));
-        }
+        $this->effects->finish(
+            $ticket, self::observation(outcome: $outcome, effectKey: $claim->deliveryKey), $claim->id,
+            fn (): bool => $this->deliveries->complete(claim: $claim, outcome: $outcome, state: DeliveryState::Sending),
+        );
     }
 
     public static function observation(DeliveryOutcome $outcome, string $effectKey): ProviderObservation

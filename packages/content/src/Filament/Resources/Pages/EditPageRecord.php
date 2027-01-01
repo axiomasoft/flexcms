@@ -82,7 +82,7 @@ final class EditPageRecord extends EditRecord
     /** @return list<SlotContribution> */
     public function mountedSlots(): array
     {
-        return (new EditorSlotCoordinator)->mountedSlots();
+        return app(EditorSlotCoordinator::class)->mountedSlots();
     }
 
     /**
@@ -97,7 +97,7 @@ final class EditPageRecord extends EditRecord
      */
     public function hydrateSlots(ExecutionContext $ctx, array $hostData = []): array
     {
-        return (new EditorSlotCoordinator)->hydrateForDocument($ctx, $this->editorNodeId(), $this->locale, $hostData);
+        return app(EditorSlotCoordinator::class)->hydrateForDocument($ctx, $this->editorNodeId(), $this->locale, $hostData);
     }
 
     /**
@@ -115,7 +115,7 @@ final class EditPageRecord extends EditRecord
         callable $persistHost,
         array $expectedSlotVersions = [],
     ): array {
-        return (new EditorSlotCoordinator)->persistForDocument(
+        return app(EditorSlotCoordinator::class)->persistForDocument(
             connection: $connection,
             ctx: $ctx,
             nodeId: $this->editorNodeId(),

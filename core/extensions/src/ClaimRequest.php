@@ -4,31 +4,36 @@ declare(strict_types=1);
 
 namespace Flex\Extensions;
 
+use Flex\Extensions\Data\PackageLease;
+use Flex\Extensions\Enums\RequestStage;
 use Flex\Extensions\Exceptions\ExtensionException;
 use Flex\System\Release\WriteBarrier;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Query\Expression;
 use Illuminate\Support\Str;
 
 /**
  * Atomic 60s lease CAS / 20s heartbeat manager over `ext_requests`.
  */
-final class ClaimRequest
+final readonly class ClaimRequest
 {
     public const int LEASE_TTL_SECONDS = 60;
 
     public const int HEARTBEAT_INTERVAL_SECONDS = 20;
 
-    public function next(
-        ?string $installationId = null,
-        ?string $restoreEpoch = null,
-        ?ConnectionInterface $db = null,
-    ): ?\stdClass {
-        (new WriteBarrier)->assertWritable();
-        $conn = $db ?? DB::connection();
+    public function __construct(private WriteBarrier $barrier, private ConnectionResolverInterface $connections) {}
 
-        if ($installationId === null || $restoreEpoch === null) {
+    public function next(
+        string $installationId,
+        string $restoreEpoch,
+        ?ConnectionInterface $db = null,
+    ): ?PackageLease {
+        $this->barrier->assertWritable();
+        $conn = $db ?? $this->connections->connection();
+
+        if (! Str::isUuid($installationId) || preg_match('/^[0-9a-f]{64}$/D', $restoreEpoch) !== 1) {
             throw new ExtensionException('lease_scope_missing', 422);
         }
 
@@ -58,31 +63,26 @@ final class ClaimRequest
             RETURNING r.*
             SQL, [$installationId, $restoreEpoch, $owner], false));
 
-        return $row instanceof \stdClass ? $row : null;
+        return $row instanceof \stdClass ? PackageLease::fromRow($row) : null;
     }
 
-    public function owned(\stdClass $claim, ?ConnectionInterface $db = null): Builder
+    public function owned(PackageLease $claim, ?ConnectionInterface $db = null): Builder
     {
-        $conn = $db ?? DB::connection();
+        $conn = $db ?? $this->connections->connection();
 
         return $conn->table('ext_requests')
-            ->where([
-                'installation_id' => $claim->installation_id,
-                'site_id' => $claim->site_id,
-                'action' => $claim->action,
-                'operation_key' => $claim->operation_key,
-                'restore_epoch' => $claim->restore_epoch,
-                'stage' => $claim->stage,
-                'lease_no' => $claim->lease_no,
-                'lease_owner' => $claim->lease_owner,
+            ->where($claim->intent->fields() + [
+                'stage' => $claim->stage->value,
+                'lease_no' => $claim->number,
+                'lease_owner' => $claim->owner,
             ])
             ->whereRaw('lease_until > clock_timestamp()');
     }
 
-    public function renew(\stdClass $claim, ?ConnectionInterface $db = null): void
+    public function renew(PackageLease $claim, ?ConnectionInterface $db = null): void
     {
         $changed = $this->owned($claim, $db)->update([
-            'lease_until' => DB::raw("clock_timestamp() + interval '60 seconds'"),
+            'lease_until' => new Expression("clock_timestamp() + interval '60 seconds'"),
         ]);
         if ($changed !== 1) {
             throw new ExtensionException('lease_lost', 409);
@@ -91,23 +91,25 @@ final class ClaimRequest
 
     /** @param array<string, mixed> $values */
     public function advance(
-        \stdClass $claim,
-        string $stage,
+        PackageLease $claim,
+        RequestStage $stage,
         array $values = [],
         ?ConnectionInterface $db = null,
-    ): void {
-        if (! in_array($stage, ['verified', 'prepared', 'enabled', 'rejected'], true)) {
+    ): PackageLease {
+        if (! $claim->stage->accepts($stage)) {
             throw new ExtensionException('stage', 422);
         }
-        $terminal = in_array($stage, ['enabled', 'rejected'], true);
+        $terminal = in_array($stage, [RequestStage::Enabled, RequestStage::Rejected], true);
         $changed = $this->owned($claim, $db)->update([
-            'stage' => $stage,
-            'history' => DB::raw("history || jsonb_build_array('{$stage}'::text)"),
-            'lease_owner' => $terminal ? null : $claim->lease_owner,
-            'lease_until' => $terminal ? null : DB::raw("clock_timestamp() + interval '60 seconds'"),
+            'stage' => $stage->value,
+            'history' => new Expression("history || jsonb_build_array('{$stage->value}'::text)"),
+            'lease_owner' => $terminal ? null : $claim->owner,
+            'lease_until' => $terminal ? null : new Expression("clock_timestamp() + interval '60 seconds'"),
         ] + $values);
         if ($changed !== 1) {
             throw new ExtensionException('lease_lost', 409);
         }
+
+        return new PackageLease($claim->intent, $stage, $claim->number, $claim->owner);
     }
 }

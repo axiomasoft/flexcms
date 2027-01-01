@@ -9,9 +9,10 @@ use Flex\Access\Enums\PrincipalKind;
 use Flex\Access\GuestPrincipal;
 use Flex\Access\Principal as AccessPrincipal;
 use Flex\Content\Exceptions\ContentException;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
 
 /**
  * Single authorization gate for CMS Content operations (C2).
@@ -21,6 +22,8 @@ final readonly class ContentAuthorizer
 {
     public function __construct(
         private AccessChecker $accessChecker,
+        private ?ContextStateHolder $contexts = null,
+        private ?AuthFactory $auth = null,
     ) {}
 
     public function assertAllowed(
@@ -30,11 +33,9 @@ final readonly class ContentAuthorizer
         ?string $nodeId = null,
         ?string $fieldId = null,
     ): Principal {
-        if (app()->bound(ExecutionContext::class)) {
-            $boundScope = app(ExecutionContext::class);
-            if (! $boundScope->equals($scope)) {
-                throw new ContentException('hidden', 404, 'ExecutionContext binding mismatch.');
-            }
+        $boundScope = $this->contexts?->current();
+        if ($boundScope instanceof ExecutionContext && ! $boundScope->equals($scope)) {
+            throw new ContentException('hidden', 404, 'ExecutionContext binding mismatch.');
         }
 
         if ($viewer instanceof GuestPrincipal
@@ -42,7 +43,7 @@ final readonly class ContentAuthorizer
             throw new ContentException('forbidden', 403, 'Guest cannot perform editorial content actions.');
         }
 
-        $authUser = app()->bound('auth') ? Auth::guard()->user() : null;
+        $authUser = $this->auth?->guard()->user();
         $principal = $authUser instanceof Principal ? $authUser : $viewer;
 
         $coreAction = match ($action) {

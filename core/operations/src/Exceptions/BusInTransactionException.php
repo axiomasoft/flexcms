@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Operations\Exceptions;
 
+use Flex\Kernel\Runtime\RuntimeTopology;
 use Flex\Operations\Errors\Enums\OperationsErrorCode;
 use Packman\Errors\Contracts\DescribesError;
 use Packman\Errors\Data\ErrorDescriptor;
@@ -23,7 +24,7 @@ final class BusInTransactionException extends CodedException implements Describe
     public function __construct(
         public readonly string $operationId,
         public readonly string $route,
-        public readonly string $topology = 'classic',
+        public readonly RuntimeTopology $topology = RuntimeTopology::Classic,
     ) {
         $this->errorCode = OperationsErrorCode::BusInTransaction->value;
         $this->status = 409;
@@ -43,7 +44,7 @@ final class BusInTransactionException extends CodedException implements Describe
             details: [
                 'operation_id' => $this->operationId,
                 'route' => $this->route,
-                'topology' => $this->topology,
+                'topology' => $this->topology->value,
             ],
         );
     }

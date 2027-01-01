@@ -5,22 +5,37 @@ declare(strict_types=1);
 namespace Flex\Content\Operations;
 
 use Flex\Content\CreatePage;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Foundation\Invocation\Attributes\Operation;
+use Flex\Foundation\Invocation\Attributes\OperationSchema;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Sdk\Attributes\ExposeMcp;
+use Flex\Sdk\Attributes\ExposeRest;
+use Flex\Sdk\Attributes\HttpMethod;
+use Flex\Sdk\Attributes\IdempotencyPolicy;
+use Flex\Sdk\Attributes\Operation;
+use Flex\Sdk\Attributes\RequiresPermission;
 use Illuminate\Support\Str;
-use RuntimeException;
 
 #[Operation(
     id: self::OPERATION_ID,
-    method: 'POST',
-    path: '/cms/pages',
-    ability: 'cms.document.write',
-    mode: 'command',
-    idempotency: 'optional',
-    successStatus: 201,
+    mutation: true,
+    idempotency: IdempotencyPolicy::OPTIONAL,
+    version: 'v2',
+)]
+#[ExposeRest(method: HttpMethod::POST, path: '/cms/pages', version: 'v2', successStatus: 201)]
+#[RequiresPermission('cms.document.write')]
+#[ExposeMcp(
+    name: self::OPERATION_ID,
+    description: 'Creates a new page draft in the active site (never publishes directly; safe for AI agents under idempotency key).',
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    useOperationId: true,
+)]
+#[OperationSchema(
     inputSchema: [
         'type' => 'object',
         'required' => ['slug', 'title'],
@@ -32,18 +47,14 @@ use RuntimeException;
         ],
         'additionalProperties' => true,
     ],
-    mcp: true,
     mcpCategory: 'draft',
-    description: 'Creates a new page draft in the active site (never publishes directly; safe for AI agents under idempotency key).',
-    readOnlyHint: false,
-    destructiveHint: false,
-    idempotentHint: true,
 )]
 final readonly class CreatePageDraftOperation implements OperationHandler
 {
     public const string OPERATION_ID = 'cms.page.create_draft';
 
     public function __construct(
+        private ContextStateHolder $contexts,
         private CreatePage $createPage,
     ) {}
 
@@ -54,10 +65,7 @@ final readonly class CreatePageDraftOperation implements OperationHandler
      */
     public function handle(RequestContext $context, array $input, array $parameters = []): array
     {
-        if (! app()->bound(ExecutionContext::class)) {
-            throw new RuntimeException('ExecutionContext is not bound for the active site.');
-        }
-        $ctx = app(ExecutionContext::class);
+        $ctx = $this->contexts->require();
         if (! isset($input['operationKey']) || ! is_string($input['operationKey']) || $input['operationKey'] === '') {
             $input['operationKey'] = (string) Str::uuid7();
         }

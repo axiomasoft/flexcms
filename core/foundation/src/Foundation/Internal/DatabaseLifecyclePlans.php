@@ -39,6 +39,7 @@ use Packman\Attributes\Internal;
 use Packman\Modules\Contracts\Definition\ModuleDiscovery;
 use Packman\Modules\Contracts\Lifecycle\ModuleLifecycle;
 use Packman\Modules\Contracts\Registry\ModuleRegistry;
+use Packman\Modules\Contracts\Registry\ModuleStorage;
 use Packman\Modules\Enums\Lifecycle\DisableReason;
 use Packman\Modules\Enums\Lifecycle\ModuleState;
 use Psr\Clock\ClockInterface;
@@ -56,7 +57,21 @@ final class DatabaseLifecyclePlans implements LifecyclePlans
     private ?Closure $verifyLock = null;
 
     /** @param Closure(DataScope,Connection):((Closure():void)|null) $commitConfirmation */
-    public function __construct(private readonly Application $app, private readonly DatabaseManager $database, private readonly CurrentWorkScope $current, private readonly LifecycleOperator $operator, private readonly DatabaseScopeControl $control, private readonly DataScopeCodec $codec, private readonly LifecycleCatalogue $catalogue, private readonly ModuleRegistry $registry, private readonly ModuleDiscovery $discovery, private readonly ClockInterface $clock, private readonly ExceptionHandler $exceptions, private readonly Closure $commitConfirmation, private readonly ?string $packmanConnection = null) {}
+    public function __construct(
+        private readonly Application $app,
+        private readonly DatabaseManager $database,
+        private readonly CurrentWorkScope $current,
+        private readonly LifecycleOperator $operator,
+        private readonly DatabaseScopeControl $control,
+        private readonly DataScopeCodec $codec,
+        private readonly LifecycleCatalogue $catalogue,
+        private readonly ModuleRegistry $registry,
+        private readonly ModuleDiscovery $discovery,
+        private readonly ClockInterface $clock,
+        private readonly ExceptionHandler $exceptions,
+        private readonly Closure $commitConfirmation,
+        private readonly ModuleStorage $storage,
+    ) {}
 
     public function plan(DataScope $scope, ModuleId $module, LifecycleAction $action): LifecyclePlan
     {
@@ -932,7 +947,7 @@ final class DatabaseLifecyclePlans implements LifecyclePlans
         }
         $db = $this->database->connection();
 
-        if ($db->getDriverName() !== 'pgsql' || $db !== $this->database->connection($this->packmanConnection)) {
+        if ($db->getDriverName() !== 'pgsql' || $db !== $this->database->connection($this->storage->connection)) {
             throw new LifecycleBlocked('Lifecycle requires the verified PostgreSQL owner.');
         }
         $this->current->assert(scope: $scope, connection: $db);

@@ -515,6 +515,8 @@ final readonly class SqlIdempotencyStore implements IdempotencyStore
         }
 
         $now = $this->now();
+        // A key promised for seven days must survive a shorter installation default.
+        $retention = max($this->retentionSeconds, $attempt->scope->retentionSeconds ?? 0);
         $changed = $this->connection->table(self::Table)
             ->where('id', $attempt->leaseToken)
             ->where('state', 'in_progress')
@@ -528,7 +530,7 @@ final readonly class SqlIdempotencyStore implements IdempotencyStore
                     'outcome_json' => $outcomeJson,
                 ], JSON_THROW_ON_ERROR),
                 'locked_until' => null,
-                'expires_at' => $this->time($now->add(new DateInterval("PT{$this->retentionSeconds}S"))),
+                'expires_at' => $this->time($now->add(new DateInterval("PT{$retention}S"))),
                 'updated_at' => $this->time($now),
             ]);
 

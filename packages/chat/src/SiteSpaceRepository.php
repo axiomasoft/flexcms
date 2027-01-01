@@ -6,7 +6,7 @@ namespace Flex\Chat;
 
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ExecutionContextRunner;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Tenant\Data\Context\Purpose;
@@ -14,14 +14,15 @@ use Tenant\Data\Context\Purpose;
 /**
  * Persistence boundary for `cht_site_spaces`.
  *
- * Audit fix #1: always supplies NOT NULL `id` (UUIDv7) and non-empty `chatom_space_id`,
+ * Always supplies NOT NULL `id` (UUIDv7) and non-empty `chatom_space_id`,
  * upserts on `(installation_id, site_id, subject_type, subject_id)` preserving `created_at`,
  * and executes inside `ExecutionContextRunner`.
  */
 final readonly class SiteSpaceRepository
 {
     public function __construct(
-        private ?ExecutionContextRunner $runner = null,
+        private ExecutionContextRunner $runner,
+        private ConnectionResolverInterface $connections,
     ) {}
 
     public function findSpaceKey(
@@ -29,20 +30,7 @@ final readonly class SiteSpaceRepository
         string $subjectType = '',
         string $subjectId = '',
     ): ?string {
-        $read = static function (ExecutionContext $ctx) use ($subjectType, $subjectId): ?string {
-            $value = DB::table('cht_site_spaces')
-                ->where('installation_id', $ctx->installationId)
-                ->where('site_id', $ctx->scope->scopeId)
-                ->where('subject_type', $subjectType)
-                ->where('subject_id', $subjectId)
-                ->value('space_key');
-
-            return is_string($value) && $value !== '' ? $value : null;
-        };
-
-        return $this->runner instanceof ExecutionContextRunner
-            ? $this->runner->run($context, new Purpose('chat:read'), $read)
-            : $read($context);
+        return $this->identifier($context, $subjectType, $subjectId, 'space_key');
     }
 
     public function findChatomSpaceId(
@@ -50,20 +38,23 @@ final readonly class SiteSpaceRepository
         string $subjectType = '',
         string $subjectId = '',
     ): ?string {
-        $read = static function (ExecutionContext $ctx) use ($subjectType, $subjectId): ?string {
-            $value = DB::table('cht_site_spaces')
+        return $this->identifier($context, $subjectType, $subjectId, 'chatom_space_id');
+    }
+
+    /** @param 'space_key'|'chatom_space_id' $column */
+    private function identifier(ExecutionContext $context, string $subjectType, string $subjectId, string $column): ?string
+    {
+        return $this->runner->run($context, new Purpose('chat:read'), function (ExecutionContext $ctx) use ($subjectType, $subjectId, $column): ?string {
+            // Tenant switching completes inside the runner. Resolve its connection only now.
+            $value = $this->connections->connection()->table('cht_site_spaces')
                 ->where('installation_id', $ctx->installationId)
                 ->where('site_id', $ctx->scope->scopeId)
                 ->where('subject_type', $subjectType)
                 ->where('subject_id', $subjectId)
-                ->value('chatom_space_id');
+                ->value($column);
 
             return is_string($value) && $value !== '' ? $value : null;
-        };
-
-        return $this->runner instanceof ExecutionContextRunner
-            ? $this->runner->run($context, new Purpose('chat:read'), $read)
-            : $read($context);
+        });
     }
 
     public function bindSpace(
@@ -87,7 +78,7 @@ final readonly class SiteSpaceRepository
 
         $rowId = $id ?? Str::uuid7()->toString();
 
-        $write = static function (ExecutionContext $ctx) use (
+        return $this->runner->run($context, new Purpose('chat:write'), function (ExecutionContext $ctx) use (
             $rowId,
             $spaceKey,
             $chatomSpaceId,
@@ -103,25 +94,8 @@ final readonly class SiteSpaceRepository
                 'subject_id' => $subjectId,
             ];
 
-            $existing = DB::table('cht_site_spaces')
-                ->where($identity)
-                ->first(['id', 'space_key']);
-
-            if ($existing !== null) {
-                DB::table('cht_site_spaces')
-                    ->where($identity)
-                    ->update([
-                        'account_id' => $ctx->tenantId,
-                        'space_key' => $spaceKey,
-                        'chatom_space_id' => $chatomSpaceId,
-                        'status' => $status,
-                        'updated_at' => $now,
-                    ]);
-
-                return $spaceKey;
-            }
-
-            DB::table('cht_site_spaces')->insert($identity + [
+            // The unique subject key arbitrates concurrent first bindings without a preflight query.
+            $this->connections->connection()->table('cht_site_spaces')->upsert([$identity + [
                 'id' => $rowId,
                 'account_id' => $ctx->tenantId,
                 'space_key' => $spaceKey,
@@ -129,14 +103,10 @@ final readonly class SiteSpaceRepository
                 'status' => $status,
                 'created_at' => $now,
                 'updated_at' => $now,
-            ]);
+            ]], array_keys($identity), ['account_id', 'space_key', 'chatom_space_id', 'status', 'updated_at']);
 
             return $spaceKey;
-        };
-
-        return $this->runner instanceof ExecutionContextRunner
-            ? $this->runner->run($context, new Purpose('chat:write'), $write)
-            : $write($context);
+        });
     }
 
     public function ensureSpace(ExecutionContext $context): string

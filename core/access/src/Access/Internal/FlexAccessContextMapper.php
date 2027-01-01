@@ -6,24 +6,24 @@ namespace Flex\Access\Access\Internal;
 
 use AzGuard\Contracts\Subjects\AzGuardSubject;
 use AzGuard\Kernel\Identity\AccessScope;
-use AzGuard\Kernel\Identity\AssignmentScopeRef;
-use AzGuard\Kernel\Identity\SubjectRef;
 use AzGuard\Kernel\Identity\TenantRef;
+use Flex\Access\Data\AccessSubject;
 use Flex\Access\Data\RecordContext;
 use Flex\Access\Enums\PrincipalKind;
-use Flex\Access\GuestPrincipal;
 use Flex\Access\Laravel\AgentPrincipalIdentity;
 use Flex\Access\Principal as AccessPrincipal;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\Contracts\RevocablePrincipal;
 use Flex\Foundation\Context\Contracts\TenancyManager;
 use Flex\Foundation\Context\Data\TenantContext;
 use Flex\Foundation\Context\Data\WorkspaceRef;
 use Flex\Foundation\Context\ExecutionContext;
+use Illuminate\Database\Eloquent\Model;
 use Packman\Attributes\Internal;
 use Tenant\Enums\IsolationMode;
 
-/** @internal Maps trusted Flex identity and ExecutionContext into AzGuard references. */
+/** @internal Both record decisions and query visibility go through the same subject and tenant checks. */
 #[Internal]
 final readonly class FlexAccessContextMapper
 {
@@ -32,68 +32,70 @@ final readonly class FlexAccessContextMapper
         private ?ContextStateHolder $contextHolder = null,
     ) {}
 
-    public function subject(Principal $principal): SubjectRef
+    public function subject(Principal $principal): ?AccessSubject
     {
         if ($principal instanceof AgentPrincipalIdentity) {
             $principal = $principal->principal;
         }
 
         if ($principal instanceof AccessPrincipal) {
-            if ($principal->kind === PrincipalKind::AiAgent && $principal->delegatingUserId !== null && $principal->delegatingUserId !== '') {
-                return SubjectRef::of(PrincipalKind::Staff->subjectType(), $principal->delegatingUserId);
+            if (! $principal->kind->isAuthenticated()) {
+                return null;
+            }
+            if ($principal->tenantId !== null) {
+                $active = $this->contextHolder?->current();
+                $tenantId = $active instanceof ExecutionContext ? $active->tenantId : $this->tenancy?->context()?->id();
+                if ($tenantId !== $principal->tenantId) {
+                    return null;
+                }
             }
 
-            return SubjectRef::of($principal->kind->subjectType(), $principal->id);
+            $owner = $principal->delegatingUserId !== null
+                ? PrincipalKind::Staff->subject($principal->delegatingUserId)
+                : $principal->kind->subject($principal->id);
+
+            return new AccessSubject($owner, $principal);
         }
 
-        if ($principal instanceof AzGuardSubject) {
-            return $principal->azguardRef();
+        if (! $principal instanceof AzGuardSubject || ($principal instanceof RevocablePrincipal && ! $principal->mayAct())) {
+            return null;
         }
 
-        if ($principal instanceof GuestPrincipal) {
-            return SubjectRef::of($principal->kind()->value, $principal->principalId());
+        // A generic invocation type such as "user" cannot identify an authorization subject.
+        $subject = $principal->azguardRef();
+        if ($subject->id() !== $principal->principalId() || ($principal instanceof Model && $subject->type() !== $principal->getMorphClass())) {
+            return null;
         }
 
-        return SubjectRef::of($principal->principalType()->value, $principal->principalId());
+        return new AccessSubject($subject);
     }
 
     public function scope(?RecordContext $context = null): ?AccessScope
     {
         $exec = $this->contextHolder?->current();
         if ($exec instanceof ExecutionContext) {
-            // Without tenant isolation grants are stored under the global tenant, as in the boxed branch below.
-            $tenant = $exec->isolationMode === IsolationMode::Single
-                ? TenantRef::global()
-                : TenantRef::of('tenant', $exec->tenantId);
-            $assignment = $context instanceof RecordContext
-                ? AssignmentScopeRef::of($context->type, $context->id)
-                : AssignmentScopeRef::of($exec->scope->scopeType, $exec->scope->scopeId);
-
-            return AccessScope::in($tenant, $assignment);
+            $tenant = match ($exec->isolationMode) {
+                IsolationMode::Single => TenantRef::global(),
+                IsolationMode::Tenant => RecordContext::tenant($exec->tenantId),
+                IsolationMode::Central => null,
+            };
+            $active = RecordContext::fromDimension($exec->scope);
+        } else {
+            $current = $this->tenancy?->context();
+            if (! $current instanceof TenantContext) {
+                return null;
+            }
+            $tenant = $current->isBoxed() ? TenantRef::global() : RecordContext::tenant($current->id());
+            $active = $current->workspace instanceof WorkspaceRef
+                ? new RecordContext($current->workspace->type, $current->workspace->id)
+                : null;
         }
 
-        $current = $this->tenancy?->context();
-        if (! $current instanceof TenantContext) {
+        // Record metadata may narrow an unscoped query. It may never change an admitted site.
+        if ($tenant === null || ($context !== null && $active !== null && ! $context->assignment->equals($active->assignment))) {
             return null;
         }
 
-        $tenant = $current->isBoxed() ? TenantRef::global() : TenantRef::of('account', $current->account->id);
-        $assignment = match (true) {
-            $context instanceof RecordContext => AssignmentScopeRef::of($context->type, $context->id),
-            $current->workspace instanceof WorkspaceRef => AssignmentScopeRef::of('workspace', $current->workspace->id),
-            default => AssignmentScopeRef::global(),
-        };
-
-        return AccessScope::in($tenant, $assignment);
-    }
-
-    public function tenantRef(): ?TenantRef
-    {
-        return $this->scope()?->tenant;
-    }
-
-    public function assignmentScopeRef(?RecordContext $context = null): ?AssignmentScopeRef
-    {
-        return $this->scope($context)?->context;
+        return AccessScope::in($tenant, ($active ?? $context)?->assignment);
     }
 }

@@ -25,7 +25,6 @@ use Flex\Content\SaveDraft;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Render\Data\BlockRegistry;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Coordinates preview ticket issuance, inspector field selection, and staged/confirmed edits.
@@ -33,7 +32,9 @@ use Illuminate\Support\Facades\DB;
 final class InspectorSelectionController
 {
     public function __construct(
-        private readonly SharedSectionImpactController $impactController = new SharedSectionImpactController,
+        private readonly SharedSectionImpactController $impactController,
+        private readonly BlockRegistry $registry,
+        private readonly PreviewSession $session,
     ) {}
 
     public function preview(
@@ -45,7 +46,7 @@ final class InspectorSelectionController
         ResolveSelection $resolveSelection,
         ?object $pickupSnapshot,
     ): void {
-        $sessionId = PreviewSession::current();
+        $sessionId = $this->session->current();
         $page->activePreview = $issuePreview->handle(
             scope: $scope,
             viewer: $viewer,
@@ -94,7 +95,7 @@ final class InspectorSelectionController
             selection: new PreviewSelection(
                 ticketToken: $page->activePreview->token,
                 marker: $ref,
-                sessionId: PreviewSession::current(),
+                sessionId: $this->session->current(),
                 origin: $origin,
             ),
         );
@@ -137,7 +138,7 @@ final class InspectorSelectionController
         }
         $fieldSpec = FieldValueNormalizer::findFieldSpec($page->form->slots, $target->instance, $target->fieldId);
         $value = FieldValueNormalizer::normalizeUiValue($fieldSpec, $page->selectionValue, 'local');
-        $spec = app(BlockRegistry::class)->require($target->definition)->fields[$target->fieldId];
+        $spec = $this->registry->require($target->definition)->fields[$target->fieldId];
         if (! FieldSchemaValidator::accepts($spec, $value)) {
             throw new ContentException('invalid_field', 422, 'Value does not match the selected field schema.');
         }
@@ -206,9 +207,9 @@ final class InspectorSelectionController
         if (! $activePreview instanceof PreviewTicket) {
             throw new ContentException('preview_required', 409, 'Select a current preview field first.');
         }
-        DB::transaction(function () use ($page, $scope, $viewer, $authorizer, $rows, $resolveSelection, $impactPreview, $saveDraft, $command, $activePreview): void {
+        $rows->db()->transaction(function () use ($page, $scope, $viewer, $authorizer, $rows, $resolveSelection, $impactPreview, $saveDraft, $command, $activePreview): void {
             if ($command['section'] !== null) {
-                DB::statement('LOCK TABLE cms_documents, cms_document_variants, cms_drafts IN SHARE ROW EXCLUSIVE MODE');
+                $rows->lockSharedSectionImpact(includeRevisions: false);
             }
             $rows->lockNode($scope, $page->nodeId);
             $rows->lockDraft($scope, new DocumentKey($scope, $page->nodeId, $page->locale));
@@ -300,7 +301,7 @@ final class InspectorSelectionController
         $target = $resolveSelection->handle(
             $scope,
             $viewer,
-            new PreviewSelection($page->activePreview->token, $page->selectedMarker, PreviewSession::current(), $page->selectedOrigin),
+            new PreviewSelection($page->activePreview->token, $page->selectedMarker, $this->session->current(), $page->selectedOrigin),
         );
         if (! $target->matched || ! $target->editable || $target->nodeId !== $page->nodeId) {
             throw new ContentException('forbidden', 403, 'Selected field is not writable here.');

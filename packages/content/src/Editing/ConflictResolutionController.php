@@ -14,7 +14,6 @@ use Flex\Content\Internal\DocumentRows;
 use Flex\Content\SaveDraft;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Coordinates three-way draft conflict detection, review comparisons, field choice selection,
@@ -23,7 +22,8 @@ use Illuminate\Support\Facades\DB;
 final class ConflictResolutionController
 {
     public function __construct(
-        private readonly SharedSectionImpactController $impactController = new SharedSectionImpactController,
+        private readonly SharedSectionImpactController $impactController,
+        private readonly SharedSections $shared,
     ) {}
 
     /**
@@ -170,10 +170,10 @@ final class ConflictResolutionController
         }
         $patch = $this->chosenPatch($page, $plan['key']);
         try {
-            $receipt = DB::transaction(function () use ($page, $scope, $viewer, $authorizer, $rows, $mapper, $saveDraft, $impactPreview, $loadDraft, $bindingOf, $patch, $plan): ?DraftReceipt {
+            $receipt = $rows->db()->transaction(function () use ($page, $scope, $viewer, $authorizer, $rows, $mapper, $saveDraft, $impactPreview, $loadDraft, $bindingOf, $patch, $plan): ?DraftReceipt {
                 $this->assertConflictAccess($page, $scope, $viewer, $authorizer, $bindingOf);
                 if (($patch->operations[0]['op'] ?? null) === 'set_section_field') {
-                    DB::statement('LOCK TABLE cms_documents, cms_document_variants, cms_drafts, cms_revisions IN SHARE ROW EXCLUSIVE MODE');
+                    $rows->lockSharedSectionImpact(includeRevisions: true);
                 }
                 $rows->lockNode($scope, $page->nodeId);
                 $row = $rows->lockDraft($scope, new DocumentKey($scope, $page->nodeId, $page->locale));
@@ -270,7 +270,7 @@ final class ConflictResolutionController
     ): array {
         $this->assertConflictAccess($page, $scope, $viewer, $authorizer, $bindingOf);
         $draft = $loadDraft($scope);
-        $sections = app(SharedSections::class)->all($scope, $viewer, $page->locale);
+        $sections = $this->shared->all($scope, $viewer, $page->locale);
         $current = $mapper->toForm($scope, $viewer, $draft, sharedSectionsOverride: $sections, lockedOverride: $page->lockedValuesByInstance);
         $details = $page->conflictDetails ?? [];
         if ($current->schemaRef !== ($details['schema'] ?? null)) {

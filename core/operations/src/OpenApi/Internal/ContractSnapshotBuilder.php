@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Flex\Operations\OpenApi\Internal;
 
 use Flex\Foundation\Data\Laravel\JsonDocuments;
-use Flex\Operations\Definition\Contracts\OperationRegistry;
 use Flex\Operations\Definition\Data\Operation;
 use Flex\Operations\OpenApi\Contracts\ContractSnapshotSection;
 use Flex\Operations\Versioning\Data\ApiProfile;
@@ -17,7 +16,7 @@ use Packman\Errors\Contracts\ProblemRegistry;
 #[Internal]
 final readonly class ContractSnapshotBuilder
 {
-    public const array FILES = ['errors.json', 'openapi.json', 'operations.json', 'webhooks.json', 'manifest.json'];
+    private const array RESERVED_FILES = ['errors.json', 'openapi.json', 'operations.json', 'manifest.json'];
 
     /** @var array<string, string> */
     private const array ENFORCEMENT = [
@@ -39,42 +38,44 @@ final readonly class ContractSnapshotBuilder
         'side_effect' => 0,
     ];
 
-    private ContractSnapshotSection $webhooks;
+    /** @var array<string, ContractSnapshotSection> */
+    private array $sections;
 
     /** @param iterable<ContractSnapshotSection> $sections */
     public function __construct(
-        private OperationRegistry $operations,
         private OpenApiDocumentGenerator $openApi,
         private ApiProfile $profile,
         private ProblemRegistry $problems,
         private string $serverUrl,
         iterable $sections = [],
     ) {
-        $webhooks = null;
-
+        // A composition only exports installed contracts. A contributor may
+        // never replace a core file, another package's document or a path.
+        $documents = [];
         foreach ($sections as $section) {
-            if ($section->file() !== 'webhooks.json' || $webhooks !== null) {
-                throw new InvalidArgumentException('Snapshot requires exactly one webhooks.json contributor.');
+            $name = $section->file();
+            if (preg_match('/^[a-z][a-z0-9_-]*\.json$/D', $name) !== 1
+                || in_array($name, self::RESERVED_FILES, true)
+                || isset($documents[$name])) {
+                throw new InvalidArgumentException('Invalid or duplicate snapshot section '.$name);
             }
-
-            $webhooks = $section;
+            $documents[$name] = $section;
         }
-
-        $this->webhooks = $webhooks ?? throw new InvalidArgumentException('Missing webhooks.json contributor.');
+        ksort($documents, SORT_STRING);
+        $this->sections = $documents;
     }
 
     /** @return array<string, string> */
     public function documents(): array
     {
-        $major = 'v2';
+        $major = $this->profile->version->major;
         $operations = [];
 
-        foreach ($this->operations->all($major) as $operation) {
+        foreach ($this->profile->operations as $operation) {
             $operations[] = $this->operation($operation);
         }
 
-        usort($operations, static fn (array $left, array $right): int => $left['id'] <=> $right['id']);
-        $normalized = SnapshotJson::normalize($this->openApi->document(version: $major, serverUrl: $this->serverUrl));
+        $normalized = SnapshotJson::normalize($this->openApi->snapshotDocument(version: $major, serverUrl: $this->serverUrl));
 
         if (! is_array($normalized)) {
             throw new InvalidArgumentException('OpenAPI snapshot is not a document.');
@@ -84,8 +85,10 @@ final readonly class ContractSnapshotBuilder
             'errors.json' => SnapshotJson::pretty(value: $this->errors()),
             'openapi.json' => SnapshotJson::pretty(value: $normalized),
             'operations.json' => SnapshotJson::pretty(value: $operations),
-            'webhooks.json' => SnapshotJson::pretty(value: $this->webhooks->document(major: $major)),
         ];
+        foreach ($this->sections as $name => $section) {
+            $bodies[$name] = SnapshotJson::pretty(value: $section->document(major: $major));
+        }
 
         $bodies['manifest.json'] = SnapshotJson::pretty([
             'contract_fingerprint' => $this->profile->contractFingerprint,

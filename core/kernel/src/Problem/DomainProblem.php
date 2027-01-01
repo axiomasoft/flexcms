@@ -24,7 +24,6 @@ final class DomainProblem extends RuntimeException
         public readonly array $violations = [],
         private readonly ?bool $retryable = null,
         private readonly ?int $httpStatusOverride = null,
-        private readonly ?string $legacyCode = null,
         public readonly ?int $retryAfterSeconds = null,
         ?Throwable $previous = null,
     ) {
@@ -42,11 +41,6 @@ final class DomainProblem extends RuntimeException
     public function isRetryable(): bool
     {
         return $this->retryable ?? $this->category->isDefaultRetryable();
-    }
-
-    public function legacyV1Code(): ?string
-    {
-        return $this->legacyCode;
     }
 
     public function problemType(string $urnPrefix = 'urn:app:error:'): string

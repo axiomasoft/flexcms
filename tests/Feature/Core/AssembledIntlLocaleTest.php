@@ -4,39 +4,59 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Core;
 
+use App\Composition\Capability;
+use App\Composition\Compositions;
+use App\Composition\Edition;
+use Brick\Math\RoundingMode;
+use Brick\Money\Context\DefaultContext;
+use Brick\Money\Money;
+use DateTimeImmutable;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
-use Flex\Intl\IntlDeferredServiceProvider;
-use Flex\Intl\IntlServiceProvider;
+use Flex\Intl\Currency\Contracts\CurrencyConverter;
+use Flex\Intl\Currency\Contracts\CurrencyMetadata;
+use Flex\Intl\Currency\Data\RateSnapshot;
+use Flex\Intl\Currency\Laravel\ConversionPolicy;
 use Flex\Intl\Locale\Contracts\LocaleResolver;
 use Flex\Intl\Locale\Data\LocaleInputs;
 use Flex\Intl\Locale\Data\LocalePolicy;
-use Illuminate\Contracts\Console\Kernel;
-use Illuminate\Foundation\Application;
-use Illuminate\Foundation\Bootstrap\RegisterProviders;
+use Flex\Intl\Territory\Contracts\GeographyProvider;
+use Illuminate\Contracts\Config\Repository;
 use Tenant\Enums\IsolationMode;
 use Tests\Support\AssembledAppTestCase;
-use Tests\Support\TestEnvironment;
 
 final class AssembledIntlLocaleTest extends AssembledAppTestCase
 {
-    public function createApplication(): Application
+    protected function additionalProviders(): array
     {
-        $root = dirname(__DIR__, 3);
-        /** @var Application $app */
-        $app = require $root.'/bootstrap/app.php';
-        $app->afterBootstrapping(RegisterProviders::class, static function (Application $booting): void {
-            $booting->register(IntlServiceProvider::class);
-            $booting->register(IntlDeferredServiceProvider::class);
-        });
-        $app->make(Kernel::class)->bootstrap();
-        $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('t', 32)));
-        $app['config']->set('cache.default', 'array');
-        $app['config']->set('database.default', 'pgsql');
-        $app['config']->set('database.connections.pgsql', ['search_path' => self::SCHEMA] + TestEnvironment::pgConnectionConfig());
+        return array_values(array_diff(
+            Compositions::providersFor(Edition::Cms, Capability::Intl),
+            Compositions::providersFor(Edition::Cms),
+        ));
+    }
 
-        return $app;
+    protected function configureAssembledApplication(Repository $config): void
+    {
+        $config->set('flex-intl.reference.cursor_secret', bin2hex(random_bytes(32)));
+    }
+
+    public function test_the_intl_capability_includes_currency_and_geography_services(): void
+    {
+        $currency = $this->app->make(CurrencyMetadata::class)->get('JPY');
+        self::assertSame(0, $currency->exponent);
+        $snapshot = new RateSnapshot(
+            'rate-snapshot/1', 'USD', $currency->isoCode, '125', '2026-01-01', new DateTimeImmutable('2026-01-01T00:00:00Z'),
+            'published', 'batch', '1', hash('sha256', 'rate'), 'usd-jpy',
+        );
+        $receipt = $this->app->make(CurrencyConverter::class)->convert(
+            Money::ofMinor(102, 'USD'), $snapshot,
+            new ConversionPolicy(RoundingMode::HalfEven, new DefaultContext, 'accounting', false),
+        );
+
+        self::assertSame(128, $receipt->result->getMinorAmount()->toInt());
+        self::assertSame('JPY', $receipt->result->getCurrency()->getCurrencyCode());
+        self::assertInstanceOf(GeographyProvider::class, $this->app->make(GeographyProvider::class));
     }
 
     public function test_locale_context_is_removed_and_locale_resolver_follows_execution_context(): void

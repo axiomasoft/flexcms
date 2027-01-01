@@ -10,14 +10,13 @@ use Flex\Content\Blueprints\BlueprintTypeGenerator;
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\Documents\CollectReferences;
 use Flex\Content\Documents\ValidateDocument;
-use Flex\Content\Editing\PageMetadataInput;
 use Flex\Content\Editing\ResolveField;
-use Flex\Content\Exceptions\ContentException;
 use Flex\Extensions\Contracts\DisablePackageAction;
 use Flex\Extensions\Contracts\PublicationHeadReader;
 use Flex\Extensions\DisablePackage;
 use Flex\Extensions\ReadGrant;
 use Flex\Foundation\Audit\Contracts\AuditLogger;
+use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
@@ -31,7 +30,7 @@ use Flex\Media\Publication\PlacementVisibilityService;
 use Flex\Media\Usage\PlacementRepository;
 use Flex\Operations\Invocation\LocalOperationExecutor;
 use Flex\Outbox\Contracts\EventPublisherInterface;
-use Flex\Panels\Registries\PanelContributionRegistry;
+use Flex\Panels\Laravel\PanelContributions;
 use Flex\Publication\Adapters\DisableExtensionCoordinator;
 use Flex\Publication\Adapters\ExtensionDisplay;
 use Flex\Publication\Adapters\ExtensionGateAdapter;
@@ -43,6 +42,7 @@ use Flex\Publication\Cache\CachePolicyRegistry;
 use Flex\Publication\Cache\LaravelPageCache;
 use Flex\Publication\Cache\PersistentReleaseStore;
 use Flex\Publication\Cache\RetainedReleaseDoctorCheck;
+use Flex\Publication\Config\PublicationCacheConfigSection;
 use Flex\Publication\Console\IntrospectCommand;
 use Flex\Publication\Console\McpServeCommand;
 use Flex\Publication\Console\ThemeAuditCommand;
@@ -54,12 +54,11 @@ use Flex\Publication\Contracts\PublicationGuard;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Contracts\SitemapUrlContributor;
 use Flex\Publication\Contracts\SnapshotVerifier;
+use Flex\Publication\Data\PublicationCacheOptions;
 use Flex\Publication\Events\IndexPublishedPagesConsumer;
 use Flex\Publication\Events\PublicationReleased;
 use Flex\Publication\Events\WarmPublishedPage;
 use Flex\Publication\Events\WarmPublishedPageConsumer;
-use Flex\Publication\Exceptions\PublicationException;
-use Flex\Publication\Filament\PublicationPanelContribution;
 use Flex\Publication\Http\ApprovalBatchController;
 use Flex\Publication\Http\McpHttpController;
 use Flex\Publication\Http\PublicationRoutes;
@@ -101,6 +100,7 @@ use Flex\Render\Themes\BuildLayers;
 use Flex\Setup\Contracts\HomePublisher;
 use Flex\Tools\Mcp\Laravel\ElicitationUrlIssuer;
 use Flex\Workflow\Approvals\ApprovalBatchRepository;
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;
@@ -116,6 +116,7 @@ final class PublicationServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        Configuration::register($this->app, new PublicationCacheConfigSection);
         SchemaExtensions::registerProviders($this->app, SchemaSets::class);
 
         $this->app->extend(MessageContractRegistry::class, static function (MessageContractRegistry $registry): MessageContractRegistry {
@@ -134,8 +135,8 @@ final class PublicationServiceProvider extends ServiceProvider
         $this->app->singleton(CompileRoutes::class, static fn (Application $app): CompileRoutes => new CompileRoutes(
             router: $app->bound('router') ? $app->make('router') : null,
         ));
-        $this->app->singleton(Redirects\RedirectRepository::class);
-        $this->app->singleton(Redirects\RedirectManager::class);
+        $this->app->scoped(Redirects\RedirectRepository::class);
+        $this->app->scoped(Redirects\RedirectManager::class);
         $this->app->singleton(SeoGraphBuilder::class);
         $this->app->bind(Seo\SitemapGenerator::class, static function (Application $app): Seo\SitemapGenerator {
             /** @var iterable<SitemapUrlContributor> $contributors */
@@ -150,8 +151,8 @@ final class PublicationServiceProvider extends ServiceProvider
         $this->app->singleton(PersistentReleaseStore::class, static function (Application $app): PersistentReleaseStore {
             $cacheRepo = null;
             if ($app->bound(CacheFactory::class)) {
-                $storeName = config('publication.release_cache_store');
-                $cacheRepo = $app->make(CacheFactory::class)->store(is_string($storeName) && $storeName !== '' ? $storeName : null);
+                $options = $app->make(PublicationCacheOptions::class);
+                $cacheRepo = $app->make(CacheFactory::class)->store($options->releaseStore);
             }
 
             return new PersistentReleaseStore(
@@ -180,8 +181,9 @@ final class PublicationServiceProvider extends ServiceProvider
         $this->app->singleton(BlockSnapshotRegistry::class);
         $this->app->singleton(BlockApiProjectorRegistry::class);
         $this->app->singleton(ReservedSubtreeRegistry::class);
-        $this->app->singleton(PublicBlockPresenterRegistry::class);
+        $this->app->scoped(PublicBlockPresenterRegistry::class);
         $this->app->singleton(CandidateStore::class, static fn (Application $app): CandidateStore => new CandidateStore(
+            cache: $app->make(CacheFactory::class)->store($app->make(PublicationCacheOptions::class)->candidateStore),
             defaultAdapter: $app->bound(CatalogRouteAdapter::class) ? $app->make(CatalogRouteAdapter::class) : null,
         ));
         $this->app->afterResolving(CandidateStore::class, static function (CandidateStore $store, Application $app): void {
@@ -190,17 +192,11 @@ final class PublicationServiceProvider extends ServiceProvider
             }
         });
         $this->app->singletonIf(PageCache::class, static function (Application $app): PageCache {
-            $storeName = config('publication.page_cache_store');
-            $rawTtl = config('publication.page_cache_ttl', LaravelPageCache::DEFAULT_TTL_SECONDS);
-            $ttl = is_int($rawTtl) ? $rawTtl : LaravelPageCache::DEFAULT_TTL_SECONDS;
-            $cacheRepo = $app->bound(CacheFactory::class)
-                ? $app->make(CacheFactory::class)->store(is_string($storeName) && $storeName !== '' ? $storeName : null)
-                : null;
+            $options = $app->make(PublicationCacheOptions::class);
 
             return new LaravelPageCache(
-                cache: $cacheRepo,
-                ttlSeconds: $ttl,
-                storeName: is_string($storeName) && $storeName !== '' ? $storeName : null,
+                cache: $app->make(CacheFactory::class)->store($options->pageStore),
+                ttlSeconds: $options->pageTtlSeconds,
             );
         });
         $this->app->afterResolving(PageCache::class, static function (PageCache $cache, Application $app): void {
@@ -215,19 +211,13 @@ final class PublicationServiceProvider extends ServiceProvider
             $guards = $app->tagged(PublicationGuard::class);
 
             return new ReleaseRows(
+                connection: $app->make(DatabaseManager::class)->connection(),
                 guards: $guards,
                 manifestMemo: $app->make(ManifestMemo::class),
             );
         });
         $this->app->bind(ReleaseRepository::class, static fn (Application $app): ReleaseRepository => $app->make(ReleaseRows::class));
 
-        $this->app->singletonIf(PageMetadataInput::class, static fn (): PageMetadataInput => new PageMetadataInput(static function (string $slug): string {
-            try {
-                return CompileRoutes::normalizeCmsSegment($slug);
-            } catch (PublicationException $error) {
-                throw new ContentException('invalid_slug', 422, $error->getMessage(), previous: $error);
-            }
-        }));
         $this->app->bind(EffectiveValuesResolver::class, static fn (Application $app): EffectiveValuesResolver => new EffectiveValuesResolver(
             snapshots: $app->bound(BlockSnapshotRegistry::class) ? $app->make(BlockSnapshotRegistry::class) : null,
         ));
@@ -357,6 +347,7 @@ final class PublicationServiceProvider extends ServiceProvider
         ));
 
         $this->app->bind(PublicPageController::class, static fn (Application $app): PublicPageController => new PublicPageController(
+            auth: $app->make(AuthFactory::class),
             reader: $app->make(ReadPublishedPage::class),
             context: $app->make(ContextStateHolder::class),
         ));
@@ -409,11 +400,7 @@ final class PublicationServiceProvider extends ServiceProvider
             WakeupHandlerDefinition::TAG,
         );
 
-        if (class_exists(PanelContributionRegistry::class)) {
-            $this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry): void {
-                $registry->register(PublicationPanelContribution::contribution());
-            });
-        }
+        PanelContributions::register($this->app, PublicationModule::class);
 
         if (interface_exists(HomePublisher::class)) {
             $this->app->bindIf(HomePublisher::class, PublishHome::class);
@@ -469,28 +456,34 @@ final class PublicationServiceProvider extends ServiceProvider
         ));
 
         $this->app->bind(InspectSiteOperation::class, static fn (Application $app): InspectSiteOperation => new InspectSiteOperation(
+            contexts: $app->make(ContextStateHolder::class),
             releases: $app->make(ReleaseRepository::class),
         ));
         $this->app->bind(InspectBlockCatalogOperation::class, static fn (Application $app): InspectBlockCatalogOperation => new InspectBlockCatalogOperation(
             registry: BlockReleases::isAvailable($app) ? $app->make(BlockRegistry::class) : null,
         ));
         $this->app->bind(InspectReleaseImpactOperation::class, static fn (Application $app): InspectReleaseImpactOperation => new InspectReleaseImpactOperation(
+            contexts: $app->make(ContextStateHolder::class),
             releases: $app->make(ReleaseRepository::class),
             documents: $app->make(DocumentRepository::class),
         ));
         $this->app->bind(AuditSeoOperation::class, static fn (Application $app): AuditSeoOperation => new AuditSeoOperation(
+            contexts: $app->make(ContextStateHolder::class),
             releases: $app->make(ReleaseRepository::class),
             documents: $app->make(DocumentRepository::class),
             redirects: $app->make(Redirects\RedirectManager::class),
         ));
         $this->app->bind(UpsertRedirectOperation::class, static fn (Application $app): UpsertRedirectOperation => new UpsertRedirectOperation(
+            contexts: $app->make(ContextStateHolder::class),
             redirects: $app->make(Redirects\RedirectManager::class),
         ));
         $this->app->bind(RequestReleaseApprovalOperation::class, static fn (Application $app): RequestReleaseApprovalOperation => new RequestReleaseApprovalOperation(
+            contexts: $app->make(ContextStateHolder::class),
             elicitation: $app->make(ElicitationUrlIssuer::class),
             impact: $app->make(InspectReleaseImpactOperation::class),
         ));
         $this->app->bind(PublishReleaseToolOperation::class, static fn (Application $app): PublishReleaseToolOperation => new PublishReleaseToolOperation(
+            contexts: $app->make(ContextStateHolder::class),
             manager: $app->make(PublicationManager::class),
             impact: $app->make(InspectReleaseImpactOperation::class),
             reservedSubtrees: $app->make(ReservedSubtreeRegistry::class),
@@ -510,9 +503,11 @@ final class PublicationServiceProvider extends ServiceProvider
             app: $app,
         ));
         $this->app->bind(McpHttpController::class, static fn (Application $app): McpHttpController => new McpHttpController(
+            auth: $app->make(AuthFactory::class),
             factory: $app->make(CmsMcpServerFactory::class),
         ));
         $this->app->bind(ApprovalBatchController::class, static fn (Application $app): ApprovalBatchController => new ApprovalBatchController(
+            auth: $app->make(AuthFactory::class),
             approvals: $app->make(ApprovalBatchRepository::class),
             access: $app->make(AccessChecker::class),
             executeRelease: static fn (ExecutionContext $ctx, Principal $staff, string $batchId, ?string $theme, ?string $releaseId, ?string $payloadHash): array => $app->make(PublishReleaseToolOperation::class)->executeApproved(

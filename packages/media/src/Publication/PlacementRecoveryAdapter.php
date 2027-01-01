@@ -4,49 +4,38 @@ declare(strict_types=1);
 
 namespace Flex\Media\Publication;
 
+use Flex\Foundation\Recovery\Contracts\RestrictionOwner;
+use Flex\Foundation\Recovery\Data\RecordedRestriction;
 use Illuminate\Database\ConnectionInterface;
-use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Str;
+use InvalidArgumentException;
 
-/**
- * Recovery replay adapter bound to `flexcms.recovery.media_grants` so PITR recovery
- * (`Flex\System\Recovery\ReplayRestrictions::mediaHandler()`) revokes `cms_med_placements`
- * deterministically without `packages/system` depending directly on `packages/media`.
- */
-final readonly class PlacementRecoveryAdapter
+final readonly class PlacementRecoveryAdapter implements RestrictionOwner
 {
-    public function revokeUse(
-        ConnectionInterface $app,
-        ?string $siteId,
-        string $useId,
-        string $changeId,
-        int $position,
-    ): int {
-        $query = $app->table('cms_med_placements')
-            ->where(static function (Builder $q) use ($useId): void {
-                $q->where('id', $useId)->orWhere('slot_key', $useId);
-            })
-            ->whereNull('revoked_at');
-        if ($siteId !== null && $siteId !== '') {
-            $query->where('site_id', $siteId);
-        }
-
-        return $query->update(['revoked_at' => $app->raw('CURRENT_TIMESTAMP')]);
+    public function owner(): string
+    {
+        return 'media';
     }
 
-    public function revokeSource(
-        ConnectionInterface $app,
-        ?string $siteId,
-        string $fileId,
-        string $changeId,
-        int $position,
-    ): int {
-        $query = $app->table('cms_med_placements')
-            ->where('file_id', $fileId)
-            ->whereNull('revoked_at');
-        if ($siteId !== null && $siteId !== '') {
-            $query->where('site_id', $siteId);
+    public function replay(ConnectionInterface $connection, RecordedRestriction $record): int
+    {
+        [$kind, $id] = array_pad(explode(':', $record->objectRef, 2), 2, '');
+        if ($record->siteId === null || $record->siteId === '' || ! Str::isUuid($id)) {
+            throw new InvalidArgumentException('A media restriction requires a site and a placement or source UUID.');
         }
 
-        return $query->update(['revoked_at' => $app->raw('CURRENT_TIMESTAMP')]);
+        // Slot names repeat across owners. A use identifies one placement, never a slot.
+        $column = match ($kind) {
+            'use' => 'id',
+            'source' => 'file_id',
+            default => throw new InvalidArgumentException('Unknown media restriction target.'),
+        };
+
+        return $connection->table('cms_med_placements')
+            ->where('installation_id', $record->installationId)
+            ->where('site_id', $record->siteId)
+            ->where($column, $id)
+            ->whereNull('revoked_at')
+            ->update(['revoked_at' => $connection->raw('CURRENT_TIMESTAMP')]);
     }
 }

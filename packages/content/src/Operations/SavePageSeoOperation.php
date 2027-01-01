@@ -7,15 +7,20 @@ namespace Flex\Content\Operations;
 use Flex\Content\Editing\DocumentDraftPatch;
 use Flex\Content\Exceptions\ContentException;
 use Flex\Content\SaveDraft;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Foundation\Invocation\Attributes\Operation;
+use Flex\Foundation\Invocation\Attributes\OperationSchema;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Flex\Panels\Exceptions\SlotVersionConflictException;
+use Flex\Sdk\Attributes\ExposeRest;
+use Flex\Sdk\Attributes\HttpMethod;
+use Flex\Sdk\Attributes\IdempotencyPolicy;
+use Flex\Sdk\Attributes\Operation;
+use Flex\Sdk\Attributes\RequiresPermission;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Str;
-use RuntimeException;
 use stdClass;
 
 /**
@@ -28,11 +33,14 @@ use stdClass;
  */
 #[Operation(
     id: self::OPERATION_ID,
-    method: 'POST',
-    path: '/cms/pages/{nodeId}/seo',
-    ability: 'cms.document.write',
-    mode: 'command',
-    idempotency: 'optional',
+    mutation: true,
+    idempotency: IdempotencyPolicy::OPTIONAL,
+    summary: 'Persists validated SEO metadata into a page draft without mutating sealed revisions.',
+    version: 'v2',
+)]
+#[ExposeRest(method: HttpMethod::POST, path: '/cms/pages/{nodeId}/seo', version: 'v2')]
+#[RequiresPermission('cms.document.write')]
+#[OperationSchema(
     inputSchema: [
         'type' => 'object',
         'required' => ['seo', 'expectedVersion'],
@@ -45,11 +53,6 @@ use stdClass;
         ],
         'additionalProperties' => false,
     ],
-    mcp: false,
-    description: 'Persists validated SEO metadata into a page draft without mutating sealed revisions.',
-    readOnlyHint: false,
-    destructiveHint: false,
-    idempotentHint: true,
 )]
 final readonly class SavePageSeoOperation implements OperationHandler
 {
@@ -71,6 +74,7 @@ final readonly class SavePageSeoOperation implements OperationHandler
     ];
 
     public function __construct(
+        private ContextStateHolder $contexts,
         private ConnectionInterface $connection,
         private SaveDraft $saveDraft,
     ) {}
@@ -136,10 +140,7 @@ final readonly class SavePageSeoOperation implements OperationHandler
      */
     public function handle(RequestContext $context, array $input, array $parameters = []): array
     {
-        if (! app()->bound(ExecutionContext::class)) {
-            throw new RuntimeException('ExecutionContext is not bound for the active site.');
-        }
-        $ctx = app(ExecutionContext::class);
+        $ctx = $this->contexts->require();
         $rawSeo = is_array($input['seo'] ?? null) ? $this->normalizeMap($input['seo']) : [];
 
         return $this->execute(

@@ -11,6 +11,7 @@ use AzGuard\Contracts\Scopes\AssignmentScopeDefinition;
 use AzGuard\Contracts\Scopes\QueryableAssignmentScopeDefinition;
 use AzGuard\Contracts\Scopes\ResolvedAssignmentScope;
 use AzGuard\Contracts\Sources\AssignmentScopeSelection;
+use AzGuard\Contracts\Sources\BatchesRoleGrants;
 use AzGuard\Contracts\Sources\DescribesSchema;
 use AzGuard\Contracts\Sources\FiltersQueries;
 use AzGuard\Contracts\Sources\PanelAwareSource;
@@ -48,7 +49,7 @@ use Throwable;
  * Raw roles from membership on a host entity. The engine expands and qualifies the roles.
  */
 #[Api(since: '1.0')]
-final class RelationSource implements DescribesSchema, FiltersQueries, PanelAwareSource, ProvidesRoleGrants, ValidatesCatalog
+final class RelationSource implements BatchesRoleGrants, DescribesSchema, FiltersQueries, PanelAwareSource, ValidatesCatalog
 {
     private ?RelationBinding $binding = null;
 
@@ -176,18 +177,50 @@ final class RelationSource implements DescribesSchema, FiltersQueries, PanelAwar
      */
     public function roleGrants(SubjectRef $subject, array $scopes, EvaluationContext $context): iterable
     {
+        return $this->roleGrantsMany([$subject], $scopes, $context)[$subject->key()] ?? [];
+    }
+
+    /**
+     * @param  list<SubjectRef>  $subjects
+     * @param  list<AccessScope>  $scopes
+     * @return array<string, list<RoleContribution>>
+     */
+    public function roleGrantsMany(array $subjects, array $scopes, EvaluationContext $context): array
+    {
         $binding = $this->bound($context->panel());
+        $acceptedById = [];
+        foreach ($subjects as $subject) {
+            if ($this->acceptsSubject($binding, $subject)) {
+                $acceptedById[$subject->id()] = $subject;
+            }
+        }
+
+        $resolved = $this->resolveRequestedScopes($binding, $scopes);
+
+        // A global scalar check never enumerates entity memberships.
+        if ($acceptedById === [] || $resolved === []) {
+            return [];
+        }
+
+        $subjectIds = array_values(array_map(static fn (SubjectRef $subject): string => $subject->id(), $acceptedById));
+        $query = $this->query($binding, $subjectIds);
+        ModelKey::where($query, array_map(static fn (AccessScope $scope): ?string => $scope->context->id(), array_values($resolved)));
+
+        return $this->contributionsMany($binding, $query, $acceptedById, $context, $resolved);
+    }
+
+    /**
+     * @param  list<AccessScope>  $scopes
+     * @return array<string, AccessScope>
+     */
+    private function resolveRequestedScopes(RelationBinding $binding, array $scopes): array
+    {
         $requested = $resolved = [];
         foreach ($scopes as $scope) {
             if ($scope->context->isGlobal() || $scope->context->type() !== $binding->definition->type()) {
                 continue;
             }
             $requested[$scope->context->key()][] = $scope;
-        }
-
-        // A global scalar check never enumerates entity memberships.
-        if ($requested === [] || ! $this->acceptsSubject($binding, $subject)) {
-            return [];
         }
 
         foreach ($requested as $key => $pairs) {
@@ -216,14 +249,7 @@ final class RelationSource implements DescribesSchema, FiltersQueries, PanelAwar
             }
         }
 
-        if ($resolved === []) {
-            return [];
-        }
-
-        $query = $this->query($binding, $subject);
-        ModelKey::where($query, array_map(static fn (AccessScope $scope): ?string => $scope->context->id(), array_values($resolved)));
-
-        return $this->contributions($binding, $query, $subject, $context, $resolved);
+        return $resolved;
     }
 
     public function contextsCovering(SubjectRef $subject, PermissionKey $key, string $contextType, EvaluationContext $context): AssignmentScopeSelection
@@ -239,7 +265,7 @@ final class RelationSource implements DescribesSchema, FiltersQueries, PanelAwar
             return AssignmentScopeSelection::nowhere();
         }
 
-        $contributions = $this->contributions($binding, $this->query($binding, $subject), $subject, $context, null);
+        $contributions = $this->contributionsMany($binding, $this->query($binding, [$subject->id()]), [$subject->id() => $subject], $context, null)[$subject->key()] ?? [];
         $refs = [];
         foreach ($contributions as $contribution) {
             $refs[$contribution->scope->context->key()] = $contribution->scope->context;
@@ -267,8 +293,11 @@ final class RelationSource implements DescribesSchema, FiltersQueries, PanelAwar
         return $binding->relation()->getRelated()->getMorphClass() === $subject->type();
     }
 
-    /** @return Builder<Model> */
-    private function query(RelationBinding $binding, SubjectRef $subject): Builder
+    /**
+     * @param  list<string>  $subjectIds
+     * @return Builder<Model>
+     */
+    private function query(RelationBinding $binding, array $subjectIds): Builder
     {
         $query = clone $binding->definition->query();
 
@@ -276,8 +305,8 @@ final class RelationSource implements DescribesSchema, FiltersQueries, PanelAwar
             throw new InvalidSourceContributionException('RelationSource descriptor query no longer targets its declared model.');
         }
 
-        $query->whereHas($binding->via, static function (Builder $membership) use ($subject): void {
-            ModelKey::where($membership, $subject->id());
+        $query->whereHas($binding->via, static function (Builder $membership) use ($subjectIds): void {
+            ModelKey::where($membership, $subjectIds);
         });
 
         if ($this->scope instanceof Closure) {
@@ -294,11 +323,13 @@ final class RelationSource implements DescribesSchema, FiltersQueries, PanelAwar
         return $query;
     }
 
-    /** @param Builder<Model> $query
+    /**
+     * @param  Builder<Model>  $query
+     * @param  array<string, SubjectRef>  $acceptedById
      * @param  array<string, AccessScope>|null  $requested  null enumerates the selected tenant
-     * @return list<RoleContribution>
+     * @return array<string, list<RoleContribution>>
      */
-    private function contributions(RelationBinding $binding, Builder $query, SubjectRef $subject, EvaluationContext $context, ?array $requested): array
+    private function contributionsMany(RelationBinding $binding, Builder $query, array $acceptedById, EvaluationContext $context, ?array $requested): array
     {
         // Bound roots before hydration/eager loading, including foreign-tenant and null-role rows.
         // A descriptor may narrow this further; exceeding the budget refuses the whole selection.
@@ -310,8 +341,9 @@ final class RelationSource implements DescribesSchema, FiltersQueries, PanelAwar
         if ($records->count() > 10000) {
             throw new InvalidSourceContributionException('RelationSource exceeds the 10000 related-root selection budget.');
         }
-        $records->load([$binding->via => function (Relation $membership) use ($subject): void {
-            ModelKey::where($membership->getQuery(), $subject->id());
+        $subjectIds = array_values(array_map(static fn (SubjectRef $subject): string => $subject->id(), $acceptedById));
+        $records->load([$binding->via => function (Relation $membership) use ($subjectIds): void {
+            ModelKey::where($membership->getQuery(), $subjectIds);
             $membership->getQuery()->setEagerLoads([]);
             $membership->getQuery()->getQuery()->limit(10001);
 
@@ -331,7 +363,9 @@ final class RelationSource implements DescribesSchema, FiltersQueries, PanelAwar
         if ($memberCount > 10000) {
             throw new InvalidSourceContributionException('RelationSource exceeds the 10000 membership selection budget.');
         }
-        $items = [];
+        $expectedMorph = $binding->relation()->getRelated()->getMorphClass();
+        $itemsBySubject = [];
+        $totalItems = 0;
         foreach ($records as $record) {
             $id = $record->getKey();
 
@@ -358,9 +392,13 @@ final class RelationSource implements DescribesSchema, FiltersQueries, PanelAwar
             $loaded = $record->getRelation($binding->via);
             $members = $loaded instanceof Collection ? $loaded->all() : ($loaded === null ? [] : [$loaded]);
             foreach ($members as $member) {
-                if (! $member instanceof Model || $member->getMorphClass() !== $subject->type()
-                    || (! is_int($member->getKey()) && ! is_string($member->getKey()))
-                    || IdentityCodec::canonicalId($member->getKey()) !== $subject->id()) {
+                if (! $member instanceof Model || $member->getMorphClass() !== $expectedMorph
+                    || (! is_int($member->getKey()) && ! is_string($member->getKey()))) {
+                    throw new InvalidSourceContributionException('RelationSource eager membership differs from the requested subject.');
+                }
+                $subject = $acceptedById[IdentityCodec::canonicalId($member->getKey())] ?? null;
+
+                if ($subject === null) {
                     throw new InvalidSourceContributionException('RelationSource eager membership differs from the requested subject.');
                 }
                 $role = $this->membershipRole($binding, $member);
@@ -369,14 +407,15 @@ final class RelationSource implements DescribesSchema, FiltersQueries, PanelAwar
                     continue;
                 }
 
-                if (count($items) >= 10000) {
+                if ($totalItems >= 10000) {
                     throw new InvalidSourceContributionException('RelationSource exceeds the 10000 assignment witness budget.');
                 }
-                $items[] = RoleContribution::of(RoleKey::of($context->panel()->id(), $role), $scope, $binding->id, 'relation');
+                $itemsBySubject[$subject->key()][] = RoleContribution::of(RoleKey::of($context->panel()->id(), $role), $scope, $binding->id, 'relation');
+                $totalItems++;
             }
         }
 
-        return $items;
+        return $itemsBySubject;
     }
 
     private function membershipRole(RelationBinding $binding, Model $member): ?string

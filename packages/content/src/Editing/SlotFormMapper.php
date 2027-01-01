@@ -110,11 +110,7 @@ final class SlotFormMapper
             }
 
             if ($snapshot !== null) {
-                $previewRegistry = $this->previewRegistry;
-                if (! $previewRegistry instanceof BlockPreviewRegistry && function_exists('app') && app()->bound(BlockPreviewRegistry::class)) {
-                    $previewRegistry = app(BlockPreviewRegistry::class);
-                }
-                $described = $previewRegistry?->for($placement->type)?->describeSnapshot($snapshot);
+                $described = $this->previewRegistry?->for($placement->type)?->describeSnapshot($snapshot);
                 if ($described !== null) {
                     $pickupSnapshots[$placement->instance] = $described;
                 }

@@ -38,6 +38,7 @@ final class PageDraftMapper
      */
     public function __construct(
         private readonly BlockRegistry $registry,
+        PageMetadataInput $metadata,
         private readonly ResolveField $resolveField = new ResolveField,
         private readonly array $extraBlockSchemas = [],
         private readonly array $sharedSections = [],
@@ -57,7 +58,7 @@ final class PageDraftMapper
             $this->themeDefaultsByBlock,
             $this->previewRegistry,
         );
-        $this->slotDiffEngine = $slotDiffEngine ?? new SlotDiffEngine($this->normalizer);
+        $this->slotDiffEngine = $slotDiffEngine ?? new SlotDiffEngine($this->normalizer, $metadata);
     }
 
     /**

@@ -20,6 +20,7 @@ use Packman\Foundation\Contracts\PackageRegistrar;
 use Packman\Modules\Contracts\Compiler\FieldCastRegistry;
 use Packman\Modules\Contracts\Compiler\ManifestSectionCompiler;
 use Packman\Modules\Contracts\Compiler\ModuleCompilation;
+use Packman\Modules\Contracts\Definition\ModuleClassSource;
 use Packman\Modules\Contracts\Definition\ModuleDiscovery as ModuleDiscoveryContract;
 use Packman\Modules\Contracts\Entities\EntityRegistry;
 use Packman\Modules\Contracts\Lifecycle\ModuleActivationGate;
@@ -27,6 +28,7 @@ use Packman\Modules\Contracts\Registry\CompiledRegistryStore;
 use Packman\Modules\Contracts\Registry\ModuleRegistry;
 use Packman\Modules\Contracts\Registry\ModuleRegistryCache;
 use Packman\Modules\Contracts\Registry\ModuleStateReader;
+use Packman\Modules\Contracts\Registry\ModuleStorage;
 use Packman\Modules\Contracts\Registry\RegistryIntrospection;
 use Packman\Modules\Data\Compiler\CompiledModule;
 use Packman\Modules\Internal\Compiler\FieldCastMap;
@@ -54,6 +56,7 @@ final class RegistryRegistrar implements PackageRegistrar
     public function register(Application $app): void
     {
         $app->singletonIf(ModulesOptions::class, static fn (Application $app): ModulesOptions => self::resolveOptions($app));
+        $app->alias(ModulesOptions::class, ModuleStorage::class);
 
         ConfigSectionRegistration::registerValidator(
             $app,
@@ -97,6 +100,7 @@ final class RegistryRegistrar implements PackageRegistrar
                 packageTypes: $options->packageTypes,
                 extraKeys: $options->extraKeys,
                 localModules: $options->localModules,
+                source: $app->bound(ModuleClassSource::class) ? $app->make(ModuleClassSource::class) : null,
             );
         });
 

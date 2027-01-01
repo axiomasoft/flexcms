@@ -7,15 +7,30 @@ namespace Flex\Content\Operations;
 use Flex\Content\Blueprints\BlueprintRegistry;
 use Flex\Content\Blueprints\BlueprintTypeGenerator;
 use Flex\Content\Enums\ContentKind;
-use Flex\Foundation\Invocation\Attributes\Operation;
+use Flex\Foundation\Invocation\Attributes\OperationSchema;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Sdk\Attributes\ExposeMcp;
+use Flex\Sdk\Attributes\ExposeRest;
+use Flex\Sdk\Attributes\HttpMethod;
+use Flex\Sdk\Attributes\Operation;
+use Flex\Sdk\Attributes\RequiresPermission;
 
 #[Operation(
     id: self::OPERATION_ID,
-    method: 'GET',
-    path: '/cms/blueprints',
-    ability: 'cms.document.read',
+    version: 'v2',
+)]
+#[ExposeRest(method: HttpMethod::GET, path: '/cms/blueprints', version: 'v2')]
+#[RequiresPermission('cms.document.read')]
+#[ExposeMcp(
+    name: self::OPERATION_ID,
+    description: 'Lists all registered code-first FlexCMS Blueprints with field schemas and optional Draft 2020-12 JSON Schemas.',
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    useOperationId: true,
+)]
+#[OperationSchema(
     inputSchema: [
         'type' => 'object',
         'properties' => [
@@ -24,9 +39,6 @@ use Flex\Foundation\Invocation\Contracts\RequestContext;
         ],
         'additionalProperties' => false,
     ],
-    mcp: true,
-    mcpCategory: 'read',
-    description: 'Lists all registered code-first FlexCMS Blueprints with field schemas and optional Draft 2020-12 JSON Schemas.',
 )]
 final readonly class InspectBlueprintsOperation implements OperationHandler
 {

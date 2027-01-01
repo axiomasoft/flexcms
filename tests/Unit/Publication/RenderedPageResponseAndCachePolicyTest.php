@@ -20,6 +20,7 @@ use Flex\Foundation\Context\ScopeDimension;
 use Flex\Operations\Invocation\Data\OperationContext;
 use Flex\Publication\Cache\CachePolicyRegistry;
 use Flex\Publication\Contracts\PageCacheClassifier;
+use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Data\PageRequest;
 use Flex\Publication\Data\PageView;
@@ -30,7 +31,6 @@ use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Http\V1\ReadPage;
 use Flex\Publication\Internal\InMemoryPageCache;
 use Flex\Publication\Internal\PublicationAuthorizer;
-use Flex\Publication\Internal\ReleaseRows;
 use Flex\Publication\Queries\ReadPublishedPage;
 use Flex\Publication\Queries\ResolvePage;
 use Flex\Publication\Redirects\RedirectManager;
@@ -175,29 +175,10 @@ final class RenderedPageResponseAndCachePolicyTest extends TestCase
             }
         };
 
-        $releases = new class($manifest) extends ReleaseRows
-        {
-            public function __construct(private readonly Manifest $manifest)
-            {
-                parent::__construct();
-            }
-
-            public function head(object $scope): ReleaseRef
-            {
-                return new ReleaseRef($this->manifest->installationId, $this->manifest->siteId, $this->manifest->releaseNo);
-            }
-
-            public function load(object $scope, ReleaseRef $ref): Manifest
-            {
-                return $this->manifest;
-            }
-
-            /** @return ?array{release_no: int, locale: string, kind: string, owner: string, target: string, canonical_path: ?string} */
-            public function resolveRoute(object $scope, string $locale, string $normalizedPath, ?int $pinnedReleaseNo = null): ?array
-            {
-                return null;
-            }
-        };
+        $releases = self::createStub(ReleaseRepository::class);
+        $releases->method('head')->willReturn(new ReleaseRef($manifest->installationId, $manifest->siteId, $manifest->releaseNo));
+        $releases->method('load')->willReturn($manifest);
+        $releases->method('resolveRoute')->willReturn(null);
 
         $documents = new class implements DocumentRepository
         {
@@ -352,29 +333,10 @@ final class RenderedPageResponseAndCachePolicyTest extends TestCase
                 throw new RuntimeException('Not used.');
             }
         };
-        $releases = new class($manifest) extends ReleaseRows
-        {
-            public function __construct(private readonly Manifest $manifest)
-            {
-                parent::__construct();
-            }
-
-            public function head(object $scope): ReleaseRef
-            {
-                return new ReleaseRef($this->manifest->installationId, $this->manifest->siteId, $this->manifest->releaseNo);
-            }
-
-            public function load(object $scope, ReleaseRef $ref): Manifest
-            {
-                return $this->manifest;
-            }
-
-            /** @return ?array{release_no: int, locale: string, kind: string, owner: string, target: string, canonical_path: ?string} */
-            public function resolveRoute(object $scope, string $locale, string $normalizedPath, ?int $pinnedReleaseNo = null): ?array
-            {
-                return null;
-            }
-        };
+        $releases = self::createStub(ReleaseRepository::class);
+        $releases->method('head')->willReturn(new ReleaseRef($manifest->installationId, $manifest->siteId, $manifest->releaseNo));
+        $releases->method('load')->willReturn($manifest);
+        $releases->method('resolveRoute')->willReturn(null);
         $registry = new BlockRegistry(
             releaseId: 'b1',
             baseRelease: 'b1',

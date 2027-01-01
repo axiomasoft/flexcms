@@ -5,17 +5,23 @@ declare(strict_types=1);
 namespace Flex\Runtime\Bootstrap;
 
 use Closure;
+use Flex\Foundation\Config\Data\RuntimeOptions;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Kernel\Entitlements\TariffGatePort;
+use Flex\Kernel\Identifiers\UuidV7;
 use Flex\Kernel\Json\JcsCanonicalizer;
 use Flex\Kernel\Scope\ScopeContext;
+use Flex\Operations\Bus\WireBusTransport;
 use Flex\Outbox\Schema\OutboxRoleMap;
 use Flex\Runtime\ConnectionHygiene;
 use Flex\Runtime\Entitlements\RedisSignedEntitlementGate;
 use Flex\Runtime\FileSecrets;
 use Flex\Runtime\Tenancy\CellProcessScope;
+use Flex\Runtime\Wire\MountedWireIdentity;
 use Flex\Runtime\Wire\MountedWireKeys;
 use Flex\Wire\Client\CurlWireTransport;
 use Flex\Wire\Client\WireClient;
+use Flex\Wire\Client\WireTransportInterface;
 use Flex\Wire\Server\PgAccessEpochFence;
 use Flex\Wire\Signing\WireContext;
 use Flex\Wire\Signing\WireHeaderConfig;
@@ -26,8 +32,6 @@ use RuntimeException;
 
 final class CellRuntimeBindings
 {
-    private const string CONFIG_BINDING = self::class.'@config';
-
     /**
      * Registers product-neutral runtime bindings (entitlements, Wire client, process scope, epoch fence) for a cell.
      *
@@ -69,36 +73,14 @@ final class CellRuntimeBindings
         $baseDir = rtrim($secretsDir, '/');
         $resolvedEntitlementDir = $entitlementSecretsDir ?? ($baseDir !== '' ? $baseDir.'/entitlements' : '');
         $resolvedWireDir = $wireSecretsDir ?? ($baseDir !== '' ? $baseDir.'/wire' : '');
-        $configRepo = $app->bound('config') ? $app->make('config') : null;
-        $configuredCells = ($configRepo !== null && is_array($configRepo->get('runtime.cells'))) ? $configRepo->get('runtime.cells') : null;
-        $configuredControlPlane = ($configRepo !== null && is_string($configRepo->get('runtime.control_plane_cell')) && $configRepo->get('runtime.control_plane_cell') !== '')
-            ? $configRepo->get('runtime.control_plane_cell')
-            : null;
-        $configuredRoleMap = ($configRepo !== null && is_array($configRepo->get('runtime.role_to_cell_map'))) ? $configRepo->get('runtime.role_to_cell_map') : null;
-
-        /** @var list<string> $resolvedCells */
-        $resolvedCells = [];
-        $cellSource = $cells ?? ($configuredCells !== null && $configuredCells !== [] ? array_values($configuredCells) : array_values(array_unique([$cell, ...array_keys($peers)])));
-        foreach ($cellSource as $item) {
-            if (is_string($item) && $item !== '') {
-                $resolvedCells[] = $item;
-            }
-        }
+        $runtime = $app->bound(RuntimeOptions::class) ? $app->make(RuntimeOptions::class) : null;
+        $resolvedCells = $cells ?? $runtime->cells ?? array_values(array_unique([$cell, ...array_keys($peers)]));
         if ($resolvedCells === []) {
-            $resolvedCells = [$cell];
+            throw new RuntimeException('At least one runtime cell is required.');
         }
-        $resolvedControlPlane = $controlPlaneCell ?? $configuredControlPlane ?? $resolvedCells[0];
 
-        /** @var array<string, string> $normalizedRoleMap */
-        $normalizedRoleMap = [];
-        $rawRoleMap = $roleToCellMap ?? $configuredRoleMap;
-        if (is_array($rawRoleMap)) {
-            foreach ($rawRoleMap as $roleKey => $targetCell) {
-                if (is_string($roleKey) && $roleKey !== '' && is_string($targetCell) && $targetCell !== '') {
-                    $normalizedRoleMap[$roleKey] = $targetCell;
-                }
-            }
-        }
+        $resolvedControlPlane = $controlPlaneCell ?? $runtime->controlPlaneCell ?? $resolvedCells[0];
+        $normalizedRoleMap = $roleToCellMap ?? $runtime->roleToCellMap ?? [];
         $headers = new WireHeaderConfig(
             $wirePrefix ?? 'Chassis',
             $cell,
@@ -110,13 +92,7 @@ final class CellRuntimeBindings
         );
         $wireSecrets = new FileSecrets($resolvedWireDir);
 
-        $app->instance(self::CONFIG_BINDING, [
-            'headers' => $headers,
-            'wireSecrets' => $wireSecrets,
-            'roleToCellMap' => $normalizedRoleMap !== [] ? $normalizedRoleMap : null,
-        ]);
-
-        if ($normalizedRoleMap !== [] && class_exists(OutboxRoleMap::class)) {
+        if ($normalizedRoleMap !== []) {
             $app->singletonIf(
                 OutboxRoleMap::class,
                 static fn (): OutboxRoleMap => new OutboxRoleMap($normalizedRoleMap),
@@ -155,19 +131,33 @@ final class CellRuntimeBindings
         $app->singletonIf(PgAccessEpochFence::class, static fn (): PgAccessEpochFence => new PgAccessEpochFence);
         $app->singletonIf(WireHeaderConfig::class, static fn (): WireHeaderConfig => $headers);
 
+        $app->singletonIf(MountedWireIdentity::class, static fn (): MountedWireIdentity => new MountedWireIdentity($headers, $wireSecrets));
+        $app->bindIf(WireTransportInterface::class, static fn (): CurlWireTransport => new CurlWireTransport($peers));
         $app->bindIf(
             WireClient::class,
             static fn (Application $container): WireClient => new WireClient(
                 new WireProtocol($headers, new MountedWireKeys($wireSecrets)),
-                new CurlWireTransport($peers),
+                $container->make(WireTransportInterface::class),
                 $container->make(DatabaseManager::class)->getConnections(...),
             ),
         );
+
+        $app->scopedIf(WireBusTransport::class, static fn (Application $container): WireBusTransport => new WireBusTransport(
+            $container->make(WireClient::class),
+            $headers,
+            static function (ExecutionContext $execution, string $peer) use ($container): WireContext {
+                if (! $container->bound(ScopeContext::class)) {
+                    throw new RuntimeException('A scoped cell identity is required to call Wire.');
+                }
+
+                return $container->make(MountedWireIdentity::class)->forScope($container->make(ScopeContext::class), $peer);
+            },
+        ));
     }
 
     public static function workerScope(Application $app, string $account, ?string $scopeId): ScopeContext
     {
-        if (! self::isUuid($scopeId)) {
+        if ($scopeId === null || ! UuidV7::isValid($scopeId)) {
             throw new RuntimeException('A cell worker job requires an explicit verified scope.');
         }
 
@@ -177,55 +167,5 @@ final class CellRuntimeBindings
         }
 
         return $scope;
-    }
-
-    public static function wireIdentity(Application $app, ScopeContext $scope, string $peer): WireContext
-    {
-        if (! self::isUuid($scope->scopeId)) {
-            throw new RuntimeException('A scoped cell identity is required to call Wire.');
-        }
-
-        $config = self::runtimeConfig($app);
-        /** @var WireHeaderConfig $headers */
-        $headers = $config['headers'];
-        /** @var FileSecrets $wireSecrets */
-        $wireSecrets = $config['wireSecrets'];
-
-        $claims = json_decode($wireSecrets->read('worker-'.$scope->scopeId.'.json'), true, flags: JSON_THROW_ON_ERROR);
-        if (! is_array($claims)) {
-            throw new RuntimeException('Invalid mounted Wire identity payload.');
-        }
-
-        $claims['audience_cell'] = $peer;
-        $context = WireContext::fromClaims($claims, $headers);
-        if (
-            $context->accountId !== $scope->accountId
-            || $context->incarnation !== $scope->incarnation
-            || $context->scopeId !== $scope->scopeId
-            || $context->issuerCell !== $headers->localCell
-            || $context->scopeMode->isSystem()
-        ) {
-            throw new RuntimeException('Mounted Wire identity is outside the job scope.');
-        }
-
-        return $context;
-    }
-
-    /** @return array{headers: WireHeaderConfig, wireSecrets: FileSecrets} */
-    private static function runtimeConfig(Application $app): array
-    {
-        if (! $app->bound(self::CONFIG_BINDING)) {
-            throw new RuntimeException('CellRuntimeBindings must be registered before resolving Wire identity.');
-        }
-
-        /** @var array{headers: WireHeaderConfig, wireSecrets: FileSecrets} $config */
-        $config = $app->make(self::CONFIG_BINDING);
-
-        return $config;
-    }
-
-    private static function isUuid(mixed $value): bool
-    {
-        return is_string($value) && preg_match('/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/i', $value) === 1;
     }
 }

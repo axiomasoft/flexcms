@@ -114,11 +114,11 @@ declare(strict_types=1);
 namespace {$namespace};
 
 use {$namespace}\\Admin\\{$studly}PanelContribution;
-use Packman\\Extensions\\Contracts\\Composition\\WithPanels;
+use Flex\\Foundation\\Modules\\Contracts\\WithPanelContributions;
 use Packman\\Modules\\Contracts\\Definition\\ModuleDefinition;
 use Packman\\Modules\\Data\\Lifecycle\\ModuleManifest;
 
-final class {$studly}Module extends ModuleDefinition implements WithPanels
+final class {$studly}Module extends ModuleDefinition implements WithPanelContributions
 {
     public const string NAME = 'flexcms/{$kebab}';
 
@@ -134,7 +134,7 @@ final class {$studly}Module extends ModuleDefinition implements WithPanels
     }
 
     /** @return list<class-string> */
-    public function panelProviders(): array
+    public function panelContributions(): array
     {
         return [{$studly}PanelContribution::class];
     }
@@ -149,19 +149,14 @@ declare(strict_types=1);
 
 namespace {$namespace};
 
-use {$namespace}\\Admin\\{$studly}PanelContribution;
-use Flex\\Panels\\Registries\\PanelContributionRegistry;
+use Flex\\Panels\\Laravel\\PanelContributions;
 use Illuminate\\Support\\ServiceProvider;
 
 final class {$studly}ServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        if (class_exists(PanelContributionRegistry::class)) {
-            \$this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry \$registry): void {
-                \$registry->register({$studly}PanelContribution::contribution());
-            });
-        }
+        PanelContributions::register(\$this->app, {$studly}Module::class);
     }
 
     public function boot(): void

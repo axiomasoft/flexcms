@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Operations\Cost\Laravel;
 
+use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Context\Contracts\DataScopeFactory;
 use Flex\Foundation\Context\Contracts\ProviderEffectLedger;
 use Flex\Foundation\Context\Contracts\ScopeAdmission;
@@ -18,7 +19,6 @@ use Flex\Operations\Cost\Internal\BudgetRetention;
 use Flex\Operations\Cost\Internal\DeclaredCostEstimator;
 use Flex\Operations\Cost\Internal\SqlOperationBudget;
 use Flex\Operations\Laravel\ApiSchemaConnections;
-use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Contracts\Foundation\Application;
 use Override;
@@ -34,12 +34,9 @@ final class CostBindingsRegistrar implements PackageRegistrar
     #[Override]
     public function register(Application $app): void
     {
-        // Registration below depends on enabled flags; this one-off read does not cache Options before boot.
-        $options = CostOptionsParser::fromArray((array) $app->make(Repository::class)->get('flex-operations.cost', []));
+        Configuration::bind($app, 'flex-operations.cost', CostOptions::class, CostOptionsParser::fromArray(...));
+        $options = $app->make(CostOptions::class);
 
-        $app->singleton(CostOptions::class, static fn (Application $app): CostOptions => CostOptionsParser::fromArray(
-            (array) $app->make(Repository::class)->get('flex-operations.cost', []),
-        ));
         $app->singleton(OperationCostEstimator::class, DeclaredCostEstimator::class);
         $app->scoped(BudgetRetention::class, static fn (Application $app): BudgetRetention => new BudgetRetention(
             connection: $app->make(ApiSchemaConnections::class)->budget(),

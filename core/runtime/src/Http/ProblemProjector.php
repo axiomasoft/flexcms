@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Single multi-channel projector of DomainProblem (ADR-N04, Bug #1):
- * RFC 9457 v2 REST documents (+ N−1 `legacy_error_code`), HMAC-signed Wire `not_applied`
+ * RFC 9457 v2 REST documents, HMAC-signed Wire `not_applied`
  * rejections for 100% of 4xx/5xx and MCP `CallToolResult { isError: true }`.
  */
 final readonly class ProblemProjector
@@ -51,11 +51,6 @@ final readonly class ProblemProjector
             $payload['instance'] = $instance;
         }
         $payload['error_code'] = $problem->errorCode;
-
-        $legacy = $problem->legacyV1Code();
-        if ($this->config->emitLegacyV1Code && $legacy !== null && $legacy !== '') {
-            $payload['legacy_error_code'] = $legacy;
-        }
 
         $payload['trace_id'] = $traceId;
         $payload['retryable'] = $problem->isRetryable();

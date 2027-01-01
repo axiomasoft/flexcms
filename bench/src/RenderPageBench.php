@@ -17,6 +17,8 @@ use Flex\Render\Data\BlockPresentation;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Data\PagePresentation;
 use Flex\Render\Data\ReleaseInputs;
+use Flex\Render\Data\ThemeplyOptions;
+use Flex\Render\Enums\BlockProfile;
 use Flex\Render\RenderMode;
 use Flex\Render\RenderPage;
 use Flex\Render\ResolveVariant;
@@ -196,7 +198,7 @@ final class RenderPageBench
         $inputs = new ReleaseInputs(
             releaseId: $releaseId,
             baseRelease: 'b1',
-            profile: 'cms',
+            profile: BlockProfile::Cms,
             sources: [
                 new BlockPackageSource(
                     (new BlocksModule)->manifest(),
@@ -210,7 +212,7 @@ final class RenderPageBench
                 ),
             ],
             themes: [$repoRoot.'/examples/studio-pickup-demo/themes/agency', $repoRoot.'/examples/studio-pickup-demo/themes/showcase'],
-            projects: ['s1' => $repoRoot.'/examples/studio-pickup-demo/studio/s1'],
+            studio: ['s1' => $repoRoot.'/examples/studio-pickup-demo/studio/s1'],
             allowedRoots: [
                 $repoRoot.'/packages/blocks',
                 $repoRoot.'/examples/studio-pickup-demo',
@@ -219,15 +221,14 @@ final class RenderPageBench
             cacheFile: $outDir.'/bootstrap/cache/flex-blocks.php',
             bladeCacheDir: $outDir.'/storage/framework/views',
             publicAssetsDir: $outDir.'/public/assets',
-            themeply: [
-                'commit' => $workspaceJson['themeon']['commit'],
-                'lock' => $themeJson['lock'],
-                'export' => './reset.css',
-                'sourceSha256' => $themeJson['sha256'],
-                'packageJsonPath' => $themeplyDir.'/package.json',
-                'distDir' => $themeplyDir.'/dist',
-                'variants' => $themeJson['variants'],
-            ],
+            themeply: new ThemeplyOptions(
+                commit: $workspaceJson['themeon']['commit'],
+                lock: $themeJson['lock'],
+                export: './reset.css',
+                sourceSha256: $themeJson['sha256'],
+                path: $themeplyDir,
+                variants: $themeJson['variants'],
+            ),
         );
 
         $policy = new BlockCompilePolicy(['App\\']);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Scheduler\Laravel;
 
+use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Context\Contracts\CurrentWorkScope;
 use Flex\Foundation\Context\Contracts\DataScopeFactory;
 use Flex\Foundation\Context\Contracts\StoredWorkIssuer;
@@ -24,7 +25,6 @@ use Flex\Scheduler\Internal\SweepRunner;
 use Flex\Scheduler\Internal\WakeupHandlerRegistry;
 use Flex\Scheduler\Internal\WakeupInput;
 use Flex\Scheduler\Internal\WakeupModuleReferences;
-use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;
 use Override;
@@ -45,9 +45,7 @@ final class WakeupBindingsRegistrar implements PackageRegistrar
         $app->scoped(WakeupModuleReferences::class);
         $app->tag(WakeupModuleReferences::class, ModuleReferences::class);
 
-        $app->singleton(SchedulerOptions::class, static fn (Application $app): SchedulerOptions => SchedulerOptions::fromArray(
-            (array) $app->make(Repository::class)->get('flex-scheduler', []),
-        ));
+        Configuration::bind($app, 'flex-scheduler', SchedulerOptions::class, SchedulerOptions::fromArray(...));
 
         if (! $app->bound(ClockInterface::class)) {
             $app->singleton(ClockInterface::class, static fn (): SystemClock => new SystemClock);

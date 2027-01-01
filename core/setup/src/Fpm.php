@@ -6,6 +6,7 @@ namespace Flex\Setup;
 
 use Flex\Trust\Clients\Data\InstallLocation;
 use Flex\Trust\Clients\PrivateState;
+use Illuminate\Contracts\Events\Dispatcher;
 use Symfony\Component\Process\Process;
 
 /** Dedicated, non-public FPM pool. Only the local installer can open this socket. */
@@ -14,7 +15,7 @@ final class Fpm
     /** @var array<string, string> */
     private array $cookies = [];
 
-    private function __construct(private readonly string $socket, private readonly string $root, private readonly string $domain) {}
+    private function __construct(private readonly string $socket, private readonly string $root, private readonly string $domain, private readonly ?Dispatcher $events = null) {}
 
     /**
      * @template T
@@ -22,9 +23,9 @@ final class Fpm
      * @param  \Closure(self): T  $probe
      * @return T
      */
-    public static function run(InstallPlan $plan, string $root, \Closure $probe): mixed
+    public static function run(InstallPlan $plan, string $root, Dispatcher $events, \Closure $probe): mixed
     {
-        return self::pool($plan->intent->location->privateDir, $root, $plan->intent->receipt->domain, $probe);
+        return self::pool($plan->intent->location->privateDir, $root, $plan->intent->receipt->domain, $events, $probe);
     }
 
     /**
@@ -33,7 +34,7 @@ final class Fpm
      * @param  \Closure(self): T  $probe
      * @return T
      */
-    public static function current(InstallLocation $location, \Closure $probe): mixed
+    public static function current(InstallLocation $location, Dispatcher $events, \Closure $probe): mixed
     {
         $dir = $location->privateDir;
         $host = json_decode(InstallIntent::file($dir.'/host.json'), true, flags: JSON_THROW_ON_ERROR);
@@ -42,7 +43,7 @@ final class Fpm
         InstallFailure::check($tree !== '' && realpath($location->currentLink) === $tree
             && str_starts_with($tree, $location->stagingDir.'/'), 'current_mismatch');
 
-        return self::pool($dir, $location->currentLink, $domain, $probe);
+        return self::pool($dir, $location->currentLink, $domain, $events, $probe);
     }
 
     /**
@@ -94,7 +95,7 @@ final class Fpm
      * @param  \Closure(self): T  $probe
      * @return T
      */
-    private static function pool(string $dir, string $root, string $domain, \Closure $probe): mixed
+    private static function pool(string $dir, string $root, string $domain, Dispatcher $events, \Closure $probe): mixed
     {
         $binary = self::binary();
         InstallFailure::check($binary !== null, 'fpm_unavailable');
@@ -110,7 +111,7 @@ final class Fpm
         try {
             for ($i = 0; $i < 100 && $process->isRunning(); $i++) {
                 if (file_exists($socket)) {
-                    return $probe(new self($socket, $root, $domain));
+                    return $probe(new self($socket, $root, $domain, $events));
                 }
                 usleep(20000);
             }
@@ -193,9 +194,7 @@ final class Fpm
             }
         }
         $status = (int) ($headers['status'] ?? 200);
-        if (app()->bound('events')) {
-            event('installation.http', [$params['REQUEST_METHOD'], 'https://'.$params['HTTP_HOST'].$path, $status, $html]);
-        }
+        $this->events?->dispatch('installation.http', [$params['REQUEST_METHOD'], 'https://'.$params['HTTP_HOST'].$path, $status, $html]);
 
         return [$status, $html, $headers];
     }

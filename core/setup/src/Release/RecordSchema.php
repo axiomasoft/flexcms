@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Setup\Release;
 
-use Flex\Identity\AzGuard\AuthorityConnection;
+use Flex\Schema\Analysis\MigrationTableNames;
 use Flex\Schema\Data\SchemaCatalogSnapshot;
 use Flex\Schema\Data\SchemaPolicy;
 use Flex\Schema\Exceptions\SchemaPlanException;
@@ -36,7 +36,7 @@ final readonly class RecordSchema
         private DatabaseManager $databases,
         private Dispatcher $events,
         private Repository $config,
-        private AuthorityConnection $authority,
+        private MigrationTableNames $tables,
     ) {}
 
     /**
@@ -129,7 +129,7 @@ final readonly class RecordSchema
                 }
                 $ids = array_keys($buckets[$bucket]);
                 sort($ids, SORT_STRING);
-                $this->authority->migrating($connection, fn (): array => $this->schema->migrateSets($ids, $group === 'control' ? null : $connection));
+                $this->schema->migrateSets($ids, $group === 'control' ? null : $connection);
                 foreach ($ids as $id) {
                     $orderedSets[$id] = $buckets[$bucket][$id];
                     $files = glob($buckets[$bucket][$id]->path.'/*.php');
@@ -216,7 +216,7 @@ final readonly class RecordSchema
             enforceCompatibleExpansionOnly: false,
             expectedSets: $sets,
             intermediateCatalogs: $steps,
-        ))->handle($ids, $connection);
+        ), $this->tables)->handle($ids, $connection);
         if ($plan->compatibilityIssues !== []) {
             throw new SchemaPlanException(
                 'compatibility_review_required',

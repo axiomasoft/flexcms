@@ -14,7 +14,6 @@ use Flex\Panels\Data\NavTarget;
 use Flex\Panels\Data\PanelContribution;
 use Flex\Panels\Registries\NavigationRegistry;
 use Flex\Panels\Registries\PanelContributionRegistry;
-use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Artisan;
@@ -22,7 +21,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\Process\Process;
 use Tests\Support\AssembledAppTestCase;
-use Tests\Support\TestEnvironment;
 
 final class AdminKitMakeCommandsTest extends AssembledAppTestCase
 {
@@ -31,11 +29,8 @@ final class AdminKitMakeCommandsTest extends AssembledAppTestCase
     /** @var list<PanelContribution> */
     private array $bootContributions = [];
 
-    public function createApplication(): Application
+    protected function prepareAssembledApplication(Application $app): void
     {
-        $root = dirname(__DIR__, 3);
-        /** @var Application $app */
-        $app = require $root.'/bootstrap/app.php';
         $contributions = $this->bootContributions;
         if ($contributions !== []) {
             $app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry) use ($contributions): void {
@@ -44,13 +39,6 @@ final class AdminKitMakeCommandsTest extends AssembledAppTestCase
                 }
             });
         }
-        $app->make(Kernel::class)->bootstrap();
-        $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('t', 32)));
-        $app['config']->set('cache.default', 'array');
-        $app['config']->set('database.default', 'pgsql');
-        $app['config']->set('database.connections.pgsql', ['search_path' => self::SCHEMA] + TestEnvironment::pgConnectionConfig());
-
-        return $app;
     }
 
     protected function setUp(): void

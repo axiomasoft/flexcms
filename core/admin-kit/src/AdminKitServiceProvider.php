@@ -9,10 +9,12 @@ use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\AdminKit\Assets\AdminAssetRegistry;
+use Flex\AdminKit\Config\PanelBrandSection;
 use Flex\AdminKit\Console\MakeAdminPageCommand;
 use Flex\AdminKit\Console\MakeModuleCommand;
 use Flex\AdminKit\Console\PublishAdminAssetsCommand;
 use Flex\AdminKit\Foundation\FormSlotCoordinator;
+use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
 use Flex\Panels\Registries\PanelContributionRegistry;
@@ -29,6 +31,7 @@ final class AdminKitServiceProvider extends ServiceProvider
     #[Override]
     public function register(): void
     {
+        Configuration::register($this->app, new PanelBrandSection);
         $this->app->singleton(AdminAssetRegistry::class, static function (Container $app): AdminAssetRegistry {
             $bootstrapPath = $app->bound('path.bootstrap') ? $app->make('path.bootstrap') : null;
             $manifestPath = is_string($bootstrapPath) && $bootstrapPath !== ''

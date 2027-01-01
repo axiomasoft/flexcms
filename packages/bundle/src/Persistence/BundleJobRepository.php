@@ -9,7 +9,6 @@ use Flex\Bundle\Data\BundleJob;
 use Flex\Bundle\Exceptions\BundleException;
 use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Database\ConnectionInterface;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use stdClass;
 
@@ -25,12 +24,12 @@ final readonly class BundleJobRepository
     private const array STATUSES = ['queued', 'running', 'completed', 'failed'];
 
     public function __construct(
-        private ?ConnectionInterface $connection = null,
+        private ConnectionInterface $connection,
     ) {}
 
     public function db(): ConnectionInterface
     {
-        return $this->connection ?? DB::connection();
+        return $this->connection;
     }
 
     public function createJob(

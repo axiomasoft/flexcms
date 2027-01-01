@@ -7,6 +7,7 @@ namespace Tests\Feature\Modules;
 use DateTimeImmutable;
 use DateTimeZone;
 use Flex\Access\Contracts\AccessChecker;
+use Flex\Extensions\Packman\ActivationWorker;
 use Flex\Extensions\Packman\HandlerPolicy;
 use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Foundation\Context\ContextStateHolder;
@@ -49,6 +50,7 @@ use Flex\Operations\OperationBus;
 use Flex\Outbox\Classic\ClassicOutboxEvent;
 use Flex\Outbox\Contracts\EventPublisherInterface;
 use Flex\Setup\SetupPhysicalBindingVerifier;
+use Flex\Site\Filament\SitePanelContribution;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Filesystem\Filesystem;
@@ -135,8 +137,7 @@ final class AssembledModuleStateTest extends AssembledAppTestCase
         $this->app['config']->set('flex-operations.schema.budget.database', $ctrlIdentity->db);
         $this->app['config']->set('flexcms.installation_id', $this->installationId);
         $this->app['config']->set('flexcms.restore_epoch', self::EPOCH);
-        $this->app['config']->set('flexcms.topology_path', $topologyFile);
-        $this->app['config']->set('flexcms.profile', 'cms');
+        $this->app['config']->set('flexcms.deployment.topology_path', $topologyFile);
         $this->app->instance(ConfiguredInstallation::class, new ConfiguredInstallation($this->installationId, restoreEpoch: self::EPOCH));
         $this->app->scoped(PhysicalBindingVerifier::class, SetupPhysicalBindingVerifier::class);
 
@@ -208,8 +209,15 @@ final class AssembledModuleStateTest extends AssembledAppTestCase
         sort($flexNames, SORT_STRING);
         sort($packmanNames, SORT_STRING);
 
-        // Every Flex-discovered module is compiled into Packman's registry as well.
-        self::assertSame([], array_values(array_diff($flexNames, $packmanNames)));
+        self::assertSame($flexNames, $packmanNames);
+
+        // These modules extend existing panels. None owns a complete Packman panel.
+        foreach ($this->app->make(ModuleRegistry::class)->all() as $module) {
+            self::assertSame([], $module->panelProviders);
+        }
+        $site = array_find($flexCompiled->modules, static fn (ModuleDescriptor $descriptor): bool => $descriptor->name === 'flexcms/site');
+        self::assertNotNull($site);
+        self::assertSame([SitePanelContribution::class], $site->panelContributions);
         self::assertContains(HandlerPolicy::MODULE, $packmanNames);
 
         // Composition modules are always active with zero rows in mod_modules.
@@ -279,6 +287,11 @@ final class AssembledModuleStateTest extends AssembledAppTestCase
                 private readonly Operation $operation,
             ) {}
 
+            public function fingerprint(): string
+            {
+                return hash('sha256', $this->inner->fingerprint().$this->operation->id);
+            }
+
             public function all(string $version): array
             {
                 return [...$this->inner->all($version), $this->operation];
@@ -322,12 +335,9 @@ final class AssembledModuleStateTest extends AssembledAppTestCase
         // 1. Enable extension via Packman ModuleLifecycle on real mod_modules + mod_lifecycle_log.
         $runner->run($scope, new Purpose('test:enable'), function () use ($workAuth, $staff, $lifecycle): void {
             $workAuth->run($staff, function () use ($staff, $lifecycle): void {
-                $this->app->instance('extensions.worker', $staff->id);
-                try {
+                $this->app->make(ActivationWorker::class)->run($staff->id, static function () use ($lifecycle): void {
                     $lifecycle->enable(HandlerPolicy::MODULE, 'standard', false);
-                } finally {
-                    $this->app->forgetInstance('extensions.worker');
-                }
+                });
             });
         });
 

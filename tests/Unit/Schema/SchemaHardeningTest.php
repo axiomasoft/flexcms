@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Schema;
 
 use Closure;
+use Flex\Schema\Analysis\MigrationTableNames;
 use Flex\Schema\Data\SchemaPlan;
 use Flex\Schema\Data\SchemaPolicy;
 use Flex\Schema\Exceptions\SchemaPlanException;
@@ -57,9 +58,9 @@ final class SchemaHardeningTest extends TestCase
     {
         $specs = [
             ['pkg' => 'flexcms/tmod', 'name' => 'tenant', 'scope' => SchemaScope::Tenant, 'lifecycle' => SchemaLifecycle::Module, 'conn' => null],
-            ['pkg' => 'flexcms/tplat', 'name' => 'tenant', 'scope' => SchemaScope::Tenant, 'lifecycle' => SchemaLifecycle::Platform, 'conn' => null],
+            ['pkg' => 'axiomasoft/packman-modules', 'name' => 'tenant', 'scope' => SchemaScope::Tenant, 'lifecycle' => SchemaLifecycle::Platform, 'conn' => null],
             ['pkg' => 'flexcms/cmod', 'name' => 'central', 'scope' => SchemaScope::Central, 'lifecycle' => SchemaLifecycle::Module, 'conn' => null],
-            ['pkg' => 'flexcms/cplat', 'name' => 'central', 'scope' => SchemaScope::Central, 'lifecycle' => SchemaLifecycle::Platform, 'conn' => null],
+            ['pkg' => 'axiomasoft/packman-modules', 'name' => 'central', 'scope' => SchemaScope::Central, 'lifecycle' => SchemaLifecycle::Platform, 'conn' => null],
             ['pkg' => 'flexcms/dmod', 'name' => 'dedicated', 'scope' => SchemaScope::Dedicated, 'lifecycle' => SchemaLifecycle::Module, 'conn' => 'pgsql'],
             ['pkg' => 'flexcms/dplat', 'name' => 'dedicated', 'scope' => SchemaScope::Dedicated, 'lifecycle' => SchemaLifecycle::Platform, 'conn' => 'pgsql'],
         ];
@@ -67,7 +68,7 @@ final class SchemaHardeningTest extends TestCase
         $items = [];
         $allowed = [];
         foreach ($specs as $spec) {
-            $sub = $this->dir.'/'.str_replace('/', '_', $spec['pkg']);
+            $sub = $this->dir.'/'.str_replace('/', '_', $spec['pkg']).'_'.$spec['name'];
             mkdir($sub, 0700, true);
             $set = new SchemaSet(
                 package: $spec['pkg'],
@@ -122,9 +123,11 @@ final class SchemaHardeningTest extends TestCase
         $migrator = self::createStub(Migrator::class);
         $migrator->method('paths')->willReturn([]);
 
+        $host = new ConfigRepository(['packman' => ['schema' => ['auto_load_migrations' => false]]]);
         $planner = new PlanSchema(
             sets: $sets,
-            config: new ConfigRepository(['packman' => ['schema' => ['auto_load_migrations' => false]]]),
+            config: $host,
+            tables: new MigrationTableNames($host),
             migrator: $migrator,
             policy: new SchemaPolicy(
                 releaseId: 'rel-1',
@@ -133,10 +136,12 @@ final class SchemaHardeningTest extends TestCase
                 allowedSetIds: $allowed,
             ),
             moduleBoundaryAvailable: true,
-            modulePrerequisiteSetId: null,
         );
 
-        $plan = $planner->handle($allowed, 'pgsql');
+        // Explicitly selecting either module must pull only its scope's journal.
+        self::assertSame(['central', 'central'], array_column($planner->handle(['flexcms/cmod:central'], 'pgsql')->groups, 'scope'));
+        self::assertSame(['tenant', 'tenant'], array_column($planner->handle(['flexcms/tmod:tenant'], 'pgsql')->groups, 'scope'));
+        $plan = $planner->handle(['flexcms/tmod:tenant', 'flexcms/cmod:central', 'flexcms/dmod:dedicated', 'flexcms/dplat:dedicated'], 'pgsql');
         $order = array_map(static fn (array $g): string => $g['scope'].':'.$g['lifecycle'], $plan->groups);
 
         self::assertSame(PlanSchema::CANONICAL_BUCKET_ORDER, $order);

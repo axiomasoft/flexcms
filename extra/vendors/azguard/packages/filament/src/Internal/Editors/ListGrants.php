@@ -19,6 +19,7 @@ use AzGuard\Kernel\Identity\AssignmentScopeRef;
 use AzGuard\Kernel\Identity\PermissionPattern;
 use AzGuard\Kernel\Identity\RoleKey;
 use Closure;
+use DateTimeZone;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Facades\Filament;
@@ -331,7 +332,8 @@ abstract class ListGrants extends Page implements HasTable
         $this->editing = ['id' => $id, 'fingerprint' => $stored->fingerprint];
 
         return [
-            'until' => $stored->until?->format('Y-m-d H:i:s'),
+            // The picker reads its state in the time zone of the application; the stored expiry is in UTC.
+            'until' => $stored->until?->setTimezone(new DateTimeZone(date_default_timezone_get()))->format('Y-m-d H:i:s'),
             'fields' => SchemaFields::state($editor->schema(), $editor->fieldTarget(), $stored->fields),
         ];
     }

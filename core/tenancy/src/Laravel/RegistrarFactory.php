@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Flex\Tenancy\Laravel;
 
-use Illuminate\Contracts\Config\Repository;
-use Illuminate\Contracts\Foundation\Application;
+use Flex\Tenancy\Integration\Enums\WakeupDriver;
+use Flex\Tenancy\Laravel\Support\TenancyOptions;
 use Packman\Attributes\Internal;
 use Packman\Foundation\Contracts\PackageRegistrar;
 
@@ -13,11 +13,8 @@ use Packman\Foundation\Contracts\PackageRegistrar;
 final class RegistrarFactory
 {
     /** @return list<PackageRegistrar> */
-    public static function forApplication(Application $app): array
+    public static function forOptions(TenancyOptions $options): array
     {
-        $flexTenancy = $app->make(Repository::class)->get('flex-tenancy', []);
-        $flexTenancy = is_array($flexTenancy) ? $flexTenancy : [];
-
         $registrars = [
             new RuntimeRegistrar,
             new ProvisioningRegistrar,
@@ -29,23 +26,11 @@ final class RegistrarFactory
             new EventsRegistrar,
         ];
 
-        // TenancyOptions stays bind()-lazy: make() here would
-        // validate OIDC before Testbench defineEnvironment fills issuer fields.
-        $oidc = is_array($flexTenancy['oidc'] ?? null) ? $flexTenancy['oidc'] : [];
-        $oidcEnabled = (bool) ($oidc['enabled'] ?? false);
-
-        if ($oidcEnabled) {
+        if ($options->oidcEnabled) {
             $registrars[] = new AuthenticationRegistrar;
         }
 
-        $wakeup = is_array($flexTenancy['wakeup'] ?? null) ? $flexTenancy['wakeup'] : [];
-        $wakeupDriver = is_string($wakeup['driver'] ?? null)
-            ? $wakeup['driver']
-            : 'local_sweep';
-
-        // Contracts live in Flex\Foundation\Scheduling; the sweeper is resolved lazily from whichever backend binds it.
-        // A missing backend is reported by TenancyConfigSection::adapters() and fails loudly on first use.
-        if ($wakeupDriver === 'root_registry') {
+        if ($options->wakeupDriver === WakeupDriver::RootRegistry) {
             $registrars[] = new WakeupRegistrar;
         }
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Runtime\Data;
 
-use Flex\Runtime\Enums\RuntimeTopology;
+use Flex\Kernel\Runtime\RuntimeTopology;
 
 /**
  * Immutable deployment policy derived from the global RuntimeTopology.

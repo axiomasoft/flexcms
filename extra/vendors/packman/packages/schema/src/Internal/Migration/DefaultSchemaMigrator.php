@@ -13,8 +13,11 @@ use Illuminate\Database\Migrations\Migrator;
 use InvalidArgumentException;
 use LogicException;
 use Packman\Attributes\Internal;
+use Packman\Schema\Contracts\Migration\ModuleMigrationBoundary;
 use Packman\Schema\Contracts\Migration\SchemaMigrator;
 use Packman\Schema\Contracts\Migration\SchemaSets;
+use Packman\Schema\Contracts\Migration\ScopedModuleMigrationBoundary;
+use Packman\Schema\Data\Migration\ModuleMigrationTarget;
 use Packman\Schema\Data\Migration\SchemaMigrationStatus;
 use Packman\Schema\Data\Migration\SchemaSet;
 use Packman\Schema\Enums\SchemaLifecycle;
@@ -28,14 +31,14 @@ use Packman\Schema\Laravel\PackmanMigration;
 final readonly class DefaultSchemaMigrator implements SchemaMigrator
 {
     /**
-     * @param  ?Closure(Connection, string, array<string, string>, Closure):void  $moduleMigrations
+     * @param  ?Closure():ModuleMigrationBoundary  $moduleBoundary
      * @param  ?Closure():bool  $isActiveHost
      */
     public function __construct(
         private SchemaSets $sets,
         private Migrator $migrator,
         private DatabaseManager $db,
-        private ?Closure $moduleMigrations = null,
+        private ?Closure $moduleBoundary = null,
         private ?string $prerequisiteSetId = SchemaOptions::DEFAULT_PREREQUISITE_SET,
         private ?Closure $isActiveHost = null,
         private string $prerequisiteTable = SchemaOptions::DEFAULT_PREREQUISITE_TABLE,
@@ -175,9 +178,11 @@ final readonly class DefaultSchemaMigrator implements SchemaMigrator
         $plans = [];
         foreach ($groups as $name => $group) {
             $db = $this->db->connection($name);
-            $bootstrap = $this->legacyPrerequisite($group, $db);
+            $module = array_find($group, static fn (SchemaSet $set): bool => $set->lifecycle === SchemaLifecycle::Module);
+            $target = $module !== null && $db->getDriverName() !== 'sqlite' ? $this->moduleTarget($module->scope) : null;
+            $bootstrap = $module !== null && $target !== null ? $this->prerequisite($target, $module, $db) : null;
             $plan = new SchemaMigrationPlan($this->sets, $db->getDriverName(), $bootstrap);
-            $plans[$name] = $plan->batches($group);
+            $plans[$name] = [$plan->batches($group), $target];
         }
 
         $previousContainer = $this->container !== null
@@ -187,8 +192,8 @@ final readonly class DefaultSchemaMigrator implements SchemaMigrator
 
         try {
             $ran = [];
-            foreach ($plans as $name => $batches) {
-                $ran = [...$ran, ...$this->migrator->usingConnection($name, function () use ($batches, $name, &$activeRun): array {
+            foreach ($plans as $name => [$batches, $target]) {
+                $ran = [...$ran, ...$this->migrator->usingConnection($name, function () use ($batches, $name, $target, &$activeRun): array {
                     $db = $this->db->connection($name);
                     $this->attachContainerHook($db, $activeRun);
                     $repository = $this->migrator->getRepository();
@@ -213,13 +218,10 @@ final readonly class DefaultSchemaMigrator implements SchemaMigrator
                         }
                     };
 
-                    if ($owners === [] || $db->getDriverName() === 'sqlite') {
-                        $run();
+                    if ($owners !== [] && $target !== null) {
+                        $target->boundary->run($db, $name, $owners, $run);
                     } else {
-                        if ($this->moduleMigrations === null) {
-                            throw new LogicException('Module schema ownership requires the registered module migration boundary.');
-                        }
-                        ($this->moduleMigrations)($db, $name, $owners, $run);
+                        $run();
                     }
 
                     return array_values(array_diff($repository->getRan(), $before));
@@ -256,19 +258,39 @@ final readonly class DefaultSchemaMigrator implements SchemaMigrator
         });
     }
 
-    /** @param list<SchemaSet> $group */
-    private function legacyPrerequisite(array $group, Connection $db): ?SchemaSet
+    private function moduleTarget(SchemaScope $scope): ModuleMigrationTarget
     {
-        if ($this->prerequisiteSetId === null || $this->prerequisiteSetId === ''
-            || $db->getDriverName() === 'sqlite'
-            || ! array_any($group, static fn (SchemaSet $set): bool => $set->lifecycle === SchemaLifecycle::Module)
-            || $db->getSchemaBuilder()->hasTable($this->prerequisiteTable)) {
+        if ($this->moduleBoundary === null) {
+            throw new LogicException('Module schema ownership requires the registered module migration boundary.');
+        }
+
+        $boundary = ($this->moduleBoundary)();
+
+        return $boundary instanceof ScopedModuleMigrationBoundary
+            ? $boundary->forScope($scope)
+            : new ModuleMigrationTarget($boundary);
+    }
+
+    private function prerequisite(ModuleMigrationTarget $target, SchemaSet $module, Connection $db): ?SchemaSet
+    {
+        if ($target->prerequisiteSetId !== null) {
+            $required = $this->sets->get($target->prerequisiteSetId);
+
+            if ($required->scope !== $module->scope || $required->connection !== $module->connection
+                || $required->lifecycle !== SchemaLifecycle::Platform) {
+                throw SchemaSetException::invalidPrerequisite($module->id(), "Expected a platform prerequisite in the same scope and connection [{$required->id()}].");
+            }
+
+            return $required;
+        }
+
+        if ($this->prerequisiteSetId === null || $this->prerequisiteSetId === '') {
             return null;
         }
 
         foreach ($this->sets->all() as $set) {
-            if ($set->id() === $this->prerequisiteSetId) {
-                return $set;
+            if ($set->id() === $this->prerequisiteSetId && $set->scope === $module->scope && $set->connection === $module->connection) {
+                return $db->getSchemaBuilder()->hasTable($this->prerequisiteTable) ? null : $set;
             }
         }
 

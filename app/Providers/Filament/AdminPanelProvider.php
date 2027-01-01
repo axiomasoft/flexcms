@@ -15,6 +15,7 @@ use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Flex\AdminKit\AdminKitServiceProvider;
+use Flex\AdminKit\Data\PanelBrand;
 use Flex\AdminKit\Http\Middleware\ApplySitePanelColors;
 use Flex\Identity\Models\StaffUser;
 use Flex\Panels\Http\Middleware\UsePanelSessionCookie;
@@ -51,6 +52,7 @@ final class AdminPanelProvider extends PanelProvider
                 ->default()
                 ->id('admin')
                 ->path('admin'),
+            $this->app->make(PanelBrand::class),
         );
     }
 
@@ -58,28 +60,14 @@ final class AdminPanelProvider extends PanelProvider
      * Configures the unified Filament 5 FlexCMS `/admin` panel with both
      * `PackmanFilamentPlugin::enforce(true)` and `AzGuardPlugin::enforce(true)`.
      */
-    public static function configurePanel(Panel $panel): Panel
+    public static function configurePanel(Panel $panel, PanelBrand $brand = new PanelBrand): Panel
     {
-        $brandName = 'FlexCMS';
-        $primaryColor = null;
-
-        if (function_exists('config') && app()->bound('config')) {
-            $configured = config('flexcms.brand_name', 'FlexCMS');
-            if (is_string($configured) && $configured !== '') {
-                $brandName = $configured;
-            }
-            $configuredColor = config('flexcms.brand_color');
-            if (is_string($configuredColor) && $configuredColor !== '') {
-                $primaryColor = $configuredColor;
-            }
-        }
-
         $panel = $panel
             ->default()
-            ->brandName($brandName)
+            ->brandName($brand->name)
             ->authGuard(StaffUser::AUTH_GUARD)
             ->strictAuthorization()
-            ->colors(ThemeplyOklchPalette::colors($primaryColor))
+            ->colors(ThemeplyOklchPalette::colors($brand->color))
             ->globalSearch(FlexGlobalSearchProvider::class)
             ->login()
             ->discoverClusters(
@@ -125,20 +113,6 @@ final class AdminPanelProvider extends PanelProvider
                 ->guardPanel('admin')
                 ->enforce(true)
                 ->definitions(FilamentDefinitions::Resources)
-                ->abilities([
-                    'view_any',
-                    'view',
-                    'create',
-                    'update',
-                    'delete',
-                    'delete_any',
-                    'force_delete',
-                    'force_delete_any',
-                    'restore',
-                    'restore_any',
-                    'replicate',
-                    'reorder',
-                ])
                 ->navigationGroup(NavigationRegistry::GROUP_ACCESS)
                 ->resources(
                     roles: true,

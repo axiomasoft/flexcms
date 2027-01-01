@@ -23,7 +23,7 @@ use Tenant\Exceptions\Context\ScopeRequired;
 /**
  * Pre-boundary HTTP tenant admission middleware for tenant-plane cells.
  *
- * Runs strictly between CellBootstrap (outermost hygiene) and ContextRequestBoundaryMiddleware:
+ * Runs strictly between AppBootstrap (outermost hygiene) and ContextRequestBoundaryMiddleware:
  * - Verifies signed Wire requests and their account/incarnation binding before entering the tenant frame;
  * - Resolves verified tenant Selection for non-Wire authenticated requests;
  * - Always clears its selection request attribute on exit so no state leaks across consecutive requests.

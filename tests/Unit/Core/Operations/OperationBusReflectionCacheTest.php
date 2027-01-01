@@ -66,7 +66,7 @@ final class OperationBusReflectionCacheTest extends TestCase
                 'test.denied' => 'local',
             ]),
             localTransport: $transport,
-            transactionGuard: new BusInTransactionGuard(static fn (): array => [$conn], 'classic'),
+            transactionGuard: new BusInTransactionGuard(static fn (): array => [$conn]),
         );
 
         $tenant = UuidV7::generate();

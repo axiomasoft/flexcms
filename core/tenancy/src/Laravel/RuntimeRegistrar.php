@@ -45,28 +45,12 @@ final class RuntimeRegistrar implements PackageRegistrar
     #[Override]
     public function register(Application $app): void
     {
-        // Lazy singleton, never instance(): materializing TenancyOptions here would
-        // validate OIDC before Testbench fills it; the provider resolves it in boot().
-        $app->singleton(
-            TenancyOptions::class,
-            static fn (Application $app): TenancyOptions => TenancyOptions::fromArray(
-                config: self::configSection(app: $app, key: 'flex-tenancy'),
-            ),
-        );
-        $app->bind(
-            ImpersonationPolicy::class,
-            static fn (Application $app): ImpersonationPolicy => $app->make(TenancyOptions::class)->impersonation,
-        );
+        $options = $app->make(TenancyOptions::class);
+        $app->instance(ImpersonationPolicy::class, $options->impersonation);
         $app->scoped(ImpersonatedModelWriteGuard::class);
         $app->tag([DangerousModesCheck::class], RuntimeConfigCheck::class);
-        $app->bind(
-            AccountLifecyclePolicy::class,
-            static fn (Application $app): AccountLifecyclePolicy => $app->make(TenancyOptions::class)->lifecycle,
-        );
-        $app->bind(
-            StatusGatePolicy::class,
-            static fn (Application $app): StatusGatePolicy => $app->make(TenancyOptions::class)->statusGate,
-        );
+        $app->instance(AccountLifecyclePolicy::class, $options->lifecycle);
+        $app->instance(StatusGatePolicy::class, $options->statusGate);
 
         $app->singleton(TenantRuntimeManager::class);
         $app->afterResolving(TenantRuntimeManager::class, static function (TenantRuntimeManager $manager, Application $app): void {
@@ -90,9 +74,9 @@ final class RuntimeRegistrar implements PackageRegistrar
             static fn (Application $app): ContextTenantStorage => new ContextTenantStorage(
                 contexts: $app->make(TenantContextResolver::class),
                 filesystems: new FilesystemManager($app),
-                durableDriver: $app->make(TenancyOptions::class)->storageDurableDriver,
-                durableRoot: $app->make(TenancyOptions::class)->storageDurableRoot,
-                ephemeralRoot: $app->make(TenancyOptions::class)->storageEphemeralRoot,
+                durableDriver: $options->storageDurableDriver,
+                durableRoot: $options->storageDurableRoot,
+                ephemeralRoot: $options->storageEphemeralRoot,
             ),
         );
 
@@ -106,16 +90,4 @@ final class RuntimeRegistrar implements PackageRegistrar
 
     #[Override]
     public function boot(Application $app): void {}
-
-    /** @return array<string, mixed> */
-    private static function configSection(Application $app, string $key): array
-    {
-        $section = $app->make(Repository::class)->get($key, []);
-
-        if (! is_array($section)) {
-            return [];
-        }
-
-        return array_filter($section, is_string(...), ARRAY_FILTER_USE_KEY);
-    }
 }

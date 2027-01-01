@@ -22,19 +22,11 @@ final readonly class ImgproxyDriver implements ImageProcessor
         private string $keyHex,
         private string $saltHex,
         private UploadSecurityInspector $inspector = new UploadSecurityInspector,
-        private int $maxMegapixels = 50,
-        private int $maxDimension = 12_000,
-        private int $maxChannels = 5,
     ) {}
 
     public function probe(string $bytes): ImageProbeResult
     {
-        return $this->inspector->probeRasterHeader(
-            $bytes,
-            $this->maxMegapixels,
-            $this->maxDimension,
-            $this->maxChannels,
-        );
+        return $this->inspector->probeRasterHeader($bytes);
     }
 
     /** @param resource $stream */

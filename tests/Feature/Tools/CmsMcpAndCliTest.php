@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Tools;
 
-use FilesystemIterator;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Access\Enums\PrincipalKind;
 use Flex\Access\Principal as AccessPrincipal;
@@ -15,6 +14,7 @@ use Flex\Content\Blueprints\TypeDefinition;
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\Enums\ContentKind;
 use Flex\Dam\Contracts\AssetManager;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
@@ -26,18 +26,16 @@ use Flex\Publication\Mcp\CmsMcpServerFactory;
 use Flex\Tools\Mcp\Laravel\ElicitationUrlIssuer;
 use Flex\Workflow\Approvals\ApprovalBatchException;
 use Flex\Workflow\Approvals\ApprovalBatchRepository;
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
+use Illuminate\Contracts\Auth\Guard;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Database\Connection;
-use Illuminate\Foundation\Application;
+use Illuminate\Filesystem\Filesystem;
+use Illuminate\Foundation\Testing\TestCase;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use PHPUnit\Framework\TestCase;
-use RecursiveDirectoryIterator;
-use RecursiveIteratorIterator;
 use RuntimeException;
-use SplFileInfo;
 use Tenant\Enums\IsolationMode;
 use Tests\Support\TestEnvironment;
 
@@ -48,8 +46,6 @@ use Tests\Support\TestEnvironment;
  */
 final class CmsMcpAndCliTest extends TestCase
 {
-    private ?Application $app = null;
-
     private ?Connection $connection = null;
 
     private string $schemaName = '';
@@ -64,9 +60,7 @@ final class CmsMcpAndCliTest extends TestCase
         $this->tmpDir = sys_get_temp_dir().'/flexcms-mcp-cli-'.bin2hex(random_bytes(5));
         mkdir($this->tmpDir, 0700, true);
 
-        /** @var Application $app */
-        $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
-        $app->make(ConsoleKernel::class)->bootstrap();
+        $app = $this->app;
 
         $pgConfig = TestEnvironment::pgConnectionConfig('app');
         $app->make('config')->set('database.default', 'pgsql');
@@ -124,26 +118,29 @@ final class CmsMcpAndCliTest extends TestCase
             )
             SQL);
 
-        $this->app = $app;
         $this->connection = $conn;
     }
 
     protected function tearDown(): void
     {
-        if ($this->connection instanceof Connection && $this->schemaName !== '') {
-            $this->connection->statement('SET search_path TO public');
-            $this->connection->statement("DROP SCHEMA IF EXISTS {$this->schemaName} CASCADE");
-            $this->connection->disconnect();
+        try {
+            if ($this->connection instanceof Connection && $this->schemaName !== '') {
+                $this->connection->statement('SET search_path TO public');
+                $this->connection->statement("DROP SCHEMA IF EXISTS {$this->schemaName} CASCADE");
+                $this->connection->disconnect();
+            }
+            if ($this->tmpDir !== '') {
+                new Filesystem()->deleteDirectory($this->tmpDir);
+            }
+        } finally {
+            // Laravel clears the process-wide queue payload callbacks installed by the application.
+            parent::tearDown();
         }
-        $this->removeDir($this->tmpDir);
-        restore_error_handler();
-        restore_exception_handler();
-        parent::tearDown();
     }
 
     public function test_mcp_server_full_jsonrpc_lifecycle_ai_policy_guard_and_url_elicitation_approval(): void
     {
-        $app = $this->app ?? throw new RuntimeException('App not booted.');
+        $app = $this->app;
         $conn = $this->connection ?? throw new RuntimeException('DB not connected.');
 
         $installationId = (string) Str::uuid7();
@@ -161,7 +158,7 @@ final class CmsMcpAndCliTest extends TestCase
             restoreEpoch: str_repeat('a', 64),
             appId: '01950000-0000-7000-8000-000000000002',
         );
-        $app->instance(ExecutionContext::class, $ctx);
+        $app->make(ContextStateHolder::class)->bind($ctx);
         $app->instance(OperationAuditLogger::class, new OperationAuditLogger(static fn (): Connection => $conn));
         $app->instance(AccessChecker::class, new class implements AccessChecker
         {
@@ -302,19 +299,13 @@ final class CmsMcpAndCliTest extends TestCase
 
         // 7. ApprovalBatchController rejects chat_text confirmation (403) and accepts admin_ui human staff approval (200)
         $staffPrincipal = AccessPrincipal::staff($staffId, $tenantId);
-        Auth::shouldReceive('guard')->andReturn(new class($staffPrincipal)
-        {
-            public function __construct(private readonly object $u) {}
-
-            public function user(): object
-            {
-                return $this->u;
-            }
-        });
-
+        $guard = self::createStub(Guard::class);
+        $guard->method('user')->willReturn($staffPrincipal);
+        $auth = self::createStub(AuthFactory::class);
+        $auth->method('guard')->willReturn($guard);
         $access = self::createStub(AccessChecker::class);
         $access->method('allowed')->willReturnOnConsecutiveCalls(false, true, true);
-        $controller = new ApprovalBatchController(new ApprovalBatchRepository($conn), $access);
+        $controller = new ApprovalBatchController(new ApprovalBatchRepository($conn), $access, $auth);
         $inSite = static function (Request $request, string $site) use ($ctx, $tenantId): Request {
             $request->attributes->set(ExecutionContext::class, new ExecutionContext(
                 $ctx->installationId, $tenantId, IsolationMode::Single, new ScopeDimension($tenantId, 'site', $site),
@@ -432,7 +423,7 @@ final class CmsMcpAndCliTest extends TestCase
 
     public function test_ai_developer_cli_commands_emit_valid_json_and_scaffold_compilable_code(): void
     {
-        $app = $this->app ?? throw new RuntimeException('App not booted.');
+        $app = $this->app;
         $kernel = $app->make(ConsoleKernel::class);
 
         // flex:introspect --json
@@ -497,27 +488,5 @@ final class CmsMcpAndCliTest extends TestCase
         $scaffoldAudit = json_decode($kernel->output(), true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($scaffoldAudit);
         self::assertTrue($scaffoldAudit['passed']);
-    }
-
-    private function removeDir(string $dir): void
-    {
-        if ($dir === '' || ! is_dir($dir)) {
-            return;
-        }
-        $it = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS),
-            RecursiveIteratorIterator::CHILD_FIRST,
-        );
-        foreach ($it as $entry) {
-            if (! $entry instanceof SplFileInfo) {
-                continue;
-            }
-            if ($entry->isDir()) {
-                @rmdir($entry->getPathname());
-            } else {
-                @unlink($entry->getPathname());
-            }
-        }
-        @rmdir($dir);
     }
 }

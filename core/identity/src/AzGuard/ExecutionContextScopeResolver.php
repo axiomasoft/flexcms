@@ -6,6 +6,7 @@ namespace Flex\Identity\AzGuard;
 
 use AzGuard\Contracts\Scopes\AssignmentScopeResolver;
 use AzGuard\Kernel\Identity\AssignmentScopeRef;
+use Flex\Access\Data\RecordContext;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Http\Request;
@@ -28,6 +29,6 @@ final readonly class ExecutionContextScopeResolver implements AssignmentScopeRes
             return null;
         }
 
-        return AssignmentScopeRef::of($current->scope->scopeType, $current->scope->scopeId);
+        return RecordContext::fromDimension($current->scope)->assignment;
     }
 }

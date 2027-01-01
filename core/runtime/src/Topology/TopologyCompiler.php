@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 namespace Flex\Runtime\Topology;
 
+use Flex\Kernel\Runtime\RuntimeTopology;
 use Flex\Kernel\Support\AtomicFile;
-use Flex\Runtime\Bootstrap\AppBootstrap;
-use Flex\Runtime\Enums\RuntimeTopology;
+use Flex\Kernel\Support\Slug;
+use Flex\Operations\Bus\CompiledTopologyRouteResolver;
 use Flex\Sdk\Attributes\AllowInTransaction;
 use InvalidArgumentException;
 use ReflectionClass;
 use RuntimeException;
 
 /**
- * Compiles scalar topology configuration into a closure-free PHP cache file (K04).
+ * Compiles scalar topology configuration into a closure-free PHP cache file.
  *
  * Enforces:
  * - Route targets are strictly `local` or `wire:<appSlug>` (never UUID).
@@ -35,59 +36,49 @@ final readonly class TopologyCompiler
         array $operationHandlers = [],
         array $profileRoutes = [],
     ): CompiledTopology {
+        foreach ($profileRoutes as $name => $_) {
+            if (RuntimeTopology::tryFrom($name) === null) {
+                throw new InvalidArgumentException("Unknown topology profile '$name'.");
+            }
+        }
+
+        // A profile overrides individual patterns. Empty overrides retain every
+        // base route, including the catch-all used by the running bus.
+        $profiles = [];
         $allSlugs = $appSlugs;
-        $normalizedRoutes = [];
-
-        foreach ($routes as $pattern => $target) {
-            if ($pattern === '') {
-                throw new InvalidArgumentException('Topology routes must map non-empty operation patterns to string targets.');
-            }
-            $parsed = TopologyRoute::parse($target);
-            $normalizedRoutes[$pattern] = $parsed->raw;
-            if ($parsed->targetAppSlug !== null) {
-                $allSlugs[] = $parsed->targetAppSlug;
+        foreach (RuntimeTopology::cases() as $profile) {
+            $map = ($profileRoutes[$profile->value] ?? []) + $routes;
+            $resolver = new CompiledTopologyRouteResolver($map);
+            $profiles[$profile->value] = $resolver;
+            foreach ($resolver->targetAppSlugs() as $slug) {
+                $allSlugs[] = $slug;
             }
         }
-
-        foreach ($profileRoutes as $profileName => $profileMap) {
-            foreach ($profileMap as $pattern => $target) {
-                $parsed = TopologyRoute::parse($target);
-                if ($parsed->targetAppSlug !== null) {
-                    $allSlugs[] = $parsed->targetAppSlug;
-                }
-                if ($profileName === '') {
-                    throw new InvalidArgumentException('Topology profile names must be non-empty.');
-                }
-                unset($pattern);
-            }
-        }
-
+        $normalizedRoutes = ($profileRoutes[$topology->value] ?? []) + $routes;
         $uniqueSlugs = array_values(array_unique($allSlugs));
         sort($uniqueSlugs, SORT_STRING);
-        AppBootstrap::assertNoAppIdCollision($uniqueSlugs);
-
-        $allProfiles = [
-            $topology->value => $normalizedRoutes,
-            ...$profileRoutes,
-        ];
+        Slug::assertNoWirePrefixCollision($uniqueSlugs);
+        foreach ($uniqueSlugs as $slug) {
+            Slug::assertValid($slug, 'app slug', Slug::APP_WIRE_PATTERN);
+        }
 
         $allowInTxOps = [];
         foreach ($operationHandlers as $operationId => $handlerClass) {
             if (! class_exists($handlerClass)) {
-                continue;
+                throw new InvalidArgumentException("Missing handler for operation '$operationId'.");
             }
             $ref = new ReflectionClass($handlerClass);
             if ($ref->getAttributes(AllowInTransaction::class) === []) {
                 continue;
             }
 
-            foreach ($allProfiles as $profileName => $profileMap) {
-                $resolved = self::matchRoute($operationId, $profileMap);
-                if ($resolved !== null && $resolved !== 'local') {
+            foreach ($profiles as $profileName => $resolver) {
+                $resolved = $resolver->resolve($operationId);
+                if ($resolved !== 'local') {
                     throw new InvalidArgumentException(sprintf(
                         'Operation "%s" marked #[AllowInTransaction] must route to "local" in all profiles, found "%s" in "%s".',
                         $operationId,
-                        $resolved,
+                        $resolved ?? 'unrouted',
                         $profileName,
                     ));
                 }
@@ -136,27 +127,5 @@ final readonly class TopologyCompiler
         }
 
         return true;
-    }
-
-    /** @param array<string, string> $routes */
-    private static function matchRoute(string $operationId, array $routes): ?string
-    {
-        if (isset($routes[$operationId])) {
-            return $routes[$operationId];
-        }
-
-        $bestPrefix = '';
-        $bestTarget = null;
-        foreach ($routes as $pattern => $target) {
-            if (str_ends_with($pattern, '.*')) {
-                $prefix = substr($pattern, 0, -1);
-                if (str_starts_with($operationId, $prefix) && strlen($prefix) > strlen($bestPrefix)) {
-                    $bestPrefix = $prefix;
-                    $bestTarget = $target;
-                }
-            }
-        }
-
-        return $bestTarget;
     }
 }

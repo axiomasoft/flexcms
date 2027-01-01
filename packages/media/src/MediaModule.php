@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Flex\Media;
 
+use Flex\Foundation\Modules\Contracts\WithPanelContributions;
 use Flex\Media\Filament\MediaPanelContribution;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
-use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Persistence\WithSchema;
 use Packman\Modules\Contracts\Definition\ModuleDefinition;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 
-final class MediaModule extends ModuleDefinition implements WithPanels, WithSchema
+final class MediaModule extends ModuleDefinition implements WithPanelContributions, WithSchema
 {
     use OwnsSchema;
 
@@ -41,7 +41,7 @@ final class MediaModule extends ModuleDefinition implements WithPanels, WithSche
     }
 
     /** @return list<class-string> */
-    public function panelProviders(): array
+    public function panelContributions(): array
     {
         return [MediaPanelContribution::class];
     }

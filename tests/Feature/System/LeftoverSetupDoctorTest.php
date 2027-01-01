@@ -33,6 +33,7 @@ final class LeftoverSetupDoctorTest extends TestCase
     {
         $app = new Application(dirname(__DIR__, 3));
         Container::setInstance($app);
+        $app->instance(WriteBarrier::class, new WriteBarrier(failClosedWhenUnconfigured: false));
 
         $setupFile = $this->publicDir.'/flex-setup.php';
         file_put_contents($setupFile, '<?php echo "leftover";');
@@ -51,6 +52,6 @@ final class LeftoverSetupDoctorTest extends TestCase
         self::assertStringContainsString('flex:doctor OK', $outputClean->fetch());
 
         // Also ensure WriteBarrier check does not false-positive when unconfigured.
-        self::assertFalse((new WriteBarrier)->isWriteBlocked());
+        self::assertFalse($app->make(WriteBarrier::class)->isWriteBlocked());
     }
 }

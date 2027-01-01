@@ -4,49 +4,53 @@ declare(strict_types=1);
 
 namespace Flex\Site\Http;
 
-use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Http\Request;
+use Packman\Config\Exceptions\InvalidConfiguration;
 
-/**
- * Reads trusted proxy configuration strictly from `config/trustedproxy.php` (never `env()`).
- */
 final readonly class TrustProxiesConfig
 {
-    public function __construct(
-        private ConfigRepository $config,
-    ) {}
+    /** @param list<string>|'*'|null $proxies */
+    private function __construct(public array|string|null $proxies, public int $headers) {}
 
-    /** @return array<int, string>|string|null */
-    public function proxies(): array|string|null
+    /** @param array<string, mixed> $values */
+    public static function fromArray(array $values): self
     {
-        $raw = $this->config->get('trustedproxy.proxies');
+        $raw = $values['proxies'] ?? null;
+        $headers = $values['headers'] ?? (Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_HOST
+            | Request::HEADER_X_FORWARDED_PORT | Request::HEADER_X_FORWARDED_PROTO);
+        if (! is_int($headers) || $headers < 0) {
+            throw InvalidConfiguration::forMessage('trustedproxy.headers must be a non-negative integer mask.');
+        }
+
+        if ($raw === null || (is_string($raw) && trim($raw) === '')) {
+            return new self(null, $headers);
+        }
+        if (is_string($raw) && trim($raw) === '*') {
+            return new self('*', $headers);
+        }
         if (is_string($raw)) {
-            $trimmed = trim($raw);
-            if ($trimmed === '') {
-                return null;
-            }
-            if ($trimmed === '*') {
-                return '*';
-            }
-
-            return array_values(array_filter(array_map('trim', explode(',', $trimmed)), static fn (string $v): bool => $v !== ''));
+            $raw = explode(',', $raw);
         }
-        if (is_array($raw)) {
-            return array_values(array_filter($raw, 'is_string'));
+        if (! is_array($raw) || ! array_is_list($raw)) {
+            throw InvalidConfiguration::forMessage('trustedproxy.proxies must be an IP list or a wildcard.');
         }
 
-        return null;
-    }
+        $proxies = [];
+        foreach ($raw as $proxy) {
+            if (! is_string($proxy)) {
+                throw InvalidConfiguration::forMessage('Every trusted proxy must be a string.');
+            }
+            $proxy = trim($proxy);
+            $parts = explode('/', $proxy, 2);
+            $ip = $parts[0];
+            $mask = $parts[1] ?? null;
+            if (filter_var($ip, FILTER_VALIDATE_IP) === false
+                || ($mask !== null && (! ctype_digit($mask) || (int) $mask > (str_contains($ip, ':') ? 128 : 32)))) {
+                throw InvalidConfiguration::forMessage('trustedproxy.proxies contains an invalid IP address or CIDR range.');
+            }
+            $proxies[] = $proxy;
+        }
 
-    public function headers(): int
-    {
-        $headers = $this->config->get('trustedproxy.headers');
-
-        return is_int($headers)
-            ? $headers
-            : (Request::HEADER_X_FORWARDED_FOR
-                | Request::HEADER_X_FORWARDED_HOST
-                | Request::HEADER_X_FORWARDED_PORT
-                | Request::HEADER_X_FORWARDED_PROTO);
+        return new self($proxies, $headers);
     }
 }

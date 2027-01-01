@@ -8,7 +8,9 @@ use Flex\Blocks\BlocksModule;
 use Flex\Render\CompileBlocks;
 use Flex\Render\Data\BlockPackageSource;
 use Flex\Render\Data\ReleaseInputs;
+use Flex\Render\Enums\BlockProfile;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\ThemeplyFixture;
 
 final class BlocksCatalogTest extends TestCase
 {
@@ -56,7 +58,7 @@ final class BlocksCatalogTest extends TestCase
             'TextMedia',
         ];
 
-        $actualNames = [];
+        $expectedDefinitions = [];
         foreach ($expectedNames as $name) {
             $blockDir = $root.'/packages/blocks/blocks/'.$name;
             self::assertDirectoryExists($blockDir);
@@ -64,25 +66,36 @@ final class BlocksCatalogTest extends TestCase
             self::assertFileExists($blockDir.'/views/default.blade.php');
             self::assertFileExists($blockDir.'/assets/default.css');
             self::assertFileExists($blockDir.'/lang/ru.php');
-            self::assertFileExists($blockDir.'/tests/ContractTest.php');
-            $actualNames[] = $name;
+            $definition = 'Flex\\Blocks\\'.$name.'\\Definition';
+            $expectedDefinitions[] = $definition;
+            $describe = [$definition, 'describe'];
+            self::assertIsCallable($describe, $name);
+            $descriptor = $describe();
+            self::assertIsArray($descriptor);
+            self::assertIsString($descriptor['key'] ?? null);
+            foreach (['schemaVersion', 'viewContract'] as $version) {
+                self::assertIsInt($descriptor[$version] ?? null);
+                self::assertGreaterThanOrEqual(1, $descriptor[$version]);
+            }
+            $lang = require $blockDir.'/lang/ru.php';
+            self::assertIsArray($lang);
+            self::assertNotEmpty($lang['title'] ?? null, $name);
         }
-        self::assertSame($expectedNames, $actualNames);
+        self::assertSame($expectedDefinitions, $manifest->components);
 
         // Compile all 16 blocks into bootstrap/cache/flex-blocks.php via CompileBlocks
         $themeDir = $this->createMinimalTheme($this->tempDir.'/theme-base');
-        $themeply = $this->createMinimalThemeply($this->tempDir.'/themeply');
+        $themeply = ThemeplyFixture::create($this->tempDir.'/themeply');
         $cacheFile = $this->tempDir.'/bootstrap/cache/flex-blocks.php';
 
         $registry = (new CompileBlocks)->handle(new ReleaseInputs(
-            releaseId: 'p06-blocks',
-            baseRelease: 'p06-blocks',
-            profile: 'cms',
+            releaseId: 'catalog-blocks',
+            baseRelease: 'catalog-blocks',
+            profile: BlockProfile::Cms,
             sources: [
                 new BlockPackageSource($manifest, $root.'/packages/blocks', 'Flex\\Blocks\\'),
             ],
             themes: [$themeDir],
-            projects: [],
             allowedRoots: [$root.'/packages/blocks', $themeDir],
             cacheFile: $cacheFile,
             bladeCacheDir: $this->tempDir.'/storage/framework/views',
@@ -93,29 +106,6 @@ final class BlocksCatalogTest extends TestCase
         self::assertFileExists($cacheFile);
         self::assertCount(16, $registry->blocks);
         $registry->verifyIntegrity();
-    }
-
-    /** @return array<string, mixed> */
-    private function createMinimalThemeply(string $dir): array
-    {
-        $dist = $dir.'/dist';
-        mkdir($dist, 0755, true);
-        $css = "*,*::before,*::after{box-sizing:border-box}\n";
-        file_put_contents($dist.'/reset.css', $css);
-        file_put_contents($dir.'/package.json', json_encode([
-            'name' => '@themeply/test',
-            'exports' => ['./reset.css' => './dist/reset.css'],
-        ], JSON_THROW_ON_ERROR));
-
-        return [
-            'commit' => str_repeat('a', 40),
-            'lock' => str_repeat('b', 64),
-            'export' => './reset.css',
-            'sourceSha256' => hash('sha256', $css),
-            'packageJsonPath' => $dir.'/package.json',
-            'distDir' => $dist,
-            'variants' => ['cms' => '#0f4c81', 'studio' => '#0f4c81', 'store' => '#0f4c81'],
-        ];
     }
 
     private function createMinimalTheme(string $dir): string

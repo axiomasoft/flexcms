@@ -50,7 +50,6 @@ use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Symfony\Component\Process\Process;
 use Tenant\Data\Context\Purpose;
 use Tenant\Enums\IsolationMode;
 use Tests\Support\AssembledAppTestCase;
@@ -79,13 +78,7 @@ final class AmbientContextIsolationTest extends AssembledAppTestCase
     public static function setUpBeforeClass(): void
     {
         parent::setUpBeforeClass();
-        $root = dirname(__DIR__, 3);
-        if (! is_file($root.'/bootstrap/cache/modules.php')) {
-            $process = new Process([PHP_BINARY, $root.'/artisan', 'modules:compile'], $root);
-            $process->setTimeout(60);
-            $process->run();
-            self::assertTrue($process->isSuccessful(), "modules:compile failed:\n".$process->getOutput()."\n".$process->getErrorOutput());
-        }
+        self::ensureModuleRegistry();
     }
 
     protected function setUp(): void
@@ -130,8 +123,7 @@ final class AmbientContextIsolationTest extends AssembledAppTestCase
         $this->app['config']->set('flex-operations.schema.budget.database', $ctrlIdentity->db);
         $this->app['config']->set('flexcms.installation_id', $this->installationId);
         $this->app['config']->set('flexcms.restore_epoch', self::EPOCH);
-        $this->app['config']->set('flexcms.topology_path', $this->topologyFile);
-        $this->app['config']->set('flexcms.profile', 'cms');
+        $this->app['config']->set('flexcms.deployment.topology_path', $this->topologyFile);
         $this->app->instance(ConfiguredInstallation::class, new ConfiguredInstallation($this->installationId, restoreEpoch: self::EPOCH));
         $this->app->scoped(PhysicalBindingVerifier::class, SetupPhysicalBindingVerifier::class);
 

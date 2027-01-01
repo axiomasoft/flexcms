@@ -53,12 +53,13 @@ final class RelationScopeQuery extends Builder
 
         if ($column instanceof Closure) {
             /** @var Closure(static|QueryBuilder): mixed $column */
-            parent::where($column, $operator, $value, $boolean);
+            func_num_args() === 2 ? parent::where($column, $operator) : parent::where($column, $operator, $value, $boolean);
 
             return $this;
         }
 
-        parent::where($column, $operator, $value, $boolean);
+        // Two arguments mean "equals": the query builder tells them from an explicit operator by their count.
+        func_num_args() === 2 ? parent::where($column, $operator) : parent::where($column, $operator, $value, $boolean);
 
         return $this;
     }

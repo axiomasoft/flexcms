@@ -14,6 +14,7 @@ use AzGuard\Sources\SourceManager;
 use AzGuard\Storage\StorageDescriptor;
 use Closure;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Facade;
 use Packman\Attributes\Api;
@@ -39,6 +40,7 @@ use UnitEnum;
  * @method static SourceManager sources()
  * @method static StorageDescriptor storage(string $id = 'default')
  * @method static list<StorageDescriptor> storages()
+ * @method static mixed withinAuthorityTransaction(string $panel, Closure(Connection): mixed $work)
  * @method static mixed withinScope(Model|AssignmentScopeRef $context, Closure(): mixed $callback)
  *
  * @see \AzGuard\AzGuard

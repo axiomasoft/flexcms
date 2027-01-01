@@ -4,7 +4,16 @@
     "b2b": false,
     "tenancy": false,
     "chat": false,
-    "optionalCapabilities": [],
+    "optionalCapabilities": [
+        "chat",
+        "custom-fields",
+        "import-export",
+        "intl",
+        "runtime",
+        "search",
+        "tenancy",
+        "webhooks"
+    ],
     "packages": [
         "flexcms/identity",
         "flexcms/admin-kit",

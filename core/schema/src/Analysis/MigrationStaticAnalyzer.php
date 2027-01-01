@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Flex\Schema\Analysis;
 
+use Flex\Schema\Data\MigrationAnalysis;
+use Flex\Schema\Data\MigrationIssue;
+use Flex\Schema\Enums\MigrationIssueCode;
 use PhpToken;
 
 /**
@@ -15,56 +18,19 @@ final class MigrationStaticAnalyzer
     /** Allowed PostgreSQL index access methods in W1 transactional migrations. */
     private const array ALLOWED_INDEX_METHODS = ['btree', 'gin', 'gist', 'brin'];
 
-    /**
-     * @return array{
-     *     withinTransaction: bool,
-     *     hasTablesFalse: bool,
-     *     extendsClass: ?string,
-     *     declaredConnection: ?string,
-     *     createdTables: list<string>,
-     *     alteredTables: list<string>,
-     *     droppedTables: list<string>,
-     *     createdIndexes: list<array{name: string, table: string, replaces?: true}>,
-     *     unrecognizedEffects: list<string>,
-     *     issues: list<array{code: string, message: string, detail?: string}>,
-     * }
-     */
-    public function analyzeFile(string $path): array
+    public function analyzeFile(string $path): MigrationAnalysis
     {
         $source = file_get_contents($path);
         if ($source === false) {
-            return [
-                'withinTransaction' => true,
-                'hasTablesFalse' => false,
-                'extendsClass' => null,
-                'declaredConnection' => null,
-                'createdTables' => [],
-                'alteredTables' => [],
-                'droppedTables' => [],
-                'createdIndexes' => [],
-                'unrecognizedEffects' => [],
-                'issues' => [['code' => 'unreadable_migration', 'message' => "Cannot read migration file {$path}."]],
-            ];
+            return new MigrationAnalysis(issues: [
+                new MigrationIssue(MigrationIssueCode::UnreadableMigration, "Cannot read migration file {$path}."),
+            ]);
         }
 
         return $this->analyzeSource($source);
     }
 
-    /**
-     * @return array{
-     *     withinTransaction: bool,
-     *     hasTablesFalse: bool,
-     *     extendsClass: ?string,
-     *     declaredConnection: ?string,
-     *     createdTables: list<string>,
-     *     alteredTables: list<string>,
-     *     droppedTables: list<string>,
-     *     createdIndexes: list<array{name: string, table: string, replaces?: true}>,
-     *     unrecognizedEffects: list<string>,
-     *     issues: list<array{code: string, message: string, detail?: string}>,
-     * }
-     */
-    public function analyzeSource(string $source): array
+    public function analyzeSource(string $source): MigrationAnalysis
     {
         $raw = PhpToken::tokenize($source);
         $tokens = [];
@@ -79,13 +45,7 @@ final class MigrationStaticAnalyzer
         $hasTablesFalse = false;
         $extendsClass = null;
         $declaredConnection = null;
-        $createdTables = [];
-        $alteredTables = [];
-        $droppedTables = [];
-        $createdIndexes = [];
-        $droppedIndexes = [];
-        $unrecognizedEffects = [];
-        $issues = [];
+        $effects = new MigrationEffects;
 
         $count = count($tokens);
         /** @var array<string, array{params: list<string>, body: list<PhpToken>}> $methods */
@@ -105,10 +65,10 @@ final class MigrationStaticAnalyzer
                 if (isset($tokens[$i + 1], $tokens[$i + 2]) && $tokens[$i + 1]->text === '=') {
                     if (strtolower($tokens[$i + 2]->text) === 'false') {
                         $withinTransaction = false;
-                        $issues[] = [
-                            'code' => 'non_transactional_migration',
-                            'message' => 'Migration sets $withinTransaction = false, violating W1 transactional DDL boundary.',
-                        ];
+                        $effects->issues[] = new MigrationIssue(
+                            code: MigrationIssueCode::NonTransactionalMigration,
+                            message: 'Migration sets $withinTransaction = false, violating W1 transactional DDL boundary.',
+                        );
                     }
                 }
             }
@@ -135,29 +95,11 @@ final class MigrationStaticAnalyzer
                 methods: $methods,
                 callStack: ['up' => true],
                 stringVars: [],
-                createdTables: $createdTables,
-                alteredTables: $alteredTables,
-                droppedTables: $droppedTables,
-                createdIndexes: $createdIndexes,
-                droppedIndexes: $droppedIndexes,
-                unrecognizedEffects: $unrecognizedEffects,
-                issues: $issues,
+                effects: $effects,
             );
         }
 
-        return [
-            'withinTransaction' => $withinTransaction,
-            'hasTablesFalse' => $hasTablesFalse,
-            'extendsClass' => $extendsClass,
-            'declaredConnection' => $declaredConnection,
-            // Preserve CREATE multiplicity so PlanSchema detects duplicate physical table/index creation within one file (T02-R1-03 / T02v2-R1-02).
-            'createdTables' => $createdTables,
-            'alteredTables' => array_values(array_unique($alteredTables)),
-            'droppedTables' => array_values(array_unique($droppedTables)),
-            'createdIndexes' => $createdIndexes,
-            'unrecognizedEffects' => array_values(array_unique($unrecognizedEffects)),
-            'issues' => $issues,
-        ];
+        return $effects->report($withinTransaction, $hasTablesFalse, $extendsClass, $declaredConnection);
     }
 
     /**
@@ -253,26 +195,13 @@ final class MigrationStaticAnalyzer
      * @param  array<string, array{params: list<string>, body: list<PhpToken>}>  $methods
      * @param  array<string, true>  $callStack  Active call stack for recursion detection (passed by value so repeated calls re-analyze with new args).
      * @param  array<string, string>  $stringVars
-     * @param  list<string>  $createdTables
-     * @param  list<string>  $alteredTables
-     * @param  list<string>  $droppedTables
-     * @param  list<array{name: string, table: string, replaces?: true}>  $createdIndexes
-     * @param  array<string, true>  $droppedIndexes  Indexes dropped so far and not created again
-     * @param  list<string>  $unrecognizedEffects
-     * @param  list<array{code: string, message: string, detail?: string}>  $issues
      */
     private function analyzeMethodBody(
         array $body,
         array $methods,
         array $callStack,
         array $stringVars,
-        array &$createdTables,
-        array &$alteredTables,
-        array &$droppedTables,
-        array &$createdIndexes,
-        array &$droppedIndexes,
-        array &$unrecognizedEffects,
-        array &$issues,
+        MigrationEffects $effects,
     ): void {
         $n = count($body);
 
@@ -309,12 +238,12 @@ final class MigrationStaticAnalyzer
                     && ! in_array($method, ['up', 'down', 'hasTables', 'getConnection'], true)
                 ) {
                     if (isset($callStack[$method])) {
-                        $unrecognizedEffects[] = "recursive_helper:{$method}";
+                        $effects->unrecognized[] = "recursive_helper:{$method}";
 
                         continue;
                     }
                     if (count($callStack) >= 16) {
-                        $unrecognizedEffects[] = "helper_depth_exceeded:{$method}";
+                        $effects->unrecognized[] = "helper_depth_exceeded:{$method}";
 
                         continue;
                     }
@@ -340,13 +269,7 @@ final class MigrationStaticAnalyzer
                         methods: $methods,
                         callStack: $nextStack,
                         stringVars: $helperVars,
-                        createdTables: $createdTables,
-                        alteredTables: $alteredTables,
-                        droppedTables: $droppedTables,
-                        createdIndexes: $createdIndexes,
-                        droppedIndexes: $droppedIndexes,
-                        unrecognizedEffects: $unrecognizedEffects,
-                        issues: $issues,
+                        effects: $effects,
                     );
 
                     continue;
@@ -357,92 +280,95 @@ final class MigrationStaticAnalyzer
                     ($method === 'create' && (str_contains($prevContext, 'StorageSchema') || str_contains($prevContext, 'KernelSchema') || str_contains($prevContext, 'MediaSchema')))
                     || ($method === 'install' && str_contains($prevContext, 'ScopeControlSchema'))
                 ) {
-                    $unrecognizedEffects[] = "delegated:{$prevContext}->{$method}";
+                    $effects->unrecognized[] = "delegated:{$prevContext}->{$method}";
 
                     continue;
                 }
 
+                // Direct Laravel calls bypass the migration's table helper.
+                $directLiteral = $caller !== '$this' && isset($args[0]) && count($args[0]) === 1
+                    && $args[0][0]->id === T_CONSTANT_ENCAPSED_STRING;
                 if ($method === 'create' && $this->isSchemaCreateReceiver($body, $i)) {
                     if ($firstString !== null) {
-                        $createdTables[] = $firstString;
+                        $effects->create($firstString, $directLiteral);
                     } else {
-                        $unrecognizedEffects[] = 'dynamic_create_table';
+                        $effects->unrecognized[] = 'dynamic_create_table';
                     }
                 } elseif ($method === 'table' && $this->isSchemaReceiver($body, $i)) {
                     if ($firstString !== null) {
-                        $alteredTables[] = $firstString;
+                        $effects->alter($firstString, $directLiteral);
                     } else {
-                        $unrecognizedEffects[] = 'dynamic_alter_table';
+                        $effects->unrecognized[] = 'dynamic_alter_table';
                     }
                     if (isset($args[1])) {
-                        $this->analyzeTableAlterBlueprint($args[1], $firstString ?? '__unknown__', $issues);
+                        $this->analyzeTableAlterBlueprint($args[1], $firstString ?? '__unknown__', $effects);
                     }
                 } elseif (($method === 'drop' || $method === 'dropIfExists') && $this->isSchemaCreateReceiver($body, $i)) {
                     $target = $firstString ?? '__unknown__';
-                    $droppedTables[] = $target;
-                    $issues[] = [
-                        'code' => 'incompatible_drop',
-                        'message' => "Migration up() drops table '{$target}', forbidden in compatible expansion phase.",
-                        'detail' => $target,
-                    ];
+                    $effects->droppedTables[] = $target;
+                    $effects->issues[] = new MigrationIssue(
+                        code: MigrationIssueCode::IncompatibleDrop,
+                        message: "Migration up() drops table '{$target}', forbidden in compatible expansion phase.",
+                        detail: $target,
+                    );
                 } elseif ($method === 'dropColumn') {
-                    $issues[] = [
-                        'code' => 'incompatible_drop',
-                        'message' => 'Migration up() drops column via Blueprint::dropColumn(), forbidden in compatible expansion phase.',
-                        'detail' => $firstString ?? 'column',
-                    ];
+                    $effects->issues[] = new MigrationIssue(
+                        code: MigrationIssueCode::IncompatibleDrop,
+                        message: 'Migration up() drops column via Blueprint::dropColumn(), forbidden in compatible expansion phase.',
+                        detail: $firstString ?? 'column',
+                    );
                 } elseif ($method === 'rename' && $this->isSchemaReceiver($body, $i)) {
-                    $issues[] = [
-                        'code' => 'incompatible_rename',
-                        'message' => 'Migration up() renames table via Schema::rename(), forbidden in compatible expansion phase.',
-                        'detail' => $firstString ?? 'table',
-                    ];
+                    $effects->issues[] = new MigrationIssue(
+                        code: MigrationIssueCode::IncompatibleRename,
+                        message: 'Migration up() renames table via Schema::rename(), forbidden in compatible expansion phase.',
+                        detail: $firstString ?? 'table',
+                    );
                 } elseif ($method === 'renameColumn') {
-                    $issues[] = [
-                        'code' => 'incompatible_rename',
-                        'message' => 'Migration up() renames column via Blueprint::renameColumn(), forbidden in compatible expansion phase.',
-                        'detail' => $firstString ?? 'column',
-                    ];
+                    $effects->issues[] = new MigrationIssue(
+                        code: MigrationIssueCode::IncompatibleRename,
+                        message: 'Migration up() renames column via Blueprint::renameColumn(), forbidden in compatible expansion phase.',
+                        detail: $firstString ?? 'column',
+                    );
                 } elseif ($method === 'spatialIndex' || $method === 'fullText') {
-                    $issues[] = [
-                        'code' => 'unsupported_index_type',
-                        'message' => "Unsupported Blueprint index type '{$method}()' in W1 schema policy.",
-                        'detail' => $method,
-                    ];
+                    $effects->issues[] = new MigrationIssue(
+                        code: MigrationIssueCode::UnsupportedIndexType,
+                        message: "Unsupported Blueprint index type '{$method}()' in W1 schema policy.",
+                        detail: $method,
+                    );
                 } elseif ($method === 'algorithm' && $firstString !== null) {
                     $algo = strtolower($firstString);
                     if (! in_array($algo, self::ALLOWED_INDEX_METHODS, true)) {
-                        $issues[] = [
-                            'code' => 'unsupported_index_type',
-                            'message' => "Unsupported index algorithm '{$algo}'; allowed: ".implode(', ', self::ALLOWED_INDEX_METHODS).'.',
-                            'detail' => $algo,
-                        ];
+                        $effects->issues[] = new MigrationIssue(
+                            code: MigrationIssueCode::UnsupportedIndexType,
+                            message: "Unsupported index algorithm '{$algo}'; allowed: ".implode(', ', self::ALLOWED_INDEX_METHODS).'.',
+                            detail: $algo,
+                        );
                     }
                 } elseif (($method === 'index' || $method === 'unique') && isset($args[2])) {
                     $algo = $this->resolveSimpleStringExpr($args[2], $stringVars);
                     if ($algo !== null && ! in_array(strtolower($algo), self::ALLOWED_INDEX_METHODS, true)) {
-                        $issues[] = [
-                            'code' => 'unsupported_index_type',
-                            'message' => "Unsupported index algorithm '{$algo}' in {$method}().",
-                            'detail' => strtolower($algo),
-                        ];
+                        $effects->issues[] = new MigrationIssue(
+                            code: MigrationIssueCode::UnsupportedIndexType,
+                            message: "Unsupported index algorithm '{$algo}' in {$method}().",
+                            detail: strtolower($algo),
+                        );
                     }
                 } elseif (($method === 'statement' || $method === 'unprepared') && $args !== []) {
                     $sql = $this->concatStringArg($args[0], $stringVars);
                     if ($sql !== null && trim(str_replace('__expr__', '', $sql)) !== '') {
-                        $this->analyzeSqlString($sql, $createdTables, $alteredTables, $droppedTables, $createdIndexes, $droppedIndexes, $issues);
+                        $this->analyzeSqlString($sql, $effects);
                         if (str_contains($sql, '__expr__') && ! $this->sqlTargetResolved($sql)) {
-                            $unrecognizedEffects[] = 'dynamic_sql_statement';
+                            $effects->unrecognized[] = 'dynamic_sql_statement';
                         }
                     } else {
-                        $unrecognizedEffects[] = 'dynamic_sql_statement';
+                        $effects->unrecognized[] = 'dynamic_sql_statement';
                     }
                 } elseif ($method === 'connection' && $firstString !== null && $i > 0 && in_array($body[$i - 1]->text, ['DB', 'Schema'], true)) {
-                    $issues[] = [
-                        'code' => 'connection_mismatch',
-                        'message' => "Migration hardcodes explicit connection '{$firstString}' inside up().",
-                        'detail' => $firstString,
-                    ];
+                    $effects->issues[] = new MigrationIssue(
+                        code: MigrationIssueCode::ConnectionMismatch,
+                        message: "Migration hardcodes explicit connection '{$firstString}' inside up().",
+                        detail: $firstString,
+                    );
                 }
             }
         }
@@ -453,15 +379,14 @@ final class MigrationStaticAnalyzer
      * incompatible expansion changes (NOT NULL without default on existing rows, type change, dropColumn).
      *
      * @param  list<PhpToken>  $argTokens
-     * @param  list<array{code: string, message: string, detail?: string}>  $issues
      */
-    private function analyzeTableAlterBlueprint(array $argTokens, string $table, array &$issues): void
+    private function analyzeTableAlterBlueprint(array $argTokens, string $table, MigrationEffects $effects): void
     {
         $n = count($argTokens);
         $stmt = [];
         for ($i = 0; $i <= $n; $i++) {
             if ($i === $n || $argTokens[$i]->text === ';') {
-                $this->analyzeBlueprintAlterStatement($stmt, $table, $issues);
+                $this->analyzeBlueprintAlterStatement($stmt, $table, $effects);
                 $stmt = [];
 
                 continue;
@@ -472,9 +397,8 @@ final class MigrationStaticAnalyzer
 
     /**
      * @param  list<PhpToken>  $stmt
-     * @param  list<array{code: string, message: string, detail?: string}>  $issues
      */
-    private function analyzeBlueprintAlterStatement(array $stmt, string $table, array &$issues): void
+    private function analyzeBlueprintAlterStatement(array $stmt, string $table, MigrationEffects $effects): void
     {
         $columnMethods = [
             'string', 'char', 'text', 'mediumText', 'longText',
@@ -513,56 +437,41 @@ final class MigrationStaticAnalyzer
         }
 
         if ($hasChange) {
-            $issues[] = [
-                'code' => 'incompatible_type_change',
-                'message' => "Altering column '{$table}.{$firstColumnName}' via ->change() requires compatibility review.",
-                'detail' => "{$table}.{$firstColumnName}",
-            ];
+            $effects->issues[] = new MigrationIssue(
+                code: MigrationIssueCode::IncompatibleTypeChange,
+                message: "Altering column '{$table}.{$firstColumnName}' via ->change() requires compatibility review.",
+                detail: "{$table}.{$firstColumnName}",
+            );
             if ($nullableExplicitFalse) {
-                $issues[] = [
-                    'code' => 'incompatible_not_null',
-                    'message' => "Setting NOT NULL on existing column '{$table}.{$firstColumnName}' is incompatible with prior rows.",
-                    'detail' => "{$table}.{$firstColumnName}",
-                ];
+                $effects->issues[] = new MigrationIssue(
+                    code: MigrationIssueCode::IncompatibleNotNull,
+                    message: "Setting NOT NULL on existing column '{$table}.{$firstColumnName}' is incompatible with prior rows.",
+                    detail: "{$table}.{$firstColumnName}",
+                );
             }
 
             return;
         }
 
         if (! $hasNullableTrue && ! $hasDefault) {
-            $issues[] = [
-                'code' => 'incompatible_not_null',
-                'message' => "Adding NOT NULL column '{$table}.{$firstColumnName}' without DEFAULT breaks existing rows in expansion phase.",
-                'detail' => "{$table}.{$firstColumnName}",
-            ];
+            $effects->issues[] = new MigrationIssue(
+                code: MigrationIssueCode::IncompatibleNotNull,
+                message: "Adding NOT NULL column '{$table}.{$firstColumnName}' without DEFAULT breaks existing rows in expansion phase.",
+                detail: "{$table}.{$firstColumnName}",
+            );
         }
     }
 
-    /**
-     * @param  list<string>  $createdTables
-     * @param  list<string>  $alteredTables
-     * @param  list<string>  $droppedTables
-     * @param  list<array{name: string, table: string, replaces?: true}>  $createdIndexes
-     * @param  array<string, true>  $droppedIndexes  Indexes dropped so far and not created again
-     * @param  list<array{code: string, message: string, detail?: string}>  $issues
-     */
-    private function analyzeSqlString(
-        string $sql,
-        array &$createdTables,
-        array &$alteredTables,
-        array &$droppedTables,
-        array &$createdIndexes,
-        array &$droppedIndexes,
-        array &$issues,
-    ): void {
+    private function analyzeSqlString(string $sql, MigrationEffects $effects): void
+    {
         $tokens = SqlTokenLexer::tokenize($sql);
         foreach ($tokens as $tok) {
             if ($tok['type'] === 'unterminated') {
-                $issues[] = [
-                    'code' => 'opaque_sql',
-                    'message' => 'Unterminated SQL literal, identifier, dollar-quote, or comment cannot be safely analyzed.',
-                    'detail' => $tok['value'],
-                ];
+                $effects->issues[] = new MigrationIssue(
+                    code: MigrationIssueCode::OpaqueSql,
+                    message: 'Unterminated SQL literal, identifier, dollar-quote, or comment cannot be safely analyzed.',
+                    detail: $tok['value'],
+                );
             }
         }
         foreach (SqlTokenLexer::splitStatements($tokens) as $stmt) {
@@ -573,11 +482,11 @@ final class MigrationStaticAnalyzer
             $words = array_map(static fn (array $t): string => $t['upper'], $stmt);
 
             if (in_array($first, ['DO', 'EXECUTE', 'CALL'], true)) {
-                $issues[] = [
-                    'code' => 'opaque_sql',
-                    'message' => "Opaque SQL statement '{$first}' cannot be safely analyzed.",
-                    'detail' => implode(' ', array_slice($words, 0, 4)),
-                ];
+                $effects->issues[] = new MigrationIssue(
+                    code: MigrationIssueCode::OpaqueSql,
+                    message: "Opaque SQL statement '{$first}' cannot be safely analyzed.",
+                    detail: implode(' ', array_slice($words, 0, 4)),
+                );
 
                 continue;
             }
@@ -586,20 +495,20 @@ final class MigrationStaticAnalyzer
                 $orReplace = ($words[1] ?? '') === 'OR' && ($words[2] ?? '') === 'REPLACE';
                 $target = $words[$orReplace ? 3 : 1] ?? '';
                 if ($target === 'PROCEDURE' || $target === 'RULE') {
-                    $issues[] = [
-                        'code' => 'opaque_sql',
-                        'message' => "Opaque SQL statement 'CREATE {$target}' cannot be safely analyzed.",
-                        'detail' => implode(' ', array_slice($words, 0, 5)),
-                    ];
+                    $effects->issues[] = new MigrationIssue(
+                        code: MigrationIssueCode::OpaqueSql,
+                        message: "Opaque SQL statement 'CREATE {$target}' cannot be safely analyzed.",
+                        detail: implode(' ', array_slice($words, 0, 5)),
+                    );
 
                     continue;
                 }
                 if ($target === 'FUNCTION' && ! $this->isSafeReadOnlyTriggerFunction($stmt, $words, $orReplace)) {
-                    $issues[] = [
-                        'code' => 'opaque_sql',
-                        'message' => "Opaque SQL statement 'CREATE FUNCTION' cannot be safely analyzed.",
-                        'detail' => implode(' ', array_slice($words, 0, 5)),
-                    ];
+                    $effects->issues[] = new MigrationIssue(
+                        code: MigrationIssueCode::OpaqueSql,
+                        message: "Opaque SQL statement 'CREATE FUNCTION' cannot be safely analyzed.",
+                        detail: implode(' ', array_slice($words, 0, 5)),
+                    );
 
                     continue;
                 }
@@ -607,22 +516,22 @@ final class MigrationStaticAnalyzer
 
             if (in_array($first, ['BEGIN', 'COMMIT', 'ROLLBACK'], true)
                 || ($first === 'START' && ($words[1] ?? '') === 'TRANSACTION')) {
-                $issues[] = [
-                    'code' => 'explicit_transaction_control',
-                    'message' => "Explicit transaction control '{$first}' is forbidden inside migration up().",
-                    'detail' => $first,
-                ];
+                $effects->issues[] = new MigrationIssue(
+                    code: MigrationIssueCode::ExplicitTransactionControl,
+                    message: "Explicit transaction control '{$first}' is forbidden inside migration up().",
+                    detail: $first,
+                );
 
                 continue;
             }
 
             if (in_array('CONCURRENTLY', $words, true)
                 && in_array($first, ['CREATE', 'DROP', 'REINDEX'], true)) {
-                $issues[] = [
-                    'code' => 'concurrent_index_forbidden',
-                    'message' => 'CONCURRENTLY index operations cannot run inside W1 transactional migrations.',
-                    'detail' => implode(' ', array_slice($words, 0, 5)),
-                ];
+                $effects->issues[] = new MigrationIssue(
+                    code: MigrationIssueCode::ConcurrentIndexForbidden,
+                    message: 'CONCURRENTLY index operations cannot run inside W1 transactional migrations.',
+                    detail: implode(' ', array_slice($words, 0, 5)),
+                );
             }
 
             // CREATE [UNIQUE] INDEX [CONCURRENTLY] [IF NOT EXISTS] <index_name> ON [ONLY] [schema.]<table> [USING <method>] ...
@@ -631,11 +540,11 @@ final class MigrationStaticAnalyzer
                 if ($usingPos !== false && isset($stmt[$usingPos + 1])) {
                     $method = strtolower($stmt[$usingPos + 1]['value']);
                     if (! in_array($method, self::ALLOWED_INDEX_METHODS, true)) {
-                        $issues[] = [
-                            'code' => 'unsupported_index_type',
-                            'message' => "Unsupported PostgreSQL index access method 'USING {$method}'.",
-                            'detail' => $method,
-                        ];
+                        $effects->issues[] = new MigrationIssue(
+                            code: MigrationIssueCode::UnsupportedIndexType,
+                            message: "Unsupported PostgreSQL index access method 'USING {$method}'.",
+                            detail: $method,
+                        );
                     }
                 }
 
@@ -673,12 +582,7 @@ final class MigrationStaticAnalyzer
                         }
                         $tbl = isset($stmt[$tblIdx]) ? trim($stmt[$tblIdx]['value'], '"') : '';
                         if ($indexName !== null && $tbl !== '' && ! str_contains($tbl, '__expr__')) {
-                            $entry = ['name' => $indexName, 'table' => $tbl];
-                            if (isset($droppedIndexes[$indexName])) {
-                                $entry['replaces'] = true;
-                                unset($droppedIndexes[$indexName]);
-                            }
-                            $createdIndexes[] = $entry;
+                            $effects->createIndex($indexName, $tbl);
                         }
                     }
                 }
@@ -692,7 +596,7 @@ final class MigrationStaticAnalyzer
                 if (isset($stmt[$idx])) {
                     $tbl = trim($stmt[$idx]['value'], '"');
                     if ($tbl !== '' && ! str_contains($tbl, '__expr__')) {
-                        $createdTables[] = $tbl;
+                        $effects->create($tbl);
                     }
                 }
             }
@@ -700,11 +604,11 @@ final class MigrationStaticAnalyzer
             if ($first === 'TRUNCATE'
                 || $first === 'CLUSTER'
                 || ($first === 'VACUUM' && in_array('FULL', $words, true))) {
-                $issues[] = [
-                    'code' => 'heavy_table_lock_forbidden',
-                    'message' => "SQL '{$first}' takes heavy exclusive table locks and is forbidden in expansion migrations.",
-                    'detail' => implode(' ', array_slice($words, 0, 3)),
-                ];
+                $effects->issues[] = new MigrationIssue(
+                    code: MigrationIssueCode::HeavyTableLockForbidden,
+                    message: "SQL '{$first}' takes heavy exclusive table locks and is forbidden in expansion migrations.",
+                    detail: implode(' ', array_slice($words, 0, 3)),
+                );
 
                 continue;
             }
@@ -712,7 +616,7 @@ final class MigrationStaticAnalyzer
             if ($first === 'DROP' && ($words[1] ?? '') === 'INDEX') {
                 $idx = ($words[2] ?? '') === 'IF' && ($words[3] ?? '') === 'EXISTS' ? 4 : 2;
                 if (isset($stmt[$idx]) && count($stmt) === $idx + 1) {
-                    $droppedIndexes[trim($stmt[$idx]['value'], '"')] = true;
+                    $effects->dropIndex(trim($stmt[$idx]['value'], '"'));
                 }
             }
 
@@ -722,12 +626,12 @@ final class MigrationStaticAnalyzer
                     $idx += 2;
                 }
                 $tbl = trim($stmt[$idx]['value'] ?? 'unknown', '"');
-                $droppedTables[] = $tbl;
-                $issues[] = [
-                    'code' => 'incompatible_drop',
-                    'message' => "SQL DROP TABLE '{$tbl}' is forbidden in compatible expansion phase.",
-                    'detail' => $tbl,
-                ];
+                $effects->droppedTables[] = $tbl;
+                $effects->issues[] = new MigrationIssue(
+                    code: MigrationIssueCode::IncompatibleDrop,
+                    message: "SQL DROP TABLE '{$tbl}' is forbidden in compatible expansion phase.",
+                    detail: $tbl,
+                );
             }
 
             if ($first === 'ALTER' && ($words[1] ?? '') === 'TABLE') {
@@ -739,9 +643,9 @@ final class MigrationStaticAnalyzer
                     $idx++;
                 }
                 $tbl = trim($stmt[$idx]['value'] ?? 'unknown', '"');
-                $createdInSameMigration = $tbl !== '' && in_array($tbl, $createdTables, true);
+                $createdInSameMigration = $tbl !== '' && $effects->created($tbl);
                 if ($tbl !== '' && $tbl !== 'unknown' && ! str_contains($tbl, '__expr__') && ! $createdInSameMigration) {
-                    $alteredTables[] = $tbl;
+                    $effects->alter($tbl);
                 }
 
                 // Split ALTER TABLE actions by top-level commas (PostgreSQL supports optional COLUMN keyword!).
@@ -757,11 +661,11 @@ final class MigrationStaticAnalyzer
                     if ($verb === 'DROP') {
                         $next = $cw[1] ?? '';
                         if (! in_array($next, ['CONSTRAINT', 'INDEX', ''], true)) {
-                            $issues[] = [
-                                'code' => 'incompatible_drop',
-                                'message' => "SQL ALTER TABLE {$tbl} DROP COLUMN is forbidden in compatible expansion phase.",
-                                'detail' => $tbl,
-                            ];
+                            $effects->issues[] = new MigrationIssue(
+                                code: MigrationIssueCode::IncompatibleDrop,
+                                message: "SQL ALTER TABLE {$tbl} DROP COLUMN is forbidden in compatible expansion phase.",
+                                detail: $tbl,
+                            );
                         }
 
                         continue;
@@ -775,19 +679,19 @@ final class MigrationStaticAnalyzer
                         $colIdx = ($cw[1] ?? '') === 'COLUMN' ? 2 : 1;
                         $rest = array_slice($cw, $colIdx + 1);
                         if (in_array('TYPE', $rest, true)) {
-                            $issues[] = [
-                                'code' => 'incompatible_type_change',
-                                'message' => "SQL ALTER TABLE {$tbl} ALTER COLUMN ... TYPE is incompatible in expansion phase.",
-                                'detail' => $tbl,
-                            ];
+                            $effects->issues[] = new MigrationIssue(
+                                code: MigrationIssueCode::IncompatibleTypeChange,
+                                message: "SQL ALTER TABLE {$tbl} ALTER COLUMN ... TYPE is incompatible in expansion phase.",
+                                detail: $tbl,
+                            );
                         }
                         for ($j = 0, $rn = count($rest); $j <= $rn - 3; $j++) {
                             if ($rest[$j] === 'SET' && $rest[$j + 1] === 'NOT' && $rest[$j + 2] === 'NULL') {
-                                $issues[] = [
-                                    'code' => 'incompatible_not_null',
-                                    'message' => "SQL ALTER TABLE {$tbl} SET NOT NULL is incompatible over existing rows.",
-                                    'detail' => $tbl,
-                                ];
+                                $effects->issues[] = new MigrationIssue(
+                                    code: MigrationIssueCode::IncompatibleNotNull,
+                                    message: "SQL ALTER TABLE {$tbl} SET NOT NULL is incompatible over existing rows.",
+                                    detail: $tbl,
+                                );
                                 break;
                             }
                         }
@@ -814,11 +718,11 @@ final class MigrationStaticAnalyzer
                             }
                         }
                         if ($hasNotNull && ! in_array('DEFAULT', $tail, true)) {
-                            $issues[] = [
-                                'code' => 'incompatible_not_null',
-                                'message' => "SQL ALTER TABLE {$tbl} ADD COLUMN ... NOT NULL without DEFAULT breaks old rows.",
-                                'detail' => $tbl,
-                            ];
+                            $effects->issues[] = new MigrationIssue(
+                                code: MigrationIssueCode::IncompatibleNotNull,
+                                message: "SQL ALTER TABLE {$tbl} ADD COLUMN ... NOT NULL without DEFAULT breaks old rows.",
+                                detail: $tbl,
+                            );
                         }
 
                         continue;
@@ -826,11 +730,11 @@ final class MigrationStaticAnalyzer
 
                     // RENAME [COLUMN] ... (exclude RENAME CONSTRAINT)
                     if ($verb === 'RENAME' && ($cw[1] ?? '') !== 'CONSTRAINT') {
-                        $issues[] = [
-                            'code' => 'incompatible_rename',
-                            'message' => "SQL ALTER TABLE {$tbl} RENAME is forbidden in compatible expansion phase.",
-                            'detail' => $tbl,
-                        ];
+                        $effects->issues[] = new MigrationIssue(
+                            code: MigrationIssueCode::IncompatibleRename,
+                            message: "SQL ALTER TABLE {$tbl} RENAME is forbidden in compatible expansion phase.",
+                            detail: $tbl,
+                        );
                     }
                 }
             }

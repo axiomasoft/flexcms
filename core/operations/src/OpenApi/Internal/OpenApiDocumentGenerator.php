@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace Flex\Operations\OpenApi\Internal;
 
 use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Invocation\Enums\OperationAudience;
 use Flex\Operations\Definition\Contracts\OperationRegistry;
 use Flex\Operations\Definition\Contracts\SchemaContributor;
-use Flex\Operations\Definition\Enums\OperationAudience;
 use Flex\Operations\Idempotency\Enums\IdempotencyRequirement;
 use Flex\Operations\OpenApi\Contracts\OpenApiDocuments;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;
 
-/** Build-time installed-code projection; not a public endpoint or a grant of access. */
+/** Audience-specific discovery and a separate build-time projection of all installed contracts. */
 #[Internal]
 final readonly class OpenApiDocumentGenerator implements OpenApiDocuments
 {
@@ -22,40 +22,20 @@ final readonly class OpenApiDocumentGenerator implements OpenApiDocuments
         private SchemaContributor $schemas,
     ) {}
 
-    /**
-     * Generates the public OpenAPI document (/api/v1) containing ONLY public-audience operations.
-     *
-     * @return array<string, mixed>
-     */
-    public function publicDocument(string $version = 'v1', string $serverUrl = '/api/v1'): array
+    /** @return array<string, mixed> */
+    public function publicDocument(string $version, string $serverUrl): array
     {
-        return $this->documentForAudience(OperationAudience::Public, $version, $serverUrl);
+        return $this->buildDocument($version, $serverUrl, OperationAudience::Public);
     }
 
-    /**
-     * Generates the admin OpenAPI document (/api/admin/v1) containing ONLY admin-audience operations.
-     *
-     * @return array<string, mixed>
-     */
-    public function adminDocument(string $version = 'v1', string $serverUrl = '/api/admin/v1'): array
+    /** @return array<string, mixed> */
+    public function adminDocument(string $version, string $serverUrl): array
     {
-        return $this->documentForAudience(OperationAudience::Admin, $version, $serverUrl);
+        return $this->buildDocument($version, $serverUrl, OperationAudience::Admin);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function documentForAudience(OperationAudience $audience, string $version, string $serverUrl = ''): array
-    {
-        return $this->buildDocument($version, $serverUrl, $audience);
-    }
-
-    /**
-     * $serverUrl includes the application's chosen mount prefix and API version.
-     *
-     * @return array<string, mixed>
-     */
-    public function document(string $version, string $serverUrl = ''): array
+    /** @return array<string, mixed> Internal release snapshot only, never HTTP discovery. */
+    public function snapshotDocument(string $version, string $serverUrl): array
     {
         return $this->buildDocument($version, $serverUrl, null);
     }

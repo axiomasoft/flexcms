@@ -6,13 +6,16 @@ namespace Flex\Setup;
 
 use Flex\Setup\Contracts\InstallationStore;
 use Flex\Trust\TrustReceiptStore;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Database\DatabaseManager;
+use Psr\Clock\ClockInterface;
 
-final class InstallationMarker
+final readonly class InstallationMarker
 {
     public function __construct(
-        private readonly InstallationStore $installations,
-        private readonly TrustReceiptStore $receipts,
+        private InstallationStore $installations,
+        private TrustReceiptStore $receipts,
+        private DatabaseManager $database,
+        private ClockInterface $clock,
     ) {}
 
     /** @return array<string, mixed> */
@@ -55,10 +58,16 @@ final class InstallationMarker
         ];
     }
 
+    public function assertAbsent(): void
+    {
+        InstallFailure::check(! $this->installations->exists() && ! $this->receipts->exists(), 'foreign_marker');
+    }
+
     public function create(InstallPlan $plan): void
     {
-        $this->installations->insert($this->marker($plan) + ['updated_at' => now()]);
-        $this->receipts->insert($this->receipt($plan) + ['applied_at' => now()]);
+        $now = $this->clock->now();
+        $this->installations->insert($this->marker($plan) + ['updated_at' => $now]);
+        $this->receipts->insert($this->receipt($plan) + ['applied_at' => $now]);
     }
 
     public function activate(InstallPlan $plan): void
@@ -90,7 +99,7 @@ final class InstallationMarker
         $rows = $this->installations->readRows();
         $receipt = $this->receipt($plan);
         $expected = $this->marker($plan);
-        if (DB::table('stp_steps')->where(Step::Ready->key($plan))->where('stage', 'done')->exists()) {
+        if ($this->database->connection()->table('stp_steps')->where(Step::Ready->key($plan))->where('stage', 'done')->exists()) {
             $expected = array_replace($expected, $this->active($plan));
         }
         $first = $rows->first();

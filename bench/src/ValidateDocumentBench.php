@@ -24,6 +24,8 @@ use Flex\Render\BlockCompilePolicy;
 use Flex\Render\CompileBlocks;
 use Flex\Render\Data\BlockPackageSource;
 use Flex\Render\Data\ReleaseInputs;
+use Flex\Render\Data\ThemeplyOptions;
+use Flex\Render\Enums\BlockProfile;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 use PhpBench\Attributes\AfterMethods;
 use PhpBench\Attributes\BeforeMethods;
@@ -73,7 +75,7 @@ final class ValidateDocumentBench
             new ReleaseInputs(
                 releaseId: 'bench-validate-1',
                 baseRelease: 'b1',
-                profile: 'cms',
+                profile: BlockProfile::Cms,
                 sources: [
                     new BlockPackageSource(
                         (new BlocksModule)->manifest(),
@@ -87,7 +89,7 @@ final class ValidateDocumentBench
                     ),
                 ],
                 themes: [$repoRoot.'/examples/studio-pickup-demo/themes/agency', $repoRoot.'/examples/studio-pickup-demo/themes/showcase'],
-                projects: ['s1' => $repoRoot.'/examples/studio-pickup-demo/studio/s1'],
+                studio: ['s1' => $repoRoot.'/examples/studio-pickup-demo/studio/s1'],
                 allowedRoots: [
                     $repoRoot.'/packages/blocks',
                     $repoRoot.'/examples/studio-pickup-demo',
@@ -96,15 +98,14 @@ final class ValidateDocumentBench
                 cacheFile: $this->tempDir.'/bootstrap/cache/flex-blocks.php',
                 bladeCacheDir: $this->tempDir.'/storage/framework/views',
                 publicAssetsDir: $this->tempDir.'/public/assets',
-                themeply: [
-                    'commit' => $workspaceJson['themeon']['commit'],
-                    'lock' => $themeJson['lock'],
-                    'export' => './reset.css',
-                    'sourceSha256' => $themeJson['sha256'],
-                    'packageJsonPath' => $themeplyDir.'/package.json',
-                    'distDir' => $themeplyDir.'/dist',
-                    'variants' => $themeJson['variants'],
-                ],
+                themeply: new ThemeplyOptions(
+                    commit: $workspaceJson['themeon']['commit'],
+                    lock: $themeJson['lock'],
+                    export: './reset.css',
+                    sourceSha256: $themeJson['sha256'],
+                    path: $themeplyDir,
+                    variants: $themeJson['variants'],
+                ),
             ),
         );
 

@@ -10,6 +10,7 @@ use Flex\Dam\Contracts\ConversionDriver;
 use Flex\Dam\Contracts\MediaPolicy;
 use Flex\Dam\Conversions\Contracts\ConversionOperations;
 use Flex\Dam\Conversions\Laravel\ConversionCoordinator;
+use Flex\Dam\Data\ConversionProfile;
 use Flex\Dam\Files\Contracts\MediaLibrary;
 use Flex\Dam\Files\Laravel\SqlMediaLibrary;
 use Flex\Dam\Internal\ConversionProfiles;
@@ -18,7 +19,12 @@ use Flex\Dam\Internal\GdThumbnailDriver;
 use Flex\Dam\Internal\MediaBlobs;
 use Flex\Dam\Internal\MediaModuleReferences;
 use Flex\Dam\Internal\MediaOperationStore;
+use Flex\Dam\Internal\Support\MediaConfigSection;
 use Flex\Dam\Internal\Support\MediaOptions;
+use Flex\Dam\Internal\Support\ProcessingSection;
+use Flex\Dam\Internal\Support\ScannerSection;
+use Flex\Dam\Internal\Support\ThumbnailSection;
+use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Context\Contracts\CurrentWorkScope;
 use Flex\Foundation\Context\Contracts\DataScopeFactory;
 use Flex\Foundation\Context\Contracts\StoredWorkIssuer;
@@ -28,7 +34,6 @@ use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
 use Flex\Foundation\Data\Contracts\DataScopeCodec;
 use Flex\Foundation\Foundation\Contracts\ModuleReferences;
 use Flex\Foundation\Foundation\Contracts\ReferenceAdmission;
-use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;
@@ -50,12 +55,9 @@ final class MediaBindingsRegistrar implements PackageRegistrar
         $app->scoped(MediaModuleReferences::class);
         $app->tag(MediaModuleReferences::class, ModuleReferences::class);
 
-        // The conversion driver tag is needed to register drivers now; this one-off read does not cache Options before boot.
-        $options = MediaOptions::fromArray((array) $app->make(Repository::class)->get('flex-media', []));
+        Configuration::register($app, new MediaConfigSection, new ScannerSection, new ProcessingSection, new ThumbnailSection);
+        $options = $app->make(MediaOptions::class);
 
-        $app->singleton(MediaOptions::class, static fn (Application $app): MediaOptions => MediaOptions::fromArray(
-            (array) $app->make(Repository::class)->get('flex-media', []),
-        ));
         $app->singleton(MediaPolicy::class, DenyMediaPolicy::class);
         $app->scoped(MediaBlobs::class, static fn (Application $app): MediaBlobs => new MediaBlobs(database: $app->make(VaulterDatabase::class), connections: $app->make(DatabaseManager::class), store: $app->make(BlobStore::class), pins: $app->make(BlobPins::class), tenants: $app->make(TenantContextResolver::class), scopes: $app->make(DataScopeFactory::class)));
         $app->scoped(MediaOperationStore::class, static fn (Application $app): MediaOperationStore => new MediaOperationStore(connection: $app->make(DatabaseManager::class)->connection(), clock: $app->make(ClockInterface::class), blobs: $app->make(MediaBlobs::class),
@@ -65,7 +67,7 @@ final class MediaBindingsRegistrar implements PackageRegistrar
         ));
 
         if (extension_loaded('gd')) {
-            $app->singleton(GdThumbnailDriver::class, static fn (Application $app): ConversionDriver => (new GdThumbnailDriverFactory)->make($app));
+            $app->singleton(GdThumbnailDriver::class, static fn (Application $app): ConversionDriver => new GdThumbnailDriver($app->make(ConversionProfile::class)));
             $app->tag(GdThumbnailDriver::class, $options->conversionDriverTag);
         }
 
@@ -77,10 +79,7 @@ final class MediaBindingsRegistrar implements PackageRegistrar
     }
 
     #[Override]
-    public function boot(Application $app): void
-    {
-        $app->make(MediaOptions::class);
-    }
+    public function boot(Application $app): void {}
 
     /** @return iterable<ConversionDriver> */
     private static function conversionDrivers(Application $app): iterable

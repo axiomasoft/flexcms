@@ -6,7 +6,7 @@ namespace Flex\Operations\Definition\Data;
 
 use Flex\Foundation\Data\Data\JsonDocument;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
-use Flex\Operations\Definition\Enums\OperationAudience;
+use Flex\Foundation\Invocation\Enums\OperationAudience;
 use Flex\Operations\Definition\Enums\OperationMode;
 use Flex\Operations\Idempotency\Enums\IdempotencyRequirement;
 use Flex\Operations\Invocation\Enums\InputEnvelope;
@@ -20,7 +20,7 @@ final readonly class Operation
     /**
      * @param  class-string<OperationHandler>  $handler
      * @param  array<string, list<string>>  $inputRules
-     * @param  array<string, int>|null  $cost  Canonical compiled recipe or null for legacy defaults.
+     * @param  array<string, int>|null  $cost  Canonical compiled recipe or null for the default cost.
      */
     public function __construct(
         public string $module,
@@ -62,6 +62,13 @@ final readonly class Operation
         public bool $idempotentHint = true,
         public bool $openWorldHint = false,
         public bool $requiresElicitation = false,
+        public ?int $defaultTimeoutMs = null,
+        public ?int $idempotencyRetentionSeconds = null,
     ) {}
 
+    /** Stable owner reference used in versioned capability declarations. */
+    public function versionedId(): string
+    {
+        return $this->version.':'.$this->id;
+    }
 }

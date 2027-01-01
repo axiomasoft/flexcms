@@ -4,92 +4,31 @@ declare(strict_types=1);
 
 namespace Flex\Extensions;
 
-use Closure;
 use Flex\Access\Contracts\AccessChecker;
+use Flex\Extensions\Enums\ExtensionAbility;
 use Flex\Extensions\Exceptions\ExtensionException;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\System\Contracts\InstallationMarkerReader;
-use Flex\System\Release\WriteBarrier;
-use Illuminate\Contracts\Auth\Guard;
-use Illuminate\Database\ConnectionInterface;
-use Illuminate\Support\Facades\DB;
 
-/**
- * Fail-closed authorization gate for per-site extension mutations (`install`, `disable`, `manage`).
- * Never bypasses {@see AccessChecker} for any principal.
- */
-final class Access
+final readonly class Access
 {
-    public static function check(ExecutionContext $scope, ?Principal $actor, string $right): string
+    public function __construct(private AccessChecker $checker) {}
+
+    public function allowed(ExecutionContext $scope, Principal $actor, ExtensionAbility $ability): bool
     {
-        $principal = $actor;
-        if (! $principal instanceof Principal && function_exists('app') && app()->bound(Guard::class)) {
-            $principal = app(Guard::class)->user();
-        }
-
-        if ($scope->installationId === '' || $scope->scope->scopeId === '') {
-            throw new ExtensionException('forbidden', 403);
-        }
-
-        if (! $principal instanceof Principal) {
-            throw new ExtensionException('forbidden', 403);
-        }
-
-        if (! function_exists('app') || ! app()->bound(AccessChecker::class)) {
-            throw new ExtensionException('forbidden', 403);
-        }
-
-        $checker = app(AccessChecker::class);
-
-        $normalized = str_starts_with($right, 'extensions.') ? $right : 'extensions.'.$right;
-        if (! $checker->allowed($principal, ExtensionsModule::ENTITY_KEY, $normalized)) {
-            throw new ExtensionException('forbidden', 403);
-        }
-
-        return $principal->principalId();
+        return $scope->installationId !== ''
+            && $scope->scope->scopeType === 'site'
+            && $scope->scope->scopeId !== ''
+            && $this->checker->allowed($actor, ExtensionsModule::ENTITY_KEY, $ability->value);
     }
 
-    /**
-     * @template T
-     *
-     * @param  Closure(string): T  $work
-     * @return T
-     */
-    public static function write(
-        ExecutionContext $scope,
-        ?Principal $actor,
-        string $right,
-        Closure $work,
-        ?ConnectionInterface $db = null,
-    ): mixed {
-        (new WriteBarrier)->assertWritable();
-        self::check($scope, $actor, $right);
+    /** The caller must pass the actual requester. A missing worker identity must never use an ambient login. */
+    public function check(ExecutionContext $scope, ?Principal $actor, ExtensionAbility $ability): string
+    {
+        if ($actor === null || ! $this->allowed($scope, $actor, $ability)) {
+            throw new ExtensionException('forbidden', 403);
+        }
 
-        $conn = $db ?? DB::connection();
-
-        return $conn->transaction(static function () use ($scope, $actor, $right, $work, $conn) {
-            $activeRelease = 'b1';
-            if (function_exists('app') && app()->bound(InstallationMarkerReader::class)) {
-                $installation = app(InstallationMarkerReader::class)->findInstallation(
-                    db: $conn,
-                    installationId: $scope->installationId,
-                    lock: true,
-                    restoreEpoch: $scope->restoreEpoch,
-                    stage: 'ready',
-                );
-                $release = $installation !== null && property_exists($installation, 'active_release')
-                    ? $installation->active_release
-                    : null;
-                if (! is_string($release) || $release === '') {
-                    throw new ExtensionException('forbidden', 403);
-                }
-                $activeRelease = $release;
-            }
-
-            self::check($scope, $actor, $right);
-
-            return $work($activeRelease);
-        });
+        return $actor->principalId();
     }
 }

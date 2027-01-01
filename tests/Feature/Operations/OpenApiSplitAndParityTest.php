@@ -7,10 +7,10 @@ namespace Tests\Feature\Operations;
 use Flex\Foundation\Data\Data\JsonDocument;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Foundation\Invocation\Enums\OperationAudience;
 use Flex\Operations\Definition\Contracts\OperationRegistry;
 use Flex\Operations\Definition\Contracts\SchemaContributor;
 use Flex\Operations\Definition\Data\Operation;
-use Flex\Operations\Definition\Enums\OperationAudience;
 use Flex\Operations\OpenApi\Internal\OpenApiDocumentGenerator;
 use PHPUnit\Framework\TestCase;
 
@@ -60,6 +60,11 @@ final class OpenApiSplitAndParityTest extends TestCase
         {
             /** @param list<Operation> $ops */
             public function __construct(private array $ops) {}
+
+            public function fingerprint(): string
+            {
+                return hash('sha256', 'openapi-audience-test');
+            }
 
             public function all(?string $version = null): array
             {

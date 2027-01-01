@@ -6,10 +6,9 @@ namespace Tests\Feature\Extensions;
 
 use Flex\Extensions\ApplyPackage;
 use Flex\Extensions\ClaimRequest;
+use Flex\Extensions\Data\PackageLease;
+use Flex\Extensions\Enums\RequestStage;
 use Flex\Extensions\Exceptions\ExtensionException;
-use Flex\Extensions\PackageStore;
-use Flex\Extensions\PackageStoreOptions;
-use Flex\Extensions\Packman\EnsureHandler;
 use Flex\Extensions\RequestInstall;
 use Illuminate\Support\Facades\DB;
 
@@ -25,7 +24,7 @@ final class ExtensionLeaseCasTest extends ExtensionTestCase
         $digest = hash('sha256', $bytes);
         $this->seedPurchase($digest);
 
-        $op = (new RequestInstall)->handle($ctx, $actor, [
+        $op = $this->services()->make(RequestInstall::class)->handle($ctx, $actor, [
             'action' => 'install',
             'operation' => 'op-lease-1',
             'package' => 'pickup.terms',
@@ -37,16 +36,16 @@ final class ExtensionLeaseCasTest extends ExtensionTestCase
         ], $this->conn());
         self::assertSame('op-lease-1', $op);
 
-        $leases = new ClaimRequest;
+        $leases = $this->services()->make(ClaimRequest::class);
 
         // Wrong restore_epoch never claims the pending row.
         self::assertNull($leases->next(self::INSTALL_ID, self::EPOCH_B, $this->conn()));
 
         // Valid claim acquires lease_no = 1 for 60s.
         $claim1 = $leases->next(self::INSTALL_ID, self::EPOCH_A, $this->conn());
-        self::assertInstanceOf(\stdClass::class, $claim1);
-        self::assertSame(1, $claim1->lease_no);
-        self::assertSame('claimed', $claim1->stage);
+        self::assertInstanceOf(PackageLease::class, $claim1);
+        self::assertSame(1, $claim1->number);
+        self::assertSame(RequestStage::Claimed, $claim1->stage);
 
         // Second concurrent worker sees idle while lease is active.
         self::assertNull($leases->next(self::INSTALL_ID, self::EPOCH_A, $this->conn()));
@@ -60,20 +59,22 @@ final class ExtensionLeaseCasTest extends ExtensionTestCase
             ->update(['lease_until' => DB::raw("clock_timestamp() - interval '61 seconds'")]);
 
         $claim2 = $leases->next(self::INSTALL_ID, self::EPOCH_A, $this->conn());
-        self::assertInstanceOf(\stdClass::class, $claim2);
-        self::assertSame(2, $claim2->lease_no);
+        self::assertInstanceOf(PackageLease::class, $claim2);
+        self::assertSame(2, $claim2->number);
 
         // Stale claim1 (old lease_no) updates 0 rows and raises lease_lost.
         try {
-            $leases->advance($claim1, 'verified', [], $this->conn());
+            $leases->advance($claim1, RequestStage::Verified, [], $this->conn());
             self::fail('Expected lease_lost for stale lease_no.');
         } catch (ExtensionException $e) {
             self::assertSame('lease_lost', $e->errorCode);
         }
 
         // Stale restore_epoch updates 0 rows and raises lease_lost.
-        $wrongEpochClaim = clone $claim2;
-        $wrongEpochClaim->restore_epoch = self::EPOCH_B;
+        $staleRow = $this->conn()->table('ext_requests')->where('operation_key', $op)->first();
+        self::assertNotNull($staleRow);
+        $staleRow->restore_epoch = self::EPOCH_B;
+        $wrongEpochClaim = PackageLease::fromRow($staleRow);
         try {
             $leases->renew($wrongEpochClaim, $this->conn());
             self::fail('Expected lease_lost for stale restore_epoch.');
@@ -82,7 +83,7 @@ final class ExtensionLeaseCasTest extends ExtensionTestCase
         }
 
         // Active claim2 completes cleanly with exactly 1 grant and 0 double-apply.
-        $applier = new ApplyPackage($leases, new PackageStore(new PackageStoreOptions), new EnsureHandler);
+        $applier = $this->services()->make(ApplyPackage::class);
         $applier->handle(
             claim: $claim2,
             scope: $ctx,

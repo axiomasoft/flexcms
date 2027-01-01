@@ -15,7 +15,35 @@ final class SdkZeroFrameworkArchTest extends TestCase
 {
     /** @var list<string> */
     private const array EXPECTED_SDK_FILES = [
+        'Access/FieldAccessMode.php',
+        'Access/PermissionCatalogContributor.php',
+        'Access/PermissionDefinition.php',
+        'Access/RolePresetGrant.php',
         'Attributes/AllowInTransaction.php',
+        'Attributes/ExposeMcp.php',
+        'Attributes/ExposeRest.php',
+        'Attributes/ExposeWire.php',
+        'Attributes/FromQuery.php',
+        'Attributes/FromRoute.php',
+        'Attributes/HitlPolicy.php',
+        'Attributes/HttpMethod.php',
+        'Attributes/IdempotencyPolicy.php',
+        'Attributes/Operation.php',
+        'Attributes/RequiresEntitlement.php',
+        'Attributes/RequiresPermission.php',
+        'Entity/EntityAccessDecision.php',
+        'Entity/EntityAccessRequestItem.php',
+        'Entity/EntityRef.php',
+        'Entity/EntitySummaryItem.php',
+        'Entity/EntityTypeContributor.php',
+        'Entity/EntityTypeDescriptor.php',
+        'Entity/EntityTypeKey.php',
+        'Entity/RetentionProfile.php',
+        'Events/ConsumerRegistration.php',
+        'Hierarchy/LtreePathCodec.php',
+        'ModuleContract.php',
+        'Operations/JsonSchemaValueObject.php',
+        'Operations/OperationContext.php',
         'Placements/AppPlacementDescriptor.php',
         'Placements/PlacementSlot.php',
         'Placements/PlacementSurfaceMode.php',
@@ -23,6 +51,8 @@ final class SdkZeroFrameworkArchTest extends TestCase
         'Settings/CmsSettingsHierarchy.php',
         'Settings/SettingsDtoContract.php',
         'Settings/SettingsScopeHierarchy.php',
+        'ValueObjects/DateRangeValue.php',
+        'ValueObjects/UuidV7.php',
     ];
 
     /** @var list<string> */
@@ -163,7 +193,7 @@ final class SdkZeroFrameworkArchTest extends TestCase
     public static function forbiddenSnippets(): iterable
     {
         yield 'illuminate import' => ["<?php\ndeclare(strict_types=1);\nuse Illuminate\\Support\\Facades\\DB;\n"];
-        yield 'kernel import' => ["<?php\ndeclare(strict_types=1);\nuse Flex\\Kernel\\Hierarchy\\LtreePathCodec;\n"];
+        yield 'kernel import' => ["<?php\ndeclare(strict_types=1);\nuse Flex\\Kernel\\Identifiers\\UuidV7;\n"];
         yield 'flexchassis import' => ["<?php\ndeclare(strict_types=1);\nuse FlexChassis\\Kernel\\Json\\JcsCanonicalizer;\n"];
         yield 'flexcrm import' => ["<?php\ndeclare(strict_types=1);\nuse FlexCrm\\Sdk\\ModuleManifest;\n"];
         yield 'file_get_contents' => ["<?php\ndeclare(strict_types=1);\n\$x = file_get_contents('/etc/hosts');\n"];

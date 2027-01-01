@@ -9,7 +9,9 @@ use Flex\Foundation\Context\Contracts\Principal as PrincipalContract;
 use Flex\Foundation\Context\Enums\PrincipalType;
 use InvalidArgumentException;
 use Override;
+use Packman\Attributes\Api;
 
+#[Api(since: '2.0')]
 final readonly class Principal implements PrincipalContract
 {
     /**
@@ -23,17 +25,23 @@ final readonly class Principal implements PrincipalContract
         public ?string $delegatingUserId = null,
         public array $abilities = [],
     ) {
-        if ($id === '') {
-            throw new InvalidArgumentException('Principal id must be non-empty.');
+        self::assertIdentifier($id, 'id');
+        if ($tenantId !== null) {
+            self::assertIdentifier($tenantId, 'tenantId');
         }
 
         if ($kind === PrincipalKind::AiAgent) {
-            if ($agentClientId === null || $agentClientId === '') {
-                throw new InvalidArgumentException('AiAgent principal requires a non-empty agentClientId.');
-            }
-            if ($delegatingUserId === null || $delegatingUserId === '') {
-                throw new InvalidArgumentException('AiAgent principal requires a non-empty delegatingUserId.');
-            }
+            self::assertIdentifier($agentClientId, 'agentClientId');
+            self::assertIdentifier($delegatingUserId, 'delegatingUserId');
+        } elseif ($agentClientId !== null || $delegatingUserId !== null) {
+            throw new InvalidArgumentException('Only AI agents can carry a delegation.');
+        }
+    }
+
+    private static function assertIdentifier(?string $value, string $field): void
+    {
+        if ($value === null || $value === '' || $value !== trim($value)) {
+            throw new InvalidArgumentException("Principal $field must be non-empty and canonical.");
         }
     }
 
@@ -51,15 +59,11 @@ final readonly class Principal implements PrincipalContract
 
     public function hasAbility(string $ability): bool
     {
-        if ($this->kind === PrincipalKind::ApiKey) {
-            return in_array('*', $this->abilities, true) || in_array($ability, $this->abilities, true);
+        if ($this->abilities === []) {
+            return $this->kind !== PrincipalKind::ApiKey;
         }
 
-        if ($this->kind === PrincipalKind::AiAgent && $this->abilities !== []) {
-            return in_array('*', $this->abilities, true) || in_array($ability, $this->abilities, true);
-        }
-
-        return true;
+        return in_array('*', $this->abilities, true) || in_array($ability, $this->abilities, true);
     }
 
     /**

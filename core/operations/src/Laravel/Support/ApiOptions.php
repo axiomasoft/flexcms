@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Operations\Laravel\Support;
 
+use Flex\Operations\Definition\Enums\DiscoveryMode;
 use Flex\Operations\Versioning\Data\ApiVersion;
 use Flex\Operations\Versioning\Data\ApiVersionStatus;
 use Flex\Operations\Versioning\Data\CapabilityDescriptor;
@@ -37,7 +38,7 @@ final readonly class ApiOptions
         public int $cursorTtlSeconds,
         public string $cursorKeyId,
         public array $cursorKeyring,
-        public string $discovery,
+        public DiscoveryMode $discovery,
         public array $capabilities,
     ) {}
 
@@ -65,7 +66,7 @@ final readonly class ApiOptions
 
         $discovery = self::nonEmpty(violations: $violations, path: 'discovery', value: $config['discovery'] ?? 'public');
 
-        if (! in_array($discovery, ['public', 'authenticated'], true)) {
+        if (DiscoveryMode::tryFrom($discovery) === null) {
             $violations->add(path: 'discovery', message: 'must be public or authenticated');
         }
 
@@ -109,7 +110,7 @@ final readonly class ApiOptions
             cursorTtlSeconds: $cursorTtl,
             cursorKeyId: $keyId,
             cursorKeyring: $keyring,
-            discovery: $discovery,
+            discovery: DiscoveryMode::from($discovery),
             capabilities: $capabilities,
         );
     }
@@ -124,7 +125,7 @@ final readonly class ApiOptions
                 'ttl_seconds' => $this->cursorTtlSeconds,
             ],
             'default_major' => $this->defaultMajor,
-            'discovery' => $this->discovery,
+            'discovery' => $this->discovery->value,
             'idempotency' => [
                 'lease_seconds' => $this->idempotencyLeaseSeconds,
                 'retention_seconds' => $this->idempotencyRetentionSeconds,

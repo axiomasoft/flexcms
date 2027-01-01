@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Core\Runtime;
 
+use Flex\Kernel\Runtime\RuntimeTopology;
 use Flex\Runtime\Bootstrap\AppBootstrap;
 use Flex\Runtime\Data\TopologyPolicy;
-use Flex\Runtime\Enums\RuntimeTopology;
 use PHPUnit\Framework\TestCase;
 
 final class TopologyPolicyTest extends TestCase

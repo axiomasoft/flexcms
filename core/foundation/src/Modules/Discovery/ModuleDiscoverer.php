@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Flex\Foundation\Modules\Discovery;
 
-use Flex\Foundation\Invocation\Attributes\Operation;
+use Flex\Foundation\Invocation\Data\OperationBinding;
+use Flex\Foundation\Invocation\OperationDefinitionValidator;
 use Flex\Foundation\Modules\Contracts\WithBlocks;
 use Flex\Foundation\Modules\Contracts\WithBlueprints;
 use Flex\Foundation\Modules\Contracts\WithCompileTimeDiscovery;
 use Flex\Foundation\Modules\Contracts\WithEvents;
 use Flex\Foundation\Modules\Contracts\WithOperations;
+use Flex\Foundation\Modules\Contracts\WithPanelContributions;
 use Flex\Foundation\Modules\Contracts\WithPermissions;
 use Flex\Foundation\Modules\Contracts\WithPublicationPolicies;
 use Flex\Foundation\Modules\Contracts\WithRoutes;
@@ -29,11 +31,10 @@ use Packman\Extensions\Contracts\Runtime\WithLifecycleHooks;
 use Packman\Extensions\Contracts\Runtime\WithUpgradeHook;
 use Packman\Modules\Contracts\Definition\ModuleDefinition;
 use Packman\Schema\Contracts\Migration\SchemaSetProvider;
-use ReflectionClass;
 
 /**
- * Offline module discoverer scanning sources strictly in order:
- * core -> official -> studio -> marketplace. Never touches the database.
+ * Builds offline descriptors from the inventory in DiscoverySource order.
+ * Never touches the database.
  */
 final readonly class ModuleDiscoverer
 {
@@ -51,7 +52,8 @@ final readonly class ModuleDiscoverer
         WithFeatureFlags::class,
         WithLifecycleHooks::class,
         WithUpgradeHook::class,
-        // 8 Flex platform facets
+        // Flex platform facets
+        WithPanelContributions::class,
         WithPermissions::class,
         WithRoutes::class,
         WithOperations::class,
@@ -63,8 +65,7 @@ final readonly class ModuleDiscoverer
     ];
 
     public function __construct(
-        private ?string $installedJsonPath = null,
-        private ?string $basePath = null,
+        private ModuleInventory $inventory = new ModuleInventory,
     ) {}
 
     /**
@@ -76,25 +77,18 @@ final readonly class ModuleDiscoverer
         /** @var list<ModuleDescriptor> $discovered */
         $discovered = [];
 
+        if ($sources === []) {
+            foreach ($this->inventory->packages() as $package) {
+                $discovered[] = $this->fromDefinition(new ($package->class), $package->source, $package->version);
+            }
+
+            return $discovered;
+        }
+
         foreach (DiscoverySource::ordered() as $source) {
             $entries = $sources[$source->value] ?? [];
             foreach ($entries as $entry) {
                 $discovered[] = $this->normalizeEntry($entry, $source);
-            }
-        }
-
-        if ($sources === []) {
-            $seenNames = [];
-            if ($this->installedJsonPath !== null && is_file($this->installedJsonPath)) {
-                foreach ($this->discoverFromInstalledJson($this->installedJsonPath) as $descriptor) {
-                    $seenNames[$descriptor->name] = true;
-                    $discovered[] = $descriptor;
-                }
-            }
-            if ($this->basePath !== null) {
-                foreach ($this->discoverFromLocalPackages($this->basePath, $seenNames) as $descriptor) {
-                    $discovered[] = $descriptor;
-                }
             }
         }
 
@@ -146,43 +140,14 @@ final readonly class ModuleDiscoverer
         }
 
         $operationIds = [];
-        $rawOperations = [];
+        $operations = [];
         if ($definition instanceof WithOperations) {
-            foreach ($definition->operations() as $operation) {
-                $operationIds[] = $operation['operationId'];
-                $handlerClass = $operation['handler'];
-                if (class_exists($handlerClass)) {
-                    $attrs = (new ReflectionClass($handlerClass))->getAttributes(Operation::class);
-                    if ($attrs !== []) {
-                        $attr = $attrs[0]->newInstance();
-                        $rawOperations[] = [
-                            'module' => $manifest->composerName,
-                            'id' => $attr->id,
-                            'version' => $attr->version,
-                            'method' => $attr->method,
-                            'path' => $attr->path,
-                            'ability' => $attr->ability,
-                            'handler' => $handlerClass,
-                            'mode' => $attr->mode,
-                            'idempotency' => $attr->idempotency,
-                            'successStatus' => $attr->successStatus,
-                            'inputSchema' => $attr->inputSchema,
-                            'outputSchema' => $attr->outputSchema,
-                            'inputRules' => $attr->inputRules,
-                            'effectMode' => $attr->effectMode,
-                            'requiredScopes' => $attr->requiredScopes,
-                            'readFields' => $attr->readFields,
-                            'writeFields' => $attr->writeFields,
-                            'mcp' => $attr->mcp,
-                            'mcpCategory' => $attr->mcpCategory,
-                            'description' => $attr->description,
-                            'readOnlyHint' => $attr->readOnlyHint,
-                            'destructiveHint' => $attr->destructiveHint,
-                            'idempotentHint' => $attr->idempotentHint,
-                            'openWorldHint' => $attr->openWorldHint,
-                            'requiresElicitation' => $attr->requiresElicitation,
-                        ];
-                    }
+            foreach ($definition->operations() as $handlerClass) {
+                $binding = OperationBinding::read($handlerClass);
+                $operationIds[] = $binding->operation->id;
+                if ($binding->exposed()) {
+                    OperationDefinitionValidator::validate($binding->declaration($manifest->composerName));
+                    $operations[] = $binding;
                 }
             }
         }
@@ -244,34 +209,6 @@ final readonly class ModuleDiscoverer
             ];
         }
 
-        $rawMetadata = [];
-        if ($rawOperations !== []) {
-            $rawMetadata['operations'] = $rawOperations;
-        }
-        if ($definition instanceof WithPanels) {
-            $rawMetadata['panelProviders'] = $definition->panelProviders();
-        }
-        if ($definition instanceof WithPlacements) {
-            $rawPlacements = [];
-            foreach ($definition->placements() as $placement) {
-                $rawPlacements[] = [
-                    'placementId' => $placement->placementId,
-                    'appSlug' => $placement->appSlug,
-                    'slot' => $placement->slot->value,
-                    'surfaceMode' => $placement->surfaceMode->value,
-                    'title' => $placement->title,
-                    'entrypoint' => $placement->entrypoint,
-                    'requiredAppSlot' => $placement->requiredAppSlot,
-                    'requiredPermission' => $placement->requiredPermission,
-                    'targetEntityTypes' => $placement->targetEntityTypes,
-                    'sortOrder' => $placement->sortOrder,
-                ];
-            }
-            if ($rawPlacements !== []) {
-                $rawMetadata['placements'] = $rawPlacements;
-            }
-        }
-
         return new ModuleDescriptor(
             name: $manifest->composerName,
             class: $class,
@@ -294,7 +231,9 @@ final readonly class ModuleDiscoverer
             tables: $tables,
             facets: $facets,
             extenders: $extenders,
-            rawMetadata: $rawMetadata,
+            panelContributions: $definition instanceof WithPanelContributions ? $definition->panelContributions() : [],
+            operations: $operations,
+            placements: $definition instanceof WithPlacements ? $definition->placements() : [],
         );
     }
 
@@ -311,134 +250,5 @@ final readonly class ModuleDiscoverer
         }
 
         return $this->fromDefinition(new $entry, $source);
-    }
-
-    /** @return list<ModuleDescriptor> */
-    private function discoverFromInstalledJson(string $installedJsonPath): array
-    {
-        $raw = file_get_contents($installedJsonPath);
-        if ($raw === false) {
-            return [];
-        }
-        $decoded = json_decode($raw, true);
-        if (! is_array($decoded)) {
-            return [];
-        }
-
-        $packages = isset($decoded['packages']) && is_array($decoded['packages']) ? $decoded['packages'] : $decoded;
-        $descriptors = [];
-
-        foreach ($packages as $package) {
-            if (! is_array($package)) {
-                continue;
-            }
-            $name = isset($package['name']) && is_string($package['name']) ? $package['name'] : '';
-            if ($name === '') {
-                continue;
-            }
-            $version = isset($package['version']) && is_string($package['version']) ? $package['version'] : '0.0.0';
-            $extra = isset($package['extra']) && is_array($package['extra']) ? $package['extra'] : [];
-
-            $moduleClass = $this->extractModuleClass($extra);
-            if ($moduleClass === null) {
-                continue;
-            }
-            $source = $this->classifySource($name, $extra);
-
-            if (class_exists($moduleClass) && is_a($moduleClass, ModuleDefinition::class, true)) {
-                $descriptors[] = $this->fromDefinition(new $moduleClass, $source, $version);
-            }
-        }
-
-        return $descriptors;
-    }
-
-    /**
-     * @param  array<string, true>  $seenNames
-     * @return list<ModuleDescriptor>
-     */
-    private function discoverFromLocalPackages(string $basePath, array &$seenNames): array
-    {
-        $descriptors = [];
-        foreach (['core', 'packages'] as $group) {
-            $files = glob(rtrim($basePath, '/').'/'.$group.'/*/composer.json');
-            if ($files === false) {
-                continue;
-            }
-            sort($files, SORT_STRING);
-            foreach ($files as $composerJsonPath) {
-                if (! is_file($composerJsonPath)) {
-                    continue;
-                }
-                $raw = file_get_contents($composerJsonPath);
-                if ($raw === false) {
-                    continue;
-                }
-                $package = json_decode($raw, true);
-                if (! is_array($package)) {
-                    continue;
-                }
-                $name = isset($package['name']) && is_string($package['name']) ? $package['name'] : '';
-                if ($name === '' || isset($seenNames[$name])) {
-                    continue;
-                }
-                $version = isset($package['version']) && is_string($package['version']) ? $package['version'] : '2.0.0';
-                $extra = isset($package['extra']) && is_array($package['extra']) ? $package['extra'] : [];
-                $moduleClass = $this->extractModuleClass($extra);
-                if ($moduleClass === null) {
-                    continue;
-                }
-                $source = $this->classifySource($name, $extra);
-                if (class_exists($moduleClass) && is_a($moduleClass, ModuleDefinition::class, true)) {
-                    $seenNames[$name] = true;
-                    $descriptors[] = $this->fromDefinition(new $moduleClass, $source, $version);
-                }
-            }
-        }
-
-        return $descriptors;
-    }
-
-    /** @param array<mixed> $extra */
-    private function extractModuleClass(array $extra): ?string
-    {
-        foreach (['packman', 'flexcms'] as $key) {
-            $section = $extra[$key] ?? null;
-            if (is_array($section) && isset($section['module']) && is_string($section['module']) && $section['module'] !== '') {
-                return $section['module'];
-            }
-        }
-
-        return null;
-    }
-
-    /** @param array<mixed> $extra */
-    private function classifySource(string $composerName, array $extra = []): DiscoverySource
-    {
-        $flexcms = $extra['flexcms'] ?? null;
-        $layer = is_array($flexcms) && is_string($flexcms['layer'] ?? null) ? $flexcms['layer'] : null;
-        if (in_array($layer, ['foundation', 'platform'], true)) {
-            return DiscoverySource::Core;
-        }
-        if ($layer === 'cms' || $layer === 'product') {
-            return DiscoverySource::Official;
-        }
-        $officialPrefixes = ['flexcms/'];
-        if (function_exists('app') && app()->bound('config')) {
-            $configured = config('flex-modules.official_prefixes', ['flexcms/']);
-            if (is_array($configured)) {
-                $officialPrefixes = array_values(array_filter($configured, 'is_string'));
-            }
-        }
-        foreach ($officialPrefixes as $prefix) {
-            if ($prefix !== '' && str_starts_with($composerName, $prefix)) {
-                return DiscoverySource::Official;
-            }
-        }
-        if (str_starts_with($composerName, 'studio/')) {
-            return DiscoverySource::Studio;
-        }
-
-        return DiscoverySource::Marketplace;
     }
 }

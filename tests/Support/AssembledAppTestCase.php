@@ -8,12 +8,17 @@ use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
 use Flex\Identity\Models\StaffUser;
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Bootstrap\LoadConfiguration;
+use Illuminate\Foundation\Bootstrap\RegisterProviders;
 use Illuminate\Foundation\Testing\TestCase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Symfony\Component\Process\Process;
 use Tenant\Enums\IsolationMode;
 
 /**
@@ -28,18 +33,48 @@ abstract class AssembledAppTestCase extends TestCase
 
     protected string $siteId = '';
 
+    /** Packman reads this manifest during provider registration, before a test can run Artisan. */
+    protected static function ensureModuleRegistry(): void
+    {
+        $root = dirname(__DIR__, 2);
+        if (! is_file($root.'/bootstrap/cache/modules.php')) {
+            $process = new Process([PHP_BINARY, $root.'/artisan', 'modules:compile'], $root);
+            $process->setTimeout(60);
+            $process->mustRun();
+        }
+    }
+
     public function createApplication(): Application
     {
         $root = dirname(__DIR__, 2);
         /** @var Application $app */
         $app = require $root.'/bootstrap/app.php';
+        $app->afterBootstrapping(LoadConfiguration::class, function (Application $booting): void {
+            // Providers may compile immutable options during registration. All overrides must precede it.
+            $config = $booting->make(Repository::class);
+            $config->set([
+                'app.key' => 'base64:'.base64_encode(str_repeat('t', 32)),
+                'cache.default' => 'array',
+                'database.default' => 'pgsql',
+                'database.connections.pgsql' => ['search_path' => self::SCHEMA] + TestEnvironment::pgConnectionConfig(),
+            ]);
+            $this->configureAssembledApplication($config);
+        });
+        RegisterProviders::merge($this->additionalProviders(), $app->getBootstrapProvidersPath());
+        $this->prepareAssembledApplication($app);
         $app->make(Kernel::class)->bootstrap();
-        $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('t', 32)));
-        $app['config']->set('cache.default', 'array');
-        $app['config']->set('database.default', 'pgsql');
-        $app['config']->set('database.connections.pgsql', ['search_path' => self::SCHEMA] + TestEnvironment::pgConnectionConfig());
 
         return $app;
+    }
+
+    protected function configureAssembledApplication(Repository $config): void {}
+
+    protected function prepareAssembledApplication(Application $app): void {}
+
+    /** @return list<class-string<ServiceProvider>> */
+    protected function additionalProviders(): array
+    {
+        return [];
     }
 
     protected function setUp(): void

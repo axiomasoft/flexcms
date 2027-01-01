@@ -6,6 +6,7 @@ namespace Flex\Operations\Bus;
 
 use Closure;
 use Flex\Kernel\Database\TransactionState;
+use Flex\Kernel\Runtime\RuntimeTopology;
 use Flex\Operations\Exceptions\BusInTransactionException;
 use Illuminate\Database\ConnectionInterface;
 
@@ -31,7 +32,7 @@ final readonly class BusInTransactionGuard
      */
     public function __construct(
         ?Closure $activeConnections = null,
-        private string $topology = 'classic',
+        private RuntimeTopology $topology = RuntimeTopology::Classic,
     ) {
         $this->activeConnections = $activeConnections ?? static fn (): array => [];
     }

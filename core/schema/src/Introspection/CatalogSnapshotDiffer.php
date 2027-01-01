@@ -361,11 +361,11 @@ final readonly class CatalogSnapshotDiffer
 
         $expMod = [];
         foreach ($expected->moduleRecords as $rec) {
-            $expMod[$rec['record_type'].':'.$rec['reference']] = $rec['module_name'];
+            $expMod[$rec->key()] = $rec->module;
         }
         $actMod = [];
         foreach ($actual->moduleRecords as $rec) {
-            $actMod[$rec['record_type'].':'.$rec['reference']] = $rec['module_name'];
+            $actMod[$rec->key()] = $rec->module;
         }
         foreach ($expMod as $key => $expOwner) {
             if (! isset($actMod[$key])) {

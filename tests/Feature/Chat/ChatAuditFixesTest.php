@@ -24,6 +24,7 @@ use Flex\Access\Principal;
 use Flex\Chat\ChatManager;
 use Flex\Chat\ChatModule;
 use Flex\Chat\Contracts\ChatGateway;
+use Flex\Chat\Data\ChatomTables;
 use Flex\Chat\Filament\ChatSpaceResource;
 use Flex\Chat\Schema\ChatomMigrationResolver;
 use Flex\Chat\SiteSpaceRepository;
@@ -38,6 +39,7 @@ use Illuminate\Config\Repository;
 use Illuminate\Container\Container;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Foundation\Application;
@@ -66,6 +68,8 @@ final class ChatAuditFixesTest extends TestCase
 
     private ?ConnectionInterface $connection = null;
 
+    private ConnectionResolverInterface $connections;
+
     private ?Application $app = null;
 
     protected function setUp(): void
@@ -88,6 +92,7 @@ final class ChatAuditFixesTest extends TestCase
         Facade::clearResolvedInstances();
         Facade::setFacadeApplication($app);
 
+        $this->connections = $capsule->getDatabaseManager();
         $this->connection = $capsule->getConnection();
         DB::statement("CREATE SCHEMA {$this->schemaName}");
         DB::statement("SET search_path TO {$this->schemaName}");
@@ -115,7 +120,7 @@ final class ChatAuditFixesTest extends TestCase
     {
         $holder = new ContextStateHolder;
         $runner = new ExecutionContextRunner($holder);
-        $repo = new SiteSpaceRepository($runner);
+        $repo = new SiteSpaceRepository($runner, $this->connections);
         $ctx = $this->context();
 
         $spaceKey = $repo->bindSpace(
@@ -210,7 +215,7 @@ final class ChatAuditFixesTest extends TestCase
         $app->instance(AccessChecker::class, $checker);
 
         $gateway = new StubChatGateway;
-        $manager = new ChatManager($gateway, new SiteSpaceRepository(new ExecutionContextRunner(new ContextStateHolder)), $checker);
+        $manager = new ChatManager($gateway, new SiteSpaceRepository(new ExecutionContextRunner(new ContextStateHolder), $this->connections), $checker);
         $ctx = $this->context();
         $actor = ActorRef::of('staff', 'reader-1');
 
@@ -260,23 +265,18 @@ final class ChatAuditFixesTest extends TestCase
 
     public function test_chatom_migration_resolver_handles_step_migration_table_names(): void
     {
-        $resolver = new ChatomMigrationResolver;
+        $resolver = new ChatomMigrationResolver(ChatomTables::fromArray([
+            'table_prefix' => 'chatom',
+            'table_names' => ['channels' => 'custom_chat_channels'],
+        ]));
         self::assertInstanceOf(VendorMigrationResolver::class, $resolver);
         self::assertTrue($resolver->supports('StepMigration'));
         self::assertFalse($resolver->supports('PackmanMigration'));
         self::assertFalse($resolver->supports('ExternalMigration'));
 
-        $config = new Repository([
-            'chatom' => [
-                'table_prefix' => 'chatom',
-                'table_names' => [
-                    'channels' => 'custom_chat_channels',
-                ],
-            ],
-        ]);
-        self::assertSame('custom_chat_channels', $resolver->resolveTableName('channels', $config, true));
-        self::assertSame('chatom_messages', $resolver->resolveTableName('messages', $config, true));
-        self::assertSame('chatom_spaces', $resolver->resolveTableName('chatom_spaces', $config, true));
+        self::assertSame('custom_chat_channels', $resolver->resolveTableName('channels', true));
+        self::assertSame('chatom_messages', $resolver->resolveTableName('messages', true));
+        self::assertSame('chatom_spaces', $resolver->resolveTableName('chatom_spaces', true));
     }
 
     private function context(): ExecutionContext

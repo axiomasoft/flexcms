@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Flex\Runtime;
 
+use Flex\Foundation\Config\Data\RuntimeOptions;
 use Flex\Kernel\Database\StateMachineSqlGuard;
+use Flex\Kernel\Runtime\RuntimeTopology;
 use Flex\Kernel\Runtime\WorkerStateRegistry;
 use Flex\Outbox\DirtySet\RuntimePoisonedException;
 use Flex\Runtime\Bootstrap\OperationRuntimeBindings;
@@ -17,7 +19,6 @@ use Flex\Runtime\Worker\WorkerLifecycleManager;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Console\Events\ScheduledTaskFinished;
 use Illuminate\Container\Container;
-use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
@@ -64,24 +65,16 @@ final class RuntimeServiceProvider extends ServiceProvider
             $this->commands([CompileTopologyCommand::class]);
         }
 
-        $topology = $this->app->bound('config')
-            ? $this->app->make(ConfigRepository::class)->get('runtime.topology', 'classic')
-            : 'classic';
-        if ($topology === 'distributed') {
+        $options = $this->app->make(RuntimeOptions::class);
+        if ($options->topology === RuntimeTopology::Distributed) {
             $queues->register();
             $events->listen(ConnectionEstablished::class, static fn (ConnectionEstablished $e) => $sql->attach($e->connection));
             foreach ($db->getConnections() as $connection) {
                 $sql->attach($connection);
             }
         }
-        $this->callAfterResolving(ExceptionHandler::class, function (ExceptionHandler $handler): void {
-            $prefix = $this->app->bound('config')
-                ? $this->app->make(ConfigRepository::class)->get('runtime.problem_type_prefix', 'urn:app:error:')
-                : 'urn:app:error:';
-            ContextRequestBoundaryMiddleware::registerExceptionRenderer(
-                $handler,
-                is_string($prefix) && $prefix !== '' ? $prefix : 'urn:app:error:',
-            );
+        $this->callAfterResolving(ExceptionHandler::class, static function (ExceptionHandler $handler) use ($options): void {
+            ContextRequestBoundaryMiddleware::registerExceptionRenderer($handler, $options->problemTypePrefix);
         });
         $markScheduler = static function (): void {
             try {

@@ -6,6 +6,7 @@ namespace Flex\Bundle\SiteBundle;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Flex\Bundle\Data\ArchiveLimits;
 use Flex\Bundle\Exceptions\BundleException;
 use Flex\Bundle\Persistence\BundleJobRepository;
 use Flex\Content\Blueprints\BlueprintRepository;
@@ -46,12 +47,6 @@ use ZipArchive;
  */
 final readonly class SiteBundleImporter
 {
-    public const int DEFAULT_MAX_UNPACKED_BYTES = 268_435_456;
-
-    public const int DEFAULT_MAX_BLOB_BYTES = 67_108_864;
-
-    public const int DEFAULT_MAX_SECTION_BYTES = 33_554_432;
-
     private const int STREAM_CHUNK_BYTES = 65_536;
 
     public function __construct(
@@ -67,9 +62,7 @@ final readonly class SiteBundleImporter
         private RedirectRepository $redirects,
         private FormsRepository $forms,
         private CascadeSettingsStore $settings,
-        private int $maxUnpackedBytes = self::DEFAULT_MAX_UNPACKED_BYTES,
-        private int $maxBlobBytes = self::DEFAULT_MAX_BLOB_BYTES,
-        private int $maxSectionBytes = self::DEFAULT_MAX_SECTION_BYTES,
+        private ArchiveLimits $limits = new ArchiveLimits,
     ) {}
 
     /**
@@ -145,7 +138,7 @@ final readonly class SiteBundleImporter
             $this->assertDeclaredArchiveWithinLimits($zip);
 
             $totalReadBytes = 0;
-            $rawManifest = $this->readZipEntryBounded($zip, 'manifest.json', $this->maxSectionBytes, $totalReadBytes);
+            $rawManifest = $this->readZipEntryBounded($zip, 'manifest.json', $this->limits->maxSectionBytes, $totalReadBytes);
             $manifestArr = json_decode($rawManifest, true, flags: JSON_THROW_ON_ERROR);
             if (! is_array($manifestArr)) {
                 throw new BundleException('manifest_invalid', 422, 'manifest.json must decode to an object.');
@@ -154,7 +147,7 @@ final readonly class SiteBundleImporter
 
             $sections = [];
             foreach (BundleManifestV2::SECTIONS as $section) {
-                $rawSection = $this->readZipEntryBounded($zip, "{$section}/data.json", $this->maxSectionBytes, $totalReadBytes);
+                $rawSection = $this->readZipEntryBounded($zip, "{$section}/data.json", $this->limits->maxSectionBytes, $totalReadBytes);
                 // Verify raw canonical SHA-256 BEFORE any database mutation!
                 $manifest->verifySection($section, $rawSection);
                 $decoded = json_decode($rawSection, true, flags: JSON_THROW_ON_ERROR);
@@ -213,30 +206,30 @@ final readonly class SiteBundleImporter
             }
 
             if ($name === 'manifest.json' || str_ends_with($name, '/data.json')) {
-                if ($rawSize > $this->maxSectionBytes) {
+                if ($rawSize > $this->limits->maxSectionBytes) {
                     throw new BundleException(
                         'archive_size_limit_exceeded',
                         413,
-                        "Archive entry '{$name}' exceeds maxSectionBytes limit ({$rawSize} > {$this->maxSectionBytes}).",
-                        ['entry' => $name, 'declaredBytes' => $rawSize, 'maxSectionBytes' => $this->maxSectionBytes],
+                        "Archive entry '{$name}' exceeds maxSectionBytes limit ({$rawSize} > {$this->limits->maxSectionBytes}).",
+                        ['entry' => $name, 'declaredBytes' => $rawSize, 'maxSectionBytes' => $this->limits->maxSectionBytes],
                     );
                 }
-            } elseif (str_starts_with($name, 'media/blobs/') && $rawSize > $this->maxBlobBytes) {
+            } elseif (str_starts_with($name, 'media/blobs/') && $rawSize > $this->limits->maxBlobBytes) {
                 throw new BundleException(
                     'archive_size_limit_exceeded',
                     413,
-                    "Archive blob '{$name}' exceeds maxBlobBytes limit ({$rawSize} > {$this->maxBlobBytes}).",
-                    ['entry' => $name, 'declaredBytes' => $rawSize, 'maxBlobBytes' => $this->maxBlobBytes],
+                    "Archive blob '{$name}' exceeds maxBlobBytes limit ({$rawSize} > {$this->limits->maxBlobBytes}).",
+                    ['entry' => $name, 'declaredBytes' => $rawSize, 'maxBlobBytes' => $this->limits->maxBlobBytes],
                 );
             }
 
             $totalDeclaredBytes += $rawSize;
-            if ($totalDeclaredBytes > $this->maxUnpackedBytes) {
+            if ($totalDeclaredBytes > $this->limits->maxUnpackedBytes) {
                 throw new BundleException(
                     'archive_size_limit_exceeded',
                     413,
-                    "Archive unpacked size exceeds maxUnpackedBytes limit ({$totalDeclaredBytes} > {$this->maxUnpackedBytes}).",
-                    ['declaredBytes' => $totalDeclaredBytes, 'maxUnpackedBytes' => $this->maxUnpackedBytes],
+                    "Archive unpacked size exceeds maxUnpackedBytes limit ({$totalDeclaredBytes} > {$this->limits->maxUnpackedBytes}).",
+                    ['declaredBytes' => $totalDeclaredBytes, 'maxUnpackedBytes' => $this->limits->maxUnpackedBytes],
                 );
             }
         }
@@ -260,21 +253,21 @@ final readonly class SiteBundleImporter
             if ($sizeBytes < 0) {
                 throw new BundleException('archive_corrupt', 422, "Invalid declared sizeBytes for media blob '{$fileId}'.");
             }
-            if ($sizeBytes > $this->maxBlobBytes) {
+            if ($sizeBytes > $this->limits->maxBlobBytes) {
                 throw new BundleException(
                     'archive_size_limit_exceeded',
                     413,
-                    "Declared media blob '{$fileId}' exceeds maxBlobBytes limit ({$sizeBytes} > {$this->maxBlobBytes}).",
-                    ['fileId' => $fileId, 'declaredBytes' => $sizeBytes, 'maxBlobBytes' => $this->maxBlobBytes],
+                    "Declared media blob '{$fileId}' exceeds maxBlobBytes limit ({$sizeBytes} > {$this->limits->maxBlobBytes}).",
+                    ['fileId' => $fileId, 'declaredBytes' => $sizeBytes, 'maxBlobBytes' => $this->limits->maxBlobBytes],
                 );
             }
             $totalDeclared += $sizeBytes;
-            if ($totalDeclared > $this->maxUnpackedBytes) {
+            if ($totalDeclared > $this->limits->maxUnpackedBytes) {
                 throw new BundleException(
                     'archive_size_limit_exceeded',
                     413,
-                    "Declared media payload exceeds maxUnpackedBytes limit ({$totalDeclared} > {$this->maxUnpackedBytes}).",
-                    ['declaredBytes' => $totalDeclared, 'maxUnpackedBytes' => $this->maxUnpackedBytes],
+                    "Declared media payload exceeds maxUnpackedBytes limit ({$totalDeclared} > {$this->limits->maxUnpackedBytes}).",
+                    ['declaredBytes' => $totalDeclared, 'maxUnpackedBytes' => $this->limits->maxUnpackedBytes],
                 );
             }
         }
@@ -311,12 +304,12 @@ final readonly class SiteBundleImporter
                         ['entry' => $entryName, 'maxEntryBytes' => $maxEntryBytes],
                     );
                 }
-                if ($totalReadBytes > $this->maxUnpackedBytes) {
+                if ($totalReadBytes > $this->limits->maxUnpackedBytes) {
                     throw new BundleException(
                         'archive_size_limit_exceeded',
                         413,
-                        "Archive unpacked size exceeds maxUnpackedBytes limit ({$totalReadBytes} > {$this->maxUnpackedBytes}).",
-                        ['maxUnpackedBytes' => $this->maxUnpackedBytes],
+                        "Archive unpacked size exceeds maxUnpackedBytes limit ({$totalReadBytes} > {$this->limits->maxUnpackedBytes}).",
+                        ['maxUnpackedBytes' => $this->limits->maxUnpackedBytes],
                     );
                 }
                 $chunks .= $chunk;
@@ -364,20 +357,20 @@ final readonly class SiteBundleImporter
                 $len = strlen($chunk);
                 $entryBytes += $len;
                 $totalReadBytes += $len;
-                if ($entryBytes > $this->maxBlobBytes) {
+                if ($entryBytes > $this->limits->maxBlobBytes) {
                     throw new BundleException(
                         'archive_size_limit_exceeded',
                         413,
-                        "Media blob '{$oldFileId}' exceeds maxBlobBytes limit ({$entryBytes} > {$this->maxBlobBytes}).",
-                        ['fileId' => $oldFileId, 'maxBlobBytes' => $this->maxBlobBytes],
+                        "Media blob '{$oldFileId}' exceeds maxBlobBytes limit ({$entryBytes} > {$this->limits->maxBlobBytes}).",
+                        ['fileId' => $oldFileId, 'maxBlobBytes' => $this->limits->maxBlobBytes],
                     );
                 }
-                if ($totalReadBytes > $this->maxUnpackedBytes) {
+                if ($totalReadBytes > $this->limits->maxUnpackedBytes) {
                     throw new BundleException(
                         'archive_size_limit_exceeded',
                         413,
-                        "Archive unpacked size exceeds maxUnpackedBytes limit ({$totalReadBytes} > {$this->maxUnpackedBytes}).",
-                        ['maxUnpackedBytes' => $this->maxUnpackedBytes],
+                        "Archive unpacked size exceeds maxUnpackedBytes limit ({$totalReadBytes} > {$this->limits->maxUnpackedBytes}).",
+                        ['maxUnpackedBytes' => $this->limits->maxUnpackedBytes],
                     );
                 }
                 hash_update($hashCtx, $chunk);
@@ -468,20 +461,20 @@ final readonly class SiteBundleImporter
                 }
                 $blobLen = strlen($blobs[$oldFileId]);
                 $totalBlobBytes += $blobLen;
-                if ($blobLen > $this->maxBlobBytes) {
+                if ($blobLen > $this->limits->maxBlobBytes) {
                     throw new BundleException(
                         'archive_size_limit_exceeded',
                         413,
-                        "Media blob '{$oldFileId}' exceeds maxBlobBytes limit ({$blobLen} > {$this->maxBlobBytes}).",
-                        ['fileId' => $oldFileId, 'maxBlobBytes' => $this->maxBlobBytes],
+                        "Media blob '{$oldFileId}' exceeds maxBlobBytes limit ({$blobLen} > {$this->limits->maxBlobBytes}).",
+                        ['fileId' => $oldFileId, 'maxBlobBytes' => $this->limits->maxBlobBytes],
                     );
                 }
-                if ($totalBlobBytes > $this->maxUnpackedBytes) {
+                if ($totalBlobBytes > $this->limits->maxUnpackedBytes) {
                     throw new BundleException(
                         'archive_size_limit_exceeded',
                         413,
-                        "Archive unpacked size exceeds maxUnpackedBytes limit ({$totalBlobBytes} > {$this->maxUnpackedBytes}).",
-                        ['maxUnpackedBytes' => $this->maxUnpackedBytes],
+                        "Archive unpacked size exceeds maxUnpackedBytes limit ({$totalBlobBytes} > {$this->limits->maxUnpackedBytes}).",
+                        ['maxUnpackedBytes' => $this->limits->maxUnpackedBytes],
                     );
                 }
                 $actualSha = hash('sha256', $blobs[$oldFileId]);

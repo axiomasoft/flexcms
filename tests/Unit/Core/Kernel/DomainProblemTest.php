@@ -37,7 +37,7 @@ final class DomainProblemTest extends TestCase
         }
     }
 
-    public function test_domain_problem_preserves_metadata_violations_legacy_code_and_configurable_urn_prefix(): void
+    public function test_domain_problem_preserves_metadata_violations_and_configurable_urn_prefix(): void
     {
         $previous = new RuntimeException('upstream lock');
         $violation = new FieldViolation('/stage_id', 'stage_gate_missing', 'Mandatory field is empty.');
@@ -50,7 +50,6 @@ final class DomainProblemTest extends TestCase
             violations: [$violation],
             retryable: true,
             httpStatusOverride: 409,
-            legacyCode: 'CRM_STAGE_GATE_FAILED',
             retryAfterSeconds: 15,
             previous: $previous,
         );
@@ -61,7 +60,6 @@ final class DomainProblemTest extends TestCase
         self::assertSame(409, $problem->httpStatus());
         self::assertSame(409, $problem->getCode());
         self::assertTrue($problem->isRetryable());
-        self::assertSame('CRM_STAGE_GATE_FAILED', $problem->legacyV1Code());
         self::assertSame(15, $problem->retryAfterSeconds);
         self::assertSame($previous, $problem->getPrevious());
         self::assertSame([$violation], $problem->violations);
@@ -78,7 +76,6 @@ final class DomainProblemTest extends TestCase
         );
         self::assertSame(429, $defaults->httpStatus());
         self::assertTrue($defaults->isRetryable());
-        self::assertNull($defaults->legacyV1Code());
         self::assertNull($defaults->retryAfterSeconds);
         self::assertSame([], $defaults->context);
         self::assertSame([], $defaults->violations);

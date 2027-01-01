@@ -11,12 +11,14 @@ use Flex\Render\Data\BlockPackageSource;
 use Flex\Render\Data\OverrideDescriptor;
 use Flex\Render\Data\ReleaseInputs;
 use Flex\Render\Data\ViewContract;
+use Flex\Render\Enums\BlockProfile;
 use Flex\Render\ResolveVariant;
 use Flex\Render\Themes\BuildLayers;
 use Flex\Render\Themes\CheckOverride;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\ThemeplyFixture;
 
 final class ResolveVariant15CasesTest extends TestCase
 {
@@ -184,7 +186,7 @@ final class ResolveVariant15CasesTest extends TestCase
 
         // Compile r2 with stale baseDigest in studio/s1/blocks/core.text-media/override.json -> CompileBlocks must abort!
         $root = dirname(__DIR__, 3);
-        $themeply = $this->createThemeply($this->tempDir.'/themeply');
+        $themeply = ThemeplyFixture::create($this->tempDir.'/themeply');
         $theme = $this->createTheme($this->tempDir.'/theme-a');
         $studioSite = $this->tempDir.'/studio/s1';
         $overrideDir = $studioSite.'/blocks/core.text-media';
@@ -207,10 +209,9 @@ final class ResolveVariant15CasesTest extends TestCase
             (new CompileBlocks)->handle(new ReleaseInputs(
                 releaseId: 'r-stale',
                 baseRelease: 'r1',
-                profile: 'studio',
+                profile: BlockProfile::Studio,
                 sources: [new BlockPackageSource(ModuleManifest::make('flexcms/blocks')->components([TextMediaDefinition::class]), $root.'/packages/blocks', 'Flex\\Blocks\\')],
                 themes: [$theme],
-                projects: [],
                 allowedRoots: [$root.'/packages/blocks', $theme, $studioSite],
                 cacheFile: $cacheFile,
                 bladeCacheDir: $this->tempDir.'/views',
@@ -230,7 +231,7 @@ final class ResolveVariant15CasesTest extends TestCase
     public function test_old_release_assets_remain_immutable_after_new_release(): void
     {
         $root = dirname(__DIR__, 3);
-        $themeply = $this->createThemeply($this->tempDir.'/themeply-assets');
+        $themeply = ThemeplyFixture::create($this->tempDir.'/themeply-assets');
         $theme = $this->createTheme($this->tempDir.'/theme-assets');
         $source = new BlockPackageSource(ModuleManifest::make('flexcms/blocks')->components([TextMediaDefinition::class]), $root.'/packages/blocks', 'Flex\\Blocks\\');
 
@@ -240,10 +241,9 @@ final class ResolveVariant15CasesTest extends TestCase
         $r1 = (new CompileBlocks)->handle(new ReleaseInputs(
             releaseId: 'r1',
             baseRelease: 'r1',
-            profile: 'cms',
+            profile: BlockProfile::Cms,
             sources: [$source],
             themes: [$theme],
-            projects: [],
             allowedRoots: [$root.'/packages/blocks', $theme],
             cacheFile: $this->tempDir.'/r1.php',
             bladeCacheDir: $bladeDir,
@@ -258,10 +258,9 @@ final class ResolveVariant15CasesTest extends TestCase
         $r2 = (new CompileBlocks)->handle(new ReleaseInputs(
             releaseId: 'r2',
             baseRelease: 'r1',
-            profile: 'cms',
+            profile: BlockProfile::Cms,
             sources: [$source],
             themes: [$theme],
-            projects: [],
             allowedRoots: [$root.'/packages/blocks', $theme],
             cacheFile: $this->tempDir.'/r2.php',
             bladeCacheDir: $bladeDir,
@@ -274,29 +273,6 @@ final class ResolveVariant15CasesTest extends TestCase
         self::assertSame($r1Bytes, (string) file_get_contents($r1File));
         $r1->verifyIntegrity();
         $r2->verifyIntegrity();
-    }
-
-    /** @return array<string, mixed> */
-    private function createThemeply(string $dir): array
-    {
-        $dist = $dir.'/dist';
-        mkdir($dist, 0755, true);
-        $css = "html{margin:0}\n";
-        file_put_contents($dist.'/reset.css', $css);
-        file_put_contents($dir.'/package.json', json_encode([
-            'name' => '@themeply/j04',
-            'exports' => ['./reset.css' => './dist/reset.css'],
-        ], JSON_THROW_ON_ERROR));
-
-        return [
-            'commit' => str_repeat('a', 40),
-            'lock' => str_repeat('b', 64),
-            'export' => './reset.css',
-            'sourceSha256' => hash('sha256', $css),
-            'packageJsonPath' => $dir.'/package.json',
-            'distDir' => $dist,
-            'variants' => ['cms' => '#0f4c81', 'studio' => '#0f4c81', 'store' => '#0f4c81'],
-        ];
     }
 
     private function createTheme(string $dir): string

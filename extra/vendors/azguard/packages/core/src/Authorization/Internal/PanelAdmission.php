@@ -10,7 +10,9 @@ use AzGuard\Kernel\Identity\SubjectRef;
 use AzGuard\Panels\Panel;
 use AzGuard\Tenancy\TenantMode;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Log;
 use Packman\Attributes\Internal;
+use Throwable;
 
 /**
  * Entry into the interface of a panel: one evaluator for routes and admin panels.
@@ -37,18 +39,16 @@ final readonly class PanelAdmission
      */
     public function admit(Panel $panel, Model $subject): ?AccessScope
     {
-        if (! $panel->accepts($subject)) {
+        $ref = $this->reference($panel, $subject);
+        $admission = $ref === null ? null : $this->authorizer->admission($panel, $ref, model: $subject);
+
+        if ($ref === null || $admission === null) {
             return null;
         }
-        $key = $subject->getKey();
+        // The model of the reference: with a subject resolver it may be another record than the authenticated user.
+        [$scope, $model] = $admission;
 
-        if (! is_int($key) && ! is_string($key)) {
-            return null;
-        }
-        $ref = SubjectRef::of($subject->getMorphClass(), $key);
-        $scope = $this->authorizer->admissionScope($panel, $ref, model: $subject);
-
-        if ($scope === null || ($scope->tenant->isGlobal() && $panel->tenants()->mode() === TenantMode::Required) || ! $this->authorizer->hasQualifyingRole($panel, $ref, $scope, $subject, modelResolved: true)) {
+        if (($scope->tenant->isGlobal() && $panel->tenants()->mode() === TenantMode::Required) || ! $this->authorizer->hasQualifyingRole($panel, $ref, $scope, $model, modelResolved: true)) {
             return null;
         }
         $entry = $panel->entry();
@@ -56,8 +56,36 @@ final readonly class PanelAdmission
         if ($entry === null) {
             return $scope;
         }
-        [, $permission] = $this->authorizer->resolve($subject, $entry, $panel->id());
+        [, $permission] = $this->authorizer->resolve($panel->subjectResolver() === null ? $subject : $ref, $entry, $panel->id());
+        $request = AccessRequest::for($ref, $permission)->inScope($scope);
+        $resolvedModel = $panel->subjectResolver() === null ? ($model ?? $subject) : $model;
 
-        return $this->authorizer->decide($panel, AccessRequest::for($ref, $permission)->withSubjectModel($subject)->inScope($scope))->allowed() ? $scope : null;
+        if ($resolvedModel !== null) {
+            $request = $request->withSubjectModel($resolvedModel);
+        }
+
+        return $this->authorizer->decide($panel, $request)->allowed() ? $scope : null;
+    }
+
+    /**
+     * The identity every check inside the panel uses for this user, or null when the panel does not accept it. A subject
+     * resolver decides the identity alone, so the roles of the raw model never open a panel that maps it to another subject.
+     */
+    private function reference(Panel $panel, Model $subject): ?SubjectRef
+    {
+        if ($panel->subjectResolver() !== null) {
+            try {
+                $ref = $panel->sourceContainer()->make(ModelSubjectResolver::class)->resolveSubject($panel, $subject);
+            } catch (Throwable $error) {
+                Log::warning('AzGuard panel admission could not resolve the subject.', ['panel' => $panel->id(), 'exception' => $error::class]);
+
+                return null;
+            }
+
+            return $panel->accepts($ref) ? $ref : null;
+        }
+        $key = $subject->getKey();
+
+        return $panel->accepts($subject) && (is_int($key) || is_string($key)) ? SubjectRef::of($subject->getMorphClass(), $key) : null;
     }
 }

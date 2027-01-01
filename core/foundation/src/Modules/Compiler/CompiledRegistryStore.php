@@ -14,10 +14,16 @@ use RuntimeException;
  * Persists and reads the compiled module registry atomically (tmp + fsync + rename)
  * at bootstrap/cache/flex-modules.php, strictly enforcing zero Closures or objects.
  */
-final readonly class CompiledRegistryStore
+final class CompiledRegistryStore
 {
+    private ?CompiledModules $snapshot = null;
+
+    /** @var array{int, int, int, int, int}|null */
+    private ?array $identity = null;
+
     public function __construct(
-        private string $path,
+        private readonly string $path,
+        private bool $rebuilding = false,
     ) {}
 
     public function path(): string
@@ -27,9 +33,25 @@ final readonly class CompiledRegistryStore
 
     public function exists(): bool
     {
-        clearstatcache(true, $this->path);
+        return $this->fileIdentity() !== null;
+    }
 
-        return ! is_link($this->path) && is_file($this->path);
+    /** @return array{int, int, int, int, int}|null */
+    private function fileIdentity(): ?array
+    {
+        if ($this->rebuilding) {
+            return null;
+        }
+        clearstatcache(true, $this->path);
+        if (! is_file($this->path) || is_link($this->path)) {
+            return null;
+        }
+
+        // Writers always publish by rename. An inode change detects two builds
+        // in the same second even when the file size and timestamps match.
+        $file = stat($this->path);
+
+        return $file === false ? null : [$file['dev'], $file['ino'], $file['mtime'], $file['ctime'], $file['size']];
     }
 
     public function write(CompiledModules $compiled): void
@@ -55,12 +77,20 @@ final readonly class CompiledRegistryStore
             dirMode: 0755,
             rejectSymlinks: true,
         );
+        $this->rebuilding = false;
+        $this->snapshot = null;
     }
 
     public function load(): CompiledModules
     {
-        if (! $this->exists()) {
+        $identity = $this->fileIdentity();
+        if ($identity === null) {
+            $this->snapshot = null;
             throw new RuntimeException("Compiled module registry not found at '{$this->path}'.");
+        }
+
+        if ($this->snapshot !== null && $this->identity === $identity) {
+            return $this->snapshot;
         }
 
         $data = require $this->path;
@@ -70,13 +100,18 @@ final readonly class CompiledRegistryStore
 
         self::assertScalarSafe($data);
         /** @var array<string, mixed> $data */
+        $compiled = CompiledModules::fromArray($data);
+        $this->identity = $identity;
+        $this->snapshot = $compiled;
 
-        return CompiledModules::fromArray($data);
+        return $compiled;
     }
 
     public function clear(): void
     {
         AtomicFile::remove($this->path, invalidateOpcache: true);
+        $this->snapshot = null;
+        $this->rebuilding = false;
     }
 
     public static function assertScalarSafe(mixed $value, string $path = 'manifest'): void

@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace Packman\Schema\Laravel;
 
-use Closure;
 use Illuminate\Console\Events\ArtisanStarting;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
-use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Facade;
 use Packman\Attributes\Spi;
@@ -53,15 +51,6 @@ final class DatabaseRegistrar implements PackageRegistrar
         $app->singletonIf(SchemaSets::class, static fn (Application $app): SchemaSets => self::schemaSets($app));
 
         $app->singletonIf(SchemaMigrator::class, static function (Application $app): SchemaMigrator {
-            $moduleMigrations = null;
-
-            if ($app->bound(ModuleMigrationBoundary::class)) {
-                $moduleMigrations = static function (Connection $db, string $name, array $owners, Closure $run) use ($app): void {
-                    /** @var array<string, string> $owners */
-                    $app->make(ModuleMigrationBoundary::class)->run($db, $name, $owners, $run);
-                };
-            }
-
             $options = self::resolveOptions($app);
             $db = $app->make('db');
 
@@ -69,7 +58,9 @@ final class DatabaseRegistrar implements PackageRegistrar
                 sets: $app->make(SchemaSets::class),
                 migrator: $app->make('migrator'),
                 db: $db,
-                moduleMigrations: $moduleMigrations,
+                moduleBoundary: $app->bound(ModuleMigrationBoundary::class)
+                    ? static fn (): ModuleMigrationBoundary => $app->make(ModuleMigrationBoundary::class)
+                    : null,
                 prerequisiteSetId: $options->modulePrerequisiteSet,
                 isActiveHost: static fn (): bool => Container::getInstance() === $app
                     && Facade::getFacadeApplication() === $app

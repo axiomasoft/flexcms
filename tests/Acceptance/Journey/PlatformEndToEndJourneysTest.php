@@ -44,6 +44,8 @@ use Flex\Render\Data\BlockPresentation;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Data\PagePresentation;
 use Flex\Render\Data\ReleaseInputs;
+use Flex\Render\Data\ThemeplyOptions;
+use Flex\Render\Enums\BlockProfile;
 use Flex\Render\RenderMode;
 use Flex\Render\RenderPage;
 use Flex\Render\ResolveVariant;
@@ -411,23 +413,21 @@ final class PlatformEndToEndJourneysTest extends TestCase
         (new CompileBlocks)->handle(new ReleaseInputs(
             releaseId: 'p12-j04',
             baseRelease: 'p12-j04',
-            profile: 'cms',
+            profile: BlockProfile::Cms,
             sources: [new BlockPackageSource((new BlocksModule)->manifest(), $root.'/packages/blocks', 'Flex\\Blocks\\')],
             themes: [$themeDir],
-            projects: [],
             allowedRoots: [$root.'/packages/blocks', $themeDir],
             cacheFile: $cacheFile,
             bladeCacheDir: $bladeDir,
             publicAssetsDir: $assetsDir,
-            themeply: [
-                'commit' => str_repeat('a', 40),
-                'lock' => str_repeat('b', 64),
-                'export' => './reset.css',
-                'sourceSha256' => hash('sha256', $css),
-                'packageJsonPath' => $themeplyDir.'/package.json',
-                'distDir' => $themeplyDir.'/dist',
-                'variants' => ['cms' => '#195354', 'studio' => '#3642aa', 'store' => '#653925'],
-            ],
+            themeply: new ThemeplyOptions(
+                commit: str_repeat('a', 40),
+                lock: str_repeat('b', 64),
+                export: './reset.css',
+                sourceSha256: hash('sha256', $css),
+                path: $themeplyDir,
+                variants: ['cms' => '#195354', 'studio' => '#3642aa', 'store' => '#653925'],
+            ),
         ));
         $reloaded = BlockRegistry::fromCacheFile($cacheFile, ['pkg:flexcms/blocks' => $root.'/packages/blocks', 'theme:base' => $themeDir], $bladeDir, $assetsDir);
         self::assertCount(16, $reloaded->blocks);

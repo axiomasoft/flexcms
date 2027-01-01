@@ -87,9 +87,9 @@
             "description": "Panel-based authorization for Laravel: permission sources, explicit policy authority, scoped assignments",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/c651dece5870513ef400cdb9e4add4e1923bdd98f090199628f2acba11981479.zip",
-                "reference": "f8357d260fd29e36f56be419b4360eeacdc3e75b",
-                "shasum": "f164d09f5680749fb88e2db9823c85c6df798c17"
+                "url": "file:///dist/f5d81399eff41c046163260b05513777add3074d2cebbf8864f9793f5666b027.zip",
+                "reference": "38a4d413da39ec54ad90de48e9e18ac898ca5fed",
+                "shasum": "6a20eb21925179f763cc7f55c6a6a67f84181c1a"
             },
             "extra": {
                 "laravel": {
@@ -186,9 +186,9 @@
             "description": "Transactional change journal and retention pruning for AzGuard panels",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/4c9f729ea5f17761771f8d78c020bf989168b14737d676d01e3a581e4a08ebc5.zip",
-                "reference": "f8357d260fd29e36f56be419b4360eeacdc3e75b",
-                "shasum": "c27c37a400decacca4126f5a40e4862cae800df5"
+                "url": "file:///dist/3ab952c40716a9552fd0734ff4b167d68ade8e206d30f0113cc03898be573244.zip",
+                "reference": "38a4d413da39ec54ad90de48e9e18ac898ca5fed",
+                "shasum": "3dcc3185d5eb5c3d702ae98185659d69940fcc23"
             },
             "extra": {
                 "laravel": {
@@ -247,9 +247,9 @@
             "description": "Filament 5 editors and authorization enforcement for AzGuard panels, built on Packman Filament",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/a89be6aa4714b91901b160e299d50630fc54ff0ef72345733f9be07670a98e6d.zip",
-                "reference": "f8357d260fd29e36f56be419b4360eeacdc3e75b",
-                "shasum": "ec254615578a9535aad422aebc472e889309ab28"
+                "url": "file:///dist/e8dcca051c3891a3220037daf09e18f28e092d40aec2d2c8bffa058d3f308f2c.zip",
+                "reference": "38a4d413da39ec54ad90de48e9e18ac898ca5fed",
+                "shasum": "4f1de71dbc9eb1d609cc4651c102e25c36a46f33"
             },
             "extra": {
                 "laravel": {
@@ -309,9 +309,9 @@
             "description": "Scoped role and permission assignment filtering for AzGuard panels",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/2bc02ffdbced92d1d59491c6ede5808c294bc307c08c1dd170f1ecddc8454591.zip",
-                "reference": "f8357d260fd29e36f56be419b4360eeacdc3e75b",
-                "shasum": "c970ed12beb2b734d161490cd6a47c4ba2735aac"
+                "url": "file:///dist/5e45d43520408192e1a65741f5a0358104d50465c69c3d7a2b22e40bc22aba5d.zip",
+                "reference": "38a4d413da39ec54ad90de48e9e18ac898ca5fed",
+                "shasum": "63694588d82edb6042d02f04fcd35cf43aec29c4"
             },
             "extra": {
                 "laravel": {
@@ -366,9 +366,9 @@
             "description": "Packman unified ecosystem kernel \u2014 attributes, foundation registrars, context contracts, JsonDocument, configuration options/compiler/cache, RFC 9457 error registry, doctor diagnostics, domain events, features, and settings contracts.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/b7dd97aaba3c96f73fa2a24cdabdcba57fa2b73d83bf984141b246ad60fd773d.zip",
-                "reference": "22c62dbbd6155af390f79e336a3594fdf91254af",
-                "shasum": "429493623204c0b223dea1ced29db7c7dc2952eb"
+                "url": "file:///dist/2037b593eb7adb7792b2b9e7a120349e68802a60cc15d150cac37b0e349d3a8a.zip",
+                "reference": "73afc412cfd72c22489d3c5bfb980f1c301b06b5",
+                "shasum": "aeff603228f6b906ec082a695bc810a722d5c974"
             },
             "extra": {
                 "packman": {
@@ -439,7 +439,7 @@
             "dist": {
                 "type": "zip",
                 "url": "file:///dist/a04538764d5b3bf32fa7c56a4d30754d878bb3a1b7ac4ca0b4af732e244b735d.zip",
-                "reference": "22c62dbbd6155af390f79e336a3594fdf91254af",
+                "reference": "73afc412cfd72c22489d3c5bfb980f1c301b06b5",
                 "shasum": "241341f3b5f1ef58295601f6480915fed16f6d11"
             },
             "extra": {
@@ -484,9 +484,9 @@
             "description": "Universal Packman Composer-discovered DB-backed platform module and plugin compiler, lifecycle FSM, schema ownership claims, and PHPStan boundary rules.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/cc2d13ba489279bd5200fdca4b4e61b85ff6bfcd1bb18a02dde240ed0d6c73e3.zip",
-                "reference": "22c62dbbd6155af390f79e336a3594fdf91254af",
-                "shasum": "3bb8f23b628ec8f584defa8678806788d1e282e8"
+                "url": "file:///dist/b9e039164b92dc3fe7f6f3137f99389243deaf188bb80b1d04598e719f022788.zip",
+                "reference": "73afc412cfd72c22489d3c5bfb980f1c301b06b5",
+                "shasum": "0f7d23d78b3c08c76cb652c9d5f78e66acf29485"
             },
             "extra": {
                 "packman": {
@@ -538,9 +538,9 @@
             "description": "Universal Packman headless panel descriptors, two-phase PanelRegistry/PanelRecipe builder, slot/form data projection, admission evaluation, and SQL saved views.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/63021ac791f7b2a2abf8322cc82c9f04400e16465fe376534b9bbdc0ad4d4432.zip",
-                "reference": "22c62dbbd6155af390f79e336a3594fdf91254af",
-                "shasum": "be061ed890dc74b33ec8f870379bbbd027774a8e"
+                "url": "file:///dist/f409993482935e2334c5afc26922be09ad90be56916901d1185727f4c439d873.zip",
+                "reference": "73afc412cfd72c22489d3c5bfb980f1c301b06b5",
+                "shasum": "8007f32e0569f1c23495dc15c66ef3e641ffad4b"
             },
             "extra": {
                 "packman": {
@@ -588,7 +588,7 @@
             "dist": {
                 "type": "zip",
                 "url": "file:///dist/998b3bf94fb52a65f455b725433ec15fcf4be2f68fa033e8082d0278198813ba.zip",
-                "reference": "22c62dbbd6155af390f79e336a3594fdf91254af",
+                "reference": "73afc412cfd72c22489d3c5bfb980f1c301b06b5",
                 "shasum": "ec03f1c958a3ce3431c2046dcee9d467a32d6104"
             },
             "extra": {
@@ -634,9 +634,9 @@
             "description": "Universal Packman schema governance, schema sets, table ownership, prefix fingerprinting, PostgreSQL constraint naming, and step compiler.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/07ac7c6f2d214c2246421b032f7a17670051bd5233369ffe65ad6dc165798fdf.zip",
-                "reference": "22c62dbbd6155af390f79e336a3594fdf91254af",
-                "shasum": "fd1f838ab15f782bb092a526aae44cf24967e1ae"
+                "url": "file:///dist/f2f4debc1d847b3828ecaf467ce016107ee0ab56fc54c32fc6db1157b350f7f4.zip",
+                "reference": "73afc412cfd72c22489d3c5bfb980f1c301b06b5",
+                "shasum": "7568a087dd891c9ccf4839f55f29f9566ce2f4c8"
             },
             "extra": {
                 "packman": {
@@ -2536,9 +2536,9 @@
             "description": "Flex authorization, record visibility, role matrices and direct grants on AzGuard.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/deef25560c4a9b93236824470fe964d1b7c17bd1e69941d32ce573bd773fb9b1.zip",
+                "url": "file:///dist/f6d556a8d0848ad97408b3c0d031c296c5f0d53c849bf40b67e67f0874588ad7.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "337a4148f06d8c1db0cbe3618388f1d8e574c995"
+                "shasum": "db7baf5cde6e5881f2b85767ea937e2bffd9f113"
             },
             "extra": {
                 "laravel": {
@@ -2626,9 +2626,9 @@
             "description": "Filament 5 and Livewire 4 AdminKit layer with SRI HEAD_END assets, MediaPickerField, JsonSchemaSettingsForm, and FormSlotCoordinator.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/0e5642bab71c76582e3069551f8501cc478c990128359202121a6493ab0c111f.zip",
+                "url": "file:///dist/6bdfe2e0353728ac8bc5be445d9c531b33b2ceeb981fd53b3d1a032ee68ee9da.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "b6b32fc9352b8dc81d2b3c36823708d3ebf07716"
+                "shasum": "fb242481d75afef236970739eaa8fcb4fb675b4c"
             },
             "extra": {
                 "laravel": {
@@ -2678,9 +2678,9 @@
             "description": "Tenant-scoped private media lifecycle primitives for Flex.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/9747e9129e79cac6a842cf8ae0a61594c83bca9c2ed9e52121ac903d01b96a0a.zip",
+                "url": "file:///dist/082f686cc6558925f1b5ce46d1f94dc328973b60287cd088d4258a74f26eac48.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "053470bc784fa7ba2ec18c813b58b3954c6068a7"
+                "shasum": "43fc5ab91ccb6644c198c7a98f94f66023bccee1"
             },
             "extra": {
                 "laravel": {
@@ -2769,9 +2769,9 @@
             "description": "Flex application foundation \u2014 tenant context, settings, audit and messaging on Packman modules and schema.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/e2efca59a8a9ec81199795c21a8fb3eba1aa6afcabf06d8b1f03badf1fa8f72c.zip",
+                "url": "file:///dist/264d55df7645a0e811e3d9ca02b0d1cac57d5f060f78fd5221d51e7d8eb37339.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "ee37b44e5737ab96808c050a1ee01650f020b0f8"
+                "shasum": "349408a38dc9fb0eb91a23be2edf125a91d9e82d"
             },
             "extra": {
                 "laravel": {
@@ -2893,12 +2893,12 @@
                     "Flex\\Kernel\\": "src/"
                 }
             },
-            "description": "Product-neutral platform kernel providing scope descriptors, single-RTT tenant SQL transactions, migration and local port guards, declarative state machines, event/port contracts, ltree codec, and zero-float money arithmetic.",
+            "description": "Product-neutral platform kernel providing scope descriptors, single-RTT tenant SQL transactions, migration and local port guards, declarative state machines, event/port contracts, and zero-float money arithmetic.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/8d378c18216857b0353622de92c0b431ab2f8cc96b8f45b471e8fc8ea09746fc.zip",
+                "url": "file:///dist/0abf47082d8f1ddce7168e9d3996215a5acac41a156c2f4eaa16c2e3f3d41c00.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "b5e50e3bf9f59ae74991bef9855550fa401cb36f"
+                "shasum": "59fc9cb86b04241d683ee0d0a7eae70d241d803e"
             },
             "extra": {
                 "flexcms": {
@@ -2917,6 +2917,7 @@
                 "ext-mbstring": "*",
                 "ext-pdo": "*",
                 "brick/math": "^1.0",
+                "flexcms/sdk": "^2.0",
                 "illuminate/database": "^13.0"
             },
             "require-dev": {
@@ -2934,9 +2935,9 @@
             "description": "Durable tenant-scoped notification primitives for Flex.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/d103fd70c36cb36d345836dfd9f8391896185ec9c7a8f2211610d6a9958e0a1b.zip",
+                "url": "file:///dist/246d05427851e26da95f71c93135aab128dc419c4dc0a9835f747b572f82e8be.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "02f5176ea772ffba83973e0a27bb73774e6d5d10"
+                "shasum": "592cfe80819a3416014f3be5eb21eeadc4f1b5f2"
             },
             "extra": {
                 "laravel": {
@@ -3004,9 +3005,9 @@
             "description": "Opt-in module operation dispatch, trusted context contracts and OpenAPI projection for Laravel.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/9115566399dc19f0bb9e703a713f0a1677aa320879392dc43e13b1fcd253a423.zip",
+                "url": "file:///dist/b50a73a1d4b1bc7cd0ddcb87775e91187375fe0b4bbf51cdf1c77a2e0d093567.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "e72d4dd44391349d4f9b18a0af7818d2a880f93e"
+                "shasum": "c3cb67a0ac5cb6f92c937e7692e74e00e4aa2d63"
             },
             "extra": {
                 "branch-alias": {
@@ -3140,9 +3141,9 @@
             "description": "Trusted Flex context integration for Packman panels and saved views.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/8c864b1109e4a0e439d4f4b2247a15cf278c3faa3a886164e97f7002fe77768a.zip",
+                "url": "file:///dist/4981a1184561e2afd5385868880094a75911453bb5c1a09e51661664cbd7422b.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "87a8ea67010029c4db792d0a254a3cdc2b0d1039"
+                "shasum": "eb8c989b50c2d12f8b25c2ad7070c81590e3b9c6"
             },
             "extra": {
                 "laravel": {
@@ -3205,9 +3206,9 @@
             "description": "Durable tenant-local scheduling of one-shot work for Flex.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/e0e9b395258f37560289ab4a1cb33671bda7114cfaed277954025bd95ef8ee57.zip",
+                "url": "file:///dist/696f069356ccbcf3f508202eace88659f58d4b18765a2e62db652fe3d1f9e976.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "bac26d0b312cf40b0448fb11eb056649ef189ea9"
+                "shasum": "f2ab22ee9d86b7724f6914a0a67b456e14a818c5"
             },
             "extra": {
                 "laravel": {
@@ -3270,9 +3271,9 @@
             "description": "Flex PostgreSQL 17 schema introspection, static analysis, planning, locking, and execution engine.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/ce4fc7c467e45f3655dca08bc92e65f8a75efc7435f1e2005db819fa9721a59e.zip",
+                "url": "file:///dist/858ec1b623b199e63d6611417a7282cf7dc52dea923e19341125ee6fec5ae5a3.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "e4f1da14fc28df6bde370175f19003d7a32e38d5"
+                "shasum": "127af5070f5955492d417f7f6aa8ebe809f92142"
             },
             "extra": {
                 "laravel": {
@@ -3313,9 +3314,9 @@
             "description": "Ring-1 zero-I/O platform SDK: WithPlacements facet, operation attributes, scalar OperationContext, ltree codec, settings hierarchies, placements, and pure value objects.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/6dd9ee2b883371dfc27a0ab4f7438db8949c2703d21462f42865705fba631c36.zip",
+                "url": "file:///dist/aa0d078271cc2bb5be7cf701ee7a981dfa4b0b7dbae89669334df847bed640f5.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "56b5c01f92138ed4b63903b6f47068382a47aead"
+                "shasum": "24507b4b2aff2b9d66f9e511a6a4247c0cd07773"
             },
             "extra": {
                 "flexcms": {
@@ -3343,9 +3344,9 @@
             "description": "Guarded tool runtime for Flex operations: schemas, contract hash and MCP projection.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/2ee7387a07a5fc237cc4d43bc82f73320ff09d835e9befaacb1ed0e562cd3f07.zip",
+                "url": "file:///dist/a45e436b291955ac3dc83b01b2cd2fb5cbe25b30434f8a9d3df30be86fd2483e.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "4e169a88a7b744b4c0d9519a5fb9b57c97f922bf"
+                "shasum": "eb6ae436e8585d7112f6df145e1e43415cd6cc3e"
             },
             "extra": {
                 "branch-alias": {
@@ -3470,9 +3471,9 @@
             "description": "Optional durable workflow engine binding for Flex modules.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/52ddf10112bdea8a449af050ae10f04feec5077d0b1ac7a1e874db25fbeb73d3.zip",
+                "url": "file:///dist/857d273f84d47ca41a5d376efe29a4d76b6ab054f75cd427dc885cd0aee010f1.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "5ea9a0fd23992d84dd614010eed2fc3b25a129b4"
+                "shasum": "5fa3a7e29f90c451ec73f7fbe0179d2c1b2130e5"
             },
             "extra": {
                 "laravel": {
@@ -5852,16 +5853,16 @@
         },
         {
             "name": "openspout/openspout",
-            "version": "v4.33.2",
+            "version": "v4.33.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/openspout/openspout.git",
-                "reference": "f83e2a48257434caf73d61dfb84c92dd5f6ef62f"
+                "reference": "8c00c83f67ea785308aedd449fc1bd9a1f466491"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/openspout/openspout/zipball/f83e2a48257434caf73d61dfb84c92dd5f6ef62f",
-                "reference": "f83e2a48257434caf73d61dfb84c92dd5f6ef62f",
+                "url": "https://api.github.com/repos/openspout/openspout/zipball/8c00c83f67ea785308aedd449fc1bd9a1f466491",
+                "reference": "8c00c83f67ea785308aedd449fc1bd9a1f466491",
                 "shasum": ""
             },
             "require": {
@@ -5929,7 +5930,7 @@
             ],
             "support": {
                 "issues": "https://github.com/openspout/openspout/issues",
-                "source": "https://github.com/openspout/openspout/tree/v4.33.2"
+                "source": "https://github.com/openspout/openspout/tree/v4.33.3"
             },
             "funding": [
                 {
@@ -5941,8 +5942,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-29T20:16:41+00:00",
-            "published-time": "2026-12-29T20:17:47+00:00"
+            "time": "2026-12-31T07:30:37+00:00",
+            "published-time": "2026-12-31T07:56:36+00:00"
         },
         {
             "name": "paragonie/constant_time_encoding",

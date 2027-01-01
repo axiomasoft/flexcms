@@ -11,7 +11,6 @@ use Flex\Operations\Definition\Data\Operation;
 use Flex\Operations\Errors\Exceptions\ApiError;
 use Flex\Operations\Validation\Laravel\JsonCanonical;
 use Flex\Tools\Attributes\McpExposure;
-use Flex\Tools\Attributes\ToolAnnotations;
 use Flex\Tools\Contracts\McpPromptProvider;
 use Flex\Tools\Contracts\McpResourceProvider;
 use Flex\Tools\Exceptions\AiActionForbiddenException;
@@ -20,7 +19,6 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
-use ReflectionClass;
 use Throwable;
 
 /**
@@ -28,7 +26,7 @@ use Throwable;
  * and `stdio` (`flex:mcp:serve`) transports.
  *
  * Strict security guarantees:
- * 1. Opt-in only: handlers MUST declare `#[McpExposure]` with explicit `ToolAnnotations`.
+ * 1. Explicit MCP exposure is required for operations and standalone handlers.
  * 2. Hard server-side AI policy guard (`AiAgentPolicyGuard`) blocks forbidden categories
  *    unconditionally for `PrincipalKind::AiAgent` with RFC 9457 `403 ai_action_forbidden`.
  * 3. Optional dual-identity audit logging to `sys_audit_log` for AI agent tool calls.
@@ -64,7 +62,7 @@ final class McpServer
      */
     public function registerHandler(string $handlerClass, array $inputSchema, Closure $executor): self
     {
-        $exposure = self::extractExposure($handlerClass);
+        $exposure = McpExposure::fromHandler($handlerClass);
         if (! $exposure instanceof McpExposure) {
             throw new InvalidArgumentException("Handler {$handlerClass} must declare #[McpExposure] to be registered on MCP.");
         }
@@ -89,22 +87,8 @@ final class McpServer
      */
     public function registerOperation(Operation $operation, Closure $executor): self
     {
-        if (! $operation->mcp) {
-            throw new InvalidArgumentException("Operation {$operation->id} is not marked for MCP exposure.");
-        }
-
-        $exposure = new McpExposure(
-            toolName: $operation->id,
-            category: $operation->mcpCategory,
-            annotations: new ToolAnnotations(
-                readOnlyHint: $operation->readOnlyHint,
-                destructiveHint: $operation->destructiveHint,
-                idempotentHint: $operation->idempotentHint,
-                openWorldHint: $operation->openWorldHint,
-            ),
-            description: $operation->description,
-            requiresElicitation: $operation->requiresElicitation,
-        );
+        $exposure = McpExposure::fromOperation($operation)
+            ?? throw new InvalidArgumentException("Operation {$operation->id} is not marked for MCP exposure.");
 
         /** @var array<string, mixed> $inputSchema */
         $inputSchema = json_decode($operation->requestSchema->canonicalJson, true, 512, JSON_THROW_ON_ERROR);
@@ -285,29 +269,6 @@ final class McpServer
                 'isError' => true,
             ]);
         }
-    }
-
-    /**
-     * @param  class-string  $handlerClass
-     */
-    public static function extractExposure(string $handlerClass): ?McpExposure
-    {
-        if (! class_exists($handlerClass)) {
-            return null;
-        }
-        $ref = new ReflectionClass($handlerClass);
-        $attrs = $ref->getAttributes(McpExposure::class);
-        if ($attrs !== []) {
-            return $attrs[0]->newInstance();
-        }
-        if ($ref->hasMethod('handle')) {
-            $methodAttrs = $ref->getMethod('handle')->getAttributes(McpExposure::class);
-            if ($methodAttrs !== []) {
-                return $methodAttrs[0]->newInstance();
-            }
-        }
-
-        return null;
     }
 
     /**

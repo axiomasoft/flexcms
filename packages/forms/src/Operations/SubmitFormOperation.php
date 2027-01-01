@@ -21,7 +21,9 @@ use Flex\Operations\Invocation\Data\OperationContext;
 use Flex\Operations\Invocation\Enums\ExecutionMode;
 use Flex\Operations\Invocation\LocalOperationExecutor;
 use Flex\Outbox\Contracts\EventPublisherInterface;
-use Illuminate\Support\Facades\RateLimiter;
+use Flex\Sdk\Attributes\IdempotencyPolicy;
+use Flex\Sdk\Attributes\Operation;
+use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Psr\Clock\ClockInterface;
@@ -32,6 +34,7 @@ use Psr\Clock\ClockInterface;
  * atomically in a single database transaction; notifications and HMAC-signed webhooks
  * are delivered asynchronously and idempotently by `DeliverFormSubmissionConsumer`.
  */
+#[Operation(id: self::OPERATION_ID, mutation: true, idempotency: IdempotencyPolicy::OPTIONAL, version: 'v2')]
 final readonly class SubmitFormOperation
 {
     public const string OPERATION_ID = 'forms.submit';
@@ -40,25 +43,25 @@ final readonly class SubmitFormOperation
 
     public const int EVENT_VERSION = 1;
 
-    public const int MAX_ATTEMPTS_PER_MINUTE = 10;
-
     public const int MAX_SCHEMALESS_FIELDS = 100;
 
     public const int MAX_SCHEMALESS_VALUE_BYTES = 4000;
 
     /**
-     * @param  ?(Closure(string): bool)  $rateLimitGuard  Returns true if request is allowed, false if rate-limited.
+     * @param  Closure(string): bool  $rateLimitGuard  Returns true if request is allowed, false if rate-limited.
      */
     public function __construct(
         private FormsRepository $forms,
+        private Closure $rateLimitGuard,
         private ?ClockInterface $clock = null,
-        private ?Closure $rateLimitGuard = null,
+        private ?Dispatcher $events = null,
         private ?LocalOperationExecutor $executor = null,
         private ?EventPublisherInterface $eventPublisher = null,
     ) {}
 
     /**
      * @param  array<string, mixed>  $payload
+     * @param  (Closure(): void)|null  $beforePersist  Revalidate browser-specific admission inside the write transaction.
      */
     public function handle(
         ExecutionContext $scope,
@@ -68,6 +71,7 @@ final readonly class SubmitFormOperation
         ?string $idempotencyKey,
         string $senderHash,
         ?DateTimeImmutable $submittedAt = null,
+        ?Closure $beforePersist = null,
     ): SubmissionResult {
         try {
             if ($this->executor instanceof LocalOperationExecutor) {
@@ -108,7 +112,7 @@ final readonly class SubmitFormOperation
         // Rate limit check before DB write.
         $siteId = $scope->scope->scopeId;
         $rateKey = 'forms:'.$scope->installationId.':'.$siteId.':'.$handle.':'.$senderHash;
-        if (! $this->allowRate($rateKey)) {
+        if (! ($this->rateLimitGuard)($rateKey)) {
             throw new FormException('rate_limited', 429, 'Too many form submissions.');
         }
 
@@ -131,7 +135,6 @@ final readonly class SubmitFormOperation
         $actorKind = $opCtx->principalKind()->value;
         $actorId = $opCtx->principal->principalId();
 
-        /** @var array{submissionId: string, status: string, replayed: bool, outboxEventId: ?string} $persisted */
         $persisted = $conn->transaction(static function () use (
             $conn,
             $scope,
@@ -147,7 +150,11 @@ final readonly class SubmitFormOperation
             $eventPublisher,
             $actorKind,
             $actorId,
-        ): array {
+            $beforePersist,
+        ): SubmissionResult {
+            if ($beforePersist !== null) {
+                $beforePersist();
+            }
             $id = (string) Str::uuid7();
             $inserted = $conn->select(
                 <<<'SQL'
@@ -219,12 +226,14 @@ final readonly class SubmitFormOperation
                     $outboxEventId = $eventPublisher->publish($conn, $envelope)->eventId;
                 }
 
-                return [
-                    'submissionId' => $id,
-                    'status' => 'new',
-                    'replayed' => false,
-                    'outboxEventId' => $outboxEventId,
-                ];
+                return new SubmissionResult(
+                    submissionId: $id,
+                    formId: $form->id,
+                    handle: $form->handle,
+                    status: 'new',
+                    replayed: false,
+                    outboxEventId: $outboxEventId,
+                );
             }
 
             $existing = $conn->table('frm_submissions')
@@ -248,48 +257,29 @@ final readonly class SubmitFormOperation
                 );
             }
 
-            return [
-                'submissionId' => is_string($existing->id ?? null) ? $existing->id : '',
-                'status' => is_string($existing->status ?? null) ? $existing->status : 'new',
-                'replayed' => true,
-                'outboxEventId' => null,
-            ];
-        });
-
-        if ($persisted['replayed']) {
             return new SubmissionResult(
-                submissionId: $persisted['submissionId'],
+                submissionId: is_string($existing->id ?? null) ? $existing->id : '',
                 formId: $form->id,
                 handle: $form->handle,
-                status: $persisted['status'],
+                status: is_string($existing->status ?? null) ? $existing->status : 'new',
                 replayed: true,
                 httpStatus: 200,
                 headers: ['Idempotent-Replayed' => 'true'],
-                outboxEventId: null,
             );
-        }
+        });
 
-        if (function_exists('event')) {
-            event(new FormSubmissionReceived(
+        if (! $persisted->replayed) {
+            $this->events?->dispatch(new FormSubmissionReceived(
                 installationId: $scope->installationId,
                 siteId: $siteId,
-                receipt: $persisted['submissionId'],
+                receipt: $persisted->submissionId,
                 pageId: $form->handle,
                 formId: $form->id,
                 submittedAt: $submittedAtIso,
             ));
         }
 
-        return new SubmissionResult(
-            submissionId: $persisted['submissionId'],
-            formId: $form->id,
-            handle: $form->handle,
-            status: $persisted['status'],
-            replayed: false,
-            httpStatus: 201,
-            headers: [],
-            outboxEventId: $persisted['outboxEventId'],
-        );
+        return $persisted;
     }
 
     /**
@@ -459,21 +449,5 @@ final readonly class SubmitFormOperation
         }
 
         return $raw;
-    }
-
-    private function allowRate(string $key): bool
-    {
-        if ($this->rateLimitGuard instanceof Closure) {
-            return ($this->rateLimitGuard)($key);
-        }
-
-        if (function_exists('app') && app()->bound('cache')) {
-            if (RateLimiter::tooManyAttempts($key, self::MAX_ATTEMPTS_PER_MINUTE)) {
-                return false;
-            }
-            RateLimiter::hit($key, 60);
-        }
-
-        return true;
     }
 }

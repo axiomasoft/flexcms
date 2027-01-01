@@ -484,7 +484,7 @@ final class ReadAttempt
     {
         $this->transaction?->assertActive();
         foreach ($this->sessions as $session) {
-            $session->assertUsable();
+            $session->confirm();
         }
 
         $this->cacheBuffer->confirm($this->publish, $this->transaction, $this->stateKeys, $this->memoKeys, $this->states);

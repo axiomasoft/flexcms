@@ -27,6 +27,7 @@ use Flex\Content\Operations\SavePageSeoOperation;
 use Flex\Content\Preview\BlockPreviewRegistry;
 use Flex\Content\SaveDraft as ContentSaveDraft;
 use Flex\Content\SealRevision;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Panels\Data\NavGroupContribution;
@@ -47,11 +48,13 @@ use Flex\Seo\Admin\SeoPanelContribution;
 use Flex\Seo\Operations\ManageSeoRedirectOperation;
 use Flex\Seo\Operations\UpdateSeoMetaOperation;
 use Flex\Seo\Repositories\SeoMetaRepository;
+use Flex\Seo\SeoServiceProvider;
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
+use Illuminate\Contracts\Auth\Guard;
 use Illuminate\Database\QueryException;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Facade;
 use RuntimeException;
 use Tests\Feature\Publication\PublicationTestCase;
 
@@ -133,9 +136,9 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
                 return true;
             }
         };
-        $savePageSeo = new SavePageSeoOperation($conn, ContentSaveDraft::forConnection($conn, $allowAll));
+        $savePageSeo = new SavePageSeoOperation(new ContextStateHolder, $conn, ContentSaveDraft::forConnection($conn, $allowAll));
         $updateOp = new UpdateSeoMetaOperation($seoRepo, $allowAll, $savePageSeo);
-        $slotHandler = new SeoMetaTabSlot($seoRepo, $updateOp, $savePageSeo);
+        $slotHandler = new SeoMetaTabSlot($seoRepo, $updateOp, static fn (): Principal => $app->make(Principal::class), $savePageSeo);
         $slots->registerHandler(SeoMetaTabSlot::SLOT_ID, $slotHandler);
 
         $events = new Dispatcher($app);
@@ -234,7 +237,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
 
         // 6. Redirects delegate strictly to pub_redirects.
         $redirectOp = new ManageSeoRedirectOperation(
-            new UpsertRedirectOperation(new RedirectManager(new RedirectRepository($conn))),
+            new UpsertRedirectOperation(new ContextStateHolder, new RedirectManager(new RedirectRepository($conn))),
         );
         $redirResult = $redirectOp->handle($ctx, '/old-seo', '/delivery', 301, true, 'ru');
         self::assertSame('/old-seo', $redirResult['sourcePath']);
@@ -285,7 +288,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         );
         $resolveField = new ResolveField;
         $previewRegistry = new BlockPreviewRegistry;
-        $mapper = new PageDraftMapper($blockRegistry, $resolveField, previewRegistry: $previewRegistry);
+        $mapper = new PageDraftMapper($blockRegistry, new PageMetadataInput, $resolveField, previewRegistry: $previewRegistry);
         $validator = new ValidateDocument($blockRegistry, $resolveField);
         $allowAll = new class implements AccessChecker
         {
@@ -308,16 +311,18 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         (new PanelContributionRegistry(navigation: NavigationRegistry::withCoreGroups(), slots: $slots))
             ->register(SeoPanelContribution::contribution());
         $seoRepo = new SeoMetaRepository($conn);
-        $savePageSeo = new SavePageSeoOperation($conn, ContentSaveDraft::forConnection($conn, $allowAll));
-        $slotHandler = new SeoMetaTabSlot($seoRepo, new UpdateSeoMetaOperation($seoRepo, $allowAll, $savePageSeo), $savePageSeo);
+        $savePageSeo = new SavePageSeoOperation(new ContextStateHolder, $conn, ContentSaveDraft::forConnection($conn, $allowAll));
+        $slotHandler = new SeoMetaTabSlot($seoRepo, new UpdateSeoMetaOperation($seoRepo, $allowAll, $savePageSeo), static fn (): Principal => $principal, $savePageSeo);
         $slots->registerHandler(SeoMetaTabSlot::SLOT_ID, $slotHandler);
         $coordinator = new FormSlotCoordinator($slots, $app, new Dispatcher($app));
 
         $app->instance('request', Request::create('/admin/pages'));
         $app->instance('encrypter', new Encrypter(str_repeat('a', 32), 'AES-256-CBC'));
         $app->instance('auth', $this->makeAuthFactory($principal));
-        Facade::clearResolvedInstance('auth');
-        $app->instance(PageMetadataInput::class, new PageMetadataInput(static fn (string $slug): string => $slug));
+        $contexts = new ContextStateHolder;
+        $contexts->bind($ctx);
+        $contexts->setPrincipal($principal);
+        $app->instance(ContextStateHolder::class, $contexts);
         $app->instance(ExecutionContext::class, $ctx);
         $app->instance(Principal::class, $principal);
         $app->instance(DocumentRows::class, $rows);
@@ -456,7 +461,6 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
 
         $authPrincipal = $this->makePrincipal('01950000-0000-7000-8000-000000000077');
         $app->instance('auth', $this->makeAuthFactory($authPrincipal));
-        Facade::clearResolvedInstance('auth');
 
         $recorded = [];
         $checker = new class($authPrincipal->principalId(), $recorded) implements AccessChecker
@@ -486,9 +490,13 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         };
 
         $seoRepo = new SeoMetaRepository($conn);
-        $savePageSeo = new SavePageSeoOperation($conn, ContentSaveDraft::forConnection($conn, $checker));
+        $savePageSeo = new SavePageSeoOperation(new ContextStateHolder, $conn, ContentSaveDraft::forConnection($conn, $checker));
         $updateOp = new UpdateSeoMetaOperation($seoRepo, $checker, $savePageSeo);
-        $slotHandler = new SeoMetaTabSlot($seoRepo, $updateOp, $savePageSeo);
+        (new SeoServiceProvider($app))->register();
+        $app->instance(SeoMetaRepository::class, $seoRepo);
+        $app->instance(UpdateSeoMetaOperation::class, $updateOp);
+        $app->instance(SavePageSeoOperation::class, $savePageSeo);
+        $slotHandler = $app->make(SeoMetaTabSlot::class);
 
         // Prepare CMS document draft for content.document path.
         $pageId = self::DOC_PROMO;
@@ -533,7 +541,6 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         // Denied principal resolved from auth guard -> 403.
         $deniedPrincipal = $this->makePrincipal('01950000-0000-7000-8000-000000000088');
         $app->instance('auth', $this->makeAuthFactory($deniedPrincipal));
-        Facade::clearResolvedInstance('auth');
         $deniedCode = null;
         try {
             $slotHandler->persist($nonCmsCtx, ['metaTitle' => 'Denied'], 1);
@@ -544,7 +551,6 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
 
         // Unauthenticated auth guard (null user) -> 403.
         $app->instance('auth', $this->makeAuthFactory(null));
-        Facade::clearResolvedInstance('auth');
         $unauthCode = null;
         try {
             $slotHandler->persist($nonCmsCtx, ['metaTitle' => 'Unauth'], 1);
@@ -554,24 +560,13 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         self::assertSame(403, $unauthCode, 'Expected 403 when auth guard returns null.');
     }
 
-    private function makeAuthFactory(?Principal $user): object
+    private function makeAuthFactory(?Principal $user): AuthFactory
     {
-        return new class($user)
-        {
-            public function __construct(private readonly ?Principal $user) {}
+        $guard = self::createStub(Guard::class);
+        $guard->method('user')->willReturn($user);
+        $factory = self::createStub(AuthFactory::class);
+        $factory->method('guard')->willReturn($guard);
 
-            public function guard(?string $name = null): object
-            {
-                return new class($this->user)
-                {
-                    public function __construct(private readonly ?Principal $user) {}
-
-                    public function user(): ?Principal
-                    {
-                        return $this->user;
-                    }
-                };
-            }
-        };
+        return $factory;
     }
 }

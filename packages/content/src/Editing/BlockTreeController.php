@@ -18,7 +18,6 @@ use Flex\Content\SaveDraft;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Render\Data\BlockRegistry;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Coordinates block tree mutations (add/copy/move/remove/detach/createSharedSection/variant/link/field edits)
@@ -26,6 +25,12 @@ use Illuminate\Support\Facades\DB;
  */
 final class BlockTreeController
 {
+    public function __construct(
+        private readonly BlockPalette $palette,
+        private readonly BlockRegistry $registry,
+        private readonly SharedSections $shared,
+    ) {}
+
     /** @return ?array<string, mixed> */
     public function setLocalField(EditPage $page, string $instance, string $fieldId, mixed $value, string $mode = 'local'): ?array
     {
@@ -152,11 +157,11 @@ final class BlockTreeController
         if (! $page->form instanceof FormState || ! $base->body instanceof PageBody || ! isset($base->body->slots[$slotName])) {
             throw new ContentException('unknown_slot', 422, 'Slot is not declared on this page.');
         }
-        $palette = app(BlockPalette::class);
+        $palette = $this->palette;
         $schema = $palette->schema($type, $slotName);
         $shared = [];
         if ($sectionId !== null) {
-            $sections = app(SharedSections::class)->require($scope, $viewer, $page->locale, $sectionId);
+            $sections = $this->shared->require($scope, $viewer, $page->locale, $sectionId);
             $shared = $sections[$sectionId]['values'];
             if (! $palette->compatible($schema, $shared)) {
                 throw new ContentException('incompatible_section', 422, 'Section is incompatible with this block.');
@@ -185,7 +190,7 @@ final class BlockTreeController
         foreach ($page->form->slots ?? [] as $items) {
             foreach ($items as $item) {
                 if ($item['instance'] === $instance) {
-                    $schema = app(BlockRegistry::class)->require($item['type']);
+                    $schema = $this->registry->require($item['type']);
                     if (($schema->fields[$fieldId]['type'] ?? '') !== 'link' || ! in_array($part, ['label', 'href', 'nodeId'], true)) {
                         throw new ContentException('unknown_field', 422, 'Unknown link field.');
                     }
@@ -243,9 +248,9 @@ final class BlockTreeController
         if ($page->hasUnsavedChanges) {
             throw new ContentException('unsaved_changes', 422, 'Save the page before creating a section.');
         }
-        DB::transaction(function () use ($page, $scope, $viewer, $authorizer, $rows, $mapper, $saveDraft, $draft, $slotName, $instance): void {
+        $rows->db()->transaction(function () use ($page, $scope, $viewer, $authorizer, $rows, $mapper, $saveDraft, $draft, $slotName, $instance): void {
             $authorizer->assertAllowed($scope, $viewer, 'section_write', $page->nodeId);
-            $sections = app(SharedSections::class)->all($scope, $viewer, $page->locale);
+            $sections = $this->shared->all($scope, $viewer, $page->locale);
             $serverForm = $mapper->toForm($scope, $viewer, $draft, sharedSectionsOverride: $sections);
             foreach ($serverForm->slots[$slotName] ?? [] as $item) {
                 if ($item['instance'] !== $instance) {
@@ -253,7 +258,7 @@ final class BlockTreeController
                 }
                 /** @var array<string, mixed> $values */
                 $values = [];
-                $schema = app(BlockPalette::class)->schema($item['type'], $slotName);
+                $schema = $this->palette->schema($item['type'], $slotName);
                 foreach ($item['fields'] as $field => $data) {
                     $spec = $schema['fields'][$field];
                     if (in_array('shared', $spec['allowedLayers'] ?? ['shared'], true) && FieldSchemaValidator::accepts($spec, $data['value'])) {

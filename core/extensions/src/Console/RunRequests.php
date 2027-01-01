@@ -14,7 +14,6 @@ use Flex\Foundation\Context\Laravel\WorkAuthentication;
 use Flex\Foundation\Context\ScopeDimension;
 use Flex\Identity\Models\StaffUser;
 use Flex\System\Release\ReleaseException;
-use Flex\System\Release\WriteBarrier;
 use Illuminate\Console\Command;
 use Tenant\Data\Context\Purpose;
 use Tenant\Enums\IsolationMode;
@@ -47,40 +46,29 @@ final class RunRequests extends Command
 
             $until = microtime(true) + ClaimRequest::HEARTBEAT_INTERVAL_SECONDS;
             do {
-                (new WriteBarrier)->assertWritable();
                 $claim = $leases->next($installationId, $restoreEpoch);
-                if (! $claim instanceof \stdClass) {
+                if ($claim === null) {
                     $this->line('idle');
                     break;
                 }
 
-                $claimInstallationId = $claim->installation_id ?? null;
-                $claimSiteId = $claim->site_id ?? null;
-                $claimEpoch = $claim->restore_epoch ?? null;
-                if (! is_string($claimInstallationId) || $claimInstallationId === ''
-                    || ! is_string($claimSiteId) || $claimSiteId === ''
-                    || ! is_string($claimEpoch) || $claimEpoch === '') {
-                    $apply->handle($claim);
-
-                    continue;
-                }
-
+                $intent = $claim->intent;
                 $ctx = new ExecutionContext(
-                    installationId: $claimInstallationId,
-                    tenantId: $claimInstallationId,
+                    installationId: $intent->installationId,
+                    tenantId: $intent->installationId,
                     isolationMode: IsolationMode::Single,
-                    scope: new ScopeDimension($claimInstallationId, 'site', $claimSiteId),
+                    scope: new ScopeDimension($intent->installationId, 'site', $intent->siteId),
                     locale: 'ru',
                     channel: 'cli',
-                    restoreEpoch: $claimEpoch,
-                    appId: $configured->appId ?? ExecutionContext::defaultAppIdForInstallation($claimInstallationId),
+                    restoreEpoch: $intent->restoreEpoch,
+                    appId: $configured->appId ?? ExecutionContext::defaultAppIdForInstallation($intent->installationId),
                 );
 
-                $subjectId = $claim->subject_id ?? null;
+                $subjectId = $intent->subjectId;
                 $actor = is_string($subjectId) && $subjectId !== ''
                     ? StaffUser::query()
                         ->whereKey($subjectId)
-                        ->where('installation_id', $claimInstallationId)
+                        ->where('installation_id', $intent->installationId)
                         ->first()
                     : null;
 

@@ -10,6 +10,8 @@ use Packman\Config\Contracts\ConfigReportSectionInterface;
 #[Internal]
 final class OperationsConfigSection implements ConfigReportSectionInterface
 {
+    public function __construct(private readonly ApiOptions $options) {}
+
     public function order(): int
     {
         return 20;
@@ -17,7 +19,7 @@ final class OperationsConfigSection implements ConfigReportSectionInterface
 
     public function options(): array
     {
-        return [ApiOptions::class => ['flex-operations']];
+        return [];
     }
 
     public function secretKeys(): array
@@ -32,7 +34,7 @@ final class OperationsConfigSection implements ConfigReportSectionInterface
 
     public function drivers(): array
     {
-        return config('flex-operations.require_physical_tenancy') === false
+        return ! $this->options->requirePhysicalTenancy
             ? ['NOTICE [opt-out] flex-operations.require_physical_tenancy=false']
             : [];
     }

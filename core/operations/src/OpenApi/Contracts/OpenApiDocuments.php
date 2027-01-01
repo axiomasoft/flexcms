@@ -7,7 +7,7 @@ namespace Flex\Operations\OpenApi\Contracts;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 
-/** Call port for the methods consumed across the owning module boundary. */
+/** Public HTTP discovery. The installed-code snapshot is intentionally absent from this port. */
 #[Spi(kind: SpiKind::Call, since: '1.0')]
 interface OpenApiDocuments
 {
@@ -16,5 +16,5 @@ interface OpenApiDocuments
      *
      * @return array<string, mixed>
      */
-    public function document(string $version, string $serverUrl = ''): array;
+    public function publicDocument(string $version, string $serverUrl): array;
 }

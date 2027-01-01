@@ -21,6 +21,7 @@ final class ProblemRegistryFactory
 {
     public function make(Application $app): ProblemRegistry
     {
+        ProblemRegistration::forApplication($app)->finish($app);
         $contributions = [];
 
         foreach ($app->tagged(ProblemDefinitionProvider::class) as $contribution) {

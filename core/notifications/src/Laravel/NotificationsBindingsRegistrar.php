@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Notifications\Laravel;
 
+use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Context\Contracts\CurrentWorkScope;
 use Flex\Foundation\Context\Contracts\DataScopeFactory;
 use Flex\Foundation\Context\Contracts\ProviderEffectRecovery;
@@ -11,6 +12,7 @@ use Flex\Foundation\Context\Contracts\ProviderReceiptProjector;
 use Flex\Foundation\Context\Contracts\StoredWorkIssuer;
 use Flex\Foundation\Context\Contracts\StoredWorkRunner;
 use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Context\ProviderDelivery;
 use Flex\Foundation\Data\Contracts\DataScopeCodec;
 use Flex\Foundation\Foundation\Contracts\ModuleReferences;
 use Flex\Foundation\Settings\Contracts\SettingsRepository;
@@ -38,7 +40,6 @@ use Flex\Notifications\Runtime\Internal\NullRecipientResolver;
 use Flex\Notifications\Runtime\Internal\SettingsPreferenceRepository;
 use Flex\Notifications\Runtime\Internal\SqlNotificationCenter;
 use Illuminate\Container\Container;
-use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Encryption\StringEncrypter;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;
@@ -60,9 +61,7 @@ final class NotificationsBindingsRegistrar implements PackageRegistrar
 
         DeliveryPortBindings::register($app);
 
-        $app->scoped(NotificationsOptions::class, static fn (Application $app): NotificationsOptions => NotificationsOptions::fromArray(
-            (array) $app->make(Repository::class)->get('flex-notifications', []),
-        ));
+        Configuration::bind($app, 'flex-notifications', NotificationsOptions::class, NotificationsOptions::fromArray(...));
         $app->tag([DigestSchedulerCheck::class], RuntimeConfigCheck::class);
         $app->singleton(NotificationPolicy::class, DenyNotificationPolicy::class);
         $app->singleton(InAppChannelDriver::class);
@@ -120,7 +119,8 @@ final class NotificationsBindingsRegistrar implements PackageRegistrar
             policy: $app->make(NotificationPolicy::class),
             visibility: $app->make(NotificationVisibility::class),
             work: $app->make(StoredWorkRunner::class),
-            container: $app->make(Container::class),
+            effects: $app->make(ProviderDelivery::class),
+            resolveWorker: static fn (): DeliveryCoordinator => Container::getInstance()->make(DeliveryCoordinator::class),
         ));
     }
 

@@ -5,21 +5,39 @@ declare(strict_types=1);
 namespace Flex\Publication\Operations;
 
 use Flex\Access\Principal as AccessPrincipal;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Foundation\Invocation\Attributes\Operation;
+use Flex\Foundation\Invocation\Attributes\OperationSchema;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Sdk\Attributes\ExposeMcp;
+use Flex\Sdk\Attributes\ExposeRest;
+use Flex\Sdk\Attributes\HitlPolicy;
+use Flex\Sdk\Attributes\HttpMethod;
+use Flex\Sdk\Attributes\IdempotencyPolicy;
+use Flex\Sdk\Attributes\Operation;
+use Flex\Sdk\Attributes\RequiresPermission;
 use Flex\Tools\Mcp\Laravel\ElicitationUrlIssuer;
 use Flex\Workflow\Approvals\ApprovalBatchRepository;
-use RuntimeException;
 
 #[Operation(
     id: self::OPERATION_ID,
-    method: 'POST',
-    path: '/cms/releases/approvals',
-    ability: 'cms.document.write',
-    mode: 'command',
-    idempotency: 'optional',
+    mutation: true,
+    idempotency: IdempotencyPolicy::OPTIONAL,
+    hitl: HitlPolicy::REQUIRED_CONFIRMATION_GATE,
+    version: 'v2',
+)]
+#[ExposeRest(method: HttpMethod::POST, path: '/cms/releases/approvals', version: 'v2')]
+#[RequiresPermission('cms.document.write')]
+#[ExposeMcp(
+    name: self::OPERATION_ID,
+    description: 'Creates a pending ApprovalBatch and returns a URL-mode Elicitation link (/admin/approvals/{batchId}) for human staff approval before publishing.',
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: false,
+    useOperationId: true,
+)]
+#[OperationSchema(
     inputSchema: [
         'type' => 'object',
         'properties' => [
@@ -29,19 +47,14 @@ use RuntimeException;
         ],
         'additionalProperties' => false,
     ],
-    mcp: true,
     mcpCategory: 'approval',
-    description: 'Creates a pending ApprovalBatch and returns a URL-mode Elicitation link (/admin/approvals/{batchId}) for human staff approval before publishing.',
-    readOnlyHint: false,
-    destructiveHint: false,
-    idempotentHint: false,
-    requiresElicitation: true,
 )]
 final readonly class RequestReleaseApprovalOperation implements OperationHandler
 {
     public const string OPERATION_ID = 'cms.release.request_approval';
 
     public function __construct(
+        private ContextStateHolder $contexts,
         private ElicitationUrlIssuer $elicitation,
         private InspectReleaseImpactOperation $impact,
     ) {}
@@ -53,14 +66,11 @@ final readonly class RequestReleaseApprovalOperation implements OperationHandler
      */
     public function handle(RequestContext $context, array $input, array $parameters = []): array
     {
-        if (! app()->bound(ExecutionContext::class)) {
-            throw new RuntimeException('ExecutionContext is not bound for the active site.');
-        }
         $principal = $context->principal();
         $agentClientId = $principal instanceof AccessPrincipal ? $principal->agentClientId : null;
 
         return $this->execute(
-            ctx: app(ExecutionContext::class),
+            ctx: $this->contexts->require(),
             requestedBy: $principal->principalId(),
             agentClientId: $agentClientId,
             summaryNote: is_string($input['summaryNote'] ?? null) ? $input['summaryNote'] : '',

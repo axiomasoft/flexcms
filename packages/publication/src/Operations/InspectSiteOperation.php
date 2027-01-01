@@ -4,29 +4,41 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Operations;
 
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Foundation\Invocation\Attributes\Operation;
+use Flex\Foundation\Invocation\Attributes\OperationSchema;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Routes\CompileRoutes;
-use RuntimeException;
+use Flex\Sdk\Attributes\ExposeMcp;
+use Flex\Sdk\Attributes\ExposeRest;
+use Flex\Sdk\Attributes\HttpMethod;
+use Flex\Sdk\Attributes\Operation;
+use Flex\Sdk\Attributes\RequiresPermission;
 
 #[Operation(
     id: self::OPERATION_ID,
-    method: 'GET',
-    path: '/cms/site',
-    ability: 'cms.document.read',
-    mcp: true,
-    mcpCategory: 'read',
-    description: 'Inspects the active site publication head, theme, locales, and canonical routes.',
+    version: 'v2',
 )]
+#[ExposeRest(method: HttpMethod::GET, path: '/cms/site', version: 'v2')]
+#[RequiresPermission('cms.document.read')]
+#[ExposeMcp(
+    name: self::OPERATION_ID,
+    description: 'Inspects the active site publication head, theme, locales, and canonical routes.',
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    useOperationId: true,
+)]
+#[OperationSchema]
 final readonly class InspectSiteOperation implements OperationHandler
 {
     public const string OPERATION_ID = 'cms.site.inspect';
 
     public function __construct(
+        private ContextStateHolder $contexts,
         private ReleaseRepository $releases,
     ) {}
 
@@ -37,11 +49,8 @@ final readonly class InspectSiteOperation implements OperationHandler
      */
     public function handle(RequestContext $context, array $input, array $parameters = []): array
     {
-        if (! app()->bound(ExecutionContext::class)) {
-            throw new RuntimeException('ExecutionContext is not bound for the active site.');
-        }
 
-        return $this->execute(app(ExecutionContext::class));
+        return $this->execute($this->contexts->require());
     }
 
     /**

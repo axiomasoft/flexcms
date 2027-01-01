@@ -6,10 +6,8 @@ namespace Tests\Feature\Extensions;
 
 use Flex\Extensions\ApplyPackage;
 use Flex\Extensions\ClaimRequest;
+use Flex\Extensions\Data\PackageLease;
 use Flex\Extensions\Exceptions\ExtensionException;
-use Flex\Extensions\PackageStore;
-use Flex\Extensions\PackageStoreOptions;
-use Flex\Extensions\Packman\EnsureHandler;
 use Flex\Extensions\RequestInstall;
 use Illuminate\Foundation\Application;
 use Packman\Context\Contracts\ContextScopeInterface;
@@ -24,9 +22,9 @@ final class ExtensionDataNoDdlTest extends ExtensionTestCase
     {
         $ctx = $this->makeContext();
         $actor = $this->makePrincipal();
-        $requester = new RequestInstall;
-        $leases = new ClaimRequest;
-        $applier = new ApplyPackage($leases, new PackageStore(new PackageStoreOptions), new EnsureHandler);
+        $requester = $this->services()->make(RequestInstall::class);
+        $leases = $this->services()->make(ClaimRequest::class);
+        $applier = $this->services()->make(ApplyPackage::class);
 
         $beforeTables = $this->conn()->select(
             'SELECT table_name FROM information_schema.tables WHERE table_schema = ? ORDER BY table_name',
@@ -55,7 +53,7 @@ final class ExtensionDataNoDdlTest extends ExtensionTestCase
             ], $this->conn());
 
             $claim = $leases->next(self::INSTALL_ID, self::EPOCH_A, $this->conn());
-            self::assertInstanceOf(\stdClass::class, $claim);
+            self::assertInstanceOf(PackageLease::class, $claim);
 
             try {
                 $applier->handle(

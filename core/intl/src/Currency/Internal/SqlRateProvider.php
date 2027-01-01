@@ -44,23 +44,14 @@ final readonly class SqlRateProvider implements RateProvider
             ->first();
 
         if ($row === null) {
-            $future = $this->connection->table('intl_rate_snapshots')
-                ->where('base', strtoupper($query->base))
-                ->where('quote', strtoupper($query->quote))
-                ->where('source', $source)
-                ->where('valid_on', '>', $query->onDate)
-                ->exists();
-
-            return new RateLookup(status: $future ? 'missing' : 'missing', snapshot: null);
+            return new RateLookup(status: 'missing', snapshot: null);
         }
 
         $snapshot = RateSnapshotMapper::fromRow(row: $row);
         $ageDays = new DateTimeImmutable($query->onDate)->diff(new DateTimeImmutable($snapshot->validOn))->days ?? 0;
 
-        if ($ageDays > $query->maxAgeDays) {
-            if (! $query->allowStale) {
-                return new RateLookup(status: 'stale', snapshot: $snapshot);
-            }
+        if ($ageDays > $query->maxAgeDays && ! $query->allowStale) {
+            return new RateLookup(status: 'stale', snapshot: $snapshot);
         }
 
         return new RateLookup(status: 'found', snapshot: $snapshot);

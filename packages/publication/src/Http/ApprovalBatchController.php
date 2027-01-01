@@ -15,9 +15,9 @@ use Flex\Tools\Mcp\Laravel\ElicitationUrlIssuer;
 use Flex\Workflow\Approvals\ApprovalBatch;
 use Flex\Workflow\Approvals\ApprovalBatchException;
 use Flex\Workflow\Approvals\ApprovalBatchRepository;
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
 /**
  * URL-mode Elicitation approval endpoints (`/admin/approvals/{batchId}`):
@@ -37,6 +37,7 @@ final readonly class ApprovalBatchController
     public function __construct(
         private ApprovalBatchRepository $approvals,
         private AccessChecker $access,
+        private AuthFactory $auth,
         private ?Closure $executeRelease = null,
     ) {}
 
@@ -166,7 +167,7 @@ final readonly class ApprovalBatchController
 
     private function authenticatedStaff(): ?Principal
     {
-        $user = Auth::guard()->user();
+        $user = $this->auth->guard()->user();
 
         return $user instanceof Principal && $user->principalType() === PrincipalType::User ? $user : null;
     }

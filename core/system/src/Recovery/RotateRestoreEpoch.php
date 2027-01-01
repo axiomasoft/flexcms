@@ -4,16 +4,23 @@ declare(strict_types=1);
 
 namespace Flex\System\Recovery;
 
-use Flex\Setup\Host;
+use Flex\Foundation\Recovery\Contracts\RestoreEpochListener;
+use Flex\Setup\Data\DeploymentOptions;
+use Flex\Setup\SyncRestoreEpoch;
 use Flex\System\Recovery\Data\ClosedRoute;
 use Flex\System\Recovery\Data\EpochReservation;
 use Flex\System\Recovery\Data\InstallationMarkerData;
+use Illuminate\Container\Attributes\Tag;
 use Illuminate\Database\ConnectionInterface;
 
 final readonly class RotateRestoreEpoch
 {
+    /** @param iterable<RestoreEpochListener> $listeners */
     public function __construct(
         private ReadInstallationMarker $readMarker = new ReadInstallationMarker,
+        private DeploymentOptions $deployment = new DeploymentOptions,
+        #[Tag(RestoreEpochListener::class)] private iterable $listeners = [],
+        private SyncRestoreEpoch $epochs = new SyncRestoreEpoch,
     ) {}
 
     /**
@@ -81,37 +88,29 @@ final readonly class RotateRestoreEpoch
                     'stage' => 'recovering',
                 ]);
 
-            // Expire any in-flight extension leases from the old epoch so old workers cannot commit.
-            if ($this->tableExists($app, 'ext_requests') && app()->bound('flexcms.recovery.extension_grants')) {
-                app('flexcms.recovery.extension_grants')->expireInFlightRequests($app, $reservation->installationId);
+            foreach ($this->listeners as $listener) {
+                $listener->onRestore($app, $reservation->installationId);
             }
 
             return $this->readMarker->on($app);
         });
 
         $targetPrivateDir = $privateDir;
-        if ($targetPrivateDir === null && function_exists('app') && app()->bound('config')) {
-            $topologyPath = app('config')->get('flexcms.topology_path');
-            if (is_string($topologyPath) && $topologyPath !== '') {
+        if ($targetPrivateDir === null) {
+            $topologyPath = $this->deployment->topologyPath;
+            if ($topologyPath !== null) {
                 $candidate = dirname($topologyPath);
                 if (is_dir($candidate) && (is_file($candidate.'/host.json') || is_file($candidate.'/topology.json'))) {
                     $targetPrivateDir = $candidate;
                 }
             }
         }
-        Host::syncRestoreEpoch($marker->restoreEpoch, $targetPrivateDir);
+        $this->epochs->handle($marker->restoreEpoch, $targetPrivateDir);
 
         if ($invalidateRuntimeState !== null) {
             $invalidateRuntimeState($marker);
         }
 
         return $marker;
-    }
-
-    private function tableExists(ConnectionInterface $app, string $table): bool
-    {
-        $row = $app->selectOne('SELECT to_regclass(?) AS reg', ['public.'.$table], false);
-
-        return is_object($row) && is_string($row->reg ?? null) && $row->reg !== '';
     }
 }

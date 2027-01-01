@@ -18,6 +18,7 @@ use Flex\Foundation\Modules\Middleware\EnsureModuleActive;
 use Flex\Kernel\Runtime\WorkerStateRegistry;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;
+use Illuminate\Foundation\Application as LaravelApplication;
 use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
 use Override;
@@ -33,14 +34,6 @@ final class ModulesServiceProvider extends ServiceProvider
     #[Override]
     public function register(): void
     {
-        $this->app->singletonIf(
-            ModuleDiscoverer::class,
-            static fn (Application $app): ModuleDiscoverer => new ModuleDiscoverer(
-                installedJsonPath: $app->basePath('vendor/composer/installed.json'),
-                basePath: $app->basePath(),
-            ),
-        );
-
         $this->app->singletonIf(DependencyGraphSolver::class, static fn (): DependencyGraphSolver => new DependencyGraphSolver);
         $this->app->singletonIf(ConflictDetector::class, static fn (): ConflictDetector => new ConflictDetector);
         $this->app->singletonIf(
@@ -54,6 +47,10 @@ final class ModulesServiceProvider extends ServiceProvider
             CompiledRegistryStore::class,
             static fn (Application $app): CompiledRegistryStore => new CompiledRegistryStore(
                 path: $app->basePath('bootstrap/cache/flex-modules.php'),
+                // A stale manifest must never prevent the CLI from replacing it.
+                rebuilding: $app instanceof LaravelApplication && $app->runningConsoleCommand(
+                    'flex:modules:compile', 'flex:modules:clear', 'modules:compile', 'optimize', 'optimize:clear',
+                ),
             ),
         );
 

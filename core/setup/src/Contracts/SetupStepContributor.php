@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Setup\Contracts;
 
 use Flex\Foundation\Context\ExecutionContext;
+use Flex\Setup\Data\SetupProbeExpectation;
 use Flex\Setup\InstallPlan;
 use Flex\Setup\VerifiedInstall;
 
@@ -24,10 +25,5 @@ interface SetupStepContributor
 
     public function run(ExecutionContext $site, VerifiedInstall $install, InstallPlan $plan): mixed;
 
-    /**
-     * Optional post-install HTTP probe path & expected substring.
-     *
-     * @return ?array{path: string, contains: string, errorCode: string}
-     */
-    public function probeExpectation(): ?array;
+    public function probeExpectation(): ?SetupProbeExpectation;
 }

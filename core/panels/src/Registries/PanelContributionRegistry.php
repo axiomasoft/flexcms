@@ -6,6 +6,7 @@ namespace Flex\Panels\Registries;
 
 use Filament\Panel;
 use Filament\Widgets\Widget;
+use Flex\Foundation\Modules\Contracts\WithPanelContributions;
 use Flex\Foundation\Modules\Data\CompiledModules;
 use Flex\Kernel\Runtime\Resettable;
 use Flex\Panels\Contracts\ContributesToPanel;
@@ -17,6 +18,7 @@ use Flex\Panels\Data\SavedViewPreset;
 use Flex\Panels\Data\SettingsContribution;
 use Flex\Panels\Data\SlotContribution;
 use Flex\Sdk\Placements\AppPlacementDescriptor;
+use InvalidArgumentException;
 use WeakMap;
 
 /**
@@ -34,6 +36,9 @@ final class PanelContributionRegistry implements Resettable
 
     /** @var array<string, true> */
     private array $registeredContributionKeys = [];
+
+    /** @var array<string, true> Module definitions already supplied by cache or provider. */
+    private array $loadedModules = [];
 
     /** @var WeakMap<Panel, true> */
     private WeakMap $appliedPanels;
@@ -202,24 +207,46 @@ final class PanelContributionRegistry implements Resettable
     public function loadFromCompiledModules(CompiledModules $compiled): self
     {
         foreach ($compiled->modules as $descriptor) {
-            $rawProviders = $descriptor->rawMetadata['panelProviders'] ?? null;
-            if (! is_array($rawProviders)) {
-                continue;
-            }
-
-            foreach ($rawProviders as $providerClass) {
-                if (! is_string($providerClass) || $providerClass === '') {
-                    continue;
-                }
-                if (is_a($providerClass, ContributesToPanel::class, true)) {
-                    $this->register($providerClass::contribution());
-                }
-            }
+            $this->registerContributors($descriptor->name, $descriptor->panelContributions);
+            $this->loadedModules[$descriptor->class] = true;
         }
 
         $this->placements->loadFromCompiledModules($compiled);
 
         return $this;
+    }
+
+    /**
+     * A cold or isolated application has no compiled registry. Read the same
+     * declaration in that case, without instantiating modules on the warm path.
+     *
+     * @param  class-string<WithPanelContributions>  $module
+     */
+    public function registerModule(string $module): void
+    {
+        if (isset($this->loadedModules[$module])) {
+            return;
+        }
+
+        $definition = new $module;
+        $this->registerContributors($definition->manifest()->composerName, $definition->panelContributions());
+        $this->loadedModules[$module] = true;
+    }
+
+    /** @param list<class-string> $classes */
+    public function registerContributors(string $moduleId, array $classes): void
+    {
+        foreach ($classes as $class) {
+            if (! is_a($class, ContributesToPanel::class, true)) {
+                throw new InvalidArgumentException("Invalid panel contributor $class for $moduleId.");
+            }
+            $contribution = $class::contribution();
+            if ($contribution->moduleId !== $moduleId) {
+                throw new InvalidArgumentException("Panel contributor $class does not belong to $moduleId.");
+            }
+
+            $this->register($contribution);
+        }
     }
 
     public function setActiveSitesCount(int $count): self

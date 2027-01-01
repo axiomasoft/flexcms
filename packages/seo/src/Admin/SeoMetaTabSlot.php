@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Seo\Admin;
 
+use Closure;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -16,7 +17,6 @@ use Flex\Panels\Data\SlotState;
 use Flex\Panels\Enums\SlotConsistency;
 use Flex\Seo\Operations\UpdateSeoMetaOperation;
 use Flex\Seo\Repositories\SeoMetaRepository;
-use Illuminate\Support\Facades\Auth;
 use RuntimeException;
 
 /**
@@ -30,9 +30,11 @@ final class SeoMetaTabSlot implements FormSlotHandler
 
     public const string HOST_REGION = 'content.document.form.tabs';
 
+    /** @param Closure(): ?Principal $currentPrincipal */
     public function __construct(
         private readonly SeoMetaRepository $repository,
         private readonly UpdateSeoMetaOperation $updateOperation,
+        private readonly Closure $currentPrincipal,
         private readonly ?SavePageSeoOperation $savePageSeo = null,
     ) {}
 
@@ -122,19 +124,7 @@ final class SeoMetaTabSlot implements FormSlotHandler
     /** @param array<string, mixed> $dirty */
     public function persist(SlotContext $context, array $dirty, int $expectedVersion): void
     {
-        $actor = null;
-        if (function_exists('app')) {
-            $resolved = app()->bound(Principal::class) ? app(Principal::class) : null;
-            if ($resolved instanceof Principal) {
-                $actor = $resolved;
-            } elseif (app()->bound('auth')) {
-                $authUser = Auth::guard()->user();
-                if ($authUser instanceof Principal) {
-                    $actor = $authUser;
-                }
-            }
-        }
-
+        $actor = ($this->currentPrincipal)();
         if (! $actor instanceof Principal) {
             throw new RuntimeException('Access denied: authenticated principal is required.', 403);
         }

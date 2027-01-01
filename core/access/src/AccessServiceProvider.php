@@ -7,42 +7,27 @@ namespace Flex\Access;
 use AzGuard\AzGuardServiceProvider;
 use AzGuard\Scopes\ScopesServiceProvider;
 use Flex\Access\Laravel\AccessBindingsRegistrar;
-use Flex\Access\Laravel\AccessIntegrationRegistrar;
 use Illuminate\Support\ServiceProvider;
 use Override;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
-use Packman\Foundation\Contracts\PackageRegistrar;
 
 #[Spi(kind: SpiKind::Call, since: '1.0')]
 final class AccessServiceProvider extends ServiceProvider
 {
-    /** @var list<class-string<PackageRegistrar>> */
-    private const array REGISTRARS = [
-        AccessBindingsRegistrar::class,
-        AccessIntegrationRegistrar::class,
-    ];
-
     #[Override]
     public function register(): void
     {
         $this->app->register(AzGuardServiceProvider::class);
-        if (class_exists(ScopesServiceProvider::class)) {
-            $this->app->register(ScopesServiceProvider::class);
-        }
-
+        $this->app->register(ScopesServiceProvider::class);
         $this->mergeConfigFrom(__DIR__.'/../config/flex-access.php', 'flex-access');
 
-        foreach (self::REGISTRARS as $registrar) {
-            (new $registrar)->register($this->app);
-        }
+        (new AccessBindingsRegistrar)->register($this->app);
     }
 
     public function boot(): void
     {
-        foreach (self::REGISTRARS as $registrar) {
-            (new $registrar)->boot($this->app);
-        }
+        (new AccessBindingsRegistrar)->boot($this->app);
 
         $this->publishes([
             __DIR__.'/../config/flex-access.php' => config_path('flex-access.php'),

@@ -13,6 +13,7 @@ use AzGuard\Kernel\Decision\RoleContribution;
 use AzGuard\Kernel\Identity\AssignmentScopeRef;
 use AzGuard\Kernel\Identity\SubjectRef;
 use AzGuard\Scopes\Contracts\AssignmentScopeMembership;
+use Flex\Access\Enums\PrincipalKind;
 use Flex\Identity\Models\StaffUser;
 use Flex\Site\Models\Site;
 
@@ -20,24 +21,21 @@ final readonly class SiteMembership implements AssignmentScopeMembership, Filter
 {
     public function isMember(SubjectRef $subject, AssignmentScopeRef $context): bool
     {
-        if ($subject->type() !== 'staff_user' || $context->isGlobal() || $context->type() !== 'site') {
+        if ($subject->type() !== PrincipalKind::Staff->subjectType() || $context->isGlobal() || $context->type() !== SiteAssignmentScope::TYPE) {
             return false;
         }
 
-        $user = (new StaffUser)->newQuery()->getQuery()
-            ->where('id', $subject->id())
-            ->where('is_active', true)
-            ->whereNull('revoked_at')
-            ->first();
+        // Evaluate both active flags and installation ownership in one database snapshot.
+        $staff = new StaffUser;
+        $site = new Site;
 
-        if (! is_object($user) || ! is_string($user->installation_id ?? null)) {
-            return false;
-        }
-
-        return (new Site)->newQuery()->getQuery()
-            ->where('installation_id', $user->installation_id)
-            ->where('site_id', $context->id())
-            ->where('is_active', true)
+        return $staff->newQuery()->getQuery()
+            ->join($site->getTable(), $staff->qualifyColumn('installation_id'), '=', $site->qualifyColumn('installation_id'))
+            ->where($staff->qualifyColumn('id'), $subject->id())
+            ->where($staff->qualifyColumn('is_active'), true)
+            ->whereNull($staff->qualifyColumn('revoked_at'))
+            ->where($site->qualifyColumn('site_id'), $context->id())
+            ->where($site->qualifyColumn('is_active'), true)
             ->exists();
     }
 

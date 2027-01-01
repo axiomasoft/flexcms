@@ -5,20 +5,16 @@ declare(strict_types=1);
 namespace Flex\Webhooks\Internal;
 
 use Closure;
-use Flex\Foundation\Context\Contracts\ProviderEffectLedger;
-use Flex\Foundation\Context\Contracts\ProviderEffectRecovery;
-use Flex\Foundation\Context\Contracts\ScopeAdmission;
 use Flex\Foundation\Context\Contracts\StoredWorkRunner;
-use Flex\Foundation\Context\Data\AttemptEvidence;
 use Flex\Foundation\Context\Data\ProviderAttempt;
 use Flex\Foundation\Context\Data\ProviderObservation;
 use Flex\Foundation\Context\Data\TenantContext;
 use Flex\Foundation\Context\Enums\ProviderObservationKind;
 use Flex\Foundation\Context\Exceptions\ScopeContextMismatch;
 use Flex\Foundation\Context\Exceptions\ScopeStale;
+use Flex\Foundation\Context\ProviderDelivery;
 use Flex\Foundation\Data\Contracts\DataScopeCodec;
 use Flex\Foundation\Data\Data\DataScope;
-use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
 use Flex\Operations\Errors\Enums\OperationsErrorCode;
 use Flex\Operations\Errors\Exceptions\ApiError;
 use Flex\Webhooks\Contracts\WebhookEgressPolicy;
@@ -28,7 +24,6 @@ use Flex\Webhooks\Data\WebhookDelivery;
 use Flex\Webhooks\Data\WebhookDestination;
 use Flex\Webhooks\Data\WebhookHttpResult;
 use Flex\Webhooks\Enums\WebhookFailureReason;
-use Illuminate\Container\Container;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;
 use Psr\Clock\ClockInterface;
@@ -48,8 +43,10 @@ final readonly class WebhookDeliveryWorker
         private ClockInterface $clock,
         private WebhookEgressPolicy $egress,
         private DataScopeCodec $scopeCodec,
-        /** @var ?Closure(): self */
-        private ?Closure $resolveWorker = null,
+        private StoredWorkRunner $work,
+        private ProviderDelivery $effects,
+        /** @var Closure(): self */
+        private Closure $resolveWorker,
     ) {}
 
     public function workOnce(DataScope $scope, string $worker): ?WebhookDelivery
@@ -68,12 +65,11 @@ final readonly class WebhookDeliveryWorker
                 throw new ScopeContextMismatch('Stored webhook fence differs from the claimed delivery lane.');
             }
 
-            Container::getInstance()->make(StoredWorkRunner::class)->runStored(
+            $this->work->runStored(
                 $original,
                 WebhookWork::proof(scope: $original, delivery: $delivery),
                 function (TenantContext $tenant) use ($original, $delivery): void {
-                    $worker = $this->resolveWorker === null ? $this : ($this->resolveWorker)();
-                    $worker->send($original, $delivery);
+                    ($this->resolveWorker)()->send($original, $delivery);
                 },
             );
         } catch (InvalidArgumentException|ScopeContextMismatch|ScopeStale) {
@@ -87,7 +83,7 @@ final readonly class WebhookDeliveryWorker
     {
         $delivery = $this->store->find(scope: $scope, id: $deliveryId);
 
-        return $delivery !== null && Container::getInstance()->make(ProviderEffectRecovery::class)->recover(WebhookWork::effect(scope: $scope, delivery: $delivery));
+        return $delivery !== null && $this->effects->recover(WebhookWork::effect(scope: $scope, delivery: $delivery));
     }
 
     private function send(DataScope $scope, WebhookDelivery $delivery): ?WebhookDelivery
@@ -176,25 +172,12 @@ final readonly class WebhookDeliveryWorker
             return null;
         }
 
-        $container = Container::getInstance();
-        $ledger = $container->make(ProviderEffectLedger::class);
-        $admission = $container->make(ScopeAdmission::class);
-        $effect = WebhookWork::effect(scope: $scope, delivery: $delivery);
-        $prior = $ledger->inspect($effect);
-
-        if ($prior !== null && $prior->state !== 'reconciled'
-            && ! $container->make(ProviderEffectRecovery::class)->recover($effect)) {
-            return null;
-        }
-        $ticket = ReferenceWrites::reserveEffect(scope: $scope, attempt: new ProviderAttempt(
-            effect: $effect, ownerRef: $delivery->id, claimToken: $delivery->claimToken, attempt: $delivery->attempt,
+        $ticket = $this->effects->start(scope: $scope, attempt: new ProviderAttempt(
+            effect: WebhookWork::effect(scope: $scope, delivery: $delivery),
+            ownerRef: $delivery->id, claimToken: $delivery->claimToken, attempt: $delivery->attempt,
             deadline: $delivery->leaseUntil, digest: WebhookWork::deliveryDigest($delivery),
-        ), producer: 'flexcms/webhooks', ledger: $ledger);
-
-        if (! $this->store->startSending(scope: $scope, delivery: $delivery, ticket: $ticket->id)) {
-            $ledger->observe($ticket, new ProviderObservation(kind: ProviderObservationKind::Absent, reference: 'owner-send-not-started', observer: WebhookWork::Owner));
-            $container->make(ProviderEffectRecovery::class)->recover($effect);
-
+        ), producer: 'flexcms/webhooks', start: fn (string $id): bool => $this->store->startSending(scope: $scope, delivery: $delivery, ticket: $id));
+        if ($ticket === null) {
             return null;
         }
 
@@ -210,14 +193,14 @@ final readonly class WebhookDeliveryWorker
         }
 
         $kind = $this->store->observation($result);
-        $ledger->observe($ticket, new ProviderObservation(kind: $kind, reference: $result->providerRef ?? match ($kind) {
+        $observation = new ProviderObservation(kind: $kind, reference: $result->providerRef ?? match ($kind) {
             ProviderObservationKind::Confirmed => $delivery->effectKey,
             default => $result->errorCode->value ?? 'http-'.($result->status ?? 0),
-        }, observer: WebhookWork::Owner));
-
-        if ($this->store->finish(scope: $scope, delivery: $delivery, result: $result, sent: true)) {
-            $admission->settle($ticket, new AttemptEvidence(outcome: $kind === ProviderObservationKind::Unknown ? 'unknown' : 'reconciled', reference: $delivery->id));
-        }
+        }, observer: WebhookWork::Owner);
+        $this->effects->finish(
+            $ticket, $observation, $delivery->id,
+            fn (): bool => $this->store->finish(scope: $scope, delivery: $delivery, result: $result, sent: true),
+        );
 
         return null;
     }

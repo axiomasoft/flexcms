@@ -15,7 +15,6 @@ use Flex\Content\Internal\DocumentRows;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Render\Data\BlockRegistry;
-use Illuminate\Support\Facades\DB;
 
 /** Explicit creation of the site's navigation draft; Publication pins its sealed revision. */
 final readonly class CreateMenu
@@ -35,7 +34,7 @@ final readonly class CreateMenu
         }
         $this->authorizer->assertAllowed($scope, $viewer, 'write');
 
-        return DB::transaction(function () use ($scope, $viewer, $locale, $menuId): string {
+        return $this->rows->db()->transaction(function () use ($scope, $viewer, $locale, $menuId): string {
             $this->authorizer->assertAllowed($scope, $viewer, 'write', $menuId);
             $key = new DocumentKey($scope, $menuId, $locale);
             $this->rows->lockCreation($scope, $menuId);

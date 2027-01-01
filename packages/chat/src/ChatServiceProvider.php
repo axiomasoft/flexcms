@@ -4,25 +4,22 @@ declare(strict_types=1);
 
 namespace Flex\Chat;
 
-use Chatom\Attachments\AttachmentsServiceProvider;
 use Chatom\Channels\Contracts\Channels;
-use Chatom\ChatomServiceProvider;
-use Chatom\Forum\ForumServiceProvider;
 use Chatom\Messages\Contracts\Messages;
-use Chatom\Poll\PollServiceProvider;
 use Chatom\Spaces\Contracts\Spaces;
-use Chatom\VoiceMessage\VoiceMessageServiceProvider;
-use Chatom\Webhooks\WebhooksServiceProvider;
 use Flex\Access\Contracts\AccessChecker;
+use Flex\Chat\Config\ChatConfigSection;
 use Flex\Chat\Contracts\ChatCapabilities;
 use Flex\Chat\Contracts\ChatGateway;
-use Flex\Chat\Filament\ChatPanelContribution;
+use Flex\Chat\Data\ChatHostDatabase;
+use Flex\Chat\Data\ChatomTables;
+use Flex\Chat\Data\ChatOptions;
 use Flex\Chat\Internal\ChatomGateway;
 use Flex\Chat\Internal\FlexTenantContextBridge;
 use Flex\Chat\Internal\InstalledChatCapabilities;
 use Flex\Chat\Schema\ChatomMigrationResolver;
-use Flex\Foundation\Context\ExecutionContextRunner;
-use Flex\Panels\Registries\PanelContributionRegistry;
+use Flex\Foundation\Config\Laravel\Configuration;
+use Flex\Panels\Laravel\PanelContributions;
 use Flex\Schema\Contracts\VendorMigrationResolver;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Foundation\Application;
@@ -40,24 +37,18 @@ final class ChatServiceProvider extends ServiceProvider
             $config->set('chatom.tenancy.context', FlexTenantContextBridge::class);
         }
 
-        $rawModules = $config->get('flexcms-chat.modules', []);
-        /** @var array<string, bool> $moduleFlags */
-        $moduleFlags = [];
-        if (is_array($rawModules)) {
-            foreach ($rawModules as $k => $v) {
-                $moduleFlags[(string) $k] = (bool) $v;
+        Configuration::register($this->app, new ChatConfigSection);
+        Configuration::bind($this->app, 'database', ChatHostDatabase::class, ChatHostDatabase::fromArray(...));
+
+        $options = $this->app->make(ChatOptions::class);
+        $capabilities = new InstalledChatCapabilities($options);
+        if ($options->registerProviders && (! $this->app->runningInConsole() || $this->app->make(ChatHostDatabase::class)->canRegisterProviders)) {
+            foreach ($capabilities->providers() as $provider) {
+                $this->app->register($provider);
             }
         }
 
-        if ((bool) $config->get('flexcms-chat.register_chatom_providers', true)
-            && $this->canRegisterChatomProviders($config)) {
-            $this->registerChatomProviders($moduleFlags);
-        }
-
-        $this->app->singleton(
-            ChatCapabilities::class,
-            static fn (): ChatCapabilities => new InstalledChatCapabilities($moduleFlags),
-        );
+        $this->app->instance(ChatCapabilities::class, $capabilities);
 
         $this->app->singleton(
             ChatGateway::class,
@@ -68,14 +59,8 @@ final class ChatServiceProvider extends ServiceProvider
             ),
         );
 
-        $this->app->singleton(
-            SiteSpaceRepository::class,
-            static fn (Application $app): SiteSpaceRepository => new SiteSpaceRepository(
-                runner: $app->bound(ExecutionContextRunner::class) ? $app->make(ExecutionContextRunner::class) : null,
-            ),
-        );
-
-        $this->app->singleton(
+        $this->app->scoped(SiteSpaceRepository::class);
+        $this->app->scoped(
             ChatManager::class,
             static fn (Application $app): ChatManager => new ChatManager(
                 gateway: $app->make(ChatGateway::class),
@@ -84,17 +69,11 @@ final class ChatServiceProvider extends ServiceProvider
             ),
         );
 
-        if (interface_exists(VendorMigrationResolver::class)) {
-            $this->app->singleton(ChatomMigrationResolver::class);
-            $this->app->tag(ChatomMigrationResolver::class, VendorMigrationResolver::class);
-        }
+        Configuration::bind($this->app, 'chatom', ChatomTables::class, ChatomTables::fromArray(...));
+        $this->app->singleton(ChatomMigrationResolver::class);
+        $this->app->tag(ChatomMigrationResolver::class, VendorMigrationResolver::class);
 
-        if (class_exists(PanelContributionRegistry::class)) {
-            $this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry): void {
-                $registry->installFeature('chat');
-                $registry->register(ChatPanelContribution::contribution());
-            });
-        }
+        PanelContributions::register($this->app, ChatModule::class, feature: 'chat');
 
         $siteCapabilitiesClass = 'Flex'.'\\Site\\Capabilities\\SiteCapabilities';
         if (class_exists($siteCapabilitiesClass)) {
@@ -110,46 +89,5 @@ final class ChatServiceProvider extends ServiceProvider
         }
 
         SchemaExtensions::registerProviders($this->app, SchemaSets::class);
-    }
-
-    private function canRegisterChatomProviders(ConfigRepository $config): bool
-    {
-        if (! $this->app->runningInConsole()) {
-            return true;
-        }
-
-        $connections = $config->get('database.connections');
-        if (! is_array($connections) || $connections === []) {
-            return true;
-        }
-
-        $default = $config->get('database.default');
-        if (! is_string($default) || $default === '') {
-            return true;
-        }
-
-        return array_key_exists($default, $connections);
-    }
-
-    /** @param array<string, bool> $flags */
-    private function registerChatomProviders(array $flags): void
-    {
-        if (class_exists(ChatomServiceProvider::class)) {
-            $this->app->register(ChatomServiceProvider::class);
-        }
-
-        $optional = [
-            'attachments' => AttachmentsServiceProvider::class,
-            'forum' => ForumServiceProvider::class,
-            'poll' => PollServiceProvider::class,
-            'voice_message' => VoiceMessageServiceProvider::class,
-            'webhooks' => WebhooksServiceProvider::class,
-        ];
-
-        foreach ($optional as $key => $provider) {
-            if (($flags[$key] ?? true) && class_exists($provider)) {
-                $this->app->register($provider);
-            }
-        }
     }
 }

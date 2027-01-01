@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Flex\Foundation\Modules\Enums;
 
 /**
- * Deterministic discovery order for modules: core -> official -> studio -> marketplace.
+ * Deterministic discovery order for modules: core -> official -> studio -> marketplace -> bundled extensions.
  */
 enum DiscoverySource: string
 {
@@ -13,6 +13,7 @@ enum DiscoverySource: string
     case Official = 'official';
     case Studio = 'studio';
     case Marketplace = 'marketplace';
+    case Bundled = 'bundled';
 
     /** @return list<self> */
     public static function ordered(): array
@@ -22,6 +23,7 @@ enum DiscoverySource: string
             self::Official,
             self::Studio,
             self::Marketplace,
+            self::Bundled,
         ];
     }
 
@@ -41,6 +43,7 @@ enum DiscoverySource: string
             self::Official => 1,
             self::Studio => 2,
             self::Marketplace => 3,
+            self::Bundled => 4,
         };
     }
 }

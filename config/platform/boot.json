@@ -70,6 +70,7 @@
     "flexcms/system:scope-control",
     "flexcms/system:tenant",
     "flexcms/trust:tenant",
+    "axiomasoft/packman-modules:central",
     "axiomasoft/packman-modules:tenant",
     "axiomasoft/packman-panels:tenant",
     "axiomasoft/vaulter-core:core",

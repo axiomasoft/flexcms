@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace Flex\Setup;
 
+use Closure;
+use Flex\Foundation\Config\Laravel\Configuration;
+use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Foundation\Context\Contracts\PhysicalBindingVerifier;
-use Flex\Schema\Contracts\VendorMigrationResolver;
+use Flex\Setup\Config\DeploymentSection;
+use Flex\Setup\Contracts\HomePublisher;
 use Flex\Setup\Contracts\ProfileRuntimeContext;
+use Flex\Setup\Data\DeploymentOptions;
 use Flex\Setup\Http\ClosedInstallController;
 use Flex\Setup\Release\BuildReleaseProfileCommand;
 use Flex\Setup\Release\ReleaseProfile;
@@ -15,6 +20,7 @@ use Illuminate\Console\Events\ArtisanStarting;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Foundation\Application as LaravelApplication;
 use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
 use Packman\Schema\Laravel\SchemaExtensions;
@@ -23,25 +29,27 @@ final class SetupServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        Configuration::register($this->app, new DeploymentSection);
         $this->app->singleton(SetupStepRepository::class);
-        $this->app->scoped(PhysicalBindingVerifier::class, SetupPhysicalBindingVerifier::class);
+        $this->app->singleton(SyncRestoreEpoch::class, static fn (LaravelApplication $app): SyncRestoreEpoch => new SyncRestoreEpoch(
+            static function (string $epoch) use ($app): void {
+                $app->make(Repository::class)->set('flexcms.restore_epoch', $epoch);
+                $app->forgetInstance(ConfiguredInstallation::class);
+            },
+        ));
 
-        $config = $this->app->make(Repository::class);
-        $legacyTags = $config->get('flex-schema.legacy_resolver_tags', []);
-        if (! is_array($legacyTags)) {
-            $legacyTags = [];
-        }
-        $legacyTag = VendorMigrationResolver::class;
-        if (! in_array($legacyTag, $legacyTags, true)) {
-            $legacyTags[] = $legacyTag;
-            $config->set('flex-schema.legacy_resolver_tags', $legacyTags);
-        }
+        // A publisher may retain a ConnectionInterface. Resolve it only after the
+        // planner has replaced the DDL login and bound the site's runtime context.
+        $this->app->bind(HomePublisher::FACTORY, static fn (Application $app): Closure => static fn (): HomePublisher => $app->make(HomePublisher::class));
+
+        $this->app->scoped(InstallerAuthority::class);
+        $this->app->scoped(PhysicalBindingVerifier::class, SetupPhysicalBindingVerifier::class);
 
         if (is_file($this->app->bootstrapPath(ReleaseProfile::FILE))) {
             $this->app->singleton(ProfileRuntimeContext::class, static fn (Application $app): ReleaseProfile => ReleaseProfile::load(
                 $app,
                 $app->bootstrapPath(),
-                $app->make(Repository::class)->string('flexcms.release_profile_sha256', ''),
+                $app->make(DeploymentOptions::class)->releaseProfileSha256,
             ));
         }
 

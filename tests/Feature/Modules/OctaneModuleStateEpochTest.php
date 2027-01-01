@@ -6,6 +6,7 @@ namespace Tests\Feature\Modules;
 
 use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
 use Flex\Foundation\Modules\Discovery\ModuleDiscoverer;
+use Flex\Foundation\Modules\Discovery\ModuleInventory;
 use Flex\Foundation\Modules\Lifecycle\PackmanModuleStateStore;
 use Flex\Foundation\Modules\Middleware\EnsureModuleActive;
 use Flex\Foundation\Modules\ModuleCompositionPolicy;
@@ -92,7 +93,7 @@ final class OctaneModuleStateEpochTest extends TestCase
         );
         $composition = new ModuleCompositionPolicy(
             compiledStore: new CompiledRegistryStore($root.'/bootstrap/cache/flex-modules.php'),
-            discoverer: new ModuleDiscoverer($root.'/vendor/composer/installed.json', $root),
+            discoverer: new ModuleDiscoverer(new ModuleInventory($root.'/vendor/composer/installed.json', $root)),
         );
         $store = new PackmanModuleStateStore($reader, $composition);
         $middleware = new EnsureModuleActive($store);

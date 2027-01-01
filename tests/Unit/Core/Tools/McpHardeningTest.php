@@ -18,6 +18,7 @@ use Flex\Operations\Invocation\Contracts\ContextResolver;
 use Flex\Operations\Invocation\Laravel\OperationContextResolver;
 use Flex\Tools\Contracts\ToolCatalogue;
 use Flex\Tools\Contracts\ToolInvoker;
+use Flex\Tools\Internal\ToolOperationResolver;
 use Flex\Tools\Mcp\Laravel\McpToolEndpoint;
 use Flex\Tools\Mcp\McpServer;
 use Illuminate\Http\Request;
@@ -72,7 +73,7 @@ final class McpHardeningTest extends TestCase
             contexts: new OperationContextResolver($principals, $ctxResolver),
             catalogue: self::createStub(ToolCatalogue::class),
             invoker: self::createStub(ToolInvoker::class),
-            operations: self::createStub(OperationRegistry::class),
+            references: new ToolOperationResolver(self::createStub(OperationRegistry::class)),
             clients: self::createStub(ClientScopeAuthorizer::class),
             actions: self::createStub(OperationAuthorizer::class),
             errors: self::createStub(ErrorMapping::class),

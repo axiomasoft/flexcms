@@ -6,177 +6,100 @@ namespace Flex\Forms;
 
 use Closure;
 use Flex\Access\GuestPrincipal;
+use Flex\Forms\Data\ContactInput;
+use Flex\Forms\Data\ContactPermit;
 use Flex\Forms\Data\FormDefinition;
+use Flex\Forms\Data\FormsOptions;
+use Flex\Forms\Data\SubmissionResult;
 use Flex\Forms\Exceptions\FormException;
 use Flex\Forms\Operations\SubmitFormOperation;
+use Flex\Foundation\Config\Data\ApplicationOptions;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Kernel\Encoding\Base64Url;
 use Flex\Operations\Invocation\Data\OperationContext;
-use Flex\Outbox\Contracts\EventPublisherInterface;
-use Flex\Publication\Contracts\ReleaseRepository;
-use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Http\Request;
+use LogicException;
 
-/**
- * Browser permit-based submission adapter delegating persistence and idempotency
- * to `SubmitFormOperation`.
- */
-final class ReceiveSubmission
+/** Authenticate the browser and the published form before accepting any submitted fields. */
+final readonly class ReceiveSubmission
 {
+    private const int MAX_BODY_BYTES = 16_384;
+
     public function __construct(
-        private readonly ?SubmitFormOperation $submit = null,
-        private readonly ?FormsRepository $forms = null,
+        private SubmitFormOperation $submit,
+        private FormsRepository $forms,
+        private ContactPermits $permits,
+        private PublishedForm $published,
+        private Request $request,
+        private FormsOptions $options,
+        private ApplicationOptions $application,
+        private SubmissionRateLimiter $limiter,
     ) {}
 
-    /**
-     * @param  Closure(int): (string|false)  $readBody
-     * @return array{receipt: string}
-     */
-    public function handle(ExecutionContext $site, string $token, int $bytes, Closure $readBody): array
+    /** @param Closure(int): (string|false) $readBody */
+    public function handle(ExecutionContext $site, string $token, int $bytes, Closure $readBody): SubmissionResult
     {
-        if (! request()->hasSession()) {
+        if (! $this->request->hasSession()) {
             throw new FormException('forbidden', 403);
         }
-        $permit = $this->permit($site, $token);
-        app(PublishedForm::class)->assertCurrent($site, $permit);
-        if ($bytes < 0 || $bytes > 16384) {
+        $session = $this->request->session();
+        $sender = $session->get('forms.sender');
+        if (! is_string($sender)) {
+            throw new FormException('hidden', 404);
+        }
+        $permit = $this->permits->verify($site, $token, $sender);
+        $this->published->assertCurrent($site, $permit);
+        if ($bytes < 0 || $bytes > self::MAX_BODY_BYTES) {
             throw new FormException('size', 413);
         }
-        $appKey = config('app.key');
-        $keyMaterial = is_string($appKey) ? $appKey : '';
-        $limit = 'forms:'.hash_hmac('sha256', $site->installationId.':'.$site->scope->scopeId.':'.(request()->ip() ?? 'unknown'), $keyMaterial);
-        if (RateLimiter::tooManyAttempts($limit, 10)) {
+        $key = $this->application->key;
+        if ($key === null || $key === '') {
+            throw new LogicException('Contact form submissions require an application key.');
+        }
+        $source = $site->installationId.':'.$site->scope->scopeId.':'.($this->request->ip() ?? 'unknown');
+        if (! $this->limiter->allow('forms:'.hash_hmac('sha256', $source, $key))) {
             throw new FormException('rate', 429);
         }
-        RateLimiter::hit($limit, 60);
-        $body = $readBody(16385);
-        if (! is_string($body) || strlen($body) > 16384) {
+        $body = $readBody(self::MAX_BODY_BYTES + 1);
+        if (! is_string($body) || strlen($body) > self::MAX_BODY_BYTES) {
             throw new FormException('size', 413);
         }
 
-        parse_str($body, $input);
-        $keys = array_keys($input);
-        sort($keys);
-        if ($keys !== ['_token', 'reply', 'text'] && $keys !== ['_hp', '_token', 'reply', 'text']) {
-            throw new FormException('input', 422);
-        }
-        if (array_key_exists('_hp', $input) && (! is_string($input['_hp']) || trim($input['_hp']) !== '')) {
-            throw new FormException('input', 422);
-        }
-        if (! is_string($input['_token']) || ! hash_equals(request()->session()->token(), $input['_token'])) {
-            throw new FormException('csrf', 419);
-        }
-        if (! is_string($input['text']) || trim($input['text']) === '' || strlen($input['text']) > 4000
-            || ! mb_check_encoding($input['text'], 'UTF-8') || str_contains($input['text'], "\0")
-            || ! is_string($input['reply']) || strlen($input['reply']) > 254
-            || filter_var($input['reply'], FILTER_VALIDATE_EMAIL) === false
-            || ! $this->isAllowedReplyDomain($input['reply'])) {
-            throw new FormException('input', 422);
+        $input = ContactInput::parse($body, $session->token(), $this->options);
+        $this->ensureDefinition($site, $permit);
+
+        return $this->submit->handle(
+            scope: $site,
+            opCtx: OperationContext::full(
+                principal: GuestPrincipal::instance(),
+                scope: $site->scope,
+                locale: $site->locale,
+                channel: 'web',
+            ),
+            handle: $permit->form,
+            payload: ['text' => $input->text, 'reply' => $input->reply],
+            idempotencyKey: $permit->key,
+            senderHash: $permit->sender,
+            // Keep the release head locked until the submission and its outbox event commit.
+            beforePersist: function () use ($site, $permit): void {
+                $this->published->lockCurrent($site, $permit);
+            },
+        );
+    }
+
+    private function ensureDefinition(ExecutionContext $site, ContactPermit $permit): void
+    {
+        if ($this->forms->findFormByHandle($site, $permit->form) instanceof FormDefinition) {
+            return;
         }
 
-        if (app()->bound(ReleaseRepository::class)) {
-            DB::transaction(function () use ($site, $permit): void {
-                app(ReleaseRepository::class)->sharedLockHead($site);
-                app(PublishedForm::class)->assertCurrent($site, $permit);
-            });
-        }
-
-        $repo = $this->forms ?? new FormsRepository;
-        $form = $repo->findFormByHandle($site, $permit['form']);
-        if (! $form instanceof FormDefinition) {
-            $form = $repo->createForm($site, $permit['form'], $permit['form'], [
+        $this->forms->connection()->transaction(function () use ($site, $permit): void {
+            $this->published->lockCurrent($site, $permit);
+            $this->forms->createForm($site, $permit->form, $permit->form, [
                 'fields' => [
                     'text' => ['type' => 'string', 'required' => true, 'maxLength' => 4000],
                     'reply' => ['type' => 'email', 'required' => true, 'maxLength' => 254],
                 ],
             ]);
-        }
-
-        $op = $this->submit ?? new SubmitFormOperation(
-            forms: $repo,
-            eventPublisher: app()->bound(EventPublisherInterface::class) ? app(EventPublisherInterface::class) : null,
-        );
-        $opCtx = OperationContext::full(
-            principal: GuestPrincipal::instance(),
-            scope: $site->scope,
-            locale: $site->locale,
-            channel: 'web',
-        );
-
-        $result = $op->handle(
-            scope: $site,
-            opCtx: $opCtx,
-            handle: $form->handle,
-            payload: [
-                'text' => $input['text'],
-                'reply' => $input['reply'],
-                ...array_key_exists('_hp', $input) ? ['_hp' => $input['_hp']] : [],
-            ],
-            idempotencyKey: $permit['key'],
-            senderHash: $permit['sender'],
-        );
-
-        return ['receipt' => $result->submissionId];
-    }
-
-    private function isAllowedReplyDomain(string $email): bool
-    {
-        $allowed = config('flexcms.forms.allowed_reply_domains');
-        if ($allowed === null || $allowed === []) {
-            return true;
-        }
-        if (! is_array($allowed)) {
-            return false;
-        }
-        $lower = strtolower($email);
-        foreach ($allowed as $domain) {
-            if (is_string($domain) && $domain !== '' && str_ends_with($lower, strtolower($domain))) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /** @return array{generation: int, page: string, locale: string, revision: int, form: string, sender: string, key: string} */
-    private function permit(ExecutionContext $scope, string $token): array
-    {
-        if (strlen($token) > 4096) {
-            throw new FormException('hidden', 404);
-        }
-        try {
-            $value = Base64Url::decode($token);
-            $permit = json_decode(Crypt::decryptString($value ?? ''), true, flags: JSON_THROW_ON_ERROR);
-        } catch (\Throwable $e) {
-            throw new FormException('hidden', 404, previous: $e);
-        }
-        $sender = request()->session()->get('forms.sender');
-        if (! is_array($permit)
-            || ($permit['installation'] ?? null) !== $scope->installationId
-            || ($permit['site'] ?? null) !== $scope->scope->scopeId
-            || ($permit['epoch'] ?? null) !== $scope->restoreEpoch
-            || ! is_string($sender)
-            || ($permit['sender'] ?? null) !== hash('sha256', $sender)
-            || ! is_int($permit['expires'] ?? null)
-            || $permit['expires'] < time()
-            || ! is_int($permit['generation'] ?? null)
-            || ! is_string($permit['page'] ?? null)
-            || ! is_string($permit['locale'] ?? null)
-            || ! is_int($permit['revision'] ?? null)
-            || ! is_string($permit['form'] ?? null)
-            || ! is_string($permit['key'] ?? null)) {
-            throw new FormException('hidden', 404);
-        }
-
-        return [
-            'generation' => $permit['generation'],
-            'page' => $permit['page'],
-            'locale' => $permit['locale'],
-            'revision' => $permit['revision'],
-            'form' => $permit['form'],
-            'sender' => $permit['sender'],
-            'key' => $permit['key'],
-        ];
+        });
     }
 }

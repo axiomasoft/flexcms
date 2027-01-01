@@ -37,17 +37,7 @@ final readonly class Bcp47Validator implements LocaleValidation
 
     public function validate(string $tag): string
     {
-        $trimmed = trim($tag);
-
-        if ($trimmed === '' || strlen($trimmed) > $this->maxTagLength) {
-            throw new InvalidLocaleException('Locale tag is empty or exceeds the maximum length.');
-        }
-
-        if (preg_match('/\A[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*\z/', $trimmed) !== 1) {
-            throw new InvalidLocaleException('Locale tag contains invalid BCP47 characters.');
-        }
-
-        $canonical = $this->canonicalize(tag: $trimmed);
+        $canonical = $this->canonicalizeTag($tag);
 
         if (! $this->isSupported(tag: $canonical)) {
             throw new InvalidLocaleException('Locale tag is not in the supported allowlist.');

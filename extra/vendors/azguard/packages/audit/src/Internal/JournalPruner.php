@@ -19,7 +19,7 @@ use Packman\Attributes\Internal;
 /**
  * @internal Journal retention: deletes the `audit_log` rows of one panel that occurred before a cut-off.
  *
- * Each batch selects up to `BATCH` ids (`panel = ? AND occurred_at < ?`, by id) and deletes `WHERE id IN (…)` in one
+ * Each batch selects up to `BATCH` ids (`panel = ? AND occurred_at < ?`, by `occurred_at, id`) and deletes `WHERE id IN (…)` in one
  * short transaction of its own on the connection of the storage, until a batch finds nothing. The journal is not
  * authority: pruning takes no panel lock, opens no storage mutation, moves no revision and publishes no event, so it
  * never waits for a write and a write never waits for it beyond the rows of one batch. A row at or after the cut-off
@@ -88,7 +88,7 @@ final class JournalPruner
                         $query->where('tenant_key', $tenantKey);
                     }
 
-                    $ids = $query->orderBy('id')->limit(self::BATCH)->pluck('id')->all();
+                    $ids = $query->orderBy('occurred_at')->orderBy('id')->limit(self::BATCH)->pluck('id')->all();
 
                     return [count($ids), $ids === [] ? 0 : $connection->table($table)->whereIn('id', $ids)->delete()];
                 });

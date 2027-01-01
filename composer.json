@@ -8,7 +8,19 @@
             "type": "path",
             "url": "packages/*",
             "options": {
-                "symlink": true
+                "symlink": true,
+                "versions": {
+                    "flexcms/blocks": "2.0.0",
+                    "flexcms/bundle": "2.0.0",
+                    "flexcms/chat": "2.0.0",
+                    "flexcms/content": "2.0.0",
+                    "flexcms/forms": "2.0.0",
+                    "flexcms/media": "2.0.0",
+                    "flexcms/publication": "2.0.0",
+                    "flexcms/render": "2.0.0",
+                    "flexcms/seo": "2.0.0",
+                    "flexcms/site": "2.0.0"
+                }
             }
         },
         {
@@ -158,6 +170,7 @@
         "flexcms/foundation": "2.0.0",
         "flexcms/identity": "2.0.0",
         "flexcms/import-export": "2.0.0",
+        "flexcms/intl": "2.0.0",
         "flexcms/kernel": "2.0.0",
         "flexcms/notifications": "2.0.0",
         "flexcms/operations": "2.0.0",
@@ -170,6 +183,7 @@
         "flexcms/search": "2.0.0",
         "flexcms/setup": "2.0.0",
         "flexcms/system": "2.0.0",
+        "flexcms/tenancy": "2.0.0",
         "flexcms/tools": "2.0.0",
         "flexcms/trust": "2.0.0",
         "flexcms/webhooks": "2.0.0",
@@ -178,16 +192,16 @@
         "enshrined/svg-sanitize": "^1.1.1",
         "filament/filament": "^5.0",
         "flexcms/bootstrapper": "2.0.0",
-        "flexcms/blocks": "@dev",
-        "flexcms/bundle": "@dev",
-        "flexcms/chat": "@dev",
-        "flexcms/content": "@dev",
-        "flexcms/forms": "@dev",
-        "flexcms/media": "@dev",
-        "flexcms/publication": "@dev",
-        "flexcms/render": "@dev",
-        "flexcms/seo": "@dev",
-        "flexcms/site": "@dev",
+        "flexcms/blocks": "2.0.0",
+        "flexcms/bundle": "2.0.0",
+        "flexcms/chat": "2.0.0",
+        "flexcms/content": "2.0.0",
+        "flexcms/forms": "2.0.0",
+        "flexcms/media": "2.0.0",
+        "flexcms/publication": "2.0.0",
+        "flexcms/render": "2.0.0",
+        "flexcms/seo": "2.0.0",
+        "flexcms/site": "2.0.0",
         "laravel/framework": "^13.0",
         "livewire/livewire": "^4.0",
         "axiomasoft/packman": "0.1.4",
@@ -207,6 +221,7 @@
         "axiomasoft/packman-devtools": "0.1.4",
         "axiomasoft/packman-testkit": "0.1.4",
         "brianium/paratest": "^7.20",
+        "brick/money": "^0.15.2",
         "flexcms/testing": "2.0.0",
         "larastan/larastan": "^3.12",
         "laravel/pint": "^1.32",
@@ -217,12 +232,6 @@
         "rector/rector": "^2.6",
         "shipmonk/composer-dependency-analyser": "^1.8"
     },
-    "suggest": {
-        "brick/money": "Optional currency/money support required by flexcms/intl.",
-        "flexcms/intl": "Optional Flex internationalization package (requires brick/money).",
-        "flexcms/tenancy": "Optional Flex SaaS multi-tenancy package (requires firebase/php-jwt).",
-        "firebase/php-jwt": "Optional JWT support required by flexcms/tenancy."
-    },
     "autoload": {
         "psr-4": {
             "App\\": "app/"
@@ -230,7 +239,6 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "Flex\\Intl\\": "core/intl/src/",
             "Examples\\PickupDemo\\": "examples/studio-pickup-demo/src/",
             "Examples\\PickupDemo\\Blocks\\": "examples/studio-pickup-demo/blocks/",
             "Examples\\PickupDemo\\LegacyV1\\": "examples/studio-pickup-demo/tests/Fixtures/v1-code/",
@@ -242,11 +250,6 @@
         "allow-plugins": {
             "pestphp/pest-plugin": false,
             "phpstan/extension-installer": false
-        },
-        "audit": {
-            "ignore": {
-                "PKSA-ksz1-8djv-qfc9": "Upstream openspout/openspout <=4.33.2/<=5.20.2 transitive via filament/actions; advisory published 2026-12-31 with no patched release yet (GHSA-2fvc-2hc6-3v92). Remove once openspout releases a fix."
-            }
         },
         "process-timeout": 600,
         "sort-packages": true

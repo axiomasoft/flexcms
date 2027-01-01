@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Flex\Tenancy;
 
+use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Tenancy\Errors\Internal\PackageProblemDefinitions;
 use Flex\Tenancy\Internal\TenancySchemaSets;
 use Flex\Tenancy\Laravel\RegistrarFactory;
 use Flex\Tenancy\Laravel\Support\TenancyConfigSection;
+use Flex\Tenancy\Laravel\Support\TenancyOptions;
 use Flex\Tenancy\Laravel\TenancyPortBindings;
 use Illuminate\Support\ServiceProvider;
 use Override;
@@ -15,11 +17,15 @@ use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Packman\Config\Contracts\ConfigReportSectionInterface as ConfigReportSection;
 use Packman\Errors\Laravel\ProblemDefinitions;
+use Packman\Foundation\Contracts\PackageRegistrar;
 use Packman\Schema\Contracts\Migration\SchemaSetProvider;
 
 #[Spi(kind: SpiKind::Call, since: '1.0')]
 final class TenancyServiceProvider extends ServiceProvider
 {
+    /** @var list<PackageRegistrar> */
+    private array $registrars = [];
+
     #[Override]
     public function register(): void
     {
@@ -33,7 +39,11 @@ final class TenancyServiceProvider extends ServiceProvider
 
         $this->mergeConfigFrom(__DIR__.'/../config/flex-tenancy.php', 'flex-tenancy');
 
-        foreach (RegistrarFactory::forApplication($this->app) as $registrar) {
+        Configuration::bind($this->app, 'flex-tenancy', TenancyOptions::class, TenancyOptions::fromArray(...));
+
+        // Resolve once after defaults are merged. Registration and boot must see the same feature set.
+        $this->registrars = RegistrarFactory::forOptions($this->app->make(TenancyOptions::class));
+        foreach ($this->registrars as $registrar) {
             $registrar->register($this->app);
         }
     }
@@ -45,7 +55,7 @@ final class TenancyServiceProvider extends ServiceProvider
             __DIR__.'/../config/flex-tenancy.php' => config_path('flex-tenancy.php'),
         ], 'flex-tenancy-config');
 
-        foreach (RegistrarFactory::forApplication($this->app) as $registrar) {
+        foreach ($this->registrars as $registrar) {
             $registrar->boot($this->app);
         }
     }

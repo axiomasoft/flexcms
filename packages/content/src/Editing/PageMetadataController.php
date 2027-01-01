@@ -21,6 +21,11 @@ use Flex\Foundation\Context\ExecutionContext;
  */
 final class PageMetadataController
 {
+    public function __construct(
+        private readonly CreateMenu $createMenu,
+        private readonly PageWorkspace $workspace,
+    ) {}
+
     /** @return ?array<string, mixed> */
     public function setPageMetadata(EditPage $page, string $field, mixed $value): ?array
     {
@@ -68,7 +73,7 @@ final class PageMetadataController
     {
         $id = 'main-menu';
         try {
-            $id = app(CreateMenu::class)->handle($scope, $viewer, $locale);
+            $id = $this->createMenu->handle($scope, $viewer, $locale);
         } catch (ContentException $e) {
             if ($e->errorCode !== 'revision_exists') {
                 throw $e;
@@ -169,7 +174,7 @@ final class PageMetadataController
     public function navigationTargets(ExecutionContext $scope, Principal $viewer, string $locale): array
     {
         return array_values(array_filter(
-            app(PageWorkspace::class)->index($scope, $viewer),
+            $this->workspace->index($scope, $viewer),
             static fn (array $page): bool => $page['locale'] === $locale,
         ));
     }

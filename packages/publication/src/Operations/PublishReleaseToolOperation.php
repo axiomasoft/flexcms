@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Operations;
 
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Foundation\Invocation\Attributes\Operation;
+use Flex\Foundation\Invocation\Attributes\OperationSchema;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Flex\Publication\Data\ApprovalConsumption;
@@ -14,9 +15,14 @@ use Flex\Publication\Data\ChangeSet;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\PublicationManager;
 use Flex\Publication\ReservedSubtreeRegistry;
+use Flex\Sdk\Attributes\ExposeMcp;
+use Flex\Sdk\Attributes\ExposeRest;
+use Flex\Sdk\Attributes\HttpMethod;
+use Flex\Sdk\Attributes\IdempotencyPolicy;
+use Flex\Sdk\Attributes\Operation;
+use Flex\Sdk\Attributes\RequiresPermission;
 use Flex\Workflow\Approvals\ApprovalBatch;
 use Flex\Workflow\Approvals\ApprovalBatchRepository;
-use RuntimeException;
 
 /**
  * Direct release publication operation.
@@ -26,11 +32,21 @@ use RuntimeException;
  */
 #[Operation(
     id: self::OPERATION_ID,
-    method: 'POST',
-    path: '/cms/releases/publish',
-    ability: 'cms.publication.publish',
-    mode: 'command',
-    idempotency: 'optional',
+    mutation: true,
+    idempotency: IdempotencyPolicy::OPTIONAL,
+    version: 'v2',
+)]
+#[ExposeRest(method: HttpMethod::POST, path: '/cms/releases/publish', version: 'v2')]
+#[RequiresPermission('cms.publication.publish')]
+#[ExposeMcp(
+    name: self::OPERATION_ID,
+    description: 'Publishes latest sealed revisions as a new atomic release (forbidden for AI agents; staff only).',
+    readOnlyHint: false,
+    destructiveHint: true,
+    idempotentHint: false,
+    useOperationId: true,
+)]
+#[OperationSchema(
     inputSchema: [
         'type' => 'object',
         'properties' => [
@@ -41,18 +57,14 @@ use RuntimeException;
         ],
         'additionalProperties' => false,
     ],
-    mcp: true,
     mcpCategory: 'publish',
-    description: 'Publishes latest sealed revisions as a new atomic release (forbidden for AI agents; staff only).',
-    readOnlyHint: false,
-    destructiveHint: true,
-    idempotentHint: false,
 )]
 final readonly class PublishReleaseToolOperation implements OperationHandler
 {
     public const string OPERATION_ID = 'cms.release.publish';
 
     public function __construct(
+        private ContextStateHolder $contexts,
         private PublicationManager $manager,
         private InspectReleaseImpactOperation $impact,
         private ?ReservedSubtreeRegistry $reservedSubtrees = null,
@@ -66,10 +78,8 @@ final readonly class PublishReleaseToolOperation implements OperationHandler
      */
     public function handle(RequestContext $context, array $input, array $parameters = []): array
     {
-        if (! app()->bound(ExecutionContext::class)) {
-            throw new RuntimeException('ExecutionContext is not bound for the active site.');
-        }
 
+        $ctx = $this->contexts->require();
         $theme = is_string($input['theme'] ?? null) && $input['theme'] !== '' ? $input['theme'] : null;
         $releaseId = is_string($input['releaseId'] ?? null) && $input['releaseId'] !== '' ? $input['releaseId'] : null;
         $approvalBatchId = is_string($input['approvalBatchId'] ?? null) && trim($input['approvalBatchId']) !== ''
@@ -81,7 +91,7 @@ final readonly class PublishReleaseToolOperation implements OperationHandler
 
         if ($approvalBatchId !== null) {
             return $this->executeApproved(
-                ctx: app(ExecutionContext::class),
+                ctx: $ctx,
                 actor: $context->principal(),
                 approvalBatchId: $approvalBatchId,
                 theme: $theme,
@@ -91,7 +101,7 @@ final readonly class PublishReleaseToolOperation implements OperationHandler
         }
 
         return $this->execute(
-            ctx: app(ExecutionContext::class),
+            ctx: $ctx,
             actor: $context->principal(),
             theme: $theme ?? 'agency',
             releaseId: $releaseId ?? 'b1',

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Runtime\Topology;
 
-use Flex\Runtime\Enums\RuntimeTopology;
+use Flex\Kernel\Runtime\RuntimeTopology;
 
 /**
  * Purely scalar compiled topology artifact projected to bootstrap/cache/flex-topology.php.

@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace Flex\Access\Laravel;
 
+use AzGuard\AzGuard;
+use AzGuard\Panels\PanelBuilder;
 use Flex\Access\Access\Internal\FlexAccessContextMapper;
 use Flex\Access\Access\Internal\PanelAccessChecker;
 use Flex\Access\Access\Internal\ScopedFieldPolicy;
+use Flex\Access\Config\AccessConfigSection;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Access\Contracts\AccessDecider;
+use Flex\Access\Data\AccessOptions;
 use Flex\Access\Sources\ModuleManifestPermissionSource;
+use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\TenancyManager;
 use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
@@ -17,7 +22,6 @@ use Flex\Foundation\Data\Contracts\FieldUsePolicy;
 use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
 use Flex\Foundation\Modules\Contracts\WithPermissions;
 use Flex\Foundation\Modules\Discovery\ModuleDiscoverer;
-use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Override;
 use Packman\Attributes\Spi;
@@ -30,9 +34,7 @@ final class AccessBindingsRegistrar implements PackageRegistrar
     #[Override]
     public function register(Application $app): void
     {
-        $app->singleton(AuthOptions::class, static fn (Application $app): AuthOptions => AuthOptions::fromArray(
-            (array) $app->make(Repository::class)->get('flex-access', []),
-        ));
+        Configuration::register($app, new AccessConfigSection);
 
         $app->scoped(FlexAccessContextMapper::class, static fn (Application $app): FlexAccessContextMapper => new FlexAccessContextMapper(
             tenancy: $app->bound(TenancyManager::class) ? $app->make(TenancyManager::class) : null,
@@ -70,6 +72,13 @@ final class AccessBindingsRegistrar implements PackageRegistrar
     #[Override]
     public function boot(Application $app): void
     {
-        $app->make(AuthOptions::class);
+        $app->make(AccessOptions::class);
+
+        // Configure any declared panels before the catalog freezes. A headless
+        // edition may have no panels and still uses the access contracts.
+        $source = $app->make(ModuleManifestPermissionSource::class);
+        $app->make(AzGuard::class)->configurePanels(static function (PanelBuilder $builder) use ($source): void {
+            $builder->permissions([$source]);
+        });
     }
 }

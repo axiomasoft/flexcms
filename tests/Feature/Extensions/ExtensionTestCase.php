@@ -6,6 +6,10 @@ namespace Tests\Feature\Extensions;
 
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Extensions\ClaimRequest;
+use Flex\Extensions\Enums\ActivationProfile;
+use Flex\Extensions\PackageStore;
+use Flex\Extensions\PackageStoreOptions;
+use Flex\Extensions\Packman\ActivationWorker;
 use Flex\Extensions\Packman\HandlerPolicy;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\Contracts\TenantContextResolver;
@@ -14,6 +18,8 @@ use Flex\Foundation\Context\Data\TenantContext;
 use Flex\Foundation\Context\Enums\PrincipalType;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
+use Flex\System\Contracts\InstallationMarkerReader;
+use Flex\System\Release\WriteBarrier;
 use Illuminate\Container\Container;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\ConnectionInterface;
@@ -23,6 +29,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Facade;
 use Packman\Modules\Contracts\Lifecycle\ModuleActivationGate;
 use Packman\Modules\Contracts\Lifecycle\ModuleLifecycle;
+use Packman\Modules\Contracts\Registry\ModuleRegistry;
 use Packman\Modules\Data\Lifecycle\ModuleStatus;
 use Packman\Modules\Enums\Lifecycle\DisableReason;
 use Packman\Modules\Enums\Lifecycle\ModuleState;
@@ -101,7 +108,19 @@ abstract class ExtensionTestCase extends TestCase
             boxed: true,
         );
         $app->singleton(ClaimRequest::class);
-        $app->singleton(HandlerPolicy::class);
+        $app->instance(ActivationProfile::class, ActivationProfile::Cms);
+        $app->singleton(ActivationWorker::class);
+        $app->singleton(HandlerPolicy::class, static fn (Application $c): HandlerPolicy => new HandlerPolicy(
+            $c->make(TenantContextResolver::class), ActivationProfile::Cms, $c->make(ActivationWorker::class), true,
+        ));
+        $app->instance(WriteBarrier::class, new WriteBarrier(failClosedWhenUnconfigured: false));
+        $app->instance(PackageStore::class, new PackageStore(new PackageStoreOptions, dirname(__DIR__, 3), ActivationProfile::Cms));
+        $installation = self::createStub(InstallationMarkerReader::class);
+        $installation->method('findInstallation')->willReturn((object) ['active_release' => 'b1']);
+        $app->instance(InstallationMarkerReader::class, $installation);
+        $modules = self::createStub(ModuleRegistry::class);
+        $modules->method('isActive')->willReturn(true);
+        $app->instance(ModuleRegistry::class, $modules);
         $app->instance(TenantContextResolver::class, new readonly class($boxedContext) implements TenantContextResolver
         {
             public function __construct(private TenantContext $context) {}
@@ -162,7 +181,6 @@ abstract class ExtensionTestCase extends TestCase
 
     protected function tearDown(): void
     {
-        putenv('FLEXCMS_WRITE_BARRIER_FILE');
         if ($this->connection instanceof ConnectionInterface && $this->schemaName !== '') {
             DB::statement('SET search_path TO public');
             DB::statement("DROP SCHEMA IF EXISTS {$this->schemaName} CASCADE");
@@ -171,6 +189,11 @@ abstract class ExtensionTestCase extends TestCase
         Facade::clearResolvedInstances();
         Container::setInstance($this->previousContainer);
         parent::tearDown();
+    }
+
+    protected function services(): Application
+    {
+        return $this->app ?? throw new \LogicException('Application not initialized.');
     }
 
     protected function conn(): ConnectionInterface

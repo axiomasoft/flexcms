@@ -5,24 +5,35 @@ declare(strict_types=1);
 namespace Flex\Extensions;
 
 use Flex\Extensions\Contracts\DocumentPlacementPort;
+use Flex\Extensions\Data\GrantedPackage;
+use Flex\Extensions\Data\PackagePurchase;
+use Flex\Extensions\Enums\ActivationProfile;
+use Flex\Extensions\Enums\ExtensionAbility;
 use Flex\Extensions\Packman\HandlerPolicy;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\Contracts\TenantContextResolver;
 use Flex\Foundation\Context\ExecutionContext;
+use Flex\Kernel\Support\TypedValue;
 use Flex\Trust\Verify\Data\TrustRoots;
 use Illuminate\Database\ConnectionInterface;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Database\ConnectionResolverInterface;
+use Illuminate\Database\Query\JoinClause;
 use Packman\Modules\Contracts\Registry\ModuleRegistry;
 use Throwable;
 
-final class ReadGrant
+final readonly class ReadGrant
 {
     public function __construct(
-        private readonly ?ConnectionInterface $db = null,
-        private readonly ?DocumentPlacementPort $placements = null,
+        private Access $access,
+        private ConnectionResolverInterface $connections,
+        private ModuleRegistry $modules,
+        private TenantContextResolver $contexts,
+        private PackageStore $store,
+        private ActivationProfile $profile,
+        private ?DocumentPlacementPort $placements = null,
     ) {}
 
-    /** Publication keys fallbackPackages by package. Pin the exact binding, including its generation. */
+    /** Publication pins the exact binding, including its grant generation. */
     public static function reference(string $id, string $digest, int $version): string
     {
         return "$id@$digest#$version";
@@ -36,43 +47,31 @@ final class ReadGrant
         ?TrustRoots $roots = null,
         ?ConnectionInterface $db = null,
     ): ?array {
-        Access::check($site, $viewer, 'write');
-        $entry = $this->current($site, $id, $roots, $db ?? $this->db);
+        $this->access->check($site, $viewer, ExtensionAbility::Read);
+        if ($this->placements === null) {
+            return null;
+        }
+        $entry = $this->current($site, $id, $db);
         if ($entry === null) {
             return null;
         }
-        [$grant, $data] = $entry;
-        $values = $data['values'] ?? null;
+        $values = $this->manifest($entry, $roots)['values'] ?? null;
         $caption = is_array($values) ? ($values['caption'] ?? null) : null;
-        $digest = $grant->digest ?? null;
-        $version = $grant->grant_version ?? ($grant->version ?? null);
-        if (! is_string($caption) || ! is_string($digest) || ! is_int($version)) {
+        if (! is_string($caption)) {
             return null;
         }
+        $digest = $entry->purchase->digest;
+        $version = $entry->grantVersion;
 
-        $port = $this->placements ?? (function_exists('app') && app()->bound(DocumentPlacementPort::class)
-            ? app(DocumentPlacementPort::class)
-            : null);
-        $placement = $port instanceof DocumentPlacementPort
-            ? $port->createPlacement(
+        return [
+            'placement' => $this->placements->createPlacement(
                 instance: 'notice-1',
                 type: 'extension.notice',
                 schemaVersion: 1,
                 variant: 'default',
                 overrides: ['text' => $caption],
                 origin: ['package' => $id, 'digest' => $digest],
-            )
-            : (object) [
-                'instance' => 'notice-1',
-                'type' => 'extension.notice',
-                'schemaVersion' => 1,
-                'variant' => 'default',
-                'overrides' => ['text' => $caption],
-                'origin' => ['package' => $id, 'digest' => $digest],
-            ];
-
-        return [
-            'placement' => $placement,
+            ),
             'binding' => [
                 'package' => self::reference($id, $digest, $version),
                 'packageId' => $id,
@@ -92,99 +91,70 @@ final class ReadGrant
         ?ConnectionInterface $db = null,
     ): array {
         $id = explode('@', $package, 2)[0];
-        $grant = $this->currentGrantRow($scope, $id, $db ?? $this->db);
-        $version = $grant instanceof \stdClass && is_int($grant->grant_version ?? null) ? $grant->grant_version : 0;
-        $digest = $grant instanceof \stdClass && is_string($grant->digest ?? null) ? $grant->digest : '';
-        $allowed = $grant instanceof \stdClass
-            && ($grant->enabled ?? false) === true
-            && $version === $grantVersion
-            && self::reference($id, $digest, $grantVersion) === $package;
-
-        if ($allowed && $roots instanceof TrustRoots) {
-            $entry = $this->current($scope, $id, $roots, $db ?? $this->db);
-            $allowed = $entry !== null;
-        }
+        $grant = $this->current($scope, $id, $db);
+        $allowed = $grant !== null
+            && $grant->grantVersion === $grantVersion
+            && self::reference($id, $grant->purchase->digest, $grantVersion) === $package
+            && ($roots === null || $this->manifest($grant, $roots) !== null);
 
         return [
             'allowed' => $allowed,
             'fallback' => ! $allowed,
-            'grantVersion' => $version,
+            'grantVersion' => $grant->grantVersion ?? 0,
             'reason' => $allowed ? 'allowed' : 'unavailable',
         ];
     }
 
-    private function currentGrantRow(ExecutionContext $scope, string $id, ?ConnectionInterface $db): ?\stdClass
+    /** One statement gives the grant, purchase and active package the same PostgreSQL snapshot. */
+    private function current(ExecutionContext $scope, string $id, ?ConnectionInterface $db): ?GrantedPackage
     {
         try {
-            $conn = $db ?? DB::connection();
+            $conn = $db ?? $this->connections->connection();
             $grant = Catalog::grant($scope, $id, $conn)
                 ->where('enabled', true)
                 ->whereNull('disabled_at')
-                ->whereNull('revoked_at')
+                ->whereNull('revoked_at');
+            $row = $conn->table('ext_packages as pkg')
+                ->joinSub($grant, 'g', static function (JoinClause $join): void {
+                    $join->on('g.installation_id', 'pkg.installation_id')
+                        ->on('g.package_id', 'pkg.package_id')
+                        ->on('g.digest', 'pkg.digest');
+                })
+                ->joinSub(Catalog::purchases($scope, $conn), 'p', static function (JoinClause $join): void {
+                    $join->on('p.installation_id', 'g.installation_id')
+                        ->on('p.package_id', 'g.package_id')
+                        ->on('p.receipt_digest', 'g.digest')
+                        ->on('p.entitlement_id', 'g.entitlement_id');
+                })
+                ->where('pkg.status', 'active')
                 ->when($conn->transactionLevel() > 0, static fn ($query) => $query->sharedLock())
-                ->first();
-            if (! $grant instanceof \stdClass) {
+                ->first(['g.grant_version', 'pkg.manifest_json', 'p.*']);
+            if ($row === null || ! $this->profile->accepts(TypedValue::text($row->profile, true))
+                || ! $this->modules->isActive(HandlerPolicy::MODULE, $this->contexts->current())) {
                 return null;
-            }
-            $purchase = Catalog::purchases($scope, $conn)
-                ->where('package_id', $id)
-                ->where('receipt_digest', $grant->digest)
-                ->when($conn->transactionLevel() > 0, static fn ($query) => $query->sharedLock())
-                ->first();
-            if ($purchase === null) {
-                return null;
-            }
-            $pkgExists = $conn->table('ext_packages')
-                ->where('installation_id', $scope->installationId)
-                ->where('package_id', $id)
-                ->where('digest', $grant->digest)
-                ->where('status', 'active')
-                ->exists();
-            if (! $pkgExists) {
-                return null;
-            }
-            if (function_exists('app') && app()->bound(ModuleRegistry::class) && app()->bound(TenantContextResolver::class)) {
-                if (! app(ModuleRegistry::class)->isActive(HandlerPolicy::MODULE, app(TenantContextResolver::class)->current())) {
-                    return null;
-                }
             }
 
-            return $grant;
+            return new GrantedPackage(PackagePurchase::fromRow($row), TypedValue::integer($row->grant_version), TypedValue::text($row->manifest_json, true));
         } catch (Throwable) {
+            // Unavailable storage or module state must select the publication fallback.
             return null;
         }
     }
 
-    /** @return array{0: \stdClass, 1: array<string, mixed>}|null */
-    private function current(ExecutionContext $scope, string $id, ?TrustRoots $roots, ?ConnectionInterface $db): ?array
+    /** @return array<string, mixed>|null */
+    private function manifest(GrantedPackage $grant, ?TrustRoots $roots): ?array
     {
         try {
-            $conn = $db ?? DB::connection();
-            $grant = $this->currentGrantRow($scope, $id, $conn);
-            if (! $grant instanceof \stdClass) {
-                return null;
+            if ($grant->manifest === '{}') {
+                return $this->store->read($grant->purchase, false, $roots);
             }
-            $pkg = $conn->table('ext_packages')
-                ->where('installation_id', $scope->installationId)
-                ->where('package_id', $id)
-                ->where('digest', $grant->digest)
-                ->first();
-            if ($pkg !== null && is_string($pkg->manifest_json ?? null) && $pkg->manifest_json !== '{}') {
-                $decoded = json_decode($pkg->manifest_json, true, flags: JSON_THROW_ON_ERROR);
-                if (is_array($decoded)) {
-                    /** @var array<string, mixed> $decoded */
-                    return [$grant, $decoded];
-                }
-            }
-            $purchase = Catalog::purchases($scope, $conn)
-                ->where('package_id', $id)
-                ->where('receipt_digest', $grant->digest)
-                ->first();
-            if ($purchase === null) {
+            $decoded = json_decode($grant->manifest, true, flags: JSON_THROW_ON_ERROR);
+            if (! is_array($decoded)) {
                 return null;
             }
 
-            return [$grant, app(PackageStore::class)->read($purchase, false, $roots)];
+            /** @var array<string, mixed> $decoded */
+            return $decoded;
         } catch (Throwable) {
             return null;
         }

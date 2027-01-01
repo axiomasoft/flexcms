@@ -1,6 +1,6 @@
 {
     "tablePrefix": "cht",
-    "deltaDigest": "ece4c752a5167d34798fe8608927db51a1eadab80100c9841e40158c6e1824cc",
+    "deltaDigest": "072f4e95fa1ae5506cfc4300242d4e47c1be17839980e34cd529e54c895ef363",
     "catalogDelta": {
         "relations": {
             "cht_site_spaces": {
@@ -176,6 +176,7 @@
         "functions": [],
         "moduleRecords": [
             {
+                "scope": "tenant",
                 "module_name": "flexcms/chat",
                 "record_type": "table",
                 "reference": "cht_site_spaces"

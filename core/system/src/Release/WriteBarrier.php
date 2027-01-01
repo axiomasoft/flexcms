@@ -12,19 +12,15 @@ use Flex\System\Release\Data\PauseEvidence;
 use Flex\System\Release\Data\ReadyEvidence;
 use Flex\System\Release\Data\ReleaseIntent;
 use Flex\Trust\Verify\CanonicalJson;
-use Illuminate\Container\Container;
-use Illuminate\Contracts\Foundation\Application;
 use RuntimeException;
 
 final class WriteBarrier
 {
-    public const string ENV_BARRIER_FILE = 'FLEXCMS_WRITE_BARRIER_FILE';
-
     private int $inFlightHttpWrites = 0;
 
     public function __construct(
         private readonly ?string $configuredBarrierFile = null,
-        private readonly ?bool $failClosedWhenUnconfigured = null,
+        private readonly bool $failClosedWhenUnconfigured = true,
     ) {}
 
     /**
@@ -200,20 +196,6 @@ final class WriteBarrier
         if ($this->configuredBarrierFile !== null && trim($this->configuredBarrierFile) !== '') {
             return trim($this->configuredBarrierFile);
         }
-        $container = Container::getInstance();
-        if ($container->bound('config')) {
-            $config = $container->make('config');
-            foreach (['runtime.release.write_barrier_file', 'flexcms.release.write_barrier_file'] as $key) {
-                $value = $config->get($key);
-                if (is_string($value) && trim($value) !== '') {
-                    return trim($value);
-                }
-            }
-        }
-        $env = getenv(self::ENV_BARRIER_FILE);
-        if (is_string($env) && trim($env) !== '') {
-            return trim($env);
-        }
 
         return null;
     }
@@ -227,7 +209,7 @@ final class WriteBarrier
     {
         $path = $this->resolveBarrierFile($barrierFile);
         if ($path === null) {
-            return $this->shouldFailClosedWhenUnconfigured();
+            return $this->failClosedWhenUnconfigured;
         }
         clearstatcache(true, $path);
         if (! file_exists($path) && ! is_link($path)) {
@@ -257,7 +239,7 @@ final class WriteBarrier
     {
         $path = $this->resolveBarrierFile($barrierFile);
         if ($path === null) {
-            if ($this->shouldFailClosedWhenUnconfigured()) {
+            if ($this->failClosedWhenUnconfigured) {
                 throw new ReleaseException(
                     'write_barrier',
                     'write_barrier_unconfigured',
@@ -291,15 +273,5 @@ final class WriteBarrier
         $data = json_decode($raw, true);
 
         return is_array($data) && ($data['format'] ?? null) === 'write-barrier.v1' && ($data['paused'] ?? false) === true;
-    }
-
-    private function shouldFailClosedWhenUnconfigured(): bool
-    {
-        if ($this->failClosedWhenUnconfigured !== null) {
-            return $this->failClosedWhenUnconfigured;
-        }
-        $container = Container::getInstance();
-
-        return $container instanceof Application && $container->bound('env') && $container->environment('production');
     }
 }

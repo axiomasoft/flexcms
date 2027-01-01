@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Flex\Extensions;
 
+use Flex\Extensions\Data\PackagePurchase;
+use Flex\Extensions\Enums\ActivationProfile;
 use Flex\Extensions\Exceptions\ExtensionException;
 use Flex\Extensions\Packman\HandlerPolicy;
 use Flex\Trust\Verify\BlockDataVerifier;
@@ -15,15 +17,15 @@ final class PackageStore
 {
     public function __construct(
         private readonly PackageStoreOptions $options,
-        private readonly string $appBasePath = '',
+        private readonly string $appBasePath,
+        private readonly ActivationProfile $profile,
     ) {}
 
     private function root(): string
     {
         $root = $this->options->storageRoot;
-        $basePath = $this->appBasePath !== '' ? $this->appBasePath : base_path();
         if ($root === '' || realpath($root) !== $root || ! is_dir($root) || $root === '/'
-            || str_starts_with($root.'/', $basePath.'/') || (fileperms($root) & 0077) !== 0) {
+            || str_starts_with($root.'/', $this->appBasePath.'/') || (fileperms($root) & 0077) !== 0) {
             throw new ExtensionException('storage', 503);
         }
 
@@ -36,12 +38,9 @@ final class PackageStore
      *
      * @return array<string, mixed>
      */
-    public function verifyDataPackage(string $bytes, TrustRoots $roots, \stdClass $purchase): array
+    public function verifyDataPackage(string $bytes, TrustRoots $roots, PackagePurchase $purchase): array
     {
-        $digest = $purchase->receipt_digest ?? ($purchase->digest ?? null);
-        if (! is_string($digest) || preg_match('/^[a-f0-9]{64}$/D', $digest) !== 1) {
-            throw new ExtensionException('digest', 422);
-        }
+        $digest = $purchase->digest;
         if (strlen($bytes) > 16384 || ! hash_equals($digest, hash('sha256', $bytes))) {
             throw new ExtensionException('digest', 422);
         }
@@ -49,11 +48,6 @@ final class PackageStore
         $payload = (new EnvelopeVerifier($roots))->verify($bytes, VerificationPurpose::BlockData);
         $data = (new BlockDataVerifier)->verify($payload);
         HandlerPolicy::assertNoDataPackageDdl($data);
-
-        $expectedPublisher = property_exists($purchase, 'publisher') && is_string($purchase->publisher) ? $purchase->publisher : '';
-        $expectedPackage = property_exists($purchase, 'package_id') && is_string($purchase->package_id) ? $purchase->package_id : '';
-        $expectedVersion = property_exists($purchase, 'version') && is_string($purchase->version) ? $purchase->version : '';
-        $expectedProfile = property_exists($purchase, 'profile') && is_string($purchase->profile) ? $purchase->profile : 'cms';
 
         $fields = $data['fields'] ?? null;
         $values = $data['values'] ?? null;
@@ -68,17 +62,18 @@ final class PackageStore
         $packageId = $data['packageId'] ?? null;
         $version = $data['version'] ?? null;
 
-        if (($expectedPublisher !== '' && $payload->issuer !== $expectedPublisher)
-            || ($expectedPackage !== '' && $packageId !== $expectedPackage)
-            || ($expectedVersion !== '' && $version !== $expectedVersion)
+        if (($purchase->publisher !== '' && $payload->issuer !== $purchase->publisher)
+            || $packageId !== $purchase->packageId
+            || ($purchase->version !== '' && $version !== $purchase->version)
             || ($data['renderer'] ?? null) !== 'notice.v1'
             || ($data['hostContract'] ?? null) !== 'extension.v1'
             || ($data['fallback'] ?? null) !== 'pickup-info-link'
+            || ! $this->profile->accepts($purchase->profile)
             || ! is_array($allowedProfiles)
-            || ! in_array($expectedProfile, $allowedProfiles, true)
+            || ! in_array($purchase->profile, $allowedProfiles, true)
             || ! array_all($allowedProfiles, static fn (mixed $profile): bool => in_array($profile, ['cms', 'store'], true))
             || ($data['permissions'] ?? null) !== []
-            || ! is_string($packageId) || preg_match('/^[a-z][a-z0-9.-]{1,95}$/D', $packageId) !== 1
+            || preg_match('/^[a-z][a-z0-9.-]{1,95}$/D', $packageId) !== 1
             || ! is_string($version) || preg_match('/^[0-9]+\.[0-9]+\.[0-9]+$/D', $version) !== 1
             || ! is_array($fields) || count($fields) !== 1
             || ! is_array($field) || count($field) !== 4
@@ -94,12 +89,9 @@ final class PackageStore
     }
 
     /** @return array<string, mixed> */
-    public function read(\stdClass $purchase, bool $fetch = false, ?TrustRoots $roots = null): array
+    public function read(PackagePurchase $purchase, bool $fetch = false, ?TrustRoots $roots = null): array
     {
-        $digest = $purchase->receipt_digest ?? ($purchase->digest ?? null);
-        if (! is_string($digest) || preg_match('/^[a-f0-9]{64}$/D', $digest) !== 1) {
-            throw new ExtensionException('digest', 422);
-        }
+        $digest = $purchase->digest;
         $target = $this->root()."/$digest.json";
         $source = $target;
         if ($fetch && ! file_exists($target)) {

@@ -60,26 +60,31 @@
     ],
     "moduleRecords": [
         {
+            "scope": "tenant",
             "module_name": "flexcms/publication",
             "record_type": "table",
             "reference": "pub_releases"
         },
         {
+            "scope": "tenant",
             "module_name": "flexcms/publication",
             "record_type": "table",
             "reference": "pub_release_heads"
         },
         {
+            "scope": "tenant",
             "module_name": "flexcms/publication",
             "record_type": "table",
             "reference": "pub_routes"
         },
         {
+            "scope": "tenant",
             "module_name": "flexcms/publication",
             "record_type": "table",
             "reference": "pub_redirects"
         },
         {
+            "scope": "tenant",
             "module_name": "flexcms/publication",
             "record_type": "table",
             "reference": "pub_preview_tokens"

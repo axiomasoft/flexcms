@@ -28,7 +28,7 @@ final class IntlConfigSection implements ConfigReportSection
 
     public function secretDefaults(): array
     {
-        return ['flex-intl.reference.cursor_secret' => '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'];
+        return [];
     }
 
     public function drivers(): array

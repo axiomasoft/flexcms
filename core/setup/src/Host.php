@@ -79,28 +79,6 @@ final class Host
         return ConfiguredInstallation::INITIAL_EPOCH;
     }
 
-    public static function syncRestoreEpoch(string $restoreEpoch, ?string $privateDir = null): void
-    {
-        InstallFailure::check(preg_match('/\A[0-9a-f]{64}\z/D', $restoreEpoch) === 1, 'restore_epoch');
-
-        if ($privateDir !== null && $privateDir !== '' && is_dir($privateDir)) {
-            $path = rtrim($privateDir, '/').'/'.self::RESTORE_EPOCH_FILE;
-            (new PrivateState)->atomicWriteAndVerify($path, $restoreEpoch."\n", 0600);
-        }
-
-        putenv('FLEXCMS_RESTORE_EPOCH='.$restoreEpoch);
-
-        if (function_exists('app')) {
-            $app = app();
-            if ($app->bound('config')) {
-                $app->make('config')->set('flexcms.restore_epoch', $restoreEpoch);
-            }
-            if ($app->bound(ConfiguredInstallation::class)) {
-                $app->forgetInstance(ConfiguredInstallation::class);
-            }
-        }
-    }
-
     public static function boot(InstallIntent $intent): Application
     {
         $state = $intent->state;
@@ -193,9 +171,7 @@ final class Host
             $config = $app['config'];
             $deployment = is_string($host['deployment'] ?? null) ? $host['deployment'] : '';
             $config->set(['flexcms.installation_id' => $installation, 'flexcms.restore_epoch' => $restoreEpoch,
-                'flexcms.topology_path' => $private.'/topology.json',
-                'flexcms.trust_roots_path' => $private.'/trust-roots.json',
-                'flexcms.release.write_barrier_file' => $private.'/write-barrier.json',
+                'flexcms.deployment.private_dir' => $private,
                 'app.key' => $key, 'app.url' => 'https://'.$domain, 'app.debug' => false,
                 'flex.scope.deployment_id' => $deployment, 'flex.scope.control_connection' => 'control',
                 'database.default' => 'pgsql', 'session.driver' => 'file', 'session.files' => "$storage/framework/sessions",

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Setup;
 
+use App\Composition\Edition;
 use Flex\Bootstrapper\Data\ConfigurationRef;
 use Flex\Bootstrapper\Data\DatabaseConnectionSpec;
 use Flex\Bootstrapper\Data\SetupInput;
@@ -11,8 +12,6 @@ use Flex\Bootstrapper\Data\VerifiedTree;
 use Flex\Bootstrapper\ReleaseLock;
 use Flex\Bootstrapper\StageOne;
 use Flex\Release\BuildEditions;
-use Flex\Release\EditionDistBuilder;
-use Flex\Release\LocalAutoload;
 use Flex\Setup\Bootstrap\SharedConfiguration;
 use Flex\Setup\Host;
 use Flex\Setup\Release\ReleaseProfile;
@@ -99,17 +98,22 @@ final class FullInstallerTest extends TestCase
         $repoRoot = dirname(__DIR__, 3);
         require_once $repoRoot.'/tools/release/build-editions.php';
 
-        // 1. Build offline reproducible cms & agency edition artifacts (includes compiled blocks and release profile)
+        // 1. Build the full edition catalog and verify CMS release profiles.
         self::assertFileDoesNotExist($repoRoot.'/config/platform/schema-map.json');
         BuildEditions::run($repoRoot, $this->buildDir);
 
         $editionDirs = [];
-        foreach (BuildEditions::EDITIONS as $edition) {
+        foreach (Edition::cases() as $variant) {
+            $edition = $variant->value;
             $archiveMatches = glob($this->buildDir.'/editions/'.$edition.'/*/application.zip');
             self::assertIsArray($archiveMatches);
             self::assertCount(1, $archiveMatches, "Expected exactly one {$edition} application.zip");
             $outDir = dirname($archiveMatches[0]);
-            foreach (['plan.json', 'registry.json', 'schema-map.json', 'application.zip'] as $artifactFile) {
+            $files = ['application.zip', 'edition.json', 'sbom.json', 'tree.json'];
+            if ($variant->includesCms()) {
+                array_push($files, 'plan.json', 'registry.json', 'schema-map.json');
+            }
+            foreach ($files as $artifactFile) {
                 self::assertFileExists($outDir.'/'.$artifactFile, "Missing {$artifactFile} in {$edition} release output");
             }
             $editionDirs[$edition] = $outDir;
@@ -835,8 +839,10 @@ final class FullInstallerTest extends TestCase
                 restoreEpoch: $newEpoch,
                 requiredRestrictionPosition: 0,
             );
-            (new Flex\System\Recovery\RotateRestoreEpoch)->apply($db, $closed, $reservation, null, $private);
+            $before = $app->make(Flex\Foundation\Context\ConfiguredInstallation::class);
+            $app->make(Flex\System\Recovery\RotateRestoreEpoch::class)->apply($db, $closed, $reservation, null, $private);
             echo json_encode([
+                'before' => $before->restoreEpoch,
                 'env' => getenv('FLEXCMS_RESTORE_EPOCH'),
                 'configured' => $app->make(Flex\Foundation\Context\ConfiguredInstallation::class)->restoreEpoch,
                 'file' => trim((string) file_get_contents($private.'/'.Flex\Setup\Host::RESTORE_EPOCH_FILE)),
@@ -848,6 +854,7 @@ final class FullInstallerTest extends TestCase
         self::assertTrue($rotateProc->isSuccessful(), "RotateRestoreEpoch probe failed:\n".$rotateProc->getOutput()."\n".$rotateProc->getErrorOutput());
         $rotateResult = json_decode(trim($rotateProc->getOutput()), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame([
+            'before' => $initialEpoch,
             'env' => $rotatedEpoch,
             'configured' => $rotatedEpoch,
             'file' => $rotatedEpoch,
@@ -896,51 +903,21 @@ final class FullInstallerTest extends TestCase
     public function test_built_platform_core_edition_installs_offline_and_boots_all_bindings(): void
     {
         $repoRoot = dirname(__DIR__, 3);
-        require_once $repoRoot.'/tools/release/EditionDistBuilder.php';
-        require_once $repoRoot.'/tools/release/LocalAutoload.php';
-
-        $distDir = $this->buildDir.'/platform-dist';
-        mkdir($distDir, 0755, true);
-        $dist = EditionDistBuilder::build($repoRoot, $distDir);
-
-        $expectedRepoSha = trim((string) file_get_contents($repoRoot.'/config/platform/repository.sha256'));
-        self::assertSame($expectedRepoSha, $dist['repositorySha256']);
-        $expectedOrigins = json_decode((string) file_get_contents($repoRoot.'/config/platform/origins.json'), true, flags: JSON_THROW_ON_ERROR);
-        self::assertSame($expectedOrigins, $dist['origins']);
-
-        $srcEditionDir = $repoRoot.'/editions/platform-core';
-        $locks = json_decode((string) file_get_contents($repoRoot.'/config/platform/locks.json'), true, flags: JSON_THROW_ON_ERROR);
-        self::assertIsArray($locks);
-        $lockCanonical = (string) file_get_contents($srcEditionDir.'/composer.lock');
-        $composerCanonical = (string) file_get_contents($srcEditionDir.'/composer.json');
-        self::assertSame($locks['platform-core'] ?? null, hash('sha256', $lockCanonical));
-
-        $validate = new Process(['composer', 'validate', '--no-plugins', '--no-check-publish'], $srcEditionDir);
-        $validate->setTimeout(60);
-        $validate->run();
-        self::assertTrue($validate->isSuccessful(), $validate->getOutput()."\n".$validate->getErrorOutput());
+        require_once $repoRoot.'/tools/release/build-editions.php';
+        BuildEditions::run($repoRoot, $this->buildDir, Edition::PlatformCore);
+        $archives = glob($this->buildDir.'/editions/platform-core/*/application.zip');
+        self::assertIsArray($archives);
+        self::assertCount(1, $archives);
 
         $platformDir = $this->root.'/platform-core';
-        mkdir($platformDir, 0755, true);
-        $distUrl = 'file://'.$distDir;
-        file_put_contents($platformDir.'/composer.json', str_replace('file:///dist', $distUrl, $composerCanonical));
-        file_put_contents($platformDir.'/composer.lock', str_replace('file:///dist/', $distUrl.'/', $lockCanonical));
-        copy($srcEditionDir.'/edition.json', $platformDir.'/edition.json');
-
-        $install = new Process([
-            'composer', 'install', '--prefer-dist', '--no-dev', '--no-plugins', '--no-scripts', '--no-progress', '--no-interaction',
-        ], $platformDir);
-        $install->setTimeout(180);
-        $install->run();
-        self::assertTrue($install->isSuccessful(), $install->getOutput()."\n".$install->getErrorOutput());
-
-        $reqs = new Process(['composer', 'check-platform-reqs', '--no-dev'], $platformDir);
-        $reqs->setTimeout(60);
-        $reqs->run();
-        self::assertTrue($reqs->isSuccessful(), $reqs->getOutput()."\n".$reqs->getErrorOutput());
-
-        file_put_contents($platformDir.'/composer.json', $composerCanonical);
-        file_put_contents($platformDir.'/composer.lock', $lockCanonical);
+        $archive = new ZipArchive;
+        self::assertTrue($archive->open($archives[0]));
+        self::assertTrue($archive->extractTo($platformDir));
+        $archive->close();
+        self::assertFileEquals($repoRoot.'/bootstrap/providers.php', $platformDir.'/bootstrap/providers.php');
+        self::assertDirectoryDoesNotExist($platformDir.'/packages');
+        self::assertDirectoryDoesNotExist($platformDir.'/themes');
+        self::assertFileExists($platformDir.'/bootstrap/cache/modules.php');
 
         $installed = json_decode((string) file_get_contents($platformDir.'/vendor/composer/installed.json'), true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($installed);
@@ -968,48 +945,10 @@ final class FullInstallerTest extends TestCase
             self::assertNotContains($forbiddenPkg, $names, "Unexpected {$forbiddenPkg} leaked into platform-core build.");
         }
 
-        $fs = new Filesystem;
-        foreach (['app', 'bootstrap', 'config', 'database', 'lang'] as $dir) {
-            if (is_dir($repoRoot.'/'.$dir)) {
-                $fs->copyDirectory($repoRoot.'/'.$dir, $platformDir.'/'.$dir);
-            }
-        }
-        copy($repoRoot.'/artisan', $platformDir.'/artisan');
-        chmod($platformDir.'/artisan', 0755);
-        foreach (['modules.php', 'flex-modules.php', 'config.php', 'packages.php', 'services.php'] as $cacheFile) {
-            $cachePath = $platformDir.'/bootstrap/cache/'.$cacheFile;
-            if (is_file($cachePath)) {
-                unlink($cachePath);
-            }
-        }
-        $routeCaches = glob($platformDir.'/bootstrap/cache/routes-*.php');
-        foreach ($routeCaches !== false ? $routeCaches : [] as $routeCacheFile) {
-            unlink($routeCacheFile);
-        }
-        LocalAutoload::write($platformDir);
-        file_put_contents(
-            $platformDir.'/bootstrap/providers.php',
-            "<?php\n\ndeclare(strict_types=1);\n\nuse App\\Composition\\Compositions;\nuse App\\Composition\\Edition;\n\nreturn Compositions::providersFor(Edition::PlatformCore);\n",
-        );
-
-        $compile = new Process([PHP_BINARY, $platformDir.'/artisan', 'modules:compile'], $platformDir, ['APP_ENV' => 'testing']);
-        $compile->setTimeout(60);
-        $compile->run();
-        self::assertTrue($compile->isSuccessful(), $compile->getOutput()."\n".$compile->getErrorOutput());
-        self::assertFileExists($platformDir.'/bootstrap/cache/modules.php');
-
         $bootScript = <<<'PHP'
             $dir = $argv[1];
             require $dir.'/vendor/autoload.php';
-            if (is_file($dir.'/bootstrap/local-autoload.php')) {
-                require_once $dir.'/bootstrap/local-autoload.php';
-            }
-            $providers = App\Composition\Compositions::forEdition(App\Composition\Edition::PlatformCore)->activeProviders();
-            $app = Illuminate\Foundation\Application::configure(basePath: $dir)
-                ->withProviders($providers, withBootstrapProviders: false)
-                ->withRouting()
-                ->withExceptions(static function (): void {})
-                ->create();
+            $app = require $dir.'/bootstrap/app.php';
             $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
             $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('t', 32)));
             $app['config']->set('cache.default', 'array');

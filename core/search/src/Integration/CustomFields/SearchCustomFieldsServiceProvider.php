@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace Flex\Search\Integration\CustomFields;
 
+use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Search\Integration\CustomFields\Invalidation\Contracts\FieldSearchSubscriber;
 use Flex\Search\Integration\CustomFields\Invalidation\Internal\CommittedFieldSearchSubscriber;
 use Flex\Search\Integration\CustomFields\Laravel\SearchCustomFieldsOptions;
 use Flex\Search\Integration\CustomFields\Projection\Internal\FieldProjectionContributor;
 use Flex\Search\Projection\Contracts\SearchProjectionContributor;
-use Illuminate\Contracts\Config\Repository;
-use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 use Override;
 use Packman\Attributes\Spi;
@@ -24,8 +23,7 @@ final class SearchCustomFieldsServiceProvider extends ServiceProvider
     {
         $file = __DIR__.'/../../../config/flex-search-custom-fields.php';
         $this->mergeConfigFrom($file, 'flex-search-custom-fields');
-        $this->app->singleton(SearchCustomFieldsOptions::class, static fn (Application $app): SearchCustomFieldsOptions => SearchCustomFieldsOptions::fromArray(
-            (array) $app->make(Repository::class)->get('flex-search-custom-fields', [])));
+        Configuration::bind($this->app, 'flex-search-custom-fields', SearchCustomFieldsOptions::class, SearchCustomFieldsOptions::fromArray(...));
         $options = $this->app->make(SearchCustomFieldsOptions::class);
 
         if ($options->enabled) {

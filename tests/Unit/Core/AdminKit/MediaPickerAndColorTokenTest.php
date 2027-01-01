@@ -8,12 +8,16 @@ use Filament\Support\Colors\ColorManager;
 use Filament\Support\Facades\FilamentColor;
 use Flex\AdminKit\Components\ColorTokenField;
 use Flex\AdminKit\Components\MediaPickerField;
+use Flex\AdminKit\Data\PanelBrand;
 use Flex\AdminKit\Http\Middleware\ApplySitePanelColors;
 use Flex\Dam\Dam\AssetUrlBuilder;
 use Flex\Dam\Data\AssetRecord;
 use Flex\Dam\Enums\AssetStatus;
 use Flex\Dam\Enums\AssetVisibility;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\ScopeDimension;
+use Flex\Foundation\Settings\CascadeSettingsStore;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Facade;
@@ -123,7 +127,11 @@ final class MediaPickerAndColorTokenTest extends TestCase
                 self::addToAssertionCount(1);
             }
 
-            $middleware = new ApplySitePanelColors(static fn (): string => '#0ea5e9');
+            $middleware = new ApplySitePanelColors(
+                new PanelBrand(color: '#0ea5e9'),
+                new ContextStateHolder,
+                new CascadeSettingsStore(self::createStub(ConnectionResolverInterface::class)),
+            );
             $response = $middleware->handle(Request::create('/admin'), static fn (): Response => new Response('ok'));
             self::assertSame(200, $response->getStatusCode());
             self::assertNotNull(FilamentColor::getColor('primary'));

@@ -4,22 +4,29 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Operations;
 
+use Flex\Access\Laravel\AgentPrincipalIdentity;
+use Flex\Access\Principal as AccessPrincipal;
 use Flex\Content\CreatePage;
 use Flex\Foundation\Context\ConfiguredInstallation;
+use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Identity\Models\StaffUser;
 use Flex\Identity\Tokens\AgentTokenStore;
+use Flex\Operations\Authorization\Contracts\PrincipalResolver;
 use Flex\Operations\Definition\Contracts\OperationRegistry;
 use Flex\Operations\Definition\Data\Operation;
-use Flex\Render\Data\BlockRegistry;
-use Flex\Render\Release\BlockReleases;
-use Flex\Render\RenderServiceProvider;
+use Flex\Operations\Definition\Enums\OperationMode;
+use Flex\Operations\Idempotency\Enums\IdempotencyRequirement;
+use Flex\Operations\Invocation\Contracts\EffectiveCapabilities;
+use Flex\Operations\Versioning\Contracts\ApiProfiles;
 use Illuminate\Filesystem\Filesystem;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Support\AssembledAppTestCase;
+use Tests\Support\CompilesCmsBlocks;
 
 /**
  * T-03 Acceptance Test (assembled PG17 app, zero container doubles):
@@ -30,6 +37,8 @@ use Tests\Support\AssembledAppTestCase;
  */
 final class AssembledOperationParityTest extends AssembledAppTestCase
 {
+    use CompilesCmsBlocks;
+
     private string $directory = '';
 
     protected function setUp(): void
@@ -45,16 +54,7 @@ final class AssembledOperationParityTest extends AssembledAppTestCase
         }
 
         $this->directory = sys_get_temp_dir().'/flex-op-parity-'.bin2hex(random_bytes(6));
-        $this->app['config']->set('flex-render.themes_path', $root.'/themes');
-        $this->app['config']->set('flex-render.themes', ['agency', 'showcase']);
-        $this->app['config']->set('flex-render.themeply.path', $root.'/extra/vendors/themeply/packages/css');
-        $this->app['config']->set('flex-render.themeply.sha256', 'df5408f98f9458ff32f3aa7744876b642c17b33909ac2272d6ed7d38401af3de');
-        $this->app['config']->set('flex-render.themeply.commit', 'cd643b9987e0d7e1d6b18907e7c7459954d9b4b6');
-        $this->app['config']->set('flex-render.themeply.lock', 'bfd0f6a0db77cbfaeb644577e2ef2f71b5349f93c3d43e5b12cbbb82c0cda73a');
-        $this->app->instance(BlockReleases::class, new BlockReleases($this->directory.'/releases', $this->directory.'/views', $this->directory.'/assets', basePath: $root));
-        self::assertSame(0, Artisan::call('flex:blocks:compile', ['release' => 'r1']), Artisan::output());
-        (new RenderServiceProvider($this->app))->register();
-        $this->app->make(BlockRegistry::class);
+        $this->compileCmsBlocks($this->directory);
 
         $this->app->instance(ConfiguredInstallation::class, new ConfiguredInstallation($this->installationId));
         DB::table('site_sites')->where('site_id', $this->siteId)->update([
@@ -102,6 +102,122 @@ final class AssembledOperationParityTest extends AssembledAppTestCase
         ] as $expectedId) {
             self::assertContains($expectedId, $ids, "Expected {$expectedId} in OperationRegistry::all('v2').");
         }
+
+        foreach (['forms.submit', 'seo.meta.update', 'seo.redirect.upsert'] as $private) {
+            self::assertNull($registry->find('v2', $private));
+        }
+        $create = $registry->find('v2', 'cms.page.create_draft');
+        self::assertNotNull($create);
+        self::assertSame($create, $registry->match('v2', 'POST', '/cms/pages')[0]);
+        self::assertSame(201, $create->successStatus);
+        self::assertSame(OperationMode::Command, $create->mode);
+        self::assertSame(IdempotencyRequirement::Optional, $create->idempotency);
+        self::assertSame('tenant_transactional', $create->effectMode);
+        self::assertSame(5_000, $create->defaultTimeoutMs);
+        self::assertFalse($registry->find('v2', 'cms.page.save_seo')?->mcp);
+        self::assertTrue($registry->find('v2', 'cms.release.request_approval')?->requiresElicitation);
+        self::assertTrue($registry->find('v2', 'cms.release.publish')?->destructiveHint);
+    }
+
+    public function test_discovery_and_snapshot_cover_the_same_installed_contracts_as_dispatch(): void
+    {
+        $registry = $this->app->make(OperationRegistry::class);
+        $profiles = $this->app->make(ApiProfiles::class);
+        $profile = $profiles->make();
+        self::assertSame($profile, $this->app->make(ApiProfiles::class)->make());
+        self::assertSame($registry->fingerprint(), $profile->registryFingerprint);
+        self::assertSame($profile->fingerprint(), $this->app->make(EffectiveCapabilities::class)->fingerprint());
+        self::assertCount(count($registry->all('v2')), $profile->operations);
+        self::assertContains('cms.release.publish', array_column($profile->operations, 'id'));
+        foreach ($profile->operations as $operation) {
+            self::assertSame($operation, $registry->find('v2', $operation->id));
+        }
+
+        // Webhooks is optional. A plain CMS build must still be able to
+        // produce and verify a deterministic API snapshot.
+        $directory = $this->directory.'/contracts';
+        self::assertSame(0, Artisan::call('flex:operations:snapshot', ['directory' => $directory]), Artisan::output());
+        self::assertSame(0, Artisan::call('flex:operations:snapshot', ['directory' => $directory, '--check' => true]), Artisan::output());
+        $files = new Filesystem;
+        $manifest = $files->json($directory.'/manifest.json');
+        self::assertSame($profile->fingerprint(), $manifest['contract_fingerprint']);
+        self::assertSame($registry->fingerprint(), $manifest['registry_fingerprint']);
+        $operations = $files->json($directory.'/operations.json');
+        self::assertSame(array_column($profile->operations, 'contractHash', 'id'), array_column($operations, 'contract_hash', 'id'));
+        /** @var array{paths: array<string, array<string, array{operationId: string}>>} $openApi */
+        $openApi = $files->json($directory.'/openapi.json');
+        foreach ($profile->operations as $operation) {
+            self::assertSame($operation->id, $openApi['paths'][$operation->path][strtolower($operation->method)]['operationId']);
+        }
+    }
+
+    public function test_public_discovery_never_exports_admin_or_private_contracts_even_to_a_staff_session(): void
+    {
+        $base = 'https://main.example.test/api';
+        $this->getJson($base)->assertOk()->assertJsonPath('links.openapi', '/api/v2/openapi.json');
+        $this->getJson($base.'/v2/capabilities')->assertUnauthorized();
+
+        $guest = $this->getJson($base.'/v2/openapi.json')->assertOk();
+        $guest->assertJsonPath('info.version', 'v2');
+        $guest->assertJsonPath('servers.0.url', '/api/v2');
+        $guest->assertJsonMissingPath('paths./cms/pages');
+        foreach (['cms.document.write', 'cms.release.publish', 'forms.submit', 'seo.meta.update', 'seo.redirect.upsert'] as $hidden) {
+            $guest->assertDontSee($hidden, false);
+        }
+
+        $owner = $this->createStaff();
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $this->siteId);
+        $this->actingAs($owner, StaffUser::AUTH_GUARD);
+        $this->getJson($base.'/v2/openapi.json')->assertOk()->assertExactJson($guest->json());
+        $capabilities = $this->getJson($base.'/v2/capabilities')->assertOk();
+        self::assertTrue($capabilities->headers->hasCacheControlDirective('no-store'));
+        self::assertSame([], $capabilities->json('capabilities'));
+    }
+
+    public function test_agent_header_only_delegates_current_staff_and_cannot_relabel_a_bearer(): void
+    {
+        $staff = $this->createStaff();
+        $resolver = $this->app->make(PrincipalResolver::class);
+        $requestFor = static function (Principal $principal, bool $fallback = false): Request {
+            $request = Request::create('/api/v2/cms/pages');
+            $request->headers->set('X-Agent-Client-Id', 'requested-client');
+            $request->setUserResolver(static fn (?string $guard = null): ?Principal => $fallback && $guard === 'staff' ? null : $principal);
+
+            return $request;
+        };
+
+        // A shared identifier never transfers the staff role to a different guard or subject.
+        foreach ([
+            AccessPrincipal::customer($staff->id, $this->installationId),
+            AccessPrincipal::apiKey($staff->id, $this->installationId, ['*']),
+            AccessPrincipal::staff($staff->id, (string) Str::uuid7()),
+            (clone $staff)->forceFill(['is_active' => false]),
+            (clone $staff)->forceFill(['installation_id' => (string) Str::uuid7()]),
+        ] as $other) {
+            $request = $requestFor($other);
+            self::assertNull($resolver->resolve($request));
+            self::assertFalse($request->attributes->has('flex.client_id'));
+        }
+        self::assertNull($resolver->resolve($requestFor($staff, fallback: true)));
+        $ambiguous = $requestFor($staff);
+        $ambiguous->headers->set('X-Agent-Client-Id', ['first', 'second']);
+        self::assertNull($resolver->resolve($ambiguous));
+
+        $reader = AccessPrincipal::staff($staff->id, $this->installationId, ['cms.document.read']);
+        $delegated = $resolver->resolve($requestFor($reader));
+        self::assertInstanceOf(AccessPrincipal::class, $delegated);
+        self::assertSame($staff->id, $delegated->delegatingUserId);
+        self::assertSame($reader->abilities, $delegated->abilities);
+
+        $tokens = $this->app->make(AgentTokenStore::class);
+        $issued = $tokens->issue($this->installationId, $staff, 'verified-client', abilities: $reader->abilities);
+        $agent = $tokens->authenticate($issued->plainTextToken, $this->installationId, $this->installationId);
+        self::assertInstanceOf(AccessPrincipal::class, $agent);
+        $request = $requestFor(new AgentPrincipalIdentity($agent), fallback: true);
+        self::assertSame($agent, $resolver->resolve($request));
+        self::assertSame('verified-client', $request->attributes->get('flex.client_id'));
+        $request->attributes->set('flex.client_id', 'conflicting-client');
+        self::assertNull($resolver->resolve($request));
     }
 
     public function test_http_mcp_and_cli_share_result_denial_and_audit_parity(): void

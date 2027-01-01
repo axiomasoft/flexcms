@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Flex\Operations\Bus;
 
+use Flex\Kernel\Runtime\RuntimeTopology;
+use Flex\Operations\Data\TopologyRoute;
 use InvalidArgumentException;
 
 /**
@@ -11,9 +13,7 @@ use InvalidArgumentException;
  */
 final readonly class CompiledTopologyRouteResolver implements OperationRouteResolver
 {
-    private const string APP_SLUG_PATTERN = '/\A[a-z](?:[a-z0-9]|-(?=[a-z0-9])){1,47}\z/D';
-
-    /** @var array<string, string> */
+    /** @var array<string, TopologyRoute> */
     private array $routes;
 
     /** @var array<string, true> */
@@ -29,55 +29,53 @@ final readonly class CompiledTopologyRouteResolver implements OperationRouteReso
     ) {
         $normalized = [];
         foreach ($routes as $pattern => $target) {
-            if ($pattern === '' || ! self::isValidTarget($target)) {
-                throw new InvalidArgumentException(sprintf(
-                    'Invalid compiled topology route "%s" => "%s".',
-                    $pattern,
-                    $target,
-                ));
+            if ($pattern === '' || ($pattern !== '*' && str_contains($pattern, '*') && preg_match('/^[^*]+\.\*$/D', $pattern) !== 1)) {
+                throw new InvalidArgumentException("Invalid topology route pattern '$pattern'.");
             }
-            $normalized[$pattern] = $target;
+            $normalized[$pattern] = TopologyRoute::parse($target);
         }
         $this->routes = $normalized;
 
         $allow = [];
         foreach ($allowInTransactionOperations as $op) {
+            if ($this->resolve($op) !== 'local') {
+                throw new InvalidArgumentException("Transactional operation '$op' must be local.");
+            }
             $allow[$op] = true;
         }
         $this->allowInTx = $allow;
     }
 
-    public static function fromCacheFile(string $path): self
+    public static function fromCacheFile(string $path, RuntimeTopology $topology): self
     {
         if (! is_file($path)) {
-            return new self(['*' => 'local']);
+            // An unconfigured distributed cell cannot assume ownership of any operation.
+            return new self($topology === RuntimeTopology::Distributed ? [] : ['*' => 'local']);
         }
 
         $data = require $path;
-        if (! is_array($data)) {
-            throw new InvalidArgumentException(sprintf('Compiled topology file "%s" must return an array.', $path));
+        if (! is_array($data) || ($data['topology'] ?? null) !== $topology->value
+            || ! is_array($data['routes'] ?? null) || ! is_array($data['allowInTransactionOperations'] ?? null)
+            || ! array_is_list($data['allowInTransactionOperations'])) {
+            throw new InvalidArgumentException('Compiled topology does not match the active deployment.');
         }
 
-        /** @var array<string, string> $routes */
         $routes = [];
-        $rawRoutes = $data['routes'] ?? [];
-        if (is_array($rawRoutes)) {
-            foreach ($rawRoutes as $pattern => $target) {
-                if (is_string($pattern) && is_string($target)) {
-                    $routes[$pattern] = $target;
-                }
+        foreach ($data['routes'] as $pattern => $target) {
+            if (! is_string($pattern) || ! is_string($target)) {
+                throw new InvalidArgumentException('Compiled routes must map operation patterns to targets.');
             }
+
+            $routes[$pattern] = $target;
         }
 
-        /** @var list<string> $allowInTx */
         $allowInTx = [];
-        $rawAllow = $data['allowInTransactionOperations'] ?? [];
-        if (is_array($rawAllow)) {
-            foreach ($rawAllow as $op) {
-                if (is_string($op) && $op !== '') {
-                    $allowInTx[] = $op;
-                }
+        foreach ($data['allowInTransactionOperations'] as $op) {
+            if (! is_string($op) || $op === '') {
+                throw new InvalidArgumentException('Compiled transaction permissions must list operations.');
             }
+
+            $allowInTx[] = $op;
         }
 
         return new self($routes, $allowInTx);
@@ -86,43 +84,34 @@ final readonly class CompiledTopologyRouteResolver implements OperationRouteReso
     public function resolve(string $operationId): ?string
     {
         if (isset($this->routes[$operationId])) {
-            return $this->routes[$operationId];
+            return $this->routes[$operationId]->raw;
         }
 
-        $bestPrefix = '';
-        $bestTarget = null;
-        foreach ($this->routes as $pattern => $target) {
-            if ($pattern === '*') {
-                continue;
-            }
-            if (str_ends_with($pattern, '.*')) {
-                $prefix = substr($pattern, 0, -1);
-                if (str_starts_with($operationId, $prefix) && strlen($prefix) > strlen($bestPrefix)) {
-                    $bestPrefix = $prefix;
-                    $bestTarget = $target;
-                }
+        // Walk from the most specific namespace up. Cost depends on operation
+        // depth, even when a host installs thousands of unrelated modules.
+        while (($dot = strrpos($operationId, '.')) !== false) {
+            $operationId = substr($operationId, 0, $dot);
+            $route = $this->routes[$operationId.'.*'] ?? null;
+            if ($route !== null) {
+                return $route->raw;
             }
         }
 
-        if ($bestTarget !== null) {
-            return $bestTarget;
-        }
+        return $this->routes['*']->raw ?? null;
+    }
 
-        return $this->routes['*'] ?? null;
+    /** @return iterable<string> */
+    public function targetAppSlugs(): iterable
+    {
+        foreach ($this->routes as $route) {
+            if ($route->targetAppSlug !== null) {
+                yield $route->targetAppSlug;
+            }
+        }
     }
 
     public function isAllowedInTransaction(string $operationId): bool
     {
         return isset($this->allowInTx[$operationId]);
-    }
-
-    private static function isValidTarget(string $target): bool
-    {
-        if ($target === 'local') {
-            return true;
-        }
-
-        return str_starts_with($target, 'wire:')
-            && preg_match(self::APP_SLUG_PATTERN, substr($target, 5)) === 1;
     }
 }

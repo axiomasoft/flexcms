@@ -11,7 +11,6 @@ use Packman\DevTools\Rector\Rules\Laravel\DispatchToHelperFunctionsRector;
 use Packman\DevTools\Rector\Rules\Laravel\ServerVariableToRequestFacadeRector;
 use Rector\Config\RectorConfig;
 use Rector\Php55\Rector\String_\StringClassNameToClassConstantRector;
-use Rector\Set\ValueObject\LevelSetList;
 use Rector\Set\ValueObject\SetList;
 
 /**
@@ -23,12 +22,14 @@ final class PackmanRectorSet
     /** @param list<string> $skipPaths */
     public static function configure(RectorConfig $rectorConfig, array $skipPaths = []): void
     {
-        $rectorConfig->sets([
-            LevelSetList::UP_TO_PHP_85,
-            SetList::CODE_QUALITY,
-            SetList::DEAD_CODE,
-            SetList::TYPE_DECLARATION,
-        ]);
+        $sets = RectorConfig::configure()
+            ->withPhpSets(php85: true)
+            ->withSets([
+                SetList::CODE_QUALITY,
+                SetList::DEAD_CODE,
+                SetList::TYPE_DECLARATION,
+            ]);
+        $sets($rectorConfig);
 
         $rectorConfig->singleton(ArrayDimFetchContextNodeVisitor::class);
 
@@ -38,9 +39,14 @@ final class PackmanRectorSet
             BoundarySafeStringClassRector::class,
         ]);
 
-        $rectorConfig->skip([
-            StringClassNameToClassConstantRector::class,
-            ...$skipPaths,
-        ]);
+        // The PHP 5.5 set in some Rector releases rewrites optional package probes
+        // before our boundary-aware rule sees them. Keep the override version-aware.
+        if (class_exists(StringClassNameToClassConstantRector::class)) {
+            $skipPaths[] = StringClassNameToClassConstantRector::class;
+        }
+
+        if ($skipPaths !== []) {
+            $rectorConfig->skip($skipPaths);
+        }
     }
 }

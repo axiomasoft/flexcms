@@ -6,10 +6,12 @@ namespace Flex\Schema\Execution;
 
 use Flex\Schema\Analysis\MigrationInspector;
 use Flex\Schema\Analysis\MigrationStaticAnalyzer;
+use Flex\Schema\Analysis\MigrationTableNames;
 use Flex\Schema\Analysis\PlanIndexValidator;
 use Flex\Schema\Data\SchemaCatalogSnapshot;
 use Flex\Schema\Data\SchemaPlan;
 use Flex\Schema\Data\SchemaPolicy;
+use Flex\Schema\Enums\ModuleJournal;
 use Flex\Schema\Exceptions\SchemaPlanException;
 use Flex\Schema\Introspection\CatalogDeltaValidator;
 use Illuminate\Contracts\Config\Repository;
@@ -17,7 +19,6 @@ use Illuminate\Database\Migrations\Migrator;
 use Packman\Schema\Contracts\Migration\SchemaSets;
 use Packman\Schema\Data\Migration\SchemaSet;
 use Packman\Schema\Enums\SchemaLifecycle;
-use Packman\Schema\Enums\SchemaScope;
 use Packman\Schema\Exceptions\SchemaSetException;
 use Packman\Schema\SchemaMigrationGuard;
 
@@ -41,9 +42,9 @@ final readonly class PlanSchema
         private Repository $config,
         private Migrator $migrator,
         private SchemaPolicy $policy,
+        private MigrationTableNames $tables,
         private MigrationStaticAnalyzer $analyzer = new MigrationStaticAnalyzer,
         private bool $moduleBoundaryAvailable = true,
-        private ?string $modulePrerequisiteSetId = 'axiomasoft/packman-modules:tenant',
     ) {}
 
     /**
@@ -84,7 +85,7 @@ final readonly class PlanSchema
             }
         }
 
-        $inspector = new MigrationInspector($this->config, $this->policy, $this->analyzer);
+        $inspector = new MigrationInspector($this->tables, $this->policy, $this->analyzer);
         $deltaValidator = new CatalogDeltaValidator;
 
         $buckets = [];
@@ -321,14 +322,9 @@ final readonly class PlanSchema
 
         $visiting[$id] = true;
         $deps = $set->prerequisiteSets;
-        if (
-            $set->lifecycle === SchemaLifecycle::Module
-            && $set->scope === SchemaScope::Tenant
-            && $this->modulePrerequisiteSetId !== null
-            && $this->modulePrerequisiteSetId !== $id
-            && ! in_array($this->modulePrerequisiteSetId, $deps, true)
-        ) {
-            $deps[] = $this->modulePrerequisiteSetId;
+        $journal = $set->lifecycle === SchemaLifecycle::Module ? ModuleJournal::prerequisite($set->scope) : null;
+        if ($journal !== null && $journal !== $id && ! in_array($journal, $deps, true)) {
+            $deps[] = $journal;
         }
 
         $level = 0;

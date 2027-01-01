@@ -6,17 +6,18 @@ namespace Flex\Extensions;
 
 use Flex\Extensions\Blocks\Notice\Definition as NoticeDefinition;
 use Flex\Extensions\Diagnostics\ExtensionsHealthCheck;
+use Flex\Extensions\Enums\ExtensionAbility;
 use Flex\Extensions\Filament\ExtensionsPanelContribution;
 use Flex\Foundation\Modules\Contracts\WithBlocks;
+use Flex\Foundation\Modules\Contracts\WithPanelContributions;
 use Flex\Foundation\Modules\Contracts\WithPermissions;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
-use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Persistence\WithSchema;
 use Packman\Extensions\Contracts\Runtime\WithDiagnostics;
 use Packman\Modules\Contracts\Definition\ModuleDefinition;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 
-final class ExtensionsModule extends ModuleDefinition implements WithBlocks, WithDiagnostics, WithPanels, WithPermissions, WithSchema
+final class ExtensionsModule extends ModuleDefinition implements WithBlocks, WithDiagnostics, WithPanelContributions, WithPermissions, WithSchema
 {
     use OwnsSchema;
 
@@ -51,16 +52,11 @@ final class ExtensionsModule extends ModuleDefinition implements WithBlocks, Wit
     /** @return list<string> */
     public function permissions(): array
     {
-        return [
-            'extensions.read',
-            'extensions.install',
-            'extensions.enable',
-            'extensions.disable',
-        ];
+        return array_column(ExtensionAbility::cases(), 'value');
     }
 
     /** @return list<class-string> */
-    public function panelProviders(): array
+    public function panelContributions(): array
     {
         return [
             ExtensionsPanelContribution::class,

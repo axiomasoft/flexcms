@@ -31,11 +31,12 @@ final class WakeupRegistrar implements PackageRegistrar
     #[Override]
     public function register(Application $app): void
     {
+        $options = $app->make(TenancyOptions::class);
         $app->singleton(
             RootRegistryWakeupHint::class,
             static fn (Application $app): RootRegistryWakeupHint => new RootRegistryWakeupHint(
                 connections: $app->make(ConnectionResolverInterface::class),
-                rootConnection: $app->make(TenancyOptions::class)->wakeupRootConnection,
+                rootConnection: $options->wakeupRootConnection,
                 clock: $app->make(ClockInterface::class),
                 logger: $app->make(LoggerInterface::class),
             ),
@@ -45,7 +46,7 @@ final class WakeupRegistrar implements PackageRegistrar
             RootWakeupReconciler::class,
             static fn (Application $app): RootWakeupReconciler => new RootWakeupReconciler(
                 connections: $app->make(ConnectionResolverInterface::class),
-                rootConnection: $app->make(TenancyOptions::class)->wakeupRootConnection,
+                rootConnection: $options->wakeupRootConnection,
                 clock: $app->make(ClockInterface::class),
                 hint: $app->make(RootRegistryWakeupHint::class),
                 tenancy: $app->make(TenancyManager::class),
@@ -54,7 +55,7 @@ final class WakeupRegistrar implements PackageRegistrar
                     : throw new ScopeAuthorityUnavailable('Root wakeup requires a host Scheduler service grant.'),
                 scopes: $app->make(DataScopeFactory::class),
                 sweeper: $app->make(DueWakeupSweeper::class),
-                leaseSeconds: $app->make(TenancyOptions::class)->wakeupLeaseSeconds,
+                leaseSeconds: $options->wakeupLeaseSeconds,
             ),
         );
     }

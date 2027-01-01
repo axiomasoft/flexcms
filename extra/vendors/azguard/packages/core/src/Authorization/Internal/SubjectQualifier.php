@@ -65,7 +65,7 @@ final readonly class SubjectQualifier
                 }
 
                 try {
-                    [$frame, , $denial] = $this->authority->qualify($request, $frame, $catalog, $trace);
+                    [$frame, , $denial] = $this->authority->qualify($request, $frame, $catalog, $trace, matchPermissionFirst: false);
                     $frame = $frame->readAttempt?->confirm($frame) ?? $frame;
 
                     return $denial === null && $frame->qualifiedSuperAdmin;

@@ -18,6 +18,7 @@ final class SlotDiffEngine
 {
     public function __construct(
         private readonly FieldValueNormalizer $normalizer,
+        private readonly PageMetadataInput $metadata,
     ) {}
 
     /**
@@ -499,12 +500,7 @@ final class SlotDiffEngine
     /** @param array<string, mixed> $op */
     private function applyPageMetadata(PageBody $body, array $op): PageBody
     {
-        foreach (array_keys($op) as $field) {
-            if (! in_array($field, ['op', 'slug', 'seo', 'parentId'], true)) {
-                throw new ContentException('unknown_field', 422, 'Unknown page metadata field.');
-            }
-        }
-        $changes = app(PageMetadataInput::class)->validate(array_diff_key($op, ['op' => true]));
+        $changes = $this->metadata->validate(array_diff_key($op, ['op' => true]));
 
         $parentId = array_key_exists('parentId', $changes)
             ? (is_string($changes['parentId']) ? $changes['parentId'] : null)

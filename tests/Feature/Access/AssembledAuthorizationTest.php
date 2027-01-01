@@ -8,19 +8,25 @@ use AzGuard\AzGuard;
 use AzGuard\Kernel\Identity\AssignmentScopeRef;
 use Flex\Access\Contracts\AccessDecider;
 use Flex\Access\Data\AccessDecision;
+use Flex\Access\Laravel\AgentPrincipalIdentity;
+use Flex\Access\Laravel\ScopeResolver;
 use Flex\Access\Principal;
 use Flex\Extensions\ExtensionsModule;
 use Flex\Forms\FormsModule;
+use Flex\Foundation\Context\Contracts\Principal as PrincipalContract;
 use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Identity\Models\StaffUser;
+use Flex\Identity\Tokens\AgentTokenStore;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\AssembledAppTestCase;
+use Tests\Support\TestEnvironment;
 
 /**
  * Runs the real AccessChecker of the assembled application against stored AzGuard grants.
- * Every other suite replaces the checker, so only this one notices when the permission catalog,
- * the subject identity or the scope of a grant drift apart.
+ * Pin the stored identifiers independently of the mapper shared by grants and checks.
  */
 final class AssembledAuthorizationTest extends AssembledAppTestCase
 {
@@ -47,12 +53,87 @@ final class AssembledAuthorizationTest extends AssembledAppTestCase
         $this->app->make(AzGuard::class)->panel('admin')->for($staff)
             ->grantPermission($permission, on: AssignmentScopeRef::of('site', $this->siteId));
 
+        $this->assertDatabaseHas('azg_permission_grants', [
+            'panel' => 'admin',
+            'permission' => $permission,
+            'subject_type' => 'staff_user',
+            'subject_id' => $staff->id,
+            'tenant_key' => 'global',
+            'context_key' => 'site:'.$this->siteId,
+        ]);
+
         self::assertSame(AccessDecision::Allow, $this->decide($staff, $entity, $action), 'signed-in staff model');
         self::assertSame(AccessDecision::Allow, $this->decide($reference, $entity, $action), 'staff referenced by id');
         DB::transaction(fn () => self::assertSame(AccessDecision::Allow, $this->decide($staff, $entity, $action), 're-check inside the operation transaction'));
 
         $this->enterSite($this->createSite('other'));
         self::assertSame(AccessDecision::Deny, $this->decide($staff, $entity, $action), 'grant must not reach another site');
+    }
+
+    public function test_grants_share_the_active_handle_across_commands_and_read_only_queries(): void
+    {
+        $staff = $this->createStaff();
+        $this->enterSite($this->siteId);
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($staff, $this->siteId);
+
+        // A switch after boot mirrors the move from installer credentials to the runtime login.
+        $this->app['config']->set('database.connections.runtime', ['search_path' => self::SCHEMA] + TestEnvironment::pgConnectionConfig());
+        DB::setDefaultConnection('runtime');
+        $connection = DB::connection();
+        $locks = 0;
+        DB::listen(static function (QueryExecuted $query) use ($connection, &$locks): void {
+            if (str_contains($query->sql, 'azg_panel_state')) {
+                self::assertSame($connection->getPdo(), $query->connection->getPdo());
+                if (str_contains(strtolower($query->sql), 'for share')) {
+                    $locks++;
+                }
+            }
+        });
+
+        DB::transaction(function () use ($staff): void {
+            self::assertSame(AccessDecision::Allow, $this->decide($staff, 'cms.document', 'write'));
+        });
+        self::assertGreaterThan(0, $locks);
+        $locks = 0;
+
+        DB::transaction(function () use ($staff): void {
+            DB::statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
+            self::assertSame(AccessDecision::Allow, $this->decide($staff, 'cms.document', 'read'));
+        });
+        self::assertSame(0, $locks);
+    }
+
+    public function test_delegation_preserves_token_abilities_and_tenant_for_model_and_wrapped_principals(): void
+    {
+        $owner = $this->createStaff();
+        $this->enterSite($this->siteId);
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $this->siteId);
+
+        $tokens = $this->app->make(AgentTokenStore::class);
+        $issued = $tokens->issue($this->installationId, $owner, 'reader', abilities: ['cms.document.read']);
+        $agent = $tokens->authenticate($issued->plainTextToken, $this->installationId, $this->installationId);
+        self::assertInstanceOf(Principal::class, $agent);
+        foreach ([$agent, new AgentPrincipalIdentity($agent)] as $principal) {
+            self::assertSame(AccessDecision::Allow, $this->decide($principal, 'cms.document', 'read'));
+            self::assertSame(AccessDecision::Deny, $this->decide($principal, 'cms.document', 'write'));
+        }
+
+        $wrongTenant = Principal::staff($owner->principalId(), (string) Str::uuid7());
+        self::assertSame(AccessDecision::Deny, $this->decide($wrongTenant, 'cms.document', 'read'));
+
+        DB::table('idn_agent_tokens')->where('id', $agent->id)->update(['abilities' => '["*",false]']);
+        self::assertNull($tokens->authenticate($issued->plainTextToken, $this->installationId));
+    }
+
+    public function test_a_denied_visibility_query_cannot_leak_an_existing_or_branch(): void
+    {
+        $staff = $this->createStaff();
+        $this->enterSite($this->siteId);
+        $principal = Principal::apiKey('limited', $this->installationId);
+        $query = StaffUser::query()->whereKey($staff->id)->orWhere('id', (string) Str::uuid7());
+        $visible = $this->app->make(ScopeResolver::class)->apply($query, $principal, 'cms.document', 'read');
+
+        self::assertNull($visible->first());
     }
 
     public function test_deactivated_staff_is_denied_before_grants_are_consulted(): void
@@ -99,7 +180,7 @@ final class AssembledAuthorizationTest extends AssembledAppTestCase
         self::assertSame(AccessDecision::Deny, $this->decide($staff, 'cms.document', 'write'), 'deactivated owner must be denied');
     }
 
-    private function decide(StaffUser|Principal $principal, string $entity, string $action): AccessDecision
+    private function decide(PrincipalContract $principal, string $entity, string $action): AccessDecision
     {
         $this->app->forgetScopedInstances();
 

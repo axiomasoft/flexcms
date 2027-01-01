@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace Flex\Webhooks\Laravel;
 
 use Flex\Foundation\Audit\Contracts\AuditLogger;
+use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Context\Contracts\CurrentWorkScope;
 use Flex\Foundation\Context\Contracts\ProviderEffectLedger;
 use Flex\Foundation\Context\Contracts\ProviderEffectRecovery;
 use Flex\Foundation\Context\Contracts\ProviderReceiptProjector;
 use Flex\Foundation\Context\Contracts\StoredWorkIssuer;
+use Flex\Foundation\Context\Contracts\StoredWorkRunner;
+use Flex\Foundation\Context\ProviderDelivery;
 use Flex\Foundation\Data\Contracts\DataScopeCodec;
 use Flex\Foundation\Foundation\Contracts\ModuleReferences;
 use Flex\Foundation\Messaging\Contracts\CloudEventCodec;
@@ -43,7 +46,6 @@ use Flex\Webhooks\Internal\WebhookSnapshotSection;
 use Flex\Webhooks\Internal\WebhookTopicCatalogue;
 use Flex\Webhooks\Internal\WebhookUrlPolicy;
 use Illuminate\Container\Container;
-use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Override;
 use Packman\Attributes\Spi;
@@ -62,12 +64,9 @@ final class WebhookBindingsRegistrar implements PackageRegistrar
         $app->scoped(WebhookModuleReferences::class);
         $app->tag(WebhookModuleReferences::class, ModuleReferences::class);
 
-        // Registration below depends on enabled flags; this one-off read does not cache Options before boot.
-        $options = WebhookOptionsParser::fromArray((array) $app->make(Repository::class)->get('flex-webhooks', []));
+        Configuration::bind($app, 'flex-webhooks', WebhookOptions::class, WebhookOptionsParser::fromArray(...));
+        $options = $app->make(WebhookOptions::class);
 
-        $app->singleton(WebhookOptions::class, static fn (Application $app): WebhookOptions => WebhookOptionsParser::fromArray(
-            (array) $app->make(Repository::class)->get('flex-webhooks', []),
-        ));
         $app->bind(WebhookSnapshotSection::class, static fn (Application $app): WebhookSnapshotSection => new WebhookSnapshotSection(
             topics: $app->make(WebhookOptions::class)->topics,
         ));
@@ -204,6 +203,8 @@ final class WebhookBindingsRegistrar implements PackageRegistrar
             clock: $app->make(ClockInterface::class),
             egress: $app->make(WebhookEgressPolicy::class),
             scopeCodec: $app->make(DataScopeCodec::class),
+            work: $app->make(StoredWorkRunner::class),
+            effects: $app->make(ProviderDelivery::class),
             resolveWorker: static fn (): WebhookDeliveryWorker => Container::getInstance()->make(WebhookDeliveryWorker::class),
         );
     }

@@ -1238,6 +1238,49 @@
             "enum_backing": null,
             "enum_cases": []
         },
+        "Flex\\Intl\\IntlDeferredServiceProvider": {
+            "kind": "class",
+            "layer": "spi",
+            "since": "2.0",
+            "final": true,
+            "readonly": false,
+            "abstract": false,
+            "extends": [
+                "Illuminate\\Support\\ServiceProvider"
+            ],
+            "implements": [
+                "Illuminate\\Contracts\\Support\\DeferrableProvider"
+            ],
+            "uses": [],
+            "doc": [],
+            "methods": {
+                "provides": {
+                    "visibility": "public",
+                    "static": false,
+                    "final": false,
+                    "abstract": false,
+                    "by_reference": false,
+                    "parameters": [],
+                    "return": "array",
+                    "doc": []
+                },
+                "register": {
+                    "visibility": "public",
+                    "static": false,
+                    "final": false,
+                    "abstract": false,
+                    "by_reference": false,
+                    "parameters": [],
+                    "return": "void",
+                    "doc": []
+                }
+            },
+            "properties": {},
+            "constants": [],
+            "enum_backing": null,
+            "enum_cases": [],
+            "spi_kind": "call"
+        },
         "Flex\\Intl\\IntlModule": {
             "kind": "class",
             "layer": "spi",

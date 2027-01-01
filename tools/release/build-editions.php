@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Flex\Release;
 
+use App\Composition\Edition;
+use App\Composition\EditionManifest;
 use FilesystemIterator;
 use PDO;
 use RecursiveDirectoryIterator;
@@ -12,21 +14,21 @@ use RuntimeException;
 use SplFileInfo;
 use ZipArchive;
 
+require_once dirname(__DIR__, 2).'/app/Composition/Edition.php';
+require_once dirname(__DIR__, 2).'/app/Composition/Capability.php';
+require_once dirname(__DIR__, 2).'/app/Composition/EditionManifest.php';
 require_once __DIR__.'/EditionDistBuilder.php';
 require_once __DIR__.'/LocalAutoload.php';
 
 /**
  * Pure-PHP, 100% offline, deterministic release builder for editions:
- *   editions/cms, editions/agency
+ *   editions/platform-core, editions/cms, editions/agency
  *
  * Requires zero network, zero nested docker, zero python3, and never touches `extra/vendors/`
  * or includes `examples/*` or dev packages in production artifacts.
  */
 final class BuildEditions
 {
-    /** @var list<string> */
-    public const array EDITIONS = ['cms', 'agency'];
-
     /** @var list<string> */
     private const array BASE_PACKAGES = [
         'site',
@@ -73,7 +75,7 @@ final class BuildEditions
         'shipmonk/composer-dependency-analyser',
     ];
 
-    public static function run(string $repoRoot, string $workDir): void
+    public static function run(string $repoRoot, string $workDir, ?Edition $only = null): void
     {
         $repoRoot = rtrim($repoRoot, '/');
         $workDir = rtrim($workDir, '/');
@@ -121,11 +123,12 @@ final class BuildEditions
         $themeon = is_array($workspace['themeon'] ?? null) ? $workspace['themeon'] : [];
         $themeonCommit = is_string($themeon['commit'] ?? null) ? $themeon['commit'] : '';
 
-        foreach (self::EDITIONS as $edition) {
+        foreach ($only === null ? Edition::cases() : [$only] as $variant) {
+            $edition = $variant->value;
             self::buildEdition(
                 repoRoot: $repoRoot,
                 workDir: $workDir,
-                edition: $edition,
+                variant: $variant,
                 distOrigins: $dist['origins'],
                 expectedLockSha: self::requireString($locks[$edition] ?? null, "locks.{$edition}"),
                 themeMeta: $themeMeta,
@@ -143,7 +146,7 @@ final class BuildEditions
     private static function buildEdition(
         string $repoRoot,
         string $workDir,
-        string $edition,
+        Edition $variant,
         array $distOrigins,
         string $expectedLockSha,
         array $themeMeta,
@@ -151,7 +154,11 @@ final class BuildEditions
         string $themeLicense,
         string $themeonCommit,
     ): void {
+        $edition = $variant->value;
         $srcEditionDir = $repoRoot.'/editions/'.$edition;
+        if (EditionManifest::read($srcEditionDir.'/edition.json')->edition !== $variant) {
+            throw new RuntimeException("Edition identity mismatch in $srcEditionDir.");
+        }
         $lockBytesCanonical = file_get_contents($srcEditionDir.'/composer.lock');
         $composerBytesCanonical = file_get_contents($srcEditionDir.'/composer.json');
         if ($lockBytesCanonical === false || $composerBytesCanonical === false) {
@@ -226,21 +233,29 @@ final class BuildEditions
         $copyDirs = ['app', 'bootstrap', 'config', 'database', 'lang'];
         foreach ($copyDirs as $dir) {
             if (is_dir($repoRoot.'/'.$dir)) {
+                // A platform artifact has no CMS panel, site adapters or webhook controllers.
+                if (! $variant->includesCms() && $dir === 'app') {
+                    self::copyTree($repoRoot.'/app/Composition', $appDir.'/app/Composition', ['Search', 'Tenancy']);
+
+                    continue;
+                }
                 self::copyTree($repoRoot.'/'.$dir, $appDir.'/'.$dir);
             }
         }
         copy($repoRoot.'/artisan', $appDir.'/artisan');
         chmod($appDir.'/artisan', 0755);
-        self::copyTree($repoRoot.'/bootstrapper/src', $appDir.'/bootstrapper/src');
+        if ($variant->includesCms()) {
+            self::copyTree($repoRoot.'/bootstrapper/src', $appDir.'/bootstrapper/src');
 
-        foreach (self::BASE_PACKAGES as $pkg) {
-            self::copyPackage($repoRoot.'/packages/'.$pkg, $appDir.'/packages/'.$pkg);
-        }
-        foreach (self::CORE_MODULE_PACKAGES as $pkg) {
-            self::copyPackage($repoRoot.'/core/'.$pkg, $appDir.'/core/'.$pkg);
-        }
-        if (is_dir($repoRoot.'/themes')) {
-            self::copyTree($repoRoot.'/themes', $appDir.'/themes');
+            foreach (self::BASE_PACKAGES as $pkg) {
+                self::copyPackage($repoRoot.'/packages/'.$pkg, $appDir.'/packages/'.$pkg);
+            }
+            foreach (self::CORE_MODULE_PACKAGES as $pkg) {
+                self::copyPackage($repoRoot.'/core/'.$pkg, $appDir.'/core/'.$pkg);
+            }
+            if (is_dir($repoRoot.'/themes')) {
+                self::copyTree($repoRoot.'/themes', $appDir.'/themes');
+            }
         }
 
         // Write deterministic local autoloader
@@ -252,13 +267,22 @@ final class BuildEditions
         }
         copy($repoRoot.'/public/index.php', $appDir.'/public/index.php');
         chmod($appDir.'/public/index.php', 0644);
-        $variants = is_array($themeMeta['variants'] ?? null) ? $themeMeta['variants'] : [];
-        $accent = self::requireString($variants[$edition] ?? null, "theme.variants.{$edition}");
-        $css = $themeCssBytes."\n:root{--accent:{$accent}}\n";
-        $cssSha = hash('sha256', $css);
-        $cssFile = 'theme-'.$cssSha.'.css';
-        file_put_contents($appDir.'/public/'.$cssFile, $css);
-        file_put_contents($appDir.'/public/LICENSE.themeply', $themeLicense);
+        $assets = ['javascript' => []];
+        if ($variant->includesCms()) {
+            $variants = is_array($themeMeta['variants'] ?? null) ? $themeMeta['variants'] : [];
+            $accent = self::requireString($variants[$edition] ?? null, "theme.variants.{$edition}");
+            $css = $themeCssBytes."\n:root{--accent:{$accent}}\n";
+            $cssSha = hash('sha256', $css);
+            $cssFile = 'theme-'.$cssSha.'.css';
+            file_put_contents($appDir.'/public/'.$cssFile, $css);
+            file_put_contents($appDir.'/public/LICENSE.themeply', $themeLicense);
+            $assets = $themeMeta;
+            $assets['entry'] = $cssFile;
+            $assets['sha256'] = $cssSha;
+            $assets['sourceSha256'] = $themeMeta['sha256'] ?? '';
+            $assets['commit'] = $themeonCommit;
+            $assets['javascript'] = [];
+        }
 
         // Purge any host-copied compiled caches or release profile files before building the edition's own artifacts
         foreach (['plan.json', 'registry.json', 'schema-map.json'] as $profileFile) {
@@ -280,22 +304,24 @@ final class BuildEditions
 
         // Compile Packman module registry, immutable block release, and release profile
         self::runCmd([PHP_BINARY, $appDir.'/artisan', 'modules:compile'], $appDir, ['APP_ENV' => 'testing']);
-        $releaseEnv = getenv('FLEXCMS_RELEASE_ID');
-        $releaseId = (is_string($releaseEnv) && $releaseEnv !== '') ? $releaseEnv : 'r1';
-        self::runCmd(
-            [PHP_BINARY, $appDir.'/artisan', 'flex:blocks:compile', $releaseId, '--json'],
-            $appDir,
-            [
-                'FLEXCMS_RENDER_PROFILE' => $edition,
-                'FLEXCMS_THEMES_PATH' => $appDir.'/themes',
-                'FLEXCMS_THEMES' => 'agency,showcase',
-                'FLEXCMS_THEMEPLY_PATH' => $repoRoot.'/extra/vendors/themeply/packages/css',
-                'FLEXCMS_THEMEPLY_SHA256' => self::requireString($themeMeta['sha256'] ?? null, 'theme.sha256'),
-                'FLEXCMS_THEMEPLY_COMMIT' => $themeonCommit,
-                'FLEXCMS_THEMEPLY_LOCK' => self::requireString($themeMeta['lock'] ?? null, 'theme.lock'),
-            ],
-        );
-        self::buildReleaseProfile($appDir, $edition, $releaseId);
+        if ($variant->includesCms()) {
+            $releaseEnv = getenv('FLEXCMS_RELEASE_ID');
+            $releaseId = (is_string($releaseEnv) && $releaseEnv !== '') ? $releaseEnv : 'r1';
+            self::runCmd(
+                [PHP_BINARY, $appDir.'/artisan', 'flex:blocks:compile', $releaseId, '--json'],
+                $appDir,
+                [
+                    'FLEXCMS_RENDER_PROFILE' => $edition,
+                    'FLEXCMS_THEMES_PATH' => $appDir.'/themes',
+                    'FLEXCMS_THEMES' => 'agency,showcase',
+                    'FLEXCMS_THEMEPLY_PATH' => $repoRoot.'/extra/vendors/themeply/packages/css',
+                    'FLEXCMS_THEMEPLY_SHA256' => self::requireString($themeMeta['sha256'] ?? null, 'theme.sha256'),
+                    'FLEXCMS_THEMEPLY_COMMIT' => $themeonCommit,
+                    'FLEXCMS_THEMEPLY_LOCK' => self::requireString($themeMeta['lock'] ?? null, 'theme.lock'),
+                ],
+            );
+            self::buildReleaseProfile($appDir, $edition, $releaseId);
+        }
 
         // Collect all files and enforce strict isolation invariants
         $files = self::collectArtifactFiles($appDir, $edition);
@@ -325,6 +351,13 @@ final class BuildEditions
         $sbom = [];
         $exceptions = [];
         $graph = [];
+        // Count installed bytes once, regardless of the number of dependencies in the SBOM.
+        $packageBytes = [];
+        foreach ($files as $relPath => $meta) {
+            if (preg_match('~^vendor/([^/]+/[^/]+)/~', $relPath, $matches) === 1) {
+                $packageBytes[$matches[1]] = ($packageBytes[$matches[1]] ?? 0) + $meta['bytes'];
+            }
+        }
         foreach ($lockPackages as $p) {
             $name = is_string($p['name'] ?? null) ? $p['name'] : '';
             $licenses = is_array($p['license'] ?? null) ? array_values($p['license']) : [];
@@ -335,31 +368,17 @@ final class BuildEditions
                 $exceptions[$name] = $licenses;
             }
             $graph[$name] = is_array($p['require'] ?? null) ? $p['require'] : [];
-            $prefix = 'vendor/'.$name.'/';
-            $installedBytes = 0;
-            foreach ($files as $relPath => $meta) {
-                if (str_starts_with($relPath, $prefix)) {
-                    $installedBytes += $meta['bytes'];
-                }
-            }
             $sbom[$name] = [
                 'version' => is_string($p['version'] ?? null) ? $p['version'] : '',
                 'licenses' => $licenses,
                 'origin' => $distOrigins[$name] ?? ($p['source'] ?? null),
                 'dist' => $p['dist'] ?? null,
-                'installedBytes' => $installedBytes,
+                'installedBytes' => $packageBytes[$name] ?? 0,
             ];
         }
         ksort($sbom, SORT_STRING);
         ksort($exceptions, SORT_STRING);
         ksort($graph, SORT_STRING);
-
-        $assets = $themeMeta;
-        $assets['entry'] = $cssFile;
-        $assets['sha256'] = $cssSha;
-        $assets['sourceSha256'] = $themeMeta['sha256'] ?? '';
-        $assets['commit'] = $themeonCommit;
-        $assets['javascript'] = [];
 
         self::writeSortedJson($outDir.'/sbom.json', $sbom);
         self::writeSortedJson($outDir.'/license-exceptions.json', $exceptions);
@@ -368,9 +387,12 @@ final class BuildEditions
         self::writeSortedJson($outDir.'/inventory.json', $inventory);
         self::writeSortedJson($outDir.'/assets.json', $assets);
         copy($appDir.'/edition.json', $outDir.'/edition.json');
-        copy($appDir.'/bootstrap/plan.json', $outDir.'/plan.json');
-        copy($appDir.'/bootstrap/registry.json', $outDir.'/registry.json');
-        copy($appDir.'/bootstrap/schema-map.json', $outDir.'/schema-map.json');
+        if ($variant->includesCms()) {
+            copy($appDir.'/bootstrap/plan.json', $outDir.'/plan.json');
+            copy($appDir.'/bootstrap/registry.json', $outDir.'/registry.json');
+            copy($appDir.'/bootstrap/schema-map.json', $outDir.'/schema-map.json');
+        }
+
         copy($appDir.'/composer.json', $outDir.'/composer.json');
         copy($appDir.'/composer.lock', $outDir.'/composer.lock');
 
@@ -431,22 +453,31 @@ final class BuildEditions
     {
         $map = array_fill_keys($installedNames, true);
         foreach (self::FORBIDDEN_SAAS_TENANCY as $forbidden) {
+            if ($edition === Edition::PlatformCore->value && $forbidden === 'axiomasoft/tenant-laravel') {
+                // Runtime depends on the Laravel request boundary even in single-tenant mode.
+                continue;
+            }
             if (isset($map[$forbidden])) {
                 throw new RuntimeException("Forbidden SaaS tenancy package '{$forbidden}' in {$edition}");
             }
         }
-        if ($edition === 'cms' || $edition === 'agency') {
-            foreach ($installedNames as $name) {
-                if (str_starts_with($name, 'axiomasoft/') && preg_match('~^axiomasoft/(?:azguard|packman|tenant|vaulter)(?:-|$)~', $name) !== 1) {
-                    throw new RuntimeException("Unexpected vendor package '{$name}' in {$edition}");
-                }
-                if (str_starts_with($name, 'examples/')) {
-                    throw new RuntimeException("Unexpected example package '{$name}' in {$edition}");
+        if ($edition === Edition::PlatformCore->value) {
+            foreach ([...self::BASE_PACKAGES, ...self::CORE_MODULE_PACKAGES, 'chat'] as $name) {
+                if (isset($map['flexcms/'.$name])) {
+                    throw new RuntimeException("Unexpected CMS package in platform-core: $name");
                 }
             }
-            if ($edition === 'agency' && ! isset($map['symfony/yaml'])) {
-                throw new RuntimeException('agency edition requires symfony/yaml.');
+        }
+        foreach ($installedNames as $name) {
+            if (str_starts_with($name, 'axiomasoft/') && preg_match('~^axiomasoft/(?:azguard|packman|tenant|vaulter)(?:-|$)~', $name) !== 1) {
+                throw new RuntimeException("Unexpected vendor package '{$name}' in {$edition}");
             }
+            if (str_starts_with($name, 'examples/')) {
+                throw new RuntimeException("Unexpected example package '{$name}' in {$edition}");
+            }
+        }
+        if ($edition === Edition::Agency->value && ! isset($map['symfony/yaml'])) {
+            throw new RuntimeException('agency edition requires symfony/yaml.');
         }
     }
 
@@ -472,10 +503,9 @@ final class BuildEditions
             if (str_starts_with($rel, 'examples/') || $rel === 'public/flex-setup.php') {
                 throw new RuntimeException("Forbidden file in {$edition} artifact: {$rel}");
             }
-            if ($edition === 'cms' || $edition === 'agency') {
-                if (str_starts_with($rel, 'products/')) {
-                    throw new RuntimeException("Cross-edition leakage in {$edition}: {$rel}");
-                }
+            if (str_starts_with($rel, 'products/')
+                || ($edition === Edition::PlatformCore->value && preg_match('~^(?:packages|core|themes|bootstrapper)/~', $rel) === 1)) {
+                throw new RuntimeException("Cross-edition leakage in {$edition}: {$rel}");
             }
             $sha = hash_file('sha256', $item->getPathname());
             if (! is_string($sha)) {

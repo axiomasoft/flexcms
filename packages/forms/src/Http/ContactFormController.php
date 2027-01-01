@@ -9,6 +9,7 @@ use Flex\Forms\PresentForm;
 use Flex\Forms\ReceiveSubmission;
 use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -30,10 +31,6 @@ final readonly class ContactFormController
     public function __invoke(Request $request, string $token): Response
     {
         $ctx = $request->attributes->get(ExecutionContext::class);
-        if (! $ctx instanceof ExecutionContext && function_exists('app') && app()->bound(ExecutionContext::class)) {
-            $ctx = app(ExecutionContext::class);
-        }
-
         if (! $ctx instanceof ExecutionContext) {
             return new JsonResponse([
                 'type' => 'urn:flex:problem:hidden',
@@ -43,30 +40,29 @@ final readonly class ContactFormController
             ], 404, self::SECURITY_HEADERS + ['Content-Type' => 'application/problem+json']);
         }
 
-        $rawContent = $request->getContent();
-        if ($rawContent === '' && $request->post() !== []) {
-            $rawContent = http_build_query($request->post());
-        }
-        $length = strlen($rawContent);
-
         try {
             $result = $this->receiver->handle(
                 site: $ctx,
                 token: $token,
-                bytes: $length,
-                readBody: static fn (int $limit): string => substr($rawContent, 0, $limit),
+                bytes: (int) $request->headers->get('Content-Length', '0'),
+                readBody: static function (int $limit) use ($request): string {
+                    // Defer reading until the permit and rate limit have been checked.
+                    $raw = $request->getContent();
+                    if ($raw === '' && $request->post() !== []) {
+                        $raw = http_build_query($request->post());
+                    }
+
+                    return substr($raw, 0, $limit);
+                },
             );
 
-            if ($request->expectsJson()) {
-                return new JsonResponse($result, 201, self::SECURITY_HEADERS);
-            }
-
             $back = $request->headers->get('Referer');
-            if (is_string($back) && $back !== '' && str_starts_with($back, '/')) {
-                return redirect($back, 303)->withHeaders(self::SECURITY_HEADERS);
+            if (! $request->expectsJson() && is_string($back) && str_starts_with($back, '/')
+                && ! str_starts_with($back, '//') && ! str_contains($back, '\\')) {
+                return new RedirectResponse($back, 303, self::SECURITY_HEADERS);
             }
 
-            return new JsonResponse($result, 201, self::SECURITY_HEADERS);
+            return new JsonResponse(['receipt' => $result->submissionId], $result->httpStatus, self::SECURITY_HEADERS + $result->headers);
         } catch (FormException $e) {
             return new JsonResponse([
                 'type' => 'urn:flex:problem:'.str_replace('_', '-', $e->errorCode),

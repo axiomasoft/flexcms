@@ -6,15 +6,20 @@ namespace Flex\Setup;
 
 use Flex\Foundation\Context\Data\AccountRef;
 use Flex\Foundation\Context\Laravel\DatabaseScopeControl;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Database\DatabaseManager;
 
-final class ProvisionRoute
+final readonly class ProvisionRoute
 {
+    public function __construct(
+        private DatabaseManager $database,
+        private DatabaseScopeControl $control,
+    ) {}
+
     public function ensure(InstallPlan $plan): void
     {
-        if (! DB::connection('control')->table('scp_routes')->exists()) {
-            InstallFailure::check(DB::table('stp_steps')->count() === 1, 'route_lost');
-            app(DatabaseScopeControl::class)->register($plan->account, $plan->binding);
+        if (! $this->database->connection('control')->table('scp_routes')->exists()) {
+            InstallFailure::check($this->database->connection()->table('stp_steps')->count() === 1, 'route_lost');
+            $this->control->register($plan->account, $plan->binding);
             $plan->boundary('effect.route');
         }
         $this->verify($plan);
@@ -23,13 +28,13 @@ final class ProvisionRoute
     /** @return array<string, mixed> */
     public function verify(InstallPlan $plan): array
     {
-        $control = DB::connection('control');
-        $row = $control->table('scp_routes')->first();
-        InstallFailure::check(is_object($row) && $control->table('scp_routes')->count() === 1
+        $routes = $this->database->connection('control')->table('scp_routes')->useWritePdo()->limit(2)->get();
+        $row = $routes->first();
+        InstallFailure::check(is_object($row) && $routes->count() === 1
             && $row->account_id === $plan->account
             && is_string($row->used_epochs ?? null) && json_decode($row->used_epochs, true) === [$plan->binding->restoreEpoch]
             && ($row->module_closures ?? null) === null, 'foreign_route');
-        $actual = app(DatabaseScopeControl::class)->resolve(new AccountRef($plan->account, 'boxed', 'active', [], []));
+        $actual = $this->control->resolve(new AccountRef($plan->account, 'boxed', 'active', [], []));
         $expected = $plan->binding;
         InstallFailure::check(
             $actual->deploymentId === $expected->deploymentId

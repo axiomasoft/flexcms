@@ -7,25 +7,23 @@ namespace Flex\Kernel\Console;
 use LogicException;
 
 /** Policy for ad-hoc migration commands issued by a cell. */
-final class ArtisanMigrationGuard
+final readonly class ArtisanMigrationGuard
 {
-    /**
-     * Blocks Artisan `migrate*` commands outside allowed cells to prevent
-     * accidental creation or mutation of `public.migrations` (V3 Level-2 guard).
-     *
-     * @param  list<string>  $allowedCells
-     */
-    public static function assertAllowed(
-        ?string $command,
-        string $cellName,
-        array $allowedCells,
-    ): void {
+    /** @param list<string> $allowedCells */
+    public function __construct(
+        private ?string $cellName = null,
+        private array $allowedCells = ['central'],
+    ) {}
+
+    /** A directory name cannot grant DDL privileges. The host must identify its cell. */
+    public function assertAllowed(?string $command): void
+    {
         if ($command === null || preg_match('/\Amigrate(?::|\z)/i', trim($command)) !== 1) {
             return;
         }
 
-        $normalizedCell = strtolower(trim($cellName));
-        if ($normalizedCell !== '' && in_array($normalizedCell, $allowedCells, true)) {
+        $normalizedCell = strtolower(trim($this->cellName ?? ''));
+        if ($normalizedCell !== '' && in_array($normalizedCell, $this->allowedCells, true)) {
             return;
         }
 

@@ -10,7 +10,12 @@ use Flex\Dam\Contracts\AssetManager;
 use Flex\Dam\Contracts\AssetPicker;
 use Flex\Dam\Contracts\AssetUsageProvider;
 use Flex\Dam\Events\AssetRevoked;
+use Flex\Foundation\Config\Data\ApplicationOptions;
+use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Context\ConfiguredInstallation;
+use Flex\Foundation\Recovery\Contracts\RestrictionOwner;
+use Flex\Media\Config\MediaConfigSection;
+use Flex\Media\Data\MediaOptions;
 use Flex\Media\Delivery\CdnPurgeAdapter;
 use Flex\Media\Delivery\HostSignedUrlSigner;
 use Flex\Media\Delivery\MediaController;
@@ -19,7 +24,6 @@ use Flex\Media\Delivery\MediaUrlBuilder;
 use Flex\Media\Delivery\NullCdnPurgeAdapter;
 use Flex\Media\Delivery\PurgeCdnOnAssetRevoked;
 use Flex\Media\Delivery\SiteDirectoryContextResolver;
-use Flex\Media\Filament\MediaPanelContribution;
 use Flex\Media\Filament\MediaPicker;
 use Flex\Media\Publication\ConfirmPlacements;
 use Flex\Media\Publication\PlacementVisibilityService;
@@ -27,11 +31,9 @@ use Flex\Media\Publication\PreparePagePlacements;
 use Flex\Media\Usage\CmsPlacementUsageProvider;
 use Flex\Media\Usage\PlacementRepository;
 use Flex\Media\View\ImageComponent;
-use Flex\Panels\Registries\PanelContributionRegistry;
+use Flex\Panels\Laravel\PanelContributions;
 use Flex\Site\Contracts\SiteDirectory;
 use Flex\Site\Http\SiteRoutes;
-use Illuminate\Container\Container;
-use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;
@@ -45,6 +47,7 @@ final class MediaServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        Configuration::register($this->app, new MediaConfigSection);
         SchemaExtensions::registerProviders($this->app, MediaSchemaSets::class);
 
         $this->app->singleton(MediaUrlBuilder::class);
@@ -52,14 +55,13 @@ final class MediaServiceProvider extends ServiceProvider
         $this->app->singleton(PurgeCdnOnAssetRevoked::class);
 
         $this->app->bind(DirectContentUrlSigner::class, static function (Application $app): HostSignedUrlSigner {
-            $config = $app->make(ConfigRepository::class);
-            $baseUrl = $config->get('app.url', 'http://localhost');
-            $key = $config->get('flexcms.media.signing_key', $config->get('app.key', 'flexcms-media-default-key'));
-            $keyStr = is_string($key) && strlen($key) >= 16 ? $key : str_pad(is_string($key) ? $key : '', 32, '0');
+            $application = $app->make(ApplicationOptions::class);
+            $media = $app->make(MediaOptions::class);
 
+            // The signer rejects missing or short keys. Never derive one from predictable padding.
             return new HostSignedUrlSigner(
-                baseUrl: is_string($baseUrl) && $baseUrl !== '' ? $baseUrl : 'http://localhost',
-                signingKey: $keyStr,
+                baseUrl: $application->url,
+                signingKey: $media->signingKey ?? $application->key ?? '',
             );
         });
 
@@ -92,7 +94,7 @@ final class MediaServiceProvider extends ServiceProvider
         ));
 
         $this->app->singleton(Publication\PlacementRecoveryAdapter::class);
-        $this->app->bind('flexcms.recovery.media_grants', Publication\PlacementRecoveryAdapter::class);
+        $this->app->tag(Publication\PlacementRecoveryAdapter::class, RestrictionOwner::class);
 
         $this->app->scoped(PlacementVisibilityService::class, static fn (Application $app): PlacementVisibilityService => new PlacementVisibilityService(
             connection: $app->make(DatabaseManager::class)->connection(),
@@ -116,11 +118,7 @@ final class MediaServiceProvider extends ServiceProvider
         ));
         $this->app->scoped(AssetPicker::class, static fn (Application $app): AssetPicker => $app->make(MediaPicker::class));
 
-        if (class_exists(PanelContributionRegistry::class)) {
-            $this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry): void {
-                $registry->register(MediaPanelContribution::contribution());
-            });
-        }
+        PanelContributions::register($this->app, MediaModule::class);
     }
 
     public function boot(): void
@@ -133,12 +131,7 @@ final class MediaServiceProvider extends ServiceProvider
         if ($this->app->bound(Dispatcher::class)) {
             $this->app->make(Dispatcher::class)->listen(
                 AssetRevoked::class,
-                static function (AssetRevoked $event): void {
-                    $container = Container::getInstance();
-                    if ($container->bound(PurgeCdnOnAssetRevoked::class)) {
-                        $container->make(PurgeCdnOnAssetRevoked::class)->handle($event);
-                    }
-                },
+                PurgeCdnOnAssetRevoked::class,
             );
         }
 

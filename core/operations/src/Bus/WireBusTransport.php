@@ -7,8 +7,8 @@ namespace Flex\Operations\Bus;
 use Closure;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Kernel\Database\TenantContextSwitchException;
 use Flex\Kernel\Identifiers\UuidV7;
-use Flex\Kernel\Scope\ScopeMode;
 use Flex\Operations\Definition\Enums\OperationMode;
 use Flex\Operations\Errors\Enums\OperationsErrorCode;
 use Flex\Operations\Errors\Exceptions\ApiError;
@@ -29,19 +29,16 @@ use Flex\Wire\WireOutcome;
  */
 final readonly class WireBusTransport implements BusTransport
 {
-    /** @var Closure(ExecutionContext, string): WireContext */
-    private Closure $contextFactory;
-
     /**
-     * @param  (Closure(ExecutionContext, string): WireContext)|null  $contextFactory
+     * Only the host knows the admitted account incarnation, role and authorization epochs.
+     *
+     * @param  Closure(ExecutionContext, string): WireContext  $contextFactory
      */
     public function __construct(
         private WireClient $client,
         private WireHeaderConfig $headers,
-        ?Closure $contextFactory = null,
-    ) {
-        $this->contextFactory = $contextFactory ?? fn (ExecutionContext $exec, string $targetAppSlug): WireContext => $this->defaultWireContext($exec, $targetAppSlug);
-    }
+        private Closure $contextFactory,
+    ) {}
 
     public function dispatch(
         OperationInvocation $invocation,
@@ -62,6 +59,15 @@ final readonly class WireBusTransport implements BusTransport
         );
 
         $wireContext = ($this->contextFactory)($exec, $targetAppSlug);
+        if ($wireContext->issuerCell !== $this->headers->localCell
+            || $wireContext->audienceCell !== $targetAppSlug
+            || $wireContext->accountId !== $exec->tenantId
+            || $wireContext->accountId !== $invocation->context->tenant()->id()
+            || $wireContext->actorId !== $invocation->context->principal()->principalId()
+            || (! $wireContext->scopeMode->isSystem() && $wireContext->scopeId !== $exec->scope->scopeId)) {
+            throw new TenantContextSwitchException('The operation does not match the admitted Wire identity.');
+        }
+
         $key = $idempotencyKey ?? UuidV7::generate();
         $jsonPayload = $invocation->input->canonicalJson === '[]' ? '{}' : $invocation->input->canonicalJson;
 
@@ -131,27 +137,5 @@ final readonly class WireBusTransport implements BusTransport
                 'operation_id' => $receipt->operationId,
             ]),
         );
-    }
-
-    private function defaultWireContext(ExecutionContext $exec, string $targetAppSlug): WireContext
-    {
-        return WireContext::fromClaims([
-            'issuer_cell' => $this->headers->localCell,
-            'audience_cell' => $targetAppSlug,
-            'account_id' => $exec->tenantId,
-            'incarnation' => str_repeat('0', 128),
-            'scope_id' => $exec->scope->scopeId,
-            'scope_mode' => ScopeMode::System->value,
-            'actor_id' => $exec->tenantId,
-            'active_role_id' => null,
-            'active_role_slug' => null,
-            'role_revision' => 1,
-            'policy_epoch' => 1,
-            'access_epoch' => 1,
-            'org_epoch' => 1,
-            'issued_at_unix_ms' => (int) floor(microtime(true) * 1000),
-            'nonce' => bin2hex(random_bytes(16)),
-            'hop_count' => 0,
-        ], $this->headers, true);
     }
 }

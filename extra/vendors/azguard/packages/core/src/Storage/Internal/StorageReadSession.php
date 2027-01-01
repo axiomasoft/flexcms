@@ -9,6 +9,7 @@ use AzGuard\Kernel\Grammar\PermissionGrammar;
 use AzGuard\Kernel\Identity\IdentityCodec;
 use AzGuard\Kernel\Internal\Narrow;
 use AzGuard\Panels\Reads;
+use AzGuard\Panels\TransactionReads;
 use AzGuard\Storage\Internal\Schema\HostKeyColumns;
 use Closure;
 use Illuminate\Database\Connection;
@@ -50,15 +51,20 @@ final class StorageReadSession
         private readonly Reads $reads,
         private readonly Closure $models,
         private readonly ?string $panel = null,
+        ?TransactionReads $sharedTransactionReads = null,
     ) {
         if ($panel !== null) {
             PermissionGrammar::assertPanelId($panel);
         }
         $authority = $storage->connection();
         $this->sourceConnection = $authority;
-        $this->transaction = $storage->authorityTransaction();
+        $transaction = $storage->authorityTransaction();
         $this->baseline = app()->bound(AuthorityReadBaseline::class) ? app(AuthorityReadBaseline::class) : null;
         $this->baselineIdentity = $this->baseline?->identity($storage);
+        $this->transaction = $transaction === null && $this->baselineIdentity === null && $sharedTransactionReads !== null
+            && $panel !== null && $authority->transactionLevel() > 0
+            ? AuthorityTransaction::share($storage, $authority, $panel, $reads, $sharedTransactionReads)
+            : $transaction;
         $this->assertNoTransaction();
 
         // A connection closed by DB::disconnect() (before a fork, between Octane requests) reopens as a query would.
@@ -262,6 +268,16 @@ final class StorageReadSession
         return $this->transaction;
     }
 
+    public function confirm(): void
+    {
+        $this->assertUsable();
+
+        if ($this->transaction?->shared !== null) {
+            $this->transaction->shared->confirm($this->sourceConnection);
+            $this->transaction->assertActive();
+        }
+    }
+
     public function assertUsable(): void
     {
         $this->assertNoTransaction($this->pdo);
@@ -288,10 +304,19 @@ final class StorageReadSession
         return $model;
     }
 
-    public function state(string $panel): ?PanelState
+    private function assertPanel(string $panel): void
     {
         PermissionGrammar::assertPanelId($panel);
         $this->storage->authorityTransaction($panel);
+
+        if ($this->transaction?->shared !== null && $this->transaction->shared->panel !== $panel) {
+            throw InvalidConfigurationException::failing('authority_transaction', 'The shared lock belongs to another panel.');
+        }
+    }
+
+    public function state(string $panel): ?PanelState
+    {
+        $this->assertPanel($panel);
 
         return $this->inContextSnapshot(function () use ($panel): ?PanelState {
             $this->assertSchema();
@@ -310,8 +335,7 @@ final class StorageReadSession
      */
     public function observed(string $panel, string $subjectType, string $subjectId): array
     {
-        PermissionGrammar::assertPanelId($panel);
-        $this->storage->authorityTransaction($panel);
+        $this->assertPanel($panel);
 
         return $this->inContextSnapshot(function () use ($panel, $subjectType, $subjectId): array {
             $this->assertSchema();
@@ -343,8 +367,7 @@ final class StorageReadSession
      */
     public function observedMany(string $panel, string $subjectType, array $subjectIds): array
     {
-        PermissionGrammar::assertPanelId($panel);
-        $this->storage->authorityTransaction($panel);
+        $this->assertPanel($panel);
 
         return $this->inContextSnapshot(function () use ($panel, $subjectType, $subjectIds): array {
             $this->assertSchema();
@@ -437,7 +460,9 @@ final class StorageReadSession
         if ($this->transaction !== null) {
             $this->transaction->assertActive();
 
-            if ($this->storage->authorityTransaction() !== $this->transaction || ($readPdo !== null && $readPdo !== $write)) {
+            $registered = $this->transaction->shared === null ? $this->transaction : null;
+
+            if ($this->storage->authorityTransaction() !== $registered || ($readPdo !== null && $readPdo !== $write)) {
                 throw InvalidConfigurationException::failing('authority_transaction', 'Tentative authority must use the registered root write handle.');
             }
 

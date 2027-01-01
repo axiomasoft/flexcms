@@ -4,17 +4,21 @@ declare(strict_types=1);
 
 namespace Flex\System\Recovery;
 
+use Flex\Foundation\Recovery\Contracts\RestrictionOwner;
+use Flex\Foundation\Recovery\Data\RecordedRestriction;
 use Flex\System\Recovery\Data\AuthenticatedCheckpoint;
-use Flex\System\Recovery\Data\RecordedRestriction;
 use Flex\System\Recovery\Data\ReplayReport;
 use Flex\System\Recovery\Data\RestoredCheckpoint;
+use Illuminate\Container\Attributes\Tag;
 use Illuminate\Database\ConnectionInterface;
 
 final readonly class ReplayRestrictions
 {
+    /** @param iterable<RestrictionOwner> $owners */
     public function __construct(
         private ApplyRestriction $apply = new ApplyRestriction,
         private ReadInstallationMarker $readMarker = new ReadInstallationMarker,
+        #[Tag(RestrictionOwner::class)] private iterable $owners = [],
     ) {}
 
     /**
@@ -32,6 +36,14 @@ final readonly class ReplayRestrictions
         array $ownerHandlers,
         string $operationId,
     ): ReplayReport {
+        foreach ($this->owners as $owner) {
+            $name = $owner->owner();
+            if ($name === '' || isset($ownerHandlers[$name])) {
+                throw new RecoveryException('replay_restrictions', 'invalid_owner', 'Each restriction owner must be registered exactly once.');
+            }
+            $ownerHandlers[$name] = $owner->replay(...);
+        }
+
         $chain = $journal->verifyChain(
             installationId: $restored->installationId,
             fromPosition: $restored->restrictionPosition,
@@ -94,9 +106,7 @@ final readonly class ReplayRestrictions
         foreach ($chain as $rec) {
             $res = $this->apply->handle($app, $rec, $ownerHandlers[$rec->owner], $operationId);
             $totalMutations += $res['mutations'];
-            if (! in_array($rec->changeId, $replayedChangeIds, true)) {
-                $replayedChangeIds[] = $rec->changeId;
-            }
+            $replayedChangeIds[$rec->changeId] = $rec->changeId;
         }
 
         // Pending intents without confirmed phase STILL closed local access above,
@@ -120,57 +130,9 @@ final readonly class ReplayRestrictions
             fromPosition: $restored->restrictionPosition,
             toPosition: $afterMarker->restrictionPosition,
             finalDigest: $afterMarker->restrictionDigest ?? '',
-            replayedChangeIds: $replayedChangeIds,
+            replayedChangeIds: array_values($replayedChangeIds),
             pendingIntents: $pendingIntents,
             ownerMutations: $totalMutations,
         );
-    }
-
-    /**
-     * Built-in owner handler for `media`: revokes ONLY the targeted `use:<id>` or `source:<id>`,
-     * never revoking other uses of the same image.
-     *
-     * @return callable(ConnectionInterface, RecordedRestriction): int
-     */
-    public static function mediaHandler(): callable
-    {
-        return static function (ConnectionInterface $app, RecordedRestriction $rec): int {
-            if (! app()->bound('flexcms.recovery.media_grants')) {
-                throw new RecoveryException('replay_restrictions', 'media_grants_missing', 'Media grants repository is not bound.');
-            }
-            $repo = app('flexcms.recovery.media_grants');
-            if (str_starts_with($rec->objectRef, 'use:')) {
-                $useId = substr($rec->objectRef, 4);
-
-                return $repo->revokeUse($app, $rec->siteId, $useId, $rec->changeId, $rec->position);
-            }
-            if (str_starts_with($rec->objectRef, 'source:')) {
-                $fileRef = substr($rec->objectRef, 7);
-
-                return $repo->revokeSource($app, $rec->siteId, $fileRef, $rec->changeId, $rec->position);
-            }
-
-            throw new RecoveryException('replay_restrictions', 'unsupported_media_target', "Unsupported media objectRef '{$rec->objectRef}'.");
-        };
-    }
-
-    /**
-     * Built-in owner handler for `extensions`: closes `ext_scope_grants` for the targeted package on the site.
-     *
-     * @return callable(ConnectionInterface, RecordedRestriction): int
-     */
-    public static function extensionsHandler(): callable
-    {
-        return static function (ConnectionInterface $app, RecordedRestriction $rec): int {
-            if (! app()->bound('flexcms.recovery.extension_grants')) {
-                throw new RecoveryException('replay_restrictions', 'extension_grants_missing', 'Extension grants repository is not bound.');
-            }
-            if ($rec->siteId === null) {
-                throw new RecoveryException('replay_restrictions', 'missing_site_id', "Extension restriction '{$rec->objectRef}' requires a siteId.");
-            }
-            $repo = app('flexcms.recovery.extension_grants');
-
-            return $repo->revokeSitePackageGrant($app, $rec->installationId, $rec->siteId, $rec->objectRef);
-        };
     }
 }

@@ -19,13 +19,13 @@ if (is_file(__DIR__.'/local-autoload.php')) {
 $providers = require __DIR__.'/providers.php';
 
 return Application::configure(basePath: dirname(__DIR__))
-    ->withProviders($providers)
+    ->withProviders($providers, withBootstrapProviders: false)
     ->withRouting()
     ->withMiddleware(static function (Middleware $middleware): void {
         $middleware->alias([
             EnterPackmanPanel::ALIAS => EnterPackmanPanel::class,
-            'flexcms.trust-hosts' => TrustHostsMiddleware::class,
-            'flexcms.write-barrier' => WriteBarrierMiddleware::class,
+            ...class_exists(TrustHostsMiddleware::class) ? ['flexcms.trust-hosts' => TrustHostsMiddleware::class] : [],
+            ...class_exists(WriteBarrierMiddleware::class) ? ['flexcms.write-barrier' => WriteBarrierMiddleware::class] : [],
             'flexcms.panel-cookie' => UsePanelSessionCookie::class,
         ]);
     })

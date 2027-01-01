@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Flex\Runtime\Bootstrap;
 
 use Closure;
+use Flex\Foundation\Config\Data\RuntimeOptions;
+use Flex\Kernel\Runtime\RuntimeTopology;
 use Flex\Runtime\Apps\AppDescriptor;
 use Flex\Runtime\ConnectionHygiene;
 use Flex\Runtime\Data\TopologyPolicy;
-use Flex\Runtime\Database\DatabaseConfigFactory;
-use Flex\Runtime\Enums\RuntimeTopology;
 use Flex\Runtime\Http\ContextRequestBoundaryMiddleware;
 use Flex\Runtime\Http\ProblemExceptionHandler;
 use Flex\Runtime\Http\ProblemProjectorConfig;
@@ -70,10 +70,10 @@ final readonly class AppBootstrap
     #[\NoDiscard]
     public static function create(AppBootstrapConfig $config): Application
     {
-        $projectorConfig = new ProblemProjectorConfig($config->errorUrnPrefix, $config->emitLegacyV1Code);
+        $projectorConfig = new ProblemProjectorConfig($config->errorUrnPrefix);
         $cellId = str_replace('_', '-', $config->appId);
 
-        $builder = Service::configure($config->basePath, $cellId);
+        $builder = Service::configure($config->basePath, $cellId, $config->database);
         $topology = $config->topology;
         $builder->withExceptions(static function (Exceptions $exceptions) use ($topology): void {
             ProblemExceptionHandler::register(
@@ -92,7 +92,6 @@ final readonly class AppBootstrap
                 'runtime.octane_allowed' => $config->topology->allowsOctane(),
                 'runtime.strict_backend_affinity' => $config->strictBackendAffinity,
                 'runtime.problem_type_prefix' => $projectorConfig->errorUrnPrefix,
-                'runtime.problem_emit_legacy_v1' => $projectorConfig->emitLegacyV1Code,
                 'runtime.scheduler_lock_store' => $config->schedulerLockStore,
             ]);
             if (! $repository->has('cache.stores.'.$config->schedulerLockStore)) {
@@ -102,12 +101,6 @@ final readonly class AppBootstrap
                         ? ['driver' => 'database', 'table' => 'cache_locks', 'connection' => null]
                         : ['driver' => 'redis', 'connection' => 'default', 'lock_connection' => 'default'],
                 );
-            }
-            foreach ($config->configOverrides as $key => $value) {
-                $repository->set((string) $key, $value);
-            }
-            if ($config->registerDatabaseConnections) {
-                self::registerDatabaseConnections($repository, $config->appId);
             }
         });
 
@@ -158,11 +151,12 @@ final readonly class AppBootstrap
     private static function registerHttpBoundary(Application $app, bool $required): void
     {
         $app->bindIf(ContextRequestBoundaryMiddleware::class, static function (Application $app): ContextRequestBoundaryMiddleware {
-            $prefix = $app->make(Repository::class)->get('runtime.problem_type_prefix');
+            $options = $app->make(RuntimeOptions::class);
 
             return new ContextRequestBoundaryMiddleware(
                 $app->make(ContextRequestBoundary::class),
-                is_string($prefix) && $prefix !== '' ? $prefix : 'urn:flexcms:error:',
+                $options->problemTypePrefix,
+                apcuAllowedPrefixes: $options->apcuAllowedPrefixes,
             );
         });
 
@@ -187,32 +181,6 @@ final readonly class AppBootstrap
             return;
         }
         $app->afterResolving(HttpKernelContract::class, $install);
-    }
-
-    private static function registerDatabaseConnections(Repository $repository, string $appId): void
-    {
-        $searchPath = $repository->get('database.connections.pgsql.search_path');
-        if (! is_string($searchPath) || $searchPath === '') {
-            return;
-        }
-
-        $rawEnv = $repository->get('runtime.database_env', []);
-        /** @var array<string, string|int> $env */
-        $env = [];
-        if (is_array($rawEnv)) {
-            foreach (DatabaseConfigFactory::ENV_KEYS as $key) {
-                $value = $rawEnv[$key] ?? null;
-                if (is_string($value) || is_int($value)) {
-                    $env[$key] = $value;
-                }
-            }
-        }
-
-        foreach (DatabaseConfigFactory::make(str_replace('-', '_', $appId), $searchPath, $env) as $name => $connection) {
-            if (! $repository->has('database.connections.'.$name)) {
-                $repository->set('database.connections.'.$name, $connection);
-            }
-        }
     }
 
     private static function registerTestGuard(Application $app, string $prefix): void

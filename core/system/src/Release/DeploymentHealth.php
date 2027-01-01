@@ -11,23 +11,35 @@ use Flex\Foundation\Context\Data\AccountRef;
 use Flex\Foundation\Context\ExecutionContextTenantResolver;
 use Flex\Schema\Data\SchemaDiff;
 use Flex\Setup\Contracts\ProfileRuntimeContext;
+use Flex\Setup\Data\DeploymentOptions;
 use Flex\Setup\Fpm;
 use Flex\Setup\InstallIntent;
 use Flex\System\Control\IndependentControlStore;
 use Flex\System\Recovery\ReadInstallationMarker;
 use Flex\System\Recovery\RecoverRoute;
 use Flex\System\Release\Contracts\HealthProbeContributor;
-use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Container\Attributes\Tag;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Database\DatabaseManager;
 use Throwable;
 
 /** Local status only. Never constructs ReadyEvidence or a recovery decision. */
 final readonly class DeploymentHealth
 {
+    /** @param iterable<HealthProbeContributor> $contributors */
     public function __construct(
         private ProfileRuntimeContext $plan,
         private IndependentControlStore $isolation,
         private WriteBarrier $barrier,
+        private DeploymentOptions $deployment,
+        private DatabaseManager $database,
+        private Kernel $console,
+        private ReadInstallationMarker $markers,
+        private ExecutionContextTenantResolver $contexts,
+        private TenantContextResolver $tenants,
+        private ScopeAuthority $authority,
+        private PhysicalBindingVerifier $verifier,
+        #[Tag(HealthProbeContributor::class)] private iterable $contributors = [],
     ) {}
 
     public static function workerTitle(string $plan, string $barrier): string
@@ -43,7 +55,7 @@ final readonly class DeploymentHealth
     {
         $root = dirname($private);
         $tree = base_path();
-        $pin = (string) getenv('PROFILE_PLAN_SHA256');
+        $pin = $this->deployment->releaseProfileSha256;
         $file = $root.'/shared/write-barrier.json';
         $blocked = $this->barrier->isWriteBlocked($file);
         $profile = $this->plan->profile();
@@ -102,7 +114,7 @@ final readonly class DeploymentHealth
         $topology = null;
         foreach (['pgsql' => 'app', 'control' => 'control'] as $alias => $name) {
             $check($name, function () use ($alias, $name, &$topology, &$connected): bool {
-                $db = DB::connection($alias);
+                $db = $this->database->connection($alias);
                 $db->beginTransaction();
                 $connected[] = $alias;
                 $db->statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
@@ -121,9 +133,9 @@ final readonly class DeploymentHealth
             if (array_intersect($errors, ['app', 'control']) === [] && is_array($topology)) {
                 $check('schema', function () use ($topology, $profile, $release, &$metrics): bool {
                     foreach (['pgsql' => 'app', 'control' => 'control'] as $alias => $name) {
-                        $code = Artisan::call('flexcms:schema', ['--mode' => 'compare', '--connection' => $alias,
+                        $code = $this->console->call('flexcms:schema', ['--mode' => 'compare', '--connection' => $alias,
                             '--database' => $topology[$name]['database'], '--profile' => $profile, '--release' => $release, '--json' => true]);
-                        $diff = json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR);
+                        $diff = json_decode($this->console->output(), true, flags: JSON_THROW_ON_ERROR);
                         if ($code !== 0 || ! is_array($diff) || $diff['state'] !== SchemaDiff::STATE_APPLIED_CLEAN || ! (bool) $diff['matches']) {
                             return false;
                         }
@@ -133,24 +145,24 @@ final readonly class DeploymentHealth
                     return true;
                 });
                 $check('installation', function () use (&$metrics): bool {
-                    $db = DB::connection('pgsql');
-                    $marker = app(ReadInstallationMarker::class)->on($db);
+                    $db = $this->database->connection('pgsql');
+                    $marker = $this->markers->on($db);
 
-                    return app(ExecutionContextTenantResolver::class)->runUnscopedConsole(
+                    return $this->contexts->runUnscopedConsole(
                         new AccountRef($marker->accountId, 'boxed', 'active', [], []),
-                        static function () use ($db, $marker, &$metrics): bool {
-                            $tenant = app(TenantContextResolver::class)->current();
-                            $route = app(ScopeAuthority::class)->resolve($tenant->account);
-                            app(PhysicalBindingVerifier::class)->verify($route, $tenant, $db);
+                        function () use ($db, $marker, &$metrics): bool {
+                            $tenant = $this->tenants->current();
+                            $route = $this->authority->resolve($tenant->account);
+                            $this->verifier->verify($route, $tenant, $db);
                             $metrics['openTickets'] = (new RecoverRoute)->countUnresolvedTickets(
-                                DB::connection('control'), $route->deploymentId, $tenant->account->id);
+                                $this->database->connection('control'), $route->deploymentId, $tenant->account->id);
 
                             return $marker->stage === 'ready' && $route->mode === 'open';
                         },
                     );
                 });
                 $check('tickets', static fn (): bool => ($metrics['openTickets'] ?? null) === 0);
-                $check('backup', static function () use ($private, $topology, &$metrics): bool {
+                $check('backup', function () use ($private, $topology, &$metrics): bool {
                     // The backup owner publishes the last pg_verifybackup-verified manifest atomically.
                     $raw = InstallIntent::file($private.'/backup_manifest');
                     $manifest = json_decode($raw, true, flags: JSON_THROW_ON_ERROR | JSON_BIGINT_AS_STRING);
@@ -158,7 +170,7 @@ final readonly class DeploymentHealth
                         return false;
                     }
                     $range = $manifest['WAL-Ranges'][0];
-                    $wal = DB::connection('pgsql')->selectOne('select timeline_id,
+                    $wal = $this->database->connection('pgsql')->selectOne('select timeline_id,
                         pg_wal_lsn_diff(pg_current_wal_lsn(), ?::pg_lsn)::bigint as lag,
                         ?::pg_lsn < ?::pg_lsn as ordered from pg_control_checkpoint()',
                         [$range['End-LSN'], $range['Start-LSN'], $range['End-LSN']]);
@@ -175,17 +187,15 @@ final readonly class DeploymentHealth
                         && $lastNewline !== false
                         && hash_equals($manifest['Manifest-Checksum'], hash('sha256', substr($raw, 0, $lastNewline + 1)));
                 });
-                foreach (app()->tagged(HealthProbeContributor::class) as $contributor) {
-                    if ($contributor instanceof HealthProbeContributor) {
-                        $check($contributor->probeName(), static function () use ($contributor, &$metrics) {
-                            return $contributor->check($metrics);
-                        });
-                    }
+                foreach ($this->contributors as $contributor) {
+                    $check($contributor->probeName(), static function () use ($contributor, &$metrics): bool {
+                        return $contributor->check($metrics);
+                    });
                 }
             }
         } finally {
             foreach ($connected as $alias) {
-                DB::connection($alias)->rollBack();
+                $this->database->connection($alias)->rollBack();
             }
         }
         clearstatcache(true);

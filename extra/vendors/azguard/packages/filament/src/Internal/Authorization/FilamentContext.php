@@ -6,11 +6,15 @@ namespace AzGuard\Filament\Internal\Authorization;
 
 use AzGuard\Contracts\Panels\PanelAccess;
 use AzGuard\Contracts\Subjects\AzGuardSubject;
+use AzGuard\Contracts\Subjects\SubjectResolver;
 use AzGuard\Exceptions\Authorization\VisibilityNotSupportedException;
 use AzGuard\Exceptions\Configuration\InvalidConfigurationException;
+use AzGuard\Exceptions\Definitions\DefinitionException;
 use AzGuard\Facades\AzGuard;
 use AzGuard\Filament\AzGuardPlugin;
+use AzGuard\Kernel\Identity\ActorRef;
 use AzGuard\Kernel\Identity\SubjectRef;
+use AzGuard\Panels\Panel;
 use AzGuard\Support\ModelKey;
 use Closure;
 use Filament\Facades\Filament;
@@ -24,6 +28,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Packman\Attributes\Internal;
 use Packman\Filament\Contracts\FilamentPanelPlugin;
+use Throwable;
 use UnitEnum;
 
 /**
@@ -178,7 +183,9 @@ final readonly class FilamentContext
      */
     public function before(?object $user, string $ability, array $arguments = []): ?bool
     {
-        return FilamentGateAuthorizer::beforeForAbilities($this->enforced(), $this->abilitiesOverride ?? $this->plugin->getAbilities(), $ability, $arguments);
+        $plugin = $this->panel->hasPlugin(AzGuardPlugin::ID) ? $this->panel->getPlugin(AzGuardPlugin::ID) : null;
+
+        return FilamentGateAuthorizer::beforeForAbilities($this->enforced(), $this->abilitiesOverride ?? $this->plugin->getAbilities(), $ability, $arguments, $plugin instanceof AzGuardPlugin ? $plugin : null);
     }
 
     /**
@@ -271,7 +278,7 @@ final readonly class FilamentContext
      */
     public static function beforeForPlugin(FilamentPanelPlugin $plugin, ?object $user, string $ability, array $arguments = []): ?bool
     {
-        return FilamentGateAuthorizer::beforeForAbilities($plugin->isEnforced(), $plugin->getAbilities(), $ability, $arguments);
+        return FilamentGateAuthorizer::beforeForAbilities($plugin->isEnforced(), $plugin->getAbilities(), $ability, $arguments, $plugin instanceof AzGuardPlugin ? $plugin : null);
     }
 
     public static function refused(string $code): Response
@@ -295,9 +302,64 @@ final readonly class FilamentContext
         if (! $user instanceof Model || ! $user instanceof AzGuardSubject) {
             return null;
         }
-        $subject = SubjectRef::of($user->getMorphClass(), ModelKey::of($user));
+
+        try {
+            $subject = self::identity($access->definition(), $user);
+        } catch (DefinitionException $error) {
+            throw $error;
+        } catch (Throwable) {
+            return null;
+        }
 
         return $access->definition()->accepts($subject) ? $subject : null;
+    }
+
+    /**
+     * The subject a panel sees in a user: its own `subjectResolver()` decides, otherwise the morph alias and the key.
+     *
+     * @throws DefinitionException when the declared resolver is not a `SubjectResolver`
+     */
+    public static function identity(Panel $panel, Model $user): SubjectRef
+    {
+        $declared = $panel->subjectResolver();
+
+        if ($declared === null) {
+            return SubjectRef::of($user->getMorphClass(), ModelKey::of($user));
+        }
+        $resolver = is_string($declared) ? app($declared) : $declared;
+
+        return $resolver instanceof SubjectResolver ? $resolver->resolve($user)
+            : throw new DefinitionException('The subject resolver of panel "'.$panel->id().'" must implement '.SubjectResolver::class.'.');
+    }
+
+    /** The user as the actor of a panel: named like the subject where the panel accepts the user, as its change log does. */
+    public static function actor(Panel $panel, Model $user): ActorRef
+    {
+        if ($panel->subjectResolver() !== null) {
+            try {
+                $subject = self::identity($panel, $user);
+            } catch (DefinitionException $error) {
+                throw $error;
+            } catch (Throwable $error) {
+                if (! $panel->accepts($user)) {
+                    return ActorRef::of($user->getMorphClass(), ModelKey::of($user));
+                }
+
+                throw $error;
+            }
+
+            if ($panel->accepts($subject)) {
+                return ActorRef::of($subject->type(), $subject->id());
+            }
+
+            if (! $panel->accepts($user)) {
+                return ActorRef::of($user->getMorphClass(), ModelKey::of($user));
+            }
+
+            throw new DefinitionException('The subject resolved for panel "'.$panel->id().'" is not accepted by that panel.');
+        }
+
+        return ActorRef::of($user->getMorphClass(), ModelKey::of($user));
     }
 
     /**

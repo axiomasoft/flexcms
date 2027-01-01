@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Flex\Panels\Data\PanelSession;
+
 return [
     'driver' => env('SESSION_DRIVER', 'array'),
     'lifetime' => (int) env('SESSION_LIFETIME', 120),
@@ -12,7 +14,7 @@ return [
     'table' => env('SESSION_TABLE', 'sessions'),
     'store' => env('SESSION_STORE'),
     'cookie' => env('SESSION_COOKIE', 'flexcms_session'),
-    'staff_cookie' => env('STAFF_SESSION_COOKIE', '__Host-staff_sid'),
+    'staff_cookie' => env('STAFF_SESSION_COOKIE', PanelSession::DEFAULT_COOKIE),
     'customer_cookie' => env('CUSTOMER_SESSION_COOKIE', '__Host-customer_sid'),
     'path' => '/',
     'domain' => env('SESSION_DOMAIN'),

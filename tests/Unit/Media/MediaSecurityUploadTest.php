@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Media;
 
 use Flex\Access\Contracts\AccessChecker;
+use Flex\Dam\Contracts\ImageProcessor;
 use Flex\Dam\Data\TransformSpec;
 use Flex\Dam\Exceptions\MediaSecurityException;
 use Flex\Dam\MediaServiceProvider;
@@ -18,6 +19,7 @@ use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\Enums\PrincipalType;
 use Illuminate\Config\Repository;
 use Illuminate\Foundation\Application;
+use Packman\Config\Exceptions\InvalidConfiguration;
 use PHPUnit\Framework\TestCase;
 use Vaulter\Media\Content\ClamAvContentScanner;
 use Vaulter\Media\Contracts\Cas\ContentScanner;
@@ -143,7 +145,7 @@ final class MediaSecurityUploadTest extends TestCase
         $pngBomb = "\x89PNG\r\n\x1a\n".pack('N', strlen($ihdr)).'IHDR'.$ihdr.pack('N', 0);
 
         try {
-            $inspector->probeRasterHeader($pngBomb, maxMegapixels: 50, maxDimension: 12_000, maxChannels: 5);
+            $inspector->probeRasterHeader($pngBomb);
             self::fail('Expected 50000x50000 pixel bomb to be rejected.');
         } catch (MediaSecurityException $e) {
             self::assertSame('pixel_bomb', $e->reason);
@@ -154,7 +156,7 @@ final class MediaSecurityUploadTest extends TestCase
         $sofPayload = pack('CnnC', 8, 1000, 13000, 3);
         $jpegWide = "\xFF\xD8\xFF\xC0".pack('n', strlen($sofPayload) + 2).$sofPayload."\xFF\xD9";
         try {
-            $inspector->probeRasterHeader($jpegWide, maxMegapixels: 50, maxDimension: 12_000, maxChannels: 5);
+            $inspector->probeRasterHeader($jpegWide);
             self::fail('Expected 13000px wide JPEG to be rejected.');
         } catch (MediaSecurityException $e) {
             self::assertSame('pixel_bomb', $e->reason);
@@ -164,7 +166,7 @@ final class MediaSecurityUploadTest extends TestCase
         $sof6Ch = pack('CnnC', 8, 100, 100, 6);
         $jpeg6Ch = "\xFF\xD8\xFF\xC0".pack('n', strlen($sof6Ch) + 2).$sof6Ch."\xFF\xD9";
         try {
-            $inspector->probeRasterHeader($jpeg6Ch, maxMegapixels: 50, maxDimension: 12_000, maxChannels: 5);
+            $inspector->probeRasterHeader($jpeg6Ch);
             self::fail('Expected 6-channel JPEG to be rejected.');
         } catch (MediaSecurityException $e) {
             self::assertSame('pixel_bomb', $e->reason);
@@ -256,13 +258,36 @@ final class MediaSecurityUploadTest extends TestCase
         self::assertStringEndsWith('.avif', $signed);
     }
 
+    public function test_non_round_pixel_limit_applies_to_the_selected_processor(): void
+    {
+        $app = new Application(dirname(__DIR__, 3));
+        $app->instance('config', new Repository(['flex-media' => ['max_image_pixels' => 999]]));
+        (new MediaServiceProvider($app))->register();
+        $header = pack('NNC5', 50, 20, 8, 6, 0, 0, 0);
+        $this->expectException(MediaSecurityException::class);
+        $app->make(ImageProcessor::class)->probe("\x89PNG\r\n\x1a\n".pack('N', strlen($header)).'IHDR'.$header.pack('N', 0));
+    }
+
+    public function test_invalid_nested_options_fail_together_before_any_upload(): void
+    {
+        $app = new Application(dirname(__DIR__, 3));
+        $app->instance('config', new Repository(['flex-media' => [
+            'scanner' => ['enabled_on_upload' => 'invalid'],
+            'processing' => ['driver' => 'imgproxy'],
+            'conversion' => ['thumbnail' => ['max_widht' => 0]],
+        ]]));
+        $this->expectException(InvalidConfiguration::class);
+        $this->expectExceptionMessageMatches('/(?=.*scanner\.enabled_on_upload)(?=.*imgproxy\.key_hex)(?=.*thumbnail\.max_widht)/s');
+        (new MediaServiceProvider($app))->register();
+    }
+
     public function test_media_service_provider_configures_vaulter_media_content_scanner(): void
     {
         $app = new Application(dirname(__DIR__, 3));
         $app->singleton('config', static fn (): Repository => new Repository([
             'flex-media' => [
                 'scanner' => [
-                    'driver' => 'clamav',
+                    'driver' => ClamAvContentScanner::class,
                     'endpoint' => 'unix:///run/clamav/clamd.ctl',
                     'timeout_seconds' => 30,
                 ],

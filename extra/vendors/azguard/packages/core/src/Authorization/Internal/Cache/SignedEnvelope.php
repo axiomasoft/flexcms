@@ -73,21 +73,31 @@ final class SignedEnvelope
     /** @return array{payload: string, validUntil: DateTimeImmutable}|null */
     public function decode(mixed $stored, string $key, DateTimeImmutable $now): ?array
     {
+        $inspection = $this->inspect($stored, $key, $now);
+
+        return $inspection['status'] === 'valid'
+            ? ['payload' => $inspection['payload'], 'validUntil' => $inspection['validUntil']]
+            : null;
+    }
+
+    /** @return array{status: 'valid', payload: string, validUntil: DateTimeImmutable}|array{status: 'future'|'invalid'} */
+    public function inspect(mixed $stored, string $key, DateTimeImmutable $now): array
+    {
         if (! is_string($stored) || strlen($stored) > self::MAX_BYTES) {
-            return null;
+            return ['status' => 'invalid'];
         }
         $data = json_decode($stored, true, 4);
 
         if (! is_array($data) || count($data) !== 8 || ($data['v'] ?? null) !== 1
             || json_encode($data, JSON_UNESCAPED_SLASHES) !== $stored) {
-            return null;
+            return ['status' => 'invalid'];
         }
 
         if (! is_string($data['kid'] ?? null) || ! is_string($data['namespace'] ?? null)
             || ! is_string($data['keyDigest'] ?? null) || ! is_string($data['issuedAtUTC'] ?? null)
             || ! is_string($data['validUntilUTC'] ?? null) || ! is_string($data['payloadBase64'] ?? null)
             || ! is_string($data['macHex'] ?? null)) {
-            return null;
+            return ['status' => 'invalid'];
         }
         $kid = $data['kid'];
         $issued = CacheSigningConfig::parseTime($data['issuedAtUTC']);
@@ -95,19 +105,23 @@ final class SignedEnvelope
 
         if (! isset($this->derivedKeys[$kid]) || $data['namespace'] !== $this->namespace
             || ! hash_equals(hash('sha256', $key), $data['keyDigest']) || $issued === null || $until === null
-            || $issued > $now || $until <= $now || $until <= $issued || $until > $issued->modify('+'.self::MAX_TTL.' seconds')
+            || $until <= $now || $until <= $issued || $until > $issued->modify('+'.self::MAX_TTL.' seconds')
             || ($this->derivedKeys[$kid]['until'] !== null && $now >= $this->derivedKeys[$kid]['until'])
             || preg_match('/\A[0-9a-f]{64}\z/', $data['macHex']) !== 1) {
-            return null;
+            return ['status' => 'invalid'];
         }
         $payload = base64_decode($data['payloadBase64'], true);
 
         if (! is_string($payload) || strlen($payload) > self::MAX_BYTES || base64_encode($payload) !== $data['payloadBase64']
             || ! hash_equals($this->mac(['1', $kid, $data['namespace'], $data['keyDigest'], $data['issuedAtUTC'], $data['validUntilUTC'], $payload], $this->derivedKeys[$kid]['derived']), $data['macHex'])) {
-            return null;
+            return ['status' => 'invalid'];
         }
 
-        return ['payload' => $payload, 'validUntil' => $until];
+        if ($issued > $now) {
+            return ['status' => 'future'];
+        }
+
+        return ['status' => 'valid', 'payload' => $payload, 'validUntil' => $until];
     }
 
     /** @param list<string> $parts */

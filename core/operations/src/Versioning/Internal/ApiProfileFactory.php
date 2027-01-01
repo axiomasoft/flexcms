@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace Flex\Operations\Versioning\Internal;
 
+use Flex\Operations\Definition\Contracts\OperationRegistry;
 use Flex\Operations\Definition\Data\Operation;
-use Flex\Operations\Definition\Internal\CanonicalRegistryFingerprint;
-use Flex\Operations\Definition\Laravel\OperationFactory;
 use Flex\Operations\Laravel\Support\ApiOptions;
-use Flex\Operations\Validation\Laravel\JsonCanonical;
 use Flex\Operations\Versioning\Contracts\ApiProfiles;
 use Flex\Operations\Versioning\Data\ApiProfile;
 use Flex\Operations\Versioning\Data\CapabilityDescriptor;
@@ -17,81 +15,36 @@ use Flex\Operations\Versioning\Data\EffectiveCapability;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;
 use Packman\Errors\Enums\UnavailabilityReason;
-use Packman\Modules\Data\Compiler\CompiledRegistry;
-use Packman\Modules\Data\Extenders\Api;
 
 /** Builds one sorted code profile. Tenant activation is resolved separately. */
 #[Internal]
 final class ApiProfileFactory implements ApiProfiles
 {
-    public function make(CompiledRegistry $registry, ApiOptions $options): ApiProfile
+    private ?ApiProfile $profile = null;
+
+    public function __construct(
+        private readonly OperationRegistry $registry,
+        private readonly ApiOptions $options,
+    ) {}
+
+    public function make(): ApiProfile
     {
-        $declarations = [];
-
-        foreach ($registry->api as $declaration) {
-            if ($declaration->mode !== 'operation') {
-                continue;
-            }
-
-            $declarations[] = $declaration;
+        if ($this->profile !== null) {
+            return $this->profile;
         }
 
-        usort($declarations, static fn (Api $left, Api $right): int => [$left->version, $left->operationId] <=> [$right->version, $right->operationId]);
+        // Dispatch, OpenAPI and discovery must describe the very same objects.
+        // Sorting this copy leaves literal-first HTTP routing order intact.
+        $options = $this->options;
+        $operations = $this->registry->all($options->defaultMajor);
+        usort($operations, static fn (Operation $left, Operation $right): int => strcmp($left->id, $right->id));
 
-        $operations = [];
-        $seen = [];
-
-        $registryFingerprint = CanonicalRegistryFingerprint::of($registry);
-
-        foreach ($declarations as $declaration) {
-            $key = $declaration->version."\0".$declaration->operationId;
-
-            if (isset($seen[$key])) {
-                throw new InvalidArgumentException('profile: duplicate operation '.$declaration->version.':'.$declaration->operationId);
-            }
-
-            $seen[$key] = true;
-            $operation = OperationFactory::fromDeclaration(api: $declaration, registryFingerprint: $registryFingerprint);
-
-            if ($operation->version !== $options->defaultVersion()->major && ! $this->declaresMajor(options: $options, major: $operation->version)) {
-                throw new InvalidArgumentException('profile: operation version is not a configured major');
-            }
-
-            $operations[] = $operation;
-        }
-
-        $capabilities = $this->capabilities(operations: $operations, options: $options);
-        $deprecations = $this->deprecations($operations);
-        $version = $options->defaultVersion();
-        $preimage = [
-            'capabilities' => array_map(
-                static fn (CapabilityDescriptor $capability): array => $capability->publicMap(),
-                $capabilities,
-            ),
-            'deprecations' => array_map(
-                static fn (DeprecationDescriptor $deprecation): array => $deprecation->toArray(),
-                $deprecations,
-            ),
-            'operations' => array_map(
-                static fn (Operation $operation): array => [
-                    'contractHash' => $operation->contractHash,
-                    'id' => $operation->id,
-                    'version' => $operation->version,
-                ],
-                $operations,
-            ),
-            'options' => $options->publicProjection(),
-            'registryFingerprint' => $registryFingerprint,
-            'version' => $version->toArray(),
-        ];
-
-        return new ApiProfile(
-            version: $version,
+        return $this->profile = new ApiProfile(
+            options: $options,
             operations: $operations,
-            capabilities: $capabilities,
-            deprecations: $deprecations,
-            registryFingerprint: $registryFingerprint,
-            contractFingerprint: hash('sha256', JsonCanonical::encode($preimage)),
+            capabilities: $this->capabilities(operations: $operations, options: $options),
+            deprecations: $this->deprecations($operations),
+            registryFingerprint: $this->registry->fingerprint(),
         );
     }
 
@@ -109,47 +62,46 @@ final class ApiProfileFactory implements ApiProfiles
         ?array $knownIds = null,
         array $deniedIds = [],
     ): array {
-        $resolved = [];
+        if ($profile->capabilities === [] || $knownIds === []) {
+            return [];
+        }
 
+        // Index once. Each capability then visits only its declared operations.
+        $operations = [];
+        foreach ($profile->operations as $operation) {
+            $operations[$operation->versionedId()] = $operation;
+        }
+        $known = $knownIds === null ? null : array_fill_keys($knownIds, true);
+        $denied = array_fill_keys($deniedIds, true);
+        $resolved = [];
         foreach ($profile->capabilities as $capability) {
-            if ($knownIds !== null && ! in_array($capability->id, $knownIds, true)) {
+            if ($known !== null && ! isset($known[$capability->id])) {
                 continue;
             }
 
-            $owners = $this->owners(profile: $profile, capability: $capability);
-            $available = $owners !== [] && ! in_array(false, array_map(
-                static fn (string $module) => $moduleAvailable[$module] ?? false,
-                $owners,
-            ), true);
-            $supported = $this->supported(profile: $profile, capability: $capability);
-            $reason = null;
-            $enabled = $available && $supported && ! in_array($capability->id, $deniedIds, true);
+            $disabled = $missing = $supported = false;
+            foreach ($capability->operationIds as $id) {
+                $owner = $operations[$id] ?? null;
+                if ($owner === null || ! isset($moduleAvailable[$owner->module])) {
+                    $missing = true;
 
-            if (! $available) {
-                $reason = UnavailabilityReason::CapabilityUnavailable->value;
-                $missing = array_filter(
-                    $owners,
-                    static fn (string $module): bool => array_key_exists($module, $moduleAvailable) && $moduleAvailable[$module] === false,
-                );
-
-                if ($missing !== []) {
-                    $reason = UnavailabilityReason::CapabilityDisabled->value;
+                    continue;
                 }
-            } elseif (! $supported) {
-                $reason = UnavailabilityReason::OperationUnsupported->value;
-            } elseif (in_array($capability->id, $deniedIds, true)) {
-                $reason = UnavailabilityReason::AccessDenied->value;
+                $disabled = $disabled || ! $moduleAvailable[$owner->module];
+                $supported = $supported || $owner->executionSupported;
             }
 
-            $resolved[] = new EffectiveCapability(id: $capability->id, enabled: $enabled, reason: $reason, limits: $capability->limits);
+            $reason = match (true) {
+                $disabled => UnavailabilityReason::CapabilityDisabled,
+                $missing => UnavailabilityReason::CapabilityUnavailable,
+                ! $supported => UnavailabilityReason::OperationUnsupported,
+                isset($denied[$capability->id]) => UnavailabilityReason::AccessDenied,
+                default => null,
+            };
+            $resolved[] = new EffectiveCapability($capability->id, $reason === null, $reason?->value, $capability->limits);
         }
 
         return $resolved;
-    }
-
-    private function declaresMajor(ApiOptions $options, string $major): bool
-    {
-        return array_any($options->versions, fn ($version) => $version->major === $major);
     }
 
     /**
@@ -163,7 +115,7 @@ final class ApiProfileFactory implements ApiProfiles
 
         foreach ($operations as $operation) {
             foreach ($operation->capabilities as $id) {
-                $owners[$id][] = $operation->version.':'.$operation->id;
+                $owners[$id][] = $operation->versionedId();
             }
         }
 
@@ -211,24 +163,5 @@ final class ApiProfileFactory implements ApiProfiles
         usort($descriptors, static fn (DeprecationDescriptor $left, DeprecationDescriptor $right): int => $left->id <=> $right->id);
 
         return $descriptors;
-    }
-
-    /** @return list<string> */
-    private function owners(ApiProfile $profile, CapabilityDescriptor $capability): array
-    {
-        $modules = [];
-
-        foreach ($profile->operations as $operation) {
-            if (in_array($operation->version.':'.$operation->id, $capability->operationIds, true)) {
-                $modules[] = $operation->module;
-            }
-        }
-
-        return array_values(array_unique($modules));
-    }
-
-    private function supported(ApiProfile $profile, CapabilityDescriptor $capability): bool
-    {
-        return array_any($profile->operations, fn ($operation) => in_array($operation->version.':'.$operation->id, $capability->operationIds, true) && $operation->executionSupported);
     }
 }

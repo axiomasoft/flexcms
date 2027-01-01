@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Operations\Versioning\Data;
 
 use Flex\Operations\Definition\Data\Operation;
+use Flex\Operations\Laravel\Support\ApiOptions;
 use Flex\Operations\Validation\Laravel\JsonCanonical;
 use Packman\Attributes\Api;
 
@@ -12,19 +13,28 @@ use Packman\Attributes\Api;
 #[Api(since: '1.0')]
 final readonly class ApiProfile
 {
+    public ApiVersion $version;
+
+    public string $contractFingerprint;
+
     /**
      * @param  list<Operation>  $operations
      * @param  list<CapabilityDescriptor>  $capabilities
      * @param  list<DeprecationDescriptor>  $deprecations
      */
     public function __construct(
-        public ApiVersion $version,
+        ApiOptions $options,
         public array $operations,
         public array $capabilities,
         public array $deprecations,
         public string $registryFingerprint,
-        public string $contractFingerprint,
-    ) {}
+    ) {
+        $this->version = $options->defaultVersion();
+        $this->contractFingerprint = hash('sha256', JsonCanonical::encode([
+            ...$this->projection(),
+            'options' => $options->publicProjection(),
+        ]));
+    }
 
     public function canonicalBytes(): string
     {

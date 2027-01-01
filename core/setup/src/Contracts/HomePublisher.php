@@ -6,6 +6,7 @@ namespace Flex\Setup\Contracts;
 
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
+use Flex\Setup\Data\PublishedHome;
 use Flex\Setup\InstallPlan;
 
 /**
@@ -14,6 +15,7 @@ use Flex\Setup\InstallPlan;
  */
 interface HomePublisher
 {
-    /** @return array<string, mixed> */
-    public function handle(InstallPlan $plan, ExecutionContext $site, Principal $viewer): array;
+    public const string FACTORY = self::class.'.factory';
+
+    public function handle(InstallPlan $plan, ExecutionContext $site, Principal $viewer): PublishedHome;
 }

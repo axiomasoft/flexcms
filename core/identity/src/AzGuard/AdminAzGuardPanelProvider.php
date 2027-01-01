@@ -9,8 +9,10 @@ use AzGuard\Filament\FilamentTenantResolver;
 use AzGuard\Filament\Sources\FilamentSource;
 use AzGuard\Panels\PanelBuilder;
 use AzGuard\Panels\PanelProvider;
+use AzGuard\Panels\TransactionReads;
 use AzGuard\Sources\Database\DatabaseSource;
 use Flex\Identity\Contracts\AdminPanelPluginContributor;
+use Flex\Identity\Data\AdminTenant;
 use Flex\Identity\Models\StaffUser;
 
 final class AdminAzGuardPanelProvider extends PanelProvider
@@ -30,6 +32,13 @@ final class AdminAzGuardPanelProvider extends PanelProvider
         }
         $plugins[] = AuditPlugin::make();
 
+        $resolvers = [FilamentTenantResolver::class];
+        if ($this->app->bound(AdminTenant::class)) {
+            $tenant = $this->app->make(AdminTenant::class);
+            $panel->tenants($tenant->policy);
+            array_unshift($resolvers, $tenant->resolver);
+        }
+
         return $panel
             ->label('Admin')
             ->default()
@@ -38,12 +47,12 @@ final class AdminAzGuardPanelProvider extends PanelProvider
                 OwnerRole::class,
             ])
             ->permissions([
-                DatabaseSource::make(),
+                // Commands hold a lock against revocation. Read-only queries see grants and data
+                // in the same PostgreSQL snapshot after the runtime role has been selected.
+                DatabaseSource::make()->withSharedTransactionReads(TransactionReads::LockedOrSnapshot),
                 FilamentSource::make('admin'),
             ])
-            ->tenantResolvers([
-                FilamentTenantResolver::class,
-            ])
+            ->tenantResolvers($resolvers)
             ->scopeResolvers([
                 ExecutionContextScopeResolver::class,
             ])

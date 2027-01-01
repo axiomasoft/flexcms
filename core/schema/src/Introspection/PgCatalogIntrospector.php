@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Flex\Schema\Introspection;
 
 use Closure;
+use Flex\Schema\Data\ModuleOwnership;
 use Flex\Schema\Data\SchemaCatalogSnapshot;
 use Flex\Schema\Data\SchemaPlan;
+use Flex\Schema\Enums\ModuleJournal;
 use Flex\Schema\Exceptions\SchemaSplitConnectionException;
 use Illuminate\Database\DatabaseManager;
 use InvalidArgumentException;
@@ -290,25 +292,33 @@ final readonly class PgCatalogIntrospector
             }
         }
 
-        $hasModuleRecordsTable = isset($relations['mod_records']);
         $moduleRecords = [];
-        if ($hasModuleRecordsTable) {
+        $hasModuleRecordsTable = false;
+        foreach (ModuleJournal::cases() as $journalScope) {
+            $table = $journalScope->table();
+            if (! isset($relations[$table])) {
+                continue;
+            }
+
+            $hasModuleRecordsTable = true;
             foreach ($db->select(
                 "SELECT module_name, record_type, reference
-                   FROM {$quotedSchema}.\"mod_records\"
-                  WHERE record_type IN ('table','column','index')
-                  ORDER BY record_type, reference, module_name",
+                   FROM {$quotedSchema}.\"{$table}\"
+                  WHERE record_type IN ('table','column','index')",
                 [],
                 false,
             ) as $row) {
                 assert($row instanceof stdClass);
-                $moduleRecords[] = [
-                    'module_name' => self::str($row->module_name ?? null),
-                    'record_type' => self::str($row->record_type ?? null),
-                    'reference' => self::str($row->reference ?? null),
-                ];
+                $moduleRecords[] = new ModuleOwnership(
+                    $journalScope,
+                    self::str($row->module_name ?? null),
+                    self::str($row->record_type ?? null),
+                    self::str($row->reference ?? null),
+                );
             }
         }
+        // Canonical PHP sorting keeps the digest independent of database collation.
+        usort($moduleRecords, ModuleOwnership::compare(...));
 
         $normalized = [
             'relations' => $relations,
@@ -317,7 +327,7 @@ final readonly class PgCatalogIntrospector
             'indexes' => $indexes,
             'triggers' => $triggers,
             'functions' => $functions,
-            'moduleRecords' => $moduleRecords,
+            'moduleRecords' => ModuleOwnership::rows($moduleRecords),
         ];
 
         return new SchemaCatalogSnapshot(

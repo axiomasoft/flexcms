@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\System\Recovery;
 
-use Flex\System\Recovery\Data\RecordedRestriction;
+use Flex\Foundation\Recovery\Data\RecordedRestriction;
 use Flex\System\Recovery\Data\RestrictionReceipt;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Str;

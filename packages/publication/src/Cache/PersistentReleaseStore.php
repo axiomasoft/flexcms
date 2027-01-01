@@ -13,7 +13,6 @@ use Flex\Render\Data\BlockSpec;
 use Flex\Render\Data\CompatibilityEntry;
 use Flex\Render\Data\ReleaseAssets;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
-use Illuminate\Support\Facades\Cache;
 use JsonException;
 
 /**
@@ -59,7 +58,7 @@ final class PersistentReleaseStore implements Resettable
         $this->trackedIds[$id] = true;
 
         $envelope = $this->encodeEnvelope($registry);
-        $this->cacheStore()?->put($this->releaseCacheKey($id), $envelope, $this->boundedTtl());
+        $this->cache?->put($this->releaseCacheKey($id), $envelope, $this->boundedTtl());
         $this->writeDiskFile($this->releaseDiskPath($id), $envelope);
     }
 
@@ -72,7 +71,7 @@ final class PersistentReleaseStore implements Resettable
             'releaseId' => $releaseId,
             'reason' => $reason,
         ];
-        $this->cacheStore()?->put($this->invalidationCacheKey($releaseId), $payload, $this->boundedTtl());
+        $this->cache?->put($this->invalidationCacheKey($releaseId), $payload, $this->boundedTtl());
         $this->writeDiskFile($this->invalidationDiskPath($releaseId), $payload);
     }
 
@@ -88,7 +87,7 @@ final class PersistentReleaseStore implements Resettable
             return $inMemory;
         }
 
-        $cached = $this->cacheStore()?->get($this->invalidationCacheKey($releaseId));
+        $cached = $this->cache?->get($this->invalidationCacheKey($releaseId));
         if (is_array($cached) && is_string($cached['reason'] ?? null)) {
             $this->invalidatedMemory->put($releaseId, $cached['reason']);
 
@@ -98,7 +97,7 @@ final class PersistentReleaseStore implements Resettable
         $disk = $this->readDiskFile($this->invalidationDiskPath($releaseId));
         if (is_array($disk) && is_string($disk['reason'] ?? null)) {
             $this->invalidatedMemory->put($releaseId, $disk['reason']);
-            $this->cacheStore()?->put($this->invalidationCacheKey($releaseId), $disk, $this->boundedTtl());
+            $this->cache?->put($this->invalidationCacheKey($releaseId), $disk, $this->boundedTtl());
 
             return $disk['reason'];
         }
@@ -113,7 +112,7 @@ final class PersistentReleaseStore implements Resettable
             return $inMemory;
         }
 
-        $envelope = $this->cacheStore()?->get($this->releaseCacheKey($releaseId));
+        $envelope = $this->cache?->get($this->releaseCacheKey($releaseId));
         if (! is_array($envelope)) {
             $envelope = $this->readDiskFile($this->releaseDiskPath($releaseId));
         }
@@ -182,8 +181,8 @@ final class PersistentReleaseStore implements Resettable
         $this->memory->forget($releaseId);
         $this->invalidatedMemory->forget($releaseId);
         unset($this->trackedIds[$releaseId]);
-        $this->cacheStore()?->forget($this->releaseCacheKey($releaseId));
-        $this->cacheStore()?->forget($this->invalidationCacheKey($releaseId));
+        $this->cache?->forget($this->releaseCacheKey($releaseId));
+        $this->cache?->forget($this->invalidationCacheKey($releaseId));
         @unlink($this->releaseDiskPath($releaseId));
         @unlink($this->invalidationDiskPath($releaseId));
     }
@@ -398,11 +397,6 @@ final class PersistentReleaseStore implements Resettable
     private function boundedTtl(): int
     {
         return max(1, min($this->ttlSeconds, 86400 * 365));
-    }
-
-    private function cacheStore(): ?CacheRepository
-    {
-        return $this->cache;
     }
 
     private static function defaultStorageDir(): string

@@ -12,7 +12,7 @@ use Flex\Foundation\Context\ScopeDimension;
 use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Identity\Models\StaffUser;
 use Flex\Media\Delivery\MediaSiteContextResolver;
-use Flex\Setup\Host;
+use Flex\Setup\SyncRestoreEpoch;
 use Flex\Site\Http\TrustHostsMiddleware;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Artisan;
@@ -120,7 +120,7 @@ final class SiteRequestContextTest extends AssembledAppTestCase
         $holder->reset();
 
         $newEpoch = str_repeat('b', 64);
-        Host::syncRestoreEpoch($newEpoch);
+        $this->app->make(SyncRestoreEpoch::class)->handle($newEpoch);
         self::assertSame($newEpoch, getenv('FLEXCMS_RESTORE_EPOCH'));
         self::assertSame($newEpoch, $this->app->make(ConfiguredInstallation::class)->restoreEpoch);
 

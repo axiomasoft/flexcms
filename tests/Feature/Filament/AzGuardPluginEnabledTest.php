@@ -10,10 +10,12 @@ use AzGuard\AzGuardServiceProvider;
 use AzGuard\Contracts\Panels\PanelRegistry as AzGuardPanelRegistry;
 use AzGuard\Filament\AzGuardFilamentServiceProvider;
 use AzGuard\Filament\AzGuardPlugin;
+use AzGuard\Filament\ResourceAbilities;
 use AzGuard\Panels\Internal\PanelRecipe;
 use AzGuard\Panels\PanelBuilder;
 use AzGuard\Scopes\ScopesPlugin;
 use Filament\Panel;
+use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Identity\AzGuard\AdminAzGuardPanelProvider;
 use Flex\Identity\IdentityServiceProvider;
 use Flex\Identity\Models\Customer;
@@ -58,11 +60,12 @@ final class AzGuardPluginEnabledTest extends TestCase
         $app->singleton('files', static fn (): Filesystem => new Filesystem);
         $app->singleton('config', static fn (): Repository => new Repository([
             'app' => ['locale' => 'en', 'fallback_locale' => 'en'],
-            'flexcms' => ['brand_name' => 'FlexCMS'],
+            'flexcms' => ['brand' => ['name' => 'FlexCMS']],
             'packman-filament' => [],
             'azguard-filament' => [],
             'auth' => ['defaults' => ['guard' => 'staff'], 'guards' => [], 'providers' => []],
         ]));
+        $app->instance(ConfiguredInstallation::class, new ConfiguredInstallation('01950000-0000-7000-8000-000000000001'));
         $events = new Dispatcher($app);
         $app->instance('events', $events);
         $router = new Router($events, $app);
@@ -76,6 +79,22 @@ final class AzGuardPluginEnabledTest extends TestCase
         Facade::clearResolvedInstances();
         Container::setInstance(null);
         parent::tearDown();
+    }
+
+    public function test_a_conflicting_staff_subject_alias_fails_before_the_panel_catalog_is_built(): void
+    {
+        $app = $this->app;
+        self::assertInstanceOf(Application::class, $app);
+        $previous = Relation::morphMap();
+
+        try {
+            Relation::morphMap(['staff_user' => Customer::class], false);
+            $this->expectException(\LogicException::class);
+            $this->expectExceptionMessage('staff subject alias');
+            (new IdentityServiceProvider($app))->register();
+        } finally {
+            Relation::morphMap($previous, false);
+        }
     }
 
     public function test_azguard_and_packman_both_enforced_with_packman_panel_alias_and_staff_isolation(): void
@@ -132,6 +151,7 @@ final class AzGuardPluginEnabledTest extends TestCase
         $azguard = $panel->getPlugin(AzGuardPlugin::ID);
         self::assertInstanceOf(AzGuardPlugin::class, $azguard);
         self::assertTrue($azguard->isEnforced());
+        self::assertSame(ResourceAbilities::STANDARD, $azguard->getAbilities());
         foreach (['roles', 'role_grants', 'permission_grants', 'permissions', 'panels', 'doctor'] as $editor) {
             self::assertTrue($azguard->hasEditor($editor));
         }

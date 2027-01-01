@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Flex\Testing;
 
+use Flex\Runtime\Data\CellManifest;
 use Flex\Runtime\PostgresIdentity;
-use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
@@ -44,9 +44,9 @@ abstract class ServiceComponentTestCase extends TestCase
 
     private function verifyRuntimeConnection(Application $app): Connection
     {
-        $role = $app->make(Repository::class)->get('runtime.runtime_role');
+        $role = $app->make(CellManifest::class)->runtimeRole;
         $db = $app->make(DatabaseManager::class)->connection();
-        if (getenv('APP_ENV') !== 'testing' || ! is_string($role) || ! str_ends_with($role, '_runtime')
+        if (getenv('APP_ENV') !== 'testing'
             || $db->getDriverName() !== 'pgsql' || $db->getConfig('username') !== $role) {
             throw new RuntimeException('Component tests require the cell runtime LOGIN role.');
         }

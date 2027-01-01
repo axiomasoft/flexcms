@@ -4,20 +4,36 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Operations;
 
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Foundation\Invocation\Attributes\Operation;
+use Flex\Foundation\Invocation\Attributes\OperationSchema;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Flex\Publication\Redirects\RedirectManager;
-use RuntimeException;
+use Flex\Sdk\Attributes\ExposeMcp;
+use Flex\Sdk\Attributes\ExposeRest;
+use Flex\Sdk\Attributes\HttpMethod;
+use Flex\Sdk\Attributes\IdempotencyPolicy;
+use Flex\Sdk\Attributes\Operation;
+use Flex\Sdk\Attributes\RequiresPermission;
 
 #[Operation(
     id: self::OPERATION_ID,
-    method: 'POST',
-    path: '/cms/redirects',
-    ability: 'cms.document.write',
-    mode: 'command',
-    idempotency: 'optional',
+    mutation: true,
+    idempotency: IdempotencyPolicy::OPTIONAL,
+    version: 'v2',
+)]
+#[ExposeRest(method: HttpMethod::POST, path: '/cms/redirects', version: 'v2')]
+#[RequiresPermission('cms.document.write')]
+#[ExposeMcp(
+    name: self::OPERATION_ID,
+    description: 'Creates or updates a site-scoped HTTP redirect (301/302/307/308/410), rejecting self-loops and multi-hop chains.',
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    useOperationId: true,
+)]
+#[OperationSchema(
     inputSchema: [
         'type' => 'object',
         'required' => ['sourcePath'],
@@ -30,18 +46,14 @@ use RuntimeException;
         ],
         'additionalProperties' => false,
     ],
-    mcp: true,
     mcpCategory: 'draft',
-    description: 'Creates or updates a site-scoped HTTP redirect (301/302/307/308/410), rejecting self-loops and multi-hop chains.',
-    readOnlyHint: false,
-    destructiveHint: false,
-    idempotentHint: true,
 )]
 final readonly class UpsertRedirectOperation implements OperationHandler
 {
     public const string OPERATION_ID = 'cms.redirect.upsert';
 
     public function __construct(
+        private ContextStateHolder $contexts,
         private RedirectManager $redirects,
     ) {}
 
@@ -52,12 +64,9 @@ final readonly class UpsertRedirectOperation implements OperationHandler
      */
     public function handle(RequestContext $context, array $input, array $parameters = []): array
     {
-        if (! app()->bound(ExecutionContext::class)) {
-            throw new RuntimeException('ExecutionContext is not bound for the active site.');
-        }
 
         return $this->execute(
-            ctx: app(ExecutionContext::class),
+            ctx: $this->contexts->require(),
             sourcePath: is_string($input['sourcePath'] ?? null) ? $input['sourcePath'] : '',
             targetPath: is_string($input['targetPath'] ?? null) ? $input['targetPath'] : null,
             statusCode: is_int($input['statusCode'] ?? null) ? $input['statusCode'] : 301,

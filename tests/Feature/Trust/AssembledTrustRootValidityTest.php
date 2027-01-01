@@ -165,7 +165,7 @@ final class AssembledTrustRootValidityTest extends AssembledAppTestCase
         $kr = PublisherKeyring::generate(1);
         $base = $kr->trustRoots(['studio-test']);
         $trustPath = $this->tmpDir.'/trust-roots.json';
-        $this->app['config']->set('flexcms.trust_roots_path', $trustPath);
+        $this->app['config']->set('flexcms.deployment.trust_roots_path', $trustPath);
         $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 
         $writeWindow = static function (string $from, string $until) use ($base, $trustPath): void {

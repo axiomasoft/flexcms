@@ -110,7 +110,7 @@ final class IssuePreview
                         continue;
                     }
 
-                    $previewProvider = $this->resolvePreviewProvider($placement->type);
+                    $previewProvider = $this->previewRegistry?->for($placement->type);
                     $effectiveSnapshot = $pickupSnapshot ?? ($this->snapshotProvider instanceof Closure
                         ? ($this->snapshotProvider)($scope, $viewer, $placement)
                         : null);
@@ -345,16 +345,6 @@ final class IssuePreview
             }
             yield [$placement, $path, $slotName];
         }
-    }
-
-    private function resolvePreviewProvider(string $blockType): ?BlockPreviewProvider
-    {
-        $registry = $this->previewRegistry;
-        if (! $registry instanceof BlockPreviewRegistry && function_exists('app') && app()->bound(BlockPreviewRegistry::class)) {
-            $registry = app(BlockPreviewRegistry::class);
-        }
-
-        return $registry?->for($blockType);
     }
 
     /**

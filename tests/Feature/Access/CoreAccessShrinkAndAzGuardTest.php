@@ -6,11 +6,14 @@ namespace Tests\Feature\Access;
 
 use Flex\Access\Access\Internal\FlexAccessContextMapper;
 use Flex\Access\Data\AccessDecision;
+use Flex\Access\Data\RecordContext;
 use Flex\Access\Enums\PrincipalKind;
 use Flex\Access\GuestPrincipal;
 use Flex\Access\Principal;
 use Flex\Access\Sources\ModuleManifestPermissionSource;
 use Flex\Foundation\Context\ContextStateHolder;
+use Flex\Foundation\Context\Contracts\Principal as PrincipalContract;
+use Flex\Foundation\Context\Enums\PrincipalType;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
 use Flex\Foundation\Modules\Contracts\WithPermissions;
@@ -61,6 +64,22 @@ final class CoreAccessShrinkAndAzGuardTest extends TestCase
         self::assertNotNull($scope);
         self::assertSame('global', $scope->tenant->key());
         self::assertSame('site:01950000-0000-7000-8000-000000000100', $scope->context->key());
+
+        self::assertNull($mapper->scope(new RecordContext('site', 'unrelated')));
+        self::assertNull($mapper->subject(GuestPrincipal::instance()));
+        self::assertNull($mapper->subject(Principal::staff('staff', 'other-tenant')));
+        self::assertNull($mapper->subject(new class implements PrincipalContract
+        {
+            public function principalType(): PrincipalType
+            {
+                return PrincipalType::User;
+            }
+
+            public function principalId(): string
+            {
+                return 'existing-staff-id';
+            }
+        }));
 
         $agent = Principal::aiAgent('01950000-0000-7000-8000-000000000999', 'mcp-editor-bot', '01950000-0000-7000-8000-000000000777');
         self::assertSame('mcp-editor-bot@01950000-0000-7000-8000-000000000777', $agent->auditIdentity());

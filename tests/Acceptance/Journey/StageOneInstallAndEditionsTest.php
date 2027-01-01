@@ -9,6 +9,7 @@ use Flex\Bootstrapper\SetupTtlGuard;
 use Flex\Release\BuildSetup;
 use Flex\Release\SetupSources;
 use Flex\System\Release\Console\DoctorCommand;
+use Flex\System\Release\WriteBarrier;
 use Flex\Trust\Verify\CanonicalJson;
 use Flex\Trust\Verify\Data\SequenceDecision;
 use Flex\Trust\Verify\Data\SequenceFloor;
@@ -151,6 +152,7 @@ final class StageOneInstallAndEditionsTest extends TestCase
 
         $app = new Application(dirname(__DIR__, 3));
         Container::setInstance($app);
+        $app->instance(WriteBarrier::class, new WriteBarrier(failClosedWhenUnconfigured: false));
         $doctor = new DoctorCommand;
         $doctor->setLaravel($app);
         self::assertSame(Command::FAILURE, $doctor->run(new ArrayInput(['--public-path' => $publicDir]), new BufferedOutput));
@@ -184,6 +186,7 @@ final class StageOneInstallAndEditionsTest extends TestCase
         $capsule->setAsGlobal();
         $app->instance('db', $capsule->getDatabaseManager());
         Container::setInstance($app);
+        $app->instance(WriteBarrier::class, new WriteBarrier(failClosedWhenUnconfigured: false));
 
         $conn = $capsule->getConnection('default');
         $conn->statement("CREATE SCHEMA {$this->schema}");

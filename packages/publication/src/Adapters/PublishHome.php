@@ -21,6 +21,7 @@ use Flex\Publication\Data\PublishInput;
 use Flex\Publication\PrepareRelease;
 use Flex\Publication\PublishRelease;
 use Flex\Setup\Contracts\HomePublisher;
+use Flex\Setup\Data\PublishedHome;
 use Flex\Setup\InstallFailure;
 use Flex\Setup\InstallPlan;
 use Flex\Setup\RunStep;
@@ -32,23 +33,28 @@ final readonly class PublishHome implements HomePublisher
         private RunStep $steps,
         private DocumentRepository $documents,
         private ReleaseRepository $generations,
+        private CreatePage $createPage,
+        private SaveDraft $saveDraft,
+        private SealRevision $sealRevision,
+        private PrepareRelease $prepareRelease,
+        private PublishRelease $publishRelease,
     ) {}
 
-    public function handle(InstallPlan $plan, ExecutionContext $site, Principal $viewer): array
+    public function handle(InstallPlan $plan, ExecutionContext $site, Principal $viewer): PublishedHome
     {
         $release = $plan->intent->state->desiredRelease;
         $page = $this->steps->handle($plan, Step::Page, function () use ($plan, $site, $viewer, $release): void {
             InstallFailure::check($this->documents->pageKeys($site) === [], 'unowned_effect');
-            $node = app(CreatePage::class)->handle($site, $viewer, fn (): array => [
+            $node = $this->createPage->handle($site, $viewer, fn (): array => [
                 'operationKey' => $plan->operation.'/home', 'slug' => 'home', 'title' => 'Главная', 'index' => true,
             ]);
-            $draft = app(SaveDraft::class)->handle($site, $viewer, new DraftPatch(
+            $draft = $this->saveDraft->handle($site, $viewer, new DraftPatch(
                 $node, $site->locale, 1, $release, $plan->operation.'/welcome', [[
                     'op' => 'add', 'slot' => 'main', 'instance' => 'welcome', 'type' => 'core.text-media',
                     'variant' => 'default', 'overrides' => ['heading' => 'Добро пожаловать', 'text' => 'Здесь будет ваша первая страница.'],
                 ]],
             ));
-            app(SealRevision::class)->handle($site, $viewer, new SealRequest($node, $site->locale, $draft->version));
+            $this->sealRevision->handle($site, $viewer, new SealRequest($node, $site->locale, $draft->version));
         }, function () use ($site, $viewer): array {
             $keys = $this->documents->pageKeys($site);
             InstallFailure::check(count($keys) === 1 && $keys[0]->locale === $site->locale, 'page_conflict');
@@ -66,16 +72,16 @@ final readonly class PublishHome implements HomePublisher
         $operation = $plan->operation.'/publish';
         $input = null;
         if (! isset($this->steps->history($plan)['publication'])) {
-            $candidate = app(PrepareRelease::class)->handle($site, $viewer,
+            $candidate = $this->prepareRelease->handle($site, $viewer,
                 new ChangeSet(null, $revisions, release: $release, canonicalDomain: $plan->intent->receipt->domain), $plan->operation);
             $input = PublishInput::fromCandidate($candidate, $plan->operation.'/publish');
         }
 
         /** @var array<string, mixed> $result */
         $result = $this->steps->handle($plan, Step::Publication,
-            static function () use ($site, $viewer, $input): void {
+            function () use ($site, $viewer, $input): void {
                 InstallFailure::check($input instanceof PublishInput, 'publication_conflict');
-                app(PublishRelease::class)->handle($site, $viewer, $input);
+                $this->publishRelease->handle($site, $viewer, $input);
             },
             function () use ($site, $viewer, $operation, $revisions, $page, $release): array {
                 $receipt = $this->generations->findReceiptByOperationKey($site, $operation);
@@ -89,6 +95,9 @@ final readonly class PublishHome implements HomePublisher
                 return $page + ['generation' => $head->releaseNo, 'manifest' => $manifest->manifestHash, 'event' => $receipt['event_id'] ?? null];
             });
 
-        return $result;
+        $generation = $result['generation'] ?? null;
+        InstallFailure::check(is_int($generation), 'publication_conflict');
+
+        return new PublishedHome($nodeId, $revisionNumber, $generation);
     }
 }

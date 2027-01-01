@@ -274,7 +274,7 @@ final class OpenRegistriesAndSlotsTest extends TestCase
 
         $snapshot = [
             'modules' => [
-                ['placements' => [AppPlacementRegistry::serializePlacement($placement)]],
+                ['placements' => [$placement->toArray()]],
             ],
         ];
 
@@ -286,6 +286,9 @@ final class OpenRegistriesAndSlotsTest extends TestCase
             self::assertCount(1, $registry->forSlot(PlacementSlot::ENTITY_CARD_TAB, entityType: 'content.document'));
             self::assertCount(0, $registry->forSlot(PlacementSlot::ENTITY_CARD_TAB, entityType: 'sales.order'));
 
+            self::assertSame([], $registry->toUiBootstrapPayload()['placements']);
+            self::assertSame([], $registry->toUiBootstrapPayload(permissionChecker: static fn (): bool => true)['placements']);
+            self::assertSame($placement->toArray(), $registry->all()[0]->toArray());
             $payload = $registry->toUiBootstrapPayload(
                 entitlementChecker: static fn (string $slot): bool => $slot === 'app:files',
                 permissionChecker: static fn (string $perm): bool => $perm === 'files.document.view',
@@ -297,6 +300,11 @@ final class OpenRegistriesAndSlotsTest extends TestCase
                 entitlementChecker: static fn (string $slot): bool => false,
             );
             self::assertSame([], $filtered['placements']);
+
+            $malformed = $placement->toArray();
+            $malformed['requiredPermission'] = false;
+            $this->expectException(InvalidArgumentException::class);
+            (new AppPlacementRegistry)->loadFromSnapshotArray(['placements' => [$malformed]]);
         } finally {
             if (is_file($tmpFile)) {
                 unlink($tmpFile);

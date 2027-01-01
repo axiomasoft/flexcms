@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Packman\Errors\Laravel;
 
+use Closure;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Packman\Errors\Contracts\ProblemDefinitionProvider;
-use Packman\Errors\Contracts\ProblemRegistry;
 use Packman\Errors\Enums\CoreErrorCode;
 use Packman\Errors\Exceptions\ProblemRegistryException;
 use Packman\Errors\Internal\ProblemContribution;
@@ -25,6 +25,17 @@ final class ProblemDefinitions
     /** @var array<class-string, string|false> */
     private static array $providerFiles = [];
 
+    /**
+     * Queue host contributions before first registry resolution, normally at the end of boot.
+     * Register this hook before boot or any explicit resolution of the problem registry.
+     *
+     * @param  Closure(Application): void  $callback
+     */
+    public static function beforeFreeze(Application $app, Closure $callback): void
+    {
+        ProblemRegistration::forApplication($app)->defer($callback);
+    }
+
     /** @param class-string<ProblemDefinitionProvider> $provider */
     public static function register(Application $app, string $composerManifest, string $provider): void
     {
@@ -34,9 +45,7 @@ final class ProblemDefinitions
             return;
         }
 
-        if ($app->resolved(ProblemRegistry::class)) {
-            throw new ProblemRegistryException(errorCode: CoreErrorCode::RegistryFrozen, diagnostic: 'ERROR-REGISTRY-FROZEN');
-        }
+        ProblemRegistration::forApplication($app);
 
         ['package' => $package, 'owner' => $owner, 'psr4' => $prefixes] = self::loadManifest($composerManifest);
 

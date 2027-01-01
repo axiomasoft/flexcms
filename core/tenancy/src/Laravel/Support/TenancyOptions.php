@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Tenancy\Laravel\Support;
 
 use Flex\Tenancy\Impersonation\Enums\ImpersonationProfile;
+use Flex\Tenancy\Integration\Enums\WakeupDriver;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Packman\Config\Data\SecretRef;
@@ -45,7 +46,7 @@ final readonly class TenancyOptions
         public int $oidcMaxSessionLifetimeMinutes,
         public ?string $workspacePathSegment,
         public AccountLifecyclePolicy $lifecycle,
-        public string $wakeupDriver,
+        public WakeupDriver $wakeupDriver,
         public string $wakeupRootConnection,
         public int $wakeupLeaseSeconds,
         public string $membershipGuard,
@@ -54,17 +55,17 @@ final readonly class TenancyOptions
     /**
      * @param  array<string, mixed>  $config
      */
-    public static function fromArray(array $config): self
+    public static function fromArray(#[\SensitiveParameter] array $config): self
     {
         $violations = new ConfigurationValidator;
+        $violations->rejectUnknownKeys($config, [
+            'central_connection', 'storage', 'host_identification', 'domain_trust', 'status_gate', 'oidc',
+            'workspace', 'trial_days', 'grace_days', 'platform_domain', 'impersonation', 'wakeup', 'membership_guard',
+        ], 'flex-tenancy');
 
         $centralConnection = self::nonEmpty(violations: $violations, path: 'central_connection', value: $config['central_connection'] ?? 'pgsql');
 
-        if (($config['bootstrappers'] ?? []) !== []) {
-            $violations->add(path: 'flex-tenancy.bootstrappers', message: 'is no longer supported; compose facilities through axiomasoft/tenant-laravel');
-        }
-
-        $storage = is_array($config['storage'] ?? null) ? $config['storage'] : [];
+        $storage = self::section($violations, 'storage', $config['storage'] ?? [], ['durable_driver', 'durable_root', 'ephemeral_root']);
         $storageDurableDriver = self::nonEmpty(
             violations: $violations,
             path: 'storage.durable_driver',
@@ -81,9 +82,7 @@ final readonly class TenancyOptions
             value: $storage['ephemeral_root'] ?? 'storage/app/flex/tenancy-ephemeral',
         );
 
-        $hostIdentification = is_array($config['host_identification'] ?? null)
-            ? $config['host_identification']
-            : [];
+        $hostIdentification = self::section($violations, 'host_identification', $config['host_identification'] ?? [], ['enabled', 'cache', 'cache_ttl', 'cache_store']);
         $hostIdentificationEnabled = self::bool(
             violations: $violations,
             path: 'host_identification.enabled',
@@ -99,11 +98,9 @@ final readonly class TenancyOptions
             path: 'host_identification.cache_ttl',
             value: $hostIdentification['cache_ttl'] ?? 300,
         );
-        $hostCacheStore = self::nullableNonEmptyString(
-            $hostIdentification['cache_store'] ?? null,
-        );
+        $hostCacheStore = self::nullableNonEmptyString($violations, 'host_identification.cache_store', $hostIdentification['cache_store'] ?? null);
 
-        $domainTrust = is_array($config['domain_trust'] ?? null) ? $config['domain_trust'] : [];
+        $domainTrust = self::section($violations, 'domain_trust', $config['domain_trust'] ?? [], ['enabled', 'challenge_ttl_seconds']);
         $domainTrustEnabled = self::bool(violations: $violations, path: 'domain_trust.enabled', value: $domainTrust['enabled'] ?? false);
         $domainTrustChallengeTtlSeconds = self::positiveInt(
             violations: $violations,
@@ -113,26 +110,29 @@ final readonly class TenancyOptions
 
         $statusGate = self::statusGate(violations: $violations, config: $config);
 
-        $oidc = is_array($config['oidc'] ?? null) ? $config['oidc'] : [];
+        $oidc = self::section($violations, 'oidc', $config['oidc'] ?? [], [
+            'enabled', 'issuer', 'client_id', 'client_secret', 'redirect_uri', 'allowed_algs', 'leeway_seconds',
+            'guard', 'discovery', 'jwks', 'impersonation', 'max_session_lifetime_minutes',
+        ]);
         $oidcEnabled = self::bool(violations: $violations, path: 'oidc.enabled', value: $oidc['enabled'] ?? false);
-        $oidcIssuer = self::nullableNonEmptyString($oidc['issuer'] ?? null);
-        $oidcClientId = self::nullableNonEmptyString($oidc['client_id'] ?? null);
+        $oidcIssuer = self::nullableNonEmptyString($violations, 'oidc.issuer', $oidc['issuer'] ?? null);
+        $oidcClientId = self::nullableNonEmptyString($violations, 'oidc.client_id', $oidc['client_id'] ?? null);
         $oidcClientSecret = self::optionalSecret(violations: $violations, path: 'oidc.client_secret', value: $oidc['client_secret'] ?? null);
-        $oidcRedirectUri = self::nullableNonEmptyString($oidc['redirect_uri'] ?? null);
-        $oidcAllowedAlgs = self::stringList($oidc['allowed_algs'] ?? ['RS256']);
+        $oidcRedirectUri = self::nullableNonEmptyString($violations, 'oidc.redirect_uri', $oidc['redirect_uri'] ?? null);
+        $oidcAllowedAlgs = self::stringList($violations, 'oidc.allowed_algs', $oidc['allowed_algs'] ?? ['RS256']);
         $oidcLeewaySeconds = self::nonNegativeInt(violations: $violations, path: 'oidc.leeway_seconds', value: $oidc['leeway_seconds'] ?? 30);
         $oidcGuard = self::nonEmpty(violations: $violations, path: 'oidc.guard', value: $oidc['guard'] ?? 'web');
 
-        $discovery = is_array($oidc['discovery'] ?? null) ? $oidc['discovery'] : [];
-        $oidcDiscoveryCacheStore = self::nullableNonEmptyString($discovery['cache_store'] ?? null);
+        $discovery = self::section($violations, 'oidc.discovery', $oidc['discovery'] ?? [], ['cache_store', 'cache_ttl']);
+        $oidcDiscoveryCacheStore = self::nullableNonEmptyString($violations, 'oidc.discovery.cache_store', $discovery['cache_store'] ?? null);
         $oidcDiscoveryCacheTtl = self::positiveInt(
             violations: $violations,
             path: 'oidc.discovery.cache_ttl',
             value: $discovery['cache_ttl'] ?? 3600,
         );
 
-        $jwks = is_array($oidc['jwks'] ?? null) ? $oidc['jwks'] : [];
-        $oidcJwksCacheStore = self::nullableNonEmptyString($jwks['cache_store'] ?? null);
+        $jwks = self::section($violations, 'oidc.jwks', $oidc['jwks'] ?? [], ['cache_store', 'cache_ttl', 'refetch_cooldown_seconds']);
+        $oidcJwksCacheStore = self::nullableNonEmptyString($violations, 'oidc.jwks.cache_store', $jwks['cache_store'] ?? null);
         $oidcJwksCacheTtl = self::positiveInt(violations: $violations, path: 'oidc.jwks.cache_ttl', value: $jwks['cache_ttl'] ?? 3600);
         $oidcJwksRefetchCooldownSeconds = self::positiveInt(
             violations: $violations,
@@ -140,8 +140,8 @@ final readonly class TenancyOptions
             value: $jwks['refetch_cooldown_seconds'] ?? 60,
         );
 
-        $impersonationConfig = is_array($oidc['impersonation'] ?? null) ? $oidc['impersonation'] : [];
-        $profileConfig = is_array($config['impersonation'] ?? null) ? $config['impersonation'] : [];
+        $impersonationConfig = self::section($violations, 'oidc.impersonation', $oidc['impersonation'] ?? [], ['enabled']);
+        $profileConfig = self::section($violations, 'impersonation', $config['impersonation'] ?? [], ['profile']);
         $configuredProfile = $profileConfig['profile'] ?? 'standard';
         $profile = is_string($configuredProfile) ? ImpersonationProfile::tryFrom($configuredProfile) : null;
 
@@ -183,8 +183,8 @@ final readonly class TenancyOptions
             }
         }
 
-        $workspace = is_array($config['workspace'] ?? null) ? $config['workspace'] : [];
-        $workspacePathSegment = self::nullableNonEmptyString($workspace['path_segment'] ?? 'w');
+        $workspace = self::section($violations, 'workspace', $config['workspace'] ?? [], ['path_segment']);
+        $workspacePathSegment = self::nullableNonEmptyString($violations, 'workspace.path_segment', $workspace['path_segment'] ?? 'w');
 
         $lifecycle = new AccountLifecyclePolicy(
             trialDays: self::nonNegativeInt(violations: $violations, path: 'trial_days', value: $config['trial_days'] ?? 14),
@@ -192,27 +192,24 @@ final readonly class TenancyOptions
             platformDomain: self::nonEmpty(violations: $violations, path: 'platform_domain', value: $config['platform_domain'] ?? 'example.test'),
         );
 
-        $wakeup = is_array($config['wakeup'] ?? null) ? $config['wakeup'] : [];
-        $wakeupDriver = is_string($wakeup['driver'] ?? null) ? $wakeup['driver'] : 'local_sweep';
+        $wakeup = self::section($violations, 'wakeup', $config['wakeup'] ?? [], ['driver', 'root_connection', 'lease_seconds']);
+        $driver = $wakeup['driver'] ?? WakeupDriver::LocalSweep->value;
+        $wakeupDriver = is_string($driver) ? WakeupDriver::tryFrom($driver) : null;
 
-        if (! in_array($wakeupDriver, ['local_sweep', 'root_registry'], true)) {
+        if ($wakeupDriver === null) {
             $violations->add(path: 'wakeup.driver', message: 'must be local_sweep or root_registry');
-            $wakeupDriver = 'local_sweep';
+            $wakeupDriver = WakeupDriver::LocalSweep;
         }
 
-        $wakeupRootConnection = is_string($wakeup['root_connection'] ?? null)
-            ? $wakeup['root_connection']
-            : '';
+        $wakeupRootConnection = self::nullableNonEmptyString($violations, 'wakeup.root_connection', $wakeup['root_connection'] ?? null) ?? '';
 
-        if ($wakeupDriver === 'root_registry' && $wakeupRootConnection === '') {
+        if ($wakeupDriver === WakeupDriver::RootRegistry && $wakeupRootConnection === '') {
             $violations->add(path: 'wakeup.root_connection', message: 'must be non-empty when wakeup.driver is root_registry');
         }
 
         $wakeupLeaseSeconds = self::positiveInt(violations: $violations, path: 'wakeup.lease_seconds', value: $wakeup['lease_seconds'] ?? 60);
 
-        $membershipGuardConfig = is_array($config['membership_guard'] ?? null)
-            ? $config['membership_guard']
-            : [];
+        $membershipGuardConfig = self::section($violations, 'membership_guard', $config['membership_guard'] ?? [], ['guard']);
         $membershipGuard = self::nonEmpty(
             violations: $violations,
             path: 'membership_guard.guard',
@@ -257,13 +254,30 @@ final readonly class TenancyOptions
         );
     }
 
+    /**
+     * @param  list<string>  $keys
+     * @return array<array-key, mixed>
+     */
+    private static function section(ConfigurationValidator $violations, string $path, mixed $value, array $keys): array
+    {
+        if (! is_array($value)) {
+            $violations->add('flex-tenancy.'.$path, 'must be a configuration map');
+
+            return [];
+        }
+
+        $violations->rejectUnknownKeys($value, $keys, 'flex-tenancy.'.$path);
+
+        return $value;
+    }
+
     /** @param array<string, mixed> $config */
     private static function statusGate(ConfigurationValidator $violations, array $config): StatusGatePolicy
     {
-        $statusGate = is_array($config['status_gate'] ?? null) ? $config['status_gate'] : [];
-        $paymentRoute = self::nullableNonEmptyString($statusGate['payment_route'] ?? null);
-        $exportRoute = self::nullableNonEmptyString($statusGate['export_route'] ?? null);
-        $methods = self::stringList($statusGate['read_only_methods'] ?? ['GET', 'HEAD', 'OPTIONS']);
+        $statusGate = self::section($violations, 'status_gate', $config['status_gate'] ?? [], ['payment_route', 'export_route', 'read_only_methods']);
+        $paymentRoute = self::nullableNonEmptyString($violations, 'status_gate.payment_route', $statusGate['payment_route'] ?? null);
+        $exportRoute = self::nullableNonEmptyString($violations, 'status_gate.export_route', $statusGate['export_route'] ?? null);
+        $methods = self::stringList($violations, 'status_gate.read_only_methods', $statusGate['read_only_methods'] ?? ['GET', 'HEAD', 'OPTIONS']);
         $normalized = array_values(array_unique(array_map(
             strtoupper(...),
             $methods,
@@ -297,9 +311,11 @@ final readonly class TenancyOptions
     }
 
     /** @return list<string> */
-    private static function stringList(mixed $value): array
+    private static function stringList(ConfigurationValidator $violations, string $path, mixed $value): array
     {
-        if (! is_array($value)) {
+        if (! is_array($value) || ! array_is_list($value)) {
+            $violations->add($path, 'must be a list of strings');
+
             return [];
         }
 
@@ -308,6 +324,8 @@ final readonly class TenancyOptions
         foreach ($value as $item) {
             if (is_string($item) && $item !== '') {
                 $resolved[] = $item;
+            } else {
+                $violations->add($path, 'must contain only non-empty strings');
             }
         }
 
@@ -336,9 +354,9 @@ final readonly class TenancyOptions
         return 'invalid';
     }
 
-    private static function nullableNonEmptyString(mixed $value): ?string
+    private static function nullableNonEmptyString(ConfigurationValidator $violations, string $path, mixed $value): ?string
     {
-        return is_string($value) && $value !== '' ? $value : null;
+        return $value === null || $value === '' ? null : self::nonEmpty($violations, $path, $value);
     }
 
     private static function nonNegativeInt(ConfigurationValidator $violations, string $path, mixed $value): int

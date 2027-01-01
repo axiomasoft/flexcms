@@ -17,6 +17,7 @@ use AzGuard\Exceptions\Definitions\DefinitionException;
 use AzGuard\Exceptions\Definitions\DirectoryScanLimitException;
 use AzGuard\Kernel\Identity\AssignmentScopeRef;
 use AzGuard\Scopes\Contracts\AssignmentScopeAccessAdapter;
+use AzGuard\Scopes\Contracts\BatchesAssignmentScopeMembership;
 use AzGuard\Scopes\Contracts\ConfigurableAssignmentScopeDefinition;
 use AzGuard\Scopes\Internal\Query\EligibilityBuilder;
 use AzGuard\Support\ModelKey;
@@ -228,6 +229,17 @@ final readonly class QueryScopeDirectory implements AssignmentScopeDirectory
             return $records;
         }
         $subject = $lookup->subject;
+
+        if ($records === []) {
+            return [];
+        }
+
+        if ($membership instanceof BatchesAssignmentScopeMembership) {
+            $refs = array_map(static fn (Model $record): AssignmentScopeRef => AssignmentScopeRef::of($type, ModelKey::of($record)), $records);
+            $allowed = $membership->members($subject, $refs);
+
+            return array_values(array_filter($records, static fn (Model $record, int $i): bool => ($allowed[$refs[$i]->key()] ?? false) === true, ARRAY_FILTER_USE_BOTH));
+        }
 
         return array_values(array_filter($records, static fn (Model $record): bool => $membership->isMember($subject, AssignmentScopeRef::of($type, ModelKey::of($record)))));
     }

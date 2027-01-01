@@ -19,6 +19,7 @@ use Flex\Dam\Data\UploadInput;
 use Flex\Dam\Exceptions\MediaAccessDenied;
 use Flex\Dam\Exceptions\MediaFileInUse;
 use Flex\Dam\Exceptions\MediaOperationConflict;
+use Flex\Dam\Exceptions\MediaSecurityException;
 use Flex\Dam\Files\Contracts\MediaLibrary;
 use Flex\Dam\Internal\MediaBlobs;
 use Flex\Dam\Internal\MediaOperationStore;
@@ -99,11 +100,10 @@ final readonly class SqlMediaLibrary implements ConversionOperations, MediaLibra
         $image = @getimagesizefromstring($bytes);
 
         if ($image !== false) {
-            $maxImagePixels = $this->options->maxImagePixels;
-            [$width, $height] = $image;
-
-            if ($width < 1 || $height < 1 || $width > intdiv($maxImagePixels, $height)) {
-                throw new MediaOperationConflict('Media image dimensions are invalid.');
+            try {
+                $this->options->limits->check($image[0], $image[1], $image['channels'] ?? 3);
+            } catch (MediaSecurityException $e) {
+                throw new MediaOperationConflict('Media image dimensions are invalid.', previous: $e);
             }
         }
 

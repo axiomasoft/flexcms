@@ -54,7 +54,7 @@ Enforced dynamically by `tests/Arch/PackageDependencyArchTest.php` and `tests/Ar
 
 ## 3. Three Global Deployment Topologies (`RuntimeTopology`)
 
-Topology is declared once per installation in `bootstrap/cache/flex-topology.php`:
+The deployment sets `FLEX_TOPOLOGY`. The runtime compiles its routes into `bootstrap/cache/flex-topology.php`. See [runtime provisioning](../operations/TOPOLOGIES.md).
 
 | Property | `classic` (Shared Hosting) | `modular-box` (Single PG DB Box) | `distributed` (Zero-Trust Cloud) |
 |---|---|---|---|
@@ -76,13 +76,15 @@ Topology is declared once per installation in `bootstrap/cache/flex-topology.php
 - `WireCommandStore` uses one portable PostgreSQL 17+ SQL contract (zero server-version branching), non-blocking `pg_try_advisory_xact_lock`, InitPlan RLS, RFC 8785 JCS payload hashing, and duplicate JSON key rejection (`400 duplicate_json_key`).
 
 ### Two-Layer AdminKit (`core/panels` + `core/admin-kit`)
-- **`core/panels` (surface-agnostic):** `NavigationRegistry` (lazy `NavTarget::page()`), `SlotRegistry` (`FormSlotHandler` with `Atomic | Outbox` coordination), `SettingsSchemaRegistry`, `SearchProviderRegistry`, and `AppPlacementRegistry`. Supports both Filament 5 and Vue/Nuxt 4 SPA renderers.
+- **`core/panels` (surface-agnostic):** `NavigationRegistry` (lazy `NavTarget::page()`), `SlotRegistry` (`FormSlotHandler` with `Atomic | Outbox` coordination), `SettingsFormRegistry`, `SearchProviderRegistry`, and `AppPlacementRegistry`. Supports both Filament 5 and Vue/Nuxt 4 SPA renderers.
 - **`core/admin-kit` (Filament 5 / Livewire 4):** reusable base classes, `MediaPickerField` over `core/dam`, `JsonSchemaSettingsForm`, and compiled-only asset publishing via `renderHook(HEAD_END)` with CSP nonce and SRI (`bootstrap/cache/flex-admin-assets.php`).
 - **`packages/seo`:** attaches revision-isolated SEO metadata to `content.document` via `FormSlotHandler` (zero rows in `seo_meta_revisions` for `content.document`, enforced by both repository guard and PostgreSQL `CHECK` constraint), and stores non-CMS entity SEO revisions with CAS `409 version_conflict` (`source: slot:seo`).
 
 ---
 
-## 5. Typed Settings Cascade
+## 5. Configuration and typed settings
+
+[Configuration and application composition](CONFIGURATION-AND-COMPOSITION.md) explains how to define immutable deployment options, select an edition and prepare an existing installation. Editable settings use the following hierarchy.
 
 - **CMS hierarchy:** `global → tenant → app → site`.
 - **CRM hierarchy:** `global → plan_app → account → company → department → active_role → user`.

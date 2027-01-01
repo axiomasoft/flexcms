@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Flex\Panels;
 
+use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Foundation\Contracts\ModuleReferences;
 use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
 use Flex\Foundation\Settings\SettingsSchemaRegistry as FoundationSettingsSchemaRegistry;
 use Flex\Kernel\Runtime\WorkerStateRegistry;
 use Flex\Panels\Contracts\SavedViewInventory;
+use Flex\Panels\Data\PanelSession;
 use Flex\Panels\Http\Middleware\EnterPackmanPanel;
 use Flex\Panels\Laravel\BoxedSavedViewInventory;
 use Flex\Panels\Laravel\FencedSavedViewRepository;
@@ -45,6 +47,8 @@ final class PanelsServiceProvider extends ServiceProvider
     #[Override]
     public function register(): void
     {
+        Configuration::bind($this->app, 'session', PanelSession::class, PanelSession::fromArray(...));
+
         if ($this->app->bound('config')) {
             $config = $this->app->make('config');
             $compiled = $config->get('view.compiled');
@@ -72,9 +76,9 @@ final class PanelsServiceProvider extends ServiceProvider
                 placements: $app->make(AppPlacementRegistry::class),
             );
 
-            if (class_exists(CompiledRegistryStore::class) && $app->bound(CompiledRegistryStore::class)) {
+            if ($app->bound(CompiledRegistryStore::class)) {
                 $store = $app->make(CompiledRegistryStore::class);
-                if (is_file($store->path())) {
+                if ($store->exists()) {
                     $registry->loadFromCompiledModules($store->load());
                 }
             }

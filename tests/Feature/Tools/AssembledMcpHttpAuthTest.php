@@ -11,14 +11,12 @@ use Flex\Foundation\Context\ExecutionContext;
 use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Identity\Models\StaffUser;
 use Flex\Identity\Tokens\AgentTokenStore;
-use Flex\Render\Data\BlockRegistry;
-use Flex\Render\Release\BlockReleases;
-use Flex\Render\RenderServiceProvider;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Support\AssembledAppTestCase;
+use Tests\Support\CompilesCmsBlocks;
 
 /**
  * End-to-end R-14 verification of stateless bearer-token authentication on POST /mcp/v1
@@ -26,6 +24,8 @@ use Tests\Support\AssembledAppTestCase;
  */
 final class AssembledMcpHttpAuthTest extends AssembledAppTestCase
 {
+    use CompilesCmsBlocks;
+
     private string $directory = '';
 
     protected function setUp(): void
@@ -41,16 +41,7 @@ final class AssembledMcpHttpAuthTest extends AssembledAppTestCase
         }
 
         $this->directory = sys_get_temp_dir().'/flex-mcp-auth-'.bin2hex(random_bytes(6));
-        $this->app['config']->set('flex-render.themes_path', $root.'/themes');
-        $this->app['config']->set('flex-render.themes', ['agency', 'showcase']);
-        $this->app['config']->set('flex-render.themeply.path', $root.'/extra/vendors/themeply/packages/css');
-        $this->app['config']->set('flex-render.themeply.sha256', 'df5408f98f9458ff32f3aa7744876b642c17b33909ac2272d6ed7d38401af3de');
-        $this->app['config']->set('flex-render.themeply.commit', 'cd643b9987e0d7e1d6b18907e7c7459954d9b4b6');
-        $this->app['config']->set('flex-render.themeply.lock', 'bfd0f6a0db77cbfaeb644577e2ef2f71b5349f93c3d43e5b12cbbb82c0cda73a');
-        $this->app->instance(BlockReleases::class, new BlockReleases($this->directory.'/releases', $this->directory.'/views', $this->directory.'/assets', basePath: $root));
-        self::assertSame(0, Artisan::call('flex:blocks:compile', ['release' => 'r1']), Artisan::output());
-        (new RenderServiceProvider($this->app))->register();
-        $this->app->make(BlockRegistry::class);
+        $this->compileCmsBlocks($this->directory);
 
         $this->app->instance(ConfiguredInstallation::class, new ConfiguredInstallation($this->installationId));
         DB::table('site_sites')->where('site_id', $this->siteId)->update([

@@ -20,6 +20,7 @@ use Packman\Modules\Internal\Gate\TaggedModuleActivationGate;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use Symfony\Component\Process\Process;
+use UnexpectedValueException;
 
 final class ModuleCompilationOfflineTest extends TestCase
 {
@@ -43,9 +44,9 @@ final class ModuleCompilationOfflineTest extends TestCase
 
         $raw = require $manifestPath;
         self::assertIsArray($raw);
-        self::assertSame(2, $raw['schemaVersion']);
+        self::assertSame(CompiledModules::SCHEMA_VERSION, $raw['schemaVersion']);
         self::assertFalse($raw['containsClosures']);
-        self::assertSame(['core', 'official', 'studio', 'marketplace'], $raw['discoveryOrder']);
+        self::assertSame(DiscoverySource::orderedValues(), $raw['discoveryOrder']);
         self::assertSame(0, $this->countClosures($raw));
 
         $loaded = (new CompiledRegistryStore($manifestPath))->load();
@@ -79,7 +80,8 @@ final class ModuleCompilationOfflineTest extends TestCase
             $store->write($compiled);
 
             $loaded = $store->load();
-            self::assertSame(2, $loaded->schemaVersion);
+            self::assertSame($expected['schemaVersion'], $loaded->schemaVersion);
+            self::assertSame($descriptor->panelContributions, $loaded->modules[3]->panelContributions);
             self::assertFalse($loaded->containsClosures);
             self::assertSame($expected['discoveryOrder'], $loaded->discoveryOrder);
             self::assertSame(0, $this->countClosures($loaded->toArray()));
@@ -90,6 +92,54 @@ final class ModuleCompilationOfflineTest extends TestCase
                 unlink($tmpFile);
             }
         }
+    }
+
+    public function test_readers_share_one_snapshot_until_an_atomic_rebuild_or_clear(): void
+    {
+        $path = sys_get_temp_dir().'/flex-modules-'.bin2hex(random_bytes(6)).'.php';
+        $writer = new CompiledRegistryStore($path);
+        $reader = new CompiledRegistryStore($path);
+        try {
+            $writer->write(new CompiledModules(CompiledModules::SCHEMA_VERSION, 1, false, DiscoverySource::orderedValues(), []));
+            $snapshot = $reader->load();
+            self::assertSame($snapshot, $reader->load());
+
+            $rebuild = new CompiledRegistryStore($path, rebuilding: true);
+            self::assertFalse($rebuild->exists());
+            $rebuild->write(new CompiledModules(CompiledModules::SCHEMA_VERSION, 2, false, DiscoverySource::orderedValues(), []));
+            self::assertTrue($rebuild->exists());
+            self::assertSame(2, $reader->load()->stateEpoch);
+            $writer->clear();
+            self::assertFalse($reader->exists());
+            $this->expectException(\RuntimeException::class);
+            $reader->load();
+        } finally {
+            $writer->clear();
+        }
+    }
+
+    public function test_corrupt_permissions_and_partial_registries_cannot_degrade_to_empty_defaults(): void
+    {
+        $module = new ModuleDescriptor('flexcms/example', 'Example', DiscoverySource::Core);
+        $data = (new CompiledModules(CompiledModules::SCHEMA_VERSION, 1, false, DiscoverySource::orderedValues(), [$module]))->toArray();
+        $truncated = $data;
+        unset($truncated['permissionTable']);
+        $data['modules'][0]['permissions'] = ['example.edit', false];
+
+        foreach ([$data, $truncated] as $invalid) {
+            try {
+                CompiledModules::fromArray($invalid);
+                self::fail('A corrupt registry was accepted.');
+            } catch (UnexpectedValueException $e) {
+                self::assertNotSame('', $e->getMessage());
+            }
+        }
+    }
+
+    public function test_outdated_registry_cannot_silently_drop_panel_contributions(): void
+    {
+        $this->expectException(UnexpectedValueException::class);
+        CompiledModules::fromArray(['schemaVersion' => CompiledModules::SCHEMA_VERSION - 1]);
     }
 
     public function test_module_activation_gate_is_fail_closed_and_accepts_no_user_parameter(): void

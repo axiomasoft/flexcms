@@ -10,8 +10,10 @@ use AzGuard\Kernel\Identity\SubjectRef;
 use Carbon\CarbonInterface;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
-use Flex\Foundation\Context\Contracts\RevocablePrincipal;
+use Flex\Access\Contracts\StaffPrincipal;
+use Flex\Access\Enums\PrincipalKind;
 use Flex\Foundation\Context\Enums\PrincipalType;
+use Flex\Panels\Data\PanelSession;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 
 /**
@@ -28,13 +30,13 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
  * @property int $version
  * @property CarbonInterface|null $revoked_at
  */
-final class StaffUser extends Authenticatable implements AzGuardSubject, FilamentUser, RevocablePrincipal
+final class StaffUser extends Authenticatable implements AzGuardSubject, FilamentUser, StaffPrincipal
 {
     use HasAzGuard;
 
     public const string AUTH_GUARD = 'staff';
 
-    public const string SESSION_COOKIE = '__Host-staff_sid';
+    public const string SESSION_COOKIE = PanelSession::DEFAULT_COOKIE;
 
     protected $table = 'users';
 
@@ -86,6 +88,11 @@ final class StaffUser extends Authenticatable implements AzGuardSubject, Filamen
             && ($attributes['revoked_at'] ?? null) === null;
     }
 
+    public function belongsToInstallation(string $installationId): bool
+    {
+        return $installationId !== '' && ($this->getAttributes()['installation_id'] ?? null) === $installationId;
+    }
+
     public function principalType(): PrincipalType
     {
         return PrincipalType::User;
@@ -103,6 +110,6 @@ final class StaffUser extends Authenticatable implements AzGuardSubject, Filamen
 
     public function azguardRef(): SubjectRef
     {
-        return SubjectRef::of('staff_user', (string) $this->getKey());
+        return PrincipalKind::Staff->subject($this->principalId());
     }
 }

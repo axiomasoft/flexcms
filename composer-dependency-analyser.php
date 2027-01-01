@@ -127,12 +127,7 @@ $config
     // Optional test-guard hooks guarded by class_exists() in runtime bootstrap.
     ->ignoreErrorsOnPaths([
         __DIR__.'/core/runtime/src/Bootstrap/AppBootstrap.php',
-        __DIR__.'/core/runtime/src/Http/CellBootstrap.php',
     ], [ErrorType::DEV_DEPENDENCY_IN_PROD])
-    // Optional brick/money adapter (suggested via composer.json, absent in offline builds).
-    ->ignoreErrorsOnPaths([
-        __DIR__.'/core/intl/src',
-    ], [ErrorType::UNKNOWN_CLASS])
     // Non-PSR-4 release/test fixture helpers loaded explicitly at runtime by CLI/test suites.
     ->ignoreErrorsOnPaths([
         __DIR__.'/tests',

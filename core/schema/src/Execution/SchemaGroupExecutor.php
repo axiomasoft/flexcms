@@ -8,6 +8,7 @@ use Flex\Schema\Data\SchemaCatalogSnapshot;
 use Flex\Schema\Data\SchemaDiff;
 use Flex\Schema\Data\SchemaExecutionHooks;
 use Flex\Schema\Data\SchemaPlan;
+use Flex\Schema\Enums\ModuleJournal;
 use Flex\Schema\Exceptions\SchemaDriftException;
 use Flex\Schema\Exceptions\SchemaLockTimeoutException;
 use Flex\Schema\Exceptions\SchemaPlanException;
@@ -449,6 +450,8 @@ final readonly class SchemaGroupExecutor
         array &$obs,
         array &$sqlLog,
     ): array {
+        $scope = SchemaScope::from($group['scope']);
+        $journal = ModuleJournal::forScope($scope);
         $events = $db->getEventDispatcher();
         $inMigration = false;
         $currentMigrationName = '';
@@ -481,7 +484,7 @@ final readonly class SchemaGroupExecutor
             }
         };
 
-        $queryListener = function (QueryExecuted $event) use ($db, $plan, $beforeSession, &$obs, &$firstSplitMismatch, &$sqlLog): void {
+        $queryListener = function (QueryExecuted $event) use ($db, $plan, $journal, $beforeSession, &$obs, &$firstSplitMismatch, &$sqlLog): void {
             $sql = trim($event->sql);
             $lower = strtolower($sql);
             if (str_contains($lower, 'pg_current_xact_id')) {
@@ -494,7 +497,7 @@ final readonly class SchemaGroupExecutor
                 || str_contains($lower, 'create table ')
                 || str_contains($lower, 'alter table ');
             $isJournalInsert = $this->isTargetTableWrite($lower, 'migrations', ['insert']);
-            $isClaimWrite = $this->isTargetTableWrite($lower, 'mod_records', ['insert', 'update']);
+            $isClaimWrite = $this->isTargetTableWrite($lower, $journal->table(), ['insert', 'update']);
 
             if ($event->connection !== $db) {
                 $foreignId = $this->lockGuard->readTransactionIdentity($event->connection);
@@ -578,7 +581,6 @@ final readonly class SchemaGroupExecutor
 
         $this->lockGuard->attachListeners($events, $connectionListener, $queryListener, $startedListener, $endedListener);
         try {
-            $scope = SchemaScope::from($group['scope']);
             $connArg = $scope === SchemaScope::Dedicated ? null : $plan->connection;
             $groupApplied = $this->migrator->migrateSets($group['setIds'], $connArg);
         } finally {
@@ -603,7 +605,7 @@ final readonly class SchemaGroupExecutor
         }
 
         if ($group['lifecycle'] === SchemaLifecycle::Module->value) {
-            $this->assertModuleClaimsRecorded($db, $plan->schemaName, $groupMigrations);
+            $this->assertModuleClaimsRecorded($db, $plan->schemaName, $journal, $groupMigrations);
         }
 
         if ($this->hooks?->beforeCommit instanceof \Closure) {
@@ -691,7 +693,7 @@ final readonly class SchemaGroupExecutor
         ) {
             throw new SchemaSplitConnectionException(
                 'split_connection',
-                'Module ownership claims (mod_records) were not observed on the same PostgreSQL backend PID and transaction.',
+                'Module ownership claims in the expected scope were not observed on the same PostgreSQL backend PID and transaction.',
                 [
                     'before' => $beforeSession,
                     'claimsCount' => $obs['claimsCount'],
@@ -773,24 +775,34 @@ final readonly class SchemaGroupExecutor
     }
 
     /** @param list<array<string, mixed>> $groupMigrations */
-    private function assertModuleClaimsRecorded(Connection $db, string $schema, array $groupMigrations): void
+    private function assertModuleClaimsRecorded(Connection $db, string $schema, ModuleJournal $journal, array $groupMigrations): void
     {
         $quotedSchema = '"'.str_replace('"', '""', $schema).'"';
         $owners = array_values(array_unique(array_map(static fn (array $m): string => (string) $m['owner'], $groupMigrations)));
-        foreach ($owners as $owner) {
-            $row = $db->selectOne(
-                "SELECT count(*) AS cnt FROM {$quotedSchema}.\"mod_records\" WHERE module_name = ?",
-                [$owner],
-                false,
-            );
-            $count = is_object($row) && is_numeric($row->cnt ?? null) ? (int) $row->cnt : 0;
-            if ($count < 1) {
-                throw new SchemaDriftException(
-                    'owner_mismatch',
-                    "Module '{$owner}' migrations completed without any ownership claims recorded in {$schema}.mod_records.",
-                    ['owner' => $owner, 'schema' => $schema],
-                );
+        if ($owners === []) {
+            return;
+        }
+
+        // All owners must have claims on the writer connection before commit.
+        $table = $journal->table();
+        $placeholders = implode(', ', array_fill(0, count($owners), '?'));
+        $rows = $db->select(
+            "SELECT DISTINCT module_name FROM {$quotedSchema}.\"{$table}\" WHERE module_name IN ({$placeholders})",
+            $owners,
+            false,
+        );
+        $recorded = [];
+        foreach ($rows as $row) {
+            if (is_object($row) && is_string($row->module_name ?? null)) {
+                $recorded[] = $row->module_name;
             }
+        }
+        foreach (array_diff($owners, $recorded) as $owner) {
+            throw new SchemaDriftException(
+                'owner_mismatch',
+                "Module '{$owner}' migrations completed without ownership claims in {$schema}.{$table}.",
+                ['owner' => $owner, 'schema' => $schema, 'scope' => $journal->value],
+            );
         }
     }
 

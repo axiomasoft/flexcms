@@ -9,8 +9,6 @@ use Flex\Foundation\Data\Data\JsonDocument;
 use Flex\Foundation\Data\Laravel\JsonDocuments;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
-use Flex\Operations\Definition\Contracts\OperationRegistry;
-use Flex\Operations\Definition\Data\Operation;
 use Flex\Operations\Errors\Contracts\ErrorMapping;
 use Flex\Operations\Errors\Enums\OperationsErrorCode;
 use Flex\Operations\Errors\Exceptions\ApiError;
@@ -57,6 +55,7 @@ final readonly class GuardedToolInvoker implements ToolInvoker
         private ToolExecutionGuard $guard,
         private Container $container,
         private OperationInvoker $operations,
+        private ToolOperationResolver $references,
     ) {}
 
     #[Override]
@@ -214,7 +213,8 @@ final readonly class GuardedToolInvoker implements ToolInvoker
             if ($declaration->toolKind === 'exposed') {
                 try {
                     [$input, $parameters] = $this->mapArguments(declaration: $declaration, arguments: $call->arguments);
-                    $operation = $this->exposedOperation($declaration);
+                    $operation = $this->references->resolve($tool)
+                        ?? throw new ApiError(errorCode: OperationsErrorCode::OperationNotFound, status: 404, message: 'Operation not found.');
                     $invocation = new OperationInvocation(
                         operation: $operation,
                         context: $context,
@@ -309,20 +309,6 @@ final readonly class GuardedToolInvoker implements ToolInvoker
         return new ToolResult(outcome: $outcome, structuredData: null,
             errorCode: $problem->errorCode, operationKey: $call->operationKey, replayed: false,
             problem: new JsonDocument(json_encode($body, JSON_THROW_ON_ERROR)));
-    }
-
-    private function exposedOperation(Api $declaration): Operation
-    {
-        $ref = $declaration->operationRef ?? throw new LogicException('Exposed tool is missing operationRef.');
-
-        $operations = $this->container->make(OperationRegistry::class);
-        foreach ($operations->all(version: 'v2') as $operation) {
-            if ($operation->module === $declaration->declaringModule && 'v2:'.$operation->id === $ref) {
-                return $operation;
-            }
-        }
-
-        throw new ApiError(errorCode: OperationsErrorCode::OperationNotFound, status: 404, message: 'Operation not found.');
     }
 
     /**

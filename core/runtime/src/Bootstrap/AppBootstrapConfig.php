@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace Flex\Runtime\Bootstrap;
 
 use Closure;
-use Flex\Runtime\Enums\RuntimeTopology;
+use Flex\Kernel\Runtime\RuntimeTopology;
+use Flex\Runtime\Data\CellDatabaseOptions;
 use Flex\Runtime\Http\ProblemProjectorConfig;
 use Illuminate\Foundation\Application;
 use InvalidArgumentException;
@@ -24,7 +25,6 @@ final readonly class AppBootstrapConfig
     public int $pmMaxRequests;
 
     /**
-     * @param  array<array-key, mixed>  $configOverrides
      * @param  list<Closure(Application): void>  $configurators
      * @param  list<string>  $registeredAppIds
      */
@@ -33,14 +33,12 @@ final readonly class AppBootstrapConfig
         public string $appId,
         public RuntimeTopology $topology = RuntimeTopology::Classic,
         public string $errorUrnPrefix = 'urn:flexcms:error:',
-        public array $configOverrides = [],
         public ?string $testGuardPrefix = null,
         ?string $schedulerLockStore = null,
         ?bool $strictBackendAffinity = null,
         ?bool $enableContextRequestBoundary = null,
         ?int $pmMaxRequests = null,
-        public bool $emitLegacyV1Code = true,
-        public bool $registerDatabaseConnections = false,
+        public ?CellDatabaseOptions $database = null,
         public array $configurators = [],
         public array $registeredAppIds = [],
     ) {
@@ -67,14 +65,11 @@ final readonly class AppBootstrapConfig
         if ($this->topology === RuntimeTopology::Distributed && $this->pmMaxRequests !== 1) {
             throw new InvalidArgumentException('Distributed topology requires pm.max_requests = 1.');
         }
+        if ($this->topology->requiresContextRequestBoundary() && ! $this->enableContextRequestBoundary) {
+            throw new InvalidArgumentException('A distributed cell must enforce the HTTP context boundary.');
+        }
         if ($this->testGuardPrefix !== null && preg_match('/\A[a-z][a-z0-9_]{0,30}\z/', $this->testGuardPrefix) !== 1) {
             throw new InvalidArgumentException('Invalid test guard prefix.');
-        }
-
-        foreach ($this->configOverrides as $key => $_) {
-            if (! is_string($key) || $key === '') {
-                throw new InvalidArgumentException('Config override keys must be non-empty strings.');
-            }
         }
 
         AppBootstrap::assertNoAppIdCollision(array_values(array_unique([$this->appId, ...$this->registeredAppIds])));

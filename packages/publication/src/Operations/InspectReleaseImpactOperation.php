@@ -5,29 +5,41 @@ declare(strict_types=1);
 namespace Flex\Publication\Operations;
 
 use Flex\Content\Contracts\DocumentRepository;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Foundation\Invocation\Attributes\Operation;
+use Flex\Foundation\Invocation\Attributes\OperationSchema;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Filament\ImpactPreviewSlideOver;
-use RuntimeException;
+use Flex\Sdk\Attributes\ExposeMcp;
+use Flex\Sdk\Attributes\ExposeRest;
+use Flex\Sdk\Attributes\HttpMethod;
+use Flex\Sdk\Attributes\Operation;
+use Flex\Sdk\Attributes\RequiresPermission;
 
 #[Operation(
     id: self::OPERATION_ID,
-    method: 'GET',
-    path: '/cms/releases/impact',
-    ability: 'cms.document.read',
-    mcp: true,
-    mcpCategory: 'read',
-    description: 'Computes the unreleased document diff (added, updated, removed, unchanged) between current head and latest sealed revisions.',
+    version: 'v2',
 )]
+#[ExposeRest(method: HttpMethod::GET, path: '/cms/releases/impact', version: 'v2')]
+#[RequiresPermission('cms.document.read')]
+#[ExposeMcp(
+    name: self::OPERATION_ID,
+    description: 'Computes the unreleased document diff (added, updated, removed, unchanged) between current head and latest sealed revisions.',
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    useOperationId: true,
+)]
+#[OperationSchema]
 final readonly class InspectReleaseImpactOperation implements OperationHandler
 {
     public const string OPERATION_ID = 'cms.release.impact';
 
     public function __construct(
+        private ContextStateHolder $contexts,
         private ReleaseRepository $releases,
         private DocumentRepository $documents,
     ) {}
@@ -39,11 +51,8 @@ final readonly class InspectReleaseImpactOperation implements OperationHandler
      */
     public function handle(RequestContext $context, array $input, array $parameters = []): array
     {
-        if (! app()->bound(ExecutionContext::class)) {
-            throw new RuntimeException('ExecutionContext is not bound for the active site.');
-        }
 
-        return $this->execute(app(ExecutionContext::class));
+        return $this->execute($this->contexts->require());
     }
 
     /**

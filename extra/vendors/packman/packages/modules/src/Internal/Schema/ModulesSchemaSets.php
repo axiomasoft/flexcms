@@ -11,7 +11,7 @@ use Packman\Schema\Enums\SchemaLifecycle;
 use Packman\Schema\Enums\SchemaScope;
 
 /**
- * Registers the tenant-scoped `mod_*` control-plane schema set owned by `axiomasoft/packman-modules`.
+ * Central ownership survives a tenant purge even when both scopes share a database.
  *
  * @internal
  */
@@ -22,6 +22,15 @@ final readonly class ModulesSchemaSets implements SchemaSetProvider
     public function sets(): array
     {
         return [
+            new SchemaSet(
+                package: 'axiomasoft/packman-modules',
+                name: 'central',
+                scope: SchemaScope::Central,
+                path: dirname(__DIR__, 3).'/database/migrations/central',
+                version: 1,
+                drivers: ['pgsql'],
+                lifecycle: SchemaLifecycle::Platform,
+            ),
             new SchemaSet(
                 package: 'axiomasoft/packman-modules',
                 name: 'tenant',

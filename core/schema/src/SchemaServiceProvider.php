@@ -7,13 +7,11 @@ namespace Flex\Schema;
 use Flex\Schema\Analysis\MigrationStaticAnalyzer;
 use Flex\Schema\Execution\SchemaGroupExecutor;
 use Flex\Schema\Execution\SchemaLockGuard;
-use Flex\Schema\Execution\TenantModuleSchemaSets;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\ServiceProvider;
 use Override;
 use Packman\Schema\Contracts\Migration\SchemaMigrator;
-use Packman\Schema\Contracts\Migration\SchemaSets;
 
 /**
  * Registers the Flex PG 17 schema engine services without touching any database during boot.
@@ -23,7 +21,6 @@ final class SchemaServiceProvider extends ServiceProvider
     #[Override]
     public function register(): void
     {
-        $this->app->extend(SchemaSets::class, static fn (SchemaSets $sets): SchemaSets => new TenantModuleSchemaSets($sets));
 
         $this->app->singletonIf(
             MigrationStaticAnalyzer::class,

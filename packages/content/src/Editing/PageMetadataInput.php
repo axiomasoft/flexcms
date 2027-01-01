@@ -4,16 +4,14 @@ declare(strict_types=1);
 
 namespace Flex\Content\Editing;
 
-use Closure;
 use Flex\Content\Documents\StrictJsonDecoder;
 use Flex\Content\Exceptions\ContentException;
+use Flex\Site\Data\CmsSegment;
+use Flex\Site\Exceptions\InvalidSegmentException;
 
-/** Write boundary only: persisted W1 documents retain their original reading contract. */
+/** Validate editorial input before changing a document or computing an idempotency hash. */
 final readonly class PageMetadataInput
 {
-    /** @param Closure(string): string $normalizeCmsSegment Host adapter to the route owner. */
-    public function __construct(private Closure $normalizeCmsSegment) {}
-
     /**
      * @param  array<string, mixed>  $changes
      * @return array<string, mixed>
@@ -33,7 +31,11 @@ final readonly class PageMetadataInput
             if (! is_string($changes['slug']) || mb_strlen($changes['slug']) > 120) {
                 throw new ContentException('invalid_slug', 422, 'Page slug must be a CMS segment of at most 120 characters.');
             }
-            $changes['slug'] = ($this->normalizeCmsSegment)($changes['slug']);
+            try {
+                $changes['slug'] = (new CmsSegment($changes['slug']))->value;
+            } catch (InvalidSegmentException $error) {
+                throw new ContentException('invalid_slug', 422, $error->getMessage(), previous: $error);
+            }
         }
         if (array_key_exists('seo', $changes)) {
             $seo = StrictJsonDecoder::normalizeMap($changes['seo'], 'invalid_seo', 'SEO must be an object.');

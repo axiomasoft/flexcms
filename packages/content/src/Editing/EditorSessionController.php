@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Content\Editing;
 
+use Flex\Content\Data\EditorContext;
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DraftDocument;
 use Flex\Content\Documents\NodeKind;
@@ -13,9 +14,10 @@ use Flex\Content\Filament\EditPage;
 use Flex\Content\Internal\ContentAuthorizer;
 use Flex\Content\Internal\DocumentRows;
 use Flex\Content\SaveDraft;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 
 /**
@@ -24,23 +26,28 @@ use Illuminate\Support\Facades\Crypt;
  */
 final readonly class EditorSessionController
 {
-    /** @return array{0: ExecutionContext, 1: Principal} */
-    public function resolveSiteAndPrincipal(): array
+    public function __construct(
+        private readonly ContextStateHolder $contexts,
+        private readonly Request $request,
+        private readonly SharedSections $shared,
+    ) {}
+
+    public function resolveSiteAndPrincipal(): EditorContext
     {
-        $resolvedSiteId = null;
-        request()->attributes->set('content.resolved_site', null);
-        if (! app()->bound(ExecutionContext::class)) {
-            throw new ContentException('hidden', 404, 'Site context not bound.', meta: ['site' => $resolvedSiteId]);
-        }
-        $scope = app(ExecutionContext::class);
-        $resolvedSiteId = $scope->scope->scopeId;
-        request()->attributes->set('content.resolved_site', $resolvedSiteId);
-        $principal = app()->bound(Principal::class) ? app(Principal::class) : Auth::guard()->user();
-        if (! $principal instanceof Principal) {
-            throw new ContentException('authentication_required', 401, 'Authentication required.', meta: ['site' => $resolvedSiteId]);
+        $this->request->attributes->set('content.resolved_site', null);
+        $scope = $this->contexts->current();
+        if (! $scope instanceof ExecutionContext) {
+            throw new ContentException('hidden', 404, 'Site context not bound.', meta: ['site' => null]);
         }
 
-        return [$scope, $principal];
+        $siteId = $scope->scope->scopeId;
+        $this->request->attributes->set('content.resolved_site', $siteId);
+        $principal = $this->contexts->principal() ?? $this->request->user();
+        if (! $principal instanceof Principal) {
+            throw new ContentException('authentication_required', 401, 'Authentication required.', meta: ['site' => $siteId]);
+        }
+
+        return new EditorContext($scope, $principal);
     }
 
     public function binding(ExecutionContext $scope, Principal $user, string $nodeId, string $locale): string
@@ -104,7 +111,7 @@ final readonly class EditorSessionController
         }
 
         $draft = $this->loadServerDraft($page, $scope, $rows);
-        $page->sharedSections = array_replace($page->sharedSections, app(SharedSections::class)->all($scope, $viewer, $page->locale));
+        $page->sharedSections = array_replace($page->sharedSections, $this->shared->all($scope, $viewer, $page->locale));
         $form = $mapper->toForm(
             $scope,
             $viewer,

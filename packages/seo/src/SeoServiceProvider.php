@@ -8,7 +8,8 @@ use Flex\Access\Contracts\AccessChecker;
 use Flex\AdminKit\Assets\AdminAssetRegistry;
 use Flex\AdminKit\Events\EntityDeleted;
 use Flex\Content\Operations\SavePageSeoOperation;
-use Flex\Panels\Registries\PanelContributionRegistry;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Panels\Laravel\PanelContributions;
 use Flex\Panels\Registries\SettingsFormRegistry;
 use Flex\Publication\Operations\UpsertRedirectOperation;
 use Flex\Seo\Admin\SeoMetaTabSlot;
@@ -17,6 +18,7 @@ use Flex\Seo\Operations\ManageSeoRedirectOperation;
 use Flex\Seo\Operations\UpdateSeoMetaOperation;
 use Flex\Seo\Repositories\SeoMetaRepository;
 use Flex\Seo\Settings\SeoSettingsDto;
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;
@@ -48,14 +50,19 @@ final class SeoServiceProvider extends ServiceProvider
         $this->app->scoped(SeoMetaTabSlot::class, static fn (Application $app): SeoMetaTabSlot => new SeoMetaTabSlot(
             repository: $app->make(SeoMetaRepository::class),
             updateOperation: $app->make(UpdateSeoMetaOperation::class),
+            // Slot handlers may be mounted before a user is authenticated. Resolve at write time.
+            currentPrincipal: static function () use ($app): ?Principal {
+                if ($app->bound(Principal::class)) {
+                    return $app->make(Principal::class);
+                }
+                $user = $app->bound(AuthFactory::class) ? $app->make(AuthFactory::class)->guard()->user() : null;
+
+                return $user instanceof Principal ? $user : null;
+            },
             savePageSeo: $app->bound(SavePageSeoOperation::class) ? $app->make(SavePageSeoOperation::class) : null,
         ));
 
-        if (class_exists(PanelContributionRegistry::class)) {
-            $this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry): void {
-                $registry->register(SeoPanelContribution::contribution());
-            });
-        }
+        PanelContributions::register($this->app, SeoModule::class);
 
         if (class_exists(SettingsFormRegistry::class)) {
             $this->app->afterResolving(SettingsFormRegistry::class, static function (SettingsFormRegistry $registry): void {

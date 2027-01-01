@@ -17,7 +17,6 @@ use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
 use Flex\Intl\Currency\Contracts\RateImporter;
 use Flex\Intl\Currency\Data\RateBatch;
 use Flex\Intl\Currency\Data\RateImportReceipt;
-use Flex\Intl\Currency\Data\RateSnapshot;
 use Flex\Intl\Currency\Exceptions\InvalidRateException;
 use Flex\Intl\Territory\Exceptions\AccessDeniedException;
 use Flex\Intl\Territory\Exceptions\OperationConflictException;
@@ -50,10 +49,6 @@ final readonly class SqlRateImporter implements RateImporter
 
         if (count($batch->snapshots) > $this->batchLimit) {
             throw new InvalidRateException('Rate batch exceeds the configured import limit.');
-        }
-
-        foreach ($batch->snapshots as $snapshot) {
-            $this->validateSnapshot(snapshot: $snapshot);
         }
 
         $existing = $this->connection->table('intl_rate_batches')
@@ -111,8 +106,8 @@ final readonly class SqlRateImporter implements RateImporter
                 $this->connection->table('intl_rate_snapshots')->insert([
                     'id' => $id,
                     'schema_version' => $snapshot->schema,
-                    'base' => strtoupper($snapshot->base),
-                    'quote' => strtoupper($snapshot->quote),
+                    'base' => $snapshot->base,
+                    'quote' => $snapshot->quote,
                     'rate_decimal' => $snapshot->rateDecimal,
                     'valid_on' => $snapshot->validOn,
                     'observed_at' => $snapshot->observedAt->format('Y-m-d H:i:s'),
@@ -124,8 +119,8 @@ final readonly class SqlRateImporter implements RateImporter
 
                 $this->connection->table('intl_rate_current')->upsert([
                     [
-                        'base' => strtoupper($snapshot->base),
-                        'quote' => strtoupper($snapshot->quote),
+                        'base' => $snapshot->base,
+                        'quote' => $snapshot->quote,
                         'source' => $snapshot->source,
                         'snapshot_id' => $id,
                         'generation' => $generation,
@@ -154,24 +149,5 @@ final readonly class SqlRateImporter implements RateImporter
                 conflicts: $conflicts,
             );
         });
-    }
-
-    private function validateSnapshot(RateSnapshot $snapshot): void
-    {
-        if ($snapshot->schema !== 'rate-snapshot/1') {
-            throw new InvalidRateException('Rate snapshot schema is not supported.');
-        }
-
-        if (preg_match('/\A[0-9]+(?:\.[0-9]{1,18})?\z/', $snapshot->rateDecimal) !== 1) {
-            throw new InvalidRateException('Rate decimal must be a positive canonical decimal string.');
-        }
-
-        if ((float) $snapshot->rateDecimal <= 0) {
-            throw new InvalidRateException('Rate decimal must be positive.');
-        }
-
-        if (preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $snapshot->validOn) !== 1) {
-            throw new InvalidRateException('Rate valid_on must be a DATE string.');
-        }
     }
 }

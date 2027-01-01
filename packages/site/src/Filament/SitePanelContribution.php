@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Flex\Site\Filament;
 
-use Flex\Identity\Models\StaffUser;
 use Flex\Panels\Contracts\ContributesToPanel;
 use Flex\Panels\Data\PanelContribution;
 use Flex\Panels\Data\SettingsContribution;
@@ -57,8 +56,7 @@ final class SitePanelContribution implements ContributesToPanel
                     description: 'Locked hardened cookie name for staff guard.',
                     keywords: ['security', 'cookie', 'session', 'staff', 'env'],
                     envLocked: true,
-                    envKey: 'SESSION_COOKIE',
-                    value: StaffUser::SESSION_COOKIE,
+                    envKey: 'STAFF_SESSION_COOKIE',
                     readOnly: true,
                 ),
             ],

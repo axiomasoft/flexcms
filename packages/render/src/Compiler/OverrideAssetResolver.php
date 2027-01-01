@@ -10,6 +10,7 @@ use Flex\Render\Data\BlockSpec;
 use Flex\Render\Data\CompatibilityEntry;
 use Flex\Render\Data\OverrideDescriptor;
 use Flex\Render\Data\ReleaseInputs;
+use Flex\Render\Data\ResolvedThemeply;
 use Flex\Render\Data\ViewContract;
 use Flex\Render\Internal\PathGuard;
 use Flex\Render\Internal\TemplateGuard;
@@ -70,24 +71,25 @@ final class OverrideAssetResolver
         private readonly CheckOverride $checkOverride = new CheckOverride,
     ) {}
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function validateThemeply(ReleaseInputs $inputs): array
+    public function validateThemeply(ReleaseInputs $inputs): ResolvedThemeply
     {
         $cfg = $inputs->themeply;
-        $packageJsonPath = $cfg['packageJsonPath'] ?? null;
-        $distDir = $cfg['distDir'] ?? null;
-        $exportKey = $cfg['export'] ?? './reset.css';
+        $packageJsonPath = $cfg->path.'/package.json';
+        $distDir = $cfg->path.'/dist';
+        $exportKey = $cfg->export;
 
-        if (! is_string($packageJsonPath) || ! is_file($packageJsonPath) || is_link($packageJsonPath)) {
+        if (! is_file($packageJsonPath) || is_link($packageJsonPath)) {
             throw new DomainException('themeply_package_missing');
         }
-        if (! is_string($distDir) || ! is_dir($distDir) || is_link($distDir)) {
+        if (! is_dir($distDir) || is_link($distDir)) {
             throw new DomainException('themeply_dist_missing');
         }
 
         $pkg = $this->discovery->decodeJsonFile($packageJsonPath, 'themeply_package_invalid');
+        $package = $pkg['name'] ?? '@themeply/css';
+        if (! is_string($package) || $package === '') {
+            throw new DomainException('themeply_package_invalid');
+        }
         $exportTarget = $pkg['exports'][$exportKey] ?? null;
         if (! is_string($exportTarget)) {
             throw new DomainException("themeply_export_missing:{$exportKey}");
@@ -96,26 +98,16 @@ final class OverrideAssetResolver
         $relativeDist = ltrim(str_replace('./dist/', '', $exportTarget), './');
         $entryFile = PathGuard::resolveWithinRoot($distDir, $relativeDist, [$distDir]);
         $actualSha = hash_file('sha256', $entryFile);
-        $expectedSha = $cfg['sourceSha256'] ?? null;
-
-        if (! is_string($expectedSha) || $actualSha === false || ! hash_equals($expectedSha, $actualSha)) {
+        if ($actualSha === false || ! hash_equals($cfg->sourceSha256, $actualSha)) {
             throw new DomainException('themeply_source_mismatch');
         }
 
-        $accent = $cfg['variants'][$inputs->profile] ?? null;
-        if (! is_string($accent) || preg_match('/^#[0-9a-f]{3,8}$/i', $accent) !== 1) {
-            throw new DomainException("themeply_profile_missing:{$inputs->profile}");
+        $accent = $cfg->variants[$inputs->profile->value] ?? null;
+        if ($accent === null || preg_match('/\A#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})\z/iD', $accent) !== 1) {
+            throw new DomainException("themeply_profile_missing:{$inputs->profile->value}");
         }
 
-        return [
-            'package' => $pkg['name'] ?? '@themeply/css',
-            'commit' => $cfg['commit'] ?? '',
-            'lock' => $cfg['lock'] ?? '',
-            'export' => $exportKey,
-            'sourceSha256' => $actualSha,
-            'entryFile' => $entryFile,
-            'accent' => $accent,
-        ];
+        return new ResolvedThemeply($package, $cfg, $entryFile, $accent);
     }
 
     /**
@@ -270,10 +262,9 @@ final class OverrideAssetResolver
 
     /**
      * @param  array<string, BlockSpec>  $blocks
-     * @param  array<string, mixed>  $themeply
      * @return array<string, array<string, mixed>>
      */
-    public function compileThemes(ReleaseInputs $inputs, array $blocks, array $themeply): array
+    public function compileThemes(ReleaseInputs $inputs, array $blocks, ResolvedThemeply $themeply): array
     {
         $themes = [];
         $seenKeys = [];
@@ -336,7 +327,7 @@ final class OverrideAssetResolver
     {
         $studio = [];
 
-        foreach ($this->discovery->discoverStudio($inputs->studioDirectories()) as $discovered) {
+        foreach ($this->discovery->discoverStudio($inputs->studio) as $discovered) {
             $siteId = $discovered['siteId'];
             $studioBlocks = $this->compileOverrideDirectory(
                 $inputs,
@@ -413,13 +404,12 @@ final class OverrideAssetResolver
     }
 
     /**
-     * @param  array<string, mixed>  $themeply
      * @param  array<string, string>  $tokens
      */
-    private function buildThemeCss(array $themeply, array $tokens): string
+    private function buildThemeCss(ResolvedThemeply $themeply, array $tokens): string
     {
-        $baseCss = (string) file_get_contents($themeply['entryFile']);
-        $lines = [":root{--accent:{$themeply['accent']}}"];
+        $baseCss = (string) file_get_contents($themeply->entryFile);
+        $lines = [":root{--accent:{$themeply->accent}}"];
         if ($tokens !== []) {
             $decls = [];
             foreach ($tokens as $k => $v) {

@@ -9,17 +9,32 @@ use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DraftDocument;
 use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Exceptions\ContentException;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Foundation\Invocation\Attributes\Operation;
+use Flex\Foundation\Invocation\Attributes\OperationSchema;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
-use RuntimeException;
+use Flex\Sdk\Attributes\ExposeMcp;
+use Flex\Sdk\Attributes\ExposeRest;
+use Flex\Sdk\Attributes\HttpMethod;
+use Flex\Sdk\Attributes\Operation;
+use Flex\Sdk\Attributes\RequiresPermission;
 
 #[Operation(
     id: self::OPERATION_ID,
-    method: 'GET',
-    path: '/cms/pages/{nodeId}',
-    ability: 'cms.document.read',
+    version: 'v2',
+)]
+#[ExposeRest(method: HttpMethod::GET, path: '/cms/pages/{nodeId}', version: 'v2')]
+#[RequiresPermission('cms.document.read')]
+#[ExposeMcp(
+    name: self::OPERATION_ID,
+    description: 'Reads a page draft or sealed revision envelope by nodeId and locale within the active site.',
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    useOperationId: true,
+)]
+#[OperationSchema(
     inputSchema: [
         'type' => 'object',
         'required' => ['nodeId'],
@@ -30,15 +45,13 @@ use RuntimeException;
         ],
         'additionalProperties' => false,
     ],
-    mcp: true,
-    mcpCategory: 'read',
-    description: 'Reads a page draft or sealed revision envelope by nodeId and locale within the active site.',
 )]
 final readonly class GetPageOperation implements OperationHandler
 {
     public const string OPERATION_ID = 'cms.page.get';
 
     public function __construct(
+        private ContextStateHolder $contexts,
         private DocumentRepository $documents,
     ) {}
 
@@ -49,10 +62,7 @@ final readonly class GetPageOperation implements OperationHandler
      */
     public function handle(RequestContext $context, array $input, array $parameters = []): array
     {
-        if (! app()->bound(ExecutionContext::class)) {
-            throw new RuntimeException('ExecutionContext is not bound for the active site.');
-        }
-        $ctx = app(ExecutionContext::class);
+        $ctx = $this->contexts->require();
         $nodeId = $parameters['nodeId'] ?? (is_string($input['nodeId'] ?? null) ? $input['nodeId'] : '');
         $locale = is_string($input['locale'] ?? null) && $input['locale'] !== '' ? $input['locale'] : null;
         $rawRev = $input['revision'] ?? null;

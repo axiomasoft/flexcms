@@ -301,6 +301,12 @@ final readonly class Change
         return $this->frame?->removed() ?? [];
     }
 
+    #[Internal('whether the request had an authenticated user the panel did not accept')]
+    public function hasUnacceptedActor(): bool
+    {
+        return $this->frame !== null && $this->frame->unacceptedActor;
+    }
+
     #[Internal('the clock of the operation under the panel lock')]
     public function occurredAt(): DateTimeImmutable
     {
