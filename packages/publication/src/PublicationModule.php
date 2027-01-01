@@ -4,16 +4,24 @@ declare(strict_types=1);
 
 namespace Flex\Publication;
 
+use Flex\Foundation\Modules\Contracts\WithOperations;
 use Flex\Foundation\Modules\Contracts\WithPermissions;
 use Flex\Publication\Filament\PublicationPanelContribution;
 use Flex\Publication\Internal\SchemaSets;
+use Flex\Publication\Operations\AuditSeoOperation;
+use Flex\Publication\Operations\InspectBlockCatalogOperation;
+use Flex\Publication\Operations\InspectReleaseImpactOperation;
+use Flex\Publication\Operations\InspectSiteOperation;
+use Flex\Publication\Operations\PublishReleaseToolOperation;
+use Flex\Publication\Operations\RequestReleaseApprovalOperation;
+use Flex\Publication\Operations\UpsertRedirectOperation;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
 use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Persistence\WithSchema;
 use Packman\Modules\Contracts\Definition\ModuleDefinition;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 
-final class PublicationModule extends ModuleDefinition implements WithPanels, WithPermissions, WithSchema
+final class PublicationModule extends ModuleDefinition implements WithOperations, WithPanels, WithPermissions, WithSchema
 {
     use OwnsSchema;
 
@@ -47,6 +55,20 @@ final class PublicationModule extends ModuleDefinition implements WithPanels, Wi
             'cms.publication.publish',
             'cms.publication.disable',
             'cms.publication.extensions_disable',
+        ];
+    }
+
+    /** @return list<array{operationId: string, handler: class-string, mcpExposure: bool}> */
+    public function operations(): array
+    {
+        return [
+            ['operationId' => InspectBlockCatalogOperation::OPERATION_ID, 'handler' => InspectBlockCatalogOperation::class, 'mcpExposure' => true],
+            ['operationId' => InspectSiteOperation::OPERATION_ID, 'handler' => InspectSiteOperation::class, 'mcpExposure' => true],
+            ['operationId' => InspectReleaseImpactOperation::OPERATION_ID, 'handler' => InspectReleaseImpactOperation::class, 'mcpExposure' => true],
+            ['operationId' => AuditSeoOperation::OPERATION_ID, 'handler' => AuditSeoOperation::class, 'mcpExposure' => true],
+            ['operationId' => UpsertRedirectOperation::OPERATION_ID, 'handler' => UpsertRedirectOperation::class, 'mcpExposure' => true],
+            ['operationId' => RequestReleaseApprovalOperation::OPERATION_ID, 'handler' => RequestReleaseApprovalOperation::class, 'mcpExposure' => true],
+            ['operationId' => PublishReleaseToolOperation::OPERATION_ID, 'handler' => PublishReleaseToolOperation::class, 'mcpExposure' => true],
         ];
     }
 

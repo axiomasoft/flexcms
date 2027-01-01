@@ -8,6 +8,7 @@ use Closure;
 use Flex\Access\Enums\PrincipalKind;
 use Flex\Foundation\Context\Enums\PrincipalType;
 use Flex\Foundation\Context\ExecutionContext;
+use Flex\Operations\Audit\OperationAuditLogger;
 use Flex\Operations\Bus\BusInTransactionGuard;
 use Flex\Operations\Bus\BusTransport;
 use Flex\Operations\Bus\LocalBusTransport;
@@ -65,6 +66,7 @@ final readonly class OperationBus
         private BusInTransactionGuard $transactionGuard = new BusInTransactionGuard,
         ?Closure $aiPolicyCheck = null,
         ?Closure $monotonicClockNs = null,
+        private ?OperationAuditLogger $auditLogger = null,
     ) {
         $this->aiPolicyCheck = $aiPolicyCheck;
         $this->monotonicClockNs = $monotonicClockNs;
@@ -78,56 +80,64 @@ final readonly class OperationBus
         $operation = $invocation->operation;
         $operationId = $operation->id;
 
-        $this->enforceAiPolicy($invocation);
+        try {
+            $this->enforceAiPolicy($invocation);
 
-        $route = $this->routes->resolve($operationId);
-        if ($route === null) {
-            throw new TopologyRouteUnavailableException($operationId);
-        }
+            $route = $this->routes->resolve($operationId);
+            if ($route === null) {
+                throw new TopologyRouteUnavailableException($operationId);
+            }
 
-        if ($invocation->deadlineMonotonicNs !== null) {
-            $nowNs = $this->monotonicClockNs !== null ? ($this->monotonicClockNs)() : (int) hrtime(true);
-            $remainingMs = intdiv($invocation->deadlineMonotonicNs - $nowNs, 1_000_000);
-            if ($remainingMs <= 0 || (str_starts_with($route, 'wire:') && $remainingMs < self::MIN_WIRE_RECEIVER_BUDGET_MS)) {
+            if ($invocation->deadlineMonotonicNs !== null) {
+                $nowNs = $this->monotonicClockNs !== null ? ($this->monotonicClockNs)() : (int) hrtime(true);
+                $remainingMs = intdiv($invocation->deadlineMonotonicNs - $nowNs, 1_000_000);
+                if ($remainingMs <= 0 || (str_starts_with($route, 'wire:') && $remainingMs < self::MIN_WIRE_RECEIVER_BUDGET_MS)) {
+                    throw new ApiError(
+                        errorCode: OperationsErrorCode::DeadlineExceeded,
+                        status: 504,
+                        message: 'The operation deadline budget is exhausted.',
+                    );
+                }
+            }
+
+            $isMutation = $operation->mode !== OperationMode::Query;
+            $allowInTx = $this->routes->isAllowedInTransaction($operationId)
+                || self::handlerAllowsInTransaction($operation->handler);
+            $isNestedLocalHop = $this->localTransport instanceof LocalBusTransport && $this->localTransport->isNestedHop();
+
+            $this->transactionGuard->assertDispatchAllowed(
+                operationId: $operationId,
+                route: $route,
+                isMutation: $isMutation,
+                allowInTransaction: $allowInTx,
+                isNestedLocalHop: $isNestedLocalHop,
+            );
+
+            $effectiveKey = $idempotencyKey ?? $invocation->idempotencyKey;
+            if ($operation->idempotency === IdempotencyRequirement::Required && ($effectiveKey === null || $effectiveKey === '')) {
                 throw new ApiError(
-                    errorCode: OperationsErrorCode::DeadlineExceeded,
-                    status: 504,
-                    message: 'The operation deadline budget is exhausted.',
+                    errorCode: OperationsErrorCode::MissingIdempotencyKey,
+                    status: 422,
+                    message: sprintf('Operation "%s" requires an idempotency key.', $operationId),
                 );
             }
+
+            if ($route === 'local') {
+                $result = $this->localTransport->dispatch($invocation, $exec, $route, $effectiveKey);
+            } elseif ($this->wireTransport instanceof BusTransport) {
+                $result = $this->wireTransport->dispatch($invocation, $exec, $route, $effectiveKey);
+            } else {
+                throw new TopologyRouteUnavailableException($operationId);
+            }
+        } catch (ApiError $error) {
+            $this->auditLogger?->record($invocation, $exec, 'denied', $error->errorCode);
+
+            throw $error;
         }
 
-        $isMutation = $operation->mode !== OperationMode::Query;
-        $allowInTx = $this->routes->isAllowedInTransaction($operationId)
-            || self::handlerAllowsInTransaction($operation->handler);
-        $isNestedLocalHop = $this->localTransport instanceof LocalBusTransport && $this->localTransport->isNestedHop();
+        $this->auditLogger?->record($invocation, $exec, 'allowed');
 
-        $this->transactionGuard->assertDispatchAllowed(
-            operationId: $operationId,
-            route: $route,
-            isMutation: $isMutation,
-            allowInTransaction: $allowInTx,
-            isNestedLocalHop: $isNestedLocalHop,
-        );
-
-        $effectiveKey = $idempotencyKey ?? $invocation->idempotencyKey;
-        if ($operation->idempotency === IdempotencyRequirement::Required && ($effectiveKey === null || $effectiveKey === '')) {
-            throw new ApiError(
-                errorCode: OperationsErrorCode::MissingIdempotencyKey,
-                status: 422,
-                message: sprintf('Operation "%s" requires an idempotency key.', $operationId),
-            );
-        }
-
-        if ($route === 'local') {
-            return $this->localTransport->dispatch($invocation, $exec, $route, $effectiveKey);
-        }
-
-        if (! $this->wireTransport instanceof BusTransport) {
-            throw new TopologyRouteUnavailableException($operationId);
-        }
-
-        return $this->wireTransport->dispatch($invocation, $exec, $route, $effectiveKey);
+        return $result;
     }
 
     private function enforceAiPolicy(OperationInvocation $invocation): void

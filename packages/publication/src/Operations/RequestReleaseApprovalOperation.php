@@ -4,24 +4,37 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Operations;
 
+use Flex\Access\Principal as AccessPrincipal;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Tools\Attributes\McpExposure;
-use Flex\Tools\Attributes\ToolAnnotations;
+use Flex\Foundation\Invocation\Attributes\Operation;
+use Flex\Foundation\Invocation\Contracts\OperationHandler;
+use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Flex\Tools\Mcp\Laravel\ElicitationUrlIssuer;
+use RuntimeException;
 
-#[McpExposure(
-    toolName: 'cms.release.request_approval',
-    category: 'approval',
-    annotations: new ToolAnnotations(
-        readOnlyHint: false,
-        destructiveHint: false,
-        idempotentHint: false,
-        openWorldHint: false,
-    ),
+#[Operation(
+    id: self::OPERATION_ID,
+    method: 'POST',
+    path: '/cms/releases/approvals',
+    ability: 'cms.document.write',
+    mode: 'command',
+    idempotency: 'optional',
+    inputSchema: [
+        'type' => 'object',
+        'properties' => [
+            'summaryNote' => ['type' => 'string'],
+        ],
+        'additionalProperties' => false,
+    ],
+    mcp: true,
+    mcpCategory: 'approval',
     description: 'Creates a pending ApprovalBatch and returns a URL-mode Elicitation link (/admin/approvals/{batchId}) for human staff approval before publishing.',
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: false,
     requiresElicitation: true,
 )]
-final readonly class RequestReleaseApprovalOperation
+final readonly class RequestReleaseApprovalOperation implements OperationHandler
 {
     public const string OPERATION_ID = 'cms.release.request_approval';
 
@@ -31,15 +44,36 @@ final readonly class RequestReleaseApprovalOperation
     ) {}
 
     /**
+     * @param  array<string, mixed>  $input
+     * @param  array<string, string>  $parameters
      * @return array<string, mixed>
      */
-    public function handle(
+    public function handle(RequestContext $context, array $input, array $parameters = []): array
+    {
+        if (! app()->bound(ExecutionContext::class)) {
+            throw new RuntimeException('ExecutionContext is not bound for the active site.');
+        }
+        $principal = $context->principal();
+        $agentClientId = $principal instanceof AccessPrincipal ? $principal->agentClientId : null;
+
+        return $this->execute(
+            ctx: app(ExecutionContext::class),
+            requestedBy: $principal->principalId(),
+            agentClientId: $agentClientId,
+            summaryNote: is_string($input['summaryNote'] ?? null) ? $input['summaryNote'] : '',
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function execute(
         ExecutionContext $ctx,
         string $requestedBy,
         ?string $agentClientId = null,
         string $summaryNote = '',
     ): array {
-        $impact = $this->impact->handle($ctx);
+        $impact = $this->impact->execute($ctx);
 
         $items = [[
             'action' => 'publication.release',

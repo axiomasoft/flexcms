@@ -9,24 +9,24 @@ use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\RevisionKey;
 use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Invocation\Attributes\Operation;
+use Flex\Foundation\Invocation\Contracts\OperationHandler;
+use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Redirects\RedirectManager;
-use Flex\Tools\Attributes\McpExposure;
-use Flex\Tools\Attributes\ToolAnnotations;
+use RuntimeException;
 
-#[McpExposure(
-    toolName: 'cms.seo.audit',
-    category: 'read',
-    annotations: new ToolAnnotations(
-        readOnlyHint: true,
-        destructiveHint: false,
-        idempotentHint: true,
-        openWorldHint: false,
-    ),
+#[Operation(
+    id: self::OPERATION_ID,
+    method: 'GET',
+    path: '/cms/seo/audit',
+    ability: 'cms.document.read',
+    mcp: true,
+    mcpCategory: 'read',
     description: 'Audits published pages and redirects for missing SEO titles/descriptions, duplicate titles, and redirect chains.',
 )]
-final readonly class AuditSeoOperation
+final readonly class AuditSeoOperation implements OperationHandler
 {
     public const string OPERATION_ID = 'cms.seo.audit';
 
@@ -35,6 +35,20 @@ final readonly class AuditSeoOperation
         private DocumentRepository $documents,
         private RedirectManager $redirects,
     ) {}
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @param  array<string, string>  $parameters
+     * @return array<string, mixed>
+     */
+    public function handle(RequestContext $context, array $input, array $parameters = []): array
+    {
+        if (! app()->bound(ExecutionContext::class)) {
+            throw new RuntimeException('ExecutionContext is not bound for the active site.');
+        }
+
+        return $this->execute(app(ExecutionContext::class));
+    }
 
     /**
      * @return array{
@@ -46,7 +60,7 @@ final readonly class AuditSeoOperation
      *     issues: list<array{severity: string, code: string, target: string, message: string}>
      * }
      */
-    public function handle(ExecutionContext $ctx): array
+    public function execute(ExecutionContext $ctx): array
     {
         $head = $this->releases->head($ctx);
         $manifest = $head->releaseNo === null ? null : $this->releases->load($ctx, $head);

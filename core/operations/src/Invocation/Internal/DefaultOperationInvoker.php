@@ -40,6 +40,8 @@ final readonly class DefaultOperationInvoker implements OperationInvoker, Transa
         private OperationFieldAuthorizer $fields,
         private Container $container,
         private ?BudgetAdmission $budget = null,
+        /** @var (Closure(string): bool)|null */
+        private ?Closure $isCompositionModule = null,
     ) {}
 
     public function invoke(OperationInvocation $invocation): OperationResult
@@ -60,7 +62,9 @@ final readonly class DefaultOperationInvoker implements OperationInvoker, Transa
             throw new ApiError(errorCode: OperationsErrorCode::OperationUnsupported, status: 404, message: 'Operation is not executable.');
         }
 
-        if (! $this->modules->isActive(name: $operation->module, ctx: $invocation->context->tenant())) {
+        $isActive = ($this->isCompositionModule !== null && ($this->isCompositionModule)($operation->module))
+            || $this->modules->isActive(name: $operation->module, ctx: $invocation->context->tenant());
+        if (! $isActive) {
             throw new ApiError(errorCode: OperationsErrorCode::ModuleUnavailable, status: 404, message: 'Operation not found.');
         }
 

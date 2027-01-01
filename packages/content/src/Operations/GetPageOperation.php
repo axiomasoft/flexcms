@@ -10,21 +10,31 @@ use Flex\Content\Documents\DraftDocument;
 use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Exceptions\ContentException;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Tools\Attributes\McpExposure;
-use Flex\Tools\Attributes\ToolAnnotations;
+use Flex\Foundation\Invocation\Attributes\Operation;
+use Flex\Foundation\Invocation\Contracts\OperationHandler;
+use Flex\Foundation\Invocation\Contracts\RequestContext;
+use RuntimeException;
 
-#[McpExposure(
-    toolName: 'cms.page.get',
-    category: 'read',
-    annotations: new ToolAnnotations(
-        readOnlyHint: true,
-        destructiveHint: false,
-        idempotentHint: true,
-        openWorldHint: false,
-    ),
+#[Operation(
+    id: self::OPERATION_ID,
+    method: 'GET',
+    path: '/cms/pages/{nodeId}',
+    ability: 'cms.document.read',
+    inputSchema: [
+        'type' => 'object',
+        'required' => ['nodeId'],
+        'properties' => [
+            'nodeId' => ['type' => 'string'],
+            'locale' => ['type' => 'string'],
+            'revision' => ['type' => 'integer', 'minimum' => 1],
+        ],
+        'additionalProperties' => false,
+    ],
+    mcp: true,
+    mcpCategory: 'read',
     description: 'Reads a page draft or sealed revision envelope by nodeId and locale within the active site.',
 )]
-final readonly class GetPageOperation
+final readonly class GetPageOperation implements OperationHandler
 {
     public const string OPERATION_ID = 'cms.page.get';
 
@@ -33,9 +43,28 @@ final readonly class GetPageOperation
     ) {}
 
     /**
+     * @param  array<string, mixed>  $input
+     * @param  array<string, string>  $parameters
      * @return array<string, mixed>
      */
-    public function handle(ExecutionContext $ctx, string $nodeId, ?string $locale = null, ?int $revision = null): array
+    public function handle(RequestContext $context, array $input, array $parameters = []): array
+    {
+        if (! app()->bound(ExecutionContext::class)) {
+            throw new RuntimeException('ExecutionContext is not bound for the active site.');
+        }
+        $ctx = app(ExecutionContext::class);
+        $nodeId = $parameters['nodeId'] ?? (is_string($input['nodeId'] ?? null) ? $input['nodeId'] : '');
+        $locale = is_string($input['locale'] ?? null) && $input['locale'] !== '' ? $input['locale'] : null;
+        $rawRev = $input['revision'] ?? null;
+        $revision = is_int($rawRev) ? $rawRev : (is_numeric($rawRev) ? (int) $rawRev : null);
+
+        return $this->execute(ctx: $ctx, nodeId: $nodeId, locale: $locale, revision: $revision);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function execute(ExecutionContext $ctx, string $nodeId, ?string $locale = null, ?int $revision = null): array
     {
         $targetLocale = $locale !== null && $locale !== '' ? $locale : $ctx->locale;
         $docKey = new DocumentKey($ctx, $nodeId, $targetLocale);

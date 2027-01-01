@@ -6,6 +6,7 @@ namespace Flex\Operations\Laravel;
 
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
+use Flex\Operations\Audit\OperationAuditLogger;
 use Flex\Operations\Bus\BusInTransactionGuard;
 use Flex\Operations\Bus\CompiledTopologyRouteResolver;
 use Flex\Operations\Bus\Internal\ScopedBusHolder;
@@ -20,6 +21,7 @@ use Flex\Operations\OperationBus;
 use Flex\Wire\Client\WireClient;
 use Flex\Wire\Signing\WireHeaderConfig;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\DatabaseManager;
 use Override;
 use Packman\Attributes\Spi;
@@ -118,11 +120,16 @@ final class OperationBusRegistrar implements PackageRegistrar
                 ? new WireBusTransport($app->make(WireClient::class), $app->make(WireHeaderConfig::class))
                 : null);
 
+        $auditLogger = $app->bound(OperationAuditLogger::class)
+            ? $app->make(OperationAuditLogger::class)
+            : new OperationAuditLogger(static fn (): ?ConnectionInterface => $app->bound('db') ? $app->make(DatabaseManager::class)->connection() : null);
+
         return new OperationBus(
             routes: $app->make(OperationRouteResolver::class),
             localTransport: new LocalBusTransport($inner),
             wireTransport: $wireTransport,
             transactionGuard: $app->make(BusInTransactionGuard::class),
+            auditLogger: $auditLogger,
         );
     }
 
@@ -133,7 +140,21 @@ final class OperationBusRegistrar implements PackageRegistrar
             inputAdmission: $inner instanceof OperationInputAdmission ? $inner : null,
             contextResolver: static function (OperationInvocation $invocation) use ($app): ExecutionContext {
                 if ($app->bound(ExecutionContext::class)) {
-                    return $app->make(ExecutionContext::class);
+                    $bound = $app->make(ExecutionContext::class);
+                    if ($invocation->context->metadata()->method !== '' && $bound->channel === 'web') {
+                        return new ExecutionContext(
+                            installationId: $bound->installationId,
+                            tenantId: $bound->tenantId,
+                            isolationMode: $bound->isolationMode,
+                            scope: $bound->scope,
+                            locale: $bound->locale,
+                            channel: 'http',
+                            restoreEpoch: $bound->restoreEpoch,
+                            appId: $bound->appId,
+                        );
+                    }
+
+                    return $bound;
                 }
                 $identityId = $invocation->context->tenant()->id();
                 if ($identityId === '') {

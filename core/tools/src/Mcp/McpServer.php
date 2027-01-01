@@ -6,8 +6,12 @@ namespace Flex\Tools\Mcp;
 
 use Closure;
 use Flex\Access\Enums\PrincipalKind;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Operations\Definition\Data\Operation;
+use Flex\Operations\Errors\Exceptions\ApiError;
 use Flex\Operations\Validation\Laravel\JsonCanonical;
 use Flex\Tools\Attributes\McpExposure;
+use Flex\Tools\Attributes\ToolAnnotations;
 use Flex\Tools\Contracts\McpPromptProvider;
 use Flex\Tools\Contracts\McpResourceProvider;
 use Flex\Tools\Exceptions\AiActionForbiddenException;
@@ -35,7 +39,7 @@ final class McpServer
 
     public const int MAX_REQUEST_BYTES = 1_048_576;
 
-    /** @var array<string, array{exposure: McpExposure, inputSchema: array<string, mixed>, handler: Closure(array<string, mixed>, PrincipalKind, string, ?string): array<string, mixed>}> */
+    /** @var array<string, array{exposure: McpExposure, inputSchema: array<string, mixed>, handler: Closure(array<string, mixed>, PrincipalKind, string, ?string, ?Principal): array<string, mixed>, managedByBus: bool}> */
     private array $tools = [];
 
     /** @var list<McpResourceProvider> */
@@ -68,7 +72,48 @@ final class McpServer
         $this->tools[$exposure->toolName] = [
             'exposure' => $exposure,
             'inputSchema' => $inputSchema,
+            'handler' => static function (array $args, PrincipalKind $kind, string $principalId, ?string $agentClientId, ?Principal $principal = null) use ($executor): array {
+                /** @var array<string, mixed> $args */
+                return $executor($args, $kind, $principalId, $agentClientId);
+            },
+            'managedByBus' => false,
+        ];
+
+        return $this;
+    }
+
+    /**
+     * Registers a compiled OperationBus-backed v2 operation exposed to MCP.
+     *
+     * @param  Closure(array<string, mixed>, PrincipalKind, string, ?string, ?Principal): array<string, mixed>  $executor
+     */
+    public function registerOperation(Operation $operation, Closure $executor): self
+    {
+        if (! $operation->mcp) {
+            throw new InvalidArgumentException("Operation {$operation->id} is not marked for MCP exposure.");
+        }
+
+        $exposure = new McpExposure(
+            toolName: $operation->id,
+            category: $operation->mcpCategory,
+            annotations: new ToolAnnotations(
+                readOnlyHint: $operation->readOnlyHint,
+                destructiveHint: $operation->destructiveHint,
+                idempotentHint: $operation->idempotentHint,
+                openWorldHint: $operation->openWorldHint,
+            ),
+            description: $operation->description,
+            requiresElicitation: $operation->requiresElicitation,
+        );
+
+        /** @var array<string, mixed> $inputSchema */
+        $inputSchema = json_decode($operation->requestSchema->canonicalJson, true, 512, JSON_THROW_ON_ERROR);
+
+        $this->tools[$operation->id] = [
+            'exposure' => $exposure,
+            'inputSchema' => $inputSchema,
             'handler' => $executor,
+            'managedByBus' => true,
         ];
 
         return $this;
@@ -148,6 +193,7 @@ final class McpServer
         string $principalId = '00000000-0000-7000-8000-000000000000',
         ?string $agentClientId = 'flexcms-mcp-client',
         string $instance = '/mcp/v1',
+        ?Principal $principal = null,
     ): array {
         if (strlen($rawJson) > self::MAX_REQUEST_BYTES) {
             return $this->jsonRpcError(null, -32600, 'Request payload too large.');
@@ -201,7 +247,7 @@ final class McpServer
                 ]),
                 'ping' => $this->jsonRpcResult($id, (object) []),
                 'tools/list' => $this->jsonRpcResult($id, ['tools' => $this->toolDescriptors()]),
-                'tools/call' => $this->handleToolCall($id, $params, $principalKind, $principalId, $agentClientId, $instance),
+                'tools/call' => $this->handleToolCall($id, $params, $principalKind, $principalId, $agentClientId, $instance, $principal),
                 'resources/list' => $this->jsonRpcResult($id, ['resources' => $this->listResources()]),
                 'resources/read' => $this->handleResourceRead($id, $params),
                 'prompts/list' => $this->jsonRpcResult($id, ['prompts' => $this->listPrompts()]),
@@ -214,6 +260,25 @@ final class McpServer
                 'headers' => ['Content-Type' => 'application/problem+json'],
                 'body' => $forbidden->toProblemDetails(),
             ];
+        } catch (ApiError $apiError) {
+            if ($apiError->status === 401 || $apiError->status === 403) {
+                return [
+                    'httpStatus' => $apiError->status,
+                    'headers' => ['Content-Type' => 'application/problem+json'],
+                    'body' => [
+                        'type' => 'urn:flexcms:problem:'.str_replace(['.', '_'], '-', $apiError->errorCode),
+                        'title' => $apiError->getMessage(),
+                        'status' => $apiError->status,
+                        'code' => $apiError->errorCode,
+                        'instance' => rtrim($instance, '/').'/tools/call',
+                    ],
+                ];
+            }
+
+            return $this->jsonRpcResult($id, [
+                'content' => [['type' => 'text', 'text' => json_encode(['error' => $apiError->getMessage(), 'code' => $apiError->errorCode], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)]],
+                'isError' => true,
+            ]);
         } catch (Throwable $e) {
             return $this->jsonRpcResult($id, [
                 'content' => [['type' => 'text', 'text' => json_encode(['error' => $e->getMessage()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)]],
@@ -256,6 +321,7 @@ final class McpServer
         string $principalId,
         ?string $agentClientId,
         string $instance,
+        ?Principal $principal = null,
     ): array {
         $name = $params['name'] ?? null;
         $rawArgs = $params['arguments'] ?? [];
@@ -269,14 +335,15 @@ final class McpServer
         $entry = $this->tools[$name];
         $exposure = $entry['exposure'];
 
-        $this->aiGuard->assertAllowed(
-            principalKind: $principalKind,
-            category: $exposure->category,
-            instance: rtrim($instance, '/').'/tools/call',
-            correlationId: (string) $id,
-        );
-
-        $this->recordAudit($principalKind, $principalId, $agentClientId, $exposure->toolName, $exposure->category);
+        if (! $entry['managedByBus']) {
+            $this->aiGuard->assertAllowed(
+                principalKind: $principalKind,
+                category: $exposure->category,
+                instance: rtrim($instance, '/').'/tools/call',
+                correlationId: (string) $id,
+            );
+            $this->recordAudit($principalKind, $principalId, $agentClientId, $exposure->toolName, $exposure->category);
+        }
 
         /** @var array<string, mixed> $args */
         $args = [];
@@ -284,7 +351,20 @@ final class McpServer
             $args[(string) $k] = $v;
         }
 
-        $data = ($entry['handler'])($args, $principalKind, $principalId, $agentClientId);
+        try {
+            $data = ($entry['handler'])($args, $principalKind, $principalId, $agentClientId, $principal);
+        } catch (ApiError $apiError) {
+            if ($entry['managedByBus'] && $principalKind === PrincipalKind::AiAgent && in_array($exposure->category, AiAgentPolicyGuard::FORBIDDEN_CATEGORIES, true)) {
+                $this->aiGuard->assertAllowed(
+                    principalKind: $principalKind,
+                    category: $exposure->category,
+                    instance: rtrim($instance, '/').'/tools/call',
+                    correlationId: (string) $id,
+                );
+            }
+
+            throw $apiError;
+        }
 
         return $this->jsonRpcResult($id, [
             'content' => [[

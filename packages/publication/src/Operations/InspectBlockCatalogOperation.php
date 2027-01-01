@@ -4,22 +4,28 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Operations;
 
+use Flex\Foundation\Invocation\Attributes\Operation;
+use Flex\Foundation\Invocation\Contracts\OperationHandler;
+use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Flex\Render\Data\BlockRegistry;
-use Flex\Tools\Attributes\McpExposure;
-use Flex\Tools\Attributes\ToolAnnotations;
 
-#[McpExposure(
-    toolName: 'cms.block.catalog',
-    category: 'read',
-    annotations: new ToolAnnotations(
-        readOnlyHint: true,
-        destructiveHint: false,
-        idempotentHint: true,
-        openWorldHint: false,
-    ),
+#[Operation(
+    id: self::OPERATION_ID,
+    method: 'GET',
+    path: '/cms/blocks',
+    ability: 'cms.document.read',
+    inputSchema: [
+        'type' => 'object',
+        'properties' => [
+            'slot' => ['type' => 'string', 'description' => 'Optional slot filter (e.g. main)'],
+        ],
+        'additionalProperties' => false,
+    ],
+    mcp: true,
+    mcpCategory: 'read',
     description: 'Returns all registered declarative blocks with field schemas, allowed slots, and variants.',
 )]
-final readonly class InspectBlockCatalogOperation
+final readonly class InspectBlockCatalogOperation implements OperationHandler
 {
     public const string OPERATION_ID = 'cms.block.catalog';
 
@@ -28,9 +34,21 @@ final readonly class InspectBlockCatalogOperation
     ) {}
 
     /**
+     * @param  array<string, mixed>  $input
+     * @param  array<string, string>  $parameters
      * @return array{releaseId: ?string, count: int, blocks: list<array<string, mixed>>}
      */
-    public function handle(?string $slot = null): array
+    public function handle(RequestContext $context, array $input, array $parameters = []): array
+    {
+        $slot = is_string($input['slot'] ?? null) ? $input['slot'] : null;
+
+        return $this->execute(slot: $slot);
+    }
+
+    /**
+     * @return array{releaseId: ?string, count: int, blocks: list<array<string, mixed>>}
+     */
+    public function execute(?string $slot = null): array
     {
         if (! $this->registry instanceof BlockRegistry) {
             return [

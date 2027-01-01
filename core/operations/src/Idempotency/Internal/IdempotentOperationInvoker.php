@@ -80,6 +80,8 @@ final readonly class IdempotentOperationInvoker implements OperationInputAdmissi
         private ?Closure $bulkGateway = null,
         /** @var null|Closure(OperationInvocation): ?OperationResourceAuthorizer */
         private ?Closure $ownerPolicy = null,
+        /** @var (Closure(string): bool)|null */
+        private ?Closure $isCompositionModule = null,
     ) {}
 
     #[Override]
@@ -301,7 +303,9 @@ final readonly class IdempotentOperationInvoker implements OperationInputAdmissi
             throw new ApiError(errorCode: OperationsErrorCode::OperationUnsupported, status: 404, message: 'Operation is not executable.');
         }
 
-        if (! $this->modules->isActive(name: $operation->module, ctx: $invocation->context->tenant())) {
+        $isActive = ($this->isCompositionModule !== null && ($this->isCompositionModule)($operation->module))
+            || $this->modules->isActive(name: $operation->module, ctx: $invocation->context->tenant());
+        if (! $isActive) {
             throw new ApiError(errorCode: OperationsErrorCode::ModuleUnavailable, status: 404, message: 'Operation not found.');
         }
 

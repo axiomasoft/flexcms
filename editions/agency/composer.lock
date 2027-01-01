@@ -2769,9 +2769,9 @@
             "description": "CoreX application foundation \u2014 tenant context, settings, audit and messaging on Packman modules and schema.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/5141d0d7b6c7ed248e1fe4fc70d60fe7b84b6be84d0e8a336b1051b0e6a64ad3.zip",
+                "url": "file:///dist/0bd4e6221ba786cc45258e1b3fd5ad6afdb439f10f93e30ba8ba1c0578f65d03.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "548f45d62aaf16de94871945abe19ee4fc88fc8f"
+                "shasum": "6229f7b22febfac4e821ff4720c74550c46ed92b"
             },
             "extra": {
                 "laravel": {
@@ -3004,9 +3004,9 @@
             "description": "Opt-in module operation dispatch, trusted context contracts and OpenAPI projection for Laravel.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/a66462c5b9be04a66cbfa3e01041603389decf9d873bdb2b6275a52ff12cf431.zip",
+                "url": "file:///dist/e343c9db28d28b1a470ad1450c3d7483d18bce85a438b3966c2ae17539014575.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "ea0fe247d0ed554dd8a630bdb0a1ba709724de22"
+                "shasum": "d00437c959a3c612146b098c22577dc686340028"
             },
             "extra": {
                 "branch-alias": {
@@ -3343,9 +3343,9 @@
             "description": "Guarded tool runtime for CoreX operations: schemas, contract hash and MCP projection.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/44cbc4cd021b64c339cf24c5e083cb90948d2706a5e4acd3fa070b3fe47f3d00.zip",
+                "url": "file:///dist/0d5fc6e9b0f7e0cdda1c822fcf288ae2a415d9bb943082335cb4afea04e68d27.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "552de44bebc7ddbc751e40b47afa279f0746b324"
+                "shasum": "8264e5a4953392fff76fbed6bda74ccd8f2b1476"
             },
             "extra": {
                 "branch-alias": {

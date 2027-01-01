@@ -9,9 +9,13 @@ use Flex\Content\Exceptions\ContentException;
 use Flex\Content\SaveDraft;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Invocation\Attributes\Operation;
+use Flex\Foundation\Invocation\Contracts\OperationHandler;
+use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Flex\Panels\Exceptions\SlotVersionConflictException;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Str;
+use RuntimeException;
 use stdClass;
 
 /**
@@ -22,7 +26,32 @@ use stdClass;
  * - Never mutates `cms_revisions` or `pub_releases` (published HTML stays immutable until next release).
  * - Uses CAS `expectedVersion` via `SaveDraft::saveDocument()` and surfaces `409 version_conflict` (`slot:seo`).
  */
-final readonly class SavePageSeoOperation
+#[Operation(
+    id: self::OPERATION_ID,
+    method: 'POST',
+    path: '/cms/pages/{nodeId}/seo',
+    ability: 'cms.document.write',
+    mode: 'command',
+    idempotency: 'optional',
+    inputSchema: [
+        'type' => 'object',
+        'required' => ['seo', 'expectedVersion'],
+        'properties' => [
+            'nodeId' => ['type' => 'string'],
+            'locale' => ['type' => 'string'],
+            'seo' => ['type' => 'object'],
+            'expectedVersion' => ['type' => 'integer', 'minimum' => 0],
+            'operationKey' => ['type' => 'string'],
+        ],
+        'additionalProperties' => false,
+    ],
+    mcp: false,
+    description: 'Persists validated SEO metadata into a page draft without mutating sealed revisions.',
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+)]
+final readonly class SavePageSeoOperation implements OperationHandler
 {
     public const string OPERATION_ID = 'cms.page.save_seo';
 
@@ -101,12 +130,36 @@ final readonly class SavePageSeoOperation
     }
 
     /**
+     * @param  array<string, mixed>  $input
+     * @param  array<string, string>  $parameters
+     * @return array{documentId: string, locale: string, version: int, seo: array<string, mixed>}
+     */
+    public function handle(RequestContext $context, array $input, array $parameters = []): array
+    {
+        if (! app()->bound(ExecutionContext::class)) {
+            throw new RuntimeException('ExecutionContext is not bound for the active site.');
+        }
+        $ctx = app(ExecutionContext::class);
+        $rawSeo = is_array($input['seo'] ?? null) ? $this->normalizeMap($input['seo']) : [];
+
+        return $this->execute(
+            ctx: $ctx,
+            documentId: $parameters['nodeId'] ?? (is_string($input['nodeId'] ?? null) ? $input['nodeId'] : ''),
+            locale: is_string($input['locale'] ?? null) ? $input['locale'] : $ctx->locale,
+            seoFields: $rawSeo,
+            expectedVersion: is_int($input['expectedVersion'] ?? null) ? $input['expectedVersion'] : 0,
+            actor: $context->principal(),
+            operationKey: is_string($input['operationKey'] ?? null) ? $input['operationKey'] : null,
+        );
+    }
+
+    /**
      * Merges validated SEO fields into the document draft's `seo` object (`PageBody.seo`).
      *
      * @param  array<string, mixed>  $seoFields
      * @return array{documentId: string, locale: string, version: int, seo: array<string, mixed>}
      */
-    public function handle(
+    public function execute(
         ExecutionContext $ctx,
         string $documentId,
         string $locale,
