@@ -9,8 +9,8 @@ use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Data\RenderedPageResponse;
 use Flex\Publication\Queries\ReadPublishedPage;
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -21,6 +21,7 @@ final readonly class PublicPageController
 {
     public function __construct(
         private ReadPublishedPage $reader,
+        private AuthFactory $auth,
         private ?ContextStateHolder $context = null,
     ) {}
 
@@ -32,10 +33,10 @@ final readonly class PublicPageController
         }
 
         if (! $ctx instanceof ExecutionContext) {
-            return response('', 404, PublicationRoutes::SECURITY_HEADERS);
+            return new Response('', 404, PublicationRoutes::SECURITY_HEADERS);
         }
 
-        $viewer = Auth::guard()->user();
+        $viewer = $this->auth->guard()->user();
         $ifNoneMatch = $request->headers->get('If-None-Match');
 
         return $this->reader->respond(

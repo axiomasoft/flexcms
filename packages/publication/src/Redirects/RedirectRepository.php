@@ -6,7 +6,6 @@ namespace Flex\Publication\Redirects;
 
 use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Database\ConnectionInterface;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -15,20 +14,15 @@ use Illuminate\Support\Str;
 final class RedirectRepository
 {
     public function __construct(
-        private readonly ?ConnectionInterface $connection = null,
+        private readonly ConnectionInterface $connection,
     ) {}
-
-    private function db(): ConnectionInterface
-    {
-        return $this->connection ?? DB::connection();
-    }
 
     /** @return ?array{id: string, locale: string, sourcePath: string, targetPath: string, statusCode: int, active: bool} */
     public function findActive(ExecutionContext $scope, string $sourcePath, ?string $locale = null): ?array
     {
         $loc = $locale ?? $scope->locale;
 
-        $row = $this->db()->table('pub_redirects')
+        $row = $this->connection->table('pub_redirects')
             ->where('installation_id', $scope->installationId)
             ->where('site_id', $scope->scope->scopeId)
             ->where('locale', $loc)
@@ -53,7 +47,7 @@ final class RedirectRepository
     /** @return list<array{id: string, locale: string, sourcePath: string, targetPath: string, statusCode: int, active: bool}> */
     public function listAll(ExecutionContext $scope, ?string $locale = null): array
     {
-        $query = $this->db()->table('pub_redirects')
+        $query = $this->connection->table('pub_redirects')
             ->where('installation_id', $scope->installationId)
             ->where('site_id', $scope->scope->scopeId);
 
@@ -92,7 +86,7 @@ final class RedirectRepository
     ): void {
         $loc = $locale ?? $scope->locale;
 
-        $this->db()->statement(
+        $this->connection->statement(
             'INSERT INTO pub_redirects
                 (id, installation_id, site_id, locale, source_path, target_path, status_code, is_active, created_at)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, clock_timestamp())
@@ -118,7 +112,7 @@ final class RedirectRepository
     {
         $loc = $locale ?? $scope->locale;
 
-        $this->db()->table('pub_redirects')
+        $this->connection->table('pub_redirects')
             ->where('installation_id', $scope->installationId)
             ->where('site_id', $scope->scope->scopeId)
             ->where('locale', $loc)

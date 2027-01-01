@@ -27,11 +27,12 @@ use Flex\Publication\Mcp\CmsMcpServerFactory;
 use Flex\Tools\Mcp\Laravel\ElicitationUrlIssuer;
 use Flex\Workflow\Approvals\ApprovalBatchException;
 use Flex\Workflow\Approvals\ApprovalBatchRepository;
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
+use Illuminate\Contracts\Auth\Guard;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Database\Connection;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\TestCase;
@@ -303,19 +304,13 @@ final class CmsMcpAndCliTest extends TestCase
 
         // 7. ApprovalBatchController rejects chat_text confirmation (403) and accepts admin_ui human staff approval (200)
         $staffPrincipal = AccessPrincipal::staff($staffId, $tenantId);
-        Auth::shouldReceive('guard')->andReturn(new class($staffPrincipal)
-        {
-            public function __construct(private readonly object $u) {}
-
-            public function user(): object
-            {
-                return $this->u;
-            }
-        });
-
+        $guard = self::createStub(Guard::class);
+        $guard->method('user')->willReturn($staffPrincipal);
+        $auth = self::createStub(AuthFactory::class);
+        $auth->method('guard')->willReturn($guard);
         $access = self::createStub(AccessChecker::class);
         $access->method('allowed')->willReturnOnConsecutiveCalls(false, true, true);
-        $controller = new ApprovalBatchController(new ApprovalBatchRepository($conn), $access);
+        $controller = new ApprovalBatchController(new ApprovalBatchRepository($conn), $access, $auth);
         $inSite = static function (Request $request, string $site) use ($ctx, $tenantId): Request {
             $request->attributes->set(ExecutionContext::class, new ExecutionContext(
                 $ctx->installationId, $tenantId, IsolationMode::Single, new ScopeDimension($tenantId, 'site', $site),

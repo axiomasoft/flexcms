@@ -100,6 +100,7 @@ use Flex\Render\Themes\BuildLayers;
 use Flex\Setup\Contracts\HomePublisher;
 use Flex\Tools\Mcp\Laravel\ElicitationUrlIssuer;
 use Flex\Workflow\Approvals\ApprovalBatchRepository;
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;
@@ -134,8 +135,8 @@ final class PublicationServiceProvider extends ServiceProvider
         $this->app->singleton(CompileRoutes::class, static fn (Application $app): CompileRoutes => new CompileRoutes(
             router: $app->bound('router') ? $app->make('router') : null,
         ));
-        $this->app->singleton(Redirects\RedirectRepository::class);
-        $this->app->singleton(Redirects\RedirectManager::class);
+        $this->app->scoped(Redirects\RedirectRepository::class);
+        $this->app->scoped(Redirects\RedirectManager::class);
         $this->app->singleton(SeoGraphBuilder::class);
         $this->app->bind(Seo\SitemapGenerator::class, static function (Application $app): Seo\SitemapGenerator {
             /** @var iterable<SitemapUrlContributor> $contributors */
@@ -210,6 +211,7 @@ final class PublicationServiceProvider extends ServiceProvider
             $guards = $app->tagged(PublicationGuard::class);
 
             return new ReleaseRows(
+                connection: $app->make(DatabaseManager::class)->connection(),
                 guards: $guards,
                 manifestMemo: $app->make(ManifestMemo::class),
             );
@@ -345,6 +347,7 @@ final class PublicationServiceProvider extends ServiceProvider
         ));
 
         $this->app->bind(PublicPageController::class, static fn (Application $app): PublicPageController => new PublicPageController(
+            auth: $app->make(AuthFactory::class),
             reader: $app->make(ReadPublishedPage::class),
             context: $app->make(ContextStateHolder::class),
         ));
@@ -500,9 +503,11 @@ final class PublicationServiceProvider extends ServiceProvider
             app: $app,
         ));
         $this->app->bind(McpHttpController::class, static fn (Application $app): McpHttpController => new McpHttpController(
+            auth: $app->make(AuthFactory::class),
             factory: $app->make(CmsMcpServerFactory::class),
         ));
         $this->app->bind(ApprovalBatchController::class, static fn (Application $app): ApprovalBatchController => new ApprovalBatchController(
+            auth: $app->make(AuthFactory::class),
             approvals: $app->make(ApprovalBatchRepository::class),
             access: $app->make(AccessChecker::class),
             executeRelease: static fn (ExecutionContext $ctx, Principal $staff, string $batchId, ?string $theme, ?string $releaseId, ?string $payloadHash): array => $app->make(PublishReleaseToolOperation::class)->executeApproved(

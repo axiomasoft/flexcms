@@ -37,7 +37,7 @@ final class BundleServiceProvider extends ServiceProvider
         Configuration::register($this->app, new ArchiveLimitsConfigSection);
         SchemaExtensions::registerProviders($this->app, BundleSchemaSets::class);
 
-        $this->app->singleton(BundleJobRepository::class);
+        $this->app->scoped(BundleJobRepository::class);
         $this->app->bind(SiteBundleExporter::class, static fn (Application $app): SiteBundleExporter => new SiteBundleExporter(
             connection: $app->make(ConnectionInterface::class),
             jobs: $app->make(BundleJobRepository::class),

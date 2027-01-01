@@ -10,7 +10,6 @@ use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\PublishedSearchDocument;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
-use Illuminate\Support\Facades\DB;
 use stdClass;
 
 /**
@@ -63,7 +62,7 @@ final readonly class PublishedPageSearchService
             return [];
         }
 
-        $conn = $this->connection ?? DB::connection();
+        $conn = $this->connection;
         if ($conn instanceof Connection && $conn->getDriverName() === 'pgsql') {
             return $this->rankWithPostgresFts($conn, $docs, $q, $boundedLimit);
         }

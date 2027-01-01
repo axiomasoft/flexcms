@@ -22,6 +22,7 @@ use Flex\Foundation\Data\Data\DataScope;
 use Flex\Foundation\Data\Data\JsonDocument;
 use Flex\Foundation\Scheduling\Data\WakeupDelivery;
 use Flex\Foundation\Scheduling\Data\WakeupRequest;
+use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\ChangeSet;
 use Flex\Publication\Data\ImpactReport;
 use Flex\Publication\Data\Manifest;
@@ -30,7 +31,6 @@ use Flex\Publication\Data\ReleaseCandidate;
 use Flex\Publication\Data\ReleaseReceipt;
 use Flex\Publication\Data\ReleaseRef;
 use Flex\Publication\Data\RouteMap;
-use Flex\Publication\Internal\ReleaseRows;
 use Flex\Publication\PrepareRelease;
 use Flex\Publication\PublicationManager;
 use Flex\Publication\PublishRelease;
@@ -73,23 +73,9 @@ final class ScheduledReleaseHandlerTest extends TestCase
             supportedLocales: ['en', 'ru'],
         );
 
-        $releases = new class($manifest) extends ReleaseRows
-        {
-            public function __construct(private readonly Manifest $manifest)
-            {
-                parent::__construct();
-            }
-
-            public function head(ExecutionContext $scope): ReleaseRef
-            {
-                return new ReleaseRef($this->manifest->installationId, $this->manifest->siteId, $this->manifest->releaseNo);
-            }
-
-            public function load(ExecutionContext $scope, ReleaseRef $ref): Manifest
-            {
-                return $this->manifest;
-            }
-        };
+        $releases = self::createStub(ReleaseRepository::class);
+        $releases->method('head')->willReturn(new ReleaseRef($manifest->installationId, $manifest->siteId, $manifest->releaseNo));
+        $releases->method('load')->willReturn($manifest);
 
         $docs = new class implements DocumentRepository
         {

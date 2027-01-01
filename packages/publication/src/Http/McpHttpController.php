@@ -7,9 +7,9 @@ namespace Flex\Publication\Http;
 use Flex\Access\Enums\PrincipalKind;
 use Flex\Access\Laravel\AgentPrincipalIdentity;
 use Flex\Publication\Mcp\CmsMcpServerFactory;
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
 /**
  * Invokable HTTP JSON-RPC 2.0 MCP endpoint (`POST /mcp/v1`).
@@ -26,11 +26,12 @@ final readonly class McpHttpController
 
     public function __construct(
         private CmsMcpServerFactory $factory,
+        private AuthFactory $auth,
     ) {}
 
     public function __invoke(Request $request): JsonResponse
     {
-        $identity = Auth::guard('mcp')->user();
+        $identity = $this->auth->guard('mcp')->user();
         if (! $identity instanceof AgentPrincipalIdentity) {
             return new JsonResponse([
                 'type' => 'urn:flexcms:problem:authentication-required',
