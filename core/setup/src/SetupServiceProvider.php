@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Flex\Setup;
 
+use Closure;
 use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Context\Contracts\PhysicalBindingVerifier;
 use Flex\Setup\Config\DeploymentSection;
+use Flex\Setup\Contracts\HomePublisher;
 use Flex\Setup\Contracts\ProfileRuntimeContext;
 use Flex\Setup\Data\DeploymentOptions;
 use Flex\Setup\Http\ClosedInstallController;
@@ -26,6 +28,11 @@ final class SetupServiceProvider extends ServiceProvider
     {
         Configuration::register($this->app, new DeploymentSection);
         $this->app->singleton(SetupStepRepository::class);
+
+        // A publisher may retain a ConnectionInterface. Resolve it only after the
+        // planner has replaced the DDL login and bound the site's runtime context.
+        $this->app->bind(HomePublisher::FACTORY, static fn (Application $app): Closure => static fn (): HomePublisher => $app->make(HomePublisher::class));
+
         $this->app->scoped(PhysicalBindingVerifier::class, SetupPhysicalBindingVerifier::class);
 
         if (is_file($this->app->bootstrapPath(ReleaseProfile::FILE))) {

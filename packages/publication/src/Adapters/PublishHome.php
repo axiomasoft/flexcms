@@ -21,6 +21,7 @@ use Flex\Publication\Data\PublishInput;
 use Flex\Publication\PrepareRelease;
 use Flex\Publication\PublishRelease;
 use Flex\Setup\Contracts\HomePublisher;
+use Flex\Setup\Data\PublishedHome;
 use Flex\Setup\InstallFailure;
 use Flex\Setup\InstallPlan;
 use Flex\Setup\RunStep;
@@ -39,7 +40,7 @@ final readonly class PublishHome implements HomePublisher
         private PublishRelease $publishRelease,
     ) {}
 
-    public function handle(InstallPlan $plan, ExecutionContext $site, Principal $viewer): array
+    public function handle(InstallPlan $plan, ExecutionContext $site, Principal $viewer): PublishedHome
     {
         $release = $plan->intent->state->desiredRelease;
         $page = $this->steps->handle($plan, Step::Page, function () use ($plan, $site, $viewer, $release): void {
@@ -94,6 +95,9 @@ final readonly class PublishHome implements HomePublisher
                 return $page + ['generation' => $head->releaseNo, 'manifest' => $manifest->manifestHash, 'event' => $receipt['event_id'] ?? null];
             });
 
-        return $result;
+        $generation = $result['generation'] ?? null;
+        InstallFailure::check(is_int($generation), 'publication_conflict');
+
+        return new PublishedHome($nodeId, $revisionNumber, $generation);
     }
 }
