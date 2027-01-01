@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Container side. Keep session, fixture and application key outside the mount.
 set -euo pipefail
-export FLEX_EDITOR_DIR=$1 FLEX_EDITOR_PAGES=$2
+export FLEX_EDITOR_DIR=$1 FLEX_EDITOR_PAGES=$2 FLEX_EDITOR_MODE=$3
 mkdir -m 700 /tmp/editor /tmp/editor/sessions
 cat >/tmp/editor/pool.conf <<POOL
 [global]

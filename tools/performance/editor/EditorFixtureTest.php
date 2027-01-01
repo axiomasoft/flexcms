@@ -17,9 +17,12 @@ use Illuminate\Support\Str;
 use Tests\Support\AssembledAppTestCase;
 use Tests\Support\CompilesCmsBlocks;
 
+require_once __DIR__.'/DamScenario.php';
+
 final class EditorFixtureTest extends AssembledAppTestCase
 {
     use CompilesCmsBlocks;
+    use DamScenario;
 
     protected function prepareAssembledApplication(Application $app): void
     {
@@ -36,6 +39,10 @@ final class EditorFixtureTest extends AssembledAppTestCase
 
     public function test_browser_session(): void
     {
+        $dam = str_starts_with((string) getenv('FLEX_EDITOR_MODE'), '--dam');
+        if ($dam) {
+            $this->prepareDam();
+        }
         foreach ([
             'core/foundation/database/migrations/tenant',
             'core/extensions/database/migrations',
@@ -74,6 +81,13 @@ final class EditorFixtureTest extends AssembledAppTestCase
         $grants->grantRole(EditorRole::class, on: $site);
         $grants->grantPermission('cms.document.write', on: $site);
         $this->actingAs($owner, StaffUser::AUTH_GUARD);
+        $users = ['owner' => $owner->email, 'reader' => $reader->email, 'password' => $password];
+        if ($dam) {
+            file_put_contents($dir.'/users.json', json_encode($users, JSON_THROW_ON_ERROR));
+            $this->runDam($dir, $owner);
+
+            return;
+        }
         $size = (int) getenv('FLEX_EDITOR_PAGES');
         for ($i = 1; $i <= $size; $i++) {
             $this->postJson('https://main.example.test/admin/content/pages', [
@@ -88,12 +102,8 @@ final class EditorFixtureTest extends AssembledAppTestCase
             'installation' => $this->installationId,
         ];
         file_put_contents('/tmp/editor/fixture.json', json_encode($fixture, JSON_THROW_ON_ERROR));
-        file_put_contents($dir.'/users.json', json_encode([
-            'owner' => $owner->email,
-            'handles' => DB::table('cms_documents')->pluck('handle', 'document_id')->all(),
-            'reader' => $reader->email,
-            'password' => $password,
-        ], JSON_THROW_ON_ERROR));
+        $users['handles'] = DB::table('cms_documents')->pluck('handle', 'document_id')->all();
+        file_put_contents($dir.'/users.json', json_encode($users, JSON_THROW_ON_ERROR));
         touch($dir.'/ready');
         $deadline = microtime(true) + 100;
         $committed = null;

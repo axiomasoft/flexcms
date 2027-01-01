@@ -35,7 +35,7 @@ $start = $cpu();
 define('LARAVEL_START', microtime(true));
 $root = dirname(__DIR__, 3);
 require $root.'/vendor/autoload.php';
-/** @var array{schema: string, installation: string} $fixture */
+/** @var array{schema: string, installation: string, control?: string, dam?: array<string,mixed>} $fixture */
 $fixture = json_decode((string) file_get_contents('/tmp/editor/fixture.json'), true, flags: JSON_THROW_ON_ERROR);
 $app = require $root.'/bootstrap/app.php';
 if (! $app instanceof Application) {
@@ -54,6 +54,10 @@ $app->afterBootstrapping(LoadConfiguration::class, static function (Application 
         'flexcms.installation_id' => $fixture['installation'],
         'flexcms.restore_epoch' => str_repeat('0', 64),
     ]);
+    if (isset($fixture['dam'], $fixture['control'])) {
+        $app['config']->set('database.connections.control', ['search_path' => $fixture['control']] + TestEnvironment::pgConnectionConfig('control'));
+        $app['config']->set($fixture['dam']);
+    }
     $app['events']->listen(QueryExecuted::class, static function (QueryExecuted $event) use ($fixture, &$queries): void {
         preg_match('/\b(?:from|into|update)\s+"?([a-z0-9_.]+)/i', $event->sql, $match);
         $queries[] = [

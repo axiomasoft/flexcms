@@ -175,6 +175,129 @@ async function signal(action, ack) {
   }
 }
 
+async function dam(browser) {
+  const files = JSON.parse(readFileSync(directory + '/files.json'))
+  const sha256 = bytes => require('node:crypto').createHash('sha256').update(bytes).digest('hex')
+  const guest = await browser.newContext({javaScriptEnabled: false, serviceWorkers: 'block'})
+  await guest.route('**/*', route => serve(route).catch(error => {
+    errors.push(error.message)
+    return route.abort()
+  }))
+  const ssr = await guest.newPage()
+  const asset = await guest.newPage()
+  const received = {}
+  async function image(url, index) {
+    const response = await asset.goto(new URL(url, origin).href)
+    const bytes = await response.body()
+    assert.match(response.headers()['cache-control'], /no-store/)
+    if (!index) {
+      assert.equal(response.status(), 404)
+      assert.equal(bytes.length, 0)
+      return
+    }
+    assert.equal(response.status(), 200)
+    assert.equal(response.headers()['content-type'], 'image/webp')
+    assert.equal(bytes.toString('ascii', 0, 4), 'RIFF')
+    assert.equal(bytes.toString('ascii', 8, 12), 'WEBP')
+    const hash = sha256(bytes)
+    assert.notEqual(hash, files[index].sha)
+    if (received[index]) assert.equal(hash, received[index])
+    received[index] = hash
+  }
+  async function page(label, alt, index, excluded) {
+    step = label
+    const response = await ssr.goto(origin + '/')
+    assert.equal(response.status(), 200)
+    const html = await response.text()
+    assert(html.includes('Profile'))
+    if (excluded) assert(!html.includes(excluded))
+    const target = ssr.locator('img[alt="' + alt + '"]')
+    if (!index) {
+      assert.equal(await target.count(), 0)
+      assert(!html.includes('/media/placement/'))
+      return
+    }
+    assert.equal(await target.count(), 1)
+    await target.scrollIntoViewIfNeeded()
+    await target.evaluate(el => el.decode())
+    assert.deepEqual(await target.evaluate(el => [el.naturalWidth, el.naturalHeight]), [64, 64])
+    const url = await target.getAttribute('src')
+    assert(url && html.includes(url))
+    await image(url, index)
+    return url
+  }
+  await page('no-image', 'Hero 1')
+  const owner = await login(browser, 'owner')
+  const reader = await login(browser, 'reader')
+  // A cookie sentinel detects namespace collisions. It does not sign in a customer.
+  await owner.context().addCookies([{
+    name: '__Host-customer_sid', value: 'customer-sentinel', secure: true, httpOnly: true, url: origin + '/'
+  }])
+  async function open(editor) {
+    await act(editor, 'list', 'pullNotifications', () => editor.goto(origin + '/admin/pages'))
+    const link = editor.locator('tbody tr').first().getByRole('link', {name:'Edit', exact:true}).first()
+    await act(editor, 'editor', 'pullNotifications', () => link.click())
+  }
+  async function picker(editor) {
+    await act(editor, 'picker', 'openImagePicker', () => editor.locator('[data-image-picker="welcome.image"]').click())
+  }
+  await open(owner)
+  for (const index of [1, 2]) {
+    await picker(owner)
+    const library = owner.locator('[data-media-library]')
+    const item = files[index]
+    if (item.id) {
+      await library.locator('[wire\\:model=imageAlt]').fill('Hero ' + index)
+      await act(owner, 'choose', 'chooseImage', () => library.locator('[data-media-source="' + item.id + '"] button').first().click())
+    } else {
+      await act(owner, 'file', '_finishUpload', () => library.locator('input[type=file]').setInputFiles(directory + '/hero' + index + '.jpg'))
+      const cookies = await owner.context().cookies()
+      assert(cookies.some(c => c.name === '__Host-staff_sid' && c.secure && c.httpOnly))
+      assert(cookies.some(c => c.name === '__Host-customer_sid' && c.value === 'customer-sentinel'))
+      assert(!cookies.some(c => c.name === 'flexcms_session'))
+      await act(owner, 'upload', 'uploadImage', () => library.getByText('Загрузить', {exact:true}).click())
+      await library.locator('[wire\\:model=imageAlt]').fill('Hero ' + index)
+      await act(owner, 'choose', 'chooseImage', () => library.getByText('Выбрать загруженное изображение').click())
+    }
+    if (index === 1) {
+      const lost = await save(owner, 'drop')
+      assert.equal(lost.version, 2)
+    }
+    const saved = await save(owner, index === 1 ? 'retry' : 'replace')
+    assert.equal(saved.status, 'accepted')
+    assert.equal(saved.version, index + 2)
+    assert.equal(saved.replayed, index === 1)
+    const label = index === 1 ? 'first' : 'second'
+    await signal(label, label + '-ok')
+    item.url = await page(label, 'Hero ' + index, index, index === 2 ? files[1].url : null)
+    if (index === 1) {
+      await open(reader)
+      await picker(reader)
+      assert(await reader.locator('[data-media-source]').count() > 0)
+      assert.equal(await reader.getByText('Места использования и отзыв').count(), 0)
+    }
+  }
+  assert.notEqual(files[1].url, files[2].url)
+  assert.notEqual(received[1], received[2])
+  await image(files[1].url, 1)
+  for (const label of ['delete', 'restore', 'revoke', 'rollback', 'shared']) {
+    await signal(label, label + '-ok')
+    if (label === 'restore') {
+      assert.equal(await page(label, 'Hero 2', 2), files[2].url)
+    } else if (label === 'rollback' || label === 'shared') {
+      await page(label, label === 'rollback' ? 'Hero 1' : 'Shared', 1, files[2].url)
+      await image(files[2].url)
+    } else {
+      await page(label, 'Hero 2', null, files[2].url)
+      await asset.setExtraHTTPHeaders({'If-None-Match':'*'})
+      await image(files[2].url)
+      await asset.setExtraHTTPHeaders({})
+    }
+  }
+  assert.equal((await guest.cookies()).length, 0)
+  return {mode: cache, webp: received, publisher: JSON.parse(readFileSync(directory + '/batch.json'))}
+}
+
 async function run(browser) {
   const owner = await login(browser, 'owner')
   const listing = await act(owner, 'list', 'pullNotifications', () => owner.goto(origin + '/admin/pages'))
@@ -257,10 +380,10 @@ async function run(browser) {
 ;(async () => {
   const browser = await chromium.launch({args:['--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND']})
   try {
-    await run(browser)
+    const result = cache.startsWith('--dam') ? await dam(browser) : await run(browser)
     assert.deepEqual(errors, [])
     assert.equal(requests.some(r => r.status >= 500), false)
-    console.log(JSON.stringify({sha, count: Number(count), cached: cache === '--cached', chromium: browser.version(), requests, actions}))
+    console.log(JSON.stringify({sha, count: Number(count), cached: cache === '--cached', chromium: browser.version(), requests, actions, ...result}))
   } finally {
     await browser.close()
   }
