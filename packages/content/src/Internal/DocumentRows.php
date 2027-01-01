@@ -603,15 +603,12 @@ final readonly class DocumentRows implements DocumentRepository
 
     public function readReferences(ExecutionContext $scope, RevisionKey $key, NodeKind $kind = NodeKind::Page): ReferenceSet
     {
-        $doc = $this->findNodeRow($scope, $key->document->nodeId);
-        if (! $doc instanceof stdClass) {
-            return new ReferenceSet;
-        }
-
+        // A UUID can also be a handle. Keep first() semantics without merging two nodes' references.
+        $documentId = $this->nodeQuery($scope, $key->document->nodeId)->select('document_id')->limit(1);
         $rows = $this->db()->table('cms_references')
             ->where('installation_id', $scope->installationId)
             ->where('site_id', $scope->scope->scopeId)
-            ->where('document_id', self::str($doc->document_id))
+            ->where('document_id', $documentId)
             ->where('locale', $key->document->locale)
             ->where('revision', $key->revision)
             ->orderBy('ordinal')

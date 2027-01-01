@@ -6,12 +6,15 @@ namespace Tests\Feature\Content;
 
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Content\Documents\CollectReferences;
+use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DocumentManager;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\ReferenceSet;
+use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Editing\DocumentDraftPatch;
 use Flex\Content\Editing\RevisionRequest;
 use Flex\Content\Exceptions\ContentException;
+use Flex\Content\Internal\DocumentRows;
 use Flex\Content\SaveDraft;
 use Flex\Content\SealRevision;
 use Flex\Foundation\Context\Contracts\Principal;
@@ -28,10 +31,13 @@ use Illuminate\Support\Facades\Facade;
 use Packman\Schema\Laravel\PackmanMigration;
 use PHPUnit\Framework\TestCase;
 use Tenant\Enums\IsolationMode;
+use Tests\Support\AssertsQueryBudget;
 use Tests\Support\TestEnvironment;
 
 final class ReferenceMultisetTest extends TestCase
 {
+    use AssertsQueryBudget;
+
     private string $schemaName = '';
 
     private ?Container $previousContainer = null;
@@ -194,6 +200,31 @@ final class ReferenceMultisetTest extends TestCase
             ['document_id' => $docId, 'locale' => 'ru', 'revision' => 2],
         ]);
         self::assertCount(0, $r2Hits);
+
+        // Publication checks the same index by document handle or UUID for each revision.
+        $rows = new DocumentRows($conn);
+        foreach (['delivery', $docId] as $nodeId) {
+            $key = new RevisionKey(new DocumentKey($ctx, $nodeId, 'ru'), 1);
+            $indexed = $this->assertQueryCountAtMost(1, static fn (): ReferenceSet => $rows->readReferences($ctx, $key));
+            self::assertInstanceOf(ReferenceSet::class, $indexed);
+            self::assertTrue($expected1->equalsMultiset($indexed));
+            self::assertSame([1, 2, 3, 4], array_column($indexed->entries, 'ordinal'));
+            self::assertSame($nodeId.'/r1', $indexed->entries[0]->sourceKey);
+        }
+        $english = new RevisionKey(new DocumentKey($ctx, $docId, 'en'), 1);
+        self::assertSame([], $rows->readReferences($ctx, $english)->entries);
+        $missing = new RevisionKey(new DocumentKey($ctx, 'missing', 'ru'), 1);
+        self::assertSame([], $rows->readReferences($ctx, $missing)->entries);
+
+        $other = $this->makeContext($install, '01950000-0000-7000-8000-000000000101');
+        $manager->create($other, 'delivery', NodeKind::Page, 'ru', 'delivery', 'Доставка', documentId: $docId);
+        $foreign = new RevisionKey(new DocumentKey($other, 'delivery', 'ru'), 1);
+        self::assertSame([], $rows->readReferences($other, $foreign)->entries);
+
+        // A second document can legally have the first one's UUID as its handle.
+        $manager->create($other, $docId, NodeKind::Page, 'ru', 'another', 'Another');
+        $ambiguous = new RevisionKey(new DocumentKey($other, $docId, 'ru'), 1);
+        self::assertSame([], $rows->readReferences($other, $ambiguous)->entries);
     }
 
     private function makeContext(string $installationId, string $siteId): ExecutionContext
