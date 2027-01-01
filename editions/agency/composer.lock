@@ -2769,9 +2769,9 @@
             "description": "Flex application foundation \u2014 tenant context, settings, audit and messaging on Packman modules and schema.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/8ca781572b9859020d4afccaf63e5a2782c3bfd30c80d4172cd6bda6de05d490.zip",
+                "url": "file:///dist/264d55df7645a0e811e3d9ca02b0d1cac57d5f060f78fd5221d51e7d8eb37339.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "7183d4d6333b1582f46f1a3eee61dca5af1d7766"
+                "shasum": "349408a38dc9fb0eb91a23be2edf125a91d9e82d"
             },
             "extra": {
                 "laravel": {
@@ -3005,9 +3005,9 @@
             "description": "Opt-in module operation dispatch, trusted context contracts and OpenAPI projection for Laravel.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/aaba914983342b10e83d0f8d238bd07a66afb49944fecaf931b2f737507c1701.zip",
+                "url": "file:///dist/b50a73a1d4b1bc7cd0ddcb87775e91187375fe0b4bbf51cdf1c77a2e0d093567.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "08dcac8378413396049aa218d0f5b18464a40e87"
+                "shasum": "c3cb67a0ac5cb6f92c937e7692e74e00e4aa2d63"
             },
             "extra": {
                 "branch-alias": {
@@ -3141,9 +3141,9 @@
             "description": "Trusted Flex context integration for Packman panels and saved views.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/780a687acfad6796aa88f9a7e99e2818bb523ffceddce0517d01de07d8ebaa9c.zip",
+                "url": "file:///dist/4981a1184561e2afd5385868880094a75911453bb5c1a09e51661664cbd7422b.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "90c371cc373b3f0082d9e4a944000d264190f09b"
+                "shasum": "eb8c989b50c2d12f8b25c2ad7070c81590e3b9c6"
             },
             "extra": {
                 "laravel": {
@@ -3314,9 +3314,9 @@
             "description": "Ring-1 zero-I/O platform SDK: WithPlacements facet, operation attributes, scalar OperationContext, ltree codec, settings hierarchies, placements, and pure value objects.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/bfcf2853035c772dd8f04547282a80f044f411e0fcc75fa2ddaad1fac80beaa8.zip",
+                "url": "file:///dist/aa0d078271cc2bb5be7cf701ee7a981dfa4b0b7dbae89669334df847bed640f5.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "7566f036a16b1aa76298a936331e99e6a0c4af1b"
+                "shasum": "24507b4b2aff2b9d66f9e511a6a4247c0cd07773"
             },
             "extra": {
                 "flexcms": {
@@ -3344,9 +3344,9 @@
             "description": "Guarded tool runtime for Flex operations: schemas, contract hash and MCP projection.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/2ee7387a07a5fc237cc4d43bc82f73320ff09d835e9befaacb1ed0e562cd3f07.zip",
+                "url": "file:///dist/a45e436b291955ac3dc83b01b2cd2fb5cbe25b30434f8a9d3df30be86fd2483e.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "4e169a88a7b744b4c0d9519a5fb9b57c97f922bf"
+                "shasum": "eb6ae436e8585d7112f6df145e1e43415cd6cc3e"
             },
             "extra": {
                 "branch-alias": {
