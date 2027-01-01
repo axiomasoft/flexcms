@@ -36,9 +36,9 @@ use ZipArchive;
  */
 final class FullInstallerTest extends TestCase
 {
-    private const string PROF_APP_DB = 'full_inst_prof_app';
+    private const string AGENCY_APP_DB = 'full_inst_agency_app';
 
-    private const string PROF_CTRL_DB = 'full_inst_prof_ctrl';
+    private const string AGENCY_CTRL_DB = 'full_inst_agency_ctrl';
 
     private const string INST_APP_DB = 'full_inst_app';
 
@@ -92,12 +92,22 @@ final class FullInstallerTest extends TestCase
         $repoRoot = dirname(__DIR__, 3);
         require_once $repoRoot.'/tools/release/build-editions.php';
 
-        // 1. Build offline reproducible cms edition artifact
+        // 1. Build offline reproducible cms & agency edition artifacts (includes compiled blocks and release profile)
+        self::assertFileDoesNotExist($repoRoot.'/config/platform/schema-map.json');
         BuildEditions::run($repoRoot, $this->buildDir);
-        $archiveMatches = glob($this->buildDir.'/editions/cms/*/application.zip');
-        self::assertIsArray($archiveMatches);
-        self::assertCount(1, $archiveMatches, 'Expected exactly one cms application.zip');
-        $archivePath = $archiveMatches[0];
+
+        $editionDirs = [];
+        foreach (BuildEditions::EDITIONS as $edition) {
+            $archiveMatches = glob($this->buildDir.'/editions/'.$edition.'/*/application.zip');
+            self::assertIsArray($archiveMatches);
+            self::assertCount(1, $archiveMatches, "Expected exactly one {$edition} application.zip");
+            $outDir = dirname($archiveMatches[0]);
+            foreach (['plan.json', 'registry.json', 'schema-map.json', 'application.zip'] as $artifactFile) {
+                self::assertFileExists($outDir.'/'.$artifactFile, "Missing {$artifactFile} in {$edition} release output");
+            }
+            $editionDirs[$edition] = $outDir;
+        }
+        $archivePath = $editionDirs['cms'].'/application.zip';
 
         // 2. Prepare InstallLocation with short path (< 104 chars for unix domain socket)
         $location = new InstallLocation($this->root);
@@ -122,36 +132,75 @@ final class FullInstallerTest extends TestCase
         $zip->close();
         chmod($treeDir.'/artisan', 0755);
 
-        // 3. Generate release profile (plan.json, registry.json, schema-map.json) on empty PG17 DBs
-        $profRes = $this->runTreeArtisan($treeDir, [
-            'flex:release:profile', 'r1', '--profile=cms', '--output='.$treeDir.'/bootstrap', '--json',
-        ], [
-            'DB_CONNECTION' => 'pgsql',
-            'DB_HOST' => TestEnvironment::pgHost('app'),
-            'DB_PORT' => (string) TestEnvironment::pgPort('app'),
-            'DB_DATABASE' => self::PROF_APP_DB,
-            'DB_USERNAME' => TestEnvironment::pgUser(),
-            'DB_PASSWORD' => TestEnvironment::pgPassword(),
-            'DB_CONTROL_HOST' => TestEnvironment::pgHost('control'),
-            'DB_CONTROL_PORT' => (string) TestEnvironment::pgPort('control'),
-            'DB_CONTROL_DATABASE' => self::PROF_CTRL_DB,
-            'DB_CONTROL_USERNAME' => TestEnvironment::pgUser(),
-            'DB_CONTROL_PASSWORD' => TestEnvironment::pgPassword(),
-        ]);
-        self::assertTrue($profRes['ok'] ?? false, 'flex:release:profile failed: '.json_encode($profRes));
+        // 3. Verify the built archive already ships its release profile (without config/platform/schema-map.json)
+        self::assertFileDoesNotExist($treeDir.'/config/platform/schema-map.json');
+        foreach ([ReleaseProfile::FILE, ReleaseProfile::REGISTRY_FILE, ReleaseProfile::SCHEMA_MAP_FILE] as $profileFile) {
+            self::assertFileExists($treeDir.'/bootstrap/'.$profileFile);
+            self::assertSame(
+                hash_file('sha256', $editionDirs['cms'].'/'.$profileFile),
+                hash_file('sha256', $treeDir.'/bootstrap/'.$profileFile),
+                "Shipped bootstrap/{$profileFile} differs from exported {$profileFile}",
+            );
+        }
+        $cmsPlanRaw = file_get_contents($treeDir.'/bootstrap/'.ReleaseProfile::FILE);
+        self::assertIsString($cmsPlanRaw);
+        $cmsPlan = json_decode($cmsPlanRaw, true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($cmsPlan);
+        self::assertSame('release-profile.v1', $cmsPlan['format'] ?? null);
+        self::assertSame('cms', $cmsPlan['profile'] ?? null);
+        self::assertSame('r1', $cmsPlan['release']['id'] ?? null);
+        self::assertSame(
+            hash_file('sha256', $treeDir.'/bootstrap/'.ReleaseProfile::SCHEMA_MAP_FILE),
+            $cmsPlan['schemaMap'] ?? null,
+        );
 
-        // 4. Verify the built edition archive already ships with themes and compiled block release
+        // 4. Verify the built edition archive already ships with themes, Packman registry, and compiled block release
         self::assertFileExists($treeDir.'/themes/agency/theme.json');
         self::assertFileExists($treeDir.'/themes/showcase/theme.json');
+        self::assertFileExists($treeDir.'/bootstrap/cache/modules.php');
         self::assertFileExists($treeDir.'/bootstrap/cache/flex-blocks/active.php');
         self::assertFileExists($treeDir.'/bootstrap/cache/flex-blocks/release-r1.php');
         self::assertFileExists($treeDir.'/public/assets/r1/manifest.json');
 
-        // 4b. Compile Packman module registry (bootstrap/cache/modules.php) required by built editions
-        $modProc = new Process([PHP_BINARY, $treeDir.'/artisan', 'modules:compile'], $treeDir);
-        $modProc->setTimeout(60);
-        $modProc->run();
-        self::assertTrue($modProc->isSuccessful(), "modules:compile failed:\n".$modProc->getOutput()."\n".$modProc->getErrorOutput());
+        // 4b. Verify the built agency archive installs its schema directly via flex:schema without --map
+        $agencyDir = $this->root.'/agency-check';
+        mkdir($agencyDir, 0700, true);
+        $agencyZip = new ZipArchive;
+        self::assertTrue($agencyZip->open($editionDirs['agency'].'/application.zip') === true);
+        self::assertTrue($agencyZip->extractTo($agencyDir));
+        $agencyZip->close();
+        chmod($agencyDir.'/artisan', 0755);
+        self::assertFileDoesNotExist($agencyDir.'/config/platform/schema-map.json');
+        $agencyPlanRaw = file_get_contents($agencyDir.'/bootstrap/'.ReleaseProfile::FILE);
+        self::assertIsString($agencyPlanRaw);
+        $agencyPlan = json_decode($agencyPlanRaw, true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($agencyPlan);
+        self::assertSame('agency', $agencyPlan['profile'] ?? null);
+        self::assertSame('r1', $agencyPlan['release']['id'] ?? null);
+        $agencyEnv = [
+            'PROFILE_PLAN_SHA256' => hash('sha256', $agencyPlanRaw),
+            'DB_CONNECTION' => 'pgsql',
+            'DB_HOST' => TestEnvironment::pgHost('app'),
+            'DB_PORT' => (string) TestEnvironment::pgPort('app'),
+            'DB_DATABASE' => self::AGENCY_APP_DB,
+            'DB_USERNAME' => TestEnvironment::pgUser(),
+            'DB_PASSWORD' => TestEnvironment::pgPassword(),
+            'DB_CONTROL_HOST' => TestEnvironment::pgHost('control'),
+            'DB_CONTROL_PORT' => (string) TestEnvironment::pgPort('control'),
+            'DB_CONTROL_DATABASE' => self::AGENCY_CTRL_DB,
+            'DB_CONTROL_USERNAME' => TestEnvironment::pgUser(),
+            'DB_CONTROL_PASSWORD' => TestEnvironment::pgPassword(),
+        ];
+        foreach (['control', 'pgsql'] as $conn) {
+            $applied = $this->runTreeArtisan($agencyDir, [
+                'flex:schema', '--mode=apply', '--connection='.$conn, '--release=r1', '--json',
+            ], $agencyEnv);
+            self::assertArrayNotHasKey('error', $applied, "agency flex:schema apply ({$conn}) failed: ".json_encode($applied));
+            $compared = $this->runTreeArtisan($agencyDir, [
+                'flex:schema', '--mode=compare', '--connection='.$conn, '--release=r1', '--json',
+            ], $agencyEnv);
+            self::assertTrue($compared['matches'] ?? false, "agency flex:schema compare ({$conn}) failed: ".json_encode($compared));
+        }
 
         // 5. Write remaining files required by StagingTree::verifyExistingTree()
         file_put_contents($treeDir.'/pnpm-lock.yaml', "lockfileVersion: '9.0'\n");
@@ -733,8 +782,8 @@ final class FullInstallerTest extends TestCase
     {
         $this->dropDatabases();
         foreach ([
-            ['app', self::PROF_APP_DB],
-            ['control', self::PROF_CTRL_DB],
+            ['app', self::AGENCY_APP_DB],
+            ['control', self::AGENCY_CTRL_DB],
             ['app', self::INST_APP_DB],
             ['control', self::INST_CTRL_DB],
         ] as [$cluster, $db]) {
@@ -747,8 +796,8 @@ final class FullInstallerTest extends TestCase
     private function dropDatabases(): void
     {
         foreach ([
-            ['app', self::PROF_APP_DB],
-            ['control', self::PROF_CTRL_DB],
+            ['app', self::AGENCY_APP_DB],
+            ['control', self::AGENCY_CTRL_DB],
             ['app', self::INST_APP_DB],
             ['control', self::INST_CTRL_DB],
         ] as [$cluster, $db]) {

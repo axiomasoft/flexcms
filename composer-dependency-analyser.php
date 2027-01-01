@@ -74,7 +74,6 @@ $config
     ->addPathsToScan([
         __DIR__.'/bench/src',
         __DIR__.'/core/testing/src',
-        __DIR__.'/tools/release/tests',
         __DIR__.'/tests',
     ], isDev: true)
     ->addPathRegexToExclude('#/database/migrations/#')
@@ -86,9 +85,11 @@ $config
     ->ignoreErrorsOnExtensions([
         'ext-bcmath',
     ], [ErrorType::UNUSED_DEPENDENCY])
-    // Vendored packman sub-package retained for composer.lock / ecosystem parity.
+    // Retained in root composer.json/composer.lock for offline edition lock generation
+    // (editions/agency requires symfony/yaml; packman-plugins retained for ecosystem parity).
     ->ignoreErrorsOnPackages([
         'axiomasoft/packman-plugins',
+        'symfony/yaml',
     ], [ErrorType::UNUSED_DEPENDENCY])
     // Standard PHP extensions bundled in the runtime / base image.
     ->ignoreErrorsOnExtensions([
@@ -140,14 +141,6 @@ $config
         __DIR__.'/tools/release/build-theme-tokens.php',
         __DIR__.'/tools/release/compile-blocks.php',
         __DIR__.'/tools/release/module.php',
-        __DIR__.'/tools/release/preflight.php',
-        __DIR__.'/tools/release/CompileProfile.php',
-        __DIR__.'/tools/release/InspectBoot.php',
-        __DIR__.'/tools/release/current.php',
-        __DIR__.'/tools/release/prepare.php',
-        __DIR__.'/tools/release/probe.php',
-        __DIR__.'/tools/release/sign-test.php',
-        __DIR__.'/tools/release/verify.php',
     ], [ErrorType::UNKNOWN_CLASS]);
 
 // Optional runtime-guarded extensions (absent in Docker QA image, preinstalled on GitHub Actions runners).

@@ -469,6 +469,41 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    services:
+      pg-app:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_test_password
+          POSTGRES_DB: test_app
+        ports:
+          - 127.0.0.1:55431:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d test_app"
+          --health-interval=2s
+          --health-timeout=3s
+          --health-retries=20
+      pg-control:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_test_password
+          POSTGRES_DB: test_control
+        ports:
+          - 127.0.0.1:55432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d test_control"
+          --health-interval=2s
+          --health-timeout=3s
+          --health-retries=20
+    env:
+      APP_ENV: testing
+      PG_APP_HOST: 127.0.0.1
+      PG_APP_PORT: '55431'
+      PG_CONTROL_HOST: 127.0.0.1
+      PG_CONTROL_PORT: '55432'
+      PG_USER: postgres
+      PG_PASSWORD: postgres_test_password
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

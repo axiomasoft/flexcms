@@ -59,8 +59,9 @@ test-pg: ## Boot isolated PG17 topology and run database-backed test suites
 bench: ## Run PHPBench performance suite
 	$(PHPBENCH) run --report=default
 
-release-check: ## Verify deterministic pair release build across all 4 editions (100% offline, pure PHP)
+release-check: ## Verify deterministic pair release build across all editions (100% offline, pure PHP)
 	@set -eu; \
+	$(COMPOSE) up -d --wait; \
 	TMP_A=$$(mktemp -d /tmp/flexcms-rel-a.XXXXXX); \
 	TMP_B=$$(mktemp -d /tmp/flexcms-rel-b.XXXXXX); \
 	rmdir "$$TMP_A" "$$TMP_B"; \
