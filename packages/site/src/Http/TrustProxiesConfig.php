@@ -41,7 +41,9 @@ final readonly class TrustProxiesConfig
                 throw InvalidConfiguration::forMessage('Every trusted proxy must be a string.');
             }
             $proxy = trim($proxy);
-            [$ip, $mask] = explode('/', $proxy, 2) + [1 => null];
+            $parts = explode('/', $proxy, 2);
+            $ip = $parts[0];
+            $mask = $parts[1] ?? null;
             if (filter_var($ip, FILTER_VALIDATE_IP) === false
                 || ($mask !== null && (! ctype_digit($mask) || (int) $mask > (str_contains($ip, ':') ? 128 : 32)))) {
                 throw InvalidConfiguration::forMessage('trustedproxy.proxies contains an invalid IP address or CIDR range.');
