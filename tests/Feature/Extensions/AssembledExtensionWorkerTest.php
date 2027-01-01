@@ -66,13 +66,7 @@ final class AssembledExtensionWorkerTest extends AssembledAppTestCase
     public static function setUpBeforeClass(): void
     {
         parent::setUpBeforeClass();
-        $root = dirname(__DIR__, 3);
-        if (! is_file($root.'/bootstrap/cache/modules.php')) {
-            $process = new Process([PHP_BINARY, $root.'/artisan', 'modules:compile'], $root);
-            $process->setTimeout(60);
-            $process->run();
-            self::assertTrue($process->isSuccessful(), "modules:compile failed:\n".$process->getOutput()."\n".$process->getErrorOutput());
-        }
+        self::ensureModuleRegistry();
     }
 
     protected function setUp(): void

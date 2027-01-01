@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Symfony\Component\Process\Process;
 use Tenant\Enums\IsolationMode;
 
 /**
@@ -31,6 +32,17 @@ abstract class AssembledAppTestCase extends TestCase
     protected string $installationId = '';
 
     protected string $siteId = '';
+
+    /** Packman reads this manifest during provider registration, before a test can run Artisan. */
+    protected static function ensureModuleRegistry(): void
+    {
+        $root = dirname(__DIR__, 2);
+        if (! is_file($root.'/bootstrap/cache/modules.php')) {
+            $process = new Process([PHP_BINARY, $root.'/artisan', 'modules:compile'], $root);
+            $process->setTimeout(60);
+            $process->mustRun();
+        }
+    }
 
     public function createApplication(): Application
     {

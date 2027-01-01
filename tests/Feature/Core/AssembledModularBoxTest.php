@@ -34,6 +34,12 @@ use Tests\Support\Topology\TopologyTestCase;
 
 final class AssembledModularBoxTest extends TopologyTestCase
 {
+    public static function setUpBeforeClass(): void
+    {
+        parent::setUpBeforeClass();
+        self::ensureModuleRegistry();
+    }
+
     protected function configureAssembledApplication(Repository $config): void
     {
         $config->set([
