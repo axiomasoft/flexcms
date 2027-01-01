@@ -10,8 +10,10 @@ use Illuminate\Contracts\Foundation\Application;
 use LogicException;
 use Packman\Config\ConfigCompiler;
 use Packman\Config\Contracts\ConfigSection;
+use Packman\Config\Contracts\SettingsLookup;
 use Packman\Config\Data\CompileContext;
 use Packman\Config\Exceptions\InvalidConfiguration;
+use Packman\Config\Laravel\ConfigSectionRegistration;
 use SensitiveParameter;
 
 /**
@@ -23,12 +25,36 @@ final readonly class Configuration
 {
     public function __construct(private Repository $repository) {}
 
-    public static function register(Application $app, ConfigSection ...$sections): void
+    /** Compile a package's root and its nested sections together, with one diagnostic report. */
+    public static function register(Application $app, ConfigSection $root, ConfigSection ...$children): void
     {
+        $path = $root->key();
+        $sections = [$root, ...array_values($children)];
+        $binding = self::class.':'.$root->settingsClass();
         foreach ($sections as $section) {
-            self::bind($app, $section->key(), $section->settingsClass(),
-                static fn (array $values): object => self::compile($section, $values, $app->bound('env') ? $app->environment() : 'production'));
+            if ($section !== $root && ! str_starts_with($section->key(), $path.'.')) {
+                throw new LogicException("Section {$section->key()} must be nested under $path.");
+            }
+            $type = $section->settingsClass();
+            self::provide($app, $type, static function (Application $app) use ($binding, $type): object {
+                /** @var SettingsLookup $settings */
+                $settings = $app->make($binding);
+
+                return $settings->get($type);
+            });
         }
+
+        $app->singleton($binding, static function (Application $app) use ($sections, $path): SettingsLookup {
+            $config = $app->make(self::class);
+            // Reject malformed intermediate nodes, including explicit nulls, before defaults apply.
+            $values = $config->section($path);
+            foreach (array_slice($sections, 1) as $section) {
+                $config->section($section->key());
+            }
+
+            return self::compile($sections, $path, $values,
+                $app->bound('env') ? $app->environment() : 'production');
+        });
     }
 
     /**
@@ -42,18 +68,31 @@ final readonly class Configuration
      */
     public static function bind(Application $app, string $path, string $type, Closure $parse): void
     {
-        if ($app->bound($type)) {
-            throw new LogicException("Multiple configuration bindings for $type.");
-        }
-
-        $app->singletonIf(self::class);
-        $app->singleton($type, static function (Application $app) use ($path, $type, $parse): object {
+        self::provide($app, $type, static function (Application $app) use ($path, $type, $parse): object {
             $options = $parse($app->make(self::class)->section($path));
             if (! $options instanceof $type) {
                 throw new LogicException("Configuration for $path must produce $type.");
             }
 
             return $options;
+        });
+    }
+
+    /**
+     * @param  class-string  $type
+     * @param  Closure(Application): object  $factory
+     */
+    private static function provide(Application $app, string $type, Closure $factory): void
+    {
+        if ($app->bound($type)) {
+            throw new LogicException("Multiple configuration bindings for $type.");
+        }
+
+        $app->singletonIf(self::class);
+        $app->singleton($type, $factory);
+        // Doctor also validates optional settings that normal requests never resolve.
+        ConfigSectionRegistration::registerValidator($app, $type, static function () use ($app, $type): void {
+            $app->make($type);
         });
     }
 
@@ -83,18 +122,21 @@ final readonly class Configuration
         return $node;
     }
 
-    /** @param array<string, mixed> $values */
-    private static function compile(ConfigSection $section, #[SensitiveParameter] array $values, string $environment): object
+    /**
+     * @param  list<ConfigSection>  $sections
+     * @param  array<string, mixed>  $values
+     */
+    private static function compile(array $sections, string $path, #[SensitiveParameter] array $values, string $environment): SettingsLookup
     {
         // Keep the full diagnostic path without passing unrelated or secret roots to the compiler.
-        foreach (array_reverse(explode('.', $section->key())) as $segment) {
+        foreach (array_reverse(explode('.', $path)) as $segment) {
             $values = [$segment => $values];
         }
 
         return (new ConfigCompiler)->compile(
-            [$section],
+            $sections,
             $values,
             new CompileContext($environment, '', [], null, allowUnsafe: false),
-        )->get($section->settingsClass());
+        );
     }
 }

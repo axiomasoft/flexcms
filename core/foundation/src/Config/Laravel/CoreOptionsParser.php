@@ -41,14 +41,15 @@ final class CoreOptionsParser
     public static function fromArray(array $config): CoreOptions
     {
         $violations = new ConfigurationValidator;
-        $tenant = is_array($config['tenant_context'] ?? null) ? $config['tenant_context'] : [];
-        $bindings = is_array($config['bindings'] ?? null) ? $config['bindings'] : [];
-        $storage = is_array($config['storage'] ?? null) ? $config['storage'] : [];
-        $views = is_array($config['views'] ?? null) ? $config['views'] : [];
-        $audit = is_array($config['audit'] ?? null) ? $config['audit'] : [];
-        $settings = is_array($config['settings'] ?? null) ? $config['settings'] : [];
-        $pubsub = is_array($config['pubsub'] ?? null) ? $config['pubsub'] : [];
-        $messaging = is_array($config['messaging'] ?? null) ? $config['messaging'] : [];
+        $violations->rejectUnknownKeys($config, ['scope', 'tenant_context', 'bindings', 'storage', 'views', 'audit', 'settings', 'pubsub', 'messaging', 'acknowledged_dangerous_modes'], 'flex');
+        $tenant = self::section($violations, $config, 'tenant_context', ['resolver', 'manager', 'impersonation']);
+        $bindings = self::section($violations, $config, 'bindings', ['settings', 'audit_logger', 'audit_retention', 'setting_defaults', 'feature_flags', 'departments', 'data_scope_authorizer']);
+        $storage = self::section($violations, $config, 'storage', ['durable_root', 'ephemeral_root']);
+        $views = self::section($violations, $config, 'views', ['connection']);
+        $audit = self::section($violations, $config, 'audit', ['enabled']);
+        $settings = self::section($violations, $config, 'settings', ['cache_store', 'cache_ttl', 'cache_prefix']);
+        $pubsub = self::section($violations, $config, 'pubsub', ['driver', 'poll_interval_microseconds', 'octane_worker_opt_in', 'retention']);
+        $messaging = self::section($violations, $config, 'messaging', ['lease_seconds', 'batch_size', 'max_attempts', 'backoff_cap_seconds', 'outbox_retention', 'dead_retention', 'inbox_retention']);
 
         $tenantContextResolver = self::classString(violations: $violations, path: 'tenant_context.resolver', value: $tenant['resolver'] ?? ExecutionContextTenantResolver::class, contract: TenantContextResolver::class);
         $tenancyManager = self::classString(violations: $violations, path: 'tenant_context.manager', value: $tenant['manager'] ?? NullTenancyManager::class, contract: TenancyManager::class);
@@ -64,7 +65,7 @@ final class CoreOptionsParser
         $durable = self::nonEmpty(violations: $violations, path: 'storage.durable_root', value: $storage['durable_root'] ?? 'storage/app/flex/durable');
         $ephemeral = self::nonEmpty(violations: $violations, path: 'storage.ephemeral_root', value: $storage['ephemeral_root'] ?? 'storage/app/flex/ephemeral');
         $connection = $views['connection'] ?? null;
-        $viewsConnection = is_string($connection) && $connection !== '' ? $connection : null;
+        $viewsConnection = $connection === null ? null : self::nonEmpty($violations, 'views.connection', $connection);
         $auditEnabled = self::bool(violations: $violations, path: 'audit.enabled', value: $audit['enabled'] ?? true);
         $cacheStore = self::nonEmpty(violations: $violations, path: 'settings.cache_store', value: $settings['cache_store'] ?? 'array');
         $cacheTtl = self::nullableNonNegativeInt(
@@ -273,5 +274,23 @@ final class CoreOptionsParser
             || $interval->i !== 0
             || $interval->s !== 0
             || $interval->f !== 0.0;
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $config
+     * @param  list<string>  $keys
+     * @return array<array-key, mixed>
+     */
+    private static function section(ConfigurationValidator $violations, array $config, string $name, array $keys): array
+    {
+        $section = array_key_exists($name, $config) ? $config[$name] : [];
+        if (! is_array($section)) {
+            $violations->add("flex.$name", 'must be a configuration map');
+
+            return [];
+        }
+        $violations->rejectUnknownKeys($section, $keys, "flex.$name");
+
+        return $section;
     }
 }

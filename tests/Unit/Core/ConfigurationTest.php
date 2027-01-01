@@ -63,6 +63,18 @@ final class ConfigurationTest extends TestCase
         $app->make(\stdClass::class);
     }
 
+    public function test_doctor_checks_unresolved_options_and_rejects_misspelled_bindings(): void
+    {
+        $app = $this->application();
+        $app['config']->set('flex.bindings.feature_flag', 'ignored');
+        $this->expectException(InvalidConfiguration::class);
+        $this->expectExceptionMessage('flex.bindings.feature_flag');
+        foreach ($app->tagged('packman.config_validators') as $validate) {
+            self::assertIsCallable($validate);
+            $validate();
+        }
+    }
+
     public function test_two_packages_cannot_overwrite_the_same_options_type(): void
     {
         $app = $this->application();

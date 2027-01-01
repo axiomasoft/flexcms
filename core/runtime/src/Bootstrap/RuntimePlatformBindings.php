@@ -26,7 +26,8 @@ final class RuntimePlatformBindings
     public static function register(Application $app): void
     {
         ConfigRegistrar::registerHost($app);
-        Configuration::register($app, new RedactionSection, new TopologySection);
+        Configuration::register($app, new RedactionSection);
+        Configuration::register($app, new TopologySection);
         $enforcePinnedFlags = static function () use ($app): void {
             $config = $app->make(ConfigRepository::class);
             $config->set('cache.serializable_classes', false);
