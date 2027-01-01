@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** R-11 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, R-12, R-13, R-07, A-01, T-02, T-06, T-03, T-04, R-24, T-05, R-28, R-01, and R-08 are done).
+**Next node:** R-14 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, R-12, R-13, R-07, A-01, T-02, T-06, T-03, T-04, R-24, T-05, R-28, R-01, R-08, and R-11 are done).
 
 ## Coverage
 
@@ -254,3 +254,8 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Added `config/flex-extensions.php` (app and package), readonly `PackageStoreOptions(storageRoot, ?catalogRoot, trustFile)`, and container bindings in `ExtensionsServiceProvider`.
 - Injected `PackageStoreOptions` + `$appBasePath` into `PackageStore` and removed all `getenv()` calls from `core/extensions/src` while preserving all path, symlink, and `0700` permission checks.
 - Verified by `AssembledExtensionWorkerTest` (cached config subprocess with cleared `FLEXCMS_EXTENSION_*` env vars, plus `0755`/inside-`base_path()`/missing-catalog rejections), `vendor-verify`, full `qa` (Pint 2898, Rector, PHPStan L8 2578, deps 1603, Blade 41/41, unit 403/403, arch 69/69, octane 14/14, templates 3/3, `ci-pins`), `pg` (244/244, 5,894 assertions), and `phpbench`.
+
+### R-11: Remove undeclared legacy permission fallbacks (4c20d2c5)
+
+- Removed all `sit.node` fallbacks and duplicate `AccessChecker::allowed()` lookups from `core/extensions/src/Access.php`, `core/extensions/src/Filament/Purchases.php`, and `packages/publication/src/Internal/PublicationAuthorizer.php`.
+- Verified single-lookup behavior and real AzGuard allow/deny enforcement in `AssembledExtensionWorkerTest` and `AssembledPublishReleaseTest`; refreshed dist locks via `lock-editions.php`; full `vendor-verify`, `qa` (Pint 2898, Rector, PHPStan L8 2578, deps 1603, Blade 41/41, unit 403/403, arch 69/69, octane 14/14, templates 3/3, `ci-pins`), `pg` (246/246, 5,933 assertions), and `phpbench` passed.

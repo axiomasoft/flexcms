@@ -107,11 +107,10 @@ Decisions: where an item lists options, its **Recommended** option is accepted, 
 - **File:** `core/identity/src/AzGuard/OwnerRole.php`, `core/identity/src/AzGuard/AdminOwnerGrant.php`, `core/identity/src/AzGuard/AdminAzGuardPanelProvider.php`, `core/identity/src/IdentityServiceProvider.php`, `packages/site/src/SiteServiceProvider.php`, `core/setup/src/RunInstall.php` (`Step::Role`).
 - **Done:** declared `OwnerRole` (`#[Role('owner')]`, `#[SuperAdmin]`, resolving tagged `AssignmentScopeDefinition` scopes) on the AzGuard `admin` panel and added `AdminOwnerGrant::grantSiteOwner(StaffUser, string)`. `RunInstall` `Step::Role` grants the role idempotently on the created site and verifies `AccessChecker::allowed($staff, 'cms.document', 'write')`. Guarded by `AssembledAuthorizationTest` (idempotency, site scoping, deactivated owner denial) and `FullInstallerTest`.
 
-### R-11 (P1) Remove undeclared legacy permission fallbacks
-- **Files:** `core/extensions/src/Access.php`, `Filament/Purchases.php`, `packages/publication/src/Internal/PublicationAuthorizer.php`.
-- **Problem:** they fall back to entity `sit.node`, which no module declares, so it can never allow.
-- **Target:** one lookup per check; delete the `sit.node` branches.
-- **Verify:** `vendor/bin/phpunit tests/Feature/Extensions tests/Feature/Publication` and QA.
+### R-11 (done) Remove undeclared legacy permission fallbacks (4c20d2c5)
+- **Files:** `core/extensions/src/Access.php`, `core/extensions/src/Filament/Purchases.php`, `packages/publication/src/Internal/PublicationAuthorizer.php`, `tests/Feature/Extensions/AssembledExtensionWorkerTest.php`, `tests/Feature/Publication/AssembledPublishReleaseTest.php`.
+- **Done:** removed all `sit.node` fallback branches and redundant permission lookups so each check performs strictly one `AccessChecker::allowed()` call (`('ext.extension', 'extensions.<right>')` in `Access`/`Purchases` and `('cms.publication', '<right>')` in `PublicationAuthorizer`). Refreshed offline dist locks via `lock-editions.php`.
+- **Accept:** zero `sit.node` references outside `audit/`, `docs/`, `plan/`; `AssembledExtensionWorkerTest` and `AssembledPublishReleaseTest` prove single-lookup behavior and real AzGuard allow/deny enforcement. Full `vendor-verify`, `qa` (Pint 2898, Rector, PHPStan L8 2578, deps 1603, Blade 41/41, unit 403/403, arch 69/69, octane 14/14, templates 3/3, `ci-pins`), `pg` (246/246, 5,933 assertions), and `phpbench` passed.
 
 ### R-12 (done) `/admin` answers 500 in the assembled app (c452242e)
 - **Files:** `core/identity/src/Panels/{AdminPackmanPanelProvider,StaffPanelAdmissionGate}.php`, `core/identity/src/AzGuard/{AdminAzGuardPanelProvider,ExecutionContextScopeResolver}.php`, `core/identity/src/IdentityServiceProvider.php`, `app/Providers/Filament/AdminPanelProvider.php`, `app/Composition/Compositions.php`, `core/panels/src/Clusters/{DeveloperCluster,SettingsCluster}.php`, `packages/publication/src/Filament/Clusters/PublicationCluster.php`, `packages/content/src/Models/Document.php`, `packages/site/src/Scopes/SiteMembership.php`, `core/setup/src/ProbeInstall.php`, `composer-dependency-analyser.php`.
