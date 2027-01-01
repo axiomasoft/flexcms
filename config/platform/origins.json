@@ -287,7 +287,7 @@
     "axiomasoft/packman": {
         "url": "https://github.com/axiomasoft/packman.git",
         "path": "extra/vendors/packman/packages/core",
-        "commit": "a4a44d3034369741dfaaa605b9626c9c26fc09c7",
+        "commit": "73afc412cfd72c22489d3c5bfb980f1c301b06b5",
         "version": "0.1.4",
         "sha256": "2037b593eb7adb7792b2b9e7a120349e68802a60cc15d150cac37b0e349d3a8a",
         "sha1": "aeff603228f6b906ec082a695bc810a722d5c974",
@@ -301,7 +301,7 @@
     "axiomasoft/packman-devtools": {
         "url": "https://github.com/axiomasoft/packman.git",
         "path": "extra/vendors/packman/packages/devtools",
-        "commit": "a4a44d3034369741dfaaa605b9626c9c26fc09c7",
+        "commit": "73afc412cfd72c22489d3c5bfb980f1c301b06b5",
         "version": "0.1.4",
         "sha256": "450521180783d4eb3351e8e276390265363379d36604b0f2a1ebc2727416e82a",
         "sha1": "54fbc185f3a13e75d286e0a8d505e5f83d100ae1",
@@ -325,7 +325,7 @@
     "axiomasoft/packman-filament": {
         "url": "https://github.com/axiomasoft/packman.git",
         "path": "extra/vendors/packman/packages/filament",
-        "commit": "a4a44d3034369741dfaaa605b9626c9c26fc09c7",
+        "commit": "73afc412cfd72c22489d3c5bfb980f1c301b06b5",
         "version": "0.1.4",
         "sha256": "a04538764d5b3bf32fa7c56a4d30754d878bb3a1b7ac4ca0b4af732e244b735d",
         "sha1": "241341f3b5f1ef58295601f6480915fed16f6d11",
@@ -345,10 +345,10 @@
     "axiomasoft/packman-modules": {
         "url": "https://github.com/axiomasoft/packman.git",
         "path": "extra/vendors/packman/packages/modules",
-        "commit": "a4a44d3034369741dfaaa605b9626c9c26fc09c7",
+        "commit": "73afc412cfd72c22489d3c5bfb980f1c301b06b5",
         "version": "0.1.4",
-        "sha256": "2886a697360e12321766c15c39581d9360d3f7f21c3669e4c5e5179c7da004cc",
-        "sha1": "54ba2af4d5b48f1b4b1b50652718d51406ce945f",
+        "sha256": "b9e039164b92dc3fe7f6f3137f99389243deaf188bb80b1d04598e719f022788",
+        "sha1": "0f7d23d78b3c08c76cb652c9d5f78e66acf29485",
         "license": "MIT",
         "requires": {
             "axiomasoft/packman": "^0.1",
@@ -363,12 +363,12 @@
             "php": ">=8.5 <8.7",
             "psr/clock": "^1.0"
         },
-        "bytes": 167475
+        "bytes": 168050
     },
     "axiomasoft/packman-panels": {
         "url": "https://github.com/axiomasoft/packman.git",
         "path": "extra/vendors/packman/packages/panels",
-        "commit": "a4a44d3034369741dfaaa605b9626c9c26fc09c7",
+        "commit": "73afc412cfd72c22489d3c5bfb980f1c301b06b5",
         "version": "0.1.4",
         "sha256": "f409993482935e2334c5afc26922be09ad90be56916901d1185727f4c439d873",
         "sha1": "8007f32e0569f1c23495dc15c66ef3e641ffad4b",
@@ -387,7 +387,7 @@
     "axiomasoft/packman-plugins": {
         "url": "https://github.com/axiomasoft/packman.git",
         "path": "extra/vendors/packman/packages/plugins",
-        "commit": "a4a44d3034369741dfaaa605b9626c9c26fc09c7",
+        "commit": "73afc412cfd72c22489d3c5bfb980f1c301b06b5",
         "version": "0.1.4",
         "sha256": "998b3bf94fb52a65f455b725433ec15fcf4be2f68fa033e8082d0278198813ba",
         "sha1": "ec03f1c958a3ce3431c2046dcee9d467a32d6104",
@@ -405,7 +405,7 @@
     "axiomasoft/packman-schema": {
         "url": "https://github.com/axiomasoft/packman.git",
         "path": "extra/vendors/packman/packages/schema",
-        "commit": "a4a44d3034369741dfaaa605b9626c9c26fc09c7",
+        "commit": "73afc412cfd72c22489d3c5bfb980f1c301b06b5",
         "version": "0.1.4",
         "sha256": "f2f4debc1d847b3828ecaf467ce016107ee0ab56fc54c32fc6db1157b350f7f4",
         "sha1": "7568a087dd891c9ccf4839f55f29f9566ce2f4c8",
@@ -424,7 +424,7 @@
     "axiomasoft/packman-testkit": {
         "url": "https://github.com/axiomasoft/packman.git",
         "path": "extra/vendors/packman/packages/testkit",
-        "commit": "a4a44d3034369741dfaaa605b9626c9c26fc09c7",
+        "commit": "73afc412cfd72c22489d3c5bfb980f1c301b06b5",
         "version": "0.1.4",
         "sha256": "8676500fe79495beded222a5dcc1e5738a413b0d0286e7fb243a8a6ecc0a9b89",
         "sha1": "b79685cb74a8f0b28714c20294a0e4588c1cf137",
@@ -706,8 +706,8 @@
         "path": "core/foundation",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "3f15a892cc395b012da9d1ece79ae96fe4e247e0e44cc3d3ce95ca5588545026",
-        "sha1": "2d864c513da60ad3f76b604c5d3abe8ad8e21269",
+        "sha256": "8ca781572b9859020d4afccaf63e5a2782c3bfd30c80d4172cd6bda6de05d490",
+        "sha1": "7183d4d6333b1582f46f1a3eee61dca5af1d7766",
         "license": "MIT",
         "requires": {
             "axiomasoft/packman": "^0.1",
@@ -730,7 +730,7 @@
             "php": ">=8.5 <8.7",
             "psr/clock": "^1.0"
         },
-        "bytes": 383167
+        "bytes": 385335
     },
     "flexcms/identity": {
         "url": "https://github.com/axiomasoft/flexcms.git",
@@ -808,8 +808,8 @@
         "path": "core/kernel",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "edefbbeebbbaf25b12b4f14e1b45ec0df7b994671668b152bf65b532b6738e38",
-        "sha1": "3c16baec00e60c1a2e3eba44557ece4a01593f28",
+        "sha256": "0abf47082d8f1ddce7168e9d3996215a5acac41a156c2f4eaa16c2e3f3d41c00",
+        "sha1": "59fc9cb86b04241d683ee0d0a7eae70d241d803e",
         "license": "MIT",
         "requires": {
             "brick/math": "^1.0",
@@ -817,10 +817,11 @@
             "ext-json": "*",
             "ext-mbstring": "*",
             "ext-pdo": "*",
+            "flexcms/sdk": "^2.0",
             "illuminate/database": "^13.0",
             "php": ">=8.5 <8.7"
         },
-        "bytes": 88661
+        "bytes": 86891
     },
     "flexcms/notifications": {
         "url": "https://github.com/axiomasoft/flexcms.git",
@@ -846,8 +847,8 @@
         "path": "core/operations",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "1ec20b3019917514285b39c313e0552f88ca7a86e514495b865916fd3a048e95",
-        "sha1": "431c19fffb766facf8b7fb47f8a73bee5e933621",
+        "sha256": "aaba914983342b10e83d0f8d238bd07a66afb49944fecaf931b2f737507c1701",
+        "sha1": "08dcac8378413396049aa218d0f5b18464a40e87",
         "license": "MIT",
         "requires": {
             "axiomasoft/packman": "^0.1",
@@ -871,7 +872,7 @@
             "psr/clock": "^1.0",
             "symfony/http-kernel": "^7.2|^8.0"
         },
-        "bytes": 236370
+        "bytes": 235902
     },
     "flexcms/outbox": {
         "url": "https://github.com/axiomasoft/flexcms.git",
@@ -989,14 +990,14 @@
         "path": "core/sdk",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "6dd9ee2b883371dfc27a0ab4f7438db8949c2703d21462f42865705fba631c36",
-        "sha1": "56b5c01f92138ed4b63903b6f47068382a47aead",
+        "sha256": "bfcf2853035c772dd8f04547282a80f044f411e0fcc75fa2ddaad1fac80beaa8",
+        "sha1": "7566f036a16b1aa76298a936331e99e6a0c4af1b",
         "license": "MIT",
         "requires": {
             "ext-json": "*",
             "php": ">=8.5 <8.7"
         },
-        "bytes": 5971
+        "bytes": 32314
     },
     "flexcms/search": {
         "url": "https://github.com/axiomasoft/flexcms.git",

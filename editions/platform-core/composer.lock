@@ -367,7 +367,7 @@
             "dist": {
                 "type": "zip",
                 "url": "file:///dist/2037b593eb7adb7792b2b9e7a120349e68802a60cc15d150cac37b0e349d3a8a.zip",
-                "reference": "a4a44d3034369741dfaaa605b9626c9c26fc09c7",
+                "reference": "73afc412cfd72c22489d3c5bfb980f1c301b06b5",
                 "shasum": "aeff603228f6b906ec082a695bc810a722d5c974"
             },
             "extra": {
@@ -439,7 +439,7 @@
             "dist": {
                 "type": "zip",
                 "url": "file:///dist/a04538764d5b3bf32fa7c56a4d30754d878bb3a1b7ac4ca0b4af732e244b735d.zip",
-                "reference": "a4a44d3034369741dfaaa605b9626c9c26fc09c7",
+                "reference": "73afc412cfd72c22489d3c5bfb980f1c301b06b5",
                 "shasum": "241341f3b5f1ef58295601f6480915fed16f6d11"
             },
             "extra": {
@@ -484,9 +484,9 @@
             "description": "Universal Packman Composer-discovered DB-backed platform module and plugin compiler, lifecycle FSM, schema ownership claims, and PHPStan boundary rules.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/2886a697360e12321766c15c39581d9360d3f7f21c3669e4c5e5179c7da004cc.zip",
-                "reference": "a4a44d3034369741dfaaa605b9626c9c26fc09c7",
-                "shasum": "54ba2af4d5b48f1b4b1b50652718d51406ce945f"
+                "url": "file:///dist/b9e039164b92dc3fe7f6f3137f99389243deaf188bb80b1d04598e719f022788.zip",
+                "reference": "73afc412cfd72c22489d3c5bfb980f1c301b06b5",
+                "shasum": "0f7d23d78b3c08c76cb652c9d5f78e66acf29485"
             },
             "extra": {
                 "packman": {
@@ -539,7 +539,7 @@
             "dist": {
                 "type": "zip",
                 "url": "file:///dist/f409993482935e2334c5afc26922be09ad90be56916901d1185727f4c439d873.zip",
-                "reference": "a4a44d3034369741dfaaa605b9626c9c26fc09c7",
+                "reference": "73afc412cfd72c22489d3c5bfb980f1c301b06b5",
                 "shasum": "8007f32e0569f1c23495dc15c66ef3e641ffad4b"
             },
             "extra": {
@@ -588,7 +588,7 @@
             "dist": {
                 "type": "zip",
                 "url": "file:///dist/998b3bf94fb52a65f455b725433ec15fcf4be2f68fa033e8082d0278198813ba.zip",
-                "reference": "a4a44d3034369741dfaaa605b9626c9c26fc09c7",
+                "reference": "73afc412cfd72c22489d3c5bfb980f1c301b06b5",
                 "shasum": "ec03f1c958a3ce3431c2046dcee9d467a32d6104"
             },
             "extra": {
@@ -635,7 +635,7 @@
             "dist": {
                 "type": "zip",
                 "url": "file:///dist/f2f4debc1d847b3828ecaf467ce016107ee0ab56fc54c32fc6db1157b350f7f4.zip",
-                "reference": "a4a44d3034369741dfaaa605b9626c9c26fc09c7",
+                "reference": "73afc412cfd72c22489d3c5bfb980f1c301b06b5",
                 "shasum": "7568a087dd891c9ccf4839f55f29f9566ce2f4c8"
             },
             "extra": {
@@ -2835,9 +2835,9 @@
             "description": "Flex application foundation \u2014 tenant context, settings, audit and messaging on Packman modules and schema.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/3f15a892cc395b012da9d1ece79ae96fe4e247e0e44cc3d3ce95ca5588545026.zip",
+                "url": "file:///dist/8ca781572b9859020d4afccaf63e5a2782c3bfd30c80d4172cd6bda6de05d490.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "2d864c513da60ad3f76b604c5d3abe8ad8e21269"
+                "shasum": "7183d4d6333b1582f46f1a3eee61dca5af1d7766"
             },
             "extra": {
                 "laravel": {
@@ -2959,12 +2959,12 @@
                     "Flex\\Kernel\\": "src/"
                 }
             },
-            "description": "Product-neutral platform kernel providing scope descriptors, single-RTT tenant SQL transactions, migration and local port guards, declarative state machines, event/port contracts, ltree codec, and zero-float money arithmetic.",
+            "description": "Product-neutral platform kernel providing scope descriptors, single-RTT tenant SQL transactions, migration and local port guards, declarative state machines, event/port contracts, and zero-float money arithmetic.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/edefbbeebbbaf25b12b4f14e1b45ec0df7b994671668b152bf65b532b6738e38.zip",
+                "url": "file:///dist/0abf47082d8f1ddce7168e9d3996215a5acac41a156c2f4eaa16c2e3f3d41c00.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "3c16baec00e60c1a2e3eba44557ece4a01593f28"
+                "shasum": "59fc9cb86b04241d683ee0d0a7eae70d241d803e"
             },
             "extra": {
                 "flexcms": {
@@ -2983,6 +2983,7 @@
                 "ext-mbstring": "*",
                 "ext-pdo": "*",
                 "brick/math": "^1.0",
+                "flexcms/sdk": "^2.0",
                 "illuminate/database": "^13.0"
             },
             "require-dev": {
@@ -3000,9 +3001,9 @@
             "description": "Opt-in module operation dispatch, trusted context contracts and OpenAPI projection for Laravel.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/1ec20b3019917514285b39c313e0552f88ca7a86e514495b865916fd3a048e95.zip",
+                "url": "file:///dist/aaba914983342b10e83d0f8d238bd07a66afb49944fecaf931b2f737507c1701.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "431c19fffb766facf8b7fb47f8a73bee5e933621"
+                "shasum": "08dcac8378413396049aa218d0f5b18464a40e87"
             },
             "extra": {
                 "branch-alias": {
@@ -3300,9 +3301,9 @@
             "description": "Ring-1 zero-I/O platform SDK: WithPlacements facet, operation attributes, scalar OperationContext, ltree codec, settings hierarchies, placements, and pure value objects.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/6dd9ee2b883371dfc27a0ab4f7438db8949c2703d21462f42865705fba631c36.zip",
+                "url": "file:///dist/bfcf2853035c772dd8f04547282a80f044f411e0fcc75fa2ddaad1fac80beaa8.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "56b5c01f92138ed4b63903b6f47068382a47aead"
+                "shasum": "7566f036a16b1aa76298a936331e99e6a0c4af1b"
             },
             "extra": {
                 "flexcms": {

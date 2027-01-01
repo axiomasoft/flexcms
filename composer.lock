@@ -4031,7 +4031,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/content",
-                "reference": "bd6d69c5946101adc8323d4adf7fd339eda05124"
+                "reference": "1ee81550998ccc93fba03a546dc62fbaebb6a8e8"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4047,6 +4047,7 @@
                 "flexcms/panels": "^2.0",
                 "flexcms/render": "self.version",
                 "flexcms/schema": "^2.0",
+                "flexcms/sdk": "^2.0",
                 "flexcms/site": "self.version",
                 "flexcms/tools": "^2.0",
                 "livewire/livewire": "^4.0",
@@ -4324,7 +4325,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/forms",
-                "reference": "fccc3456c26734b0e86f8642d7db61254dd49037"
+                "reference": "05ee1f767fa226b3e953855a74385ec9514ecba0"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4342,6 +4343,7 @@
                 "flexcms/publication": "self.version",
                 "flexcms/render": "self.version",
                 "flexcms/scheduler": "^2.0",
+                "flexcms/sdk": "^2.0",
                 "flexcms/site": "self.version",
                 "flexcms/webhooks": "^2.0",
                 "php": ">=8.5 <8.7"
@@ -4729,7 +4731,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/kernel",
-                "reference": "9e48bc227bee94321e7a62d56e203cc64f8820cd"
+                "reference": "6f826a0b3114935b7315d21d79fe648d4d3343ff"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -4737,6 +4739,7 @@
                 "ext-json": "*",
                 "ext-mbstring": "*",
                 "ext-pdo": "*",
+                "flexcms/sdk": "^2.0",
                 "illuminate/database": "^13.0",
                 "php": ">=8.5 <8.7"
             },
@@ -4758,7 +4761,7 @@
             "license": [
                 "MIT"
             ],
-            "description": "Product-neutral platform kernel providing scope descriptors, single-RTT tenant SQL transactions, migration and local port guards, declarative state machines, event/port contracts, ltree codec, and zero-float money arithmetic.",
+            "description": "Product-neutral platform kernel providing scope descriptors, single-RTT tenant SQL transactions, migration and local port guards, declarative state machines, event/port contracts, and zero-float money arithmetic.",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -5130,7 +5133,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/publication",
-                "reference": "f1b1d4dbe8b62114801d9b69ab707269403d4d86"
+                "reference": "7ab99cdd39e81949bef9e68d1315b63a9b578e92"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5147,6 +5150,7 @@
                 "flexcms/outbox": "^2.0",
                 "flexcms/panels": "^2.0",
                 "flexcms/render": "self.version",
+                "flexcms/sdk": "^2.0",
                 "flexcms/setup": "^2.0",
                 "flexcms/site": "self.version",
                 "flexcms/tools": "^2.0",
