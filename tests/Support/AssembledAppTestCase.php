@@ -64,8 +64,15 @@ abstract class AssembledAppTestCase extends TestCase
             $this->configureAssembledApplication($config);
         });
         RegisterProviders::merge($this->additionalProviders(), $app->getBootstrapProvidersPath());
-        $this->prepareAssembledApplication($app);
-        $app->make(Kernel::class)->bootstrap();
+        try {
+            $this->prepareAssembledApplication($app);
+            $app->make(Kernel::class)->bootstrap();
+        } catch (\Throwable $failure) {
+            // PHPUnit skips tearDown when bootstrap fails. Never leak a tenant provider
+            // into the next test's composition if an account database is unavailable.
+            RegisterProviders::flushState();
+            throw $failure;
+        }
 
         return $app;
     }

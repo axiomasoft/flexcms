@@ -290,54 +290,16 @@ jobs:
       fail-fast: false
       matrix:
         php: ['8.5', '8.6']
-    services:
-      pg-app:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres_test_password
-          POSTGRES_DB: test_app
-        ports:
-          - 127.0.0.1:55431:5432
-        options: >-
-          --health-cmd="pg_isready -U postgres -d test_app"
-          --health-interval=2s
-          --health-timeout=3s
-          --health-retries=20
-      pg-control:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres_test_password
-          POSTGRES_DB: test_control
-        ports:
-          - 127.0.0.1:55432:5432
-        options: >-
-          --health-cmd="pg_isready -U postgres -d test_control"
-          --health-interval=2s
-          --health-timeout=3s
-          --health-retries=20
     env:
       APP_ENV: testing
-      PG_APP_HOST: 127.0.0.1
-      PG_APP_PORT: '55431'
-      PG_APP_DB: test_app
-      PG_CONTROL_HOST: 127.0.0.1
-      PG_CONTROL_PORT: '55432'
-      PG_CONTROL_DB: test_control
-      PG_USER: postgres
-      PG_PASSWORD: postgres_test_password
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Initialize isolated PostgreSQL 17 runtime roles
-        run: |
-          set -euo pipefail
-          PGPASSWORD="${PG_PASSWORD}" psql -h "${PG_APP_HOST}" -p "${PG_APP_PORT}" -U "${PG_USER}" -d "${PG_APP_DB}" -v ON_ERROR_STOP=1 -f tools/docker/pg-init.sql
-          PGPASSWORD="${PG_PASSWORD}" psql -h "${PG_CONTROL_HOST}" -p "${PG_CONTROL_PORT}" -U "${PG_USER}" -d "${PG_CONTROL_DB}" -v ON_ERROR_STOP=1 -f tools/docker/pg-init.sql
+      - name: Start the same four PostgreSQL 17 clusters and role grants as local QA
+        run: docker compose -f docker-compose.test.yml up -d --wait --wait-timeout 90
 
       - name: Setup PHP ${{ matrix.php }}
         uses: $/.github/actions/setup-php
@@ -355,6 +317,10 @@ jobs:
           export COMPOSER_CACHE_DIR="${CACHE_DIR}"
           export COMPOSER_CACHE_FILES_DIR="${CACHE_FILES_DIR}"
           vendor/bin/phpunit --testsuite=filament,feature-cms,feature-studio,feature-chat,performance
+
+      - name: Stop disposable PostgreSQL clusters
+        if: always()
+        run: docker compose -f docker-compose.test.yml down --volumes
 
   tests-store:
     name: Storefront tests (PHP ${{ matrix.php }})
