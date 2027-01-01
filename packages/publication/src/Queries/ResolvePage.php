@@ -21,6 +21,7 @@ use Flex\Operations\Invocation\Data\OperationContext;
 use Flex\Operations\Invocation\LocalOperationExecutor;
 use Flex\Publication\BlockSnapshotRegistry;
 use Flex\Publication\Cache\CachePolicyRegistry;
+use Flex\Publication\Contracts\BlockSnapshotProvider;
 use Flex\Publication\Contracts\ExtensionGate;
 use Flex\Publication\Contracts\FieldPolicy;
 use Flex\Publication\Contracts\PageCache;
@@ -336,7 +337,7 @@ final readonly class ResolvePage
         // Provider results have no independent, immutable version pin in the projection.
         if ($this->snapshotRegistry instanceof BlockSnapshotRegistry && $this->snapshotRegistry->all() !== []) {
             foreach ($view->blocks as $block) {
-                if ($this->snapshotRegistry->forBlock((string) ($block['type'] ?? '')) !== null) {
+                if ($this->snapshotRegistry->forBlock((string) ($block['type'] ?? '')) instanceof BlockSnapshotProvider) {
                     return false;
                 }
             }
