@@ -61,6 +61,22 @@ class SuiteTest(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "Unrecognized schema"):
                 suite.plan(root, ["admin"], "perf_other")
 
+    def test_imported_fixture_changes_exclude_the_timing_pair(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            stem, method = suite.CASES["admin"]
+            test = root / f"tests/Feature/{stem}Test.php"
+            test.parent.mkdir(parents=True)
+            test.write_text("use Tests\\Support\\CompilesCmsBlocks;\n"
+                            f"class T extends TestCase {{ public function test_{method}() {{}} }}")
+            helper = root / "tests/Support/CompilesCmsBlocks.php"
+            helper.parent.mkdir()
+            helper.write_text("first setup")
+            before, _ = suite.plan(root, ["admin"], "perf_a")
+            helper.write_text("different work")
+            after, _ = suite.plan(root, ["admin"], "perf_b")
+            self.assertNotEqual(before["admin"]["fixture_sha256"], after["admin"]["fixture_sha256"])
+
     def test_junit_must_confirm_exactly_one_successful_test(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

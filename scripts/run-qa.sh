@@ -55,12 +55,19 @@ case "${cmd}" in
             composer analyse
             composer deps
             php tools/qa/check-blade-templates.php
+            php tools/qa/package-reference.php --check
+            php tools/performance/artifacts-test.php
             php tools/release/build-theme-tokens.php --source-root=.
             composer test:unit
             composer test:arch
             composer test:octane
             composer test:templates
         '
+        tools/bin/ctx verify
+        python3 tools/qa/doc-links.py
+        python3 -B tools/performance/suite_test.py
+        python3 -B tools/performance/regression_test.py
+        python3 -B tools/performance/profile_test.py
         if [[ -f "${REPO_DIR}/scripts/check-workflow-pins.py" ]]; then
             echo "==> Running ci-pins check on host"
             python3 "${REPO_DIR}/scripts/check-workflow-pins.py"
