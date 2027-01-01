@@ -66,6 +66,26 @@ final class PublishReleaseTest extends PublicationTestCase
         self::assertSame([], $this->outboxEnvelopes);
     }
 
+    public function test_candidate_rejects_changes_to_cached_manifest_placements(): void
+    {
+        $scope = $this->makeContext();
+        $candidate = $this->buildCandidate($scope, 1, null, [], placements: [self::FILE_ID]);
+        $cached = $candidate->toCacheArray();
+        $cached['manifest']['placements'] = [];
+        $this->candidateStore?->put(ReleaseCandidate::fromCacheArray($cached));
+
+        try {
+            $this->makePublisher()->handle($scope, $this->makePrincipal(), PublishInput::fromCandidate($candidate, 'tampered'));
+            self::fail('A cached candidate may not omit its placements.');
+        } catch (PublicationException $error) {
+            self::assertSame('candidate_input_mismatch', $error->errorCode);
+            self::assertSame(409, $error->httpStatus);
+        }
+
+        self::assertSame(0, $this->conn()->table('pub_releases')->count());
+        self::assertSame([], $this->outboxEnvelopes);
+    }
+
     public function test_reference_only_check_rejects_a_different_prepared_impact_before_writes(): void
     {
         $scope = $this->makeContext();

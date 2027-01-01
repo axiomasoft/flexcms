@@ -94,19 +94,24 @@ final class AuthoringAndReleaseJourneyTest extends PublicationTestCase
         self::assertSame(2, $replay->version);
         self::assertTrue($replay->replayed);
 
-        // Step 4: Seal r1 and release release_no = 1 (with placement confirmation, audit, outbox)
+        // Step 4: Seal r1 and release release_no = 1 (with audit and outbox)
         $sealer = SealRevision::forConnection($conn, $allowAll);
         $r1 = $sealer->sealDocument($ctx, new RevisionRequest($docId, 'ru', $d2->version, 'draft'), $principal);
-        $rel1 = $this->publishDocs(
-            ctx: $ctx,
-            releaseNo: 1,
-            baseReleaseNo: null,
-            documents: [$docId => ['ru' => ['revision' => $r1['revision'], 'document' => $d2->document, 'kind' => 'page', 'slug' => 'delivery', 'seo' => $docVec['seo']]]],
-            operationKey: 'pub-rel-0001',
-            placements: [$placementId],
-        );
+        $documents = [$docId => ['ru' => ['revision' => $r1['revision'], 'document' => $d2->document, 'kind' => 'page', 'slug' => 'delivery', 'seo' => $docVec['seo']]]];
+        // No image in the document. An unrelated ID is not a verified placement.
+        try {
+            $this->publishDocs($ctx, 1, null, $documents, 'pub-rel-0001', [$placementId]);
+            self::fail('Cannot publish an unverified placement ID.');
+        } catch (PublicationException $error) {
+            self::assertSame('grant_changed', $error->errorCode);
+        }
+        self::assertFalse($placements->isPlacementActive($ctx->installationId, $ctx->scope->scopeId, $placementId, self::FILE_ID, 1));
+        self::assertSame(0, $conn->table('pub_releases')->count());
+        self::assertSame([], $this->auditEntries);
+        self::assertSame(0, count($this->outboxEnvelopes));
+
+        $rel1 = $this->publishDocs($ctx, 1, null, $documents, 'pub-rel-0001');
         self::assertSame(1, $rel1->releaseNo);
-        self::assertTrue($placements->isPlacementActive($ctx->installationId, $ctx->scope->scopeId, $placementId, self::FILE_ID, 1));
         self::assertCount(1, $this->auditEntries);
         self::assertCount(1, $this->outboxEnvelopes);
         self::assertSame('publication.released', $this->outboxEnvelopes[0]->eventType);

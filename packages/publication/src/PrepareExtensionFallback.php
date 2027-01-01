@@ -192,7 +192,7 @@ final readonly class PrepareExtensionFallback
             routesHash: CanonicalJson::hash(array_map(static fn (RouteEntry $e): array => $e->toArray(), $nextRoutes)),
         );
 
-        $candidateId = 'manifest-'.substr($nextManifest->manifestHash, 0, 16).'-r'.$nextReleaseNo;
+        $candidateId = ReleaseCandidate::manifestRef($nextManifest, $impact, 'extension_fallback');
         $impactRef = 'impact-'.substr($impact->impactHash, 0, 16).'-r'.$nextReleaseNo;
 
         $changeSet = new ChangeSet(

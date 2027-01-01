@@ -281,7 +281,7 @@ class PrepareRelease
             sharedDocumentIds: array_map(strval(...), array_keys($shared)),
         );
 
-        $candidateId = 'manifest-'.substr(CanonicalJson::hash([$manifest->manifestHash, $impact->impactHash]), 0, 16).'-r'.$nextReleaseNo;
+        $candidateId = ReleaseCandidate::manifestRef($manifest, $impact, $changeSet->purpose);
         $impactRef = 'impact-'.substr($impact->impactHash, 0, 16).'-r'.$nextReleaseNo;
         $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 

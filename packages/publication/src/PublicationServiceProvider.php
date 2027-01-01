@@ -25,9 +25,9 @@ use Flex\Foundation\Messaging\Contracts\MessageContractRegistry;
 use Flex\Foundation\Scheduling\Contracts\WakeupScheduler;
 use Flex\Foundation\Scheduling\Data\WakeupHandlerDefinition;
 use Flex\Kernel\Runtime\WorkerStateRegistry;
+use Flex\Media\Publication\ConfirmPlacements;
 use Flex\Media\Publication\PlacementVisibilityService;
 use Flex\Media\Publication\PreparePagePlacements;
-use Flex\Media\Usage\PlacementRepository;
 use Flex\Operations\Invocation\LocalOperationExecutor;
 use Flex\Outbox\Contracts\EventPublisherInterface;
 use Flex\Panels\Laravel\PanelContributions;
@@ -129,6 +129,7 @@ final class PublicationServiceProvider extends ServiceProvider
 
         $this->app->singleton(PublicationAuthorizer::class, static fn (Application $app): PublicationAuthorizer => new PublicationAuthorizer(
             accessChecker: $app->make(AccessChecker::class),
+            contexts: $app->make(ContextStateHolder::class),
         ));
         $this->app->singleton(CachePolicyRegistry::class);
         $this->app->singleton(CompileRoutes::class, static fn (Application $app): CompileRoutes => new CompileRoutes(
@@ -247,7 +248,7 @@ final class PublicationServiceProvider extends ServiceProvider
             compareImpact: $app->bound(CompareImpact::class) ? $app->make(CompareImpact::class) : null,
             candidates: $app->make(CandidateStore::class),
             eventPublisher: $app->bound(EventPublisherInterface::class) ? $app->make(EventPublisherInterface::class) : null,
-            placements: $app->bound(PlacementRepository::class) ? $app->make(PlacementRepository::class) : null,
+            placements: $app->bound(ConfirmPlacements::class) ? $app->make(ConfirmPlacements::class) : null,
             snapshotVerifier: $app->bound(SnapshotVerifier::class) ? $app->make(SnapshotVerifier::class) : null,
             preparer: BlockReleases::isAvailable($app) ? $app->make(PrepareRelease::class) : null,
             auditLogger: $app->bound(AuditLogger::class) ? $app->make(AuditLogger::class) : null,

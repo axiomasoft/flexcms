@@ -19,10 +19,32 @@ final readonly class PlacementRepository
         private ConnectionInterface $connection,
     ) {}
 
-    /** The caller must share the same transaction that persists the selected placements. */
-    public function inTransaction(): bool
+    /**
+     * @param  list<string>  $ids
+     * @return array<string, bool> Publication state of each locked placement.
+     */
+    public function lockForPublication(ExecutionContext $ctx, array $ids, ConnectionInterface $transaction): array
     {
-        return $this->connection->transactionLevel() > 0;
+        if ($transaction !== $this->connection || $transaction->transactionLevel() === 0) {
+            throw new \LogicException('Placements must be locked in the publication transaction.');
+        }
+
+        $rows = $transaction->table('cms_med_placements')
+            ->where('installation_id', $ctx->installationId)
+            ->where('site_id', $ctx->scope->scopeId)
+            ->whereIn('id', $ids)
+            ->whereNull('revoked_at')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get(['id', 'first_published_at']);
+        $published = [];
+        foreach ($rows as $row) {
+            if (is_string($row->id)) {
+                $published[$row->id] = $row->first_published_at !== null;
+            }
+        }
+
+        return $published;
     }
 
     public function recordPlacement(
@@ -35,48 +57,54 @@ final readonly class PlacementRepository
         AssetVisibility $visibility = AssetVisibility::Public,
         bool $markPublished = false,
     ): string {
-        $existing = $this->connection->table('cms_med_placements')
-            ->where('installation_id', $ctx->installationId)
-            ->where('site_id', $ctx->scope->scopeId)
-            ->where('owner_kind', $ownerKind)
-            ->where('owner_id', $ownerId)
-            ->where('slot_key', $slotKey)
-            ->where('file_id', $fileId)
-            ->first(['id']);
-
-        $now = gmdate('Y-m-d\TH:i:s.u\Z');
-        if ($existing instanceof stdClass && is_string($existing->id ?? null)) {
-            $update = [
-                'file_version' => $fileVersion,
-                'visibility' => $visibility->value,
-            ];
-            if ($markPublished) {
-                $update['first_published_at'] = $now;
-            }
-            $this->connection->table('cms_med_placements')
-                ->where('id', $existing->id)
-                ->update($update);
-
-            return $existing->id;
-        }
-
-        $id = (string) Str::uuid7();
-        $this->connection->table('cms_med_placements')->insert([
-            'id' => $id,
+        $identity = [
             'installation_id' => $ctx->installationId,
             'site_id' => $ctx->scope->scopeId,
-            'file_id' => $fileId,
-            'file_version' => max(1, $fileVersion),
             'owner_kind' => $ownerKind,
             'owner_id' => $ownerId,
             'slot_key' => $slotKey,
+            'file_id' => $fileId,
+        ];
+        $now = gmdate('Y-m-d\TH:i:s.u\Z');
+        $id = (string) Str::uuid7();
+        $inserted = $this->connection->table('cms_med_placements')->insertOrIgnore($identity + [
+            'id' => $id,
+            'file_version' => $fileVersion,
             'visibility' => $visibility->value,
             'first_published_at' => $markPublished ? $now : null,
             'revoked_at' => null,
             'created_at' => $now,
         ]);
+        if ($inserted === 1) {
+            return $id;
+        }
 
-        return $id;
+        // A concurrent preparation may have inserted this use. Never retarget a prior grant.
+        $existing = $this->connection->table('cms_med_placements')
+            ->where($identity)
+            ->where('file_version', $fileVersion)
+            ->where('visibility', $visibility->value)
+            ->whereNull('revoked_at')
+            ->value('id');
+        if (! is_string($existing)) {
+            throw new \RuntimeException('placement_conflict', 409);
+        }
+        if ($markPublished && $this->confirmPublished($ctx->installationId, $ctx->scope->scopeId, $existing) === 0
+            && ! $this->isPlacementActive($ctx->installationId, $ctx->scope->scopeId, $existing, $fileId, $fileVersion)) {
+            throw new \RuntimeException('placement_conflict', 409);
+        }
+
+        return $existing;
+    }
+
+    public function hasPagePlacement(ExecutionContext $scope, string $fileId): bool
+    {
+        return $this->connection->table('cms_med_placements')
+            ->where('installation_id', $scope->installationId)
+            ->where('site_id', $scope->scope->scopeId)
+            ->whereIn('owner_kind', ['page', 'cms.page'])
+            ->where('file_id', $fileId)
+            ->exists();
     }
 
     /** @return list<stdClass> */

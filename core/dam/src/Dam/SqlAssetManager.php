@@ -361,6 +361,28 @@ final readonly class SqlAssetManager implements AssetManager
         return $this->requireAsset($ctx, $fileId);
     }
 
+    public function lockForUse(ExecutionContext $ctx, array $fileIds, ConnectionInterface $transaction): void
+    {
+        if ($transaction !== $this->connection || $transaction->transactionLevel() === 0) {
+            throw new \LogicException('Assets must be locked in the calling transaction.');
+        }
+
+        $ids = array_unique($fileIds);
+        $locked = $transaction->table('med_files')
+            ->where('installation_id', $ctx->installationId)
+            ->where('account_id', $ctx->tenantId)
+            ->where('scope_type', $ctx->scope->scopeType)
+            ->where('scope_id', $ctx->scope->scopeId)
+            ->whereIn('id', $ids)
+            ->orderBy('id')
+            ->sharedLock()
+            ->get(['id']);
+
+        if ($locked->count() !== count($ids)) {
+            throw new MediaNotFoundException;
+        }
+    }
+
     public function setFocalPoint(ExecutionContext $ctx, string $fileId, float $focalX, float $focalY): AssetRecord
     {
         $this->requireAsset($ctx, $fileId);
