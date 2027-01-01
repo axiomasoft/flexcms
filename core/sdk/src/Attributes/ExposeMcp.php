@@ -16,11 +16,6 @@ final readonly class ExposeMcp
     public const string NAME_PATTERN = '/^(?!mcp__)[a-z][a-z0-9_]{2,63}$/D';
 
     /**
-     * Reserved prefixes are checked independently of the transport naming convention.
-     */
-    public const array FORBIDDEN_PREFIXES = ['soc_', 'comms_', 'tsk_', 'cns_', 'att_'];
-
-    /**
      * @throws InvalidArgumentException when the exposure violates the MCP naming contract
      */
     public function __construct(
@@ -43,16 +38,6 @@ final readonly class ExposeMcp
                 'ExposeMcp name "%s" must match ^(?!mcp__)[a-z][a-z0-9_]{2,63}$ (no dots, max 64 chars).',
                 $name,
             ));
-        }
-
-        foreach (self::FORBIDDEN_PREFIXES as $prefix) {
-            if (str_starts_with($name, $prefix)) {
-                throw new InvalidArgumentException(sprintf(
-                    'ExposeMcp name "%s" uses the forbidden cryptic prefix "%s".',
-                    $name,
-                    $prefix,
-                ));
-            }
         }
 
         if (trim($description) === '') {

@@ -74,7 +74,7 @@ final readonly class ExposeWire
     #[\NoDiscard]
     public static function isValidCaller(string $app): bool
     {
-        return $app !== 'comms' && preg_match(self::APP_SLUG_PATTERN, $app) === 1;
+        return preg_match(self::APP_SLUG_PATTERN, $app) === 1;
     }
 
     #[\NoDiscard]

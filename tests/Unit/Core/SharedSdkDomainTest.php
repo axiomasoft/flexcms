@@ -141,7 +141,7 @@ final class SharedSdkDomainTest extends TestCase
         yield 'hidden ACL disclosure' => [static fn () => new EntityAccessDecision($ref->type, $ref->id, false, [], 1, null, null)];
         yield 'redaction violation' => [static fn () => new EntitySummaryItem($ref, 'Page', 'Restricted', null, '2024-02-29T00:00:00Z', 1, true)];
         yield 'bad summary timestamp' => [static fn () => new EntitySummaryItem($ref, 'Page', null, null, '2023-02-29T00:00:00Z', 1)];
-        yield 'permission namespace mismatch' => [static fn () => new PermissionDefinition('content.page.view', 'other', 'title', 'description')];
+        yield 'permission namespace mismatch' => [static fn () => new PermissionDefinition('content.page.view', 'other', 'title', 'description', ['site'])];
         yield 'duplicate scopes' => [static fn () => new PermissionDefinition('content.page.view', 'content', 'title', 'description', ['site', 'site'])];
         yield 'reserved role' => [static fn () => new RolePresetGrant('super_admin', ['content.page.view'])];
         yield 'duplicate grants' => [static fn () => new RolePresetGrant('editor', ['content.page.view', 'content.page.view'])];

@@ -16,7 +16,7 @@ final readonly class PermissionDefinition
     private const string SCOPE_PATTERN = '/^[a-z][a-z0-9_]{1,31}$/D';
 
     /**
-     * @param  list<string>  $supportedScopes  Unique assignment scopes (e.g. `account`, `company`, `department`, `resource`)
+     * @param  list<string>  $supportedScopes  Explicit assignment scopes supported by the host
      *
      * @throws InvalidArgumentException when the key, domain, texts, scopes or app slot are invalid
      */
@@ -25,7 +25,7 @@ final readonly class PermissionDefinition
         public string $domain,
         public string $title,
         public string $description,
-        public array $supportedScopes = ['account', 'company', 'department', 'resource'],
+        public array $supportedScopes,
         public ?string $requiredAppSlot = null,
         public bool $sensitive = false,
     ) {
