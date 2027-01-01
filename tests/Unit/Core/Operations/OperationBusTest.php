@@ -18,12 +18,15 @@ use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Flex\Foundation\Invocation\Data\InvocationMetadata;
 use Flex\Kernel\Identifiers\UuidV7;
+use Flex\Kernel\Runtime\RuntimeTopology;
 use Flex\Kernel\Scope\SchemaSearchPath;
 use Flex\Kernel\Scope\ScopeContext;
 use Flex\Kernel\Scope\ScopeMode;
+use Flex\Kernel\Scope\TenantBindingExpectation;
 use Flex\Operations\Authorization\Contracts\ClientScopeAuthorizer;
 use Flex\Operations\Authorization\Contracts\OperationAuthorizer;
 use Flex\Operations\Authorization\Laravel\DeclaredFieldAuthorizer;
+use Flex\Operations\Bus\BoxControlPlane;
 use Flex\Operations\Bus\BusInTransactionGuard;
 use Flex\Operations\Bus\BusTransport;
 use Flex\Operations\Bus\CompiledTopologyRouteResolver;
@@ -65,12 +68,12 @@ use Flex\Wire\Testing\ContractDouble;
 use Flex\Wire\Testing\DoubleServer;
 use Flex\Wire\WireOperation;
 use Flex\Wire\WireProtocol;
-use Illuminate\Config\Repository as ConfigRepository;
 use Illuminate\Container\Container;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Foundation\Application;
 use Packman\Modules\Contracts\Registry\ModuleRegistry;
+use Packman\Modules\Data\Compiler\CompiledModule;
 use Packman\Modules\Data\Compiler\CompiledRegistry;
 use Packman\Modules\Data\Extenders\Api;
 use PDO;
@@ -119,7 +122,7 @@ final class OperationBusTest extends TestCase
             ]),
             localTransport: $localStub,
             wireTransport: $wireStub,
-            transactionGuard: new BusInTransactionGuard(static fn (): array => [$conn], 'classic'),
+            transactionGuard: new BusInTransactionGuard(static fn (): array => [$conn]),
         );
 
         $exec = self::execContext();
@@ -132,7 +135,7 @@ final class OperationBusTest extends TestCase
             self::assertSame('bus_in_transaction', $e->errorCode);
             self::assertSame(409, $e->status);
             self::assertSame('local', $e->route);
-            self::assertSame('classic', $e->topology);
+            self::assertSame(RuntimeTopology::Classic, $e->topology);
         }
 
         // 2. wire:* op inside TX MUST fail with bus_in_transaction (409) carrying route.
@@ -325,34 +328,33 @@ final class OperationBusTest extends TestCase
             return new OperationResult(JsonDocuments::capture(['ok' => true]));
         });
 
+        $exec = self::execContext();
+        $invocation = self::invocation('cms.page.save', OperationMode::Command, tenantId: $exec->tenantId);
         $scope = new ScopeContext(
             gucPrefix: 'app',
-            accountId: UuidV7::generate(),
+            accountId: $exec->tenantId,
             incarnation: str_repeat('a', 128),
-            scopeId: null,
-            scopeMode: ScopeMode::System,
-            visibleScopeIds: [],
-            actorId: UuidV7::generate(),
+            scopeId: $exec->scope->scopeId,
+            scopeMode: ScopeMode::Scoped,
+            visibleScopeIds: [$exec->scope->scopeId],
+            actorId: $invocation->context->principal()->principalId(),
             activeRoleId: null,
             searchPath: SchemaSearchPath::from(['public']),
+            binding: new TenantBindingExpectation('test', str_repeat('a', 128)),
             statementTimeoutMs: 1000,
         );
+        $modules = self::createStub(ModuleRegistry::class);
+        $modules->method('get')->willReturn(new CompiledModule($invocation->operation->module, null, 'cms_content', [], [], []));
 
         $bus = new OperationBus(
             routes: new CompiledTopologyRouteResolver(['cms.page.save' => 'local']),
             localTransport: new LocalBusTransport(
                 invoker: $inner,
-                connection: static fn (): ConnectionInterface => $conn,
-                topology: 'modular-box',
-                scopeContextResolver: static fn (): ScopeContext => $scope,
-                moduleRolePrefixResolver: static fn (): string => 'cms_content',
+                box: new BoxControlPlane($modules, static fn (): ConnectionInterface => $conn, static fn (): ScopeContext => $scope),
             ),
         );
 
-        $res = $bus->dispatch(
-            self::invocation('cms.page.save', OperationMode::Command),
-            self::execContext(),
-        );
+        $res = $bus->dispatch($invocation, $exec);
 
         self::assertSame(['ok' => true], JsonDocuments::array($res->data));
         self::assertCount(2, $statements);
@@ -540,7 +542,7 @@ final class OperationBusTest extends TestCase
 
         // Order 1: resolve OperationBus BEFORE OperationInvoker.
         $app1 = new Application(dirname(__DIR__, 4));
-        $app1->instance('config', new ConfigRepository(['runtime' => ['topology' => 'classic']]));
+        $app1->instance(RuntimeTopology::class, RuntimeTopology::Classic);
         $app1->bind(OperationInvoker::class, static fn (): OperationInvoker => $inner);
         (new OperationBusRegistrar)->register($app1);
 
@@ -556,7 +558,7 @@ final class OperationBusTest extends TestCase
 
         // Order 2: resolve OperationInvoker BEFORE OperationBus.
         $app2 = new Application(dirname(__DIR__, 4));
-        $app2->instance('config', new ConfigRepository(['runtime' => ['topology' => 'classic']]));
+        $app2->instance(RuntimeTopology::class, RuntimeTopology::Classic);
         $app2->bind(OperationInvoker::class, static fn (): OperationInvoker => $inner);
         (new OperationBusRegistrar)->register($app2);
 
@@ -572,7 +574,7 @@ final class OperationBusTest extends TestCase
     {
         $resolvedCount = 0;
         $app = new Application(dirname(__DIR__, 4));
-        $app->instance('config', new ConfigRepository(['runtime' => ['topology' => 'classic']]));
+        $app->instance(RuntimeTopology::class, RuntimeTopology::Classic);
         $app->scoped(OperationInvoker::class, static function () use (&$resolvedCount): OperationInvoker {
             $resolvedCount++;
             $stub = self::createStub(OperationInvoker::class);
@@ -617,6 +619,7 @@ final class OperationBusTest extends TestCase
         string $handler = TestStandardHandler::class,
         ?Principal $principal = null,
         ?int $deadlineMonotonicNs = null,
+        ?string $tenantId = null,
     ): OperationInvocation {
         $op = new Operation(
             module: 'flexcms/leads',
@@ -636,7 +639,7 @@ final class OperationBusTest extends TestCase
 
         return new OperationInvocation(
             operation: $op,
-            context: self::requestContext($principal ?? AccessPrincipal::staff(UuidV7::generate(), UuidV7::generate())),
+            context: self::requestContext($principal ?? AccessPrincipal::staff(UuidV7::generate(), $tenantId ?? UuidV7::generate()), $tenantId),
             input: JsonDocuments::capture([]),
             parameters: [],
             idempotencyKey: null,
@@ -644,9 +647,9 @@ final class OperationBusTest extends TestCase
         );
     }
 
-    private static function requestContext(Principal $principal): RequestContext
+    private static function requestContext(Principal $principal, ?string $tenantId = null): RequestContext
     {
-        $tenant = new TenantContext(new AccountRef(UuidV7::generate(), 'default', 'active', [], []), boxed: true);
+        $tenant = new TenantContext(new AccountRef($tenantId ?? UuidV7::generate(), 'default', 'active', [], []), boxed: true);
 
         return new readonly class($tenant, $principal) implements RequestContext
         {

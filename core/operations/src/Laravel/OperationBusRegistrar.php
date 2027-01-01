@@ -6,7 +6,10 @@ namespace Flex\Operations\Laravel;
 
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
+use Flex\Kernel\Runtime\RuntimeTopology;
+use Flex\Kernel\Scope\ScopeContext;
 use Flex\Operations\Audit\OperationAuditLogger;
+use Flex\Operations\Bus\BoxControlPlane;
 use Flex\Operations\Bus\BusInTransactionGuard;
 use Flex\Operations\Bus\CompiledTopologyRouteResolver;
 use Flex\Operations\Bus\Internal\ScopedBusHolder;
@@ -27,6 +30,7 @@ use Override;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Packman\Foundation\Contracts\PackageRegistrar;
+use Packman\Modules\Contracts\Registry\ModuleRegistry;
 use Tenant\Enums\IsolationMode;
 
 /**
@@ -48,24 +52,18 @@ final class OperationBusRegistrar implements PackageRegistrar
 
         $app->singletonIf(
             BusInTransactionGuard::class,
-            static function (Application $app): BusInTransactionGuard {
-                $topology = 'classic';
-                if ($app->bound('config')) {
-                    $config = $app->make('config');
-                    $configured = $config->get('runtime.topology', 'classic');
-                    if (is_string($configured) && $configured !== '') {
-                        $topology = $configured;
-                    }
-                }
-
-                return new BusInTransactionGuard(
-                    activeConnections: static fn (): array => $app->bound('db')
-                        ? array_values($app->make(DatabaseManager::class)->getConnections())
-                        : [],
-                    topology: $topology,
-                );
-            },
+            static fn (Application $app): BusInTransactionGuard => new BusInTransactionGuard(
+                activeConnections: static fn (): array => $app->bound('db')
+                    ? array_values($app->make(DatabaseManager::class)->getConnections())
+                    : [],
+                topology: $app->make(RuntimeTopology::class),
+            ),
         );
+        $app->scoped(BoxControlPlane::class, static fn (Application $app): BoxControlPlane => new BoxControlPlane(
+            modules: $app->make(ModuleRegistry::class),
+            connection: static fn (): ConnectionInterface => $app->make(DatabaseManager::class)->connection(),
+            currentScope: static fn (): ?ScopeContext => $app->bound(ScopeContext::class) ? $app->make(ScopeContext::class) : null,
+        ));
 
         $app->scoped(ScopedBusHolder::class);
 
@@ -123,7 +121,10 @@ final class OperationBusRegistrar implements PackageRegistrar
 
         return new OperationBus(
             routes: $app->make(OperationRouteResolver::class),
-            localTransport: new LocalBusTransport($inner),
+            localTransport: new LocalBusTransport(
+                $inner,
+                $app->make(RuntimeTopology::class) === RuntimeTopology::ModularBox ? $app->make(BoxControlPlane::class) : null,
+            ),
             wireTransport: $wireTransport,
             transactionGuard: $app->make(BusInTransactionGuard::class),
             auditLogger: $auditLogger,

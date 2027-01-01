@@ -465,7 +465,7 @@ final class EcosystemUnificationAcceptanceTest extends TestCase
         $exec = self::makeExecContext();
 
         // Guard rejects both local mutations and wire:* calls inside open TX across ALL topologies.
-        foreach (['classic', 'modular-box', 'distributed'] as $topology) {
+        foreach (RuntimeTopology::cases() as $topology) {
             $bus = new OperationBus(
                 routes: $routes,
                 localTransport: $localStub,
@@ -476,7 +476,7 @@ final class EcosystemUnificationAcceptanceTest extends TestCase
             foreach (['cms.page.save', 'crm.leads.create'] as $opId) {
                 try {
                     $bus->dispatch(self::makeInvocation($opId, OperationMode::Command), $exec);
-                    self::fail("Expected BusInTransactionException for {$opId} in {$topology}.");
+                    self::fail("Expected BusInTransactionException for {$opId} in {$topology->value}.");
                 } catch (BusInTransactionException $e) {
                     self::assertSame(409, $e->status);
                     self::assertSame('bus_in_transaction', $e->errorCode);
@@ -497,7 +497,7 @@ final class EcosystemUnificationAcceptanceTest extends TestCase
             routes: $routes,
             localTransport: $localStub,
             wireTransport: $wireStub,
-            transactionGuard: new BusInTransactionGuard(static fn (): array => [$conn], 'distributed'),
+            transactionGuard: new BusInTransactionGuard(static fn (): array => [$conn], RuntimeTopology::Distributed),
         );
         self::assertSame(['transport' => 'local'], JsonDocuments::array($bus->dispatch(self::makeInvocation('cms.page.save', OperationMode::Command), $exec)->data));
         self::assertSame(['transport' => 'wire'], JsonDocuments::array($bus->dispatch(self::makeInvocation('crm.leads.create', OperationMode::Command), $exec)->data));
@@ -782,7 +782,9 @@ final class EcosystemUnificationAcceptanceTest extends TestCase
         $root = dirname(__DIR__, 2);
 
         self::assertDirectoryDoesNotExist($root.'/products');
-        self::assertSame(['agency', 'cms', 'platform-core'], array_values(array_map('basename', glob($root.'/editions/*', GLOB_ONLYDIR) ?: [])));
+        $editions = glob($root.'/editions/*', GLOB_ONLYDIR);
+        self::assertIsArray($editions);
+        self::assertSame(['agency', 'cms', 'platform-core'], array_map('basename', $editions));
 
         self::assertDirectoryExists($root.'/packages/chat');
         $chat = new ChatModule;
