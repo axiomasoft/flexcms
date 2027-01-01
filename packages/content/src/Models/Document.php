@@ -7,11 +7,11 @@ namespace Flex\Content\Models;
 use AzGuard\Contracts\Scopes\MapsAssignmentScope;
 use AzGuard\Contracts\Scopes\ProvidesAssignmentScope;
 use AzGuard\Scopes\ContextAware;
+use Flex\Content\Internal\DocumentRows;
 use Flex\Site\Models\Site;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Str;
 
 /**
  * @property string $installation_id
@@ -85,15 +85,8 @@ final class Document extends Model implements MapsAssignmentScope, ProvidesAssig
             return parent::resolveRouteBindingQuery($query, $value, $field);
         }
 
-        $raw = (string) $value;
-        if (Str::isUuid($raw)) {
-            $lower = strtolower($raw);
+        DocumentRows::whereNodeId($query->getQuery(), (string) $value);
 
-            return $query->where(static function (EloquentBuilder $q) use ($lower, $raw): void {
-                $q->where('document_id', $lower)->orWhere('handle', $raw);
-            });
-        }
-
-        return $query->where('handle', $raw);
+        return $query;
     }
 }

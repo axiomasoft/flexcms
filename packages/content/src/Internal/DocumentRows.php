@@ -603,8 +603,7 @@ final readonly class DocumentRows implements DocumentRepository
 
     public function readReferences(ExecutionContext $scope, RevisionKey $key, NodeKind $kind = NodeKind::Page): ReferenceSet
     {
-        // A UUID can also be a handle. Keep first() semantics without merging two nodes' references.
-        $documentId = $this->nodeQuery($scope, $key->document->nodeId)->select('document_id')->limit(1);
+        $documentId = $this->nodeQuery($scope, $key->document->nodeId)->select('document_id');
         $rows = $this->db()->table('cms_references')
             ->where('installation_id', $scope->installationId)
             ->where('site_id', $scope->scope->scopeId)
@@ -731,12 +730,29 @@ final readonly class DocumentRows implements DocumentRepository
             ->where('cms_documents.installation_id', $scope->installationId)
             ->where('cms_documents.site_id', $scope->scope->scopeId);
 
+        return self::whereNodeId($query, $nodeId);
+    }
+
+    /** Apply to a site-scoped document query, including the panel's route binding. */
+    public static function whereNodeId(Builder $query, string $nodeId): Builder
+    {
         if (! Str::isUuid($nodeId)) {
             return $query->where('cms_documents.handle', $nodeId);
         }
 
-        return $query->where(static function (Builder $nested) use ($nodeId): void {
-            $nested->where('cms_documents.document_id', strtolower($nodeId))->orWhere('cms_documents.handle', $nodeId);
+        // The editor can receive either form. Picking the first match could write to a different document.
+        $id = strtolower($nodeId);
+
+        return $query->where(static function (Builder $nested) use ($id, $nodeId): void {
+            $nested->where('cms_documents.document_id', $id)->orWhere('cms_documents.handle', $nodeId);
+        })->whereNotExists(static function (Builder $other) use ($id, $nodeId): void {
+            $other->from('cms_documents as other')
+                ->whereColumn('other.installation_id', 'cms_documents.installation_id')
+                ->whereColumn('other.site_id', 'cms_documents.site_id')
+                ->whereColumn('other.document_id', '<>', 'cms_documents.document_id')
+                ->where(static function (Builder $nested) use ($id, $nodeId): void {
+                    $nested->where('other.document_id', $id)->orWhere('other.handle', $nodeId);
+                });
         });
     }
 
