@@ -13,11 +13,17 @@ use Flex\Trust\Verify\EnvelopeVerifier;
 
 final class PackageStore
 {
+    public function __construct(
+        private readonly PackageStoreOptions $options,
+        private readonly string $appBasePath = '',
+    ) {}
+
     private function root(): string
     {
-        $root = getenv('FLEXCMS_EXTENSION_STORAGE');
-        if ($root === false || $root === '' || realpath($root) !== $root || ! is_dir($root) || $root === '/'
-            || str_starts_with($root.'/', base_path().'/') || (fileperms($root) & 0077) !== 0) {
+        $root = $this->options->storageRoot;
+        $basePath = $this->appBasePath !== '' ? $this->appBasePath : base_path();
+        if ($root === '' || realpath($root) !== $root || ! is_dir($root) || $root === '/'
+            || str_starts_with($root.'/', $basePath.'/') || (fileperms($root) & 0077) !== 0) {
             throw new ExtensionException('storage', 503);
         }
 
@@ -97,8 +103,8 @@ final class PackageStore
         $target = $this->root()."/$digest.json";
         $source = $target;
         if ($fetch && ! file_exists($target)) {
-            $catalog = getenv('FLEXCMS_EXTENSION_CATALOG');
-            if ($catalog === false || $catalog === '' || realpath($catalog) !== $catalog || ! is_dir($catalog)) {
+            $catalog = $this->options->catalogRoot;
+            if ($catalog === null || $catalog === '' || realpath($catalog) !== $catalog || ! is_dir($catalog)) {
                 throw new ExtensionException('offline', 503);
             }
             $source = "$catalog/$digest.json";
@@ -112,8 +118,10 @@ final class PackageStore
         }
 
         if (! $roots instanceof TrustRoots) {
-            $trustEnv = getenv('FLEXCMS_EXTENSION_TRUST');
-            $trust = ($trustEnv !== false && $trustEnv !== '') ? $trustEnv : base_path('bootstrap/trust.json');
+            $trust = $this->options->trustFile;
+            if ($trust === '' || is_link($trust) || ! is_file($trust) || ! is_readable($trust)) {
+                throw new ExtensionException('package', 422);
+            }
             $trustBytes = file_get_contents($trust);
             if ($trustBytes === false) {
                 throw new ExtensionException('package', 422);

@@ -8,6 +8,7 @@ use Flex\Extensions\ApplyPackage;
 use Flex\Extensions\ClaimRequest;
 use Flex\Extensions\Exceptions\ExtensionException;
 use Flex\Extensions\PackageStore;
+use Flex\Extensions\PackageStoreOptions;
 use Flex\Extensions\Packman\EnsureHandler;
 use Flex\Extensions\RequestInstall;
 use Illuminate\Support\Facades\DB;
@@ -81,7 +82,7 @@ final class ExtensionLeaseCasTest extends ExtensionTestCase
         }
 
         // Active claim2 completes cleanly with exactly 1 grant and 0 double-apply.
-        $applier = new ApplyPackage($leases, new PackageStore, new EnsureHandler);
+        $applier = new ApplyPackage($leases, new PackageStore(new PackageStoreOptions), new EnsureHandler);
         $applier->handle(
             claim: $claim2,
             scope: $ctx,

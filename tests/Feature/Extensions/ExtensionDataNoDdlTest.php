@@ -8,6 +8,7 @@ use Flex\Extensions\ApplyPackage;
 use Flex\Extensions\ClaimRequest;
 use Flex\Extensions\Exceptions\ExtensionException;
 use Flex\Extensions\PackageStore;
+use Flex\Extensions\PackageStoreOptions;
 use Flex\Extensions\Packman\EnsureHandler;
 use Flex\Extensions\RequestInstall;
 use Illuminate\Foundation\Application;
@@ -25,7 +26,7 @@ final class ExtensionDataNoDdlTest extends ExtensionTestCase
         $actor = $this->makePrincipal();
         $requester = new RequestInstall;
         $leases = new ClaimRequest;
-        $applier = new ApplyPackage($leases, new PackageStore, new EnsureHandler);
+        $applier = new ApplyPackage($leases, new PackageStore(new PackageStoreOptions), new EnsureHandler);
 
         $beforeTables = $this->conn()->select(
             'SELECT table_name FROM information_schema.tables WHERE table_schema = ? ORDER BY table_name',

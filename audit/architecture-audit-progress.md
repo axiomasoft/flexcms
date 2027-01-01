@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** R-08 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, R-12, R-13, R-07, A-01, T-02, T-06, T-03, T-04, R-24, T-05, R-28, and R-01 are done).
+**Next node:** R-11 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, R-12, R-13, R-07, A-01, T-02, T-06, T-03, T-04, R-24, T-05, R-28, R-01, and R-08 are done).
 
 ## Coverage
 
@@ -248,3 +248,9 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Keyed `SettingsFormRegistry` DTO schemas by `(namespace, dtoClass)` with idempotent Octane replay, extracted shared `mergeSchema()` and `indexSchemaProperties()`, and replaced single-valued `dtoClassFor()` with `dtoClassesFor()`, `dtoSchemasFor()`, and `schemasFor()`.
 - Added `JsonSchemaSettingsForm::buildSectionsForModule()` rendering one Filament `Section` per registered DTO/schema, and refreshed offline edition dist locks via `lock-editions.php`.
 - Verified by `OpenRegistriesAndSlotsTest`, `SettingsClusterSearchTest` (2 sections with masked secret field, idempotent replay), full `qa` (Pint 2895, Rector, PHPStan L8 2577, deps 1602, Blade 41/41, unit 403/403, arch 69/69, octane 14/14, templates 3/3, `ci-pins`), `pg` (242/242), and `phpbench`.
+
+### R-08: Typed configuration for the extension package store (ea8dc1d3)
+
+- Added `config/flex-extensions.php` (app and package), readonly `PackageStoreOptions(storageRoot, ?catalogRoot, trustFile)`, and container bindings in `ExtensionsServiceProvider`.
+- Injected `PackageStoreOptions` + `$appBasePath` into `PackageStore` and removed all `getenv()` calls from `core/extensions/src` while preserving all path, symlink, and `0700` permission checks.
+- Verified by `AssembledExtensionWorkerTest` (cached config subprocess with cleared `FLEXCMS_EXTENSION_*` env vars, plus `0755`/inside-`base_path()`/missing-catalog rejections), `vendor-verify`, full `qa` (Pint 2898, Rector, PHPStan L8 2578, deps 1603, Blade 41/41, unit 403/403, arch 69/69, octane 14/14, templates 3/3, `ci-pins`), `pg` (244/244, 5,894 assertions), and `phpbench`.
