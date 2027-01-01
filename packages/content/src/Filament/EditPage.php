@@ -9,7 +9,6 @@ use Flex\Content\Documents\NodeKind;
 use Flex\Content\Editing\BlockPalette;
 use Flex\Content\Editing\BlockTreeController;
 use Flex\Content\Editing\ConflictResolutionController;
-use Flex\Content\Editing\DraftPatch;
 use Flex\Content\Editing\DraftReceipt;
 use Flex\Content\Editing\DraftSaveCoordinator;
 use Flex\Content\Editing\EditorSessionController;
@@ -82,11 +81,13 @@ final class EditPage extends Component
 
     public ?string $siteAlias = null;
 
+    #[Locked]
     public string $status = 'idle'; // idle|loaded|changed|submitting|accepted|unknown|stale|field_error|denied
 
     #[Locked]
     public ?FormState $form = null;
 
+    #[Locked]
     public ?DraftReceipt $lastReceipt = null;
 
     public ?PreviewTicket $activePreview = null;
@@ -120,6 +121,7 @@ final class EditPage extends Component
     public ?array $conflictDetails = null;
 
     /** @var ?list<array<string, mixed>> */
+    #[Locked]
     public ?array $fieldErrors = null;
 
     /** @var array<string, mixed> */
@@ -143,6 +145,7 @@ final class EditPage extends Component
 
     public string $activePane = 'form';
 
+    #[Locked]
     public bool $hasUnsavedChanges = false;
 
     /** @var list<string> */
@@ -161,6 +164,7 @@ final class EditPage extends Component
     public array $themeDefaultsByBlock = [];
 
     /** @var array<string, array<string, mixed>> */
+    #[Locked]
     public array $slotValues = [];
 
     /** @var array<string, int> */
@@ -168,12 +172,16 @@ final class EditPage extends Component
     public array $slotVersions = [];
 
     /** @var array<string, array<string, mixed>> */
+    #[Locked]
     public array $dirtySlotValues = [];
 
-    private ?DraftPatch $inFlightPatch = null;
+    // A lost response leaves the browser with the original key and the original form.
+    #[Locked]
+    public string $saveKey = '';
 
     /** @var list<array<string, mixed>> */
-    private array $pendingLocalEdits = [];
+    #[Locked]
+    public array $pendingLocalEdits = [];
 
     /** @var array<string, object> */
     private array $collectionSnapshots = [];
@@ -254,14 +262,22 @@ final class EditPage extends Component
             $this, $scope, $viewer, $this->authorizer(), $this->rows(), $this->mapper(),
             $this->blocks(), $this->slots(), $this->collectionSnapshots['default'] ?? null,
         ));
+        $this->resetImpactState();
     }
 
     public function setSlotField(string $slotKey, string $field, mixed $value): void
     {
         $this->withAllowed('write', function () use ($slotKey, $field, $value): void {
-            $this->slotValues[$slotKey][$field] = $value;
-            $this->dirtySlotValues[$slotKey][$field] = $value;
+            if (! array_key_exists($field, $this->slotValues[$slotKey] ?? [])) {
+                throw new ContentException('unknown_field', 422, 'Unknown editor slot field.');
+            }
             $this->hasUnsavedChanges = true;
+            if ($this->status === 'unknown' || $this->status === 'submitting') {
+                $this->pendingLocalEdits[] = ['kind' => 'set_slot_field', 'slot' => $slotKey, 'fieldId' => $field, 'value' => $value];
+
+                return;
+            }
+            $this->dirtySlotValues[$slotKey][$field] = $value;
             $this->status = 'changed';
         });
     }
@@ -270,91 +286,6 @@ final class EditPage extends Component
     public function mountedSlots(): array
     {
         return $this->slots()->mountedSlots();
-    }
-
-    public function clearImpactState(): void
-    {
-        $this->resetImpactState();
-    }
-
-    public function resetAfterDiscard(): void
-    {
-        $this->form = null;
-        $this->resumeRevision = null;
-        $this->activePreview = null;
-        $this->inFlightPatch = null;
-        $this->pendingLocalEdits = [];
-        $this->hasUnsavedChanges = false;
-    }
-
-    /** @return array<string, mixed> */
-    public function captureSaveSnapshot(): array
-    {
-        return [
-            'form' => $this->form,
-            'draftBase' => $this->draftBase,
-            'status' => $this->status,
-            'hasUnsavedChanges' => $this->hasUnsavedChanges,
-            'resumeRevision' => $this->resumeRevision,
-            'lastReceipt' => $this->lastReceipt,
-            'inFlightPatch' => $this->inFlightPatch,
-            'pendingLocalEdits' => $this->pendingLocalEdits,
-            'sharedSections' => $this->sharedSections,
-            'baselineSectionValues' => $this->baselineSectionValues,
-            'activeSectionField' => $this->activeSectionField,
-            'focusInstance' => $this->focusInstance,
-            'focusFieldId' => $this->focusFieldId,
-            'focusControl' => $this->focusControl,
-            'conflictDetails' => $this->conflictDetails,
-            'fieldErrors' => $this->fieldErrors,
-            'activePreview' => $this->activePreview,
-            'selectedTarget' => $this->selectedTarget,
-            'dirtySlotValues' => $this->dirtySlotValues,
-            'slotValues' => $this->slotValues,
-            'slotVersions' => $this->slotVersions,
-        ];
-    }
-
-    /** @param array<string, mixed> $snapshot */
-    public function restoreSaveSnapshot(array $snapshot): void
-    {
-        $this->form = $snapshot['form'] instanceof FormState ? $snapshot['form'] : null;
-        $this->draftBase = is_string($snapshot['draftBase'] ?? null) ? $snapshot['draftBase'] : '';
-        $this->status = is_string($snapshot['status'] ?? null) ? $snapshot['status'] : 'idle';
-        $this->hasUnsavedChanges = (bool) ($snapshot['hasUnsavedChanges'] ?? false);
-        $this->resumeRevision = is_int($snapshot['resumeRevision'] ?? null) ? $snapshot['resumeRevision'] : null;
-        $this->lastReceipt = $snapshot['lastReceipt'] instanceof DraftReceipt ? $snapshot['lastReceipt'] : null;
-        $this->inFlightPatch = $snapshot['inFlightPatch'] instanceof DraftPatch ? $snapshot['inFlightPatch'] : null;
-        /** @var list<array<string, mixed>> $pending */
-        $pending = is_array($snapshot['pendingLocalEdits'] ?? null) ? $snapshot['pendingLocalEdits'] : [];
-        $this->pendingLocalEdits = $pending;
-        /** @var array<string, array<string, mixed>> $shared */
-        $shared = is_array($snapshot['sharedSections'] ?? null) ? $snapshot['sharedSections'] : [];
-        $this->sharedSections = $shared;
-        /** @var array<string, mixed> $baseline */
-        $baseline = is_array($snapshot['baselineSectionValues'] ?? null) ? $snapshot['baselineSectionValues'] : [];
-        $this->baselineSectionValues = $baseline;
-        $this->activeSectionField = is_string($snapshot['activeSectionField'] ?? null) ? $snapshot['activeSectionField'] : null;
-        $this->focusInstance = is_string($snapshot['focusInstance'] ?? null) ? $snapshot['focusInstance'] : null;
-        $this->focusFieldId = is_string($snapshot['focusFieldId'] ?? null) ? $snapshot['focusFieldId'] : null;
-        $this->focusControl = is_string($snapshot['focusControl'] ?? null) ? $snapshot['focusControl'] : 'add-block';
-        /** @var ?array<string, mixed> $conflicts */
-        $conflicts = is_array($snapshot['conflictDetails'] ?? null) ? $snapshot['conflictDetails'] : null;
-        $this->conflictDetails = $conflicts;
-        /** @var ?list<array<string, mixed>> $errors */
-        $errors = is_array($snapshot['fieldErrors'] ?? null) ? $snapshot['fieldErrors'] : null;
-        $this->fieldErrors = $errors;
-        $this->activePreview = $snapshot['activePreview'] instanceof PreviewTicket ? $snapshot['activePreview'] : null;
-        $this->selectedTarget = $snapshot['selectedTarget'] instanceof FieldTarget ? $snapshot['selectedTarget'] : null;
-        /** @var array<string, array<string, mixed>> $dirty */
-        $dirty = is_array($snapshot['dirtySlotValues'] ?? null) ? $snapshot['dirtySlotValues'] : [];
-        $this->dirtySlotValues = $dirty;
-        /** @var array<string, array<string, mixed>> $slotVals */
-        $slotVals = is_array($snapshot['slotValues'] ?? null) ? $snapshot['slotValues'] : [];
-        $this->slotValues = $slotVals;
-        /** @var array<string, int> $slotVers */
-        $slotVers = is_array($snapshot['slotVersions'] ?? null) ? $snapshot['slotVersions'] : [];
-        $this->slotVersions = $slotVers;
     }
 
     public function hydrate(): void
@@ -602,7 +533,6 @@ final class EditPage extends Component
     public function discardUnsaved(): void
     {
         $this->pendingLocalEdits = [];
-        $this->inFlightPatch = null;
         $this->mount($this->nodeId, $this->locale);
     }
 
@@ -634,6 +564,16 @@ final class EditPage extends Component
 
     public function setPageMetadata(string $field, mixed $value): void
     {
+        $slotField = match ($field) {
+            'title' => 'metaTitle',
+            'description' => 'metaDescription',
+            default => null,
+        };
+        if ($this->form?->kind === NodeKind::Page && $slotField !== null && array_key_exists($slotField, $this->dirtySlotValues['seo'] ?? [])) {
+            $this->setSlotField('seo', $slotField, $value);
+
+            return;
+        }
         $this->withAllowed('write', function () use ($field, $value): void {
             if (($queued = $this->metadata()->setPageMetadata($this, $field, $value)) !== null) {
                 $this->pendingLocalEdits[] = $queued;
@@ -653,7 +593,7 @@ final class EditPage extends Component
     {
         $this->withAllowed('write', function (ExecutionContext $s, Principal $v) use ($revision): void {
             $this->metadata()->selectMenuRevision($this, $s, $v, $this->rows(), $this->mapper(), $revision);
-            $this->inFlightPatch = null;
+            $this->saveKey = 'menu-resume-'.bin2hex(random_bytes(16));
         });
     }
 
@@ -680,32 +620,51 @@ final class EditPage extends Component
         $this->preview();
     }
 
-    /** Saves a sparse DraftPatch, retaining the exact in-flight command for network retries. */
     public function save(?string $operationKey = null): void
     {
-        if (! $this->form instanceof FormState) {
-            throw new ContentException('not_mounted', 422, 'EditPage must be mounted before save.');
-        }
         $this->resetRenderMemo();
-        [$prevInst, $prevField, $prevCtrl] = [$this->focusInstance, $this->focusFieldId, $this->focusControl];
-        $this->withSite(function (ExecutionContext $s, Principal $v) use ($operationKey, $prevInst, $prevField, $prevCtrl): void {
-            $this->slots()->persistPageSave(
-                page: $this,
-                scope: $s,
-                connection: $this->rows()->db(),
-                saveHost: fn () => $this->saver()->save(
-                    $this, $s, $v, $this->authorizer(), $this->rows(), $this->mapper(), $this->saveDraft(),
-                    $this->blocks(), $this->metadata(), $this->conflicts(), $this->loadServerDraft(...),
-                    $this->originalDraft(...), $this->binding(...), $operationKey, $this->inFlightPatch,
-                    $this->pendingLocalEdits, $this->collectionSnapshots['default'] ?? null, $prevInst, $prevField, $prevCtrl,
-                ),
-                reloadPersistedDraft: fn () => $this->session()->reloadPersistedDraft(
-                    $this, $s, $v, $this->rows(), $this->mapper(), $this->blocks(),
-                    $this->collectionSnapshots['default'] ?? null, $prevInst, $prevField, $prevCtrl,
-                    $this->pendingLocalEdits !== [],
-                ),
-            );
-        });
+        $this->saver()->save($this, $operationKey, $this->collectionSnapshots['default'] ?? null);
+        if ($this->status === 'field_error' && ($this->fieldErrors[0]['field'] ?? null) === 'slug') {
+            $this->dispatch('focus-page-slug');
+        }
+        if ($this->status === 'accepted' && $this->pendingLocalEdits !== []) {
+            $this->applyQueuedEdits();
+        }
+    }
+
+    private function applyQueuedEdits(): void
+    {
+        $unplaced = [];
+        foreach ($this->pendingLocalEdits as $edit) {
+            if ($edit['kind'] === 'unplaced') {
+                $unplaced[] = $edit;
+            } elseif ($edit['kind'] === 'set_slot_field') {
+                $this->dirtySlotValues[(string) $edit['slot']][(string) $edit['fieldId']] = $edit['value'];
+            } elseif ($edit['kind'] === 'set_page_metadata') {
+                $this->setPageMetadata($edit['fieldId'], $edit['value']);
+            } else {
+                try {
+                    $this->blocks()->applyLocalFieldToForm(
+                        $this, $edit['instance'], $edit['fieldId'], $edit['value'], $edit['mode'],
+                    );
+                } catch (ContentException $error) {
+                    if ($error->errorCode !== 'unknown_instance') {
+                        throw $error;
+                    }
+                    // A concurrent deletion must not lose input or apply it to a replacement block.
+                    $edit['kind'] = 'unplaced';
+                    $unplaced[] = $edit;
+                }
+            }
+        }
+        if ($unplaced === $this->pendingLocalEdits) {
+            $this->hasUnsavedChanges = true;
+
+            return;
+        }
+        $this->pendingLocalEdits = $unplaced;
+        $this->status = 'changed';
+        $this->hasUnsavedChanges = true;
     }
 
     public function chooseConflict(int $index, string $choice): void
@@ -716,6 +675,9 @@ final class EditPage extends Component
     public function confirmConflict(string $reviewKey): void
     {
         $this->withSite(fn (ExecutionContext $s, Principal $v) => $this->conflicts()->confirmConflict($this, $s, $v, $this->authorizer(), $this->rows(), $this->mapper(), $this->saveDraft(), $this->impactPreview(), $this->loadServerDraft(...), $this->binding(...), $reviewKey));
+        if ($this->conflictDetails === null && $this->pendingLocalEdits !== []) {
+            $this->applyQueuedEdits();
+        }
     }
 
     public function cancelSelectedEdit(): void
@@ -889,11 +851,6 @@ final class EditPage extends Component
     private function binding(ExecutionContext $scope, Principal $user): string
     {
         return $this->session()->binding($scope, $user, $this->nodeId, $this->locale);
-    }
-
-    private function originalDraft(ExecutionContext $scope): DraftDocument
-    {
-        return $this->session()->originalDraft($this, $scope);
     }
 
     private function loadServerDraft(ExecutionContext $scope): DraftDocument

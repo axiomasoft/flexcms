@@ -11,9 +11,6 @@ use Filament\Support\Icons\Heroicon;
 use Flex\Content\Editing\EditorSlotCoordinator;
 use Flex\Content\Filament\PageResource;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Panels\Data\SlotContribution;
-use Flex\Panels\Data\SlotState;
-use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
@@ -39,21 +36,18 @@ final class EditPageRecord extends EditRecord
     #[Locked]
     public string $locale = 'ru';
 
+    #[Locked]
     public ?int $expectedLockVersion = null;
 
     public bool $lockConflictDetected = false;
 
     public function mount(int|string $record): void
     {
+        // Keep the route key validated by binding. The record's other key can be ambiguous.
+        $this->nodeId = (string) $record;
         parent::mount($record);
 
         $current = $this->getRecord();
-        $handle = $current->getAttribute('handle');
-        $docId = $current->getAttribute('document_id');
-        $this->nodeId = is_string($handle) && $handle !== ''
-            ? $handle
-            : (is_string($docId) ? $docId : '');
-
         $requestedLocale = request()->query('locale');
         if (is_string($requestedLocale) && $requestedLocale !== '') {
             $this->locale = $requestedLocale;
@@ -67,65 +61,7 @@ final class EditPageRecord extends EditRecord
 
     public function editorNodeId(): string
     {
-        if ($this->nodeId !== '') {
-            return $this->nodeId;
-        }
-
-        $record = $this->getRecord();
-        $handle = $record->getAttribute('handle');
-        if (is_string($handle) && $handle !== '') {
-            return $handle;
-        }
-        $docId = $record->getAttribute('document_id');
-
-        return is_string($docId) ? $docId : '';
-    }
-
-    /** @return list<SlotContribution> */
-    public function mountedSlots(): array
-    {
-        return app(EditorSlotCoordinator::class)->mountedSlots();
-    }
-
-    /**
-     * Hydrates all mounted `FormSlotHandler` slots for the active page document.
-     *
-     * @param  array<string, mixed>  $hostData
-     * @return array{
-     *     contributions: list<SlotContribution>,
-     *     schemas: array<string, list<mixed>>,
-     *     states: array<string, SlotState>,
-     * }
-     */
-    public function hydrateSlots(ExecutionContext $ctx, array $hostData = []): array
-    {
-        return app(EditorSlotCoordinator::class)->hydrateForDocument($ctx, $this->editorNodeId(), $this->locale, $hostData);
-    }
-
-    /**
-     * Persists the host draft and any dirty `Atomic` slots inside a single DB transaction.
-     *
-     * @param  array<string, mixed>  $formData
-     * @param  callable(array<string, mixed>): mixed  $persistHost
-     * @param  array<string, int>  $expectedSlotVersions
-     * @return array{hostResult: mixed, persistedSlots: list<string>, outboxSlots: list<string>}
-     */
-    public function persistDraftWithSlots(
-        ConnectionInterface $connection,
-        ExecutionContext $ctx,
-        array $formData,
-        callable $persistHost,
-        array $expectedSlotVersions = [],
-    ): array {
-        return app(EditorSlotCoordinator::class)->persistForDocument(
-            connection: $connection,
-            ctx: $ctx,
-            nodeId: $this->editorNodeId(),
-            locale: $this->locale,
-            formData: $formData,
-            persistHost: $persistHost,
-            expectedSlotVersions: $expectedSlotVersions,
-        );
+        return $this->nodeId;
     }
 
     /** @return list<Action> */
@@ -223,7 +159,7 @@ final class EditPageRecord extends EditRecord
     /**
      * Checks optimistic lock version; halts with rollback and preserves entered form data on conflict.
      */
-    public function assertLockVersion(int $expected, ?int $freshVersion): void
+    private function assertLockVersion(int $expected, ?int $freshVersion): void
     {
         if ($freshVersion !== null && $freshVersion !== $expected) {
             $this->lockConflictDetected = true;

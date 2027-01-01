@@ -15,16 +15,19 @@ import socket
 import statistics
 import subprocess as sp
 import tempfile
+import threading
 import time
 
 
-def request(sock, etag=None, cold=False, postgres_sha=None, page=1):
+def request(sock, etag=None, cold=False, postgres_sha=None, page=1, probe=None):
     connection = http.client.HTTPConnection('main.example.test', timeout=10)
     connection.sock = socket.socket(socket.AF_UNIX)
     connection.sock.settimeout(10)
     start = time.perf_counter()
     connection.sock.connect(str(sock))
     headers = {'X-Probe-Cold': '1'} if cold else ({'If-None-Match': etag} if etag else {})
+    if probe:
+        headers['X-Probe-Diagnostics'] = probe
     if postgres_sha:
         headers['X-Probe-Postgres'] = postgres_sha
     connection.request('GET', '/welcome' if page == 1 else f'/guide-{page}', headers=headers)
@@ -33,6 +36,10 @@ def request(sock, etag=None, cold=False, postgres_sha=None, page=1):
     body = response.read()
     duration = time.perf_counter() - start
     connection.close()
+    if probe == 'trace':
+        if response.status != 200:
+            raise ValueError('Bootstrap trace failed')
+        return json.loads(body)
     if postgres_sha:
         if response.status != 200:
             raise ValueError(('PostgreSQL probe failed', response.status, body[:200]))
@@ -76,6 +83,34 @@ def measure(path, samples, concurrency):
     return result
 
 
+def diagnose(path, first, concurrency):
+    trace = request(path, probe='trace')
+    if trace['digest'] != first['digest'] or trace['status'] != 200:
+        raise ValueError('Tracing changed the response')
+    # One new FileStore directory for all workers, followed by a read from that same directory.
+    barrier = threading.Barrier(concurrency, timeout=5)
+
+    def fill(_):
+        barrier.wait()
+        return request(path, probe='fill')
+
+    with concurrent.futures.ThreadPoolExecutor(concurrency) as executor:
+        fills = list(executor.map(fill, range(concurrency)))
+    workers = len({row['pid'] for row in fills})
+    if concurrency > 1 and workers < 2:
+        raise ValueError('Shared fill did not reach multiple workers')
+    follow = request(path, probe='fill')
+    hit = ['site_bindings', 'pub_release_heads']
+    miss = hit + ['pub_releases', 'pub_routes', 'cms_documents']
+    for row in [*fills, follow]:
+        if (row['digest'], row['etag']) != (first['digest'], first['etag']) or row['tables'] not in (hit, miss):
+            raise ValueError('Inconsistent representation or SQL during shared cache fill')
+    misses = sum(row['tables'] == miss for row in fills)
+    if not misses or follow['tables'] != hit:
+        raise ValueError('Shared cache fill was not observed')
+    return dict(trace=trace, fills=fills, workers=workers, misses=misses, follow=follow)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--pages', type=int, default=1, help='Create, seal and publish 1..100 pages together')
@@ -84,6 +119,7 @@ def main():
     parser.add_argument('--observe', action='store_true', help='Report SQL even for pre-budget revisions')
     parser.add_argument('--browser', action='store_true', help='Measure five Chromium navigations through the private socket')
     parser.add_argument('--postgres', action='store_true', help='Explain the two warm reads in a separate GET after sampling')
+    parser.add_argument('--diagnostics', action='store_true', help='Trace one boot and a concurrent fill of one cold key')
     args = parser.parse_args()
     if not 1 <= args.pages <= 100:
         parser.error('pages 1..100')
@@ -144,6 +180,8 @@ http {{
                         raise ValueError('Unexpected publication size')
                     if args.pages > 1:
                         result['last_page'] = request(d/'http.sock', page=args.pages)
+                    if args.diagnostics:
+                        result['diagnostics'] = diagnose(d/'http.sock', result['after_worker'], args.concurrency)
                     if args.postgres:
                         result['postgres'] = request(d/'http.sock', postgres_sha=sha)
                         if result['postgres']['digest'] != result['after_worker']['digest']:

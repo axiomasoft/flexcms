@@ -7,6 +7,7 @@ namespace Tests\Feature\Seo;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\AdminKit\Events\EntityDeleted;
 use Flex\AdminKit\Foundation\FormSlotCoordinator;
+use Flex\Content\Contracts\SaveTransportHook;
 use Flex\Content\Documents\CollectReferences;
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DocumentManager;
@@ -14,13 +15,16 @@ use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\ValidateDocument;
 use Flex\Content\Editing\DocumentDraftPatch;
+use Flex\Content\Editing\DraftPatch;
+use Flex\Content\Editing\DraftReceipt;
+use Flex\Content\Editing\EditorSlotCoordinator;
 use Flex\Content\Editing\PageDraftMapper;
 use Flex\Content\Editing\PageMetadataInput;
 use Flex\Content\Editing\ResolveField;
 use Flex\Content\Editing\RevisionRequest;
 use Flex\Content\Editing\SharedSections;
+use Flex\Content\Exceptions\ContentException;
 use Flex\Content\Filament\EditPage;
-use Flex\Content\Filament\Resources\Pages\EditPageRecord;
 use Flex\Content\Internal\ContentAuthorizer;
 use Flex\Content\Internal\DocumentRows;
 use Flex\Content\Operations\SavePageSeoOperation;
@@ -30,6 +34,7 @@ use Flex\Content\SealRevision;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
 use Flex\Panels\Data\NavGroupContribution;
 use Flex\Panels\Data\SlotContext;
 use Flex\Panels\Exceptions\SlotVersionConflictException;
@@ -149,16 +154,16 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         $app->instance(FormSlotCoordinator::class, $coordinator);
         $app->instance(Principal::class, $this->makePrincipal());
 
-        $editorPage = new EditPageRecord;
-        $editorPage->nodeId = $pageId;
-        $editorPage->locale = 'ru';
-        $hydrated = $editorPage->hydrateSlots($ctx);
+        $editorSlots = new EditorSlotCoordinator($coordinator);
+        $hydrated = $editorSlots->hydrateForDocument($ctx, $pageId, 'ru');
         self::assertSame('Live Title v1', $hydrated['states']['seo']->data['metaTitle'] ?? null);
         $draftVersion = $hydrated['states']['seo']->version;
 
-        $editorPage->persistDraftWithSlots(
+        $editorSlots->persistForDocument(
             connection: $conn,
             ctx: $ctx,
+            nodeId: $pageId,
+            locale: 'ru',
             formData: ['slots' => ['seo' => ['metaTitle' => 'Draft SEO Title v2']]],
             persistHost: static fn (array $hostData): bool => true,
             expectedSlotVersions: ['seo' => $draftVersion],
@@ -265,7 +270,8 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         }
     }
 
-    public function test_edit_page_save_coordinates_host_and_seo_slot_cas_reload_and_rollback(): void
+    /** @return array{EditPage, DocumentRows, ExecutionContext, ContextStateHolder} */
+    private function mountPageEditor(?AccessChecker $checker = null, string $handle = 'delivery', string $pageId = self::DOC_DELIVERY): array
     {
         $conn = $this->conn();
         $ctx = $this->makeContext();
@@ -290,7 +296,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         $previewRegistry = new BlockPreviewRegistry;
         $mapper = new PageDraftMapper($blockRegistry, new PageMetadataInput, $resolveField, previewRegistry: $previewRegistry);
         $validator = new ValidateDocument($blockRegistry, $resolveField);
-        $allowAll = new class implements AccessChecker
+        $allowAll = $checker ?? new class implements AccessChecker
         {
             public function allowed(Principal $p, string $entityKey, string $action): bool
             {
@@ -336,8 +342,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         $app->instance(ContentSaveDraft::class, $hostSaveDraft);
         $app->instance(FormSlotCoordinator::class, $coordinator);
 
-        $pageId = self::DOC_DELIVERY;
-        (new DocumentManager($conn))->create($ctx, 'delivery', NodeKind::Page, 'ru', 'delivery', 'Delivery', documentId: $pageId);
+        (new DocumentManager($conn))->create($ctx, $handle, NodeKind::Page, 'ru', 'delivery', 'Delivery', documentId: $pageId);
         $initialEnvelope = [
             'format' => 1,
             'schemaVersion' => 1,
@@ -364,6 +369,419 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
 
         $editPage = new EditPage;
         $editPage->mount($pageId, 'ru');
+
+        return [$editPage, $rows, $ctx, $contexts];
+    }
+
+    public function test_uppercase_uuid_in_the_stored_document_still_matches_the_locked_row(): void
+    {
+        $id = '01950000-0000-7000-8000-00000000ABCD';
+        [$editor, $rows, $ctx] = $this->mountPageEditor(pageId: $id);
+        $editor->setPageMetadata('slug', 'case-check');
+        $editor->save();
+        self::assertSame(2, $rows->readDraft($ctx, new DocumentKey($ctx, 'delivery', 'ru'))?->version);
+    }
+
+    public function test_seo_resolves_the_same_site_scoped_key_as_the_editor_exactly_once(): void
+    {
+        [$editor, $rows, $ctx] = $this->mountPageEditor(handle: self::DOC_WEEKLY);
+        (new DocumentManager($this->conn()))->create($ctx, self::DOC_DELIVERY, NodeKind::Page, 'ru', 'alias', 'Alias', documentId: self::DOC_PROMO);
+        $app = $this->app ?? throw new \LogicException('App not initialized.');
+        $slots = new EditorSlotCoordinator($app->make(FormSlotCoordinator::class));
+        try {
+            $slots->hydrateForDocument($ctx, self::DOC_DELIVERY, 'ru');
+            self::fail('An ambiguous UUID must not expose either document.');
+        } catch (ContentException $error) {
+            self::assertSame(404, $error->httpStatus);
+        }
+        try {
+            $slots->persistForDocument(
+                $this->conn(), $ctx, self::DOC_DELIVERY, 'ru',
+                ['slots' => ['seo' => ['metaTitle' => 'Wrong document']]],
+                static fn (): bool => true, ['seo' => 1],
+            );
+            self::fail('An ambiguous UUID must not update either document.');
+        } catch (ContentException $error) {
+            self::assertSame(404, $error->httpStatus);
+        }
+        $editor->mount(self::DOC_WEEKLY, 'ru');
+        self::assertSame('Initial SEO', $editor->slotValues['seo']['metaTitle']);
+        $editor->setSlotField('seo', 'metaTitle', 'By handle');
+        $editor->save();
+        self::assertSame('By handle', $editor->form?->seo['title'] ?? null);
+        self::assertSame(2, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_WEEKLY, 'ru'))?->version);
+        $editor->setPageMetadata('slug', 'saved-by-handle');
+        $editor->save();
+        self::assertSame('saved-by-handle', $editor->form?->slug);
+        self::assertSame(3, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_WEEKLY, 'ru'))?->version);
+        self::assertNull($rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_PROMO, 'ru')));
+    }
+
+    public function test_page_metadata_input_replaces_the_pending_alias_instead_of_silently_losing_input(): void
+    {
+        [$editor] = $this->mountPageEditor();
+        $editor->setSlotField('seo', 'metaTitle', 'First');
+        $editor->setPageMetadata('title', 'Last');
+        $editor->setPageMetadata('description', 'First description');
+        $editor->setSlotField('seo', 'metaDescription', 'Last description');
+        $editor->save();
+        self::assertSame('Last description', $editor->form?->seo['description'] ?? null);
+        self::assertSame('Last', $editor->form?->seo['title'] ?? null);
+    }
+
+    public function test_changed_slot_only_save_requires_review_before_retry(): void
+    {
+        [$editor, $rows, $ctx] = $this->mountPageEditor();
+        $winner = clone $editor;
+        $winner->setSlotField('seo', 'metaTitle', 'Another tab');
+        $winner->save();
+        $editor->setSlotField('seo', 'metaTitle', 'My input');
+        try {
+            $editor->save('explicit');
+            self::fail('Explicit commands must surface a conflict.');
+        } catch (SlotVersionConflictException $error) {
+            self::assertSame('slot:seo', $error->source);
+        }
+        $editor->save();
+        self::assertSame('stale', $editor->status);
+        self::assertTrue($editor->hasUnsavedChanges);
+        self::assertSame('My input', $editor->dirtySlotValues['seo']['metaTitle']);
+        self::assertSame('Another tab', $editor->slotValues['seo']['metaTitle']);
+        self::assertSame(2, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'))?->version);
+        $cancelled = clone $editor;
+        $cancelled->discardUnsaved();
+        self::assertSame('Another tab', $cancelled->form?->seo['title'] ?? null);
+        self::assertFalse($cancelled->hasUnsavedChanges);
+        $editor->save();
+        self::assertSame('accepted', $editor->status);
+        self::assertSame(3, $editor->form?->expectedVersion);
+        self::assertSame('My input', $editor->form?->seo['title'] ?? null);
+    }
+
+    public function test_invalid_slug_preserves_unsaved_fields_and_slot_until_corrected_or_cancelled(): void
+    {
+        [$editor, $rows, $ctx] = $this->mountPageEditor();
+        $key = new DocumentKey($ctx, self::DOC_DELIVERY, 'ru');
+        $editor->setPageMetadata('title', 'Changed title');
+        $editor->setSlotField('seo', 'metaDescription', 'Pending slot');
+        foreach (['bad/slug', str_repeat('a', 121)] as $invalid) {
+            $editor->setPageMetadata('slug', $invalid);
+            $editor->handleExternalSave(self::DOC_DELIVERY, 'ru');
+            self::assertSame('field_error', $editor->status);
+            self::assertSame('slug', $editor->fieldErrors[0]['field'] ?? null);
+            self::assertSame('invalid_slug', $editor->fieldErrors[0]['code'] ?? null);
+            self::assertSame($invalid, $editor->form?->slug);
+            self::assertSame('Changed title', $editor->form?->seo['title'] ?? null);
+            self::assertSame('Pending slot', $editor->dirtySlotValues['seo']['metaDescription'] ?? null);
+            self::assertTrue($editor->hasUnsavedChanges);
+            self::assertSame(1, $rows->readDraft($ctx, $key)?->version);
+        }
+        $editor->setPageMetadata('slug', 'fixed');
+        self::assertNull($editor->fieldErrors);
+        $editor->save();
+        self::assertSame('accepted', $editor->status);
+        self::assertSame(3, $rows->readDraft($ctx, $key)?->version);
+        self::assertSame('Changed title', $editor->form?->seo['title'] ?? null);
+        self::assertSame('Pending slot', $editor->form?->seo['description'] ?? null);
+
+        $editor->setPageMetadata('slug', 'bad again');
+        $editor->save();
+        $editor->discardUnsaved();
+        self::assertSame('fixed', $editor->form?->slug);
+        self::assertNull($editor->fieldErrors);
+        self::assertFalse($editor->hasUnsavedChanges);
+    }
+
+    public function test_adding_a_slot_to_an_accepted_host_command_is_not_a_replay(): void
+    {
+        [$editor, $rows, $ctx] = $this->mountPageEditor();
+        $editor->setPageMetadata('slug', 'only-once');
+        $retry = clone $editor;
+        $editor->save();
+        $retry->setSlotField('seo', 'canonicalUrl', '/added');
+        try {
+            $retry->save();
+            self::fail('A replay must not write an extra slot.');
+        } catch (ContentException $error) {
+            self::assertSame('idempotency_conflict', $error->errorCode);
+        }
+        self::assertSame(2, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'))?->version);
+    }
+
+    public function test_page_and_slot_hydrate_the_same_version_even_if_another_tab_just_saved(): void
+    {
+        [$editor, , $ctx] = $this->mountPageEditor();
+        $other = clone $editor;
+        $other->setPageMetadata('title', 'Concurrent title');
+        $other->save();
+        $app = $this->app ?? throw new \LogicException('App not initialized.');
+        (new EditorSlotCoordinator($app->make(FormSlotCoordinator::class)))->hydrate($editor, $ctx);
+        self::assertSame(1, $editor->slotVersions['seo']);
+        self::assertSame('Initial SEO', $editor->slotValues['seo']['metaTitle']);
+        $editor->setSlotField('seo', 'metaTitle', 'My input');
+        $editor->save();
+        self::assertSame('stale', $editor->status);
+        self::assertSame('Concurrent title', $editor->slotValues['seo']['metaTitle']);
+        self::assertSame('My input', $editor->dirtySlotValues['seo']['metaTitle']);
+    }
+
+    public function test_slot_alias_cannot_bypass_page_text_limits(): void
+    {
+        [$editor, $rows, $ctx] = $this->mountPageEditor();
+        foreach (['title' => 255, 'description' => 2000] as $field => $limit) {
+            $alias = 'meta'.ucfirst($field);
+            $editor->setSlotField('seo', $alias, 'First');
+            $editor->setPageMetadata($field, str_repeat('я', $limit + 1));
+            try {
+                $editor->save();
+                self::fail('The slot must enforce the page limit.');
+            } catch (ContentException $error) {
+                self::assertSame('invalid_seo', $error->errorCode);
+                self::assertSame('seo.'.$field, $error->errors[0]['field'] ?? null);
+            }
+            $editor->setPageMetadata($field, str_repeat('я', $limit));
+        }
+        $editor->save();
+        self::assertSame(2, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'))?->version);
+    }
+
+    public function test_replay_is_bound_to_the_original_editor_and_restore_epoch(): void
+    {
+        [$editor, $rows, $ctx, $contexts] = $this->mountPageEditor();
+        $editor->setPageMetadata('slug', 'committed');
+        $retry = clone $editor;
+        $editor->save();
+        $tenant = new ExecutionContext(
+            $ctx->installationId, 'other', $ctx->isolationMode, new ScopeDimension('other', 'site', $ctx->scope->scopeId),
+            $ctx->locale, $ctx->channel, $ctx->restoreEpoch, $ctx->appId,
+        );
+        foreach ([
+            $tenant, $this->makeContext(siteId: self::DOC_PROMO), $this->makeContext(epoch: str_repeat('b', 64)), $ctx,
+        ] as $other) {
+            $contexts->bind($other);
+            $contexts->setPrincipal($other === $ctx ? $this->makePrincipal('other') : $this->makePrincipal());
+            try {
+                $retry->save();
+                self::fail('A new context must not recover a receipt.');
+            } catch (ContentException $error) {
+                self::assertSame(404, $error->httpStatus);
+            }
+        }
+        $contexts->setPrincipal($this->makePrincipal());
+        $retry->locale = 'en';
+        try {
+            $retry->save();
+            self::fail('A new locale must not recover a receipt.');
+        } catch (ContentException $error) {
+            self::assertSame(404, $error->httpStatus);
+        }
+        $retry->locale = 'ru';
+        $retry->save();
+        self::assertTrue($retry->lastReceipt?->replayed);
+        self::assertSame(2, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'))?->version);
+    }
+
+    public function test_a_lost_response_can_be_retried_from_the_original_editor_snapshot(): void
+    {
+        [$editor, $rows, $ctx] = $this->mountPageEditor();
+        $editor->setPageMetadata('slug', 'only-once');
+        $retry = clone $editor;
+        $changed = clone $editor;
+        $editor->save();
+        $retry->save();
+        self::assertSame('accepted', $retry->status);
+        self::assertTrue($retry->lastReceipt?->replayed);
+        self::assertSame($editor->lastReceipt?->operationKey, $retry->lastReceipt->operationKey);
+
+        $changed->setPageMetadata('slug', 'different');
+        try {
+            $changed->save();
+            self::fail('A key cannot accept a second payload.');
+        } catch (ContentException $error) {
+            self::assertSame('idempotency_conflict', $error->errorCode);
+        }
+        self::assertSame(2, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'))?->version);
+    }
+
+    public function test_lost_response_with_atomic_seo_slot_does_not_repeat_either_write(): void
+    {
+        [$editor, $rows, $ctx] = $this->mountPageEditor();
+        $key = new DocumentKey($ctx, self::DOC_DELIVERY, 'ru');
+        $editor->setPageMetadata('slug', 'once');
+        $editor->setSlotField('seo', 'metaTitle', 'Saved once');
+        $retry = clone $editor;
+        $editor->save();
+        $retry->save();
+        self::assertSame('accepted', $retry->status);
+        self::assertTrue($retry->lastReceipt?->replayed);
+        self::assertSame(3, $editor->lastReceipt?->version);
+        self::assertSame($editor->lastReceipt->documentHash, $retry->lastReceipt->documentHash);
+        self::assertSame(3, $rows->readDraft($ctx, $key)?->version);
+        self::assertSame('Saved once', $retry->form?->seo['title'] ?? null);
+
+        $retry->setSlotField('seo', 'metaTitle', 'Only slot');
+        $again = clone $retry;
+        $retry->save();
+        $again->save();
+        self::assertSame('accepted', $again->status);
+        self::assertSame(4, $rows->readDraft($ctx, $key)->version);
+    }
+
+    public function test_unknown_save_keeps_edits_queued_until_the_original_command_is_accepted(): void
+    {
+        [$editor, $rows, $ctx] = $this->mountPageEditor();
+        $app = $this->app ?? throw new \LogicException('App not initialized.');
+        $app->instance(SaveTransportHook::class, new class implements SaveTransportHook
+        {
+            public function shouldDropAfterWrite(ExecutionContext $scope, DraftPatch $patch, DraftReceipt $receipt): bool
+            {
+                return ! $receipt->replayed;
+            }
+        });
+        $editor->setPageMetadata('slug', 'first');
+        $editor->save('first-key');
+        self::assertSame('unknown', $editor->status);
+        $editor->setSlotField('seo', 'metaTitle', 'Queued title');
+        $editor->setPageMetadata('slug', 'next');
+        self::assertSame('unknown', $editor->status);
+        $late = clone $editor;
+        $editor->save();
+        self::assertSame('changed', $editor->status);
+        self::assertTrue($editor->hasUnsavedChanges);
+        self::assertSame('next', $editor->form?->slug);
+        self::assertSame('Queued title', $editor->dirtySlotValues['seo']['metaTitle'] ?? null);
+        self::assertSame('first-key', $editor->lastReceipt?->operationKey);
+        $stored = $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'));
+        self::assertSame(2, $stored?->version);
+        self::assertInstanceOf(PageBody::class, $stored->body);
+        self::assertSame('first', $stored->body->slug);
+
+        $late->setLocalField('deleted-block', 'title', 'Retain for recovery');
+        $other = new EditPage;
+        $other->mount(self::DOC_DELIVERY, 'ru');
+        $other->setPageMetadata('slug', 'winner');
+        $other->save();
+        $late->save();
+        $late->chooseConflict(0, 'current');
+        $plan = $late->conflictDetails['plan']['key'] ?? null;
+        self::assertIsString($plan);
+        $late->confirmConflict($plan);
+        self::assertCount(1, $late->pendingLocalEdits);
+        self::assertSame('unplaced', $late->pendingLocalEdits[0]['kind']);
+        self::assertSame('Retain for recovery', $late->pendingLocalEdits[0]['value']);
+        self::assertTrue($late->hasUnsavedChanges);
+        self::assertSame('next', $late->form?->slug);
+        self::assertSame('Queued title', $late->dirtySlotValues['seo']['metaTitle'] ?? null);
+        self::assertSame(3, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'))?->version);
+    }
+
+    public function test_a_stale_host_prevents_slot_persistence_and_opens_comparison(): void
+    {
+        [$editor, $rows, $ctx] = $this->mountPageEditor();
+        $other = new EditPage;
+        $other->mount(self::DOC_DELIVERY, 'ru');
+        $other->setPageMetadata('slug', 'winner');
+        $other->save();
+
+        $editor->setPageMetadata('slug', 'mine');
+        $editor->setSlotField('seo', 'metaTitle', 'Pending SEO');
+        $editor->save();
+        self::assertSame('stale', $editor->status);
+        self::assertSame('stale_draft', $editor->conflictDetails['code'] ?? null);
+        self::assertSame('Pending SEO', $editor->dirtySlotValues['seo']['metaTitle'] ?? null);
+        $stored = $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'));
+        self::assertSame(2, $stored?->version);
+        self::assertInstanceOf(PageBody::class, $stored->body);
+        self::assertSame('winner', $stored->body->slug);
+
+        $editor->chooseConflict(0, 'current');
+        $reviewKey = $editor->conflictDetails['plan']['key'] ?? null;
+        self::assertIsString($reviewKey);
+        $editor->confirmConflict($reviewKey);
+        self::assertSame('winner', $editor->form?->slug);
+        self::assertTrue($editor->hasUnsavedChanges);
+        self::assertSame('Pending SEO', $editor->dirtySlotValues['seo']['metaTitle'] ?? null);
+        self::assertSame('Initial SEO', $editor->slotValues['seo']['metaTitle'] ?? null);
+        self::assertSame(2, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'))?->version);
+        $editor->save();
+        self::assertSame('Pending SEO', $editor->form?->seo['title'] ?? null);
+    }
+
+    public function test_disabled_slot_rejects_the_whole_save_from_an_open_tab(): void
+    {
+        [$editor, $rows, $ctx] = $this->mountPageEditor();
+        $editor->setPageMetadata('slug', 'must-not-write');
+        $editor->setSlotField('seo', 'metaTitle', 'Pending SEO');
+        $app = $this->app ?? throw new \LogicException('App not initialized.');
+        $app->instance(FormSlotCoordinator::class, new FormSlotCoordinator(new SlotRegistry, $app, new Dispatcher($app)));
+        try {
+            $editor->save();
+            self::fail('A disabled slot must not be silently skipped.');
+        } catch (ContentException $error) {
+            self::assertSame(404, $error->httpStatus);
+        }
+        self::assertSame('Pending SEO', $editor->dirtySlotValues['seo']['metaTitle'] ?? null);
+        self::assertSame(1, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'))?->version);
+    }
+
+    public function test_editor_rechecks_rights_and_binding_before_save(): void
+    {
+        $checker = new class implements AccessChecker
+        {
+            public bool $write = true;
+
+            public bool $seo = true;
+
+            public function allowed(Principal $p, string $entityKey, string $action): bool
+            {
+                return $entityKey === 'seo.meta' ? $this->seo : ($action !== 'write' || $this->write);
+            }
+
+            public function canOnRecord(Principal $p, string $action, object $record): bool
+            {
+                return true;
+            }
+        };
+        [$editor, $rows, $ctx, $contexts] = $this->mountPageEditor($checker);
+        $editor->setPageMetadata('slug', 'must-not-write');
+        $editor->setSlotField('seo', 'metaTitle', 'Pending SEO');
+        $checker->seo = false;
+        try {
+            $editor->save();
+            self::fail('Revoking slot access must roll back the host write.');
+        } catch (RuntimeException $error) {
+            self::assertSame(403, $error->getCode());
+        }
+        self::assertSame('must-not-write', $editor->form?->slug);
+        self::assertSame('Pending SEO', $editor->dirtySlotValues['seo']['metaTitle'] ?? null);
+        self::assertSame(1, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'))?->version);
+        $checker->seo = true;
+        $checker->write = false;
+        try {
+            $editor->save();
+            self::fail('Write access was revoked.');
+        } catch (ContentException $e) {
+            self::assertSame(403, $e->httpStatus);
+        }
+        $checker->write = true;
+        $contexts->bind(new ExecutionContext(
+            $ctx->installationId, $ctx->tenantId, $ctx->isolationMode, $ctx->scope,
+            $ctx->locale, $ctx->channel, $ctx->restoreEpoch, 'different-app',
+        ));
+        try {
+            $editor->save();
+            self::fail('An editor opened in a different app must not save.');
+        } catch (ContentException $e) {
+            self::assertSame(404, $e->httpStatus);
+        }
+        self::assertSame(1, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'))?->version);
+    }
+
+    public function test_edit_page_save_coordinates_host_and_seo_slot_cas_reload_and_rollback(): void
+    {
+        [$editPage, $rows, $ctx] = $this->mountPageEditor();
+        $pageId = self::DOC_DELIVERY;
+        $conn = $this->conn();
         self::assertNotNull($editPage->form);
         self::assertSame(1, $editPage->form->expectedVersion);
         self::assertSame(1, $editPage->slotVersions['seo'] ?? null);

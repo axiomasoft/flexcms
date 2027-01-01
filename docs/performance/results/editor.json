@@ -1,0 +1,3609 @@
+{
+  "base": "91070b48245e915c265019054387bc6e0b151e57",
+  "candidate": "471318182a1c5ac1efc8a4c0e423ae97abb03562",
+  "ci": "53151214621",
+  "architecture": [
+    {
+      "summary": {
+        "files": 2609,
+        "strict": 2609,
+        "classes": 2185,
+        "interfaces": 333,
+        "contracts": 299,
+        "imports": 15281,
+        "crossImports": 3538,
+        "suppressions": 7,
+        "duplicates": 30,
+        "params": 19465,
+        "typedParams": 19396,
+        "returns": 7189,
+        "typedReturns": 7162,
+        "properties": 929,
+        "typedProperties": 722,
+        "mixed": 445,
+        "methods": 7988,
+        "complexity": 33485,
+        "ccOver10": 779,
+        "depthOver3": 179,
+        "paramsOver7": 340,
+        "loc": 217855,
+        "logical": 98971,
+        "touches": 433,
+        "churn": 11017,
+        "maxCc": 164,
+        "p95Cc": 16,
+        "maxLoc": 1557,
+        "p95Loc": 63,
+        "maxDepth": 9,
+        "p95Depth": 3,
+        "maxParams": 35,
+        "p95Params": 7,
+        "duplicateGroups": 12,
+        "importCycles": 1,
+        "composerCycles": 0,
+        "excludePaths": 5,
+        "ignoreErrors": 0
+      },
+      "packages": {
+        "packages/publication": {
+          "files": 132,
+          "strict": 132,
+          "classes": 117,
+          "interfaces": 14,
+          "contracts": 14,
+          "imports": 979,
+          "crossImports": 454,
+          "suppressions": 0,
+          "duplicates": 3,
+          "params": 1473,
+          "typedParams": 1473,
+          "returns": 463,
+          "typedReturns": 463,
+          "properties": 79,
+          "typedProperties": 68,
+          "mixed": 16,
+          "methods": 501,
+          "complexity": 2761,
+          "ccOver10": 76,
+          "depthOver3": 38,
+          "paramsOver7": 27,
+          "loc": 18149,
+          "logical": 9397,
+          "touches": 74,
+          "churn": 1507,
+          "maxCc": 63,
+          "p95Cc": 21,
+          "maxLoc": 393,
+          "p95Loc": 95,
+          "maxDepth": 6,
+          "p95Depth": 4,
+          "maxParams": 31,
+          "p95Params": 8,
+          "fanOut": 15,
+          "fanIn": 4
+        },
+        "packages/content": {
+          "files": 127,
+          "strict": 127,
+          "classes": 119,
+          "interfaces": 6,
+          "contracts": 5,
+          "imports": 783,
+          "crossImports": 213,
+          "suppressions": 0,
+          "duplicates": 2,
+          "params": 1963,
+          "typedParams": 1956,
+          "returns": 661,
+          "typedReturns": 660,
+          "properties": 119,
+          "typedProperties": 105,
+          "mixed": 47,
+          "methods": 735,
+          "complexity": 3559,
+          "ccOver10": 105,
+          "depthOver3": 31,
+          "paramsOver7": 50,
+          "loc": 21054,
+          "logical": 11107,
+          "touches": 53,
+          "churn": 575,
+          "maxCc": 46,
+          "p95Cc": 18,
+          "maxLoc": 263,
+          "p95Loc": 72,
+          "maxDepth": 7,
+          "p95Depth": 3,
+          "maxParams": 24,
+          "p95Params": 9,
+          "fanOut": 11,
+          "fanIn": 5
+        },
+        "packages/seo": {
+          "files": 11,
+          "strict": 11,
+          "classes": 11,
+          "interfaces": 0,
+          "contracts": 0,
+          "imports": 88,
+          "crossImports": 47,
+          "suppressions": 0,
+          "duplicates": 0,
+          "params": 71,
+          "typedParams": 71,
+          "returns": 35,
+          "typedReturns": 35,
+          "properties": 8,
+          "typedProperties": 8,
+          "mixed": 0,
+          "methods": 41,
+          "complexity": 132,
+          "ccOver10": 2,
+          "depthOver3": 0,
+          "paramsOver7": 1,
+          "loc": 1198,
+          "logical": 607,
+          "touches": 3,
+          "churn": 20,
+          "maxCc": 27,
+          "p95Cc": 9,
+          "maxLoc": 134,
+          "p95Loc": 53,
+          "maxDepth": 2,
+          "p95Depth": 2,
+          "maxParams": 10,
+          "p95Params": 6,
+          "fanOut": 7,
+          "fanIn": 1
+        }
+      },
+      "wide": [
+        514,
+        5767,
+        5011,
+        2034
+      ],
+      "publicFields": 4440,
+      "publicMethods": 6724,
+      "over7": {
+        "record": [
+          175,
+          431,
+          133
+        ],
+        "constructor": [
+          58,
+          105,
+          12
+        ],
+        "routine": [
+          107,
+          220,
+          44
+        ]
+      }
+    },
+    {
+      "summary": {
+        "files": 2609,
+        "strict": 2609,
+        "classes": 2185,
+        "interfaces": 333,
+        "contracts": 299,
+        "imports": 15283,
+        "crossImports": 3539,
+        "suppressions": 7,
+        "duplicates": 30,
+        "params": 19469,
+        "typedParams": 19400,
+        "returns": 7199,
+        "typedReturns": 7172,
+        "properties": 929,
+        "typedProperties": 722,
+        "mixed": 445,
+        "methods": 7998,
+        "complexity": 33457,
+        "ccOver10": 778,
+        "depthOver3": 179,
+        "paramsOver7": 339,
+        "loc": 217591,
+        "logical": 98733,
+        "touches": 433,
+        "churn": 11017,
+        "maxCc": 164,
+        "p95Cc": 16,
+        "maxLoc": 1557,
+        "p95Loc": 62,
+        "maxDepth": 9,
+        "p95Depth": 3,
+        "maxParams": 35,
+        "p95Params": 7,
+        "duplicateGroups": 12,
+        "importCycles": 1,
+        "composerCycles": 0,
+        "excludePaths": 5,
+        "ignoreErrors": 0
+      },
+      "packages": {
+        "packages/publication": {
+          "files": 132,
+          "strict": 132,
+          "classes": 117,
+          "interfaces": 14,
+          "contracts": 14,
+          "imports": 978,
+          "crossImports": 455,
+          "suppressions": 0,
+          "duplicates": 3,
+          "params": 1451,
+          "typedParams": 1451,
+          "returns": 465,
+          "typedReturns": 465,
+          "properties": 79,
+          "typedProperties": 68,
+          "mixed": 16,
+          "methods": 503,
+          "complexity": 2722,
+          "ccOver10": 74,
+          "depthOver3": 38,
+          "paramsOver7": 26,
+          "loc": 17972,
+          "logical": 9257,
+          "touches": 74,
+          "churn": 1507,
+          "maxCc": 63,
+          "p95Cc": 20,
+          "maxLoc": 393,
+          "p95Loc": 94,
+          "maxDepth": 6,
+          "p95Depth": 4,
+          "maxParams": 29,
+          "p95Params": 8,
+          "fanOut": 15,
+          "fanIn": 4
+        },
+        "packages/content": {
+          "files": 127,
+          "strict": 127,
+          "classes": 119,
+          "interfaces": 6,
+          "contracts": 5,
+          "imports": 785,
+          "crossImports": 213,
+          "suppressions": 0,
+          "duplicates": 2,
+          "params": 1988,
+          "typedParams": 1981,
+          "returns": 669,
+          "typedReturns": 668,
+          "properties": 119,
+          "typedProperties": 105,
+          "mixed": 47,
+          "methods": 743,
+          "complexity": 3568,
+          "ccOver10": 106,
+          "depthOver3": 31,
+          "paramsOver7": 49,
+          "loc": 20956,
+          "logical": 11001,
+          "touches": 53,
+          "churn": 575,
+          "maxCc": 38,
+          "p95Cc": 18,
+          "maxLoc": 230,
+          "p95Loc": 72,
+          "maxDepth": 7,
+          "p95Depth": 3,
+          "maxParams": 24,
+          "p95Params": 9,
+          "fanOut": 11,
+          "fanIn": 5
+        },
+        "packages/seo": {
+          "files": 11,
+          "strict": 11,
+          "classes": 11,
+          "interfaces": 0,
+          "contracts": 0,
+          "imports": 89,
+          "crossImports": 47,
+          "suppressions": 0,
+          "duplicates": 0,
+          "params": 72,
+          "typedParams": 72,
+          "returns": 35,
+          "typedReturns": 35,
+          "properties": 8,
+          "typedProperties": 8,
+          "mixed": 0,
+          "methods": 41,
+          "complexity": 134,
+          "ccOver10": 2,
+          "depthOver3": 0,
+          "paramsOver7": 2,
+          "loc": 1209,
+          "logical": 615,
+          "touches": 3,
+          "churn": 20,
+          "maxCc": 27,
+          "p95Cc": 10,
+          "maxLoc": 134,
+          "p95Loc": 59,
+          "maxDepth": 2,
+          "p95Depth": 2,
+          "maxParams": 10,
+          "p95Params": 6,
+          "fanOut": 7,
+          "fanIn": 1
+        }
+      },
+      "wide": [
+        511,
+        5703,
+        4961,
+        2026
+      ],
+      "publicFields": 4414,
+      "publicMethods": 6721,
+      "over7": {
+        "record": [
+          174,
+          413,
+          131
+        ],
+        "constructor": [
+          59,
+          105,
+          12
+        ],
+        "routine": [
+          106,
+          213,
+          43
+        ]
+      }
+    }
+  ],
+  "methods": {
+    "SaveDraft": [
+      [
+        1,
+        11,
+        132,
+        46,
+        562
+      ],
+      [
+        1,
+        16,
+        133,
+        21,
+        479
+      ]
+    ],
+    "DocumentRows": [
+      [
+        2,
+        31,
+        85,
+        6,
+        728
+      ],
+      [
+        2,
+        35,
+        93,
+        8,
+        778
+      ]
+    ],
+    "DraftSaveCoordinator": [
+      [
+        1,
+        2,
+        31,
+        30,
+        169
+      ],
+      [
+        1,
+        3,
+        35,
+        21,
+        165
+      ]
+    ],
+    "EditorSlotCoordinator": [
+      [
+        1,
+        6,
+        26,
+        14,
+        159
+      ],
+      [
+        1,
+        6,
+        28,
+        17,
+        160
+      ]
+    ],
+    "EditPage": [
+      [
+        0,
+        83,
+        135,
+        21,
+        596
+      ],
+      [
+        0,
+        79,
+        132,
+        8,
+        552
+      ]
+    ],
+    "EditPageRecord": [
+      [
+        1,
+        12,
+        42,
+        9,
+        176
+      ],
+      [
+        1,
+        9,
+        32,
+        9,
+        136
+      ]
+    ],
+    "ReadPublishedPage": [
+      [
+        3,
+        12,
+        75,
+        37,
+        427
+      ],
+      [
+        3,
+        10,
+        70,
+        37,
+        325
+      ]
+    ],
+    "RenderedPageResponse": [
+      [
+        1,
+        4,
+        58,
+        40,
+        217
+      ],
+      [
+        1,
+        8,
+        26,
+        10,
+        163
+      ]
+    ],
+    "PageView": [
+      [
+        3,
+        8,
+        24,
+        11,
+        122
+      ],
+      [
+        3,
+        8,
+        24,
+        11,
+        122
+      ]
+    ],
+    "PageWorkspace": [
+      [
+        0,
+        3,
+        32,
+        22,
+        80
+      ],
+      [
+        0,
+        6,
+        37,
+        19,
+        102
+      ]
+    ],
+    "SavePageSeoOperation": [
+      [
+        1,
+        8,
+        52,
+        13,
+        208
+      ],
+      [
+        1,
+        9,
+        50,
+        13,
+        208
+      ]
+    ],
+    "PublishRelease": [
+      [
+        0,
+        6,
+        87,
+        51,
+        427
+      ],
+      [
+        0,
+        6,
+        87,
+        51,
+        427
+      ]
+    ],
+    "SiteBundleImporter": [
+      [
+        0,
+        23,
+        308,
+        62,
+        1335
+      ],
+      [
+        0,
+        23,
+        308,
+        62,
+        1335
+      ]
+    ],
+    "PublicationServiceProvider": [
+      [
+        4,
+        2,
+        40,
+        35,
+        414
+      ],
+      [
+        4,
+        2,
+        40,
+        35,
+        414
+      ]
+    ],
+    "Operation": [
+      [
+        3,
+        4,
+        27,
+        14,
+        120
+      ],
+      [
+        3,
+        4,
+        27,
+        14,
+        120
+      ]
+    ]
+  },
+  "http": {
+    "aligned-1-a": {
+      "hot": [
+        58.32,
+        70.05,
+        44.0,
+        50.91,
+        10485760,
+        2794,
+        2167,
+        54.48,
+        2
+      ],
+      "stages": [
+        [
+          92,
+          49.8,
+          24.7,
+          103373232
+        ],
+        [
+          22,
+          18.2,
+          4.5,
+          105041184
+        ],
+        [
+          74,
+          51.1,
+          28.5,
+          106635344
+        ],
+        [
+          15,
+          20.3,
+          9.2,
+          107855392
+        ]
+      ]
+    },
+    "aligned-1-b": {
+      "hot": [
+        57.45,
+        66.45,
+        41.89,
+        48.4,
+        10485760,
+        2794,
+        2167,
+        57.18,
+        3
+      ],
+      "stages": [
+        [
+          92,
+          35.0,
+          17.3,
+          103740720
+        ],
+        [
+          21,
+          11.5,
+          2.9,
+          105408672
+        ],
+        [
+          73,
+          30.0,
+          15.0,
+          107002832
+        ],
+        [
+          15,
+          11.7,
+          5.1,
+          108222392
+        ]
+      ]
+    },
+    "aligned-10-a": {
+      "hot": [
+        54.81,
+        65.95,
+        41.74,
+        47.32,
+        10485760,
+        2794,
+        2167,
+        52.88,
+        4
+      ],
+      "stages": [
+        [
+          884,
+          233.0,
+          148.7,
+          103430592
+        ],
+        [
+          103,
+          33.0,
+          15.2,
+          105154560
+        ],
+        [
+          209,
+          68.9,
+          41.8,
+          106769096
+        ],
+        [
+          33,
+          19.6,
+          9.4,
+          108009064
+        ]
+      ]
+    },
+    "aligned-10-b": {
+      "hot": [
+        62.16,
+        78.72,
+        48.54,
+        54.58,
+        10485760,
+        2794,
+        2167,
+        55.79,
+        1
+      ],
+      "stages": [
+        [
+          884,
+          265.1,
+          166.2,
+          103798144
+        ],
+        [
+          93,
+          37.2,
+          17.4,
+          105522112
+        ],
+        [
+          199,
+          82.9,
+          55.1,
+          107136648
+        ],
+        [
+          33,
+          19.0,
+          9.2,
+          108376128
+        ]
+      ]
+    },
+    "aligned-100-a": {
+      "hot": [
+        56.27,
+        66.12,
+        43.05,
+        49.39,
+        10485760,
+        2794,
+        2167,
+        53.79,
+        4
+      ],
+      "stages": [
+        [
+          8804,
+          3237.8,
+          2144.1,
+          104008384
+        ],
+        [
+          913,
+          267.5,
+          161.6,
+          106313760
+        ],
+        [
+          1559,
+          465.1,
+          336.0,
+          108106584
+        ],
+        [
+          213,
+          102.9,
+          56.0,
+          109550744
+        ]
+      ]
+    },
+    "aligned-100-b": {
+      "hot": [
+        59.0,
+        69.59,
+        44.33,
+        50.73,
+        10485760,
+        2794,
+        2167,
+        58.75,
+        4
+      ],
+      "stages": [
+        [
+          8804,
+          2597.1,
+          1728.0,
+          104375936
+        ],
+        [
+          813,
+          216.9,
+          130.8,
+          106681312
+        ],
+        [
+          1459,
+          453.7,
+          322.7,
+          108474136
+        ],
+        [
+          213,
+          97.3,
+          54.0,
+          109917808
+        ]
+      ]
+    },
+    "repeat-1-a1": {
+      "hot": [
+        57.43,
+        65.61,
+        43.75,
+        49.9,
+        10485760,
+        2794,
+        2167,
+        53.66,
+        4
+      ],
+      "stages": [
+        [
+          92,
+          42.2,
+          17.2,
+          103373168
+        ],
+        [
+          22,
+          16.0,
+          3.1,
+          105041120
+        ],
+        [
+          74,
+          47.1,
+          19.0,
+          106635280
+        ],
+        [
+          15,
+          19.5,
+          6.2,
+          107855328
+        ]
+      ]
+    },
+    "repeat-1-a2": {
+      "hot": [
+        55.64,
+        65.48,
+        42.73,
+        49.21,
+        10485760,
+        2794,
+        2167,
+        55.85,
+        3
+      ],
+      "stages": [
+        [
+          92,
+          46.2,
+          22.1,
+          103373168
+        ],
+        [
+          22,
+          13.1,
+          3.8,
+          105041120
+        ],
+        [
+          74,
+          34.9,
+          17.7,
+          106635280
+        ],
+        [
+          15,
+          20.5,
+          9.4,
+          107855328
+        ]
+      ]
+    },
+    "repeat-1-b1": {
+      "hot": [
+        58.93,
+        66.74,
+        44.92,
+        50.71,
+        10485760,
+        2794,
+        2167,
+        56.27,
+        2
+      ],
+      "stages": [
+        [
+          92,
+          50.2,
+          24.3,
+          103740720
+        ],
+        [
+          21,
+          15.5,
+          3.9,
+          105408672
+        ],
+        [
+          73,
+          31.9,
+          15.9,
+          107002832
+        ],
+        [
+          15,
+          11.0,
+          4.6,
+          108222392
+        ]
+      ]
+    },
+    "repeat-1-b2": {
+      "hot": [
+        56.51,
+        64.82,
+        42.56,
+        48.76,
+        10485760,
+        2794,
+        2167,
+        54.91,
+        3
+      ],
+      "stages": [
+        [
+          92,
+          35.7,
+          17.3,
+          103740720
+        ],
+        [
+          21,
+          12.1,
+          3.0,
+          105408672
+        ],
+        [
+          73,
+          33.1,
+          17.7,
+          107002832
+        ],
+        [
+          15,
+          10.9,
+          4.6,
+          108222392
+        ]
+      ]
+    },
+    "repeat-10-a1": {
+      "hot": [
+        54.49,
+        62.22,
+        41.15,
+        46.56,
+        10485760,
+        2794,
+        2167,
+        59.02,
+        1
+      ],
+      "stages": [
+        [
+          884,
+          252.7,
+          159.3,
+          103430592
+        ],
+        [
+          103,
+          37.3,
+          17.3,
+          105154560
+        ],
+        [
+          209,
+          71.1,
+          43.3,
+          106769096
+        ],
+        [
+          33,
+          18.7,
+          9.0,
+          108009064
+        ]
+      ]
+    },
+    "repeat-10-a2": {
+      "hot": [
+        61.82,
+        81.05,
+        46.44,
+        54.13,
+        10485760,
+        2794,
+        2167,
+        62.54,
+        1
+      ],
+      "stages": [
+        [
+          884,
+          288.7,
+          184.6,
+          103430592
+        ],
+        [
+          103,
+          34.7,
+          15.7,
+          105154560
+        ],
+        [
+          209,
+          69.3,
+          41.9,
+          106769096
+        ],
+        [
+          33,
+          18.7,
+          8.6,
+          108009064
+        ]
+      ]
+    },
+    "repeat-10-b1": {
+      "hot": [
+        56.47,
+        70.96,
+        42.43,
+        48.95,
+        10485760,
+        2794,
+        2167,
+        57.91,
+        3
+      ],
+      "stages": [
+        [
+          884,
+          226.6,
+          139.2,
+          103798144
+        ],
+        [
+          93,
+          27.2,
+          12.2,
+          105522112
+        ],
+        [
+          199,
+          58.2,
+          35.8,
+          107136648
+        ],
+        [
+          33,
+          19.8,
+          9.5,
+          108376128
+        ]
+      ]
+    },
+    "repeat-10-b2": {
+      "hot": [
+        57.68,
+        68.69,
+        42.99,
+        49.63,
+        10485760,
+        2794,
+        2167,
+        57.85,
+        1
+      ],
+      "stages": [
+        [
+          884,
+          248.4,
+          158.7,
+          103798144
+        ],
+        [
+          93,
+          27.1,
+          11.6,
+          105522112
+        ],
+        [
+          199,
+          77.9,
+          48.4,
+          107136648
+        ],
+        [
+          33,
+          25.2,
+          13.3,
+          108376128
+        ]
+      ]
+    },
+    "repeat-100-a1": {
+      "hot": [
+        54.55,
+        62.45,
+        40.94,
+        46.66,
+        10485760,
+        2794,
+        2167,
+        57.14,
+        4
+      ],
+      "stages": [
+        [
+          8804,
+          2311.2,
+          1537.1,
+          104008384
+        ],
+        [
+          913,
+          193.4,
+          113.1,
+          106313760
+        ],
+        [
+          1559,
+          413.2,
+          292.6,
+          108106584
+        ],
+        [
+          213,
+          99.5,
+          56.3,
+          109550744
+        ]
+      ]
+    },
+    "repeat-100-a2": {
+      "hot": [
+        57.15,
+        65.23,
+        42.08,
+        47.88,
+        10485760,
+        2794,
+        2167,
+        54.69,
+        3
+      ],
+      "stages": [
+        [
+          8804,
+          2428.6,
+          1635.4,
+          104008384
+        ],
+        [
+          913,
+          240.9,
+          152.3,
+          106313760
+        ],
+        [
+          1559,
+          407.0,
+          291.2,
+          108106584
+        ],
+        [
+          213,
+          95.4,
+          51.1,
+          109550744
+        ]
+      ]
+    },
+    "repeat-100-b1": {
+      "hot": [
+        57.79,
+        71.38,
+        41.9,
+        48.08,
+        10485760,
+        2794,
+        2167,
+        54.59,
+        3
+      ],
+      "stages": [
+        [
+          8804,
+          2235.9,
+          1474.1,
+          104375936
+        ],
+        [
+          813,
+          211.5,
+          122.5,
+          106681312
+        ],
+        [
+          1459,
+          396.4,
+          282.3,
+          108474136
+        ],
+        [
+          213,
+          85.7,
+          44.8,
+          109917808
+        ]
+      ]
+    },
+    "repeat-100-b2": {
+      "hot": [
+        56.52,
+        63.98,
+        41.77,
+        48.24,
+        10485760,
+        2794,
+        2167,
+        54.73,
+        1
+      ],
+      "stages": [
+        [
+          8804,
+          2245.1,
+          1489.3,
+          104375936
+        ],
+        [
+          813,
+          188.5,
+          111.3,
+          106681312
+        ],
+        [
+          1459,
+          394.8,
+          275.2,
+          108474136
+        ],
+        [
+          213,
+          88.8,
+          47.4,
+          109917808
+        ]
+      ]
+    },
+    "runtime": {
+      "hot": [
+        27.71,
+        33.23,
+        16.36,
+        22.63,
+        10485760,
+        2031,
+        1506,
+        28.86,
+        4
+      ],
+      "stages": [
+        [
+          92,
+          39.4,
+          18.1,
+          89726248
+        ],
+        [
+          22,
+          12.9,
+          3.8,
+          91419576
+        ],
+        [
+          74,
+          33.9,
+          17.5,
+          92997824
+        ],
+        [
+          15,
+          11.9,
+          5.0,
+          94218304
+        ]
+      ]
+    },
+    "runtime,intl": {
+      "hot": [
+        29.68,
+        38.21,
+        17.73,
+        24.07,
+        10485760,
+        2049,
+        1522,
+        32.02,
+        4
+      ],
+      "stages": [
+        [
+          92,
+          37.5,
+          18.5,
+          89872664
+        ],
+        [
+          22,
+          14.1,
+          4.1,
+          91565992
+        ],
+        [
+          74,
+          33.3,
+          16.7,
+          93144240
+        ],
+        [
+          15,
+          16.9,
+          7.0,
+          94364720
+        ]
+      ]
+    },
+    "runtime,chat,intl": {
+      "hot": [
+        55.46,
+        65.84,
+        44.28,
+        50.04,
+        12582912,
+        2847,
+        2215,
+        57.02,
+        2
+      ],
+      "stages": [
+        [
+          92,
+          35.6,
+          17.6,
+          103354080
+        ],
+        [
+          22,
+          13.7,
+          4.0,
+          105022032
+        ],
+        [
+          74,
+          34.0,
+          17.2,
+          106616192
+        ],
+        [
+          15,
+          11.8,
+          4.7,
+          107836240
+        ]
+      ]
+    }
+  },
+  "browser": {
+    "before": [
+      {
+        "pages": "1",
+        "step": "list",
+        "status": "200",
+        "sql": "99",
+        "draftWrites": "0",
+        "input": "0",
+        "output": "104617",
+        "snapshotIn": "",
+        "snapshotOut": "",
+        "html": "",
+        "sqlMs": "17.77",
+        "kernelMs": "100.56",
+        "kernelMsMin": "99.7",
+        "kernelMsMax": "108.31",
+        "dom": "331",
+        "domEditor": "",
+        "ms": "235.27",
+        "msMin": "226.36",
+        "msMax": "244.14",
+        "totalKernelMs": "109.52",
+        "outsideKernelMs": "127.31",
+        "focus": "BODY",
+        "focusSamples": "5",
+        "dbVersion": "1",
+        "clientStatus": ""
+      },
+      {
+        "pages": "1",
+        "step": "editor",
+        "status": "200",
+        "sql": "121",
+        "draftWrites": "0",
+        "input": "0",
+        "output": "117534",
+        "snapshotIn": "",
+        "snapshotOut": "",
+        "html": "",
+        "sqlMs": "20.98",
+        "kernelMs": "79.29",
+        "kernelMsMin": "61.25",
+        "kernelMsMax": "98.17",
+        "dom": "381",
+        "domEditor": "60",
+        "ms": "245.8",
+        "msMin": "216.58",
+        "msMax": "291.13",
+        "totalKernelMs": "86.25",
+        "outsideKernelMs": "159.23",
+        "focus": "BODY",
+        "focusSamples": "5",
+        "dbVersion": "1",
+        "clientStatus": "loaded"
+      },
+      {
+        "pages": "1",
+        "step": "invalid",
+        "status": "200",
+        "sql": "41",
+        "draftWrites": "0",
+        "input": "3743",
+        "output": "15819",
+        "snapshotIn": "3223",
+        "snapshotOut": "3219",
+        "html": "10605",
+        "sqlMs": "9.68",
+        "kernelMs": "20.51",
+        "kernelMsMin": "14.32",
+        "kernelMsMax": "32.88",
+        "dom": "382",
+        "domEditor": "61",
+        "ms": "68.09",
+        "msMin": "54.44",
+        "msMax": "69.6",
+        "totalKernelMs": "20.51",
+        "outsideKernelMs": "45.08",
+        "focus": "TEXTAREA/page-description",
+        "focusSamples": "5",
+        "dbVersion": "1",
+        "clientStatus": "changed"
+      },
+      {
+        "pages": "1",
+        "step": "failed-save",
+        "status": "422",
+        "sql": "31",
+        "draftWrites": "0",
+        "input": "3710",
+        "output": "169",
+        "snapshotIn": "3219",
+        "snapshotOut": "",
+        "html": "",
+        "sqlMs": "10.09",
+        "kernelMs": "20.64",
+        "kernelMsMin": "13.8",
+        "kernelMsMax": "66.42",
+        "dom": "392",
+        "domEditor": "61",
+        "ms": "130.85",
+        "msMin": "96.11",
+        "msMax": "191.64",
+        "totalKernelMs": "33.2",
+        "outsideKernelMs": "106.21",
+        "focus": "BODY",
+        "focusSamples": "5",
+        "dbVersion": "1",
+        "clientStatus": "changed"
+      },
+      {
+        "pages": "1",
+        "step": "valid",
+        "status": "200",
+        "sql": "41",
+        "draftWrites": "0",
+        "input": "3742",
+        "output": "15825",
+        "snapshotIn": "3219",
+        "snapshotOut": "3222",
+        "html": "10608",
+        "sqlMs": "7.3",
+        "kernelMs": "17.98",
+        "kernelMsMin": "13.4",
+        "kernelMsMax": "58.52",
+        "dom": "392",
+        "domEditor": "61",
+        "ms": "64.3",
+        "msMin": "54.91",
+        "msMax": "123.24",
+        "totalKernelMs": "17.98",
+        "outsideKernelMs": "50.08",
+        "focus": "TEXTAREA/page-description",
+        "focusSamples": "5",
+        "dbVersion": "1",
+        "clientStatus": "changed"
+      },
+      {
+        "pages": "1",
+        "step": "success",
+        "status": "200",
+        "sql": "77",
+        "draftWrites": "1",
+        "input": "3713",
+        "output": "16096",
+        "snapshotIn": "3222",
+        "snapshotOut": "3658",
+        "html": "10505",
+        "sqlMs": "12.07",
+        "kernelMs": "24.44",
+        "kernelMsMin": "23.1",
+        "kernelMsMax": "33.45",
+        "dom": "391",
+        "domEditor": "60",
+        "ms": "99.34",
+        "msMin": "96.83",
+        "msMax": "117.74",
+        "totalKernelMs": "24.44",
+        "outsideKernelMs": "76.15",
+        "focus": "BODY",
+        "focusSamples": "5",
+        "dbVersion": "2",
+        "clientStatus": "accepted"
+      },
+      {
+        "pages": "1",
+        "step": "repeat",
+        "status": "200",
+        "sql": "47",
+        "draftWrites": "0",
+        "input": "4195",
+        "output": "16092",
+        "snapshotIn": "3658",
+        "snapshotOut": "3656",
+        "html": "10503",
+        "sqlMs": "10.95",
+        "kernelMs": "20.63",
+        "kernelMsMin": "14.09",
+        "kernelMsMax": "65.49",
+        "dom": "391",
+        "domEditor": "60",
+        "ms": "66.51",
+        "msMin": "61.65",
+        "msMax": "116.91",
+        "totalKernelMs": "20.63",
+        "outsideKernelMs": "51.42",
+        "focus": "BODY",
+        "focusSamples": "5",
+        "dbVersion": "2",
+        "clientStatus": "loaded"
+      },
+      {
+        "pages": "1",
+        "step": "click",
+        "status": "200",
+        "sql": "38",
+        "draftWrites": "0",
+        "input": "4208",
+        "output": "16125",
+        "snapshotIn": "3656",
+        "snapshotOut": "3659",
+        "html": "10531",
+        "sqlMs": "8.09",
+        "kernelMs": "16.85",
+        "kernelMsMin": "14.45",
+        "kernelMsMax": "47.2",
+        "dom": "391",
+        "domEditor": "60",
+        "ms": "99.5",
+        "msMin": "98.42",
+        "msMax": "130.96",
+        "totalKernelMs": "16.85",
+        "outsideKernelMs": "83.55",
+        "focus": "BUTTON/pane-preview",
+        "focusSamples": "5",
+        "dbVersion": "2",
+        "clientStatus": "loaded"
+      },
+      {
+        "pages": "1",
+        "step": "reopen",
+        "status": "200",
+        "sql": "121",
+        "draftWrites": "0",
+        "input": "0",
+        "output": "117532",
+        "snapshotIn": "",
+        "snapshotOut": "",
+        "html": "",
+        "sqlMs": "19.81",
+        "kernelMs": "63.4",
+        "kernelMsMin": "47.22",
+        "kernelMsMax": "121.12",
+        "dom": "381",
+        "domEditor": "60",
+        "ms": "182.94",
+        "msMin": "149.05",
+        "msMax": "245.81",
+        "totalKernelMs": "70.54",
+        "outsideKernelMs": "103.95",
+        "focus": "BODY",
+        "focusSamples": "5",
+        "dbVersion": "2",
+        "clientStatus": "loaded"
+      },
+      {
+        "pages": "50",
+        "step": "list",
+        "status": "200",
+        "sql": "243",
+        "draftWrites": "0",
+        "input": "0",
+        "output": "165483",
+        "snapshotIn": "",
+        "snapshotOut": "",
+        "html": "",
+        "sqlMs": "38.36",
+        "kernelMs": "144.95",
+        "kernelMsMin": "131.17",
+        "kernelMsMax": "151.71",
+        "dom": "542",
+        "domEditor": "",
+        "ms": "285.78",
+        "msMin": "268.1",
+        "msMax": "293.05",
+        "totalKernelMs": "152.05",
+        "outsideKernelMs": "131.52",
+        "focus": "BODY",
+        "focusSamples": "5",
+        "dbVersion": "1",
+        "clientStatus": ""
+      },
+      {
+        "pages": "50",
+        "step": "editor",
+        "status": "200",
+        "sql": "611",
+        "draftWrites": "0",
+        "input": "0",
+        "output": "131000",
+        "snapshotIn": "",
+        "snapshotOut": "",
+        "html": "",
+        "sqlMs": "90.3",
+        "kernelMs": "179.28",
+        "kernelMsMin": "165.75",
+        "kernelMsMax": "210.97",
+        "dom": "430",
+        "domEditor": "109",
+        "ms": "365.22",
+        "msMin": "331.73",
+        "msMax": "382.01",
+        "totalKernelMs": "185.42",
+        "outsideKernelMs": "166.58",
+        "focus": "BODY",
+        "focusSamples": "5",
+        "dbVersion": "1",
+        "clientStatus": "loaded"
+      },
+      {
+        "pages": "50",
+        "step": "invalid",
+        "status": "200",
+        "sql": "531",
+        "draftWrites": "0",
+        "input": "3743",
+        "output": "29481",
+        "snapshotIn": "3223",
+        "snapshotOut": "3219",
+        "html": "24071",
+        "sqlMs": "84.97",
+        "kernelMs": "142.71",
+        "kernelMsMin": "117.8",
+        "kernelMsMax": "161.0",
+        "dom": "431",
+        "domEditor": "110",
+        "ms": "197.47",
+        "msMin": "154.62",
+        "msMax": "213.68",
+        "totalKernelMs": "142.71",
+        "outsideKernelMs": "52.68",
+        "focus": "TEXTAREA/page-description",
+        "focusSamples": "5",
+        "dbVersion": "1",
+        "clientStatus": "changed"
+      },
+      {
+        "pages": "50",
+        "step": "failed-save",
+        "status": "422",
+        "sql": "31",
+        "draftWrites": "0",
+        "input": "3710",
+        "output": "169",
+        "snapshotIn": "3219",
+        "snapshotOut": "",
+        "html": "",
+        "sqlMs": "5.23",
+        "kernelMs": "14.55",
+        "kernelMsMin": "13.21",
+        "kernelMsMax": "60.42",
+        "dom": "441",
+        "domEditor": "110",
+        "ms": "133.37",
+        "msMin": "129.55",
+        "msMax": "199.07",
+        "totalKernelMs": "21.29",
+        "outsideKernelMs": "112.08",
+        "focus": "BODY",
+        "focusSamples": "5",
+        "dbVersion": "1",
+        "clientStatus": "changed"
+      },
+      {
+        "pages": "50",
+        "step": "valid",
+        "status": "200",
+        "sql": "531",
+        "draftWrites": "0",
+        "input": "3742",
+        "output": "29487",
+        "snapshotIn": "3219",
+        "snapshotOut": "3222",
+        "html": "24074",
+        "sqlMs": "92.24",
+        "kernelMs": "150.46",
+        "kernelMsMin": "143.94",
+        "kernelMsMax": "183.37",
+        "dom": "441",
+        "domEditor": "110",
+        "ms": "202.99",
+        "msMin": "196.73",
+        "msMax": "237.08",
+        "totalKernelMs": "150.46",
+        "outsideKernelMs": "52.53",
+        "focus": "TEXTAREA/page-description",
+        "focusSamples": "5",
+        "dbVersion": "1",
+        "clientStatus": "changed"
+      },
+      {
+        "pages": "50",
+        "step": "success",
+        "status": "200",
+        "sql": "567",
+        "draftWrites": "1",
+        "input": "3713",
+        "output": "29758",
+        "snapshotIn": "3222",
+        "snapshotOut": "3658",
+        "html": "23971",
+        "sqlMs": "99.26",
+        "kernelMs": "170.79",
+        "kernelMsMin": "126.49",
+        "kernelMsMax": "202.3",
+        "dom": "440",
+        "domEditor": "109",
+        "ms": "260.82",
+        "msMin": "216.15",
+        "msMax": "285.3",
+        "totalKernelMs": "170.79",
+        "outsideKernelMs": "83.19",
+        "focus": "BODY",
+        "focusSamples": "5",
+        "dbVersion": "2",
+        "clientStatus": "accepted"
+      },
+      {
+        "pages": "50",
+        "step": "repeat",
+        "status": "200",
+        "sql": "537",
+        "draftWrites": "0",
+        "input": "4195",
+        "output": "29754",
+        "snapshotIn": "3658",
+        "snapshotOut": "3656",
+        "html": "23969",
+        "sqlMs": "94.43",
+        "kernelMs": "149.49",
+        "kernelMsMin": "135.91",
+        "kernelMsMax": "181.25",
+        "dom": "440",
+        "domEditor": "109",
+        "ms": "198.63",
+        "msMin": "179.26",
+        "msMax": "231.19",
+        "totalKernelMs": "149.49",
+        "outsideKernelMs": "47.15",
+        "focus": "BODY",
+        "focusSamples": "5",
+        "dbVersion": "2",
+        "clientStatus": "loaded"
+      },
+      {
+        "pages": "50",
+        "step": "click",
+        "status": "200",
+        "sql": "528",
+        "draftWrites": "0",
+        "input": "4208",
+        "output": "29787",
+        "snapshotIn": "3656",
+        "snapshotOut": "3659",
+        "html": "23997",
+        "sqlMs": "87.87",
+        "kernelMs": "149.39",
+        "kernelMsMin": "129.47",
+        "kernelMsMax": "260.93",
+        "dom": "440",
+        "domEditor": "109",
+        "ms": "231.82",
+        "msMin": "198.71",
+        "msMax": "351.28",
+        "totalKernelMs": "149.39",
+        "outsideKernelMs": "79.95",
+        "focus": "BUTTON/pane-preview",
+        "focusSamples": "5",
+        "dbVersion": "2",
+        "clientStatus": "loaded"
+      },
+      {
+        "pages": "50",
+        "step": "reopen",
+        "status": "200",
+        "sql": "611",
+        "draftWrites": "0",
+        "input": "0",
+        "output": "130998",
+        "snapshotIn": "",
+        "snapshotOut": "",
+        "html": "",
+        "sqlMs": "105.89",
+        "kernelMs": "190.63",
+        "kernelMsMin": "180.97",
+        "kernelMsMax": "195.32",
+        "dom": "430",
+        "domEditor": "109",
+        "ms": "299.1",
+        "msMin": "282.45",
+        "msMax": "315.45",
+        "totalKernelMs": "195.57",
+        "outsideKernelMs": "103.47",
+        "focus": "BODY",
+        "focusSamples": "5",
+        "dbVersion": "2",
+        "clientStatus": "loaded"
+      }
+    ],
+    "final": [
+      {
+        "pages": "1",
+        "step": "list",
+        "status": "200",
+        "sql": "99",
+        "draftWrites": "0",
+        "input": "0",
+        "output": "104617",
+        "snapshotIn": "",
+        "snapshotOut": "",
+        "html": "",
+        "sqlMs": "19.57",
+        "kernelMs": "113.96",
+        "kernelMsMin": "101.63",
+        "kernelMsMax": "138.5",
+        "dom": "331",
+        "domEditor": "",
+        "ms": "265.19",
+        "msMin": "248.86",
+        "msMax": "287.09",
+        "totalKernelMs": "120.51",
+        "outsideKernelMs": "139.81",
+        "focus": "BODY",
+        "focusSamples": "5",
+        "dbVersion": "1",
+        "clientStatus": ""
+      },
+      {
+        "pages": "1",
+        "step": "editor",
+        "status": "200",
+        "sql": "106",
+        "draftWrites": "0",
+        "input": "0",
+        "output": "117554",
+        "snapshotIn": "",
+        "snapshotOut": "",
+        "html": "",
+        "sqlMs": "20.97",
+        "kernelMs": "73.93",
+        "kernelMsMin": "72.31",
+        "kernelMsMax": "144.93",
+        "dom": "377",
+        "domEditor": "56",
+        "ms": "243.04",
+        "msMin": "231.96",
+        "msMax": "318.08",
+        "totalKernelMs": "78.78",
+        "outsideKernelMs": "156.9",
+        "focus": "BODY",
+        "focusSamples": "5",
+        "dbVersion": "1",
+        "clientStatus": "loaded"
+      },
+      {
+        "pages": "1",
+        "step": "invalid",
+        "status": "200",
+        "sql": "31",
+        "draftWrites": "0",
+        "input": "3808",
+        "output": "16005",
+        "snapshotIn": "3278",
+        "snapshotOut": "3274",
+        "html": "10718",
+        "sqlMs": "7.6",
+        "kernelMs": "16.58",
+        "kernelMsMin": "14.16",
+        "kernelMsMax": "23.77",
+        "dom": "378",
+        "domEditor": "57",
+        "ms": "66.53",
+        "msMin": "64.8",
+        "msMax": "71.57",
+        "totalKernelMs": "16.58",
+        "outsideKernelMs": "49.95",
+        "focus": "TEXTAREA/page-description",
+        "focusSamples": "5",
+        "dbVersion": "1",
+        "clientStatus": "changed"
+      },
+      {
+        "pages": "1",
+        "step": "failed-save",
+        "status": "200",
+        "sql": "54",
+        "draftWrites": "0",
+        "input": "3775",
+        "output": "16584",
+        "snapshotIn": "3274",
+        "snapshotOut": "3342",
+        "html": "10965",
+        "sqlMs": "11.83",
+        "kernelMs": "22.54",
+        "kernelMsMin": "21.99",
+        "kernelMsMax": "69.54",
+        "dom": "379",
+        "domEditor": "58",
+        "ms": "79.59",
+        "msMin": "62.25",
+        "msMax": "123.85",
+        "totalKernelMs": "22.54",
+        "outsideKernelMs": "48.76",
+        "focus": "INPUT/page-slug",
+        "focusSamples": "5",
+        "dbVersion": "1",
+        "clientStatus": "field_error"
+      },
+      {
+        "pages": "1",
+        "step": "valid",
+        "status": "200",
+        "sql": "31",
+        "draftWrites": "0",
+        "input": "3891",
+        "output": "16011",
+        "snapshotIn": "3342",
+        "snapshotOut": "3277",
+        "html": "10721",
+        "sqlMs": "6.86",
+        "kernelMs": "18.35",
+        "kernelMsMin": "14.16",
+        "kernelMsMax": "46.3",
+        "dom": "378",
+        "domEditor": "57",
+        "ms": "63.92",
+        "msMin": "62.69",
+        "msMax": "88.48",
+        "totalKernelMs": "18.35",
+        "outsideKernelMs": "44.34",
+        "focus": "TEXTAREA/page-description",
+        "focusSamples": "5",
+        "dbVersion": "1",
+        "clientStatus": "changed"
+      },
+      {
+        "pages": "1",
+        "step": "success",
+        "status": "200",
+        "sql": "62",
+        "draftWrites": "1",
+        "input": "3778",
+        "output": "16265",
+        "snapshotIn": "3277",
+        "snapshotOut": "3696",
+        "html": "10618",
+        "sqlMs": "20.55",
+        "kernelMs": "37.69",
+        "kernelMsMin": "23.82",
+        "kernelMsMax": "83.89",
+        "dom": "377",
+        "domEditor": "56",
+        "ms": "114.69",
+        "msMin": "98.25",
+        "msMax": "158.06",
+        "totalKernelMs": "37.69",
+        "outsideKernelMs": "74.43",
+        "focus": "BODY",
+        "focusSamples": "5",
+        "dbVersion": "2",
+        "clientStatus": "accepted"
+      },
+      {
+        "pages": "1",
+        "step": "repeat",
+        "status": "200",
+        "sql": "37",
+        "draftWrites": "0",
+        "input": "4243",
+        "output": "16261",
+        "snapshotIn": "3696",
+        "snapshotOut": "3694",
+        "html": "10616",
+        "sqlMs": "7.46",
+        "kernelMs": "18.82",
+        "kernelMsMin": "15.14",
+        "kernelMsMax": "49.94",
+        "dom": "377",
+        "domEditor": "56",
+        "ms": "66",
+        "msMin": "65.89",
+        "msMax": "111.14",
+        "totalKernelMs": "18.82",
+        "outsideKernelMs": "49.06",
+        "focus": "BODY",
+        "focusSamples": "5",
+        "dbVersion": "2",
+        "clientStatus": "loaded"
+      },
+      {
+        "pages": "1",
+        "step": "click",
+        "status": "200",
+        "sql": "28",
+        "draftWrites": "0",
+        "input": "4256",
+        "output": "16294",
+        "snapshotIn": "3694",
+        "snapshotOut": "3697",
+        "html": "10644",
+        "sqlMs": "6.44",
+        "kernelMs": "14.12",
+        "kernelMsMin": "12.53",
+        "kernelMsMax": "29.69",
+        "dom": "377",
+        "domEditor": "56",
+        "ms": "99.27",
+        "msMin": "98.69",
+        "msMax": "109.01",
+        "totalKernelMs": "14.12",
+        "outsideKernelMs": "84.57",
+        "focus": "BUTTON/pane-preview",
+        "focusSamples": "5",
+        "dbVersion": "2",
+        "clientStatus": "loaded"
+      },
+      {
+        "pages": "1",
+        "step": "reopen",
+        "status": "200",
+        "sql": "106",
+        "draftWrites": "0",
+        "input": "0",
+        "output": "117552",
+        "snapshotIn": "",
+        "snapshotOut": "",
+        "html": "",
+        "sqlMs": "19.91",
+        "kernelMs": "59.05",
+        "kernelMsMin": "48.89",
+        "kernelMsMax": "66.45",
+        "dom": "377",
+        "domEditor": "56",
+        "ms": "166",
+        "msMin": "149.21",
+        "msMax": "170.52",
+        "totalKernelMs": "64.99",
+        "outsideKernelMs": "97.4",
+        "focus": "BODY",
+        "focusSamples": "5",
+        "dbVersion": "2",
+        "clientStatus": "loaded"
+      },
+      {
+        "pages": "50",
+        "step": "list",
+        "status": "200",
+        "sql": "243",
+        "draftWrites": "0",
+        "input": "0",
+        "output": "165483",
+        "snapshotIn": "",
+        "snapshotOut": "",
+        "html": "",
+        "sqlMs": "41.24",
+        "kernelMs": "145.6",
+        "kernelMsMin": "141.51",
+        "kernelMsMax": "187.29",
+        "dom": "542",
+        "domEditor": "",
+        "ms": "291.56",
+        "msMin": "280.14",
+        "msMax": "336.55",
+        "totalKernelMs": "154.86",
+        "outsideKernelMs": "136.7",
+        "focus": "BODY",
+        "focusSamples": "5",
+        "dbVersion": "1",
+        "clientStatus": ""
+      },
+      {
+        "pages": "50",
+        "step": "editor",
+        "status": "200",
+        "sql": "106",
+        "draftWrites": "0",
+        "input": "0",
+        "output": "131020",
+        "snapshotIn": "",
+        "snapshotOut": "",
+        "html": "",
+        "sqlMs": "21.86",
+        "kernelMs": "82.32",
+        "kernelMsMin": "66.39",
+        "kernelMsMax": "120.71",
+        "dom": "426",
+        "domEditor": "105",
+        "ms": "250.59",
+        "msMin": "217.31",
+        "msMax": "347.36",
+        "totalKernelMs": "88.21",
+        "outsideKernelMs": "162.38",
+        "focus": "BODY",
+        "focusSamples": "5",
+        "dbVersion": "1",
+        "clientStatus": "loaded"
+      },
+      {
+        "pages": "50",
+        "step": "invalid",
+        "status": "200",
+        "sql": "31",
+        "draftWrites": "0",
+        "input": "3808",
+        "output": "29667",
+        "snapshotIn": "3278",
+        "snapshotOut": "3274",
+        "html": "24184",
+        "sqlMs": "7.19",
+        "kernelMs": "18.06",
+        "kernelMsMin": "17.54",
+        "kernelMsMax": "21.05",
+        "dom": "427",
+        "domEditor": "106",
+        "ms": "67.81",
+        "msMin": "55.8",
+        "msMax": "70.02",
+        "totalKernelMs": "18.06",
+        "outsideKernelMs": "48.06",
+        "focus": "TEXTAREA/page-description",
+        "focusSamples": "5",
+        "dbVersion": "1",
+        "clientStatus": "changed"
+      },
+      {
+        "pages": "50",
+        "step": "failed-save",
+        "status": "200",
+        "sql": "54",
+        "draftWrites": "0",
+        "input": "3775",
+        "output": "30246",
+        "snapshotIn": "3274",
+        "snapshotOut": "3342",
+        "html": "24431",
+        "sqlMs": "14.13",
+        "kernelMs": "25.62",
+        "kernelMsMin": "24.89",
+        "kernelMsMax": "51.64",
+        "dom": "428",
+        "domEditor": "107",
+        "ms": "80.15",
+        "msMin": "78.07",
+        "msMax": "106.49",
+        "totalKernelMs": "25.62",
+        "outsideKernelMs": "53.79",
+        "focus": "INPUT/page-slug",
+        "focusSamples": "5",
+        "dbVersion": "1",
+        "clientStatus": "field_error"
+      },
+      {
+        "pages": "50",
+        "step": "valid",
+        "status": "200",
+        "sql": "31",
+        "draftWrites": "0",
+        "input": "3891",
+        "output": "29673",
+        "snapshotIn": "3342",
+        "snapshotOut": "3277",
+        "html": "24187",
+        "sqlMs": "8.3",
+        "kernelMs": "18.66",
+        "kernelMsMin": "15.19",
+        "kernelMsMax": "21.0",
+        "dom": "427",
+        "domEditor": "106",
+        "ms": "64.17",
+        "msMin": "63.27",
+        "msMax": "64.43",
+        "totalKernelMs": "18.66",
+        "outsideKernelMs": "45.24",
+        "focus": "TEXTAREA/page-description",
+        "focusSamples": "5",
+        "dbVersion": "1",
+        "clientStatus": "changed"
+      },
+      {
+        "pages": "50",
+        "step": "success",
+        "status": "200",
+        "sql": "62",
+        "draftWrites": "1",
+        "input": "3778",
+        "output": "29927",
+        "snapshotIn": "3277",
+        "snapshotOut": "3696",
+        "html": "24084",
+        "sqlMs": "17.08",
+        "kernelMs": "30.55",
+        "kernelMsMin": "24.89",
+        "kernelMsMax": "64.54",
+        "dom": "426",
+        "domEditor": "105",
+        "ms": "114.63",
+        "msMin": "113.98",
+        "msMax": "146.92",
+        "totalKernelMs": "30.55",
+        "outsideKernelMs": "83.43",
+        "focus": "BODY",
+        "focusSamples": "5",
+        "dbVersion": "2",
+        "clientStatus": "accepted"
+      },
+      {
+        "pages": "50",
+        "step": "repeat",
+        "status": "200",
+        "sql": "37",
+        "draftWrites": "0",
+        "input": "4243",
+        "output": "29923",
+        "snapshotIn": "3696",
+        "snapshotOut": "3694",
+        "html": "24082",
+        "sqlMs": "8.03",
+        "kernelMs": "17.83",
+        "kernelMsMin": "16.89",
+        "kernelMsMax": "22.95",
+        "dom": "426",
+        "domEditor": "105",
+        "ms": "66.26",
+        "msMin": "65.8",
+        "msMax": "66.85",
+        "totalKernelMs": "17.83",
+        "outsideKernelMs": "49.02",
+        "focus": "BODY",
+        "focusSamples": "5",
+        "dbVersion": "2",
+        "clientStatus": "loaded"
+      },
+      {
+        "pages": "50",
+        "step": "click",
+        "status": "200",
+        "sql": "28",
+        "draftWrites": "0",
+        "input": "4256",
+        "output": "29956",
+        "snapshotIn": "3694",
+        "snapshotOut": "3697",
+        "html": "24110",
+        "sqlMs": "6.69",
+        "kernelMs": "19.41",
+        "kernelMsMin": "12.74",
+        "kernelMsMax": "21.28",
+        "dom": "426",
+        "domEditor": "105",
+        "ms": "98.85",
+        "msMin": "98.25",
+        "msMax": "99.65",
+        "totalKernelMs": "19.41",
+        "outsideKernelMs": "80.25",
+        "focus": "BUTTON/pane-preview",
+        "focusSamples": "5",
+        "dbVersion": "2",
+        "clientStatus": "loaded"
+      },
+      {
+        "pages": "50",
+        "step": "reopen",
+        "status": "200",
+        "sql": "106",
+        "draftWrites": "0",
+        "input": "0",
+        "output": "131018",
+        "snapshotIn": "",
+        "snapshotOut": "",
+        "html": "",
+        "sqlMs": "19.36",
+        "kernelMs": "64.48",
+        "kernelMsMin": "48.58",
+        "kernelMsMax": "72.58",
+        "dom": "426",
+        "domEditor": "105",
+        "ms": "166.94",
+        "msMin": "148.86",
+        "msMax": "183.66",
+        "totalKernelMs": "68.89",
+        "outsideKernelMs": "105.15",
+        "focus": "BODY",
+        "focusSamples": "5",
+        "dbVersion": "2",
+        "clientStatus": "loaded"
+      }
+    ],
+    "kernelMsa": [
+      54.983,
+      26.275,
+      39.49,
+      36.828,
+      24.41,
+      24.324,
+      34.911,
+      22.354
+    ],
+    "kernelMsb": [
+      69.014,
+      87.676,
+      24.481,
+      23.579,
+      26.74,
+      20.071,
+      31.218,
+      29.425
+    ]
+  },
+  "suite": {
+    "compare": {
+      "admin": [
+        "ok",
+        0.98
+      ],
+      "login": [
+        "ok",
+        -3.45
+      ],
+      "admin-search": [
+        "ok",
+        -4.27
+      ],
+      "rights": [
+        "ok",
+        6.64
+      ],
+      "operation": [
+        "ok",
+        2.46
+      ],
+      "discovery": [
+        "ok",
+        2.55
+      ],
+      "mcp": [
+        "ok",
+        2.45
+      ],
+      "approval": [
+        "ok",
+        -3.47
+      ],
+      "draft": [
+        "ok",
+        -12.12
+      ],
+      "authoring": [
+        "ok",
+        3.5
+      ],
+      "publication": [
+        "ok",
+        -1.59
+      ],
+      "rollback": [
+        "ok",
+        1.0
+      ],
+      "recovery": [
+        "ok",
+        -5.36
+      ],
+      "outbox": [
+        "ok",
+        -8.3
+      ],
+      "fanout": [
+        "ok",
+        11.31
+      ],
+      "relay": [
+        "ok",
+        -5.62
+      ],
+      "import": [
+        "ok",
+        0.37
+      ],
+      "search": [
+        "ok",
+        -3.03
+      ],
+      "settings": [
+        "ok",
+        7.57
+      ],
+      "media": [
+        "ok",
+        5.23
+      ],
+      "media-gc": [
+        "ok",
+        1.33
+      ],
+      "media-revoke": [
+        "ok",
+        -9.29
+      ],
+      "render": [
+        "ok",
+        -5.48
+      ],
+      "themes": [
+        "ok",
+        12.64
+      ],
+      "seo": [
+        "fixture_changed",
+        3.96
+      ],
+      "forms": [
+        "ok",
+        -5.33
+      ],
+      "webhooks": [
+        "ok",
+        -1.51
+      ],
+      "chat": [
+        "ok",
+        -9.33
+      ],
+      "extensions": [
+        "ok",
+        -4.27
+      ],
+      "modules": [
+        "ok",
+        2.41
+      ],
+      "octane": [
+        "ok",
+        1.31
+      ],
+      "batch": [
+        "ok",
+        -3.27
+      ]
+    },
+    "rerun": {
+      "rights": [
+        "ok",
+        0.93
+      ],
+      "fanout": [
+        "ok",
+        -0.3
+      ],
+      "settings": [
+        "ok",
+        0.93
+      ],
+      "media": [
+        "ok",
+        -6.4
+      ],
+      "themes": [
+        "ok",
+        0.48
+      ],
+      "draft": [
+        "ok",
+        8.26
+      ],
+      "render": [
+        "ok",
+        -1.62
+      ],
+      "batch": [
+        "ok",
+        -5.55
+      ],
+      "admin": [
+        "ok",
+        0.52
+      ],
+      "publication": [
+        "ok",
+        -1.05
+      ],
+      "outbox": [
+        "ok",
+        6.79
+      ]
+    }
+  },
+  "bench": {
+    "base-bench": {
+      "benchCanonicalJsonDecodeStrict": [
+        28.6,
+        3206616
+      ],
+      "benchCompareCleanSnapshots": [
+        25.2,
+        3263264
+      ],
+      "benchCompareDriftedSnapshots": [
+        26.2,
+        3263264
+      ],
+      "benchCompileRoutes": [
+        111.5,
+        3259352
+      ],
+      "benchCompileStudioBlocks": [
+        11124.8,
+        6386664
+      ],
+      "benchComposeSnapshots": [
+        51.9,
+        3262744
+      ],
+      "benchNormalizeRequestPath": [
+        9.7,
+        3214752
+      ],
+      "benchRenderPreviewPage": [
+        305.4,
+        7055512
+      ],
+      "benchRenderPublicPage": [
+        276.5,
+        7047016
+      ],
+      "benchResolveFieldValue": [
+        9.7,
+        3016096
+      ],
+      "benchResolveSectionsChain": [
+        23.6,
+        3016624
+      ],
+      "benchResolveThemeDefaults": [
+        20,
+        3216280
+      ],
+      "benchResolveVariantFallback": [
+        2,
+        6116144
+      ],
+      "benchValidatePageDocument": [
+        77.1,
+        6109640
+      ],
+      "benchValidateSectionDocument": [
+        25.7,
+        6109640
+      ],
+      "benchVerifyReleaseEnvelope": [
+        104.1,
+        3206616
+      ]
+    },
+    "final-bench": {
+      "benchCanonicalJsonDecodeStrict": [
+        28.8,
+        3206616
+      ],
+      "benchCompareCleanSnapshots": [
+        25.2,
+        3263264
+      ],
+      "benchCompareDriftedSnapshots": [
+        25.9,
+        3263264
+      ],
+      "benchCompileRoutes": [
+        109.2,
+        3259352
+      ],
+      "benchCompileStudioBlocks": [
+        11214.3,
+        6386664
+      ],
+      "benchComposeSnapshots": [
+        50.6,
+        3262744
+      ],
+      "benchNormalizeRequestPath": [
+        8.8,
+        3214752
+      ],
+      "benchRenderPreviewPage": [
+        305.7,
+        7055512
+      ],
+      "benchRenderPublicPage": [
+        289.4,
+        7047016
+      ],
+      "benchResolveFieldValue": [
+        9.8,
+        3016096
+      ],
+      "benchResolveSectionsChain": [
+        23.2,
+        3016624
+      ],
+      "benchResolveThemeDefaults": [
+        20,
+        3216280
+      ],
+      "benchResolveVariantFallback": [
+        2,
+        6116144
+      ],
+      "benchValidatePageDocument": [
+        77,
+        6109640
+      ],
+      "benchValidateSectionDocument": [
+        26.1,
+        6109640
+      ],
+      "benchVerifyReleaseEnvelope": [
+        104.4,
+        3206616
+      ]
+    }
+  },
+  "columns": {
+    "order": [
+      "base",
+      "candidate"
+    ],
+    "methods": [
+      "touches",
+      "methods",
+      "totalCc",
+      "maxCc",
+      "sumOfMethodLines"
+    ],
+    "wide": [
+      "calls",
+      "args",
+      "named",
+      "forwarded"
+    ],
+    "over7": [
+      "implementations",
+      "nullable",
+      "bool"
+    ],
+    "hot": [
+      "p50_ms",
+      "p95_ms",
+      "boot_p50_ms",
+      "cpu_p50_ms",
+      "peak_bytes_p50",
+      "files",
+      "classes",
+      "conditional_p50_ms",
+      "simultaneous_misses"
+    ],
+    "stages": [
+      "author",
+      "prepare",
+      "publish",
+      "outbox"
+    ],
+    "stage": [
+      "queries",
+      "wall_ms",
+      "sql_ms",
+      "used_bytes"
+    ],
+    "bench": [
+      "median_time_avg_us",
+      "max_mem_peak_bytes"
+    ],
+    "suite": [
+      "status",
+      "wall_p50_delta_percent"
+    ],
+    "a": "91070b48245e915c265019054387bc6e0b151e57",
+    "b": "471318182a1c5ac1efc8a4c0e423ae97abb03562",
+    "repeat_b": "e9945dfa (guide only)"
+  },
+  "composition": {
+    "platform-core": {
+      "off": [
+        {
+          "providers": 27,
+          "loaded": 51,
+          "deferred": 14,
+          "listeners": 42,
+          "routes": 20,
+          "bindings": 191,
+          "classes": 703,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 0
+        },
+        {
+          "boot_ns": 92116321,
+          "used_bytes": 33407432,
+          "peak_bytes": 33460568
+        }
+      ],
+      "custom-fields": [
+        {
+          "providers": 28,
+          "loaded": 52,
+          "deferred": 14,
+          "listeners": 42,
+          "routes": 20,
+          "bindings": 206,
+          "classes": 711,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 0
+        },
+        {
+          "boot_ns": 95160923,
+          "used_bytes": 33600840,
+          "peak_bytes": 33653976
+        }
+      ],
+      "import-export": [
+        {
+          "providers": 28,
+          "loaded": 52,
+          "deferred": 14,
+          "listeners": 42,
+          "routes": 20,
+          "bindings": 198,
+          "classes": 705,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 0
+        },
+        {
+          "boot_ns": 94195398,
+          "used_bytes": 33439808,
+          "peak_bytes": 33492944
+        }
+      ],
+      "intl": [
+        {
+          "providers": 29,
+          "loaded": 52,
+          "deferred": 15,
+          "listeners": 42,
+          "routes": 20,
+          "bindings": 203,
+          "classes": 719,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 0
+        },
+        {
+          "boot_ns": 96966210,
+          "used_bytes": 33535224,
+          "peak_bytes": 33588360
+        }
+      ],
+      "notifications": [
+        {
+          "providers": 28,
+          "loaded": 52,
+          "deferred": 14,
+          "listeners": 42,
+          "routes": 20,
+          "bindings": 210,
+          "classes": 711,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 0
+        },
+        {
+          "boot_ns": 103257316,
+          "used_bytes": 33511920,
+          "peak_bytes": 33565056
+        }
+      ],
+      "scheduler": [
+        {
+          "providers": 28,
+          "loaded": 52,
+          "deferred": 14,
+          "listeners": 42,
+          "routes": 20,
+          "bindings": 196,
+          "classes": 707,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 0
+        },
+        {
+          "boot_ns": 92962596,
+          "used_bytes": 33458240,
+          "peak_bytes": 33511376
+        }
+      ],
+      "search": [
+        {
+          "providers": 28,
+          "loaded": 52,
+          "deferred": 14,
+          "listeners": 42,
+          "routes": 20,
+          "bindings": 205,
+          "classes": 709,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 0
+        },
+        {
+          "boot_ns": 98377577,
+          "used_bytes": 33506472,
+          "peak_bytes": 33559608
+        }
+      ],
+      "tenancy": [
+        {
+          "providers": 28,
+          "loaded": 52,
+          "deferred": 14,
+          "listeners": 46,
+          "routes": 20,
+          "bindings": 222,
+          "classes": 722,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 0
+        },
+        {
+          "boot_ns": 106673030,
+          "used_bytes": 33680296,
+          "peak_bytes": 33733432
+        }
+      ],
+      "tools": [
+        {
+          "providers": 28,
+          "loaded": 52,
+          "deferred": 14,
+          "listeners": 42,
+          "routes": 20,
+          "bindings": 196,
+          "classes": 705,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 0
+        },
+        {
+          "boot_ns": 92399663,
+          "used_bytes": 33443400,
+          "peak_bytes": 33496536
+        }
+      ],
+      "webhooks": [
+        {
+          "providers": 28,
+          "loaded": 52,
+          "deferred": 14,
+          "listeners": 42,
+          "routes": 29,
+          "bindings": 206,
+          "classes": 709,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 0
+        },
+        {
+          "boot_ns": 92954186,
+          "used_bytes": 33559136,
+          "peak_bytes": 33611632
+        }
+      ],
+      "workflow": [
+        {
+          "providers": 28,
+          "loaded": 52,
+          "deferred": 14,
+          "listeners": 42,
+          "routes": 20,
+          "bindings": 195,
+          "classes": 706,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 0
+        },
+        {
+          "boot_ns": 93162912,
+          "used_bytes": 33436192,
+          "peak_bytes": 33489328
+        }
+      ],
+      "all": [
+        {
+          "providers": 38,
+          "loaded": 61,
+          "deferred": 15,
+          "listeners": 46,
+          "routes": 29,
+          "bindings": 318,
+          "classes": 784,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 0
+        },
+        {
+          "boot_ns": 103195822,
+          "used_bytes": 34724368,
+          "peak_bytes": 34776864
+        }
+      ]
+    },
+    "cms": {
+      "off": [
+        {
+          "providers": 47,
+          "loaded": 72,
+          "deferred": 14,
+          "listeners": 45,
+          "routes": 76,
+          "bindings": 396,
+          "classes": 1020,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 2
+        },
+        {
+          "boot_ns": 130617557,
+          "used_bytes": 46880720,
+          "peak_bytes": 47112096
+        }
+      ],
+      "chat": [
+        {
+          "providers": 48,
+          "loaded": 80,
+          "deferred": 14,
+          "listeners": 49,
+          "routes": 120,
+          "bindings": 405,
+          "classes": 1717,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 2
+        },
+        {
+          "boot_ns": 202201698,
+          "used_bytes": 59196312,
+          "peak_bytes": 59605832
+        }
+      ],
+      "custom-fields": [
+        {
+          "providers": 48,
+          "loaded": 73,
+          "deferred": 14,
+          "listeners": 45,
+          "routes": 76,
+          "bindings": 411,
+          "classes": 1028,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 2
+        },
+        {
+          "boot_ns": 134088960,
+          "used_bytes": 47071168,
+          "peak_bytes": 47302544
+        }
+      ],
+      "import-export": [
+        {
+          "providers": 48,
+          "loaded": 73,
+          "deferred": 14,
+          "listeners": 45,
+          "routes": 76,
+          "bindings": 403,
+          "classes": 1022,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 2
+        },
+        {
+          "boot_ns": 132389643,
+          "used_bytes": 46913096,
+          "peak_bytes": 47144472
+        }
+      ],
+      "intl": [
+        {
+          "providers": 49,
+          "loaded": 73,
+          "deferred": 15,
+          "listeners": 45,
+          "routes": 76,
+          "bindings": 408,
+          "classes": 1035,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 2
+        },
+        {
+          "boot_ns": 133235682,
+          "used_bytes": 47002416,
+          "peak_bytes": 47233792
+        }
+      ],
+      "runtime": [
+        {
+          "providers": 48,
+          "loaded": 73,
+          "deferred": 14,
+          "listeners": 47,
+          "routes": 76,
+          "bindings": 415,
+          "classes": 1036,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 2
+        },
+        {
+          "boot_ns": 137188680,
+          "used_bytes": 47339176,
+          "peak_bytes": 47505016
+        }
+      ],
+      "search": [
+        {
+          "providers": 49,
+          "loaded": 74,
+          "deferred": 14,
+          "listeners": 45,
+          "routes": 76,
+          "bindings": 410,
+          "classes": 1027,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 2
+        },
+        {
+          "boot_ns": 144385479,
+          "used_bytes": 46987696,
+          "peak_bytes": 47219072
+        }
+      ],
+      "tenancy": [
+        {
+          "providers": 49,
+          "loaded": 74,
+          "deferred": 14,
+          "listeners": 49,
+          "routes": 76,
+          "bindings": 427,
+          "classes": 1047,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 2
+        },
+        {
+          "boot_ns": 132126401,
+          "used_bytes": 47301672,
+          "peak_bytes": 47533048
+        }
+      ],
+      "webhooks": [
+        {
+          "providers": 48,
+          "loaded": 73,
+          "deferred": 14,
+          "listeners": 45,
+          "routes": 85,
+          "bindings": 411,
+          "classes": 1026,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 2
+        },
+        {
+          "boot_ns": 131802313,
+          "used_bytes": 47027008,
+          "peak_bytes": 47258384
+        }
+      ],
+      "all": [
+        {
+          "providers": 58,
+          "loaded": 89,
+          "deferred": 15,
+          "listeners": 55,
+          "routes": 129,
+          "bindings": 518,
+          "classes": 1826,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 2
+        },
+        {
+          "boot_ns": 214214287,
+          "used_bytes": 61149392,
+          "peak_bytes": 61455968
+        }
+      ]
+    },
+    "agency": {
+      "off": [
+        {
+          "providers": 47,
+          "loaded": 72,
+          "deferred": 14,
+          "listeners": 45,
+          "routes": 76,
+          "bindings": 396,
+          "classes": 1020,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 2
+        },
+        {
+          "boot_ns": 133056107,
+          "used_bytes": 46880720,
+          "peak_bytes": 47112096
+        }
+      ],
+      "chat": [
+        {
+          "providers": 48,
+          "loaded": 80,
+          "deferred": 14,
+          "listeners": 49,
+          "routes": 120,
+          "bindings": 405,
+          "classes": 1717,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 2
+        },
+        {
+          "boot_ns": 200573733,
+          "used_bytes": 59196312,
+          "peak_bytes": 59605832
+        }
+      ],
+      "custom-fields": [
+        {
+          "providers": 48,
+          "loaded": 73,
+          "deferred": 14,
+          "listeners": 45,
+          "routes": 76,
+          "bindings": 411,
+          "classes": 1028,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 2
+        },
+        {
+          "boot_ns": 135600530,
+          "used_bytes": 47071168,
+          "peak_bytes": 47302544
+        }
+      ],
+      "import-export": [
+        {
+          "providers": 48,
+          "loaded": 73,
+          "deferred": 14,
+          "listeners": 45,
+          "routes": 76,
+          "bindings": 403,
+          "classes": 1022,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 2
+        },
+        {
+          "boot_ns": 131142436,
+          "used_bytes": 46913096,
+          "peak_bytes": 47144472
+        }
+      ],
+      "intl": [
+        {
+          "providers": 49,
+          "loaded": 73,
+          "deferred": 15,
+          "listeners": 45,
+          "routes": 76,
+          "bindings": 408,
+          "classes": 1035,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 2
+        },
+        {
+          "boot_ns": 130496253,
+          "used_bytes": 47002416,
+          "peak_bytes": 47233792
+        }
+      ],
+      "runtime": [
+        {
+          "providers": 48,
+          "loaded": 73,
+          "deferred": 14,
+          "listeners": 47,
+          "routes": 76,
+          "bindings": 415,
+          "classes": 1036,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 2
+        },
+        {
+          "boot_ns": 131073909,
+          "used_bytes": 47339176,
+          "peak_bytes": 47505016
+        }
+      ],
+      "search": [
+        {
+          "providers": 49,
+          "loaded": 74,
+          "deferred": 14,
+          "listeners": 45,
+          "routes": 76,
+          "bindings": 410,
+          "classes": 1027,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 2
+        },
+        {
+          "boot_ns": 131781369,
+          "used_bytes": 46987696,
+          "peak_bytes": 47219072
+        }
+      ],
+      "tenancy": [
+        {
+          "providers": 49,
+          "loaded": 74,
+          "deferred": 14,
+          "listeners": 49,
+          "routes": 76,
+          "bindings": 427,
+          "classes": 1047,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 2
+        },
+        {
+          "boot_ns": 137303197,
+          "used_bytes": 47301672,
+          "peak_bytes": 47533048
+        }
+      ],
+      "webhooks": [
+        {
+          "providers": 48,
+          "loaded": 73,
+          "deferred": 14,
+          "listeners": 45,
+          "routes": 85,
+          "bindings": 411,
+          "classes": 1026,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 2
+        },
+        {
+          "boot_ns": 135642393,
+          "used_bytes": 47027008,
+          "peak_bytes": 47258384
+        }
+      ],
+      "all": [
+        {
+          "providers": 58,
+          "loaded": 89,
+          "deferred": 15,
+          "listeners": 55,
+          "routes": 129,
+          "bindings": 518,
+          "classes": 1826,
+          "sql": 0,
+          "scripts": 7,
+          "styles": 0,
+          "admin": 2
+        },
+        {
+          "boot_ns": 214950388,
+          "used_bytes": 61149392,
+          "peak_bytes": 61455968
+        }
+      ]
+    }
+  },
+  "cycles": {
+    "91070b48": [
+      {
+        "documents": 2,
+        "nodes": 3574,
+        "jsEventListeners": 299
+      },
+      {
+        "documents": 2,
+        "nodes": 3574,
+        "jsEventListeners": 299
+      },
+      {
+        "documents": 2,
+        "nodes": 3574,
+        "jsEventListeners": 299
+      },
+      {
+        "documents": 2,
+        "nodes": 3574,
+        "jsEventListeners": 299
+      },
+      {
+        "documents": 2,
+        "nodes": 3574,
+        "jsEventListeners": 299
+      },
+      {
+        "documents": 2,
+        "nodes": 3574,
+        "jsEventListeners": 299
+      },
+      {
+        "documents": 2,
+        "nodes": 3574,
+        "jsEventListeners": 299
+      },
+      {
+        "documents": 2,
+        "nodes": 3574,
+        "jsEventListeners": 299
+      },
+      {
+        "documents": 2,
+        "nodes": 3574,
+        "jsEventListeners": 299
+      },
+      {
+        "documents": 2,
+        "nodes": 3574,
+        "jsEventListeners": 299
+      },
+      {
+        "documents": 2,
+        "nodes": 3503,
+        "jsEventListeners": 292
+      }
+    ],
+    "47131818": [
+      {
+        "documents": 2,
+        "nodes": 3512,
+        "jsEventListeners": 291
+      },
+      {
+        "documents": 2,
+        "nodes": 3512,
+        "jsEventListeners": 291
+      },
+      {
+        "documents": 2,
+        "nodes": 3512,
+        "jsEventListeners": 291
+      },
+      {
+        "documents": 2,
+        "nodes": 3512,
+        "jsEventListeners": 291
+      },
+      {
+        "documents": 2,
+        "nodes": 3512,
+        "jsEventListeners": 291
+      },
+      {
+        "documents": 2,
+        "nodes": 3512,
+        "jsEventListeners": 291
+      },
+      {
+        "documents": 2,
+        "nodes": 3512,
+        "jsEventListeners": 291
+      },
+      {
+        "documents": 2,
+        "nodes": 3512,
+        "jsEventListeners": 291
+      },
+      {
+        "documents": 2,
+        "nodes": 3512,
+        "jsEventListeners": 291
+      },
+      {
+        "documents": 2,
+        "nodes": 3512,
+        "jsEventListeners": 291
+      },
+      {
+        "documents": 2,
+        "nodes": 3512,
+        "jsEventListeners": 291
+      }
+    ]
+  },
+  "pinnedSeo": {
+    "base": {
+      "wall_ms": {
+        "p50": 317.520101,
+        "p95": 383.197477,
+        "p99": 383.197477
+      },
+      "cpu_ms": {
+        "p50": 158.527,
+        "p95": 205.134,
+        "p99": 205.134
+      },
+      "php_peak_bytes": {
+        "p50": 38273024,
+        "p95": 38273024,
+        "p99": 38273024
+      },
+      "rss_peak_bytes": {
+        "p50": 70438912,
+        "p95": 71061504,
+        "p99": 71061504
+      }
+    },
+    "candidate": {
+      "wall_ms": {
+        "p50": 334.988043,
+        "p95": 373.221875,
+        "p99": 373.221875
+      },
+      "cpu_ms": {
+        "p50": 165.233,
+        "p95": 177.424,
+        "p99": 177.424
+      },
+      "php_peak_bytes": {
+        "p50": 38273024,
+        "p95": 38273024,
+        "p99": 38273024
+      },
+      "rss_peak_bytes": {
+        "p50": 70725632,
+        "p95": 71151616,
+        "p99": 71151616
+      }
+    }
+  },
+  "historySha256": "b3e51cfaaa76bff7e71a3bdf93fe30f42873c4c4a9737e327098fdd4a4b64fd4"
+}

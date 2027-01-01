@@ -63,3 +63,23 @@ scripts/run-qa.sh exec vendor/bin/phpunit tests/Unit/Content/BlueprintsAndTypeGe
 scripts/run-qa.sh exec vendor/bin/phpunit tests/Arch/AzGuardSurfaceTraitArchTest.php
 scripts/run-qa.sh pg tests/Feature/Filament/AdminPanelSmokeTest.php tests/Feature/Filament/OptimisticLockBeforeSaveTest.php
 ```
+
+### Как добавить проверку поля в редактор
+
+Пройдите один раз путь адреса страницы. [PageResource](../../packages/content/src/Filament/PageResource.php) регистрирует `/{record}/edit`. [EditPageRecord](../../packages/content/src/Filament/Resources/Pages/EditPageRecord.php) монтирует редактор с проверенным ключом и передаёт событие `content-editor-save`. Форма в [Blade](../../packages/content/resources/views/filament/edit-page.blade.php) вызывает `save()` напрямую. Обе отправки сходятся в [EditPage](../../packages/content/src/Filament/EditPage.php), зарегистрированном как `content.edit-page` в ContentServiceProvider.
+
+1. Начните с падающего примера рядом с `test_invalid_slug_preserves_unsaved_fields_and_slot_until_corrected_or_cancelled` в [SeoRevisionIsolationTest](../../tests/Feature/Seo/SeoRevisionIsolationTest.php). Передайте ошибочное значение и вторую правку. Сверьте версию в БД, ввод, адрес ошибки, повтор, исправление и отмену. Вызовите действие также без видимой кнопки, после отзыва права и со старым снимком.
+2. Найдите владельца ограничения. [PageMetadataInput](../../packages/content/src/Editing/PageMetadataInput.php) нормализует метаданные патча. Грамматикой slug владеет CmsSegment. Передайте стабильный код, 422 и путь поля в `ContentException::errors`. Для [SavePageDraftOperation](../../packages/content/src/Operations/SavePageDraftOperation.php) проверьте внешний патч отдельно. У него нет вкладок и автоматического разрешения конфликта. Для поля слота проверьте также сохранение через его операцию. Очистка значением null может иметь отдельный смысл.
+3. [DraftSaveCoordinator](../../packages/content/src/Editing/DraftSaveCoordinator.php) проверяет привязку и право записи, собирает патч и получает результат после общей транзакции. При наличии правок расширений [EditorSlotCoordinator](../../packages/content/src/Editing/EditorSlotCoordinator.php) передаёт запись FormSlotCoordinator. Сначала сохраняется страница, затем атомарные слоты. Без них транзакцию открывает [SaveDraft](../../packages/content/src/SaveDraft.php). Сохраните повторную проверку права внутри транзакции. Обновляйте форму после фиксации.
+4. Обработайте известную пару кода и пути в `handleFailure`. Оставьте ввод до исправления или явной отмены. Отзыв доступа и устаревшая версия требуют своих ветвей. Путь ошибки может отличаться от имени поля. Например, для `title` проверьте `seo.title`. Если уже есть правка `dirtySlotValues['seo']['metaTitle']`, метод `EditPage::setPageMetadata` отправит новое значение через `setSlotField`. Проверьте сброс ошибки после исправления этим путём и через PageMetadataController. Свяжите текст и поле через `aria-describedby`, `aria-invalid` и `role="alert"`, верните фокус. Состояние сервера защищайте `#[Locked]`. Публичный метод Livewire доступен клиенту.
+5. Сравните с [Forms](../../packages/forms/src/Operations/SubmitFormOperation.php). Здесь правило поля принадлежит `coerceAndValidateField`, схема задаёт допустимые поля. Проверьте отказ без записи, разрешённую отправку и повтор с тем же ключом. У отправки своя транзакция и побочные эффекты. Координатор черновиков ей не нужен.
+
+```sh
+scripts/run-qa.sh pg tests/Feature/Seo/SeoRevisionIsolationTest.php tests/Feature/Filament/OptimisticLockBeforeSaveTest.php tests/Feature/Content/SaveDraftTest.php
+scripts/run-qa.sh exec php tools/qa/check-blade-templates.php
+tools/bin/ctx tests forms
+```
+
+У `page-title` ключ метода — `title`, путь ошибки — `seo.title`, ключ слота — `seo / metaTitle`. При совместном сохранении d1 переходит в d3 за две записи в одной транзакции. Повтор из старого снимка проверяет идемпотентность, ещё одно нажатие после ответа проверяет пустое изменение. Для отмены ввода используйте `discardUnsaved()`. Вызов `discardDraft()` удаляет сам черновик.
+
+В тесте подключите `Tests\Support\AssertsQueryBudget` и измерьте запросы через `captureQueryCount` на одинаковых данных и проверьте изменения строки до и после повтора. В браузере повторите ввод, отказ, исправление и перезагрузку с клавиатуры на 1 и 50 страницах. Отдельно запишите запросы списка, размер ответа Livewire, DOM и фокус. Не включайте рендер списка в стоимость записи черновика.

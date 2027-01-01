@@ -35,8 +35,11 @@ use Flex\Publication\Queries\ReadPublishedPage;
 use Flex\Publication\Queries\ResolvePage;
 use Flex\Publication\Redirects\RedirectManager;
 use Flex\Publication\Redirects\RedirectRepository;
+use Flex\Render\Data\AssetList;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Data\ReleaseAssets;
+use Flex\Render\Data\RenderedPage;
+use Flex\Render\RenderMode;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Repository;
 use Illuminate\Database\Connection;
@@ -48,6 +51,8 @@ use Tenant\Enums\IsolationMode;
 
 final class RenderedPageResponseAndCachePolicyTest extends TestCase
 {
+    private const array THEME_ASSET = ['id' => 'agency', 'version' => '1', 'sha256' => 'hash', 'publicPath' => '/site.css'];
+
     public function test_cache_policy_registry_supports_default_rules_and_third_party_extensions(): void
     {
         $registry = CachePolicyRegistry::defaults();
@@ -93,13 +98,48 @@ final class RenderedPageResponseAndCachePolicyTest extends TestCase
         self::assertSame(CacheEnvelope::LiveTagged, $registry->classify($dynamic, ''));
     }
 
-    public function test_rendered_page_response_round_trips_and_handles_etag_304(): void
+    public function test_cache_headers_match_the_shared_cache_decision(): void
     {
-        $raw = [
+        self::assertSame('public, max-age=60, stale-while-revalidate=300', CacheEnvelope::ReleaseSnapshot->cacheControlHeader());
+        self::assertSame('private, no-store', CacheEnvelope::LiveTagged->cacheControlHeader());
+        self::assertSame('private, no-store', CacheEnvelope::Interactive->cacheControlHeader());
+    }
+
+    public function test_rendered_page_projections_and_conditional_requests_keep_the_same_release(): void
+    {
+        $scope = $this->scope();
+        $registry = $this->registry();
+        $reader = $this->reader($registry);
+        $view = new PageView(
+            status: 200, code: 'ok', headers: ['Cache-Control' => 'private, no-store'],
+            generation: 1, generationLabel: 'r1', manifestHash: 'h1', nodeId: 'n1', locale: 'ru',
+            revision: 2, revisionLabel: 'v2', owner: 'cms.content', canonical: 'https://example.test/',
+            seo: ['title' => 'Home'], release: 'b1', theme: 'agency', pinnedRegistry: $registry,
+            cacheKey: 'key-1', cacheHit: true,
+        );
+
+        $dto = $reader->renderViewResponse($scope, $view);
+        $etag = 'W/"1-b828a1554bcce467"';
+        self::assertSame($etag, $dto->headers['ETag'] ?? null);
+        self::assertSame(CacheEnvelope::ReleaseSnapshot, $dto->cacheEnvelope);
+        self::assertStringContainsString('<title>Home</title>', $dto->html);
+        self::assertSame([
+            'headers' => $dto->headers,
+            'html' => $dto->html,
+            'cacheEnvelope' => 'release_snapshot',
+        ], json_decode(json_encode($dto, JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR));
+        $expected = [
             'status' => 200,
             'code' => 'ok',
-            'headers' => ['ETag' => 'W/"1-abc"', 'Cache-Control' => 'public, max-age=60'],
-            'etag' => 'W/"1-abc"',
+            'headers' => [
+                'Cache-Control' => 'public, max-age=60, stale-while-revalidate=300',
+                'X-Content-Type-Options' => 'nosniff',
+                'Referrer-Policy' => 'strict-origin-when-cross-origin',
+                'X-Frame-Options' => 'SAMEORIGIN',
+                'ETag' => $etag,
+                'Vary' => 'Accept-Encoding',
+            ],
+            'etag' => $etag,
             'cacheable' => true,
             'cacheEnvelope' => 'release_snapshot',
             'generation' => 1,
@@ -115,41 +155,112 @@ final class RenderedPageResponseAndCachePolicyTest extends TestCase
             'globals' => [],
             'release' => 'b1',
             'theme' => 'agency',
-            'assets' => ['styles' => [], 'scripts' => []],
+            'assets' => ['styles' => [self::THEME_ASSET], 'scripts' => []],
             'pinnedManifestAssets' => [],
             'blocks' => [],
-            'fragmentsHtml' => '<main>Hi</main>',
-            'html' => '<!doctype html><main>Hi</main>',
-            'cacheKey' => null,
-            'cacheHit' => false,
+            'fragmentsHtml' => '',
+            'html' => $dto->html,
+            'cacheKey' => 'key-1',
+            'cacheHit' => true,
         ];
+        self::assertSame($expected, $dto->toArray());
+        self::assertSame($expected, $reader->renderView($scope, $view));
 
-        $dto = RenderedPageResponse::fromArray($raw);
-        self::assertSame(CacheEnvelope::ReleaseSnapshot, $dto->cacheEnvelope);
-        self::assertSame($raw, $dto->toArray());
+        $ok = $dto->toHttpResponse('W/"other"');
+        self::assertSame(200, $ok->getStatusCode());
+        self::assertSame('text/html; charset=UTF-8', $ok->headers->get('Content-Type'));
+        self::assertSame('b1', $ok->headers->get('X-Release'));
+        self::assertSame($dto->html, $ok->getContent());
 
-        $okResp = $dto->toHttpResponse('W/"other"');
-        self::assertSame(200, $okResp->getStatusCode());
-        self::assertSame('text/html; charset=UTF-8', $okResp->headers->get('Content-Type'));
-        self::assertSame('<!doctype html><main>Hi</main>', $okResp->getContent());
-
-        $notModified = $dto->toHttpResponse('W/"1-abc"');
+        $notModified = $dto->toHttpResponse(' '.$etag.' ');
         self::assertSame(304, $notModified->getStatusCode());
+        self::assertSame($etag, $notModified->headers->get('ETag'));
+        self::assertSame('Accept-Encoding', $notModified->headers->get('Vary'));
+        self::assertSame($ok->headers->get('Cache-Control'), $notModified->headers->get('Cache-Control'));
         self::assertSame('', $notModified->getContent());
+
+        foreach ([
+            new PageView(200, 'ok', ['ETag' => $etag], generation: 1, theme: 'agency', privateResponse: true),
+            new PageView(200, 'ok', ['etag' => $etag], generation: 1, theme: 'agency', blocks: [['type' => 'store.catalog']]),
+            new PageView(200, 'ok', ['Cache-Control' => 'private', 'cache-control' => 'public'], generation: 1, theme: 'agency', privateResponse: true),
+        ] as $privateView) {
+            $private = $reader->renderViewResponse($scope, $privateView);
+            self::assertFalse($private->toArray()['cacheable']);
+            self::assertNull($private->toArray()['etag']);
+            self::assertSame('private, no-store', $private->headers['Cache-Control']);
+            self::assertArrayNotHasKey('ETag', $private->headers);
+            $response = $private->toHttpResponse($etag);
+            self::assertSame(200, $response->getStatusCode());
+            self::assertSame($private->html, $response->getContent());
+            self::assertFalse($response->headers->has('ETag'));
+            self::assertSame('no-store, private', $response->headers->get('Cache-Control'));
+        }
+    }
+
+    public function test_private_page_overrides_a_public_envelope_at_the_http_boundary(): void
+    {
+        $page = new PageView(200, 'ok', [], generation: 1, nodeId: 'n1', release: 'b1', privateResponse: true);
+        $content = new RenderedPage('site-1', 'b1', 'n1', RenderMode::Public, 'private', new AssetList([]), null, []);
+        $dto = RenderedPageResponse::document($page, $content, $content->html, CacheEnvelope::ReleaseSnapshot);
+
+        self::assertSame(CacheEnvelope::Interactive, $dto->cacheEnvelope);
+        self::assertFalse($dto->toArray()['cacheable']);
+        self::assertSame('private, no-store', $dto->headers['Cache-Control']);
+        self::assertArrayNotHasKey('ETag', $dto->headers);
+    }
+
+    public function test_other_owners_and_errors_do_not_export_content_fields(): void
+    {
+        $scope = $this->scope();
+        $reader = $this->reader($this->registry());
+        $headers = ['Cache-Control' => 'private, no-store'];
+        $route = new PageView(200, 'ok', $headers, generation: 7, generationLabel: 'r7', owner: 'catalog', target: 'x', release: 'b1');
+        $result = $reader->renderViewResponse($scope, $route);
+        self::assertSame([
+            'status' => 200, 'code' => 'ok', 'headers' => $headers, 'releaseNo' => 7,
+            'generation' => 7, 'generationLabel' => 'r7', 'owner' => 'catalog', 'target' => 'x',
+            'canonical' => '', 'html' => '', 'blocks' => [],
+        ], $result->toArray());
+        self::assertNull($result->toHttpResponse()->headers->get('X-Release'));
+
+        foreach ([null, 'r7'] as $label) {
+            $error = new PageView(410, 'gone', $headers, generation: 7, generationLabel: $label, release: 'b1');
+            $result = $reader->renderViewResponse($scope, $error);
+            self::assertStringContainsString('Page Gone', $result->html);
+            self::assertSame([
+                'status' => 410, 'code' => 'gone', 'headers' => $headers + [
+                    'X-Content-Type-Options' => 'nosniff',
+                    'Referrer-Policy' => 'strict-origin-when-cross-origin',
+                    'X-Frame-Options' => 'SAMEORIGIN',
+                    'X-Robots-Tag' => 'noindex, nofollow',
+                ],
+                'releaseNo' => 7, 'generation' => 7, 'html' => $result->html,
+            ] + ($label === null ? [] : ['generationLabel' => $label]), $result->toArray());
+            self::assertNull($result->toHttpResponse()->headers->get('X-Release'));
+        }
+    }
+
+    public function test_typed_render_preserves_fragments_and_layout_separately(): void
+    {
+        $page = new PageView(200, 'ok', ['Content-Type' => 'text/html'], generation: 1, nodeId: 'n1', release: 'b1');
+        $fragments = new RenderedPage('site-1', 'b1', 'n1', RenderMode::Public, '<main>Hi</main>', new AssetList([]), null, []);
+        $body = '<!doctype html><main>Hi</main>';
+        $dto = RenderedPageResponse::document($page, $fragments, $body, CacheEnvelope::ReleaseSnapshot);
+
+        self::assertSame($page, $dto->page());
+        self::assertSame('<main>Hi</main>', $dto->toArray()['fragmentsHtml']);
+        self::assertSame($body, $dto->toArray()['html']);
+        self::assertSame($body, $dto->toHttpResponse()->getContent());
+
+        self::assertFalse($dto->toHttpResponse($dto->headers['ETag'])->headers->has('Content-Type'));
+        $changed = RenderedPageResponse::document($page, $fragments, $body.' ', CacheEnvelope::ReleaseSnapshot);
+        self::assertNotSame($dto->headers['ETag'], $changed->headers['ETag']);
+        self::assertSame(200, $changed->toHttpResponse($dto->headers['ETag'])->getStatusCode());
     }
 
     public function test_read_published_page_forwards_manual_redirect_from_injected_resolve_page(): void
     {
-        $ctx = new ExecutionContext(
-            installationId: '01950000-0000-7000-8000-000000000001',
-            tenantId: 'tenant-1',
-            isolationMode: IsolationMode::Single,
-            scope: new ScopeDimension('tenant-1', 'site', 'site-1'),
-            locale: 'en',
-            channel: 'web',
-            restoreEpoch: str_repeat('a', 64),
-            appId: 'app-cms',
-        );
+        $ctx = $this->scope();
         $manifest = Manifest::create(
             installationId: $ctx->installationId,
             siteId: $ctx->scope->scopeId,
@@ -233,30 +344,7 @@ final class RenderedPageResponseAndCachePolicyTest extends TestCase
         };
 
         $cache = new LaravelPageCache(new Repository(new ArrayStore));
-        $registry = new BlockRegistry(
-            releaseId: 'b1',
-            baseRelease: 'b1',
-            profile: 'cms',
-            blocks: [],
-            themes: [],
-            projects: [],
-            assets: new ReleaseAssets(
-                releaseId: 'b1',
-                baseRelease: 'b1',
-                profile: 'cms',
-                themeply: [],
-                themeAssets: [],
-                entries: [],
-                manifestRelativePath: 'b1/manifest.json',
-                publicAssetsDir: '/tmp',
-                manifest: [],
-            ),
-            compiledViews: [],
-            compatibility: [],
-            rootMap: [],
-            bladeCacheDir: '/tmp',
-            checksum: '',
-        );
+        $registry = $this->registry();
         $redirects = new RedirectManager(new RedirectRepository($redirectConn));
         $authorizer = new PublicationAuthorizer(new class implements AccessChecker
         {
@@ -349,30 +437,7 @@ final class RenderedPageResponseAndCachePolicyTest extends TestCase
         $releases->method('head')->willReturn(new ReleaseRef($manifest->installationId, $manifest->siteId, $manifest->releaseNo));
         $releases->method('load')->willReturn($manifest);
         $releases->method('resolveRoute')->willReturn(null);
-        $registry = new BlockRegistry(
-            releaseId: 'b1',
-            baseRelease: 'b1',
-            profile: 'cms',
-            blocks: [],
-            themes: [],
-            projects: [],
-            assets: new ReleaseAssets(
-                releaseId: 'b1',
-                baseRelease: 'b1',
-                profile: 'cms',
-                themeply: [],
-                themeAssets: [],
-                entries: [],
-                manifestRelativePath: 'b1/manifest.json',
-                publicAssetsDir: '/tmp',
-                manifest: [],
-            ),
-            compiledViews: [],
-            compatibility: [],
-            rootMap: [],
-            bladeCacheDir: '/tmp',
-            checksum: '',
-        );
+        $registry = $this->registry();
 
         foreach ([302, 307, 308] as $status) {
             $redirectConn = new class($status) extends Connection
@@ -436,11 +501,15 @@ final class RenderedPageResponseAndCachePolicyTest extends TestCase
 
             $expectedLocation = 'https://example.test/%D0%BE-%D0%BD%D0%B0%D1%81';
             $rendered = $reader->renderResponse($ctx, null, '/old', 'example.test');
-            self::assertSame($status, $rendered->status);
-            self::assertSame('manual_redirect', $rendered->code);
-            self::assertSame($expectedLocation, $rendered->location);
-            self::assertSame($status, $rendered->toArray()['status']);
-            self::assertSame($expectedLocation, $rendered->toArray()['location']);
+            self::assertSame($status, $rendered->page()->status);
+            self::assertSame('manual_redirect', $rendered->page()->code);
+            self::assertSame($expectedLocation, $rendered->page()->location);
+            self::assertSame([
+                'status' => $status, 'code' => 'manual_redirect', 'location' => $expectedLocation,
+                'headers' => ['Cache-Control' => 'private, no-store', 'Location' => $expectedLocation],
+                'releaseNo' => 1, 'releaseLabel' => 'r1', 'generation' => 1, 'generationLabel' => 'r1',
+                'owner' => null, 'target' => null, 'html' => '',
+            ], $rendered->toArray());
 
             $httpResp = $rendered->toHttpResponse();
             self::assertSame($status, $httpResp->getStatusCode());
@@ -480,5 +549,59 @@ final class RenderedPageResponseAndCachePolicyTest extends TestCase
         } catch (PublicationException $e) {
             self::assertSame('invalid_redirect_target', $e->errorCode);
         }
+    }
+
+    private function scope(): ExecutionContext
+    {
+        return new ExecutionContext(
+            installationId: '01950000-0000-7000-8000-000000000001',
+            tenantId: 'tenant-1',
+            isolationMode: IsolationMode::Single,
+            scope: new ScopeDimension('tenant-1', 'site', 'site-1'),
+            locale: 'en',
+            channel: 'web',
+            restoreEpoch: str_repeat('a', 64),
+            appId: 'app-cms',
+        );
+    }
+
+    private function registry(): BlockRegistry
+    {
+        return new BlockRegistry(
+            releaseId: 'b1',
+            baseRelease: 'b1',
+            profile: 'cms',
+            blocks: [],
+            themes: ['agency' => []],
+            projects: [],
+            assets: new ReleaseAssets(
+                releaseId: 'b1',
+                baseRelease: 'b1',
+                profile: 'cms',
+                themeply: [],
+                themeAssets: ['agency' => self::THEME_ASSET],
+                entries: [],
+                manifestRelativePath: 'b1/manifest.json',
+                publicAssetsDir: '/tmp',
+                manifest: [],
+            ),
+            compiledViews: [],
+            compatibility: [],
+            rootMap: [],
+            bladeCacheDir: '/tmp',
+            checksum: '',
+        );
+    }
+
+    private function reader(BlockRegistry $registry): ReadPublishedPage
+    {
+        $resolver = new ResolvePage(
+            releases: self::createStub(ReleaseRepository::class),
+            authorizer: new PublicationAuthorizer(self::createStub(AccessChecker::class)),
+            documentRows: self::createStub(DocumentRepository::class),
+            registry: $registry,
+        );
+
+        return new ReadPublishedPage($resolver, $registry);
     }
 }

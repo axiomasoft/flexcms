@@ -15,6 +15,7 @@ use Flex\Panels\Contracts\FormSlotHandler;
 use Flex\Panels\Data\SlotContext;
 use Flex\Panels\Data\SlotState;
 use Flex\Panels\Enums\SlotConsistency;
+use Flex\Seo\Data\SeoMetaRecord;
 use Flex\Seo\Operations\UpdateSeoMetaOperation;
 use Flex\Seo\Repositories\SeoMetaRepository;
 use RuntimeException;
@@ -24,7 +25,7 @@ use RuntimeException;
  * - `content.document`: reads/writes `PageBody.seo` via `packages/content` (`SavePageSeoOperation`).
  * - Non-CMS entities: reads/writes `seo_meta_revisions` via `SeoMetaRepository`.
  */
-final class SeoMetaTabSlot implements FormSlotHandler
+final readonly class SeoMetaTabSlot implements FormSlotHandler
 {
     public const string SLOT_ID = 'seo';
 
@@ -32,10 +33,10 @@ final class SeoMetaTabSlot implements FormSlotHandler
 
     /** @param Closure(): ?Principal $currentPrincipal */
     public function __construct(
-        private readonly SeoMetaRepository $repository,
-        private readonly UpdateSeoMetaOperation $updateOperation,
-        private readonly Closure $currentPrincipal,
-        private readonly ?SavePageSeoOperation $savePageSeo = null,
+        private SeoMetaRepository $repository,
+        private UpdateSeoMetaOperation $updateOperation,
+        private Closure $currentPrincipal,
+        private ?SavePageSeoOperation $savePageSeo = null,
     ) {}
 
     /** @return list<mixed> */
@@ -83,8 +84,15 @@ final class SeoMetaTabSlot implements FormSlotHandler
                 ], version: 0);
             }
 
-            $loaded = $this->savePageSeo->readDraftSeo($context->executionContext, $context->entityId, $locale);
-            $seo = $loaded['seo'];
+            $snapshot = $context->hostData['pageSeo'] ?? null;
+            if ($snapshot instanceof SlotState) {
+                $seo = $snapshot->data;
+                $version = $snapshot->version;
+            } else {
+                $loaded = $this->savePageSeo->readDraftSeo($context->executionContext, $context->entityId, $locale);
+                $seo = $loaded['seo'];
+                $version = $loaded['version'];
+            }
 
             return new SlotState(
                 data: [
@@ -94,7 +102,7 @@ final class SeoMetaTabSlot implements FormSlotHandler
                     'ogImageId' => is_string($seo['ogImageId'] ?? null) ? $seo['ogImageId'] : null,
                     'robots' => is_string($seo['robots'] ?? null) ? $seo['robots'] : null,
                 ],
-                version: $loaded['version'],
+                version: $version,
             );
         }
 
@@ -105,7 +113,7 @@ final class SeoMetaTabSlot implements FormSlotHandler
             locale: $locale,
         );
 
-        if ($record === null) {
+        if (! $record instanceof SeoMetaRecord) {
             return new SlotState(
                 data: [
                     'metaTitle' => null,
@@ -137,6 +145,7 @@ final class SeoMetaTabSlot implements FormSlotHandler
             dirty: $dirty,
             expectedVersion: $expectedVersion,
             actor: $actor,
+            operationKey: is_string($context->hostData['seoOperationKey'] ?? null) ? $context->hostData['seoOperationKey'] : null,
         );
     }
 

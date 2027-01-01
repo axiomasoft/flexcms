@@ -226,8 +226,17 @@ final readonly class ConflictResolutionController
 
             return;
         }
+        // Only host fields were reviewed. Keep slot edits separate for explicit review and save.
+        $pending = $page->dirtySlotValues;
         $page->mount($page->nodeId, $page->locale);
         $page->lastReceipt = $receipt;
+        if ($pending !== []) {
+            $page->dirtySlotValues = $pending;
+            $page->hasUnsavedChanges = true;
+            $page->status = 'changed';
+
+            return;
+        }
         $page->status = $receipt === null ? 'loaded' : 'accepted';
     }
 

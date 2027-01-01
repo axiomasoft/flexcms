@@ -17,6 +17,36 @@ final readonly class PageWorkspace
 {
     public function __construct(private DocumentRows $rows, private ContentAuthorizer $authorizer) {}
 
+    /** @return list<array{nodeId: string, title: string}> */
+    public function navigationTargets(ExecutionContext $scope, Principal $viewer, string $locale): array
+    {
+        if (! $this->canList($scope, $viewer)) {
+            return [];
+        }
+
+        $targets = [];
+        foreach ($this->rows->navigationPages($scope, $locale) as $handle => $body) {
+            $targets[] = ['nodeId' => $handle, 'title' => self::title($body)];
+        }
+
+        return $targets;
+    }
+
+    private function canList(ExecutionContext $scope, Principal $viewer): bool
+    {
+        // These grants apply to the site. SaveDraft checks the chosen target again inside the write.
+        $this->authorizer->assertAllowed($scope, $viewer, 'panel');
+
+        return $this->authorizer->can($scope, $viewer, 'preview') && $this->authorizer->can($scope, $viewer, 'read');
+    }
+
+    private static function title(PageBody $body): string
+    {
+        $title = $body->seo['title'] ?? null;
+
+        return is_string($title) && trim($title) !== '' ? $title : $body->slug;
+    }
+
     /**
      * @param  array<string, array<string, int>>  $published  Revisions from the Publication owner.
      * @param  array<string, array<string, string>>  $publishedPaths  Canonical paths from the same generation.
@@ -24,8 +54,7 @@ final readonly class PageWorkspace
      */
     public function index(ExecutionContext $scope, Principal $viewer, string $title = '', string $status = '', array $published = [], array $publishedPaths = []): array
     {
-        $this->authorizer->assertAllowed($scope, $viewer, 'panel');
-        if (! $this->authorizer->can($scope, $viewer, 'preview') || ! $this->authorizer->can($scope, $viewer, 'read')) {
+        if (! $this->canList($scope, $viewer)) {
             return [];
         }
         /** @var array<string, array<string, DraftDocument|Revision>> $documents */
@@ -53,10 +82,7 @@ final readonly class PageWorkspace
             if (! $body instanceof PageBody) {
                 continue;
             }
-            $name = $body->seo['title'] ?? '';
-            if (! is_string($name) || trim($name) === '') {
-                $name = $body->slug;
-            }
+            $name = self::title($body);
             $state = $draft instanceof DraftDocument ? 'draft' : 'revision';
             if (($title !== '' && mb_stripos($name, $title) === false) || ($status !== '' && $status !== $state)) {
                 continue;

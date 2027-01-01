@@ -16,22 +16,50 @@ if (PHP_SAPI !== 'fpm-fcgi' || getenv('FLEX_HTTP_PROBE') !== '1' || ! is_file('/
     http_response_code(404);
     exit;
 }
-$start = hrtime(true);
-$cpu = getrusage();
+$start = (int) hrtime(true);
+/** @return array<string, int> */
+$usage = static function (): array {
+    $usage = getrusage();
+    if ($usage === false) {
+        throw new RuntimeException('Unable to capture FPM resource usage.');
+    }
+
+    foreach ($usage as $counter) {
+        if (! is_int($counter)) {
+            throw new RuntimeException('Invalid FPM resource counter.');
+        }
+    }
+
+    /** @var array<string, int> $usage */
+    return $usage;
+};
+$cpu = $usage();
 define('LARAVEL_START', microtime(true));
 $root = dirname(__DIR__, 2);
 require $root.'/vendor/autoload.php';
-$fixture = json_decode(file_get_contents('/tmp/flex-probe/fixture.json'), true, flags: JSON_THROW_ON_ERROR);
+/** @var array{schema: string, installation: string, directory: string, postgres: array<string, string>} $fixture */
+$fixture = json_decode((string) file_get_contents('/tmp/flex-probe/fixture.json'), true, flags: JSON_THROW_ON_ERROR);
 $app = require $root.'/bootstrap/app.php';
+if (! $app instanceof Application) {
+    throw new RuntimeException('Expected an assembled application.');
+}
+$trace = null;
+$postgres = null;
 $queries = [];
-$app->afterBootstrapping(LoadConfiguration::class, static function (Application $app) use ($fixture, &$queries): void {
+$probe = getenv('HTTP_X_PROBE_DIAGNOSTICS');
+if ($probe === 'trace') {
+    require __DIR__.'/BootstrapTrace.php';
+    $trace = new BootstrapTrace($app, $start);
+}
+$app->afterBootstrapping(LoadConfiguration::class, static function (Application $app) use ($fixture, &$queries, $probe): void {
+    $cache = $probe === 'fill' ? 'shared-miss' : 'pages';
     $app['config']->set([
         'app.key' => 'base64:'.base64_encode(str_repeat('t', 32)),
         'database.default' => 'pgsql',
         'database.connections.pgsql' => ['search_path' => $fixture['schema']] + TestEnvironment::pgConnectionConfig(),
         'cache.default' => 'array',
         'publication.page_cache_store' => 'file',
-        'cache.stores.file.path' => isset($_SERVER['HTTP_X_PROBE_COLD']) ? '/tmp/flex-probe/'.bin2hex(random_bytes(8)) : '/tmp/flex-probe/pages',
+        'cache.stores.file.path' => isset($_SERVER['HTTP_X_PROBE_COLD']) ? '/tmp/flex-probe/'.bin2hex(random_bytes(8)) : '/tmp/flex-probe/'.$cache,
         'flexcms.installation_id' => $fixture['installation'],
         'flexcms.restore_epoch' => str_repeat('0', 64),
     ]);
@@ -46,20 +74,31 @@ $dir = $fixture['directory'];
 $app->instance(ConfiguredInstallation::class, new ConfiguredInstallation($fixture['installation'], restoreEpoch: str_repeat('0', 64)));
 $app->instance(BlockReleases::class, new BlockReleases($dir.'/releases', $dir.'/views', $dir.'/assets', basePath: $root));
 $boot = hrtime(true);
+if (isset($trace)) {
+    $trace->mark('kernel_ready');
+}
 $request = Request::capture();
-if (isset($_SERVER['HTTP_X_PROBE_POSTGRES'])) {
+$sha = $request->headers->get('X-Probe-Postgres');
+if (is_string($sha)) {
     require __DIR__.'/postgres.php';
-    $postgres = new PostgresProbe($fixture['schema'], $fixture['installation'], $_SERVER['HTTP_X_PROBE_POSTGRES']);
+    $postgres = new PostgresProbe($fixture['schema'], $fixture['installation'], $sha);
     $app['events']->listen(QueryExecuted::class, $postgres->capture(...));
 }
 $response = $kernel->handle($request);
+if (isset($trace)) {
+    $trace->mark('response');
+    header('Content-Type: application/json');
+    echo json_encode($trace->report($response, $queries), JSON_THROW_ON_ERROR);
+    $kernel->terminate($request, $response);
+    exit;
+}
 if (isset($postgres)) {
     header('Content-Type: application/json');
     echo json_encode($postgres->report($response), JSON_THROW_ON_ERROR);
     $kernel->terminate($request, $response);
     exit;
 }
-$end = getrusage();
+$end = $usage();
 $cpuMs = 0;
 foreach (['ru_utime', 'ru_stime'] as $clock) {
     $cpuMs += ($end[$clock.'.tv_sec'] - $cpu[$clock.'.tv_sec']) * 1000 + ($end[$clock.'.tv_usec'] - $cpu[$clock.'.tv_usec']) / 1000;

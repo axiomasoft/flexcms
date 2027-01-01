@@ -43,6 +43,7 @@ final readonly class UpdateSeoMetaOperation
         array $dirty,
         int $expectedVersion,
         Principal $actor,
+        ?string $operationKey = null,
     ): array {
         $this->assertAuthorized($actor);
         $targetLocale = $locale !== '' ? $locale : $ctx->locale;
@@ -60,6 +61,7 @@ final readonly class UpdateSeoMetaOperation
                 seoFields: $seoFields,
                 expectedVersion: $expectedVersion,
                 actor: $actor,
+                operationKey: $operationKey,
             );
 
             return [

@@ -9,12 +9,12 @@ use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DraftDocument;
 use Flex\Content\Documents\NodeKind;
+use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\ReferenceEntry;
 use Flex\Content\Documents\ReferenceSet;
 use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Documents\StrictJsonDecoder;
-use Flex\Content\Editing\DraftReceipt;
 use Flex\Content\Exceptions\ContentException;
 use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Database\ConnectionInterface;
@@ -139,6 +139,49 @@ final readonly class DocumentRows implements DocumentRepository
         );
         if ($changed !== 1) {
             throw new ContentException('idempotency_conflict', 409, 'Creation receipt already exists.');
+        }
+    }
+
+    /**
+     * Navigation needs the current draft or, after discard, the last sealed page.
+     * Do not load other locales or calculate workspace paths on every editor interaction.
+     *
+     * @return iterable<string, PageBody>
+     */
+    public function navigationPages(ExecutionContext $scope, string $locale): iterable
+    {
+        $pages = $this->db()->cursor(<<<'SQL'
+            SELECT n.handle, COALESCE(d.document, r.document) AS document, r.revision, r.document_hash
+            FROM cms_documents n
+            LEFT JOIN cms_drafts d
+              ON (d.installation_id, d.site_id, d.document_id) = (n.installation_id, n.site_id, n.document_id)
+             AND d.locale = ? AND (d.document->'discarded') IS DISTINCT FROM 'true'::jsonb
+            LEFT JOIN LATERAL (
+                SELECT document, revision, document_hash
+                FROM cms_revisions
+                WHERE (installation_id, site_id, document_id) = (n.installation_id, n.site_id, n.document_id)
+                  AND locale = ? AND d.document_id IS NULL
+                ORDER BY revision DESC LIMIT 1
+            ) r ON true
+            WHERE n.installation_id = ? AND n.site_id = ? AND n.kind = 'page'
+              AND (d.document_id IS NOT NULL OR r.revision IS NOT NULL)
+              AND NOT EXISTS (
+                  SELECT 1 FROM cms_documents other
+                  WHERE other.installation_id = n.installation_id AND other.site_id = n.site_id
+                    AND other.document_id <> n.document_id AND other.document_id::text = lower(n.handle)
+              )
+            ORDER BY n.handle
+            SQL, [$locale, $locale, $scope->installationId, $scope->scope->scopeId]);
+
+        foreach ($pages as $page) {
+            /** @var object{handle: mixed, document: mixed, revision: mixed, document_hash: mixed} $page */
+            $handle = self::str($page->handle);
+            $document = $page->revision === null
+                ? $this->storedDocument($scope, NodeKind::Page, self::str($page->document))
+                : $this->verifiedRevision($scope, NodeKind::Page, $page);
+            if ($document->body instanceof PageBody) {
+                yield $handle => $document->body;
+            }
         }
     }
 
@@ -314,20 +357,22 @@ final readonly class DocumentRows implements DocumentRepository
      * Persists a validated DraftDocument using conditional CAS update (or initial insert when no row exists).
      */
     public function save(
-        ExecutionContext $scope,
+        DocumentKey $target,
         DraftDocument $draft,
-        DraftReceipt $receipt,
+        string $operationKey,
+        string $inputHash,
         string $authorId,
-        int $expectedVersion,
-        ?int $existingRowVersion = null,
-    ): int {
-        if (! $draft->key->scope->equals($scope)) {
-            throw new ContentException('site_mismatch', 404, 'DraftDocument scope does not match ExecutionContext.');
+        ?int $lockedVersion,
+    ): DraftDocument {
+        $scope = $target->scope;
+        if (! $draft->key->scope->equals($scope) || $draft->key->locale !== $target->locale) {
+            throw new ContentException('site_mismatch', 404, 'Draft does not match the locked target.');
         }
 
-        $docRow = $this->findNodeRow($scope, $draft->key->nodeId);
-        if (! $docRow instanceof stdClass) {
-            throw new ContentException('hidden', 404, "Document '{$draft->key->nodeId}' not found in site.");
+        $docRow = $this->findNodeRow($scope, $target->nodeId);
+        if (! $docRow instanceof stdClass
+            || ($draft->key->nodeId !== $docRow->handle && strtolower($draft->key->nodeId) !== $docRow->document_id)) {
+            throw new ContentException('hidden', 404, 'Draft does not belong to the locked document.');
         }
         $documentId = self::str($docRow->document_id);
         $this->ensureVariant($scope, $documentId, $draft->key->locale, $draft->key->nodeId, $draft->key->nodeId);
@@ -336,60 +381,56 @@ final readonly class DocumentRows implements DocumentRepository
         $envelope['documentId'] = $documentId;
         $json = json_encode($envelope, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 
-        if ($expectedVersion === 0 && $existingRowVersion === null) {
-            $this->db()->statement(
+        if ($lockedVersion === null) {
+            $rows = $this->db()->select(
                 'INSERT INTO cms_drafts
                     (installation_id, site_id, document_id, locale, base_revision, version, document, author_id, operation_key, input_hash, updated_at)
-                 VALUES (?, ?, ?, ?, ?, ?, CAST(? AS jsonb), ?, ?, ?, clock_timestamp())',
+                 VALUES (?, ?, ?, ?, ?, ?, CAST(? AS jsonb), ?, ?, ?, clock_timestamp()) RETURNING version, document',
                 [
                     $scope->installationId,
                     $scope->scope->scopeId,
                     $documentId,
                     $draft->key->locale,
                     $draft->baseRevision,
-                    $receipt->version,
+                    $draft->version,
                     $json,
                     $authorId,
-                    $receipt->operationKey,
-                    $receipt->inputHash,
+                    $operationKey,
+                    $inputHash,
                 ],
             );
-
-            return $receipt->version;
+        } else {
+            $rows = $this->db()->select(
+                'UPDATE cms_drafts
+                    SET document = CAST(? AS jsonb) || CASE WHEN jsonb_exists(document, \'_creation\') THEN jsonb_build_object(\'_creation\', document->\'_creation\') ELSE \'{}\'::jsonb END,
+                        version = version + 1,
+                        base_revision = ?,
+                        author_id = ?,
+                        operation_key = ?,
+                        input_hash = ?,
+                        updated_at = clock_timestamp()
+                  WHERE installation_id = ?
+                    AND site_id = ?
+                    AND document_id = ?
+                    AND locale = ?
+                    AND version = ?
+                    AND operation_key <> ?
+                  RETURNING version, document',
+                [
+                    $json,
+                    $draft->baseRevision,
+                    $authorId,
+                    $operationKey,
+                    $inputHash,
+                    $scope->installationId,
+                    $scope->scope->scopeId,
+                    $documentId,
+                    $draft->key->locale,
+                    $lockedVersion,
+                    $operationKey,
+                ],
+            );
         }
-
-        $casVersion = $existingRowVersion ?? $expectedVersion;
-
-        $rows = $this->db()->select(
-            'UPDATE cms_drafts
-                SET document = CAST(? AS jsonb) || CASE WHEN jsonb_exists(document, \'_creation\') THEN jsonb_build_object(\'_creation\', document->\'_creation\') ELSE \'{}\'::jsonb END,
-                    version = version + 1,
-                    base_revision = ?,
-                    author_id = ?,
-                    operation_key = ?,
-                    input_hash = ?,
-                    updated_at = clock_timestamp()
-              WHERE installation_id = ?
-                AND site_id = ?
-                AND document_id = ?
-                AND locale = ?
-                AND version = ?
-                AND operation_key <> ?
-              RETURNING version',
-            [
-                $json,
-                $draft->baseRevision,
-                $authorId,
-                $receipt->operationKey,
-                $receipt->inputHash,
-                $scope->installationId,
-                $scope->scope->scopeId,
-                $documentId,
-                $draft->key->locale,
-                $casVersion,
-                $receipt->operationKey,
-            ],
-        );
 
         if (count($rows) !== 1) {
             throw new ContentException(
@@ -400,10 +441,19 @@ final readonly class DocumentRows implements DocumentRepository
             );
         }
 
-        /** @var object{version: mixed} $first */
-        $first = $rows[0];
+        // JSONB can reorder object keys. Build the first receipt from exactly what a retry will read.
+        /** @var object{version: mixed, document: mixed} $stored */
+        $stored = $rows[0];
 
-        return self::int($first->version);
+        return $this->storedDocument($scope, $draft->kind, self::str($stored->document), self::int($stored->version), $draft->baseRevision);
+    }
+
+    private function storedDocument(ExecutionContext $scope, NodeKind $kind, string $json, int $version = 0, ?int $baseRevision = null): DraftDocument
+    {
+        $data = $this->jsonDecoder->decodeObject($json);
+        unset($data['documentId']);
+
+        return DraftDocument::fromEnvelopeArray($scope, $kind, $data, $version, $baseRevision);
     }
 
     public function discardDraft(
@@ -571,22 +621,7 @@ final readonly class DocumentRows implements DocumentRepository
             throw new ContentException('hidden', 404, "Revision {$key->revision} not found for '{$key->document->nodeId}'.");
         }
 
-        $decoded = $this->jsonDecoder->decodeObject(self::str($row->document));
-        unset($decoded['documentId']);
-        $revisionNum = self::int($row->revision);
-        $documentHash = self::str($row->document_hash);
-        $draftDoc = DraftDocument::fromEnvelopeArray(
-            scope: $scope,
-            kind: $kind,
-            data: $decoded,
-            version: 0,
-            baseRevision: $revisionNum,
-        );
-
-        $expectedHash = $draftDoc->canonicalHash($key->label($kind));
-        if (! hash_equals($documentHash, $expectedHash)) {
-            throw new ContentException('corrupt_revision', 500, 'Stored revision document_hash mismatch.');
-        }
+        $draftDoc = $this->verifiedRevision($scope, $kind, $row);
 
         return new Revision(
             key: $key,
@@ -596,22 +631,31 @@ final readonly class DocumentRows implements DocumentRepository
             body: $draftDoc->body,
             authorId: self::str($row->author_id),
             source: self::str($row->source),
-            documentHash: $documentHash,
+            documentHash: self::str($row->document_hash),
             createdAt: new DateTimeImmutable(self::str($row->created_at)),
         );
     }
 
-    public function readReferences(ExecutionContext $scope, RevisionKey $key, NodeKind $kind = NodeKind::Page): ReferenceSet
+    private function verifiedRevision(ExecutionContext $scope, NodeKind $kind, object $row): DraftDocument
     {
-        $doc = $this->findNodeRow($scope, $key->document->nodeId);
-        if (! $doc instanceof stdClass) {
-            return new ReferenceSet;
+        /** @var object{revision: mixed, document_hash: mixed, document: mixed} $row */
+        $revision = self::int($row->revision);
+        $document = $this->storedDocument($scope, $kind, self::str($row->document), baseRevision: $revision);
+        $key = new RevisionKey($document->key, $revision);
+        if (! hash_equals(self::str($row->document_hash), $document->canonicalHash($key->label($kind)))) {
+            throw new ContentException('corrupt_revision', 500, 'Stored revision document_hash mismatch.');
         }
 
+        return $document;
+    }
+
+    public function readReferences(ExecutionContext $scope, RevisionKey $key, NodeKind $kind = NodeKind::Page): ReferenceSet
+    {
+        $documentId = $this->nodeQuery($scope, $key->document->nodeId)->select('document_id');
         $rows = $this->db()->table('cms_references')
             ->where('installation_id', $scope->installationId)
             ->where('site_id', $scope->scope->scopeId)
-            ->where('document_id', self::str($doc->document_id))
+            ->where('document_id', $documentId)
             ->where('locale', $key->document->locale)
             ->where('revision', $key->revision)
             ->orderBy('ordinal')
@@ -734,12 +778,29 @@ final readonly class DocumentRows implements DocumentRepository
             ->where('cms_documents.installation_id', $scope->installationId)
             ->where('cms_documents.site_id', $scope->scope->scopeId);
 
+        return self::whereNodeId($query, $nodeId);
+    }
+
+    /** Apply to a site-scoped document query, including the panel's route binding. */
+    public static function whereNodeId(Builder $query, string $nodeId): Builder
+    {
         if (! Str::isUuid($nodeId)) {
             return $query->where('cms_documents.handle', $nodeId);
         }
 
-        return $query->where(static function (Builder $nested) use ($nodeId): void {
-            $nested->where('cms_documents.document_id', strtolower($nodeId))->orWhere('cms_documents.handle', $nodeId);
+        // The editor can receive either form. Picking the first match could write to a different document.
+        $id = strtolower($nodeId);
+
+        return $query->where(static function (Builder $nested) use ($id, $nodeId): void {
+            $nested->where('cms_documents.document_id', $id)->orWhere('cms_documents.handle', $nodeId);
+        })->whereNotExists(static function (Builder $other) use ($id, $nodeId): void {
+            $other->from('cms_documents as other')
+                ->whereColumn('other.installation_id', 'cms_documents.installation_id')
+                ->whereColumn('other.site_id', 'cms_documents.site_id')
+                ->whereColumn('other.document_id', '<>', 'cms_documents.document_id')
+                ->where(static function (Builder $nested) use ($id, $nodeId): void {
+                    $nested->where('other.document_id', $id)->orWhere('other.handle', $nodeId);
+                });
         });
     }
 

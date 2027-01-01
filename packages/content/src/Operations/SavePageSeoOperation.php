@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Flex\Content\Operations;
 
 use Flex\Content\Editing\DocumentDraftPatch;
+use Flex\Content\Editing\PageMetadataInput;
 use Flex\Content\Exceptions\ContentException;
+use Flex\Content\Internal\DocumentRows;
 use Flex\Content\SaveDraft;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
@@ -86,7 +88,12 @@ final readonly class SavePageSeoOperation implements OperationHandler
      */
     public function readDraftSeo(ExecutionContext $ctx, string $documentId, string $locale): array
     {
-        $docId = $this->resolveDocumentId($ctx, $documentId);
+        return $this->readResolvedSeo($ctx, $this->resolveDocumentId($ctx, $documentId), $locale);
+    }
+
+    /** @return array{seo: array<string, mixed>, version: int, baseRevision: ?int} */
+    private function readResolvedSeo(ExecutionContext $ctx, string $docId, string $locale): array
+    {
         $siteId = $ctx->scope->scopeId;
 
         $draft = $this->connection->table('cms_drafts')
@@ -173,7 +180,7 @@ final readonly class SavePageSeoOperation implements OperationHandler
         $targetLocale = $locale !== '' ? $locale : $ctx->locale;
         $validated = $this->validateSeoFields($seoFields);
 
-        $current = $this->readDraftSeo($ctx, $docId, $targetLocale);
+        $current = $this->readResolvedSeo($ctx, $docId, $targetLocale);
         $baseDoc = [];
         $baseRevision = $current['baseRevision'];
 
@@ -213,7 +220,7 @@ final readonly class SavePageSeoOperation implements OperationHandler
             );
         } catch (ContentException $e) {
             if ($e->httpStatus === 409) {
-                $actual = $this->readDraftSeo($ctx, $docId, $targetLocale)['version'];
+                $actual = $this->readResolvedSeo($ctx, $docId, $targetLocale)['version'];
 
                 throw SlotVersionConflictException::forSlot('seo', $expectedVersion, $actual);
             }
@@ -239,6 +246,9 @@ final readonly class SavePageSeoOperation implements OperationHandler
      */
     private function validateSeoFields(array $seoFields): array
     {
+        // The slot also supports clearing a value with null. Text follows the same rules as the page.
+        $text = array_intersect_key($seoFields, ['title' => true, 'description' => true]);
+        (new PageMetadataInput)->validate(['seo' => array_filter($text, static fn (mixed $value): bool => $value !== null)]);
         $out = [];
         foreach ($seoFields as $key => $value) {
             if (! in_array($key, self::ALLOWED_FIELDS, true)) {
@@ -269,21 +279,15 @@ final readonly class SavePageSeoOperation implements OperationHandler
 
     private function resolveDocumentId(ExecutionContext $ctx, string $documentId): string
     {
-        if (Str::isUuid($documentId)) {
-            return strtolower($documentId);
-        }
-
-        $row = $this->connection->table('cms_documents')
+        $query = $this->connection->table('cms_documents')
             ->where('installation_id', $ctx->installationId)
-            ->where('site_id', $ctx->scope->scopeId)
-            ->where('handle', $documentId)
-            ->first(['document_id']);
-
-        if ($row instanceof stdClass && is_string($row->document_id ?? null) && $row->document_id !== '') {
-            return strtolower($row->document_id);
+            ->where('site_id', $ctx->scope->scopeId);
+        $id = DocumentRows::whereNodeId($query, $documentId)->value('document_id');
+        if (! is_string($id)) {
+            throw new ContentException('hidden', 404, 'Document is unavailable.');
         }
 
-        return strtolower($documentId);
+        return $id;
     }
 
     /** @return array<string, mixed> */

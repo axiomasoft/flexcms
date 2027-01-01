@@ -28,13 +28,14 @@ final readonly class PageMetadataInput
             throw new ContentException('invalid_parent_id', 422, 'Parent must be a page ID or null.');
         }
         if (array_key_exists('slug', $changes)) {
+            $errors = [['field' => 'slug', 'code' => 'invalid_slug']];
             if (! is_string($changes['slug']) || mb_strlen($changes['slug']) > 120) {
-                throw new ContentException('invalid_slug', 422, 'Page slug must be a CMS segment of at most 120 characters.');
+                throw new ContentException('invalid_slug', 422, 'Page slug must be a CMS segment of at most 120 characters.', $errors);
             }
             try {
                 $changes['slug'] = (new CmsSegment($changes['slug']))->value;
             } catch (InvalidSegmentException $error) {
-                throw new ContentException('invalid_slug', 422, $error->getMessage(), previous: $error);
+                throw new ContentException('invalid_slug', 422, $error->getMessage(), $errors, previous: $error);
             }
         }
         if (array_key_exists('seo', $changes)) {

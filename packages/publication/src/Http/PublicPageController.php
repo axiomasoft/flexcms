@@ -7,7 +7,6 @@ namespace Flex\Publication\Http;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Publication\Data\RenderedPageResponse;
 use Flex\Publication\Queries\ReadPublishedPage;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Http\Request;
@@ -15,7 +14,6 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Invokable public HTML delivery controller for published CMS pages.
- * Zero closures so `php artisan route:cache` always passes.
  */
 final readonly class PublicPageController
 {
@@ -37,14 +35,13 @@ final readonly class PublicPageController
         }
 
         $viewer = $this->auth->guard()->user();
-        $ifNoneMatch = $request->headers->get('If-None-Match');
 
         return $this->reader->respond(
             scope: $ctx,
             viewer: $viewer instanceof Principal ? $viewer : null,
             rawUri: $request->getRequestUri(),
             requestHost: $request->getHost(),
-            respond: static fn (array $rendered): Response => RenderedPageResponse::fromArray($rendered)->toHttpResponse($ifNoneMatch),
+            ifNoneMatch: $request->headers->get('If-None-Match'),
         );
     }
 }

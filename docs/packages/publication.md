@@ -12,6 +12,23 @@
 $result = $resolver->executeOperation($site, $operationContext, $pageRequest);
 ```
 
+## Переход на типизированный результат рендера
+
+[ReadPublishedPage](../../packages/publication/src/Queries/ReadPublishedPage.php) возвращает [RenderedPageResponse](../../packages/publication/src/Data/RenderedPageResponse.php) через `renderResponse()`. Для уже разрешённой страницы используйте `renderViewResponse($scope, $view)`. Оба метода заменяют ручную сборку объекта и удалённый `RenderedPageResponse::fromArray()`. Фасад `PublicationManager::renderPageResponse()` также возвращает этот объект.
+
+```php
+$result = $reader->renderResponse($scope, $viewer, $rawUri, $requestHost);
+$status = $result->page()->status;
+$html = $result->html;
+$etag = $result->headers['ETag'] ?? null;
+```
+
+Статус, код, адрес перенаправления и сведения о выпуске читайте через `page()`. Итоговые заголовки берите из `$result->headers`. Результат `page()` содержит внутренние данные рендера, включая реестр блоков. Для массивов используйте `toArray()`. Методы `handle()` и `renderView()` сохраняют прежний набор ключей для документа, перенаправления, ошибки и маршрута другого модуля. Публичный JSON по-прежнему формирует [ReadPage](../../packages/publication/src/Http/V1/ReadPage.php).
+
+В HTTP-контроллере передавайте в `respond()` пятым аргументом значение `If-None-Match` или `null` вместо callback. Так рендер и сборка ответа проходят в одной сессии, если её требует форма. Вычислять ETag самостоятельно через `ReadPublishedPage::computeEtag()` больше не нужно. Вместо констант `PUBLIC_CACHE_CONTROL` и `PRIVATE_CACHE_CONTROL` используйте [CacheEnvelope::cacheControlHeader()](../../packages/publication/src/Enums/CacheEnvelope.php). Только `ReleaseSnapshot` получает ETag и при совпадении возвращает пустой ответ 304. Для `LiveTagged` и `Interactive` действует `private, no-store` без ETag.
+
+Формат сохранённого `PageView`, ключи кеша и схема базы не меняются.
+
 ## Типичная ошибка и защита
 
 Чтение отдельных «последних» ревизий смешивает версии страницы, меню и секций. Используйте один манифест релиза. При смене указателя проверяйте ожидаемое состояние и разрешение на выпуск. Ответы с личными данными исключайте из общего кэша.

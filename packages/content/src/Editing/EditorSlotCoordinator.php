@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace Flex\Content\Editing;
 
 use Flex\AdminKit\Foundation\FormSlotCoordinator;
+use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\NodeKind;
 use Flex\Content\Exceptions\ContentException;
 use Flex\Content\Filament\EditPage;
+use Flex\Content\Internal\DocumentRows;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Panels\Data\SlotContext;
 use Flex\Panels\Data\SlotContribution;
 use Flex\Panels\Data\SlotState;
+use Flex\Panels\Exceptions\SlotVersionConflictException;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
-use Throwable;
 
 /**
  * Coordinates mounted FormSlotHandler regions, hydration, and transactional
@@ -76,17 +79,15 @@ final readonly class EditorSlotCoordinator
 
     public function hydrate(EditPage $page, ExecutionContext $scope): void
     {
-        if (! $this->slots instanceof FormSlotCoordinator) {
-            return;
-        }
-        $coordinator = $this->slots;
-        if ($coordinator->slotsForRegions(self::SLOT_REGIONS) === []) {
-            return;
-        }
-        $hydrated = $this->hydrateForDocument($scope, $page->nodeId, $page->locale);
         $page->slotValues = [];
         $page->slotVersions = [];
         $page->dirtySlotValues = [];
+        // Page and SEO share one draft row. A second read could observe a later writer.
+        $form = $page->form;
+        $host = $form?->kind === NodeKind::Page
+            ? ['pageSeo' => new SlotState($form->seo, $form->expectedVersion)]
+            : [];
+        $hydrated = $this->hydrateForDocument($scope, $page->nodeId, $page->locale, $host);
         foreach ($hydrated['states'] as $slotKey => $slotState) {
             $page->slotValues[$slotKey] = $slotState->data;
             $page->slotVersions[$slotKey] = $slotState->version;
@@ -141,83 +142,84 @@ final readonly class EditorSlotCoordinator
     }
 
     /**
-     * Persists EditPage host state and any dirty slots atomically, rolling back
-     * in-memory reactive state if slot persistence throws after the host save.
+     * Return the host receipt only after the atomic slots have committed.
      *
-     * @param  callable(): void  $saveHost
-     * @param  callable(): void  $reloadPersistedDraft
+     * @param  callable(): ?DraftReceipt  $saveHost
      */
     public function persistPageSave(
         EditPage $page,
         ExecutionContext $scope,
-        ConnectionInterface $connection,
+        DocumentRows $rows,
+        DraftPatch $patch,
         callable $saveHost,
-        callable $reloadPersistedDraft,
-    ): void {
-        $preHostDraftVersion = $page->form instanceof FormState ? $page->form->expectedVersion : 0;
-
-        if ($page->dirtySlotValues === [] || ! $this->slots instanceof FormSlotCoordinator) {
-            $saveHost();
-            if ($page->status === 'accepted') {
-                $this->hydrate($page, $scope);
-            }
-
-            return;
+    ): ?DraftReceipt {
+        if ($page->dirtySlotValues === []) {
+            return $saveHost();
+        }
+        $active = array_map(static fn (SlotContribution $slot): string => $slot->slotKey(), $this->mountedSlots());
+        if (! $this->slots instanceof FormSlotCoordinator || array_diff(array_keys($page->dirtySlotValues), $active) !== []) {
+            throw new ContentException('hidden', 404, 'Editor slots are unavailable.');
         }
 
-        $snapshot = $page->captureSaveSnapshot();
-        $dirty = $page->dirtySlotValues;
-        $coordinator = $this->slots;
-        $hostContentException = false;
-        $postHostDraftVersion = $preHostDraftVersion;
-
-        try {
-            $coordinator->persistTransactionally(
-                connection: $connection,
-                regions: self::SLOT_REGIONS,
-                baseContext: new SlotContext(
-                    slotId: self::SLOT_REGION,
-                    entityType: 'content.document',
-                    entityId: $page->nodeId,
-                    executionContext: $scope,
-                    hostConnection: $connection instanceof Connection ? $connection->getName() : null,
-                    locale: $page->locale,
-                ),
-                formData: ['slots' => $dirty],
-                persistHost: static function () use ($page, $saveHost, &$hostContentException, &$postHostDraftVersion): int {
-                    try {
-                        $saveHost();
-                    } catch (ContentException $e) {
-                        $hostContentException = true;
-                        throw $e;
-                    }
-
-                    $postHostDraftVersion = $page->form instanceof FormState ? $page->form->expectedVersion : $postHostDraftVersion;
-
-                    return $postHostDraftVersion;
-                },
-                expectedSlotVersions: $page->slotVersions,
-                resolveExpectedSlotVersion: static function (string $slotKey, int $expectedVersion, mixed $hostResult) use ($preHostDraftVersion): int {
-                    if ($slotKey === 'seo'
-                        && is_int($hostResult)
-                        && $hostResult !== $preHostDraftVersion
-                        && $expectedVersion === $preHostDraftVersion
-                    ) {
-                        return $hostResult;
-                    }
-
-                    return $expectedVersion;
-                },
-            );
-        } catch (Throwable $e) {
-            if (! $hostContentException) {
-                $page->restoreSaveSnapshot($snapshot);
+        $connection = $rows->db();
+        $before = $patch->expectedVersion;
+        $slotKey = null;
+        if (isset($page->dirtySlotValues['seo'])) {
+            $expected = $page->slotVersions['seo'] ?? 0;
+            if ($expected !== $before) {
+                throw SlotVersionConflictException::forSlot('seo', $expected, $before);
             }
-            throw $e;
+            // SEO writes the same row last. Bind its replay key to both parts of this request.
+            $slotKey = 'editor-seo-'.hash('sha256', json_encode([
+                $page->editorBinding, $patch->operationKey, $patch->canonicalInputHash(), $page->dirtySlotValues,
+            ], JSON_THROW_ON_ERROR));
         }
 
-        $page->dirtySlotValues = [];
-        $reloadPersistedDraft();
-        $this->hydrate($page, $scope);
+        $result = $this->slots->persistTransactionally(
+            connection: $connection,
+            regions: self::SLOT_REGIONS,
+            baseContext: new SlotContext(
+                slotId: self::SLOT_REGION,
+                entityType: 'content.document',
+                entityId: $page->nodeId,
+                executionContext: $scope,
+                hostConnection: $connection instanceof Connection ? $connection->getName() : null,
+                locale: $page->locale,
+            ),
+            formData: ['slots' => $page->dirtySlotValues, 'seoOperationKey' => $slotKey],
+            persistHost: static function () use ($saveHost, $slotKey, $rows, $scope, $patch): ?DraftReceipt {
+                try {
+                    $receipt = $saveHost();
+                    // A combined save leaves the slot key on the row. A host-only receipt excludes these slots.
+                    if ($slotKey !== null && $receipt?->replayed === true) {
+                        throw new ContentException('idempotency_conflict', 409, 'Cannot add SEO to a completed command.');
+                    }
+
+                    return $receipt;
+                } catch (ContentException $error) {
+                    if ($slotKey === null || $error->errorCode !== 'stale_draft') {
+                        throw $error;
+                    }
+                    // SaveDraft already checked the host permissions. The slot still verifies
+                    // its own permissions, author and input hash in the same transaction.
+                    $rows->lockNode($scope, $patch->nodeId);
+                    $row = $rows->lockDraft($scope, new DocumentKey($scope, $patch->nodeId, $patch->locale));
+                    if ($row === null || $row['operation_key'] !== $slotKey || $row['version'] !== $patch->expectedVersion + 2) {
+                        throw $error;
+                    }
+
+                    return new DraftReceipt(
+                        $patch->nodeId, $patch->locale, $row['version'], $row['base_revision'],
+                        $patch->operationKey, $patch->canonicalInputHash(), $row['document']->canonicalHash(), true,
+                    );
+                }
+            },
+            expectedSlotVersions: $page->slotVersions,
+            resolveExpectedSlotVersion: static fn (string $id, int $expected, mixed $receipt): int => $id === 'seo' && $receipt instanceof DraftReceipt
+                ? $expected + 1
+                : $expected,
+        );
+
+        return $result['hostResult'];
     }
 }

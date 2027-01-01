@@ -1,4 +1,5 @@
 <section class="cms-editor"
+         x-on:focus-page-slug.self="$refs.slug.focus()"
          data-status="{{ $status }}"
          data-active-pane="{{ $activePane }}"
          data-focus="{{ $focusControl }}"
@@ -10,6 +11,9 @@
     @endphp
     <section aria-labelledby="draft-conflict">
         <h1 id="draft-conflict">Черновик изменён в другой вкладке</h1>
+        @if ($page->dirtySlotValues !== [])
+            <p role="status">Изменения расширений останутся в форме. После сравнения проверьте их и сохраните отдельно.</p>
+        @endif
         @if ($review['code'] === 'impact_changed')
             <p role="alert">Область изменения или версия черновика изменилась. Сравните поля и подтвердите выбор заново.</p>
         @endif
@@ -109,6 +113,16 @@
                 <button type="button" wire:click="switchPane('form')" data-action="pane-form" tabindex="0">Форма</button>
                 <button type="button" wire:click="switchPane('preview')" data-action="pane-preview" tabindex="0">Режим превью</button>
             </div>
+            @if ($status === 'stale' && $page->dirtySlotValues !== [])
+                <p role="alert">Черновик изменён в другой вкладке. Сравните значения SEO и нажмите «Сохранить» ещё раз или отмените несохранённое.</p>
+            @endif
+            @foreach ($page->pendingLocalEdits as $edit)
+                @if ($edit['kind'] === 'unplaced')
+                    <p role="alert">Блок удалён. Скопируйте значение поля «{{ $edit['fieldId'] }}» перед отменой несохранённых изменений
+                        <code>{{ json_encode($edit['value'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</code>
+                    </p>
+                @endif
+            @endforeach
             @if ($hasUnsavedChanges)
                 <p role="status">Есть несохранённые изменения</p>
             @endif
@@ -119,7 +133,17 @@
 
         @if ($form->kind->value === 'page')
             <fieldset aria-label="Адрес и SEO">
-                <label>Название <input name="page-title" value="{{ $form->seo['title'] ?? '' }}" wire:change="setPageMetadata('title', $event.target.value)"></label>
+                @php
+                    $pendingSeo = $page->dirtySlotValues['seo'] ?? [];
+                    $title = array_key_exists('metaTitle', $pendingSeo) ? $pendingSeo['metaTitle'] : ($form->seo['title'] ?? null);
+                    $description = array_key_exists('metaDescription', $pendingSeo) ? $pendingSeo['metaDescription'] : ($form->seo['description'] ?? null);
+                @endphp
+                <label>Название
+                    @if (array_key_exists('metaTitle', $pendingSeo))
+                        <span>Сохранено сейчас {{ $slotValues['seo']['metaTitle'] ?? '—' }}</span>
+                    @endif
+                    <input name="page-title" value="{{ is_string($title) ? $title : '' }}" wire:change="setPageMetadata('title', $event.target.value)">
+                </label>
                 <label>Родитель <select name="page-parent" wire:change="setPageMetadata('parentId', $event.target.value)">
                     <option value="">Без родителя</option>
                     @foreach ($navigationTargets as $target)
@@ -130,8 +154,23 @@
                 </select></label>
                 <button type="button" wire:click="chooseHome">Сделать главной (адрес /)</button>
                 <button type="button" wire:click="openMenu">Открыть меню</button>
-                <label>Slug <input name="page-slug" value="{{ $form->slug }}" wire:change="setPageMetadata('slug', $event.target.value)"></label>
-                <label>Description <textarea name="page-description" wire:change="setPageMetadata('description', $event.target.value)">{{ $form->seo['description'] ?? '' }}</textarea></label>
+                @php
+                    $invalidSlug = ($page->fieldErrors[0]['field'] ?? null) === 'slug';
+                @endphp
+                <label>Slug
+                    <input name="page-slug" x-ref="slug" value="{{ $form->slug }}"
+                        @if ($invalidSlug) aria-invalid="true" aria-describedby="page-slug-error" @endif
+                        wire:change="setPageMetadata('slug', $event.target.value)">
+                </label>
+                @if ($invalidSlug)
+                    <p id="page-slug-error" role="alert">Укажите от 1 до 120 символов. Используйте буквы, цифры и дефис.</p>
+                @endif
+                <label>Описание
+                    @if (array_key_exists('metaDescription', $pendingSeo))
+                        <span>Сохранено сейчас {{ $slotValues['seo']['metaDescription'] ?? '—' }}</span>
+                    @endif
+                    <textarea name="page-description" wire:change="setPageMetadata('description', $event.target.value)">{{ is_string($description) ? $description : '' }}</textarea>
+                </label>
                 <label><input type="checkbox" name="page-index" @checked($form->seo['index'] ?? false) wire:change="setPageMetadata('index', $event.target.checked)"> Разрешить индексацию</label>
             </fieldset>
         @endif
@@ -140,13 +179,18 @@
                 @foreach ($mountedSlots as $slotContribution)
                     @php
                         $slotKey = $slotContribution->slotKey();
-                        $slotData = $slotValues[$slotKey] ?? [];
+                        $pending = $page->dirtySlotValues[$slotKey] ?? [];
+                        $slotData = array_replace($slotValues[$slotKey] ?? [], $pending);
                     @endphp
                     <fieldset data-slot-key="{{ $slotKey }}" wire:key="slot-{{ $slotKey }}">
                         <legend>{{ $slotContribution->labelKey ?? $slotKey }}</legend>
                         @foreach ($slotData as $fieldName => $fieldVal)
+                            @continue($form->kind->value === 'page' && $slotKey === 'seo' && in_array($fieldName, ['metaTitle', 'metaDescription'], true))
                             <label>
                                 {{ $fieldName }}
+                                @if (array_key_exists($fieldName, $pending))
+                                    <span>Сохранено сейчас {{ $slotValues[$slotKey][$fieldName] ?? '—' }}</span>
+                                @endif
                                 <input
                                     type="text"
                                     name="slots[{{ $slotKey }}][{{ $fieldName }}]"

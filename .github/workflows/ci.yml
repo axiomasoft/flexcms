@@ -420,6 +420,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2
           persist-credentials: false
 
       - name: Setup PHP 8.5
@@ -431,6 +432,29 @@ jobs:
         run: |
           mkdir -p build/benchmarks
           php tools/qa/architecture.php --baseline=tools/qa/architecture/baseline.json > build/benchmarks/architecture.json
+
+      - name: Review architecture changes against the PR base
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p build/pr-base
+          git archive "$BASE_SHA" app core packages bootstrapper phpstan.neon | tar -xf - -C build/pr-base
+          (cd build/pr-base && php ../../tools/qa/architecture.php --review) > build/pr-base.json
+          php tools/qa/architecture.php --review --baseline=build/pr-base.json > build/current.json
+          jq '{delta, changes}' build/current.json > build/benchmarks/architecture-pr.json
+          jq -r '
+            (.changes | if length == 0 then {} else . end) as $diff |
+            "### Architecture review · architecture-pr.json",
+            "Methods with changed metrics: \($diff.methods | length)",
+            "New or longer signatures over 7 parameters: \([$diff.methods[]? | select(.after.params > 7 and .after.params > .before.params)] | length)",
+            "Added or increased public field counts: \([$diff.publicFields[]? | select(.after > .before)] | length)",
+            "Changed wide calls: \($diff.wideCalls | length)",
+            "Changed import or Composer edges: \(($diff.imports | length) + ($diff.requires | length))",
+            "Changed duplicate groups: \($diff.duplicates | length)",
+            "Changed exclusions or suppressions: \(($diff.excludePaths | length) + ($diff.ignoreErrors | length) + ($diff.suppressions | length))"
+          ' build/benchmarks/architecture-pr.json >> "$GITHUB_STEP_SUMMARY"
 
       - name: Run PHPBench and capture JSON report
         run: |

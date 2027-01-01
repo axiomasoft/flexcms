@@ -6,12 +6,16 @@ namespace Tests\Feature\Content;
 
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Content\Documents\CollectReferences;
+use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DocumentManager;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\ReferenceSet;
+use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Editing\DocumentDraftPatch;
 use Flex\Content\Editing\RevisionRequest;
 use Flex\Content\Exceptions\ContentException;
+use Flex\Content\Internal\DocumentRows;
+use Flex\Content\Models\Document;
 use Flex\Content\SaveDraft;
 use Flex\Content\SealRevision;
 use Flex\Foundation\Context\Contracts\Principal;
@@ -21,6 +25,7 @@ use Flex\Foundation\Context\ScopeDimension;
 use Illuminate\Container\Container;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\DB;
@@ -28,10 +33,13 @@ use Illuminate\Support\Facades\Facade;
 use Packman\Schema\Laravel\PackmanMigration;
 use PHPUnit\Framework\TestCase;
 use Tenant\Enums\IsolationMode;
+use Tests\Support\AssertsQueryBudget;
 use Tests\Support\TestEnvironment;
 
 final class ReferenceMultisetTest extends TestCase
 {
+    use AssertsQueryBudget;
+
     private string $schemaName = '';
 
     private ?Container $previousContainer = null;
@@ -194,6 +202,50 @@ final class ReferenceMultisetTest extends TestCase
             ['document_id' => $docId, 'locale' => 'ru', 'revision' => 2],
         ]);
         self::assertCount(0, $r2Hits);
+
+        // Publication checks the same index by document handle or UUID for each revision.
+        $rows = new DocumentRows($conn);
+        foreach (['delivery', $docId] as $nodeId) {
+            $key = new RevisionKey(new DocumentKey($ctx, $nodeId, 'ru'), 1);
+            $indexed = $this->assertQueryCountAtMost(1, static fn (): ReferenceSet => $rows->readReferences($ctx, $key));
+            self::assertInstanceOf(ReferenceSet::class, $indexed);
+            self::assertTrue($expected1->equalsMultiset($indexed));
+            self::assertSame([1, 2, 3, 4], array_column($indexed->entries, 'ordinal'));
+            self::assertSame($nodeId.'/r1', $indexed->entries[0]->sourceKey);
+        }
+        $english = new RevisionKey(new DocumentKey($ctx, $docId, 'en'), 1);
+        self::assertSame([], $rows->readReferences($ctx, $english)->entries);
+        $missing = new RevisionKey(new DocumentKey($ctx, 'missing', 'ru'), 1);
+        self::assertSame([], $rows->readReferences($ctx, $missing)->entries);
+
+        $other = $this->makeContext($install, '01950000-0000-7000-8000-000000000101');
+        // An older handle must not shadow the canonical UUID of a different document.
+        $aliasId = '01950000-0000-7000-8000-000000001002';
+        $manager->create($other, $docId, NodeKind::Page, 'ru', 'another', 'Another', documentId: $aliasId);
+        $manager->create($other, 'delivery', NodeKind::Page, 'ru', 'delivery', 'Доставка', documentId: $docId);
+        $foreign = new RevisionKey(new DocumentKey($other, 'delivery', 'ru'), 1);
+        self::assertSame([], $rows->readReferences($other, $foreign)->entries);
+
+        $alias = $docV1;
+        $alias['slots']['main'] = [$docV1['slots']['main'][0]];
+        foreach ([$aliasId => $alias, $docId => $docV1] as $id => $body) {
+            $saved = $saver->saveDocument($other, new DocumentDraftPatch($id, 'ru', 0, 'create-'.$id, $body), $principal);
+            $sealer->sealDocument($other, new RevisionRequest($id, 'ru', $saved->version, 'draft'), $principal);
+        }
+        $ambiguous = new RevisionKey(new DocumentKey($other, $docId, 'ru'), 1);
+        $byAliasId = new RevisionKey(new DocumentKey($other, $aliasId, 'ru'), 1);
+        self::assertSame(1, $rows->readReferences($other, $byAliasId)->count());
+        self::assertSame(4, $rows->readReferences($other, $foreign)->count());
+        self::assertSame([], $rows->readReferences($other, $ambiguous)->entries);
+        self::assertNull($rows->findNode($other, $docId));
+
+        $route = new EloquentBuilder($conn->table('cms_documents')
+            ->where('installation_id', $install)
+            ->where('site_id', $other->scope->scopeId));
+        $model = new Document;
+        self::assertNull($model->resolveRouteBindingQuery(clone $route, $docId)->getQuery()->first());
+        self::assertSame($aliasId, $model->resolveRouteBindingQuery(clone $route, $aliasId)->getQuery()->value('document_id'));
+        self::assertSame($docId, $model->resolveRouteBindingQuery(clone $route, 'delivery')->getQuery()->value('document_id'));
     }
 
     private function makeContext(string $installationId, string $siteId): ExecutionContext

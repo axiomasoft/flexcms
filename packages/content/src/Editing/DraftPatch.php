@@ -45,6 +45,19 @@ final readonly class DraftPatch
         }
     }
 
+    /** Keep the validated route key when the draft envelope uses another name for the same document. */
+    public function forEditorNode(string $nodeId): self
+    {
+        if ($nodeId === $this->nodeId) {
+            return $this;
+        }
+        if ($nodeId === '' || strlen($nodeId) > 96 || $this->externalInput || $this->inputHash !== null) {
+            throw new ContentException('invalid_node_id', 422, 'Invalid editor draft target.');
+        }
+
+        return \clone($this, ['nodeId' => $nodeId]);
+    }
+
     /**
      * Always computes the canonical SHA-256 input hash on the server over the full normalized intent,
      * including initialDocument when creating a draft. If an untrusted inputHash was supplied and

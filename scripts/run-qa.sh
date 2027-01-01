@@ -54,7 +54,7 @@ shift || true
 
 # A database has only one installation of ltree. Independent schema names do not
 # isolate migrations that install the extension and drop the owning schema.
-if [[ "${cmd}" == pg || "${cmd}" == qa ]]; then
+if [[ "${cmd}" == pg || "${cmd}" == http || "${cmd}" == qa ]]; then
     exec 9>"${HOME}/.cache/flexcms-test-pg.lock"
     flock -w 1800 9 || { echo "Test PostgreSQL topology is busy" >&2; exit 1; }
 fi

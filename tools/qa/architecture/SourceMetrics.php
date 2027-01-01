@@ -30,9 +30,10 @@ final class SourceMetrics
     /** @var list<array{location: string, cc: int, depth: int, params: int, loc: int, hash: ?string}> */
     public array $methods = [];
 
-    public function __construct(Parser $parser, string $path, string $code)
+    public function __construct(Parser $parser, string $path, string $code, ?ArchitectureReview $review = null)
     {
         $ast = $parser->parse($code) ?? throw new \RuntimeException("Cannot parse $path");
+        $review?->file($path, $ast);
         $lines = substr_count($code, "\n") + (int) ($code !== '' && ! str_ends_with($code, "\n"));
         $this->counts['loc'] = $lines;
         $this->counts['logical'] = (new Counter)->countInAbstractSyntaxTree($lines, $ast)->logicalLinesOfCode();
@@ -63,7 +64,7 @@ final class SourceMetrics
             } elseif ($node instanceof Stmt\Property) {
                 $this->type('Properties', $node->type, count($node->props));
             } elseif ($node instanceof Stmt\ClassMethod || $node instanceof Stmt\Function_) {
-                $this->method($node, $path, $tokens);
+                $this->method($node, $path, $tokens, $review);
             }
         }
         $this->counts['imports'] = count($this->imports);
@@ -81,7 +82,7 @@ final class SourceMetrics
     }
 
     /** @param Token[] $tokens */
-    private function method(Stmt\ClassMethod|Stmt\Function_ $node, string $path, array $tokens): void
+    private function method(Stmt\ClassMethod|Stmt\Function_ $node, string $path, array $tokens, ?ArchitectureReview $review): void
     {
         foreach ($node->params as $param) {
             $this->type('Params', $param->type);
@@ -89,14 +90,18 @@ final class SourceMetrics
         if (! in_array($node->name->toLowerString(), ['__construct', '__destruct'], true)) {
             $this->type('Returns', $node->returnType);
         }
-        if ($node->stmts === null) {
+        $body = $node->stmts;
+        if ($body === null) {
+            $review?->method($path, $node);
+
             return;
         }
 
         $depth = new MethodDepth;
         $complexity = new CyclomaticComplexityCalculatingVisitor;
-        (new NodeTraverser($depth, $complexity))->traverse($node->stmts);
+        (new NodeTraverser($depth, $complexity))->traverse($body);
         $cc = $complexity->cyclomaticComplexity();
+        $review?->method($path, $node, $cc, $depth->maximum);
         $params = count($node->params);
         $this->counts['methods']++;
         $this->counts['complexity'] += $cc;
@@ -107,7 +112,7 @@ final class SourceMetrics
             'location' => $path.':'.$node->getStartLine().' '.$node->name->toString(),
             'cc' => $cc, 'depth' => $depth->maximum, 'params' => $params,
             'loc' => $node->getEndLine() - $node->getStartLine() + 1,
-            'hash' => self::fingerprint($node->stmts, $tokens),
+            'hash' => self::fingerprint($body, $tokens),
         ];
     }
 
