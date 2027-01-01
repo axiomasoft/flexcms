@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Schema\Data;
 
+use Flex\Schema\Enums\ModuleJournal;
 use Flex\Schema\Exceptions\SchemaPlanException;
 
 /**
@@ -21,7 +22,7 @@ final readonly class SchemaCatalogSnapshot
      * @param  array<string, array<string, mixed>>  $functions  "proname(args)" => metadata with bodySha256 only
      * @param  list<array{migration: string, batch: int}>  $journal  ordered migration journal entries
      * @param  list<string>  $journalDuplicates  migration names with count(*) <> 1
-     * @param  list<array{module_name: string, record_type: string, reference: string}>  $moduleRecords
+     * @param  list<ModuleOwnership>  $moduleRecords
      */
     public function __construct(
         public string $connection,
@@ -74,7 +75,7 @@ final readonly class SchemaCatalogSnapshot
             'indexes' => $this->indexes,
             'triggers' => $this->triggers,
             'functions' => $this->functions,
-            'moduleRecords' => $this->moduleRecords,
+            'moduleRecords' => ModuleOwnership::rows($this->moduleRecords),
         ];
     }
 
@@ -102,7 +103,7 @@ final readonly class SchemaCatalogSnapshot
             'journal' => $this->journal,
             'journalDuplicates' => $this->journalDuplicates,
             'hasModuleRecordsTable' => $this->hasModuleRecordsTable,
-            'moduleRecords' => $this->moduleRecords,
+            'moduleRecords' => ModuleOwnership::rows($this->moduleRecords),
             'catalogDigest' => $this->catalogDigest,
         ];
     }
@@ -155,7 +156,7 @@ final readonly class SchemaCatalogSnapshot
         }
         $claims = [];
         foreach ($this->moduleRecords as $record) {
-            $claims[$record['record_type']][$record['reference']] = true;
+            $claims[$record->type][$record->reference] = true;
         }
         foreach ($deltas as $owner => $delta) {
             $objects = ['table' => $delta->relations];
@@ -179,13 +180,13 @@ final readonly class SchemaCatalogSnapshot
                 }
             }
             foreach ($delta->moduleRecords as $record) {
-                $type = $record['record_type'];
-                $ref = $record['reference'];
-                if (isset($claims[$type][$ref]) || $record['module_name'] !== $owner || ! isset($objects[$type][$ref])) {
+                $type = $record->type;
+                $ref = $record->reference;
+                if (isset($claims[$type][$ref]) || $record->module !== $owner || ! isset($objects[$type][$ref])) {
                     throw new SchemaPlanException('owner_mismatch', "Invalid or duplicate claim '{$type}:{$ref}' by '{$owner}'.");
                 }
                 $claims[$type][$ref] = true;
-                $merged['moduleRecords'][] = $record;
+                $merged['moduleRecords'][] = $record->toArray();
             }
             foreach ($delta->schemaTables() as $table) {
                 if (! isset($claims['table'][$table])) {
@@ -233,8 +234,11 @@ final readonly class SchemaCatalogSnapshot
         $triggers = is_array($data['triggers'] ?? null) ? $data['triggers'] : [];
         /** @var array<string, array<string, mixed>> $functions */
         $functions = is_array($data['functions'] ?? null) ? $data['functions'] : [];
-        /** @var list<array{module_name: string, record_type: string, reference: string}> $moduleRecords */
-        $moduleRecords = is_array($data['moduleRecords'] ?? null) ? $data['moduleRecords'] : [];
+        $claims = $data['moduleRecords'] ?? [];
+        if (! is_array($claims) || ! array_is_list($claims)) {
+            throw new SchemaPlanException('catalog_baseline_corrupt', 'Expected a list of module ownership claims.');
+        }
+        $moduleRecords = array_map(ModuleOwnership::fromArray(...), $claims);
         /** @var list<array{migration: string, batch: int}> $journal */
         $journal = is_array($data['journal'] ?? null) ? $data['journal'] : [];
 
@@ -244,15 +248,7 @@ final readonly class SchemaCatalogSnapshot
         ksort($indexes, SORT_STRING);
         ksort($triggers, SORT_STRING);
         ksort($functions, SORT_STRING);
-        usort($moduleRecords, static function (array $a, array $b): int {
-            $cmp = strcmp($a['record_type'], $b['record_type']);
-            if ($cmp !== 0) {
-                return $cmp;
-            }
-            $cmp = strcmp($a['reference'], $b['reference']);
-
-            return $cmp !== 0 ? $cmp : strcmp($a['module_name'], $b['module_name']);
-        });
+        usort($moduleRecords, ModuleOwnership::compare(...));
 
         $normalized = [
             'relations' => $relations,
@@ -261,7 +257,7 @@ final readonly class SchemaCatalogSnapshot
             'indexes' => $indexes,
             'triggers' => $triggers,
             'functions' => $functions,
-            'moduleRecords' => $moduleRecords,
+            'moduleRecords' => ModuleOwnership::rows($moduleRecords),
         ];
         $computedDigest = self::computeDigest($normalized);
         $declaredDigest = is_string($data['catalogDigest'] ?? null) ? $data['catalogDigest'] : null;
@@ -287,7 +283,7 @@ final readonly class SchemaCatalogSnapshot
             hasJournalTable: isset($relations['migrations']),
             journal: $journal,
             journalDuplicates: [],
-            hasModuleRecordsTable: isset($relations['mod_records']),
+            hasModuleRecordsTable: array_any(ModuleJournal::cases(), static fn (ModuleJournal $journal): bool => isset($relations[$journal->table()])),
             moduleRecords: $moduleRecords,
             catalogDigest: $computedDigest,
         );

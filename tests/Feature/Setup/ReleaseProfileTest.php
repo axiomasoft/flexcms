@@ -86,9 +86,13 @@ final class ReleaseProfileTest extends TestCase
         $staff = StaffUser::query()->create(['id' => (string) Str::uuid7(), 'installation_id' => $installation, 'email' => 'admin@example.test', 'name' => 'Admin', 'is_active' => true]);
         $this->app->make(AzGuard::class)->panel('admin')->for($staff)->grantPermission('cms.document.write', on: AssignmentScopeRef::of('site', $site));
         self::assertSame(1, DB::table('azg_audit_log')->count(), 'a grant is journaled');
-        $installed = DB::table('mod_records')->where('record_type', 'table')->distinct()->pluck('module_name')->all();
-        foreach (['azguard-audit', 'chatom-attachments', 'chatom-poll', 'chatom-webhooks'] as $module) {
-            self::assertContains('axiomasoft/'.$module, $installed);
+        $central = DB::table('mod_central_records')->where('record_type', 'table')->distinct()->pluck('module_name')->all();
+        $tenant = DB::table('mod_records')->where('record_type', 'table')->distinct()->pluck('module_name')->all();
+        self::assertContains('axiomasoft/azguard-audit', $tenant);
+        self::assertNotContains('axiomasoft/azguard-audit', $central);
+        foreach (['chatom-attachments', 'chatom-poll', 'chatom-webhooks'] as $module) {
+            self::assertContains('axiomasoft/'.$module, $central);
+            self::assertNotContains('axiomasoft/'.$module, $tenant);
         }
 
         DB::connection('pgsql')->statement('ALTER TABLE site_sites ADD COLUMN drifted text');

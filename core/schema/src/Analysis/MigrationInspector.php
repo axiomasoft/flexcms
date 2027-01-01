@@ -252,7 +252,7 @@ final readonly class MigrationInspector
     }
 
     /**
-     * @param  array<string, mixed>  $analysis
+     * @param  array{createdTables:list<string>, physicalCreates:array<int,true>, extendsClass:?string, hasTablesFalse:bool}  $analysis
      * @param  ?array<string, mixed>  $manifestEntry
      * @param  array<string, string>  $prefixOwners
      * @param  array<string, string>  $tableOwners
@@ -271,8 +271,10 @@ final readonly class MigrationInspector
         int $nextMigrationIndex,
     ): array {
         $rawCreated = [];
-        foreach ($analysis['createdTables'] as $logical) {
-            $rawCreated[] = $this->tables->resolve($logical, $analysis['extendsClass'], $analysis['hasTablesFalse']);
+        foreach ($analysis['createdTables'] as $index => $logical) {
+            $rawCreated[] = isset($analysis['physicalCreates'][$index])
+                ? $logical
+                : $this->tables->resolve($logical, $analysis['extendsClass'], $analysis['hasTablesFalse']);
         }
         if ($manifestHashVerified && is_array($manifestEntry['tables'] ?? null)) {
             foreach ($manifestEntry['tables'] as $manifestTable) {

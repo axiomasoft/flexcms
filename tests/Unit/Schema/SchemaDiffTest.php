@@ -7,6 +7,7 @@ namespace Tests\Unit\Schema;
 use Flex\Schema\Data\SchemaCatalogSnapshot;
 use Flex\Schema\Data\SchemaDiff;
 use Flex\Schema\Exceptions\SchemaPlanException;
+use Flex\Schema\Introspection\CatalogSnapshotDiffer;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -14,6 +15,27 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(SchemaCatalogSnapshot::class)]
 final class SchemaDiffTest extends TestCase
 {
+    public function test_moving_a_claim_between_journals_is_ownership_drift(): void
+    {
+        $claim = ['module_name' => 'vendor/addon', 'record_type' => 'table', 'reference' => 'add_items'];
+        $expected = SchemaCatalogSnapshot::fromNormalizedArray(['moduleRecords' => [['scope' => 'central'] + $claim]]);
+        $actual = SchemaCatalogSnapshot::fromNormalizedArray(['moduleRecords' => [['scope' => 'tenant'] + $claim]]);
+        self::assertNotSame($expected->catalogDigest, $actual->catalogDigest);
+
+        $missing = $extra = $changed = $owners = [];
+        (new CatalogSnapshotDiffer)->diffCatalogs($actual, $expected, [], $missing, $extra, $changed, $owners);
+        self::assertSame(['central:table:add_items', 'tenant:table:add_items'], array_column($owners, 'name'));
+        self::assertSame(['mod_record_missing', 'mod_record_extra'], array_column($owners, 'kind'));
+    }
+
+    public function test_rejects_claims_without_a_valid_scope(): void
+    {
+        $this->expectException(SchemaPlanException::class);
+        SchemaCatalogSnapshot::fromNormalizedArray([
+            'moduleRecords' => [['scope' => 'unknown', 'module_name' => 'vendor/addon', 'record_type' => 'table', 'reference' => 'add_items']],
+        ]);
+    }
+
     public function test_serializes_schema_diff_and_normalized_snapshot_deterministically(): void
     {
         $snapA = SchemaCatalogSnapshot::fromNormalizedArray([
@@ -116,7 +138,7 @@ final class SchemaDiffTest extends TestCase
             'triggers' => [],
             'functions' => [],
             'moduleRecords' => [
-                ['module_name' => 'studio/pickup', 'record_type' => 'table', 'reference' => 'cst_pickup'],
+                ['scope' => 'tenant', 'module_name' => 'studio/pickup', 'record_type' => 'table', 'reference' => 'cst_pickup'],
             ],
         ]);
 

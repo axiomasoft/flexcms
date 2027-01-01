@@ -19,7 +19,7 @@
                     "sha256": "f77b6e29c4bd7596c708b4d235649a22857e5f2a719ff78800aa65b8649f20ea"
                 }
             ],
-            "deltaDigest": "f268b9e244969cec3badde06426d48754bc14d51697cee496173924ba3d372fb",
+            "deltaDigest": "5386ea8a977883afd2f6cf96a04cb36589572014839645932ce75dd7f6fc3c9f",
             "contentCatalogDelta": {
                 "relations": {
                     "cms_drafts": {
@@ -562,21 +562,25 @@
                 "functions": [],
                 "moduleRecords": [
                     {
+                        "scope": "tenant",
                         "module_name": "flexcms/content",
                         "record_type": "table",
                         "reference": "cms_drafts"
                     },
                     {
+                        "scope": "tenant",
                         "module_name": "flexcms/content",
                         "record_type": "table",
                         "reference": "cms_nodes"
                     },
                     {
+                        "scope": "tenant",
                         "module_name": "flexcms/content",
                         "record_type": "table",
                         "reference": "cms_references"
                     },
                     {
+                        "scope": "tenant",
                         "module_name": "flexcms/content",
                         "record_type": "table",
                         "reference": "cms_revisions"

@@ -19,7 +19,7 @@
                     "sha256": "93611ce6adf067114808745608925549a7a5a57ade7298f8858546cb76140cae"
                 }
             ],
-            "deltaDigest": "1095209125e2a5cece3bbc8471b2ce89ea14371651c919459313944b88c37962",
+            "deltaDigest": "268f1d4149a2e8e66db93c1addd753067522400d70f6650575ac68ee6ff538dd",
             "studioCatalogDelta": {
                 "relations": {
                     "cst_cities": {
@@ -411,16 +411,19 @@
                 "functions": [],
                 "moduleRecords": [
                     {
+                        "scope": "tenant",
                         "module_name": "studio/pickup",
                         "record_type": "table",
                         "reference": "cst_cities"
                     },
                     {
+                        "scope": "tenant",
                         "module_name": "studio/pickup",
                         "record_type": "table",
                         "reference": "cst_pickup_photos"
                     },
                     {
+                        "scope": "tenant",
                         "module_name": "studio/pickup",
                         "record_type": "table",
                         "reference": "cst_pickup_points"
@@ -441,7 +444,7 @@
                     "sha256": "3e2aec39874e96418abc449138d2ba384d0f641a957038bb196d7463d05dad9c"
                 }
             ],
-            "deltaDigest": "1fe270eaaaa87d6a975b095f7acb0a2fae056672f16eadc0d0649d9ead92296d",
+            "deltaDigest": "70994e66b000960fd385c79b5db91d662a1d3b1f968f16c746895d1769b712ce",
             "studioCatalogDelta": {
                 "relations": {
                     "cst_cities": {
@@ -957,26 +960,31 @@
                 "functions": [],
                 "moduleRecords": [
                     {
+                        "scope": "tenant",
                         "module_name": "studio/pickup",
                         "record_type": "column",
                         "reference": "cst_pickup_points.district"
                     },
                     {
+                        "scope": "tenant",
                         "module_name": "studio/pickup",
                         "record_type": "table",
                         "reference": "cst_cities"
                     },
                     {
+                        "scope": "tenant",
                         "module_name": "studio/pickup",
                         "record_type": "table",
                         "reference": "cst_pickup_district_state"
                     },
                     {
+                        "scope": "tenant",
                         "module_name": "studio/pickup",
                         "record_type": "table",
                         "reference": "cst_pickup_photos"
                     },
                     {
+                        "scope": "tenant",
                         "module_name": "studio/pickup",
                         "record_type": "table",
                         "reference": "cst_pickup_points"

@@ -1,6 +1,6 @@
 {
     "tablePrefix": "ext",
-    "deltaDigest": "8961a41d2e77e6faf66a8df2dae959680179ec660001d2e94908793429a3fd3f",
+    "deltaDigest": "dccbeb124c9760f61bd873b0250a9609629d97c646cc97a68b39fd21a1be8fed",
     "catalogDelta": {
         "relations": {
             "ext_packages": {
@@ -687,21 +687,25 @@
         "functions": [],
         "moduleRecords": [
             {
+                "scope": "tenant",
                 "module_name": "flexcms/extensions",
                 "record_type": "table",
                 "reference": "ext_packages"
             },
             {
+                "scope": "tenant",
                 "module_name": "flexcms/extensions",
                 "record_type": "table",
                 "reference": "ext_purchases"
             },
             {
+                "scope": "tenant",
                 "module_name": "flexcms/extensions",
                 "record_type": "table",
                 "reference": "ext_requests"
             },
             {
+                "scope": "tenant",
                 "module_name": "flexcms/extensions",
                 "record_type": "table",
                 "reference": "ext_scope_grants"

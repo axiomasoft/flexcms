@@ -49,6 +49,23 @@ final class MigrationStaticAnalyzerTest extends TestCase
         self::assertSame([], $report['issues']);
     }
 
+    public function test_only_literal_schema_calls_bypass_the_vendor_table_resolver(): void
+    {
+        $report = $this->analyzer()->analyzeSource(<<<'PHP'
+        <?php
+        return new class extends PackmanMigration {
+            public function up(): void {
+                $this->create('logical', fn ($table) => $table->id());
+                Schema::create('physical', fn ($table) => $table->id());
+                Schema::create($this->table('resolved'), fn ($table) => $table->id());
+            }
+        };
+        PHP);
+
+        self::assertSame(['logical', 'physical', 'resolved'], $report['createdTables']);
+        self::assertSame([1 => true], $report['physicalCreates']);
+    }
+
     public function test_detects_forbidden_sql_operations(): void
     {
         $src = <<<'PHP'

@@ -1,6 +1,6 @@
 {
     "tablePrefix": "frm",
-    "deltaDigest": "5158fecd2c0e5774d550eba52656c2921a13a7effb22bce570f6be140d84695f",
+    "deltaDigest": "c0ea8db20285b23668e526a2389f2714ff15634c0394678a6badaac3200c9b61",
     "catalogDelta": {
         "relations": {
             "frm_submissions": {
@@ -144,6 +144,7 @@
         "functions": [],
         "moduleRecords": [
             {
+                "scope": "tenant",
                 "module_name": "flexcms/forms",
                 "record_type": "table",
                 "reference": "frm_submissions"

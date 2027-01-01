@@ -21,6 +21,7 @@ final class MigrationStaticAnalyzer
      *     hasTablesFalse: bool,
      *     extendsClass: ?string,
      *     declaredConnection: ?string,
+     *     physicalCreates: array<int, true>,
      *     createdTables: list<string>,
      *     alteredTables: list<string>,
      *     droppedTables: list<string>,
@@ -38,6 +39,7 @@ final class MigrationStaticAnalyzer
                 'hasTablesFalse' => false,
                 'extendsClass' => null,
                 'declaredConnection' => null,
+                'physicalCreates' => [],
                 'createdTables' => [],
                 'alteredTables' => [],
                 'droppedTables' => [],
@@ -56,6 +58,7 @@ final class MigrationStaticAnalyzer
      *     hasTablesFalse: bool,
      *     extendsClass: ?string,
      *     declaredConnection: ?string,
+     *     physicalCreates: array<int, true>,
      *     createdTables: list<string>,
      *     alteredTables: list<string>,
      *     droppedTables: list<string>,
@@ -79,6 +82,7 @@ final class MigrationStaticAnalyzer
         $hasTablesFalse = false;
         $extendsClass = null;
         $declaredConnection = null;
+        $physicalCreates = [];
         $createdTables = [];
         $alteredTables = [];
         $droppedTables = [];
@@ -135,6 +139,7 @@ final class MigrationStaticAnalyzer
                 methods: $methods,
                 callStack: ['up' => true],
                 stringVars: [],
+                physicalCreates: $physicalCreates,
                 createdTables: $createdTables,
                 alteredTables: $alteredTables,
                 droppedTables: $droppedTables,
@@ -151,6 +156,7 @@ final class MigrationStaticAnalyzer
             'extendsClass' => $extendsClass,
             'declaredConnection' => $declaredConnection,
             // Preserve CREATE multiplicity so PlanSchema detects duplicate physical table/index creation within one file (T02-R1-03 / T02v2-R1-02).
+            'physicalCreates' => $physicalCreates,
             'createdTables' => $createdTables,
             'alteredTables' => array_values(array_unique($alteredTables)),
             'droppedTables' => array_values(array_unique($droppedTables)),
@@ -253,6 +259,7 @@ final class MigrationStaticAnalyzer
      * @param  array<string, array{params: list<string>, body: list<PhpToken>}>  $methods
      * @param  array<string, true>  $callStack  Active call stack for recursion detection (passed by value so repeated calls re-analyze with new args).
      * @param  array<string, string>  $stringVars
+     * @param  array<int, true>  $physicalCreates
      * @param  list<string>  $createdTables
      * @param  list<string>  $alteredTables
      * @param  list<string>  $droppedTables
@@ -266,6 +273,7 @@ final class MigrationStaticAnalyzer
         array $methods,
         array $callStack,
         array $stringVars,
+        array &$physicalCreates,
         array &$createdTables,
         array &$alteredTables,
         array &$droppedTables,
@@ -340,6 +348,7 @@ final class MigrationStaticAnalyzer
                         methods: $methods,
                         callStack: $nextStack,
                         stringVars: $helperVars,
+                        physicalCreates: $physicalCreates,
                         createdTables: $createdTables,
                         alteredTables: $alteredTables,
                         droppedTables: $droppedTables,
@@ -364,6 +373,11 @@ final class MigrationStaticAnalyzer
 
                 if ($method === 'create' && $this->isSchemaCreateReceiver($body, $i)) {
                     if ($firstString !== null) {
+                        // A literal passed directly to Laravel bypasses the migration's
+                        // table-name helper. Track by occurrence for mixed migrations.
+                        if ($caller !== '$this' && count($args[0]) === 1 && $args[0][0]->id === T_CONSTANT_ENCAPSED_STRING) {
+                            $physicalCreates[count($createdTables)] = true;
+                        }
                         $createdTables[] = $firstString;
                     } else {
                         $unrecognizedEffects[] = 'dynamic_create_table';
