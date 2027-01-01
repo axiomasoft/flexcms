@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Flex\Setup\Release;
 
-use Flex\Identity\AzGuard\AuthorityConnection;
 use Flex\Schema\Analysis\MigrationTableNames;
 use Flex\Schema\Data\SchemaCatalogSnapshot;
 use Flex\Schema\Data\SchemaPolicy;
@@ -38,7 +37,6 @@ final readonly class RecordSchema
         private Dispatcher $events,
         private Repository $config,
         private MigrationTableNames $tables,
-        private AuthorityConnection $authority,
     ) {}
 
     /**
@@ -131,7 +129,7 @@ final readonly class RecordSchema
                 }
                 $ids = array_keys($buckets[$bucket]);
                 sort($ids, SORT_STRING);
-                $this->authority->migrating($connection, fn (): array => $this->schema->migrateSets($ids, $group === 'control' ? null : $connection));
+                $this->schema->migrateSets($ids, $group === 'control' ? null : $connection);
                 foreach ($ids as $id) {
                     $orderedSets[$id] = $buckets[$bucket][$id];
                     $files = glob($buckets[$bucket][$id]->path.'/*.php');

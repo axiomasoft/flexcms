@@ -163,7 +163,6 @@ final class ReleaseProfileTest extends TestCase
 
     private function dropDatabases(): void
     {
-        DB::purge('authority');
         foreach (self::DATABASES as $connection => [, $database]) {
             DB::purge($connection);
             DB::connection($connection.'_admin')->statement("DROP DATABASE IF EXISTS {$database} WITH (FORCE)");

@@ -89,7 +89,7 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Logged: `/admin` itself still answers 500 (R-12); content endpoints cannot resolve the block registry (R-13).
 
 **Grants inside a transaction: core/identity** (a875acd1)
-- Fixed: AzGuard denies every check while its own connection has an open transaction, and staff operations re-check permission inside theirs, so `CreatePage`, `SaveDraft`, `PublishRelease` and similar writes were always denied. Grants now use a second connection to the same database (`AuthorityConnection`). It opens only when a check needs it; plan for up to one extra PostgreSQL connection per staff worker.
+- AzGuard now rechecks grants on the current primary connection. Commands use a shared panel lock against concurrent revocation. Read-only operations see assignments in the same immutable snapshot as their application data. Both modes bypass request and shared caches.
 - Consequence: a grant written inside an operation's transaction is a separate commit, and a check does not see uncommitted staff changes.
 
 **Media delivery and schema settings: packages/site, config** (92ab0ecc)

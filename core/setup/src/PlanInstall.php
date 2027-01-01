@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Flex\Setup;
 
-use Flex\Identity\AzGuard\AuthorityConnection;
 use Flex\Schema\Data\SchemaDiff;
 use Flex\Setup\Contracts\InstallationStore;
 use Flex\Setup\InstallFailure as Guard;
@@ -80,7 +79,6 @@ final class PlanInstall
         $config = $intent->runtime[$name] + $baseConn;
         DB::purge($target);
         config(["database.connections.$target" => $config]);
-        DB::purge(AuthorityConnection::NAME);
         $db = DB::connection($target);
         $this->identity($intent, $db, $name);
         $row = $db->selectOne("select current_user as login, rolsuper or rolcreatedb or rolcreaterole or rolreplication or rolbypassrls

@@ -13,9 +13,11 @@ use Flex\Extensions\ExtensionsModule;
 use Flex\Forms\FormsModule;
 use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Identity\Models\StaffUser;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\AssembledAppTestCase;
+use Tests\Support\TestEnvironment;
 
 /**
  * Runs the real AccessChecker of the assembled application against stored AzGuard grants.
@@ -53,6 +55,39 @@ final class AssembledAuthorizationTest extends AssembledAppTestCase
 
         $this->enterSite($this->createSite('other'));
         self::assertSame(AccessDecision::Deny, $this->decide($staff, $entity, $action), 'grant must not reach another site');
+    }
+
+    public function test_grants_share_the_active_handle_across_commands_and_read_only_queries(): void
+    {
+        $staff = $this->createStaff();
+        $this->enterSite($this->siteId);
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($staff, $this->siteId);
+
+        // A switch after boot mirrors the move from installer credentials to the runtime login.
+        $this->app['config']->set('database.connections.runtime', ['search_path' => self::SCHEMA] + TestEnvironment::pgConnectionConfig());
+        DB::setDefaultConnection('runtime');
+        $connection = DB::connection();
+        $locks = 0;
+        DB::listen(static function (QueryExecuted $query) use ($connection, &$locks): void {
+            if (str_contains($query->sql, 'azg_panel_state')) {
+                self::assertSame($connection->getPdo(), $query->connection->getPdo());
+                if (str_contains(strtolower($query->sql), 'for share')) {
+                    $locks++;
+                }
+            }
+        });
+
+        DB::transaction(function () use ($staff): void {
+            self::assertSame(AccessDecision::Allow, $this->decide($staff, 'cms.document', 'write'));
+        });
+        self::assertGreaterThan(0, $locks);
+        $locks = 0;
+
+        DB::transaction(function () use ($staff): void {
+            DB::statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
+            self::assertSame(AccessDecision::Allow, $this->decide($staff, 'cms.document', 'read'));
+        });
+        self::assertSame(0, $locks);
     }
 
     public function test_deactivated_staff_is_denied_before_grants_are_consulted(): void

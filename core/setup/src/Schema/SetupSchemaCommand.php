@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Flex\Setup\Schema;
 
 use Composer\InstalledVersions;
-use Flex\Identity\AzGuard\AuthorityConnection;
 use Flex\Schema\Analysis\MigrationTableNames;
 use Flex\Schema\Data\SchemaCatalogSnapshot;
 use Flex\Schema\Data\SchemaComposition;
@@ -384,10 +383,7 @@ final class SetupSchemaCommand extends Command
             $output = match ($mode) {
                 'plan' => $plan->toArray(),
                 'compare' => $comparer->handle($plan)->toArray(),
-                'apply' => $this->laravel->make(AuthorityConnection::class)->migrating(
-                    $connection,
-                    static fn (): array => (new ApplySchema($db, $migrator, $comparer))->handle($plan)->toArray(),
-                ),
+                'apply' => (new ApplySchema($db, $migrator, $comparer))->handle($plan)->toArray(),
             };
         } catch (SchemaException $e) {
             return $this->emitError($e->errorCode, $e->getMessage(), $e->context);

@@ -9,6 +9,7 @@ use AzGuard\Filament\FilamentTenantResolver;
 use AzGuard\Filament\Sources\FilamentSource;
 use AzGuard\Panels\PanelBuilder;
 use AzGuard\Panels\PanelProvider;
+use AzGuard\Panels\TransactionReads;
 use AzGuard\Sources\Database\DatabaseSource;
 use Flex\Identity\Contracts\AdminPanelPluginContributor;
 use Flex\Identity\Models\StaffUser;
@@ -38,7 +39,9 @@ final class AdminAzGuardPanelProvider extends PanelProvider
                 OwnerRole::class,
             ])
             ->permissions([
-                DatabaseSource::make(),
+                // Commands hold a lock against revocation. Read-only queries see grants and data
+                // in the same PostgreSQL snapshot after the runtime role has been selected.
+                DatabaseSource::make()->withSharedTransactionReads(TransactionReads::LockedOrSnapshot),
                 FilamentSource::make('admin'),
             ])
             ->tenantResolvers([

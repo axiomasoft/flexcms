@@ -8,7 +8,6 @@ use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\Contracts\StaffPrincipalLookup;
 use Flex\Foundation\Context\Contracts\WorkPrincipalAuthority;
 use Flex\Identity\AzGuard\AdminOwnerGrant;
-use Flex\Identity\AzGuard\AuthorityConnection;
 use Flex\Identity\Http\AgentBearerGuard;
 use Flex\Identity\Http\StaffPanelRequestGuard;
 use Flex\Identity\Models\Customer;
@@ -58,7 +57,6 @@ final class IdentityServiceProvider extends ServiceProvider
         });
 
         $config = $this->app->make(ConfigRepository::class);
-        AuthorityConnection::register($this->app, $config);
         if (! $config->has('auth.guards.'.StaffUser::AUTH_GUARD)) {
             $config->set('auth.guards.'.StaffUser::AUTH_GUARD, [
                 'driver' => 'session',
