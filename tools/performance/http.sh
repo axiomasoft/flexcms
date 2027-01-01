@@ -3,6 +3,8 @@
 set -euo pipefail
 export FLEX_HTTP_PROBE=1 FLEX_HTTP_PAGES="${3:-1}"
 mkdir -m 700 /tmp/flex-probe
+# A regular file blocks both FileStore lookups and creation of its hashed directories.
+touch /tmp/flex-probe/blocked-cache
 cat >/tmp/flex-probe/pool.conf <<EOF
 [global]
 error_log = /tmp/flex-probe/error.log

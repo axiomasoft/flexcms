@@ -55,7 +55,7 @@ def request(sock, etag=None, cold=False, postgres_sha=None, page=1, probe=None):
     data = json.loads(response.getheader('X-Probe'))
     if etag and body or not response.getheader('ETag'):
         raise ValueError('Invalid conditional response')
-    return dict(data, ttfb_ms=ttfb*1000, total_ms=duration*1000, etag=response.getheader('ETag'),
+    return dict(data, status=response.status, ttfb_ms=ttfb*1000, total_ms=duration*1000, etag=response.getheader('ETag'),
                 html_bytes=len(body), gzip_bytes=len(gzip.compress(body)), digest=hashlib.sha256(body).hexdigest())
 
 
@@ -108,7 +108,18 @@ def diagnose(path, first, concurrency):
     misses = sum(row['tables'] == miss for row in fills)
     if not misses or follow['tables'] != hit:
         raise ValueError('Shared cache fill was not observed')
-    return dict(trace=trace, fills=fills, workers=workers, misses=misses, follow=follow)
+    # The release is authoritative while the page store is unreadable and unwritable.
+    blocked = request(path, probe='blocked')
+    conditional = request(path, first['etag'], probe='blocked')
+    reopened = request(path, probe='reopen')
+    recovered = request(path, probe='reopen')
+    for row in [blocked, conditional, reopened, recovered]:
+        if row['etag'] != first['etag'] or (row['status'] != 304 and row['digest'] != first['digest']):
+            raise ValueError('FileStore failure changed the published representation')
+    if [row['tables'] for row in [blocked, conditional, reopened, recovered]] != [miss, miss, miss, hit]:
+        raise ValueError('FileStore fallback or recovery did not use the expected release reads')
+    return dict(trace=trace, fills=fills, workers=workers, misses=misses, follow=follow,
+                store=dict(blocked=blocked, conditional=conditional, reopened=reopened, recovered=recovered))
 
 
 def main():
@@ -119,7 +130,7 @@ def main():
     parser.add_argument('--observe', action='store_true', help='Report SQL even for pre-budget revisions')
     parser.add_argument('--browser', action='store_true', help='Measure five Chromium navigations through the private socket')
     parser.add_argument('--postgres', action='store_true', help='Explain the two warm reads in a separate GET after sampling')
-    parser.add_argument('--diagnostics', action='store_true', help='Trace one boot and a concurrent fill of one cold key')
+    parser.add_argument('--diagnostics', action='store_true', help='Trace boot, concurrent fill, FileStore failure and recovery')
     args = parser.parse_args()
     if not 1 <= args.pages <= 100:
         parser.error('pages 1..100')

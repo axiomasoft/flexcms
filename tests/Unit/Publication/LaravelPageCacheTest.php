@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Publication;
 
+use ErrorException;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
 use Flex\Publication\Cache\LaravelPageCache;
 use Flex\Publication\Data\PageRequest;
 use Illuminate\Cache\ArrayStore;
+use Illuminate\Cache\Events\WritingKey;
+use Illuminate\Cache\FileStore;
 use Illuminate\Cache\Repository;
+use Illuminate\Events\Dispatcher;
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Carbon;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -54,6 +59,18 @@ final class LaravelPageCacheTest extends TestCase
         self::assertNotSame($base, PageRequest::buildKey($siteA, 1, '/', 'en'));
         self::assertNotSame($base, PageRequest::buildKey($siteAMobile, 1, '/', 'ru'));
         self::assertNotSame($base, PageRequest::buildKey($siteA, 1, '/', 'ru', 'json'));
+    }
+
+    public function test_file_cache_does_not_swallow_listener_failures(): void
+    {
+        $repository = new Repository(new FileStore(new Filesystem, sys_get_temp_dir()));
+        $events = new Dispatcher;
+        $failure = new ErrorException('Listener failed', 0, E_WARNING);
+        $events->listen(WritingKey::class, static fn (): never => throw $failure);
+        $repository->setEventDispatcher($events);
+
+        $this->expectExceptionObject($failure);
+        (new LaravelPageCache($repository))->put('test-page', ['html' => 'Unwritten']);
     }
 
     public function test_each_put_writes_only_the_value_no_shared_index(): void

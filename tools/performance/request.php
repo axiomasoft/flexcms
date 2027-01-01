@@ -52,7 +52,14 @@ if ($probe === 'trace') {
     $trace = new BootstrapTrace($app, $start);
 }
 $app->afterBootstrapping(LoadConfiguration::class, static function (Application $app) use ($fixture, &$queries, $probe): void {
-    $cache = $probe === 'fill' ? 'shared-miss' : 'pages';
+    $cache = match ($probe) {
+        'fill' => 'shared-miss',
+        'blocked', 'reopen' => 'blocked-cache',
+        default => 'pages',
+    };
+    if ($probe === 'reopen' && is_file('/tmp/flex-probe/blocked-cache')) {
+        unlink('/tmp/flex-probe/blocked-cache');
+    }
     $app['config']->set([
         'app.key' => 'base64:'.base64_encode(str_repeat('t', 32)),
         'database.default' => 'pgsql',
