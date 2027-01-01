@@ -42,11 +42,12 @@ $groups = $executor->partitionByScope($sets, $setIds);
 Миграций в пакете нет.
 
 <details>
-<summary>Связанные тесты (10)</summary>
+<summary>Связанные тесты (11)</summary>
 
 - [`tests/Acceptance/Journey/FullCatalogEquivalenceTest.php`](../../tests/Acceptance/Journey/FullCatalogEquivalenceTest.php)
 - [`tests/Feature/Chat/ChatAuditFixesTest.php`](../../tests/Feature/Chat/ChatAuditFixesTest.php)
 - [`tests/Feature/Schema/SchemaGroupExecutorTest.php`](../../tests/Feature/Schema/SchemaGroupExecutorTest.php)
+- [`tests/Unit/Core/SetupSchemaCommandCatalogTest.php`](../../tests/Unit/Core/SetupSchemaCommandCatalogTest.php)
 - [`tests/Unit/Schema/DisposableDatabaseGuardTest.php`](../../tests/Unit/Schema/DisposableDatabaseGuardTest.php)
 - [`tests/Unit/Schema/MigrationStaticAnalyzerTest.php`](../../tests/Unit/Schema/MigrationStaticAnalyzerTest.php)
 - [`tests/Unit/Schema/MigrationTableNamesTest.php`](../../tests/Unit/Schema/MigrationTableNamesTest.php)
