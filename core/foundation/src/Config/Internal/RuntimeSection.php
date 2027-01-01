@@ -33,13 +33,25 @@ final class RuntimeSection implements ConfigSection
             $config->fail('octane_allowed', 'must match the deployment topology');
         }
 
-        // Database setup runs before service providers. Other packages own these
-        // nested sections and validate them independently when installed.
-        foreach (['database_env', 'central_db', 'release', 'otel_pii'] as $branch) {
+        $cells = $config->has('cells') ? $config->stringList('cells', []) : null;
+        $controlPlane = $config->nullableString('control_plane_cell');
+        $roleMap = $config->has('role_to_cell_map') ? $config->stringMap('role_to_cell_map', []) : null;
+        if ($cells !== null) {
+            if ($cells === [] || count($cells) !== count(array_unique($cells))) {
+                $config->fail('cells', 'must declare a non-empty list of distinct cells');
+            }
+            if ($controlPlane !== null && ! in_array($controlPlane, $cells, true)) {
+                $config->fail('control_plane_cell', 'must name a declared cell');
+            }
+            if ($roleMap !== null && array_diff($roleMap, $cells) !== []) {
+                $config->fail('role_to_cell_map', 'all database roles must target declared cells');
+            }
+        }
+
+        // Optional packages compile these nested configuration sections separately.
+        foreach (['release', 'otel_pii'] as $branch) {
             $config->subtree($branch);
         }
-        $config->nullableString('runtime_role');
-        $config->nullableString('trusted_proxy');
 
         return new RuntimeOptions(
             topology: $topology,
@@ -52,9 +64,9 @@ final class RuntimeSection implements ConfigSection
             pinnedConfigFalse: $config->stringList('pinned_config_false', []),
             apcuAllowedPrefixes: $config->stringList('apcu_allowed_prefixes', []),
             queueNames: $config->stringList('queue_names', []),
-            cells: $config->has('cells') ? $config->stringList('cells', []) : null,
-            controlPlaneCell: $config->nullableString('control_plane_cell'),
-            roleToCellMap: $config->has('role_to_cell_map') ? $config->stringMap('role_to_cell_map', []) : null,
+            cells: $cells,
+            controlPlaneCell: $controlPlane,
+            roleToCellMap: $roleMap,
             pmMaxRequests: $maxRequests,
             strictBackendAffinity: $config->bool('strict_backend_affinity', $topology->defaultStrictBackendAffinity()),
             schedulerLockStore: $config->string('scheduler_lock_store', $topology->defaultSchedulerLockStore()),

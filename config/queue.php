@@ -7,6 +7,7 @@ return [
     'connections' => [
         'sync' => [
             'driver' => 'sync',
+            'after_commit' => false,
         ],
         'database' => [
             'driver' => 'database',
@@ -23,7 +24,7 @@ return [
     ],
     'failed' => [
         'driver' => env('QUEUE_FAILED_DRIVER', 'database-uuids'),
-        'database' => env('DB_CONNECTION', 'pgsql'),
+        'database' => env('DB_FAILED_QUEUE_CONNECTION', env('DB_CONNECTION', 'pgsql')),
         'table' => 'failed_jobs',
     ],
 ];
