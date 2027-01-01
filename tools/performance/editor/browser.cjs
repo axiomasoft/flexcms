@@ -250,7 +250,10 @@ async function dam(browser) {
       await library.locator('[wire\\:model=imageAlt]').fill('Hero ' + index)
       await act(owner, 'choose', 'chooseImage', () => library.locator('[data-media-source="' + item.id + '"] button').first().click())
     } else {
-      await act(owner, 'file', '_finishUpload', () => library.locator('input[type=file]').setInputFiles(directory + '/hero' + index + '.jpg'))
+      // A file path alone omits the JPEG bytes in intercepted multipart bodies.
+      const name = 'hero' + index + '.jpg'
+      const file = {name, mimeType: 'image/jpeg', buffer: readFileSync(directory + '/' + name)}
+      await act(owner, 'file', '_finishUpload', () => library.locator('input[type=file]').setInputFiles(file))
       const cookies = await owner.context().cookies()
       assert(cookies.some(c => c.name === '__Host-staff_sid' && c.secure && c.httpOnly))
       assert(cookies.some(c => c.name === '__Host-customer_sid' && c.value === 'customer-sentinel'))
@@ -273,7 +276,25 @@ async function dam(browser) {
     if (index === 1) {
       await open(reader)
       await picker(reader)
-      assert(await reader.locator('[data-media-source]').count() > 0)
+      const thumbnail = reader.locator('[data-media-source] img').first()
+      await thumbnail.scrollIntoViewIfNeeded()
+      await thumbnail.evaluate(el => el.decode())
+      assert.equal(await thumbnail.evaluate(el => el.naturalWidth), 64)
+      const preview = await thumbnail.getAttribute('src')
+      assert(preview.startsWith('/media/preview/'))
+      // Keep requests to staff endpoints separate from the stateless public page.
+      step = 'denied-preview'
+      const outsider = await browser.newContext({serviceWorkers: 'block'})
+      await outsider.route('**/*', route => serve(route).catch(error => {
+        errors.push(error.message)
+        return route.abort()
+      }))
+      const direct = await outsider.newPage()
+      const denied = await direct.goto(origin + preview)
+      assert.equal(denied.status(), 403)
+      assert.match(denied.headers()['cache-control'], /no-store/)
+      assert.equal((await denied.body()).length, 0)
+      await outsider.close()
       assert.equal(await reader.getByText('Места использования и отзыв').count(), 0)
       await act(reader, 'denied-review', 'reviewImageUses', () => reader.evaluate(() => {
         const file = document.querySelector('[data-media-source]').dataset.mediaSource

@@ -67,6 +67,8 @@ trait DamScenario
             'filesystems.default' => 'local',
             'filesystems.disks.local' => ['driver' => 'local', 'root' => '/tmp/editor/storage'],
             'vaulter-media.disk' => 'local',
+            // Livewire selects this disk for APP_ENV=testing, even for real FPM uploads.
+            'filesystems.disks.tmp-for-tests' => ['driver' => 'local', 'root' => '/tmp/editor/uploads'],
         ];
         $this->app['config']->set($settings);
         $this->app->forgetInstance('filesystem');
@@ -117,13 +119,19 @@ trait DamScenario
             'variant' => 'default', 'overrides' => ['heading' => 'Start', 'text' => 'Profile'],
         ]]));
         mkdir($dir.'/public/assets/r1', 0700, true);
-        foreach (glob('/tmp/editor/assets/r1/*.css') as $css) {
+        $styles = glob('/tmp/editor/assets/r1/*.css');
+        self::assertIsArray($styles);
+        self::assertNotEmpty($styles);
+        foreach ($styles as $css) {
             copy($css, $dir.'/public/assets/r1/'.basename($css));
         }
         $files = [];
         foreach ([1 => 20, 2 => 220] as $i => $red) {
             $img = imagecreatetruecolor(64, 64);
-            imagefilledrectangle($img, 0, 0, 63, 63, imagecolorallocate($img, $red, 80, 120));
+            self::assertNotFalse($img);
+            $color = imagecolorallocate($img, $red, 80, 120);
+            self::assertIsInt($color);
+            imagefilledrectangle($img, 0, 0, 63, 63, $color);
             ob_start();
             imagejpeg($img, null, 85);
             $bytes = ob_get_clean();
@@ -138,7 +146,11 @@ trait DamScenario
         file_put_contents($dir.'/files.json', json_encode($files, JSON_THROW_ON_ERROR));
         mkdir('/tmp/flex-probe', 0700);
         $probe = new ReleaseProbe(1);
-        $publish = function (int $release, array $revisions) use ($manager, $scope, $owner, $probe): void {
+        $publish = function (int $release, int $revision, ?string $section = null) use ($manager, $scope, $owner, $probe, $node): void {
+            $revisions = [$node => ['ru' => $revision]];
+            if ($section !== null) {
+                $revisions[$section] = ['ru' => 1];
+            }
             $probe->start();
             $receipt = $manager->publishChanges($scope, $owner, new ChangeSet(
                 $release === 1 ? null : $release - 1, $revisions, theme: 'agency', release: 'r1', canonicalDomain: 'main.example.test',
@@ -148,7 +160,7 @@ trait DamScenario
             $this->deliver($receipt, $probe);
         };
         $seal->handle($scope, $owner, new SealRequest($node, 'ru', 2));
-        $publish(1, [$node => ['ru' => 1]]);
+        $publish(1, 1);
         touch($dir.'/ready');
         $deadline = microtime(true) + 100;
         $steps = ['first', 'second', 'delete', 'restore', 'revoke', 'rollback', 'shared'];
@@ -162,16 +174,16 @@ trait DamScenario
             if ($step === 'first' || $step === 'second') {
                 $version = $step === 'first' ? 2 : 3;
                 $seal->handle($scope, $owner, new SealRequest($node, 'ru', $version + 1));
-                $publish($version, [$node => ['ru' => $version]]);
-                $entry = $manager->loadManifest($scope)->placements[0];
+                $publish($version, $version);
+                $entry = $this->activeImage($manager, $scope);
                 self::assertSame($files[$version - 1]['sha'], $entry['sha256']);
                 self::assertSame($version - 1, DB::table('cms_med_placements')->whereNotNull('first_published_at')->count());
             } elseif ($step === 'delete') {
-                self::assertTrue($assets->delete($scope, $entry['fileRef']));
+                self::assertTrue($assets->delete($scope, $this->activeImage($manager, $scope)['fileRef']));
             } elseif ($step === 'restore') {
-                self::assertNull($assets->restore($scope, $entry['fileRef'])->deletedAt);
+                self::assertNull($assets->restore($scope, $this->activeImage($manager, $scope)['fileRef'])->deletedAt);
             } elseif ($step === 'revoke') {
-                self::assertSame(1, $this->app->make(PlacementRepository::class)->markRevoked($scope, $entry['grantId']));
+                self::assertSame(1, $this->app->make(PlacementRepository::class)->markRevoked($scope, $this->activeImage($manager, $scope)['grantId']));
             } elseif ($step === 'rollback') {
                 $probe->start();
                 $receipt = $manager->rollbackTo($scope, $owner, 2, 'dam', operationKey: 'editor-rollback');
@@ -181,7 +193,7 @@ trait DamScenario
             } else {
                 $section = 'shared';
                 (new DocumentManager(DB::connection()))->create($scope, $section, NodeKind::Section, 'ru', $section, 'Shared');
-                $image = ['fileRef' => $manager->loadManifest($scope)->placements[0]['fileRef'], 'alt' => 'Shared', 'decorative' => false];
+                $image = ['fileRef' => $this->activeImage($manager, $scope)['fileRef'], 'alt' => 'Shared', 'decorative' => false];
                 $initial = new DraftDocument(1, 1, NodeKind::Section, new DocumentKey($scope, $section, 'ru'), 0, null,
                     new SectionBody(['heading' => 'Shared heading', 'text' => 'Profile', 'image' => $image]));
                 $draft = $save->handle($scope, $owner, new DraftPatch($section, 'ru', 0, 'r1', 'section', []), $initial);
@@ -192,7 +204,7 @@ trait DamScenario
                         'variant' => 'default', 'preset' => $section, 'overrides' => ['heading' => 'Start', 'text' => 'Profile']],
                 ]));
                 $seal->handle($scope, $owner, new SealRequest($node, 'ru', $draft->version));
-                $publish(5, [$node => ['ru' => 4], $section => ['ru' => 1]]);
+                $publish(5, 4, $section);
             }
             if ($step === 'shared') {
                 $probe->export();
@@ -206,6 +218,21 @@ trait DamScenario
             }
             usleep(100000);
         }
+    }
+
+    /** @return array{fileRef:string, grantId:string, sha256:string} */
+    private function activeImage(PublicationManager $manager, ExecutionContext $scope): array
+    {
+        $manifest = $manager->loadManifest($scope);
+        self::assertNotNull($manifest);
+        self::assertCount(1, $manifest->placements);
+        $image = $manifest->placements[0];
+        self::assertIsArray($image);
+        self::assertIsString($image['fileRef'] ?? null);
+        self::assertIsString($image['grantId'] ?? null);
+        self::assertIsString($image['sha256'] ?? null);
+
+        return ['fileRef' => $image['fileRef'], 'grantId' => $image['grantId'], 'sha256' => $image['sha256']];
     }
 
     private function deliver(ReleaseReceipt $receipt, ReleaseProbe $probe): void

@@ -67,6 +67,7 @@ final class EditorFixtureTest extends AssembledAppTestCase
         $this->enterSite($this->siteId);
 
         $dir = getenv('FLEX_EDITOR_DIR');
+        self::assertIsString($dir);
         $this->app->usePublicPath($dir.'/public');
         self::assertSame(0, Artisan::call('filament:assets'), Artisan::output());
         $owner = $this->createStaff();
@@ -83,6 +84,7 @@ final class EditorFixtureTest extends AssembledAppTestCase
         $this->actingAs($owner, StaffUser::AUTH_GUARD);
         $users = ['owner' => $owner->email, 'reader' => $reader->email, 'password' => $password];
         if ($dam) {
+            $grants->grantPermission('media.asset.read', on: $site);
             file_put_contents($dir.'/users.json', json_encode($users, JSON_THROW_ON_ERROR));
             $this->runDam($dir, $owner);
 
