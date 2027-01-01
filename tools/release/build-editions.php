@@ -317,6 +317,18 @@ final class BuildEditions
         file_put_contents($appDir.'/public/'.$cssFile, $css);
         file_put_contents($appDir.'/public/LICENSE.themeply', $themeLicense);
 
+        // Purge any host-copied compiled caches before building the edition's own registries
+        foreach (['modules.php', 'flex-modules.php', 'config.php', 'packages.php', 'services.php'] as $cacheFile) {
+            $cachePath = $appDir.'/bootstrap/cache/'.$cacheFile;
+            if (is_file($cachePath)) {
+                unlink($cachePath);
+            }
+        }
+        $routeCaches = glob($appDir.'/bootstrap/cache/routes-*.php');
+        foreach ($routeCaches !== false ? $routeCaches : [] as $routeCacheFile) {
+            unlink($routeCacheFile);
+        }
+
         // Compile Packman module registry and immutable block release against pinned read-only themeply
         self::runCmd([PHP_BINARY, $appDir.'/artisan', 'modules:compile'], $appDir, ['APP_ENV' => 'testing']);
         $releaseEnv = getenv('FLEXCMS_RELEASE_ID');

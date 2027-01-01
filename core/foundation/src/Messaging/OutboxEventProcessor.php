@@ -10,6 +10,8 @@ use Flex\Foundation\Context\ExecutionContextRunner;
 use Flex\Foundation\Context\ScopeDimension;
 use Flex\Foundation\Data\Contracts\DataScopeCodec;
 use Flex\Foundation\Messaging\Contracts\OutboxEventConsumer;
+use Flex\Foundation\Messaging\Data\EventConsumerDescriptor;
+use Flex\Foundation\Modules\Contracts\ModuleStateStore;
 use Flex\Outbox\Classic\ClassicDispatchResult;
 use Flex\Outbox\Classic\ClassicOutboxDispatcher;
 use Flex\Outbox\Classic\ClassicOutboxDriver;
@@ -33,6 +35,7 @@ final readonly class OutboxEventProcessor
         private ConfiguredInstallation $installation,
         private DataScopeCodec $scopeCodec,
         private Container $container,
+        private ModuleStateStore $moduleStates,
     ) {}
 
     public function processOnce(
@@ -58,7 +61,10 @@ final readonly class OutboxEventProcessor
     private function resolveConsumers(ClassicOutboxEvent $event): array
     {
         $version = self::resolveEventVersion($event);
-        $descriptors = $this->consumers->forEvent($event->eventType, $version);
+        $descriptors = array_values(array_filter(
+            $this->consumers->forEvent($event->eventType, $version),
+            fn (EventConsumerDescriptor $descriptor): bool => $this->moduleStates->isModuleActive($descriptor->module),
+        ));
         if ($descriptors === []) {
             return [];
         }

@@ -5,14 +5,15 @@ declare(strict_types=1);
 namespace Flex\Foundation\Modules\Contracts;
 
 /**
- * Monotonic epoch-versioned module state store safe for long-running Octane workers.
+ * Read-only epoch-versioned view over Packman's `mod_modules` / `mod_lifecycle_log`
+ * state merged with always-active composition modules, safe for long-running Octane workers.
  */
 interface ModuleStateStore
 {
     public function currentEpoch(): int;
 
     /**
-     * Returns module composer name => status ('enabled'|'disabled'|'degraded'|'available').
+     * Returns module composer name => status ('enabled'|'disabled').
      *
      * @return array<string, string>
      */
@@ -21,9 +22,4 @@ interface ModuleStateStore
     public function statusOf(string $module): string;
 
     public function isModuleActive(string $module): bool;
-
-    /**
-     * Updates a module's status, increments state_epoch, and returns the new epoch.
-     */
-    public function setModuleState(string $module, string $status): int;
 }

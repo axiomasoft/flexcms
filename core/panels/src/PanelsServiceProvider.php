@@ -8,7 +8,9 @@ use Flex\Foundation\Foundation\Contracts\ModuleReferences;
 use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
 use Flex\Foundation\Settings\SettingsSchemaRegistry as FoundationSettingsSchemaRegistry;
 use Flex\Kernel\Runtime\WorkerStateRegistry;
+use Flex\Panels\Contracts\SavedViewInventory;
 use Flex\Panels\Http\Middleware\EnterPackmanPanel;
+use Flex\Panels\Laravel\BoxedSavedViewInventory;
 use Flex\Panels\Laravel\FencedSavedViewRepository;
 use Flex\Panels\Laravel\SavedViewModuleReferences;
 use Flex\Panels\Registries\AppPlacementRegistry;
@@ -95,6 +97,7 @@ final class PanelsServiceProvider extends ServiceProvider
         }
 
         $this->app->register(PackmanPanelsServiceProvider::class);
+        $this->app->singletonIf(SavedViewInventory::class, BoxedSavedViewInventory::class);
         $this->app->tag(SavedViewModuleReferences::class, ModuleReferences::class);
 
         if ($this->app instanceof Application) {

@@ -10,12 +10,10 @@ use Flex\Foundation\Modules\Compiler\DependencyGraphSolver;
 use Flex\Foundation\Modules\Compiler\ModuleCompiler;
 use Flex\Foundation\Modules\Console\ClearCompiledModulesCommand;
 use Flex\Foundation\Modules\Console\CompileModulesCommand;
-use Flex\Foundation\Modules\Console\RepairModuleCommand;
 use Flex\Foundation\Modules\Contracts\ModuleStateStore;
 use Flex\Foundation\Modules\Discovery\ModuleDiscoverer;
-use Flex\Foundation\Modules\Lifecycle\DatabaseModuleStateStore;
 use Flex\Foundation\Modules\Lifecycle\LifecycleLockStrategy;
-use Flex\Foundation\Modules\Lifecycle\TransactionalModuleManager;
+use Flex\Foundation\Modules\Lifecycle\PackmanModuleStateStore;
 use Flex\Foundation\Modules\Middleware\EnsureModuleActive;
 use Flex\Kernel\Runtime\WorkerStateRegistry;
 use Illuminate\Contracts\Foundation\Application;
@@ -23,6 +21,8 @@ use Illuminate\Database\DatabaseManager;
 use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
 use Override;
+use Packman\Context\Contracts\ContextResolverInterface;
+use Packman\Modules\Contracts\Registry\ModuleStateReader;
 
 /**
  * Registers the compile-time Module SDK, offline compiler command (`flex:modules:compile`),
@@ -65,17 +65,21 @@ final class ModulesServiceProvider extends ServiceProvider
         );
 
         $this->app->singletonIf(
-            ModuleStateStore::class,
-            static fn (Application $app): ModuleStateStore => new DatabaseModuleStateStore(
-                db: $app->make(DatabaseManager::class),
+            ModuleCompositionPolicy::class,
+            static fn (Application $app): ModuleCompositionPolicy => new ModuleCompositionPolicy(
+                compiledStore: $app->make(CompiledRegistryStore::class),
+                discoverer: $app->make(ModuleDiscoverer::class),
             ),
         );
 
         $this->app->singletonIf(
-            TransactionalModuleManager::class,
-            static fn (Application $app): TransactionalModuleManager => new TransactionalModuleManager(
-                locks: $app->make(LifecycleLockStrategy::class),
-                stateStore: $app->make(ModuleStateStore::class),
+            ModuleStateStore::class,
+            static fn (Application $app): ModuleStateStore => new PackmanModuleStateStore(
+                stateReader: $app->make(ModuleStateReader::class),
+                composition: $app->make(ModuleCompositionPolicy::class),
+                contextResolver: $app->bound(ContextResolverInterface::class)
+                    ? $app->make(ContextResolverInterface::class)
+                    : null,
             ),
         );
 
@@ -98,7 +102,6 @@ final class ModulesServiceProvider extends ServiceProvider
             $this->commands([
                 CompileModulesCommand::class,
                 ClearCompiledModulesCommand::class,
-                RepairModuleCommand::class,
             ]);
         }
 

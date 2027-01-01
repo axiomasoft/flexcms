@@ -2769,9 +2769,9 @@
             "description": "CoreX application foundation \u2014 tenant context, settings, audit and messaging on Packman modules and schema.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/962cf4d2decbae4f0df36a3ba9ee59cb92d902ab7a15f8fb211cc360e1c7625d.zip",
+                "url": "file:///dist/f3399efbe91a03f3025149e141efbb4d6e9d3a2187075f2d34effef7eeb0ae9b.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "cc36b912c49af69cc510b1fdcc612700ed45cd79"
+                "shasum": "349a20d42759b2186dab6e09bc7da5cdfbe0ffc2"
             },
             "extra": {
                 "laravel": {
@@ -3004,9 +3004,9 @@
             "description": "Opt-in module operation dispatch, trusted context contracts and OpenAPI projection for Laravel.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/e343c9db28d28b1a470ad1450c3d7483d18bce85a438b3966c2ae17539014575.zip",
+                "url": "file:///dist/10086351a19c8b4369875250921d432963a39cdc076bdf57bf31f263bd13c127.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "d00437c959a3c612146b098c22577dc686340028"
+                "shasum": "8cc984b44acfe50b399c113d6fcbb30686a95770"
             },
             "extra": {
                 "branch-alias": {
@@ -3140,9 +3140,9 @@
             "description": "Trusted CoreX context integration for Packman panels and saved views.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/a9295263e5faba7a728ea3c45422d5e1f165638b87ef287527dc77296fa8dbc3.zip",
+                "url": "file:///dist/93bebea1fa57c0327778307f60964630147dd00869b3456458149e325a5874f3.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "4862c0d625247bd64c867a8d6e965522c83eda96"
+                "shasum": "18665f2e19e2cc47e4d35dcb5563b5ff93e7c264"
             },
             "extra": {
                 "laravel": {

@@ -31,7 +31,7 @@ final readonly class CoreModuleReferences implements ModuleReferences
         $this->current->assert(scope: $scope, connection: $tenant);
 
         return SqlReferenceInventory::scan(owner: $this->owner(), tables: [
-            'sys_settings' => [$tenant, ['key', 'namespace']],
+            'sys_settings' => [$tenant, ['setting_key', 'namespace']],
             'sys_audit_log' => [$tenant, ['entity_type'], fn (array $row, string $id): LifecycleBlocker => new LifecycleBlocker(owner: $this->owner(), resourceKind: 'sys_audit_log', resourceId: $id, scope: $scope, requiredAction: 'retain-original-receipt')],
             'sys_feature_flags' => [$tenant, ['module', 'key']],
             'sys_feature_overrides' => [$tenant, []],
