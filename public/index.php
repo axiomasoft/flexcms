@@ -16,7 +16,7 @@ if (is_file($root.'/bootstrap/local-autoload.php')) {
 }
 
 $closedPool = getenv('FLEXCMS_CLOSED_POOL');
-if (is_string($closedPool) && $closedPool !== '') {
+if (class_exists(ProbeInstall::class) && is_string($closedPool) && $closedPool !== '') {
     $uri = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
     if ($uri === '/_environment') {
         header('Content-Type: application/json; charset=UTF-8');

@@ -9,4 +9,9 @@ enum Edition: string
     case PlatformCore = 'platform-core';
     case Cms = 'cms';
     case Agency = 'agency';
+
+    public function includesCms(): bool
+    {
+        return $this !== self::PlatformCore;
+    }
 }

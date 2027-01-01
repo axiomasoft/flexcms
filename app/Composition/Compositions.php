@@ -136,6 +136,7 @@ final class Compositions
                 SchemaServiceProvider::class,
                 AccessServiceProvider::class,
                 OperationsServiceProvider::class,
+                RuntimeServiceProvider::class,
                 ToolsServiceProvider::class,
                 SchedulerServiceProvider::class,
                 NotificationsServiceProvider::class,
@@ -273,26 +274,11 @@ final class Compositions
         return $deduped;
     }
 
-    /**
-     * Providers booted by the monorepo root `bootstrap/providers.php`.
-     * Includes `chat` and `RuntimeServiceProvider` when present so full-monorepo tests keep
-     * exercising runtime isolation; stripped edition archives omit absent classes automatically.
-     *
-     * @return list<class-string<ServiceProvider>>
-     */
+    /** @return list<class-string<ServiceProvider>> */
     public static function providersForBootstrap(): array
     {
-        $providers = self::providersFor(Edition::Cms, ['chat']);
+        $manifest = EditionManifest::read(dirname(__DIR__, 2).'/edition.json');
 
-        if (class_exists(RuntimeServiceProvider::class) && ! in_array(RuntimeServiceProvider::class, $providers, true)) {
-            $pos = array_search(OperationsServiceProvider::class, $providers, true);
-            if ($pos !== false) {
-                array_splice($providers, $pos + 1, 0, [RuntimeServiceProvider::class]);
-            } else {
-                $providers[] = RuntimeServiceProvider::class;
-            }
-        }
-
-        return $providers;
+        return self::providersFor($manifest->edition, $manifest->enabledCapabilities);
     }
 }

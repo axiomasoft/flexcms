@@ -515,7 +515,7 @@ jobs:
         with:
           php-version: '8.5'
 
-      - name: Build pair and compare deterministic edition releases
+      - name: Build and compare platform-core, cms and agency twice
         run: |
           set -euo pipefail
           HOME_DIR="$(composer config home --absolute)"

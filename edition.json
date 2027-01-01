@@ -1,0 +1,4 @@
+{
+    "edition": "cms",
+    "enabledCapabilities": ["chat"]
+}

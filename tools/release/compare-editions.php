@@ -4,17 +4,16 @@ declare(strict_types=1);
 
 namespace Flex\Release;
 
+use App\Composition\Edition;
 use RuntimeException;
 
+require_once dirname(__DIR__, 2).'/app/Composition/Edition.php';
 /**
  * Pure-PHP deterministic release comparator across built editions.
  * Verifies every artifact digest and confirms bit-for-bit equality between two independent builds.
  */
 final class CompareEditions
 {
-    /** @var list<string> */
-    public const array EDITIONS = ['cms', 'agency'];
-
     public static function run(string $dirA, string $dirB): void
     {
         $dirA = rtrim($dirA, '/');
@@ -22,8 +21,10 @@ final class CompareEditions
 
         /** @var array<string, array<string, mixed>>|null $baseSbom */
         $baseSbom = null;
+        $shared = [];
 
-        foreach (self::EDITIONS as $edition) {
+        foreach (Edition::cases() as $variant) {
+            $edition = $variant->value;
             [$manifestA, $sbomA] = self::loadEdition($dirA, $edition);
             [$manifestB] = self::loadEdition($dirB, $edition);
 
@@ -31,19 +32,23 @@ final class CompareEditions
                 throw new RuntimeException("Deterministic artifact drift detected for edition '{$edition}'.");
             }
 
-            if ($baseSbom === null) {
-                $baseSbom = $sbomA;
-            } else {
-                foreach ($baseSbom as $pkgName => $meta) {
-                    if (($sbomA[$pkgName] ?? null) !== $meta) {
-                        throw new RuntimeException("Shared base package drift for '{$pkgName}' in edition '{$edition}'.");
-                    }
+            // Platform brings its own runtime. Only the CMS editions share a required subset.
+            foreach ($sbomA as $pkgName => $meta) {
+                if (isset($shared[$pkgName]) && $shared[$pkgName] !== $meta) {
+                    throw new RuntimeException("Shared package drift for '$pkgName' in '$edition'.");
                 }
+                $shared[$pkgName] = $meta;
+            }
+            if ($variant === Edition::Cms) {
+                $baseSbom = $sbomA;
+            }
+            if ($variant === Edition::Agency && array_diff_key($baseSbom ?? [], $sbomA) !== []) {
+                throw new RuntimeException('The agency edition must include all CMS dependencies.');
             }
 
             $artifacts = is_array($manifestA['artifacts'] ?? null) ? $manifestA['artifacts'] : [];
             $zipSha = is_string($artifacts['application.zip'] ?? null) ? $artifacts['application.zip'] : '';
-            $added = array_keys(array_diff_key($sbomA, $baseSbom));
+            $added = array_keys(array_diff_key($sbomA, $baseSbom ?? $sbomA));
             sort($added, SORT_STRING);
 
             echo sprintf(
@@ -83,6 +88,11 @@ final class CompareEditions
         }
 
         $artifacts = is_array($manifest['artifacts'] ?? null) ? $manifest['artifacts'] : [];
+        foreach (['application.zip', 'sbom.json', 'edition.json', 'tree.json', 'composer.lock'] as $required) {
+            if (! isset($artifacts[$required])) {
+                throw new RuntimeException("Missing $required in $manifestPath.");
+            }
+        }
         foreach ($artifacts as $name => $expectedSha) {
             if (! is_string($name) || ! is_string($expectedSha)) {
                 throw new RuntimeException("Invalid artifact digest entry in {$manifestPath}");
