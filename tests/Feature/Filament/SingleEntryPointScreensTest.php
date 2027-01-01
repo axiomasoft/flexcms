@@ -4,18 +4,36 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Filament;
 
+use AzGuard\AzGuard;
+use AzGuard\Contracts\Authorization\BeforeHook;
+use AzGuard\Contracts\Authorization\EvaluationContext;
+use AzGuard\Contracts\Authorization\FiltersAccessQueries;
+use AzGuard\Kernel\Decision\AccessPredicate;
+use AzGuard\Kernel\Decision\AccessRequest;
+use AzGuard\Kernel\Decision\BeforeResult;
+use AzGuard\Kernel\Decision\Grant;
+use AzGuard\Kernel\Decision\RoleContribution;
+use AzGuard\Kernel\Identity\AssignmentScopeRef;
+use AzGuard\Panels\PanelBuilder;
+use AzGuard\Roles\Attributes\Role;
+use AzGuard\Roles\BaseRole;
 use Flex\Content\Filament\PageResource;
+use Flex\Content\Models\Document;
 use Flex\Extensions\Filament\ExtensionResource;
 use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Identity\Models\StaffUser;
 use Flex\Publication\Filament\RedirectResource;
+use Flex\Site\Scopes\SiteAssignmentScope;
 use Illuminate\Filesystem\Filesystem;
+use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use Livewire\Livewire;
 use Tests\Support\AssembledAppTestCase;
+use Tests\Support\AssertsQueryBudget;
 use Tests\Support\CompilesCmsBlocks;
 
 /**
@@ -27,9 +45,22 @@ use Tests\Support\CompilesCmsBlocks;
  */
 final class SingleEntryPointScreensTest extends AssembledAppTestCase
 {
+    use AssertsQueryBudget;
     use CompilesCmsBlocks;
 
     private string $directory = '';
+
+    protected function prepareAssembledApplication(Application $app): void
+    {
+        $app->booting(static function () use ($app): void {
+            $app->make(AzGuard::class)->configurePanel(
+                'admin',
+                static fn (PanelBuilder $panel): PanelBuilder => $panel
+                    ->roles([PageReaderRole::class])
+                    ->before(ProtectPage::class),
+            );
+        });
+    }
 
     protected function setUp(): void
     {
@@ -164,11 +195,125 @@ final class SingleEntryPointScreensTest extends AssembledAppTestCase
         $this->get('https://main.example.test/admin/pages/'.rawurlencode($documentId).'/edit?locale=ru')->assertStatus(200);
     }
 
+    public function test_page_list_query_count_does_not_grow_with_the_number_of_documents(): void
+    {
+        $this->actingAs($this->grantAdminStaff(), StaffUser::AUTH_GUARD);
+        $url = 'https://main.example.test/admin/pages';
+        $firstId = $this->insertPage('first-page', $this->siteId);
+        $this->insertPage('other-site-page', $this->createSite('other'));
+        $this->insertPage('other-installation-page', $this->siteId, (string) Str::uuid7());
+        $list = function (string $expected) use ($url, $firstId): void {
+            Livewire::flushState();
+            $this->get($url)->assertOk()
+                ->assertSee($expected)
+                ->assertSee('href="'.$url.'/'.$firstId.'/edit"', false)
+                ->assertDontSee('other-site-page')
+                ->assertDontSee('other-installation-page');
+        };
+
+        $list('first-page');
+        $single = $this->captureQueryCount(fn () => $list('first-page'));
+        for ($i = 1; $i < 50; $i++) {
+            $this->insertPage('extra-page-'.$i, $this->siteId);
+        }
+
+        $many = $this->captureQueryCount(fn () => $list('extra-page-9'));
+        self::assertSame($single, $many);
+        self::assertLessThanOrEqual(56, $many);
+    }
+
+    public function test_page_list_edit_links_require_update_and_recheck_it_on_navigation(): void
+    {
+        $base = 'https://main.example.test/admin/pages';
+        $id = $this->insertPage('visible-page', $this->siteId);
+        $edit = $base.'/'.$id.'/edit';
+        $protected = $base.'/'.$this->insertPage('protected-page', $this->siteId).'/edit';
+        $staff = $this->createStaff();
+        $grants = $this->app->make(AzGuard::class)->panel('admin')->for($staff);
+        $site = AssignmentScopeRef::of('site', $this->siteId);
+        $grants->grantRole(PageReaderRole::class, on: $site);
+        $grants->grantPermission('pages.update', on: $site);
+
+        $this->actingAs($staff, StaffUser::AUTH_GUARD);
+        $this->get($base)->assertOk()
+            ->assertSee('visible-page')->assertSee('href="'.$edit.'"', false)
+            ->assertSee('protected-page')->assertDontSee($protected, false);
+        Livewire::flushState();
+        $this->get($protected)->assertForbidden();
+
+        $grants->revokePermission('pages.update', on: $site);
+        Livewire::flushState();
+        $this->get($edit)->assertForbidden();
+        Livewire::flushState();
+        $this->get($base)->assertOk()->assertSee('visible-page')->assertDontSee($edit, false);
+
+        $this->actingAs($this->createStaff(), StaffUser::AUTH_GUARD);
+        Livewire::flushState();
+        $this->get($base)->assertForbidden();
+    }
+
+    private function insertPage(string $handle, string $site, ?string $installationId = null): string
+    {
+        $documentId = (string) Str::uuid7();
+        DB::table('cms_documents')->insert([
+            'installation_id' => $installationId ?? $this->installationId,
+            'site_id' => $site,
+            'document_id' => $documentId,
+            'handle' => $handle,
+            'kind' => 'page',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $documentId;
+    }
+
     private function grantAdminStaff(): StaffUser
     {
         $staff = $this->createStaff();
         $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($staff, $this->siteId);
 
         return $staff;
+    }
+}
+
+#[Role('page-reader')]
+final class PageReaderRole extends BaseRole
+{
+    public function permissions(): array
+    {
+        return ['pages.view_any', 'pages.view'];
+    }
+
+    public function scopes(): array
+    {
+        return [SiteAssignmentScope::class];
+    }
+}
+
+final class ProtectPage implements BeforeHook, FiltersAccessQueries
+{
+    public function before(AccessRequest $request, EvaluationContext $context): BeforeResult
+    {
+        $record = $request->resource();
+
+        return $request->permission()->local() === 'pages.update' && $record instanceof Document && $record->handle === 'protected-page'
+            ? BeforeResult::Deny
+            : BeforeResult::Continue;
+    }
+
+    public function predicate(
+        AccessRequest $request,
+        string $resourceType,
+        EvaluationContext $context,
+        Grant|RoleContribution|null $contribution = null,
+    ): AccessPredicate {
+        if ($request->permission()->local() !== 'pages.update' || $resourceType !== Document::class) {
+            return AccessPredicate::beforeResult(BeforeResult::Continue);
+        }
+
+        $protected = AccessPredicate::eq('handle', 'protected-page');
+
+        return AccessPredicate::beforePartition($protected, AccessPredicate::not($protected));
     }
 }
