@@ -17,6 +17,8 @@ $groups = $navigation->groups($panelId);
 
 Ссылка на страницу может остаться доступной после скрытия пункта меню. Проверьте полномочия и контекст в самой странице. Провайдер поиска должен отфильтровать результаты для текущего субъекта.
 
+В CMS и Agency маршрут обновления Livewire выбирает служебную cookie через UsePanelSessionCookie перед началом web-сессии. Для входа между запросами настройте постоянный драйвер сессий. После обновления пересоберите кеш маршрутов с ключом приложения той же установки и перезапустите долгоживущие процессы. С прежним кешем возможен ответ 419.
+
 ## Стоимость
 
 Регистрация выполняется при сборке панели. Откладывайте построение URL через `NavTarget::page` и ограничивайте число результатов каждого провайдера.
@@ -43,7 +45,7 @@ $groups = $navigation->groups($panelId);
 Миграций в пакете нет.
 
 <details>
-<summary>Связанные тесты (25)</summary>
+<summary>Связанные тесты (26)</summary>
 
 - [`tests/Acceptance/EcosystemUnificationAcceptanceTest.php`](../../tests/Acceptance/EcosystemUnificationAcceptanceTest.php)
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
@@ -57,6 +59,7 @@ $groups = $navigation->groups($panelId);
 - [`tests/Feature/Filament/GlobalSearchHardeningTest.php`](../../tests/Feature/Filament/GlobalSearchHardeningTest.php)
 - [`tests/Feature/Filament/RevocationDuringOpenTabTest.php`](../../tests/Feature/Filament/RevocationDuringOpenTabTest.php)
 - [`tests/Feature/Filament/SettingsClusterSearchTest.php`](../../tests/Feature/Filament/SettingsClusterSearchTest.php)
+- [`tests/Feature/Filament/SingleEntryPointScreensTest.php`](../../tests/Feature/Filament/SingleEntryPointScreensTest.php)
 - [`tests/Feature/Filament/ThemeColorSanitizationTest.php`](../../tests/Feature/Filament/ThemeColorSanitizationTest.php)
 - [`tests/Feature/Filament/WidgetFaultIsolationTest.php`](../../tests/Feature/Filament/WidgetFaultIsolationTest.php)
 - [`tests/Feature/Seo/SeoRevisionIsolationTest.php`](../../tests/Feature/Seo/SeoRevisionIsolationTest.php)

@@ -81,7 +81,22 @@ scripts/run-qa.sh exec php tools/qa/check-blade-templates.php
 tools/bin/ctx tests forms
 ```
 
-[PageCreation::fromArray](../../packages/content/src/Data/PageCreation.php) использует PageMetadataInput до вычисления хеша повтора. При отсутствии описания он подставляет пустую строку. [SavePageSeoOperation::validateSeoFields](../../packages/content/src/Operations/SavePageSeoOperation.php) передаёт общему валидатору только `title` и `description`. Значение `null` в слоте означает очистку. Для других полей проверьте собственные правила [SEO](../packages/seo.md). Для записи страницы нужно `cms.document.write`, для изменения слота также `seo.meta.edit`.
+[PageCreation::fromArray](../../packages/content/src/Data/PageCreation.php) использует PageMetadataInput до вычисления хеша повтора. При отсутствии описания он подставляет пустую строку. Ищите правило конкретного поля в [PageSeoInput](../../packages/content/src/Editing/PageSeoInput.php). Создание и `set_page_metadata` выбирают Metadata. [SavePageSeoOperation](../../packages/content/src/Operations/SavePageSeoOperation.php) выбирает Slot. В обоих случаях указывайте полный путь `seo.<ключ>`. Пропущенный ключ сохраняет старое значение. В Slot заголовок и описание можно очистить через явный `null`, в Metadata они должны быть строками. Не удаляйте `'0'` и `false` при фильтрации. Для записи страницы нужно `cms.document.write`, для изменения вкладки также `seo.meta.edit`.
+
+### От кнопки до подтверждённой версии
+
+1. [EditPageRecord](../../packages/content/src/Filament/Resources/Pages/EditPageRecord.php) разрешает адрес через PageResource и закрепляет установку, сайт и UUID в `documentBinding`. Действие шапки отправляет `content-editor-save`. У родительской записи своя проверка `lock_version`. Версией черновика она не управляет.
+2. [EditPage](../../packages/content/src/Filament/EditPage.php) получает отдельный запрос. При гидратации [EditorSessionController](../../packages/content/src/Editing/EditorSessionController.php) проверяет контекст, пользователя, локаль и `mountedDocumentId`. Подписанный снимок может быть старым. Для сравнения с исходным состоянием используйте зашифрованный `draftBase`. Значения полей остаются пользовательским вводом.
+3. При записи страницы SaveDraft блокирует документ и черновик, проверяет право заново и сравнивает автора, ключ и хеш до CAS. Для одной вкладки без правок страницы DraftSaveCoordinator всё равно блокирует владельца и проверяет право внутри транзакции. Для нового слота укажите регион, право, ожидаемую версию и порядок записи. Если он меняет ту же строку, как SEO, проверьте, какая запись остаётся последней и как доказать повтор всей команды. Для отдельной таблицы прибавлять единицу к версии страницы нельзя.
+4. [PageSeoPatch](../../packages/content/src/Editing/PageSeoPatch.php) фиксирует переданные ключи. [RawDraftPersistence](../../packages/content/src/Internal/RawDraftPersistence.php) сверяет владельца, блокирует строку, проверяет право и объединяет поля с документом. При отсутствии строки можно продолжить запечатанную ревизию. После `discardDraft` сначала восстановите документ штатной командой страницы. Операция SEO не заменяет отметку удаления.
+5. Только после возврата из общей транзакции перечитайте документ и заполните слоты из той же версии. После обрыва ответа повторите исходный снимок с тем же ключом. Новое содержимое требует нового намерения после сверки результата. Ошибка версии требует сравнения с текущими данными. `discardUnsaved` перечитывает страницу и закрывает локальное подтверждение, ранее выданный билет предпросмотра живёт до своего срока.
+
+Проверяйте ветви отказа на настоящей БД. Для поля нужны точный адрес ошибки, неизменная версия, сохранённый соседний ввод и положительный пример на границе. Для слота добавьте проверку отката уже записанной страницы, отказ после отзыва, повтор и отсутствие модуля.
+
+```sh
+scripts/run-qa.sh pg tests/Feature/Seo/SeoRevisionIsolationTest.php tests/Feature/Content/SaveDraftTest.php
+```
+
 
 У `page-title` ключ метода — `title`, путь ошибки — `seo.title`, ключ слота — `seo / metaTitle`. При совместном сохранении d1 переходит в d3 за две записи в одной транзакции. Повтор из старого снимка проверяет идемпотентность, ещё одно нажатие после ответа проверяет пустое изменение. Для отмены ввода используйте `discardUnsaved()`. Вызов `discardDraft()` удаляет сам черновик.
 
