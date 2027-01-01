@@ -18,7 +18,6 @@ use Flex\Content\SaveDraft;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Render\Data\BlockRegistry;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Coordinates block tree mutations (add/copy/move/remove/detach/createSharedSection/variant/link/field edits)
@@ -249,7 +248,7 @@ final class BlockTreeController
         if ($page->hasUnsavedChanges) {
             throw new ContentException('unsaved_changes', 422, 'Save the page before creating a section.');
         }
-        DB::transaction(function () use ($page, $scope, $viewer, $authorizer, $rows, $mapper, $saveDraft, $draft, $slotName, $instance): void {
+        $rows->db()->transaction(function () use ($page, $scope, $viewer, $authorizer, $rows, $mapper, $saveDraft, $draft, $slotName, $instance): void {
             $authorizer->assertAllowed($scope, $viewer, 'section_write', $page->nodeId);
             $sections = $this->shared->all($scope, $viewer, $page->locale);
             $serverForm = $mapper->toForm($scope, $viewer, $draft, sharedSectionsOverride: $sections);

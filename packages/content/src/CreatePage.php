@@ -16,7 +16,6 @@ use Flex\Content\Internal\DocumentRows;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Render\Data\BlockRegistry;
-use Illuminate\Database\ConnectionInterface;
 
 /** Creates Content's node and first draft under one admission and transaction. */
 final readonly class CreatePage
@@ -27,7 +26,6 @@ final readonly class CreatePage
         private BlockRegistry $registry,
         private ContentAuthorizer $authorizer,
         private PageMetadataInput $metadata,
-        private ConnectionInterface $connection,
     ) {}
 
     /**
@@ -39,7 +37,7 @@ final readonly class CreatePage
     {
         $this->authorizer->assertAllowed($scope, $viewer, 'write');
 
-        return $this->connection->transaction(function () use ($scope, $viewer, $input): string {
+        return $this->rows->db()->transaction(function () use ($scope, $viewer, $input): string {
             $principal = $this->authorizer->assertAllowed($scope, $viewer, 'write');
             $page = PageCreation::fromArray($scope, $input(), $this->metadata);
             $nodeId = $page->key->nodeId;

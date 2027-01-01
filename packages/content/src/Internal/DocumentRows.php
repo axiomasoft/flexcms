@@ -20,7 +20,6 @@ use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use stdClass;
 
@@ -32,13 +31,22 @@ use stdClass;
 final class DocumentRows implements DocumentRepository
 {
     public function __construct(
-        private readonly ?ConnectionInterface $connection = null,
+        private readonly ConnectionInterface $connection,
         private readonly StrictJsonDecoder $jsonDecoder = new StrictJsonDecoder,
     ) {}
 
-    private function db(): ConnectionInterface
+    /** Writers must acquire locks, persist and commit on the repository's own connection. */
+    public function db(): ConnectionInterface
     {
-        return $this->connection ?? DB::connection();
+        return $this->connection;
+    }
+
+    /** Freeze the cross-document impact set while an editor confirms a shared section change. */
+    public function lockSharedSectionImpact(bool $includeRevisions): void
+    {
+        $this->connection->statement($includeRevisions
+            ? 'LOCK TABLE cms_documents, cms_document_variants, cms_drafts, cms_revisions IN SHARE ROW EXCLUSIVE MODE'
+            : 'LOCK TABLE cms_documents, cms_document_variants, cms_drafts IN SHARE ROW EXCLUSIVE MODE');
     }
 
     public function createNode(ExecutionContext $scope, string $nodeId, NodeKind $kind): void

@@ -24,7 +24,6 @@ use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Render\Exceptions\BlockReleaseUnavailableException;
 use Illuminate\Database\ConnectionInterface;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Seals a validated draft (or restores a fresh copy from a previous revision) into an immutable
@@ -39,7 +38,6 @@ final class SealRevision
         private readonly AccessChecker $accessChecker,
         private readonly ?ValidateDocument $validateDocument = null,
         private readonly CollectReferences $collectReferences = new CollectReferences,
-        private readonly ?ConnectionInterface $connection = null,
     ) {}
 
     public static function forConnection(
@@ -52,7 +50,6 @@ final class SealRevision
             authorizer: new ContentAuthorizer($accessChecker),
             accessChecker: $accessChecker,
             collectReferences: $collectReferences,
-            connection: $connection,
         );
     }
 
@@ -69,7 +66,7 @@ final class SealRevision
         Principal $principal,
         ?Closure $referenceMutator = null,
     ): array {
-        return (new RawRevisionPersistence($this->connection ?? DB::connection(), $this->accessChecker, $this->collectReferences))
+        return (new RawRevisionPersistence($this->rows->db(), $this->accessChecker, $this->collectReferences))
             ->seal($ctx, $request, $principal, $referenceMutator);
     }
 
@@ -80,7 +77,7 @@ final class SealRevision
         int $revision,
         ?string $sourceKey = null,
     ): ReferenceSet {
-        return (new RawRevisionPersistence($this->connection ?? DB::connection(), $this->accessChecker, $this->collectReferences))
+        return (new RawRevisionPersistence($this->rows->db(), $this->accessChecker, $this->collectReferences))
             ->readReferences($ctx, $documentId, $locale, $revision, $sourceKey);
     }
 
@@ -96,7 +93,7 @@ final class SealRevision
         string $target,
         array $revisionMap,
     ): array {
-        return (new RawRevisionPersistence($this->connection ?? DB::connection(), $this->accessChecker, $this->collectReferences))
+        return (new RawRevisionPersistence($this->rows->db(), $this->accessChecker, $this->collectReferences))
             ->incomingReferences($ctx, $kind, $target, $revisionMap);
     }
 
@@ -195,6 +192,6 @@ final class SealRevision
             return $revisionKey;
         };
 
-        return DB::transaction($write);
+        return $this->rows->db()->transaction($write);
     }
 }

@@ -91,7 +91,7 @@ final class ContentServiceProvider extends ServiceProvider
         $this->app->singleton(SaveTransportHook::class, NoopSaveTransportHook::class);
         $this->app->singleton(BlockPreviewRegistry::class);
         $this->app->singleton(ImpactPreview::class, static fn (Application $app): ImpactPreview => new ImpactPreview($app->make(ResolveField::class)));
-        $this->app->scoped(DocumentRows::class, static fn (): DocumentRows => new DocumentRows);
+        $this->app->scoped(DocumentRows::class);
         $this->app->bind(DocumentRepository::class, static fn (Application $app): DocumentRepository => $app->make(DocumentRows::class));
         $this->app->singleton(PreviewTicketStore::class, static function (Application $app): PreviewTicketStore {
             $cache = $app->make(CacheManager::class);
@@ -123,7 +123,6 @@ final class ContentServiceProvider extends ServiceProvider
             mapper: $app->make(PageDraftMapper::class),
             registry: $app->make(BlockRegistry::class),
             collectReferences: $app->make(CollectReferences::class),
-            connection: $app->make(ConnectionInterface::class),
         ));
         $this->app->bind(SealRevision::class, static fn (Application $app): SealRevision => new SealRevision(
             rows: $app->make(DocumentRows::class),
@@ -131,7 +130,6 @@ final class ContentServiceProvider extends ServiceProvider
             accessChecker: $app->make(AccessChecker::class),
             validateDocument: $app->make(ValidateDocument::class),
             collectReferences: $app->make(CollectReferences::class),
-            connection: $app->make(ConnectionInterface::class),
         ));
         $this->app->bind(IssuePreview::class, static fn (Application $app): IssuePreview => new IssuePreview(
             $app->make(DocumentRows::class),

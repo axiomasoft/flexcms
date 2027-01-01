@@ -14,7 +14,6 @@ use Flex\Content\Internal\DocumentRows;
 use Flex\Content\SaveDraft;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Coordinates three-way draft conflict detection, review comparisons, field choice selection,
@@ -171,10 +170,10 @@ final class ConflictResolutionController
         }
         $patch = $this->chosenPatch($page, $plan['key']);
         try {
-            $receipt = DB::transaction(function () use ($page, $scope, $viewer, $authorizer, $rows, $mapper, $saveDraft, $impactPreview, $loadDraft, $bindingOf, $patch, $plan): ?DraftReceipt {
+            $receipt = $rows->db()->transaction(function () use ($page, $scope, $viewer, $authorizer, $rows, $mapper, $saveDraft, $impactPreview, $loadDraft, $bindingOf, $patch, $plan): ?DraftReceipt {
                 $this->assertConflictAccess($page, $scope, $viewer, $authorizer, $bindingOf);
                 if (($patch->operations[0]['op'] ?? null) === 'set_section_field') {
-                    DB::statement('LOCK TABLE cms_documents, cms_document_variants, cms_drafts, cms_revisions IN SHARE ROW EXCLUSIVE MODE');
+                    $rows->lockSharedSectionImpact(includeRevisions: true);
                 }
                 $rows->lockNode($scope, $page->nodeId);
                 $row = $rows->lockDraft($scope, new DocumentKey($scope, $page->nodeId, $page->locale));

@@ -56,7 +56,6 @@ final class SaveDraft
         private readonly ?PageDraftMapper $mapper = null,
         private readonly ?BlockRegistry $registry = null,
         private readonly CollectReferences $collectReferences = new CollectReferences,
-        private readonly ?ConnectionInterface $connection = null,
     ) {}
 
     public static function forConnection(ConnectionInterface $connection, AccessChecker $accessChecker): self
@@ -65,7 +64,6 @@ final class SaveDraft
             rows: new DocumentRows($connection),
             authorizer: new ContentAuthorizer($accessChecker),
             accessChecker: $accessChecker,
-            connection: $connection,
         );
     }
 
@@ -78,7 +76,7 @@ final class SaveDraft
         DocumentDraftPatch $patch,
         Principal $principal,
     ): DocumentDraftReceipt {
-        return (new RawDraftPersistence($this->connection ?? DB::connection(), $this->accessChecker))
+        return (new RawDraftPersistence($this->rows->db(), $this->accessChecker))
             ->save($ctx, $patch, $principal);
     }
 
@@ -348,7 +346,7 @@ final class SaveDraft
             );
         };
 
-        return DB::transaction($write);
+        return $this->rows->db()->transaction($write);
     }
 
     /**
@@ -428,7 +426,7 @@ final class SaveDraft
             return $this->rows->discardDraft($scope, $key, $expectedVersion, $authorId, $opKey, $inputHash);
         };
 
-        return DB::transaction($discard);
+        return $this->rows->db()->transaction($discard);
     }
 
     private function assertInitialDocumentMatchesTarget(

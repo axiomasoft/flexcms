@@ -25,7 +25,6 @@ use Flex\Content\SaveDraft;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Render\Data\BlockRegistry;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Coordinates preview ticket issuance, inspector field selection, and staged/confirmed edits.
@@ -208,9 +207,9 @@ final class InspectorSelectionController
         if (! $activePreview instanceof PreviewTicket) {
             throw new ContentException('preview_required', 409, 'Select a current preview field first.');
         }
-        DB::transaction(function () use ($page, $scope, $viewer, $authorizer, $rows, $resolveSelection, $impactPreview, $saveDraft, $command, $activePreview): void {
+        $rows->db()->transaction(function () use ($page, $scope, $viewer, $authorizer, $rows, $resolveSelection, $impactPreview, $saveDraft, $command, $activePreview): void {
             if ($command['section'] !== null) {
-                DB::statement('LOCK TABLE cms_documents, cms_document_variants, cms_drafts IN SHARE ROW EXCLUSIVE MODE');
+                $rows->lockSharedSectionImpact(includeRevisions: false);
             }
             $rows->lockNode($scope, $page->nodeId);
             $rows->lockDraft($scope, new DocumentKey($scope, $page->nodeId, $page->locale));

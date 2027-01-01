@@ -692,7 +692,7 @@ final class EditPage extends Component
             $this->slots()->persistPageSave(
                 page: $this,
                 scope: $s,
-                viewer: $v,
+                connection: $this->rows()->db(),
                 saveHost: fn () => $this->saver()->save(
                     $this, $s, $v, $this->authorizer(), $this->rows(), $this->mapper(), $this->saveDraft(),
                     $this->blocks(), $this->metadata(), $this->conflicts(), $this->loadServerDraft(...),

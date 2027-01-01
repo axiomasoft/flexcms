@@ -7,13 +7,12 @@ namespace Flex\Content\Editing;
 use Flex\AdminKit\Foundation\FormSlotCoordinator;
 use Flex\Content\Exceptions\ContentException;
 use Flex\Content\Filament\EditPage;
-use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Panels\Data\SlotContext;
 use Flex\Panels\Data\SlotContribution;
 use Flex\Panels\Data\SlotState;
+use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
-use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
@@ -121,13 +120,12 @@ final readonly class EditorSlotCoordinator
             ];
         }
 
-        $rawConnectionName = method_exists($connection, 'getName') ? $connection->getName() : null;
         $slotContext = new SlotContext(
             slotId: self::SLOT_REGION,
             entityType: 'content.document',
             entityId: $nodeId,
             executionContext: $ctx,
-            hostConnection: is_string($rawConnectionName) ? $rawConnectionName : null,
+            hostConnection: $connection instanceof Connection ? $connection->getName() : null,
             locale: $locale,
             hostData: $formData,
         );
@@ -152,7 +150,7 @@ final readonly class EditorSlotCoordinator
     public function persistPageSave(
         EditPage $page,
         ExecutionContext $scope,
-        Principal $viewer,
+        ConnectionInterface $connection,
         callable $saveHost,
         callable $reloadPersistedDraft,
     ): void {
@@ -175,14 +173,14 @@ final readonly class EditorSlotCoordinator
 
         try {
             $coordinator->persistTransactionally(
-                connection: DB::connection(),
+                connection: $connection,
                 regions: self::SLOT_REGIONS,
                 baseContext: new SlotContext(
                     slotId: self::SLOT_REGION,
                     entityType: 'content.document',
                     entityId: $page->nodeId,
                     executionContext: $scope,
-                    hostConnection: DB::connection()->getName(),
+                    hostConnection: $connection instanceof Connection ? $connection->getName() : null,
                     locale: $page->locale,
                 ),
                 formData: ['slots' => $dirty],
