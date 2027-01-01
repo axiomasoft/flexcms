@@ -88,7 +88,8 @@ final readonly class PageBlockHydrator
                 }
 
                 $snapshotProvider = $snapshotRegistry?->forBlock($placement->type);
-                if ($snapshotProvider instanceof BlockSnapshotProvider && ! $snapshotProvider->isLive($placement->type)) {
+                $isLive = $snapshotProvider instanceof BlockSnapshotProvider && $snapshotProvider->isLive($placement->type);
+                if ($snapshotProvider instanceof BlockSnapshotProvider && ! $isLive) {
                     $limitRes = $this->effectiveValues->resolveField(
                         resolveField: $this->resolveField,
                         blockType: $placement->type,
@@ -146,6 +147,7 @@ final readonly class PageBlockHydrator
 
                 $orderedEntries[] = [
                     'kind' => $kind,
+                    'liveProvider' => $isLive ? $snapshotProvider : null,
                     'slot' => $slotName,
                     'placement' => $placement,
                     'required' => $isRequired,

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use Flex\Content\Documents\NodeKind;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Data\Data\DataScope;
 use Flex\Publication\Cache\LaravelPageCache;
 use Flex\Publication\Contracts\PublishReleaseObserver;
@@ -138,7 +139,8 @@ final class PublicationRaceTest extends PublicationTestCase
 
         // Fresh epoch warms cache
         $freshScope = new DataScope('default', self::TENANT_ID, null, 'default', 1, 'default', $ctx->restoreEpoch, 'user', self::AUTHOR_ID);
-        $freshRes = $worker->handle($ctx, null, $staleEvent->envelope($freshScope, 'm-fresh', 'c-2', new \DateTimeImmutable('now', new \DateTimeZone('UTC'))));
+        $publisher = ExecutionContext::fromScalarProjection(['channel' => 'cli', 'locale' => 'fr'] + $ctx->toScalarProjection());
+        $freshRes = $worker->handle($publisher, null, $staleEvent->envelope($freshScope, 'm-fresh', 'c-2', new \DateTimeImmutable('now', new \DateTimeZone('UTC'))));
         $view = $pages->handle($ctx, null, new PageRequest('/delivery', representation: 'html'));
         self::assertTrue($view->cacheHit);
         self::assertSame($view->manifestHash, $rel1->manifestHash);

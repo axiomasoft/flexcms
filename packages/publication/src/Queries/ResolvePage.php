@@ -41,7 +41,7 @@ use Illuminate\Database\QueryException;
 use PDOException;
 
 /**
- * @phpstan-type PageLayout array{sections: array<string, array{values: array<string, mixed>, ancestors: list<string>}>, menu: list<array{menuId: string, label: string, href: string, targetNodeId: ?string, openInNewTab?: bool, children?: list<array{label: string, href: string, targetNodeId: ?string, openInNewTab?: bool}>}>, globals: array<string, array<string, mixed>>, grants: array<string, array<string, mixed>>}
+ * @phpstan-type PageLayout array{sections: array<string, array{values: array<string, mixed>, ancestors: list<string>}>, menu: list<array{menuId: string, label: string, href: string, targetNodeId: ?string, openInNewTab?: bool, children?: list<array{label: string, href: string, targetNodeId: ?string, openInNewTab?: bool}>}>, globals: array<string, array<string, mixed>>, grants: array<string, array<string, array<string, mixed>>>}
  *
  * Single-head public page query — sole source of truth for PHP, Blade, and HTTP API v1
  * (0 internal HTTP calls). Always reads `pub_release_heads` directly on origin.
@@ -337,6 +337,8 @@ final readonly class ResolvePage
             return [];
         }
 
+        // The event can originate from CLI or MCP. A web reader starts at the site locale.
+        $scope = ExecutionContext::fromScalarProjection(['channel' => 'web', 'locale' => $manifest->locale] + $scope->toScalarProjection());
         $keys = [];
         $layouts = [];
         foreach ($manifest->routes as $route) {
@@ -344,11 +346,17 @@ final readonly class ResolvePage
                 continue;
             }
 
-            $locale = $route->locale;
+            $locale = CompileRoutes::detectLocale($route->normalizedPath, $scope->locale, $manifest->supportedLocales);
+            if ($locale !== $route->locale) {
+                continue;
+            }
 
             $layouts[$locale] ??= $this->layout($scope, $manifest, $locale);
+            if (isset($layouts[$locale]['grants'][$route->target])) {
+                continue;
+            }
             $view = $this->page($scope, null, $manifest, $route->target, $locale, $route->normalizedPath, 'html', $layouts[$locale]);
-            if ($view->cacheKey !== null && $this->cache?->has($view->cacheKey) === true) {
+            if ($view->cacheKey !== null) {
                 $keys[] = $view->cacheKey;
             }
         }
@@ -404,7 +412,6 @@ final readonly class ResolvePage
             );
         }
 
-        $cacheKey = PageRequest::buildKey($scope, $pinnedRel, $normalizedPath, $scope->locale, $representation, $manifest->manifestHash);
         $pageRev = $this->documentRows->read($scope, new RevisionKey(new DocumentKey($scope, $docId, $locale), $pageRevNum));
         if (! $pageRev->body instanceof PageBody) {
             return new PageView(
@@ -416,20 +423,18 @@ final readonly class ResolvePage
             );
         }
 
-        $hydrator = $this->hydrator;
-        $assembler = $this->assembler;
-
+        $viewer ??= GuestPrincipal::instance();
         $layout ??= $this->layout($scope, $manifest, $locale);
-        $grantsByPlacement = $layout['grants'];
+        $grantsByPlacement = $layout['grants'][$docId] ?? [];
         $themeDefaults = $manifest->themeDefaults !== []
             ? $manifest->themeDefaults
             : EffectiveValuesResolver::resolveThemeDefaults($pinnedRegistry, $manifest->theme);
 
         $snapshotRegistry = $this->snapshotRegistry;
 
-        $planned = $hydrator->plan(
+        $planned = $this->hydrator->plan(
             scope: $scope,
-            viewer: $viewer ?? GuestPrincipal::instance(),
+            viewer: $viewer,
             manifest: $manifest,
             body: $pageRev->body,
             pinnedRegistry: $pinnedRegistry,
@@ -445,9 +450,9 @@ final readonly class ResolvePage
             $collected = $collector->collect($scope, $viewer, $manifest, $planned['referenceInputs']);
         }
 
-        $assembled = $assembler->assembleBlocks(
+        $assembled = $this->assembler->assembleBlocks(
             scope: $scope,
-            viewer: $viewer ?? GuestPrincipal::instance(),
+            viewer: $viewer,
             manifest: $manifest,
             locale: $locale,
             nodeId: $docId,
@@ -455,17 +460,10 @@ final readonly class ResolvePage
             orderedEntries: $planned['orderedEntries'],
             collected: $collected,
             grantsByPlacement: $grantsByPlacement,
-            snapshotRegistry: $snapshotRegistry,
         );
 
-        $private = $viewer instanceof Principal && ! $viewer instanceof GuestPrincipal
-            || $this->fieldPolicy instanceof FieldPolicy || $manifest->activeExtensions !== [];
-        foreach ($grantsByPlacement as $placement => $_) {
-            if (str_starts_with($placement, "{$locale}|{$docId}|")) {
-                $private = true;
-                break;
-            }
-        }
+        $private = ! $viewer instanceof GuestPrincipal || $this->fieldPolicy instanceof FieldPolicy
+            || $manifest->activeExtensions !== [] || $grantsByPlacement !== [];
         $pageView = new PageView(
             status: 200,
             code: 'ok',
@@ -487,7 +485,6 @@ final readonly class ResolvePage
             entities: $assembled['entities'],
             presentations: $assembled['presentations'],
             pinnedRegistry: $pinnedRegistry,
-            cacheKey: $cacheKey,
             cacheHit: false,
             closedFields: $planned['closedFields'],
             pinnedManifestAssets: $manifest->assets,
@@ -496,12 +493,11 @@ final readonly class ResolvePage
         );
 
         if ($this->cache instanceof PageCache && ! $private && $this->cachePolicy->classify($pageView, '') === CacheEnvelope::ReleaseSnapshot) {
-            $payload = $pageView->cachePayload();
-            if ($payload !== null) {
-                $this->cache->put($cacheKey, [
-                    'checksum' => $pinnedRegistry->checksum,
-                    'pageView' => $payload,
-                ]);
+            $cacheKey = PageRequest::buildKey($scope, $pinnedRel, $normalizedPath, $scope->locale, $representation, $manifest->manifestHash);
+            $projection = $pageView->withCacheKey($cacheKey);
+            $payload = $projection->cachePayload();
+            if ($payload !== null && $this->cache->put($cacheKey, ['checksum' => $pinnedRegistry->checksum, 'pageView' => $payload])) {
+                return $projection;
             }
         }
 
@@ -540,7 +536,7 @@ final readonly class ResolvePage
             'sections' => EffectiveValuesResolver::resolveSectionsForLocale($sections),
             'menu' => $this->assembler->buildPinnedMenus($manifest, $locale, $revisions),
             'globals' => $this->assembler->buildPinnedGlobals($revisions),
-            'grants' => $this->mediaFilter->indexManifestGrantsByPlacement($manifest),
+            'grants' => $this->mediaFilter->grantsByNode($manifest, $locale),
         ];
     }
 

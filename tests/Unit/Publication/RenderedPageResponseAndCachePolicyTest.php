@@ -76,6 +76,23 @@ final class RenderedPageResponseAndCachePolicyTest extends TestCase
         self::assertSame(CacheEnvelope::LiveTagged, $registry->classify($staticView, '<div data-custom-live>1</div>'));
     }
 
+    public function test_extensions_cannot_make_private_or_live_content_public(): void
+    {
+        $registry = CachePolicyRegistry::defaults()->addClassifier(new class implements PageCacheClassifier
+        {
+            public function classify(PageView $view, string $fragmentsHtml): CacheEnvelope
+            {
+                return CacheEnvelope::ReleaseSnapshot;
+            }
+        });
+        $private = new PageView(status: 200, code: 'ok', headers: [], generation: 1, privateResponse: true);
+        $dynamic = new PageView(status: 200, code: 'ok', headers: [], generation: 1, blocks: [['type' => 'custom', 'dynamic' => true]]);
+        self::assertFalse(ReadPublishedPage::isPubliclyCacheable($private, ''));
+        self::assertSame(CacheEnvelope::Interactive, $registry->classify($private, ''));
+        self::assertSame(CacheEnvelope::Interactive, $registry->classify($dynamic, 'data-csrf'));
+        self::assertSame(CacheEnvelope::LiveTagged, $registry->classify($dynamic, ''));
+    }
+
     public function test_rendered_page_response_round_trips_and_handles_etag_304(): void
     {
         $raw = [

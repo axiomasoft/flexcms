@@ -11,7 +11,7 @@ interface PageCache
     public function get(string $key): ?array;
 
     /** @param array<string, mixed> $value */
-    public function put(string $key, array $value): void;
+    public function put(string $key, array $value): bool;
 
     public function has(string $key): bool;
 }

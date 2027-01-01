@@ -21,11 +21,11 @@ final readonly class MediaGrantVisibilityFilter
     ) {}
 
     /**
-     * Indexes manifest grants by "{locale}|{nodeId}|{locationHash}" for O(1) lookup.
+     * Group by node once so warming N routes never scans all grants N times.
      *
-     * @return array<string, array<string, mixed>>
+     * @return array<string, array<string, array<string, mixed>>>
      */
-    public function indexManifestGrantsByPlacement(Manifest $manifest): array
+    public function grantsByNode(Manifest $manifest, string $locale): array
     {
         $out = [];
         foreach ($manifest->placements as $grant) {
@@ -35,8 +35,8 @@ final readonly class MediaGrantVisibilityFilter
             $loc = (string) ($grant['locale'] ?? $manifest->locale);
             $nodeId = (string) ($grant['nodeId'] ?? '');
             $locHash = (string) ($grant['locationHash'] ?? '');
-            if ($nodeId !== '' && $locHash !== '') {
-                $out["{$loc}|{$nodeId}|{$locHash}"] = $grant;
+            if ($loc === $locale && $nodeId !== '' && $locHash !== '') {
+                $out[$nodeId]["{$loc}|{$nodeId}|{$locHash}"] = $grant;
             }
         }
 

@@ -27,9 +27,9 @@ final readonly class LaravelPageCache implements PageCache
         return is_array($value) ? $value : null;
     }
 
-    public function put(string $key, array $value): void
+    public function put(string $key, array $value): bool
     {
-        $this->cache->put($key, $value, max(1, min($this->ttlSeconds, 86400 * 7)));
+        return $this->cache->put($key, $value, max(1, min($this->ttlSeconds, 86400 * 7)));
     }
 
     public function has(string $key): bool

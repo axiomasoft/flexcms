@@ -13,7 +13,6 @@ use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\SectionBody;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Publication\BlockSnapshotRegistry;
 use Flex\Publication\Contracts\BlockSnapshotProvider;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Exceptions\PublicationException;
@@ -51,7 +50,6 @@ final readonly class PageResponseAssembler
         array $orderedEntries,
         array $collected,
         array $grantsByPlacement,
-        ?BlockSnapshotRegistry $snapshotRegistry,
     ): array {
         $resolvedBlocks = [];
         $presentations = [];
@@ -210,8 +208,8 @@ final readonly class PageResponseAssembler
                 continue;
             }
 
-            $liveProvider = $snapshotRegistry?->forBlock($placement->type);
-            if ($liveProvider instanceof BlockSnapshotProvider && $liveProvider->isLive($placement->type)) {
+            $liveProvider = $entry['liveProvider'] ?? null;
+            if ($liveProvider instanceof BlockSnapshotProvider) {
                 $liveResult = $liveProvider->resolveLive($scope, $viewer, $placement, [
                     'slot' => $slotName,
                     'variant' => $variant,
@@ -243,7 +241,9 @@ final readonly class PageResponseAssembler
             if ($placement->type === 'core.rich-text' && is_array($data) && is_string($data['markdown'] ?? null)) {
                 $data['nodes'] = SafeRichTextRenderer::parse($data['markdown']);
             }
+            // A temporarily unavailable live provider must not freeze its fallback until expiry.
             $resolvedBlocks[] = [
+                'dynamic' => $liveProvider instanceof BlockSnapshotProvider,
                 'instance' => $placement->instance,
                 'type' => $placement->type,
                 'schemaVersion' => $placement->schemaVersion,

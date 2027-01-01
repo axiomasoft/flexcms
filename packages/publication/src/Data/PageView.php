@@ -66,6 +66,12 @@ final readonly class PageView
         $this->releaseLabel = $generationLabel ?? ($generation !== null ? 'r'.$generation : null);
     }
 
+    /** Return a key only after the store has acknowledged this projection. */
+    public function withCacheKey(string $key): self
+    {
+        return \clone($this, ['cacheKey' => $key]);
+    }
+
     /** @param list<BlockPresentation> $presentations */
     public function withPresentations(array $presentations): self
     {
