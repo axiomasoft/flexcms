@@ -6,10 +6,10 @@ namespace Tests\Unit\Core\Runtime;
 
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
+use Flex\Kernel\Runtime\RuntimeTopology;
 use Flex\Runtime\Apps\AppDescriptor;
 use Flex\Runtime\Bootstrap\AppBootstrap;
 use Flex\Runtime\Bootstrap\AppBootstrapConfig;
-use Flex\Runtime\Enums\RuntimeTopology;
 use Flex\Runtime\Http\ProblemExceptionHandler;
 use Flex\Runtime\Topology\TopologyCompiler;
 use Flex\Sdk\Attributes\AllowInTransaction;

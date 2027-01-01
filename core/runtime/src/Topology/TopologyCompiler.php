@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Flex\Runtime\Topology;
 
+use Flex\Kernel\Runtime\RuntimeTopology;
 use Flex\Kernel\Support\AtomicFile;
 use Flex\Runtime\Bootstrap\AppBootstrap;
-use Flex\Runtime\Enums\RuntimeTopology;
 use Flex\Sdk\Attributes\AllowInTransaction;
 use InvalidArgumentException;
 use ReflectionClass;

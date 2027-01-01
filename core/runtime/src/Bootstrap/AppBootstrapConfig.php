@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Flex\Runtime\Bootstrap;
 
 use Closure;
-use Flex\Runtime\Enums\RuntimeTopology;
+use Flex\Kernel\Runtime\RuntimeTopology;
 use Flex\Runtime\Http\ProblemProjectorConfig;
 use Illuminate\Foundation\Application;
 use InvalidArgumentException;

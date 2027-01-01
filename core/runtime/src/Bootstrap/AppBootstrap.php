@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Flex\Runtime\Bootstrap;
 
 use Closure;
+use Flex\Kernel\Runtime\RuntimeTopology;
 use Flex\Runtime\Apps\AppDescriptor;
 use Flex\Runtime\ConnectionHygiene;
 use Flex\Runtime\Data\TopologyPolicy;
 use Flex\Runtime\Database\DatabaseConfigFactory;
-use Flex\Runtime\Enums\RuntimeTopology;
 use Flex\Runtime\Http\ContextRequestBoundaryMiddleware;
 use Flex\Runtime\Http\ProblemExceptionHandler;
 use Flex\Runtime\Http\ProblemProjectorConfig;

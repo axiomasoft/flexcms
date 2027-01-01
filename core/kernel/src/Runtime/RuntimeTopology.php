@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Flex\Runtime\Enums;
+namespace Flex\Kernel\Runtime;
 
 /**
  * Installation-wide deployment topology (K07, ADR-003).

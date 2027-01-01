@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Runtime\Console;
 
-use Flex\Runtime\Enums\RuntimeTopology;
+use Flex\Kernel\Runtime\RuntimeTopology;
 use Flex\Runtime\Topology\TopologyCompiler;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
