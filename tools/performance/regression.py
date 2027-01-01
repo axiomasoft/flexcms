@@ -20,7 +20,7 @@ BUDGETS = {
     "php_peak_bytes": dict(percent=12, floor=8 * MIB, cap=256 * MIB),
     "rss_peak_bytes": dict(percent=12, floor=8 * MIB, cap=384 * MIB),
 }
-HTTP_CAPS = {"total_ms": 500, "peak_bytes": 192 * MIB, "rss_max_kib": 256 * 1024}
+HTTP_CAPS = {"total_ms": 500, "peak_bytes": 192 * MIB, "worker_max_rss_kib": 256 * 1024}
 
 
 def require(condition, message):

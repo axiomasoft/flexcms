@@ -24,4 +24,4 @@ trap 'kill "$pool" 2>/dev/null || true; cat /tmp/flex-probe/error.log >&2' EXIT
   while [[ ! -f "$1/done" ]]; do sleep 0.1; done
   touch /tmp/flex-probe/done
 ) &
-vendor/bin/phpunit --filter test_publishing_page_warms tests/Feature/Core/AssembledOutboxDeliveryTest.php
+timeout --kill-after=5 180 vendor/bin/phpunit --filter test_publishing_page_warms tests/Feature/Core/AssembledOutboxDeliveryTest.php

@@ -117,6 +117,12 @@ def plan(directory, names, prefix):
         sources = [file]
         if parent[1] in BASES:
             sources.append(directory / BASES[parent[1]])
+        # Include directly imported test helpers, especially CompilesCmsBlocks during setup.
+        for source in list(sources):
+            for name in re.findall(r"^use Tests\\Support\\(\w+);", source.read_text(), re.M):
+                helper = directory / "tests/Support" / (name + ".php")
+                if helper.is_file() and helper not in sources:
+                    sources.append(helper)
         row["fixture_sha256"] = hashlib.sha256("".join(sha(p) for p in sources).encode()).hexdigest()
         fixtures.update(sources)
 

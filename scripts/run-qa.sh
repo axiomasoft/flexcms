@@ -67,7 +67,7 @@ case "${cmd}" in
         fi
         ;;
     http)
-        ensure_pg
+        ensure_pg >&2
         python3 tools/performance/public_http.py "$@"
         ;;
     pg)

@@ -29,6 +29,8 @@ abstract class AssembledAppTestCase extends TestCase
 {
     protected const string SCHEMA = 'assembled_app_test';
 
+    protected string $appSchema = self::SCHEMA;
+
     protected string $installationId = '';
 
     protected string $siteId = '';
@@ -55,8 +57,9 @@ abstract class AssembledAppTestCase extends TestCase
             $config->set([
                 'app.key' => 'base64:'.base64_encode(str_repeat('t', 32)),
                 'cache.default' => 'array',
+                'publication.page_cache_store' => 'array',
                 'database.default' => 'pgsql',
-                'database.connections.pgsql' => ['search_path' => self::SCHEMA] + TestEnvironment::pgConnectionConfig(),
+                'database.connections.pgsql' => ['search_path' => $this->appSchema] + TestEnvironment::pgConnectionConfig(),
             ]);
             $this->configureAssembledApplication($config);
         });
@@ -80,8 +83,8 @@ abstract class AssembledAppTestCase extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        DB::statement('DROP SCHEMA IF EXISTS '.self::SCHEMA.' CASCADE');
-        DB::statement('CREATE SCHEMA '.self::SCHEMA);
+        DB::statement('DROP SCHEMA IF EXISTS '.$this->appSchema.' CASCADE');
+        DB::statement('CREATE SCHEMA '.$this->appSchema);
         $root = dirname(__DIR__, 2);
         foreach ([
             'vendor/axiomasoft/azguard/database/migrations',
@@ -102,7 +105,7 @@ abstract class AssembledAppTestCase extends TestCase
         foreach (['FLEXCMS_RESTORE_EPOCH', 'FLEXCMS_PRIVATE_DIR', 'FLEXCMS_CLOSED_POOL'] as $envName) {
             putenv($envName);
         }
-        DB::statement('DROP SCHEMA IF EXISTS '.self::SCHEMA.' CASCADE');
+        DB::statement('DROP SCHEMA IF EXISTS '.$this->appSchema.' CASCADE');
         parent::tearDown();
     }
 

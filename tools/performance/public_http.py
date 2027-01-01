@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import platform
 import re
+import signal
 import socket
 import statistics
 import subprocess as sp
@@ -54,7 +55,7 @@ def measure(path, samples, concurrency):
             raise ValueError('Inconsistent representation')
         summary = {'rps': samples/elapsed, 'concurrency': workers, 'pids': sorted(set(r['pid'] for r in runs)),
                    'sql': sorted(set(tuple(r['tables']) for r in runs))}
-        for metric in ['ttfb_ms', 'total_ms', 'boot_ms', 'sql_ms', 'cpu_ms', 'rss_max_kib', 'peak_bytes', 'files', 'classes']:
+        for metric in ['ttfb_ms', 'total_ms', 'boot_ms', 'sql_ms', 'cpu_ms', 'worker_max_rss_kib', 'peak_bytes', 'files', 'classes']:
             values = sorted(r[metric] for r in runs)
             summary[metric] = {f'p{q}': values[math.ceil(q*samples/100)-1] for q in (50, 95, 99)}
             summary[metric]['stddev'] = statistics.pstdev(values)
@@ -108,7 +109,7 @@ http {{
         with sp.Popen(['nginx', '-p', str(d), '-c', str(d/'nginx.conf'), '-e', 'stderr']) as nginx:
             try:
                 fixture = sp.Popen(['scripts/run-qa.sh', 'exec', 'bash', 'tools/performance/http.sh',
-                                    '/repo/build/'+d.name], stdout=2)
+                                    '/repo/build/'+d.name], stdout=2, start_new_session=True)
                 try:
                     deadline = time.monotonic() + 45
                     while not (d/'ready').exists():
@@ -118,21 +119,30 @@ http {{
                     result = measure(d/'http.sock', args.samples, args.concurrency)
                 finally:
                     (d/'done').touch()
-                    code = fixture.wait(timeout=55)
+                    try:
+                        code = fixture.wait(timeout=55)
+                    except sp.TimeoutExpired:
+                        os.killpg(fixture.pid, signal.SIGTERM)
+                        try:
+                            fixture.wait(timeout=10)
+                        except sp.TimeoutExpired:
+                            os.killpg(fixture.pid, signal.SIGKILL)
+                            fixture.wait()
+                        raise
             finally:
                 nginx.terminate()
-        if code:
-            raise RuntimeError(f'Fixture failed with code {code}')
         result.update(sha=sp.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
                       lock=hashlib.sha256(Path('composer.lock').read_bytes()).hexdigest(),
                       machine=platform.platform(), cpus=os.cpu_count(), samples=args.samples,
                       profile='one published page, CMS classic, file store, four FPM children',
-                      warmup='outbox + one measured GET before series', correct=True)
+                      warmup='outbox + one measured GET before series', correct=code == 0, fixture_exit=code)
         budget = ['site_bindings', 'pub_release_heads']
         result['sql_budget_met'] = first_ok = result['after_worker']['tables'] == budget and all(
             result[name]['sql'] == [tuple(budget)] for name in ('hot', 'concurrent', 'conditional')
-        ) and all(len(sql) <= 6 and sql[:2] == tuple(budget) for sql in result['misses']['sql'])
+        ) and result['misses']['sql'] == [tuple(budget + ['pub_releases', 'pub_routes', 'cms_documents', 'cms_revisions'])]
         print(json.dumps(result, indent=2))
+        if code:
+            raise RuntimeError(f'Fixture failed with code {code}')
         if not first_ok and not args.observe:
             raise SystemExit('Public SQL budget exceeded')
 

@@ -100,6 +100,9 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
 
     protected function setUp(): void
     {
+        if (getenv('FLEX_HTTP_PROBE') === '1') {
+            $this->appSchema = 'assembled_probe_'.bin2hex(random_bytes(8));
+        }
         parent::setUp();
         $root = dirname(__DIR__, 3);
         $this->controlSchema = 'assembled_outbox_ctrl_'.bin2hex(random_bytes(4));
@@ -270,7 +273,8 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
         if (getenv('FLEX_HTTP_PROBE') === '1') {
             // Keep the isolated fixture alive while independent FPM processes serve the published page.
             file_put_contents('/tmp/flex-probe/fixture.json', json_encode([
-                'directory' => $this->directory, 'installation' => $this->installationId, 'schema' => self::SCHEMA,
+                'directory' => $this->directory, 'installation' => $this->installationId, 'schema' => $this->appSchema,
+                'postgres' => DB::selectOne("SELECT current_setting('server_version') AS version, current_setting('shared_buffers') AS buffers, current_setting('work_mem') AS work_mem"),
             ], JSON_THROW_ON_ERROR));
             $deadline = time() + 120;
             while (! is_file('/tmp/flex-probe/done')) {
