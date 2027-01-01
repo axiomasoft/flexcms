@@ -140,7 +140,7 @@ PHP;
     private function propertyName(Field $field): string
     {
         $idParts = explode('.', $field->id);
-        $base = $field->exposeAs ?? $field->column ?? (array_last($idParts) ?? $field->id);
+        $base = $field->exposeAs ?? $field->column ?? array_last($idParts);
         $split = preg_split('/[^a-zA-Z0-9]+/', $base);
         $parts = is_array($split) ? $split : [];
         $camel = '';

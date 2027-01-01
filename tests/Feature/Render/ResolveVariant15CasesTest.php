@@ -252,6 +252,8 @@ final class ResolveVariant15CasesTest extends TestCase
         ));
 
         $r1ThemeAsset = array_first($r1->assets->themeAssets);
+        self::assertIsArray($r1ThemeAsset);
+        self::assertIsString($r1ThemeAsset['fileName'] ?? null);
         $r1File = $assetsDir.'/r1/'.$r1ThemeAsset['fileName'];
         $r1Bytes = (string) file_get_contents($r1File);
 

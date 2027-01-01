@@ -562,6 +562,9 @@ final class PlatformEndToEndJourneysTest extends TestCase
         ]);
 
         $capsule = $this->capsule ?? throw new \LogicException;
+        $this->runMigrationFiles($conn, [
+            $root.'/packages/site/database/migrations/2026_12_30_000200_add_app_id_to_site_sites.php',
+        ]);
         $resolver = new ResolveSite($capsule->getDatabaseManager());
         self::assertSame($siteId, $resolver->resolve($installId, 'cms.example.test', '/')->siteId);
 
