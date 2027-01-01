@@ -73,9 +73,7 @@ final readonly class DraftSaveCoordinator
                 $patch,
                 function () use ($writeHost, $scope, $viewer, $page, $patch, $base, $sections): ?DraftReceipt {
                     if (! $writeHost) {
-                        // Lock both rows before the slot checks its own permission.
-                        $this->rows->lockNode($scope, $page->nodeId, $page->mountedDocumentId);
-                        $this->rows->lockDraftRow($scope, new DocumentKey($scope, $page->nodeId, $page->locale));
+                        $this->rows->lockSlotHost(new DocumentKey($scope, $page->nodeId, $page->locale), $page->mountedDocumentId);
                         $this->authorizer->assertAllowed($scope, $viewer, 'write', $page->nodeId);
 
                         return null;

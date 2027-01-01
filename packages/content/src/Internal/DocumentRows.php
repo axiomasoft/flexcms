@@ -228,6 +228,20 @@ final readonly class DocumentRows implements DocumentRepository
         ];
     }
 
+    /** Slot permissions must be checked after both locks. The slot owns its CAS and document read. */
+    public function lockSlotHost(DocumentKey $key, string $mountedDocumentId): void
+    {
+        $scope = $key->scope;
+        $this->lockNode($scope, $key->nodeId, $mountedDocumentId);
+        $this->db()->table('cms_drafts')
+            ->where('installation_id', $scope->installationId)
+            ->where('site_id', $scope->scope->scopeId)
+            ->where('document_id', $mountedDocumentId)
+            ->where('locale', $key->locale)
+            ->lockForUpdate()
+            ->value('version');
+    }
+
     /** @return ?array{node_id: string, kind: NodeKind} */
     public function findNode(ExecutionContext $scope, string $nodeId): ?array
     {
