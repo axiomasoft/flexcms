@@ -25,17 +25,20 @@ use Flex\Content\SealRevision;
 use Flex\Dam\Contracts\AssetManager;
 use Flex\Dam\Data\AssetRecord;
 use Flex\Dam\Data\AssetUpload;
+use Flex\Dam\Exceptions\MediaRevokedException;
+use Flex\Dam\Revocation\RevokeAsset;
 use Flex\Foundation\Audit\Contracts\AuditLogger;
 use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Foundation\Context\Contracts\PhysicalBindingVerifier;
 use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
 use Flex\Foundation\Context\Data\PhysicalBinding;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\Laravel\DatabaseScopeControl;
 use Flex\Identity\Models\StaffUser;
+use Flex\Media\Publication\ConfirmPlacements;
 use Flex\Media\Publication\ImageLocation;
 use Flex\Media\Publication\PreparePagePlacements;
-use Flex\Media\Publication\ConfirmPlacements;
 use Flex\Media\Usage\PlacementRepository;
 use Flex\Outbox\Contracts\EventPublisherInterface;
 use Flex\Publication\CompareImpact;
@@ -160,18 +163,23 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
 
         $this->compileCmsBlocks($this->directory);
 
+        $this->bindSiteHost($this->siteId, 'main.example.test');
+        $this->enterSite($this->siteId);
+    }
+
+    private function bindSiteHost(string $site, string $host): void
+    {
         DB::table('site_bindings')->insert([
             'installation_id' => $this->installationId,
             'binding_id' => (string) Str::uuid7(),
-            'site_id' => $this->siteId,
-            'host' => 'main.example.test',
+            'site_id' => $site,
+            'host' => $host,
             'path_prefix' => '/',
             'locale' => 'ru',
             'is_canonical' => true,
             'is_active' => true,
             'created_at' => now(),
         ]);
-        $this->enterSite($this->siteId);
     }
 
     protected function tearDown(): void
@@ -654,11 +662,11 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         );
     }
 
-    private function grantPublisherStaff(): StaffUser
+    private function grantPublisherStaff(?string $site = null): StaffUser
     {
         $staff = $this->createStaff();
         $azg = $this->app->make(AzGuard::class)->panel('admin')->for($staff);
-        $siteScope = AssignmentScopeRef::of('site', $this->siteId);
+        $siteScope = AssignmentScopeRef::of('site', $site ?? $this->siteId);
         $azg->grantPermission('cms.document.write', on: $siteScope);
         $azg->grantPermission('cms.document.publish', on: $siteScope);
         $azg->grantPermission('cms.publication.publish', on: $siteScope);
@@ -736,11 +744,8 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         self::assertCount(1, $manager->history($scope));
         self::assertSame(1, DB::table('cms_med_placements')->whereNotNull('first_published_at')->count());
         $origin = 'https://main.example.test';
-        $html = $this->get($origin.'/')->assertOk()->assertSee('Hero')->baseResponse->getContent();
-        self::assertIsString($html);
-        self::assertSame(1, preg_match('~<img[^>]*src="([^"]+)"~', $html, $match));
-        self::assertArrayHasKey(1, $match);
-        $url = $origin.$match[1];
+        $imagePath = $this->publishedImagePath($origin);
+        $url = $origin.$imagePath;
         $response = $this->get($url)->assertOk();
         $bytes = $response->baseResponse->getContent();
         self::assertIsString($bytes);
@@ -762,16 +767,13 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         self::assertSame(3, $manager->rollbackTo($scope, $staff, 1, 'dam-3', operationKey: 'dam-op-3')->releaseNo);
         $this->get($origin.'/')->assertOk()->assertSee('Start')->assertSee('Hero')->assertDontSee('Next');
         self::assertSame(1, $this->app->make(PlacementRepository::class)->markRevoked($scope, $entry['grantId']));
-        $this->get($origin.'/')->assertOk()->assertDontSee('Hero')->assertDontSee($match[1]);
+        $this->get($origin.'/')->assertOk()->assertDontSee('Hero')->assertDontSee($imagePath);
         $this->get($url, ['If-None-Match' => '*'])->assertNotFound();
     }
 
     /** @return array{ExecutionContext, StaffUser, PublicationManager, ReleaseCandidate, AssetRecord} */
     private function prepareImageRelease(): array
     {
-        $scope = $this->app->make(ExecutionContext::class);
-        $staff = $this->grantPublisherStaff();
-        $this->app->make(AzGuard::class)->panel('admin')->for($staff)->grantPermission('media.asset.read', on: AssignmentScopeRef::of('site', $this->siteId));
         $this->app['config']->set('filesystems.default', 'local');
         $this->app['config']->set('filesystems.disks.local', ['driver' => 'local', 'root' => $this->directory.'/storage']);
         $this->app['config']->set('vaulter-media.disk', 'local');
@@ -780,6 +782,16 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         foreach (['extra/vendors/vaulter/packages/media/database/migrations', 'core/dam/database/migrations/tenant', 'packages/media/database/migrations'] as $path) {
             self::assertSame(0, Artisan::call('migrate', ['--path' => dirname(__DIR__, 3).'/'.$path, '--realpath' => true, '--force' => true]), Artisan::output());
         }
+
+        return $this->prepareImageOnHost('main.example.test');
+    }
+
+    /** @return array{ExecutionContext, StaffUser, PublicationManager, ReleaseCandidate, AssetRecord} */
+    private function prepareImageOnHost(string $host): array
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->grantPublisherStaff($scope->scope->scopeId);
+        $this->app->make(AzGuard::class)->panel('admin')->for($staff)->grantPermission('media.asset.read', on: AssignmentScopeRef::of('site', $scope->scope->scopeId));
         $assets = $this->app->make(AssetManager::class);
         $img = imagecreatetruecolor(64, 64);
         self::assertInstanceOf(\GdImage::class, $img);
@@ -791,7 +803,7 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         $bytes = ob_get_clean();
         self::assertIsString($bytes);
         $asset = $assets->upload($scope, new AssetUpload('hero', 'hero.jpg', $bytes, 'image/jpeg', 'image', altDefault: 'Hero'));
-        $node = $this->app->make(CreatePage::class)->handle($scope, $staff, static fn () => ['operationKey' => 'home', 'slug' => 'home', 'title' => 'DAM', 'index' => true]);
+        $node = $this->app->make(CreatePage::class)->handle($scope, $staff, static fn (): array => ['operationKey' => 'home', 'slug' => 'home', 'title' => 'DAM', 'index' => true]);
         $draft = $this->app->make(SaveDraft::class)->handle($scope, $staff, new DraftPatch($node, 'ru', 1, 'r1', 'draft-1', [[
             'op' => 'add', 'instance' => 'welcome', 'slot' => 'main', 'type' => 'core.text-media', 'variant' => 'default',
             'overrides' => ['heading' => 'Start', 'text' => 'Profile', 'image' => ['fileRef' => $asset->id, 'alt' => 'Hero', 'decorative' => false]],
@@ -800,7 +812,7 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         $grant = $this->app->make(PreparePagePlacements::class)->prepareForFile($scope, $asset->id, $node, new ImageLocation('ru', 'welcome', 'image'));
         self::assertNotNull($grant);
         $manager = $this->app->make(PublicationManager::class);
-        $changes = new ChangeSet(null, [$node => ['ru' => 1]], grants: [$grant], theme: 'agency', release: 'r1', canonicalDomain: 'main.example.test');
+        $changes = new ChangeSet(null, [$node => ['ru' => 1]], grants: [$grant], theme: 'agency', release: 'r1', canonicalDomain: $host);
 
         return [$scope, $staff, $manager, $manager->prepare($scope, $staff, $changes, 'dam-1'), $asset];
     }
@@ -1020,5 +1032,122 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         self::assertSame($receipt->eventId, DB::table('pub_releases')->soleValue('event_id'));
         self::assertSame($outbox + 1, DB::table('sys_outbox_events')->count());
         self::assertSame(1, DB::table('sys_outbox_events')->where('event_id', $receipt->eventId)->count());
+    }
+
+    public function test_image_recovery_replays_external_denial_and_rotates_epoch_for_both_sites(): void
+    {
+        [$main, $staff, $manager, $candidate, $asset] = $this->prepareImageRelease();
+        $manager->publish($main, $staff, PublishInput::fromCandidate($candidate, 'image-main'));
+        $peerId = $this->createSite('peer');
+        DB::table('site_sites')->where('site_id', $peerId)->update(['account_id' => $main->tenantId]);
+        $this->bindSiteHost($peerId, 'peer.example.test');
+        $this->enterSite($peerId);
+        [$peer, $publisher, $releases, $other, $copy] = $this->prepareImageOnHost('peer.example.test');
+        $releases->publish($peer, $publisher, PublishInput::fromCandidate($other, 'image-peer'));
+        self::assertNotSame($asset->id, $copy->id);
+        self::assertNotNull($asset->blobId);
+        self::assertSame($asset->blobId, $copy->blobId);
+        self::assertSame(1, DB::table('v_blobs')->count());
+        self::assertSame(2, DB::table('v_blob_references')->count());
+
+        $mainOrigin = 'https://main.example.test';
+        $peerOrigin = 'https://peer.example.test';
+        $mainPath = $this->publishedImagePath($mainOrigin);
+        $peerPath = $this->publishedImagePath($peerOrigin);
+        self::assertNotSame($mainPath, $peerPath);
+        $bytes = $this->get($peerOrigin.$peerPath)->assertOk()->assertHeader('Content-Type', 'image/webp')->baseResponse->getContent();
+        self::assertIsString($bytes);
+        self::assertSame($bytes, $this->get($mainOrigin.$mainPath)->assertOk()->baseResponse->getContent());
+        $this->get($peerOrigin.$mainPath)->assertNotFound();
+        $this->get($mainOrigin.$peerPath)->assertNotFound();
+
+        $assets = $this->app->make(AssetManager::class);
+        self::assertTrue($assets->delete($main, $asset->id));
+        $this->get($mainOrigin.$mainPath)->assertNotFound();
+        $this->get($mainOrigin.'/')->assertOk()->assertDontSee('Hero')->assertDontSee($mainPath);
+        self::assertSame($asset->id, $assets->restore($main, $asset->id)->id);
+        self::assertSame($mainPath, $this->publishedImagePath($mainOrigin));
+        self::assertSame($bytes, $this->get($mainOrigin.$mainPath)->assertOk()->baseResponse->getContent());
+
+        $ban = $this->app->make(RevokeAsset::class)->revoke($main, $asset->id, 'expired');
+        self::assertFalse($ban->alreadyRevoked);
+        $external = $this->directory.'/external-tombstones.json';
+        self::assertNotFalse(file_put_contents($external, json_encode([[
+            'id' => $ban->tombstoneId, 'installationId' => $ban->installationId, 'fileId' => $ban->fileId,
+            'fileVersion' => $asset->version, 'scopeType' => $ban->scopeType, 'scopeId' => $ban->scopeId,
+            'reason' => $ban->reason, 'revokedAt' => $ban->revokedAt->format('c'), 'restoreEpoch' => $ban->restoreEpoch,
+        ]], JSON_THROW_ON_ERROR)));
+        $this->get($mainOrigin.$mainPath, ['If-None-Match' => '*'])->assertNotFound();
+        $this->get($mainOrigin.'/')->assertOk()->assertDontSee('Hero')->assertDontSee($mainPath);
+
+        $control = $this->app->make(DatabaseScopeControl::class);
+        $tenant = $this->app->make(TenantContextResolver::class)->current();
+        $binding = $control->resolve($tenant->account);
+        $closing = $control->close($main->tenantId, $binding->controlRevision);
+        $closed = $control->drain($main->tenantId, $closing);
+
+        // Simulate only the two pre-revocation rows in the disposable app schema.
+        // Control and the external JSON record survive the simulated restore.
+        self::assertSame(1, DB::table('med_tombstones')->where('id', $ban->tombstoneId)->delete());
+        self::assertSame(1, DB::table('med_files')->where('id', $asset->id)->update(['status' => 'active', 'revoked_at' => null]));
+        self::assertFalse($assets->isRevoked($main, $asset->id));
+        foreach ([1, 0] as $expected) {
+            self::assertSame(0, Artisan::call('flex:media:replay-tombstones', [
+                '--epoch' => $binding->restoreEpoch, '--installation' => $this->installationId, '--source' => $external,
+            ]));
+            self::assertStringContainsString("imported={$expected}, reRevoked={$expected}", Artisan::output());
+        }
+        $epoch = bin2hex(random_bytes(32));
+        $next = new PhysicalBinding($binding->deploymentId, $binding->bindingId, $binding->bindingGeneration, $binding->accountIncarnation, $epoch);
+        $verifier = $this->app->make(PhysicalBindingVerifier::class);
+        $control->reopen($main->tenantId, $closed, $next, static function (PhysicalBinding $proposed) use ($tenant, $verifier): bool {
+            $verifier->verify($proposed, $tenant, DB::connection());
+
+            return true;
+        });
+        self::assertSame($epoch, $control->resolve($tenant->account)->restoreEpoch);
+        $this->app['config']->set('flexcms.restore_epoch', $epoch);
+        $this->app->instance(ConfiguredInstallation::class, new ConfiguredInstallation($this->installationId, restoreEpoch: $epoch));
+
+        foreach ([$mainOrigin.$mainPath, $peerOrigin.$peerPath] as $stale) {
+            $response = $this->get($stale, ['If-None-Match' => '*'])->assertNotFound();
+            self::assertSame('', $response->baseResponse->getContent());
+            self::assertFalse($response->headers->has('X-Accel-Redirect'));
+        }
+        $this->get($mainOrigin.'/')->assertOk()->assertDontSee('Hero')->assertDontSee($mainPath);
+        $restored = ExecutionContext::fromScalarProjection(['restoreEpoch' => $epoch] + $main->toScalarProjection());
+        self::assertTrue($assets->isRevoked($restored, $asset->id));
+        self::assertNull($this->app->make(PreparePagePlacements::class)->prepareForFile(
+            $restored, $asset->id, 'home', new ImageLocation('ru', 'welcome', 'image'),
+        ));
+        try {
+            $assets->openReadStream($restored, $asset->id);
+            self::fail('An imported tombstone must block the original.');
+        } catch (MediaRevokedException $denied) {
+            self::assertSame(410, $denied->getCode());
+        }
+        $fresh = $this->publishedImagePath($peerOrigin);
+        self::assertNotSame($peerPath, $fresh);
+        self::assertSame($bytes, $this->get($peerOrigin.$fresh)->assertOk()->baseResponse->getContent());
+        $restoredPeer = ExecutionContext::fromScalarProjection(['restoreEpoch' => $epoch] + $peer->toScalarProjection());
+        $original = $assets->openReadStream($restoredPeer, $copy->id);
+        try {
+            $jpeg = stream_get_contents($original);
+            self::assertIsString($jpeg);
+            self::assertSame($asset->sha256, hash('sha256', $jpeg));
+        } finally {
+            fclose($original);
+        }
+        self::assertSame(2, DB::table('pub_release_heads')->where('release_no', 1)->count());
+    }
+
+    private function publishedImagePath(string $origin): string
+    {
+        $html = $this->get($origin.'/')->assertOk()->assertSee('Hero')->baseResponse->getContent();
+        self::assertIsString($html);
+        self::assertSame(1, preg_match('~<img[^>]*src="([^"]+)"~', $html, $match));
+        self::assertArrayHasKey(1, $match);
+
+        return $match[1] ?? throw new \RuntimeException('Expected an image address.');
     }
 }
