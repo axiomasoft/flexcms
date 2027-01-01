@@ -10,7 +10,9 @@ use AzGuard\Kernel\Identity\AssignmentScopeRef;
 use AzGuard\Kernel\Identity\SubjectRef;
 use AzGuard\Kernel\Identity\TenantRef;
 use Flex\Access\Data\RecordContext;
+use Flex\Access\Enums\PrincipalKind;
 use Flex\Access\GuestPrincipal;
+use Flex\Access\Laravel\AgentPrincipalIdentity;
 use Flex\Access\Principal as AccessPrincipal;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
@@ -32,7 +34,15 @@ final readonly class CoreXAccessContextMapper
 
     public function subject(Principal $principal): SubjectRef
     {
+        if ($principal instanceof AgentPrincipalIdentity) {
+            $principal = $principal->principal;
+        }
+
         if ($principal instanceof AccessPrincipal) {
+            if ($principal->kind === PrincipalKind::AiAgent && $principal->delegatingUserId !== null && $principal->delegatingUserId !== '') {
+                return SubjectRef::of(PrincipalKind::Staff->subjectType(), $principal->delegatingUserId);
+            }
+
             return SubjectRef::of($principal->kind->subjectType(), $principal->id);
         }
 

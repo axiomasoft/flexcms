@@ -9,6 +9,7 @@ use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Identity\Models\StaffUser;
+use Flex\Identity\Tokens\AgentTokenStore;
 use Flex\Operations\Definition\Contracts\OperationRegistry;
 use Flex\Operations\Definition\Data\Operation;
 use Flex\Render\Data\BlockRegistry;
@@ -108,6 +109,9 @@ final class AssembledOperationParityTest extends AssembledAppTestCase
         $owner = $this->createStaff();
         $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $this->siteId);
         $unprivileged = $this->createStaff();
+        $tokenStore = $this->app->make(AgentTokenStore::class);
+        $ownerToken = $tokenStore->issue($this->installationId, $owner, 'parity-agent-1', 'Parity Owner Agent')->plainTextToken;
+        $unprivToken = $tokenStore->issue($this->installationId, $unprivileged, 'parity-agent-unpriv', 'Parity Unprivileged Agent')->plainTextToken;
 
         $this->enterSite($this->siteId);
         $ctx = $this->app->make(ExecutionContext::class);
@@ -132,6 +136,8 @@ final class AssembledOperationParityTest extends AssembledAppTestCase
             'id' => 1,
             'method' => 'tools/call',
             'params' => ['name' => 'cms.page.list', 'arguments' => []],
+        ], [
+            'Authorization' => 'Bearer '.$ownerToken,
         ])
             ->assertStatus(200)
             ->json('result.structuredContent');
@@ -171,6 +177,8 @@ final class AssembledOperationParityTest extends AssembledAppTestCase
             'id' => 2,
             'method' => 'tools/call',
             'params' => ['name' => 'cms.page.list', 'arguments' => []],
+        ], [
+            'Authorization' => 'Bearer '.$unprivToken,
         ])->assertStatus(403)->json();
         self::assertSame('operations.access_denied', $mcpDenied['code'] ?? null);
 
@@ -209,7 +217,7 @@ final class AssembledOperationParityTest extends AssembledAppTestCase
             'method' => 'tools/call',
             'params' => ['name' => 'cms.release.publish', 'arguments' => ['theme' => 'agency']],
         ], [
-            'X-Agent-Client-Id' => 'parity-agent-1',
+            'Authorization' => 'Bearer '.$ownerToken,
         ])->assertStatus(403);
 
         $this->enterSite($this->siteId);

@@ -24,6 +24,9 @@ return [
             'driver' => 'session',
             'provider' => 'customers',
         ],
+        'mcp' => [
+            'driver' => 'agent_bearer',
+        ],
     ],
     'providers' => [
         'users' => [
