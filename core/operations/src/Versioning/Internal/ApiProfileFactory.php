@@ -62,39 +62,43 @@ final class ApiProfileFactory implements ApiProfiles
         ?array $knownIds = null,
         array $deniedIds = [],
     ): array {
-        $resolved = [];
+        if ($profile->capabilities === [] || $knownIds === []) {
+            return [];
+        }
 
+        // Index once. Each capability then visits only its declared operations.
+        $operations = [];
+        foreach ($profile->operations as $operation) {
+            $operations[$operation->versionedId()] = $operation;
+        }
+        $known = $knownIds === null ? null : array_fill_keys($knownIds, true);
+        $denied = array_fill_keys($deniedIds, true);
+        $resolved = [];
         foreach ($profile->capabilities as $capability) {
-            if ($knownIds !== null && ! in_array($capability->id, $knownIds, true)) {
+            if ($known !== null && ! isset($known[$capability->id])) {
                 continue;
             }
 
-            $owners = $this->owners(profile: $profile, capability: $capability);
-            $available = $owners !== [] && ! in_array(false, array_map(
-                static fn (string $module) => $moduleAvailable[$module] ?? false,
-                $owners,
-            ), true);
-            $supported = $this->supported(profile: $profile, capability: $capability);
-            $reason = null;
-            $enabled = $available && $supported && ! in_array($capability->id, $deniedIds, true);
+            $disabled = $missing = $supported = false;
+            foreach ($capability->operationIds as $id) {
+                $owner = $operations[$id] ?? null;
+                if ($owner === null || ! isset($moduleAvailable[$owner->module])) {
+                    $missing = true;
 
-            if (! $available) {
-                $reason = UnavailabilityReason::CapabilityUnavailable->value;
-                $missing = array_filter(
-                    $owners,
-                    static fn (string $module): bool => array_key_exists($module, $moduleAvailable) && $moduleAvailable[$module] === false,
-                );
-
-                if ($missing !== []) {
-                    $reason = UnavailabilityReason::CapabilityDisabled->value;
+                    continue;
                 }
-            } elseif (! $supported) {
-                $reason = UnavailabilityReason::OperationUnsupported->value;
-            } elseif (in_array($capability->id, $deniedIds, true)) {
-                $reason = UnavailabilityReason::AccessDenied->value;
+                $disabled = $disabled || ! $moduleAvailable[$owner->module];
+                $supported = $supported || $owner->executionSupported;
             }
 
-            $resolved[] = new EffectiveCapability(id: $capability->id, enabled: $enabled, reason: $reason, limits: $capability->limits);
+            $reason = match (true) {
+                $disabled => UnavailabilityReason::CapabilityDisabled,
+                $missing => UnavailabilityReason::CapabilityUnavailable,
+                ! $supported => UnavailabilityReason::OperationUnsupported,
+                isset($denied[$capability->id]) => UnavailabilityReason::AccessDenied,
+                default => null,
+            };
+            $resolved[] = new EffectiveCapability($capability->id, $reason === null, $reason?->value, $capability->limits);
         }
 
         return $resolved;
@@ -111,7 +115,7 @@ final class ApiProfileFactory implements ApiProfiles
 
         foreach ($operations as $operation) {
             foreach ($operation->capabilities as $id) {
-                $owners[$id][] = $operation->version.':'.$operation->id;
+                $owners[$id][] = $operation->versionedId();
             }
         }
 
@@ -159,24 +163,5 @@ final class ApiProfileFactory implements ApiProfiles
         usort($descriptors, static fn (DeprecationDescriptor $left, DeprecationDescriptor $right): int => $left->id <=> $right->id);
 
         return $descriptors;
-    }
-
-    /** @return list<string> */
-    private function owners(ApiProfile $profile, CapabilityDescriptor $capability): array
-    {
-        $modules = [];
-
-        foreach ($profile->operations as $operation) {
-            if (in_array($operation->version.':'.$operation->id, $capability->operationIds, true)) {
-                $modules[] = $operation->module;
-            }
-        }
-
-        return array_values(array_unique($modules));
-    }
-
-    private function supported(ApiProfile $profile, CapabilityDescriptor $capability): bool
-    {
-        return array_any($profile->operations, fn ($operation) => in_array($operation->version.':'.$operation->id, $capability->operationIds, true) && $operation->executionSupported);
     }
 }

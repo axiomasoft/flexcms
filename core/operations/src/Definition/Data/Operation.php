@@ -20,7 +20,7 @@ final readonly class Operation
     /**
      * @param  class-string<OperationHandler>  $handler
      * @param  array<string, list<string>>  $inputRules
-     * @param  array<string, int>|null  $cost  Canonical compiled recipe or null for legacy defaults.
+     * @param  array<string, int>|null  $cost  Canonical compiled recipe or null for the default cost.
      */
     public function __construct(
         public string $module,
@@ -65,4 +65,10 @@ final readonly class Operation
         public ?int $defaultTimeoutMs = null,
         public ?int $idempotencyRetentionSeconds = null,
     ) {}
+
+    /** Stable owner reference used in versioned capability declarations. */
+    public function versionedId(): string
+    {
+        return $this->version.':'.$this->id;
+    }
 }

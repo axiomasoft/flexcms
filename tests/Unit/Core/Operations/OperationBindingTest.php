@@ -30,6 +30,7 @@ use Flex\Sdk\Attributes\Operation;
 use Flex\Sdk\Attributes\RequiresPermission;
 use InvalidArgumentException;
 use LogicException;
+use Packman\Errors\Enums\UnavailabilityReason;
 use Packman\Modules\Contracts\Definition\ModuleDefinition;
 use Packman\Modules\Data\Compiler\CompiledRegistry;
 use Packman\Modules\Data\Extenders\Api;
@@ -108,7 +109,10 @@ final class OperationBindingTest extends TestCase
         self::assertNull($registry->find('v2', 'archive.item.refresh'));
         self::assertNull($registry->find('v1', 'archive.item.save'));
         self::assertTrue($profiles->effective($profile, ['example/notes' => true])[0]->enabled);
-        self::assertFalse($profiles->effective($profile, ['example/notes' => false])[0]->enabled);
+        self::assertSame([], $profiles->effective($profile, ['example/notes' => true], knownIds: []));
+        self::assertSame(UnavailabilityReason::CapabilityUnavailable->value, $profiles->effective($profile, [])[0]->reason);
+        self::assertSame(UnavailabilityReason::CapabilityDisabled->value, $profiles->effective($profile, ['example/notes' => false])[0]->reason);
+        self::assertSame(UnavailabilityReason::AccessDenied->value, $profiles->effective($profile, ['example/notes' => true], deniedIds: ['notes.v2'])[0]->reason);
         self::assertSame([], $modules->visitedAccounts);
 
         // A new scope sees a changed registry. The already-built request
