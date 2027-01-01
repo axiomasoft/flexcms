@@ -15,6 +15,7 @@ use SplFileInfo;
 use ZipArchive;
 
 require_once dirname(__DIR__, 2).'/app/Composition/Edition.php';
+require_once dirname(__DIR__, 2).'/app/Composition/Capability.php';
 require_once dirname(__DIR__, 2).'/app/Composition/EditionManifest.php';
 require_once __DIR__.'/EditionDistBuilder.php';
 require_once __DIR__.'/LocalAutoload.php';

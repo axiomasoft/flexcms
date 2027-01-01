@@ -139,7 +139,6 @@ final class Compositions
                 SchemaServiceProvider::class,
                 AccessServiceProvider::class,
                 OperationsServiceProvider::class,
-                RuntimeServiceProvider::class,
                 ToolsServiceProvider::class,
                 SchedulerServiceProvider::class,
                 NotificationsServiceProvider::class,
@@ -163,15 +162,7 @@ final class Compositions
                 ExtensionsProfileProvider::class,
                 ExtensionsServiceProvider::class,
             ],
-            optionalCapabilities: [
-                'webhooks',
-                'search',
-                'custom-fields',
-                'import-export',
-                'intl',
-                'chat',
-                'tenancy',
-            ],
+            optionalCapabilities: Capability::forEdition($edition),
         );
     }
 
@@ -200,72 +191,54 @@ final class Compositions
                     RuntimeServiceProvider::class,
                     ...self::authAndMediaVendorProviders(),
                 ],
-                optionalCapabilities: [
-                    'custom-fields',
-                    'import-export',
-                    'intl',
-                    'notifications',
-                    'scheduler',
-                    'search',
-                    'tenancy',
-                    'tools',
-                    'webhooks',
-                    'workflow',
-                ],
+                optionalCapabilities: Capability::forEdition($edition),
             ),
             Edition::Cms => self::cmsComposition(Edition::Cms),
             Edition::Agency => self::cmsComposition(Edition::Agency),
         };
     }
 
-    /** @return array<string, Composition> */
-    public static function optionalCapabilities(): array
+    private static function optional(Capability $capability): Composition
     {
-        return [
-            'webhooks' => new Composition('webhooks', ['flexcms/webhooks'], [WebhooksServiceProvider::class]),
-            'search' => new Composition('search', ['flexcms/search'], [SearchServiceProvider::class]),
-            'custom-fields' => new Composition('custom-fields', ['flexcms/custom-fields'], [CustomFieldsServiceProvider::class]),
-            'import-export' => new Composition('import-export', ['flexcms/import-export'], [ImportExportServiceProvider::class]),
-            'intl' => new Composition('intl', ['flexcms/intl'], [IntlServiceProvider::class]),
-            'chat' => new Composition('chat', ['flexcms/chat'], [ChatServiceProvider::class]),
-            'tenancy' => new Composition('tenancy', ['flexcms/tenancy'], [TenancyServiceProvider::class]),
-        ];
+        $provider = match ($capability) {
+            Capability::Chat => ChatServiceProvider::class,
+            Capability::CustomFields => CustomFieldsServiceProvider::class,
+            Capability::ImportExport => ImportExportServiceProvider::class,
+            Capability::Intl => IntlServiceProvider::class,
+            Capability::Notifications => NotificationsServiceProvider::class,
+            Capability::Runtime => RuntimeServiceProvider::class,
+            Capability::Scheduler => SchedulerServiceProvider::class,
+            Capability::Search => SearchServiceProvider::class,
+            Capability::Tenancy => TenancyServiceProvider::class,
+            Capability::Tools => ToolsServiceProvider::class,
+            Capability::Webhooks => WebhooksServiceProvider::class,
+            Capability::Workflow => WorkflowServiceProvider::class,
+        };
+
+        return new Composition($capability->value, ['flexcms/'.$capability->value], [$provider]);
     }
 
     /** @return list<Composition> */
     public static function all(): array
     {
         return [
-            self::forEdition(Edition::PlatformCore),
-            self::forEdition(Edition::Cms),
-            self::forEdition(Edition::Agency),
-            ...array_values(self::optionalCapabilities()),
+            ...array_map(self::forEdition(...), Edition::cases()),
+            ...array_map(self::optional(...), Capability::cases()),
         ];
     }
 
-    /**
-     * @param  list<string>  $capabilities
-     * @return list<class-string<ServiceProvider>>
-     */
-    public static function providersFor(Edition $edition, array $capabilities = []): array
+    /** @return list<class-string<ServiceProvider>> */
+    public static function providersFor(Edition $edition, Capability ...$capabilities): array
     {
-        $providers = self::forEdition($edition)->providers;
-        $optional = self::optionalCapabilities();
-
+        $providers = self::forEdition($edition)->activeProviders();
         foreach ($capabilities as $capability) {
-            if (! isset($optional[$capability])) {
-                throw new InvalidArgumentException("Unknown optional capability: {$capability}");
+            if (! $capability->availableFor($edition)) {
+                throw new InvalidArgumentException("{$capability->value} is not optional for {$edition->value}.");
             }
-            array_push($providers, ...$optional[$capability]->providers);
+            array_push($providers, ...self::optional($capability)->activeProviders());
         }
 
-        $deduped = [];
-        foreach ($providers as $provider) {
-            if (! in_array($provider, $deduped, true) && class_exists($provider)) {
-                $deduped[] = $provider;
-            }
-        }
-
+        $deduped = array_values(array_unique($providers));
         // The bridge needs both modules. A platform-only Search installation has no CMS projections.
         if (in_array(PublicationServiceProvider::class, $deduped, true)
             && in_array(SearchServiceProvider::class, $deduped, true)) {
@@ -285,6 +258,6 @@ final class Compositions
     {
         $manifest = EditionManifest::read(dirname(__DIR__, 2).'/edition.json');
 
-        return self::providersFor($manifest->edition, $manifest->enabledCapabilities);
+        return self::providersFor($manifest->edition, ...$manifest->enabledCapabilities);
     }
 }

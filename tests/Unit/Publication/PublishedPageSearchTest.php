@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Publication;
 
+use App\Composition\Capability;
 use App\Composition\Compositions;
 use App\Composition\Edition;
 use App\Composition\Search\PublishedPageSearch;
@@ -18,7 +19,7 @@ final class PublishedPageSearchTest extends TestCase
     {
         foreach (Edition::cases() as $edition) {
             self::assertNotContains(PublishedSearchServiceProvider::class, Compositions::providersFor($edition));
-            $enabled = Compositions::providersFor($edition, ['search', 'search']);
+            $enabled = Compositions::providersFor($edition, Capability::Search, Capability::Search);
             self::assertSame(
                 $edition === Edition::PlatformCore ? 0 : 1,
                 count(array_keys($enabled, PublishedSearchServiceProvider::class, true)),

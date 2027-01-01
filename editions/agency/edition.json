@@ -5,9 +5,14 @@
     "tenancy": false,
     "chat": false,
     "optionalCapabilities": [
+        "chat",
+        "custom-fields",
+        "import-export",
+        "intl",
+        "runtime",
+        "search",
         "tenancy",
-        "commerce",
-        "chat"
+        "webhooks"
     ],
     "packages": [
         "flexcms/identity",

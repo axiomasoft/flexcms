@@ -19,6 +19,7 @@ use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Foundation\Bootstrap\RegisterProviders;
 use Illuminate\Support\ServiceProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -185,15 +186,20 @@ final class EditionCompositionBindingsTest extends TestCase
             ->withExceptions(static function (): void {})
             ->create();
 
+        // Providers may resolve immutable settings during registration. Supply the test
+        // keyring as soon as the host configuration exists, before any provider sees it.
+        $app->afterBootstrapping(LoadConfiguration::class, static function (Application $app): void {
+            $app['config']->set('app.key', 'base64:'.base64_encode(random_bytes(32)));
+            $app['config']->set('cache.default', 'array');
+            $app['config']->set('settings.active_kid', 'k1');
+            $app['config']->set('settings.keys', ['k1' => 'base64:'.base64_encode(random_bytes(32))]);
+        });
+
         try {
             $app->make(Kernel::class)->bootstrap();
         } finally {
             $this->bootedApps++;
         }
-        $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('t', 32)));
-        $app['config']->set('cache.default', 'array');
-        $app['config']->set('settings.active_kid', 'k1');
-        $app['config']->set('settings.keys', ['k1' => str_repeat('k', 32)]);
 
         return $app;
     }

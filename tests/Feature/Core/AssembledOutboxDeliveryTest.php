@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Core;
 
+use App\Composition\Capability;
 use App\Composition\Compositions;
 use App\Composition\Edition;
 use App\Composition\Search\PublishedPageSearch;
@@ -86,7 +87,7 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
     {
         // Enable the real optional composition before the module and error registries freeze.
         return array_values(array_diff(
-            Compositions::providersFor(Edition::Cms, ['search']),
+            Compositions::providersFor(Edition::Cms, Capability::Search),
             Compositions::providersFor(Edition::Cms),
         ));
     }

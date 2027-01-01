@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Core;
 
+use App\Composition\Capability;
 use App\Composition\Compositions;
 use App\Composition\Edition;
 use App\Composition\Tenancy\AccountAuthorizationServiceProvider;
@@ -76,10 +77,10 @@ final class AssembledDistributedTest extends TopologyTestCase
 {
     protected function additionalProviders(): array
     {
-        $enabled = Compositions::providersFor(Edition::Cms, ['tenancy']);
+        $enabled = Compositions::providersFor(Edition::Cms, Capability::Tenancy);
         self::assertContains(AccountAuthorizationServiceProvider::class, $enabled);
         self::assertNotContains(AccountAuthorizationServiceProvider::class, Compositions::providersFor(Edition::Cms));
-        self::assertNotContains(AccountAuthorizationServiceProvider::class, Compositions::providersFor(Edition::PlatformCore, ['tenancy']));
+        self::assertNotContains(AccountAuthorizationServiceProvider::class, Compositions::providersFor(Edition::PlatformCore, Capability::Tenancy));
 
         return array_values(array_diff($enabled, Compositions::providersFor(Edition::Cms)));
     }

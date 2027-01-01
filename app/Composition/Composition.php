@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace App\Composition;
 
 use Illuminate\Support\ServiceProvider;
+use LogicException;
 
 final readonly class Composition
 {
     /**
      * @param  list<string>  $modules
      * @param  list<class-string<ServiceProvider>>  $providers
-     * @param  list<string>  $optionalCapabilities
+     * @param  list<Capability>  $optionalCapabilities
      */
     public function __construct(
         public string $name,
@@ -23,9 +24,12 @@ final readonly class Composition
     /** @return list<class-string<ServiceProvider>> */
     public function activeProviders(): array
     {
-        return array_values(array_filter(
-            $this->providers,
-            class_exists(...),
-        ));
+        foreach ($this->providers as $provider) {
+            if (! class_exists($provider)) {
+                throw new LogicException("Composition $this->name requires the missing provider $provider.");
+            }
+        }
+
+        return $this->providers;
     }
 }
