@@ -54,13 +54,25 @@ The admin panel admits two PostgreSQL transaction modes. A read-write command at
 
 For changes to permissions and application data in the same operation, use `AzGuard::withinAuthorityTransaction()` on the injected AzGuard instance. Start outside an existing transaction. Use the supplied writer connection for every write. The installer uses this contract for the owner grant, verification and step record. An exception rolls back all three.
 
+## Declaring operations and placements
+
+`flexcms/sdk` defines the PHP contracts shared by hosts. Keep product rules such as a workspace's hierarchy and retention policy in the product. `flexcms/foundation` compiles the declarations used by the platform into [OperationBinding](../../core/foundation/src/Invocation/Data/OperationBinding.php) and `AppPlacementDescriptor` objects. The compiled file stores only scalar values and arrays. Warm requests reuse the validated objects until the file is replaced.
+
+Return handler class names from [WithOperations](../../core/foundation/src/Modules/Contracts/WithOperations.php). A handler with only `#[Operation]` reserves its ID for the owning module. To expose a v2 operation, implement `OperationHandler` and declare `#[ExposeRest]`, `#[RequiresPermission]` and `#[OperationSchema]`. See [GetPageOperation](../../packages/content/src/Operations/GetPageOperation.php) for a read with explicit input fields. Unsupported policies such as a Wire exposure or an entitlement without a platform adapter stop compilation.
+
+- REST discovery defaults to `OperationAudience::Admin`. Use `#[OperationSchema(audience: OperationAudience::Public, capabilities: ['catalog.v2'])]` to publish an operation in the public OpenAPI document. Every invocation still checks permissions.
+- `GET /api/v2/openapi.json` only describes public paths. The `authenticated` discovery mode also requires a verified caller for the index and document. The build-time contract snapshot includes both audiences.
+- Clients see a shared capability only when all its owners are public and each allows the caller and client scopes. A module can still be inactive for the current tenant.
+- MCP tools opt in with `#[ExposeMcp]` and `useOperationId: true`. The ID, policy and schema are shared by the registry, tools and contract snapshot.
+- A placement with malformed restrictions fails compilation. An application without an access checker omits restricted placements.
+
 ## Deployment and upgrades
 
 1. Set `flexcms.deployment` paths before boot. Stage 1 supplies `private_dir` for the topology, trust roots and barrier. An explicit `write_barrier_file` takes precedence. The panel reads `flexcms.brand`. The staff cookie uses `STAFF_SESSION_COOKIE` and must remain distinct from the public and customer cookies, including on local HTTP.
 2. Use `flex-media.max_image_pixels` in pixels. Set `flex-media.scanner.driver` to a class implementing Vaulter's `ContentScanner`. Configure all three `processing.imgproxy` fields together, including `base_url`, `key_hex` and `salt_hex`.
 3. Supply a non-empty `appId` when constructing `ExecutionContext`. Hosts enabling the kernel migration guard must declare `kernel.cell` and allow only trusted migration cells. The default allowlist is `central`.
-4. Recompile both module manifests for a fresh release. The Flex registry schema is version 3. Generate caches within the target edition, then restart workers. The topology compiler requires the runtime package. See [runtime provisioning](../operations/TOPOLOGIES.md).
-5. Preserve schema execution order from dedicated control storage through Central to Tenant. The central connection owns `mod_central_records` and the tenant connection owns `mod_records`, even when they share one physical database.
+4. Recompile both module manifests for a fresh release. The Flex registry schema is version 6. The compile commands can replace an obsolete manifest without first loading it. Generate caches within the target edition, then restart workers. The topology compiler requires the runtime package. See [runtime provisioning](../operations/TOPOLOGIES.md).
+5. Preserve schema execution order from dedicated control storage through Central to Tenant. Use Packman's `ModuleStorage` contract to resolve the registry connection. The central connection owns `mod_central_records` and the tenant connection owns `mod_records`, even when they share one physical database.
 
 **Existing installations need a data review before applying the new schema plan.** Inventory central module tables and journal entries previously created in Tenant. Back up both stores and rehearse a deployment-specific transfer or rebuild on a copy. Check ownership and row counts before activating the new release. No automatic cross-database data transfer runs during boot or installation.
 
