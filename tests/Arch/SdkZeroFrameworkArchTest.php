@@ -18,7 +18,6 @@ final class SdkZeroFrameworkArchTest extends TestCase
         'Placements/WithPlacements.php',
         'Hierarchy/LtreePathCodec.php',
         'Attributes/AllowInTransaction.php',
-        'Operations/OperationContext.php',
         'Settings/SettingsScopeHierarchy.php',
         'Settings/CmsSettingsHierarchy.php',
         'Settings/CrmSettingsHierarchy.php',

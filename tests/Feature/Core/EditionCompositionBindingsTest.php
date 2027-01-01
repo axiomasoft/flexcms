@@ -6,7 +6,6 @@ namespace Tests\Feature\Core;
 
 use App\Composition\Compositions;
 use App\Composition\Edition;
-use DomainException;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Publication\Scheduling\ScheduledReleasePlanner;
 use Flex\Render\Data\BlockRegistry;
@@ -14,7 +13,6 @@ use Flex\Render\Data\ReleaseAssets;
 use Flex\Render\Exceptions\BlockReleaseUnavailableException;
 use Flex\Render\Release\BlockReleases;
 use Flex\Runtime\FileSecrets;
-use Flex\Runtime\Operations\OperationPipeline;
 use Flex\Runtime\QueueRegistry;
 use Flex\Scheduler\SchedulerServiceProvider;
 use Illuminate\Auth\AuthenticationException;
@@ -42,8 +40,6 @@ final class EditionCompositionBindingsTest extends TestCase
         // Requires distributed cell secret mount configuration (runtime.service_id / runtime.secrets_dir).
         FileSecrets::class => RuntimeException::class,
         QueueRegistry::class => RuntimeException::class,
-        // Requires host cell PipelineHooks; fails with a domain error, not a container error.
-        OperationPipeline::class => DomainException::class,
     ];
 
     private int $bootedApps = 0;
@@ -222,9 +218,6 @@ final class EditionCompositionBindingsTest extends TestCase
             self::fail("Expected {$binding} to throw {$expected}.");
         } catch (Throwable $error) {
             self::assertInstanceOf($expected, $error, "Unexpected exception for {$binding}: {$error->getMessage()}");
-            if ($binding === OperationPipeline::class) {
-                self::assertSame('operation_pipeline_hooks_unbound', $error->getMessage());
-            }
         }
     }
 

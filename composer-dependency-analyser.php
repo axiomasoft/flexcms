@@ -115,7 +115,6 @@ $config
         'filament/tables',
         'filament/widgets',
         'nikic/php-parser',
-        'opis/json-schema',
         'psr/clock',
         'psr/log',
         'ramsey/uuid',

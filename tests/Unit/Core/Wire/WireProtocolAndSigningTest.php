@@ -7,8 +7,6 @@ namespace Tests\Unit\Core\Wire;
 use Flex\Kernel\Identifiers\UuidV7;
 use Flex\Kernel\Json\JcsDigest;
 use Flex\Kernel\Scope\ScopeMode;
-use Flex\Sdk\Operations\OperationContext;
-use Flex\Sdk\ValueObjects\UuidV7 as SdkUuidV7;
 use Flex\Wire\Client\WireClient;
 use Flex\Wire\Client\WireDeadlineBudget;
 use Flex\Wire\Client\WireDeadlineClass;
@@ -116,24 +114,9 @@ final class WireProtocolAndSigningTest extends TestCase
         $opId = UuidV7::generate();
         $trace = '00-'.str_repeat('c', 32).'-'.str_repeat('d', 16).'-01';
 
-        $opContext = new OperationContext(
-            appId: 'app-a',
-            accountId: SdkUuidV7::fromString($accountId),
-            activeScopeId: null,
-            scopeMode: 'account',
-            visibleScopeIds: [],
-            actorId: SdkUuidV7::fromString($actorId),
-            activeRoleId: null,
-            scopePath: null,
-            licensedAppSlots: [],
-            policyEpoch: 1,
-            operationId: SdkUuidV7::fromString($opId),
-            idempotencyKey: 'idem-ctx',
-            traceparent: $trace,
-            deadline: (int) hrtime(true) + 3_000_000_000,
-            channel: 'wire',
-            callerApp: 'app-a',
-        );
+        $deadlineNs = (int) hrtime(true) + 3_000_000_000;
+        $budget = WireDeadlineBudget::fromDeadlineNs($deadlineNs);
+        self::assertGreaterThan(0, $budget->remainingMs());
 
         $wireContext = self::wireContext($headersA, 'app-a', 'app-b', $nowMs, $accountId, $actorId);
         $receipt = $client->call(
@@ -142,23 +125,21 @@ final class WireProtocolAndSigningTest extends TestCase
             operationId: $opId,
             idempotencyKey: 'idem-ctx',
             json: '{"hello":"world"}',
+            traceparent: $trace,
             class: WireDeadlineClass::Standard,
-            operationContext: $opContext,
+            budget: $budget,
         );
         self::assertSame(WireOutcome::Applied, $receipt->result->outcome);
         self::assertSame($trace, $transport->calls[0]['request']->header('Traceparent'));
         self::assertGreaterThan(0, $transport->calls[0]['timeoutMs']);
 
-        $budget = WireDeadlineBudget::fromOperationContext($opContext);
-        self::assertGreaterThan(0, $budget->remainingMs());
-
         $transport->fault = FaultMode::Replay;
-        $replay = $client->call($op, $wireContext, UuidV7::generate(), 'idem-ctx', '{"hello":"world"}', operationContext: $opContext);
+        $replay = $client->call($op, $wireContext, UuidV7::generate(), 'idem-ctx', '{"hello":"world"}', traceparent: $trace, budget: $budget);
         self::assertTrue($replay->replayed);
 
         $inTx = true;
         try {
-            $_ = $client->call($op, $wireContext, UuidV7::generate(), 'idem-tx', '{}', operationContext: $opContext);
+            $_ = $client->call($op, $wireContext, UuidV7::generate(), 'idem-tx', '{}', traceparent: $trace, budget: $budget);
             self::fail('Expected WireError(bus_in_transaction) when database transaction is open.');
         } catch (WireError $e) {
             self::assertSame('bus_in_transaction', $e->errorCode);

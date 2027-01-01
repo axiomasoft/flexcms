@@ -4,28 +4,22 @@ declare(strict_types=1);
 
 namespace Flex\Runtime\Bootstrap;
 
-use DomainException;
-use Flex\Runtime\Enums\RuntimeTopology;
 use Flex\Runtime\Http\ProblemExceptionHandler;
 use Flex\Runtime\Http\ProblemProjector;
 use Flex\Runtime\Http\ProblemProjectorConfig;
 use Flex\Runtime\Json\StrictJsonLexicalGuard;
-use Flex\Runtime\Operations\OperationPipeline;
-use Flex\Runtime\Operations\PipelineHooks;
 use Flex\Wire\WireProtocol;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Foundation\Application;
-use Illuminate\Database\ConnectionInterface;
-use Illuminate\Database\DatabaseManager;
 use Psr\Log\LoggerInterface;
 
-/** @internal Registers the operation pipeline and its boundary error projection. */
+/** @internal Registers boundary strict-JSON guard and error projection services. */
 final class OperationRuntimeBindings
 {
     /**
-     * Stateless operation runtime services: every instance is immutable, so singletons/scoped
-     * bindings never carry request state between requests of a long-lived worker.
+     * Stateless runtime services: every instance is immutable, so singletons
+     * never carry request state between requests of a long-lived worker.
      */
     public static function register(Application $app): void
     {
@@ -52,33 +46,6 @@ final class OperationRuntimeBindings
                 return $container->bound(WireProtocol::class) ? $container->make(WireProtocol::class) : null;
             },
         ));
-        // PipelineHooks are supplied by the host cell bridge; resolution fails closed until bound.
-        $app->scoped(OperationPipeline::class, static function (Application $app): OperationPipeline {
-            $rawTopology = $app->bound('config')
-                ? $app->make(ConfigRepository::class)->get('runtime.topology', RuntimeTopology::Classic->value)
-                : RuntimeTopology::Classic->value;
-            $topology = match (true) {
-                $rawTopology instanceof RuntimeTopology => $rawTopology,
-                is_string($rawTopology) && $rawTopology !== '' => RuntimeTopology::from($rawTopology),
-                default => RuntimeTopology::Classic,
-            };
-
-            if (! $app->bound(PipelineHooks::class)) {
-                throw new DomainException('operation_pipeline_hooks_unbound');
-            }
-
-            return new OperationPipeline(
-                $app->make(PipelineHooks::class),
-                static function () use ($app): ConnectionInterface {
-                    $name = $app->make(ConfigRepository::class)->get('runtime.operation_connection');
-
-                    return $app->make(DatabaseManager::class)->connection(is_string($name) && $name !== '' ? $name : null);
-                },
-                $app->make(StrictJsonLexicalGuard::class),
-                logger: self::logger($app),
-                topology: $topology,
-            );
-        });
     }
 
     private static function logger(Application $app): ?LoggerInterface

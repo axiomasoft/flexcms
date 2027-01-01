@@ -21,6 +21,9 @@ use Flex\Kernel\Identifiers\UuidV7;
 use Flex\Kernel\Scope\SchemaSearchPath;
 use Flex\Kernel\Scope\ScopeContext;
 use Flex\Kernel\Scope\ScopeMode;
+use Flex\Operations\Authorization\Contracts\ClientScopeAuthorizer;
+use Flex\Operations\Authorization\Contracts\OperationAuthorizer;
+use Flex\Operations\Authorization\Laravel\DeclaredFieldAuthorizer;
 use Flex\Operations\Bus\BusInTransactionGuard;
 use Flex\Operations\Bus\BusTransport;
 use Flex\Operations\Bus\CompiledTopologyRouteResolver;
@@ -30,6 +33,7 @@ use Flex\Operations\Bus\WireBusTransport;
 use Flex\Operations\Definition\Contracts\OperationRegistry;
 use Flex\Operations\Definition\Data\Operation;
 use Flex\Operations\Definition\Enums\OperationMode;
+use Flex\Operations\Errors\Enums\OperationsErrorCode;
 use Flex\Operations\Errors\Exceptions\ApiError;
 use Flex\Operations\Exceptions\BusInTransactionException;
 use Flex\Operations\Exceptions\TopologyRouteUnavailableException;
@@ -37,15 +41,12 @@ use Flex\Operations\Idempotency\Enums\IdempotencyRequirement;
 use Flex\Operations\Invocation\Contracts\OperationInvoker;
 use Flex\Operations\Invocation\Data\OperationInvocation;
 use Flex\Operations\Invocation\Data\OperationResult;
+use Flex\Operations\Invocation\Internal\DefaultOperationInvoker;
 use Flex\Operations\Laravel\OperationBusRegistrar;
 use Flex\Operations\OperationBus;
 use Flex\Operations\Validation\Data\JsonObject;
 use Flex\Operations\Validation\Data\SchemaHandle;
 use Flex\Operations\Validation\Data\SchemaValidation;
-use Flex\Runtime\Bootstrap\OperationRuntimeBindings;
-use Flex\Runtime\Enums\RuntimeTopology;
-use Flex\Runtime\Operations\OperationPipeline;
-use Flex\Runtime\Operations\PipelineHooks;
 use Flex\Sdk\Attributes\AllowInTransaction;
 use Flex\Tools\Contracts\ToolExecutionGuard;
 use Flex\Tools\Contracts\ToolPolicy;
@@ -68,7 +69,6 @@ use Illuminate\Config\Repository as ConfigRepository;
 use Illuminate\Container\Container;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
-use Illuminate\Database\DatabaseManager;
 use Illuminate\Foundation\Application;
 use Packman\Modules\Contracts\Registry\ModuleRegistry;
 use Packman\Modules\Data\Compiler\CompiledRegistry;
@@ -282,7 +282,7 @@ final class OperationBusTest extends TestCase
         self::assertSame('committed', $result->outcome->value);
     }
 
-    public function test_modular_box_operation_pipeline_switches_role_strictly_first_in_tx1(): void
+    public function test_modular_box_local_bus_transport_switches_role_strictly_first_in_tx1(): void
     {
         $statements = [];
         $txLevel = 0;
@@ -325,7 +325,6 @@ final class OperationBusTest extends TestCase
             return new OperationResult(JsonDocuments::capture(['ok' => true]));
         });
 
-        $noop = static function (): void {};
         $scope = new ScopeContext(
             gucPrefix: 'app',
             accountId: UuidV7::generate(),
@@ -338,41 +337,175 @@ final class OperationBusTest extends TestCase
             searchPath: SchemaSearchPath::from(['public']),
             statementTimeoutMs: 1000,
         );
-        $hooks = new PipelineHooks(
-            schemaValidatorFn: $noop,
-            scopeResolverFn: static fn (): ScopeContext => $scope,
-            tariffGateFn: $noop,
-            permissionGateFn: $noop,
-            flsWriteGuardFn: $noop,
-            confirmationGateFn: $noop,
-            rateLimiterFn: $noop,
-            epochFenceVerifierFn: $noop,
-            idempotencyFenceFn: static fn (): null => null,
-            idempotencyStoreFn: $noop,
-            inputHydratorFn: static fn (): object => (object) [],
-            handlerResolverFn: static fn (): object => (object) [],
-            flsReadProjectorFn: static fn (ScopeContext $s, mixed $spec, array $payload): array => $payload,
-            dirtySetSignalerFn: $noop,
+
+        $bus = new OperationBus(
+            routes: new CompiledTopologyRouteResolver(['cms.page.save' => 'local']),
+            localTransport: new LocalBusTransport(
+                invoker: $inner,
+                connection: static fn (): ConnectionInterface => $conn,
+                topology: 'modular-box',
+                scopeContextResolver: static fn (): ScopeContext => $scope,
+                moduleRolePrefixResolver: static fn (): string => 'cms_content',
+            ),
         );
 
-        $pipeline = new OperationPipeline(
-            hooks: $hooks,
-            connection: $conn,
-            topology: RuntimeTopology::ModularBox,
-        );
-
-        $res = $pipeline->executeInvoker(
-            invoker: $inner,
-            invocation: self::invocation('cms.page.save', OperationMode::Command),
-            scope: $scope,
-            nestedLocalHop: false,
-            moduleRolePrefix: 'cms_content',
+        $res = $bus->dispatch(
+            self::invocation('cms.page.save', OperationMode::Command),
+            self::execContext(),
         );
 
         self::assertSame(['ok' => true], JsonDocuments::array($res->data));
         self::assertCount(2, $statements);
         self::assertSame(['txLevel' => 1, 'sql' => 'SET LOCAL ROLE "cms_content_runtime"'], $statements[0]);
         self::assertSame(['txLevel' => 1, 'sql' => 'HANDLER_EXECUTE'], $statements[1]);
+    }
+
+    public function test_deadline_admission_enforced_for_local_and_wire_routes(): void
+    {
+        $nowNs = 10_000_000_000;
+        $local = self::createStub(BusTransport::class);
+        $local->method('dispatch')->willReturn(new OperationResult(JsonDocuments::capture(['transport' => 'local'])));
+        $wire = self::createStub(BusTransport::class);
+        $wire->method('dispatch')->willReturn(new OperationResult(JsonDocuments::capture(['transport' => 'wire'])));
+
+        $bus = new OperationBus(
+            routes: new CompiledTopologyRouteResolver([
+                'content.read' => 'local',
+                'leads.submit' => 'wire:lead-svc',
+            ]),
+            localTransport: $local,
+            wireTransport: $wire,
+            monotonicClockNs: static function () use (&$nowNs): int {
+                /** @var int $nowNs */
+                return $nowNs;
+            },
+        );
+
+        // Expired local deadline -> 504 DeadlineExceeded
+        try {
+            $bus->dispatch(
+                self::invocation('content.read', OperationMode::Query, deadlineMonotonicNs: $nowNs),
+                self::execContext(),
+            );
+            self::fail('Expected ApiError(DeadlineExceeded) for expired local deadline.');
+        } catch (ApiError $e) {
+            self::assertSame(OperationsErrorCode::DeadlineExceeded->value, $e->errorCode);
+            self::assertSame(504, $e->status);
+        }
+
+        // Wire route with remaining budget < 151ms -> 504 DeadlineExceeded
+        try {
+            $bus->dispatch(
+                self::invocation('leads.submit', OperationMode::Command, deadlineMonotonicNs: $nowNs + 100_000_000),
+                self::execContext(),
+            );
+            self::fail('Expected ApiError(DeadlineExceeded) for insufficient wire receiver budget.');
+        } catch (ApiError $e) {
+            self::assertSame(OperationsErrorCode::DeadlineExceeded->value, $e->errorCode);
+            self::assertSame(504, $e->status);
+        }
+
+        // Valid budget succeeds on both local and wire routes
+        $localRes = $bus->dispatch(
+            self::invocation('content.read', OperationMode::Query, deadlineMonotonicNs: $nowNs + 500_000_000),
+            self::execContext(),
+        );
+        self::assertSame(['transport' => 'local'], JsonDocuments::array($localRes->data));
+
+        $wireRes = $bus->dispatch(
+            self::invocation('leads.submit', OperationMode::Command, deadlineMonotonicNs: $nowNs + 500_000_000),
+            self::execContext(),
+        );
+        self::assertSame(['transport' => 'wire'], JsonDocuments::array($wireRes->data));
+    }
+
+    public function test_field_projection_enforced_through_operation_bus(): void
+    {
+        $handler = new class implements OperationHandler
+        {
+            public bool $called = false;
+
+            public function handle(RequestContext $context, array $input, array $parameters = []): array
+            {
+                $this->called = true;
+
+                return ['title' => 'Public', 'secret' => 'hidden'];
+            }
+        };
+
+        $container = new Container;
+        $container->instance($handler::class, $handler);
+
+        $modules = self::createStub(ModuleRegistry::class);
+        $modules->method('isActive')->willReturn(true);
+        $clientScopes = self::createStub(ClientScopeAuthorizer::class);
+        $clientScopes->method('allows')->willReturn(true);
+        $authorizer = self::createStub(OperationAuthorizer::class);
+        $authorizer->method('allows')->willReturn(true);
+
+        $invoker = new DefaultOperationInvoker(
+            modules: $modules,
+            clientScopes: $clientScopes,
+            authorizer: $authorizer,
+            fields: new DeclaredFieldAuthorizer,
+            container: $container,
+        );
+
+        $bus = new OperationBus(
+            routes: new CompiledTopologyRouteResolver(['cms.page.update' => 'local']),
+            localTransport: new LocalBusTransport($invoker),
+        );
+
+        $op = new Operation(
+            module: 'flexcms/content',
+            id: 'cms.page.update',
+            version: 'v2',
+            method: 'POST',
+            path: '/pages/update',
+            ability: 'cms.document.write',
+            handler: $handler::class,
+            requestSchema: new JsonDocument('{"type":"object"}'),
+            responseSchema: new JsonDocument('{"type":"object"}'),
+            inputRules: [],
+            successStatus: 200,
+            mode: OperationMode::Command,
+            idempotency: IdempotencyRequirement::Optional,
+            readFields: ['title'],
+            writeFields: ['title'],
+        );
+
+        // Forbidden write field rejected before handler executes
+        try {
+            $bus->dispatch(
+                new OperationInvocation(
+                    operation: $op,
+                    context: self::requestContext(AccessPrincipal::staff(UuidV7::generate(), UuidV7::generate())),
+                    input: JsonDocuments::capture(['title' => 'Ok', 'secret' => 'nope']),
+                    parameters: [],
+                    idempotencyKey: null,
+                ),
+                self::execContext(),
+            );
+            self::fail('Expected ApiError for forbidden write field.');
+        } catch (ApiError $e) {
+            self::assertSame(403, $e->status);
+            self::assertSame(OperationsErrorCode::AccessDenied->value, $e->errorCode);
+            self::assertFalse($handler->called);
+        }
+
+        // Allowed write field succeeds and undeclared read field is pruned from output
+        $res = $bus->dispatch(
+            new OperationInvocation(
+                operation: $op,
+                context: self::requestContext(AccessPrincipal::staff(UuidV7::generate(), UuidV7::generate())),
+                input: JsonDocuments::capture(['title' => 'Allowed']),
+                parameters: [],
+                idempotencyKey: null,
+            ),
+            self::execContext(),
+        );
+        self::assertTrue($handler->called);
+        self::assertSame(['title' => 'Public'], JsonDocuments::array($res->data));
     }
 
     public function test_ai_agent_blocked_across_local_and_wire(): void
@@ -461,104 +594,6 @@ final class OperationBusTest extends TestCase
         self::assertSame(['gen' => 2], JsonDocuments::array($res2->data));
     }
 
-    public function test_operation_runtime_bindings_passes_modular_box_topology_to_operation_pipeline(): void
-    {
-        $statements = [];
-        $txLevel = 0;
-
-        $pdo = self::createStub(PDO::class);
-        $pdo->method('inTransaction')->willReturnCallback(static function () use (&$txLevel): bool {
-            /** @var int $txLevel */
-            return $txLevel > 0;
-        });
-
-        $conn = self::createStub(Connection::class);
-        $conn->method('getPdo')->willReturn($pdo);
-        $conn->method('getRawPdo')->willReturn($pdo);
-        $conn->method('transactionLevel')->willReturnCallback(static function () use (&$txLevel): int {
-            /** @var int $txLevel */
-            return $txLevel;
-        });
-        $conn->method('beginTransaction')->willReturnCallback(static function () use (&$txLevel): void {
-            $txLevel++;
-        });
-        $conn->method('commit')->willReturnCallback(static function () use (&$txLevel): void {
-            $txLevel--;
-        });
-        $conn->method('rollBack')->willReturnCallback(static function () use (&$txLevel): void {
-            $txLevel = max(0, $txLevel - 1);
-        });
-        $conn->method('selectOne')->willReturn((object) ['binding_ok' => true, 'backend_pid' => 42]);
-        $conn->method('statement')->willReturnCallback(static function (string $sql) use (&$statements, &$txLevel): bool {
-            /** @var int $txLevel */
-            $statements[] = ['txLevel' => $txLevel, 'sql' => $sql];
-
-            return true;
-        });
-
-        $inner = self::createStub(OperationInvoker::class);
-        $inner->method('invoke')->willReturnCallback(static function () use (&$statements, &$txLevel): OperationResult {
-            /** @var int $txLevel */
-            $statements[] = ['txLevel' => $txLevel, 'sql' => 'HANDLER_EXECUTE'];
-
-            return new OperationResult(JsonDocuments::capture(['ok' => true]));
-        });
-
-        $dbManager = self::createStub(DatabaseManager::class);
-        $dbManager->method('connection')->willReturn($conn);
-
-        $noop = static function (): void {};
-        $scope = new ScopeContext(
-            gucPrefix: 'app',
-            accountId: UuidV7::generate(),
-            incarnation: str_repeat('a', 128),
-            scopeId: null,
-            scopeMode: ScopeMode::System,
-            visibleScopeIds: [],
-            actorId: UuidV7::generate(),
-            activeRoleId: null,
-            searchPath: SchemaSearchPath::from(['public']),
-            statementTimeoutMs: 1000,
-        );
-        $hooks = new PipelineHooks(
-            schemaValidatorFn: $noop,
-            scopeResolverFn: static fn (): ScopeContext => $scope,
-            tariffGateFn: $noop,
-            permissionGateFn: $noop,
-            flsWriteGuardFn: $noop,
-            confirmationGateFn: $noop,
-            rateLimiterFn: $noop,
-            epochFenceVerifierFn: $noop,
-            idempotencyFenceFn: static fn (): null => null,
-            idempotencyStoreFn: $noop,
-            inputHydratorFn: static fn (): object => (object) [],
-            handlerResolverFn: static fn (): object => (object) [],
-            flsReadProjectorFn: static fn (ScopeContext $s, mixed $spec, array $payload): array => $payload,
-            dirtySetSignalerFn: $noop,
-        );
-
-        $app = new Application(dirname(__DIR__, 4));
-        $app->instance('config', new ConfigRepository(['runtime' => ['topology' => 'modular-box']]));
-        $app->instance('db', $dbManager);
-        $app->instance(DatabaseManager::class, $dbManager);
-        $app->instance(PipelineHooks::class, $hooks);
-        OperationRuntimeBindings::register($app);
-
-        $pipeline = $app->make(OperationPipeline::class);
-        $res = $pipeline->executeInvoker(
-            invoker: $inner,
-            invocation: self::invocation('cms.page.save', OperationMode::Command),
-            scope: $scope,
-            nestedLocalHop: false,
-            moduleRolePrefix: 'cms_content',
-        );
-
-        self::assertSame(['ok' => true], JsonDocuments::array($res->data));
-        self::assertCount(2, $statements);
-        self::assertSame(['txLevel' => 1, 'sql' => 'SET LOCAL ROLE "cms_content_runtime"'], $statements[0]);
-        self::assertSame(['txLevel' => 1, 'sql' => 'HANDLER_EXECUTE'], $statements[1]);
-    }
-
     private static function execContext(): ExecutionContext
     {
         $tenant = UuidV7::generate();
@@ -581,6 +616,7 @@ final class OperationBusTest extends TestCase
         OperationMode $mode,
         string $handler = TestStandardHandler::class,
         ?Principal $principal = null,
+        ?int $deadlineMonotonicNs = null,
     ): OperationInvocation {
         $op = new Operation(
             module: 'flexcms/leads',
@@ -604,6 +640,7 @@ final class OperationBusTest extends TestCase
             input: JsonDocuments::capture([]),
             parameters: [],
             idempotencyKey: null,
+            deadlineMonotonicNs: $deadlineMonotonicNs,
         );
     }
 

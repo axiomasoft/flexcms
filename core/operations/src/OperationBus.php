@@ -33,6 +33,8 @@ use ReflectionClass;
  */
 final readonly class OperationBus
 {
+    public const int MIN_WIRE_RECEIVER_BUDGET_MS = 151;
+
     /** @var list<string> */
     private const array AI_FORBIDDEN_ACTIONS = [
         'publish',
@@ -49,8 +51,12 @@ final readonly class OperationBus
     /** @var (Closure(string, string): void)|null */
     private ?Closure $aiPolicyCheck;
 
+    /** @var (Closure(): int)|null */
+    private ?Closure $monotonicClockNs;
+
     /**
      * @param  (Closure(string, string): void)|null  $aiPolicyCheck
+     * @param  (Closure(): int)|null  $monotonicClockNs
      */
     public function __construct(
         private OperationRouteResolver $routes,
@@ -58,8 +64,10 @@ final readonly class OperationBus
         private ?BusTransport $wireTransport = null,
         private BusInTransactionGuard $transactionGuard = new BusInTransactionGuard,
         ?Closure $aiPolicyCheck = null,
+        ?Closure $monotonicClockNs = null,
     ) {
         $this->aiPolicyCheck = $aiPolicyCheck;
+        $this->monotonicClockNs = $monotonicClockNs;
     }
 
     public function dispatch(
@@ -75,6 +83,18 @@ final readonly class OperationBus
         $route = $this->routes->resolve($operationId);
         if ($route === null) {
             throw new TopologyRouteUnavailableException($operationId);
+        }
+
+        if ($invocation->deadlineMonotonicNs !== null) {
+            $nowNs = $this->monotonicClockNs !== null ? ($this->monotonicClockNs)() : (int) hrtime(true);
+            $remainingMs = intdiv($invocation->deadlineMonotonicNs - $nowNs, 1_000_000);
+            if ($remainingMs <= 0 || (str_starts_with($route, 'wire:') && $remainingMs < self::MIN_WIRE_RECEIVER_BUDGET_MS)) {
+                throw new ApiError(
+                    errorCode: OperationsErrorCode::DeadlineExceeded,
+                    status: 504,
+                    message: 'The operation deadline budget is exhausted.',
+                );
+            }
         }
 
         $isMutation = $operation->mode !== OperationMode::Query;

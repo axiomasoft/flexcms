@@ -16,7 +16,6 @@ use Flex\Outbox\Writer\PartitionedPgOutboxDriver;
 use Flex\Scheduler\SchedulerModule;
 use Flex\Scheduler\SchedulerServiceProvider;
 use Flex\Sdk\Hierarchy\LtreePathCodec;
-use Flex\Sdk\Operations\OperationContext;
 use Flex\Sdk\Placements\WithPlacements;
 use Flex\Search\Integration\CustomFields\Invalidation\Contracts\FieldSearchSubscriber;
 use Flex\Search\Integration\CustomFields\Laravel\SearchCustomFieldsOptions;
@@ -129,7 +128,6 @@ final class CorePackagesSmokeTest extends TestCase
 
         self::assertTrue(interface_exists(WithPlacements::class));
         self::assertTrue(class_exists(LtreePathCodec::class));
-        self::assertTrue(class_exists(OperationContext::class));
         self::assertTrue(class_exists(JcsCanonicalizer::class));
         self::assertTrue(class_exists(TenantSqlTransaction::class));
         self::assertTrue(class_exists(GuardedPostgresProvisioner::class));

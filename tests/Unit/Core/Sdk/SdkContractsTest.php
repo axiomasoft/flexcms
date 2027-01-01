@@ -9,8 +9,6 @@ use Flex\Sdk\Attributes\ExposeMcp;
 use Flex\Sdk\Attributes\ExposeRest;
 use Flex\Sdk\Attributes\ExposeWire;
 use Flex\Sdk\Attributes\HttpMethod;
-use Flex\Sdk\Attributes\IdempotencyPolicy;
-use Flex\Sdk\Attributes\Operation;
 use Flex\Sdk\Attributes\RequiresEntitlement;
 use Flex\Sdk\Attributes\RequiresPermission;
 use Flex\Sdk\Entity\EntityAccessDecision;
@@ -19,7 +17,6 @@ use Flex\Sdk\Entity\EntityTypeDescriptor;
 use Flex\Sdk\Entity\EntityTypeKey;
 use Flex\Sdk\Entity\RetentionProfile;
 use Flex\Sdk\Hierarchy\LtreePathCodec;
-use Flex\Sdk\Operations\OperationContext;
 use Flex\Sdk\Placements\AppPlacementDescriptor;
 use Flex\Sdk\Placements\PlacementSlot;
 use Flex\Sdk\Placements\PlacementSurfaceMode;
@@ -33,7 +30,6 @@ use Flex\Sdk\Settings\SettingsDtoContract;
 use Flex\Sdk\Settings\SettingsScopeLevel;
 use Flex\Sdk\ValueObjects\DateRangeValue;
 use Flex\Sdk\ValueObjects\MoneyString;
-use Flex\Sdk\ValueObjects\UuidV7;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
@@ -67,62 +63,6 @@ final class SdkContractsTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
         LtreePathCodec::reparentPath('org.sales', 'org.sales.emea');
-    }
-
-    public function test_operation_context_validates_scope_path_deadline_and_wire_caller(): void
-    {
-        $account = UuidV7::fromString('01950000-0000-7000-8000-000000000001');
-        $scope = UuidV7::fromString('01950000-0000-7000-8000-000000000002');
-        $actor = UuidV7::fromString('01950000-0000-7000-8000-000000000003');
-        $opId = UuidV7::fromString('01950000-0000-7000-8000-000000000004');
-        $trace = '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01';
-
-        $ctx = new OperationContext(
-            appId: 'cms_web',
-            accountId: $account,
-            activeScopeId: $scope,
-            scopeMode: 'scoped',
-            visibleScopeIds: [$scope->value, $scope->value],
-            actorId: $actor,
-            activeRoleId: null,
-            scopePath: 'root.site_a',
-            licensedAppSlots: ['app:studio', 'plan:base', 'app:studio'],
-            policyEpoch: 3,
-            operationId: $opId,
-            idempotencyKey: 'idem-1',
-            traceparent: $trace,
-            deadline: 5_000_000_000,
-            channel: 'wire',
-            callerApp: 'admin',
-            locale: 'en',
-        );
-
-        self::assertSame([$scope->value], $ctx->visibleScopeIds);
-        self::assertSame(['app:studio', 'plan:base'], $ctx->licensedAppSlots);
-        self::assertTrue($ctx->hasLicensedAppSlot('plan:base'));
-        self::assertSame(2000, $ctx->remainingBudgetMs(3_000_000_000));
-        self::assertFalse($ctx->isExpired(3_000_000_000));
-        self::assertTrue($ctx->isExpired(5_000_000_000));
-        self::assertSame(0, $ctx->remainingBudgetMs(6_000_000_000));
-
-        $this->expectException(InvalidArgumentException::class);
-        new OperationContext(
-            appId: 'cms_web',
-            accountId: $account,
-            activeScopeId: $scope,
-            scopeMode: 'scoped',
-            visibleScopeIds: [$scope->value],
-            actorId: $actor,
-            activeRoleId: null,
-            scopePath: 'bad..path',
-            licensedAppSlots: [],
-            policyEpoch: 0,
-            operationId: $opId,
-            idempotencyKey: null,
-            traceparent: $trace,
-            deadline: 1_000,
-            channel: 'in_process',
-        );
     }
 
     public function test_settings_hierarchies_dto_contract_and_cascade_evaluator(): void
@@ -182,9 +122,6 @@ final class SdkContractsTest extends TestCase
     {
         $allow = new AllowInTransaction('local audit write');
         self::assertSame('local audit write', $allow->reason);
-
-        $op = new Operation('content.pages.publish', mutation: true, idempotency: IdempotencyPolicy::REQUIRED_JCS_24H);
-        self::assertSame('content.pages.publish', $op->id);
 
         $rest = new ExposeRest(HttpMethod::POST, '/pages/publish');
         self::assertSame('/pages/publish', $rest->path);

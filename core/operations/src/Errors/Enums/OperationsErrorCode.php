@@ -24,6 +24,7 @@ enum OperationsErrorCode: string implements ErrorCode
     case Conflict = 'operations.conflict';
     case ContextRequired = 'operations.context_required';
     case CursorInvalid = 'operations.cursor_invalid';
+    case DeadlineExceeded = 'operations.deadline_exceeded';
     case Forbidden = 'operations.forbidden';
     case IdempotencyConflict = 'operations.idempotency_conflict';
     case IdempotencyContractMismatch = 'operations.idempotency_contract_mismatch';
