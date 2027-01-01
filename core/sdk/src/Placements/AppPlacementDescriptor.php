@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Flex\Sdk\Placements;
 
-use Flex\Sdk\Access\PermissionDefinition;
-use Flex\Sdk\Attributes\RequiresEntitlement;
-use Flex\Sdk\Entity\EntityTypeKey;
 use InvalidArgumentException;
 
 /**
@@ -21,6 +18,12 @@ final readonly class AppPlacementDescriptor
     private const string APP_SLUG_PATTERN = '/^[a-z][a-z0-9_]{1,31}$/D';
 
     private const string ENTRYPOINT_PATTERN = '/^[\x21-\x7E]{1,2048}$/D';
+
+    private const string APP_SLOT_PATTERN = '/^(plan|app|addon|pack):[a-z][a-z0-9_]{1,47}$/D';
+
+    private const string PERMISSION_KEY_PATTERN = '/^[a-z][a-z0-9_]{1,31}\.[a-z][a-z0-9_]{1,47}\.[a-z][a-z0-9_]{1,31}$/D';
+
+    private const string ENTITY_TYPE_KEY_PATTERN = '/^[a-z][a-z0-9_]{1,31}\.[a-z][a-z0-9_]{1,47}$/D';
 
     private const string HTTPS_PREFIX = 'https://';
 
@@ -67,14 +70,14 @@ final readonly class AppPlacementDescriptor
             self::assertSandboxedIframeEntrypoint($entrypoint);
         }
 
-        if ($requiredAppSlot !== null && preg_match(RequiresEntitlement::APP_SLOT_PATTERN, $requiredAppSlot) !== 1) {
+        if ($requiredAppSlot !== null && preg_match(self::APP_SLOT_PATTERN, $requiredAppSlot) !== 1) {
             throw new InvalidArgumentException(sprintf(
                 'AppPlacementDescriptor requiredAppSlot "%s" must match (plan|app|addon|pack):<slug> (CF-12).',
                 $requiredAppSlot,
             ));
         }
 
-        if ($requiredPermission !== null && preg_match(PermissionDefinition::KEY_PATTERN, $requiredPermission) !== 1) {
+        if ($requiredPermission !== null && preg_match(self::PERMISSION_KEY_PATTERN, $requiredPermission) !== 1) {
             throw new InvalidArgumentException(sprintf(
                 'AppPlacementDescriptor requiredPermission "%s" must match <domain>.<resource>.<action>.',
                 $requiredPermission,
@@ -138,15 +141,21 @@ final readonly class AppPlacementDescriptor
                 throw new InvalidArgumentException('AppPlacementDescriptor targetEntityTypes entries must be strings.');
             }
 
-            $key = EntityTypeKey::fromString($target);
-            if (isset($seen[$key->value])) {
+            if (preg_match(self::ENTITY_TYPE_KEY_PATTERN, $target) !== 1) {
                 throw new InvalidArgumentException(sprintf(
-                    'AppPlacementDescriptor target entity type "%s" is duplicated.',
-                    $key->value,
+                    'AppPlacementDescriptor targetEntityTypes entry "%s" must match lowercase snake_case <domain>.<entity>.',
+                    $target,
                 ));
             }
 
-            $seen[$key->value] = true;
+            if (isset($seen[$target])) {
+                throw new InvalidArgumentException(sprintf(
+                    'AppPlacementDescriptor target entity type "%s" is duplicated.',
+                    $target,
+                ));
+            }
+
+            $seen[$target] = true;
         }
     }
 }

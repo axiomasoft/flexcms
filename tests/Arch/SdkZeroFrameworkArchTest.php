@@ -15,13 +15,14 @@ final class SdkZeroFrameworkArchTest extends TestCase
 {
     /** @var list<string> */
     private const array EXPECTED_SDK_FILES = [
-        'Placements/WithPlacements.php',
-        'Hierarchy/LtreePathCodec.php',
         'Attributes/AllowInTransaction.php',
-        'Settings/SettingsScopeHierarchy.php',
+        'Placements/AppPlacementDescriptor.php',
+        'Placements/PlacementSlot.php',
+        'Placements/PlacementSurfaceMode.php',
+        'Placements/WithPlacements.php',
         'Settings/CmsSettingsHierarchy.php',
-        'Settings/CrmSettingsHierarchy.php',
         'Settings/SettingsDtoContract.php',
+        'Settings/SettingsScopeHierarchy.php',
     ];
 
     /** @var list<string> */
@@ -117,9 +118,11 @@ final class SdkZeroFrameworkArchTest extends TestCase
         }
         ksort($files);
 
-        foreach (self::EXPECTED_SDK_FILES as $expected) {
-            self::assertArrayHasKey($expected, $files, "Missing core/sdk/src/{$expected}");
-        }
+        self::assertSame(
+            self::EXPECTED_SDK_FILES,
+            array_keys($files),
+            'core/sdk/src must contain only consumed Ring-1 contracts.',
+        );
 
         $violations = [];
         foreach ($files as $rel => $code) {
