@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Release;
 
 use FilesystemIterator;
+use PDO;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use RuntimeException;
@@ -115,9 +116,6 @@ final class BuildEditions
         }
         $themeLicense = (string) file_get_contents($themeDir.'/LICENSE');
         $locks = self::readJson($repoRoot.'/config/platform/locks.json');
-        /** @var array<string, mixed> $providersMap */
-        $providersMap = self::readJson($repoRoot.'/config/platform/providers.json');
-        $writers = self::readJson($repoRoot.'/config/platform/writers.json');
         $workspace = self::readJson($repoRoot.'/config/platform/workspace.json');
         /** @var array<string, mixed> $themeon */
         $themeon = is_array($workspace['themeon'] ?? null) ? $workspace['themeon'] : [];
@@ -130,8 +128,6 @@ final class BuildEditions
                 edition: $edition,
                 distOrigins: $dist['origins'],
                 expectedLockSha: self::requireString($locks[$edition] ?? null, "locks.{$edition}"),
-                providersMap: $providersMap,
-                writers: $writers,
                 themeMeta: $themeMeta,
                 themeCssBytes: $themeCssBytes,
                 themeLicense: $themeLicense,
@@ -142,8 +138,6 @@ final class BuildEditions
 
     /**
      * @param  array<string, array<string, mixed>>  $distOrigins
-     * @param  array<string, mixed>  $providersMap
-     * @param  array<int|string, mixed>  $writers
      * @param  array<string, mixed>  $themeMeta
      */
     private static function buildEdition(
@@ -152,15 +146,12 @@ final class BuildEditions
         string $edition,
         array $distOrigins,
         string $expectedLockSha,
-        array $providersMap,
-        array $writers,
         array $themeMeta,
         string $themeCssBytes,
         string $themeLicense,
         string $themeonCommit,
     ): void {
         $srcEditionDir = $repoRoot.'/editions/'.$edition;
-        $editionMeta = self::readJson($srcEditionDir.'/edition.json');
         $lockBytesCanonical = file_get_contents($srcEditionDir.'/composer.lock');
         $composerBytesCanonical = file_get_contents($srcEditionDir.'/composer.json');
         if ($lockBytesCanonical === false || $composerBytesCanonical === false) {
@@ -252,56 +243,8 @@ final class BuildEditions
             self::copyTree($repoRoot.'/themes', $appDir.'/themes');
         }
 
-        // Write deterministic local autoloader & boot plan
+        // Write deterministic local autoloader
         LocalAutoload::write($appDir);
-
-        $activeProviders = [];
-        $activeModules = [];
-        foreach ($installedPackages as $pkg) {
-            if (! is_array($pkg)) {
-                continue;
-            }
-            $name = is_string($pkg['name'] ?? null) ? $pkg['name'] : '';
-            $extra = is_array($pkg['extra'] ?? null) ? $pkg['extra'] : [];
-            $laravel = is_array($extra['laravel'] ?? null) ? $extra['laravel'] : [];
-            $declared = is_array($laravel['providers'] ?? null) ? $laravel['providers'] : [];
-            if ($declared !== [] && isset($providersMap[$name])) {
-                $activeProviders[$name] = $providersMap[$name];
-            }
-            $packman = is_array($extra['packman'] ?? null) ? $extra['packman'] : [];
-            if (is_string($packman['module'] ?? null)) {
-                $activeModules[$name] = $packman['module'];
-            }
-        }
-        ksort($activeProviders, SORT_STRING);
-        ksort($activeModules, SORT_STRING);
-
-        $editionWriters = [];
-        foreach ($writers as $row) {
-            if (! is_array($row) || count($row) < 3 || ! is_array($row[2])) {
-                continue;
-            }
-            if (in_array($edition, $row[2], true)) {
-                $editionWriters[(string) $row[0]] = (string) $row[1];
-            }
-        }
-        ksort($editionWriters, SORT_STRING);
-
-        $plan = [
-            'edition' => $edition,
-            'profile' => $edition,
-            'lock' => $actualLockSha,
-            'providers' => array_values($activeProviders),
-            'modules' => $activeModules,
-            'writers' => $editionWriters,
-            'packages' => is_array($editionMeta['packages'] ?? null) ? array_values($editionMeta['packages']) : [],
-            'schemaSets' => is_array($editionMeta['schemaSets'] ?? null) ? array_values($editionMeta['schemaSets']) : [],
-            'schemaMap' => is_string($schemaMapSha = hash_file('sha256', $appDir.'/config/platform/schema-map.json')) ? $schemaMapSha : '',
-        ];
-        file_put_contents(
-            $appDir.'/bootstrap/plan.json',
-            json_encode($plan, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)."\n",
-        );
 
         // Emit deterministic theme CSS (0 JS) and themeply license
         if (! is_dir($appDir.'/public')) {
@@ -317,7 +260,13 @@ final class BuildEditions
         file_put_contents($appDir.'/public/'.$cssFile, $css);
         file_put_contents($appDir.'/public/LICENSE.themeply', $themeLicense);
 
-        // Purge any host-copied compiled caches before building the edition's own registries
+        // Purge any host-copied compiled caches or release profile files before building the edition's own artifacts
+        foreach (['plan.json', 'registry.json', 'schema-map.json'] as $profileFile) {
+            $profilePath = $appDir.'/bootstrap/'.$profileFile;
+            if (is_file($profilePath)) {
+                unlink($profilePath);
+            }
+        }
         foreach (['modules.php', 'flex-modules.php', 'config.php', 'packages.php', 'services.php'] as $cacheFile) {
             $cachePath = $appDir.'/bootstrap/cache/'.$cacheFile;
             if (is_file($cachePath)) {
@@ -329,12 +278,12 @@ final class BuildEditions
             unlink($routeCacheFile);
         }
 
-        // Compile Packman module registry and immutable block release against pinned read-only themeply
+        // Compile Packman module registry, immutable block release, and release profile
         self::runCmd([PHP_BINARY, $appDir.'/artisan', 'modules:compile'], $appDir, ['APP_ENV' => 'testing']);
         $releaseEnv = getenv('FLEXCMS_RELEASE_ID');
-        $blockReleaseId = (is_string($releaseEnv) && $releaseEnv !== '') ? $releaseEnv : 'r1';
+        $releaseId = (is_string($releaseEnv) && $releaseEnv !== '') ? $releaseEnv : 'r1';
         self::runCmd(
-            [PHP_BINARY, $appDir.'/artisan', 'flex:blocks:compile', $blockReleaseId, '--json'],
+            [PHP_BINARY, $appDir.'/artisan', 'flex:blocks:compile', $releaseId, '--json'],
             $appDir,
             [
                 'FLEXCMS_RENDER_PROFILE' => $edition,
@@ -346,6 +295,7 @@ final class BuildEditions
                 'FLEXCMS_THEMEPLY_LOCK' => self::requireString($themeMeta['lock'] ?? null, 'theme.lock'),
             ],
         );
+        self::buildReleaseProfile($appDir, $edition, $releaseId);
 
         // Collect all files and enforce strict isolation invariants
         $files = self::collectArtifactFiles($appDir, $edition);
@@ -419,6 +369,8 @@ final class BuildEditions
         self::writeSortedJson($outDir.'/assets.json', $assets);
         copy($appDir.'/edition.json', $outDir.'/edition.json');
         copy($appDir.'/bootstrap/plan.json', $outDir.'/plan.json');
+        copy($appDir.'/bootstrap/registry.json', $outDir.'/registry.json');
+        copy($appDir.'/bootstrap/schema-map.json', $outDir.'/schema-map.json');
         copy($appDir.'/composer.json', $outDir.'/composer.json');
         copy($appDir.'/composer.lock', $outDir.'/composer.lock');
 
@@ -647,11 +599,112 @@ final class BuildEditions
         }
     }
 
+    private static function buildReleaseProfile(string $appDir, string $edition, string $releaseId): void
+    {
+        $appHost = self::envString('PG_APP_HOST', '127.0.0.1');
+        $appPort = self::envInt('PG_APP_PORT', 55431);
+        $controlHost = self::envString('PG_CONTROL_HOST', '127.0.0.1');
+        $controlPort = self::envInt('PG_CONTROL_PORT', 55432);
+        $user = self::envString('PG_USER', 'postgres');
+        $password = self::envString('PG_PASSWORD', 'postgres_test_password');
+
+        $suffix = bin2hex(random_bytes(4));
+        $appDb = 'flex_rel_prof_'.$edition.'_app_'.$suffix;
+        $controlDb = 'flex_rel_prof_'.$edition.'_ctrl_'.$suffix;
+
+        $appAdmin = self::connectPostgresAdmin($appHost, $appPort, $user, $password, 'app');
+        $controlAdmin = self::connectPostgresAdmin($controlHost, $controlPort, $user, $password, 'control');
+
+        $appAdmin->exec('CREATE DATABASE "'.$appDb.'"');
+        $controlAdmin->exec('CREATE DATABASE "'.$controlDb.'"');
+
+        try {
+            $stdout = self::runCmd(
+                [
+                    PHP_BINARY,
+                    $appDir.'/artisan',
+                    'flex:release:profile',
+                    $releaseId,
+                    '--profile='.$edition,
+                    '--output='.$appDir.'/bootstrap',
+                    '--json',
+                ],
+                $appDir,
+                [
+                    'APP_ENV' => 'testing',
+                    'DB_CONNECTION' => 'pgsql',
+                    'DB_HOST' => $appHost,
+                    'DB_PORT' => (string) $appPort,
+                    'DB_DATABASE' => $appDb,
+                    'DB_USERNAME' => $user,
+                    'DB_PASSWORD' => $password,
+                    'DB_CONTROL_HOST' => $controlHost,
+                    'DB_CONTROL_PORT' => (string) $controlPort,
+                    'DB_CONTROL_DATABASE' => $controlDb,
+                    'DB_CONTROL_USERNAME' => $user,
+                    'DB_CONTROL_PASSWORD' => $password,
+                ],
+            );
+
+            $decoded = json_decode(trim($stdout), true, flags: JSON_THROW_ON_ERROR);
+            if (! is_array($decoded) || ($decoded['ok'] ?? false) !== true || ! is_string($decoded['digest'] ?? null)) {
+                throw new RuntimeException("flex:release:profile failed for {$edition}/{$releaseId}: {$stdout}");
+            }
+
+            foreach (['plan.json', 'registry.json', 'schema-map.json'] as $file) {
+                if (! is_file($appDir.'/bootstrap/'.$file)) {
+                    throw new RuntimeException("flex:release:profile did not write bootstrap/{$file} for {$edition}/{$releaseId}");
+                }
+            }
+            $planSha = hash_file('sha256', $appDir.'/bootstrap/plan.json');
+            if ($planSha === false || ! hash_equals($decoded['digest'], $planSha)) {
+                throw new RuntimeException("Release profile digest mismatch for {$edition}/{$releaseId}");
+            }
+        } finally {
+            $appAdmin->exec('DROP DATABASE IF EXISTS "'.$appDb.'" WITH (FORCE)');
+            $controlAdmin->exec('DROP DATABASE IF EXISTS "'.$controlDb.'" WITH (FORCE)');
+        }
+    }
+
+    private static function connectPostgresAdmin(string $host, int $port, string $user, string $password, string $label): PDO
+    {
+        try {
+            return new PDO(
+                sprintf('pgsql:host=%s;port=%d;dbname=postgres', $host, $port),
+                $user,
+                $password,
+                [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
+            );
+        } catch (\Throwable $e) {
+            throw new RuntimeException(
+                "Unable to connect to PostgreSQL ({$label}) at {$host}:{$port} to build release profile: {$e->getMessage()}",
+                previous: $e,
+            );
+        }
+    }
+
+    private static function envString(string $name, string $default): string
+    {
+        $value = getenv($name);
+
+        return (is_string($value) && $value !== '') ? $value : $default;
+    }
+
+    private static function envInt(string $name, int $default): int
+    {
+        $value = getenv($name);
+        if (! is_string($value) || $value === '' || ctype_digit($value) === false) {
+            return $default;
+        }
+
+        return (int) $value;
+    }
+
     /**
      * @param  list<string>  $command
      * @param  array<string, string>  $extraEnv
      */
-    private static function runCmd(array $command, string $cwd, array $extraEnv = []): void
+    private static function runCmd(array $command, string $cwd, array $extraEnv = []): string
     {
         $pathEnv = getenv('PATH');
         $composerHome = getenv('COMPOSER_HOME');
@@ -726,6 +779,8 @@ final class BuildEditions
                 'Command failed (exit '.$exitCode.'): '.implode(' ', $command)."\n".$stderr."\n".$stdout,
             );
         }
+
+        return $stdout;
     }
 
     /** @return array<mixed> */
