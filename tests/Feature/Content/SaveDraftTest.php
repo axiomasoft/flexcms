@@ -7,6 +7,7 @@ namespace Tests\Feature\Content;
 use AzGuard\AzGuard;
 use AzGuard\Kernel\Identity\AssignmentScopeRef;
 use Flex\Content\Contracts\DocumentRepository;
+use Flex\Content\CreateMenu;
 use Flex\Content\CreatePage;
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DocumentManager;
@@ -17,11 +18,13 @@ use Flex\Content\Editing\DraftPatch;
 use Flex\Content\Editing\PageMetadataController;
 use Flex\Content\Editing\SharedSections;
 use Flex\Content\Exceptions\ContentException;
+use Flex\Content\Filament\EditPage;
 use Flex\Content\Internal\DocumentRows;
 use Flex\Content\PageWorkspace;
 use Flex\Content\SaveDraft;
 use Flex\Content\SealRequest;
 use Flex\Content\SealRevision;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Identity\Models\StaffUser;
 use Illuminate\Database\Events\QueryExecuted;
@@ -133,6 +136,31 @@ final class SaveDraftTest extends AssembledAppTestCase
             self::assertSame('forbidden', $error->errorCode);
             self::assertSame(0, $reads);
         }
+    }
+
+    public function test_cancelling_a_resumed_menu_returns_to_revision_selection_without_creating_a_draft(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->navigationEditor();
+        $menu = $this->app->make(CreateMenu::class)->handle($scope, $staff, 'ru');
+        $this->app->make(SealRevision::class)->handle($scope, $staff, new SealRequest($menu, 'ru', 1));
+        $key = new DocumentKey($scope, $menu, 'ru');
+        $this->app->make(SaveDraft::class)->discardDraft($scope, $staff, $key, 1, 'drop');
+        $this->app->make(ContextStateHolder::class)->setPrincipal($staff);
+        $editor = new EditPage;
+        $editor->mount($menu);
+        $editor->selectMenuRevision(1);
+        $editor->addMenuItem();
+        self::assertTrue($editor->hasUnsavedChanges);
+
+        $editor->discardUnsaved();
+
+        self::assertNull($editor->form);
+        self::assertNull($editor->resumeRevision);
+        self::assertFalse($editor->hasUnsavedChanges);
+        self::assertNull($this->app->make(DocumentRepository::class)->readDraft($scope, $key));
+        $editor->selectMenuRevision(1);
+        self::assertSame([], $editor->form?->menuItems);
     }
 
     public function test_navigation_reads_one_locale_in_constant_queries_and_rechecks_grants(): void

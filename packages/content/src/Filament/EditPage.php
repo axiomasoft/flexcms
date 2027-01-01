@@ -538,8 +538,25 @@ final class EditPage extends Component
 
     public function discardUnsaved(): void
     {
-        $this->pendingLocalEdits = [];
         $this->mount($this->nodeId, $this->locale);
+        $this->pendingLocalEdits = [];
+        $this->lastReceipt = null;
+        $this->announcements = [];
+
+        // A prepared confirmation may still match the draft version after cancellation.
+        $this->activePane = 'form';
+        $this->activePreview = null;
+        $this->selectedTarget = null;
+        $this->selectedEdit = null;
+        $this->selectedMarker = $this->selectedOrigin = null;
+        $this->selectionChoices = [];
+        $this->selectionValue = '';
+
+        $this->imageTarget = null;
+        $this->mediaFile = null;
+        $this->reviewedImage = $this->imageAfter = $this->uploadedImage = null;
+        $this->imageAlt = '';
+        $this->imageDecorative = false;
     }
 
     public function chooseHome(): void

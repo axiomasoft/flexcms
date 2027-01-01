@@ -30,6 +30,7 @@ use Flex\Content\Internal\DocumentRows;
 use Flex\Content\Operations\SavePageDraftOperation;
 use Flex\Content\Operations\SavePageSeoOperation;
 use Flex\Content\Preview\BlockPreviewRegistry;
+use Flex\Content\Preview\PreviewTicket;
 use Flex\Content\SaveDraft as ContentSaveDraft;
 use Flex\Content\SealRevision;
 use Flex\Foundation\Context\ContextStateHolder;
@@ -384,6 +385,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
     #[TestWith(['save'])]
     #[TestWith(['slot'])]
     #[TestWith(['discard'])]
+    #[TestWith(['cancel'])]
     #[TestWith(['hydrate'])]
     public function test_child_editor_cannot_follow_a_handle_to_another_document_after_mount(string $action): void
     {
@@ -396,6 +398,11 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
             $editor->setPageMetadata('slug', 'unsaved');
         }
         $editor->hydrate();
+        $originalKey = $editor->saveKey;
+        if ($action === 'cancel') {
+            $editor->status = 'unknown';
+            $editor->setPageMetadata('title', 'Queued title');
+        }
 
         $other = new DocumentKey($ctx, self::DOC_PROMO, 'ru');
         (new DocumentManager($this->conn()))->create($ctx, 'replacement', NodeKind::Page, 'ru', 'other', 'Other', documentId: self::DOC_PROMO);
@@ -434,6 +441,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
             match ($action) {
                 'hydrate' => $editor->hydrate(),
                 'discard' => $editor->discardDraft(),
+                'cancel' => $editor->discardUnsaved(),
                 default => $editor->save(),
             };
             self::fail('The stale editor must not follow the handle to a different document at v1.');
@@ -443,6 +451,39 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         self::assertSame(1, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'))?->version);
         self::assertSame(1, $rows->readDraft($ctx, $other)?->version);
         self::assertTrue($editor->hasUnsavedChanges);
+        self::assertSame($originalKey, $editor->saveKey);
+        if ($action === 'cancel') {
+            self::assertSame('Queued title', $editor->pendingLocalEdits[0]['value'] ?? null);
+        }
+    }
+
+    public function test_discard_unsaved_closes_the_preview_and_forgets_the_pending_confirmation_and_image_target(): void
+    {
+        [$editor, $rows, $ctx] = $this->mountPageEditor();
+        $editor->activePane = 'preview';
+        $editor->activePreview = PreviewTicket::fromLivewire(['nodeId' => self::DOC_DELIVERY, 'draftVersion' => 1]);
+        $editor->selectedMarker = 'selection';
+        $editor->selectedEdit = ['field' => 'heading', 'value' => 'Changed'];
+        $editor->selectionValue = 'Changed';
+        $editor->imageTarget = ['hero', 'image'];
+        $editor->setSlotField('seo', 'metaTitle', 'Pending');
+
+        $editor->discardUnsaved();
+
+        self::assertNull($editor->selectedEdit);
+        self::assertNull($editor->selectedMarker);
+        self::assertSame('', $editor->selectionValue);
+        self::assertNull($editor->activePreview);
+        self::assertSame('form', $editor->activePane);
+        self::assertNull($editor->imageTarget);
+        self::assertSame([], $editor->dirtySlotValues);
+        self::assertSame(1, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'))?->version);
+        try {
+            $editor->selectField('selection');
+            self::fail('The cancelled preview must not accept further selections');
+        } catch (ContentException $error) {
+            self::assertSame('preview_required', $error->errorCode);
+        }
     }
 
     public function test_uppercase_uuid_in_the_stored_document_still_matches_the_locked_row(): void
