@@ -55,6 +55,10 @@ final readonly class Configuration
             return self::compile($sections, $path, $values,
                 $app->bound('env') ? $app->environment() : 'production');
         });
+
+        // Resolving any member compiles the entire group. A validator per child
+        // would repeat the same diagnostic report for every invalid group.
+        self::validateWithDoctor($app, $root->settingsClass());
     }
 
     /**
@@ -76,6 +80,7 @@ final readonly class Configuration
 
             return $options;
         });
+        self::validateWithDoctor($app, $type);
     }
 
     /**
@@ -90,7 +95,11 @@ final readonly class Configuration
 
         $app->singletonIf(self::class);
         $app->singleton($type, $factory);
-        // Doctor also validates optional settings that normal requests never resolve.
+    }
+
+    /** @param class-string $type */
+    private static function validateWithDoctor(Application $app, string $type): void
+    {
         ConfigSectionRegistration::registerValidator($app, $type, static function () use ($app, $type): void {
             $app->make($type);
         });

@@ -9,6 +9,8 @@ use Flex\Foundation\Config\Laravel\ConfigRegistrar;
 use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Kernel\Console\ArtisanMigrationGuard;
 use Flex\Kernel\Runtime\RuntimeTopology;
+use Flex\Render\Config\RenderConfigSection;
+use Flex\Render\Config\ThemeplyConfigSection;
 use Illuminate\Config\Repository;
 use Illuminate\Container\Container;
 use Illuminate\Foundation\Application;
@@ -74,6 +76,26 @@ final class ConfigurationTest extends TestCase
             self::assertIsCallable($validate);
             $validate();
         }
+    }
+
+    public function test_doctor_reports_an_invalid_group_once_including_its_nested_sections(): void
+    {
+        $app = $this->application();
+        Configuration::register($app, new RenderConfigSection, new ThemeplyConfigSection);
+
+        $errors = [];
+        foreach ($app->tagged('packman.config_validators') as $validate) {
+            self::assertIsCallable($validate);
+            try {
+                $validate();
+            } catch (InvalidConfiguration $error) {
+                $errors[] = $error->getMessage();
+            }
+        }
+
+        self::assertCount(1, $errors);
+        self::assertStringContainsString('flex-render.themes_path', $errors[0]);
+        self::assertStringContainsString('flex-render.themeply.path', $errors[0]);
     }
 
     public function test_migration_admission_needs_an_explicit_trusted_cell(): void
