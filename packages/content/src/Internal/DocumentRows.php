@@ -14,7 +14,6 @@ use Flex\Content\Documents\ReferenceSet;
 use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Documents\StrictJsonDecoder;
-use Flex\Content\Editing\DraftReceipt;
 use Flex\Content\Exceptions\ContentException;
 use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Database\ConnectionInterface;
@@ -316,11 +315,11 @@ final readonly class DocumentRows implements DocumentRepository
     public function save(
         ExecutionContext $scope,
         DraftDocument $draft,
-        DraftReceipt $receipt,
+        string $operationKey,
+        string $inputHash,
         string $authorId,
-        int $expectedVersion,
-        ?int $existingRowVersion = null,
-    ): int {
+        ?int $lockedVersion,
+    ): DraftDocument {
         if (! $draft->key->scope->equals($scope)) {
             throw new ContentException('site_mismatch', 404, 'DraftDocument scope does not match ExecutionContext.');
         }
@@ -336,60 +335,56 @@ final readonly class DocumentRows implements DocumentRepository
         $envelope['documentId'] = $documentId;
         $json = json_encode($envelope, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 
-        if ($expectedVersion === 0 && $existingRowVersion === null) {
-            $this->db()->statement(
+        if ($lockedVersion === null) {
+            $rows = $this->db()->select(
                 'INSERT INTO cms_drafts
                     (installation_id, site_id, document_id, locale, base_revision, version, document, author_id, operation_key, input_hash, updated_at)
-                 VALUES (?, ?, ?, ?, ?, ?, CAST(? AS jsonb), ?, ?, ?, clock_timestamp())',
+                 VALUES (?, ?, ?, ?, ?, ?, CAST(? AS jsonb), ?, ?, ?, clock_timestamp()) RETURNING version, document',
                 [
                     $scope->installationId,
                     $scope->scope->scopeId,
                     $documentId,
                     $draft->key->locale,
                     $draft->baseRevision,
-                    $receipt->version,
+                    $draft->version,
                     $json,
                     $authorId,
-                    $receipt->operationKey,
-                    $receipt->inputHash,
+                    $operationKey,
+                    $inputHash,
                 ],
             );
-
-            return $receipt->version;
+        } else {
+            $rows = $this->db()->select(
+                'UPDATE cms_drafts
+                    SET document = CAST(? AS jsonb) || CASE WHEN jsonb_exists(document, \'_creation\') THEN jsonb_build_object(\'_creation\', document->\'_creation\') ELSE \'{}\'::jsonb END,
+                        version = version + 1,
+                        base_revision = ?,
+                        author_id = ?,
+                        operation_key = ?,
+                        input_hash = ?,
+                        updated_at = clock_timestamp()
+                  WHERE installation_id = ?
+                    AND site_id = ?
+                    AND document_id = ?
+                    AND locale = ?
+                    AND version = ?
+                    AND operation_key <> ?
+                  RETURNING version, document',
+                [
+                    $json,
+                    $draft->baseRevision,
+                    $authorId,
+                    $operationKey,
+                    $inputHash,
+                    $scope->installationId,
+                    $scope->scope->scopeId,
+                    $documentId,
+                    $draft->key->locale,
+                    $lockedVersion,
+                    $operationKey,
+                ],
+            );
         }
-
-        $casVersion = $existingRowVersion ?? $expectedVersion;
-
-        $rows = $this->db()->select(
-            'UPDATE cms_drafts
-                SET document = CAST(? AS jsonb) || CASE WHEN jsonb_exists(document, \'_creation\') THEN jsonb_build_object(\'_creation\', document->\'_creation\') ELSE \'{}\'::jsonb END,
-                    version = version + 1,
-                    base_revision = ?,
-                    author_id = ?,
-                    operation_key = ?,
-                    input_hash = ?,
-                    updated_at = clock_timestamp()
-              WHERE installation_id = ?
-                AND site_id = ?
-                AND document_id = ?
-                AND locale = ?
-                AND version = ?
-                AND operation_key <> ?
-              RETURNING version',
-            [
-                $json,
-                $draft->baseRevision,
-                $authorId,
-                $receipt->operationKey,
-                $receipt->inputHash,
-                $scope->installationId,
-                $scope->scope->scopeId,
-                $documentId,
-                $draft->key->locale,
-                $casVersion,
-                $receipt->operationKey,
-            ],
-        );
 
         if (count($rows) !== 1) {
             throw new ContentException(
@@ -400,10 +395,15 @@ final readonly class DocumentRows implements DocumentRepository
             );
         }
 
-        /** @var object{version: mixed} $first */
-        $first = $rows[0];
+        // JSONB can reorder object keys. Build the first receipt from exactly what a retry will read.
+        /** @var object{version: mixed, document: mixed} $stored */
+        $stored = $rows[0];
+        $data = $this->jsonDecoder->decodeObject(self::str($stored->document));
+        unset($data['documentId']);
 
-        return self::int($first->version);
+        return DraftDocument::fromEnvelopeArray(
+            $scope, $draft->kind, $data, self::int($stored->version), $draft->baseRevision,
+        );
     }
 
     public function discardDraft(
