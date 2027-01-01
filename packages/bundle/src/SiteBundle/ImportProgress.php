@@ -6,6 +6,7 @@ namespace Flex\Bundle\SiteBundle;
 
 use Closure;
 use Flex\Bundle\Data\BundleJob;
+use Flex\Bundle\Exceptions\BundleException;
 use Flex\Bundle\Persistence\BundleJobRepository;
 
 /** @internal One attempt only. On failure reload the last committed checkpoint from bnd_jobs. */
@@ -57,6 +58,16 @@ final class ImportProgress
                 $entry['releaseNo'] = is_int($meta['releaseNo']) ? $meta['releaseNo'] : null;
             }
             $this->completed[(string) $section] = $entry;
+        }
+
+        // Older completed jobs contain counts but no ID map. Never replay writes or invent a report.
+        if ($job->status === 'completed' && (
+            array_diff([...BundleManifestV2::SECTIONS, 'placements'], array_keys($this->completed)) !== []
+            || ! array_key_exists('releaseNo', $this->completed['releases'] ?? [])
+            || ! is_array($raw['idMap'] ?? null)
+            || ! is_array($raw['latestRevisions'] ?? null)
+        )) {
+            throw new BundleException('checkpoint_unavailable', 409, 'Completed import has no complete checkpoint.');
         }
 
         $rawLatest = is_array($raw['latestRevisions'] ?? null) ? $raw['latestRevisions'] : [];

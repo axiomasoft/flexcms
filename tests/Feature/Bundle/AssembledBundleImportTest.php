@@ -372,6 +372,36 @@ PHP);
         self::assertSame(1, DB::table('pub_releases')->where('site_id', $targetSiteId)->count());
     }
 
+    public function test_a_completed_job_without_a_terminal_checkpoint_cannot_be_replayed(): void
+    {
+        $owner = $this->createStaff();
+        $target = $this->createSite('old-report');
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $this->siteId);
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $target);
+        $archive = $this->seedAndExportSourceSite($this->siteId, $owner);
+        $this->enterSite($target);
+        $ctx = $this->app->make(ExecutionContext::class);
+        $importer = $this->app->make(SiteBundleImporter::class);
+        $jobs = $this->app->make(BundleJobRepository::class);
+        $job = $jobs->createJob($ctx, 'import', $importer->verifyArchive($archive)['manifest']->bundleDigest);
+        // Older writers kept counts and the release number, but no remapped identifiers.
+        $jobs->markCompleted($job->jobId, [
+            'blueprints' => 1, 'mediaFiles' => 1, 'documents' => 3, 'revisions' => 3,
+            'placements' => 1, 'forms' => 1, 'redirects' => 1, 'settings' => 1,
+            'releaseNo' => 1, 'referenceMultisetVerified' => true,
+        ]);
+        $completed = $jobs->findJob($job->jobId);
+        try {
+            $importer->importFromArchive($ctx, $owner, $archive, $job->jobId);
+            self::fail('A summary cannot reconstruct the original ID map.');
+        } catch (BundleException $failure) {
+            self::assertSame('checkpoint_unavailable', $failure->errorCode);
+            self::assertSame(409, $failure->status);
+        }
+        self::assertEquals($completed, $jobs->findJob($job->jobId));
+        self::assertSame(0, DB::table('cms_documents')->where('site_id', $target)->count());
+    }
+
     public function test_oversized_archive_is_refused_before_any_write(): void
     {
         $owner = $this->createStaff();
