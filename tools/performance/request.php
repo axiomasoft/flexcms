@@ -47,7 +47,18 @@ $app->instance(ConfiguredInstallation::class, new ConfiguredInstallation($fixtur
 $app->instance(BlockReleases::class, new BlockReleases($dir.'/releases', $dir.'/views', $dir.'/assets', basePath: $root));
 $boot = hrtime(true);
 $request = Request::capture();
+if (isset($_SERVER['HTTP_X_PROBE_POSTGRES'])) {
+    require __DIR__.'/postgres.php';
+    $postgres = new PostgresProbe($fixture['schema'], $fixture['installation'], $_SERVER['HTTP_X_PROBE_POSTGRES']);
+    $app['events']->listen(QueryExecuted::class, $postgres->capture(...));
+}
 $response = $kernel->handle($request);
+if (isset($postgres)) {
+    header('Content-Type: application/json');
+    echo json_encode($postgres->report($response), JSON_THROW_ON_ERROR);
+    $kernel->terminate($request, $response);
+    exit;
+}
 $end = getrusage();
 $cpuMs = 0;
 foreach (['ru_utime', 'ru_stime'] as $clock) {

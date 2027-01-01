@@ -18,18 +18,28 @@ import tempfile
 import time
 
 
-def request(sock, etag=None, cold=False):
+def request(sock, etag=None, cold=False, postgres_sha=None):
     connection = http.client.HTTPConnection('main.example.test', timeout=10)
     connection.sock = socket.socket(socket.AF_UNIX)
     connection.sock.settimeout(10)
     start = time.perf_counter()
     connection.sock.connect(str(sock))
-    connection.request('GET', '/welcome', headers={'X-Probe-Cold': '1'} if cold else ({'If-None-Match': etag} if etag else {}))
+    headers = {'X-Probe-Cold': '1'} if cold else ({'If-None-Match': etag} if etag else {})
+    if postgres_sha:
+        headers['X-Probe-Postgres'] = postgres_sha
+    connection.request('GET', '/welcome', headers=headers)
     response = connection.getresponse()
     ttfb = time.perf_counter() - start
     body = response.read()
     duration = time.perf_counter() - start
     connection.close()
+    if postgres_sha:
+        if response.status != 200:
+            raise ValueError(('PostgreSQL probe failed', response.status, body[:200]))
+        report = json.loads(body)
+        if report['correct'] is not True or report['sha'] != postgres_sha:
+            raise ValueError('Invalid PostgreSQL report')
+        return report
     if response.status != (304 if etag else 200) or (not etag and 'Добро пожаловать в FlexCMS'.encode() not in body):
         raise ValueError((response.status, body[:200]))
     if re.search(rb'<script(?![^>]*type=["\x27]application/(?:ld\+)?json["\x27])', body, re.I):
@@ -70,10 +80,12 @@ def main():
     parser.add_argument('--samples', type=int, default=30)
     parser.add_argument('--concurrency', type=int, default=4)
     parser.add_argument('--observe', action='store_true', help='Report SQL even for pre-budget revisions')
+    parser.add_argument('--postgres', action='store_true', help='Explain the two warm reads in a separate GET after sampling')
     args = parser.parse_args()
     if not 3 <= args.samples <= 400 or not 1 <= args.concurrency <= 8:
         parser.error('samples 3..400, concurrency 1..8')
     Path('build').mkdir(exist_ok=True)
+    sha = sp.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
     with tempfile.TemporaryDirectory(dir='build', prefix='probe-') as name:
         d = Path(name).resolve()
         (d/'nginx.conf').write_text(f"""
@@ -117,6 +129,10 @@ http {{
                             raise RuntimeError('Fixture failed to start')
                         time.sleep(.1)
                     result = measure(d/'http.sock', args.samples, args.concurrency)
+                    if args.postgres:
+                        result['postgres'] = request(d/'http.sock', postgres_sha=sha)
+                        if result['postgres']['digest'] != result['after_worker']['digest']:
+                            raise ValueError('PostgreSQL probe served a different page')
                 finally:
                     (d/'done').touch()
                     try:
@@ -131,7 +147,7 @@ http {{
                         raise
             finally:
                 nginx.terminate()
-        result.update(sha=sp.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
+        result.update(sha=sha,
                       lock=hashlib.sha256(Path('composer.lock').read_bytes()).hexdigest(),
                       machine=platform.platform(), cpus=os.cpu_count(), samples=args.samples,
                       profile='one published page, CMS classic, file store, four FPM children',
