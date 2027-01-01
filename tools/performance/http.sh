@@ -33,4 +33,5 @@ trap 'kill "$pool" 2>/dev/null || true; cat /tmp/flex-probe/error.log >&2' EXIT
   while [[ ! -f "$1/done" ]]; do sleep 0.1; done
   touch /tmp/flex-probe/done
 ) &
-APP_SERVICES_CACHE=/tmp/flex-probe/publisher-services.php timeout --kill-after=5 180 vendor/bin/phpunit --filter test_publishing_page_warms tests/Feature/Core/AssembledOutboxDeliveryTest.php
+# The test publisher registers Search at boot. Only FPM should reuse the deployment config cache.
+APP_CONFIG_CACHE=/tmp/flex-probe/publisher-config.php APP_SERVICES_CACHE=/tmp/flex-probe/publisher-services.php timeout --kill-after=5 180 vendor/bin/phpunit --filter test_publishing_page_warms tests/Feature/Core/AssembledOutboxDeliveryTest.php
