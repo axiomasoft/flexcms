@@ -54,10 +54,13 @@ use Flex\Publication\PublicationManager;
 use Flex\Publication\PublishRelease;
 use Flex\Publication\Queries\ResolvePage;
 use Flex\Setup\SetupPhysicalBindingVerifier;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\TestWith;
+use Symfony\Component\Process\Process;
 use Tests\Support\AssembledAppTestCase;
 use Tests\Support\CompilesCmsBlocks;
 use Tests\Support\TestEnvironment;
@@ -799,5 +802,183 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         $changes = new ChangeSet(null, [$node => ['ru' => 1]], grants: [$grant], theme: 'agency', release: 'r1', canonicalDomain: 'main.example.test');
 
         return [$scope, $staff, $manager, $manager->prepare($scope, $staff, $changes, 'dam-1'), $asset];
+    }
+
+    #[TestWith(['med_files', 'visibility', 'protected'])]
+    #[TestWith(['med_files', 'version', 2])]
+    #[TestWith(['med_files', 'deleted_at', '2026-01-01 00:00:00'])]
+    #[TestWith(['med_files', 'sha256', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'])]
+    #[TestWith(['med_files', 'scope_id', '10000000-0000-4000-8000-000000000001'])]
+    #[TestWith(['cms_med_placements', 'file_version', 2])]
+    #[TestWith(['cms_med_placements', 'owner_kind', 'other'])]
+    #[TestWith(['cms_med_placements', 'owner_id', 'neighbour'])]
+    #[TestWith(['cms_med_placements', 'slot_key', 'other'])]
+    #[TestWith(['cms_med_placements', 'visibility', 'private'])]
+    #[TestWith(['cms_med_placements', 'file_id', '10000000-0000-4000-8000-000000000002'])]
+    public function test_image_identity_cannot_drift_after_preparation(string $table, string $column, string|int $value): void
+    {
+        [$scope, $staff, $manager, $candidate] = $this->prepareImageRelease();
+        $outbox = DB::table('sys_outbox_events')->count();
+        self::assertSame(1, DB::table($table)->update([$column => $value]));
+        try {
+            $manager->publish($scope, $staff, PublishInput::fromCandidate($candidate, 'image-drift'));
+            self::fail("A change of {$table}.{$column} must abort publication.");
+        } catch (PublicationException $error) {
+            self::assertSame('grant_changed', $error->errorCode);
+            self::assertSame(409, $error->httpStatus);
+        }
+        $this->assertImageReleaseRolledBack($outbox);
+    }
+
+    #[TestWith(['private'])]
+    #[TestWith(['revoke'])]
+    #[TestWith(['permission'])]
+    public function test_image_publication_observes_committed_denial_after_lock_wait(string $change): void
+    {
+        [$scope, $staff, $manager, $candidate] = $this->prepareImageRelease();
+        $outbox = DB::table('sys_outbox_events')->count();
+        $pid = DB::scalar('SELECT pg_backend_pid()');
+        self::assertIsInt($pid);
+
+        // A second application boots against the existing fixture without running its schema setup.
+        $worker = <<<'PHP'
+            require 'vendor/autoload.php';
+            use AzGuard\AzGuard;
+            use AzGuard\Kernel\Identity\AssignmentScopeRef;
+            use Flex\Identity\Models\StaffUser;
+            use Illuminate\Support\Facades\DB;
+            use Tests\Support\AssembledAppTestCase;
+
+            $worker = new class('block') extends AssembledAppTestCase {
+                public function block(string $schema, string $installation, string $site, string $staff, string $change, int $pid): void
+                {
+                    $this->appSchema = $schema;
+                    $this->installationId = $installation;
+                    $this->app = $this->createApplication();
+                    $this->enterSite($site);
+                    DB::beginTransaction();
+                    DB::statement("SET LOCAL lock_timeout = '5s'");
+                    $row = match ($change) {
+                        'private' => DB::table('med_files'),
+                        'revoke' => DB::table('cms_med_placements'),
+                        'permission' => DB::table('azg_panel_state')->where('panel', 'admin'),
+                    };
+                    if (!$row->lockForUpdate()->first()) {
+                        throw new RuntimeException('Missing row to lock.');
+                    }
+                    echo 'locked';
+                    $deadline = microtime(true) + 8;
+                    while (!DB::scalar('SELECT pg_backend_pid() = ANY(pg_blocking_pids(?))', [$pid])) {
+                        if (microtime(true) > $deadline) {
+                            throw new RuntimeException('Publisher did not wait for the expected lock.');
+                        }
+                        usleep(10000);
+                    }
+                    match ($change) {
+                        'private' => DB::table('med_files')->update(['visibility' => 'private']),
+                        'revoke' => DB::table('cms_med_placements')->update(['revoked_at' => now()]),
+                        'permission' => $this->app->make(AzGuard::class)->panel('admin')->for(StaffUser::query()->findOrFail($staff))
+                            ->revokePermission('cms.publication.publish', on: AssignmentScopeRef::of('site', $site)),
+                    };
+                    DB::commit();
+                }
+            };
+            $worker->block(...array_slice($argv, 1));
+            PHP;
+        $blocker = new Process([
+            PHP_BINARY, '-r', $worker, $this->appSchema, $this->installationId,
+            $this->siteId, $staff->principalId(), $change, (string) $pid,
+        ], dirname(__DIR__, 3));
+        $blocker->start();
+        try {
+            self::assertTrue($blocker->waitUntil(static fn (string $type, string $output): bool => $output === 'locked'), $blocker->getErrorOutput());
+            $manager->publish($scope, $staff, PublishInput::fromCandidate($candidate, 'image-race'));
+            self::fail('A committed denial must win over the waiting publication.');
+        } catch (PublicationException $error) {
+            self::assertSame($change === 'permission' ? 'forbidden' : 'grant_changed', $error->errorCode);
+            self::assertSame($change === 'permission' ? 403 : 409, $error->httpStatus);
+        } finally {
+            self::assertSame(0, $blocker->wait(), $blocker->getErrorOutput());
+        }
+        $this->assertImageReleaseRolledBack($outbox);
+    }
+
+    public function test_image_candidate_is_bound_to_context_principal_and_browser(): void
+    {
+        [$scope, $staff, $manager, $candidate] = $this->prepareImageRelease();
+        $outbox = DB::table('sys_outbox_events')->count();
+        $input = PublishInput::fromCandidate($candidate, 'image-owner');
+        foreach ([
+            'installationId' => (string) Str::uuid7(),
+            'scopeId' => $this->createSite('other'),
+            'tenantId' => (string) Str::uuid7(),
+            'appId' => (string) Str::uuid7(),
+            'locale' => 'en',
+            'restoreEpoch' => str_repeat('1', 64),
+        ] as $dimension => $value) {
+            $foreign = ExecutionContext::fromScalarProjection([$dimension => $value] + $scope->toScalarProjection());
+            try {
+                $manager->publish($foreign, $staff, $input);
+                self::fail("Candidate accepted across {$dimension}.");
+            } catch (PublicationException $error) {
+                self::assertSame(404, $error->httpStatus, $dimension);
+            }
+        }
+        $other = $this->grantPublisherStaff();
+        try {
+            $manager->publish($scope, $other, $input);
+            self::fail('A second publisher cannot commit another owner’s candidate.');
+        } catch (PublicationException $error) {
+            self::assertSame('candidate_owner_mismatch', $error->errorCode);
+        }
+        $this->actingAs($staff, StaffUser::AUTH_GUARD);
+        $browser = new PublishInput($input->operationKey, $input->baseReleaseNo, $input->revisions, $input->impactRef, $input->manifestRef, 'another-session');
+        try {
+            $manager->publish($scope, $staff, $browser);
+            self::fail('A second session cannot commit this candidate.');
+        } catch (PublicationException $error) {
+            self::assertSame('candidate_session_mismatch', $error->errorCode);
+        }
+        $this->assertImageReleaseRolledBack($outbox);
+    }
+
+    public function test_failure_after_image_confirmation_rolls_back_outbox_and_allows_exact_retry(): void
+    {
+        [$scope, $staff, $manager, $candidate] = $this->prepareImageRelease();
+        $input = PublishInput::fromCandidate($candidate, 'image-retry');
+        $outbox = DB::table('sys_outbox_events')->count();
+        $interrupt = true;
+        DB::listen(static function (QueryExecuted $query) use (&$interrupt): void {
+            if ($interrupt && str_contains(strtolower($query->sql), 'insert') && str_contains($query->sql, 'sys_outbox_events')) {
+                $interrupt = false;
+                self::assertSame(1, DB::table('cms_med_placements')->whereNotNull('first_published_at')->count());
+                self::assertSame(1, DB::table('pub_release_heads')->value('release_no'));
+                throw new \RuntimeException('interrupt_after_outbox_insert');
+            }
+        });
+        try {
+            $manager->publish($scope, $staff, $input);
+            self::fail('Expected failure after the outbox insert.');
+        } catch (\RuntimeException $error) {
+            self::assertSame('interrupt_after_outbox_insert', $error->getMessage());
+        }
+        $this->assertImageReleaseRolledBack($outbox);
+        self::assertFalse($manager->publish($scope, $staff, $input)->replayed);
+        self::assertTrue($manager->publish($scope, $staff, $input)->replayed);
+        self::assertSame(1, DB::table('pub_releases')->count());
+        self::assertSame(1, DB::table('pub_release_heads')->value('release_no'));
+        self::assertSame(1, DB::table('cms_med_placements')->whereNotNull('first_published_at')->count());
+        self::assertSame($outbox + 1, DB::table('sys_outbox_events')->count());
+    }
+
+    private function assertImageReleaseRolledBack(int $outbox): void
+    {
+        self::assertSame(0, DB::transactionLevel());
+        self::assertSame(1, DB::table('cms_revisions')->count());
+        self::assertSame(0, DB::table('pub_releases')->count());
+        self::assertSame(0, DB::table('pub_routes')->count());
+        self::assertSame(0, DB::table('pub_release_heads')->whereNotNull('release_no')->count());
+        self::assertSame(0, DB::table('cms_med_placements')->whereNotNull('first_published_at')->count());
+        self::assertSame($outbox, DB::table('sys_outbox_events')->count());
     }
 }
