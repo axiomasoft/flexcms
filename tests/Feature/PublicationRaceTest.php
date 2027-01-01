@@ -9,6 +9,7 @@ use Flex\Foundation\Data\Data\DataScope;
 use Flex\Publication\Cache\LaravelPageCache;
 use Flex\Publication\Contracts\PublishReleaseObserver;
 use Flex\Publication\Data\ExpectedHead;
+use Flex\Publication\Data\PageRequest;
 use Flex\Publication\Data\PublishInput;
 use Flex\Publication\Events\PublicationReleased;
 use Flex\Publication\Events\WarmPublishedPage;
@@ -123,7 +124,7 @@ final class PublicationRaceTest extends PublicationTestCase
             self::DOC_DELIVERY => ['ru' => ['revision' => $r1['revision'], 'document' => $doc1, 'kind' => 'page', 'slug' => 'delivery']],
         ], 'w-r1');
 
-        $cache = new LaravelPageCache(new CacheRepository(new ArrayStore));
+        $cache = new LaravelPageCache(new CacheRepository(new ArrayStore(serialize: true)));
         $rows = new ReleaseRows($this->conn());
         $pages = new ResolvePage($rows, $this->makeAuthorizer(), $this->makeDocumentRepository(), $this->compiledBlockRegistry(), $cache);
         $worker = new WarmPublishedPage($rows, $pages, $this->makeAuthorizer());
@@ -138,6 +139,11 @@ final class PublicationRaceTest extends PublicationTestCase
         // Fresh epoch warms cache
         $freshScope = new DataScope('default', self::TENANT_ID, null, 'default', 1, 'default', $ctx->restoreEpoch, 'user', self::AUTHOR_ID);
         $freshRes = $worker->handle($ctx, null, $staleEvent->envelope($freshScope, 'm-fresh', 'c-2', new \DateTimeImmutable('now', new \DateTimeZone('UTC'))));
+        $view = $pages->handle($ctx, null, new PageRequest('/delivery', representation: 'html'));
+        self::assertTrue($view->cacheHit);
+        self::assertSame($view->manifestHash, $rel1->manifestHash);
+        self::assertFalse($pages->handle($ctx, $this->makePrincipal(), new PageRequest('/delivery', representation: 'html'))->cacheHit);
+        self::assertFalse($pages->handle($ctx, null, new PageRequest('/delivery'))->cacheHit);
         self::assertSame('warmed', $freshRes->status);
         self::assertSame(1, $freshRes->warmedPages);
     }

@@ -111,6 +111,8 @@ final class HostHeaderInjectionTest extends TestCase
         ]);
 
         $backfill = require dirname(__DIR__, 3).'/packages/site/database/migrations/2026_12_30_000200_add_app_id_to_site_sites.php';
+        self::assertIsObject($backfill);
+        self::assertTrue(method_exists($backfill, 'up'));
         $backfill->up();
         $this->capsule = $capsule;
     }

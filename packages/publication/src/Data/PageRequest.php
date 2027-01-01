@@ -42,7 +42,7 @@ final readonly class PageRequest
             $scope->channel,
             $representation,
             $manifestHash,
-            2,
+            3,
         ]);
     }
 }

@@ -307,20 +307,23 @@ final class ResolvePage
     private function cached(string $key, string $host, string $hash, int $releaseNo): ?PageView
     {
         $entry = $this->cache?->get($key);
-        $view = $entry['pageView'] ?? null;
-        if (! $view instanceof PageView || $view->manifestHash !== $hash || $view->generation !== $releaseNo
-            || $view->privateResponse || $view->cacheKey !== $key || ($host !== '' && parse_url($view->canonical, PHP_URL_HOST) !== strtolower($host))
+        $data = $entry['pageView'] ?? null;
+        if (! is_array($data) || ($data['manifestHash'] ?? null) !== $hash || ($data['generation'] ?? null) !== $releaseNo
+            || ($data['cacheKey'] ?? null) !== $key || ! is_string($data['release'] ?? null)) {
+            return null;
+        }
+
+        $registry = $this->resolveRelease($data['release']);
+        if ($registry === null || $registry->checksum !== ($entry['checksum'] ?? null)) {
+            return null;
+        }
+        $view = PageView::fromCache($data, $registry);
+        if ($view === null || $view->privateResponse || ($host !== '' && parse_url($view->canonical, PHP_URL_HOST) !== strtolower($host))
             || $this->cachePolicy->classify($view, '') !== CacheEnvelope::ReleaseSnapshot) {
             return null;
         }
 
-        // Compiled paths belong to this process and deployment, never to the writer's filesystem.
-        $registry = $this->resolveRelease($view->release);
-        if ($registry === null || $registry->checksum !== ($entry['checksum'] ?? null)) {
-            return null;
-        }
-
-        return $view->withCacheRegistry($registry);
+        return $view;
     }
 
     /** @internal Called only with the verified immutable release from the publication consumer.
@@ -493,10 +496,13 @@ final class ResolvePage
         );
 
         if ($this->cache !== null && ! $private && $this->cachePolicy->classify($pageView, '') === CacheEnvelope::ReleaseSnapshot) {
-            $this->cache->put($cacheKey, [
-                'checksum' => $pinnedRegistry->checksum,
-                'pageView' => $pageView->withCacheRegistry(null),
-            ]);
+            $payload = $pageView->cachePayload();
+            if ($payload !== null) {
+                $this->cache->put($cacheKey, [
+                    'checksum' => $pinnedRegistry->checksum,
+                    'pageView' => $payload,
+                ]);
+            }
         }
 
         return $pageView;
