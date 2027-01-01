@@ -6,6 +6,7 @@ namespace Flex\Setup;
 
 use Closure;
 use Flex\Foundation\Config\Laravel\Configuration;
+use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Foundation\Context\Contracts\PhysicalBindingVerifier;
 use Flex\Setup\Config\DeploymentSection;
 use Flex\Setup\Contracts\HomePublisher;
@@ -16,8 +17,10 @@ use Flex\Setup\Release\BuildReleaseProfileCommand;
 use Flex\Setup\Release\ReleaseProfile;
 use Flex\Setup\Schema\SetupSchemaCommand;
 use Illuminate\Console\Events\ArtisanStarting;
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Foundation\Application as LaravelApplication;
 use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
 use Packman\Schema\Laravel\SchemaExtensions;
@@ -28,6 +31,12 @@ final class SetupServiceProvider extends ServiceProvider
     {
         Configuration::register($this->app, new DeploymentSection);
         $this->app->singleton(SetupStepRepository::class);
+        $this->app->singleton(SyncRestoreEpoch::class, static fn (LaravelApplication $app): SyncRestoreEpoch => new SyncRestoreEpoch(
+            static function (string $epoch) use ($app): void {
+                $app->make(Repository::class)->set('flexcms.restore_epoch', $epoch);
+                $app->forgetInstance(ConfiguredInstallation::class);
+            },
+        ));
 
         // A publisher may retain a ConnectionInterface. Resolve it only after the
         // planner has replaced the DDL login and bound the site's runtime context.

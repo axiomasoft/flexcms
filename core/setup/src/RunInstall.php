@@ -32,6 +32,7 @@ final readonly class RunInstall
         private RunStep $steps,
         private PlanInstall $schema,
         private InstallationMarker $marker,
+        private SyncRestoreEpoch $epochs,
         private ProvisionRoute $route,
         private InstallAdministrator $admin,
         private ProbeInstall $probe,
@@ -66,7 +67,7 @@ final readonly class RunInstall
         $plan->boundary('after.preflight');
         $this->schema->apply($plan);
         $this->steps->handle($plan, Step::Marker, fn () => $this->marker->create($plan), fn (): array => $this->marker->verify($plan));
-        Host::syncRestoreEpoch($plan->binding->restoreEpoch, $plan->intent->location->privateDir);
+        $this->epochs->handle($plan->binding->restoreEpoch, $plan->intent->location->privateDir);
         $this->steps->handle($plan, Step::Route, fn () => $this->route->ensure($plan), fn (): array => $this->route->verify($plan));
         $ready = isset($this->steps->history($plan)['ready']);
         $previousContext = $this->holder->current();

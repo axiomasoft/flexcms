@@ -6,7 +6,7 @@ namespace Flex\System\Recovery;
 
 use Flex\Foundation\Recovery\Contracts\RestoreEpochListener;
 use Flex\Setup\Data\DeploymentOptions;
-use Flex\Setup\Host;
+use Flex\Setup\SyncRestoreEpoch;
 use Flex\System\Recovery\Data\ClosedRoute;
 use Flex\System\Recovery\Data\EpochReservation;
 use Flex\System\Recovery\Data\InstallationMarkerData;
@@ -20,6 +20,7 @@ final readonly class RotateRestoreEpoch
         private ReadInstallationMarker $readMarker = new ReadInstallationMarker,
         private DeploymentOptions $deployment = new DeploymentOptions,
         #[Tag(RestoreEpochListener::class)] private iterable $listeners = [],
+        private SyncRestoreEpoch $epochs = new SyncRestoreEpoch,
     ) {}
 
     /**
@@ -104,7 +105,7 @@ final readonly class RotateRestoreEpoch
                 }
             }
         }
-        Host::syncRestoreEpoch($marker->restoreEpoch, $targetPrivateDir);
+        $this->epochs->handle($marker->restoreEpoch, $targetPrivateDir);
 
         if ($invalidateRuntimeState !== null) {
             $invalidateRuntimeState($marker);

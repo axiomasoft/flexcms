@@ -79,28 +79,6 @@ final class Host
         return ConfiguredInstallation::INITIAL_EPOCH;
     }
 
-    public static function syncRestoreEpoch(string $restoreEpoch, ?string $privateDir = null): void
-    {
-        InstallFailure::check(preg_match('/\A[0-9a-f]{64}\z/D', $restoreEpoch) === 1, 'restore_epoch');
-
-        if ($privateDir !== null && $privateDir !== '' && is_dir($privateDir)) {
-            $path = rtrim($privateDir, '/').'/'.self::RESTORE_EPOCH_FILE;
-            (new PrivateState)->atomicWriteAndVerify($path, $restoreEpoch."\n", 0600);
-        }
-
-        putenv('FLEXCMS_RESTORE_EPOCH='.$restoreEpoch);
-
-        if (function_exists('app')) {
-            $app = app();
-            if ($app->bound('config')) {
-                $app->make('config')->set('flexcms.restore_epoch', $restoreEpoch);
-            }
-            if ($app->bound(ConfiguredInstallation::class)) {
-                $app->forgetInstance(ConfiguredInstallation::class);
-            }
-        }
-    }
-
     public static function boot(InstallIntent $intent): Application
     {
         $state = $intent->state;

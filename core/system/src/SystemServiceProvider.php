@@ -12,6 +12,8 @@ use Flex\Setup\Data\DeploymentOptions;
 use Flex\System\Contracts\InstallationMarkerReader;
 use Flex\System\Control\IndependentControlStore;
 use Flex\System\Internal\StoredInstallationMarkerReader;
+use Flex\System\Recovery\ReplayRestrictions;
+use Flex\System\Recovery\RotateRestoreEpoch;
 use Flex\System\Release\Console\DoctorCommand;
 use Flex\System\Release\TrustRootsDoctorCheck;
 use Flex\System\Release\WriteBarrier;
@@ -38,6 +40,10 @@ final class SystemServiceProvider extends ServiceProvider
         ));
         $this->app->singleton(TrustRootsDoctorCheck::class, static fn (Application $app): TrustRootsDoctorCheck => new TrustRootsDoctorCheck($app->make(DeploymentOptions::class)->trustRootsFile()));
         $this->app->tag([TrustRootsDoctorCheck::class], DoctorCheck::class);
+        // ReconcileRecovery also supports standalone construction. In Laravel,
+        // resolve both collections of module participants through the container.
+        $this->app->bind(RotateRestoreEpoch::class);
+        $this->app->bind(ReplayRestrictions::class);
         $this->app->bind(InstallationStore::class, SystemInstallationStore::class);
         $this->app->bind(InstallationMarkerReader::class, StoredInstallationMarkerReader::class);
 
