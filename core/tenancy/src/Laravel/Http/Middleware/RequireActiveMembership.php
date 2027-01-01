@@ -8,22 +8,22 @@ use Closure;
 use Flex\Tenancy\Identity\Internal\Models\User;
 use Flex\Tenancy\Laravel\Support\TenancyOptions;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
+use Symfony\Component\HttpFoundation\Response;
 
 #[Spi(kind: SpiKind::Call, since: '1.0')]
 final readonly class RequireActiveMembership
 {
     public function __construct(
-        private ?TenancyOptions $options = null,
+        private TenancyOptions $options,
     ) {}
 
-    /** @return Response|mixed */
-    public function handle(Request $request, Closure $next): mixed
+    /** @param Closure(Request): Response $next */
+    public function handle(Request $request, Closure $next): Response
     {
-        $guard = ($this->options ?? resolve(TenancyOptions::class))->membershipGuard;
+        $guard = $this->options->membershipGuard;
         $identityId = Auth::guard($guard)->id();
 
         $user = $identityId === null ? null : User::query()->find($identityId);

@@ -47,16 +47,17 @@ final class HttpRegistrar implements PackageRegistrar
     #[Override]
     public function register(Application $app): void
     {
+        $options = $app->make(TenancyOptions::class);
         $app->bind(
             ImpersonationGrant::class,
             static fn (Application $app): ImpersonationGrant => (new ImpersonationGrant)
-                ->setConnection($app->make(TenancyOptions::class)->centralConnection),
+                ->setConnection($options->centralConnection),
         );
         $app->bind(
             ImpersonationSessionGuard::class,
             static fn (Application $app): ImpersonationSessionGuard => new ImpersonationSessionGuard(
                 impersonation: $app->make(ImpersonationService::class),
-                options: $app->make(TenancyOptions::class),
+                options: $options,
             ),
         );
         $app->bind(
@@ -73,13 +74,13 @@ final class HttpRegistrar implements PackageRegistrar
                 contexts: $app->make(TenantContextResolver::class),
                 accounts: $app->make(AccountRead::class),
                 auth: $app->make(AuthFactory::class),
-                centralConnection: $app->make(TenancyOptions::class)->centralConnection,
+                centralConnection: $options->centralConnection,
             ),
         );
         $app->bind(
             EnforceSessionLifetime::class,
             static fn (Application $app): EnforceSessionLifetime => new EnforceSessionLifetime(
-                options: $app->make(TenancyOptions::class),
+                options: $options,
             ),
         );
         $app->bind(
@@ -87,7 +88,7 @@ final class HttpRegistrar implements PackageRegistrar
             static fn (Application $app): HostAccountResolver => new HostAccountResolver(
                 connections: $app->make(ConnectionResolverInterface::class),
                 cache: $app->make(CacheFactory::class),
-                options: $app->make(TenancyOptions::class),
+                options: $options,
             ),
         );
         $app->bind(
@@ -95,7 +96,7 @@ final class HttpRegistrar implements PackageRegistrar
             static fn (Application $app): HostResolverCacheInvalidator => new HostResolverCacheInvalidator(
                 connections: $app->make(ConnectionResolverInterface::class),
                 cache: $app->make(CacheFactory::class),
-                options: $app->make(TenancyOptions::class),
+                options: $options,
             ),
         );
         $app->bind(
@@ -105,7 +106,7 @@ final class HttpRegistrar implements PackageRegistrar
                 hosts: $app->make(HostAccountResolver::class),
                 accounts: $app->make(AccountRead::class),
                 container: $app,
-                centralConnection: $app->make(TenancyOptions::class)->centralConnection,
+                centralConnection: $options->centralConnection,
             ),
         );
         $app->bind(
@@ -117,7 +118,7 @@ final class HttpRegistrar implements PackageRegistrar
         $app->bind(
             RequireActiveMembership::class,
             static fn (Application $app): RequireActiveMembership => new RequireActiveMembership(
-                options: $app->make(TenancyOptions::class),
+                options: $options,
             ),
         );
         $app->bind(
@@ -125,7 +126,7 @@ final class HttpRegistrar implements PackageRegistrar
             static fn (Application $app): ResolveWorkspace => new ResolveWorkspace(
                 manager: $app->make(TenancyManager::class),
                 resolver: $app->make(WorkspaceResolver::class),
-                options: $app->make(TenancyOptions::class),
+                options: $options,
             ),
         );
     }

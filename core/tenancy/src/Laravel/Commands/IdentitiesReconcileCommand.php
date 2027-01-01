@@ -26,9 +26,9 @@ final class IdentitiesReconcileCommand extends Command
 
     protected $description = 'Re-sync failed, pending, and stale identity projections into their account users tables.';
 
-    public function handle(IdentitySyncer $syncer, ?TenancyOptions $options = null): int
+    public function handle(IdentitySyncer $syncer, TenancyOptions $options): int
     {
-        $centralConnection = ($options ?? $this->laravel->make(TenancyOptions::class))->centralConnection;
+        $centralConnection = $options->centralConnection;
 
         $rows = DB::connection($centralConnection)
             ->table('root_identity_accounts as ria')

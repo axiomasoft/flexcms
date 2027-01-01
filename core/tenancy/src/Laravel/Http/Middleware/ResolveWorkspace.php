@@ -12,9 +12,9 @@ use Flex\Tenancy\Workspace\Exceptions\NoDefaultWorkspaceException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Narrows the already-
@@ -33,11 +33,11 @@ final readonly class ResolveWorkspace
     public function __construct(
         private TenancyManager $manager,
         private WorkspaceResolver $resolver,
-        private ?TenancyOptions $options = null,
+        private TenancyOptions $options,
     ) {}
 
-    /** @return Response|mixed */
-    public function handle(Request $request, Closure $next): mixed
+    /** @param Closure(Request): Response $next */
+    public function handle(Request $request, Closure $next): Response
     {
         if (! $this->manager->initialized()) {
             abort(403, 'Tenancy is not initialized.');
@@ -71,7 +71,7 @@ final readonly class ResolveWorkspace
     /** Marker's FIRST occurrence in `$request->segments()`; no marker → default (null). */
     private function extractSlug(Request $request): ?string
     {
-        $configured = ($this->options ?? resolve(TenancyOptions::class))->workspacePathSegment;
+        $configured = $this->options->workspacePathSegment;
         $marker = $configured ?? 'w';
 
         $segments = array_values($request->segments());

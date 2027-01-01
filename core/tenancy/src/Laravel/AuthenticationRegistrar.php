@@ -44,11 +44,12 @@ final class AuthenticationRegistrar implements PackageRegistrar
     #[Override]
     public function register(Application $app): void
     {
+        $options = $app->make(TenancyOptions::class);
         $app->scoped(
             ImpersonationGrantStore::class,
             static fn (Application $app): ImpersonationGrantStore => new DatabaseImpersonationGrantStore(
                 connections: $app->make(ConnectionResolverInterface::class),
-                centralConnection: $app->make(TenancyOptions::class)->centralConnection,
+                centralConnection: $options->centralConnection,
             ),
         );
         $app->scoped(
@@ -58,7 +59,7 @@ final class AuthenticationRegistrar implements PackageRegistrar
                 writer: $app->make(SynchronousAuditWriter::class),
                 contexts: $app->make(TenantContextResolver::class),
                 id: static fn (): string => (string) Str::uuid7(),
-                centralConnection: $app->make(TenancyOptions::class)->centralConnection,
+                centralConnection: $options->centralConnection,
             ),
         );
         $app->singleton(
@@ -66,9 +67,9 @@ final class AuthenticationRegistrar implements PackageRegistrar
             static fn (Application $app): OidcDiscovery => new OidcDiscovery(
                 http: $app->make(HttpFactory::class),
                 cache: $app->make(CacheFactory::class),
-                issuer: (string) $app->make(TenancyOptions::class)->oidcIssuer,
-                cacheStore: $app->make(TenancyOptions::class)->oidcDiscoveryCacheStore,
-                cacheTtl: $app->make(TenancyOptions::class)->oidcDiscoveryCacheTtl,
+                issuer: (string) $options->oidcIssuer,
+                cacheStore: $options->oidcDiscoveryCacheStore,
+                cacheTtl: $options->oidcDiscoveryCacheTtl,
             ),
         );
 
@@ -77,9 +78,9 @@ final class AuthenticationRegistrar implements PackageRegistrar
             static fn (Application $app): JwksKeySet => new JwksKeySet(
                 http: $app->make(HttpFactory::class),
                 cache: $app->make(CacheFactory::class),
-                cacheStore: $app->make(TenancyOptions::class)->oidcJwksCacheStore,
-                cacheTtl: $app->make(TenancyOptions::class)->oidcJwksCacheTtl,
-                refetchCooldownSeconds: $app->make(TenancyOptions::class)->oidcJwksRefetchCooldownSeconds,
+                cacheStore: $options->oidcJwksCacheStore,
+                cacheTtl: $options->oidcJwksCacheTtl,
+                refetchCooldownSeconds: $options->oidcJwksRefetchCooldownSeconds,
             ),
         );
 
@@ -87,10 +88,10 @@ final class AuthenticationRegistrar implements PackageRegistrar
             IdTokenVerifier::class,
             static fn (Application $app): IdTokenVerifier => new IdTokenVerifier(
                 jwks: $app->make(JwksKeySet::class),
-                issuer: (string) $app->make(TenancyOptions::class)->oidcIssuer,
-                clientId: (string) $app->make(TenancyOptions::class)->oidcClientId,
-                allowedAlgs: $app->make(TenancyOptions::class)->oidcAllowedAlgs,
-                leewaySeconds: $app->make(TenancyOptions::class)->oidcLeewaySeconds,
+                issuer: (string) $options->oidcIssuer,
+                clientId: (string) $options->oidcClientId,
+                allowedAlgs: $options->oidcAllowedAlgs,
+                leewaySeconds: $options->oidcLeewaySeconds,
             ),
         );
 
@@ -99,9 +100,9 @@ final class AuthenticationRegistrar implements PackageRegistrar
             static fn (Application $app): OidcClient => new OidcClient(
                 http: $app->make(HttpFactory::class),
                 discovery: $app->make(OidcDiscovery::class),
-                clientId: (string) $app->make(TenancyOptions::class)->oidcClientId,
-                clientSecret: $app->make(TenancyOptions::class)->oidcClientSecret?->reveal(),
-                redirectUri: (string) $app->make(TenancyOptions::class)->oidcRedirectUri,
+                clientId: (string) $options->oidcClientId,
+                clientSecret: $options->oidcClientSecret?->reveal(),
+                redirectUri: (string) $options->oidcRedirectUri,
             ),
         );
 
@@ -111,7 +112,7 @@ final class AuthenticationRegistrar implements PackageRegistrar
                 auth: $app->make(AuthFactory::class),
                 connections: $app->make(ConnectionResolverInterface::class),
                 clock: $app->make(ClockInterface::class),
-                options: $app->make(TenancyOptions::class),
+                options: $options,
             ),
         );
         $app->scoped(
@@ -123,7 +124,7 @@ final class AuthenticationRegistrar implements PackageRegistrar
                 syncer: $app->make(IdentitySyncer::class),
                 impersonation: $app->make(ImpersonationService::class),
                 impersonationPolicy: $app->make(ImpersonationPolicy::class),
-                options: $app->make(TenancyOptions::class),
+                options: $options,
                 auth: $app->make(AuthFactory::class),
                 connections: $app->make(ConnectionResolverInterface::class),
                 clock: $app->make(ClockInterface::class),
@@ -153,8 +154,8 @@ final class AuthenticationRegistrar implements PackageRegistrar
                 auth: $app->make(AuthFactory::class),
                 events: $app->make(Dispatcher::class),
                 clock: $app->make(ClockInterface::class),
-                guard: $app->make(TenancyOptions::class)->oidcGuard,
-                centralConnection: $app->make(TenancyOptions::class)->centralConnection,
+                guard: $options->oidcGuard,
+                centralConnection: $options->centralConnection,
             ),
         );
     }

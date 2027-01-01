@@ -40,13 +40,14 @@ final class ProvisioningRegistrar implements PackageRegistrar
     #[Override]
     public function register(Application $app): void
     {
+        $options = $app->make(TenancyOptions::class);
         $app->scoped(TenancyModuleReferences::class);
         $app->tag(TenancyModuleReferences::class, ModuleReferences::class);
 
         $app->singleton(
             DatabaseTenantProvisioner::class,
             static fn (Application $app): DatabaseTenantProvisioner => new DatabaseTenantProvisioner(
-                centralConnection: $app->make(TenancyOptions::class)->centralConnection,
+                centralConnection: $options->centralConnection,
                 templateIntegrityVerifier: $app->make(TemplateIntegrityChecks::class),
             ),
         );
@@ -54,7 +55,7 @@ final class ProvisioningRegistrar implements PackageRegistrar
         $app->singleton(
             PendingPool::class,
             static fn (Application $app): PendingPool => new PendingPool(
-                centralConnection: $app->make(TenancyOptions::class)->centralConnection,
+                centralConnection: $options->centralConnection,
                 provisioner: $app->make(DatabaseTenantProvisioner::class),
                 resources: $app->make(AccountResources::class),
                 templateIntegrityVerifier: $app->make(TemplateIntegrityChecks::class),
@@ -65,7 +66,7 @@ final class ProvisioningRegistrar implements PackageRegistrar
         $app->singleton(
             DatabaseTenantLifecycle::class,
             static fn (Application $app): DatabaseTenantLifecycle => new DatabaseTenantLifecycle(
-                centralConnection: $app->make(TenancyOptions::class)->centralConnection,
+                centralConnection: $options->centralConnection,
                 connections: $app->make(ConnectionResolverInterface::class),
                 clock: $app->make(ClockInterface::class),
                 events: $app->make(Dispatcher::class),
@@ -82,7 +83,7 @@ final class ProvisioningRegistrar implements PackageRegistrar
         $app->scoped(
             AccountLifecycle::class,
             static fn (Application $app): AccountLifecycle => new AccountLifecycle(
-                centralConnection: $app->make(TenancyOptions::class)->centralConnection,
+                centralConnection: $options->centralConnection,
                 pendingPool: $app->make(PendingPool::class),
                 fsm: $app->make(AccountLifecycleFsm::class),
                 tenantDatabaseLifecycle: $app->make(TenantDatabaseLifecycle::class),
@@ -100,7 +101,7 @@ final class ProvisioningRegistrar implements PackageRegistrar
         $app->singleton(
             MigrationWaveOrchestrator::class,
             static fn (Application $app): MigrationWaveOrchestrator => new MigrationWaveOrchestrator(
-                centralConnection: $app->make(TenancyOptions::class)->centralConnection,
+                centralConnection: $options->centralConnection,
                 tenancy: $app->make(TenancyManager::class),
                 templateIntegrityVerifier: $app->make(TemplateIntegrityChecks::class),
                 schema: $app->make(SchemaMigrator::class),
