@@ -10,10 +10,11 @@ use Packman\Config\Contracts\OptionsFactory;
 use Packman\Config\Laravel\ConfigurationValidator;
 use Packman\Modules\Contracts\Definition\ModuleDefinition;
 use Packman\Modules\Contracts\Definition\ModuleDiscovery;
+use Packman\Modules\Contracts\Registry\ModuleStorage;
 
 /** @internal Package composition type. */
 #[Internal]
-final readonly class ModulesOptions implements OptionsFactory
+final readonly class ModulesOptions implements ModuleStorage, OptionsFactory
 {
     public const string CENTRAL_RECORDS_TABLE = 'mod_central_records';
 
@@ -50,7 +51,12 @@ final readonly class ModulesOptions implements OptionsFactory
     {
         $violations = new ConfigurationValidator;
 
-        $connection = self::nullableNonEmptyString($config['connection'] ?? null);
+        $connection = $config['connection'] ?? null;
+
+        if ($connection !== null && (! is_string($connection) || trim($connection) === '' || $connection !== trim($connection))) {
+            $violations->add(path: 'connection', message: 'must be null or a non-blank connection name without surrounding whitespace');
+            $connection = null;
+        }
 
         $cache = is_array($config['cache'] ?? null) ? $config['cache'] : [];
         $cacheStore = self::nullableNonEmptyString($cache['store'] ?? null);

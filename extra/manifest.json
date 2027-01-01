@@ -4,7 +4,7 @@
     "vendors": {
         "packman": {
             "url": "https://github.com/axiomasoft/packman.git",
-            "commit": "a4a44d3034369741dfaaa605b9626c9c26fc09c7",
+            "commit": "73afc412cfd72c22489d3c5bfb980f1c301b06b5",
             "version": "0.1.4",
             "license": "MIT",
             "subdir": "packages",
@@ -22,7 +22,7 @@
                 "axiomasoft/packman": "0ccfcd4869035c4eab732df1051ec03d98c762b51700acf8fd8c0ab86706a49d",
                 "axiomasoft/packman-devtools": "4b5dfb15493ab3098dd433fef94ad5021c3eab4d0d6d3203d393a9d65a6c338c",
                 "axiomasoft/packman-filament": "7633de734f39afe2756b7dd5c170a9e6866ba7f17eb16f32df3775e43e20f488",
-                "axiomasoft/packman-modules": "a363df5ac99c89ef00f5470782757ee92393209aa9900cde522a2dd65d636899",
+                "axiomasoft/packman-modules": "243d3c4514f26a90e991960a450c3efb52a6e3d30fe5e2fb69601a6728616d90",
                 "axiomasoft/packman-panels": "7878ad7573116765ca3fa84298c43a7b89652cd54d19e2eb3b1b9be1ba6d156b",
                 "axiomasoft/packman-plugins": "a9878bc170d4cce0a7157ee16db206c9eb8fff8413838d8dcfeffe3c65a2f412",
                 "axiomasoft/packman-schema": "68ea34a3a0d1eed2cf2425d2187fd922f5c73fe4fc061d1db62fa75398504d4a",

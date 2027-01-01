@@ -32,10 +32,8 @@ use Flex\Foundation\Modules\Data\ModuleDiscoveryOptions;
 use Flex\Foundation\Modules\Discovery\ModuleDiscoverer;
 use Flex\Foundation\Modules\Discovery\ModuleDiscoverySection;
 use Flex\Foundation\Modules\Discovery\ModuleInventory;
-use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Foundation\Application as LaravelApplication;
-use InvalidArgumentException;
 use Override;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
@@ -67,7 +65,6 @@ final class PackmanRegistrar implements PackageRegistrar
             control: $app->make(DatabaseScopeControl::class), catalogue: $app->make(LifecycleCatalogue::class),
         ));
         $app->when(DatabaseLifecyclePlans::class)->needs(Closure::class)->give(static fn (Application $app): Closure => $app->make(LocalWorkTransactions::class)->commitConfirmation(...));
-        $app->when(DatabaseLifecyclePlans::class)->needs('$packmanConnection')->give(static fn (Application $app): ?string => self::packmanConnection($app->make(Repository::class)));
         $app->scoped(DatabaseLifecyclePlans::class);
         $app->alias(DatabaseLifecyclePlans::class, LifecyclePlans::class);
         $app->singletonIf(LifecycleInventory::class, BoxedLifecycleInventory::class);
@@ -135,15 +132,6 @@ final class PackmanRegistrar implements PackageRegistrar
         } finally {
             $frame->attaching = false;
         }
-    }
-
-    private static function packmanConnection(Repository $config): ?string
-    {
-        $section = $config->get('packman.modules', []);
-        $name = is_array($section) && array_key_exists('connection', $section)
-            ? $section['connection'] : $config->get('modules.connection');
-
-        return $name === null || is_string($name) ? $name : throw new InvalidArgumentException('Invalid Packman owner connection.');
     }
 
     private static function actorRef(CurrentActor $actor): ActorRef

@@ -28,6 +28,7 @@ use Packman\Modules\Contracts\Registry\CompiledRegistryStore;
 use Packman\Modules\Contracts\Registry\ModuleRegistry;
 use Packman\Modules\Contracts\Registry\ModuleRegistryCache;
 use Packman\Modules\Contracts\Registry\ModuleStateReader;
+use Packman\Modules\Contracts\Registry\ModuleStorage;
 use Packman\Modules\Contracts\Registry\RegistryIntrospection;
 use Packman\Modules\Data\Compiler\CompiledModule;
 use Packman\Modules\Internal\Compiler\FieldCastMap;
@@ -55,6 +56,7 @@ final class RegistryRegistrar implements PackageRegistrar
     public function register(Application $app): void
     {
         $app->singletonIf(ModulesOptions::class, static fn (Application $app): ModulesOptions => self::resolveOptions($app));
+        $app->alias(ModulesOptions::class, ModuleStorage::class);
 
         ConfigSectionRegistration::registerValidator(
             $app,

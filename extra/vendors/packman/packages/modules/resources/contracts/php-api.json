@@ -1583,6 +1583,34 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
+        "Packman\\Modules\\Contracts\\Registry\\ModuleStorage": {
+            "kind": "interface",
+            "layer": "api",
+            "since": "1.0",
+            "final": false,
+            "readonly": false,
+            "abstract": false,
+            "extends": [],
+            "implements": [],
+            "uses": [],
+            "doc": [],
+            "methods": {},
+            "properties": {
+                "connection": {
+                    "flags": 1,
+                    "type": "?string",
+                    "readonly": false,
+                    "visibility": "public",
+                    "static": false,
+                    "default": null,
+                    "doc": [],
+                    "hooks": []
+                }
+            },
+            "constants": [],
+            "enum_backing": null,
+            "enum_cases": []
+        },
         "Packman\\Modules\\Contracts\\Registry\\RegistryIntrospection": {
             "kind": "interface",
             "layer": "api",
