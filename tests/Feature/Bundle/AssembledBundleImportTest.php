@@ -316,8 +316,52 @@ PHP);
             self::assertSame(409, $e->status);
         }
 
-        // Resuming with the original archive completes cleanly without duplicates.
-        $report = $importer->importFromArchive($targetCtx, $owner, $archivePath, $failedJob->jobId);
+        $jobs = $this->app->make(BundleJobRepository::class);
+        $level = $jobs->db()->transactionLevel();
+        $jobId = $failedJob->jobId;
+        $resumed = [];
+        try {
+            $importer->importFromArchive(
+                $targetCtx,
+                $owner,
+                $archivePath,
+                $jobId,
+                afterSection: static function (string $section) use ($jobs, $jobId, $level, &$resumed): void {
+                    self::assertSame($level, $jobs->db()->transactionLevel());
+                    $job = $jobs->findJob($jobId);
+                    self::assertNotNull($job);
+                    self::assertArrayHasKey($section, $job->report['checkpoint']['completedSections']);
+                    $resumed[] = $section;
+                    if ($section === 'releases') {
+                        self::assertSame('completed', $job->status);
+                        throw new RuntimeException('lost_completion_response');
+                    }
+                },
+            );
+            self::fail('Expected response loss after the release commit.');
+        } catch (RuntimeException $e) {
+            self::assertSame('lost_completion_response', $e->getMessage());
+        }
+
+        self::assertSame(['documents', 'revisions', 'placements', 'forms', 'routes', 'settings', 'releases'], $resumed);
+        $completed = $jobs->findJob($jobId);
+        self::assertNotNull($completed);
+        self::assertSame('completed', $completed->status);
+        self::assertSame(1, $completed->report['releaseNo']);
+        self::assertSame(1, $completed->report['mediaFiles']);
+        self::assertSame(3, $completed->report['documents']);
+        self::assertSame($failedJob->report['checkpoint']['idMap']['file'], $completed->report['checkpoint']['idMap']['file']);
+
+        // Replaying the same completed job must not run even an empty section.
+        $report = $importer->importFromArchive(
+            $targetCtx,
+            $owner,
+            $archivePath,
+            $jobId,
+            afterSection: static fn (string $section) => self::fail("Replayed {$section}"),
+        );
+        self::assertSame($completed->report['checkpoint']['idMap']['document'], $report->documentIdMap);
+        self::assertSame($completed->report, $jobs->findJob($jobId)?->report);
         self::assertSame($failedJob->jobId, $report->jobId);
         self::assertSame(1, $report->releaseNo);
         self::assertSame(1, DB::table('med_files')->where('scope_id', $targetSiteId)->count());
