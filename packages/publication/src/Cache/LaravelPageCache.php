@@ -8,9 +8,7 @@ use Flex\Foundation\Context\ExecutionContext;
 use Flex\Kernel\Runtime\Resettable;
 use Flex\Publication\Contracts\PageCache;
 use Flex\Publication\Internal\CanonicalJson;
-use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
-use Illuminate\Support\Facades\Cache;
 
 /**
  * Persistent release-keyed safe page cache backed by Laravel Cache Repository.
@@ -29,9 +27,8 @@ final class LaravelPageCache implements PageCache, Resettable
     private array $localKeys = [];
 
     public function __construct(
-        private readonly ?CacheRepository $cache = null,
+        private readonly CacheRepository $cache,
         private readonly int $ttlSeconds = self::DEFAULT_TTL_SECONDS,
-        private readonly ?string $storeName = null,
     ) {}
 
     /**
@@ -63,12 +60,12 @@ final class LaravelPageCache implements PageCache, Resettable
     public function switchRelease(ExecutionContext $scope, int $releaseNo): void
     {
         $ttl = $this->boundedTtl();
-        $this->store()->put($this->releasePointerKey($scope), $releaseNo, $ttl);
+        $this->cache->put($this->releasePointerKey($scope), $releaseNo, $ttl);
     }
 
     public function activeRelease(ExecutionContext $scope): ?int
     {
-        $value = $this->store()->get($this->releasePointerKey($scope));
+        $value = $this->cache->get($this->releasePointerKey($scope));
 
         return is_int($value) ? $value : null;
     }
@@ -85,7 +82,7 @@ final class LaravelPageCache implements PageCache, Resettable
 
     public function get(string $key): ?array
     {
-        $value = $this->store()->get($key);
+        $value = $this->cache->get($key);
 
         return is_array($value) ? $value : null;
     }
@@ -93,19 +90,19 @@ final class LaravelPageCache implements PageCache, Resettable
     public function put(string $key, array $value): void
     {
         $ttl = $this->boundedTtl();
-        $store = $this->store();
+        $store = $this->cache;
         $store->put($key, $value, $ttl);
         $this->trackKey($store, $key, $ttl);
     }
 
     public function has(string $key): bool
     {
-        return $this->store()->has($key);
+        return $this->cache->has($key);
     }
 
     public function keys(): array
     {
-        $indexed = $this->readIndex($this->store());
+        $indexed = $this->readIndex($this->cache);
         $all = array_values(array_unique([...array_keys($this->localKeys), ...$indexed]));
         sort($all, SORT_STRING);
 
@@ -114,7 +111,7 @@ final class LaravelPageCache implements PageCache, Resettable
 
     public function clear(): void
     {
-        $store = $this->store();
+        $store = $this->cache;
         foreach ($this->keys() as $key) {
             $store->forget($key);
         }
@@ -139,18 +136,6 @@ final class LaravelPageCache implements PageCache, Resettable
     private function boundedTtl(): int
     {
         return max(1, min($this->ttlSeconds, 86400 * 7));
-    }
-
-    private function store(): CacheRepository
-    {
-        if ($this->cache instanceof Repository) {
-            return $this->cache;
-        }
-        $configured = $this->storeName ?? (function_exists('config') ? config('publication.page_cache_store') : null);
-
-        return is_string($configured) && $configured !== ''
-            ? Cache::store($configured)
-            : Cache::store();
     }
 
     /** @return list<string> */

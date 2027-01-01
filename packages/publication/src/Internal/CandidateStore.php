@@ -10,9 +10,7 @@ use Flex\Foundation\Context\ExecutionContext;
 use Flex\Kernel\Runtime\Resettable;
 use Flex\Publication\Contracts\CatalogRouteAdapter;
 use Flex\Publication\Data\ReleaseCandidate;
-use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
-use Illuminate\Support\Facades\Cache;
 
 /**
  * Ephemeral server-side TTL store for prepared ReleaseCandidates bound to
@@ -31,8 +29,7 @@ final class CandidateStore implements Resettable
     private array $trackedIndexKeys = [];
 
     public function __construct(
-        private readonly ?CacheRepository $cache = null,
-        private readonly ?string $storeName = null,
+        private readonly CacheRepository $cache,
         private readonly ?CatalogRouteAdapter $defaultAdapter = null,
     ) {}
 
@@ -49,7 +46,7 @@ final class CandidateStore implements Resettable
             $candidate->candidateId,
         );
 
-        $store = $this->store();
+        $store = $this->cache;
         $store->put($slotKey, $candidate->toCacheArray(), $ttl);
 
         if ($candidate->changeSet->catalogAdapter instanceof CatalogRouteAdapter) {
@@ -88,7 +85,7 @@ final class CandidateStore implements Resettable
             $candidateId,
         );
 
-        $raw = $this->store()->get($slotKey);
+        $raw = $this->cache->get($slotKey);
         if (! is_array($raw)) {
             return null;
         }
@@ -103,7 +100,7 @@ final class CandidateStore implements Resettable
      */
     public function inspectMetadata(string $candidateId): array
     {
-        $raw = $this->store()->get($this->indexKey($candidateId));
+        $raw = $this->cache->get($this->indexKey($candidateId));
 
         return is_array($raw) ? array_values($raw) : [];
     }
@@ -121,7 +118,7 @@ final class CandidateStore implements Resettable
             $sessionId,
             $candidateId,
         );
-        $store = $this->store();
+        $store = $this->cache;
         $store->forget($slotKey);
         unset($this->adapters[$slotKey]);
 
@@ -139,7 +136,7 @@ final class CandidateStore implements Resettable
 
     public function forget(string $candidateId): void
     {
-        $store = $this->store();
+        $store = $this->cache;
         $idxKey = $this->indexKey($candidateId);
         $index = $store->get($idxKey);
         if (is_array($index)) {
@@ -153,7 +150,7 @@ final class CandidateStore implements Resettable
 
     public function clearSession(string $sessionId): void
     {
-        $store = $this->store();
+        $store = $this->cache;
         foreach ($this->trackedBySession[$sessionId] ?? [] as $slotKey) {
             $store->forget($slotKey);
             unset($this->adapters[$slotKey]);
@@ -181,7 +178,7 @@ final class CandidateStore implements Resettable
 
     public function clearAll(): void
     {
-        $store = $this->store();
+        $store = $this->cache;
         foreach ($this->trackedBySession as $keys) {
             foreach ($keys as $slotKey) {
                 $store->forget($slotKey);
@@ -209,18 +206,6 @@ final class CandidateStore implements Resettable
         $this->adapters = [];
         $this->trackedBySession = [];
         $this->trackedIndexKeys = [];
-    }
-
-    private function store(): CacheRepository
-    {
-        if ($this->cache instanceof Repository) {
-            return $this->cache;
-        }
-        $configured = $this->storeName ?? (function_exists('config') ? config('publication.candidate_cache_store') : null);
-
-        return is_string($configured) && $configured !== ''
-            ? Cache::store($configured)
-            : Cache::store();
     }
 
     private function slotKey(

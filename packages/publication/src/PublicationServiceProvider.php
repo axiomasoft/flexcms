@@ -18,6 +18,7 @@ use Flex\Extensions\Contracts\PublicationHeadReader;
 use Flex\Extensions\DisablePackage;
 use Flex\Extensions\ReadGrant;
 use Flex\Foundation\Audit\Contracts\AuditLogger;
+use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
@@ -43,6 +44,7 @@ use Flex\Publication\Cache\CachePolicyRegistry;
 use Flex\Publication\Cache\LaravelPageCache;
 use Flex\Publication\Cache\PersistentReleaseStore;
 use Flex\Publication\Cache\RetainedReleaseDoctorCheck;
+use Flex\Publication\Config\PublicationCacheConfigSection;
 use Flex\Publication\Console\IntrospectCommand;
 use Flex\Publication\Console\McpServeCommand;
 use Flex\Publication\Console\ThemeAuditCommand;
@@ -54,6 +56,7 @@ use Flex\Publication\Contracts\PublicationGuard;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Contracts\SitemapUrlContributor;
 use Flex\Publication\Contracts\SnapshotVerifier;
+use Flex\Publication\Data\PublicationCacheOptions;
 use Flex\Publication\Events\IndexPublishedPagesConsumer;
 use Flex\Publication\Events\PublicationReleased;
 use Flex\Publication\Events\WarmPublishedPage;
@@ -116,6 +119,7 @@ final class PublicationServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        Configuration::register($this->app, new PublicationCacheConfigSection);
         SchemaExtensions::registerProviders($this->app, SchemaSets::class);
 
         $this->app->extend(MessageContractRegistry::class, static function (MessageContractRegistry $registry): MessageContractRegistry {
@@ -150,8 +154,8 @@ final class PublicationServiceProvider extends ServiceProvider
         $this->app->singleton(PersistentReleaseStore::class, static function (Application $app): PersistentReleaseStore {
             $cacheRepo = null;
             if ($app->bound(CacheFactory::class)) {
-                $storeName = config('publication.release_cache_store');
-                $cacheRepo = $app->make(CacheFactory::class)->store(is_string($storeName) && $storeName !== '' ? $storeName : null);
+                $options = $app->make(PublicationCacheOptions::class);
+                $cacheRepo = $app->make(CacheFactory::class)->store($options->releaseStore);
             }
 
             return new PersistentReleaseStore(
@@ -182,6 +186,7 @@ final class PublicationServiceProvider extends ServiceProvider
         $this->app->singleton(ReservedSubtreeRegistry::class);
         $this->app->singleton(PublicBlockPresenterRegistry::class);
         $this->app->singleton(CandidateStore::class, static fn (Application $app): CandidateStore => new CandidateStore(
+            cache: $app->make(CacheFactory::class)->store($app->make(PublicationCacheOptions::class)->candidateStore),
             defaultAdapter: $app->bound(CatalogRouteAdapter::class) ? $app->make(CatalogRouteAdapter::class) : null,
         ));
         $this->app->afterResolving(CandidateStore::class, static function (CandidateStore $store, Application $app): void {
@@ -190,17 +195,11 @@ final class PublicationServiceProvider extends ServiceProvider
             }
         });
         $this->app->singletonIf(PageCache::class, static function (Application $app): PageCache {
-            $storeName = config('publication.page_cache_store');
-            $rawTtl = config('publication.page_cache_ttl', LaravelPageCache::DEFAULT_TTL_SECONDS);
-            $ttl = is_int($rawTtl) ? $rawTtl : LaravelPageCache::DEFAULT_TTL_SECONDS;
-            $cacheRepo = $app->bound(CacheFactory::class)
-                ? $app->make(CacheFactory::class)->store(is_string($storeName) && $storeName !== '' ? $storeName : null)
-                : null;
+            $options = $app->make(PublicationCacheOptions::class);
 
             return new LaravelPageCache(
-                cache: $cacheRepo,
-                ttlSeconds: $ttl,
-                storeName: is_string($storeName) && $storeName !== '' ? $storeName : null,
+                cache: $app->make(CacheFactory::class)->store($options->pageStore),
+                ttlSeconds: $options->pageTtlSeconds,
             );
         });
         $this->app->afterResolving(PageCache::class, static function (PageCache $cache, Application $app): void {

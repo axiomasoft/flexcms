@@ -11,12 +11,14 @@ use Flex\Content\Blueprints\BlueprintRepository;
 use Flex\Content\Blueprints\BlueprintTypeGenerator;
 use Flex\Content\Blueprints\Compiler\CompileType;
 use Flex\Content\Blueprints\Compiler\ProposalImporter;
+use Flex\Content\Config\PreviewConfigSection;
 use Flex\Content\Console\ContentTypesGenerateCommand;
 use Flex\Content\Console\ImportBlueprintProposalCommand;
 use Flex\Content\Console\MakeBlockCommand;
 use Flex\Content\Console\MakeBlueprintCommand;
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\Contracts\SaveTransportHook;
+use Flex\Content\Data\PreviewOptions;
 use Flex\Content\Documents\CollectReferences;
 use Flex\Content\Documents\DocumentManager;
 use Flex\Content\Documents\ValidateDocument;
@@ -46,9 +48,11 @@ use Flex\Content\Preview\ResolveSelection;
 use Flex\Dam\Contracts\AssetPicker;
 use Flex\Dam\Revocation\RevokeAsset;
 use Flex\Extensions\Contracts\DocumentPlacementPort;
+use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Kernel\Runtime\WorkerStateRegistry;
 use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Render\Data\BlockRegistry;
+use Illuminate\Cache\CacheManager;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Routing\Router;
@@ -66,6 +70,7 @@ final class ContentServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        Configuration::register($this->app, new PreviewConfigSection);
         SchemaExtensions::registerProviders($this->app, ...(new ContentModule)->schemaSetProviders());
 
         if (class_exists(PanelContributionRegistry::class)) {
@@ -87,7 +92,12 @@ final class ContentServiceProvider extends ServiceProvider
         $this->app->singleton(ImpactPreview::class, static fn (Application $app): ImpactPreview => new ImpactPreview($app->make(ResolveField::class)));
         $this->app->scoped(DocumentRows::class, static fn (): DocumentRows => new DocumentRows);
         $this->app->bind(DocumentRepository::class, static fn (Application $app): DocumentRepository => $app->make(DocumentRows::class));
-        $this->app->singleton(PreviewTicketStore::class, static fn (): PreviewTicketStore => new PreviewTicketStore);
+        $this->app->singleton(PreviewTicketStore::class, static function (Application $app): PreviewTicketStore {
+            $cache = $app->make(CacheManager::class);
+            $options = $app->make(PreviewOptions::class);
+
+            return new PreviewTicketStore(cache: $cache->store($options->store($cache->getDefaultDriver())));
+        });
         $this->app->afterResolving(PreviewTicketStore::class, static function (PreviewTicketStore $store, Application $app): void {
             if ($app->bound(WorkerStateRegistry::class)) {
                 $app->make(WorkerStateRegistry::class)->register($store);

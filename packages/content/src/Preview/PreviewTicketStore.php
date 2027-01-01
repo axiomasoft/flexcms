@@ -11,7 +11,6 @@ use Flex\Kernel\Runtime\Resettable;
 use Flex\Kernel\Support\BoundedCache;
 use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\Repository;
-use Illuminate\Contracts\Cache\Repository as CacheRepository;
 
 /**
  * Cache-backed server store for short-lived preview tickets and opaque marker maps.
@@ -34,11 +33,11 @@ final class PreviewTicketStore implements Resettable
 
     /**
      * @param  ?Closure(): DateTimeImmutable  $clock
-     * @param  ?CacheRepository  $cache  Optional explicit Laravel cache repository (defaults to shared cache store)
+     * @param  ?Repository  $cache  Null selects the bounded in-memory store for standalone workers.
      */
     public function __construct(
         ?Closure $clock = null,
-        private readonly ?CacheRepository $cache = null,
+        private readonly ?Repository $cache = null,
         private readonly int $defaultTtlSeconds = 600,
         int $maxMemoryTickets = self::DEFAULT_MAX_MEMORY_TICKETS,
     ) {
@@ -61,7 +60,7 @@ final class PreviewTicketStore implements Resettable
     public function put(string $token, array $record, ?int $ttlSeconds = null): void
     {
         $ttl = max(1, $ttlSeconds ?? $this->defaultTtlSeconds);
-        $repo = $this->resolveCache();
+        $repo = $this->cache;
         if ($repo instanceof Repository) {
             $repo->put(self::KEY_PREFIX.'ticket:'.$token, $record, $ttl);
 
@@ -73,7 +72,7 @@ final class PreviewTicketStore implements Resettable
     /** @return ?array<string, mixed> */
     public function get(string $token): ?array
     {
-        $repo = $this->resolveCache();
+        $repo = $this->cache;
         if ($repo instanceof Repository) {
             $val = $repo->get(self::KEY_PREFIX.'ticket:'.$token);
 
@@ -89,7 +88,7 @@ final class PreviewTicketStore implements Resettable
      */
     public function consumeOnce(string $token): bool
     {
-        $repo = $this->resolveCache();
+        $repo = $this->cache;
         if ($repo instanceof Repository) {
             $store = $repo->getStore();
             if ($store instanceof LockProvider) {
@@ -135,7 +134,7 @@ final class PreviewTicketStore implements Resettable
 
     public function revoke(string $token): void
     {
-        $repo = $this->resolveCache();
+        $repo = $this->cache;
         if ($repo instanceof Repository) {
             $repo->forget(self::KEY_PREFIX.'ticket:'.$token);
             $repo->forget(self::KEY_PREFIX.'redeemed:'.$token);
@@ -158,26 +157,5 @@ final class PreviewTicketStore implements Resettable
     public function reset(): void
     {
         $this->tickets->clear();
-    }
-
-    private function resolveCache(): ?CacheRepository
-    {
-        if ($this->cache instanceof Repository) {
-            return $this->cache;
-        }
-        if (! function_exists('app') || ! app()->bound('cache')) {
-            return null;
-        }
-
-        $configured = app()->bound('config') ? app('config')->get('content.preview_cache_store') : null;
-        if (is_string($configured) && $configured !== '') {
-            return app('cache')->store($configured);
-        }
-
-        $default = app()->bound('config') ? (string) app('config')->get('cache.default', 'file') : 'file';
-        // Avoid unmigrated database cache table or non-persistent array driver when persisting across requests.
-        $storeName = in_array($default, ['database', 'array', 'null', ''], true) ? 'file' : $default;
-
-        return app('cache')->store($storeName);
     }
 }
