@@ -7,6 +7,7 @@ namespace Tests\Unit\Core\Runtime;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
 use Flex\Kernel\Runtime\RuntimeTopology;
+use Flex\Operations\Bus\CompiledTopologyRouteResolver;
 use Flex\Runtime\Apps\AppDescriptor;
 use Flex\Runtime\Bootstrap\AppBootstrap;
 use Flex\Runtime\Bootstrap\AppBootstrapConfig;
@@ -129,7 +130,33 @@ final class AppBootstrapAndTopologyTest extends TestCase
         );
     }
 
-    public function test_execution_context_app_id_and_legacy_scalar_projection_fallback(): void
+    public function test_profile_overrides_use_the_same_longest_prefix_rules_as_the_bus(): void
+    {
+        $compiled = (new TopologyCompiler)->compile(
+            RuntimeTopology::Distributed,
+            ['*' => 'local', 'cms.*' => 'wire:public-cell', 'cms.page.read' => 'local'],
+            profileRoutes: ['distributed' => ['cms.page.*' => 'wire:editor-cell']],
+        );
+        $resolver = new CompiledTopologyRouteResolver($compiled->routes);
+        self::assertSame('local', $resolver->resolve('cms.page.read'));
+        self::assertSame('wire:editor-cell', $resolver->resolve('cms.page.draft.save'));
+        self::assertSame('wire:public-cell', $resolver->resolve('cms.asset.read'));
+        self::assertSame('local', $resolver->resolve('other.action'));
+    }
+
+    public function test_empty_profile_cannot_hide_a_wire_fallback_for_transactional_operations(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('local');
+        (new TopologyCompiler)->compile(
+            RuntimeTopology::Distributed,
+            ['*' => 'wire:editor-cell'],
+            operationHandlers: ['cms.page.read' => AllowInTxFixtureHandler::class],
+            profileRoutes: ['distributed' => [], 'classic' => ['*' => 'local'], 'modular-box' => ['*' => 'local']],
+        );
+    }
+
+    public function test_execution_context_projection_requires_an_explicit_app_id(): void
     {
         $installId = '01950000-0000-7000-8000-000000000001';
         $tenantId = '01950000-0000-7000-8000-000000000010';
@@ -149,10 +176,9 @@ final class AppBootstrapAndTopologyTest extends TestCase
         self::assertSame($appId, $proj['appId']);
         self::assertTrue($ctx->equals(ExecutionContext::fromScalarProjection($proj)));
 
-        // Legacy projection missing appId falls back to deterministic installation default app UUIDv5.
         unset($proj['appId']);
-        $hydrated = ExecutionContext::fromScalarProjection($proj);
-        self::assertSame(ExecutionContext::defaultAppIdForInstallation($installId), $hydrated->appId);
-        self::assertFalse($ctx->equals($hydrated));
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('appId');
+        ExecutionContext::fromScalarProjection($proj);
     }
 }

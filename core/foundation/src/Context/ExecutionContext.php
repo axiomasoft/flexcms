@@ -102,11 +102,11 @@ final readonly class ExecutionContext
 
     /**
      * Hydrates ExecutionContext from a scalar projection.
-     * Supports a 1-release-window fallback to the installation's default app when `appId` is absent.
+     * A queued action must never silently change its target app during hydration.
      *
      * @param  array<string, mixed>  $data
      */
-    public static function fromScalarProjection(array $data, ?string $defaultAppId = null): self
+    public static function fromScalarProjection(array $data): self
     {
         $installationId = $data['installationId'] ?? null;
         $tenantId = $data['tenantId'] ?? null;
@@ -128,15 +128,9 @@ final readonly class ExecutionContext
             throw new InvalidArgumentException('Invalid ExecutionContext scalar projection.');
         }
 
-        if (array_key_exists('appId', $data)) {
-            $appId = $data['appId'];
-            if (! is_string($appId) || $appId === '') {
-                throw new InvalidArgumentException('Invalid ExecutionContext appId in scalar projection.');
-            }
-        } else {
-            $appId = $defaultAppId !== null && $defaultAppId !== ''
-                ? $defaultAppId
-                : self::defaultAppIdForInstallation($installationId);
+        $appId = $data['appId'] ?? null;
+        if (! is_string($appId) || $appId === '') {
+            throw new InvalidArgumentException('Invalid ExecutionContext appId in scalar projection.');
         }
 
         return new self(

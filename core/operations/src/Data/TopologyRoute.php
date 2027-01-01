@@ -2,25 +2,24 @@
 
 declare(strict_types=1);
 
-namespace Flex\Runtime\Topology;
+namespace Flex\Operations\Data;
 
-use Flex\Runtime\Apps\AppDescriptor;
+use Flex\Kernel\Support\Slug;
 use InvalidArgumentException;
 
 /**
- * Validated operation route target: strictly `local` or `wire:<appSlug>` (K04).
+ * Validated operation route target: strictly `local` or `wire:<appSlug>`.
  */
 final readonly class TopologyRoute
 {
     private function __construct(
         public string $raw,
-        public bool $isLocal,
         public ?string $targetAppSlug,
     ) {}
 
     public static function local(): self
     {
-        return new self('local', true, null);
+        return new self('local', null);
     }
 
     public static function parse(string $target): self
@@ -31,14 +30,14 @@ final readonly class TopologyRoute
 
         if (str_starts_with($target, 'wire:')) {
             $slug = substr($target, 5);
-            if (preg_match(AppDescriptor::SLUG_PATTERN, $slug) !== 1) {
+            if (preg_match(Slug::APP_WIRE_PATTERN, $slug) !== 1) {
                 throw new InvalidArgumentException(sprintf(
                     'Invalid wire route target "%s": expected wire:<appSlug> matching DNS/wire-safe pattern (not UUID).',
                     $target,
                 ));
             }
 
-            return new self($target, false, $slug);
+            return new self($target, $slug);
         }
 
         throw new InvalidArgumentException(sprintf(
