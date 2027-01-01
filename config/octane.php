@@ -2,17 +2,7 @@
 
 declare(strict_types=1);
 
-use Flex\Content\Preview\PreviewTicketStore;
-use Flex\Foundation\Context\ContextStateHolder;
-use Flex\Foundation\Modules\Middleware\EnsureModuleActive;
-use Flex\Kernel\Database\StateMachineSqlGuard;
-use Flex\Panels\Registries\PanelContributionRegistry;
-use Flex\Publication\Adapters\ExtensionDisplay;
-use Flex\Publication\Cache\PersistentReleaseStore;
-use Flex\Publication\Internal\CandidateStore;
-use Flex\Publication\Internal\ReleaseStore;
-use Flex\Runtime\TenantSqlGuard;
-use Flex\Site\Capabilities\SiteCapabilities;
+use Flex\Kernel\Runtime\WorkerStateRegistry;
 
 /*
 |--------------------------------------------------------------------------
@@ -21,9 +11,11 @@ use Flex\Site\Capabilities\SiteCapabilities;
 |
 | Safe to ship without `laravel/octane` installed (used on Classic topology
 | and any FrankenPHP / RoadRunner / Swoole worker deployment).
-| All FlexCMS mutable singletons implement `Flex\Kernel\Runtime\Resettable`
-| and are automatically reset via `OctaneLifecycleSubscriber` and
-| `WorkerStateRegistry`.
+| Packages declare their stateful `Resettable` singletons via
+| `WorkerStateRegistry` in their own service providers (and request-scoped
+| state via `$app->scoped()`), so `flush` lists only `WorkerStateRegistry`.
+| All registered singletons are automatically reset via
+| `OctaneLifecycleSubscriber` and `WorkerStateRegistry`.
 |
 | Note: `OctaneServiceProvider::register()` uses top-level `mergeConfigFrom()`,
 | so leaving `listeners` or `warm` empty would wipe Octane's built-in resets.
@@ -133,17 +125,7 @@ return [
     'warm' => $defaultWarm,
 
     'flush' => [
-        ContextStateHolder::class,
-        EnsureModuleActive::class,
-        PanelContributionRegistry::class,
-        SiteCapabilities::class,
-        PersistentReleaseStore::class,
-        ReleaseStore::class,
-        CandidateStore::class,
-        ExtensionDisplay::class,
-        PreviewTicketStore::class,
-        StateMachineSqlGuard::class,
-        TenantSqlGuard::class,
+        WorkerStateRegistry::class,
     ],
 
     'cache' => [

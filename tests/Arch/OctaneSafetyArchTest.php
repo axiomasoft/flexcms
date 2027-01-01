@@ -6,14 +6,18 @@ namespace Tests\Arch;
 
 use Flex\Content\Preview\PreviewTicketStore;
 use Flex\Foundation\Context\ContextStateHolder;
+use Flex\Foundation\Context\ExecutionContextTenantResolver;
 use Flex\Foundation\Context\Internal\LocalWorkTransactions;
 use Flex\Foundation\Context\Laravel\OctaneLifecycleSubscriber;
 use Flex\Foundation\Context\Laravel\WorkQueueBoundary;
 use Flex\Foundation\Modules\Middleware\EnsureModuleActive;
 use Flex\Kernel\Database\StateMachineSqlGuard;
 use Flex\Kernel\Runtime\Resettable;
+use Flex\Kernel\Runtime\WorkerStateRegistry;
+use Flex\Kernel\Support\BoundedCache;
 use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Publication\Adapters\ExtensionDisplay;
+use Flex\Publication\Cache\LaravelPageCache;
 use Flex\Publication\Cache\PersistentReleaseStore;
 use Flex\Publication\Internal\CandidateStore;
 use Flex\Publication\Internal\ReleaseStore;
@@ -23,6 +27,7 @@ use PhpParser\Node;
 use PhpParser\NodeFinder;
 use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitor;
+use PhpParser\NodeVisitor\NameResolver;
 use PhpParser\NodeVisitorAbstract;
 use PhpParser\ParserFactory;
 use PHPUnit\Framework\TestCase;
@@ -33,6 +38,7 @@ final class OctaneSafetyArchTest extends TestCase
     /** @var list<class-string> */
     private const array CRITICAL_RESETTABLE_CLASSES = [
         ContextStateHolder::class,
+        ExecutionContextTenantResolver::class,
         LocalWorkTransactions::class,
         WorkQueueBoundary::class,
         EnsureModuleActive::class,
@@ -41,6 +47,7 @@ final class OctaneSafetyArchTest extends TestCase
         PersistentReleaseStore::class,
         ReleaseStore::class,
         CandidateStore::class,
+        LaravelPageCache::class,
         ExtensionDisplay::class,
         PreviewTicketStore::class,
         StateMachineSqlGuard::class,
@@ -266,23 +273,7 @@ final class OctaneSafetyArchTest extends TestCase
         self::assertArrayHasKey('flush', $config);
         self::assertIsArray($config['flush']);
 
-        foreach ([
-            ContextStateHolder::class,
-            EnsureModuleActive::class,
-            PanelContributionRegistry::class,
-            SiteCapabilities::class,
-            PersistentReleaseStore::class,
-            ReleaseStore::class,
-            CandidateStore::class,
-            ExtensionDisplay::class,
-            PreviewTicketStore::class,
-        ] as $expectedTarget) {
-            self::assertContains($expectedTarget, $config['flush'], "config/octane.php flush list must include {$expectedTarget}.");
-        }
-
-        // Listeners that resolve via Container::getInstance() must stay registered in WorkerStateRegistry, not flushed.
-        self::assertNotContains(LocalWorkTransactions::class, $config['flush']);
-        self::assertNotContains(WorkQueueBoundary::class, $config['flush']);
+        self::assertSame([WorkerStateRegistry::class], $config['flush']);
 
         self::assertArrayHasKey('listeners', $config);
         self::assertIsArray($config['listeners']);
@@ -301,6 +292,150 @@ final class OctaneSafetyArchTest extends TestCase
         self::assertContains('db', $config['warm']);
         self::assertContains('cache', $config['warm']);
         self::assertContains('auth', $config['warm']);
+    }
+
+    public function test_every_resettable_singleton_is_registered_in_worker_state_registry_by_a_provider(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $parser = (new ParserFactory)->createForNewestSupportedVersion();
+        $finder = new NodeFinder;
+
+        /** @var list<string> $resettableClasses */
+        $resettableClasses = [];
+        /** @var array<string, true> $scopedClasses */
+        $scopedClasses = [];
+        /** @var array<string, list<string>> $concreteToAbstracts */
+        $concreteToAbstracts = [];
+        /** @var array<string, true> $registeredAbstracts */
+        $registeredAbstracts = [];
+
+        foreach (['core/*/src', 'packages/*/src'] as $pattern) {
+            $dirs = glob($root.'/'.$pattern, GLOB_ONLYDIR);
+            foreach ($dirs !== false ? $dirs : [] as $dir) {
+                $it = new \RecursiveIteratorIterator(
+                    new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS),
+                );
+                foreach ($it as $file) {
+                    if (! $file instanceof \SplFileInfo || ! $file->isFile() || $file->getExtension() !== 'php') {
+                        continue;
+                    }
+
+                    $ast = $parser->parse((string) file_get_contents($file->getPathname()));
+                    if ($ast === null) {
+                        continue;
+                    }
+
+                    $traverser = new NodeTraverser;
+                    $traverser->addVisitor(new NameResolver);
+                    /** @var list<Node> $resolvedAst */
+                    $resolvedAst = $traverser->traverse($ast);
+
+                    foreach ($finder->findInstanceOf($resolvedAst, Node\Stmt\Class_::class) as $classNode) {
+                        if ($classNode->isAbstract() || $classNode->isAnonymous() || ! $classNode->namespacedName instanceof Node\Name) {
+                            continue;
+                        }
+                        $fqcn = $classNode->namespacedName->toString();
+                        if ($fqcn === BoundedCache::class) {
+                            continue;
+                        }
+                        foreach ($classNode->implements as $iface) {
+                            if ($iface->toString() === Resettable::class) {
+                                $resettableClasses[] = $fqcn;
+                                break;
+                            }
+                        }
+                    }
+
+                    $base = $file->getFilename();
+                    if (! str_ends_with($base, 'ServiceProvider.php')
+                        && ! str_ends_with($base, 'Registrar.php')
+                        && ! str_ends_with($base, 'Bindings.php')) {
+                        continue;
+                    }
+
+                    foreach ($finder->findInstanceOf($resolvedAst, Node\Expr\MethodCall::class) as $call) {
+                        if (! $call->name instanceof Node\Identifier) {
+                            continue;
+                        }
+                        $method = $call->name->toString();
+
+                        if ($method === 'scoped') {
+                            $abstract = $this->classConstFqcn($call->args[0] ?? null);
+                            if ($abstract !== null) {
+                                $scopedClasses[$abstract] = true;
+                            }
+
+                            continue;
+                        }
+
+                        if (in_array($method, ['singleton', 'singletonIf'], true)) {
+                            $abstract = $this->classConstFqcn($call->args[0] ?? null);
+                            if ($abstract === null) {
+                                continue;
+                            }
+                            $secondArg = $call->args[1] ?? null;
+                            $concrete = $this->classConstFqcn($secondArg);
+                            if ($concrete !== null) {
+                                $concreteToAbstracts[$concrete][] = $abstract;
+                            } elseif ($secondArg instanceof Node\Arg && $secondArg->value instanceof Node\Expr\Closure) {
+                                foreach ($finder->findInstanceOf($secondArg->value->stmts, Node\Stmt\Return_::class) as $returnStmt) {
+                                    if ($returnStmt->expr instanceof Node\Expr\New_ && $returnStmt->expr->class instanceof Node\Name) {
+                                        $concreteToAbstracts[$returnStmt->expr->class->toString()][] = $abstract;
+                                    }
+                                }
+                            }
+
+                            continue;
+                        }
+
+                        if ($method === 'afterResolving') {
+                            $abstract = $this->classConstFqcn($call->args[0] ?? null);
+                            $closureArg = $call->args[1] ?? null;
+                            if ($abstract === null || ! $closureArg instanceof Node\Arg || ! $closureArg->value instanceof Node\Expr\Closure) {
+                                continue;
+                            }
+                            $usesWorkerStateRegistry = false;
+                            foreach ($finder->findInstanceOf($closureArg->value->stmts, Node\Expr\ClassConstFetch::class) as $constFetch) {
+                                if ($constFetch->class instanceof Node\Name && $constFetch->class->toString() === WorkerStateRegistry::class) {
+                                    $usesWorkerStateRegistry = true;
+                                    break;
+                                }
+                            }
+                            if (! $usesWorkerStateRegistry) {
+                                continue;
+                            }
+                            foreach ($finder->findInstanceOf($closureArg->value->stmts, Node\Expr\MethodCall::class) as $innerCall) {
+                                if ($innerCall->name instanceof Node\Identifier && $innerCall->name->toString() === 'register') {
+                                    $registeredAbstracts[$abstract] = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        self::assertGreaterThanOrEqual(15, count($resettableClasses));
+
+        $unregistered = [];
+        foreach ($resettableClasses as $class) {
+            if (isset($scopedClasses[$class]) || isset($registeredAbstracts[$class])) {
+                continue;
+            }
+            $registeredViaAbstract = false;
+            foreach ($concreteToAbstracts[$class] ?? [] as $abstract) {
+                if (isset($registeredAbstracts[$abstract])) {
+                    $registeredViaAbstract = true;
+                    break;
+                }
+            }
+            if (! $registeredViaAbstract) {
+                $unregistered[] = $class;
+            }
+        }
+
+        self::assertSame([], $unregistered, 'Every non-scoped Resettable singleton must be registered in WorkerStateRegistry by its package provider.');
     }
 
     public function test_no_singleton_factory_captures_db_connection_or_request(): void
@@ -445,6 +580,19 @@ final class OctaneSafetyArchTest extends TestCase
 
         self::assertGreaterThan(10, $scanned);
         self::assertSame([], $violations, 'Event listeners must not use [Class, method] array callables for singleton/scoped classes under Octane.');
+    }
+
+    private function classConstFqcn(Node\Arg|Node\ArgPlaceholder|Node\VariadicPlaceholder|null $arg): ?string
+    {
+        if (! $arg instanceof Node\Arg
+            || ! $arg->value instanceof Node\Expr\ClassConstFetch
+            || ! $arg->value->class instanceof Node\Name
+            || ! $arg->value->name instanceof Node\Identifier
+            || $arg->value->name->toString() !== 'class') {
+            return null;
+        }
+
+        return $arg->value->class->toString();
     }
 
     /**

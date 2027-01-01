@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** R-26 (under *Target Architecture* execution order; all P0, T-*, P1 items, R-02, R-03, R-04, R-05, R-06, R-17, R-23, and R-25 are done).
+**Next node:** R-30 (under *Target Architecture* execution order; all P0, T-*, P1 items, R-02..R-06, R-17, R-23, R-25, and R-26 are done).
 
 ## Coverage
 
@@ -364,3 +364,8 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 
 - Required non-nullable `DocumentRepository`, `BlockRegistry`, `BlockHydrator`, and `PageAssembler` on `ResolvePage`, deleted `?Closure $revisionLoader` and the unrendered JSON fallback path, and removed all `function_exists('app')` (and non-Filament `app()`) service location across `packages/publication/src` and `packages/render/src` with full DI wiring in `PublicationServiceProvider`.
 - Verified zero `function_exists('app')` remains in `packages/publication/src` and `packages/render/src`; removed unused `$storeName` param in `PersistentReleaseStore`; added `PublicationNoServiceLocationArchTest`; verified `BlockReleaseCommandTest` (503 / `BlockReleaseUnavailableException` without active block release), `vendor-verify`, full `qa` (Pint 2892, Rector + `--clear-cache`, PHPStan L8 2572, deps 1595, Blade 41/41, unit 418/418, arch 74/74, octane 14/14, templates 3/3, `ci-pins`), `pg` (270/270, 6,618 assertions), and `phpbench` (16/16) passed.
+
+### R-26: Declare Octane worker state in package providers instead of `config/octane.php` (347b008a)
+
+- Reduced `config/octane.php` `flush` strictly to `[WorkerStateRegistry::class]` (removing 11 hand-listed package classes); kept `SiteCapabilities` request-scoped (`$app->scoped()`).
+- Added AST arch test `OctaneSafetyArchTest::test_every_resettable_singleton_is_registered_in_worker_state_registry_by_a_provider()` and PG17 assembled-app test `tests/Feature/Core/AssembledOctaneStateTest.php`; verified `vendor-verify`, full `qa` (Pint 2893, Rector + `--clear-cache`, PHPStan L8 2573, deps 1596, Blade 41/41, unit 418/418, arch 75/75, octane 15/15, templates 3/3, `ci-pins`), `pg` (272/272, 6,666 assertions), and `phpbench` (16/16) passed.
