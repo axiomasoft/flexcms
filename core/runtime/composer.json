@@ -1,6 +1,6 @@
 {
     "name": "flexcms/runtime",
-    "description": "Unified Laravel runtime bootstrap, AppDescriptor registry, topology compiler, and three-phase operation pipeline.",
+    "description": "Unified Laravel runtime bootstrap, AppDescriptor registry, and topology compiler.",
     "type": "library",
     "license": "MIT",
     "require": {

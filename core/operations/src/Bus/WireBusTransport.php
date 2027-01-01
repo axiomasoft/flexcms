@@ -15,6 +15,7 @@ use Flex\Operations\Errors\Exceptions\ApiError;
 use Flex\Operations\Invocation\Data\OperationInvocation;
 use Flex\Operations\Invocation\Data\OperationResult;
 use Flex\Wire\Client\WireClient;
+use Flex\Wire\Client\WireDeadlineBudget;
 use Flex\Wire\Client\WireDeadlineClass;
 use Flex\Wire\Signing\WireContext;
 use Flex\Wire\Signing\WireHeaderConfig;
@@ -64,6 +65,10 @@ final readonly class WireBusTransport implements BusTransport
         $key = $idempotencyKey ?? UuidV7::generate();
         $jsonPayload = $invocation->input->canonicalJson === '[]' ? '{}' : $invocation->input->canonicalJson;
 
+        $budget = $invocation->deadlineMonotonicNs !== null
+            ? WireDeadlineBudget::fromDeadlineNs($invocation->deadlineMonotonicNs)
+            : null;
+
         try {
             $receipt = $this->client->call(
                 operation: $wireOp,
@@ -72,6 +77,7 @@ final readonly class WireBusTransport implements BusTransport
                 idempotencyKey: $key,
                 json: $jsonPayload,
                 class: WireDeadlineClass::Standard,
+                budget: $budget,
             );
         } catch (WireError $error) {
             throw new ApiError(

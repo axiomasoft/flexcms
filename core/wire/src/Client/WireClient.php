@@ -6,7 +6,6 @@ namespace Flex\Wire\Client;
 
 use Closure;
 use Flex\Kernel\Database\TransactionState;
-use Flex\Sdk\Operations\OperationContext;
 use Flex\Wire\Server\WireCall;
 use Flex\Wire\Signing\WireContext;
 use Flex\Wire\WireError;
@@ -37,21 +36,16 @@ final readonly class WireClient
         WireDeadlineClass $class = WireDeadlineClass::Standard,
         ?WireDeadlineBudget $budget = null,
         ?WireCall $parent = null,
-        ?OperationContext $operationContext = null,
     ): WireReceipt {
         $this->refuseInsideTransaction();
 
-        $budget ??= $operationContext !== null
-            ? WireDeadlineBudget::fromOperationContext($operationContext)
-            : ($parent->deadline ?? WireDeadlineBudget::start($class->value));
+        $budget ??= $parent->deadline ?? WireDeadlineBudget::start($class->value);
         $outbound = static fn (): int => min(
             $budget->outboundMs($class),
             $parent?->deadline->outboundMs($class) ?? WireDeadlineBudget::MAX_MS,
         );
         $outbound();
-        $traceparent ??= $operationContext !== null
-            ? $operationContext->traceparent
-            : ($parent->traceparent ?? '00-'.bin2hex(random_bytes(16)).'-'.bin2hex(random_bytes(8)).'-01');
+        $traceparent ??= $parent->traceparent ?? '00-'.bin2hex(random_bytes(16)).'-'.bin2hex(random_bytes(8)).'-01';
         $request = $this->protocol->request(
             $operation, $context, $operationId, $idempotencyKey, $json, $outbound, $traceparent, $parent,
         );

@@ -3000,9 +3000,9 @@
             "description": "Opt-in module operation dispatch, trusted context contracts and OpenAPI projection for Laravel.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/30b859b54da2bdabfc8801bc33f05652917494c0ed683b1d6ef57c74e800f771.zip",
+                "url": "file:///dist/a66462c5b9be04a66cbfa3e01041603389decf9d873bdb2b6275a52ff12cf431.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "e9b4a94764519dcfb417159ece47a96963826ae7"
+                "shasum": "ea0fe247d0ed554dd8a630bdb0a1ba709724de22"
             },
             "extra": {
                 "branch-alias": {
@@ -3198,12 +3198,12 @@
                     "Flex\\Runtime\\": "src/"
                 }
             },
-            "description": "Unified Laravel runtime bootstrap, AppDescriptor registry, topology compiler, and three-phase operation pipeline.",
+            "description": "Unified Laravel runtime bootstrap, AppDescriptor registry, and topology compiler.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/0114bb0ff159ab61268bcfdc2c9fb1fb2e49700c51e0183ef385e5a2cc76361c.zip",
+                "url": "file:///dist/7b1fb484518b9afea75530d668f57a183ed348be607445e1c529b95b97b58520.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "cbec5d656ad3ebb30f1790eb61cfd9f0802cd619"
+                "shasum": "424979f4d01b47a6fc3892121083b9173e697376"
             },
             "extra": {
                 "laravel": {
@@ -3300,9 +3300,9 @@
             "description": "Ring-1 zero-I/O platform SDK: WithPlacements facet, operation attributes, scalar OperationContext, ltree codec, settings hierarchies, placements, and pure value objects.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/564fb0584c24553c873ddbebf8eb0b54eb1c2d9eb1ff77336257832adc8d728c.zip",
+                "url": "file:///dist/b7d9b4fd8828dbeadea3db6f2865f31916a8a7de0dccdc7016aee827bbd17d53.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "99048fd55518721bc458624d7a9813186327437c"
+                "shasum": "b2d03e3630b0fa09ec2e4d10ce182fbb716bf130"
             },
             "extra": {
                 "flexcms": {
@@ -3330,9 +3330,9 @@
             "description": "Signed cross-cell RPC, canonical JSON and PostgreSQL command idempotency.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/08c31450be3237ea31037617aa1ace18efa0f897996713bc849f9abffac5bd04.zip",
+                "url": "file:///dist/e61a571291347a625d33f4b017d5ff453203adad2114380b0d796253dfa47b30.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "aa47c8692f0d5f2e381df4fee405bb065cc648c7"
+                "shasum": "d2501412d139022959394999c665b9f7a0e1f688"
             },
             "extra": {
                 "flexcms": {
@@ -3352,7 +3352,6 @@
                 "ext-mbstring": "*",
                 "ext-pdo": "*",
                 "flexcms/kernel": "2.0.0",
-                "flexcms/sdk": "2.0.0",
                 "illuminate/database": "^13.0",
                 "illuminate/routing": "^13.0"
             },

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Flex\Wire\Client;
 
 use Closure;
-use Flex\Sdk\Operations\OperationContext;
 use Flex\Wire\WireError;
 use InvalidArgumentException;
 
@@ -38,9 +37,13 @@ final readonly class WireDeadlineBudget
     }
 
     /** @param (Closure(): int)|null $nowNs */
-    public static function fromOperationContext(OperationContext $context, ?Closure $nowNs = null): self
+    public static function fromDeadlineNs(int $expiresAtNs, ?Closure $nowNs = null): self
     {
-        return new self($context->deadline, $nowNs ?? static fn (): int => (int) hrtime(true));
+        if ($expiresAtNs <= 0) {
+            throw new InvalidArgumentException('Wire deadline must be a positive monotonic reading in nanoseconds.');
+        }
+
+        return new self($expiresAtNs, $nowNs ?? static fn (): int => (int) hrtime(true));
     }
 
     public static function admitInbound(int $remainingMs): void
