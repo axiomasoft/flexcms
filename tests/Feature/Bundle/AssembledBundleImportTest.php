@@ -330,7 +330,9 @@ PHP);
                     self::assertSame($level, $jobs->db()->transactionLevel());
                     $job = $jobs->findJob($jobId);
                     self::assertNotNull($job);
-                    self::assertArrayHasKey($section, $job->report['checkpoint']['completedSections']);
+                    $sections = $job->report['checkpoint']['completedSections'] ?? null;
+                    self::assertIsArray($sections);
+                    self::assertArrayHasKey($section, $sections);
                     $resumed[] = $section;
                     if ($section === 'releases') {
                         self::assertSame('completed', $job->status);
@@ -347,6 +349,7 @@ PHP);
         $completed = $jobs->findJob($jobId);
         self::assertNotNull($completed);
         self::assertSame('completed', $completed->status);
+        self::assertIsArray($completed->report);
         self::assertSame(1, $completed->report['releaseNo']);
         self::assertSame(1, $completed->report['mediaFiles']);
         self::assertSame(3, $completed->report['documents']);
@@ -358,7 +361,7 @@ PHP);
             $owner,
             $archivePath,
             $jobId,
-            afterSection: static fn (string $section) => self::fail("Replayed {$section}"),
+            afterSection: static fn (string $section): never => self::fail("Replayed {$section}"),
         );
         self::assertSame($completed->report['checkpoint']['idMap']['document'], $report->documentIdMap);
         self::assertSame($completed->report, $jobs->findJob($jobId)?->report);
