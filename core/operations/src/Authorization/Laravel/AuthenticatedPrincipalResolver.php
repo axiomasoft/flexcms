@@ -5,23 +5,29 @@ declare(strict_types=1);
 namespace Flex\Operations\Authorization\Laravel;
 
 use Flex\Access\Principal as AccessPrincipal;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\Enums\PrincipalType;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Operations\Authorization\Contracts\PrincipalResolver;
+use Illuminate\Contracts\Auth\Factory;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Override;
 
-final class AuthenticatedPrincipalResolver implements PrincipalResolver
+final readonly class AuthenticatedPrincipalResolver implements PrincipalResolver
 {
+    public function __construct(
+        private Factory $auth,
+        private ContextStateHolder $contexts,
+    ) {}
+
     #[Override]
     public function resolve(Request $request): ?Principal
     {
         $user = $request->user('staff')
-            ?? Auth::guard('staff')->user()
+            ?? $this->auth->guard('staff')->user()
             ?? $request->user()
-            ?? Auth::guard()->user();
+            ?? $this->auth->guard()->user();
 
         if (! $user instanceof Principal) {
             return null;
@@ -38,15 +44,13 @@ final class AuthenticatedPrincipalResolver implements PrincipalResolver
                 return $user;
             }
 
-            $tenantId = app()->bound(ExecutionContext::class)
-                ? app(ExecutionContext::class)->tenantId
-                : null;
+            $context = $this->contexts->current();
 
             return AccessPrincipal::aiAgent(
                 id: $user->principalId(),
                 agentClientId: $agentClientId,
                 delegatingUserId: $user->principalId(),
-                tenantId: $tenantId,
+                tenantId: $context instanceof ExecutionContext ? $context->tenantId : null,
             );
         }
 
