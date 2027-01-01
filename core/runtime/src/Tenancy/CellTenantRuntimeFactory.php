@@ -295,6 +295,7 @@ final class CellTenantRuntimeFactory
                     if (! $database instanceof ResourceDescriptor) {
                         throw new ContextDenied;
                     }
+                    RecoveryGenerationFence::assertMatches($deployed->recoveryGeneration, $database->options['recovery_generation'] ?? null);
                     $facets['tenant:database'] = $database;
                 }
 
