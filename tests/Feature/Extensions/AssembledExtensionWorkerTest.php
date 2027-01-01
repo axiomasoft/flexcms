@@ -9,6 +9,8 @@ use AzGuard\Kernel\Identity\AssignmentScopeRef;
 use Flex\Extensions\ApplyPackage;
 use Flex\Extensions\ClaimRequest;
 use Flex\Extensions\Exceptions\ExtensionException;
+use Flex\Extensions\PackageStore;
+use Flex\Extensions\PackageStoreOptions;
 use Flex\Extensions\Packman\HandlerPolicy;
 use Flex\Extensions\ReadGrant;
 use Flex\Extensions\RequestInstall;
@@ -119,9 +121,11 @@ final class AssembledExtensionWorkerTest extends AssembledAppTestCase
         $this->app['config']->set('flexcms.profile', 'cms');
         $this->app->instance(ConfiguredInstallation::class, new ConfiguredInstallation($this->installationId, restoreEpoch: self::EPOCH));
 
-        putenv('FLEXCMS_EXTENSION_STORAGE='.$this->storageDir);
-        putenv('FLEXCMS_EXTENSION_TRUST='.$this->trustFile);
-        putenv('FLEXCMS_EXTENSION_CATALOG');
+        $this->app['config']->set('flex-extensions.storage', $this->storageDir);
+        $this->app['config']->set('flex-extensions.trust', $this->trustFile);
+        $this->app['config']->set('flex-extensions.catalog', null);
+        $this->app->forgetInstance(PackageStoreOptions::class);
+        $this->app->forgetInstance(PackageStore::class);
 
         // Prepare isolated control schema with scp_routes/scp_tickets.
         DB::connection('control')->statement('DROP SCHEMA IF EXISTS '.$this->controlSchema.' CASCADE');
@@ -183,9 +187,8 @@ final class AssembledExtensionWorkerTest extends AssembledAppTestCase
 
     protected function tearDown(): void
     {
-        putenv('FLEXCMS_EXTENSION_STORAGE');
-        putenv('FLEXCMS_EXTENSION_CATALOG');
-        putenv('FLEXCMS_EXTENSION_TRUST');
+        $this->app->forgetInstance(PackageStoreOptions::class);
+        $this->app->forgetInstance(PackageStore::class);
         if ($this->controlSchema !== '') {
             DB::connection('control')->statement('DROP SCHEMA IF EXISTS '.$this->controlSchema.' CASCADE');
         }
@@ -363,6 +366,144 @@ final class AssembledExtensionWorkerTest extends AssembledAppTestCase
         self::assertNotNull($req);
         self::assertSame('claimed', $req->stage);
         self::assertSame(0, DB::table('ext_scope_grants')->count());
+    }
+
+    public function test_package_store_works_with_cached_config_and_cleared_environment(): void
+    {
+        $repoRoot = dirname(__DIR__, 3);
+        $catalogDir = $this->tempDir.'/catalog';
+        mkdir($catalogDir, 0700, true);
+        chmod($catalogDir, 0700);
+        $configCache = $this->tempDir.'/config.php';
+
+        $keyring = $this->keyring();
+        $bytes = $keyring->signEnvelope('block_data', [
+            'format' => 'block-data.v1',
+            'kid' => $keyring->keyForRole('block_data')['kid'],
+            'publisher' => 'issuer-test',
+            'packageId' => 'pickup.terms',
+            'version' => '1.0.0',
+            'renderer' => 'notice.v1',
+            'hostContract' => 'extension.v1',
+            'allowedProfiles' => ['cms', 'store'],
+            'fields' => [['key' => 'caption', 'type' => 'plainText', 'required' => true, 'maxLength' => 80]],
+            'values' => ['caption' => 'Cached config delivery'],
+            'fallback' => 'pickup-info-link',
+            'permissions' => [],
+        ]);
+        $digest = hash('sha256', $bytes);
+        file_put_contents($catalogDir.'/'.$digest.'.json', $bytes);
+        chmod($catalogDir.'/'.$digest.'.json', 0600);
+
+        $cacheProc = new Process(
+            [PHP_BINARY, $repoRoot.'/artisan', 'config:cache'],
+            $repoRoot,
+            [
+                'APP_ENV' => 'testing',
+                'APP_CONFIG_CACHE' => $configCache,
+                'FLEXCMS_EXTENSION_STORAGE' => $this->storageDir,
+                'FLEXCMS_EXTENSION_CATALOG' => $catalogDir,
+                'FLEXCMS_EXTENSION_TRUST' => $this->trustFile,
+            ],
+        );
+        $cacheProc->mustRun();
+        self::assertFileExists($configCache);
+
+        $probeScript = <<<'PHP'
+<?php
+declare(strict_types=1);
+require $argv[1].'/vendor/autoload.php';
+$app = require $argv[1].'/bootstrap/app.php';
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+if (! $app->configurationIsCached()) {
+    fwrite(STDERR, "config is not cached\n");
+    exit(2);
+}
+$purchase = (object) [
+    'receipt_digest' => $argv[2],
+    'publisher' => 'issuer-test',
+    'package_id' => 'pickup.terms',
+    'version' => '1.0.0',
+    'profile' => 'cms',
+];
+$data = $app->make(Flex\Extensions\PackageStore::class)->read($purchase, fetch: true);
+echo json_encode($data, JSON_THROW_ON_ERROR);
+PHP;
+        $probeFile = $this->tempDir.'/probe-cached.php';
+        file_put_contents($probeFile, $probeScript);
+
+        $probeProc = new Process(
+            [PHP_BINARY, $probeFile, $repoRoot, $digest],
+            $repoRoot,
+            [
+                'APP_ENV' => 'testing',
+                'APP_CONFIG_CACHE' => $configCache,
+                'FLEXCMS_EXTENSION_STORAGE' => false,
+                'FLEXCMS_EXTENSION_CATALOG' => false,
+                'FLEXCMS_EXTENSION_TRUST' => false,
+            ],
+        );
+        $probeProc->mustRun();
+
+        /** @var array{packageId?: string, values?: array{caption?: string}} $data */
+        $data = json_decode($probeProc->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('pickup.terms', $data['packageId'] ?? null);
+        self::assertSame('Cached config delivery', $data['values']['caption'] ?? null);
+        self::assertFileExists($this->storageDir.'/'.$digest.'.json');
+    }
+
+    public function test_package_store_enforces_storage_and_catalog_path_and_permission_checks(): void
+    {
+        $repoRoot = dirname(__DIR__, 3);
+        $digest = str_repeat('a', 64);
+        $purchase = (object) ['receipt_digest' => $digest];
+
+        // 1. World-readable storage directory (0755) must be rejected.
+        $insecureDir = $this->tempDir.'/insecure-storage';
+        mkdir($insecureDir, 0755, true);
+        chmod($insecureDir, 0755);
+        $insecureStore = new PackageStore(
+            new PackageStoreOptions(storageRoot: $insecureDir, trustFile: $this->trustFile),
+            $repoRoot,
+        );
+        try {
+            $insecureStore->read($purchase);
+            self::fail('Expected 0755 storage directory to be rejected.');
+        } catch (ExtensionException $e) {
+            self::assertSame('storage', $e->errorCode);
+        }
+
+        // 2. Storage inside app base_path() must be rejected.
+        $insideDir = $repoRoot.'/storage/ext-test-'.bin2hex(random_bytes(4));
+        mkdir($insideDir, 0700, true);
+        chmod($insideDir, 0700);
+        try {
+            $insideStore = new PackageStore(
+                new PackageStoreOptions(storageRoot: $insideDir, trustFile: $this->trustFile),
+                $repoRoot,
+            );
+            try {
+                $insideStore->read($purchase);
+                self::fail('Expected storage directory inside base_path() to be rejected.');
+            } catch (ExtensionException $e) {
+                self::assertSame('storage', $e->errorCode);
+            }
+        } finally {
+            rmdir($insideDir);
+        }
+
+        // 3. Missing catalogRoot with fetch: true must throw offline (503).
+        $offlineStore = new PackageStore(
+            new PackageStoreOptions(storageRoot: $this->storageDir, catalogRoot: null, trustFile: $this->trustFile),
+            $repoRoot,
+        );
+        try {
+            $offlineStore->read($purchase, fetch: true);
+            self::fail('Expected missing catalogRoot to throw offline.');
+        } catch (ExtensionException $e) {
+            self::assertSame('offline', $e->errorCode);
+            self::assertSame(503, $e->httpStatus);
+        }
     }
 
     private function createStaffWithInstallGrant(): StaffUser

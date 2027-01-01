@@ -13,6 +13,7 @@ use Flex\Extensions\Packman\EnsureHandler;
 use Flex\Extensions\Packman\HandlerPolicy;
 use Flex\Panels\Registries\PanelContributionRegistry;
 use Illuminate\Contracts\Auth\Access\Gate;
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 use Packman\Modules\Contracts\Definition\ModuleDiscovery;
@@ -23,7 +24,19 @@ final class ExtensionsServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->mergeConfigFrom(__DIR__.'/../config/flex-extensions.php', 'flex-extensions');
         SchemaExtensions::registerProviders($this->app, SchemaSets::class);
+        $this->app->singleton(PackageStoreOptions::class, static function (Application $app): PackageStoreOptions {
+            $raw = $app->make(Repository::class)->get('flex-extensions', []);
+            /** @var array<string, mixed> $config */
+            $config = is_array($raw) ? $raw : [];
+
+            return PackageStoreOptions::fromConfig($config, $app->basePath('bootstrap/trust.json'));
+        });
+        $this->app->singleton(PackageStore::class, static fn (Application $app): PackageStore => new PackageStore(
+            options: $app->make(PackageStoreOptions::class),
+            appBasePath: $app->basePath(),
+        ));
         $this->app->bind(ExtensionGrantRepository::class, StoredExtensionGrantRepository::class);
         $this->app->bind('flexcms.recovery.extension_grants', StoredExtensionGrantRepository::class);
         $this->app->bindIf(DisablePackageAction::class, DisablePackage::class);

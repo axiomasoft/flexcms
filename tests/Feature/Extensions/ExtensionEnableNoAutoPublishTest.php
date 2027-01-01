@@ -8,6 +8,7 @@ use Flex\Extensions\ApplyPackage;
 use Flex\Extensions\ClaimRequest;
 use Flex\Extensions\DisablePackage;
 use Flex\Extensions\PackageStore;
+use Flex\Extensions\PackageStoreOptions;
 use Flex\Extensions\Packman\EnsureHandler;
 use Flex\Extensions\ReadGrant;
 use Flex\Extensions\RequestInstall;
@@ -51,7 +52,7 @@ final class ExtensionEnableNoAutoPublishTest extends ExtensionTestCase
 
         $requester = new RequestInstall;
         $leases = new ClaimRequest;
-        $applier = new ApplyPackage($leases, new PackageStore, new EnsureHandler);
+        $applier = new ApplyPackage($leases, new PackageStore(new PackageStoreOptions), new EnsureHandler);
         $reader = new ReadGrant($this->conn());
 
         // 1. Install/enable grant_version = 1 -> pub_release_heads stays at 1 (no auto-publish).
