@@ -270,7 +270,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
     }
 
     /** @return array{EditPage, DocumentRows, ExecutionContext, ContextStateHolder} */
-    private function mountPageEditor(?AccessChecker $checker = null): array
+    private function mountPageEditor(?AccessChecker $checker = null, string $handle = 'delivery'): array
     {
         $conn = $this->conn();
         $ctx = $this->makeContext();
@@ -342,7 +342,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         $app->instance(FormSlotCoordinator::class, $coordinator);
 
         $pageId = self::DOC_DELIVERY;
-        (new DocumentManager($conn))->create($ctx, 'delivery', NodeKind::Page, 'ru', 'delivery', 'Delivery', documentId: $pageId);
+        (new DocumentManager($conn))->create($ctx, $handle, NodeKind::Page, 'ru', 'delivery', 'Delivery', documentId: $pageId);
         $initialEnvelope = [
             'format' => 1,
             'schemaVersion' => 1,
@@ -371,6 +371,77 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         $editPage->mount($pageId, 'ru');
 
         return [$editPage, $rows, $ctx, $contexts];
+    }
+
+    public function test_seo_resolves_the_same_site_scoped_key_as_the_editor_exactly_once(): void
+    {
+        [$editor, $rows, $ctx] = $this->mountPageEditor(handle: self::DOC_WEEKLY);
+        (new DocumentManager($this->conn()))->create($ctx, self::DOC_DELIVERY, NodeKind::Page, 'ru', 'alias', 'Alias', documentId: self::DOC_PROMO);
+        $app = $this->app ?? throw new \LogicException('App not initialized.');
+        $slots = new EditorSlotCoordinator($app->make(FormSlotCoordinator::class));
+        try {
+            $slots->hydrateForDocument($ctx, self::DOC_DELIVERY, 'ru');
+            self::fail('An ambiguous UUID must not expose either document.');
+        } catch (ContentException $error) {
+            self::assertSame(404, $error->httpStatus);
+        }
+        try {
+            $slots->persistForDocument(
+                $this->conn(), $ctx, self::DOC_DELIVERY, 'ru',
+                ['slots' => ['seo' => ['metaTitle' => 'Wrong document']]],
+                static fn (): bool => true, ['seo' => 1],
+            );
+            self::fail('An ambiguous UUID must not update either document.');
+        } catch (ContentException $error) {
+            self::assertSame(404, $error->httpStatus);
+        }
+        $editor->mount(self::DOC_WEEKLY, 'ru');
+        self::assertSame('Initial SEO', $editor->slotValues['seo']['metaTitle']);
+        $editor->setSlotField('seo', 'metaTitle', 'By handle');
+        $editor->save();
+        self::assertSame('By handle', $editor->form?->seo['title'] ?? null);
+        self::assertSame(2, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_WEEKLY, 'ru'))?->version);
+    }
+
+    public function test_page_metadata_input_replaces_the_pending_alias_instead_of_silently_losing_input(): void
+    {
+        [$editor] = $this->mountPageEditor();
+        $editor->setSlotField('seo', 'metaTitle', 'First');
+        $editor->setPageMetadata('title', 'Last');
+        $editor->setPageMetadata('description', 'First description');
+        $editor->setSlotField('seo', 'metaDescription', 'Last description');
+        $editor->save();
+        self::assertSame('Last description', $editor->form?->seo['description'] ?? null);
+        self::assertSame('Last', $editor->form?->seo['title'] ?? null);
+    }
+
+    public function test_changed_slot_only_save_requires_review_before_retry(): void
+    {
+        [$editor, $rows, $ctx] = $this->mountPageEditor();
+        $winner = clone $editor;
+        $winner->setSlotField('seo', 'metaTitle', 'Another tab');
+        $winner->save();
+        $editor->setSlotField('seo', 'metaTitle', 'My input');
+        try {
+            $editor->save('explicit');
+            self::fail('Explicit commands must surface a conflict.');
+        } catch (SlotVersionConflictException $error) {
+            self::assertSame('slot:seo', $error->source);
+        }
+        $editor->save();
+        self::assertSame('stale', $editor->status);
+        self::assertTrue($editor->hasUnsavedChanges);
+        self::assertSame('My input', $editor->dirtySlotValues['seo']['metaTitle']);
+        self::assertSame('Another tab', $editor->slotValues['seo']['metaTitle']);
+        self::assertSame(2, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'))?->version);
+        $cancelled = clone $editor;
+        $cancelled->discardUnsaved();
+        self::assertSame('Another tab', $cancelled->form?->seo['title'] ?? null);
+        self::assertFalse($cancelled->hasUnsavedChanges);
+        $editor->save();
+        self::assertSame('accepted', $editor->status);
+        self::assertSame(3, $editor->form?->expectedVersion);
+        self::assertSame('My input', $editor->form?->seo['title'] ?? null);
     }
 
     public function test_invalid_slug_preserves_unsaved_fields_and_slot_until_corrected_or_cancelled(): void

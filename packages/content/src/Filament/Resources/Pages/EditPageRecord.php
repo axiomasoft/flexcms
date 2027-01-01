@@ -43,15 +43,11 @@ final class EditPageRecord extends EditRecord
 
     public function mount(int|string $record): void
     {
+        // Keep the route key validated by binding. The record's other key can be ambiguous.
+        $this->nodeId = (string) $record;
         parent::mount($record);
 
         $current = $this->getRecord();
-        $handle = $current->getAttribute('handle');
-        $docId = $current->getAttribute('document_id');
-        $this->nodeId = is_string($handle) && $handle !== ''
-            ? $handle
-            : (is_string($docId) ? $docId : '');
-
         $requestedLocale = request()->query('locale');
         if (is_string($requestedLocale) && $requestedLocale !== '') {
             $this->locale = $requestedLocale;
@@ -65,18 +61,7 @@ final class EditPageRecord extends EditRecord
 
     public function editorNodeId(): string
     {
-        if ($this->nodeId !== '') {
-            return $this->nodeId;
-        }
-
-        $record = $this->getRecord();
-        $handle = $record->getAttribute('handle');
-        if (is_string($handle) && $handle !== '') {
-            return $handle;
-        }
-        $docId = $record->getAttribute('document_id');
-
-        return is_string($docId) ? $docId : '';
+        return $this->nodeId;
     }
 
     /** @return list<Action> */

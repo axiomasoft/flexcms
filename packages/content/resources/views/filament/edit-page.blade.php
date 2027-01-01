@@ -113,6 +113,9 @@
                 <button type="button" wire:click="switchPane('form')" data-action="pane-form" tabindex="0">Форма</button>
                 <button type="button" wire:click="switchPane('preview')" data-action="pane-preview" tabindex="0">Режим превью</button>
             </div>
+            @if ($status === 'stale' && $page->dirtySlotValues !== [])
+                <p role="alert">Черновик изменён в другой вкладке. Сравните значения SEO и нажмите «Сохранить» ещё раз или отмените несохранённое.</p>
+            @endif
             @if ($hasUnsavedChanges)
                 <p role="status">Есть несохранённые изменения</p>
             @endif
@@ -123,7 +126,17 @@
 
         @if ($form->kind->value === 'page')
             <fieldset aria-label="Адрес и SEO">
-                <label>Название <input name="page-title" value="{{ $form->seo['title'] ?? '' }}" wire:change="setPageMetadata('title', $event.target.value)"></label>
+                @php
+                    $pendingSeo = $page->dirtySlotValues['seo'] ?? [];
+                    $title = array_key_exists('metaTitle', $pendingSeo) ? $pendingSeo['metaTitle'] : ($form->seo['title'] ?? null);
+                    $description = array_key_exists('metaDescription', $pendingSeo) ? $pendingSeo['metaDescription'] : ($form->seo['description'] ?? null);
+                @endphp
+                <label>Название
+                    @if (array_key_exists('metaTitle', $pendingSeo))
+                        <span>Сохранено сейчас {{ $slotValues['seo']['metaTitle'] ?? '—' }}</span>
+                    @endif
+                    <input name="page-title" value="{{ is_string($title) ? $title : '' }}" wire:change="setPageMetadata('title', $event.target.value)">
+                </label>
                 <label>Родитель <select name="page-parent" wire:change="setPageMetadata('parentId', $event.target.value)">
                     <option value="">Без родителя</option>
                     @foreach ($navigationTargets as $target)
@@ -145,7 +158,12 @@
                 @if ($invalidSlug)
                     <p id="page-slug-error" role="alert">Укажите от 1 до 120 символов. Используйте буквы, цифры и дефис.</p>
                 @endif
-                <label>Description <textarea name="page-description" wire:change="setPageMetadata('description', $event.target.value)">{{ $form->seo['description'] ?? '' }}</textarea></label>
+                <label>Описание
+                    @if (array_key_exists('metaDescription', $pendingSeo))
+                        <span>Сохранено сейчас {{ $slotValues['seo']['metaDescription'] ?? '—' }}</span>
+                    @endif
+                    <textarea name="page-description" wire:change="setPageMetadata('description', $event.target.value)">{{ is_string($description) ? $description : '' }}</textarea>
+                </label>
                 <label><input type="checkbox" name="page-index" @checked($form->seo['index'] ?? false) wire:change="setPageMetadata('index', $event.target.checked)"> Разрешить индексацию</label>
             </fieldset>
         @endif
@@ -160,6 +178,7 @@
                     <fieldset data-slot-key="{{ $slotKey }}" wire:key="slot-{{ $slotKey }}">
                         <legend>{{ $slotContribution->labelKey ?? $slotKey }}</legend>
                         @foreach ($slotData as $fieldName => $fieldVal)
+                            @continue($form->kind->value === 'page' && $slotKey === 'seo' && in_array($fieldName, ['metaTitle', 'metaDescription'], true))
                             <label>
                                 {{ $fieldName }}
                                 @if (array_key_exists($fieldName, $pending))

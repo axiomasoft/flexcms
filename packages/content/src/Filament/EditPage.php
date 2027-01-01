@@ -564,6 +564,16 @@ final class EditPage extends Component
 
     public function setPageMetadata(string $field, mixed $value): void
     {
+        $slotField = match ($field) {
+            'title' => 'metaTitle',
+            'description' => 'metaDescription',
+            default => null,
+        };
+        if ($this->form?->kind === NodeKind::Page && $slotField !== null && array_key_exists($slotField, $this->dirtySlotValues['seo'] ?? [])) {
+            $this->setSlotField('seo', $slotField, $value);
+
+            return;
+        }
         $this->withAllowed('write', function () use ($field, $value): void {
             if (($queued = $this->metadata()->setPageMetadata($this, $field, $value)) !== null) {
                 $this->pendingLocalEdits[] = $queued;
@@ -628,7 +638,7 @@ final class EditPage extends Component
             if ($edit['kind'] === 'set_slot_field') {
                 $this->dirtySlotValues[(string) $edit['slot']][(string) $edit['fieldId']] = $edit['value'];
             } elseif ($edit['kind'] === 'set_page_metadata') {
-                $this->metadata()->applyPageMetadataToForm($this, $edit['fieldId'], $edit['value']);
+                $this->setPageMetadata($edit['fieldId'], $edit['value']);
             } else {
                 $this->blocks()->applyLocalFieldToForm(
                     $this, $edit['instance'], $edit['fieldId'], $edit['value'], $edit['mode'],

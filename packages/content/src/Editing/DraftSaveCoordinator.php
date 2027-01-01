@@ -16,6 +16,7 @@ use Flex\Content\Internal\DocumentRows;
 use Flex\Content\SaveDraft;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
+use Flex\Panels\Exceptions\SlotVersionConflictException;
 
 final readonly class DraftSaveCoordinator
 {
@@ -88,6 +89,21 @@ final readonly class DraftSaveCoordinator
                     );
                 },
             );
+        } catch (SlotVersionConflictException $error) {
+            if ($writeHost || $operationKey !== null || $error->source !== 'slot:seo'
+                || $error->actualVersion === null || $error->actualVersion <= $error->expectedVersion) {
+                throw $error;
+            }
+
+            // Only the slots were edited. Refresh the host after rollback and keep the edits for review.
+            $pending = $page->dirtySlotValues;
+            $page->mount($page->nodeId, $page->locale);
+            $page->dirtySlotValues = $pending;
+            $page->hasUnsavedChanges = true;
+            $page->lastReceipt = null;
+            $page->status = 'stale';
+
+            return;
         } catch (ContentException $error) {
             $this->handleFailure($page, $scope, $viewer, $patch, $operationKey, $error);
 
