@@ -324,7 +324,7 @@ final readonly class SetupStepRunner
         );
         $diagnostics['deliveryGrants']++;
         $deliveryReply = $catalogClient->grant($deliveryRequest, $proof, $resolvedInput->domain);
-        $deliveryPayload = $envelopeVerifier->verify($deliveryReply->rawBytes, VerificationPurpose::Delivery);
+        $deliveryPayload = $envelopeVerifier->verify($deliveryReply->rawBytes, VerificationPurpose::Delivery, $nowFn(), allowExpiredRoot: false);
         $verifiedDelivery = $deliveryVerifier->verify($deliveryPayload, $deliveryRequest);
         $triggerFault('after_delivery_grant', $state);
 

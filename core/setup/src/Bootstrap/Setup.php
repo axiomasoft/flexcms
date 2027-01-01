@@ -251,6 +251,7 @@ final class Setup
                 $scrubber,
                 $diagnostics,
                 $triggerFault,
+                $nowFn(),
             );
             $state = $activated['state'];
             $verifiedReceipt = $activated['receipt'];

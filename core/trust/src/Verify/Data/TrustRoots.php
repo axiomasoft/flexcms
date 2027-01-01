@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Flex\Trust\Verify\Data;
 
+use DateTimeImmutable;
 use Flex\Trust\Verify\CanonicalJson;
 use Flex\Trust\Verify\TrustException;
 
 final readonly class TrustRoots
 {
+    public const int EXPIRY_WARNING_DAYS = 30;
+
     /** @var array<string, TrustKey> */
     public array $keysByKid;
 
@@ -36,6 +39,11 @@ final readonly class TrustRoots
         }
         if (! CanonicalJson::isLowerHex($trustSetDigest, 64)) {
             throw new TrustException('invalid_digest', 'trust_roots', 'trustSetDigest must be 64 lowercase hex chars.', 400);
+        }
+        $parsedFrom = $validFrom !== null ? CanonicalJson::parseRfc3339Utc($validFrom, 'validFrom') : null;
+        $parsedUntil = $validUntil !== null ? CanonicalJson::parseRfc3339Utc($validUntil, 'validUntil') : null;
+        if ($parsedFrom instanceof DateTimeImmutable && $parsedUntil instanceof DateTimeImmutable && $parsedFrom >= $parsedUntil) {
+            throw new TrustException('invalid_trust_validity_window', 'trust_roots', 'Trust root validFrom must precede validUntil.', 400);
         }
         $byKid = [];
         foreach ($keys as $key) {
@@ -95,6 +103,59 @@ final readonly class TrustRoots
     public function findKey(string $kid): ?TrustKey
     {
         return $this->keysByKid[$kid] ?? null;
+    }
+
+    public function validFromAt(): ?DateTimeImmutable
+    {
+        return $this->validFrom !== null ? CanonicalJson::parseRfc3339Utc($this->validFrom, 'validFrom') : null;
+    }
+
+    public function validUntilAt(): ?DateTimeImmutable
+    {
+        return $this->validUntil !== null ? CanonicalJson::parseRfc3339Utc($this->validUntil, 'validUntil') : null;
+    }
+
+    public function isNotYetValidAt(DateTimeImmutable $now): bool
+    {
+        $from = $this->validFromAt();
+
+        return $from instanceof DateTimeImmutable && $now < $from;
+    }
+
+    public function isExpiredAt(DateTimeImmutable $now): bool
+    {
+        $until = $this->validUntilAt();
+
+        return $until instanceof DateTimeImmutable && $now >= $until;
+    }
+
+    public function isExpiringWithin(DateTimeImmutable $now, int $days = self::EXPIRY_WARNING_DAYS): bool
+    {
+        $until = $this->validUntilAt();
+
+        return $until instanceof DateTimeImmutable && $now < $until && $until <= $now->modify("+{$days} days");
+    }
+
+    public function assertValidAt(DateTimeImmutable $now): void
+    {
+        if ($this->isNotYetValidAt($now)) {
+            throw new TrustException(
+                'trust_root_not_yet_valid',
+                'trust_roots',
+                "Trust root '{$this->rootKid}' (v{$this->version}) is not valid until {$this->validFrom}.",
+                403,
+                ['rootKid' => $this->rootKid, 'version' => $this->version, 'validFrom' => $this->validFrom],
+            );
+        }
+        if ($this->isExpiredAt($now)) {
+            throw new TrustException(
+                'trust_root_expired',
+                'trust_roots',
+                "Trust root '{$this->rootKid}' (v{$this->version}) expired at {$this->validUntil}.",
+                403,
+                ['rootKid' => $this->rootKid, 'version' => $this->version, 'validUntil' => $this->validUntil],
+            );
+        }
     }
 
     /** @return non-empty-string */

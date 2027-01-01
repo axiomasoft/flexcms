@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Setup\Bootstrap;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use Flex\Bootstrapper\BootstrapException;
 use Flex\Bootstrapper\Data\SetupInput;
 use Flex\Bootstrapper\HttpTransport;
@@ -111,14 +112,16 @@ final readonly class SetupActivationFlow
         SecretScrubber $scrubber,
         array &$diagnostics,
         callable $triggerFault,
+        ?DateTimeImmutable $now = null,
     ): array {
+        $effectiveNow = $now ?? new DateTimeImmutable('now', new DateTimeZone('UTC'));
         $activationClient = new ActivationClient($resolvedInput->issuerBaseUrl, $this->transport);
         $cachedReceiptBytes = $state->receiptDigest !== null
             ? $this->privateState->loadVerifiedArtifact($location, 'receipt.json')
             : null;
 
         if ($cachedReceiptBytes !== null && hash_equals($state->receiptDigest, CanonicalJson::sha256($cachedReceiptBytes))) {
-            $payload = $envelopeVerifier->verify($cachedReceiptBytes, VerificationPurpose::Entitlement);
+            $payload = $envelopeVerifier->verify($cachedReceiptBytes, VerificationPurpose::Entitlement, $effectiveNow, allowExpiredRoot: true);
             $verifiedReceipt = $receiptVerifier->verify($payload, $identity);
 
             $entStream = "entitlement:{$verifiedReceipt->issuer}:{$verifiedReceipt->installationId}";
@@ -136,7 +139,8 @@ final readonly class SetupActivationFlow
                         'inspect_publisher_state',
                     );
                 }
-                $freshPayload = $envelopeVerifier->verify($lookup->envelope->rawBytes, VerificationPurpose::Entitlement);
+                $isSameInstalledReceipt = hash_equals($state->receiptDigest, CanonicalJson::sha256($lookup->envelope->rawBytes));
+                $freshPayload = $envelopeVerifier->verify($lookup->envelope->rawBytes, VerificationPurpose::Entitlement, $effectiveNow, allowExpiredRoot: $isSameInstalledReceipt);
                 $freshReceipt = $receiptVerifier->verify($freshPayload, $identity);
                 $receiptDecision = $this->applyReceipt->handle($freshReceipt, $existingFloor);
                 if (! hash_equals($verifiedReceipt->envelopeDigest, $freshReceipt->envelopeDigest)) {
@@ -192,7 +196,7 @@ final readonly class SetupActivationFlow
             $receiptEnvelopeBytes = $reply->rawBytes;
         }
 
-        $payload = $envelopeVerifier->verify($receiptEnvelopeBytes, VerificationPurpose::Entitlement);
+        $payload = $envelopeVerifier->verify($receiptEnvelopeBytes, VerificationPurpose::Entitlement, $effectiveNow, allowExpiredRoot: false);
         $verifiedReceipt = $receiptVerifier->verify($payload, $identity);
 
         $entStream = "entitlement:{$verifiedReceipt->issuer}:{$verifiedReceipt->installationId}";
@@ -332,7 +336,7 @@ final readonly class SetupActivationFlow
             ? VerificationPurpose::StudioRelease
             : VerificationPurpose::Release;
 
-        $manifestPayload = $envelopeVerifier->verify($manifestRaw, $manifestPurpose);
+        $manifestPayload = $envelopeVerifier->verify($manifestRaw, $manifestPurpose, $now, allowExpiredRoot: $offlineLocalCopy);
         $releaseExpectation = new ReleaseExpectation(
             product: $input->product,
             profile: $input->profile,

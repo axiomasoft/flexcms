@@ -141,7 +141,7 @@ final readonly class CheckCompatibility
                 ? (string) file_get_contents($baseManifestPath)
                 : null;
 
-            $payload = $envVerifier->verify($raw, $purpose);
+            $payload = $envVerifier->verify($raw, $purpose, $intent->now, allowExpiredRoot: $offlineLocalCopy);
 
             return $relVerifier->verify($payload, new ReleaseExpectation(
                 product: $intent->product,

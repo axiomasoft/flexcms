@@ -194,6 +194,7 @@ final class Host
             $deployment = is_string($host['deployment'] ?? null) ? $host['deployment'] : '';
             $config->set(['flexcms.installation_id' => $installation, 'flexcms.restore_epoch' => $restoreEpoch,
                 'flexcms.topology_path' => $private.'/topology.json',
+                'flexcms.trust_roots_path' => $private.'/trust-roots.json',
                 'flexcms.release.write_barrier_file' => $private.'/write-barrier.json',
                 'app.key' => $key, 'app.url' => 'https://'.$domain, 'app.debug' => false,
                 'corex.scope.deployment_id' => $deployment, 'corex.scope.control_connection' => 'control',

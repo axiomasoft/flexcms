@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\System;
 
 use Flex\Foundation\Context\Contracts\ControlStoreIsolation;
+use Flex\Foundation\Foundation\Contracts\DoctorCheck;
 use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Setup\Contracts\InstallationStore;
 use Flex\System\Contracts\InstallationMarkerReader;
@@ -12,6 +13,7 @@ use Flex\System\Control\IndependentControlStore;
 use Flex\System\Filament\SystemPanelContribution;
 use Flex\System\Internal\StoredInstallationMarkerReader;
 use Flex\System\Release\Console\DoctorCommand;
+use Flex\System\Release\TrustRootsDoctorCheck;
 use Flex\System\Release\WriteBarrier;
 use Flex\System\Release\WriteBarrierMiddleware;
 use Illuminate\Console\Events\ArtisanStarting;
@@ -37,6 +39,28 @@ final class SystemServiceProvider extends ServiceProvider
         });
         $this->app->singleton(ControlStoreIsolation::class, static fn (Application $app): ControlStoreIsolation => $app->make(IndependentControlStore::class));
         $this->app->singleton(WriteBarrier::class);
+        $this->app->singleton(TrustRootsDoctorCheck::class, static function (Application $app): TrustRootsDoctorCheck {
+            return new TrustRootsDoctorCheck(
+                pathResolver: static function () use ($app): ?string {
+                    $config = $app->make(ConfigRepository::class);
+                    $explicit = $config->get('flexcms.trust_roots_path');
+                    if (is_string($explicit) && $explicit !== '') {
+                        return $explicit;
+                    }
+                    $topology = $config->get('flexcms.topology_path');
+                    if (is_string($topology) && $topology !== '') {
+                        return dirname($topology).'/trust-roots.json';
+                    }
+                    $barrier = $config->get('flexcms.release.write_barrier_file');
+                    if (is_string($barrier) && $barrier !== '') {
+                        return dirname($barrier).'/trust-roots.json';
+                    }
+
+                    return null;
+                },
+            );
+        });
+        $this->app->tag([TrustRootsDoctorCheck::class], DoctorCheck::class);
         $this->app->bind(InstallationStore::class, SystemInstallationStore::class);
         $this->app->bind(InstallationMarkerReader::class, StoredInstallationMarkerReader::class);
 

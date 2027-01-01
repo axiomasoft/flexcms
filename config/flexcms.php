@@ -24,6 +24,9 @@ return [
     // Optional path to topology.json proving physical independence of app and control clusters.
     'topology_path' => env('SITES_TOPOLOGY'),
 
+    // Optional path to persisted trust-roots.json inspected by flex:doctor.
+    'trust_roots_path' => env('FLEXCMS_TRUST_ROOTS_PATH'),
+
     'brand_name' => env('FLEXCMS_BRAND_NAME', 'FlexCMS'),
     'brand_color' => env('FLEXCMS_BRAND_COLOR'),
 

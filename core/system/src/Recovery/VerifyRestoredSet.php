@@ -114,7 +114,7 @@ final readonly class VerifyRestoredSet
                 ? (string) file_get_contents($intent->baseManifestPath)
                 : null;
 
-            $payload = $envVerifier->verify($rawManifest, $purpose);
+            $payload = $envVerifier->verify($rawManifest, $purpose, $intent->now, allowExpiredRoot: true);
             $verifiedManifest = $relVerifier->verify($payload, new ReleaseExpectation(
                 product: $intent->product,
                 profile: $intent->profile,

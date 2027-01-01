@@ -264,7 +264,8 @@ final readonly class EmergencySwitch
             : null;
 
         try {
-            $payload = $envVerifier->verify($manifestRaw, $purpose);
+            $checkNow = $now ?? new DateTimeImmutable('now', new DateTimeZone('UTC'));
+            $payload = $envVerifier->verify($manifestRaw, $purpose, $checkNow, allowExpiredRoot: true);
             $verifiedManifest = $relVerifier->verify($payload, new ReleaseExpectation(
                 product: (string) ($payload->data['product'] ?? ''),
                 profile: (string) ($payload->data['profile'] ?? ''),
@@ -275,7 +276,7 @@ final readonly class EmergencySwitch
                     'os' => 'linux',
                     'architecture' => php_uname('m'),
                 ],
-                now: $now ?? new DateTimeImmutable('now', new DateTimeZone('UTC')),
+                now: $checkNow,
                 allowStudio: $purpose === VerificationPurpose::StudioRelease,
                 allowedStudioIssuers: $this->trustRoots->allowedStudioIssuers,
                 grantedReleases: null,

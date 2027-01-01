@@ -190,10 +190,10 @@ final readonly class InstallIntent
         Guard::check(hash_equals($s->intentHash, $source->intentHash()), 'intent_hash');
         $identity = new InstallationIdentity($s->installationId, $product, $profile, $domain);
         $env = new EnvelopeVerifier($roots);
-        $receipt = (new ReceiptVerifier)->verify($env->verify(self::file($loc->verifiedDir().'/receipt.json'), VerificationPurpose::Entitlement), $identity);
-        $now = new \DateTimeImmutable;
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+        $receipt = (new ReceiptVerifier)->verify($env->verify(self::file($loc->verifiedDir().'/receipt.json'), VerificationPurpose::Entitlement, $now, allowExpiredRoot: true), $identity);
         $manifest = (new ReleaseVerifier($env))->verify(
-            $env->verify(self::file($loc->verifiedDir().'/manifest.json'), VerificationPurpose::Release),
+            $env->verify(self::file($loc->verifiedDir().'/manifest.json'), VerificationPurpose::Release, $now, allowExpiredRoot: true),
             new ReleaseExpectation($identity->product, $identity->profile, [
                 'php' => PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION, 'laravel' => 13, 'postgresql' => 17, 'os' => 'linux', 'architecture' => php_uname('m'),
             ], $now, grantedReleases: $receipt->grantedReleases, offlineLocalCopy: true, desiredRelease: $s->desiredRelease)
