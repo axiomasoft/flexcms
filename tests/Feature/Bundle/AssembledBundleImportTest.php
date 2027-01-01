@@ -402,6 +402,33 @@ PHP);
         self::assertSame(0, DB::table('cms_documents')->where('site_id', $target)->count());
     }
 
+    public function test_a_partial_import_with_only_legacy_cursors_cannot_allocate_new_ids(): void
+    {
+        $this->enterSite($this->siteId);
+        $ctx = $this->app->make(ExecutionContext::class);
+        $jobs = $this->app->make(BundleJobRepository::class);
+        $digest = hash('sha256', 'partial');
+        $job = $jobs->createJob($ctx, 'import', $digest, 'running');
+        $jobs->recordCursor($job->jobId, 'documents', 'old-document');
+        $jobs->markFailed($job->jobId, 'interrupted');
+        $before = $jobs->findJob($job->jobId);
+
+        foreach ([$job->jobId, null] as $requested) {
+            try {
+                $jobs->requireOrStartJob($ctx, 'import', $requested, $digest);
+                self::fail('A cursor cannot restore the remapped document IDs.');
+            } catch (BundleException $failure) {
+                self::assertSame('checkpoint_unavailable', $failure->errorCode);
+                self::assertSame(409, $failure->status);
+            }
+            self::assertEquals($before, $jobs->findJob($job->jobId));
+        }
+
+        // A crash before the first checkpoint or cursor leaves no section to replay.
+        $empty = $jobs->createJob($ctx, 'import', hash('sha256', 'empty'));
+        self::assertSame($empty->jobId, $jobs->requireOrStartJob($ctx, 'import', $empty->jobId, $empty->bundleSha256)->jobId);
+    }
+
     public function test_oversized_archive_is_refused_before_any_write(): void
     {
         $owner = $this->createStaff();

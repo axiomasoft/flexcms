@@ -202,6 +202,7 @@ final readonly class BundleJobRepository
         ?string $jobId,
         ?string $bundleSha256 = null,
     ): BundleJob {
+        $existing = null;
         if ($jobId !== null && $jobId !== '') {
             $existing = $this->findJob($jobId);
             if (! $existing instanceof BundleJob) {
@@ -216,23 +217,25 @@ final readonly class BundleJobRepository
             if ($existing->bundleSha256 !== null && $bundleSha256 !== null && ! hash_equals($existing->bundleSha256, $bundleSha256)) {
                 throw new BundleException('job_bundle_mismatch', 409, "Bundle job '{$jobId}' belongs to a different bundle archive.");
             }
-            if ($existing->status !== 'completed') {
-                $this->markRunning($existing->jobId, $bundleSha256);
-            }
-
-            return $this->findJob($existing->jobId) ?? $existing;
-        }
-
-        if ($direction === 'import' && $bundleSha256 !== null && $bundleSha256 !== '') {
+        } elseif ($direction === 'import' && $bundleSha256 !== null && $bundleSha256 !== '') {
             $existing = $this->findIncompleteImportJob($ctx, $bundleSha256);
-            if ($existing instanceof BundleJob) {
-                $this->markRunning($existing->jobId, $bundleSha256);
-
-                return $this->findJob($existing->jobId) ?? $existing;
-            }
         }
 
-        return $this->createJob($ctx, $direction, $bundleSha256, status: 'running');
+        if (! $existing instanceof BundleJob) {
+            return $this->createJob($ctx, $direction, $bundleSha256, status: 'running');
+        }
+        if ($existing->status === 'completed') {
+            return $existing;
+        }
+
+        // A crash before the first checkpoint is safe to resume only if no earlier writer left cursors.
+        if ($direction === 'import' && ! is_array($existing->report['checkpoint'] ?? null)
+            && $this->listCursors($existing->jobId) !== []) {
+            throw new BundleException('checkpoint_unavailable', 409, 'Cannot resume an import from cursors alone.');
+        }
+        $this->markRunning($existing->jobId, $bundleSha256);
+
+        return $this->findJob($existing->jobId) ?? $existing;
     }
 
     /** @return array<string, mixed> */
