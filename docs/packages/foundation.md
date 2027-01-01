@@ -73,7 +73,7 @@ $result = $runner->runQueueJob($payload, $currentRestoreEpoch, $purpose, $work);
 | [`tenant/2026_12_31_010050_add_sys_settings_lookup_indexes.php`](../../core/foundation/database/migrations/tenant/2026_12_31_010050_add_sys_settings_lookup_indexes.php) | — |
 
 <details>
-<summary>Связанные тесты (113)</summary>
+<summary>Связанные тесты (114)</summary>
 
 - [`tests/Acceptance/EcosystemUnificationAcceptanceTest.php`](../../tests/Acceptance/EcosystemUnificationAcceptanceTest.php)
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
@@ -91,6 +91,7 @@ $result = $runner->runQueueJob($payload, $currentRestoreEpoch, $purpose, $work);
 - [`tests/Feature/Content/BlueprintAstVerifierTest.php`](../../tests/Feature/Content/BlueprintAstVerifierTest.php)
 - [`tests/Feature/Content/DraftRoundTripTest.php`](../../tests/Feature/Content/DraftRoundTripTest.php)
 - [`tests/Feature/Content/ReferenceMultisetTest.php`](../../tests/Feature/Content/ReferenceMultisetTest.php)
+- [`tests/Feature/Content/SaveDraftTest.php`](../../tests/Feature/Content/SaveDraftTest.php)
 - [`tests/Feature/Core/AmbientContextIsolationTest.php`](../../tests/Feature/Core/AmbientContextIsolationTest.php)
 - [`tests/Feature/Core/AssembledDistributedTest.php`](../../tests/Feature/Core/AssembledDistributedTest.php)
 - [`tests/Feature/Core/AssembledIntlLocaleTest.php`](../../tests/Feature/Core/AssembledIntlLocaleTest.php)

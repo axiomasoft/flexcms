@@ -62,7 +62,7 @@ $revision = $documents->read($site, $revisionKey);
 | [`tenant/2026_12_30_000100_create_cms_content_tables.php`](../../packages/content/database/migrations/tenant/2026_12_30_000100_create_cms_content_tables.php) | `cms_blueprints`, `cms_documents`, `cms_document_variants`, `cms_revisions`, `cms_drafts`, `cms_references` |
 
 <details>
-<summary>Связанные тесты (54)</summary>
+<summary>Связанные тесты (55)</summary>
 
 - [`tests/Acceptance/EcosystemUnificationAcceptanceTest.php`](../../tests/Acceptance/EcosystemUnificationAcceptanceTest.php)
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
@@ -77,6 +77,7 @@ $revision = $documents->read($site, $revisionKey);
 - [`tests/Feature/Content/DraftRoundTripTest.php`](../../tests/Feature/Content/DraftRoundTripTest.php)
 - [`tests/Feature/Content/ImportBlueprintProposalCommandTest.php`](../../tests/Feature/Content/ImportBlueprintProposalCommandTest.php)
 - [`tests/Feature/Content/ReferenceMultisetTest.php`](../../tests/Feature/Content/ReferenceMultisetTest.php)
+- [`tests/Feature/Content/SaveDraftTest.php`](../../tests/Feature/Content/SaveDraftTest.php)
 - [`tests/Feature/Core/AssembledOctaneStateTest.php`](../../tests/Feature/Core/AssembledOctaneStateTest.php)
 - [`tests/Feature/Core/AssembledOutboxDeliveryTest.php`](../../tests/Feature/Core/AssembledOutboxDeliveryTest.php)
 - [`tests/Feature/Filament/AdminPanelPluginArchitectureTest.php`](../../tests/Feature/Filament/AdminPanelPluginArchitectureTest.php)
