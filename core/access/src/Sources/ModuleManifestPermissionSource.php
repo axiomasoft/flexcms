@@ -11,10 +11,12 @@ use AzGuard\Kernel\Identity\TenantRef;
 use AzGuard\Panels\Panel;
 use Closure;
 use Flex\Foundation\Modules\Contracts\WithPermissions;
+use Packman\Attributes\Internal;
 
 /**
  * Feeds permissions declared by Flex module manifests (WithPermissions) directly into AzGuard.
  */
+#[Internal]
 final readonly class ModuleManifestPermissionSource implements ProvidesPermissions
 {
     /**

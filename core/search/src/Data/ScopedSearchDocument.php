@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Flex\Search\Data;
 
 use InvalidArgumentException;
+use Packman\Attributes\Api;
 
 /**
  * Search index document enforcing mandatory scope_id, locale, and visibility (DDL 01 §3.4).
  */
+#[Api(since: '2.0')]
 final readonly class ScopedSearchDocument
 {
     /** @var list<string> */

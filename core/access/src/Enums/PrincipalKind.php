@@ -6,10 +6,12 @@ namespace Flex\Access\Enums;
 
 use AzGuard\Kernel\Identity\SubjectRef;
 use Flex\Foundation\Context\Enums\PrincipalType;
+use Packman\Attributes\Api;
 
 /**
- * Six canonical principal kinds for FlexCMS v2 (contract K04).
+ * Maps an authenticated principal to its allowed channels and grant subject.
  */
+#[Api(since: '2.0')]
 enum PrincipalKind: string
 {
     case Staff = 'staff';

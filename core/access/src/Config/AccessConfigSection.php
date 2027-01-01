@@ -6,9 +6,11 @@ namespace Flex\Access\Config;
 
 use AzGuard\Kernel\Grammar\PermissionGrammar;
 use Flex\Access\Data\AccessOptions;
+use Packman\Attributes\Internal;
 use Packman\Config\Contracts\ConfigReader;
 use Packman\Config\Contracts\ConfigSection;
 
+#[Internal]
 final class AccessConfigSection implements ConfigSection
 {
     public function key(): string

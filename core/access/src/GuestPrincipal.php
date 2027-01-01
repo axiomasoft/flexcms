@@ -8,10 +8,12 @@ use Flex\Access\Enums\PrincipalKind;
 use Flex\Foundation\Context\Contracts\Principal as PrincipalContract;
 use Flex\Foundation\Context\Enums\PrincipalType;
 use Override;
+use Packman\Attributes\Api;
 
 /**
- * Single immutable guest principal singleton (K04).
+ * Shared anonymous identity for unauthenticated execution.
  */
+#[Api(since: '2.0')]
 final readonly class GuestPrincipal implements PrincipalContract
 {
     public const string ID = 'guest';

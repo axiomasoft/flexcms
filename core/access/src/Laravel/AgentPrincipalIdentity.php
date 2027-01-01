@@ -11,10 +11,13 @@ use Flex\Foundation\Context\Enums\PrincipalType;
 use Illuminate\Contracts\Auth\Authenticatable;
 use InvalidArgumentException;
 use Override;
+use Packman\Attributes\Spi;
+use Packman\Attributes\SpiKind;
 
 /**
  * Stateless authentication carrier wrapping a bearer-authenticated AiAgent principal.
  */
+#[Spi(kind: SpiKind::Call, since: '2.0')]
 final readonly class AgentPrincipalIdentity implements Authenticatable, Principal
 {
     public function __construct(

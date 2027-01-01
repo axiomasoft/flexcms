@@ -9,7 +9,9 @@ use Flex\Foundation\Context\Contracts\Principal as PrincipalContract;
 use Flex\Foundation\Context\Enums\PrincipalType;
 use InvalidArgumentException;
 use Override;
+use Packman\Attributes\Api;
 
+#[Api(since: '2.0')]
 final readonly class Principal implements PrincipalContract
 {
     /**

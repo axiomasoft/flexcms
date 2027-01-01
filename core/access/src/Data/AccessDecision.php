@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Flex\Access\Data;
 
+use Packman\Attributes\Api;
+
 /**
- * Ternary authorization decision (K04).
+ * Authorization decision for the resolved scope.
  * NotFound prevents leaking resource existence across site/scope boundaries.
  */
+#[Api(since: '2.0')]
 enum AccessDecision: string
 {
     case Allow = 'allow';

@@ -28,11 +28,14 @@ use Illuminate\Contracts\Support\DeferrableProvider;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\ServiceProvider;
 use Override;
+use Packman\Attributes\Spi;
+use Packman\Attributes\SpiKind;
 use Psr\Clock\ClockInterface;
 
 /**
  * Deferred provider for heavy currency/money (brick/money) and territory datasets.
  */
+#[Spi(kind: SpiKind::Call, since: '2.0')]
 final class IntlDeferredServiceProvider extends ServiceProvider implements DeferrableProvider
 {
     #[Override]
