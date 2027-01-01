@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Flex\Identity\AzGuard\ActiveDatabaseConnection;
+use App\Composition\Access\ActiveDatabaseConnection;
 
 // Staff, grants and audit records share the tenant database and the active transaction.
 return [

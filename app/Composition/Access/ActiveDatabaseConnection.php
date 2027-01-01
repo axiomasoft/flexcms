@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Flex\Identity\AzGuard;
+namespace App\Composition\Access;
 
 use AzGuard\Storage\Contracts\ConnectionResolverInterface;
 use Illuminate\Database\DatabaseManager;
