@@ -308,25 +308,25 @@ final readonly class DocumentRows implements DocumentRepository
     /** @return ?array{documentId: string, kind: NodeKind, draft: ?DraftDocument} */
     public function readDraftTarget(ExecutionContext $scope, DocumentKey $key): ?array
     {
-        $doc = $this->findNodeRow($scope, $key->nodeId);
-        if (! $doc instanceof stdClass) {
+        // A missing locale or discarded draft must still identify the current owner.
+        $row = $this->nodeQuery($scope, $key->nodeId)
+            ->leftJoin('cms_drafts as d', static function (JoinClause $join) use ($key): void {
+                $join->on('d.installation_id', '=', 'cms_documents.installation_id')
+                    ->on('d.site_id', '=', 'cms_documents.site_id')
+                    ->on('d.document_id', '=', 'cms_documents.document_id')
+                    ->where('d.locale', $key->locale);
+            })
+            ->first(['cms_documents.document_id as owner_id', 'cms_documents.kind', 'd.*']);
+        if ($row === null) {
             return null;
         }
 
-        $row = $this->db()->table('cms_drafts')
-            ->where('installation_id', $scope->installationId)
-            ->where('site_id', $scope->scope->scopeId)
-            ->where('document_id', self::str($doc->document_id))
-            ->where('locale', $key->locale)
-            ->first();
-
-        $kind = NodeKind::from(self::str($doc->kind));
-        $hydrated = $row === null ? null : $this->hydrateDraftRow($scope, $kind, $row);
+        $kind = NodeKind::from(self::str($row->kind));
 
         return [
-            'documentId' => self::str($doc->document_id),
+            'documentId' => self::str($row->owner_id),
             'kind' => $kind,
-            'draft' => $hydrated === null || $hydrated['discarded'] ? null : $hydrated['document'],
+            'draft' => $row->document_id === null ? null : $this->hydrateDraftRow($scope, $kind, $row)['document'],
         ];
     }
 

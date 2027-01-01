@@ -9,9 +9,15 @@ use AzGuard\Kernel\Identity\AssignmentScopeRef;
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\CreatePage;
 use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\DocumentManager;
+use Flex\Content\Documents\DraftDocument;
+use Flex\Content\Documents\NodeKind;
+use Flex\Content\Documents\SectionBody;
 use Flex\Content\Editing\DraftPatch;
 use Flex\Content\Editing\PageMetadataController;
+use Flex\Content\Editing\SharedSections;
 use Flex\Content\Exceptions\ContentException;
+use Flex\Content\Internal\DocumentRows;
 use Flex\Content\PageWorkspace;
 use Flex\Content\SaveDraft;
 use Flex\Content\SealRequest;
@@ -55,6 +61,78 @@ final class SaveDraftTest extends AssembledAppTestCase
         $this->actingAs($staff, StaffUser::AUTH_GUARD);
 
         return $staff;
+    }
+
+    public function test_draft_lookup_reads_owner_and_locale_together_even_when_no_draft_is_visible(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->navigationEditor();
+        $node = $this->app->make(CreatePage::class)->handle($scope, $staff, static fn (): array => [
+            'operationKey' => 'create', 'slug' => 'guide', 'title' => 'Guide',
+        ]);
+        $rows = $this->app->make(DocumentRows::class);
+        $id = $rows->requireDocumentId($scope, $node);
+        $key = new DocumentKey($scope, $node, 'ru');
+        $read = static fn () => $rows->readDraftTarget($scope, $key);
+        self::assertSame(1, $this->captureQueryCount($read));
+        $target = $read();
+        self::assertNotNull($target);
+        self::assertSame($id, $target['documentId']);
+        self::assertSame(1, $target['draft']?->version);
+        $empty = ['documentId' => $id, 'kind' => NodeKind::Page, 'draft' => null];
+        self::assertSame($empty, $rows->readDraftTarget($scope, new DocumentKey($scope, $node, 'en')));
+        self::assertNull($rows->readDraftTarget($scope, new DocumentKey($scope, 'missing', 'ru')));
+        $this->app->make(SaveDraft::class)->discardDraft($scope, $staff, $key, 1, 'drop');
+        self::assertSame($empty, $read());
+    }
+
+    public function test_section_list_reads_each_version_once_and_skips_only_missing_translations(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->navigationEditor();
+        $sections = $this->app->make(SharedSections::class);
+        $documents = new DocumentManager(DB::connection());
+        $save = $this->app->make(SaveDraft::class);
+        foreach (['draft', 'sealed'] as $handle) {
+            $documents->create($scope, $handle, NodeKind::Section, 'ru', $handle, $handle);
+            $draft = new DraftDocument(1, 1, NodeKind::Section, new DocumentKey($scope, $handle, 'ru'), 0, null,
+                new SectionBody(['heading' => 'First', 'text' => 'Body']));
+            $save->handle($scope, $staff, new DraftPatch($handle, 'ru', 0, 'r1', $handle, []), $draft);
+        }
+        $this->app->make(SealRevision::class)->handle($scope, $staff, new SealRequest('sealed', 'ru', 1));
+        $save->handle($scope, $staff, new DraftPatch('sealed', 'ru', 1, 'r1', 'update', [[
+            'op' => 'set_section_field', 'fieldId' => 'heading', 'value' => 'Second',
+        ]]));
+        $reads = 0;
+        DB::listen(static function (QueryExecuted $query) use (&$reads): void {
+            if (preg_match('/\bcms_(documents|drafts|revisions)\b/i', $query->sql) === 1) {
+                $reads++;
+            }
+        });
+        $all = $sections->all($scope, $staff, 'ru');
+        self::assertSame(['d1', 'w1'], array_column($all, 'version'));
+        self::assertSame('First', $all['sealed']['values']['heading']);
+        self::assertLessThanOrEqual(8, $reads);
+        $locked = DB::transaction(static fn (): array => $sections->require($scope, $staff, 'ru', 'sealed', forWrite: true, activeDrafts: true));
+        self::assertSame('Second', $locked['sealed']['values']['heading']);
+        self::assertSame([], $sections->all($scope, $staff, 'en'));
+        try {
+            $sections->require($scope, $staff, 'en', 'sealed');
+            self::fail('A required section cannot be skipped');
+        } catch (ContentException $error) {
+            self::assertSame('unknown_section', $error->errorCode);
+        }
+
+        $this->app->make(AzGuard::class)->panel('admin')->for($staff)
+            ->revokePermission('cms.document.read', on: AssignmentScopeRef::of('site', $this->siteId));
+        $reads = 0;
+        try {
+            $sections->all($scope, $staff, 'ru');
+            self::fail('Section list remained accessible after revocation');
+        } catch (ContentException $error) {
+            self::assertSame('forbidden', $error->errorCode);
+            self::assertSame(0, $reads);
+        }
     }
 
     public function test_navigation_reads_one_locale_in_constant_queries_and_rechecks_grants(): void
