@@ -94,6 +94,48 @@ final class ModuleCompilationOfflineTest extends TestCase
         }
     }
 
+    public function test_readers_share_one_snapshot_until_an_atomic_rebuild_or_clear(): void
+    {
+        $path = sys_get_temp_dir().'/flex-modules-'.bin2hex(random_bytes(6)).'.php';
+        $writer = new CompiledRegistryStore($path);
+        $reader = new CompiledRegistryStore($path);
+        try {
+            $writer->write(new CompiledModules(CompiledModules::SCHEMA_VERSION, 1, false, DiscoverySource::orderedValues(), []));
+            $snapshot = $reader->load();
+            self::assertSame($snapshot, $reader->load());
+
+            $rebuild = new CompiledRegistryStore($path, rebuilding: true);
+            self::assertFalse($rebuild->exists());
+            $rebuild->write(new CompiledModules(CompiledModules::SCHEMA_VERSION, 2, false, DiscoverySource::orderedValues(), []));
+            self::assertTrue($rebuild->exists());
+            self::assertSame(2, $reader->load()->stateEpoch);
+            $writer->clear();
+            self::assertFalse($reader->exists());
+            $this->expectException(\RuntimeException::class);
+            $reader->load();
+        } finally {
+            $writer->clear();
+        }
+    }
+
+    public function test_corrupt_permissions_and_partial_registries_cannot_degrade_to_empty_defaults(): void
+    {
+        $module = new ModuleDescriptor('flexcms/example', 'Example', DiscoverySource::Core);
+        $data = (new CompiledModules(CompiledModules::SCHEMA_VERSION, 1, false, DiscoverySource::orderedValues(), [$module]))->toArray();
+        $truncated = $data;
+        unset($truncated['permissionTable']);
+        $data['modules'][0]['permissions'] = ['example.edit', false];
+
+        foreach ([$data, $truncated] as $invalid) {
+            try {
+                CompiledModules::fromArray($invalid);
+                self::fail('A corrupt registry was accepted.');
+            } catch (UnexpectedValueException $e) {
+                self::assertNotSame('', $e->getMessage());
+            }
+        }
+    }
+
     public function test_outdated_registry_cannot_silently_drop_panel_contributions(): void
     {
         $this->expectException(UnexpectedValueException::class);

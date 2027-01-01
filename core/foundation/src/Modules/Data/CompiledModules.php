@@ -70,47 +70,28 @@ final readonly class CompiledModules
             throw new UnexpectedValueException('Unsupported compiled module schema. Rebuild the module registry.');
         }
 
-        $rawModules = is_array($data['modules'] ?? null) ? array_values($data['modules']) : [];
-        $modules = [];
-        foreach ($rawModules as $row) {
-            if (is_array($row)) {
-                /** @var array<string, mixed> $row */
-                $modules[] = ModuleDescriptor::fromArray($row);
-            }
+        if (($data['containsClosures'] ?? null) !== false || ($data['discoveryOrder'] ?? null) !== DiscoverySource::orderedValues()
+            || ! is_array($data['modules'] ?? null) || ! array_is_list($data['modules'])) {
+            throw new UnexpectedValueException('Invalid module discovery metadata.');
         }
 
-        /** @var list<string> $discoveryOrder */
-        $discoveryOrder = is_array($data['discoveryOrder'] ?? null)
-            ? array_values(array_filter($data['discoveryOrder'], 'is_string'))
-            : DiscoverySource::orderedValues();
-        /** @var array<string, array{module: string, method: string, uri: string, action: string|array{0: string, 1: string}, name?: string, middleware?: list<string>}> $routeTable */
-        $routeTable = is_array($data['routeTable'] ?? null) ? $data['routeTable'] : [];
-        /** @var array<string, string> $permissionTable */
-        $permissionTable = is_array($data['permissionTable'] ?? null) ? $data['permissionTable'] : [];
-        /** @var array<string, string> $blockTable */
-        $blockTable = is_array($data['blockTable'] ?? null) ? $data['blockTable'] : [];
-        /** @var array<string, list<array{module: string, id: string, implementation: string, priority: int, key: string|null}>> $slotTable */
-        $slotTable = is_array($data['slotTable'] ?? null) ? $data['slotTable'] : [];
-        /** @var array<string, string> $operationTable */
-        $operationTable = is_array($data['operationTable'] ?? null) ? $data['operationTable'] : [];
-        /** @var array<string, list<string>> $facetIndex */
-        $facetIndex = is_array($data['facetIndex'] ?? null) ? $data['facetIndex'] : [];
-        /** @var list<array<string, mixed>> $extenderBindings */
-        $extenderBindings = is_array($data['extenderBindings'] ?? null) ? array_values($data['extenderBindings']) : [];
+        $modules = [];
+        foreach ($data['modules'] as $row) {
+            if (! is_array($row)) {
+                throw new UnexpectedValueException('Invalid module registry entry.');
+            }
+            /** @var array<string, mixed> $row */
+            $modules[] = ModuleDescriptor::fromArray($row);
+        }
+        $data['modules'] = $modules;
 
-        return new self(
-            schemaVersion: self::SCHEMA_VERSION,
-            stateEpoch: isset($data['stateEpoch']) && is_int($data['stateEpoch']) ? $data['stateEpoch'] : 1,
-            containsClosures: ($data['containsClosures'] ?? false) === true,
-            discoveryOrder: $discoveryOrder,
-            modules: $modules,
-            routeTable: $routeTable,
-            permissionTable: $permissionTable,
-            blockTable: $blockTable,
-            slotTable: $slotTable,
-            operationTable: $operationTable,
-            facetIndex: $facetIndex,
-            extenderBindings: $extenderBindings,
-        );
+        // A stored registry is complete. Constructor defaults are only for
+        // callers building new registries, never for a truncated cache file.
+        $registry = new self(...$data);
+        if (count($data) !== count(get_object_vars($registry))) {
+            throw new UnexpectedValueException('Incomplete compiled module registry.');
+        }
+
+        return $registry;
     }
 }
