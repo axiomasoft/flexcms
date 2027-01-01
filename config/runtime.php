@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 return [
-    'app_id' => env('FLEX_APP_ID', 'site'),
     'topology' => env('FLEX_TOPOLOGY', 'classic'),
     'problem_type_prefix' => env('FLEX_PROBLEM_TYPE_PREFIX', 'urn:flexcms:error:'),
     'problem_emit_legacy_v1' => (bool) env('FLEX_PROBLEM_EMIT_LEGACY_V1', true),

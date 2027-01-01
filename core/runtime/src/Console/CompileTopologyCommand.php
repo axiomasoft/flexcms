@@ -17,7 +17,7 @@ final class CompileTopologyCommand extends Command
 
     public function handle(ConfigRepository $config, TopologyCompiler $compiler): int
     {
-        $rawTopology = $config->get('topology.mode', RuntimeTopology::Classic->value);
+        $rawTopology = $config->get('runtime.topology', RuntimeTopology::Classic->value);
         $topology = RuntimeTopology::from(is_string($rawTopology) ? $rawTopology : RuntimeTopology::Classic->value);
 
         /** @var array<string, string> $routes */

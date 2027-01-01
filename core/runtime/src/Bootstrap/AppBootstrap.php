@@ -87,7 +87,6 @@ final readonly class AppBootstrap
         $app->afterBootstrapping(LoadConfiguration::class, static function (Application $app) use ($config, $projectorConfig): void {
             $repository = $app->make(Repository::class);
             $repository->set([
-                'runtime.app_id' => $config->appId,
                 'runtime.topology' => $config->topology->value,
                 'runtime.pm_max_requests' => $config->pmMaxRequests,
                 'runtime.octane_allowed' => $config->topology->allowsOctane(),

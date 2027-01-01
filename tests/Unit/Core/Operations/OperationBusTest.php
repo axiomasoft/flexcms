@@ -540,7 +540,7 @@ final class OperationBusTest extends TestCase
 
         // Order 1: resolve OperationBus BEFORE OperationInvoker.
         $app1 = new Application(dirname(__DIR__, 4));
-        $app1->instance('config', new ConfigRepository(['topology' => ['mode' => 'classic']]));
+        $app1->instance('config', new ConfigRepository(['runtime' => ['topology' => 'classic']]));
         $app1->bind(OperationInvoker::class, static fn (): OperationInvoker => $inner);
         (new OperationBusRegistrar)->register($app1);
 
@@ -556,7 +556,7 @@ final class OperationBusTest extends TestCase
 
         // Order 2: resolve OperationInvoker BEFORE OperationBus.
         $app2 = new Application(dirname(__DIR__, 4));
-        $app2->instance('config', new ConfigRepository(['topology' => ['mode' => 'classic']]));
+        $app2->instance('config', new ConfigRepository(['runtime' => ['topology' => 'classic']]));
         $app2->bind(OperationInvoker::class, static fn (): OperationInvoker => $inner);
         (new OperationBusRegistrar)->register($app2);
 

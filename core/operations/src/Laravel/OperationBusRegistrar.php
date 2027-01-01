@@ -52,10 +52,7 @@ final class OperationBusRegistrar implements PackageRegistrar
                 $topology = 'classic';
                 if ($app->bound('config')) {
                     $config = $app->make('config');
-                    $configured = $config->get('runtime.topology');
-                    if (! is_string($configured) || $configured === '') {
-                        $configured = $config->get('topology.mode', 'classic');
-                    }
+                    $configured = $config->get('runtime.topology', 'classic');
                     if (is_string($configured) && $configured !== '') {
                         $topology = $configured;
                     }
