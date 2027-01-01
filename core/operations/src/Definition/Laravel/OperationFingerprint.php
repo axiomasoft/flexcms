@@ -36,6 +36,7 @@ final class OperationFingerprint
             clientId: $invocation->clientId,
             apiMajor: $invocation->operation->version,
             operationId: $invocation->operation->id,
+            retentionSeconds: $invocation->operation->idempotencyRetentionSeconds,
         );
     }
 }

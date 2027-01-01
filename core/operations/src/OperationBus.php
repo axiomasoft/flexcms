@@ -88,9 +88,10 @@ final readonly class OperationBus
                 throw new TopologyRouteUnavailableException($operationId);
             }
 
-            if ($invocation->deadlineMonotonicNs !== null) {
+            if ($invocation->deadlineMonotonicNs !== null || $operation->defaultTimeoutMs !== null) {
                 $nowNs = $this->monotonicClockNs !== null ? ($this->monotonicClockNs)() : (int) hrtime(true);
-                $remainingMs = intdiv($invocation->deadlineMonotonicNs - $nowNs, 1_000_000);
+                $invocation = $invocation->withDefaultDeadline($nowNs);
+                $remainingMs = intdiv(($invocation->deadlineMonotonicNs ?? $nowNs) - $nowNs, 1_000_000);
                 if ($remainingMs <= 0 || (str_starts_with($route, 'wire:') && $remainingMs < self::MIN_WIRE_RECEIVER_BUDGET_MS)) {
                     throw new ApiError(
                         errorCode: OperationsErrorCode::DeadlineExceeded,

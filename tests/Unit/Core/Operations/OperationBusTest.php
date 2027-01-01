@@ -365,6 +365,25 @@ final class OperationBusTest extends TestCase
         ], $statements);
     }
 
+    public function test_dispatch_supplies_the_declared_budget_without_renewing_a_callers_deadline(): void
+    {
+        $transport = self::createStub(BusTransport::class);
+        $transport->method('dispatch')->willReturnCallback(static fn (OperationInvocation $invocation): OperationResult => new OperationResult(
+            JsonDocuments::capture(['deadline' => $invocation->deadlineMonotonicNs]),
+        ));
+        $bus = new OperationBus(
+            routes: new CompiledTopologyRouteResolver(['archive.read' => 'wire:archive']),
+            localTransport: $transport,
+            wireTransport: $transport,
+            monotonicClockNs: static fn (): int => 10_000_000_000,
+        );
+
+        $initial = self::invocation('archive.read', OperationMode::Query, defaultTimeoutMs: 750);
+        $nested = self::invocation('archive.read', OperationMode::Query, deadlineMonotonicNs: 10_300_000_000, defaultTimeoutMs: 750);
+        self::assertSame(['deadline' => 10_750_000_000], JsonDocuments::array($bus->dispatch($initial, self::execContext())->data));
+        self::assertSame(['deadline' => 10_300_000_000], JsonDocuments::array($bus->dispatch($nested, self::execContext())->data));
+    }
+
     public function test_deadline_admission_enforced_for_local_and_wire_routes(): void
     {
         $nowNs = 10_000_000_000;
@@ -623,6 +642,7 @@ final class OperationBusTest extends TestCase
         ?Principal $principal = null,
         ?int $deadlineMonotonicNs = null,
         ?string $tenantId = null,
+        ?int $defaultTimeoutMs = null,
     ): OperationInvocation {
         $op = new Operation(
             module: 'flexcms/leads',
@@ -638,6 +658,7 @@ final class OperationBusTest extends TestCase
             successStatus: 200,
             mode: $mode,
             idempotency: IdempotencyRequirement::Optional,
+            defaultTimeoutMs: $defaultTimeoutMs,
         );
 
         return new OperationInvocation(

@@ -12,6 +12,7 @@ use Flex\Operations\Errors\Exceptions\ApiError;
 use Flex\Operations\Idempotency\Data\IdempotencyAttempt;
 use Flex\Operations\Idempotency\Data\IdempotencyScope;
 use Flex\Operations\Idempotency\Internal\SqlIdempotencyStore;
+use Flex\Sdk\Attributes\IdempotencyPolicy;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\Connection;
 use Illuminate\Events\Dispatcher;
@@ -160,6 +161,7 @@ final class IdempotencyDraft09Test extends TestCase
                 clientId: 'client-1',
                 apiMajor: 'v2',
                 operationId: 'cms.page.create',
+                retentionSeconds: IdempotencyPolicy::REQUIRED_JCS_7D->retentionSeconds(),
             );
             $fingerprint = hash('sha256', 'req-1');
             $contractHash = hash('sha256', 'contract-1');
@@ -195,6 +197,11 @@ final class IdempotencyDraft09Test extends TestCase
             $storedRow = $connA->table('sys_api_idempotency')->where('idempotency_key', 'idem-lock-key')->first(['http_status']);
             self::assertNotNull($storedRow);
             self::assertSame(422, is_numeric($storedRow->http_status) ? (int) $storedRow->http_status : -1);
+
+            self::assertSame(604_800, $connA->scalar(
+                'SELECT EXTRACT(EPOCH FROM expires_at - updated_at)::int FROM sys_api_idempotency WHERE idempotency_key = ?',
+                ['idem-lock-key'],
+            ));
 
             $past = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->modify('-1 hour')->format('Y-m-d H:i:s.uP');
             $connA->table('sys_api_idempotency')->where('idempotency_key', 'idem-lock-key')->update(['expires_at' => $past]);
