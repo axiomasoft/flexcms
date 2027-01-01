@@ -31,6 +31,7 @@ use Flex\Publication\Data\PageOperationResult;
 use Flex\Publication\Data\PageRequest;
 use Flex\Publication\Data\PageView;
 use Flex\Publication\Enums\CacheEnvelope;
+use Flex\Publication\Exceptions\PageCacheWriteFailed;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Internal\EffectiveValuesResolver;
 use Flex\Publication\Internal\PublicationAuthorizer;
@@ -525,8 +526,15 @@ final readonly class ResolvePage
             $cacheKey = PageRequest::buildKey($scope, $pinnedRel, $normalizedPath, $scope->locale, $representation, $manifest->manifestHash);
             $projection = $pageView->withCacheKey($cacheKey);
             $payload = $projection->cachePayload();
-            if ($payload !== null && $this->cache->put($cacheKey, ['checksum' => $pinnedRegistry->checksum, 'pageView' => $payload])) {
-                return $projection;
+            try {
+                if ($payload !== null && $this->cache->put($cacheKey, ['checksum' => $pinnedRegistry->checksum, 'pageView' => $payload])) {
+                    return $projection;
+                }
+            } catch (PageCacheWriteFailed $error) {
+                // A background warm must remain retryable. A reader already has the verified page.
+                if ($warmLayout !== null) {
+                    throw $error;
+                }
             }
         }
 

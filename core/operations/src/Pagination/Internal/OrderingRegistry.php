@@ -25,14 +25,13 @@ final readonly class OrderingRegistry implements \Flex\Operations\Pagination\Con
         $orderings = [];
 
         foreach ($operations as $operation) {
-            if (JsonDocuments::optionalMap($operation->pagination) === null) {
+            $pagination = JsonDocuments::optionalMap($operation->pagination);
+            if ($pagination === null) {
                 continue;
             }
 
-            $descriptor = self::descriptor($operation);
-            $ordering = $descriptor['ordering'];
+            [$ordering, $descriptor] = self::descriptor($operation->id, $pagination);
             $existing = $orderings[$ordering] ?? null;
-            unset($descriptor['ordering']);
 
             if ($existing !== null && $existing !== $descriptor) {
                 throw new InvalidArgumentException('Ordering version ['.$ordering.'] conflicts.');
@@ -44,6 +43,14 @@ final readonly class OrderingRegistry implements \Flex\Operations\Pagination\Con
         ksort($orderings);
 
         return new self($orderings);
+    }
+
+    /** @param array<string, mixed> $pagination */
+    public static function fromPagination(string $operationId, array $pagination): self
+    {
+        [$ordering, $descriptor] = self::descriptor($operationId, $pagination);
+
+        return new self([$ordering => $descriptor]);
     }
 
     /**
@@ -60,11 +67,11 @@ final readonly class OrderingRegistry implements \Flex\Operations\Pagination\Con
     }
 
     /**
-     * @return array{ordering: string, direction: string, fields: list<string>, types: list<string>}
+     * @param  array<string, mixed>  $pagination
+     * @return array{string, array{direction: string, fields: list<string>, types: list<string>}}
      */
-    private static function descriptor(Operation $operation): array
+    private static function descriptor(string $operationId, array $pagination): array
     {
-        $pagination = JsonDocuments::optionalMap($operation->pagination) ?? [];
         $ordering = $pagination['ordering'] ?? null;
         $direction = $pagination['direction'] ?? null;
         $fields = $pagination['fields'] ?? null;
@@ -76,8 +83,8 @@ final readonly class OrderingRegistry implements \Flex\Operations\Pagination\Con
             || ! is_array($fields) || ! array_is_list($fields) || $fields === []
             || ! is_array($types) || ! array_is_list($types)
             || count($fields) !== count($types)
-            || ! is_string($unique) || $unique === '' || $unique !== $fields[array_key_last($fields)]) {
-            throw new InvalidArgumentException('Operation ['.$operation->id.'] ordering must end with a unique tie-breaker.');
+            || ! is_string($unique) || $unique === '' || $unique !== array_last($fields)) {
+            throw new InvalidArgumentException('Operation ['.$operationId.'] ordering must end with a unique tie-breaker.');
         }
 
         $normalizedFields = [];
@@ -88,18 +95,17 @@ final readonly class OrderingRegistry implements \Flex\Operations\Pagination\Con
 
             if (! is_string($field) || $field === '' || in_array($field, $normalizedFields, true)
                 || ! in_array($type, ['string', 'int', 'float', 'bool'], true)) {
-                throw new InvalidArgumentException('Operation ['.$operation->id.'] ordering fields are invalid.');
+                throw new InvalidArgumentException('Operation ['.$operationId.'] ordering fields are invalid.');
             }
 
             $normalizedFields[] = $field;
             $normalizedTypes[] = $type;
         }
 
-        return [
-            'ordering' => $ordering,
+        return [$ordering, [
             'direction' => $direction,
             'fields' => $normalizedFields,
             'types' => $normalizedTypes,
-        ];
+        ]];
     }
 }

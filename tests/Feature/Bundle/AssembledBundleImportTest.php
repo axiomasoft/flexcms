@@ -316,13 +316,117 @@ PHP);
             self::assertSame(409, $e->status);
         }
 
-        // Resuming with the original archive completes cleanly without duplicates.
-        $report = $importer->importFromArchive($targetCtx, $owner, $archivePath, $failedJob->jobId);
+        $jobs = $this->app->make(BundleJobRepository::class);
+        $level = $jobs->db()->transactionLevel();
+        $jobId = $failedJob->jobId;
+        $resumed = [];
+        try {
+            $importer->importFromArchive(
+                $targetCtx,
+                $owner,
+                $archivePath,
+                $jobId,
+                afterSection: static function (string $section) use ($jobs, $jobId, $level, &$resumed): void {
+                    self::assertSame($level, $jobs->db()->transactionLevel());
+                    $job = $jobs->findJob($jobId);
+                    self::assertNotNull($job);
+                    $sections = $job->report['checkpoint']['completedSections'] ?? null;
+                    self::assertIsArray($sections);
+                    self::assertArrayHasKey($section, $sections);
+                    $resumed[] = $section;
+                    if ($section === 'releases') {
+                        self::assertSame('completed', $job->status);
+                        throw new RuntimeException('lost_completion_response');
+                    }
+                },
+            );
+            self::fail('Expected response loss after the release commit.');
+        } catch (RuntimeException $e) {
+            self::assertSame('lost_completion_response', $e->getMessage());
+        }
+
+        self::assertSame(['documents', 'revisions', 'placements', 'forms', 'routes', 'settings', 'releases'], $resumed);
+        $completed = $jobs->findJob($jobId);
+        self::assertNotNull($completed);
+        self::assertSame('completed', $completed->status);
+        self::assertIsArray($completed->report);
+        self::assertSame(1, $completed->report['releaseNo']);
+        self::assertSame(1, $completed->report['mediaFiles']);
+        self::assertSame(3, $completed->report['documents']);
+        self::assertSame($failedJob->report['checkpoint']['idMap']['file'], $completed->report['checkpoint']['idMap']['file']);
+
+        // Replaying the same completed job must not run even an empty section.
+        $report = $importer->importFromArchive(
+            $targetCtx,
+            $owner,
+            $archivePath,
+            $jobId,
+            afterSection: static fn (string $section): never => self::fail("Replayed {$section}"),
+        );
+        self::assertSame($completed->report['checkpoint']['idMap']['document'], $report->documentIdMap);
+        self::assertSame($completed->report, $jobs->findJob($jobId)?->report);
         self::assertSame($failedJob->jobId, $report->jobId);
         self::assertSame(1, $report->releaseNo);
         self::assertSame(1, DB::table('med_files')->where('scope_id', $targetSiteId)->count());
         self::assertSame(3, DB::table('cms_documents')->where('site_id', $targetSiteId)->count());
         self::assertSame(1, DB::table('pub_releases')->where('site_id', $targetSiteId)->count());
+    }
+
+    public function test_a_completed_job_without_a_terminal_checkpoint_cannot_be_replayed(): void
+    {
+        $owner = $this->createStaff();
+        $target = $this->createSite('old-report');
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $this->siteId);
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $target);
+        $archive = $this->seedAndExportSourceSite($this->siteId, $owner);
+        $this->enterSite($target);
+        $ctx = $this->app->make(ExecutionContext::class);
+        $importer = $this->app->make(SiteBundleImporter::class);
+        $jobs = $this->app->make(BundleJobRepository::class);
+        $job = $jobs->createJob($ctx, 'import', $importer->verifyArchive($archive)['manifest']->bundleDigest);
+        // Older writers kept counts and the release number, but no remapped identifiers.
+        $jobs->markCompleted($job->jobId, [
+            'blueprints' => 1, 'mediaFiles' => 1, 'documents' => 3, 'revisions' => 3,
+            'placements' => 1, 'forms' => 1, 'redirects' => 1, 'settings' => 1,
+            'releaseNo' => 1, 'referenceMultisetVerified' => true,
+        ]);
+        $completed = $jobs->findJob($job->jobId);
+        try {
+            $importer->importFromArchive($ctx, $owner, $archive, $job->jobId);
+            self::fail('A summary cannot reconstruct the original ID map.');
+        } catch (BundleException $failure) {
+            self::assertSame('checkpoint_unavailable', $failure->errorCode);
+            self::assertSame(409, $failure->status);
+        }
+        self::assertEquals($completed, $jobs->findJob($job->jobId));
+        self::assertSame(0, DB::table('cms_documents')->where('site_id', $target)->count());
+    }
+
+    public function test_a_partial_import_with_only_legacy_cursors_cannot_allocate_new_ids(): void
+    {
+        $this->enterSite($this->siteId);
+        $ctx = $this->app->make(ExecutionContext::class);
+        $jobs = $this->app->make(BundleJobRepository::class);
+        $digest = hash('sha256', 'partial');
+        $job = $jobs->createJob($ctx, 'import', $digest, 'running');
+        $jobs->recordCursor($job->jobId, 'documents', 'old-document');
+        $jobs->markFailed($job->jobId, 'interrupted');
+        $before = $jobs->findJob($job->jobId);
+
+        foreach ([$job->jobId, null] as $requested) {
+            try {
+                $jobs->requireOrStartJob($ctx, 'import', $requested, $digest);
+                self::fail('A cursor cannot restore the remapped document IDs.');
+            } catch (BundleException $failure) {
+                self::assertSame('checkpoint_unavailable', $failure->errorCode);
+                self::assertSame(409, $failure->status);
+            }
+            self::assertEquals($before, $jobs->findJob($job->jobId));
+        }
+
+        // A crash before the first checkpoint or cursor leaves no section to replay.
+        $empty = $jobs->createJob($ctx, 'import', hash('sha256', 'empty'));
+        self::assertSame($empty->jobId, $jobs->requireOrStartJob($ctx, 'import', $empty->jobId, $empty->bundleSha256)->jobId);
     }
 
     public function test_oversized_archive_is_refused_before_any_write(): void

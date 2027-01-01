@@ -106,12 +106,10 @@ final readonly class SiteBundleImporter
             return $this->runImport(
                 ctx: $ctx,
                 actor: $actor,
-                manifest: $manifest,
+                digest: $manifest->bundleDigest,
                 sections: $sections,
-                blobs: [],
                 blobPaths: $blobPaths,
                 jobId: $jobId,
-                rawVerified: true,
                 afterSection: $afterSection,
             );
         } finally {
@@ -392,448 +390,107 @@ final readonly class SiteBundleImporter
     }
 
     /**
+     * Only the archive reader supplies these sections and staged blobs, after verifying every digest.
+     *
      * @param  array<string, mixed>  $sections
-     * @param  array<string, string>  $blobs
-     * @param  ?callable(string): void  $afterSection
-     */
-    public function import(
-        ExecutionContext $ctx,
-        Principal $actor,
-        BundleManifestV2 $manifest,
-        array $sections,
-        array $blobs = [],
-        ?string $jobId = null,
-        bool $rawVerified = false,
-        ?callable $afterSection = null,
-    ): SiteBundleImportReport {
-        return $this->runImport(
-            ctx: $ctx,
-            actor: $actor,
-            manifest: $manifest,
-            sections: $sections,
-            blobs: $blobs,
-            blobPaths: [],
-            jobId: $jobId,
-            rawVerified: $rawVerified,
-            afterSection: $afterSection,
-        );
-    }
-
-    /**
-     * @param  array<string, mixed>  $sections
-     * @param  array<string, string>  $blobs
      * @param  array<string, string>  $blobPaths
      * @param  ?callable(string): void  $afterSection
      */
     private function runImport(
         ExecutionContext $ctx,
         Principal $actor,
-        BundleManifestV2 $manifest,
+        string $digest,
         array $sections,
-        array $blobs,
         array $blobPaths,
         ?string $jobId,
-        bool $rawVerified,
         ?callable $afterSection,
     ): SiteBundleImportReport {
-        // 1. Fail-closed verification of ALL 8 sections & ALL media blobs BEFORE any DB write!
-        foreach (BundleManifestV2::SECTIONS as $section) {
-            if (! array_key_exists($section, $sections)) {
-                throw new BundleException('section_missing', 422, "Missing section '{$section}'.");
-            }
-            if (! $rawVerified) {
-                $manifest->verifySection($section, BundleManifestV2::canonicalJson($sections[$section]));
-            }
-        }
-
-        $mediaSection = is_array($sections['media'] ?? null) ? $sections['media'] : [];
-        $mediaFiles = is_array($mediaSection['files'] ?? null) ? $mediaSection['files'] : [];
-        if ($blobPaths === []) {
-            $totalBlobBytes = 0;
-            foreach ($mediaFiles as $fileMeta) {
-                if (! is_array($fileMeta) || ! is_string($fileMeta['fileId'] ?? null)) {
-                    continue;
-                }
-                $oldFileId = strtolower($fileMeta['fileId']);
-                $expectedSha = is_string($fileMeta['sha256'] ?? null) ? $fileMeta['sha256'] : '';
-                if (! array_key_exists($oldFileId, $blobs)) {
-                    throw new BundleException('blob_missing', 422, "Missing media blob '{$oldFileId}'.");
-                }
-                $blobLen = strlen($blobs[$oldFileId]);
-                $totalBlobBytes += $blobLen;
-                if ($blobLen > $this->limits->maxBlobBytes) {
-                    throw new BundleException(
-                        'archive_size_limit_exceeded',
-                        413,
-                        "Media blob '{$oldFileId}' exceeds maxBlobBytes limit ({$blobLen} > {$this->limits->maxBlobBytes}).",
-                        ['fileId' => $oldFileId, 'maxBlobBytes' => $this->limits->maxBlobBytes],
-                    );
-                }
-                if ($totalBlobBytes > $this->limits->maxUnpackedBytes) {
-                    throw new BundleException(
-                        'archive_size_limit_exceeded',
-                        413,
-                        "Archive unpacked size exceeds maxUnpackedBytes limit ({$totalBlobBytes} > {$this->limits->maxUnpackedBytes}).",
-                        ['maxUnpackedBytes' => $this->limits->maxUnpackedBytes],
-                    );
-                }
-                $actualSha = hash('sha256', $blobs[$oldFileId]);
-                if ($expectedSha === '' || ! hash_equals($expectedSha, $actualSha)) {
-                    throw new BundleException('blob_digest_mismatch', 422, "SHA-256 mismatch for media blob '{$oldFileId}'.");
-                }
-            }
-        } else {
-            foreach ($mediaFiles as $fileMeta) {
-                if (! is_array($fileMeta) || ! is_string($fileMeta['fileId'] ?? null)) {
-                    continue;
-                }
-                $oldFileId = strtolower($fileMeta['fileId']);
-                if (! array_key_exists($oldFileId, $blobPaths) || ! is_file($blobPaths[$oldFileId])) {
-                    throw new BundleException('blob_missing', 422, "Missing staged media blob '{$oldFileId}'.");
+        $media = is_array($sections['media']) ? $sections['media'] : [];
+        $files = $this->rows($media['files'] ?? null);
+        foreach ($files as $meta) {
+            if (is_array($meta) && is_string($meta['fileId'] ?? null)) {
+                $id = strtolower($meta['fileId']);
+                if (! isset($blobPaths[$id]) || ! is_file($blobPaths[$id])) {
+                    throw new BundleException('blob_missing', 422, "Missing staged media blob '{$id}'.");
                 }
             }
         }
 
-        $job = $this->jobs->requireOrStartJob($ctx, 'import', $jobId, $manifest->bundleDigest);
-        $jobCompleted = $job->status === 'completed';
-
+        $job = $this->jobs->requireOrStartJob($ctx, 'import', $jobId, $digest);
+        $jobId = $job->jobId;
         try {
-            $checkpoint = $this->hydrateCheckpoint($job->report);
-            $remapper = IdRemapper::fromArray($checkpoint['idMap']);
-            $completedSections = $checkpoint['completedSections'];
-            $latestRevisions = $checkpoint['latestRevisions'];
+            $progress = new ImportProgress($this->jobs, $job, $digest, $afterSection === null ? null : $afterSection(...));
+            if ($job->status === 'completed') {
+                return $progress->report();
+            }
 
-            // Pre-map all documents and forms so forward references resolve deterministically
-            // and keep existing remapped IDs unchanged on restart.
-            $docList = is_array($sections['documents'] ?? null) ? array_values($sections['documents']) : [];
-            foreach ($docList as $doc) {
-                if (is_array($doc) && is_string($doc['documentId'] ?? null)) {
-                    $remapper->map('document', $doc['documentId']);
+            $documents = $this->rows($sections['documents']);
+            $forms = $this->rows($sections['forms']);
+            $routes = is_array($sections['routes']) ? $sections['routes'] : [];
+            $progress->reserveIds($documents, $forms);
+            $ids = $progress->ids;
+
+            $progress->commitSection('blueprints', fn (): int => $this->importBlueprints($ctx, $jobId, $this->rows($sections['blueprints'])));
+            $progress->commitSection('media', function () use ($ctx, $jobId, $actor, $files, $blobPaths, $ids): int {
+                $count = $this->importMediaFiles($ctx, $jobId, $actor, $files, $blobPaths, $ids);
+                $ids->assertNoSourceCollisions('document');
+                $ids->assertNoSourceCollisions('file');
+                $ids->assertNoSourceCollisions('form');
+
+                return $count;
+            });
+            $progress->commitSection('documents', fn (): int => $this->importDocuments($ctx, $jobId, $documents, $ids));
+            $progress->commitSection('revisions', function () use ($ctx, $jobId, $actor, $sections, $ids, $progress): int {
+                [$count, $progress->latestRevisions] = $this->importRevisionsAndVerifyReferences(
+                    $ctx, $jobId, $actor, $this->rows($sections['revisions']), $ids,
+                );
+
+                return $count;
+            });
+            $progress->commitSection('placements', fn (): int => $this->importPlacements($ctx, $jobId, $this->rows($media['placements'] ?? null), $ids));
+            $progress->commitSection('forms', fn (): int => $this->importForms($ctx, $jobId, $forms, $ids));
+            $progress->commitSection('routes', fn (): int => $this->importRedirects($ctx, $jobId, $this->rows($routes['redirects'] ?? null)));
+            $progress->commitSection('settings', fn (): int => $this->importSettings($ctx, $jobId, $this->rows($sections['settings'])));
+
+            // The release, its cursor and the terminal checkpoint must commit together.
+            $needsRelease = ! $progress->hasReleaseCheckpoint();
+            $report = $this->jobs->db()->transaction(function () use ($ctx, $actor, $jobId, $sections, $routes, $progress, $needsRelease): SiteBundleImportReport {
+                if (! $needsRelease) {
+                    return $progress->markCompleted();
                 }
-            }
-            $formList = is_array($sections['forms'] ?? null) ? array_values($sections['forms']) : [];
-            foreach ($formList as $form) {
-                if (is_array($form) && is_string($form['id'] ?? null)) {
-                    $remapper->map('form', $form['id']);
-                }
-            }
 
-            $checkpoint['idMap'] = $remapper->toArray();
-            if (! $jobCompleted) {
-                $this->jobs->saveCheckpoint($job->jobId, $checkpoint);
-            }
+                $releaseNo = $this->publishInitialRelease(
+                    ctx: $ctx,
+                    actor: $actor,
+                    jobId: $jobId,
+                    releaseSection: is_array($sections['releases']) ? $this->stringKeyMap($sections['releases']) : [],
+                    compiledRoutes: $this->rows($routes['compiled'] ?? null),
+                    latestRevisions: $progress->latestRevisions,
+                    remapper: $progress->ids,
+                );
+                $this->jobs->recordCursor($jobId, 'releases', $releaseNo !== null ? "r{$releaseNo}" : 'none');
 
-            $conn = $this->jobs->db();
-            $bpList = is_array($sections['blueprints'] ?? null) ? array_values($sections['blueprints']) : [];
-            $revList = is_array($sections['revisions'] ?? null) ? array_values($sections['revisions']) : [];
-            $placementList = is_array($mediaSection['placements'] ?? null) ? array_values($mediaSection['placements']) : [];
-            $routesSection = is_array($sections['routes'] ?? null) ? $sections['routes'] : [];
-            $redirectList = is_array($routesSection['redirects'] ?? null) ? array_values($routesSection['redirects']) : [];
-            $settingsList = is_array($sections['settings'] ?? null) ? array_values($sections['settings']) : [];
-            $releaseSection = is_array($sections['releases'] ?? null) ? $this->stringKeyMap($sections['releases']) : [];
-            $compiledRoutes = is_array($routesSection['compiled'] ?? null) ? array_values($routesSection['compiled']) : [];
-
-            $counts = [
-                'blueprints' => $completedSections['blueprints']['count'] ?? 0,
-                'media' => $completedSections['media']['count'] ?? 0,
-                'documents' => $completedSections['documents']['count'] ?? 0,
-                'revisions' => $completedSections['revisions']['count'] ?? 0,
-                'placements' => $completedSections['placements']['count'] ?? 0,
-                'forms' => $completedSections['forms']['count'] ?? 0,
-                'routes' => $completedSections['routes']['count'] ?? 0,
-                'settings' => $completedSections['settings']['count'] ?? 0,
-            ];
-            $releaseNo = $completedSections['releases']['releaseNo'] ?? null;
-
-            // 2. Import Blueprints
-            if (! isset($completedSections['blueprints'])) {
-                $counts['blueprints'] = $conn->transaction(function () use ($ctx, $job, $bpList, &$checkpoint, &$completedSections): int {
-                    $count = $this->importBlueprints($ctx, $job->jobId, $bpList);
-                    $completedSections['blueprints'] = ['count' => $count];
-                    $checkpoint['completedSections'] = $completedSections;
-                    $this->jobs->saveCheckpoint($job->jobId, $checkpoint);
-
-                    return $count;
-                });
-                if ($afterSection !== null) {
-                    $afterSection('blueprints');
-                }
-            }
-
-            // 3. Import Media Files (capturing AssetManager's generated UUIDv7)
-            if (! isset($completedSections['media'])) {
-                $counts['media'] = $conn->transaction(function () use ($ctx, $job, $actor, $mediaFiles, $blobs, $blobPaths, $remapper, &$checkpoint, &$completedSections): int {
-                    $count = $this->importMediaFiles($ctx, $job->jobId, $actor, array_values($mediaFiles), $blobs, $blobPaths, $remapper);
-                    $remapper->assertNoSourceCollisions('document');
-                    $remapper->assertNoSourceCollisions('file');
-                    $remapper->assertNoSourceCollisions('form');
-                    $completedSections['media'] = ['count' => $count];
-                    $checkpoint['idMap'] = $remapper->toArray();
-                    $checkpoint['completedSections'] = $completedSections;
-                    $this->jobs->saveCheckpoint($job->jobId, $checkpoint);
-
-                    return $count;
-                });
-                if ($afterSection !== null) {
-                    $afterSection('media');
-                }
-            }
-
-            // 4. Import Documents & Variants (topological parent-first order)
-            if (! isset($completedSections['documents'])) {
-                $counts['documents'] = $conn->transaction(function () use ($ctx, $job, $docList, $remapper, &$checkpoint, &$completedSections): int {
-                    $count = $this->importDocuments($ctx, $job->jobId, $docList, $remapper);
-                    $completedSections['documents'] = ['count' => $count];
-                    $checkpoint['idMap'] = $remapper->toArray();
-                    $checkpoint['completedSections'] = $completedSections;
-                    $this->jobs->saveCheckpoint($job->jobId, $checkpoint);
-
-                    return $count;
-                });
-                if ($afterSection !== null) {
-                    $afterSection('documents');
-                }
-            }
-
-            // 5. Import Revisions & verify cms_references multiset BEFORE first Release!
-            if (! isset($completedSections['revisions'])) {
-                $counts['revisions'] = $conn->transaction(function () use ($ctx, $job, $actor, $revList, $remapper, &$latestRevisions, &$checkpoint, &$completedSections): int {
-                    [$count, $importedLatest] = $this->importRevisionsAndVerifyReferences($ctx, $job->jobId, $actor, $revList, $remapper);
-                    $latestRevisions = $importedLatest;
-                    $completedSections['revisions'] = ['count' => $count];
-                    $checkpoint['idMap'] = $remapper->toArray();
-                    $checkpoint['latestRevisions'] = $latestRevisions;
-                    $checkpoint['completedSections'] = $completedSections;
-                    $this->jobs->saveCheckpoint($job->jobId, $checkpoint);
-
-                    return $count;
-                });
-                if ($afterSection !== null) {
-                    $afterSection('revisions');
-                }
-            }
-
-            // 6. Rebuild cms_med_placements with remapped fileId and ownerId
-            if (! isset($completedSections['placements'])) {
-                $counts['placements'] = $conn->transaction(function () use ($ctx, $job, $placementList, $remapper, &$checkpoint, &$completedSections): int {
-                    $count = $this->importPlacements($ctx, $job->jobId, $placementList, $remapper);
-                    $completedSections['placements'] = ['count' => $count];
-                    $checkpoint['idMap'] = $remapper->toArray();
-                    $checkpoint['completedSections'] = $completedSections;
-                    $this->jobs->saveCheckpoint($job->jobId, $checkpoint);
-
-                    return $count;
-                });
-                if ($afterSection !== null) {
-                    $afterSection('placements');
-                }
-            }
-
-            // 7. Import Forms
-            if (! isset($completedSections['forms'])) {
-                $counts['forms'] = $conn->transaction(function () use ($ctx, $job, $formList, $remapper, &$checkpoint, &$completedSections): int {
-                    $count = $this->importForms($ctx, $job->jobId, $formList, $remapper);
-                    $completedSections['forms'] = ['count' => $count];
-                    $checkpoint['idMap'] = $remapper->toArray();
-                    $checkpoint['completedSections'] = $completedSections;
-                    $this->jobs->saveCheckpoint($job->jobId, $checkpoint);
-
-                    return $count;
-                });
-                if ($afterSection !== null) {
-                    $afterSection('forms');
-                }
-            }
-
-            // 8. Import Redirects
-            if (! isset($completedSections['routes'])) {
-                $counts['routes'] = $conn->transaction(function () use ($ctx, $job, $redirectList, &$checkpoint, &$completedSections): int {
-                    $count = $this->importRedirects($ctx, $job->jobId, $redirectList);
-                    $completedSections['routes'] = ['count' => $count];
-                    $checkpoint['completedSections'] = $completedSections;
-                    $this->jobs->saveCheckpoint($job->jobId, $checkpoint);
-
-                    return $count;
-                });
-                if ($afterSection !== null) {
-                    $afterSection('routes');
-                }
-            }
-
-            // 9. Import non-secret site settings
-            if (! isset($completedSections['settings'])) {
-                $counts['settings'] = $conn->transaction(function () use ($ctx, $job, $settingsList, &$checkpoint, &$completedSections): int {
-                    $count = $this->importSettings($ctx, $job->jobId, $settingsList);
-                    $completedSections['settings'] = ['count' => $count];
-                    $checkpoint['completedSections'] = $completedSections;
-                    $this->jobs->saveCheckpoint($job->jobId, $checkpoint);
-
-                    return $count;
-                });
-                if ($afterSection !== null) {
-                    $afterSection('settings');
-                }
-            }
-
-            // 10. Create initial Release (release_no = 1) ONLY AFTER reference multiset verification!
-            if (! isset($completedSections['releases'])) {
-                $releaseNo = $conn->transaction(function () use (
-                    $ctx,
-                    $actor,
-                    $job,
-                    $manifest,
-                    $releaseSection,
-                    $compiledRoutes,
-                    $latestRevisions,
-                    $remapper,
-                    $counts,
-                    &$checkpoint,
-                    &$completedSections,
-                ): ?int {
-                    $publishedReleaseNo = $this->publishInitialRelease(
-                        ctx: $ctx,
-                        actor: $actor,
-                        jobId: $job->jobId,
-                        releaseSection: $releaseSection,
-                        compiledRoutes: $compiledRoutes,
-                        latestRevisions: $latestRevisions,
-                        remapper: $remapper,
-                    );
-                    $this->jobs->recordCursor($job->jobId, 'releases', $publishedReleaseNo !== null ? "r{$publishedReleaseNo}" : 'none');
-
-                    $completedSections['releases'] = [
-                        'count' => $publishedReleaseNo !== null ? 1 : 0,
-                        'releaseNo' => $publishedReleaseNo,
-                    ];
-                    $checkpoint['idMap'] = $remapper->toArray();
-                    $checkpoint['latestRevisions'] = $latestRevisions;
-                    $checkpoint['completedSections'] = $completedSections;
-
-                    $this->jobs->markCompleted($job->jobId, [
-                        'blueprints' => $counts['blueprints'],
-                        'mediaFiles' => $counts['media'],
-                        'documents' => $counts['documents'],
-                        'revisions' => $counts['revisions'],
-                        'placements' => $counts['placements'],
-                        'forms' => $counts['forms'],
-                        'redirects' => $counts['routes'],
-                        'settings' => $counts['settings'],
-                        'releaseNo' => $publishedReleaseNo,
-                        'referenceMultisetVerified' => true,
-                        'checkpoint' => $checkpoint,
-                    ], $manifest->bundleDigest);
-
-                    return $publishedReleaseNo;
-                });
-                $jobCompleted = true;
-                if ($afterSection !== null) {
-                    $afterSection('releases');
-                }
-            } elseif (! $jobCompleted) {
-                $this->jobs->markCompleted($job->jobId, [
-                    'blueprints' => $counts['blueprints'],
-                    'mediaFiles' => $counts['media'],
-                    'documents' => $counts['documents'],
-                    'revisions' => $counts['revisions'],
-                    'placements' => $counts['placements'],
-                    'forms' => $counts['forms'],
-                    'redirects' => $counts['routes'],
-                    'settings' => $counts['settings'],
-                    'releaseNo' => $releaseNo,
-                    'referenceMultisetVerified' => true,
-                    'checkpoint' => $checkpoint,
-                ], $manifest->bundleDigest);
-                $jobCompleted = true;
-            }
-
-            return new SiteBundleImportReport(
-                jobId: $job->jobId,
-                bundleDigest: $manifest->bundleDigest,
-                blueprintsImported: $counts['blueprints'],
-                mediaFilesImported: $counts['media'],
-                documentsImported: $counts['documents'],
-                revisionsImported: $counts['revisions'],
-                placementsImported: $counts['placements'],
-                formsImported: $counts['forms'],
-                redirectsImported: $counts['routes'],
-                settingsImported: $counts['settings'],
-                releaseNo: $releaseNo,
-                referenceMultisetVerified: true,
-                documentIdMap: $remapper->all('document'),
-                fileIdMap: $remapper->all('file'),
-                placementIdMap: $remapper->all('placement'),
-                formIdMap: $remapper->all('form'),
-            );
+                return $progress->markCompleted($releaseNo);
+            });
         } catch (\Throwable $e) {
-            if (! $jobCompleted) {
-                $this->jobs->markFailed($job->jobId, $e instanceof BundleException ? $e->errorCode : 'import_failed');
+            if ($job->status !== 'completed') {
+                $this->jobs->markFailed($jobId, $e instanceof BundleException ? $e->errorCode : 'import_failed');
             }
             throw $e;
         }
+
+        // A lost completion notification must never reopen a committed job.
+        if ($needsRelease && $afterSection !== null) {
+            $afterSection('releases');
+        }
+
+        return $report;
     }
 
-    /**
-     * @param  array<string, mixed>|null  $report
-     * @return array{
-     *     idMap: array<string, array<string, string>>,
-     *     completedSections: array<string, array{count: int, releaseNo?: ?int}>,
-     *     latestRevisions: array<string, array<string, int>>
-     * }
-     */
-    private function hydrateCheckpoint(?array $report): array
+    /** @return list<mixed> */
+    private function rows(mixed $value): array
     {
-        $raw = is_array($report['checkpoint'] ?? null) ? $report['checkpoint'] : [];
-
-        /** @var array<string, array<string, string>> $idMap */
-        $idMap = [];
-        $rawIdMap = is_array($raw['idMap'] ?? null) ? $raw['idMap'] : [];
-        foreach ($rawIdMap as $namespace => $entries) {
-            if (! is_array($entries)) {
-                continue;
-            }
-            $ns = (string) $namespace;
-            foreach ($entries as $oldId => $newId) {
-                if (is_string($newId)) {
-                    $idMap[$ns][(string) $oldId] = $newId;
-                }
-            }
-        }
-
-        /** @var array<string, array{count: int, releaseNo?: ?int}> $completedSections */
-        $completedSections = [];
-        $rawCompleted = is_array($raw['completedSections'] ?? null) ? $raw['completedSections'] : [];
-        foreach ($rawCompleted as $section => $meta) {
-            if (! is_array($meta)) {
-                continue;
-            }
-            $entry = [
-                'count' => is_int($meta['count'] ?? null) ? $meta['count'] : 0,
-            ];
-            if (array_key_exists('releaseNo', $meta)) {
-                $entry['releaseNo'] = is_int($meta['releaseNo']) ? $meta['releaseNo'] : null;
-            }
-            $completedSections[(string) $section] = $entry;
-        }
-
-        /** @var array<string, array<string, int>> $latestRevisions */
-        $latestRevisions = [];
-        $rawLatest = is_array($raw['latestRevisions'] ?? null) ? $raw['latestRevisions'] : [];
-        foreach ($rawLatest as $docId => $locales) {
-            if (! is_array($locales)) {
-                continue;
-            }
-            foreach ($locales as $locale => $revNo) {
-                if (is_int($revNo)) {
-                    $latestRevisions[(string) $docId][(string) $locale] = $revNo;
-                }
-            }
-        }
-
-        return [
-            'idMap' => $idMap,
-            'completedSections' => $completedSections,
-            'latestRevisions' => $latestRevisions,
-        ];
+        return is_array($value) ? array_values($value) : [];
     }
 
     /** @param list<mixed> $bpList */
@@ -911,7 +568,6 @@ final readonly class SiteBundleImporter
 
     /**
      * @param  list<mixed>  $mediaFiles
-     * @param  array<string, string>  $blobs
      * @param  array<string, string>  $blobPaths
      */
     private function importMediaFiles(
@@ -919,7 +575,6 @@ final readonly class SiteBundleImporter
         string $jobId,
         Principal $actor,
         array $mediaFiles,
-        array $blobs,
         array $blobPaths,
         IdRemapper $remapper,
     ): int {
@@ -935,13 +590,9 @@ final readonly class SiteBundleImporter
             }
             $seen[$oldFileId] = true;
 
-            if (array_key_exists($oldFileId, $blobPaths)) {
-                $bytes = file_get_contents($blobPaths[$oldFileId]);
-                if (! is_string($bytes)) {
-                    throw new BundleException('blob_missing', 422, "Failed reading staged media blob '{$oldFileId}'.");
-                }
-            } else {
-                $bytes = $blobs[$oldFileId];
+            $bytes = file_get_contents($blobPaths[$oldFileId]);
+            if (! is_string($bytes)) {
+                throw new BundleException('blob_missing', 422, "Failed reading staged media blob '{$oldFileId}'.");
             }
             $visibility = AssetVisibility::tryFrom(is_string($meta['visibility'] ?? null) ? $meta['visibility'] : 'public') ?? AssetVisibility::Public;
             $tags = is_array($meta['tags'] ?? null) ? array_values(array_map('strval', $meta['tags'])) : [];

@@ -95,7 +95,7 @@ final readonly class SaveDraft
             $sharedSections, $themeDefaultsByBlock, $validateDocument, $mapper,
         ): DraftReceipt {
             $author = $this->authorizer->assertAllowed($scope, $viewer, 'write', $patch->nodeId);
-            $kind = $this->lockTarget($scope, $patch->nodeId);
+            $kind = $this->lockTarget($scope, $patch);
             $this->authorizeChanges($scope, $viewer, $kind, $patch);
 
             $key = new DocumentKey($scope, $patch->nodeId, $patch->locale);
@@ -161,8 +161,9 @@ final readonly class SaveDraft
         });
     }
 
-    private function lockTarget(ExecutionContext $scope, string $nodeId): NodeKind
+    private function lockTarget(ExecutionContext $scope, DraftPatch $patch): NodeKind
     {
+        $nodeId = $patch->nodeId;
         // Section graph writers lock the site's section nodes in PK order, so
         // concurrent reciprocal links cannot both validate against the old graph.
         if (($this->rows->findNode($scope, $nodeId)['kind'] ?? null) === NodeKind::Section) {
@@ -170,7 +171,7 @@ final readonly class SaveDraft
                 $this->rows->lockNode($scope, $sectionId);
             }
         }
-        $node = $this->rows->lockNode($scope, $nodeId);
+        $node = $this->rows->lockNode($scope, $nodeId, $patch->expectedDocumentId);
         if ($node === null) {
             throw new ContentException('hidden', 404, "Node '{$nodeId}' not found in site.");
         }
@@ -276,6 +277,7 @@ final readonly class SaveDraft
         DocumentKey $key,
         int $expectedVersion,
         ?string $operationKey = null,
+        ?string $expectedDocumentId = null,
     ): int {
         if (! $key->scope->equals($scope)) {
             throw new ContentException('site_mismatch', 404, 'DocumentKey scope does not match ExecutionContext.');
@@ -296,11 +298,11 @@ final readonly class SaveDraft
             'expectedVersion' => $expectedVersion,
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
 
-        $discard = function () use ($scope, $viewer, $key, $expectedVersion, $opKey, $inputHash): int {
+        $discard = function () use ($scope, $viewer, $key, $expectedVersion, $opKey, $inputHash, $expectedDocumentId): int {
             $principal = $this->authorizer->assertAllowed($scope, $viewer, 'write', $key->nodeId);
             $authorId = $principal->principalId();
 
-            $node = $this->rows->lockNode($scope, $key->nodeId);
+            $node = $this->rows->lockNode($scope, $key->nodeId, $expectedDocumentId);
             if ($node === null) {
                 throw new ContentException('hidden', 404, "Node '{$key->nodeId}' not found in site.");
             }

@@ -42,12 +42,7 @@ use Illuminate\Support\Str;
 
 /**
  * Sole writer of `pub_releases`, `pub_routes`, and `pub_release_heads`.
- * Single PostgreSQL transaction:
- *   idempotency replay check -> insert pub_releases + pub_routes
- *   -> SET CONSTRAINTS ALL IMMEDIATE (flush deferred pub_routes_redirect_ck)
- *   -> confirm cms_med_placements.first_published_at
- *   -> record sys_audit_log entry -> append outbox publication.released v1
- *   -> conditional UPDATE pub_release_heads ... IS NOT DISTINCT FROM :base RETURNING release_no
+ * The head switch, audit and outbox write commit together.
  */
 class PublishRelease
 {
@@ -75,82 +70,35 @@ class PublishRelease
         $requiredRight = $input->purpose === 'extension_fallback' ? 'extensions_disable' : 'publish';
         $this->authorizer->assertAllowed($scope, $viewer, $requiredRight);
 
-        $normalizedRevisions = $input->normalizedRevisions();
-        $computedInputHash = PrepareRelease::computeInputHash(
+        $revisions = $input->normalizedRevisions();
+        $inputHash = PrepareRelease::computeInputHash(
             scope: $scope,
             purpose: $input->purpose,
             baseReleaseNo: $input->baseReleaseNo,
-            revisions: $normalizedRevisions,
+            revisions: $revisions,
             impactRef: $input->impactRef,
             manifestRef: $input->manifestRef,
         );
 
         $connection = $this->releases->db();
 
-        /** @var ReleaseReceipt $receipt */
-        $receipt = $connection->transaction(function () use (
-            $scope,
-            $viewer,
-            $input,
-            $normalizedRevisions,
-            $requiredRight,
-            $computedInputHash,
-            $connection,
-        ): ReleaseReceipt {
+        return $connection->transaction(function () use ($scope, $viewer, $input, $revisions, $inputHash, $requiredRight, $connection): ReleaseReceipt {
             $auth = $this->authorizer->lockAndVerify($scope, $viewer, $requiredRight);
-            $principal = $auth['principal'];
-            $permVersion = $auth['permissionVersion'];
-
+            $subjectId = $auth['principal']->principalId();
             $head = $this->releases->lockHead($scope);
 
+            // A committed operation survives candidate eviction and subsequent head changes.
             $prior = $this->releases->findReceiptByOperationKey($scope, $input->operationKey);
             if ($prior !== null) {
-                if ($prior['subject_id'] !== $principal->principalId()) {
-                    throw new PublicationException('receipt_owner_mismatch', 403, 'Receipt belongs to a different principal.');
-                }
-                if (! hash_equals((string) $prior['input_hash'], $computedInputHash)) {
-                    throw new PublicationException('idempotency_conflict', 409, 'Operation key already used with different publication input.');
-                }
-
-                return new ReleaseReceipt(
-                    operationKey: (string) $prior['operation_key'],
-                    releaseNo: (int) $prior['release_no'],
-                    baseReleaseNo: $prior['base_release_no'] !== null ? (int) $prior['base_release_no'] : null,
-                    revisions: $normalizedRevisions,
-                    manifestHash: (string) $prior['manifest_hash'],
-                    impactHash: (string) $prior['impact_hash'],
-                    eventId: (string) $prior['event_id'],
-                    replayed: true,
-                );
-            }
-
-            if (! $this->candidates instanceof CandidateStore) {
-                throw new PublicationException('candidate_store_unavailable', 503, 'CandidateStore is not configured.');
+                return $this->replayReceipt($prior, $subjectId, $inputHash, $revisions);
             }
 
             $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
-            $candidate = $this->candidates->getScoped($scope, $principal->principalId(), $input->sessionId, $input->manifestRef);
-            if (! $candidate instanceof ReleaseCandidate) {
-                $this->throwMissingCandidateReason($scope, $principal->principalId(), $input->sessionId, $input->manifestRef, $now);
-            }
-
-            if ($candidate->expiresAt <= $now) {
-                $this->candidates->forgetScoped($scope, $principal->principalId(), $input->sessionId, $candidate->candidateId);
-                throw new PublicationException('candidate_expired', 409, 'Prepared candidate expired; prepare again.');
-            }
-            if (! $candidate->scope->equals($scope)) {
-                throw new PublicationException('hidden', 404, 'Candidate belongs to a different site scope.');
-            }
-            if ($candidate->ownerId !== $principal->principalId()) {
-                throw new PublicationException('candidate_owner_mismatch', 403, 'Candidate belongs to a different principal.');
-            }
-            if ($candidate->sessionId !== $input->sessionId) {
-                throw new PublicationException('candidate_session_mismatch', 409, 'Candidate session mismatch; prepare again.');
-            }
-            if ($candidate->impactRef !== $input->impactRef || ! hash_equals($candidate->inputHash, $computedInputHash)) {
+            $candidate = $this->preparedCandidate($scope, $subjectId, $input, $now);
+            if ($candidate->impactRef !== $input->impactRef || ! hash_equals($candidate->inputHash, $inputHash)) {
                 throw new PublicationException('candidate_input_mismatch', 409, 'Publish input does not match prepared candidate.');
             }
-            if (! hash_equals($candidate->permissionVersion, $permVersion)) {
+            if (! hash_equals($candidate->permissionVersion, $auth['permissionVersion'])) {
                 throw new PublicationException('permissions_changed', 403, 'Permissions changed since preparation; re-prepare.');
             }
             if ($head->releaseNo !== $candidate->baseReleaseNo) {
@@ -162,255 +110,170 @@ class PublishRelease
                 );
             }
 
-            if ($this->preparer instanceof PrepareRelease) {
-                $releaseInfo = $this->preparer->verifyReleaseAndTheme($scope, $candidate->release, $candidate->theme);
-                $expectedChecksum = $candidate->manifest->assets['registryChecksum'] ?? null;
-                if (is_string($expectedChecksum) && $expectedChecksum !== '' && ! hash_equals($expectedChecksum, $releaseInfo['registryChecksum'])) {
-                    throw new PublicationException('release_changed', 409, "Pinned release '{$candidate->release}' checksum changed before commit.");
-                }
+            $manifest = $candidate->manifest;
+            $this->verifyPinnedRelease($scope, $candidate);
+            $active = $head->releaseNo !== null ? $this->releases->load($scope, $head) : null;
+            if ($input->purpose === 'extension_fallback'
+                && ($candidate->fallbackPackage === null || $manifest->documents !== $active?->documents)) {
+                throw new PublicationException('invalid_fallback_diff', 403, 'Extension fallback cannot alter document revisions.');
             }
 
-            $activeManifest = $head->releaseNo !== null ? $this->releases->load($scope, $head) : null;
-            if ($input->purpose === 'extension_fallback') {
-                if ($candidate->fallbackPackage === null || ! $activeManifest instanceof Manifest || $candidate->manifest->documents !== $activeManifest->documents) {
-                    throw new PublicationException('invalid_fallback_diff', 403, 'Extension fallback cannot alter document revisions.');
-                }
-            }
-
-            if ($this->documentRows instanceof DocumentRepository && $this->compareImpact instanceof CompareImpact) {
-                $this->reverifyDocumentsAndImpact($scope, $viewer, $candidate, $activeManifest, $requiredRight);
-            } elseif ($this->compareImpact instanceof CompareImpact && $candidate->manifest->documents !== []) {
-                $afterDocs = [];
-                foreach ($candidate->manifest->documents as $docId => $locales) {
-                    foreach ($locales as $locale => $revNo) {
-                        $afterDocs[$docId][$locale] = ['revision' => $revNo, 'document' => []];
-                    }
-                }
-                $loadedDocs = $this->loadRevisionDocumentsFromDb($connection, $scope, $afterDocs);
-                if ($loadedDocs !== []) {
-                    $this->compareImpact->analyzeRelease(
-                        ctx: $scope,
-                        beforeDocs: [],
-                        afterDocs: $loadedDocs,
-                        verifyMultiset: true,
-                        connection: $connection,
-                        baseReleaseNo: $head->releaseNo,
-                    );
-                }
-            }
-
-            if ($candidate->manifest->snapshots !== []) {
-                if (! $this->snapshotVerifier instanceof SnapshotVerifier) {
-                    throw new PublicationException('snapshot_verifier_unavailable', 503, 'SnapshotVerifier is required.');
-                }
-                foreach ($candidate->manifest->snapshots as $colName => $snap) {
-                    $normSnap = SnapshotNormalizer::verifyAndNormalize($scope, $snap, $colName);
-                    $check = $this->snapshotVerifier->confirm($scope, $viewer, $colName, $normSnap['canonical']);
-                    if ($check['status'] !== 'unchanged') {
-                        throw new PublicationException(
-                            $check['status'] === 'denied' ? 'forbidden' : 'source_changed',
-                            $check['status'] === 'denied' ? 403 : 409,
-                            "External snapshot '{$colName}' changed before commit.",
-                        );
-                    }
-                }
-            }
-
-            $hasCatalogEntityRoutes = $candidate->catalogVerifications !== [];
-            if ($hasCatalogEntityRoutes) {
-                $adapter = $candidate->changeSet->catalogAdapter ?? $this->catalogRoutes;
-                if (! $adapter instanceof CatalogRouteAdapter) {
-                    throw new PublicationException('catalog_adapter_unavailable', 503, 'CatalogRouteAdapter is required.');
-                }
-                CompileRoutes::reverifyCatalogBeforeCommit(
-                    scope: $scope,
-                    entries: $candidate->routeMap->entries,
-                    catalogVerifications: $candidate->catalogVerifications,
-                    adapter: $adapter,
-                    reservedSubtrees: $candidate->routeMap->reservedSubtrees,
-                );
-            }
+            $this->reverifyDocumentsAndImpact($scope, $viewer, $candidate, $active, $input, $connection);
+            $this->reverifyExternalSources($scope, $viewer, $candidate);
 
             if ($input->approval instanceof ApprovalConsumption) {
-                if (! $this->approvals instanceof ApprovalBatchRepository) {
-                    throw new PublicationException('approval_repository_unavailable', 503, 'ApprovalBatchRepository is required to consume an approval batch.');
-                }
-                try {
-                    $this->approvals->consume(
-                        batchId: $input->approval->batchId,
-                        payloadHash: $input->approval->payloadHash,
-                        installationId: $scope->installationId,
-                        scopeType: $scope->scope->scopeType,
-                        scopeId: $scope->scope->scopeId,
-                        now: $now,
-                    );
-                } catch (ApprovalBatchException $e) {
-                    throw new PublicationException($e->errorCode, $e->httpStatus, $e->getMessage(), previous: $e);
-                }
+                $this->consumeApproval($scope, $input->approval, $now);
             }
 
-            $eventId = (string) Str::uuid7();
-            $nextReleaseNo = $candidate->manifest->releaseNo;
-
+            $receipt = new ReleaseReceipt(
+                operationKey: $input->operationKey,
+                releaseNo: $manifest->releaseNo,
+                baseReleaseNo: $head->releaseNo,
+                revisions: $revisions,
+                manifestHash: $manifest->manifestHash,
+                impactHash: $candidate->impact->impactHash,
+                eventId: (string) Str::uuid7(),
+            );
             $this->releases->insertRelease(
                 scope: $scope,
-                manifest: $candidate->manifest,
-                operationKey: $input->operationKey,
-                inputHash: $computedInputHash,
-                subjectId: $principal->principalId(),
-                impactHash: $candidate->impact->impactHash,
-                eventId: $eventId,
+                manifest: $manifest,
+                operationKey: $receipt->operationKey,
+                inputHash: $inputHash,
+                subjectId: $subjectId,
+                impactHash: $receipt->impactHash,
+                eventId: $receipt->eventId,
                 createdAt: $now,
             );
-
-            $this->releases->insertRoutes($scope, $nextReleaseNo, $candidate->routeMap);
-            $this->observer?->afterRoutes($nextReleaseNo);
+            $this->releases->insertRoutes($scope, $receipt->releaseNo, $candidate->routeMap);
+            $this->observer?->afterRoutes($receipt->releaseNo);
 
             $connection->statement('SET CONSTRAINTS ALL IMMEDIATE');
+            $this->confirmPlacements($scope, $manifest);
 
-            if ($candidate->manifest->placements !== [] && $this->placements instanceof PlacementRepository) {
-                foreach ($candidate->manifest->placements as $placement) {
-                    $placementId = is_string($placement) ? $placement : (is_string($placement['placementId'] ?? $placement['grantId'] ?? null) ? (string) ($placement['placementId'] ?? $placement['grantId']) : '');
-                    if ($placementId !== '') {
-                        $this->placements->confirmPublished($scope->installationId, $scope->scope->scopeId, $placementId);
-                    }
-                }
-            }
-
-            $this->observer?->beforeHeadAdvance($nextReleaseNo);
-
-            $advanced = $this->releases->advance($scope, new ExpectedHead($head->releaseNo), $candidate->manifest);
-            if (! $advanced) {
+            $this->observer?->beforeHeadAdvance($receipt->releaseNo);
+            if (! $this->releases->advance($scope, new ExpectedHead($head->releaseNo), $manifest)) {
                 throw new PublicationException('head_cas_failed', 409, 'Failed to advance pub_release_heads via CAS.');
             }
+            $this->observer?->afterHeadAdvance($receipt->releaseNo);
 
-            $this->observer?->afterHeadAdvance($nextReleaseNo);
-
-            $logger = $this->auditLogger;
-            $logger?->record(new AuditEntry(
-                action: 'publication.'.$input->purpose,
-                actorType: ActorType::User,
-                actorId: $principal->principalId(),
-                entityType: 'cms.site',
-                entityId: $scope->scope->scopeId,
-                changes: JsonDocuments::capture([
-                    'previousReleaseNo' => $head->releaseNo,
-                    'releaseNo' => $nextReleaseNo,
-                    'revisions' => $normalizedRevisions,
-                    'fallbackPackage' => $candidate->fallbackPackage,
-                ]),
-                context: JsonDocuments::capture([
-                    'installationId' => $scope->installationId,
-                    'siteId' => $scope->scope->scopeId,
-                    'operationKey' => $input->operationKey,
-                    'manifestHash' => $candidate->manifest->manifestHash,
-                    'impactHash' => $candidate->impact->impactHash,
-                    'eventId' => $eventId,
-                ]),
-                occurredAt: $now,
-                workspaceId: null,
-            ));
-
+            $this->auditLogger?->record($this->auditEntry($candidate, $input->purpose, $receipt, $now));
             if ($this->eventPublisher instanceof EventPublisherInterface) {
                 $event = new PublicationReleased(
                     installationId: $scope->installationId,
                     siteId: $scope->scope->scopeId,
-                    previousReleaseNo: $head->releaseNo,
-                    releaseNo: $nextReleaseNo,
-                    manifestHash: $candidate->manifest->manifestHash,
+                    previousReleaseNo: $receipt->baseReleaseNo,
+                    releaseNo: $receipt->releaseNo,
+                    manifestHash: $receipt->manifestHash,
                 );
                 $this->eventPublisher->publish($connection, $event->toEventEnvelope(
                     scope: $scope,
-                    eventId: $eventId,
-                    correlationId: $input->operationKey,
+                    eventId: $receipt->eventId,
+                    correlationId: $receipt->operationKey,
                     occurredAt: $now,
                 ));
             }
+            $this->observer?->afterOutbox($receipt->releaseNo);
 
-            $this->observer?->afterOutbox($nextReleaseNo);
-
-            return new ReleaseReceipt(
-                operationKey: $input->operationKey,
-                releaseNo: $nextReleaseNo,
-                baseReleaseNo: $head->releaseNo,
-                revisions: $normalizedRevisions,
-                manifestHash: $candidate->manifest->manifestHash,
-                impactHash: $candidate->impact->impactHash,
-                eventId: $eventId,
-                replayed: false,
-            );
+            return $receipt;
         });
-
-        return $receipt;
     }
 
     /**
-     * Loads revision JSON documents through a DB read without referencing `->table('cms_*')`
-     * so TableOwnershipArchTest stays strictly clean.
-     *
-     * @param  array<string, array<string, array{revision: int, document: array<string, mixed>}>>  $stubDocs
-     * @return array<string, array<string, array{revision: int, document: array<string, mixed>}>>
+     * @param  array<string, mixed>  $prior
+     * @param  array<string, array<string, int>>  $revisions
      */
-    private function loadRevisionDocumentsFromDb(ConnectionInterface $connection, ExecutionContext $ctx, array $stubDocs): array
+    private function replayReceipt(array $prior, string $subjectId, string $inputHash, array $revisions): ReleaseReceipt
     {
-        $loaded = [];
-        foreach ($stubDocs as $docId => $locales) {
-            foreach ($locales as $locale => $entry) {
-                $row = $connection->selectOne(
-                    'SELECT document FROM cms_revisions WHERE installation_id = ? AND site_id = ? AND document_id = ? AND locale = ? AND revision = ?',
-                    [$ctx->installationId, $ctx->scope->scopeId, strtolower($docId), $locale, $entry['revision']],
-                );
-                if (! is_object($row) || ! property_exists($row, 'document') || ! is_string($row->document)) {
-                    throw new PublicationException('missing_revision', 404, "Revision {$docId}/{$locale}#{$entry['revision']} not found.");
-                }
-                $decoded = json_decode($row->document, true, flags: JSON_THROW_ON_ERROR);
-                if (is_array($decoded)) {
-                    $docMap = [];
-                    foreach ($decoded as $k => $v) {
-                        $docMap[(string) $k] = $v;
-                    }
-                    $loaded[$docId][$locale] = [
-                        'revision' => $entry['revision'],
-                        'document' => $docMap,
-                    ];
-                }
-            }
+        if ($prior['subject_id'] !== $subjectId) {
+            throw new PublicationException('receipt_owner_mismatch', 403, 'Receipt belongs to a different principal.');
+        }
+        if (! hash_equals((string) $prior['input_hash'], $inputHash)) {
+            throw new PublicationException('idempotency_conflict', 409, 'Operation key already used with different publication input.');
         }
 
-        return $loaded;
+        return new ReleaseReceipt(
+            operationKey: (string) $prior['operation_key'],
+            releaseNo: (int) $prior['release_no'],
+            baseReleaseNo: $prior['base_release_no'] !== null ? (int) $prior['base_release_no'] : null,
+            revisions: $revisions,
+            manifestHash: (string) $prior['manifest_hash'],
+            impactHash: (string) $prior['impact_hash'],
+            eventId: (string) $prior['event_id'],
+            replayed: true,
+        );
+    }
+
+    private function preparedCandidate(ExecutionContext $scope, string $subjectId, PublishInput $input, DateTimeImmutable $now): ReleaseCandidate
+    {
+        if (! $this->candidates instanceof CandidateStore) {
+            throw new PublicationException('candidate_store_unavailable', 503, 'CandidateStore is not configured.');
+        }
+
+        $candidate = $this->candidates->getScoped($scope, $subjectId, $input->sessionId, $input->manifestRef);
+        if (! $candidate instanceof ReleaseCandidate) {
+            $this->throwMissingCandidateReason($scope, $subjectId, $input, $now);
+        }
+
+        if ($candidate->expiresAt <= $now) {
+            $this->candidates->forgetScoped($scope, $subjectId, $input->sessionId, $candidate->candidateId);
+            throw new PublicationException('candidate_expired', 409, 'Prepared candidate expired; prepare again.');
+        }
+        if (! $candidate->scope->equals($scope)) {
+            throw new PublicationException('hidden', 404, 'Candidate belongs to a different site scope.');
+        }
+        if ($candidate->ownerId !== $subjectId) {
+            throw new PublicationException('candidate_owner_mismatch', 403, 'Candidate belongs to a different principal.');
+        }
+        if ($candidate->sessionId !== $input->sessionId) {
+            throw new PublicationException('candidate_session_mismatch', 409, 'Candidate session mismatch; prepare again.');
+        }
+
+        return $candidate;
     }
 
     private function throwMissingCandidateReason(
         ExecutionContext $scope,
         string $ownerId,
-        string $sessionId,
-        string $candidateId,
+        PublishInput $input,
         DateTimeImmutable $now,
     ): never {
-        $entries = $this->candidates?->inspectMetadata($candidateId) ?? [];
+        $entries = $this->candidates?->inspectMetadata($input->manifestRef) ?? [];
         if ($entries === []) {
             throw new PublicationException('candidate_missing', 409, 'Prepared candidate not found.');
         }
-        $sameSite = array_values(array_filter(
+        $sameSite = array_filter(
             $entries,
             static fn (array $e): bool => $e['installationId'] === $scope->installationId && $e['siteId'] === $scope->scope->scopeId,
-        ));
+        );
         if ($sameSite === []) {
             throw new PublicationException('hidden', 404, 'Candidate belongs to a different site scope.');
         }
-        $sameOwner = array_values(array_filter($sameSite, static fn (array $e): bool => $e['ownerId'] === $ownerId));
+        $sameOwner = array_filter($sameSite, static fn (array $e): bool => $e['ownerId'] === $ownerId);
         if ($sameOwner === []) {
             throw new PublicationException('candidate_owner_mismatch', 403, 'Candidate belongs to a different principal.');
         }
-        $sameSession = array_values(array_filter($sameOwner, static fn (array $e): bool => $e['sessionId'] === $sessionId));
-        if ($sameSession === []) {
+        $sameSession = array_find($sameOwner, static fn (array $e): bool => $e['sessionId'] === $input->sessionId);
+        if ($sameSession === null) {
             throw new PublicationException('candidate_session_mismatch', 409, 'Candidate session mismatch.');
         }
-        $exp = new DateTimeImmutable($sameSession[0]['expiresAt'], new DateTimeZone('UTC'));
+        $exp = new DateTimeImmutable($sameSession['expiresAt'], new DateTimeZone('UTC'));
         if ($exp <= $now) {
             throw new PublicationException('candidate_expired', 409, 'Prepared candidate expired.');
         }
         throw new PublicationException('candidate_missing', 409, 'Prepared candidate not found.');
+    }
+
+    private function verifyPinnedRelease(ExecutionContext $scope, ReleaseCandidate $candidate): void
+    {
+        if (! $this->preparer instanceof PrepareRelease) {
+            return;
+        }
+
+        $releaseInfo = $this->preparer->verifyReleaseAndTheme($scope, $candidate->release, $candidate->theme);
+        $expectedChecksum = $candidate->manifest->assets['registryChecksum'] ?? null;
+        if (is_string($expectedChecksum) && $expectedChecksum !== '' && ! hash_equals($expectedChecksum, $releaseInfo['registryChecksum'])) {
+            throw new PublicationException('release_changed', 409, "Pinned release '{$candidate->release}' checksum changed before commit.");
+        }
     }
 
     private function reverifyDocumentsAndImpact(
@@ -418,13 +281,17 @@ class PublishRelease
         Principal $viewer,
         ReleaseCandidate $candidate,
         ?Manifest $activeManifest,
-        string $requiredRight,
+        PublishInput $input,
+        ConnectionInterface $connection,
     ): void {
         if (! $this->documentRows instanceof DocumentRepository || ! $this->compareImpact instanceof CompareImpact) {
+            $this->verifyReferenceIndexFromJson($connection, $scope, $candidate);
+
             return;
         }
-        $beforeRevs = $activeManifest instanceof Manifest ? $this->loadRevisions($scope, $activeManifest->documents) : [];
-        $afterRevs = $this->loadRevisions($scope, $candidate->manifest->documents);
+
+        $beforeRevs = self::loadRevisions($this->documentRows, $scope, $activeManifest->documents ?? []);
+        $afterRevs = self::loadRevisions($this->documentRows, $scope, $candidate->manifest->documents, $beforeRevs);
 
         foreach ($candidate->revisionHashes as $nodeId => $locales) {
             foreach ($locales as $locale => $expectedHash) {
@@ -435,63 +302,226 @@ class PublishRelease
             }
         }
 
-        if ($requiredRight === 'publish') {
-            $explicitRevs = [];
-            foreach ($candidate->changeSet->withdrawals as $nodeId => $locales) {
-                foreach ($locales as $locale => $_expected) {
-                    $explicitRevs[] = $beforeRevs[$nodeId][$locale];
-                }
-            }
-            foreach ($candidate->changeSet->normalizedRevisions() as $nodeId => $locales) {
-                foreach ($locales as $locale => $_revNum) {
-                    if (isset($afterRevs[$nodeId][$locale])) {
-                        $explicitRevs[] = $afterRevs[$nodeId][$locale];
-                    }
-                }
-            }
-            if ($explicitRevs !== []) {
-                $this->authorizer->assertDocumentsAllowed($scope, $viewer, $explicitRevs, 'publish');
-            }
-        }
-
-        $recheckedImpact = $this->compareImpact->handle(
-            $scope,
-            $viewer,
-            new BeforeAfter(
-                baseGeneration: $candidate->baseReleaseNo,
-                beforeRevisions: $beforeRevs,
-                afterRevisions: $afterRevs,
-                lockedValuesByInstance: $candidate->manifest->lockedValues,
-                themeDefaultsByBlock: $candidate->manifest->themeDefaults,
-                sourceVersions: $candidate->impact->sourceVersions,
-                verifyIndex: true,
-            ),
+        $comparison = new BeforeAfter(
+            baseGeneration: $candidate->baseReleaseNo,
+            beforeRevisions: $beforeRevs,
+            afterRevisions: $afterRevs,
+            lockedValuesByInstance: $candidate->manifest->lockedValues,
+            themeDefaultsByBlock: $candidate->manifest->themeDefaults,
+            sourceVersions: $candidate->impact->sourceVersions,
+            verifyIndex: true,
         );
 
-        if (! hash_equals($candidate->impact->impactHash, $recheckedImpact->impactHash)) {
+        if ($input->purpose !== 'extension_fallback') {
+            $changes = self::changedRevisions($comparison, $input);
+            if ($changes !== []) {
+                $this->authorizer->assertDocumentsAllowed($scope, $viewer, $changes);
+            }
+        }
+
+        $impact = $this->compareImpact->handle($scope, $viewer, $comparison);
+        if (! hash_equals($candidate->impact->impactHash, $impact->impactHash)) {
             throw new PublicationException('impact_changed', 409, 'Calculated impact changed between preparation and commit.');
         }
+
+        // A shared section can change an existing page without changing its revision.
+        // Only the fresh comparison determines these additional record permissions.
+        if ($input->purpose === 'extension_fallback') {
+            return;
+        }
+        $inherited = [];
+        foreach ($impact->affectedPages as $page) {
+            $nodeId = (string) $page['nodeId'];
+            $locale = (string) $page['locale'];
+            if ($page['beforeRevision'] === $page['afterRevision'] && ! isset($input->revisions[$nodeId][$locale])) {
+                $inherited[] = $afterRevs[$nodeId][$locale];
+            }
+        }
+        if ($inherited !== []) {
+            $this->authorizer->assertDocumentsAllowed($scope, $viewer, $inherited);
+        }
+    }
+
+    /** @return list<Revision> */
+    private static function changedRevisions(BeforeAfter $comparison, PublishInput $input): array
+    {
+        $changed = [];
+        foreach ($comparison->beforeRevisions as $nodeId => $locales) {
+            foreach (array_diff_key($locales, $comparison->afterRevisions[$nodeId] ?? []) as $withdrawn) {
+                $changed[] = $withdrawn;
+            }
+        }
+        foreach ($comparison->afterRevisions as $nodeId => $locales) {
+            foreach ($locales as $locale => $revision) {
+                $previous = $comparison->beforeRevisions[$nodeId][$locale] ?? null;
+                if ($revision->key->revision !== $previous?->key->revision || isset($input->revisions[$nodeId][$locale])) {
+                    $changed[] = $revision;
+                }
+            }
+        }
+
+        return $changed;
     }
 
     /**
      * @param  array<string, array<string, int>>  $docMap
+     * @param  array<string, array<string, Revision>>  $baseline
      * @return array<string, array<string, Revision>>
      */
-    private function loadRevisions(ExecutionContext $scope, array $docMap): array
+    private static function loadRevisions(DocumentRepository $documents, ExecutionContext $scope, array $docMap, array $baseline = []): array
     {
-        if (! $this->documentRows instanceof DocumentRepository) {
-            return [];
-        }
-        $out = [];
+        $revisions = [];
         foreach ($docMap as $nodeId => $locales) {
-            foreach ($locales as $locale => $revNum) {
-                $out[$nodeId][$locale] = $this->documentRows->read(
-                    $scope,
-                    new RevisionKey(new DocumentKey($scope, $nodeId, $locale), $revNum),
+            foreach ($locales as $locale => $number) {
+                $key = new RevisionKey(new DocumentKey($scope, $nodeId, $locale), $number);
+                $previous = $baseline[$nodeId][$locale] ?? null;
+                $revisions[$nodeId][$locale] = $previous?->key->equals($key) === true
+                    ? $previous
+                    : $documents->read($scope, $key);
+            }
+        }
+
+        return $revisions;
+    }
+
+    private function verifyReferenceIndexFromJson(ConnectionInterface $connection, ExecutionContext $scope, ReleaseCandidate $candidate): void
+    {
+        // PrepareRelease pins source versions even before the shared document index was introduced.
+        // A JSON reference check cannot replace record permissions or typed impact verification.
+        if (! $this->compareImpact instanceof CompareImpact
+            || $candidate->impact->sourceVersions !== []
+            || $candidate->manifest->sharedDocumentIds !== null) {
+            throw new PublicationException('publication_verification_unavailable', 503, 'Publication requires document and impact verification.');
+        }
+
+        $loaded = [];
+        foreach ($candidate->manifest->documents as $docId => $locales) {
+            foreach ($locales as $locale => $revision) {
+                $row = $connection->selectOne(
+                    'SELECT document FROM cms_revisions WHERE installation_id = ? AND site_id = ? AND document_id = ? AND locale = ? AND revision = ?',
+                    [$scope->installationId, $scope->scope->scopeId, strtolower($docId), $locale, $revision],
+                );
+                if (! is_object($row) || ! property_exists($row, 'document') || ! is_string($row->document)) {
+                    throw new PublicationException('missing_revision', 404, "Revision {$docId}/{$locale}#{$revision} not found.");
+                }
+                $decoded = json_decode($row->document, true, flags: JSON_THROW_ON_ERROR);
+                if (is_array($decoded)) {
+                    $docMap = [];
+                    foreach ($decoded as $k => $v) {
+                        $docMap[(string) $k] = $v;
+                    }
+                    $loaded[$docId][$locale] = [
+                        'revision' => $revision,
+                        'document' => $docMap,
+                    ];
+                }
+            }
+        }
+
+        $impact = $this->compareImpact->analyzeRelease(
+            ctx: $scope,
+            beforeDocs: [],
+            afterDocs: $loaded,
+            verifyMultiset: true,
+            connection: $connection,
+            baseReleaseNo: $candidate->baseReleaseNo,
+        );
+        if (! hash_equals($candidate->impact->impactHash, $impact->impactHash)) {
+            throw new PublicationException('impact_changed', 409, 'Calculated impact changed between preparation and commit.');
+        }
+    }
+
+    private function reverifyExternalSources(ExecutionContext $scope, Principal $viewer, ReleaseCandidate $candidate): void
+    {
+        foreach ($candidate->manifest->snapshots as $collection => $snapshot) {
+            $verifier = $this->snapshotVerifier ?? throw new PublicationException('snapshot_verifier_unavailable', 503, 'SnapshotVerifier is required.');
+            $normalized = SnapshotNormalizer::verifyAndNormalize($scope, $snapshot, $collection);
+            $status = $verifier->confirm($scope, $viewer, $collection, $normalized['canonical'])['status'];
+            if ($status !== 'unchanged') {
+                throw new PublicationException(
+                    $status === 'denied' ? 'forbidden' : 'source_changed',
+                    $status === 'denied' ? 403 : 409,
+                    "External snapshot '{$collection}' changed before commit.",
                 );
             }
         }
 
-        return $out;
+        if ($candidate->catalogVerifications === []) {
+            return;
+        }
+
+        $adapter = $candidate->changeSet->catalogAdapter ?? $this->catalogRoutes;
+        if (! $adapter instanceof CatalogRouteAdapter) {
+            throw new PublicationException('catalog_adapter_unavailable', 503, 'CatalogRouteAdapter is required.');
+        }
+        CompileRoutes::reverifyCatalogBeforeCommit(
+            scope: $scope,
+            entries: $candidate->routeMap->entries,
+            catalogVerifications: $candidate->catalogVerifications,
+            adapter: $adapter,
+            reservedSubtrees: $candidate->routeMap->reservedSubtrees,
+        );
+    }
+
+    private function consumeApproval(ExecutionContext $scope, ApprovalConsumption $approval, DateTimeImmutable $now): void
+    {
+        if (! $this->approvals instanceof ApprovalBatchRepository) {
+            throw new PublicationException('approval_repository_unavailable', 503, 'ApprovalBatchRepository is required to consume an approval batch.');
+        }
+        try {
+            $this->approvals->consume(
+                batchId: $approval->batchId,
+                payloadHash: $approval->payloadHash,
+                installationId: $scope->installationId,
+                scopeType: $scope->scope->scopeType,
+                scopeId: $scope->scope->scopeId,
+                now: $now,
+            );
+        } catch (ApprovalBatchException $e) {
+            throw new PublicationException($e->errorCode, $e->httpStatus, $e->getMessage(), previous: $e);
+        }
+    }
+
+    private function confirmPlacements(ExecutionContext $scope, Manifest $manifest): void
+    {
+        if (! $this->placements instanceof PlacementRepository) {
+            return;
+        }
+
+        foreach ($manifest->placements as $placement) {
+            $id = is_string($placement) ? $placement : ($placement['placementId'] ?? $placement['grantId'] ?? null);
+            if (is_string($id) && $id !== '') {
+                $this->placements->confirmPublished($scope->installationId, $scope->scope->scopeId, $id);
+            }
+        }
+    }
+
+    private function auditEntry(ReleaseCandidate $candidate, string $purpose, ReleaseReceipt $receipt, DateTimeImmutable $now): AuditEntry
+    {
+        $scope = $candidate->scope;
+
+        return new AuditEntry(
+            action: 'publication.'.$purpose,
+            actorType: ActorType::User,
+            actorId: $candidate->ownerId,
+            entityType: 'cms.site',
+            entityId: $scope->scope->scopeId,
+            changes: JsonDocuments::capture([
+                'previousReleaseNo' => $receipt->baseReleaseNo,
+                'releaseNo' => $receipt->releaseNo,
+                'revisions' => $receipt->revisions,
+                'fallbackPackage' => $candidate->fallbackPackage,
+            ]),
+            context: JsonDocuments::capture([
+                'installationId' => $scope->installationId,
+                'siteId' => $scope->scope->scopeId,
+                'operationKey' => $receipt->operationKey,
+                'manifestHash' => $receipt->manifestHash,
+                'impactHash' => $receipt->impactHash,
+                'eventId' => $receipt->eventId,
+            ]),
+            occurredAt: $now,
+            workspaceId: null,
+        );
     }
 }

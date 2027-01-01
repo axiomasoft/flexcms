@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Flex\Content\Editing;
 
 use Flex\Content\Contracts\SaveTransportHook;
+use Flex\Content\Data\EditorContext;
 use Flex\Content\Documents\CollectReferences;
-use Flex\Content\Documents\DraftDocument;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\ValidatedDocument;
 use Flex\Content\Exceptions\ContentException;
@@ -14,8 +14,6 @@ use Flex\Content\Filament\EditPage;
 use Flex\Content\Internal\ContentAuthorizer;
 use Flex\Content\Internal\DocumentRows;
 use Flex\Content\SaveDraft;
-use Flex\Foundation\Context\Contracts\Principal;
-use Flex\Foundation\Context\ExecutionContext;
 use Flex\Panels\Exceptions\SlotVersionConflictException;
 
 final readonly class DraftSaveCoordinator
@@ -35,25 +33,27 @@ final readonly class DraftSaveCoordinator
 
     public function save(EditPage $page, ?string $operationKey, ?object $pickupSnapshot): void
     {
-        if (! $page->form instanceof FormState) {
+        $form = $page->form;
+        if (! $form instanceof FormState) {
             throw new ContentException('not_mounted', 422, 'EditPage must be mounted before save.');
         }
         $context = $this->session->resolveSiteAndPrincipal();
         $scope = $context->scope;
         $viewer = $context->viewer;
         $principal = $this->authorizer->assertAllowed($scope, $viewer, 'write', $page->nodeId);
-        if ($page->editorBinding !== $this->session->binding($scope, $principal, $page->nodeId, $page->locale)) {
-            throw new ContentException('hidden', 404, 'Editor is unavailable.');
-        }
+        $this->session->assertBinding($page, $scope, $principal);
 
         $sections = array_replace($page->sharedSections, $this->shared->all($scope, $viewer, $page->locale));
-        $base = $this->session->loadServerDraft($page, $scope, $this->rows);
-        if ($base->version !== $page->form->expectedVersion) {
+        $base = $this->session->loadServerDraft($page, $scope);
+        if ($base->version !== $form->expectedVersion) {
             $base = $this->session->originalDraft($page, $scope);
         }
         $patch = $this->mapper->patch(
-            $scope, $viewer, $page->form, $base, $operationKey ?? $page->saveKey, $sections, $page->lockedValuesByInstance,
-        )->forEditorNode($page->nodeId);
+            $scope, $viewer, $form, $base,
+            operationKey: $operationKey ?? $page->saveKey,
+            sharedSectionsOverride: $sections,
+            lockedOverride: $page->lockedValuesByInstance,
+        )->forEditorNode($page->nodeId, $page->mountedDocumentId);
         $writeHost = ! $patch->isEmpty() || $page->resumeRevision !== null;
         if (! $writeHost && $page->dirtySlotValues === []) {
             $page->status = 'loaded';
@@ -74,6 +74,7 @@ final readonly class DraftSaveCoordinator
                     if (! $writeHost) {
                         // Slot-only saves still require host write access inside the transaction.
                         $this->authorizer->assertAllowed($scope, $viewer, 'write', $page->nodeId);
+                        $this->rows->lockNode($scope, $page->nodeId, $page->mountedDocumentId);
 
                         return null;
                     }
@@ -82,10 +83,10 @@ final readonly class DraftSaveCoordinator
                         $scope,
                         $viewer,
                         $patch,
-                        $page->resumeRevision === null ? null : $base,
-                        $page->lockedValuesByInstance,
-                        $sections,
-                        $page->themeDefaultsByBlock,
+                        initialDocument: $page->resumeRevision === null ? null : $base,
+                        lockedValuesByInstance: $page->lockedValuesByInstance,
+                        sharedSections: $sections,
+                        themeDefaultsByBlock: $page->themeDefaultsByBlock,
                     );
                 },
             );
@@ -96,16 +97,13 @@ final readonly class DraftSaveCoordinator
             }
 
             // Only the slots were edited. Refresh the host after rollback and keep the edits for review.
-            $pending = $page->dirtySlotValues;
-            $page->mount($page->nodeId, $page->locale);
-            $page->dirtySlotValues = $pending;
-            $page->hasUnsavedChanges = true;
+            $this->session->remountKeepingSlotEdits($page);
             $page->lastReceipt = null;
             $page->status = 'stale';
 
             return;
         } catch (ContentException $error) {
-            $this->handleFailure($page, $scope, $viewer, $patch, $operationKey, $error);
+            $this->handleFailure($page, $context, $patch, $operationKey, $error);
 
             return;
         }
@@ -119,7 +117,7 @@ final readonly class DraftSaveCoordinator
         }
 
         $page->sharedSections = $sections;
-        $fresh = $this->session->reloadPersistedDraft($page, $scope, $viewer, $this->rows, $this->mapper, $pickupSnapshot);
+        $fresh = $this->session->reloadPersistedDraft($page, $context, $this->mapper, $pickupSnapshot);
         // Only attribute the final SEO version to this save if a subsequent writer has not overtaken it.
         if ($receipt instanceof DraftReceipt && isset($page->dirtySlotValues['seo']) && $fresh->version === $patch->expectedVersion + 2) {
             $hash = $fresh->canonicalHash();
@@ -135,32 +133,25 @@ final readonly class DraftSaveCoordinator
 
     private function handleFailure(
         EditPage $page,
-        ExecutionContext $scope,
-        Principal $viewer,
+        EditorContext $context,
         DraftPatch $patch,
         ?string $operationKey,
         ContentException $error,
     ): void {
-        if ($error->httpStatus === 409) {
-            $page->status = 'stale';
-            if ($error->errorCode === 'stale_draft' && $operationKey === null
-                && $page->form instanceof FormState && $page->form->kind !== NodeKind::Menu && $page->draftBase !== '') {
-                $this->conflicts->openConflict(
-                    $page,
-                    $scope,
-                    $viewer,
-                    $this->authorizer,
-                    $this->rows,
-                    $this->mapper,
-                    $this->session->originalDraft($page, $scope),
-                    fn (ExecutionContext $s): DraftDocument => $this->session->loadServerDraft($page, $s, $this->rows),
-                    fn (ExecutionContext $s, Principal $p): string => $this->session->binding($s, $p, $page->nodeId, $page->locale),
-                    $page->sharedSections,
-                    $patch,
-                );
+        if ($error->errorCode === 'stale_draft' && $error->httpStatus === 409 && $operationKey === null
+            && $page->form instanceof FormState && $page->form->kind !== NodeKind::Menu && $page->draftBase !== '') {
+            try {
+                $this->conflicts->openConflict($page, $context, $patch);
+                $page->status = 'stale';
 
                 return;
+            } catch (ContentException $reviewError) {
+                $error = $reviewError;
             }
+        }
+
+        if ($error->httpStatus === 409) {
+            $page->status = 'stale';
             $page->conflictDetails = [
                 'code' => $error->errorCode,
                 'message' => $error->getMessage(),
@@ -169,7 +160,12 @@ final readonly class DraftSaveCoordinator
         } elseif ($error->httpStatus === 422) {
             $page->status = 'field_error';
             $page->fieldErrors = $error->errors;
-            if ($error->errorCode === 'invalid_slug' && ($error->errors[0]['field'] ?? null) === 'slug') {
+            $inline = match ($error->errors[0]['field'] ?? null) {
+                'slug' => $error->errorCode === 'invalid_slug',
+                'seo.title', 'seo.description' => $error->errorCode === 'invalid_seo',
+                default => false,
+            };
+            if ($inline && $page->form?->kind === NodeKind::Page) {
                 $page->hasUnsavedChanges = true;
 
                 return;

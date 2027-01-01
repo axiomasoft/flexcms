@@ -1,5 +1,5 @@
 <section class="cms-editor"
-         x-on:focus-page-slug.self="$refs.slug.focus()"
+         x-on:focus-page-error.self="$nextTick(() => $el.querySelector('[data-page-metadata] [aria-invalid=true]')?.focus())"
          data-status="{{ $status }}"
          data-active-pane="{{ $activePane }}"
          data-focus="{{ $focusControl }}"
@@ -132,8 +132,10 @@
         </header>
 
         @if ($form->kind->value === 'page')
-            <fieldset aria-label="Адрес и SEO">
+            {{-- Remount uncontrolled inputs on discard or commit, while preserving typing during edits. --}}
+            <fieldset wire:key="metadata-{{ $page->saveKey }}" data-page-metadata aria-label="Адрес и SEO">
                 @php
+                    $invalid = array_column($page->fieldErrors ?? [], 'field');
                     $pendingSeo = $page->dirtySlotValues['seo'] ?? [];
                     $title = array_key_exists('metaTitle', $pendingSeo) ? $pendingSeo['metaTitle'] : ($form->seo['title'] ?? null);
                     $description = array_key_exists('metaDescription', $pendingSeo) ? $pendingSeo['metaDescription'] : ($form->seo['description'] ?? null);
@@ -142,8 +144,13 @@
                     @if (array_key_exists('metaTitle', $pendingSeo))
                         <span>Сохранено сейчас {{ $slotValues['seo']['metaTitle'] ?? '—' }}</span>
                     @endif
-                    <input name="page-title" value="{{ is_string($title) ? $title : '' }}" wire:change="setPageMetadata('title', $event.target.value)">
+                    <input name="page-title" value="{{ is_string($title) ? $title : '' }}"
+                        @if (in_array('seo.title', $invalid, true)) aria-invalid="true" aria-describedby="page-title-error" @endif
+                        wire:change="setPageMetadata('title', $event.target.value)">
                 </label>
+                @if (in_array('seo.title', $invalid, true))
+                    <p id="page-title-error" role="alert">Укажите название длиной до {{ \Flex\Content\Editing\PageMetadataInput::TITLE_LIMIT }} символов.</p>
+                @endif
                 <label>Родитель <select name="page-parent" wire:change="setPageMetadata('parentId', $event.target.value)">
                     <option value="">Без родителя</option>
                     @foreach ($navigationTargets as $target)
@@ -154,23 +161,25 @@
                 </select></label>
                 <button type="button" wire:click="chooseHome">Сделать главной (адрес /)</button>
                 <button type="button" wire:click="openMenu">Открыть меню</button>
-                @php
-                    $invalidSlug = ($page->fieldErrors[0]['field'] ?? null) === 'slug';
-                @endphp
                 <label>Slug
-                    <input name="page-slug" x-ref="slug" value="{{ $form->slug }}"
-                        @if ($invalidSlug) aria-invalid="true" aria-describedby="page-slug-error" @endif
+                    <input name="page-slug" value="{{ $form->slug }}"
+                        @if (in_array('slug', $invalid, true)) aria-invalid="true" aria-describedby="page-slug-error" @endif
                         wire:change="setPageMetadata('slug', $event.target.value)">
                 </label>
-                @if ($invalidSlug)
-                    <p id="page-slug-error" role="alert">Укажите от 1 до 120 символов. Используйте буквы, цифры и дефис.</p>
+                @if (in_array('slug', $invalid, true))
+                    <p id="page-slug-error" role="alert">Укажите от 1 до {{ \Flex\Content\Editing\PageMetadataInput::SLUG_LIMIT }} символов. Используйте буквы, цифры и дефис.</p>
                 @endif
                 <label>Описание
                     @if (array_key_exists('metaDescription', $pendingSeo))
                         <span>Сохранено сейчас {{ $slotValues['seo']['metaDescription'] ?? '—' }}</span>
                     @endif
-                    <textarea name="page-description" wire:change="setPageMetadata('description', $event.target.value)">{{ is_string($description) ? $description : '' }}</textarea>
+                    <textarea name="page-description"
+                        @if (in_array('seo.description', $invalid, true)) aria-invalid="true" aria-describedby="page-description-error" @endif
+                        wire:change="setPageMetadata('description', $event.target.value)">{{ is_string($description) ? $description : '' }}</textarea>
                 </label>
+                @if (in_array('seo.description', $invalid, true))
+                    <p id="page-description-error" role="alert">Укажите описание длиной до {{ \Flex\Content\Editing\PageMetadataInput::DESCRIPTION_LIMIT }} символов.</p>
+                @endif
                 <label><input type="checkbox" name="page-index" @checked($form->seo['index'] ?? false) wire:change="setPageMetadata('index', $event.target.checked)"> Разрешить индексацию</label>
             </fieldset>
         @endif
@@ -182,10 +191,10 @@
                         $pending = $page->dirtySlotValues[$slotKey] ?? [];
                         $slotData = array_replace($slotValues[$slotKey] ?? [], $pending);
                     @endphp
-                    <fieldset data-slot-key="{{ $slotKey }}" wire:key="slot-{{ $slotKey }}">
+                    <fieldset data-slot-key="{{ $slotKey }}" wire:key="slot-{{ $slotKey }}-{{ $page->saveKey }}">
                         <legend>{{ $slotContribution->labelKey ?? $slotKey }}</legend>
                         @foreach ($slotData as $fieldName => $fieldVal)
-                            @continue($form->kind->value === 'page' && $slotKey === 'seo' && in_array($fieldName, ['metaTitle', 'metaDescription'], true))
+                            @continue($form->kind->value === 'page' && $slotKey === 'seo' && in_array($fieldName, \Flex\Content\Editing\PageMetadataController::SEO_SLOTS, true))
                             <label>
                                 {{ $fieldName }}
                                 @if (array_key_exists($fieldName, $pending))

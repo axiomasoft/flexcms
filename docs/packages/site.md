@@ -12,6 +12,8 @@
 $match = $resolver->resolve($installationId, $rawHost, $rawPath, $appId);
 ```
 
+В [SiteAssignmentScope](../../packages/site/src/Scopes/SiteAssignmentScope.php) разрешение site_id ограничено установкой из ConfiguredInstallation. Задайте её до запуска провайдеров. При пустом или неверном ID область не разрешается. При повторном запросе связи из документа используйте [DocumentSite](../../packages/content/src/Models/DocumentSite.php) с ключом installation_id и site_id.
+
 ## Типичная ошибка и защита
 
 Подстановка сайта по умолчанию при неизвестном хосте раскрывает чужой контент. Сохраняйте отказ HTTP 421 для неподходящей привязки и доверяйте прокси-заголовкам только от настроенных посредников.
@@ -47,7 +49,7 @@ $match = $resolver->resolve($installationId, $rawHost, $rawPath, $appId);
 | [`2026_12_30_000200_add_app_id_to_site_sites.php`](../../packages/site/database/migrations/2026_12_30_000200_add_app_id_to_site_sites.php) | — |
 
 <details>
-<summary>Связанные тесты (22)</summary>
+<summary>Связанные тесты (23)</summary>
 
 - [`tests/Acceptance/EcosystemUnificationAcceptanceTest.php`](../../tests/Acceptance/EcosystemUnificationAcceptanceTest.php)
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
@@ -60,6 +62,7 @@ $match = $resolver->resolve($installationId, $rawHost, $rawPath, $appId);
 - [`tests/Feature/Filament/AzGuardPluginEnabledTest.php`](../../tests/Feature/Filament/AzGuardPluginEnabledTest.php)
 - [`tests/Feature/Filament/GlobalSearchHardeningTest.php`](../../tests/Feature/Filament/GlobalSearchHardeningTest.php)
 - [`tests/Feature/Filament/SettingsClusterSearchTest.php`](../../tests/Feature/Filament/SettingsClusterSearchTest.php)
+- [`tests/Feature/Filament/SingleEntryPointScreensTest.php`](../../tests/Feature/Filament/SingleEntryPointScreensTest.php)
 - [`tests/Feature/Modules/AssembledModuleStateTest.php`](../../tests/Feature/Modules/AssembledModuleStateTest.php)
 - [`tests/Feature/Site/AppSiteBackfillAndRoutingTest.php`](../../tests/Feature/Site/AppSiteBackfillAndRoutingTest.php)
 - [`tests/Feature/Site/HostHeaderInjectionTest.php`](../../tests/Feature/Site/HostHeaderInjectionTest.php)

@@ -6,9 +6,11 @@ namespace Tests\Feature\Core;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Flex\Foundation\Audit\Contracts\AuditLogger;
 use Flex\Foundation\Context\Contracts\CurrentWorkScope;
 use Flex\Foundation\Context\Contracts\ProviderEffectLedger;
 use Flex\Foundation\Context\Contracts\ProviderEffectRecovery;
+use Flex\Foundation\Context\Contracts\StoredWorkIssuer;
 use Flex\Foundation\Context\Data\AccountRef;
 use Flex\Foundation\Context\Data\AdmissionTicket;
 use Flex\Foundation\Context\Data\ProviderAttempt;
@@ -16,6 +18,7 @@ use Flex\Foundation\Context\Data\ProviderEffectRef;
 use Flex\Foundation\Context\Data\ProviderEffectStatus;
 use Flex\Foundation\Context\Data\ProviderObservation;
 use Flex\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Data\Contracts\DataScopeCodec;
 use Flex\Foundation\Data\Data\DataScope;
 use Flex\Foundation\Foundation\Contracts\ReferenceAdmission;
 use Flex\Foundation\Foundation\Data\ModuleRef;
@@ -24,7 +27,10 @@ use Flex\Foundation\Messaging\Data\MessageEnvelope;
 use Flex\Foundation\Messaging\Enums\MessageClass;
 use Flex\Foundation\Messaging\Enums\PiiClass;
 use Flex\Foundation\Messaging\Internal\ArrayMessageContractRegistry;
+use Flex\Operations\Errors\Enums\OperationsErrorCode;
 use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Operations\Pagination\Contracts\CursorKeyring;
+use Flex\Operations\Pagination\Internal\SignedCursorCodec;
 use Flex\Operations\Validation\Laravel\JsonCanonical;
 use Flex\Webhooks\Contracts\WebhookEgressPolicy;
 use Flex\Webhooks\Contracts\WebhookPayloadProjector;
@@ -36,6 +42,8 @@ use Flex\Webhooks\Data\WebhookTopic;
 use Flex\Webhooks\Internal\SqlWebhookDeliveryStore;
 use Flex\Webhooks\Internal\SqlWebhookSubscriptionStore;
 use Flex\Webhooks\Internal\WebhookDeliveryScope;
+use Flex\Webhooks\Internal\WebhookManagement;
+use Flex\Webhooks\Internal\WebhookReplay;
 use Flex\Webhooks\Internal\WebhookRetention;
 use Flex\Webhooks\Internal\WebhookRetryPolicy;
 use Flex\Webhooks\Internal\WebhookTopicCatalogue;
@@ -229,6 +237,67 @@ final class WebhooksHardeningPg17Test extends TestCase
             updatedAt: $now,
         );
         self::assertSame('sub-a-101', $store->create($scopeA, $sub101, sensitiveAbility: false, policyAllows: true)->id);
+    }
+
+    public function test_history_and_range_replay_keep_separate_signed_cursors_for_deliveries_created_together(): void
+    {
+        $conn = $this->conn;
+        self::assertInstanceOf(Connection::class, $conn);
+        $now = new DateTimeImmutable('2026-12-31T12:00:00Z');
+        $scope = $this->makeScope('01950000-0000-7000-8000-000000000020', '01950000-0000-7000-8000-0000000000c3');
+        foreach (['b', 'a'] as $id) {
+            $conn->table('sys_api_webhook_deliveries')->insert([
+                ...WebhookDeliveryScope::logical($scope),
+                ...WebhookDeliveryScope::fence($scope),
+                'id' => $id, 'subscription_id' => 'sub', 'subscription_revision' => 0,
+                'event_id' => $id, 'event_source' => 'urn:test', 'replay_id' => 'original',
+                'effect_key' => hash('sha256', $id), 'scope_seal' => str_repeat('a', 64),
+                'topic' => 'order.created', 'topic_version' => 1, 'major' => 'v2',
+                'endpoint_snapshot' => 'https://example.test/hook', 'scope' => '{}',
+                'body' => '{}', 'body_hash' => hash('sha256', '{}'),
+                'status' => 'pending', 'attempt' => 0, 'replay_count' => 0,
+                'next_attempt_at' => $now, 'created_at' => $now, 'expires_at' => $now->modify('+7 days'),
+            ]);
+        }
+
+        $keys = self::createStub(CursorKeyring::class);
+        $keys->method('currentKeyId')->willReturn('test');
+        $keys->method('verifyingSecret')->willReturn(str_repeat('k', 32));
+        $keys->method('ttlSeconds')->willReturn(300);
+        $clock = $this->makeClock($now);
+        $codec = new SignedCursorCodec($clock, $keys);
+        $current = $this->makeCurrent($scope->accountId);
+        $history = new WebhookManagement($conn, $current, $codec);
+        $replay = new WebhookReplay(
+            $conn, $current, new WebhookTopicCatalogue(new ArrayMessageContractRegistry([]), [], []), $clock, $codec,
+            self::createStub(AuditLogger::class), self::createStub(StoredWorkIssuer::class), self::createStub(DataScopeCodec::class),
+        );
+        $range = static fn (?string $cursor): array => $replay->range($scope, 'client', 'sub', $now->modify('-1 hour'), $now->modify('+1 hour'), 1, $cursor, 'retry');
+
+        $page = $history->deliveries($scope, 'client', limit: 1);
+        self::assertSame(['a'], array_column($page['items'], 'id'));
+        self::assertNotNull($page['next']);
+        $last = $history->deliveries($scope, 'client', cursor: $page['next'], limit: 1);
+        self::assertSame(['b'], array_column($last['items'], 'id'));
+        self::assertNull($last['next']);
+        $first = $range(null);
+        self::assertSame(['a'], $first['selected']);
+        self::assertSame(1, $first['conflicts']);
+        self::assertNotNull($first['next']);
+        self::assertSame(['selected' => ['b'], 'requeued' => 0, 'skipped' => [], 'conflicts' => 1, 'next' => null], $range($first['next']));
+
+        try {
+            $history->deliveries($scope, 'other-client', cursor: $page['next']);
+            self::fail('History cursor accepted a different client.');
+        } catch (ApiError $exception) {
+            self::assertSame(OperationsErrorCode::CursorInvalid->value, $exception->errorCode);
+        }
+        try {
+            $range($page['next']);
+            self::fail('Range replay accepted a history cursor.');
+        } catch (ApiError $exception) {
+            self::assertSame(OperationsErrorCode::OrderingVersionUnsupported->value, $exception->errorCode);
+        }
     }
 
     public function test_retention_prunes_past_first_100_tombstones_and_start_sending_extends_lease(): void

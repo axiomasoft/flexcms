@@ -15,14 +15,9 @@ use Flex\Foundation\Data\Contracts\DataScopeCodec;
 use Flex\Foundation\Data\Data\DataScope;
 use Flex\Foundation\Data\Laravel\JsonDocuments;
 use Flex\Foundation\Foundation\Laravel\ReferenceWrites;
-use Flex\Foundation\Invocation\Contracts\OperationHandler;
-use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Flex\Kernel\Support\TypedValue;
-use Flex\Operations\Definition\Data\Operation;
-use Flex\Operations\Definition\Enums\OperationMode;
 use Flex\Operations\Errors\Enums\OperationsErrorCode;
 use Flex\Operations\Errors\Exceptions\ApiError;
-use Flex\Operations\Idempotency\Enums\IdempotencyRequirement;
 use Flex\Operations\Pagination\Contracts\CursorCodec;
 use Flex\Operations\Pagination\Contracts\OrderingRegistry;
 use Flex\Operations\Pagination\Laravel\OrderingFactory;
@@ -39,6 +34,8 @@ use Psr\Clock\ClockInterface;
 #[Internal]
 final readonly class WebhookReplay
 {
+    private const string RangeOperation = 'webhook-deliveries.range-replay';
+
     private const string RangeOrdering = 'webhook-replay-range.created.v1';
 
     private const array RangeFields = ['id'];
@@ -111,7 +108,7 @@ final readonly class WebhookReplay
                 accountId: $scope->accountId,
                 workspaceId: $scope->workspaceId,
                 apiMajor: 'v2',
-                operationId: 'webhook-deliveries.range-replay',
+                operationId: self::RangeOperation,
                 filters: $filters,
                 fields: self::RangeFields,
                 orderingId: self::RangeOrdering,
@@ -167,7 +164,7 @@ final readonly class WebhookReplay
             accountId: $scope->accountId,
             workspaceId: $scope->workspaceId,
             apiMajor: 'v2',
-            operationId: 'webhook-deliveries.range-replay',
+            operationId: self::RangeOperation,
             filters: $filters,
             fields: self::RangeFields,
             orderingId: self::RangeOrdering,
@@ -363,30 +360,12 @@ final readonly class WebhookReplay
 
     private static function rangeOrdering(): OrderingRegistry
     {
-        return OrderingFactory::fromOperations([new Operation(
-            module: 'flexcms/operations',
-            id: 'webhook-deliveries.range-replay',
-            version: 'v2',
-            method: 'POST',
-            path: '/webhook-deliveries/replay',
-            ability: 'webhooks.replay',
-            handler: WebhookReplayCursorOperationHandler::class,
-            requestSchema: JsonDocuments::capture([]),
-            responseSchema: JsonDocuments::capture([]),
-            inputRules: [],
-            successStatus: 200,
-            mode: OperationMode::Command,
-            requiredScopes: ['webhooks.replay'],
-            idempotency: IdempotencyRequirement::Required,
-            pagination: JsonDocuments::nullable([
-                'ordering' => self::RangeOrdering,
-                'direction' => 'asc',
-                'fields' => ['upper_bound', 'created_at', 'id'],
-                'types' => ['string', 'string', 'string'],
-                'unique' => 'id',
-            ]),
-            effectMode: 'tenant_transactional',
-        )]);
+        return OrderingFactory::forCursor(
+            operationId: self::RangeOperation,
+            ordering: self::RangeOrdering,
+            fields: ['upper_bound' => 'string', 'created_at' => 'string', 'id' => 'string'],
+            unique: 'id',
+        );
     }
 
     /** @return int<1, 3> */
@@ -406,15 +385,5 @@ final readonly class WebhookReplay
         }
 
         return new DateTimeImmutable(TypedValue::text($value, strictString: true));
-    }
-}
-
-/** @internal Metadata-only handler class for the shared cursor registry. */
-#[Internal]
-final class WebhookReplayCursorOperationHandler implements OperationHandler
-{
-    public function handle(RequestContext $context, array $input, array $parameters): array
-    {
-        return [];
     }
 }

@@ -12,6 +12,8 @@
 $result = $bus->dispatch($invocation, $executionContext, $idempotencyKey);
 ```
 
+Для локального курсора без команды в каталоге используйте [OrderingFactory::forCursor](../../core/operations/src/Pagination/Laravel/OrderingFactory.php). Укажите ID для диагностики, версию порядка, поля с типами в порядке сортировки и последний уникальный ключ. Направление по умолчанию — asc. Для объявлений из реестра остаётся fromOperations. [Пример в Webhooks](webhooks.md).
+
 ## Типичная ошибка и защита
 
 Вызов `wire:*` внутри открытой транзакции всегда блокирует [BusInTransactionGuard](../../core/operations/src/Bus/BusInTransactionGuard.php). Локально он допускает чтение, вложенный переход и явное исключение `AllowInTransaction`. Вызывайте шину за пределами транзакции владельца. Сохраняйте проверки субъекта, включая ограничение действий ИИ-агента.

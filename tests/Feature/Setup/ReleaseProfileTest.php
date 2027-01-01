@@ -14,6 +14,7 @@ use Flex\Setup\Release\ReleaseProfile;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Foundation\Testing\TestCase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -27,10 +28,16 @@ final class ReleaseProfileTest extends TestCase
 
     private string $directory = '';
 
+    private string $installationId;
+
     public function createApplication(): Application
     {
         /** @var Application $app */
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
+        // Match Host: the panel binds its installation before it resolves assignment scopes.
+        $app->afterBootstrapping(LoadConfiguration::class, function (Application $booting): void {
+            $booting['config']->set('flexcms.installation_id', $this->installationId);
+        });
         $app->make(Kernel::class)->bootstrap();
         $app['config']->set('cache.default', 'array');
         $app['config']->set('database.default', 'pgsql');
@@ -46,6 +53,7 @@ final class ReleaseProfileTest extends TestCase
 
     protected function setUp(): void
     {
+        $this->installationId = (string) Str::uuid7();
         parent::setUp();
         $this->directory = sys_get_temp_dir().'/flex-profile-'.bin2hex(random_bytes(6));
         mkdir($this->directory, 0755, true);
@@ -78,7 +86,7 @@ final class ReleaseProfileTest extends TestCase
         }
 
         $sites = $this->app->make(SiteDirectoryPort::class);
-        $installation = (string) Str::uuid7();
+        $installation = $this->installationId;
         $site = (string) Str::uuid7();
         $sites->ensureDefaultSite($installation, $site, (string) Str::uuid7(), 'example.test');
         self::assertTrue($sites->verifyDefaultSite('example.test'));

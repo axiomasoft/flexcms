@@ -12,8 +12,11 @@ use Flex\Content\CreateMenu;
 use Flex\Content\CreatePage;
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DocumentManager;
+use Flex\Content\Documents\DraftDocument;
 use Flex\Content\Documents\NodeKind;
+use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\RevisionKey;
+use Flex\Content\Documents\SectionBody;
 use Flex\Content\Editing\DraftPatch;
 use Flex\Content\Exceptions\ContentException;
 use Flex\Content\SaveDraft;
@@ -36,6 +39,7 @@ use Flex\Publication\Contracts\SnapshotVerifier;
 use Flex\Publication\Data\ChangeSet;
 use Flex\Publication\Data\PageRequest;
 use Flex\Publication\Data\PublishInput;
+use Flex\Publication\Data\ReleaseCandidate;
 use Flex\Publication\Data\RouteContribution;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Internal\CandidateStore;
@@ -255,6 +259,168 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         $warm = $pages->handle($scope, null, new PageRequest('/first', 'main.example.test', 'html'));
         self::assertTrue($warm->cacheHit);
         self::assertSame($cold->menu, $warm->menu);
+    }
+
+    public function test_impact_recheck_reads_each_sealed_revision_once_inside_publication(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->grantPublisherStaff();
+        $manager = $this->app->make(PublicationManager::class);
+        $first = $this->createPageWithHeading($scope, $staff, 'first', 'Версия 1', 'first');
+        $other = $this->createPageWithHeading($scope, $staff, 'other', 'Без изменений', 'other');
+        $manager->publishChanges($scope, $staff, new ChangeSet(
+            null, [$first => ['ru' => 1], $other => ['ru' => 1]], release: 'r1', canonicalDomain: 'main.example.test',
+        ), 'first');
+        $this->updateAndSealHeading($scope, $staff, $first, 2, 'Версия 2', 'update');
+        $candidate = $manager->prepare($scope, $staff, new ChangeSet(1, [$first => ['ru' => 2]], release: 'r1'), 'update');
+
+        DB::enableQueryLog();
+        try {
+            $receipt = $manager->publish($scope, $staff, PublishInput::fromCandidate($candidate, 'update'));
+            $reads = 0;
+            foreach (DB::getQueryLog() as $query) {
+                // Publication guards can read revisions separately during the head switch.
+                if (str_starts_with($query['query'], 'INSERT INTO pub_releases')) {
+                    break;
+                }
+                if (str_contains($query['query'], 'cms_revisions')) {
+                    $reads++;
+                }
+            }
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+
+        self::assertSame(3, $reads, 'Read both revisions of the changed page and one of the unchanged page.');
+        self::assertSame(2, $receipt->releaseNo);
+        self::assertSame($candidate->manifest->manifestHash, $receipt->manifestHash);
+        self::assertSame($candidate->manifest->documents, $manager->loadManifest($scope)?->documents);
+    }
+
+    public function test_rechecks_publication_right_for_page_affected_only_through_a_shared_section(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->grantPublisherStaff();
+        $grants = $this->app->make(AzGuard::class)->panel('admin')->for($staff);
+        $grants->grantPermission('cms.document.read', on: AssignmentScopeRef::of('site', $this->siteId));
+        $manager = $this->app->make(PublicationManager::class);
+        $save = $this->app->make(SaveDraft::class);
+        $seal = $this->app->make(SealRevision::class);
+
+        $section = 'shared';
+        (new DocumentManager(DB::connection()))->create($scope, $section, NodeKind::Section, 'ru', 'shared', 'Shared');
+        $values = ['heading' => 'First', 'text' => 'Body'];
+        $initial = new DraftDocument(1, 1, NodeKind::Section, new DocumentKey($scope, $section, 'ru'), 0, null, new SectionBody($values));
+        $draft = $save->handle($scope, $staff, new DraftPatch($section, 'ru', 0, 'r1', 'section', []), $initial);
+        $seal->handle($scope, $staff, new SealRequest($section, 'ru', $draft->version));
+
+        $page = $this->app->make(CreatePage::class)->handle($scope, $staff, static fn (): array => [
+            'operationKey' => 'page-create', 'slug' => 'home', 'title' => 'Home', 'index' => true,
+        ]);
+        $draft = $save->handle($scope, $staff, new DraftPatch($page, 'ru', 1, 'r1', 'page', [[
+            'op' => 'add', 'slot' => 'main', 'instance' => 'welcome', 'type' => 'core.text-media',
+            'variant' => 'default', 'preset' => $section, 'overrides' => ['text' => 'Body'],
+        ]]));
+        $seal->handle($scope, $staff, new SealRequest($page, 'ru', $draft->version), [$section => $values]);
+        $manager->publishChanges($scope, $staff, new ChangeSet(
+            null, [$page => ['ru' => 1], $section => ['ru' => 1]], release: 'r1', canonicalDomain: 'main.example.test',
+        ), 'initial');
+        $draft = $save->handle($scope, $staff, new DraftPatch($section, 'ru', 1, 'r1', 'section-update', [[
+            'op' => 'set_section_field', 'fieldId' => 'heading', 'value' => 'Second',
+        ]]));
+        $seal->handle($scope, $staff, new SealRequest($section, 'ru', $draft->version));
+        $candidate = $manager->prepare($scope, $staff, new ChangeSet(1, [$section => ['ru' => 2]], release: 'r1'), 'update');
+        self::assertSame([$page], array_column($candidate->impact->affectedPages, 'nodeId'));
+
+        // A stale cache summary cannot narrow the scope of the transaction-time checks.
+        $store = $this->app->make(CandidateStore::class);
+        $cached = $candidate->toCacheArray();
+        $cached['impact']['affectedPages'] = [];
+        $store->put(ReleaseCandidate::fromCacheArray($cached));
+
+        $sectionOnly = new class implements AccessChecker
+        {
+            /** @var list<string> */
+            public array $checked = [];
+
+            public function allowed(Principal $p, string $entityKey, string $action): bool
+            {
+                return true;
+            }
+
+            public function canOnRecord(Principal $p, string $action, object $record): bool
+            {
+                if (! $record instanceof Revision) {
+                    return false;
+                }
+                $this->checked[] = $record->key->sourceKey($record->kind);
+
+                return $record->kind === NodeKind::Section;
+            }
+        };
+        $publisher = new PublishRelease(
+            releases: $this->app->make(ReleaseRepository::class),
+            authorizer: new PublicationAuthorizer($sectionOnly),
+            documentRows: $this->app->make(DocumentRepository::class),
+            compareImpact: $this->app->make(CompareImpact::class),
+            candidates: $store,
+            preparer: $this->app->make(PrepareRelease::class),
+        );
+        $withdraw = $manager->prepare($scope, $staff, new ChangeSet(
+            1, [], release: 'r1', withdrawals: [$page => ['ru' => 1]],
+        ), 'remove');
+        $this->updateAndSealHeading($scope, $staff, $page, 2, 'Local heading', 'local');
+        $replace = $manager->prepare($scope, $staff, new ChangeSet(1, [$page => ['ru' => 2]], release: 'r1'), 'replace');
+        $outbox = DB::table('sys_outbox_events')->count();
+
+        foreach ([
+            [$candidate, ['shared/w2', $page.'/r1']],
+            [$withdraw, [$page.'/r1']],
+            [$replace, [$page.'/r2']],
+        ] as [$pending, $expectedChecks]) {
+            $sectionOnly->checked = [];
+            try {
+                $publisher->handle($scope, $staff, PublishInput::fromCandidate($pending, 'section-only'));
+                self::fail('Changing or withdrawing the page requires its publication right.');
+            } catch (PublicationException $error) {
+                self::assertSame('forbidden', $error->errorCode);
+                self::assertSame(403, $error->httpStatus);
+            }
+            self::assertSame($expectedChecks, $sectionOnly->checked);
+        }
+
+        self::assertSame(1, $manager->currentHead($scope)->releaseNo);
+        self::assertSame(1, DB::table('pub_releases')->count());
+        self::assertSame($outbox, DB::table('sys_outbox_events')->count());
+        $approved = $manager->publish($scope, $staff, PublishInput::fromCandidate($candidate, 'section-only'));
+        self::assertSame(2, $approved->releaseNo);
+    }
+
+    public function test_versioned_candidate_cannot_skip_document_authorization_when_dependencies_are_absent(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->grantPublisherStaff();
+        $node = $this->createPageWithHeading($scope, $staff, 'first', 'Страница', 'partial');
+        $candidate = $this->app->make(PrepareRelease::class)->handle($scope, $staff, new ChangeSet(
+            null, [$node => ['ru' => 1]], release: 'r1', canonicalDomain: 'main.example.test',
+        ));
+        foreach ([null, $this->app->make(CompareImpact::class)] as $impact) {
+            $publisher = new PublishRelease(
+                releases: $this->app->make(ReleaseRepository::class),
+                authorizer: $this->app->make(PublicationAuthorizer::class),
+                compareImpact: $impact,
+                candidates: $this->app->make(CandidateStore::class),
+            );
+            try {
+                $publisher->handle($scope, $staff, PublishInput::fromCandidate($candidate, 'partial'));
+                self::fail('Incomplete dependencies must prevent a versioned publication.');
+            } catch (PublicationException $error) {
+                self::assertSame('publication_verification_unavailable', $error->errorCode);
+                self::assertSame(503, $error->httpStatus);
+            }
+        }
+        self::assertSame(0, DB::table('pub_releases')->count());
     }
 
     public function test_prepare_publish_replay_conflict_and_stale_head(): void

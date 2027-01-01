@@ -69,17 +69,44 @@ scripts/run-qa.sh pg tests/Feature/Filament/AdminPanelSmokeTest.php tests/Featur
 Пройдите один раз путь адреса страницы. [PageResource](../../packages/content/src/Filament/PageResource.php) регистрирует `/{record}/edit`. [EditPageRecord](../../packages/content/src/Filament/Resources/Pages/EditPageRecord.php) монтирует редактор с проверенным ключом и передаёт событие `content-editor-save`. Форма в [Blade](../../packages/content/resources/views/filament/edit-page.blade.php) вызывает `save()` напрямую. Обе отправки сходятся в [EditPage](../../packages/content/src/Filament/EditPage.php), зарегистрированном как `content.edit-page` в ContentServiceProvider.
 
 1. Начните с падающего примера рядом с `test_invalid_slug_preserves_unsaved_fields_and_slot_until_corrected_or_cancelled` в [SeoRevisionIsolationTest](../../tests/Feature/Seo/SeoRevisionIsolationTest.php). Передайте ошибочное значение и вторую правку. Сверьте версию в БД, ввод, адрес ошибки, повтор, исправление и отмену. Вызовите действие также без видимой кнопки, после отзыва права и со старым снимком.
-2. Найдите владельца ограничения. [PageMetadataInput](../../packages/content/src/Editing/PageMetadataInput.php) нормализует метаданные патча. Грамматикой slug владеет CmsSegment. Передайте стабильный код, 422 и путь поля в `ContentException::errors`. Для [SavePageDraftOperation](../../packages/content/src/Operations/SavePageDraftOperation.php) проверьте внешний патч отдельно. У него нет вкладок и автоматического разрешения конфликта. Для поля слота проверьте также сохранение через его операцию. Очистка значением null может иметь отдельный смысл.
+2. Найдите владельца ограничения. [PageMetadataInput](../../packages/content/src/Editing/PageMetadataInput.php) нормализует метаданные патча. Грамматикой slug владеет CmsSegment. Передайте стабильный код, 422 и путь поля в `ContentException::errors`. Для [SavePageDraftOperation](../../packages/content/src/Operations/SavePageDraftOperation.php) проверьте внешний патч отдельно. У него нет вкладок и автоматического разрешения конфликта. Для нового правила проверьте все входы, в том числе создание страницы.
 3. [DraftSaveCoordinator](../../packages/content/src/Editing/DraftSaveCoordinator.php) проверяет привязку и право записи, собирает патч и получает результат после общей транзакции. При наличии правок расширений [EditorSlotCoordinator](../../packages/content/src/Editing/EditorSlotCoordinator.php) передаёт запись FormSlotCoordinator. Сначала сохраняется страница, затем атомарные слоты. Без них транзакцию открывает [SaveDraft](../../packages/content/src/SaveDraft.php). Сохраните повторную проверку права внутри транзакции. Обновляйте форму после фиксации.
-4. Обработайте известную пару кода и пути в `handleFailure`. Оставьте ввод до исправления или явной отмены. Отзыв доступа и устаревшая версия требуют своих ветвей. Путь ошибки может отличаться от имени поля. Например, для `title` проверьте `seo.title`. Если уже есть правка `dirtySlotValues['seo']['metaTitle']`, метод `EditPage::setPageMetadata` отправит новое значение через `setSlotField`. Проверьте сброс ошибки после исправления этим путём и через PageMetadataController. Свяжите текст и поле через `aria-describedby`, `aria-invalid` и `role="alert"`, верните фокус. Состояние сервера защищайте `#[Locked]`. Публичный метод Livewire доступен клиенту.
+4. Для известной пары кода и пути добавьте ветвь в `DraftSaveCoordinator::handleFailure`. Сохраните переданный ввод до исправления или явной отмены. Если два поля редактируют одно значение, укажите имя слота в [PageMetadataController::SEO_SLOTS](../../packages/content/src/Editing/PageMetadataController.php). Через него `EditPage` направляет исправление в уже изменённый слот и сбрасывает только связанную ошибку. Укажите в Blade путь из `errors`, свяжите подсказку и поле через `aria-describedby`, `aria-invalid` и `role="alert"`. Фокус уже переходит к первой ошибке в группе. Ключ группы меняется с `saveKey`, чтобы после отмены в DOM не остался введённый текст. Проверьте это в браузере. Для отзыва доступа и устаревшей версии сохраните отдельные ветви. Серверное состояние защищайте `#[Locked]`. Публичный метод Livewire доступен клиенту.
 5. Сравните с [Forms](../../packages/forms/src/Operations/SubmitFormOperation.php). Здесь правило поля принадлежит `coerceAndValidateField`, схема задаёт допустимые поля. Проверьте отказ без записи, разрешённую отправку и повтор с тем же ключом. У отправки своя транзакция и побочные эффекты. Координатор черновиков ей не нужен.
 
 ```sh
+scripts/run-qa.sh exec vendor/bin/phpunit tests/Unit/Content/PageCreationTest.php
 scripts/run-qa.sh pg tests/Feature/Seo/SeoRevisionIsolationTest.php tests/Feature/Filament/OptimisticLockBeforeSaveTest.php tests/Feature/Content/SaveDraftTest.php
 scripts/run-qa.sh exec php tools/qa/check-blade-templates.php
 tools/bin/ctx tests forms
 ```
 
+[PageCreation::fromArray](../../packages/content/src/Data/PageCreation.php) использует PageMetadataInput до вычисления хеша повтора. При отсутствии описания он подставляет пустую строку. [SavePageSeoOperation::validateSeoFields](../../packages/content/src/Operations/SavePageSeoOperation.php) передаёт общему валидатору только `title` и `description`. Значение `null` в слоте означает очистку. Для других полей проверьте собственные правила [SEO](../packages/seo.md). Для записи страницы нужно `cms.document.write`, для изменения слота также `seo.meta.edit`.
+
 У `page-title` ключ метода — `title`, путь ошибки — `seo.title`, ключ слота — `seo / metaTitle`. При совместном сохранении d1 переходит в d3 за две записи в одной транзакции. Повтор из старого снимка проверяет идемпотентность, ещё одно нажатие после ответа проверяет пустое изменение. Для отмены ввода используйте `discardUnsaved()`. Вызов `discardDraft()` удаляет сам черновик.
 
 В тесте подключите `Tests\Support\AssertsQueryBudget` и измерьте запросы через `captureQueryCount` на одинаковых данных и проверьте изменения строки до и после повтора. В браузере повторите ввод, отказ, исправление и перезагрузку с клавиатуры на 1 и 50 страницах. Отдельно запишите запросы списка, размер ответа Livewire, DOM и фокус. Не включайте рендер списка в стоимость записи черновика.
+
+
+### Подтверждение конфликта
+
+Найдите [confirmConflict](../../packages/content/src/Editing/ConflictResolutionController.php). Контекст получает сервер при каждом действии. При подтверждении сверяется ключ просмотренного решения, затем открывается транзакция. В `commitReviewedPatch` права и привязка проверяются снова после ожидания блокировок. Правку страницы записывает SaveDraft. Выбор текущего варианта с пустым патчем обходится без записи. Правки слотов сохраняются в форме до явного подтверждения пользователем. При добавлении нового вида правки проверьте его влияние на соседние документы, смену права во время ожидания и повтор по тому же ключу.
+
+```sh
+scripts/run-qa.sh pg --filter 'conflict|another_change|long_page_title|slot_alias|external_seo_errors' tests/Feature/Seo/SeoRevisionIsolationTest.php
+```
+
+При редактировании по handle различайте адрес и UUID записи. Дочерний EditPage живёт отдельно от EditPageRecord. Проверяйте mountedDocumentId при восстановлении, а в транзакции передавайте ожидаемый UUID в lockNode. Не заменяйте адрес без проверки однозначности. Для регрессии передайте handle после чтения A другому документу B с той же версией. Пример — test_child_editor_cannot_follow_a_handle_to_another_document_after_mount в [SeoRevisionIsolationTest](../../tests/Feature/Seo/SeoRevisionIsolationTest.php).
+
+### Ссылка на действие в списке
+
+1. Начните с [PageResource::table](../../packages/content/src/Filament/PageResource.php). Для обычного перехода по записи сначала используйте штатную авторизацию Filament. Для изменения данных нужны доменная команда, право на момент исполнения и определённый результат повтора. Не выполняйте запись при GET.
+2. Измерьте SQL в прогретом запросе при одной и десятках записей. У Pages включённые AzGuard и Packman связывают edit с update. Если стоимость растёт по числу строк, проверьте возможность вычислить видимость в исходном запросе. Сохраните фильтры view и корреляцию по полному ключу. Для предиката без точной проекции проверяйте canEdit только у возвращённых строк. Не перехватывайте остальные ошибки политики.
+3. Проверьте клавиатурный переход и прямой URL при доступном просмотре без изменения, отказ после открытия, совпадающий UUID другого сайта и отсутствие модуля. В редакторе сверяйте привязку заново на каждом действии. После записи проверьте повтор старого снимка и ошибку другого поля. Сравните с [SEO](../packages/seo.md), где слот и форма могут менять одно поле в общей транзакции.
+4. Запустите проверки ниже. Для нового модуля добавьте собственные примеры в его тестовый набор. Сопоставьте количество видимых строк, SQL, размер ответа, фокус и число обработчиков после повторного открытия по [протоколу](../performance/results/operations.md).
+
+```sh
+tools/bin/ctx impact PageResource
+scripts/run-qa.sh pg tests/Feature/Filament/SingleEntryPointScreensTest.php tests/Feature/Seo/SeoRevisionIsolationTest.php
+scripts/run-qa.sh exec vendor/bin/phpunit tests/Arch
+```

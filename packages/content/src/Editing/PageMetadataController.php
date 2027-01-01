@@ -21,6 +21,8 @@ use Flex\Foundation\Context\ExecutionContext;
  */
 final readonly class PageMetadataController
 {
+    public const array SEO_SLOTS = ['title' => 'metaTitle', 'description' => 'metaDescription'];
+
     public function __construct(
         private CreateMenu $createMenu,
         private PageWorkspace $workspace,
@@ -38,13 +40,40 @@ final readonly class PageMetadataController
             return ['kind' => 'set_page_metadata', 'fieldId' => $field, 'value' => $value];
         }
         $this->applyPageMetadataToForm($page, $field, $value);
-        if (($page->fieldErrors[0]['field'] ?? null) === $field) {
-            $page->fieldErrors = null;
-        }
+        self::clearFieldError($page, $field);
         $page->hasUnsavedChanges = true;
         $page->status = 'changed';
 
         return null;
+    }
+
+    public static function applySlotEdit(EditPage $page, string $slot, string $field, mixed $value): void
+    {
+        $page->dirtySlotValues[$slot][$field] = $value;
+        if ($slot !== 'seo' || $page->form?->kind !== NodeKind::Page) {
+            return;
+        }
+        $alias = array_search($field, self::SEO_SLOTS, true);
+        if ($alias === false) {
+            return;
+        }
+
+        // A missing form key leaves the host value untouched. Only the slot owns this edit now.
+        $state = $page->form->toLivewire();
+        unset($state['seo'][$alias]);
+        $page->form = FormState::fromLivewire($state);
+        self::clearFieldError($page, $alias);
+    }
+
+    private static function clearFieldError(EditPage $page, string $field): void
+    {
+        if ($page->fieldErrors === null) {
+            return;
+        }
+
+        $path = isset(self::SEO_SLOTS[$field]) ? 'seo.'.$field : $field;
+        $remaining = array_filter($page->fieldErrors, static fn (array $error): bool => ($error['field'] ?? null) !== $path);
+        $page->fieldErrors = $remaining === [] ? null : array_values($remaining);
     }
 
     public function applyPageMetadataToForm(EditPage $page, string $field, mixed $value): void

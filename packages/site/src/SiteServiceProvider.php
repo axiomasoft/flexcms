@@ -7,6 +7,7 @@ namespace Flex\Site;
 use AzGuard\Contracts\Scopes\AssignmentScopeDefinition;
 use AzGuard\Scopes\Contracts\AssignmentScopeMembership;
 use Flex\Foundation\Config\Laravel\Configuration;
+use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Foundation\Context\Contracts\WorkScopeDirectory;
 use Flex\Identity\Contracts\AdminPanelPluginContributor;
 use Flex\Identity\Data\AdminTenant;
@@ -44,7 +45,10 @@ final class SiteServiceProvider extends ServiceProvider
         $this->app->bind(AssignmentScopeMembership::class, SiteMembership::class);
         $this->app->singleton(
             SiteAssignmentScope::class,
-            static fn (Application $app): SiteAssignmentScope => new SiteAssignmentScope($app->bound(AdminTenant::class)),
+            static fn (Application $app): SiteAssignmentScope => new SiteAssignmentScope(
+                $app->bound(AdminTenant::class),
+                $app->make(ConfiguredInstallation::class)->installationId,
+            ),
         );
         $this->app->tag([SiteAssignmentScope::class], AssignmentScopeDefinition::class);
         $this->app->singleton(

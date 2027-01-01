@@ -72,6 +72,9 @@ final class EditPage extends Component
     public string $nodeId = '';
 
     #[Locked]
+    public string $mountedDocumentId = '';
+
+    #[Locked]
     public string $locale = 'ru';
 
     #[Locked]
@@ -258,10 +261,11 @@ final class EditPage extends Component
             $this->siteAlias = $siteAlias;
         }
         $this->resetRenderMemo();
-        $this->withSite(fn (ExecutionContext $scope, Principal $viewer) => $this->session()->mount(
-            $this, $scope, $viewer, $this->authorizer(), $this->rows(), $this->mapper(),
+        $session = $this->session();
+        $session->mount(
+            $this, $session->resolveSiteAndPrincipal(), $this->mapper(),
             $this->blocks(), $this->slots(), $this->collectionSnapshots['default'] ?? null,
-        ));
+        );
         $this->resetImpactState();
     }
 
@@ -277,7 +281,7 @@ final class EditPage extends Component
 
                 return;
             }
-            $this->dirtySlotValues[$slotKey][$field] = $value;
+            PageMetadataController::applySlotEdit($this, $slotKey, $field, $value);
             $this->status = 'changed';
         });
     }
@@ -291,9 +295,11 @@ final class EditPage extends Component
     public function hydrate(): void
     {
         $this->resetRenderMemo();
-        $this->withSite(fn (ExecutionContext $scope, Principal $viewer) => $this->session()->hydrate(
-            $this, $scope, $viewer, $this->authorizer(), $this->conflicts(),
-        ));
+        $context = $this->session()->resolveSiteAndPrincipal();
+        $this->session()->hydrate($this, $context);
+        if (isset($this->conflictDetails['fields'])) {
+            $this->conflicts()->assertConflictAccess($this, $context);
+        }
     }
 
     public function openImagePicker(string $instance, string $fieldId): void
@@ -564,11 +570,7 @@ final class EditPage extends Component
 
     public function setPageMetadata(string $field, mixed $value): void
     {
-        $slotField = match ($field) {
-            'title' => 'metaTitle',
-            'description' => 'metaDescription',
-            default => null,
-        };
+        $slotField = PageMetadataController::SEO_SLOTS[$field] ?? null;
         if ($this->form?->kind === NodeKind::Page && $slotField !== null && array_key_exists($slotField, $this->dirtySlotValues['seo'] ?? [])) {
             $this->setSlotField('seo', $slotField, $value);
 
@@ -624,8 +626,8 @@ final class EditPage extends Component
     {
         $this->resetRenderMemo();
         $this->saver()->save($this, $operationKey, $this->collectionSnapshots['default'] ?? null);
-        if ($this->status === 'field_error' && ($this->fieldErrors[0]['field'] ?? null) === 'slug') {
-            $this->dispatch('focus-page-slug');
+        if ($this->status === 'field_error') {
+            $this->dispatch('focus-page-error');
         }
         if ($this->status === 'accepted' && $this->pendingLocalEdits !== []) {
             $this->applyQueuedEdits();
@@ -639,7 +641,7 @@ final class EditPage extends Component
             if ($edit['kind'] === 'unplaced') {
                 $unplaced[] = $edit;
             } elseif ($edit['kind'] === 'set_slot_field') {
-                $this->dirtySlotValues[(string) $edit['slot']][(string) $edit['fieldId']] = $edit['value'];
+                PageMetadataController::applySlotEdit($this, (string) $edit['slot'], (string) $edit['fieldId'], $edit['value']);
             } elseif ($edit['kind'] === 'set_page_metadata') {
                 $this->setPageMetadata($edit['fieldId'], $edit['value']);
             } else {
@@ -669,12 +671,14 @@ final class EditPage extends Component
 
     public function chooseConflict(int $index, string $choice): void
     {
-        $this->withSite(fn (ExecutionContext $s, Principal $v) => $this->conflicts()->chooseConflict($this, $s, $v, $this->authorizer(), $this->rows(), $this->mapper(), $this->impactPreview(), $this->loadServerDraft(...), $this->binding(...), $index, $choice));
+        $context = $this->session()->resolveSiteAndPrincipal();
+        $this->conflicts()->chooseConflict($this, $context, $index, $choice);
     }
 
     public function confirmConflict(string $reviewKey): void
     {
-        $this->withSite(fn (ExecutionContext $s, Principal $v) => $this->conflicts()->confirmConflict($this, $s, $v, $this->authorizer(), $this->rows(), $this->mapper(), $this->saveDraft(), $this->impactPreview(), $this->loadServerDraft(...), $this->binding(...), $reviewKey));
+        $context = $this->session()->resolveSiteAndPrincipal();
+        $this->conflicts()->confirmConflict($this, $context, $reviewKey);
         if ($this->conflictDetails === null && $this->pendingLocalEdits !== []) {
             $this->applyQueuedEdits();
         }
@@ -714,18 +718,17 @@ final class EditPage extends Component
     public function render(): View
     {
         $this->resetRenderMemo();
+        $context = $this->session()->resolveSiteAndPrincipal();
         if (isset($this->conflictDetails['fields'])) {
-            $this->withSite(fn (ExecutionContext $s, Principal $v) => $this->conflicts()->refreshBeforeRender($this, $s, $v, $this->authorizer(), $this->rows(), $this->mapper(), $this->impactPreview(), $this->loadServerDraft(...), $this->binding(...)));
+            $this->conflicts()->refreshBeforeRender($this, $context);
         }
         $menuRevisions = $navigationTargets = [];
-        $this->withSite(function (ExecutionContext $s, Principal $v) use (&$menuRevisions, &$navigationTargets): void {
-            if (! $this->form instanceof FormState) {
-                $this->authorizer()->assertAllowed($s, $v, 'write', $this->nodeId);
-                $menuRevisions = $this->metadata()->menuRevisions($s, $this->rows(), $this->nodeId, $this->locale);
-            } else {
-                $navigationTargets = $this->metadata()->navigationTargets($s, $v, $this->locale);
-            }
-        });
+        if (! $this->form instanceof FormState) {
+            $this->authorizer()->assertAllowed($context->scope, $context->viewer, 'write', $this->nodeId);
+            $menuRevisions = $this->metadata()->menuRevisions($context->scope, $this->rows(), $this->nodeId, $this->locale);
+        } else {
+            $navigationTargets = $this->metadata()->navigationTargets($context->scope, $context->viewer, $this->locale);
+        }
 
         /** @var view-string $viewName */
         $viewName = 'content::filament.edit-page';
@@ -848,14 +851,9 @@ final class EditPage extends Component
         });
     }
 
-    private function binding(ExecutionContext $scope, Principal $user): string
-    {
-        return $this->session()->binding($scope, $user, $this->nodeId, $this->locale);
-    }
-
     private function loadServerDraft(ExecutionContext $scope): DraftDocument
     {
-        return $this->session()->loadServerDraft($this, $scope, $this->rows());
+        return $this->session()->loadServerDraft($this, $scope);
     }
 
     /** @param callable(ExecutionContext, Principal): void $work */

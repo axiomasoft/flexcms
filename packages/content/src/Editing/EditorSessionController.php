@@ -30,6 +30,8 @@ final readonly class EditorSessionController
         private ContextStateHolder $contexts,
         private Request $request,
         private SharedSections $shared,
+        private DocumentRows $rows,
+        private ContentAuthorizer $authorizer,
     ) {}
 
     public function resolveSiteAndPrincipal(): EditorContext
@@ -50,7 +52,14 @@ final readonly class EditorSessionController
         return new EditorContext($scope, $principal);
     }
 
-    public function binding(ExecutionContext $scope, Principal $user, string $nodeId, string $locale): string
+    public function assertBinding(EditPage $page, ExecutionContext $scope, Principal $principal): void
+    {
+        if ($page->editorBinding !== $this->binding($page, $scope, $principal)) {
+            throw new ContentException('hidden', 404, 'Editor is unavailable.');
+        }
+    }
+
+    private function binding(EditPage $page, ExecutionContext $scope, Principal $user): string
     {
         return hash('sha256', json_encode([
             $scope->installationId,
@@ -60,8 +69,8 @@ final readonly class EditorSessionController
             $scope->tenantId,
             $scope->restoreEpoch,
             $user->principalId(),
-            $nodeId,
-            $locale,
+            $page->nodeId,
+            $page->locale,
         ], JSON_THROW_ON_ERROR));
     }
 
@@ -80,40 +89,54 @@ final readonly class EditorSessionController
         );
     }
 
-    public function loadServerDraft(EditPage $page, ExecutionContext $scope, DocumentRows $rows): DraftDocument
+    public function loadServerDraft(EditPage $page, ExecutionContext $scope): DraftDocument
     {
         if ($page->resumeRevision !== null) {
-            return $rows->read($scope, new RevisionKey(new DocumentKey($scope, $page->nodeId, $page->locale), $page->resumeRevision))->toDraftDocument();
+            return $this->rows->read($scope, new RevisionKey(new DocumentKey($scope, $page->nodeId, $page->locale), $page->resumeRevision))->toDraftDocument();
         }
 
-        return $rows->readDraft($scope, new DocumentKey($scope, $page->nodeId, $page->locale))
+        return $this->draftTarget($page, $scope)['draft']
             ?? throw new ContentException('hidden', 404, "Draft '{$page->nodeId}' not found.");
+    }
+
+    /** @return array{documentId: string, kind: NodeKind, draft: ?DraftDocument} */
+    private function draftTarget(EditPage $page, ExecutionContext $scope): array
+    {
+        $target = $this->rows->readDraftTarget($scope, new DocumentKey($scope, $page->nodeId, $page->locale));
+        if ($target === null || ($page->mountedDocumentId !== '' && $target['documentId'] !== $page->mountedDocumentId)) {
+            throw new ContentException('hidden', 404, 'Editor is unavailable.');
+        }
+
+        return $target;
     }
 
     public function mount(
         EditPage $page,
-        ExecutionContext $scope,
-        Principal $viewer,
-        ContentAuthorizer $authorizer,
-        DocumentRows $rows,
+        EditorContext $context,
         PageDraftMapper $mapper,
         BlockTreeController $blocks,
         EditorSlotCoordinator $slots,
         ?object $pickupSnapshot,
     ): void {
-        $principal = $authorizer->assertAllowed($scope, $viewer, 'preview', $page->nodeId);
+        $scope = $context->scope;
+        $viewer = $context->viewer;
+        $principal = $this->authorizer->assertAllowed($scope, $viewer, 'preview', $page->nodeId);
         $page->saveKey = 'panel-'.bin2hex(random_bytes(16));
-        $page->editorBinding = $this->binding($scope, $principal, $page->nodeId, $page->locale);
+        $target = $this->draftTarget($page, $scope);
+        $page->mountedDocumentId = $target['documentId'];
+        $page->editorBinding = $this->binding($page, $scope, $principal);
 
-        if (! $rows->readDraft($scope, new DocumentKey($scope, $page->nodeId, $page->locale)) instanceof DraftDocument
-            && ($rows->findNode($scope, $page->nodeId)['kind'] ?? null) === NodeKind::Menu) {
-            $authorizer->assertAllowed($scope, $viewer, 'write', $page->nodeId);
+        $draft = $target['draft'];
+        if (! $draft instanceof DraftDocument && $target['kind'] === NodeKind::Menu) {
+            $this->authorizer->assertAllowed($scope, $viewer, 'write', $page->nodeId);
             $page->form = null;
 
             return;
         }
 
-        $draft = $this->loadServerDraft($page, $scope, $rows);
+        if ($page->resumeRevision !== null || ! $draft instanceof DraftDocument) {
+            $draft = $this->loadServerDraft($page, $scope);
+        }
         $page->sharedSections = array_replace($page->sharedSections, $this->shared->all($scope, $viewer, $page->locale));
         $form = $mapper->toForm(
             $scope,
@@ -136,38 +159,35 @@ final readonly class EditorSessionController
         $slots->hydrate($page, $scope);
     }
 
-    public function hydrate(
-        EditPage $page,
-        ExecutionContext $scope,
-        Principal $viewer,
-        ContentAuthorizer $authorizer,
-        ConflictResolutionController $conflicts,
-    ): void {
-        $principal = $authorizer->assertAllowed($scope, $viewer, 'preview', $page->nodeId);
-        if ($page->editorBinding !== $this->binding($scope, $principal, $page->nodeId, $page->locale)) {
+    public function hydrate(EditPage $page, EditorContext $context): void
+    {
+        $principal = $this->authorizer->assertAllowed($context->scope, $context->viewer, 'preview', $page->nodeId);
+        $this->assertBinding($page, $context->scope, $principal);
+        // Child actions hydrate independently of the Filament page. A handle may have changed owners.
+        if ($this->rows->requireDocumentId($context->scope, $page->nodeId) !== $page->mountedDocumentId) {
             throw new ContentException('hidden', 404, 'Editor is unavailable.');
         }
-        if (isset($page->conflictDetails['fields'])) {
-            $conflicts->assertConflictAccess(
-                $page,
-                $scope,
-                $viewer,
-                $authorizer,
-                fn (ExecutionContext $s, Principal $u): string => $this->binding($s, $u, $page->nodeId, $page->locale),
-            );
-        }
+    }
+
+    /** After a conflict the user still needs to review and save pending slot edits. */
+    public function remountKeepingSlotEdits(EditPage $page): void
+    {
+        $pending = $page->dirtySlotValues;
+        $page->mount($page->nodeId, $page->locale);
+        $page->dirtySlotValues = $pending;
+        $page->hasUnsavedChanges = $pending !== [];
     }
 
     public function reloadPersistedDraft(
         EditPage $page,
-        ExecutionContext $scope,
-        Principal $viewer,
-        DocumentRows $rows,
+        EditorContext $context,
         PageDraftMapper $mapper,
         ?object $pickupSnapshot,
     ): DraftDocument {
+        $scope = $context->scope;
+        $viewer = $context->viewer;
         $page->resumeRevision = null;
-        $fresh = $this->loadServerDraft($page, $scope, $rows);
+        $fresh = $this->loadServerDraft($page, $scope);
         $page->draftBase = Crypt::encryptString($fresh->canonicalJson());
         $page->form = $mapper->toForm(
             $scope,
@@ -199,7 +219,10 @@ final readonly class EditorSessionController
         if (! $page->form instanceof FormState || $page->form->expectedVersion < 1) {
             throw new ContentException('stale_draft', 409, 'No active draft.');
         }
-        $saveDraft->discardDraft($scope, $viewer, new DocumentKey($scope, $page->nodeId, $page->locale), $page->form->expectedVersion);
+        $saveDraft->discardDraft(
+            $scope, $viewer, new DocumentKey($scope, $page->nodeId, $page->locale), $page->form->expectedVersion,
+            expectedDocumentId: $page->mountedDocumentId,
+        );
         $page->form = null;
         $page->resumeRevision = null;
         $page->activePreview = null;

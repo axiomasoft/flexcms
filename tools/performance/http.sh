@@ -3,6 +3,8 @@
 set -euo pipefail
 export FLEX_HTTP_PROBE=1 FLEX_HTTP_PAGES="${3:-1}"
 mkdir -m 700 /tmp/flex-probe
+# A regular file blocks both FileStore lookups and creation of its hashed directories.
+touch /tmp/flex-probe/blocked-cache
 cat >/tmp/flex-probe/pool.conf <<EOF
 [global]
 error_log = /tmp/flex-probe/error.log
@@ -31,4 +33,5 @@ trap 'kill "$pool" 2>/dev/null || true; cat /tmp/flex-probe/error.log >&2' EXIT
   while [[ ! -f "$1/done" ]]; do sleep 0.1; done
   touch /tmp/flex-probe/done
 ) &
-APP_SERVICES_CACHE=/tmp/flex-probe/publisher-services.php timeout --kill-after=5 180 vendor/bin/phpunit --filter test_publishing_page_warms tests/Feature/Core/AssembledOutboxDeliveryTest.php
+# The test publisher registers Search at boot. Only FPM should reuse the deployment config cache.
+APP_CONFIG_CACHE=/tmp/flex-probe/publisher-config.php APP_SERVICES_CACHE=/tmp/flex-probe/publisher-services.php timeout --kill-after=5 180 vendor/bin/phpunit --filter test_publishing_page_warms tests/Feature/Core/AssembledOutboxDeliveryTest.php
