@@ -9,14 +9,9 @@ use DateTimeInterface;
 use Flex\Foundation\Context\Contracts\CurrentWorkScope;
 use Flex\Foundation\Data\Data\DataScope;
 use Flex\Foundation\Data\Laravel\JsonDocuments;
-use Flex\Foundation\Invocation\Contracts\OperationHandler;
-use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Flex\Kernel\Support\TypedValue;
-use Flex\Operations\Definition\Data\Operation;
-use Flex\Operations\Definition\Enums\OperationMode;
 use Flex\Operations\Errors\Enums\OperationsErrorCode;
 use Flex\Operations\Errors\Exceptions\ApiError;
-use Flex\Operations\Idempotency\Enums\IdempotencyRequirement;
 use Flex\Operations\Pagination\Contracts\CursorCodec;
 use Flex\Operations\Pagination\Contracts\OrderingRegistry;
 use Flex\Operations\Pagination\Laravel\CursorPageBuilder;
@@ -32,6 +27,8 @@ use Packman\Errors\Enums\ErrorCategory;
 #[Internal]
 final readonly class WebhookManagement
 {
+    private const string DeliveryOperation = 'webhook-deliveries.list';
+
     private const string DeliveryOrdering = 'webhook-deliveries.created.v1';
 
     private const array DeliveryFields = [
@@ -100,7 +97,7 @@ final readonly class WebhookManagement
                 accountId: $scope->accountId,
                 workspaceId: $scope->workspaceId,
                 apiMajor: 'v2',
-                operationId: 'webhook-deliveries.list',
+                operationId: self::DeliveryOperation,
                 filters: $cursorFilters,
                 fields: self::DeliveryFields,
                 orderingId: self::DeliveryOrdering,
@@ -128,7 +125,7 @@ final readonly class WebhookManagement
             accountId: $scope->accountId,
             workspaceId: $scope->workspaceId,
             apiMajor: 'v2',
-            operationId: 'webhook-deliveries.list',
+            operationId: self::DeliveryOperation,
             filters: $cursorFilters,
             fields: self::DeliveryFields,
             orderingId: self::DeliveryOrdering,
@@ -174,29 +171,12 @@ final readonly class WebhookManagement
 
     public static function deliveryOrdering(): OrderingRegistry
     {
-        return OrderingFactory::fromOperations([new Operation(
-            module: 'flexcms/operations',
-            id: 'webhook-deliveries.list',
-            version: 'v2',
-            method: 'GET',
-            path: '/webhook-deliveries',
-            ability: 'webhooks.manage',
-            handler: WebhookCursorOperationHandler::class,
-            requestSchema: JsonDocuments::capture([]),
-            responseSchema: JsonDocuments::capture([]),
-            inputRules: [],
-            successStatus: 200,
-            mode: OperationMode::Query,
-            requiredScopes: ['webhooks.manage'],
-            idempotency: IdempotencyRequirement::Forbidden,
-            pagination: JsonDocuments::nullable([
-                'ordering' => self::DeliveryOrdering,
-                'direction' => 'asc',
-                'fields' => ['created_at', 'id'],
-                'types' => ['string', 'string'],
-                'unique' => 'id',
-            ]),
-        )]);
+        return OrderingFactory::forCursor(
+            operationId: self::DeliveryOperation,
+            ordering: self::DeliveryOrdering,
+            fields: ['created_at' => 'string', 'id' => 'string'],
+            unique: 'id',
+        );
     }
 
     private function scopedDeliveries(DataScope $scope): Builder
@@ -299,15 +279,5 @@ final readonly class WebhookManagement
         }
 
         return new DateTimeImmutable(TypedValue::text($value, strictString: true));
-    }
-}
-
-/** @internal Metadata-only handler class for the shared cursor registry. */
-#[Internal]
-final class WebhookCursorOperationHandler implements OperationHandler
-{
-    public function handle(RequestContext $context, array $input, array $parameters): array
-    {
-        return [];
     }
 }

@@ -8,6 +8,7 @@ use Flex\Access\Principal;
 use Flex\Foundation\Context\Data\AccountRef;
 use Flex\Foundation\Context\Data\TenantContext;
 use Flex\Foundation\Data\Data\JsonDocument;
+use Flex\Foundation\Data\Laravel\JsonDocuments;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Flex\Foundation\Invocation\Data\InvocationMetadata;
@@ -28,14 +29,69 @@ use Flex\Operations\Invocation\Internal\ResolvedContext;
 use Flex\Operations\Invocation\Laravel\OperationContextResolver;
 use Flex\Operations\Laravel\Support\ApiOptions;
 use Flex\Operations\OpenApi\Contracts\OpenApiDocuments;
+use Flex\Operations\Pagination\Laravel\OrderingFactory;
 use Flex\Operations\Testing\CatalogueModuleFixture;
 use Flex\Operations\Versioning\Internal\ApiProfileFactory;
 use Illuminate\Http\Request;
+use InvalidArgumentException;
 use Packman\Modules\Data\Compiler\CompiledRegistry;
 use PHPUnit\Framework\TestCase;
 
 final class ApiDiscoveryTest extends TestCase
 {
+    public function test_ordering_catalogue_ignores_absent_pagination_and_merges_equivalent_versions(): void
+    {
+        $descending = JsonDocuments::capture([
+            'ordering' => 'notes.v1', 'direction' => 'desc', 'fields' => ['score', 'id'], 'types' => ['int', 'string'], 'unique' => 'id',
+        ]);
+        $operations = [
+            self::operation('notes.list', [], pagination: $descending),
+            self::operation('notes.show', []),
+            self::operation('notes.export', [], pagination: $descending),
+            self::operation('archive.list', [], pagination: JsonDocuments::capture([
+                'ordering' => 'archive.v1', 'direction' => 'asc', 'fields' => ['id'], 'types' => ['string'], 'unique' => 'id',
+            ])),
+        ];
+        $registry = OrderingFactory::fromOperations($operations);
+        self::assertNull($registry->find('notes.show'));
+        self::assertSame(['direction' => 'desc', 'fields' => ['score', 'id'], 'types' => ['int', 'string']], $registry->find('notes.v1'));
+        self::assertSame('{"archive.v1":{"direction":"asc","fields":["id"],"types":["string"]},"notes.v1":{"direction":"desc","fields":["score","id"],"types":["int","string"]}}', $registry->canonicalBytes());
+        self::assertSame($registry->canonicalBytes(), OrderingFactory::fromOperations(array_reverse($operations))->canonicalBytes());
+    }
+
+    public function test_ordering_catalogue_rejects_invalid_descriptors_and_conflicting_versions(): void
+    {
+        $valid = ['ordering' => 'notes.v1', 'direction' => 'asc', 'fields' => ['score', 'id'], 'types' => ['int', 'string'], 'unique' => 'id'];
+        $first = self::operation('notes.list', [], pagination: JsonDocuments::capture($valid));
+        $tie = 'Operation [notes.export] ordering must end with a unique tie-breaker.';
+        $fields = 'Operation [notes.export] ordering fields are invalid.';
+        foreach ([
+            [['unique' => 'score'] + $valid, $tie],
+            [['types' => ['int']] + $valid, $tie],
+            [['direction' => 'sideways'] + $valid, $tie],
+            [['fields' => ['id', 'id']] + $valid, $fields],
+            [['types' => ['date', 'string']] + $valid, $fields],
+            [['direction' => 'desc'] + $valid, 'Ordering version [notes.v1] conflicts.'],
+            [['not a map'], 'JSON map keys must be strings.'],
+        ] as [$pagination, $message]) {
+            try {
+                OrderingFactory::fromOperations([$first, self::operation('notes.export', [], pagination: JsonDocuments::capture($pagination))]);
+                self::fail('Invalid ordering accepted.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame($message, $exception->getMessage());
+            }
+        }
+    }
+
+    public function test_local_cursor_uses_the_same_field_order_and_validation_as_the_catalogue(): void
+    {
+        $registry = OrderingFactory::forCursor(operationId: 'notes.list', ordering: 'notes.v1', fields: ['score' => 'int', 'id' => 'string'], unique: 'id', direction: 'desc');
+        self::assertSame('{"notes.v1":{"direction":"desc","fields":["score","id"],"types":["int","string"]}}', $registry->canonicalBytes());
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Operation [notes.list] ordering must end with a unique tie-breaker.');
+        OrderingFactory::forCursor(operationId: 'notes.list', ordering: 'notes.v1', fields: ['score' => 'int', 'id' => 'string'], unique: 'score');
+    }
+
     public function test_authenticated_discovery_rejects_anonymous_index_and_document_before_projection(): void
     {
         $principals = self::createStub(PrincipalResolver::class);
@@ -124,6 +180,7 @@ final class ApiDiscoveryTest extends TestCase
         array $capabilities,
         OperationAudience $audience = OperationAudience::Public,
         string $scope = 'notes.read',
+        ?JsonDocument $pagination = null,
     ): Operation {
         return new Operation(
             module: 'example/notes',
@@ -138,6 +195,7 @@ final class ApiDiscoveryTest extends TestCase
             inputRules: [],
             successStatus: 200,
             requiredScopes: [$scope],
+            pagination: $pagination,
             capabilities: $capabilities,
             audience: $audience,
         );
