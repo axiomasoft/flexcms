@@ -54,7 +54,7 @@ Enforced dynamically by `tests/Arch/PackageDependencyArchTest.php` and `tests/Ar
 
 ## 3. Three Global Deployment Topologies (`RuntimeTopology`)
 
-Topology is declared once per installation in `bootstrap/cache/flex-topology.php`:
+The deployment sets `FLEX_TOPOLOGY`. The runtime compiles its routes into `bootstrap/cache/flex-topology.php`. See [runtime provisioning](../operations/TOPOLOGIES.md).
 
 | Property | `classic` (Shared Hosting) | `modular-box` (Single PG DB Box) | `distributed` (Zero-Trust Cloud) |
 |---|---|---|---|
@@ -82,7 +82,9 @@ Topology is declared once per installation in `bootstrap/cache/flex-topology.php
 
 ---
 
-## 5. Typed Settings Cascade
+## 5. Configuration and typed settings
+
+[Configuration and application composition](CONFIGURATION-AND-COMPOSITION.md) explains how to define immutable deployment options, select an edition and prepare an existing installation. Editable settings use the following hierarchy.
 
 - **CMS hierarchy:** `global → tenant → app → site`.
 - **CRM hierarchy:** `global → plan_app → account → company → department → active_role → user`.
