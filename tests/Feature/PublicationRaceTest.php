@@ -124,7 +124,7 @@ final class PublicationRaceTest extends PublicationTestCase
             self::DOC_DELIVERY => ['ru' => ['revision' => $r1['revision'], 'document' => $doc1, 'kind' => 'page', 'slug' => 'delivery']],
         ], 'w-r1');
 
-        $cache = new LaravelPageCache(new CacheRepository(new ArrayStore(serialize: true)));
+        $cache = new LaravelPageCache(new CacheRepository(new ArrayStore(true)));
         $rows = new ReleaseRows($this->conn());
         $pages = new ResolvePage($rows, $this->makeAuthorizer(), $this->makeDocumentRepository(), $this->compiledBlockRegistry(), $cache);
         $worker = new WarmPublishedPage($rows, $pages, $this->makeAuthorizer());
@@ -146,6 +146,15 @@ final class PublicationRaceTest extends PublicationTestCase
         self::assertFalse($pages->handle($ctx, null, new PageRequest('/delivery'))->cacheHit);
         self::assertSame('warmed', $freshRes->status);
         self::assertSame(1, $freshRes->warmedPages);
+        $this->publishDocs($ctx, 2, 1, [
+            self::DOC_DELIVERY => ['ru' => ['revision' => $r1['revision'], 'document' => $doc1, 'kind' => 'page', 'slug' => 'delivery']],
+        ], 'w-r2');
+        $stale = $worker->handle($ctx, null, $staleEvent->envelope($freshScope, 'm-repeat', 'c-3', new \DateTimeImmutable));
+        self::assertSame('skipped_stale_release', $stale->status);
+        $next = $pages->handle($ctx, null, new PageRequest('/delivery', representation: 'html'));
+        self::assertFalse($next->cacheHit);
+        self::assertSame(2, $next->releaseNo);
+        self::assertNotSame($view->cacheKey, $next->cacheKey);
     }
 
     public function test_observer_failures_roll_back_full_transaction(): void
