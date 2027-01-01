@@ -25,6 +25,9 @@ final readonly class DisableExtensionCoordinator implements DisablePackageAction
         $operation = $this->disablePackage->handle($site, $viewer, $input);
 
         if (($input['generation'] ?? null) !== null) {
+            if (! $viewer instanceof Principal) {
+                throw new PublicationException('forbidden', 403, 'Authenticated principal is required for extension fallback.');
+            }
             try {
                 $this->hideExtension->handle($site, $viewer, new FallbackRequest(
                     ReadGrant::reference((string) $input['package'], (string) $input['digest'], (int) $input['expected']),

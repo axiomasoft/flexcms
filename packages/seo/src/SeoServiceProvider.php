@@ -37,8 +37,8 @@ final class SeoServiceProvider extends ServiceProvider
 
         $this->app->scoped(UpdateSeoMetaOperation::class, static fn (Application $app): UpdateSeoMetaOperation => new UpdateSeoMetaOperation(
             repository: $app->make(SeoMetaRepository::class),
+            accessChecker: $app->make(AccessChecker::class),
             savePageSeo: $app->bound(SavePageSeoOperation::class) ? $app->make(SavePageSeoOperation::class) : null,
-            accessChecker: $app->bound(AccessChecker::class) ? $app->make(AccessChecker::class) : null,
         ));
 
         $this->app->scoped(ManageSeoRedirectOperation::class, static fn (Application $app): ManageSeoRedirectOperation => new ManageSeoRedirectOperation(

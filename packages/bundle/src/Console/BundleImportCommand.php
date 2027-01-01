@@ -16,7 +16,7 @@ final class BundleImportCommand extends Command
 {
     protected $signature = 'flex:bundle:import
         {archive : Path to SiteBundle v2.0 .zip archive}
-        {--actor=00000000-0000-7000-8000-000000000000 : Staff actor UUID recorded on the import job}
+        {--actor= : Staff actor UUID recorded on the import job (defaults to explicit system principal)}
         {--dry-run : Verify manifest, section digests, and media blob SHA-256 without writing to the database}
         {--json : Emit machine-readable JSON summary}';
 
@@ -56,11 +56,9 @@ final class BundleImportCommand extends Command
 
         $ctx = $this->laravel->make(ExecutionContext::class);
         $rawActor = $this->option('actor');
-        $actorId = is_string($rawActor) && trim($rawActor) !== ''
-            ? trim($rawActor)
-            : '00000000-0000-7000-8000-000000000000';
-
-        $actor = AccessPrincipal::staff($actorId, $ctx->tenantId);
+        $actor = is_string($rawActor) && trim($rawActor) !== ''
+            ? AccessPrincipal::staff(trim($rawActor), $ctx->tenantId)
+            : AccessPrincipal::system('bundle-import', $ctx->tenantId);
         $report = $importer->importFromArchive($ctx, $actor, $archivePath);
 
         $payload = [

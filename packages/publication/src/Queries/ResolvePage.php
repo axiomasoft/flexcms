@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Flex\Publication\Queries;
 
 use Closure;
-use Flex\Access\Contracts\AccessChecker;
 use Flex\Access\Data\AccessDecision;
 use Flex\Access\GuestPrincipal;
 use Flex\Content\Contracts\DocumentRepository;
@@ -54,18 +53,17 @@ final class ResolvePage
      */
     public function __construct(
         private readonly ReleaseRepository $releases,
+        private readonly PublicationAuthorizer $authorizer,
         private readonly ?DocumentRepository $documentRows = null,
         private readonly ?BlockRegistry $registry = null,
         private readonly ?PageCache $cache = null,
         private readonly ResolveField $resolveField = new ResolveField,
         private readonly ?ExtensionGate $extensionGate = null,
-        private readonly PublicationAuthorizer $authorizer = new PublicationAuthorizer,
         private readonly ?ReleaseStore $releaseStore = null,
         private readonly ?CollectPageReferences $collectReferences = null,
         private readonly ?FieldPolicy $fieldPolicy = null,
         private readonly ?BlockSnapshotRegistry $snapshotRegistry = null,
         private readonly ?Closure $revisionLoader = null,
-        private readonly ?AccessChecker $accessChecker = null,
         private readonly ?RedirectManager $redirects = null,
         private readonly ?EffectiveValuesResolver $effectiveValues = null,
     ) {
@@ -99,7 +97,7 @@ final class ResolvePage
         ?LocalOperationExecutor $executor = null,
         ?Closure $policy = null,
     ): PageOperationResult {
-        $exec = $executor ?? new LocalOperationExecutor($this->accessChecker);
+        $exec = $executor ?? new LocalOperationExecutor($this->authorizer->accessChecker());
 
         $resolvedView = null;
         $result = $exec->executeRead(

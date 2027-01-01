@@ -839,7 +839,7 @@ final class EditPage extends Component
 
     private function media(): MediaPickerController
     {
-        return $this->media ??= (app()->bound(MediaPickerController::class) ? app(MediaPickerController::class) : new MediaPickerController);
+        return $this->media ??= app(MediaPickerController::class);
     }
 
     private function metadata(): PageMetadataController

@@ -22,13 +22,13 @@ final readonly class RawDraftPersistence
 {
     public function __construct(
         private ConnectionInterface $connection,
-        private ?AccessChecker $accessChecker = null,
+        private AccessChecker $accessChecker,
     ) {}
 
     public function save(
         ExecutionContext $ctx,
         DocumentDraftPatch $patch,
-        ?Principal $principal = null,
+        Principal $principal,
     ): DocumentDraftReceipt {
         $this->assertAuthorized($principal);
 
@@ -275,16 +275,16 @@ final readonly class RawDraftPersistence
         return $out;
     }
 
-    private function assertAuthorized(?Principal $principal): void
+    private function assertAuthorized(Principal $principal): void
     {
-        if ($this->accessChecker instanceof AccessChecker && $principal instanceof Principal && ! $this->accessChecker->allowed($principal, 'cms.document', 'write')) {
+        if (! $this->accessChecker->allowed($principal, 'cms.document', 'write')) {
             throw new ContentException('forbidden', 403, 'Principal lacks cms.document write permission.');
         }
     }
 
-    private function authorId(?Principal $principal): string
+    private function authorId(Principal $principal): string
     {
-        $id = $principal?->principalId() ?? '';
+        $id = $principal->principalId();
         if ($id !== '') {
             return $id;
         }

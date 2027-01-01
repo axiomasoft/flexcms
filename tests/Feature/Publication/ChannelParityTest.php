@@ -12,6 +12,7 @@ use Flex\Operations\Invocation\LocalOperationExecutor;
 use Flex\Publication\Data\PageRequest;
 use Flex\Publication\Http\V1\PageMapper;
 use Flex\Publication\Http\V1\ReadPage;
+use Flex\Publication\Internal\PublicationAuthorizer;
 use Flex\Publication\Internal\ReleaseRows;
 use Flex\Publication\Queries\ResolvePage;
 
@@ -46,8 +47,20 @@ final class ChannelParityTest extends PublicationTestCase
         $opCtx = OperationContext::localFastRead($principal, $ctx->scope, 'ru', 'web');
 
         // Default-deny when no AccessChecker/policy grants allow
-        $denyResolver = new ResolvePage(new ReleaseRows($this->conn()));
-        $denyReadPage = new ReadPage($denyResolver, new PageMapper, new LocalOperationExecutor(null));
+        $denyChecker = new class implements AccessChecker
+        {
+            public function allowed(Principal $p, string $entityKey, string $action): bool
+            {
+                return false;
+            }
+
+            public function canOnRecord(Principal $p, string $action, object $record): bool
+            {
+                return false;
+            }
+        };
+        $denyResolver = new ResolvePage(new ReleaseRows($this->conn()), authorizer: new PublicationAuthorizer($denyChecker));
+        $denyReadPage = new ReadPage($denyResolver, new PageMapper, new LocalOperationExecutor($denyChecker));
 
         $deniedPhp = $denyResolver->executeOperation($ctx, $opCtx, new PageRequest('/delivery', 'shop.test'));
         self::assertFalse($deniedPhp->read->isAllowed());
@@ -72,7 +85,7 @@ final class ChannelParityTest extends PublicationTestCase
         };
 
         $executor = new LocalOperationExecutor($allowChecker);
-        $resolver = new ResolvePage(new ReleaseRows($this->conn()), accessChecker: $allowChecker);
+        $resolver = new ResolvePage(new ReleaseRows($this->conn()), authorizer: new PublicationAuthorizer($allowChecker));
         $readPage = new ReadPage($resolver, new PageMapper, $executor);
 
         $phpResult = $resolver->executeOperation($ctx, $opCtx, new PageRequest('/delivery', 'shop.test'), $executor);

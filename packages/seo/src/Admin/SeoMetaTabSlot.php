@@ -17,6 +17,7 @@ use Flex\Panels\Enums\SlotConsistency;
 use Flex\Seo\Operations\UpdateSeoMetaOperation;
 use Flex\Seo\Repositories\SeoMetaRepository;
 use Illuminate\Support\Facades\Auth;
+use RuntimeException;
 
 /**
  * Atomic `FormSlotHandler` mounting the SEO tab into entity forms (`content.document.form.tabs`).
@@ -132,6 +133,10 @@ final class SeoMetaTabSlot implements FormSlotHandler
                     $actor = $authUser;
                 }
             }
+        }
+
+        if (! $actor instanceof Principal) {
+            throw new RuntimeException('Access denied: authenticated principal is required.', 403);
         }
 
         $this->updateOperation->handle(

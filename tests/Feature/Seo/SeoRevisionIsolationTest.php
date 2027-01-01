@@ -96,6 +96,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
 
         $resolver = new ResolvePage(
             releases: new ReleaseRows($conn),
+            authorizer: $this->makeAuthorizer(),
             revisionLoader: static function (ExecutionContext $scope, string $docId, string $locale, int $revision) use ($conn): ?array {
                 $raw = $conn->table('cms_revisions')
                     ->where('installation_id', $scope->installationId)
@@ -142,7 +143,6 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
 
         // 3. Edit SEO on the published page via SeoMetaTabSlot -> UpdateSeoMetaOperation -> SavePageSeoOperation.
         $seoRepo = new SeoMetaRepository($conn);
-        $savePageSeo = new SavePageSeoOperation($conn, ContentSaveDraft::forConnection($conn));
         $allowAll = new class implements AccessChecker
         {
             public function allowed(Principal $p, string $entityKey, string $action): bool
@@ -155,7 +155,8 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
                 return true;
             }
         };
-        $updateOp = new UpdateSeoMetaOperation($seoRepo, $savePageSeo, $allowAll);
+        $savePageSeo = new SavePageSeoOperation($conn, ContentSaveDraft::forConnection($conn, $allowAll));
+        $updateOp = new UpdateSeoMetaOperation($seoRepo, $allowAll, $savePageSeo);
         $slotHandler = new SeoMetaTabSlot($seoRepo, $updateOp, $savePageSeo);
         $slots->registerHandler(SeoMetaTabSlot::SLOT_ID, $slotHandler);
 
@@ -194,8 +195,8 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         self::assertSame('Draft SEO Title v2', $draftSeo['seo']['title'] ?? null);
 
         // Seal r2 and publish release 2 -> now live serves "Draft SEO Title v2".
-        $sealer = SealRevision::forConnection($conn, new CollectReferences);
-        $r2 = $sealer->sealDocument($ctx, new RevisionRequest($pageId, 'ru', $draftSeo['version'], 'draft'), null, $this->makePrincipal());
+        $sealer = SealRevision::forConnection($conn, $allowAll, new CollectReferences);
+        $r2 = $sealer->sealDocument($ctx, new RevisionRequest($pageId, 'ru', $draftSeo['version'], 'draft'), $this->makePrincipal());
         $this->publishDocs($ctx, 2, 1, [
             $pageId => [
                 'ru' => [
@@ -274,7 +275,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
                 return false;
             }
         };
-        $deniedOp = new UpdateSeoMetaOperation($seoRepo, $savePageSeo, $denyAll);
+        $deniedOp = new UpdateSeoMetaOperation($seoRepo, $denyAll, $savePageSeo);
         try {
             $deniedOp->handle($ctx, 'store.product', $productId, 'ru', ['metaTitle' => 'Nope'], 0, $this->makePrincipal());
             self::fail('Expected 403 permission denial.');
@@ -308,16 +309,6 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         $previewRegistry = new BlockPreviewRegistry;
         $mapper = new PageDraftMapper($blockRegistry, $resolveField, previewRegistry: $previewRegistry);
         $validator = new ValidateDocument($blockRegistry, $resolveField);
-        $authorizer = new ContentAuthorizer;
-        $rows = new DocumentRows($conn);
-        $sharedSections = new SharedSections($rows, $authorizer);
-        $hostSaveDraft = new ContentSaveDraft($rows, $validator, $mapper, $blockRegistry, $authorizer, new CollectReferences);
-
-        $slots = new SlotRegistry;
-        (new PanelContributionRegistry(navigation: NavigationRegistry::withCoreGroups(), slots: $slots))
-            ->register(SeoPanelContribution::contribution());
-        $seoRepo = new SeoMetaRepository($conn);
-        $savePageSeo = new SavePageSeoOperation($conn, ContentSaveDraft::forConnection($conn));
         $allowAll = new class implements AccessChecker
         {
             public function allowed(Principal $p, string $entityKey, string $action): bool
@@ -330,7 +321,17 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
                 return true;
             }
         };
-        $slotHandler = new SeoMetaTabSlot($seoRepo, new UpdateSeoMetaOperation($seoRepo, $savePageSeo, $allowAll), $savePageSeo);
+        $authorizer = new ContentAuthorizer($allowAll);
+        $rows = new DocumentRows($conn);
+        $sharedSections = new SharedSections($rows, $authorizer);
+        $hostSaveDraft = new ContentSaveDraft($rows, $authorizer, $allowAll, $validator, $mapper, $blockRegistry, new CollectReferences);
+
+        $slots = new SlotRegistry;
+        (new PanelContributionRegistry(navigation: NavigationRegistry::withCoreGroups(), slots: $slots))
+            ->register(SeoPanelContribution::contribution());
+        $seoRepo = new SeoMetaRepository($conn);
+        $savePageSeo = new SavePageSeoOperation($conn, ContentSaveDraft::forConnection($conn, $allowAll));
+        $slotHandler = new SeoMetaTabSlot($seoRepo, new UpdateSeoMetaOperation($seoRepo, $allowAll, $savePageSeo), $savePageSeo);
         $slots->registerHandler(SeoMetaTabSlot::SLOT_ID, $slotHandler);
         $coordinator = new FormSlotCoordinator($slots, $app, new Dispatcher($app));
 
@@ -366,7 +367,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
             'seo' => ['title' => 'Initial SEO', 'index' => true],
             'slots' => ['main' => []],
         ];
-        ContentSaveDraft::forConnection($conn)->saveDocument(
+        ContentSaveDraft::forConnection($conn, $allowAll)->saveDocument(
             ctx: $ctx,
             patch: new DocumentDraftPatch(
                 documentId: $pageId,
@@ -508,7 +509,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
 
         $seoRepo = new SeoMetaRepository($conn);
         $savePageSeo = new SavePageSeoOperation($conn, ContentSaveDraft::forConnection($conn, $checker));
-        $updateOp = new UpdateSeoMetaOperation($seoRepo, $savePageSeo, $checker);
+        $updateOp = new UpdateSeoMetaOperation($seoRepo, $checker, $savePageSeo);
         $slotHandler = new SeoMetaTabSlot($seoRepo, $updateOp, $savePageSeo);
 
         // Prepare CMS document draft for content.document path.

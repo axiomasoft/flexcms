@@ -39,7 +39,7 @@ final readonly class ChatManager
     public function __construct(
         private ChatGateway $gateway,
         private SiteSpaceRepository $spaces,
-        private ?AccessChecker $accessChecker = null,
+        private AccessChecker $accessChecker,
     ) {}
 
     public function ensureSiteSpace(ExecutionContext $context): SpaceId
@@ -65,17 +65,15 @@ final readonly class ChatManager
      */
     public function openThread(
         ExecutionContext $context,
+        Principal $principal,
         string $subjectType,
         string $subjectId,
         string $title,
         ?ActorRef $createdBy = null,
         array $members = [],
         array $metadata = [],
-        ?Principal $principal = null,
     ): ChannelView {
-        if ($principal instanceof Principal) {
-            $this->assertPermission($principal, 'chat.write');
-        }
+        $this->assertPermission($principal, 'chat.write');
         self::assertSubjectAndTitle($subjectType, $subjectId, $title);
 
         $ctx = SiteChatContext::fromExecutionContext($context);
@@ -112,12 +110,14 @@ final readonly class ChatManager
      */
     public function openSupportThread(
         SiteChatContext $ctx,
+        Principal $principal,
         string $subjectType,
         string $subjectId,
         string $title,
         ?ActorRef $createdBy = null,
         array $members = [],
     ): ChatThreadRef {
+        $this->assertPermission($principal, 'chat.write');
         self::assertSubjectAndTitle($subjectType, $subjectId, $title);
 
         $space = $this->resolveSpace($ctx);
@@ -155,8 +155,9 @@ final readonly class ChatManager
         );
     }
 
-    public function findThread(SiteChatContext $ctx, ChatThreadRef $ref): ChannelView
+    public function findThread(SiteChatContext $ctx, Principal $principal, ChatThreadRef $ref): ChannelView
     {
+        $this->assertPermission($principal, 'chat.read');
         $expectedKey = $ctx->spaceKey();
         if ($ref->siteKey !== $expectedKey || $ref->spaceId !== $expectedKey) {
             throw new DomainException('cross_site_chat_thread');
@@ -175,14 +176,12 @@ final readonly class ChatManager
     /** @return Page<ChannelView> */
     public function listThreads(
         ExecutionContext $context,
+        Principal $principal,
         ActorRef $viewer,
         ?string $cursor = null,
         int $limit = 50,
-        ?Principal $principal = null,
     ): Page {
-        if ($principal instanceof Principal) {
-            $this->assertPermission($principal, 'chat.read');
-        }
+        $this->assertPermission($principal, 'chat.read');
 
         return $this->gateway->listChannels(
             space: $this->ensureSiteSpace($context),
@@ -195,16 +194,14 @@ final readonly class ChatManager
 
     public function sendMessage(
         ExecutionContext $context,
+        Principal $principal,
         string $channelId,
         ActorRef $sender,
         string $body,
         ?string $clientMessageId = null,
         ?string $replyToMessageId = null,
-        ?Principal $principal = null,
     ): SendMessageResult {
-        if ($principal instanceof Principal) {
-            $this->assertPermission($principal, 'chat.write');
-        }
+        $this->assertPermission($principal, 'chat.write');
 
         return $this->gateway->sendText(
             space: $this->ensureSiteSpace($context),
@@ -219,14 +216,12 @@ final readonly class ChatManager
     /** @return Page<MessageView> */
     public function history(
         ExecutionContext $context,
+        Principal $principal,
         string $channelId,
         ?string $cursor = null,
         int $limit = 50,
-        ?Principal $principal = null,
     ): Page {
-        if ($principal instanceof Principal) {
-            $this->assertPermission($principal, 'chat.read');
-        }
+        $this->assertPermission($principal, 'chat.read');
 
         return $this->gateway->history(
             space: $this->ensureSiteSpace($context),
@@ -252,9 +247,6 @@ final readonly class ChatManager
 
     public function assertPermission(Principal $principal, string $permission): void
     {
-        if (! $this->accessChecker instanceof AccessChecker) {
-            throw new AuthorizationException('forbidden', 403);
-        }
         if (! $this->accessChecker->allowed($principal, ChatModule::SPACE_ENTITY, $permission)) {
             throw new AuthorizationException('forbidden', 403);
         }

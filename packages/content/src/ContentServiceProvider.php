@@ -79,7 +79,9 @@ final class ContentServiceProvider extends ServiceProvider
 
         $this->app->singleton(ResolveField::class);
         $this->app->singleton(CollectReferences::class);
-        $this->app->singleton(ContentAuthorizer::class);
+        $this->app->singleton(ContentAuthorizer::class, static fn (Application $app): ContentAuthorizer => new ContentAuthorizer(
+            $app->make(AccessChecker::class),
+        ));
         $this->app->singleton(SaveTransportHook::class, NoopSaveTransportHook::class);
         $this->app->singleton(BlockPreviewRegistry::class);
         $this->app->singleton(ImpactPreview::class, static fn (Application $app): ImpactPreview => new ImpactPreview($app->make(ResolveField::class)));
@@ -102,29 +104,29 @@ final class ContentServiceProvider extends ServiceProvider
             previewRegistry: $app->make(BlockPreviewRegistry::class),
         ));
         $this->app->bind(SaveDraft::class, static fn (Application $app): SaveDraft => new SaveDraft(
-            $app->make(DocumentRows::class),
-            $app->make(ValidateDocument::class),
-            $app->make(PageDraftMapper::class),
-            $app->make(BlockRegistry::class),
-            $app->make(ContentAuthorizer::class),
-            $app->make(CollectReferences::class),
-            $app->make(ConnectionInterface::class),
-            $app->bound(AccessChecker::class) ? $app->make(AccessChecker::class) : null,
+            rows: $app->make(DocumentRows::class),
+            authorizer: $app->make(ContentAuthorizer::class),
+            accessChecker: $app->make(AccessChecker::class),
+            validateDocument: $app->make(ValidateDocument::class),
+            mapper: $app->make(PageDraftMapper::class),
+            registry: $app->make(BlockRegistry::class),
+            collectReferences: $app->make(CollectReferences::class),
+            connection: $app->make(ConnectionInterface::class),
         ));
         $this->app->bind(SealRevision::class, static fn (Application $app): SealRevision => new SealRevision(
-            $app->make(DocumentRows::class),
-            $app->make(ValidateDocument::class),
-            $app->make(CollectReferences::class),
-            $app->make(ContentAuthorizer::class),
-            $app->make(ConnectionInterface::class),
-            $app->bound(AccessChecker::class) ? $app->make(AccessChecker::class) : null,
+            rows: $app->make(DocumentRows::class),
+            authorizer: $app->make(ContentAuthorizer::class),
+            accessChecker: $app->make(AccessChecker::class),
+            validateDocument: $app->make(ValidateDocument::class),
+            collectReferences: $app->make(CollectReferences::class),
+            connection: $app->make(ConnectionInterface::class),
         ));
         $this->app->bind(IssuePreview::class, static fn (Application $app): IssuePreview => new IssuePreview(
             $app->make(DocumentRows::class),
             $app->make(BlockRegistry::class),
             $app->make(PreviewTicketStore::class),
-            resolveField: $app->make(ResolveField::class),
             authorizer: $app->make(ContentAuthorizer::class),
+            resolveField: $app->make(ResolveField::class),
             previewRegistry: $app->make(BlockPreviewRegistry::class),
         ));
         $this->app->bind(ResolveSelection::class, static fn (Application $app): ResolveSelection => new ResolveSelection(
@@ -185,17 +187,17 @@ final class ContentServiceProvider extends ServiceProvider
             saveDraft: $app->make(SaveDraft::class),
         ));
         $this->app->bind(MediaPickerController::class, static fn (Application $app): MediaPickerController => new MediaPickerController(
+            accessChecker: $app->make(AccessChecker::class),
+            authorizer: $app->make(ContentAuthorizer::class),
             picker: $app->bound(AssetPicker::class) ? $app->make(AssetPicker::class) : null,
             revoke: $app->bound(RevokeAsset::class) ? $app->make(RevokeAsset::class) : null,
-            accessChecker: $app->bound(AccessChecker::class) ? $app->make(AccessChecker::class) : null,
             prepareImages: $app->bound(PrepareImages::class) ? $app->make(PrepareImages::class) : null,
-            authorizer: $app->make(ContentAuthorizer::class),
         ));
         $this->app->scoped(SavePageSeoOperation::class, static fn (Application $app): SavePageSeoOperation => new SavePageSeoOperation(
             connection: $app->make(ConnectionInterface::class),
             saveDraft: SaveDraft::forConnection(
                 $app->make(ConnectionInterface::class),
-                $app->bound(AccessChecker::class) ? $app->make(AccessChecker::class) : null,
+                $app->make(AccessChecker::class),
             ),
         ));
     }

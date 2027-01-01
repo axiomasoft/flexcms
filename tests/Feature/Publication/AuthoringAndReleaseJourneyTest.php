@@ -20,6 +20,7 @@ use Flex\Publication\Data\RouteContribution;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Http\V1\PageMapper;
 use Flex\Publication\Http\V1\ReadPage;
+use Flex\Publication\Internal\PublicationAuthorizer;
 use Flex\Publication\Internal\ReleaseRows;
 use Flex\Publication\Queries\ResolvePage;
 use Flex\Publication\Routes\CompileRoutes;
@@ -53,7 +54,19 @@ final class AuthoringAndReleaseJourneyTest extends PublicationTestCase
         $created = $manager->create($ctx, $docVec['handle'], NodeKind::Page, $docVec['locale'], $docVec['slug'], 'Доставка', seoMeta: $docVec['seo'], documentId: $docVec['documentId']);
         $docId = (string) $created['documentId'];
 
-        $saver = SaveDraft::forConnection($conn);
+        $allowAll = new class implements AccessChecker
+        {
+            public function allowed(Principal $p, string $entityKey, string $action): bool
+            {
+                return true;
+            }
+
+            public function canOnRecord(Principal $p, string $action, object $record): bool
+            {
+                return true;
+            }
+        };
+        $saver = SaveDraft::forConnection($conn, $allowAll);
         $d1 = $saver->saveDocument($ctx, new DocumentDraftPatch($docId, 'ru', 0, 'j02-d1', [
             'slug' => $docVec['slug'],
             'seo' => $docVec['seo'],
@@ -83,8 +96,8 @@ final class AuthoringAndReleaseJourneyTest extends PublicationTestCase
         self::assertTrue($replay->replayed);
 
         // Step 4: Seal r1 and release release_no = 1 (with placement confirmation, audit, outbox)
-        $sealer = SealRevision::forConnection($conn);
-        $r1 = $sealer->sealDocument($ctx, new RevisionRequest($docId, 'ru', $d2->version, 'draft'), null, $principal);
+        $sealer = SealRevision::forConnection($conn, $allowAll);
+        $r1 = $sealer->sealDocument($ctx, new RevisionRequest($docId, 'ru', $d2->version, 'draft'), $principal);
         $rel1 = $this->publishDocs(
             ctx: $ctx,
             releaseNo: 1,
@@ -104,22 +117,11 @@ final class AuthoringAndReleaseJourneyTest extends PublicationTestCase
         $d3 = $saver->saveDocument($ctx, new DocumentDraftPatch($docId, 'ru', 2, 'j02-d3', [
             'seo' => ['title' => 'Обновление', 'index' => true],
         ]), $principal);
-        $r2 = $sealer->sealDocument($ctx, new RevisionRequest($docId, 'ru', $d3->version, 'draft'), null, $principal);
+        $r2 = $sealer->sealDocument($ctx, new RevisionRequest($docId, 'ru', $d3->version, 'draft'), $principal);
 
-        $allow = new class implements AccessChecker
-        {
-            public function allowed(Principal $p, string $entityKey, string $action): bool
-            {
-                return true;
-            }
-
-            public function canOnRecord(Principal $p, string $action, object $record): bool
-            {
-                return true;
-            }
-        };
+        $allow = $allowAll;
         $opCtx = OperationContext::localFastRead($principal, $ctx->scope, 'ru', 'web');
-        $resolver = new ResolvePage(new ReleaseRows($conn), accessChecker: $allow);
+        $resolver = new ResolvePage(new ReleaseRows($conn), authorizer: new PublicationAuthorizer($allow));
         $readPage = new ReadPage($resolver, new PageMapper, new LocalOperationExecutor($allow));
 
         $before = $resolver->handle($ctx, $principal, new PageRequest('/delivery', 'shop.test'));

@@ -7,7 +7,7 @@ namespace Flex\Content\Internal;
 use Closure;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Content\Documents\CollectReferences;
-use Flex\Content\Documents\ReferenceEntry;
+use Flex\Content\Documents\ReferenceReader;
 use Flex\Content\Documents\ReferenceSet;
 use Flex\Content\Editing\RevisionRequest;
 use Flex\Content\Exceptions\ContentException;
@@ -24,8 +24,8 @@ final readonly class RawRevisionPersistence
 {
     public function __construct(
         private ConnectionInterface $connection,
+        private AccessChecker $accessChecker,
         private CollectReferences $collectReferences = new CollectReferences,
-        private ?AccessChecker $accessChecker = null,
     ) {}
 
     /**
@@ -35,14 +35,14 @@ final readonly class RawRevisionPersistence
     public function seal(
         ExecutionContext $ctx,
         RevisionRequest $request,
+        Principal $principal,
         ?Closure $referenceMutator = null,
-        ?Principal $principal = null,
     ): array {
         $this->assertAuthorized($principal);
 
         $siteId = $ctx->scope->scopeId;
         $documentId = strtolower($request->documentId);
-        $authorId = $principal?->principalId() ?? '';
+        $authorId = $principal->principalId();
 
         /** @var array{documentId: string, locale: string, revision: int, documentHash: string, referenceCount: int} $result */
         $result = $this->connection->transaction(function () use ($ctx, $principal, $siteId, $documentId, $request, $authorId, $referenceMutator): array {
@@ -173,30 +173,7 @@ final readonly class RawRevisionPersistence
         int $revision,
         ?string $sourceKey = null,
     ): ReferenceSet {
-        $rows = $this->connection->table('cms_references')
-            ->where('installation_id', $ctx->installationId)
-            ->where('site_id', $ctx->scope->scopeId)
-            ->where('document_id', strtolower($documentId))
-            ->where('locale', $locale)
-            ->where('revision', $revision)
-            ->orderBy('ordinal')
-            ->get();
-
-        $key = $sourceKey ?? strtolower($documentId)."/r{$revision}";
-        $entries = [];
-        foreach ($rows as $row) {
-            $locDecoded = json_decode(is_string($row->location ?? null) ? $row->location : '{}', true);
-            $entries[] = new ReferenceEntry(
-                sourceKey: $key,
-                location: $this->stringKeyMap($locDecoded),
-                fieldId: is_string($row->field_id ?? null) ? $row->field_id : '',
-                kind: is_string($row->kind ?? null) ? $row->kind : '',
-                target: is_string($row->target ?? null) ? $row->target : '',
-                ordinal: is_int($row->ordinal ?? null) || is_numeric($row->ordinal ?? null) ? (int) $row->ordinal : 0,
-            );
-        }
-
-        return new ReferenceSet($entries);
+        return (new ReferenceReader($this->connection))->readReferences($ctx, $documentId, $locale, $revision, $sourceKey);
     }
 
     /**
@@ -211,63 +188,12 @@ final readonly class RawRevisionPersistence
         string $target,
         array $revisionMap,
     ): array {
-        if ($revisionMap === []) {
-            return [];
-        }
-
-        $mapJson = json_encode($revisionMap, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-        $rows = $this->connection->select(
-            'WITH selected AS (
-                SELECT * FROM jsonb_to_recordset(CAST(? AS jsonb))
-                    AS x(document_id uuid, locale varchar(16), revision bigint)
-            )
-            SELECT r.document_id, r.locale, r.revision, r.ordinal, r.location, r.field_id
-              FROM cms_references r
-              JOIN selected x USING (document_id, locale, revision)
-             WHERE r.installation_id = ?
-               AND r.site_id = ?
-               AND r.kind = ?
-               AND r.target = ?
-             ORDER BY r.document_id, r.locale, r.ordinal',
-            [$mapJson, $ctx->installationId, $ctx->scope->scopeId, $kind, $target],
-        );
-
-        $out = [];
-        foreach ($rows as $row) {
-            if (! $row instanceof stdClass) {
-                continue;
-            }
-            $locDecoded = json_decode(is_string($row->location ?? null) ? $row->location : '{}', true);
-            $out[] = [
-                'document_id' => is_string($row->document_id ?? null) ? $row->document_id : '',
-                'locale' => is_string($row->locale ?? null) ? $row->locale : '',
-                'revision' => is_int($row->revision ?? null) || is_numeric($row->revision ?? null) ? (int) $row->revision : 0,
-                'ordinal' => is_int($row->ordinal ?? null) || is_numeric($row->ordinal ?? null) ? (int) $row->ordinal : 0,
-                'location' => $this->stringKeyMap($locDecoded),
-                'field_id' => is_string($row->field_id ?? null) ? $row->field_id : '',
-            ];
-        }
-
-        return $out;
+        return (new ReferenceReader($this->connection))->incomingReferences($ctx, $kind, $target, $revisionMap);
     }
 
-    /** @return array<string, mixed> */
-    private function stringKeyMap(mixed $value): array
+    private function assertAuthorized(Principal $principal): void
     {
-        if (! is_array($value)) {
-            return [];
-        }
-        $out = [];
-        foreach ($value as $k => $v) {
-            $out[(string) $k] = $v;
-        }
-
-        return $out;
-    }
-
-    private function assertAuthorized(?Principal $principal): void
-    {
-        if ($this->accessChecker instanceof AccessChecker && $principal instanceof Principal && ! $this->accessChecker->allowed($principal, 'cms.document', 'write')) {
+        if (! $this->accessChecker->allowed($principal, 'cms.document', 'write')) {
             throw new ContentException('forbidden', 403, 'Principal lacks cms.document write permission.');
         }
     }

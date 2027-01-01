@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Publication;
 
+use Flex\Access\Contracts\AccessChecker;
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\Documents\CollectReferences;
 use Flex\Content\Documents\DocumentKey;
@@ -209,6 +210,27 @@ abstract class PublicationTestCase extends TestCase
         };
     }
 
+    protected function makeAccessChecker(): AccessChecker
+    {
+        return new class implements AccessChecker
+        {
+            public function allowed(Principal $p, string $entityKey, string $action): bool
+            {
+                return true;
+            }
+
+            public function canOnRecord(Principal $p, string $action, object $record): bool
+            {
+                return true;
+            }
+        };
+    }
+
+    protected function makeAuthorizer(): PublicationAuthorizer
+    {
+        return new PublicationAuthorizer($this->makeAccessChecker());
+    }
+
     /**
      * @param  array<string, mixed>  $docArray
      * @return array{documentId: string, locale: string, revision: int, documentHash: string, referenceCount: int}
@@ -228,7 +250,7 @@ abstract class PublicationTestCase extends TestCase
         if ($manager->findById($ctx, $docId) === null) {
             $manager->create($ctx, $handle, $kind, $ctx->locale, $slug, $title, documentId: $docId);
         }
-        $saver = SaveDraft::forConnection($conn);
+        $saver = SaveDraft::forConnection($conn, $this->makeAccessChecker());
         $draftRow = $conn->table('cms_drafts')
             ->where('installation_id', $ctx->installationId)
             ->where('site_id', $ctx->scope->scopeId)
@@ -247,9 +269,9 @@ abstract class PublicationTestCase extends TestCase
             patch: $docArray,
         ), $this->makePrincipal());
 
-        $sealer = SealRevision::forConnection($conn, new CollectReferences);
+        $sealer = SealRevision::forConnection($conn, $this->makeAccessChecker(), new CollectReferences);
 
-        return $sealer->sealDocument($ctx, new RevisionRequest($docId, $ctx->locale, $draft->version, 'draft'), null, $this->makePrincipal());
+        return $sealer->sealDocument($ctx, new RevisionRequest($docId, $ctx->locale, $draft->version, 'draft'), $this->makePrincipal());
     }
 
     protected function makeAuditLogger(): AuditLogger
@@ -397,7 +419,7 @@ abstract class PublicationTestCase extends TestCase
             impactRef: $impactRef,
             manifestRef: $candidateId,
         );
-        $permVersion = (new PublicationAuthorizer)->snapshotPermissionVersion(
+        $permVersion = $this->makeAuthorizer()->snapshotPermissionVersion(
             $ctx,
             $this->makePrincipal(),
             $purpose === 'extension_fallback' ? 'extensions_disable' : 'publish',
@@ -442,6 +464,7 @@ abstract class PublicationTestCase extends TestCase
 
         return new PublishRelease(
             releases: new ReleaseRows($c),
+            authorizer: $this->makeAuthorizer(),
             compareImpact: new CompareImpact($this->noopDocumentRepo(), new CollectReferences),
             candidates: $this->candidateStore ?? new CandidateStore(new CacheRepository(new ArrayStore)),
             eventPublisher: $this->makeOutbox(),
@@ -455,6 +478,7 @@ abstract class PublicationTestCase extends TestCase
     {
         return new ResolvePage(
             releases: new ReleaseRows($conn ?? $this->conn()),
+            authorizer: $this->makeAuthorizer(),
         );
     }
 

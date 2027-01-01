@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Media;
 
+use Flex\Access\Contracts\AccessChecker;
 use Flex\Dam\Data\AssetUpload;
 use Flex\Dam\Data\TransformSpec;
+use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Media\Delivery\MediaController;
 use Flex\Media\Delivery\MediaSiteContextResolver;
@@ -93,7 +95,19 @@ final class MediaFocalCropAndCacheTest extends MediaTestCase
                 return $siteHandle === 's1' ? $this->ctx : null;
             }
         };
-        $controller = new MediaController($assets, $resolver);
+        $denyAll = new class implements AccessChecker
+        {
+            public function allowed(Principal $p, string $entityKey, string $action): bool
+            {
+                return false;
+            }
+
+            public function canOnRecord(Principal $p, string $action, object $record): bool
+            {
+                return false;
+            }
+        };
+        $controller = new MediaController($assets, $resolver, $denyAll);
         $aliasResp = $controller->serveAlias(Request::create('/files/s1/price-list.pdf'), 's1', $pdf->slug.'.pdf');
 
         self::assertSame(200, $aliasResp->getStatusCode());

@@ -21,10 +21,10 @@ final readonly class HideExtension
         private PrepareExtensionFallback $prepareFallback,
         private PublishRelease $publish,
         private ReleaseRepository $releases,
-        private PublicationAuthorizer $authorizer = new PublicationAuthorizer,
+        private PublicationAuthorizer $authorizer,
     ) {}
 
-    public function handle(ExecutionContext $scope, ?Principal $viewer, FallbackRequest $request): ReleaseReceipt
+    public function handle(ExecutionContext $scope, Principal $viewer, FallbackRequest $request): ReleaseReceipt
     {
         $principal = $this->authorizer->assertAllowed($scope, $viewer, 'disable');
 
@@ -59,9 +59,6 @@ final readonly class HideExtension
             );
         }
 
-        if (! $viewer instanceof Principal) {
-            throw new PublicationException('authentication_required', 401, 'Authenticated viewer is required.');
-        }
         $candidate = $this->prepareFallback->handle($scope, $viewer, $request);
 
         return $this->publish->handle(

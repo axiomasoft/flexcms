@@ -40,8 +40,8 @@ final class BundleServiceProvider extends ServiceProvider
             blueprints: $app->make(BlueprintRepository::class),
             sealRevision: SealRevision::forConnection(
                 $app->make(ConnectionInterface::class),
+                $app->make(AccessChecker::class),
                 $app->make(CollectReferences::class),
-                $app->bound(AccessChecker::class) ? $app->make(AccessChecker::class) : null,
             ),
             assets: $app->make(AssetManager::class),
             placements: $app->make(PlacementRepository::class),
@@ -56,12 +56,12 @@ final class BundleServiceProvider extends ServiceProvider
             documents: $app->make(DocumentManager::class),
             saveDraft: SaveDraft::forConnection(
                 $app->make(ConnectionInterface::class),
-                $app->bound(AccessChecker::class) ? $app->make(AccessChecker::class) : null,
+                $app->make(AccessChecker::class),
             ),
             sealRevision: SealRevision::forConnection(
                 $app->make(ConnectionInterface::class),
+                $app->make(AccessChecker::class),
                 $app->make(CollectReferences::class),
-                $app->bound(AccessChecker::class) ? $app->make(AccessChecker::class) : null,
             ),
             assets: $app->make(AssetManager::class),
             placements: $app->make(PlacementRepository::class),

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Forms;
 
+use Flex\Access\Contracts\AccessChecker;
 use Flex\Forms\Events\DeliverFormSubmissionConsumer;
 use Flex\Forms\Filament\FormsPanelContribution;
 use Flex\Forms\Http\ContactFormController;
@@ -37,7 +38,10 @@ final class FormsServiceProvider extends ServiceProvider
 
         $this->app->singleton(FormsRepository::class);
         $this->app->singleton(PresentForm::class);
-        $this->app->singleton(Inbox::class);
+        $this->app->singleton(Inbox::class, static fn (Application $app): Inbox => new Inbox(
+            repository: $app->make(FormsRepository::class),
+            accessChecker: $app->make(AccessChecker::class),
+        ));
         $this->app->singleton(RetentionPruner::class, static fn (Application $app): RetentionPruner => new RetentionPruner(
             forms: $app->make(FormsRepository::class),
             clock: $app->bound(ClockInterface::class) ? $app->make(ClockInterface::class) : null,

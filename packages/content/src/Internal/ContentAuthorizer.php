@@ -17,8 +17,12 @@ use Illuminate\Support\Facades\Auth;
  * Single authorization gate for CMS Content operations (C2).
  * Enforces active ExecutionContext, non-guest Principal, and CoreX AccessChecker rights.
  */
-final class ContentAuthorizer
+final readonly class ContentAuthorizer
 {
+    public function __construct(
+        private AccessChecker $accessChecker,
+    ) {}
+
     public function assertAllowed(
         ExecutionContext $scope,
         Principal $viewer,
@@ -38,25 +42,22 @@ final class ContentAuthorizer
             throw new ContentException('forbidden', 403, 'Guest cannot perform editorial content actions.');
         }
 
-        $authUser = Auth::guard()->user();
+        $authUser = app()->bound('auth') ? Auth::guard()->user() : null;
         $principal = $authUser instanceof Principal ? $authUser : $viewer;
 
-        if (app()->bound(AccessChecker::class)) {
-            $checker = app(AccessChecker::class);
-            $coreAction = match ($action) {
-                'preview' => 'preview',
-                'read' => 'read',
-                'write', 'seal', 'section_write' => 'write',
-                'publish' => 'publish',
-                'panel' => 'panel',
-                default => $action,
-            };
-            if (! $checker->allowed($principal, 'cms.document', $coreAction)) {
-                $target = $nodeId !== null
-                    ? ($fieldId !== null ? " on '{$nodeId}.{$fieldId}'" : " on '{$nodeId}'")
-                    : '';
-                throw new ContentException('forbidden', 403, "Action '{$action}'{$target} is denied for principal.");
-            }
+        $coreAction = match ($action) {
+            'preview' => 'preview',
+            'read' => 'read',
+            'write', 'seal', 'section_write' => 'write',
+            'publish' => 'publish',
+            'panel' => 'panel',
+            default => $action,
+        };
+        if (! $this->accessChecker->allowed($principal, 'cms.document', $coreAction)) {
+            $target = $nodeId !== null
+                ? ($fieldId !== null ? " on '{$nodeId}.{$fieldId}'" : " on '{$nodeId}'")
+                : '';
+            throw new ContentException('forbidden', 403, "Action '{$action}'{$target} is denied for principal.");
         }
 
         return $principal;

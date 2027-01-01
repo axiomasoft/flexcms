@@ -24,8 +24,8 @@ final readonly class UpdateSeoMetaOperation
 
     public function __construct(
         private SeoMetaRepository $repository,
+        private AccessChecker $accessChecker,
         private ?SavePageSeoOperation $savePageSeo = null,
-        private ?AccessChecker $accessChecker = null,
     ) {}
 
     /**
@@ -39,7 +39,7 @@ final readonly class UpdateSeoMetaOperation
         string $locale,
         array $dirty,
         int $expectedVersion,
-        ?Principal $actor = null,
+        Principal $actor,
     ): array {
         $this->assertAuthorized($actor);
         $targetLocale = $locale !== '' ? $locale : $ctx->locale;
@@ -115,12 +115,9 @@ final readonly class UpdateSeoMetaOperation
         return $out;
     }
 
-    private function assertAuthorized(?Principal $actor): void
+    private function assertAuthorized(Principal $actor): void
     {
-        if (! $this->accessChecker instanceof AccessChecker) {
-            return;
-        }
-        if (! $actor instanceof Principal || ! $this->accessChecker->allowed($actor, 'seo.meta', 'edit')) {
+        if (! $this->accessChecker->allowed($actor, 'seo.meta', 'edit')) {
             throw new RuntimeException('Access denied: missing seo.meta.edit permission.', 403);
         }
     }

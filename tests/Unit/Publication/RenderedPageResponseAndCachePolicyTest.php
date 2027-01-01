@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Publication;
 
+use Flex\Access\Contracts\AccessChecker;
 use Flex\Access\Data\AccessDecision;
 use Flex\Access\GuestPrincipal;
 use Flex\Content\Contracts\DocumentRepository;
@@ -13,6 +14,7 @@ use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\ReferenceSet;
 use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\RevisionKey;
+use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
 use Flex\Operations\Invocation\Data\OperationContext;
@@ -27,6 +29,7 @@ use Flex\Publication\Enums\CacheEnvelope;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Http\V1\ReadPage;
 use Flex\Publication\Internal\InMemoryPageCache;
+use Flex\Publication\Internal\PublicationAuthorizer;
 use Flex\Publication\Internal\ReleaseRows;
 use Flex\Publication\Queries\ReadPublishedPage;
 use Flex\Publication\Queries\ResolvePage;
@@ -255,8 +258,21 @@ final class RenderedPageResponseAndCachePolicyTest extends TestCase
             checksum: '',
         );
         $redirects = new RedirectManager(new RedirectRepository($redirectConn));
+        $authorizer = new PublicationAuthorizer(new class implements AccessChecker
+        {
+            public function allowed(Principal $p, string $entityKey, string $action): bool
+            {
+                return false;
+            }
+
+            public function canOnRecord(Principal $p, string $action, object $record): bool
+            {
+                return false;
+            }
+        });
         $resolvePage = new ResolvePage(
             releases: $releases,
+            authorizer: $authorizer,
             documentRows: $documents,
             registry: $registry,
             cache: $cache,
@@ -267,6 +283,7 @@ final class RenderedPageResponseAndCachePolicyTest extends TestCase
             documentRows: $documents,
             registry: $registry,
             cache: $cache,
+            authorizer: $authorizer,
             resolvePage: $resolvePage,
         );
 
@@ -421,8 +438,21 @@ final class RenderedPageResponseAndCachePolicyTest extends TestCase
             };
             $cache = new InMemoryPageCache;
             $redirects = new RedirectManager(new RedirectRepository($redirectConn));
+            $authorizer = new PublicationAuthorizer(new class implements AccessChecker
+            {
+                public function allowed(Principal $p, string $entityKey, string $action): bool
+                {
+                    return false;
+                }
+
+                public function canOnRecord(Principal $p, string $action, object $record): bool
+                {
+                    return false;
+                }
+            });
             $resolvePage = new ResolvePage(
                 releases: $releases,
+                authorizer: $authorizer,
                 documentRows: $documents,
                 registry: $registry,
                 cache: $cache,
@@ -433,6 +463,7 @@ final class RenderedPageResponseAndCachePolicyTest extends TestCase
                 documentRows: $documents,
                 registry: $registry,
                 cache: $cache,
+                authorizer: $authorizer,
                 resolvePage: $resolvePage,
             );
 

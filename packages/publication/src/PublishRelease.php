@@ -53,13 +53,13 @@ class PublishRelease
 {
     public function __construct(
         private readonly ReleaseRepository $releases,
+        private readonly PublicationAuthorizer $authorizer,
         private readonly ?DocumentRepository $documentRows = null,
         private readonly ?CompareImpact $compareImpact = null,
         private readonly ?CandidateStore $candidates = null,
         private readonly ?EventPublisherInterface $eventPublisher = null,
         private readonly ?PlacementRepository $placements = null,
         private readonly ?SnapshotVerifier $snapshotVerifier = null,
-        private readonly PublicationAuthorizer $authorizer = new PublicationAuthorizer,
         private readonly ?PrepareRelease $preparer = null,
         private readonly ?AuditLogger $auditLogger = null,
         private readonly ?PublishReleaseObserver $observer = null,

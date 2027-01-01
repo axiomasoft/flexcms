@@ -30,7 +30,7 @@ final class ResolveSelection
         private readonly PreviewTicketStore $tickets,
         private readonly DocumentRows $rows,
         private readonly BlockRegistry $registry,
-        private readonly ContentAuthorizer $authorizer = new ContentAuthorizer,
+        private readonly ContentAuthorizer $authorizer,
     ) {}
 
     public function handle(

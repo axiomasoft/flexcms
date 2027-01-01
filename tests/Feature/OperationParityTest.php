@@ -13,6 +13,7 @@ use Flex\Operations\Invocation\LocalOperationExecutor;
 use Flex\Publication\Data\PageRequest;
 use Flex\Publication\Http\V1\PageMapper;
 use Flex\Publication\Http\V1\ReadPage;
+use Flex\Publication\Internal\PublicationAuthorizer;
 use Flex\Publication\Internal\ReleaseRows;
 use Flex\Publication\Queries\ResolvePage;
 use Tests\Feature\Publication\PublicationTestCase;
@@ -53,7 +54,19 @@ final class OperationParityTest extends PublicationTestCase
         self::assertSame(ExecutionMode::Full, $fullCtx->executionMode);
 
         // Mutations forbidden under LocalFastRead
-        $noAuthExec = new LocalOperationExecutor(null);
+        $denyAll = new class implements AccessChecker
+        {
+            public function allowed(Principal $p, string $entityKey, string $action): bool
+            {
+                return false;
+            }
+
+            public function canOnRecord(Principal $p, string $action, object $record): bool
+            {
+                return false;
+            }
+        };
+        $noAuthExec = new LocalOperationExecutor($denyAll);
         $this->expectException(\InvalidArgumentException::class);
         $noAuthExec->assertMutationAllowed($fastCtx);
     }
@@ -99,7 +112,7 @@ final class OperationParityTest extends PublicationTestCase
         };
 
         $executor = new LocalOperationExecutor($checker);
-        $resolver = new ResolvePage(new ReleaseRows($this->conn()), accessChecker: $checker);
+        $resolver = new ResolvePage(new ReleaseRows($this->conn()), authorizer: new PublicationAuthorizer($checker));
         $readPage = new ReadPage($resolver, new PageMapper, $executor);
 
         $fast = $resolver->executeOperation($ctx, OperationContext::localFastRead($principal, $ctx->scope, 'ru', 'web'), new PageRequest('/delivery', 'shop.test'), $executor);

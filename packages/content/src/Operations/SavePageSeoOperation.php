@@ -165,7 +165,7 @@ final readonly class SavePageSeoOperation implements OperationHandler
         string $locale,
         array $seoFields,
         int $expectedVersion,
-        ?Principal $actor = null,
+        Principal $actor,
         ?string $operationKey = null,
     ): array {
         $docId = $this->resolveDocumentId($ctx, $documentId);

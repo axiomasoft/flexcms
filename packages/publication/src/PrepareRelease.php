@@ -56,7 +56,7 @@ class PrepareRelease
         private readonly ValidateDocument $validateDocument,
         private readonly BlockRegistry $registry,
         private readonly CandidateStore $candidates,
-        private readonly PublicationAuthorizer $authorizer = new PublicationAuthorizer,
+        private readonly PublicationAuthorizer $authorizer,
         private readonly CollectReferences $collectReferences = new CollectReferences,
         private readonly BuildLayers $buildLayers = new BuildLayers,
         private readonly ?SnapshotVerifier $snapshotVerifier = null,

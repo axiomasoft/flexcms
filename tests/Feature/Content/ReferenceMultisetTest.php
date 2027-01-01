@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Content;
 
+use Flex\Access\Contracts\AccessChecker;
 use Flex\Content\Documents\CollectReferences;
 use Flex\Content\Documents\DocumentManager;
 use Flex\Content\Documents\NodeKind;
@@ -89,9 +90,21 @@ final class ReferenceMultisetTest extends TestCase
         $manager = new DocumentManager($conn);
         $manager->create($ctx, 'delivery', NodeKind::Page, 'ru', 'delivery', 'Доставка', documentId: $docId);
 
-        $saver = SaveDraft::forConnection($conn);
+        $allowAll = new class implements AccessChecker
+        {
+            public function allowed(Principal $p, string $entityKey, string $action): bool
+            {
+                return true;
+            }
+
+            public function canOnRecord(Principal $p, string $action, object $record): bool
+            {
+                return true;
+            }
+        };
+        $saver = SaveDraft::forConnection($conn, $allowAll);
         $collector = new CollectReferences;
-        $sealer = SealRevision::forConnection($conn, $collector);
+        $sealer = SealRevision::forConnection($conn, $allowAll, $collector);
 
         // Revision 1: duplicate section refs + nested image & ref
         $docV1 = [
@@ -129,7 +142,7 @@ final class ReferenceMultisetTest extends TestCase
         ];
 
         $d1 = $saver->saveDocument($ctx, new DocumentDraftPatch($docId, 'ru', 0, 'op-r1', $docV1), $principal);
-        $rev1 = $sealer->sealDocument($ctx, new RevisionRequest($docId, 'ru', $d1->version, 'draft'), null, $principal);
+        $rev1 = $sealer->sealDocument($ctx, new RevisionRequest($docId, 'ru', $d1->version, 'draft'), $principal);
         self::assertSame(1, $rev1['revision']);
         self::assertSame(4, $rev1['referenceCount'], 'Expected 3 weekly refs + 1 file ref.');
 
@@ -142,8 +155,8 @@ final class ReferenceMultisetTest extends TestCase
             $sealer->sealDocument(
                 $ctx,
                 new RevisionRequest($docId, 'ru', $d1->version, 'fault-test'),
-                static fn (ReferenceSet $refs): ReferenceSet => new ReferenceSet(array_slice($refs->entries, 0, -1)),
                 $principal,
+                static fn (ReferenceSet $refs): ReferenceSet => new ReferenceSet(array_slice($refs->entries, 0, -1)),
             );
             self::fail('Expected reference_multiset_mismatch.');
         } catch (ContentException $e) {
@@ -166,7 +179,7 @@ final class ReferenceMultisetTest extends TestCase
                 ],
             ],
         ]), $principal);
-        $rev2 = $sealer->sealDocument($ctx, new RevisionRequest($docId, 'ru', $d2->version, 'draft'), null, $principal);
+        $rev2 = $sealer->sealDocument($ctx, new RevisionRequest($docId, 'ru', $d2->version, 'draft'), $principal);
         self::assertSame(2, $rev2['revision'], 'Revision numbers must be strictly monotonic.');
         self::assertSame(1, $rev2['referenceCount']);
 

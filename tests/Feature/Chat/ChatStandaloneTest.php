@@ -13,6 +13,8 @@ use Chatom\Spaces\Data\SpaceId;
 use Chatom\Spaces\Data\SpaceView;
 use Chatom\Support\Data\Page;
 use DateTimeImmutable;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Access\Principal as AccessPrincipal;
 use Flex\Chat\ChatManager;
 use Flex\Chat\ChatModule;
 use Flex\Chat\ChatServiceProvider;
@@ -20,6 +22,7 @@ use Flex\Chat\Contracts\ChatGateway;
 use Flex\Chat\SchemaSets;
 use Flex\Chat\SiteSpaceRepository;
 use Flex\Foundation\Context\ContextStateHolder;
+use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ExecutionContextRunner;
 use Flex\Foundation\Context\ScopeDimension;
@@ -200,8 +203,20 @@ final class ChatStandaloneTest extends TestCase
             appId: '01950000-0000-7000-8000-000000000002',
         );
 
-        $manager = new ChatManager($gateway, $repo);
-        $channel = $manager->openThread($ctx, 'ticket', 't-42', 'Standalone chat');
+        $allowAll = new class implements AccessChecker
+        {
+            public function allowed(Principal $p, string $entityKey, string $action): bool
+            {
+                return true;
+            }
+
+            public function canOnRecord(Principal $p, string $action, object $record): bool
+            {
+                return true;
+            }
+        };
+        $manager = new ChatManager($gateway, $repo, $allowAll);
+        $channel = $manager->openThread($ctx, AccessPrincipal::system('chat-standalone', self::TENANT_ID), 'ticket', 't-42', 'Standalone chat');
         self::assertSame('standalone-chan-1', $channel->id->value);
         self::assertSame(1, DB::table('cht_site_spaces')->count());
     }

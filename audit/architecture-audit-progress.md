@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** R-19 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, R-12, R-13, R-07, A-01, T-02, T-06, T-03, T-04, R-24, T-05, R-28, R-01, R-08, R-11, R-14, R-15, R-16, and R-18 are done).
+**Next node:** R-20 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, R-12, R-13, R-07, A-01, T-02, T-06, T-03, T-04, R-24, T-05, R-28, R-01, R-08, R-11, R-14, R-15, R-16, R-18, and R-19 are done).
 
 ## Coverage
 
@@ -283,3 +283,9 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Added web-agnostic `DoctorCheck` contract in `core/foundation`, wired deduplicated tagged checks into `flex:doctor`, and registered `BlockReleaseDoctorCheck` and `RetainedReleaseDoctorCheck`.
 - Split runtime checksum-only loading (`verifyArtifacts: false`) from full artifact verification (`compile()` / `verifyActive()` / `verifyAll()`) in `BlockRegistry`, `BlockReleases` (preserving sorted `retained` root maps in `active.php`), and `PersistentReleaseStore`; skipped per-request SHA-256 rehashing in `RenderPage` for `RenderMode::Public` while retaining per-render checks for `RenderMode::Preview`.
 - Verified by `RenderPagePerformanceAndTamperTest` and `BlockReleaseCommandTest` (cold public render reads no file outside rendered views; tampering in active, retained, and persisted releases caught by `flex:doctor`; edited cache rejected with `registry_checksum_mismatch`), refreshed dist locks via `lock-editions.php`, `vendor-verify`, full `qa` (Pint 2912, Rector, PHPStan L8 2592, deps 1616, Blade 41/41, unit 408/408, arch 69/69, octane 14/14, templates 3/3, `ci-pins`), `pg` (252/252, 6,142 assertions), and `phpbench` passed.
+
+### R-19: Require `AccessChecker` and `Principal` across all authorization paths (1aa235d1)
+
+- Added `Principal::system()` factory and caught `SubjectNotAcceptedException` in `PanelAccessChecker::decide()` so unaccepted subject types fail closed with `AccessDecision::Deny`.
+- Extracted read-only `ReferenceReader` for `CompareImpact`, removed every `instanceof AccessChecker` from `core/` and `packages/`, and made `AccessChecker` and `Principal` strictly required across `SaveDraft`, `SealRevision`, `ContentAuthorizer`, `PublicationAuthorizer`, `UpdateSeoMetaOperation`, `ChatManager`, `MediaPickerController`, `Inbox`, `MediaController`, and `LocalOperationExecutor`.
+- Verified by `AuthorizationStrictnessArchTest`, `AssembledAuthorizationEnforcementTest` (real PG17 + AzGuard), refreshed dist locks via `lock-editions.php`, `vendor-verify`, full `qa` (Pint 2915, Rector, PHPStan L8 2595, deps 1619, Blade 41/41, unit 408/408, arch 71/71, octane 14/14, templates 3/3, `ci-pins`), `pg` (253/253, 6,169 assertions), and `phpbench` passed.

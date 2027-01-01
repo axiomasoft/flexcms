@@ -36,12 +36,11 @@ final class Access
             throw new ExtensionException('forbidden', 403);
         }
 
-        $checker = function_exists('app') && app()->bound(AccessChecker::class)
-            ? app(AccessChecker::class)
-            : null;
-        if (! $checker instanceof AccessChecker) {
+        if (! function_exists('app') || ! app()->bound(AccessChecker::class)) {
             throw new ExtensionException('forbidden', 403);
         }
+
+        $checker = app(AccessChecker::class);
 
         $normalized = str_starts_with($right, 'extensions.') ? $right : 'extensions.'.$right;
         if (! $checker->allowed($principal, ExtensionsModule::ENTITY_KEY, $normalized)) {

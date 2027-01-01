@@ -2536,9 +2536,9 @@
             "description": "CoreX authorization, record visibility, role matrices and direct grants on AzGuard.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/98ba295302d71061c2f5665d08250b9d4f17e6ddcb31d9f5a0f06b494cd5a8df.zip",
+                "url": "file:///dist/1220a5c3c21f379224faec363fa7a7d58681d5db7031c07a307f02849fb374ac.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "213994585f7ea532e5b2a0a22eec827598d6f310"
+                "shasum": "ef1bbe946ca4387bfff62f89609646f8ab4e1e44"
             },
             "extra": {
                 "laravel": {
@@ -3004,9 +3004,9 @@
             "description": "Opt-in module operation dispatch, trusted context contracts and OpenAPI projection for Laravel.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/10086351a19c8b4369875250921d432963a39cdc076bdf57bf31f263bd13c127.zip",
+                "url": "file:///dist/8955e82ba85d459b378abbac93d88f3477bb9522c27c14c836429f148e7751ec.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "8cc984b44acfe50b399c113d6fcbb30686a95770"
+                "shasum": "d840df894e42ef622b8722c669e877a9f4599214"
             },
             "extra": {
                 "branch-alias": {

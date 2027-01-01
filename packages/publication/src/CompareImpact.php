@@ -6,10 +6,10 @@ namespace Flex\Publication;
 
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\Documents\CollectReferences;
+use Flex\Content\Documents\ReferenceReader;
 use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\ValidatedDocument;
 use Flex\Content\Editing\ResolveField;
-use Flex\Content\SealRevision;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Data\BeforeAfter;
@@ -67,7 +67,7 @@ final class CompareImpact
         ?int $baseReleaseNo = null,
     ): ImpactReport {
         $sealer = $connection instanceof ConnectionInterface
-            ? SealRevision::forConnection($connection, $this->collectReferences)
+            ? new ReferenceReader($connection)
             : null;
 
         /** @var list<array{document_id: string, locale: string, revision: int}> $revisionMap */
@@ -114,7 +114,7 @@ final class CompareImpact
                     );
                 }
 
-                if ($verifyMultiset && $sealer instanceof SealRevision) {
+                if ($verifyMultiset && $sealer instanceof ReferenceReader) {
                     $indexed = $sealer->readReferences($ctx, $normDocId, $locale, $revNo, $sourceKey);
                     foreach ($indexed->entries as $ref) {
                         $idxEdges[] = $this->parityChecker->normalizeEdge(
@@ -136,14 +136,14 @@ final class CompareImpact
         $parity = $this->parityChecker->verify(
             srcEdges: $srcEdges,
             idxEdges: $idxEdges,
-            verifyIndex: $verifyMultiset && $sealer instanceof SealRevision,
+            verifyIndex: $verifyMultiset && $sealer instanceof ReferenceReader,
             graphPin: $graphPin,
             coveredPairs: $coveredPairs,
             mismatchMessage: 'Independent document traversal diverged from cms_references index.',
         );
 
         $incoming = [];
-        if ($sealer instanceof SealRevision && $targetKind !== null && $target !== null) {
+        if ($sealer instanceof ReferenceReader && $targetKind !== null && $target !== null) {
             $incoming = $sealer->incomingReferences($ctx, $targetKind, $target, $revisionMap);
         }
 

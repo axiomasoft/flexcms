@@ -317,13 +317,13 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
 
         $observedPublisher = new PublishRelease(
             releases: $this->app->make(ReleaseRepository::class),
+            authorizer: $this->app->make(PublicationAuthorizer::class),
             documentRows: $this->app->make(DocumentRepository::class),
             compareImpact: $this->app->make(CompareImpact::class),
             candidates: $this->app->make(CandidateStore::class),
             eventPublisher: $this->app->bound(EventPublisherInterface::class) ? $this->app->make(EventPublisherInterface::class) : null,
             placements: $this->app->bound(PlacementRepository::class) ? $this->app->make(PlacementRepository::class) : null,
             snapshotVerifier: $this->app->bound(SnapshotVerifier::class) ? $this->app->make(SnapshotVerifier::class) : null,
-            authorizer: $this->app->make(PublicationAuthorizer::class),
             preparer: $prepare,
             auditLogger: $this->app->bound(AuditLogger::class) ? $this->app->make(AuditLogger::class) : null,
             observer: $observer,

@@ -8,7 +8,6 @@ use Flex\Access\Contracts\AccessChecker;
 use Flex\Forms\Exceptions\FormException;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
-use Illuminate\Contracts\Auth\Guard;
 use Illuminate\Support\Str;
 
 /**
@@ -18,68 +17,34 @@ use Illuminate\Support\Str;
 final readonly class Inbox
 {
     public function __construct(
-        private ?FormsRepository $repository = null,
-        private ?AccessChecker $accessChecker = null,
+        private FormsRepository $repository,
+        private AccessChecker $accessChecker,
     ) {}
 
     /** @return list<\stdClass> */
-    public function index(?ExecutionContext $scope = null, ?Principal $actor = null): array
+    public function index(ExecutionContext $scope, Principal $actor): array
     {
-        $resolvedScope = $this->resolveScope($scope);
         $this->authorize($actor, 'submissions.read');
 
-        return $this->repo()->listSubmissions($resolvedScope);
+        return $this->repository->listSubmissions($scope);
     }
 
-    public function delete(string $submissionId, ?ExecutionContext $scope = null, ?Principal $actor = null): void
+    public function delete(string $submissionId, ExecutionContext $scope, Principal $actor): void
     {
-        $resolvedScope = $this->resolveScope($scope);
         $this->authorize($actor, 'submissions.delete');
         if (! Str::isUuid($submissionId)) {
             throw new FormException('hidden', 404);
         }
 
-        if (! $this->repo()->deleteSubmission($resolvedScope, $submissionId)) {
+        if (! $this->repository->deleteSubmission($scope, $submissionId)) {
             throw new FormException('hidden', 404);
         }
     }
 
-    private function authorize(?Principal $actor, string $permission): void
+    private function authorize(Principal $actor, string $permission): void
     {
-        $principal = $actor;
-        if (! $principal instanceof Principal && function_exists('app') && app()->bound(Guard::class)) {
-            $user = app(Guard::class)->user();
-            $principal = $user instanceof Principal ? $user : null;
-        }
-        if (! $principal instanceof Principal) {
+        if (! $this->accessChecker->allowed($actor, FormsModule::ENTITY_SUBMISSION, $permission)) {
             throw new FormException('forbidden', 403);
         }
-
-        $checker = $this->accessChecker
-            ?? (function_exists('app') && app()->bound(AccessChecker::class) ? app(AccessChecker::class) : null);
-        if (! $checker instanceof AccessChecker) {
-            throw new FormException('forbidden', 403);
-        }
-
-        if (! $checker->allowed($principal, FormsModule::ENTITY_SUBMISSION, $permission)) {
-            throw new FormException('forbidden', 403);
-        }
-    }
-
-    private function resolveScope(?ExecutionContext $scope): ExecutionContext
-    {
-        if ($scope instanceof ExecutionContext) {
-            return $scope;
-        }
-        if (function_exists('app') && app()->bound(ExecutionContext::class)) {
-            return app(ExecutionContext::class);
-        }
-
-        throw new FormException('forbidden', 403);
-    }
-
-    private function repo(): FormsRepository
-    {
-        return $this->repository ?? new FormsRepository;
     }
 }

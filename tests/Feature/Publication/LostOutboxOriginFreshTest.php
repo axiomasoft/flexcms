@@ -63,7 +63,7 @@ final class LostOutboxOriginFreshTest extends PublicationTestCase
                 throw new \PDOException('simulated_head_read_failure');
             }
         };
-        $resolver = new ResolvePage($brokenRepo);
+        $resolver = new ResolvePage($brokenRepo, authorizer: $this->makeAuthorizer());
         $view = $resolver->handle($ctx, null, new PageRequest('/delivery', 'shop.test'));
         self::assertSame(503, $view->status);
         self::assertSame('head_unverified', $view->code);

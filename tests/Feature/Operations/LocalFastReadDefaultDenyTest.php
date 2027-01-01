@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Operations;
 
+use Flex\Access\Contracts\AccessChecker;
 use Flex\Access\Data\AccessDecision;
 use Flex\Access\GuestPrincipal;
 use Flex\Access\Principal;
+use Flex\Foundation\Context\Contracts\Principal as PrincipalContract;
 use Flex\Foundation\Context\ScopeDimension;
 use Flex\Operations\Invocation\Data\OperationContext;
 use Flex\Operations\Invocation\LocalOperationExecutor;
@@ -17,7 +19,19 @@ final class LocalFastReadDefaultDenyTest extends TestCase
 {
     public function test_local_fast_read_denies_by_default_and_never_bypasses_auth(): void
     {
-        $executor = new LocalOperationExecutor;
+        $denyAll = new class implements AccessChecker
+        {
+            public function allowed(PrincipalContract $p, string $entityKey, string $action): bool
+            {
+                return false;
+            }
+
+            public function canOnRecord(PrincipalContract $p, string $action, object $record): bool
+            {
+                return false;
+            }
+        };
+        $executor = new LocalOperationExecutor($denyAll);
         $scope = new ScopeDimension('01950000-0000-7000-8000-000000000010', 'site', '01950000-0000-7000-8000-000000000100');
         $ctx = OperationContext::localFastRead(GuestPrincipal::instance(), $scope, 'ru', 'web');
 

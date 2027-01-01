@@ -123,11 +123,11 @@ final class ChatSpaceResource extends Resource
                         $actor = ActorRef::of(ChatManager::DEFAULT_ACTOR_TYPE, $principal->principalId());
                         app(ChatManager::class)->openThread(
                             context: app(ExecutionContext::class),
+                            principal: $principal,
                             subjectType: self::str($data['subject_type'] ?? 'support'),
                             subjectId: self::str($data['subject_id'] ?? ''),
                             title: self::str($data['title'] ?? ''),
                             createdBy: $actor,
-                            principal: $principal,
                         );
                         Notification::make()->success()->title('Thread opened')->send();
                     }),
@@ -146,10 +146,10 @@ final class ChatSpaceResource extends Resource
                         $actor = ActorRef::of(ChatManager::DEFAULT_ACTOR_TYPE, $principal->principalId());
                         app(ChatManager::class)->sendMessage(
                             context: app(ExecutionContext::class),
+                            principal: $principal,
                             channelId: self::str($data['channel_id'] ?? ''),
                             sender: $actor,
                             body: self::str($data['body'] ?? ''),
-                            principal: $principal,
                         );
                         Notification::make()->success()->title('Message sent')->send();
                     }),
