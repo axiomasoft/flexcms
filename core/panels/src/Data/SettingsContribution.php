@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Flex\Panels\Data;
 
+use Flex\Panels\Pages\SettingsOverviewPage;
+
 final readonly class SettingsContribution
 {
     /**
@@ -20,7 +22,13 @@ final readonly class SettingsContribution
         public mixed $value = null,
         public bool $readOnly = false,
         public ?string $categoryLabel = null,
+        public ?NavTarget $target = null,
     ) {}
+
+    public function resolveTarget(): NavTarget
+    {
+        return $this->target ?? NavTarget::page(SettingsOverviewPage::class, ['search' => $this->key]);
+    }
 
     public function isReadOnly(): bool
     {

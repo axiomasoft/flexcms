@@ -10,6 +10,7 @@ use Filament\GlobalSearch\GlobalSearchResults;
 use Filament\GlobalSearch\Providers\Contracts\GlobalSearchProvider;
 use Filament\Resources\Resource;
 use Flex\Foundation\Context\ExecutionContext;
+use Flex\Panels\Data\NavTarget;
 use Flex\Panels\Pages\SettingsOverviewPage;
 use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Panels\Registries\SearchProviderRegistry;
@@ -28,6 +29,15 @@ use Illuminate\Support\Collection;
 final class FlexGlobalSearchProvider implements GlobalSearchProvider
 {
     public const int MAX_RESULTS_PER_RESOURCE = 50;
+
+    public static function escapeLikePattern(string $value): string
+    {
+        return strtr($value, [
+            '\\' => '\\\\',
+            '%' => '\\%',
+            '_' => '\\_',
+        ]);
+    }
 
     public function getResults(string $query): ?GlobalSearchResults
     {
@@ -81,7 +91,7 @@ final class FlexGlobalSearchProvider implements GlobalSearchProvider
             }
         }
 
-        $settingsResults = $this->searchSettings($trimmed);
+        $settingsResults = $this->searchSettings($trimmed, $panel->getId());
         if ($settingsResults->isNotEmpty()) {
             $builder->category('Settings', $settingsResults);
         }
@@ -131,13 +141,14 @@ final class FlexGlobalSearchProvider implements GlobalSearchProvider
             return $empty;
         }
 
-        $baseQuery->where(static function (\Illuminate\Database\Query\Builder $sub) use ($safeColumns, $table, $search): void {
+        $pattern = '%'.self::escapeLikePattern($search).'%';
+        $baseQuery->where(static function (\Illuminate\Database\Query\Builder $sub) use ($safeColumns, $table, $pattern): void {
             foreach ($safeColumns as $idx => $attribute) {
                 $column = $table.'.'.$attribute;
                 if ($idx === 0) {
-                    $sub->whereLike($column, '%'.$search.'%', caseSensitive: false);
+                    $sub->whereLike($column, $pattern, caseSensitive: false);
                 } else {
-                    $sub->orWhereLike($column, '%'.$search.'%', caseSensitive: false);
+                    $sub->orWhereLike($column, $pattern, caseSensitive: false);
                 }
             }
         });
@@ -166,7 +177,7 @@ final class FlexGlobalSearchProvider implements GlobalSearchProvider
     /**
      * @return Collection<int, GlobalSearchResult>
      */
-    private function searchSettings(string $search): Collection
+    private function searchSettings(string $search, string $panelId): Collection
     {
         if (! function_exists('app') || ! app()->bound(PanelContributionRegistry::class)) {
             /** @var Collection<int, GlobalSearchResult> $empty */
@@ -180,10 +191,14 @@ final class FlexGlobalSearchProvider implements GlobalSearchProvider
         /** @var list<GlobalSearchResult> $matches */
         $matches = [];
 
-        foreach ($registry->searchSettings($search) as $setting) {
+        foreach ($registry->searchSettings($search, $panelId) as $setting) {
+            $url = $this->resolveNavTargetUrl($setting->resolveTarget(), $panelId);
+            if ($url === null || $url === '') {
+                continue;
+            }
             $matches[] = new GlobalSearchResult(
                 title: $setting->label,
-                url: '/admin/settings?search='.rawurlencode($setting->key),
+                url: $url,
                 details: [
                     'Category' => $setting->categoryLabel(),
                     'Key' => $setting->key,
@@ -195,14 +210,26 @@ final class FlexGlobalSearchProvider implements GlobalSearchProvider
         }
 
         if ($matches === [] && str_contains('settings', $needle) && class_exists(SettingsOverviewPage::class)) {
-            $matches[] = new GlobalSearchResult(
-                title: 'Settings Overview',
-                url: '/admin/settings',
-                details: ['Section' => 'Platform Settings'],
-            );
+            $overviewUrl = $this->resolveNavTargetUrl(NavTarget::page(SettingsOverviewPage::class), $panelId);
+            if ($overviewUrl !== null && $overviewUrl !== '') {
+                $matches[] = new GlobalSearchResult(
+                    title: 'Settings Overview',
+                    url: $overviewUrl,
+                    details: ['Section' => 'Platform Settings'],
+                );
+            }
         }
 
         return new Collection($matches);
+    }
+
+    private function resolveNavTargetUrl(NavTarget $target, string $panelId): ?string
+    {
+        try {
+            return $target->resolveUrl($panelId);
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     private function resolveActiveContext(): ?ExecutionContext

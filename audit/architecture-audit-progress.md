@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** R-05 (under *Target Architecture* execution order; all P0, T-*, P1 items, R-02, R-03, and R-04 are done).
+**Next node:** R-06 (under *Target Architecture* execution order; all P0, T-*, P1 items, R-02, R-03, R-04, and R-05 are done).
 
 ## Coverage
 
@@ -337,3 +337,9 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Restricted `flex:make:module --layer` strictly to `foundation|platform|cms` (exiting non-zero with the allowed list before creating any directory) and added `layer` to `--json` output.
 - Updated `flex:make:admin-page` to validate `--module`/`--group`/`--view-prefix` and emit a matching `<Base>PanelContribution` declaring `pages` and `navItems` with `NavTarget::page()`.
 - Verified by `PublishAdminAssetsTest` (11/11) and `AdminKitMakeCommandsTest` (real PG17 assembled app booted with the generated contribution before AzGuard freezes its catalog: zero warnings, hidden when unauthenticated, visible with `/admin/audit-report` URL for granted site owner), refreshed offline dist locks via `lock-editions.php`, `vendor-verify`, full `qa` (Pint 2889, Rector + `--clear-cache`, PHPStan L8 2569, deps 1592, Blade 41/41, unit 416/416, arch 71/71, octane 14/14, templates 3/3, `ci-pins`), `pg` (266/266, 6,531 assertions), and `phpbench` passed.
+
+### R-05: Escape LIKE wildcards and derive settings URLs via `NavTarget` in global search (171a86fc)
+
+- Added optional `?NavTarget $target = null` and `resolveTarget()` on `SettingsContribution`, defaulting to `NavTarget::page(SettingsOverviewPage::class, ['search' => $this->key])`.
+- Added single-pass `FlexGlobalSearchProvider::escapeLikePattern()` (`\`, `%`, `_`) before building `ILIKE` patterns in `searchScopedResource()`, scoped `searchSettings()` by `$panel->getId()`, and replaced all literal `/admin/settings` URLs with `NavTarget::resolveUrl($panelId)`.
+- Verified by `FlexGlobalSearchProviderTest` (19/19 Panels unit tests, 206 assertions) and `GlobalSearchHardeningTest` (real PG17 assembled app across `/admin` and `/backoffice` panels: `%`, `_`, `\` match only literal characters; settings URLs follow panel path and custom `NavTarget`), refreshed offline dist locks via `lock-editions.php`, `vendor-verify`, full `qa` (Pint 2890, Rector + `--clear-cache`, PHPStan L8 2570, deps 1593, Blade 41/41, unit 417/417, arch 71/71, octane 14/14, templates 3/3, `ci-pins`), `pg` (268/268, 6,583 assertions), and `phpbench` passed.

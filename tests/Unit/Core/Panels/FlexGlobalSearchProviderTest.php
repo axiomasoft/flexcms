@@ -10,7 +10,10 @@ use Filament\Panel;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
 use Flex\Panels\Contracts\ScopedSearchProvider;
+use Flex\Panels\Data\NavTarget;
 use Flex\Panels\Data\SearchResultItem;
+use Flex\Panels\Data\SettingsContribution;
+use Flex\Panels\Pages\SettingsOverviewPage;
 use Flex\Panels\Registries\SearchProviderRegistry;
 use Flex\Panels\Search\FlexGlobalSearchProvider;
 use Illuminate\Container\Container;
@@ -134,6 +137,32 @@ final class FlexGlobalSearchProviderTest extends TestCase
         self::assertTrue($allowedCategories->has('PublicDocs'));
         self::assertSame(1, $protected->searchCalls);
         self::assertSame(['staff'], $allowedFactory->requestedGuards);
+    }
+
+    public function test_escape_like_pattern_and_settings_target_resolution(): void
+    {
+        self::assertSame('plain', FlexGlobalSearchProvider::escapeLikePattern('plain'));
+        self::assertSame('50\\%\\_off\\\\now', FlexGlobalSearchProvider::escapeLikePattern('50%_off\\now'));
+        self::assertSame('\\%\\%', FlexGlobalSearchProvider::escapeLikePattern('%%'));
+
+        $defaultSetting = new SettingsContribution(
+            key: 'site.title',
+            category: 'general',
+            label: 'Site Title',
+        );
+        $defaultTarget = $defaultSetting->resolveTarget();
+        self::assertSame(NavTarget::KIND_PAGE, $defaultTarget->kind);
+        self::assertSame(SettingsOverviewPage::class, $defaultTarget->target);
+        self::assertSame(['search' => 'site.title'], $defaultTarget->parameters);
+
+        $customTarget = NavTarget::url('/custom/settings/path');
+        $customSetting = new SettingsContribution(
+            key: 'site.custom',
+            category: 'general',
+            label: 'Custom',
+            target: $customTarget,
+        );
+        self::assertSame($customTarget, $customSetting->resolveTarget());
     }
 }
 
