@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** R-22 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, R-12, R-13, R-07, A-01, T-02, T-06, T-03, T-04, R-24, T-05, R-28, R-01, R-08, R-11, R-14, R-15, R-16, R-18, R-19, R-20, and R-21 are done).
+**Next node:** A-03 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, R-12, R-13, R-07, A-01, T-02, T-06, T-03, T-04, R-24, T-05, R-28, R-01, R-08, R-11, R-14, R-15, R-16, R-18, R-19, R-20, R-21, and R-22 are done).
 
 ## Coverage
 
@@ -301,3 +301,9 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Replaced sequential `stream_get_contents()` reads in `bootstrapper/src/StageOne.php` with non-blocking `stream_select()` draining (`drainProcess()`), zero framework/vendor imports (`StageOneZeroDepArchTest` clean).
 - Capped captured bytes per pipe (`DEFAULT_MAX_CAPTURE_BYTES = 262_144`) while draining continuously to prevent pipe-buffer deadlocks, failed closed with `stage1_output_limit_exceeded` on stdout truncation, and enforced an overall wall-clock deadline (`DEFAULT_TIMEOUT_SECONDS = 300.0`, including after early pipe close) that sends `SIGTERM` then `SIGKILL` and throws `stage1_timeout`.
 - Verified by `StageOneProcessTest` (4/4), `StageOneZeroDepArchTest` (2/2), `FullInstallerTest` (1/1, 88 assertions), `vendor-verify`, full `qa` (Pint 2917, Rector + `--clear-cache`, PHPStan L8 2597, deps 1621, Blade 41/41, unit 412/412, arch 71/71, octane 14/14, templates 3/3, `ci-pins`), `pg` (256/256, 6,318 assertions), and `phpbench` passed.
+
+### R-22: Release-scoped framework caches and host-configured cache/queue drivers (5730fb96)
+
+- Validated `host.release` (`validateReleaseId()`) and optional `host.cache`/`host.queue` (`driverName()`, defaulting to `array`/`sync`) in `core/setup/src/Host.php`, failing closed on invalid values.
+- Scoped `APP_SERVICES_CACHE`, `APP_PACKAGES_CACHE`, `APP_CONFIG_CACHE`, `APP_ROUTES_CACHE`, and `APP_EVENTS_CACHE` under `shared/storage/bootstrap/<release>/` (set in `putenv`, `$_ENV`, and `$_SERVER`), created `framework/cache/data` and `bootstrap/<release>`, passed `cache.default`/`queue.default` from the host document into `LoadConfiguration`, and refreshed offline dist locks via `lock-editions.php`.
+- Verified by `HostReleaseCacheIsolationTest` (subprocess release switch `r1` -> `r2` loads new provider despite cached `r1`, driver defaults and overrides, fail-closed validation), `FullInstallerTest`, `vendor-verify`, full `qa` (Pint 2918, Rector, PHPStan L8 2598, deps 1622, Blade 41/41, unit 412/412, arch 71/71, octane 14/14, templates 3/3, `ci-pins`), `pg` (259/259, 6,356 assertions), and `phpbench` passed.

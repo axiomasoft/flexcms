@@ -72,9 +72,14 @@ final class FullInstallerTest extends TestCase
             'APP_SERVICES_CACHE',
             'APP_PACKAGES_CACHE',
             'APP_CONFIG_CACHE',
+            'APP_ROUTES_CACHE',
+            'APP_EVENTS_CACHE',
+            'CACHE_STORE',
+            'QUEUE_CONNECTION',
             'LARAVEL_STORAGE_PATH',
         ] as $envName) {
             putenv($envName);
+            unset($_ENV[$envName], $_SERVER[$envName]);
         }
         $fs = new Filesystem;
         if ($this->root !== '' && is_dir($this->root)) {

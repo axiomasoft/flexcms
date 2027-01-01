@@ -146,8 +146,12 @@ final class Host
      */
     public static function application(string $private, array $host, string $key, ?array $ddl = null): Application
     {
+        $release = self::validateReleaseId($host['release'] ?? null);
+        $cacheDriver = self::driverName($host['cache'] ?? null, 'array', 'host_cache_invalid');
+        $queueDriver = self::driverName($host['queue'] ?? null, 'sync', 'host_queue_invalid');
         $storage = dirname($private).'/shared/storage';
-        foreach (['framework/cache', 'framework/views', 'framework/sessions', 'logs', 'bootstrap'] as $dir) {
+        $bootstrapCacheDir = "$storage/bootstrap/$release";
+        foreach (['framework/cache', 'framework/cache/data', 'framework/views', 'framework/sessions', 'logs', "bootstrap/$release"] as $dir) {
             if (! is_dir("$storage/$dir")) {
                 InstallFailure::check(@mkdir("$storage/$dir", 0700, true), 'storage');
             }
@@ -163,14 +167,20 @@ final class Host
             'SITES_DEPLOYMENT' => is_string($host['deployment'] ?? null) ? $host['deployment'] : '',
             'SITES_TOPOLOGY' => $private.'/topology.json',
             'FLEXCMS_RESTORE_EPOCH' => $restoreEpoch,
-            'APP_SERVICES_CACHE' => "$storage/bootstrap/services.php",
-            'APP_PACKAGES_CACHE' => "$storage/bootstrap/packages.php",
-            'APP_CONFIG_CACHE' => "$storage/bootstrap/config.php",
+            'APP_SERVICES_CACHE' => "$bootstrapCacheDir/services.php",
+            'APP_PACKAGES_CACHE' => "$bootstrapCacheDir/packages.php",
+            'APP_CONFIG_CACHE' => "$bootstrapCacheDir/config.php",
+            'APP_ROUTES_CACHE' => "$bootstrapCacheDir/routes-v7.php",
+            'APP_EVENTS_CACHE' => "$bootstrapCacheDir/events.php",
+            'CACHE_STORE' => $cacheDriver,
+            'QUEUE_CONNECTION' => $queueDriver,
             'LARAVEL_STORAGE_PATH' => $storage,
             'DB_CONNECTION' => 'pgsql',
         ];
         foreach ($envVars as $name => $value) {
             putenv("$name=$value");
+            $_ENV[$name] = $value;
+            $_SERVER[$name] = $value;
         }
         $tree = is_string($host['tree'] ?? null) ? $host['tree'] : '';
         $domain = is_string($host['domain'] ?? null) ? $host['domain'] : '';
@@ -179,7 +189,7 @@ final class Host
             throw new InstallFailure('bootstrap_app');
         }
         $app->useStoragePath($storage);
-        $app->afterBootstrapping(LoadConfiguration::class, static function (Application $app) use ($private, $host, $domain, $key, $ddl, $storage, $installation, $restoreEpoch): void {
+        $app->afterBootstrapping(LoadConfiguration::class, static function (Application $app) use ($private, $host, $domain, $key, $ddl, $storage, $installation, $restoreEpoch, $cacheDriver, $queueDriver): void {
             $config = $app['config'];
             $deployment = is_string($host['deployment'] ?? null) ? $host['deployment'] : '';
             $config->set(['flexcms.installation_id' => $installation, 'flexcms.restore_epoch' => $restoreEpoch,
@@ -188,7 +198,7 @@ final class Host
                 'app.key' => $key, 'app.url' => 'https://'.$domain, 'app.debug' => false,
                 'corex.scope.deployment_id' => $deployment, 'corex.scope.control_connection' => 'control',
                 'database.default' => 'pgsql', 'session.driver' => 'file', 'session.files' => "$storage/framework/sessions",
-                'view.compiled' => "$storage/framework/views", 'cache.default' => 'array', 'queue.default' => 'sync',
+                'view.compiled' => "$storage/framework/views", 'cache.default' => $cacheDriver, 'queue.default' => $queueDriver,
                 'hashing.bcrypt.rounds' => 12, 'hashing.rehash_on_login' => false]);
             $connections = is_array($host['connections'] ?? null) ? $host['connections'] : [];
             foreach (PlanInstall::CONNECTIONS as $alias => $name) {
@@ -200,5 +210,29 @@ final class Host
         });
 
         return $app;
+    }
+
+    private static function validateReleaseId(mixed $raw): string
+    {
+        InstallFailure::check(is_string($raw), 'release_id_invalid');
+        $release = trim($raw);
+        InstallFailure::check(
+            ! in_array($release, ['', '.', '..'], true) && preg_match('/\A[A-Za-z0-9._+-]{1,128}\z/', $release) === 1,
+            'release_id_invalid',
+        );
+
+        return $release;
+    }
+
+    private static function driverName(mixed $raw, string $default, string $errorCode): string
+    {
+        if ($raw === null) {
+            return $default;
+        }
+        InstallFailure::check(is_string($raw), $errorCode);
+        $driver = trim($raw);
+        InstallFailure::check(preg_match('/\A[a-z0-9_-]{1,32}\z/', $driver) === 1, $errorCode);
+
+        return $driver;
     }
 }
