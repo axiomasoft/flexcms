@@ -8,7 +8,6 @@ use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Flex\Operations\Bulk\Contracts\BulkTargetResolver;
 use Flex\Operations\Definition\Contracts\OperationRegistry;
-use Flex\Operations\Definition\Data\Operation;
 use Flex\Operations\Definition\Enums\OperationMode;
 use Flex\Operations\Errors\Enums\OperationsErrorCode;
 use Flex\Operations\Errors\Exceptions\ApiError;
@@ -37,7 +36,7 @@ final readonly class BulkSubmitGateway implements OperationHandler
         }
         $invocation = $this->inputs->normalize($invocation);
         $id = $this->container->make(BulkTargetResolver::class)->operationId(context: $context, input: $invocation->input);
-        $target = array_find($this->operations->all('v2'), static fn (Operation $operation): bool => $operation->id === $id);
+        $target = $this->operations->find('v2', $id);
 
         if ($target === null || $target->mode !== OperationMode::BulkCommand || ! $target->executionSupported
             || $target->handler !== SubmitBulkOperation::class) {

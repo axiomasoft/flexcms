@@ -59,6 +59,7 @@ use Flex\Tools\Data\ToolDescriptor;
 use Flex\Tools\Data\ToolResult;
 use Flex\Tools\Internal\GuardedToolInvoker;
 use Flex\Tools\Internal\ToolDescriptorFactory;
+use Flex\Tools\Internal\ToolOperationResolver;
 use Flex\Wire\Client\WireClient;
 use Flex\Wire\Signing\KeyRingInterface;
 use Flex\Wire\Signing\WireContext;
@@ -167,6 +168,32 @@ final class OperationBusTest extends TestCase
         }
     }
 
+    public function test_tool_reference_must_match_the_declaring_module_and_version(): void
+    {
+        $operation = self::invocation('leads.submit', OperationMode::Command)->operation;
+        $registry = $this->createMock(OperationRegistry::class);
+        $registry->expects(self::never())->method('all');
+        $registry->expects(self::once())->method('find')->with('v2', 'leads.submit')->willReturn($operation);
+        $references = new ToolOperationResolver($registry);
+        $api = Api::exposeTool(
+            operationId: 'leads.submit',
+            operationVersion: 'v2',
+            code: 'leads.submit',
+            toolVersion: 'v1',
+            sideEffect: 'write',
+            idempotency: 'domain-key',
+            argumentSchema: ['type' => 'object'],
+            resultSchema: ['type' => 'object'],
+        );
+        $api->declaringModule = 'example/other';
+        self::assertNull($references->resolve(ToolDescriptorFactory::fromDeclaration($api)));
+        $api->declaringModule = $operation->module;
+        $api->operationRef = 'v1:leads.submit';
+        self::assertNull($references->resolve(ToolDescriptorFactory::fromDeclaration($api)));
+        $api->operationRef = null;
+        self::assertNull($references->resolve(ToolDescriptorFactory::fromDeclaration($api)));
+    }
+
     public function test_mcp_guarded_tool_invoker_routes_through_operation_bus_to_wire(): void
     {
         $headersClient = new WireHeaderConfig('X-Flex', 'cms', ['cms', 'lead-svc'], 'lead-svc');
@@ -263,12 +290,11 @@ final class OperationBusTest extends TestCase
             }
         };
 
-        $opRegistry = self::createStub(OperationRegistry::class);
-        $opRegistry->method('all')->willReturn([$op]);
-        $container = new Container;
-        $container->instance(OperationRegistry::class, $opRegistry);
+        $opRegistry = $this->createMock(OperationRegistry::class);
+        $opRegistry->expects(self::never())->method('all');
+        $opRegistry->expects(self::once())->method('find')->with('v2', 'leads.submit')->willReturn($op);
 
-        $invoker = new GuardedToolInvoker($modules, $policy, $schemas, $guard, $container, $adapter);
+        $invoker = new GuardedToolInvoker($modules, $policy, $schemas, $guard, new Container, $adapter, new ToolOperationResolver($opRegistry));
         $result = $invoker->invoke(
             self::requestContext(AccessPrincipal::staff($actorId, UuidV7::generate())),
             new ToolCall(

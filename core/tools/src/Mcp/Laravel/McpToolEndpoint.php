@@ -8,7 +8,6 @@ use Flex\Access\Enums\PrincipalKind;
 use Flex\Foundation\Data\Data\JsonDocument;
 use Flex\Operations\Authorization\Contracts\ClientScopeAuthorizer;
 use Flex\Operations\Authorization\Contracts\OperationAuthorizer;
-use Flex\Operations\Definition\Contracts\OperationRegistry;
 use Flex\Operations\Definition\Data\Operation;
 use Flex\Operations\Errors\Contracts\ErrorMapping;
 use Flex\Operations\Errors\Contracts\ResponseSerializer;
@@ -31,6 +30,7 @@ use Flex\Tools\Data\ToolOutcome;
 use Flex\Tools\Errors\Enums\ToolsErrorCode;
 use Flex\Tools\Exceptions\AiActionForbiddenException;
 use Flex\Tools\Internal\AiAgentPolicyGuard;
+use Flex\Tools\Internal\ToolOperationResolver;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Http\JsonResponse;
@@ -41,7 +41,6 @@ use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Packman\Errors\Contracts\ProblemRegistry;
 use Packman\Errors\Exceptions\ProblemRegistryException;
-use ReflectionClass;
 use stdClass;
 use Throwable;
 
@@ -60,7 +59,7 @@ final readonly class McpToolEndpoint
         private OperationContextResolver $contexts,
         private ToolCatalogue $catalogue,
         private ToolInvoker $invoker,
-        private OperationRegistry $operations,
+        private ToolOperationResolver $references,
         private ClientScopeAuthorizer $clients,
         private OperationAuthorizer $actions,
         private ErrorMapping $errors,
@@ -152,7 +151,7 @@ final readonly class McpToolEndpoint
     {
         $tools = [];
         foreach ($this->catalogue->discover($context)->descriptors as $descriptor) {
-            $operation = $this->operation($descriptor);
+            $operation = $this->references->resolve($descriptor);
 
             if (! $this->visible(context: $context, descriptor: $descriptor, operation: $operation)) {
                 continue;
@@ -191,7 +190,7 @@ final readonly class McpToolEndpoint
         }
         $descriptor = array_find($this->catalogue->discover($context)->descriptors,
             static fn (ToolDescriptor $tool): bool => $tool->wireName === $name);
-        $operation = $descriptor === null ? null : $this->operation($descriptor);
+        $operation = $descriptor === null ? null : $this->references->resolve($descriptor);
 
         if ($descriptor === null || ($descriptor->operationRef !== null && ! $operation instanceof Operation)) {
             return $this->error(id: $id, code: -32602, message: 'Tool unavailable.');
@@ -259,32 +258,9 @@ final readonly class McpToolEndpoint
         ));
     }
 
-    private function operation(ToolDescriptor $descriptor): ?Operation
-    {
-        return array_find($this->operations->all('v2'), static fn (Operation $operation): bool => $operation->module === $descriptor->module
-            && 'v2:'.$operation->id === $descriptor->operationRef);
-    }
-
     private function exposureFor(Operation $operation): ?McpExposure
     {
-        if (! class_exists($operation->handler)) {
-            return null;
-        }
-
-        $reflection = new ReflectionClass($operation->handler);
-        $attrs = $reflection->getAttributes(McpExposure::class);
-        if ($attrs !== []) {
-            return $attrs[0]->newInstance();
-        }
-
-        if ($reflection->hasMethod('handle')) {
-            $methodAttrs = $reflection->getMethod('handle')->getAttributes(McpExposure::class);
-            if ($methodAttrs !== []) {
-                return $methodAttrs[0]->newInstance();
-            }
-        }
-
-        return null;
+        return McpExposure::fromOperation($operation) ?? McpExposure::fromHandler($operation->handler);
     }
 
     private function auditConnection(): ?Connection

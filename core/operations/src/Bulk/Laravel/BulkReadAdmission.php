@@ -46,25 +46,22 @@ final readonly class BulkReadAdmission
             return false;
         }
 
-        foreach ($this->operations->all($definition->major) as $operation) {
-            if ($operation->id !== $definition->operationId || $operation->handler !== SubmitBulkOperation::class
-                || ! hash_equals($operation->contractHash, $definition->contractHash)) {
-                continue;
-            }
-
-            $metadata = InvocationMetadataFactory::fromRequest(request: $request, version: $definition->major);
-            $context ??= $this->contexts->resolve(request: $request, principal: $principal, metadata: $metadata);
-            $client = $context instanceof ClientRequestContext ? $context->clientId() : $request->attributes->get('flex.client_id');
-
-            if (! is_string($client) || ! hash_equals($definition->clientId, $client)) {
-                return false;
-            }
-            $context = new AuthenticatedRequestContext(context: $context, client: $client);
-
-            return $this->allowed(context: $context, operation: $operation);
+        $operation = $this->operations->find($definition->major, $definition->operationId);
+        if ($operation === null || $operation->handler !== SubmitBulkOperation::class
+            || ! hash_equals($operation->contractHash, $definition->contractHash)) {
+            return false;
         }
 
-        return false;
+        $metadata = InvocationMetadataFactory::fromRequest(request: $request, version: $definition->major);
+        $context ??= $this->contexts->resolve(request: $request, principal: $principal, metadata: $metadata);
+        $client = $context instanceof ClientRequestContext ? $context->clientId() : $request->attributes->get('flex.client_id');
+
+        if (! is_string($client) || ! hash_equals($definition->clientId, $client)) {
+            return false;
+        }
+        $context = new AuthenticatedRequestContext(context: $context, client: $client);
+
+        return $this->allowed(context: $context, operation: $operation);
     }
 
     public function allowsStatus(RequestContext $context): bool
@@ -73,9 +70,10 @@ final readonly class BulkReadAdmission
             return false;
         }
 
-        $show = array_find($this->operations->all(version: 'v2'), static fn (Operation $operation): bool => $operation->id === 'bulk-operations.show' && $operation->handler === BulkManagementOperation::class);
+        $show = $this->operations->find('v2', 'bulk-operations.show');
 
-        return $show !== null && $this->allowed(context: $context, operation: $show);
+        return $show !== null && $show->handler === BulkManagementOperation::class
+            && $this->allowed(context: $context, operation: $show);
     }
 
     private function allowed(ClientRequestContext $context, Operation $operation): bool
