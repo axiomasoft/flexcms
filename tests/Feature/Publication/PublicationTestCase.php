@@ -51,6 +51,8 @@ use Flex\Publication\Routes\CompileRoutes;
 use Flex\Render\CompileBlocks;
 use Flex\Render\Data\BlockPackageSource;
 use Flex\Render\Data\BlockRegistry;
+use Flex\Render\Data\ThemeplyOptions;
+use Flex\Render\Enums\BlockProfile;
 use Flex\Render\Release\BlockReleases;
 use Flex\Render\Release\BlockSources;
 use Illuminate\Cache\ArrayStore;
@@ -512,16 +514,15 @@ abstract class PublicationTestCase extends TestCase
             new CompileBlocks,
             $sources,
             'b1',
-            'agency',
-            [
-                'packageJsonPath' => $themeplyPath.'/package.json',
-                'distDir' => $themeplyPath.'/dist',
-                'export' => './reset.css',
-                'sourceSha256' => 'df5408f98f9458ff32f3aa7744876b642c17b33909ac2272d6ed7d38401af3de',
-                'commit' => 'cd643b9987e0d7e1d6b18907e7c7459954d9b4b6',
-                'lock' => 'bfd0f6a0db77cbfaeb644577e2ef2f71b5349f93c3d43e5b12cbbb82c0cda73a',
-                'variants' => ['cms' => '#195354', 'studio' => '#3642aa', 'agency' => '#3642aa', 'store' => '#653925'],
-            ],
+            BlockProfile::Agency,
+            new ThemeplyOptions(
+                path: $themeplyPath,
+                export: './reset.css',
+                sourceSha256: 'df5408f98f9458ff32f3aa7744876b642c17b33909ac2272d6ed7d38401af3de',
+                commit: 'cd643b9987e0d7e1d6b18907e7c7459954d9b4b6',
+                lock: 'bfd0f6a0db77cbfaeb644577e2ef2f71b5349f93c3d43e5b12cbbb82c0cda73a',
+                variants: ['cms' => '#195354', 'studio' => '#3642aa', 'agency' => '#3642aa', 'store' => '#653925'],
+            ),
         );
 
         return self::$compiledRegistry;
