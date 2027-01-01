@@ -11,6 +11,8 @@ use Flex\Foundation\Context\Contracts\ProviderEffectLedger;
 use Flex\Foundation\Context\Contracts\ProviderEffectRecovery;
 use Flex\Foundation\Context\Contracts\ProviderReceiptProjector;
 use Flex\Foundation\Context\Contracts\StoredWorkIssuer;
+use Flex\Foundation\Context\Contracts\StoredWorkRunner;
+use Flex\Foundation\Context\ProviderDelivery;
 use Flex\Foundation\Data\Contracts\DataScopeCodec;
 use Flex\Foundation\Foundation\Contracts\ModuleReferences;
 use Flex\Foundation\Messaging\Contracts\CloudEventCodec;
@@ -201,6 +203,8 @@ final class WebhookBindingsRegistrar implements PackageRegistrar
             clock: $app->make(ClockInterface::class),
             egress: $app->make(WebhookEgressPolicy::class),
             scopeCodec: $app->make(DataScopeCodec::class),
+            work: $app->make(StoredWorkRunner::class),
+            effects: $app->make(ProviderDelivery::class),
             resolveWorker: static fn (): WebhookDeliveryWorker => Container::getInstance()->make(WebhookDeliveryWorker::class),
         );
     }

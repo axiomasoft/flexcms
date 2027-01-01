@@ -12,6 +12,7 @@ use Flex\Foundation\Context\Contracts\ProviderReceiptProjector;
 use Flex\Foundation\Context\Contracts\StoredWorkIssuer;
 use Flex\Foundation\Context\Contracts\StoredWorkRunner;
 use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Context\ProviderDelivery;
 use Flex\Foundation\Data\Contracts\DataScopeCodec;
 use Flex\Foundation\Foundation\Contracts\ModuleReferences;
 use Flex\Foundation\Settings\Contracts\SettingsRepository;
@@ -118,7 +119,8 @@ final class NotificationsBindingsRegistrar implements PackageRegistrar
             policy: $app->make(NotificationPolicy::class),
             visibility: $app->make(NotificationVisibility::class),
             work: $app->make(StoredWorkRunner::class),
-            container: $app->make(Container::class),
+            effects: $app->make(ProviderDelivery::class),
+            resolveWorker: static fn (): DeliveryCoordinator => Container::getInstance()->make(DeliveryCoordinator::class),
         ));
     }
 
