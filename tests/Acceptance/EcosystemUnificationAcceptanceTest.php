@@ -395,7 +395,7 @@ final class EcosystemUnificationAcceptanceTest extends TestCase
             }
         };
         $savePageSeo = new SavePageSeoOperation(new ContextStateHolder, $conn, SaveDraft::forConnection($conn, $allowAll));
-        $slotHandler = new SeoMetaTabSlot($seoRepo, new UpdateSeoMetaOperation($seoRepo, $allowAll, $savePageSeo), $savePageSeo);
+        $slotHandler = new SeoMetaTabSlot($seoRepo, new UpdateSeoMetaOperation($seoRepo, $allowAll, $savePageSeo), static fn (): Principal => $principal, $savePageSeo);
 
         $productId = '01950000-0000-7000-8000-000000009001';
         $connName = $conn->getName();
