@@ -257,6 +257,43 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         self::assertSame($cold->menu, $warm->menu);
     }
 
+    public function test_impact_recheck_reads_each_sealed_revision_once_inside_publication(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->grantPublisherStaff();
+        $manager = $this->app->make(PublicationManager::class);
+        $first = $this->createPageWithHeading($scope, $staff, 'first', 'Версия 1', 'first');
+        $other = $this->createPageWithHeading($scope, $staff, 'other', 'Без изменений', 'other');
+        $manager->publishChanges($scope, $staff, new ChangeSet(
+            null, [$first => ['ru' => 1], $other => ['ru' => 1]], release: 'r1', canonicalDomain: 'main.example.test',
+        ), 'first');
+        $this->updateAndSealHeading($scope, $staff, $first, 2, 'Версия 2', 'update');
+        $candidate = $manager->prepare($scope, $staff, new ChangeSet(1, [$first => ['ru' => 2]], release: 'r1'), 'update');
+
+        DB::enableQueryLog();
+        try {
+            $receipt = $manager->publish($scope, $staff, PublishInput::fromCandidate($candidate, 'update'));
+            $reads = 0;
+            foreach (DB::getQueryLog() as $query) {
+                // Publication guards can read revisions separately during the head switch.
+                if (str_starts_with($query['query'], 'INSERT INTO pub_releases')) {
+                    break;
+                }
+                if (str_contains($query['query'], 'cms_revisions')) {
+                    $reads++;
+                }
+            }
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+
+        self::assertSame(3, $reads, 'Read both revisions of the changed page and one of the unchanged page.');
+        self::assertSame(2, $receipt->releaseNo);
+        self::assertSame($candidate->manifest->manifestHash, $receipt->manifestHash);
+        self::assertSame($candidate->manifest->documents, $manager->loadManifest($scope)?->documents);
+    }
+
     public function test_prepare_publish_replay_conflict_and_stale_head(): void
     {
         $scope = $this->app->make(ExecutionContext::class);

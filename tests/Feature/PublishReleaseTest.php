@@ -35,6 +35,36 @@ final class PublishReleaseTest extends PublicationTestCase
         }
     }
 
+    public function test_candidate_is_bound_to_site_owner_session_and_restore_epoch_before_writes(): void
+    {
+        $scope = $this->makeContext();
+        $owner = $this->makePrincipal();
+        $publisher = $this->makePublisher();
+        $candidate = $this->buildCandidate($scope, 1, null, []);
+        $input = PublishInput::fromCandidate($candidate, 'bound');
+        $otherSession = new PublishInput('bound', null, [], $input->impactRef, $input->manifestRef, 'another-session');
+
+        foreach ([
+            [$this->makeContext(siteId: self::DOC_PROMO), $owner, $input, 'hidden', 404],
+            [$this->makeContext(epoch: str_repeat('b', 64)), $owner, $input, 'hidden', 404],
+            [$scope, $this->makePrincipal(self::DOC_PROMO), $input, 'candidate_owner_mismatch', 403],
+            [$scope, $owner, $otherSession, 'candidate_session_mismatch', 409],
+        ] as [$context, $actor, $request, $code, $status]) {
+            try {
+                $publisher->handle($context, $actor, $request);
+                self::fail("Expected {$code}.");
+            } catch (PublicationException $error) {
+                self::assertSame($code, $error->errorCode);
+                self::assertSame($status, $error->httpStatus);
+            }
+        }
+
+        self::assertSame(0, $this->conn()->table('pub_release_heads')->count());
+        self::assertSame(0, $this->conn()->table('pub_releases')->count());
+        self::assertSame([], $this->auditEntries);
+        self::assertSame([], $this->outboxEnvelopes);
+    }
+
     public function test_idempotent_replay_rollback_preview_tokens_redirects_and_seo(): void
     {
         $ctx = $this->makeContext();
@@ -64,11 +94,22 @@ final class PublishReleaseTest extends PublicationTestCase
         self::assertSame(1, $first->releaseNo);
         self::assertFalse($first->replayed);
 
-        // Exact replay returns same releaseNo without creating a new row
-        $replay = $publisher->handle($ctx, $principal, PublishInput::fromCandidate($cand1, 'pub-replay-1'));
-        self::assertSame(1, $replay->releaseNo);
-        self::assertTrue($replay->replayed);
+        // Permanent receipts outlive the prepared candidate and remain private to the publisher.
+        $this->candidateStore?->forget($cand1->candidateId);
+        $input = PublishInput::fromCandidate($cand1, 'pub-replay-1');
+        try {
+            $publisher->handle($ctx, $this->makePrincipal(self::DOC_PROMO), $input);
+            self::fail('A different principal cannot replay the receipt.');
+        } catch (PublicationException $error) {
+            self::assertSame('receipt_owner_mismatch', $error->errorCode);
+            self::assertSame(403, $error->httpStatus);
+        }
+        $replay = $publisher->handle($ctx, $principal, $input);
+        self::assertSame([...$first->toArray(), 'replayed' => true], $replay->toArray());
         self::assertSame(1, $conn->table('pub_releases')->count());
+        self::assertCount(1, $this->auditEntries);
+        self::assertCount(1, $this->outboxEnvelopes);
+        self::assertSame($first->eventId, $this->outboxEnvelopes[0]->eventId);
 
         // Different input with same operationKey throws idempotency_conflict
         $doc2 = [
