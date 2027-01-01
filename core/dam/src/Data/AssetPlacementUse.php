@@ -17,6 +17,7 @@ final readonly class AssetPlacementUse
         public string $slotKey,
         public string $locale,
         public bool $revoked,
+        public ?string $instance = null,
     ) {}
 
     /**
@@ -32,7 +33,7 @@ final readonly class AssetPlacementUse
             'locations' => [[
                 'nodeId' => $this->ownerId,
                 'locale' => $this->locale,
-                'instance' => $this->ownerKind,
+                'instance' => $this->instance ?? $this->ownerKind,
                 'slot' => $this->slotKey,
             ]],
             'revoked' => $this->revoked,

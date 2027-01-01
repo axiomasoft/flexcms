@@ -119,7 +119,11 @@ final readonly class PublicationManager
             if (! is_array($entry)) {
                 throw new Exceptions\PublicationException('media_not_ready', 409);
             }
-            $receipt = PreparedPlacement::fromManifest($entry);
+            try {
+                $receipt = PreparedPlacement::fromManifest($entry);
+            } catch (\InvalidArgumentException $error) {
+                throw new Exceptions\PublicationException('media_not_ready', 409, previous: $error);
+            }
             $pinned[$receipt->ref->id] = $receipt;
         }
         foreach ($grants as $grant) {

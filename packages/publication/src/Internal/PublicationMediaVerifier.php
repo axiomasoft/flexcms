@@ -36,11 +36,11 @@ final readonly class PublicationMediaVerifier
      * @param  array<string, array<string, array<string, mixed>>>  $sections
      * @param  array<string, array<string, mixed>>  $locked
      * @param  array<string, array<string, mixed>>  $defaults
-     * @return Generator<int, array{string,ImageLocation,string}>
+     * @return Generator<int, array{Revision,ImageLocation,string}>
      */
     public function images(array $revisions, BlockRegistry $registry, array $sections, array $locked, array $defaults): Generator
     {
-        foreach ($revisions as $node => $locales) {
+        foreach ($revisions as $locales) {
             foreach ($locales as $locale => $revision) {
                 if (! $revision->body instanceof PageBody) {
                     continue;
@@ -52,7 +52,7 @@ final readonly class PublicationMediaVerifier
                     );
                     foreach ($data ?? $block->overrides as $field => $value) {
                         if (is_array($value) && is_string($value['fileRef'] ?? null) && $value['fileRef'] !== '') {
-                            yield [$node, new ImageLocation($locale, $block->instance, $field), $value['fileRef']];
+                            yield [$revision, new ImageLocation($locale, $block->instance, $field), $value['fileRef']];
                         }
                     }
                 }
@@ -76,7 +76,7 @@ final readonly class PublicationMediaVerifier
 
     /**
      * @param  list<PreparedPlacement>  $selected
-     * @param  iterable<array{string, ImageLocation, string}>  $images
+     * @param  iterable<array{Revision, ImageLocation, string}>  $images
      * @return list<array<string, string|int>>
      */
     public function verify(
@@ -89,7 +89,11 @@ final readonly class PublicationMediaVerifier
     ): array {
         $pending = [];
         foreach ($selected as $receipt) {
-            $key = $receipt->consumer.'|'.(explode(':', $receipt->useId, 2)[1] ?? '');
+            $location = ImageLocation::fromSlotKey($receipt->useId, $receipt->ref->version);
+            if (! $location instanceof ImageLocation) {
+                throw new PublicationException('grant_use_mismatch', 409);
+            }
+            $key = $receipt->consumer.'|'.$location->locale.':'.$location->locationHash();
             if (isset($pending[$key])) {
                 throw new PublicationException('duplicate_grant_for_use', 409);
             }
@@ -103,7 +107,9 @@ final readonly class PublicationMediaVerifier
         }
 
         $result = [];
-        foreach ($images as [$node, $location, $fileId]) {
+        $authorized = [];
+        foreach ($images as [$revision, $location, $fileId]) {
+            $node = $revision->key->document->nodeId;
             if ($result === []) {
                 $this->authorizer->assertMediaAllowed($viewer);
             }
@@ -114,9 +120,24 @@ final readonly class PublicationMediaVerifier
             unset($pending[$key]);
             $retained = $receipt === null && ($existing['fileRef'] ?? null) === $fileId;
             if ($retained && $existing !== null) {
-                $receipt = PreparedPlacement::fromManifest($existing);
+                try {
+                    $receipt = PreparedPlacement::fromManifest($existing);
+                } catch (\InvalidArgumentException $error) {
+                    throw new PublicationException('media_not_ready', 409, previous: $error);
+                }
             } elseif ($receipt === null && $prepareImages) {
-                $receipt = $this->placements?->prepareForFile($scope, $fileId, $node, $location);
+                if (! isset($authorized[$node][$location->locale])) {
+                    $this->authorizer->assertDocumentsAllowed($scope, $viewer, [$revision]);
+                    $authorized[$node][$location->locale] = true;
+                }
+                try {
+                    $receipt = $this->placements?->prepareForFile($scope, $fileId, $node, $location);
+                } catch (\RuntimeException $error) {
+                    if ($error->getCode() !== 409) {
+                        throw $error;
+                    }
+                    throw new PublicationException('grant_changed', 409, previous: $error);
+                }
             }
             if (! $receipt instanceof PreparedPlacement) {
                 throw new PublicationException($pending === [] ? 'media_not_ready' : 'grant_use_mismatch', 409);

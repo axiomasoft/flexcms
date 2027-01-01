@@ -88,7 +88,7 @@ final readonly class MediaPickerController
             throw new ContentException('upload', 422, 'Choose a valid image up to 10 MiB.');
         }
         $bytes = $file->get();
-        if (! is_string($bytes)) {
+        if (! is_string($bytes) || $bytes === '' || strlen($bytes) > 10_485_760) {
             throw new ContentException('upload', 422, 'Unable to read uploaded file.');
         }
         $asset = $this->requirePicker($viewer)->upload(

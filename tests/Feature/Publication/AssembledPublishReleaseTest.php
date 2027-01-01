@@ -23,6 +23,7 @@ use Flex\Content\SaveDraft;
 use Flex\Content\SealRequest;
 use Flex\Content\SealRevision;
 use Flex\Dam\Contracts\AssetManager;
+use Flex\Dam\Contracts\AssetPicker;
 use Flex\Dam\Data\AssetRecord;
 use Flex\Dam\Data\AssetUpload;
 use Flex\Dam\Exceptions\MediaNotFoundException;
@@ -1211,5 +1212,57 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         $this->expectException(PublicationException::class);
         $this->expectExceptionMessage('grant_use_mismatch');
         $manager->prepare($scope, $staff, $changes, 'wrong');
+    }
+
+    #[TestWith(['missing'])]
+    #[TestWith(['substituted'])]
+    public function test_image_source_bytes_are_checked_on_commit_and_on_every_read(string $damage): void
+    {
+        [$scope, $staff, $manager, $candidate, $asset] = $this->prepareImageRelease();
+        $assets = $this->app->make(AssetManager::class);
+        self::assertNotNull($asset->blobId);
+        $key = $assets->blobStorageKey($asset->blobId);
+        self::assertIsString($key);
+        $file = $this->directory.'/storage/'.$key;
+        $original = file_get_contents($file);
+        self::assertIsString($original);
+        $corrupt = static function () use ($damage, $file, $original): void {
+            if ($damage === 'missing') {
+                self::assertTrue(unlink($file));
+            } else {
+                self::assertSame(strlen($original), file_put_contents($file, str_repeat('x', strlen($original))));
+            }
+        };
+        $corrupt();
+        $outbox = DB::table('sys_outbox_events')->count();
+        $input = PublishInput::fromCandidate($candidate, 'image-bytes');
+        try {
+            $manager->publish($scope, $staff, $input);
+            self::fail('Invalid original accepted.');
+        } catch (PublicationException $error) {
+            self::assertSame('grant_changed', $error->errorCode);
+        }
+        $this->assertImageReleaseRolledBack($outbox);
+        self::assertSame(strlen($original), file_put_contents($file, $original));
+        $manager->publish($scope, $staff, $input);
+        $origin = 'https://main.example.test';
+        $url = $this->publishedImagePath($origin);
+        $this->get($origin.$url)->assertOk();
+        $corrupt();
+        $this->get($origin.'/')->assertOk()->assertDontSee($url)->assertDontSee('Hero');
+        $this->get($origin.$url, ['If-None-Match' => '*'])->assertNotFound()->assertContent('');
+    }
+
+    public function test_image_use_in_the_picker_keeps_the_actual_location(): void
+    {
+        [$scope, , , $candidate, $asset] = $this->prepareImageRelease();
+        $picker = $this->app->make(AssetPicker::class);
+        $english = ExecutionContext::fromScalarProjection(['locale' => 'en'] + $scope->toScalarProjection());
+        $uses = $picker->uses($english, $asset->id);
+        self::assertCount(1, $uses);
+        self::assertSame([
+            'nodeId' => array_key_first($candidate->manifest->documents),
+            'locale' => 'ru', 'instance' => 'welcome', 'slot' => 'image',
+        ], $uses[0]->toLegacyArray()['locations'][0]);
     }
 }

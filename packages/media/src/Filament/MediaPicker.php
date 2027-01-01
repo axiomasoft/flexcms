@@ -13,6 +13,7 @@ use Flex\Dam\Data\AssetRecord;
 use Flex\Dam\Data\AssetUpload;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Media\Delivery\MediaUrlBuilder;
+use Flex\Media\Publication\ImageLocation;
 use Flex\Media\Publication\PlacementVisibilityService;
 use Flex\Media\Usage\PlacementRepository;
 
@@ -66,17 +67,27 @@ final readonly class MediaPicker implements AssetPicker
     /** @return list<AssetPlacementUse> */
     public function uses(ExecutionContext $ctx, string $fileId): array
     {
+        if (! $this->assets->find($ctx, $fileId) instanceof AssetRecord) {
+            return [];
+        }
         $rows = $this->placements->listForFile($ctx, $fileId);
         $out = [];
         foreach ($rows as $row) {
+            if (! is_numeric($row->file_version) || ! is_string($row->slot_key)) {
+                throw new \UnexpectedValueException('Invalid stored image location.');
+            }
+            $version = (int) $row->file_version;
+            $slot = $row->slot_key;
+            $location = $row->owner_kind === 'page' ? ImageLocation::fromSlotKey($slot, $version) : null;
             $out[] = new AssetPlacementUse(
                 placementId: is_string($row->id ?? null) ? $row->id : '',
-                fileVersion: isset($row->file_version) && is_numeric($row->file_version) ? (int) $row->file_version : 1,
+                fileVersion: $version,
                 ownerKind: is_string($row->owner_kind ?? null) ? $row->owner_kind : '',
                 ownerId: is_string($row->owner_id ?? null) ? $row->owner_id : '',
-                slotKey: is_string($row->slot_key ?? null) ? $row->slot_key : '',
-                locale: $ctx->locale,
+                slotKey: $location->fieldId ?? $slot,
+                locale: $location->locale ?? $ctx->locale,
                 revoked: ($row->revoked_at ?? null) !== null,
+                instance: $location?->instance,
             );
         }
 
