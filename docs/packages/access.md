@@ -44,7 +44,7 @@ $canRead = $checker->canOnRecord($principal, 'read', $record);
 Миграций в пакете нет.
 
 <details>
-<summary>Связанные тесты (40)</summary>
+<summary>Связанные тесты (41)</summary>
 
 - [`tests/Acceptance/EcosystemUnificationAcceptanceTest.php`](../../tests/Acceptance/EcosystemUnificationAcceptanceTest.php)
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
@@ -78,6 +78,7 @@ $canRead = $checker->canOnRecord($principal, 'read', $record);
 - [`tests/Feature/Tools/McpAiSecurityTest.php`](../../tests/Feature/Tools/McpAiSecurityTest.php)
 - [`tests/Unit/Chat/SiteChatContextTest.php`](../../tests/Unit/Chat/SiteChatContextTest.php)
 - [`tests/Unit/Content/MediaPickerControllerTest.php`](../../tests/Unit/Content/MediaPickerControllerTest.php)
+- [`tests/Unit/Content/SavePageDraftOperationTest.php`](../../tests/Unit/Content/SavePageDraftOperationTest.php)
 - [`tests/Unit/Content/ValidateDocumentTest.php`](../../tests/Unit/Content/ValidateDocumentTest.php)
 - [`tests/Unit/Core/Access/AccessConfigurationTest.php`](../../tests/Unit/Core/Access/AccessConfigurationTest.php)
 - [`tests/Unit/Core/Operations/ApiDiscoveryTest.php`](../../tests/Unit/Core/Operations/ApiDiscoveryTest.php)

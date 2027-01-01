@@ -62,7 +62,7 @@ $revision = $documents->read($site, $revisionKey);
 | [`tenant/2026_12_30_000100_create_cms_content_tables.php`](../../packages/content/database/migrations/tenant/2026_12_30_000100_create_cms_content_tables.php) | `cms_blueprints`, `cms_documents`, `cms_document_variants`, `cms_revisions`, `cms_drafts`, `cms_references` |
 
 <details>
-<summary>Связанные тесты (52)</summary>
+<summary>Связанные тесты (53)</summary>
 
 - [`tests/Acceptance/EcosystemUnificationAcceptanceTest.php`](../../tests/Acceptance/EcosystemUnificationAcceptanceTest.php)
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
@@ -107,6 +107,7 @@ $revision = $documents->read($site, $revisionKey);
 - [`tests/Unit/Content/FieldSchemaValidatorTest.php`](../../tests/Unit/Content/FieldSchemaValidatorTest.php)
 - [`tests/Unit/Content/MediaPickerControllerTest.php`](../../tests/Unit/Content/MediaPickerControllerTest.php)
 - [`tests/Unit/Content/PageCreationTest.php`](../../tests/Unit/Content/PageCreationTest.php)
+- [`tests/Unit/Content/SavePageDraftOperationTest.php`](../../tests/Unit/Content/SavePageDraftOperationTest.php)
 - [`tests/Unit/Content/StrictJsonDecoderTest.php`](../../tests/Unit/Content/StrictJsonDecoderTest.php)
 - [`tests/Unit/Content/ValidateDocumentTest.php`](../../tests/Unit/Content/ValidateDocumentTest.php)
 - [`tests/Unit/Core/EditionManifestTest.php`](../../tests/Unit/Core/EditionManifestTest.php)

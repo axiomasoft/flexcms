@@ -44,7 +44,7 @@ $rendered = $renderer->handle($site, $presentation, RenderMode::Public);
 Миграций в пакете нет.
 
 <details>
-<summary>Связанные тесты (25)</summary>
+<summary>Связанные тесты (26)</summary>
 
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
 - [`tests/Arch/PublicationNoServiceLocationArchTest.php`](../../tests/Arch/PublicationNoServiceLocationArchTest.php)
@@ -56,6 +56,7 @@ $rendered = $renderer->handle($site, $presentation, RenderMode::Public);
 - [`tests/Feature/Seo/SeoRevisionIsolationTest.php`](../../tests/Feature/Seo/SeoRevisionIsolationTest.php)
 - [`tests/Feature/Templates/BladeTemplateIntegrityTest.php`](../../tests/Feature/Templates/BladeTemplateIntegrityTest.php)
 - [`tests/Unit/Chat/SiteChatContextTest.php`](../../tests/Unit/Chat/SiteChatContextTest.php)
+- [`tests/Unit/Content/SavePageDraftOperationTest.php`](../../tests/Unit/Content/SavePageDraftOperationTest.php)
 - [`tests/Unit/Content/ValidateDocumentTest.php`](../../tests/Unit/Content/ValidateDocumentTest.php)
 - [`tests/Unit/Core/ConfigurationTest.php`](../../tests/Unit/Core/ConfigurationTest.php)
 - [`tests/Unit/Core/Runtime/OctaneWorkerIsolationTest.php`](../../tests/Unit/Core/Runtime/OctaneWorkerIsolationTest.php)

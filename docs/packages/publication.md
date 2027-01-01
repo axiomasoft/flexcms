@@ -64,7 +64,7 @@ $result = $resolver->executeOperation($site, $operationContext, $pageRequest);
 | [`tenant/2026_12_30_000200_create_pub_release_tables.php`](../../packages/publication/database/migrations/tenant/2026_12_30_000200_create_pub_release_tables.php) | `pub_releases`, `pub_release_heads`, `pub_routes`, `pub_redirects`, `pub_preview_tokens` |
 
 <details>
-<summary>Связанные тесты (44)</summary>
+<summary>Связанные тесты (45)</summary>
 
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
 - [`tests/Arch/AuthorizationStrictnessArchTest.php`](../../tests/Arch/AuthorizationStrictnessArchTest.php)
@@ -108,6 +108,7 @@ $result = $resolver->executeOperation($site, $operationContext, $pageRequest);
 - [`tests/Unit/Publication/ModernCmsCapabilitiesTest.php`](../../tests/Unit/Publication/ModernCmsCapabilitiesTest.php)
 - [`tests/Unit/Publication/PublishedPageSearchTest.php`](../../tests/Unit/Publication/PublishedPageSearchTest.php)
 - [`tests/Unit/Publication/RenderedPageResponseAndCachePolicyTest.php`](../../tests/Unit/Publication/RenderedPageResponseAndCachePolicyTest.php)
+- [`tests/Unit/Publication/RevisionNormalizationTest.php`](../../tests/Unit/Publication/RevisionNormalizationTest.php)
 - [`tests/Unit/Publication/ScheduledReleaseHandlerTest.php`](../../tests/Unit/Publication/ScheduledReleaseHandlerTest.php)
 - [`tests/Unit/Publication/SnapshotNormalizerTest.php`](../../tests/Unit/Publication/SnapshotNormalizerTest.php)
 
