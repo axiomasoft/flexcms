@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Composition;
 
+use App\Composition\Search\PublishedSearchServiceProvider;
 use App\Providers\Filament\AdminPanelProvider;
 use AzGuard\Audit\AuditServiceProvider;
 use AzGuard\AzGuardServiceProvider;
@@ -261,6 +262,12 @@ final class Compositions
             if (! in_array($provider, $deduped, true) && class_exists($provider)) {
                 $deduped[] = $provider;
             }
+        }
+
+        // The bridge needs both modules. A platform-only Search installation has no CMS projections.
+        if (in_array(PublicationServiceProvider::class, $deduped, true)
+            && in_array(SearchServiceProvider::class, $deduped, true)) {
+            $deduped[] = PublishedSearchServiceProvider::class;
         }
 
         return $deduped;
