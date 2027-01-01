@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "fecb9cd2caa228c530f5a166e3b97f06",
+    "content-hash": "a762e2fd78ec9196d060687f139e2ab6",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -3544,7 +3544,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/access",
-                "reference": "3e654c28afdb49b23f62e670641e5e6402f7095e"
+                "reference": "f83e6c3e073083449371ec3578cf1c1accc79d5a"
             },
             "require": {
                 "axiomasoft/azguard": "^2.0",
@@ -3607,7 +3607,8 @@
                     ]
                 },
                 "flexcms": {
-                    "layer": "platform"
+                    "layer": "platform",
+                    "kind": "module"
                 }
             },
             "autoload": {
@@ -3656,7 +3657,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/admin-kit",
-                "reference": "bd6ecc7b4466ad5abff2b5afdc9e8cae7a643e8f"
+                "reference": "ca6cc6b0f18ffc2e2ba371189ae201cb0fb3dfbf"
             },
             "require": {
                 "axiomasoft/azguard-filament": "^2.0",
@@ -3687,7 +3688,8 @@
                     "dev-main": "2.0.x-dev"
                 },
                 "flexcms": {
-                    "layer": "platform"
+                    "layer": "platform",
+                    "kind": "module"
                 }
             },
             "autoload": {
@@ -3706,11 +3708,11 @@
         },
         {
             "name": "flexcms/blocks",
-            "version": "dev-eco/unification-v1",
+            "version": "2.0.0",
             "dist": {
                 "type": "path",
                 "url": "packages/blocks",
-                "reference": "93ede637a0acf5de150b8b93d52875a2f7cfefd6"
+                "reference": "b79706e960dad48df1776fe857f9ac3585483f18"
             },
             "require": {
                 "axiomasoft/packman-modules": "^0.1",
@@ -3728,7 +3730,8 @@
                     "module": "Flex\\Blocks\\BlocksModule"
                 },
                 "flexcms": {
-                    "layer": "cms"
+                    "layer": "cms",
+                    "kind": "module"
                 }
             },
             "autoload": {
@@ -3780,11 +3783,11 @@
         },
         {
             "name": "flexcms/bundle",
-            "version": "dev-eco/unification-v1",
+            "version": "2.0.0",
             "dist": {
                 "type": "path",
                 "url": "packages/bundle",
-                "reference": "489a1c05ffd864077c17fd0c470ac9b1f3dfc585"
+                "reference": "5415bdd0a4fd65abea9ed6c80dc0542d203480a1"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -3812,7 +3815,8 @@
                     "module": "Flex\\Bundle\\BundleModule"
                 },
                 "flexcms": {
-                    "layer": "cms"
+                    "layer": "cms",
+                    "kind": "module"
                 }
             },
             "autoload": {
@@ -3831,11 +3835,11 @@
         },
         {
             "name": "flexcms/chat",
-            "version": "dev-eco/unification-v1",
+            "version": "2.0.0",
             "dist": {
                 "type": "path",
                 "url": "packages/chat",
-                "reference": "0c26b47617fb00e2bd603b7c47642b549d34049d"
+                "reference": "b57b550b1849c2281cc5e6529bd13b1de37a3652"
             },
             "require": {
                 "axiomasoft/azguard-filament": "^2.0",
@@ -3869,7 +3873,8 @@
                     "module": "Flex\\Chat\\ChatModule"
                 },
                 "flexcms": {
-                    "layer": "cms"
+                    "layer": "cms",
+                    "kind": "module"
                 }
             },
             "autoload": {
@@ -3889,11 +3894,11 @@
         },
         {
             "name": "flexcms/content",
-            "version": "dev-eco/unification-v1",
+            "version": "2.0.0",
             "dist": {
                 "type": "path",
                 "url": "packages/content",
-                "reference": "7599aa6b0426e1cc04366fdf121db4c607bc364a"
+                "reference": "bd6d69c5946101adc8323d4adf7fd339eda05124"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -3902,9 +3907,13 @@
                 "filament/filament": "^5.0",
                 "flexcms/access": "^2.0",
                 "flexcms/admin-kit": "^2.0",
+                "flexcms/dam": "^2.0",
                 "flexcms/extensions": "^2.0",
                 "flexcms/foundation": "^2.0",
+                "flexcms/kernel": "^2.0",
+                "flexcms/panels": "^2.0",
                 "flexcms/render": "self.version",
+                "flexcms/schema": "^2.0",
                 "flexcms/site": "self.version",
                 "flexcms/tools": "^2.0",
                 "livewire/livewire": "^4.0",
@@ -3921,7 +3930,8 @@
                     "module": "Flex\\Content\\ContentModule"
                 },
                 "flexcms": {
-                    "layer": "cms"
+                    "layer": "cms",
+                    "kind": "module"
                 }
             },
             "autoload": {
@@ -3944,7 +3954,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/custom-fields",
-                "reference": "745a0d6114968fa372719e17fcf7c28267244a79"
+                "reference": "cafe092c95aac412a0a26a83ac8c1f8155d48a86"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -3998,7 +4008,8 @@
                     ]
                 },
                 "flexcms": {
-                    "layer": "platform"
+                    "layer": "platform",
+                    "kind": "module"
                 }
             },
             "autoload": {
@@ -4029,7 +4040,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/dam",
-                "reference": "3c7210e56ec71801fae3f7d4a490acf6c749e448"
+                "reference": "8e41324bdad7ecef7b6b949e6e0a57535f58e924"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4038,7 +4049,9 @@
                 "axiomasoft/vaulter-core": "^1.0",
                 "axiomasoft/vaulter-media": "^1.0",
                 "enshrined/svg-sanitize": "^1.1.1",
+                "flexcms/access": "^2.0",
                 "flexcms/foundation": "^2.0",
+                "flexcms/kernel": "^2.0",
                 "laravel/framework": "^13.0",
                 "php": ">=8.5 <8.7",
                 "psr/clock": "^1.0"
@@ -4091,7 +4104,8 @@
                     ]
                 },
                 "flexcms": {
-                    "layer": "platform"
+                    "layer": "platform",
+                    "kind": "module"
                 }
             },
             "autoload": {
@@ -4124,7 +4138,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/extensions",
-                "reference": "6ea02c9183f0f9f037838f701658c3c67b56a095"
+                "reference": "b91badeaf06b6b11f76e1d4c8da07f4edc6b9eb3"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4135,6 +4149,7 @@
                 "flexcms/foundation": "^2.0",
                 "flexcms/identity": "^2.0",
                 "flexcms/operations": "^2.0",
+                "flexcms/panels": "^2.0",
                 "flexcms/system": "^2.0",
                 "flexcms/trust": "^2.0",
                 "php": ">=8.5 <8.7"
@@ -4150,7 +4165,8 @@
                     "module": "Flex\\Extensions\\ExtensionsModule"
                 },
                 "flexcms": {
-                    "layer": "platform"
+                    "layer": "platform",
+                    "kind": "module"
                 }
             },
             "autoload": {
@@ -4170,11 +4186,11 @@
         },
         {
             "name": "flexcms/forms",
-            "version": "dev-eco/unification-v1",
+            "version": "2.0.0",
             "dist": {
                 "type": "path",
                 "url": "packages/forms",
-                "reference": "12c755697908aa0cbab7697e5e917e6c75726713"
+                "reference": "fccc3456c26734b0e86f8642d7db61254dd49037"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4188,6 +4204,7 @@
                 "flexcms/notifications": "^2.0",
                 "flexcms/operations": "^2.0",
                 "flexcms/outbox": "^2.0",
+                "flexcms/panels": "^2.0",
                 "flexcms/publication": "self.version",
                 "flexcms/render": "self.version",
                 "flexcms/scheduler": "^2.0",
@@ -4206,7 +4223,8 @@
                     "module": "Flex\\Forms\\FormsModule"
                 },
                 "flexcms": {
-                    "layer": "cms"
+                    "layer": "cms",
+                    "kind": "module"
                 }
             },
             "autoload": {
@@ -4230,18 +4248,18 @@
             "dist": {
                 "type": "path",
                 "url": "core/foundation",
-                "reference": "2f0e6ad24265707b46a4921cbe1af5e6088990a1"
+                "reference": "3ff9276257e2cd2769f3b5e614dc1feec8585a93"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
                 "axiomasoft/packman-modules": "^0.1.1",
-                "axiomasoft/packman-plugins": "^0.1",
                 "axiomasoft/packman-schema": "^0.1",
                 "axiomasoft/tenant": "^1.0",
                 "ext-ctype": "*",
                 "ext-filter": "*",
                 "flexcms/kernel": "^2.0",
                 "flexcms/outbox": "^2.0",
+                "flexcms/sdk": "^2.0",
                 "illuminate/auth": "^13.0",
                 "illuminate/console": "^13.0",
                 "illuminate/contracts": "^13.0",
@@ -4327,7 +4345,8 @@
                     ]
                 },
                 "flexcms": {
-                    "layer": "foundation"
+                    "layer": "foundation",
+                    "kind": "module"
                 }
             },
             "autoload": {
@@ -4374,7 +4393,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/identity",
-                "reference": "08961d5e180f966b6cdd8ccb4f384060053b7531"
+                "reference": "cb7bbcb4dadd4d64a2c69030cae21a96375d7180"
             },
             "require": {
                 "axiomasoft/azguard": "^2.0",
@@ -4382,8 +4401,10 @@
                 "axiomasoft/azguard-filament": "^2.0",
                 "axiomasoft/packman": "^0.1",
                 "axiomasoft/packman-modules": "^0.1",
+                "axiomasoft/packman-panels": "^0.1",
                 "axiomasoft/packman-schema": "^0.1",
                 "filament/filament": "^5.0",
+                "flexcms/access": "^2.0",
                 "flexcms/foundation": "^2.0",
                 "flexcms/panels": "^2.0",
                 "laravel/framework": "^13.0",
@@ -4400,7 +4421,8 @@
                     "module": "Flex\\Identity\\IdentityModule"
                 },
                 "flexcms": {
-                    "layer": "platform"
+                    "layer": "platform",
+                    "kind": "module"
                 }
             },
             "autoload": {
@@ -4423,12 +4445,13 @@
             "dist": {
                 "type": "path",
                 "url": "core/import-export",
-                "reference": "c0a4d639ba519c4e358d7cb3813928ff0c7928f1"
+                "reference": "4eb9fc275a8d912d18bbc9b36dc86d2ae36aa7d4"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
                 "axiomasoft/packman-schema": "^0.1",
                 "flexcms/foundation": "^2.0",
+                "flexcms/kernel": "^2.0",
                 "illuminate/database": "^13.0",
                 "illuminate/support": "^13.0",
                 "php": ">=8.5 <8.7",
@@ -4464,7 +4487,8 @@
                     ]
                 },
                 "flexcms": {
-                    "layer": "platform"
+                    "layer": "platform",
+                    "kind": "module"
                 }
             },
             "autoload": {
@@ -4492,7 +4516,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/kernel",
-                "reference": "3b147059be583caa690087c31e2c576f59c2accf"
+                "reference": "9e48bc227bee94321e7a62d56e203cc64f8820cd"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -4509,7 +4533,8 @@
             "type": "library",
             "extra": {
                 "flexcms": {
-                    "layer": "foundation"
+                    "layer": "foundation",
+                    "kind": "library"
                 }
             },
             "autoload": {
@@ -4528,11 +4553,11 @@
         },
         {
             "name": "flexcms/media",
-            "version": "dev-eco/unification-v1",
+            "version": "2.0.0",
             "dist": {
                 "type": "path",
                 "url": "packages/media",
-                "reference": "df1732911e02b924e381ff3fa05ef607e75e3e0c"
+                "reference": "0d8df62785936802f50ab0f5e742e0556f61e5f4"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4544,6 +4569,7 @@
                 "flexcms/admin-kit": "^2.0",
                 "flexcms/dam": "^2.0",
                 "flexcms/foundation": "^2.0",
+                "flexcms/panels": "^2.0",
                 "flexcms/site": "@dev",
                 "laravel/framework": "^13.0",
                 "php": ">=8.5 <8.7"
@@ -4559,7 +4585,8 @@
                     "module": "Flex\\Media\\MediaModule"
                 },
                 "flexcms": {
-                    "layer": "cms"
+                    "layer": "cms",
+                    "kind": "module"
                 }
             },
             "autoload": {
@@ -4582,7 +4609,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/notifications",
-                "reference": "c141c4de0c73aa5ea927ab2c548e54040a2ca09b"
+                "reference": "a8832a7e2e15b47d0c0fce043c39cc6ebb05601a"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4631,7 +4658,8 @@
                     ]
                 },
                 "flexcms": {
-                    "layer": "platform"
+                    "layer": "platform",
+                    "kind": "module"
                 }
             },
             "autoload": {
@@ -4659,7 +4687,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/operations",
-                "reference": "e864e20a770a63ee219efa143f3a4681cbb0f89c"
+                "reference": "bff1bdf9ea4efd2f803affdf79508db0805730a5"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4667,7 +4695,11 @@
                 "axiomasoft/packman-schema": "^0.1",
                 "ext-filter": "*",
                 "ext-mbstring": "*",
+                "flexcms/access": "^2.0",
                 "flexcms/foundation": "^2.0",
+                "flexcms/kernel": "^2.0",
+                "flexcms/sdk": "^2.0",
+                "flexcms/wire": "^2.0",
                 "illuminate/auth": "^13.0",
                 "illuminate/console": "^13.0",
                 "illuminate/contracts": "^13.0",
@@ -4703,7 +4735,9 @@
                     "dev-main": "2.0.x-dev"
                 },
                 "laravel": {
-                    "providers": []
+                    "providers": [
+                        "Flex\\Operations\\OperationsServiceProvider"
+                    ]
                 },
                 "packman": {
                     "schema-version": 1,
@@ -4730,7 +4764,8 @@
                     ]
                 },
                 "flexcms": {
-                    "layer": "platform"
+                    "layer": "platform",
+                    "kind": "module"
                 }
             },
             "autoload": {
@@ -4763,7 +4798,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/outbox",
-                "reference": "fb4d9ebab34ace150740c95ce7460a12d3b0cbd8"
+                "reference": "6167e3e7a2d1833d6f33f7789beeb66a8a865547"
             },
             "require": {
                 "ext-hash": "*",
@@ -4780,7 +4815,8 @@
             "type": "library",
             "extra": {
                 "flexcms": {
-                    "layer": "foundation"
+                    "layer": "foundation",
+                    "kind": "library"
                 }
             },
             "autoload": {
@@ -4803,13 +4839,14 @@
             "dist": {
                 "type": "path",
                 "url": "core/panels",
-                "reference": "5e2a5ab43239735e52933c2239d92e8dcaafa113"
+                "reference": "1c4bd275dd4ca7c0b685ba7d1c21699fbb501176"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
                 "axiomasoft/packman-panels": "^0.1",
                 "ext-filter": "*",
                 "flexcms/foundation": "^2.0",
+                "flexcms/kernel": "^2.0",
                 "flexcms/sdk": "^2.0",
                 "illuminate/contracts": "^13.0",
                 "illuminate/support": "^13.0",
@@ -4846,7 +4883,8 @@
                     ]
                 },
                 "flexcms": {
-                    "layer": "platform"
+                    "layer": "platform",
+                    "kind": "module"
                 }
             },
             "autoload": {
@@ -4875,11 +4913,11 @@
         },
         {
             "name": "flexcms/publication",
-            "version": "dev-eco/unification-v1",
+            "version": "2.0.0",
             "dist": {
                 "type": "path",
                 "url": "packages/publication",
-                "reference": "79fcac882aefaab4f6b2d9ab19667518776ae25a"
+                "reference": "f1b1d4dbe8b62114801d9b69ab707269403d4d86"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4888,13 +4926,15 @@
                 "filament/filament": "^5.0",
                 "flexcms/access": "^2.0",
                 "flexcms/content": "self.version",
+                "flexcms/extensions": "^2.0",
                 "flexcms/foundation": "^2.0",
                 "flexcms/kernel": "^2.0",
                 "flexcms/media": "self.version",
                 "flexcms/operations": "^2.0",
                 "flexcms/outbox": "^2.0",
+                "flexcms/panels": "^2.0",
                 "flexcms/render": "self.version",
-                "flexcms/search": "^2.0",
+                "flexcms/setup": "^2.0",
                 "flexcms/site": "self.version",
                 "flexcms/tools": "^2.0",
                 "flexcms/workflow": "^2.0",
@@ -4911,7 +4951,8 @@
                     "module": "Flex\\Publication\\PublicationModule"
                 },
                 "flexcms": {
-                    "layer": "cms"
+                    "layer": "cms",
+                    "kind": "module"
                 }
             },
             "autoload": {
@@ -4935,11 +4976,11 @@
         },
         {
             "name": "flexcms/render",
-            "version": "dev-eco/unification-v1",
+            "version": "2.0.0",
             "dist": {
                 "type": "path",
                 "url": "packages/render",
-                "reference": "9cc40d2a8e7cd5195791d259e1fb06bab66e5531"
+                "reference": "254238cfe210e2111e0e9eb97c17f1e76f74e4bd"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4961,7 +5002,8 @@
                     "module": "Flex\\Render\\RenderModule"
                 },
                 "flexcms": {
-                    "layer": "cms"
+                    "layer": "cms",
+                    "kind": "module"
                 }
             },
             "autoload": {
@@ -4984,7 +5026,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/runtime",
-                "reference": "0b0ccd16cda0133fc63312d334de4a18719fe58b"
+                "reference": "c152918cfb8880e69ff57a74b6b52ccd16271b4a"
             },
             "require": {
                 "axiomasoft/packman-schema": "^0.1",
@@ -5019,7 +5061,8 @@
                     ]
                 },
                 "flexcms": {
-                    "layer": "platform"
+                    "layer": "platform",
+                    "kind": "module"
                 }
             },
             "autoload": {
@@ -5030,7 +5073,7 @@
             "license": [
                 "MIT"
             ],
-            "description": "Unified Laravel runtime bootstrap, AppDescriptor registry, topology compiler, and three-phase operation pipeline.",
+            "description": "Unified Laravel runtime bootstrap, AppDescriptor registry, and topology compiler.",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -5042,13 +5085,14 @@
             "dist": {
                 "type": "path",
                 "url": "core/scheduler",
-                "reference": "3789ce8915ffe5e3af087952714b41c353d2f62a"
+                "reference": "ce1429f1e1af56570b74651278d484d0c8475317"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
                 "axiomasoft/packman-modules": "^0.1.1",
                 "axiomasoft/packman-schema": "^0.1",
                 "flexcms/foundation": "^2.0",
+                "flexcms/kernel": "^2.0",
                 "illuminate/console": "^13.0",
                 "illuminate/contracts": "^13.0",
                 "illuminate/database": "^13.0",
@@ -5085,7 +5129,8 @@
                     ]
                 },
                 "flexcms": {
-                    "layer": "platform"
+                    "layer": "platform",
+                    "kind": "module"
                 }
             },
             "autoload": {
@@ -5113,7 +5158,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/schema",
-                "reference": "6593558eae323139a21feca2cffd0d3bf09b129e"
+                "reference": "88101fac8395fa214254d9e377ca017fcfbc2eb3"
             },
             "require": {
                 "axiomasoft/packman-schema": "^0.1",
@@ -5135,7 +5180,8 @@
                     "dev-main": "2.0.x-dev"
                 },
                 "flexcms": {
-                    "layer": "foundation"
+                    "layer": "foundation",
+                    "kind": "module"
                 }
             },
             "autoload": {
@@ -5158,7 +5204,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/sdk",
-                "reference": "88082704375de1860c4aee39be3d59b528899771"
+                "reference": "260f6a54940c08753f1cac24e8293e6d5ff50475"
             },
             "require": {
                 "ext-json": "*",
@@ -5167,7 +5213,8 @@
             "type": "library",
             "extra": {
                 "flexcms": {
-                    "layer": "foundation"
+                    "layer": "foundation",
+                    "kind": "library"
                 }
             },
             "autoload": {
@@ -5178,7 +5225,7 @@
             "license": [
                 "MIT"
             ],
-            "description": "Ring-1 zero-I/O platform SDK: ModuleContract, operation attributes, scalar OperationContext, ltree codec, settings hierarchies, placements, and pure value objects.",
+            "description": "Ring-1 zero-I/O platform SDK: WithPlacements facet, operation attributes, scalar OperationContext, ltree codec, settings hierarchies, placements, and pure value objects.",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -5190,7 +5237,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/search",
-                "reference": "48ad181bbf0d43438345d8d987acf261d13fa535"
+                "reference": "4a0d4167aa615460d6af096e5c1f43c4637dd424"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5198,6 +5245,7 @@
                 "ext-filter": "*",
                 "ext-openssl": "*",
                 "flexcms/foundation": "^2.0",
+                "flexcms/kernel": "^2.0",
                 "illuminate/contracts": "^13.0",
                 "illuminate/database": "^13.0",
                 "illuminate/support": "^13.0",
@@ -5245,7 +5293,8 @@
                     ]
                 },
                 "flexcms": {
-                    "layer": "platform"
+                    "layer": "platform",
+                    "kind": "module"
                 }
             },
             "autoload": {
@@ -5269,11 +5318,11 @@
         },
         {
             "name": "flexcms/seo",
-            "version": "dev-eco/unification-v1",
+            "version": "2.0.0",
             "dist": {
                 "type": "path",
                 "url": "packages/seo",
-                "reference": "ec04cf203cb96b249dde23241890bf62f1d532c8"
+                "reference": "5901c9abb59a63baafe623da271ea8f075200f16"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5301,7 +5350,8 @@
                     "module": "Flex\\Seo\\SeoModule"
                 },
                 "flexcms": {
-                    "layer": "cms"
+                    "layer": "cms",
+                    "kind": "module"
                 }
             },
             "autoload": {
@@ -5324,11 +5374,12 @@
             "dist": {
                 "type": "path",
                 "url": "core/setup",
-                "reference": "bbe729f2bede7e981341d4abb081194116b39f8c"
+                "reference": "4c4b22ba6280ba0507b0e6e548156f27138fe82c"
             },
             "require": {
                 "axiomasoft/packman-modules": "^0.1",
                 "axiomasoft/packman-schema": "^0.1",
+                "flexcms/access": "^2.0",
                 "flexcms/bootstrapper": "^2.0",
                 "flexcms/foundation": "^2.0",
                 "flexcms/identity": "^2.0",
@@ -5347,7 +5398,8 @@
                     "module": "Flex\\Setup\\SetupModule"
                 },
                 "flexcms": {
-                    "layer": "platform"
+                    "layer": "platform",
+                    "kind": "module"
                 }
             },
             "autoload": {
@@ -5366,11 +5418,11 @@
         },
         {
             "name": "flexcms/site",
-            "version": "dev-eco/unification-v1",
+            "version": "2.0.0",
             "dist": {
                 "type": "path",
                 "url": "packages/site",
-                "reference": "b2f0c562c08930e3f199740659575869aabf910c"
+                "reference": "e29b7d75345d4b3addd1d0abfa8f91cddd794d02"
             },
             "require": {
                 "axiomasoft/azguard": "^2.0",
@@ -5384,6 +5436,8 @@
                 "flexcms/access": "^2.0",
                 "flexcms/foundation": "^2.0",
                 "flexcms/identity": "^2.0",
+                "flexcms/kernel": "^2.0",
+                "flexcms/panels": "^2.0",
                 "flexcms/setup": "^2.0",
                 "laravel/framework": "^13.0",
                 "php": ">=8.5 <8.7"
@@ -5402,7 +5456,8 @@
                     "module": "Flex\\Site\\SiteModule"
                 },
                 "flexcms": {
-                    "layer": "cms"
+                    "layer": "cms",
+                    "kind": "module"
                 }
             },
             "autoload": {
@@ -5425,11 +5480,13 @@
             "dist": {
                 "type": "path",
                 "url": "core/system",
-                "reference": "d630cbaaf2d41a4e48dacecd27d9d2862a07fe41"
+                "reference": "a59a0a8dd6516d992056722c0411e207b74a1396"
             },
             "require": {
                 "axiomasoft/packman-schema": "^0.1",
                 "flexcms/foundation": "^2.0",
+                "flexcms/kernel": "^2.0",
+                "flexcms/panels": "^2.0",
                 "flexcms/schema": "^2.0",
                 "flexcms/setup": "^2.0",
                 "flexcms/trust": "^2.0",
@@ -5446,7 +5503,8 @@
                     "module": "Flex\\System\\SystemModule"
                 },
                 "flexcms": {
-                    "layer": "platform"
+                    "layer": "platform",
+                    "kind": "module"
                 }
             },
             "autoload": {
@@ -5469,13 +5527,14 @@
             "dist": {
                 "type": "path",
                 "url": "core/tools",
-                "reference": "2fa01315f3d91f44ca6c122ccb338f2f1b0cf16f"
+                "reference": "77ae9262bcc2610d8bda1f5b181bd13b2e1a841c"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
                 "axiomasoft/packman-modules": "^0.1.1",
                 "composer-runtime-api": "^2.1",
                 "ext-filter": "*",
+                "flexcms/access": "^2.0",
                 "flexcms/foundation": "^2.0",
                 "flexcms/operations": "^2.0",
                 "illuminate/auth": "^13.0",
@@ -5534,7 +5593,8 @@
                     ]
                 },
                 "flexcms": {
-                    "layer": "platform"
+                    "layer": "platform",
+                    "kind": "module"
                 }
             },
             "autoload": {
@@ -5567,7 +5627,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/trust",
-                "reference": "d27e2061a060fb48dd9ae2808a80b07a3a147b90"
+                "reference": "a5859bc53496288e2394ccae97b7f175983ee983"
             },
             "require": {
                 "axiomasoft/packman-schema": "^0.1",
@@ -5587,7 +5647,8 @@
                     "module": "Flex\\Trust\\TrustModule"
                 },
                 "flexcms": {
-                    "layer": "platform"
+                    "layer": "platform",
+                    "kind": "module"
                 }
             },
             "autoload": {
@@ -5610,7 +5671,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/webhooks",
-                "reference": "fccc6235bd68ba08235ba19924dde1270fbd995e"
+                "reference": "2c162cf673a23b0e8fd9007700b15dfefda0dec9"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5676,7 +5737,8 @@
                     ]
                 },
                 "flexcms": {
-                    "layer": "platform"
+                    "layer": "platform",
+                    "kind": "module"
                 }
             },
             "autoload": {
@@ -5709,7 +5771,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/wire",
-                "reference": "4b9028b475675abcc4b0e18f7a24cadded757edc"
+                "reference": "54ca43ce7534ae9d6cbf8f7939863a6049ce32b3"
             },
             "require": {
                 "ext-curl": "*",
@@ -5718,7 +5780,6 @@
                 "ext-mbstring": "*",
                 "ext-pdo": "*",
                 "flexcms/kernel": "2.0.0",
-                "flexcms/sdk": "2.0.0",
                 "illuminate/database": "^13.0",
                 "illuminate/routing": "^13.0",
                 "php": ">=8.5 <8.7"
@@ -5729,7 +5790,8 @@
             "type": "library",
             "extra": {
                 "flexcms": {
-                    "layer": "foundation"
+                    "layer": "foundation",
+                    "kind": "library"
                 }
             },
             "autoload": {
@@ -5752,7 +5814,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/workflow",
-                "reference": "9eecf7afd54a7a427ba8765b9bda8ae37c4dba23"
+                "reference": "5152ae15911b31d3bc17e6b69a4160fa3373a18b"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5760,6 +5822,7 @@
                 "axiomasoft/packman-schema": "^0.1",
                 "ext-filter": "*",
                 "flexcms/foundation": "^2.0",
+                "flexcms/kernel": "^2.0",
                 "illuminate/contracts": "^13.0",
                 "illuminate/database": "^13.0",
                 "illuminate/support": "^13.0",
@@ -5798,7 +5861,8 @@
                     ]
                 },
                 "flexcms": {
-                    "layer": "platform"
+                    "layer": "platform",
+                    "kind": "module"
                 }
             },
             "autoload": {
@@ -8143,16 +8207,16 @@
         },
         {
             "name": "openspout/openspout",
-            "version": "v4.33.2",
+            "version": "v4.33.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/openspout/openspout.git",
-                "reference": "f83e2a48257434caf73d61dfb84c92dd5f6ef62f"
+                "reference": "8c00c83f67ea785308aedd449fc1bd9a1f466491"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/openspout/openspout/zipball/f83e2a48257434caf73d61dfb84c92dd5f6ef62f",
-                "reference": "f83e2a48257434caf73d61dfb84c92dd5f6ef62f",
+                "url": "https://api.github.com/repos/openspout/openspout/zipball/8c00c83f67ea785308aedd449fc1bd9a1f466491",
+                "reference": "8c00c83f67ea785308aedd449fc1bd9a1f466491",
                 "shasum": ""
             },
             "require": {
@@ -8220,7 +8284,7 @@
             ],
             "support": {
                 "issues": "https://github.com/openspout/openspout/issues",
-                "source": "https://github.com/openspout/openspout/tree/v4.33.2"
+                "source": "https://github.com/openspout/openspout/tree/v4.33.3"
             },
             "funding": [
                 {
@@ -8232,8 +8296,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-29T20:16:41+00:00",
-            "published-time": "2026-12-29T20:17:47+00:00"
+            "time": "2026-12-31T07:30:37+00:00",
+            "published-time": "2026-12-31T07:56:36+00:00"
         },
         {
             "name": "opis/json-schema",
@@ -13458,12 +13522,218 @@
             "published-time": "2026-12-14T00:10:49+00:00"
         },
         {
+            "name": "firebase/php-jwt",
+            "version": "v7.3.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/googleapis/php-jwt.git",
+                "reference": "3fa0862d301f0a84395ae359332315206ae64bf3"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/googleapis/php-jwt/zipball/3fa0862d301f0a84395ae359332315206ae64bf3",
+                "reference": "3fa0862d301f0a84395ae359332315206ae64bf3",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.0"
+            },
+            "require-dev": {
+                "guzzlehttp/guzzle": "^7.4||^8.0",
+                "phpfastcache/phpfastcache": "^9.2",
+                "phpseclib/phpseclib": "^3.0||^4.0.1",
+                "phpspec/prophecy-phpunit": "^2.2",
+                "phpunit/phpunit": "^9.5",
+                "psr/cache": "^2.0||^3.0",
+                "psr/http-client": "^1.0",
+                "psr/http-factory": "^1.0"
+            },
+            "suggest": {
+                "ext-sodium": "Support EdDSA (Ed25519) signatures",
+                "paragonie/sodium_compat": "Support EdDSA (Ed25519) signatures when libsodium is not present",
+                "phpseclib/phpseclib": "Support PS256 (RSASSA-PSS) signatures"
+            },
+            "type": "library",
+            "extra": {
+                "component": {
+                    "id": "jwt",
+                    "path": "Jwt",
+                    "entry": "README.md",
+                    "target": "googleapis/php-jwt.git"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Firebase\\JWT\\": "src"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "BSD-3-Clause"
+            ],
+            "authors": [
+                {
+                    "name": "Neuman Vong",
+                    "email": "neuman+pear@twilio.com",
+                    "role": "Developer"
+                },
+                {
+                    "name": "Anant Narayanan",
+                    "email": "anant@php.net",
+                    "role": "Developer"
+                }
+            ],
+            "description": "A simple library to encode and decode JSON Web Tokens (JWT) in PHP. Should conform to the current spec.",
+            "homepage": "https://github.com/googleapis/php-jwt",
+            "keywords": [
+                "jwt",
+                "php"
+            ],
+            "support": {
+                "issues": "https://github.com/googleapis/php-jwt/issues",
+                "source": "https://github.com/googleapis/php-jwt/tree/v7.3.1"
+            },
+            "time": "2026-12-16T02:48:32+00:00",
+            "published-time": "2026-12-16T02:57:56+00:00"
+        },
+        {
+            "name": "flexcms/tenancy",
+            "version": "2.0.0",
+            "dist": {
+                "type": "path",
+                "url": "core/tenancy",
+                "reference": "7ad59179cde969ea33bca3448993b325376db3f3"
+            },
+            "require": {
+                "axiomasoft/packman": "^0.1",
+                "axiomasoft/packman-schema": "^0.1.1",
+                "axiomasoft/tenant": "^1.0",
+                "ext-filter": "*",
+                "ext-mbstring": "*",
+                "ext-openssl": "*",
+                "firebase/php-jwt": "^7.1",
+                "flexcms/foundation": "^2.0",
+                "flexcms/kernel": "^2.0",
+                "laravel/framework": "^13.0",
+                "nesbot/carbon": "^3.0",
+                "php": ">=8.5 <8.7",
+                "psr/clock": "^1.0",
+                "psr/log": "^3.0",
+                "symfony/http-foundation": "^7.2|^8.0"
+            },
+            "require-dev": {
+                "axiomasoft/tenant-laravel": "^1.0",
+                "ext-pdo": "*",
+                "ext-redis": "*",
+                "ext-tokenizer": "*",
+                "flexcms/scheduler": "^2.0",
+                "larastan/larastan": "^3.12",
+                "laravel/pint": "^1.32",
+                "league/flysystem-aws-s3-v3": "3.35.3",
+                "mockery/mockery": "^1.6",
+                "nikic/php-parser": "^5.4",
+                "orchestra/testbench": "^11.3",
+                "orchestra/testbench-core": "^11.5",
+                "phpstan/phpstan": "^2.2.16",
+                "symfony/console": "^7.2|^8.0",
+                "symfony/http-kernel": "^7.2|^8.0",
+                "symfony/process": "^7.2|^8.0"
+            },
+            "suggest": {
+                "axiomasoft/tenant-laravel": "Compose the single host TenantRuntime and guarded Laravel facilities.",
+                "axiomasoft/tenant-postgres": "Verified PostgreSQL resource binding and physical provisioning owner.",
+                "ext-redis": "Optional Redis account menu cache integration; its conformance tests require this extension.",
+                "flexcms/scheduler": "Install to opt into root_registry wakeup hints; boxed and local_sweep profiles do not require it.",
+                "league/flysystem-aws-s3-v3": "Install the qualified native S3 adapter to explicitly construct optional ObjectTenantStorage."
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Flex\\Tenancy\\TenancyServiceProvider"
+                    ]
+                },
+                "branch-alias": {
+                    "dev-main": "2.0.x-dev"
+                },
+                "phpstan": {
+                    "includes": [
+                        "extension.neon"
+                    ]
+                },
+                "packman": {
+                    "schema-version": 1,
+                    "package-type": "capability",
+                    "stability": "stable",
+                    "profile": "laravel-package",
+                    "error-prefix": "tenancy",
+                    "owns": [
+                        "Account",
+                        "Authentication",
+                        "Contracts",
+                        "DomainTrust",
+                        "Errors",
+                        "Identity",
+                        "Impersonation",
+                        "Integration",
+                        "Internal",
+                        "Laravel",
+                        "Membership",
+                        "Provisioning",
+                        "Runtime",
+                        "Workspace"
+                    ]
+                },
+                "flexcms": {
+                    "layer": "platform",
+                    "kind": "module"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Flex\\Tenancy\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Flex\\Tenancy\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "lint": [
+                    "pint"
+                ],
+                "lint:check": [
+                    "pint --test"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Dmitry Vostrikov",
+                    "email": "dv.vostrikov@gmail.com"
+                }
+            ],
+            "description": "Flex account and workspace lifecycle with external Tenant runtime and host-owned physical resources.",
+            "keywords": [
+                "laravel",
+                "multi-tenancy",
+                "saas"
+            ],
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
             "name": "flexcms/testing",
             "version": "2.0.0",
             "dist": {
                 "type": "path",
                 "url": "core/testing",
-                "reference": "d3a07521c4bbe6b0a7002517095b05c83f98b662"
+                "reference": "1966db1263d00af1f268f3046b2e08cb2f82a570"
             },
             "require": {
                 "ext-json": "*",
@@ -13482,7 +13752,8 @@
             "type": "library",
             "extra": {
                 "flexcms": {
-                    "layer": "platform"
+                    "layer": "platform",
+                    "kind": "library"
                 }
             },
             "autoload": {
@@ -17222,18 +17493,7 @@
     ],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {
-        "flexcms/blocks": 20,
-        "flexcms/bundle": 20,
-        "flexcms/chat": 20,
-        "flexcms/content": 20,
-        "flexcms/forms": 20,
-        "flexcms/media": 20,
-        "flexcms/publication": 20,
-        "flexcms/render": 20,
-        "flexcms/seo": 20,
-        "flexcms/site": 20
-    },
+    "stability-flags": {},
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
