@@ -65,6 +65,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
+use Symfony\Component\Process\Process;
 use Tests\Feature\Publication\PublicationTestCase;
 use Tests\Support\AssertsQueryBudget;
 
@@ -1090,6 +1091,78 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         }
         self::assertSame('Pending SEO', $editor->dirtySlotValues['seo']['metaTitle'] ?? null);
         self::assertSame(1, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'))?->version);
+    }
+
+    #[TestWith(['save'])]
+    #[TestWith(['replay'])]
+    #[TestWith(['discard'])]
+    #[TestWith(['slot'])]
+    public function test_editor_rechecks_write_after_waiting_for_a_row_lock(string $action): void
+    {
+        DB::statement('CREATE TABLE editor_grant AS SELECT true AS can_write');
+        $checker = self::createStub(AccessChecker::class);
+        $checker->method('allowed')->willReturnCallback(static function (Principal $p, string $entityKey, string $permission): bool {
+            if ($entityKey === 'seo.meta') {
+                self::fail('Host write must be checked before invoking any slot.');
+            }
+
+            return $permission !== 'write' || DB::table('editor_grant')->where('can_write', true)->exists();
+        });
+        [$editor, $rows, $ctx] = $this->mountPageEditor($checker);
+        if ($action !== 'slot') {
+            $editor->setPageMetadata('slug', 'pending');
+        }
+        if ($action === 'slot' || $action === 'discard') {
+            $editor->setSlotField('seo', 'metaTitle', 'Pending SEO');
+        }
+        if ($action === 'replay') {
+            (clone $editor)->save();
+        }
+        $form = $editor->form;
+        $slots = $editor->dirtySlotValues;
+
+        // A second backend revokes the grant only after observing this editor blocked on its lock.
+        $worker = <<<'PHP'
+            require 'vendor/autoload.php';
+            use Tests\Support\TestEnvironment;
+            $db = new PDO(TestEnvironment::pgDsn(), TestEnvironment::pgUser(), TestEnvironment::pgPassword());
+            $db->exec("SET search_path TO $argv[1]");
+            $db->beginTransaction();
+            $db->query("SELECT 1 FROM $argv[2] FOR UPDATE");
+            echo 'locked';
+            $deadline = microtime(true) + 5;
+            while (!$db->query("SELECT pg_backend_pid() = ANY(pg_blocking_pids($argv[3]))")->fetchColumn()) {
+                if (microtime(true) > $deadline) {
+                    throw new RuntimeException('Editor did not block on the expected row.');
+                }
+                usleep(10000);
+            }
+            $db->exec('UPDATE editor_grant SET can_write = false');
+            $db->commit();
+            PHP;
+        $pid = DB::scalar('SELECT pg_backend_pid()');
+        self::assertIsInt($pid);
+        $table = $action === 'slot' ? 'cms_documents' : 'cms_drafts';
+        $blocker = new Process([PHP_BINARY, '-r', $worker, $this->schemaName, $table, (string) $pid], dirname(__DIR__, 3));
+        $blocker->start();
+        try {
+            self::assertTrue($blocker->waitUntil(static fn (string $type, string $output): bool => $output === 'locked'), $blocker->getErrorOutput());
+            if ($action === 'discard') {
+                $editor->discardDraft();
+            } else {
+                $editor->save();
+            }
+            self::fail('Revoked editors cannot write, discard or replay.');
+        } catch (ContentException $error) {
+            self::assertSame(403, $error->httpStatus);
+        } finally {
+            self::assertSame(0, $blocker->wait(), $blocker->getErrorOutput());
+        }
+        self::assertSame($form, $editor->form);
+        self::assertSame($slots, $editor->dirtySlotValues);
+        self::assertTrue($editor->hasUnsavedChanges);
+        self::assertNull($editor->lastReceipt);
+        self::assertSame($action === 'replay' ? 2 : 1, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'))?->version);
     }
 
     public function test_editor_rechecks_rights_and_binding_before_save(): void

@@ -94,12 +94,13 @@ final readonly class SaveDraft
             $scope, $viewer, $patch, $initialDocument, $lockedValuesByInstance,
             $sharedSections, $themeDefaultsByBlock, $validateDocument, $mapper,
         ): DraftReceipt {
-            $author = $this->authorizer->assertAllowed($scope, $viewer, 'write', $patch->nodeId);
             $kind = $this->lockTarget($scope, $patch);
-            $this->authorizeChanges($scope, $viewer, $kind, $patch);
 
             $key = new DocumentKey($scope, $patch->nodeId, $patch->locale);
             $row = $this->rows->lockDraftRow($scope, $key);
+            // A writer may have waited for either lock while access was revoked. Replays need the same rights.
+            $author = $this->authorizer->assertAllowed($scope, $viewer, 'write', $patch->nodeId);
+            $this->authorizeChanges($scope, $viewer, $kind, $patch);
             $current = $row['document'] ?? null;
             $inputHash = $patch->canonicalInputHash($initialDocument);
 
@@ -299,18 +300,18 @@ final readonly class SaveDraft
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
 
         $discard = function () use ($scope, $viewer, $key, $expectedVersion, $opKey, $inputHash, $expectedDocumentId): int {
-            $principal = $this->authorizer->assertAllowed($scope, $viewer, 'write', $key->nodeId);
-            $authorId = $principal->principalId();
-
             $node = $this->rows->lockNode($scope, $key->nodeId, $expectedDocumentId);
             if ($node === null) {
                 throw new ContentException('hidden', 404, "Node '{$key->nodeId}' not found in site.");
             }
+            $lockedRow = $this->rows->lockDraftRow($scope, $key);
+            $principal = $this->authorizer->assertAllowed($scope, $viewer, 'write', $key->nodeId);
+            $authorId = $principal->principalId();
+
             if ($node['kind'] === NodeKind::Section) {
                 $this->authorizer->assertAllowed($scope, $viewer, 'section_write', $key->nodeId);
             }
 
-            $lockedRow = $this->rows->lockDraftRow($scope, $key);
             if ($lockedRow === null) {
                 throw new ContentException(
                     'stale_draft',

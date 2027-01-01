@@ -73,8 +73,8 @@ final readonly class DraftSaveCoordinator
                 function () use ($writeHost, $scope, $viewer, $page, $patch, $base, $sections): ?DraftReceipt {
                     if (! $writeHost) {
                         // Slot-only saves still require host write access inside the transaction.
-                        $this->authorizer->assertAllowed($scope, $viewer, 'write', $page->nodeId);
                         $this->rows->lockNode($scope, $page->nodeId, $page->mountedDocumentId);
+                        $this->authorizer->assertAllowed($scope, $viewer, 'write', $page->nodeId);
 
                         return null;
                     }
@@ -177,7 +177,6 @@ final readonly class DraftSaveCoordinator
             }
         } elseif ($error->httpStatus === 403 || $error->httpStatus === 401) {
             $page->status = 'denied';
-            $page->form = null;
             $page->activePreview = null;
             $page->selectedTarget = null;
         }
