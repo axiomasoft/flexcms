@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** R-04 (under *Target Architecture* execution order; all P0, T-*, P1 items, R-02, and R-03 are done).
+**Next node:** R-05 (under *Target Architecture* execution order; all P0, T-*, P1 items, R-02, R-03, and R-04 are done).
 
 ## Coverage
 
@@ -331,3 +331,9 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 
 - Added `$surfaceFeatures` and `$panelSurfaceFeatures` maps in `PanelContributionRegistry::register()` covering `resources`, `pages`, `widgets`, and `clusters` with first-wins semantics (`array_key_exists`, preserved across Octane `reset()`), replacing the linear scan in `isSurfaceFeatureEnabled()` with an O(1) lookup.
 - Verified by `PanelContributionRegistryTest` (18/18, 199 assertions), `tests/Feature/Filament` (22/22, 1,394 assertions on real PG17 assembled app), refreshed offline dist locks via `lock-editions.php`, `vendor-verify`, full `qa` (Pint 2888, Rector + `--clear-cache`, PHPStan L8 2568, deps 1591, Blade 41/41, unit 416/416, arch 71/71, octane 14/14, templates 3/3, `ci-pins`), `pg` (264/264, 6,473 assertions), and `phpbench` passed.
+
+### R-04: Wire `flex:make:admin-page` into `PanelContribution` and validate `flex:make:module` layers (b6ef2d1e)
+
+- Restricted `flex:make:module --layer` strictly to `foundation|platform|cms` (exiting non-zero with the allowed list before creating any directory) and added `layer` to `--json` output.
+- Updated `flex:make:admin-page` to validate `--module`/`--group`/`--view-prefix` and emit a matching `<Base>PanelContribution` declaring `pages` and `navItems` with `NavTarget::page()`.
+- Verified by `PublishAdminAssetsTest` (11/11) and `AdminKitMakeCommandsTest` (real PG17 assembled app booted with the generated contribution before AzGuard freezes its catalog: zero warnings, hidden when unauthenticated, visible with `/admin/audit-report` URL for granted site owner), refreshed offline dist locks via `lock-editions.php`, `vendor-verify`, full `qa` (Pint 2889, Rector + `--clear-cache`, PHPStan L8 2569, deps 1592, Blade 41/41, unit 416/416, arch 71/71, octane 14/14, templates 3/3, `ci-pins`), `pg` (266/266, 6,531 assertions), and `phpbench` passed.
