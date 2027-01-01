@@ -22,13 +22,11 @@ final readonly class TrustRootsDoctorCheck implements DoctorCheck, DoctorWarning
 {
     /**
      * @param  (Closure(): DateTimeImmutable)|null  $now
-     * @param  (Closure(): ?string)|null  $pathResolver
      */
     public function __construct(
         private ?string $trustRootsPath = null,
         private ?Closure $now = null,
         private int $warningDays = TrustRoots::EXPIRY_WARNING_DAYS,
-        private ?Closure $pathResolver = null,
     ) {}
 
     public function check(): array
@@ -96,7 +94,7 @@ final readonly class TrustRootsDoctorCheck implements DoctorCheck, DoctorWarning
 
     private function loadTrustRoots(): TrustRoots|string|null
     {
-        $path = $this->resolvePath();
+        $path = $this->trustRootsPath;
         if ($path === null || $path === '' || ! is_file($path)) {
             return null;
         }
@@ -124,21 +122,6 @@ final readonly class TrustRootsDoctorCheck implements DoctorCheck, DoctorWarning
         } catch (Throwable) {
             return "trust_roots_invalid: unable to parse trust roots file '{$path}'.";
         }
-    }
-
-    private function resolvePath(): ?string
-    {
-        if ($this->trustRootsPath !== null && $this->trustRootsPath !== '') {
-            return $this->trustRootsPath;
-        }
-
-        if ($this->pathResolver instanceof Closure) {
-            $resolved = ($this->pathResolver)();
-
-            return $resolved !== '' ? $resolved : null;
-        }
-
-        return null;
     }
 
     private function currentTime(): DateTimeImmutable

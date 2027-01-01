@@ -120,7 +120,7 @@ final class AssembledExtensionWorkerTest extends AssembledAppTestCase
         $this->app['config']->set('flex-operations.schema.budget.database', $ctrlIdentity->db);
         $this->app['config']->set('flexcms.installation_id', $this->installationId);
         $this->app['config']->set('flexcms.restore_epoch', self::EPOCH);
-        $this->app['config']->set('flexcms.topology_path', $this->topologyFile);
+        $this->app['config']->set('flexcms.deployment.topology_path', $this->topologyFile);
         $this->app['config']->set('flexcms.profile', 'cms');
         $this->app->instance(ConfiguredInstallation::class, new ConfiguredInstallation($this->installationId, restoreEpoch: self::EPOCH));
 

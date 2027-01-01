@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\System\Recovery;
 
+use Flex\Setup\Data\DeploymentOptions;
 use Flex\Setup\Host;
 use Flex\System\Recovery\Data\ClosedRoute;
 use Flex\System\Recovery\Data\EpochReservation;
@@ -14,6 +15,7 @@ final readonly class RotateRestoreEpoch
 {
     public function __construct(
         private ReadInstallationMarker $readMarker = new ReadInstallationMarker,
+        private DeploymentOptions $deployment = new DeploymentOptions,
     ) {}
 
     /**
@@ -90,9 +92,9 @@ final readonly class RotateRestoreEpoch
         });
 
         $targetPrivateDir = $privateDir;
-        if ($targetPrivateDir === null && function_exists('app') && app()->bound('config')) {
-            $topologyPath = app('config')->get('flexcms.topology_path');
-            if (is_string($topologyPath) && $topologyPath !== '') {
+        if ($targetPrivateDir === null) {
+            $topologyPath = $this->deployment->topologyPath;
+            if ($topologyPath !== null) {
                 $candidate = dirname($topologyPath);
                 if (is_dir($candidate) && (is_file($candidate.'/host.json') || is_file($candidate.'/topology.json'))) {
                     $targetPrivateDir = $candidate;

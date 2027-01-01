@@ -193,9 +193,7 @@ final class Host
             $config = $app['config'];
             $deployment = is_string($host['deployment'] ?? null) ? $host['deployment'] : '';
             $config->set(['flexcms.installation_id' => $installation, 'flexcms.restore_epoch' => $restoreEpoch,
-                'flexcms.topology_path' => $private.'/topology.json',
-                'flexcms.trust_roots_path' => $private.'/trust-roots.json',
-                'flexcms.release.write_barrier_file' => $private.'/write-barrier.json',
+                'flexcms.deployment.private_dir' => $private,
                 'app.key' => $key, 'app.url' => 'https://'.$domain, 'app.debug' => false,
                 'flex.scope.deployment_id' => $deployment, 'flex.scope.control_connection' => 'control',
                 'database.default' => 'pgsql', 'session.driver' => 'file', 'session.files' => "$storage/framework/sessions",

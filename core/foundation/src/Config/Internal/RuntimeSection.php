@@ -48,10 +48,8 @@ final class RuntimeSection implements ConfigSection
             }
         }
 
-        // Optional packages compile these nested configuration sections separately.
-        foreach (['release', 'otel_pii'] as $branch) {
-            $config->subtree($branch);
-        }
+        // The runtime package owns telemetry fields in applications that install it.
+        $config->subtree('otel_pii');
 
         return new RuntimeOptions(
             topology: $topology,

@@ -7,6 +7,7 @@ namespace Flex\System\Release\Console;
 use Flex\Foundation\Foundation\Contracts\DoctorCheck;
 use Flex\Foundation\Foundation\Contracts\DoctorWarningCheck;
 use Flex\Foundation\Messaging\Contracts\OutboxHealthReader;
+use Flex\Setup\Data\DeploymentOptions;
 use Flex\System\Release\WriteBarrier;
 use Illuminate\Console\Command;
 
@@ -18,7 +19,7 @@ final class DoctorCommand extends Command
 
     protected $description = 'Inspect FlexCMS installation hygiene, leftover Stage-1 installer, PHP extensions, write barrier, and optional features.';
 
-    public function handle(WriteBarrier $barrier): int
+    public function handle(WriteBarrier $barrier, DeploymentOptions $deployment): int
     {
         $publicOpt = $this->option('public-path');
         $publicPath = is_string($publicOpt) && $publicOpt !== ''
@@ -67,7 +68,7 @@ final class DoctorCommand extends Command
             }
         }
 
-        $disabledFeatures = $this->disabledOptionalFeatures();
+        $disabledFeatures = $this->disabledOptionalFeatures($deployment);
 
         if ($this->option('json') === true) {
             $this->line(json_encode([
@@ -103,20 +104,11 @@ final class DoctorCommand extends Command
     }
 
     /** @return list<string> */
-    private function disabledOptionalFeatures(): array
+    private function disabledOptionalFeatures(DeploymentOptions $deployment): array
     {
-        if (! $this->laravel->bound('config')) {
-            return [];
-        }
-
-        $features = $this->laravel->make('config')->get('flexcms.optional_features', []);
-        if (! is_array($features)) {
-            return [];
-        }
-
         $disabled = [];
-        foreach ($features as $name => $binding) {
-            if (is_string($name) && $name !== '' && is_string($binding) && $binding !== '' && ! $this->laravel->bound($binding)) {
+        foreach ($deployment->optionalFeatures as $name => $binding) {
+            if (! $this->laravel->bound($binding)) {
                 $disabled[] = $name;
             }
         }

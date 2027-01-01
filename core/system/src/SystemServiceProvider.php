@@ -8,6 +8,7 @@ use Flex\Foundation\Context\Contracts\ControlStoreIsolation;
 use Flex\Foundation\Foundation\Contracts\DoctorCheck;
 use Flex\Panels\Laravel\PanelContributions;
 use Flex\Setup\Contracts\InstallationStore;
+use Flex\Setup\Data\DeploymentOptions;
 use Flex\System\Contracts\InstallationMarkerReader;
 use Flex\System\Control\IndependentControlStore;
 use Flex\System\Internal\StoredInstallationMarkerReader;
@@ -17,8 +18,6 @@ use Flex\System\Release\WriteBarrier;
 use Flex\System\Release\WriteBarrierMiddleware;
 use Illuminate\Console\Events\ArtisanStarting;
 use Illuminate\Console\Events\CommandStarting;
-use Illuminate\Container\Container;
-use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Http\Kernel;
@@ -31,34 +30,13 @@ final class SystemServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->singleton(IndependentControlStore::class, static function (Application $app): IndependentControlStore {
-            $path = $app->make(ConfigRepository::class)->get('flexcms.topology_path');
-
-            return new IndependentControlStore(is_string($path) && $path !== '' ? $path : null);
-        });
-        $this->app->singleton(ControlStoreIsolation::class, static fn (Application $app): ControlStoreIsolation => $app->make(IndependentControlStore::class));
-        $this->app->singleton(WriteBarrier::class);
-        $this->app->singleton(TrustRootsDoctorCheck::class, static function (Application $app): TrustRootsDoctorCheck {
-            return new TrustRootsDoctorCheck(
-                pathResolver: static function () use ($app): ?string {
-                    $config = $app->make(ConfigRepository::class);
-                    $explicit = $config->get('flexcms.trust_roots_path');
-                    if (is_string($explicit) && $explicit !== '') {
-                        return $explicit;
-                    }
-                    $topology = $config->get('flexcms.topology_path');
-                    if (is_string($topology) && $topology !== '') {
-                        return dirname($topology).'/trust-roots.json';
-                    }
-                    $barrier = $config->get('flexcms.release.write_barrier_file');
-                    if (is_string($barrier) && $barrier !== '') {
-                        return dirname($barrier).'/trust-roots.json';
-                    }
-
-                    return null;
-                },
-            );
-        });
+        $this->app->singleton(IndependentControlStore::class, static fn (Application $app): IndependentControlStore => new IndependentControlStore($app->make(DeploymentOptions::class)->topologyPath));
+        $this->app->alias(IndependentControlStore::class, ControlStoreIsolation::class);
+        $this->app->singleton(WriteBarrier::class, static fn (Application $app): WriteBarrier => new WriteBarrier(
+            configuredBarrierFile: $app->make(DeploymentOptions::class)->writeBarrierFile,
+            failClosedWhenUnconfigured: $app->environment('production'),
+        ));
+        $this->app->singleton(TrustRootsDoctorCheck::class, static fn (Application $app): TrustRootsDoctorCheck => new TrustRootsDoctorCheck($app->make(DeploymentOptions::class)->trustRootsFile()));
         $this->app->tag([TrustRootsDoctorCheck::class], DoctorCheck::class);
         $this->app->bind(InstallationStore::class, SystemInstallationStore::class);
         $this->app->bind(InstallationMarkerReader::class, StoredInstallationMarkerReader::class);
@@ -78,22 +56,22 @@ final class SystemServiceProvider extends ServiceProvider
             $kernel->prependMiddleware(WriteBarrierMiddleware::class);
         }
 
-        $dispatcher = $this->app->make(Dispatcher::class);
-        $dispatcher->listen(JobProcessing::class, static function (): void {
-            Container::getInstance()->make(WriteBarrier::class)->assertWritable();
+        $app = $this->app;
+        $dispatcher = $app->make(Dispatcher::class);
+        $dispatcher->listen(JobProcessing::class, static function () use ($app): void {
+            $app->make(WriteBarrier::class)->assertWritable();
         });
-        $dispatcher->listen(CommandStarting::class, static function (CommandStarting $event): void {
+        $dispatcher->listen(CommandStarting::class, static function (CommandStarting $event) use ($app): void {
             $command = $event->command ?? '';
             if (in_array($command, ['flex:approvals:expire', 'flex:extensions:run', 'flex:events:work', 'queue:work', 'queue:listen', 'schedule:run', 'schedule:work'], true)) {
-                Container::getInstance()->make(WriteBarrier::class)->assertWritable();
+                $app->make(WriteBarrier::class)->assertWritable();
             }
         });
-        $dispatcher->listen(TransactionBeginning::class, static function (): void {
-            $container = Container::getInstance();
-            if (! $container->resolved(WriteBarrier::class)) {
+        $dispatcher->listen(TransactionBeginning::class, static function () use ($app): void {
+            if (! $app->resolved(WriteBarrier::class)) {
                 return;
             }
-            $barrier = $container->make(WriteBarrier::class);
+            $barrier = $app->make(WriteBarrier::class);
             if ($barrier->inFlightHttpWrites() > 0) {
                 $barrier->assertWritable();
             }
