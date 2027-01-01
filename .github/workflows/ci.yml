@@ -444,6 +444,9 @@ jobs:
           php tools/performance/cache.php > build/benchmarks/cache.json
           jq -e '.indexed_keys == 0 and .verified_keys == 200 and .values_correct' build/benchmarks/cache.json
 
+      - name: Check HTTP bootstrap without SQL for every edition and capability
+        run: php tools/performance/composition.php 1 > build/benchmarks/composition.json
+
       - name: Upload benchmark artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -65,8 +65,9 @@ try {
             throw new RuntimeException("Missing worker entry $id");
         }
     }
+    $revision = getenv('FLEXCMS_QA_REVISION');
     echo json_encode([
-        'sha' => trim((new Process(['git', 'rev-parse', 'HEAD']))->mustRun()->getOutput()),
+        'sha' => $revision !== false ? $revision : trim((new Process(['git', 'rev-parse', 'HEAD']))->mustRun()->getOutput()),
         'lock' => hash_file('sha256', dirname(__DIR__, 2).'/composer.lock'),
         'php' => PHP_VERSION, 'kernel' => php_uname('s').' '.php_uname('r'), 'arch' => php_uname('m'),
         'driver' => 'file', 'warmups' => 0, 'samples' => 31, 'writes' => $rows,

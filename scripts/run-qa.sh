@@ -18,7 +18,13 @@ else
 fi
 
 docker_exec() {
+    local -a revision=()
+    # A linked worktree's .git file points outside the container mount.
+    if [[ -f "${REPO_DIR}/.git" ]]; then
+        revision=(-e "FLEXCMS_QA_REVISION=$(git rev-parse HEAD)")
+    fi
     docker run --rm \
+        "${revision[@]}" \
         --user "${CONTAINER_USER}" \
         --network host \
         -e HOME=/tmp \

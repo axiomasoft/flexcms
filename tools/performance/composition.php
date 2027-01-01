@@ -170,14 +170,22 @@ if ($runs === false || $runs < 1 || $runs > 31 || $runs % 2 !== 1 || isset($argv
     fwrite(STDERR, "Usage: php tools/performance/composition.php [odd-number-of-runs 1..31]\n");
     exit(2);
 }
+$revision = getenv('FLEXCMS_QA_REVISION');
 $result = [
+    'sha' => $revision !== false ? $revision : trim((new Process(['git', 'rev-parse', 'HEAD'], ROOT))->mustRun()->getOutput()),
+    'kernel' => php_uname('s').' '.php_uname('r'),
     'php' => PHP_VERSION,
     'laravel' => Application::VERSION,
     'architecture' => php_uname('m'),
     'lock_sha256' => hash_file('sha256', ROOT.'/composer.lock'),
+    'registry_sha256' => [],
     'runs' => $runs,
     'editions' => [],
 ];
+foreach (['flex-modules.php', 'modules.php'] as $name) {
+    $path = ROOT.'/bootstrap/cache/'.$name;
+    $result['registry_sha256'][$name] = is_file($path) ? hash_file('sha256', $path) : null;
+}
 foreach (Edition::cases() as $edition) {
     $dir = ROOT.'/editions/'.$edition->value;
     $manifest = EditionManifest::read($dir.'/edition.json');
@@ -201,6 +209,9 @@ foreach (Edition::cases() as $edition) {
     foreach ($cases as $case) {
         $first = $samples[$case][0] ?? throw new RuntimeException("Missing sample $case");
         $metrics = $first['metrics'];
+        if ($metrics['sql'] !== 0) {
+            throw new RuntimeException("Unexpected SQL at bootstrap for {$edition->value}/$case");
+        }
         $delta = [];
         foreach ($metrics as $key => $value) {
             $delta[$key] = $value - $off['metrics'][$key];
