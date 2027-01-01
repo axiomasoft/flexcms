@@ -275,6 +275,11 @@ async function dam(browser) {
       await picker(reader)
       assert(await reader.locator('[data-media-source]').count() > 0)
       assert.equal(await reader.getByText('Места использования и отзыв').count(), 0)
+      await act(reader, 'denied-review', 'reviewImageUses', () => reader.evaluate(() => {
+        const file = document.querySelector('[data-media-source]').dataset.mediaSource
+        document.querySelector('.cms-editor').__livewire.$wire.$call('reviewImageUses', file).catch(() => {})
+      }))
+      assert.equal(requests.find(r => r.step === 'denied-review' && r.calls?.includes('reviewImageUses')).status, 403)
     }
   }
   assert.notEqual(files[1].url, files[2].url)
