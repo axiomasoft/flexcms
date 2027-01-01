@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""Read Composer, schema maps and tracked sources. No application boot or private database."""
+import argparse
+import json
+from pathlib import Path
+import re
+import subprocess
+
+root = Path(__file__).resolve().parents[2]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('action', choices='overview package dependencies contracts locate tests impact rules verify'.split())
+parser.add_argument('target', nargs='?', default='')
+parser.add_argument('--json', action='store_true')
+parser.add_argument('--limit', type=int, default=12)
+args = parser.parse_args()
+if not 1 <= args.limit <= 200:
+    parser.error('limit must be between 1 and 200')
+if args.action not in ('overview', 'verify') and not args.target:
+    parser.error('target required')
+
+files = subprocess.check_output(['git', 'ls-files', '-z'], cwd=root, text=True).strip('\0').split('\0')
+packages = {}
+for path in files:
+    if re.fullmatch(r'(core|packages)/[^/]+/composer.json', path):
+        data = json.loads((root / path).read_text())
+        packages[data['name']] = (str(Path(path).parent), data)
+
+
+def rules(path):
+    resolved = (root / path).resolve()
+    if not resolved.is_relative_to(root):
+        parser.error('path must be inside repository')
+    for d in [*reversed(resolved.parents), resolved]:
+        if d.is_relative_to(root):
+            for file in [d/'AGENTS.override.md', d/'AGENTS.md']:
+                if file.is_file() and file.stat().st_size:
+                    yield str(file.relative_to(root))
+                    break
+
+
+def matches(term, prefix, *, migrations_first=False):
+    token = re.compile(r'(?<![A-Za-z0-9_])' + re.escape(term) + r'(?![A-Za-z0-9_])')
+    paths = sorted(files, key=lambda f: '/database/migrations/' not in f) if migrations_first else files
+    for f in paths:
+        if f.startswith(prefix) and f.endswith('.php') and (root / f).is_file():
+            for n, line in enumerate((root / f).read_text().splitlines(), 1):
+                if token.search(line):
+                    yield f'{f}:{n} {line.strip()[:120]}'
+                    break
+
+
+def locate(term):
+    for path in files:
+        if path.startswith(('core/', 'packages/')) and path.endswith('/schema-map.json'):
+            schema = json.loads((root / path).read_text())
+            for migration in schema.get('migrations', []):
+                if term in migration.get('tables', []):
+                    yield f"{schema['id']} {path} {migration['migration']}"
+    yield from (f for f in files if f.endswith('/'+term+'.php') and f.startswith(('app/', 'core/', 'packages/')))
+    yield from matches(term, ('app/', 'core/', 'packages/'), migrations_first=True)
+
+
+def query():
+    action, term = args.action, args.target
+    if action == 'rules':
+        yield from dict.fromkeys(rules(term))
+    elif action == 'verify':
+        bootstrapper = json.loads((root / 'bootstrapper/composer.json').read_text())['name']
+        for name, (directory, data) in packages.items():
+            if not (root / ('docs/packages/'+Path(directory).name+'.md')).exists():
+                parser.error('missing package card '+name)
+            for dep in data['require']:
+                if dep.startswith('flexcms/') and dep not in packages and dep != bootstrapper:
+                    parser.error(f'{name} requires unknown {dep}')
+        yield f'{len(packages)} package cards and local dependency targets'
+    elif action == 'overview':
+        for name, (directory, data) in packages.items():
+            yield f"{directory} {data['extra']['flexcms']['layer']} {data.get('description', '')[:90]}"
+    elif action == 'locate':
+        yield from locate(term)
+    elif action == 'impact':
+        yield from matches(term, ('tests/', 'app/', 'core/', 'packages/', 'studio/', 'bootstrap/', 'config/'))
+    else:
+        name = term if term in packages else 'flexcms/'+term
+        if name not in packages:
+            parser.error('unknown package '+term)
+        directory, data = packages[name]
+        extra = data['extra']
+        if action == 'package':
+            yield f"{name} {directory} {extra['flexcms']['layer']} {extra['flexcms']['kind']}"
+            yield 'docs/packages/'+Path(directory).name+'.md'
+            yield from dict.fromkeys(rules(directory))
+            yield from extra.get('laravel', {}).get('providers', [])
+            if 'module' in extra.get('packman', {}):
+                yield extra['packman']['module']
+            yield from (f for f in files if f.startswith(directory+'/') and
+                        (f.endswith('schema-map.json') or '/Config/' in f or '/Events/' in f))
+        if action == 'dependencies':
+            yield from ('requires '+n for n in data['require'])
+            yield from ('required by '+n for n, (_, d) in packages.items() if name in d['require'])
+        if action == 'contracts':
+            yield from (f for f in files if f.startswith(directory+'/src/') and '/Contracts/' in f and '/Internal/' not in f)
+        if action == 'tests':
+            namespaces = tuple(data['autoload']['psr-4'])
+            candidates = sorted(files, key=lambda f: ('/'+Path(directory).name.replace('-', '').lower()+'/' not in f.lower(), f))
+            yield from (f for f in candidates if f.startswith('tests/') and f.endswith('Test.php')
+                        and any(n in (root / f).read_text() for n in namespaces))
+
+
+rows = []
+for row in query():
+    if row not in rows:
+        rows.append(row)
+    if len(rows) > args.limit:
+        break
+result = {'results': rows[:args.limit], 'truncated': len(rows) > args.limit}
+if args.json:
+    print(json.dumps(result, ensure_ascii=False))
+else:
+    print(*result['results'], sep='\n')
+    if result['truncated']:
+        print('… use --limit for more')
+raise SystemExit(0 if rows else 1)
