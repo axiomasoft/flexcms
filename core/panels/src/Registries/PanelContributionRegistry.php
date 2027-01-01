@@ -81,21 +81,6 @@ final class PanelContributionRegistry implements Resettable
         return $this->navigation;
     }
 
-    public function navigationForPanel(string $panelId): NavigationRegistry
-    {
-        $scoped = NavigationRegistry::withCoreGroups();
-
-        foreach ($this->navigation->groups($panelId) as $group) {
-            $scoped->registerGroup($group);
-        }
-
-        foreach ($this->navigation->items(panelId: $panelId) as $item) {
-            $scoped->registerItem($item);
-        }
-
-        return $scoped;
-    }
-
     public function slots(): SlotRegistry
     {
         return $this->slots;
@@ -412,41 +397,6 @@ final class PanelContributionRegistry implements Resettable
         usort($assets, static fn (AdminAssetDescriptor $a, AdminAssetDescriptor $b): int => $a->priority <=> $b->priority);
 
         return $assets;
-    }
-
-    /**
-     * Progressive disclosure navigation summary.
-     * Minimal 1-site CMS (no forms/store/chat) exposes exactly 7 items.
-     *
-     * @return list<array{id: string, label: string, group: ?string}>
-     */
-    public function navigationMenu(): array
-    {
-        $items = [
-            ['id' => 'dashboard', 'label' => 'Dashboard', 'group' => null],
-            ['id' => 'pages', 'label' => 'Pages', 'group' => NavigationRegistry::GROUP_CONTENT],
-            ['id' => 'menus', 'label' => 'Menus & Sections', 'group' => NavigationRegistry::GROUP_CONTENT],
-            ['id' => 'media', 'label' => 'Media Library', 'group' => NavigationRegistry::GROUP_CONTENT],
-            ['id' => 'publication', 'label' => 'Publication', 'group' => NavigationRegistry::GROUP_CONTENT],
-        ];
-
-        if ($this->hasFeature('store')) {
-            $items[] = ['id' => 'catalog', 'label' => 'Catalog', 'group' => NavigationRegistry::GROUP_STORE];
-            $items[] = ['id' => 'orders', 'label' => 'Orders', 'group' => NavigationRegistry::GROUP_STORE];
-        }
-
-        if ($this->hasFeature('forms')) {
-            $items[] = ['id' => 'forms', 'label' => 'Forms', 'group' => NavigationRegistry::GROUP_COMMUNICATIONS];
-        }
-
-        if ($this->hasFeature('chat')) {
-            $items[] = ['id' => 'chat', 'label' => 'Chats', 'group' => NavigationRegistry::GROUP_COMMUNICATIONS];
-        }
-
-        $items[] = ['id' => 'access', 'label' => 'Team & Access', 'group' => NavigationRegistry::GROUP_ACCESS];
-        $items[] = ['id' => 'settings', 'label' => 'Settings', 'group' => NavigationRegistry::GROUP_SYSTEM];
-
-        return $items;
     }
 
     /**

@@ -157,20 +157,17 @@ final class AdminPanelProvider extends PanelProvider
     public static function navigationGroups(?string $panelId = null): array
     {
         $targetPanel = $panelId ?? 'admin';
-        $registry = NavigationRegistry::withCoreGroups();
 
-        if (function_exists('app') && app()->bound(NavigationRegistry::class)) {
-            foreach (app(NavigationRegistry::class)->groups($targetPanel) as $group) {
-                $registry->registerGroup($group);
+        if (function_exists('app')) {
+            if (app()->bound(NavigationRegistry::class)) {
+                return app(NavigationRegistry::class)->filamentNavigationGroups($targetPanel);
+            }
+
+            if (app()->bound(PanelContributionRegistry::class)) {
+                return app(PanelContributionRegistry::class)->navigation()->filamentNavigationGroups($targetPanel);
             }
         }
 
-        if (function_exists('app') && app()->bound(PanelContributionRegistry::class)) {
-            foreach (app(PanelContributionRegistry::class)->navigationForPanel($targetPanel)->groups() as $group) {
-                $registry->registerGroup($group);
-            }
-        }
-
-        return $registry->filamentNavigationGroups();
+        return NavigationRegistry::withCoreGroups()->filamentNavigationGroups($targetPanel);
     }
 }

@@ -150,7 +150,7 @@ final class PanelContributionRegistryTest extends TestCase
             after: NavigationRegistry::GROUP_CONTENT,
         ));
 
-        $registry = (new PanelContributionRegistry(navigation: $nav))
+        (new PanelContributionRegistry(navigation: $nav))
             ->register(new PanelContribution(
                 moduleId: 'flexcms/admin-nav',
                 panels: ['admin'],
@@ -202,7 +202,7 @@ final class PanelContributionRegistryTest extends TestCase
 
         $adminGroupIds = array_column($nav->groups('admin'), 'id');
         $adminItemIds = array_column($nav->items(panelId: 'admin'), 'id');
-        $adminNav = $registry->navigationForPanel('admin');
+        $adminFilamentGroups = array_keys($nav->filamentNavigationGroups('admin'));
 
         self::assertContains('global-ops', $adminGroupIds);
         self::assertContains('admin-ops', $adminGroupIds);
@@ -211,17 +211,18 @@ final class PanelContributionRegistryTest extends TestCase
         self::assertContains('admin.item', $adminItemIds);
         self::assertContains('shared.item', $adminItemIds);
         self::assertNotContains('internal.item', $adminItemIds);
-        self::assertTrue($adminNav->hasGroup('global-ops'));
-        self::assertTrue($adminNav->hasGroup('admin-ops'));
-        self::assertTrue($adminNav->hasGroup('shared-ops'));
-        self::assertFalse($adminNav->hasGroup('internal-ops'));
-        self::assertContains('admin.item', array_column($adminNav->items(), 'id'));
-        self::assertContains('shared.item', array_column($adminNav->items(), 'id'));
-        self::assertNotContains('internal.item', array_column($adminNav->items(), 'id'));
+        self::assertTrue($nav->hasGroup('global-ops', 'admin'));
+        self::assertTrue($nav->hasGroup('admin-ops', 'admin'));
+        self::assertTrue($nav->hasGroup('shared-ops', 'admin'));
+        self::assertFalse($nav->hasGroup('internal-ops', 'admin'));
+        self::assertContains('global-ops', $adminFilamentGroups);
+        self::assertContains('admin-ops', $adminFilamentGroups);
+        self::assertContains('shared-ops', $adminFilamentGroups);
+        self::assertNotContains('internal-ops', $adminFilamentGroups);
 
         $internalGroupIds = array_column($nav->groups('internal'), 'id');
         $internalItemIds = array_column($nav->items(panelId: 'internal'), 'id');
-        $internalNav = $registry->navigationForPanel('internal');
+        $internalFilamentGroups = array_keys($nav->filamentNavigationGroups('internal'));
 
         self::assertContains('global-ops', $internalGroupIds);
         self::assertContains('internal-ops', $internalGroupIds);
@@ -230,13 +231,14 @@ final class PanelContributionRegistryTest extends TestCase
         self::assertContains('internal.item', $internalItemIds);
         self::assertContains('shared.item', $internalItemIds);
         self::assertNotContains('admin.item', $internalItemIds);
-        self::assertTrue($internalNav->hasGroup('global-ops'));
-        self::assertTrue($internalNav->hasGroup('internal-ops'));
-        self::assertTrue($internalNav->hasGroup('shared-ops'));
-        self::assertFalse($internalNav->hasGroup('admin-ops'));
-        self::assertContains('internal.item', array_column($internalNav->items(), 'id'));
-        self::assertContains('shared.item', array_column($internalNav->items(), 'id'));
-        self::assertNotContains('admin.item', array_column($internalNav->items(), 'id'));
+        self::assertTrue($nav->hasGroup('global-ops', 'internal'));
+        self::assertTrue($nav->hasGroup('internal-ops', 'internal'));
+        self::assertTrue($nav->hasGroup('shared-ops', 'internal'));
+        self::assertFalse($nav->hasGroup('admin-ops', 'internal'));
+        self::assertContains('global-ops', $internalFilamentGroups);
+        self::assertContains('internal-ops', $internalFilamentGroups);
+        self::assertContains('shared-ops', $internalFilamentGroups);
+        self::assertNotContains('admin-ops', $internalFilamentGroups);
     }
 
     public function test_feature_toggle_works_at_runtime_after_unconditional_panel_registration(): void

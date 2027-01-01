@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** R-02 (under *Target Architecture* execution order; all P0, T-*, and P1 items — T-01, A-05, R-29, R-10, R-12, R-13, R-07, A-01, T-02, T-06, T-03, T-04, R-24, T-05, R-28, R-01, R-08, R-11, R-14, R-15, R-16, R-18, R-19, R-20, R-21, R-22, A-03, and A-02 — are done).
+**Next node:** R-03 (under *Target Architecture* execution order; all P0, T-*, P1 items, and R-02 are done).
 
 ## Coverage
 
@@ -320,3 +320,9 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Removed 34 unconsumed / CRM-only `Flex\Sdk\*` contracts with zero compatibility shims (owner-approved for FLEXCRM follow-up): `Access/{FieldAccessMode,PermissionCatalogContributor,PermissionDefinition,RolePresetGrant}`, `Attributes/{ExposeMcp,ExposeRest,ExposeWire,FromQuery,FromRoute,HitlPolicy,HttpMethod,IdempotencyPolicy,RequiresEntitlement,RequiresPermission}`, `Entity/{EntityAccessDecision,EntityAccessRequestItem,EntityRef,EntitySummaryItem,EntityTypeContributor,EntityTypeDescriptor,EntityTypeKey,RetentionProfile}`, `Events/ConsumerRegistration`, `Hierarchy/LtreePathCodec`, `Operations/JsonSchemaValueObject`, `Settings/{CascadeEvaluator,CrmSettingsHierarchy,ModuleSettingsContributor,SettingDefinition,SettingOverrideLayer,SettingsScopeLevel}`, and `ValueObjects/{DateRangeValue,MoneyString,UuidV7}`.
 - Kept the 8 consumed contracts (`Attributes/AllowInTransaction`, `Placements/{AppPlacementDescriptor,PlacementSlot,PlacementSurfaceMode,WithPlacements}`, `Settings/{CmsSettingsHierarchy,SettingsDtoContract,SettingsScopeHierarchy}`), inlined 3 validation regex constants in `AppPlacementDescriptor`, updated `SdkZeroFrameworkArchTest` to enforce exact file set equality, and refreshed offline dist locks via `lock-editions.php`.
 - Verified by `SdkZeroFrameworkArchTest`, `SdkContractsTest`, `CorePackagesSmokeTest`, `vendor-verify`, full `qa` (Pint 2888, Rector, PHPStan L8 2568, deps 1591, Blade 41/41, unit 415/415, arch 71/71, octane 14/14, templates 3/3, `ci-pins`), `pg` (261/261, 6,399 assertions), and `phpbench` passed.
+
+### R-02: Remove hard-coded module menu and shared `NavigationRegistry` rebuild (1e6fcd70)
+
+- Deleted `PanelContributionRegistry::navigationMenu()` and `navigationForPanel()`; simplified `AdminPanelProvider::navigationGroups()` to read directly from the shared `NavigationRegistry`.
+- Converted `AdminPanelProgressiveDisclosureTest` to `AssembledAppTestCase` (verifying shared registry, `filamentNavigationItems('admin')`, runtime feature toggle on the same `NavigationItem` instances, Octane `reset()`, and AzGuard permission gating on `seo.overview`); updated `PanelContributionRegistryTest` and `PlatformEndToEndJourneysTest` (`J06`).
+- Refreshed offline dist locks via `lock-editions.php`; zero `navigationMenu`/`navigationForPanel` references remain; `vendor-verify`, full `qa` (Pint 2888, Rector + `--clear-cache`, PHPStan L8 2568, deps 1591, Blade 41/41, unit 415/415, arch 71/71, octane 14/14, templates 3/3, `ci-pins`), `pg` (263/263, 6,460 assertions), and `phpbench` passed.
