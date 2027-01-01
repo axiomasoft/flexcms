@@ -42,6 +42,7 @@ final readonly class PageBlockHydrator
      * @return array{
      *     orderedEntries: list<array<string, mixed>>,
      *     referenceInputs: list<array<string, mixed>>,
+     *     hasLiveBlocks: bool,
      *     closedFields: list<string>
      * }
      */
@@ -57,6 +58,7 @@ final readonly class PageBlockHydrator
         ?BlockSnapshotRegistry $snapshotRegistry,
     ): array {
         $policyVersion = $this->fieldPolicy?->policyVersion($scope, $viewer) ?? 'v1';
+        $hasLiveBlocks = false;
         $orderedEntries = [];
         $referenceInputs = [];
         $closedFieldsMap = [];
@@ -89,6 +91,7 @@ final readonly class PageBlockHydrator
 
                 $snapshotProvider = $snapshotRegistry?->forBlock($placement->type);
                 $isLive = $snapshotProvider instanceof BlockSnapshotProvider && $snapshotProvider->isLive($placement->type);
+                $hasLiveBlocks = $hasLiveBlocks || $isLive;
                 if ($snapshotProvider instanceof BlockSnapshotProvider && ! $isLive) {
                     $limitRes = $this->effectiveValues->resolveField(
                         resolveField: $this->resolveField,
@@ -164,6 +167,7 @@ final readonly class PageBlockHydrator
 
         return [
             'orderedEntries' => $orderedEntries,
+            'hasLiveBlocks' => $hasLiveBlocks,
             'referenceInputs' => $referenceInputs,
             'closedFields' => $closedFieldsList,
         ];

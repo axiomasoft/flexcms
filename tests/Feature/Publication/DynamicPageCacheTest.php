@@ -61,6 +61,23 @@ final class DynamicPageCacheTest extends PublicationTestCase
         $this->assertUncachedRead($key, 'live-3');
     }
 
+    public function test_web_provider_registration_invalidates_a_projection_from_a_static_worker(): void
+    {
+        [$key, $event] = $this->publishPage();
+        self::assertSame([$key], $this->warm($event)->cacheKeys);
+        $this->registry->register($this->provider(live: true));
+
+        self::assertFalse($this->read()->cacheHit);
+        self::assertSame('live-2', $this->read()->blocks[0]['data']['markdown']);
+    }
+
+    public function test_warming_skips_required_live_blocks_before_calling_unavailable_services(): void
+    {
+        $this->registry->register($this->provider(live: true));
+        [, $event] = $this->publishPage(required: true);
+        self::assertSame([], $this->warm($event)->cacheKeys);
+    }
+
     public function test_warming_never_stores_the_temporary_fallback_or_recovered_data(): void
     {
         $this->registry->register($this->provider(live: true));
@@ -72,7 +89,9 @@ final class DynamicPageCacheTest extends PublicationTestCase
             self::assertSame([], $result->cacheKeys);
             self::assertFalse($this->cache->has($key));
         }
-        $this->assertUncachedRead($key, 'live-3');
+        // The worker never calls the live service. The first call still sees the outage.
+        $this->assertUncachedRead($key, 'fallback');
+        $this->assertUncachedRead($key, 'live-2');
     }
 
     public function test_the_same_rich_text_without_a_live_provider_warms_and_hits(): void

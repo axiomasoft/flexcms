@@ -318,12 +318,31 @@ final readonly class ResolvePage
             return null;
         }
         $view = PageView::fromCache($data, $registry);
-        if (! $view instanceof PageView || $view->privateResponse || ($host !== '' && parse_url($view->canonical, PHP_URL_HOST) !== strtolower($host))
-            || $this->cachePolicy->classify($view, '') !== CacheEnvelope::ReleaseSnapshot) {
+        if (! $view instanceof PageView || ($host !== '' && parse_url($view->canonical, PHP_URL_HOST) !== strtolower($host))
+            || ! $this->cacheableSnapshot($view)) {
             return null;
         }
 
         return $view;
+    }
+
+    private function cacheableSnapshot(PageView $view): bool
+    {
+        if ($this->cachePolicy->classify($view, '') !== CacheEnvelope::ReleaseSnapshot) {
+            return false;
+        }
+
+        // CLI and HTTP may register different providers under the same compiled block checksum.
+        // Provider results have no independent, immutable version pin in the projection.
+        if ($this->snapshotRegistry instanceof BlockSnapshotRegistry && $this->snapshotRegistry->all() !== []) {
+            foreach ($view->blocks as $block) {
+                if ($this->snapshotRegistry->forBlock((string) ($block['type'] ?? '')) !== null) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     /** @internal Called only with the verified immutable release from the publication consumer.
@@ -356,7 +375,7 @@ final readonly class ResolvePage
                 continue;
             }
             $view = $this->page($scope, null, $manifest, $route->target, $locale, $route->normalizedPath, 'html', $layouts[$locale]);
-            if ($view->cacheKey !== null) {
+            if ($view?->cacheKey !== null) {
                 $keys[] = $view->cacheKey;
             }
         }
@@ -364,7 +383,10 @@ final readonly class ResolvePage
         return $keys;
     }
 
-    /** @param ?PageLayout $layout */
+    /**
+     * @param  ?PageLayout  $warmLayout  Shared across the locale during a background pass only.
+     * @return ($warmLayout is null ? PageView : PageView|null)
+     */
     private function page(
         ExecutionContext $scope,
         ?Principal $viewer,
@@ -373,8 +395,8 @@ final readonly class ResolvePage
         string $locale,
         string $normalizedPath,
         string $representation,
-        ?array $layout = null,
-    ): PageView {
+        ?array $warmLayout = null,
+    ): ?PageView {
         $pinnedRel = $manifest->releaseNo;
         $canonicalPath = CompileRoutes::encodeCanonicalPath($normalizedPath);
         $canonicalUrl = 'https://'.strtolower($manifest->canonicalDomain).$canonicalPath;
@@ -424,7 +446,7 @@ final readonly class ResolvePage
         }
 
         $viewer ??= GuestPrincipal::instance();
-        $layout ??= $this->layout($scope, $manifest, $locale);
+        $layout = $warmLayout ?? $this->layout($scope, $manifest, $locale);
         $grantsByPlacement = $layout['grants'][$docId] ?? [];
         $themeDefaults = $manifest->themeDefaults !== []
             ? $manifest->themeDefaults
@@ -443,6 +465,12 @@ final readonly class ResolvePage
             themeDefaults: $themeDefaults,
             snapshotRegistry: $snapshotRegistry,
         );
+
+        // Even a required live block may be offline. It cannot be warmed and must not
+        // abort delivery for the other routes of an already committed release.
+        if ($warmLayout !== null && $planned['hasLiveBlocks']) {
+            return null;
+        }
 
         $collected = ['placements' => [], 'entities' => []];
         if ($planned['referenceInputs'] !== []) {
@@ -492,7 +520,7 @@ final readonly class ResolvePage
             privateResponse: $private,
         );
 
-        if ($this->cache instanceof PageCache && ! $private && $this->cachePolicy->classify($pageView, '') === CacheEnvelope::ReleaseSnapshot) {
+        if ($this->cache instanceof PageCache && $this->cacheableSnapshot($pageView)) {
             $cacheKey = PageRequest::buildKey($scope, $pinnedRel, $normalizedPath, $scope->locale, $representation, $manifest->manifestHash);
             $projection = $pageView->withCacheKey($cacheKey);
             $payload = $projection->cachePayload();
