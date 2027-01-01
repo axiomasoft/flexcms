@@ -982,4 +982,43 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         self::assertSame(0, DB::table('cms_med_placements')->whereNotNull('first_published_at')->count());
         self::assertSame($outbox, DB::table('sys_outbox_events')->count());
     }
+
+    public function test_image_receipt_requires_unchanged_input_and_current_media_permission(): void
+    {
+        [$scope, $staff, $manager, $candidate] = $this->prepareImageRelease();
+        $grants = $this->app->make(AzGuard::class)->panel('admin')->for($staff);
+        $site = AssignmentScopeRef::of('site', $this->siteId);
+        $input = PublishInput::fromCandidate($candidate, 'image-confirm');
+        $outbox = DB::table('sys_outbox_events')->count();
+
+        $grants->revokePermission('media.asset.read', on: $site);
+        try {
+            $manager->publish($scope, $staff, $input);
+            self::fail('A publisher without access to the image cannot confirm it.');
+        } catch (PublicationException $error) {
+            self::assertSame(403, $error->httpStatus);
+        }
+        $this->assertImageReleaseRolledBack($outbox);
+
+        $grants->grantPermission('media.asset.read', on: $site);
+        $receipt = $manager->publish($scope, $staff, $input);
+        $changed = new PublishInput($input->operationKey, $input->baseReleaseNo, [], $input->impactRef, $input->manifestRef, $input->sessionId);
+        try {
+            $manager->publish($scope, $staff, $changed);
+            self::fail('An empty revision map cannot replay the same key.');
+        } catch (PublicationException $error) {
+            self::assertSame('idempotency_conflict', $error->errorCode);
+            self::assertSame(409, $error->httpStatus);
+        }
+        $grants->revokePermission('media.asset.read', on: $site);
+        try {
+            $manager->publish($scope, $staff, $input);
+            self::fail('A receipt does not preserve media permission.');
+        } catch (PublicationException $error) {
+            self::assertSame(403, $error->httpStatus);
+        }
+        self::assertSame($receipt->eventId, DB::table('pub_releases')->soleValue('event_id'));
+        self::assertSame($outbox + 1, DB::table('sys_outbox_events')->count());
+        self::assertSame(1, DB::table('sys_outbox_events')->where('event_id', $receipt->eventId)->count());
+    }
 }
