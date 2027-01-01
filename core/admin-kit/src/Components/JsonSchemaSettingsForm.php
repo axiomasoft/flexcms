@@ -9,6 +9,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Section;
 use Flex\Foundation\Settings\CascadeSettingsStore;
 use Flex\Foundation\Settings\SettingsSchemaRegistry;
 use Flex\Panels\Registries\SettingsFormRegistry;
@@ -123,6 +124,47 @@ final class JsonSchemaSettingsForm
         }
 
         return $components;
+    }
+
+    /**
+     * Builds one Filament Section per registered settings DTO (or fallback schema) for a module.
+     *
+     * @return list<Section>
+     */
+    public static function buildSectionsForModule(
+        string $moduleId,
+        SettingsFormRegistry $formRegistry,
+        ?SettingsSchemaRegistry $registry = null,
+        ?string $scopeType = null,
+    ): array {
+        $sections = [];
+        $dtoSchemas = $formRegistry->dtoSchemasFor($moduleId);
+
+        if ($dtoSchemas !== []) {
+            foreach ($dtoSchemas as $dtoClass => $schema) {
+                $heading = is_string($schema['title'] ?? null) && $schema['title'] !== ''
+                    ? $schema['title']
+                    : basename(str_replace('\\', '/', $dtoClass));
+
+                $sections[] = Section::make($heading)->schema(
+                    self::buildFields($moduleId, $schema, $registry, $scopeType, $formRegistry),
+                );
+            }
+
+            return $sections;
+        }
+
+        foreach ($formRegistry->schemasFor($moduleId) as $schema) {
+            $heading = is_string($schema['title'] ?? null) && $schema['title'] !== ''
+                ? $schema['title']
+                : $moduleId;
+
+            $sections[] = Section::make($heading)->schema(
+                self::buildFields($moduleId, $schema, $registry, $scopeType, $formRegistry),
+            );
+        }
+
+        return $sections;
     }
 
     /**

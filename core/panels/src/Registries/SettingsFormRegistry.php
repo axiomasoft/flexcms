@@ -23,8 +23,8 @@ final class SettingsFormRegistry
     /** @var array<string, array<string, mixed>> */
     private array $schemas = [];
 
-    /** @var array<string, class-string<SettingsDtoContract>> */
-    private array $dtoClasses = [];
+    /** @var array<string, array<class-string<SettingsDtoContract>, array<string, mixed>>> */
+    private array $dtoSchemas = [];
 
     /** @var array<string, SettingsContribution> */
     private array $contributions = [];
@@ -44,9 +44,20 @@ final class SettingsFormRegistry
      */
     public function registerDto(string $namespace, string $dtoClass): self
     {
-        $this->dtoClasses[$namespace] = $dtoClass;
+        if (trim($namespace) === '') {
+            throw new InvalidArgumentException('SettingsFormRegistry namespace must be non-empty.');
+        }
 
-        return $this->registerSchema($namespace, $dtoClass::schema());
+        if (isset($this->dtoSchemas[$namespace][$dtoClass])) {
+            return $this;
+        }
+
+        $schema = $dtoClass::schema();
+        $this->dtoSchemas[$namespace][$dtoClass] = $schema;
+        $this->mergeSchema($namespace, $schema);
+        $this->indexSchemaProperties($namespace, $schema);
+
+        return $this;
     }
 
     /**
@@ -59,10 +70,47 @@ final class SettingsFormRegistry
         }
 
         $this->schemas[$namespace] = $schema;
+        $this->indexSchemaProperties($namespace, $schema);
 
+        return $this;
+    }
+
+    /**
+     * @param  array<string, mixed>  $schema
+     */
+    private function mergeSchema(string $namespace, array $schema): void
+    {
+        $existing = $this->schemas[$namespace] ?? null;
+        if (! is_array($existing)) {
+            $this->schemas[$namespace] = $schema;
+
+            return;
+        }
+
+        $merged = $existing;
+        $existingProps = is_array($existing['properties'] ?? null) ? $existing['properties'] : [];
+        $incomingProps = is_array($schema['properties'] ?? null) ? $schema['properties'] : [];
+        if ($existingProps !== [] || $incomingProps !== []) {
+            $merged['properties'] = array_replace($existingProps, $incomingProps);
+        }
+
+        $existingRequired = is_array($existing['required'] ?? null) ? array_values(array_filter($existing['required'], is_string(...))) : [];
+        $incomingRequired = is_array($schema['required'] ?? null) ? array_values(array_filter($schema['required'], is_string(...))) : [];
+        if ($existingRequired !== [] || $incomingRequired !== []) {
+            $merged['required'] = array_values(array_unique([...$existingRequired, ...$incomingRequired]));
+        }
+
+        $this->schemas[$namespace] = $merged;
+    }
+
+    /**
+     * @param  array<string, mixed>  $schema
+     */
+    private function indexSchemaProperties(string $namespace, array $schema): void
+    {
         $properties = $schema['properties'] ?? null;
         if (! is_array($properties)) {
-            return $this;
+            return;
         }
 
         foreach ($properties as $settingKey => $propertySchema) {
@@ -106,8 +154,6 @@ final class SettingsFormRegistry
                 readOnly: (bool) ($propertySchema['readOnly'] ?? false),
             );
         }
-
-        return $this;
     }
 
     public function registerContribution(SettingsContribution $contribution): self
@@ -149,11 +195,31 @@ final class SettingsFormRegistry
     }
 
     /**
-     * @return class-string<SettingsDtoContract>|null
+     * @return list<array<string, mixed>>
      */
-    public function dtoClassFor(string $namespace): ?string
+    public function schemasFor(string $namespace): array
     {
-        return $this->dtoClasses[$namespace] ?? null;
+        if (isset($this->dtoSchemas[$namespace])) {
+            return array_values($this->dtoSchemas[$namespace]);
+        }
+
+        return isset($this->schemas[$namespace]) ? [$this->schemas[$namespace]] : [];
+    }
+
+    /**
+     * @return list<class-string<SettingsDtoContract>>
+     */
+    public function dtoClassesFor(string $namespace): array
+    {
+        return array_keys($this->dtoSchemas[$namespace] ?? []);
+    }
+
+    /**
+     * @return array<class-string<SettingsDtoContract>, array<string, mixed>>
+     */
+    public function dtoSchemasFor(string $namespace): array
+    {
+        return $this->dtoSchemas[$namespace] ?? [];
     }
 
     /**
@@ -161,7 +227,10 @@ final class SettingsFormRegistry
      */
     public function namespaces(): array
     {
-        return array_keys($this->schemas);
+        return array_values(array_unique([
+            ...array_keys($this->schemas),
+            ...array_keys($this->dtoSchemas),
+        ]));
     }
 
     /**
