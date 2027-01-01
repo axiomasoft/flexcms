@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Executed inside a fresh QA container. The Unix socket is shared only with the host's probe.
 set -euo pipefail
-export FLEX_HTTP_PROBE=1
+export FLEX_HTTP_PROBE=1 FLEX_HTTP_PAGES="${3:-1}"
 mkdir -m 700 /tmp/flex-probe
 cat >/tmp/flex-probe/pool.conf <<EOF
 [global]
@@ -15,7 +15,8 @@ pm.max_requests = 50
 clear_env = no
 catch_workers_output = yes
 EOF
-php-fpm -F -y /tmp/flex-probe/pool.conf &
+# The publisher adds Search. Do not share Laravel's provider manifest with FPM or other test runs.
+APP_SERVICES_CACHE=/tmp/flex-probe/web-services.php php-fpm -F -y /tmp/flex-probe/pool.conf &
 pool=$!
 trap 'kill "$pool" 2>/dev/null || true; cat /tmp/flex-probe/error.log >&2' EXIT
 (
@@ -25,8 +26,9 @@ trap 'kill "$pool" 2>/dev/null || true; cat /tmp/flex-probe/error.log >&2' EXIT
     mkdir -p "$1/assets/r1"
     cp "$directory"/assets/r1/*.css "$1/assets/r1/"
   fi
+  cp /tmp/flex-probe/batch.json "$1/batch.json"
   touch "$1/ready"
   while [[ ! -f "$1/done" ]]; do sleep 0.1; done
   touch /tmp/flex-probe/done
 ) &
-timeout --kill-after=5 180 vendor/bin/phpunit --filter test_publishing_page_warms tests/Feature/Core/AssembledOutboxDeliveryTest.php
+APP_SERVICES_CACHE=/tmp/flex-probe/publisher-services.php timeout --kill-after=5 180 vendor/bin/phpunit --filter test_publishing_page_warms tests/Feature/Core/AssembledOutboxDeliveryTest.php

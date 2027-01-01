@@ -18,7 +18,7 @@ import tempfile
 import time
 
 
-def request(sock, etag=None, cold=False, postgres_sha=None):
+def request(sock, etag=None, cold=False, postgres_sha=None, page=1):
     connection = http.client.HTTPConnection('main.example.test', timeout=10)
     connection.sock = socket.socket(socket.AF_UNIX)
     connection.sock.settimeout(10)
@@ -27,7 +27,7 @@ def request(sock, etag=None, cold=False, postgres_sha=None):
     headers = {'X-Probe-Cold': '1'} if cold else ({'If-None-Match': etag} if etag else {})
     if postgres_sha:
         headers['X-Probe-Postgres'] = postgres_sha
-    connection.request('GET', '/welcome', headers=headers)
+    connection.request('GET', '/welcome' if page == 1 else f'/guide-{page}', headers=headers)
     response = connection.getresponse()
     ttfb = time.perf_counter() - start
     body = response.read()
@@ -40,7 +40,8 @@ def request(sock, etag=None, cold=False, postgres_sha=None):
         if report['correct'] is not True or report['sha'] != postgres_sha:
             raise ValueError('Invalid PostgreSQL report')
         return report
-    if response.status != (304 if etag else 200) or (not etag and 'Добро пожаловать в FlexCMS'.encode() not in body):
+    heading = 'Добро пожаловать в FlexCMS' if page == 1 else f'Путеводитель {page}'
+    if response.status != (304 if etag else 200) or (not etag and heading.encode() not in body):
         raise ValueError((response.status, body[:200]))
     if re.search(rb'<script(?![^>]*type=["\x27]application/(?:ld\+)?json["\x27])', body, re.I):
         raise ValueError('Executable JS on static page')
@@ -77,12 +78,15 @@ def measure(path, samples, concurrency):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--pages', type=int, default=1, help='Create, seal and publish 1..100 pages together')
     parser.add_argument('--samples', type=int, default=30)
     parser.add_argument('--concurrency', type=int, default=4)
     parser.add_argument('--observe', action='store_true', help='Report SQL even for pre-budget revisions')
     parser.add_argument('--browser', action='store_true', help='Measure five Chromium navigations through the private socket')
     parser.add_argument('--postgres', action='store_true', help='Explain the two warm reads in a separate GET after sampling')
     args = parser.parse_args()
+    if not 1 <= args.pages <= 100:
+        parser.error('pages 1..100')
     if not 3 <= args.samples <= 400 or not 1 <= args.concurrency <= 8:
         parser.error('samples 3..400, concurrency 1..8')
     Path('build').mkdir(exist_ok=True)
@@ -109,11 +113,11 @@ http {{
             default_type text/css;
         }}
         location / {{ return 404; }}
-        location = /welcome {{
+        location ~ ^/(welcome|guide-[0-9]+)$ {{
             fastcgi_param SCRIPT_FILENAME /repo/tools/performance/request.php;
             fastcgi_param REQUEST_METHOD GET;
             fastcgi_param SCRIPT_NAME /index.php;
-            fastcgi_param REQUEST_URI /welcome;
+            fastcgi_param REQUEST_URI $uri;
             fastcgi_param SERVER_NAME main.example.test;
             fastcgi_param SERVER_PORT 443;
             fastcgi_param HTTPS on;
@@ -127,7 +131,7 @@ http {{
         with sp.Popen(['nginx', '-p', str(d), '-c', str(d/'nginx.conf'), '-e', 'stderr']) as nginx:
             try:
                 fixture = sp.Popen(['scripts/run-qa.sh', 'exec', 'bash', 'tools/performance/http.sh',
-                                    '/repo/build/'+d.name, 'browser' if args.browser else 'http'], stdout=2, start_new_session=True)
+                                    '/repo/build/'+d.name, 'browser' if args.browser else 'http', str(args.pages)], stdout=2, start_new_session=True)
                 try:
                     deadline = time.monotonic() + 45
                     while not (d/'ready').exists():
@@ -135,6 +139,11 @@ http {{
                             raise RuntimeError('Fixture failed to start')
                         time.sleep(.1)
                     result = measure(d/'http.sock', args.samples, args.concurrency)
+                    result['batch'] = json.loads((d/'batch.json').read_text())
+                    if result['batch']['pages'] != args.pages:
+                        raise ValueError('Unexpected publication size')
+                    if args.pages > 1:
+                        result['last_page'] = request(d/'http.sock', page=args.pages)
                     if args.postgres:
                         result['postgres'] = request(d/'http.sock', postgres_sha=sha)
                         if result['postgres']['digest'] != result['after_worker']['digest']:
@@ -160,16 +169,18 @@ http {{
         result.update(sha=sha,
                       lock=hashlib.sha256(Path('composer.lock').read_bytes()).hexdigest(),
                       machine=platform.platform(), cpus=os.cpu_count(), samples=args.samples,
-                      profile='one published page, CMS classic, file store, four FPM children',
+                      profile=f'{args.pages} published page(s), CMS classic, file store, four FPM children',
                       warmup='outbox + one measured GET before series', correct=code == 0, fixture_exit=code)
         budget = ['site_bindings', 'pub_release_heads']
-        result['sql_budget_met'] = first_ok = result['after_worker']['tables'] == budget and all(
+        first_ok = result['after_worker']['tables'] == budget
+        last_ok = args.pages == 1 or result['last_page']['tables'] == budget
+        result['sql_budget_met'] = first_ok and last_ok and all(
             result[name]['sql'] == [tuple(budget)] for name in ('hot', 'concurrent', 'conditional')
         ) and result['misses']['sql'] == [tuple(budget + ['pub_releases', 'pub_routes', 'cms_documents', 'cms_revisions'])]
         print(json.dumps(result, indent=2))
         if code:
             raise RuntimeError(f'Fixture failed with code {code}')
-        if not first_ok and not args.observe:
+        if not result['sql_budget_met'] and not args.observe:
             raise SystemExit('Public SQL budget exceeded')
 
 
