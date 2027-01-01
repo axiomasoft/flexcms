@@ -6,6 +6,7 @@ namespace Flex\Setup\Schema;
 
 use Composer\InstalledVersions;
 use Flex\Identity\AzGuard\AuthorityConnection;
+use Flex\Schema\Analysis\MigrationTableNames;
 use Flex\Schema\Data\SchemaCatalogSnapshot;
 use Flex\Schema\Data\SchemaComposition;
 use Flex\Schema\Data\SchemaPolicy;
@@ -55,6 +56,7 @@ final class SetupSchemaCommand extends Command
         SchemaMigrator $migrator,
         DatabaseManager $db,
         Repository $config,
+        MigrationTableNames $tables,
     ): int {
         $modeOpt = $this->option('mode');
         $mode = is_string($modeOpt) ? $modeOpt : '';
@@ -360,6 +362,7 @@ final class SetupSchemaCommand extends Command
             $planner = new PlanSchema(
                 sets: $sets,
                 config: $config,
+                tables: $tables,
                 migrator: $this->laravel->make('migrator'),
                 policy: $policy,
                 moduleBoundaryAvailable: $this->laravel->bound(ModuleMigrationBoundary::class),

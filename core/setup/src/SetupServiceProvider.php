@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Flex\Setup;
 
 use Flex\Foundation\Context\Contracts\PhysicalBindingVerifier;
-use Flex\Schema\Contracts\VendorMigrationResolver;
 use Flex\Setup\Contracts\ProfileRuntimeContext;
 use Flex\Setup\Http\ClosedInstallController;
 use Flex\Setup\Release\BuildReleaseProfileCommand;
@@ -25,17 +24,6 @@ final class SetupServiceProvider extends ServiceProvider
     {
         $this->app->singleton(SetupStepRepository::class);
         $this->app->scoped(PhysicalBindingVerifier::class, SetupPhysicalBindingVerifier::class);
-
-        $config = $this->app->make(Repository::class);
-        $legacyTags = $config->get('flex-schema.legacy_resolver_tags', []);
-        if (! is_array($legacyTags)) {
-            $legacyTags = [];
-        }
-        $legacyTag = VendorMigrationResolver::class;
-        if (! in_array($legacyTag, $legacyTags, true)) {
-            $legacyTags[] = $legacyTag;
-            $config->set('flex-schema.legacy_resolver_tags', $legacyTags);
-        }
 
         if (is_file($this->app->bootstrapPath(ReleaseProfile::FILE))) {
             $this->app->singleton(ProfileRuntimeContext::class, static fn (Application $app): ReleaseProfile => ReleaseProfile::load(

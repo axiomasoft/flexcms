@@ -25,6 +25,7 @@ use Flex\Render\CompileBlocks;
 use Flex\Render\Data\BlockPackageSource;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Data\ReleaseInputs;
+use Flex\Schema\Analysis\MigrationTableNames;
 use Flex\Schema\Data\SchemaCatalogSnapshot;
 use Flex\Schema\Data\SchemaPolicy;
 use Flex\Schema\Data\SchemaReport;
@@ -279,6 +280,7 @@ abstract class ContentTestCase extends TestCase
         $planner = new PlanSchema(
             sets: $sets,
             config: $this->app->make(ConfigRepository::class),
+            tables: $this->app->make(MigrationTableNames::class),
             migrator: $this->app->make('migrator'),
             policy: $policy,
             moduleBoundaryAvailable: $this->app->bound(ModuleMigrationBoundary::class),

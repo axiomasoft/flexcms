@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Schema;
 
 use Closure;
+use Flex\Schema\Analysis\MigrationTableNames;
 use Flex\Schema\Data\SchemaPlan;
 use Flex\Schema\Data\SchemaPolicy;
 use Flex\Schema\Exceptions\SchemaPlanException;
@@ -122,9 +123,11 @@ final class SchemaHardeningTest extends TestCase
         $migrator = self::createStub(Migrator::class);
         $migrator->method('paths')->willReturn([]);
 
+        $host = new ConfigRepository(['packman' => ['schema' => ['auto_load_migrations' => false]]]);
         $planner = new PlanSchema(
             sets: $sets,
-            config: new ConfigRepository(['packman' => ['schema' => ['auto_load_migrations' => false]]]),
+            config: $host,
+            tables: new MigrationTableNames($host),
             migrator: $migrator,
             policy: new SchemaPolicy(
                 releaseId: 'rel-1',

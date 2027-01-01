@@ -4,11 +4,8 @@ declare(strict_types=1);
 
 namespace Flex\Schema\Analysis;
 
-use Flex\Schema\Contracts\VendorMigrationResolver;
 use Flex\Schema\Data\SchemaPolicy;
 use Flex\Schema\Exceptions\SchemaPlanException;
-use Illuminate\Container\Container;
-use Illuminate\Contracts\Config\Repository;
 use Packman\Schema\Data\Compiler\ConstraintNames;
 use Packman\Schema\Data\Migration\SchemaSet;
 
@@ -19,7 +16,7 @@ use Packman\Schema\Data\Migration\SchemaSet;
 final readonly class MigrationInspector
 {
     public function __construct(
-        private Repository $config,
+        private MigrationTableNames $tables,
         private SchemaPolicy $policy,
         private MigrationStaticAnalyzer $analyzer,
     ) {}
@@ -275,7 +272,7 @@ final readonly class MigrationInspector
     ): array {
         $rawCreated = [];
         foreach ($analysis['createdTables'] as $logical) {
-            $rawCreated[] = $this->resolvePhysicalTableName($logical, $analysis['extendsClass'], $analysis['hasTablesFalse']);
+            $rawCreated[] = $this->tables->resolve($logical, $analysis['extendsClass'], $analysis['hasTablesFalse']);
         }
         if ($manifestHashVerified && is_array($manifestEntry['tables'] ?? null)) {
             foreach ($manifestEntry['tables'] as $manifestTable) {
@@ -321,7 +318,7 @@ final readonly class MigrationInspector
     ): array {
         $rawAltered = [];
         foreach ($analysis['alteredTables'] as $logical) {
-            $tbl = $this->resolvePhysicalTableName($logical, $analysis['extendsClass'], $analysis['hasTablesFalse']);
+            $tbl = $this->tables->resolve($logical, $analysis['extendsClass'], $analysis['hasTablesFalse']);
             if (! in_array($tbl, $physicalCreated, true) && ! in_array($tbl, $rawAltered, true)) {
                 $rawAltered[] = $tbl;
             }
@@ -364,9 +361,9 @@ final readonly class MigrationInspector
         foreach ($analysis['createdIndexes'] as $idxEntry) {
             $rawTbl = (string) $idxEntry['table'];
             $idxName = (string) $idxEntry['name'];
-            $tbl = $this->resolvePhysicalTableName($rawTbl, $analysis['extendsClass'], $analysis['hasTablesFalse']);
+            $tbl = $this->tables->resolve($rawTbl, $analysis['extendsClass'], $analysis['hasTablesFalse']);
             if ($tbl !== $rawTbl && str_starts_with($idxName, $rawTbl.'_')) {
-                $idxName = $this->resolvePhysicalTableName($idxName, $analysis['extendsClass'], $analysis['hasTablesFalse']);
+                $idxName = $this->tables->resolve($idxName, $analysis['extendsClass'], $analysis['hasTablesFalse']);
             }
             $rawIndexes[] = ['name' => $idxName, 'table' => $tbl, 'replaces' => ($idxEntry['replaces'] ?? false) === true];
             $seenIndexPairs[$idxName."\0".$tbl] = true;
@@ -416,45 +413,6 @@ final readonly class MigrationInspector
         }
 
         return $physicalIndexes;
-    }
-
-    private function resolvePhysicalTableName(string $logical, ?string $extendsClass, bool $hasTablesFalse): string
-    {
-        if ($extendsClass !== null) {
-            try {
-                $container = Container::getInstance();
-                $tags = [VendorMigrationResolver::class];
-                $legacyTags = $this->config->get('flex-schema.legacy_resolver_tags', []);
-                if (is_array($legacyTags)) {
-                    foreach ($legacyTags as $legacyTag) {
-                        if (is_string($legacyTag) && $legacyTag !== '' && ! in_array($legacyTag, $tags, true)) {
-                            $tags[] = $legacyTag;
-                        }
-                    }
-                }
-                foreach ($tags as $tag) {
-                    foreach ($container->tagged($tag) as $resolver) {
-                        if ($resolver instanceof VendorMigrationResolver && $resolver->supports($extendsClass)) {
-                            return $resolver->resolveTableName($logical, $this->config, $hasTablesFalse);
-                        }
-                    }
-                }
-            } catch (\Throwable) {
-                // Fall through to core vendor resolvers when container tag is unavailable.
-            }
-        }
-        if ($extendsClass === 'VaulterMigration') {
-            $prefix = (string) $this->config->get('vaulter.database.table_prefix', 'v_');
-
-            return str_starts_with($logical, $prefix) ? $logical : $prefix.$logical;
-        }
-        if ($extendsClass === 'PackmanMigration' && ! $hasTablesFalse) {
-            $prefix = (string) $this->config->get('packman.schema.table_prefix', 'pmn_');
-
-            return str_starts_with($logical, $prefix) ? $logical : $prefix.$logical;
-        }
-
-        return $logical;
     }
 
     /** @param array<string, string> $prefixOwners prefix => owner package */

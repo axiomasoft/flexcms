@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Flex\Schema\Analysis\MigrationTableNames;
 use Flex\Schema\Data\SchemaCatalogSnapshot;
 use Flex\Schema\Data\SchemaExecutionHooks;
 use Flex\Schema\Data\SchemaPolicy;
@@ -88,6 +89,7 @@ $policy = new SchemaPolicy(
 $planner = new PlanSchema(
     sets: $app->make(SchemaSets::class),
     config: $app->make('config'),
+    tables: $app->make(MigrationTableNames::class),
     migrator: $app->make('migrator'),
     policy: $policy,
     moduleBoundaryAvailable: $app->bound(ModuleMigrationBoundary::class),

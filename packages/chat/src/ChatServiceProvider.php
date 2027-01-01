@@ -16,11 +16,13 @@ use Chatom\Webhooks\WebhooksServiceProvider;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Chat\Contracts\ChatCapabilities;
 use Flex\Chat\Contracts\ChatGateway;
+use Flex\Chat\Data\ChatomTables;
 use Flex\Chat\Filament\ChatPanelContribution;
 use Flex\Chat\Internal\ChatomGateway;
 use Flex\Chat\Internal\FlexTenantContextBridge;
 use Flex\Chat\Internal\InstalledChatCapabilities;
 use Flex\Chat\Schema\ChatomMigrationResolver;
+use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Context\ExecutionContextRunner;
 use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Schema\Contracts\VendorMigrationResolver;
@@ -84,10 +86,9 @@ final class ChatServiceProvider extends ServiceProvider
             ),
         );
 
-        if (interface_exists(VendorMigrationResolver::class)) {
-            $this->app->singleton(ChatomMigrationResolver::class);
-            $this->app->tag(ChatomMigrationResolver::class, VendorMigrationResolver::class);
-        }
+        Configuration::bind($this->app, 'chatom', ChatomTables::class, ChatomTables::fromArray(...));
+        $this->app->singleton(ChatomMigrationResolver::class);
+        $this->app->tag(ChatomMigrationResolver::class, VendorMigrationResolver::class);
 
         if (class_exists(PanelContributionRegistry::class)) {
             $this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry): void {

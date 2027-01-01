@@ -4,32 +4,25 @@ declare(strict_types=1);
 
 namespace Flex\Chat\Schema;
 
+use Flex\Chat\Data\ChatomTables;
 use Flex\Schema\Contracts\VendorMigrationResolver;
-use Illuminate\Contracts\Config\Repository;
 
-/**
- * VendorMigrationResolver adapter for Chatom\Schema\Migrations\StepMigration
- * (which does not extend PackmanMigration).
- */
-final class ChatomMigrationResolver implements VendorMigrationResolver
+final readonly class ChatomMigrationResolver implements VendorMigrationResolver
 {
+    public function __construct(private ChatomTables $tables) {}
+
     public function supports(string $extendsClass): bool
     {
         return $extendsClass === 'StepMigration';
     }
 
-    public function resolveTableName(string $logical, Repository $config, bool $hasTablesFalse): string
+    public function resolveTableName(string $logical, bool $hasTablesFalse): string
     {
-        $tableNames = $config->get('chatom.table_names', []);
-        if (is_array($tableNames) && isset($tableNames[$logical]) && is_string($tableNames[$logical]) && $tableNames[$logical] !== '') {
-            return $tableNames[$logical];
+        if (isset($this->tables->names[$logical])) {
+            return $this->tables->names[$logical];
         }
 
-        $configuredPrefix = $config->get('chatom.table_prefix', 'chatom_');
-        $prefix = is_string($configuredPrefix) && $configuredPrefix !== '' ? $configuredPrefix : 'chatom_';
-        if (! str_ends_with($prefix, '_')) {
-            $prefix .= '_';
-        }
+        $prefix = $this->tables->prefix;
 
         return str_starts_with($logical, $prefix) ? $logical : $prefix.$logical;
     }

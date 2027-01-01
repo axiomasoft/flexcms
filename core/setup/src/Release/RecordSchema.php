@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Setup\Release;
 
 use Flex\Identity\AzGuard\AuthorityConnection;
+use Flex\Schema\Analysis\MigrationTableNames;
 use Flex\Schema\Data\SchemaCatalogSnapshot;
 use Flex\Schema\Data\SchemaPolicy;
 use Flex\Schema\Exceptions\SchemaPlanException;
@@ -36,6 +37,7 @@ final readonly class RecordSchema
         private DatabaseManager $databases,
         private Dispatcher $events,
         private Repository $config,
+        private MigrationTableNames $tables,
         private AuthorityConnection $authority,
     ) {}
 
@@ -216,7 +218,7 @@ final readonly class RecordSchema
             enforceCompatibleExpansionOnly: false,
             expectedSets: $sets,
             intermediateCatalogs: $steps,
-        ))->handle($ids, $connection);
+        ), $this->tables)->handle($ids, $connection);
         if ($plan->compatibilityIssues !== []) {
             throw new SchemaPlanException(
                 'compatibility_review_required',

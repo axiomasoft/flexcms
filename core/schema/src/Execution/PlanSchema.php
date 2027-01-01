@@ -6,6 +6,7 @@ namespace Flex\Schema\Execution;
 
 use Flex\Schema\Analysis\MigrationInspector;
 use Flex\Schema\Analysis\MigrationStaticAnalyzer;
+use Flex\Schema\Analysis\MigrationTableNames;
 use Flex\Schema\Analysis\PlanIndexValidator;
 use Flex\Schema\Data\SchemaCatalogSnapshot;
 use Flex\Schema\Data\SchemaPlan;
@@ -41,6 +42,7 @@ final readonly class PlanSchema
         private Repository $config,
         private Migrator $migrator,
         private SchemaPolicy $policy,
+        private MigrationTableNames $tables,
         private MigrationStaticAnalyzer $analyzer = new MigrationStaticAnalyzer,
         private bool $moduleBoundaryAvailable = true,
         private ?string $modulePrerequisiteSetId = 'axiomasoft/packman-modules:tenant',
@@ -84,7 +86,7 @@ final readonly class PlanSchema
             }
         }
 
-        $inspector = new MigrationInspector($this->config, $this->policy, $this->analyzer);
+        $inspector = new MigrationInspector($this->tables, $this->policy, $this->analyzer);
         $deltaValidator = new CatalogDeltaValidator;
 
         $buckets = [];
