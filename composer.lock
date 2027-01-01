@@ -4138,7 +4138,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/extensions",
-                "reference": "b91badeaf06b6b11f76e1d4c8da07f4edc6b9eb3"
+                "reference": "448c0102517b4ae8d45f906416852dcde0af0814"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4148,6 +4148,7 @@
                 "flexcms/access": "^2.0",
                 "flexcms/foundation": "^2.0",
                 "flexcms/identity": "^2.0",
+                "flexcms/kernel": "^2.0",
                 "flexcms/operations": "^2.0",
                 "flexcms/panels": "^2.0",
                 "flexcms/system": "^2.0",
