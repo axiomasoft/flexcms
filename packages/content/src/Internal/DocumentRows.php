@@ -357,20 +357,22 @@ final readonly class DocumentRows implements DocumentRepository
      * Persists a validated DraftDocument using conditional CAS update (or initial insert when no row exists).
      */
     public function save(
-        ExecutionContext $scope,
+        DocumentKey $target,
         DraftDocument $draft,
         string $operationKey,
         string $inputHash,
         string $authorId,
         ?int $lockedVersion,
     ): DraftDocument {
-        if (! $draft->key->scope->equals($scope)) {
-            throw new ContentException('site_mismatch', 404, 'DraftDocument scope does not match ExecutionContext.');
+        $scope = $target->scope;
+        if (! $draft->key->scope->equals($scope) || $draft->key->locale !== $target->locale) {
+            throw new ContentException('site_mismatch', 404, 'Draft does not match the locked target.');
         }
 
-        $docRow = $this->findNodeRow($scope, $draft->key->nodeId);
-        if (! $docRow instanceof stdClass) {
-            throw new ContentException('hidden', 404, "Document '{$draft->key->nodeId}' not found in site.");
+        $docRow = $this->findNodeRow($scope, $target->nodeId);
+        if (! $docRow instanceof stdClass
+            || ($draft->key->nodeId !== $docRow->handle && strtolower($draft->key->nodeId) !== $docRow->document_id)) {
+            throw new ContentException('hidden', 404, 'Draft does not belong to the locked document.');
         }
         $documentId = self::str($docRow->document_id);
         $this->ensureVariant($scope, $documentId, $draft->key->locale, $draft->key->nodeId, $draft->key->nodeId);

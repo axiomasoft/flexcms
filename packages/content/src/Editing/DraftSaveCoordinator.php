@@ -53,7 +53,7 @@ final readonly class DraftSaveCoordinator
         }
         $patch = $this->mapper->patch(
             $scope, $viewer, $page->form, $base, $operationKey ?? $page->saveKey, $sections, $page->lockedValuesByInstance,
-        );
+        )->forEditorNode($page->nodeId);
         $writeHost = ! $patch->isEmpty() || $page->resumeRevision !== null;
         if (! $writeHost && $page->dirtySlotValues === []) {
             $page->status = 'loaded';

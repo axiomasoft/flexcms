@@ -84,8 +84,15 @@ final readonly class SeoMetaTabSlot implements FormSlotHandler
                 ], version: 0);
             }
 
-            $loaded = $this->savePageSeo->readDraftSeo($context->executionContext, $context->entityId, $locale);
-            $seo = $loaded['seo'];
+            $snapshot = $context->hostData['pageSeo'] ?? null;
+            if ($snapshot instanceof SlotState) {
+                $seo = $snapshot->data;
+                $version = $snapshot->version;
+            } else {
+                $loaded = $this->savePageSeo->readDraftSeo($context->executionContext, $context->entityId, $locale);
+                $seo = $loaded['seo'];
+                $version = $loaded['version'];
+            }
 
             return new SlotState(
                 data: [
@@ -95,7 +102,7 @@ final readonly class SeoMetaTabSlot implements FormSlotHandler
                     'ogImageId' => is_string($seo['ogImageId'] ?? null) ? $seo['ogImageId'] : null,
                     'robots' => is_string($seo['robots'] ?? null) ? $seo['robots'] : null,
                 ],
-                version: $loaded['version'],
+                version: $version,
             );
         }
 

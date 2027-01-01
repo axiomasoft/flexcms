@@ -6,6 +6,7 @@ namespace Flex\Content\Editing;
 
 use Flex\AdminKit\Foundation\FormSlotCoordinator;
 use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\NodeKind;
 use Flex\Content\Exceptions\ContentException;
 use Flex\Content\Filament\EditPage;
 use Flex\Content\Internal\DocumentRows;
@@ -81,7 +82,12 @@ final readonly class EditorSlotCoordinator
         $page->slotValues = [];
         $page->slotVersions = [];
         $page->dirtySlotValues = [];
-        $hydrated = $this->hydrateForDocument($scope, $page->nodeId, $page->locale);
+        // Page and SEO share one draft row. A second read could observe a later writer.
+        $form = $page->form;
+        $host = $form?->kind === NodeKind::Page
+            ? ['pageSeo' => new SlotState($form->seo, $form->expectedVersion)]
+            : [];
+        $hydrated = $this->hydrateForDocument($scope, $page->nodeId, $page->locale, $host);
         foreach ($hydrated['states'] as $slotKey => $slotState) {
             $page->slotValues[$slotKey] = $slotState->data;
             $page->slotVersions[$slotKey] = $slotState->version;
@@ -183,7 +189,13 @@ final readonly class EditorSlotCoordinator
             formData: ['slots' => $page->dirtySlotValues, 'seoOperationKey' => $slotKey],
             persistHost: static function () use ($saveHost, $slotKey, $rows, $scope, $patch): ?DraftReceipt {
                 try {
-                    return $saveHost();
+                    $receipt = $saveHost();
+                    // A combined save leaves the slot key on the row. A host-only receipt excludes these slots.
+                    if ($slotKey !== null && $receipt?->replayed === true) {
+                        throw new ContentException('idempotency_conflict', 409, 'Cannot add SEO to a completed command.');
+                    }
+
+                    return $receipt;
                 } catch (ContentException $error) {
                     if ($slotKey === null || $error->errorCode !== 'stale_draft') {
                         throw $error;

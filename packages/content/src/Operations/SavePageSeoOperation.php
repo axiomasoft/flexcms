@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Content\Operations;
 
 use Flex\Content\Editing\DocumentDraftPatch;
+use Flex\Content\Editing\PageMetadataInput;
 use Flex\Content\Exceptions\ContentException;
 use Flex\Content\Internal\DocumentRows;
 use Flex\Content\SaveDraft;
@@ -245,6 +246,9 @@ final readonly class SavePageSeoOperation implements OperationHandler
      */
     private function validateSeoFields(array $seoFields): array
     {
+        // The slot also supports clearing a value with null. Text follows the same rules as the page.
+        $text = array_intersect_key($seoFields, ['title' => true, 'description' => true]);
+        (new PageMetadataInput)->validate(['seo' => array_filter($text, static fn (mixed $value): bool => $value !== null)]);
         $out = [];
         foreach ($seoFields as $key => $value) {
             if (! in_array($key, self::ALLOWED_FIELDS, true)) {

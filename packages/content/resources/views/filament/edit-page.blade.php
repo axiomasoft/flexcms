@@ -116,6 +116,13 @@
             @if ($status === 'stale' && $page->dirtySlotValues !== [])
                 <p role="alert">Черновик изменён в другой вкладке. Сравните значения SEO и нажмите «Сохранить» ещё раз или отмените несохранённое.</p>
             @endif
+            @foreach ($page->pendingLocalEdits as $edit)
+                @if ($edit['kind'] === 'unplaced')
+                    <p role="alert">Блок удалён. Скопируйте значение поля «{{ $edit['fieldId'] }}» перед отменой несохранённых изменений
+                        <code>{{ json_encode($edit['value'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</code>
+                    </p>
+                @endif
+            @endforeach
             @if ($hasUnsavedChanges)
                 <p role="status">Есть несохранённые изменения</p>
             @endif

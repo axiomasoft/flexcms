@@ -154,7 +154,7 @@ final readonly class SaveDraft
             }
 
             $stored = $this->rows->save(
-                $scope, $next, $patch->operationKey, $inputHash, $author->principalId(), $row['version'] ?? null,
+                $key, $next, $patch->operationKey, $inputHash, $author->principalId(), $row['version'] ?? null,
             );
 
             return $this->receipt($key, $stored, $patch->operationKey, $inputHash);

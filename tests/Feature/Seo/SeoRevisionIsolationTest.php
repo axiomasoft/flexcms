@@ -34,6 +34,7 @@ use Flex\Content\SealRevision;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ScopeDimension;
 use Flex\Panels\Data\NavGroupContribution;
 use Flex\Panels\Data\SlotContext;
 use Flex\Panels\Exceptions\SlotVersionConflictException;
@@ -270,7 +271,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
     }
 
     /** @return array{EditPage, DocumentRows, ExecutionContext, ContextStateHolder} */
-    private function mountPageEditor(?AccessChecker $checker = null, string $handle = 'delivery'): array
+    private function mountPageEditor(?AccessChecker $checker = null, string $handle = 'delivery', string $pageId = self::DOC_DELIVERY): array
     {
         $conn = $this->conn();
         $ctx = $this->makeContext();
@@ -341,7 +342,6 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         $app->instance(ContentSaveDraft::class, $hostSaveDraft);
         $app->instance(FormSlotCoordinator::class, $coordinator);
 
-        $pageId = self::DOC_DELIVERY;
         (new DocumentManager($conn))->create($ctx, $handle, NodeKind::Page, 'ru', 'delivery', 'Delivery', documentId: $pageId);
         $initialEnvelope = [
             'format' => 1,
@@ -373,6 +373,15 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         return [$editPage, $rows, $ctx, $contexts];
     }
 
+    public function test_uppercase_uuid_in_the_stored_document_still_matches_the_locked_row(): void
+    {
+        $id = '01950000-0000-7000-8000-00000000ABCD';
+        [$editor, $rows, $ctx] = $this->mountPageEditor(pageId: $id);
+        $editor->setPageMetadata('slug', 'case-check');
+        $editor->save();
+        self::assertSame(2, $rows->readDraft($ctx, new DocumentKey($ctx, 'delivery', 'ru'))?->version);
+    }
+
     public function test_seo_resolves_the_same_site_scoped_key_as_the_editor_exactly_once(): void
     {
         [$editor, $rows, $ctx] = $this->mountPageEditor(handle: self::DOC_WEEKLY);
@@ -401,6 +410,11 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         $editor->save();
         self::assertSame('By handle', $editor->form?->seo['title'] ?? null);
         self::assertSame(2, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_WEEKLY, 'ru'))?->version);
+        $editor->setPageMetadata('slug', 'saved-by-handle');
+        $editor->save();
+        self::assertSame('saved-by-handle', $editor->form?->slug);
+        self::assertSame(3, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_WEEKLY, 'ru'))?->version);
+        self::assertNull($rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_PROMO, 'ru')));
     }
 
     public function test_page_metadata_input_replaces_the_pending_alias_instead_of_silently_losing_input(): void
@@ -478,6 +492,95 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         self::assertFalse($editor->hasUnsavedChanges);
     }
 
+    public function test_adding_a_slot_to_an_accepted_host_command_is_not_a_replay(): void
+    {
+        [$editor, $rows, $ctx] = $this->mountPageEditor();
+        $editor->setPageMetadata('slug', 'only-once');
+        $retry = clone $editor;
+        $editor->save();
+        $retry->setSlotField('seo', 'canonicalUrl', '/added');
+        try {
+            $retry->save();
+            self::fail('A replay must not write an extra slot.');
+        } catch (ContentException $error) {
+            self::assertSame('idempotency_conflict', $error->errorCode);
+        }
+        self::assertSame(2, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'))?->version);
+    }
+
+    public function test_page_and_slot_hydrate_the_same_version_even_if_another_tab_just_saved(): void
+    {
+        [$editor, , $ctx] = $this->mountPageEditor();
+        $other = clone $editor;
+        $other->setPageMetadata('title', 'Concurrent title');
+        $other->save();
+        $app = $this->app ?? throw new \LogicException('App not initialized.');
+        (new EditorSlotCoordinator($app->make(FormSlotCoordinator::class)))->hydrate($editor, $ctx);
+        self::assertSame(1, $editor->slotVersions['seo']);
+        self::assertSame('Initial SEO', $editor->slotValues['seo']['metaTitle']);
+        $editor->setSlotField('seo', 'metaTitle', 'My input');
+        $editor->save();
+        self::assertSame('stale', $editor->status);
+        self::assertSame('Concurrent title', $editor->slotValues['seo']['metaTitle']);
+        self::assertSame('My input', $editor->dirtySlotValues['seo']['metaTitle']);
+    }
+
+    public function test_slot_alias_cannot_bypass_page_text_limits(): void
+    {
+        [$editor, $rows, $ctx] = $this->mountPageEditor();
+        foreach (['title' => 255, 'description' => 2000] as $field => $limit) {
+            $alias = 'meta'.ucfirst($field);
+            $editor->setSlotField('seo', $alias, 'First');
+            $editor->setPageMetadata($field, str_repeat('я', $limit + 1));
+            try {
+                $editor->save();
+                self::fail('The slot must enforce the page limit.');
+            } catch (ContentException $error) {
+                self::assertSame('invalid_seo', $error->errorCode);
+                self::assertSame('seo.'.$field, $error->errors[0]['field'] ?? null);
+            }
+            $editor->setPageMetadata($field, str_repeat('я', $limit));
+        }
+        $editor->save();
+        self::assertSame(2, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'))?->version);
+    }
+
+    public function test_replay_is_bound_to_the_original_editor_and_restore_epoch(): void
+    {
+        [$editor, $rows, $ctx, $contexts] = $this->mountPageEditor();
+        $editor->setPageMetadata('slug', 'committed');
+        $retry = clone $editor;
+        $editor->save();
+        $tenant = new ExecutionContext(
+            $ctx->installationId, 'other', $ctx->isolationMode, new ScopeDimension('other', 'site', $ctx->scope->scopeId),
+            $ctx->locale, $ctx->channel, $ctx->restoreEpoch, $ctx->appId,
+        );
+        foreach ([
+            $tenant, $this->makeContext(siteId: self::DOC_PROMO), $this->makeContext(epoch: str_repeat('b', 64)), $ctx,
+        ] as $other) {
+            $contexts->bind($other);
+            $contexts->setPrincipal($other === $ctx ? $this->makePrincipal('other') : $this->makePrincipal());
+            try {
+                $retry->save();
+                self::fail('A new context must not recover a receipt.');
+            } catch (ContentException $error) {
+                self::assertSame(404, $error->httpStatus);
+            }
+        }
+        $contexts->setPrincipal($this->makePrincipal());
+        $retry->locale = 'en';
+        try {
+            $retry->save();
+            self::fail('A new locale must not recover a receipt.');
+        } catch (ContentException $error) {
+            self::assertSame(404, $error->httpStatus);
+        }
+        $retry->locale = 'ru';
+        $retry->save();
+        self::assertTrue($retry->lastReceipt?->replayed);
+        self::assertSame(2, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'))?->version);
+    }
+
     public function test_a_lost_response_can_be_retried_from_the_original_editor_snapshot(): void
     {
         [$editor, $rows, $ctx] = $this->mountPageEditor();
@@ -541,6 +644,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         $editor->setSlotField('seo', 'metaTitle', 'Queued title');
         $editor->setPageMetadata('slug', 'next');
         self::assertSame('unknown', $editor->status);
+        $late = clone $editor;
         $editor->save();
         self::assertSame('changed', $editor->status);
         self::assertTrue($editor->hasUnsavedChanges);
@@ -551,6 +655,24 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         self::assertSame(2, $stored?->version);
         self::assertInstanceOf(PageBody::class, $stored->body);
         self::assertSame('first', $stored->body->slug);
+
+        $late->setLocalField('deleted-block', 'title', 'Retain for recovery');
+        $other = new EditPage;
+        $other->mount(self::DOC_DELIVERY, 'ru');
+        $other->setPageMetadata('slug', 'winner');
+        $other->save();
+        $late->save();
+        $late->chooseConflict(0, 'current');
+        $plan = $late->conflictDetails['plan']['key'] ?? null;
+        self::assertIsString($plan);
+        $late->confirmConflict($plan);
+        self::assertCount(1, $late->pendingLocalEdits);
+        self::assertSame('unplaced', $late->pendingLocalEdits[0]['kind']);
+        self::assertSame('Retain for recovery', $late->pendingLocalEdits[0]['value']);
+        self::assertTrue($late->hasUnsavedChanges);
+        self::assertSame('next', $late->form?->slug);
+        self::assertSame('Queued title', $late->dirtySlotValues['seo']['metaTitle'] ?? null);
+        self::assertSame(3, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'))?->version);
     }
 
     public function test_a_stale_host_prevents_slot_persistence_and_opens_comparison(): void

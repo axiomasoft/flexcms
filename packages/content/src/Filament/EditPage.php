@@ -634,18 +634,35 @@ final class EditPage extends Component
 
     private function applyQueuedEdits(): void
     {
+        $unplaced = [];
         foreach ($this->pendingLocalEdits as $edit) {
-            if ($edit['kind'] === 'set_slot_field') {
+            if ($edit['kind'] === 'unplaced') {
+                $unplaced[] = $edit;
+            } elseif ($edit['kind'] === 'set_slot_field') {
                 $this->dirtySlotValues[(string) $edit['slot']][(string) $edit['fieldId']] = $edit['value'];
             } elseif ($edit['kind'] === 'set_page_metadata') {
                 $this->setPageMetadata($edit['fieldId'], $edit['value']);
             } else {
-                $this->blocks()->applyLocalFieldToForm(
-                    $this, $edit['instance'], $edit['fieldId'], $edit['value'], $edit['mode'],
-                );
+                try {
+                    $this->blocks()->applyLocalFieldToForm(
+                        $this, $edit['instance'], $edit['fieldId'], $edit['value'], $edit['mode'],
+                    );
+                } catch (ContentException $error) {
+                    if ($error->errorCode !== 'unknown_instance') {
+                        throw $error;
+                    }
+                    // A concurrent deletion must not lose input or apply it to a replacement block.
+                    $edit['kind'] = 'unplaced';
+                    $unplaced[] = $edit;
+                }
             }
         }
-        $this->pendingLocalEdits = [];
+        if ($unplaced === $this->pendingLocalEdits) {
+            $this->hasUnsavedChanges = true;
+
+            return;
+        }
+        $this->pendingLocalEdits = $unplaced;
         $this->status = 'changed';
         $this->hasUnsavedChanges = true;
     }
@@ -658,6 +675,9 @@ final class EditPage extends Component
     public function confirmConflict(string $reviewKey): void
     {
         $this->withSite(fn (ExecutionContext $s, Principal $v) => $this->conflicts()->confirmConflict($this, $s, $v, $this->authorizer(), $this->rows(), $this->mapper(), $this->saveDraft(), $this->impactPreview(), $this->loadServerDraft(...), $this->binding(...), $reviewKey));
+        if ($this->conflictDetails === null && $this->pendingLocalEdits !== []) {
+            $this->applyQueuedEdits();
+        }
     }
 
     public function cancelSelectedEdit(): void
