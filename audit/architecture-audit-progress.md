@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** A-03 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, R-12, R-13, R-07, A-01, T-02, T-06, T-03, T-04, R-24, T-05, R-28, R-01, R-08, R-11, R-14, R-15, R-16, R-18, R-19, R-20, R-21, and R-22 are done).
+**Next node:** A-02 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, R-12, R-13, R-07, A-01, T-02, T-06, T-03, T-04, R-24, T-05, R-28, R-01, R-08, R-11, R-14, R-15, R-16, R-18, R-19, R-20, R-21, R-22, and A-03 are done).
 
 ## Coverage
 
@@ -307,3 +307,10 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Validated `host.release` (`validateReleaseId()`) and optional `host.cache`/`host.queue` (`driverName()`, defaulting to `array`/`sync`) in `core/setup/src/Host.php`, failing closed on invalid values.
 - Scoped `APP_SERVICES_CACHE`, `APP_PACKAGES_CACHE`, `APP_CONFIG_CACHE`, `APP_ROUTES_CACHE`, and `APP_EVENTS_CACHE` under `shared/storage/bootstrap/<release>/` (set in `putenv`, `$_ENV`, and `$_SERVER`), created `framework/cache/data` and `bootstrap/<release>`, passed `cache.default`/`queue.default` from the host document into `LoadConfiguration`, and refreshed offline dist locks via `lock-editions.php`.
 - Verified by `HostReleaseCacheIsolationTest` (subprocess release switch `r1` -> `r2` loads new provider despite cached `r1`, driver defaults and overrides, fail-closed validation), `FullInstallerTest`, `vendor-verify`, full `qa` (Pint 2918, Rector, PHPStan L8 2598, deps 1622, Blade 41/41, unit 412/412, arch 71/71, octane 14/14, templates 3/3, `ci-pins`), `pg` (259/259, 6,356 assertions), and `phpbench` passed.
+
+### A-03: Enforce trust root validity window and warn 30 days ahead in `flex:doctor` (0f717a08)
+
+- Validated `validFrom < validUntil` in `TrustRoots::__construct()` and added `validFromAt()`, `validUntilAt()`, `isNotYetValidAt()`, `isExpiredAt()`, `isExpiringWithin()` (`EXPIRY_WARNING_DAYS = 30`), and `assertValidAt()` with zero framework/vendor imports (`StageOneZeroDepArchTest` clean).
+- Enforced validity windows in `EnvelopeVerifier::verify()` and `ReleaseVerifier::verify()` for new releases, receipts, deliveries, and packages while keeping already-installed local artifacts verifiable (`allowExpiredRoot: true` / `offlineLocalCopy: true`) and allowing dual-signed rotation away from an expired root.
+- Added `DoctorWarningCheck` SPI and `TrustRootsDoctorCheck` (wired in `SystemServiceProvider` and `DoctorCommand`, with `flexcms.trust_roots_path` set in `config/flexcms.php` and `Host::application()`), warning 30 days ahead (exit 0) and failing on expired / not-yet-valid roots (exit 1); refreshed offline dist locks via `lock-editions.php`.
+- Verified by `TrustRootValidityWindowTest` (43/43 Trust unit tests, 269 assertions), `AssembledTrustRootValidityTest` (real PG17 assembled app), `vendor-verify`, full `qa` (Pint 2922, Rector, PHPStan L8 2602, deps 1625, Blade 41/41, unit 416/416, arch 71/71, octane 14/14, templates 3/3, `ci-pins`), `pg` (261/261, 6,399 assertions), and `phpbench` passed.

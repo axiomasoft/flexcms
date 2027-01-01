@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Flex\Trust\Verify;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use Flex\Trust\Verify\Data\TrustKey;
 use Flex\Trust\Verify\Data\TrustRoots;
 use Flex\Trust\Verify\Data\VerificationPurpose;
@@ -24,8 +26,12 @@ final readonly class EnvelopeVerifier
         return $this->trustRoots;
     }
 
-    public function verify(string $bytes, VerificationPurpose $purpose): VerifiedPayload
-    {
+    public function verify(
+        string $bytes,
+        VerificationPurpose $purpose,
+        ?DateTimeImmutable $now = null,
+        bool $allowExpiredRoot = false,
+    ): VerifiedPayload {
         $parsedEnvelope = CanonicalJson::decodeStrictWithShape($bytes, $this->maxEnvelopeBytes, $this->maxDepth);
         $envelope = $parsedEnvelope['value'];
         if (! CanonicalJson::isJsonObject($envelope, $parsedEnvelope['types'], '')) {
@@ -97,6 +103,10 @@ final readonly class EnvelopeVerifier
                 403,
                 ['kid' => $kid, 'expectedRole' => $purpose->role(), 'actualRole' => $key->role],
             );
+        }
+
+        if (! $allowExpiredRoot && ($this->trustRoots->validFrom !== null || $this->trustRoots->validUntil !== null)) {
+            $this->trustRoots->assertValidAt($now ?? new DateTimeImmutable('now', new DateTimeZone('UTC')));
         }
 
         $rawPayload = CanonicalJson::decodeBase64Strict($envelope['payloadB64'], 'payloadB64');

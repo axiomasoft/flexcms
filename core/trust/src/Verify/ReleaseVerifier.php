@@ -135,6 +135,9 @@ final readonly class ReleaseVerifier
                 ['expected' => $expectation->profile, 'actual' => $data['profile']],
             );
         }
+        if (! $expectation->offlineLocalCopy) {
+            $this->envelopeVerifier->trustRoots()->assertValidAt($expectation->now);
+        }
         if (! $expectation->offlineLocalCopy && $expectation->now >= $expiresAt) {
             throw new TrustException(
                 'release_expired',
@@ -218,6 +221,8 @@ final readonly class ReleaseVerifier
             $basePayload = $this->envelopeVerifier->verify(
                 $expectation->baseManifestEnvelopeBytes,
                 VerificationPurpose::Release,
+                $expectation->now,
+                $expectation->offlineLocalCopy,
             );
             $baseExpectation = new ReleaseExpectation(
                 product: $expectation->product,

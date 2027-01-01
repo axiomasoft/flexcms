@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\System\Release\Console;
 
 use Flex\Foundation\Foundation\Contracts\DoctorCheck;
+use Flex\Foundation\Foundation\Contracts\DoctorWarningCheck;
 use Flex\Foundation\Messaging\Contracts\OutboxHealthReader;
 use Flex\System\Release\WriteBarrier;
 use Illuminate\Console\Command;
@@ -25,6 +26,7 @@ final class DoctorCommand extends Command
             : $this->laravel->publicPath();
 
         $errors = [];
+        $warnings = [];
 
         $setupFile = $publicPath.'/flex-setup.php';
         if (file_exists($setupFile) || is_link($setupFile)) {
@@ -57,6 +59,11 @@ final class DoctorCommand extends Command
                 foreach ($check->check() as $error) {
                     $errors[] = $error;
                 }
+                if ($check instanceof DoctorWarningCheck) {
+                    foreach ($check->warnings() as $warning) {
+                        $warnings[] = $warning;
+                    }
+                }
             }
         }
 
@@ -66,11 +73,16 @@ final class DoctorCommand extends Command
             $this->line(json_encode([
                 'ok' => $errors === [],
                 'errors' => $errors,
+                'warnings' => $warnings,
                 'failedOutboxEvents' => $failedOutboxEvents,
                 'disabledFeatures' => $disabledFeatures,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
 
             return $errors === [] ? self::SUCCESS : self::FAILURE;
+        }
+
+        foreach ($warnings as $warning) {
+            $this->warn($warning);
         }
 
         if ($errors !== []) {
