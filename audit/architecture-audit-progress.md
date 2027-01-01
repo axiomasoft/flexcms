@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** T-05 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, R-12, R-13, R-07, A-01, T-02, T-06, T-03, T-04, and R-24 are done).
+**Next node:** R-28 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, R-12, R-13, R-07, A-01, T-02, T-06, T-03, T-04, R-24, and T-05 are done).
 
 ## Coverage
 
@@ -228,3 +228,10 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Removed legacy `RelayOutbox` (`corex:messaging:relay`), scheduled `flex:events:work --once` every minute (`withoutOverlapping()`), added `flex:events:work` to `SystemServiceProvider` write barrier, and surfaced `failedOutboxEvents` / `outbox_failed_events` in `flex:doctor`.
 - Wired `WarmPublishedPageConsumer` and `IndexPublishedPagesConsumer` (with `PageCache`-backed lookup in `PublishedPageSearchService`) in `PublicationModule` (`WithEvents`), and routed form notifications/webhooks through `DeliverFormSubmissionConsumer` in `FormsModule` (R-24: single transactional `forms.submission.received` v1 outbox insert, zero synchronous post-commit sends, graceful when `NotificationCenter` is absent, SSRF checks preserved, real `WorkAuthentication` + `WorkScopeRunner` frame via `StaffPrincipalLookup`).
 - Fixed `FormsServiceProvider` to resolve `WorkAuthentication` via `class_exists()` rather than `$app->bound()`, and verified fresh-checkout discovery without `bootstrap/cache/flex-modules.php`, `config:cache`, `route:cache`, `schedule:list`, `vendor-verify`, full `qa` (Pint 2907, Rector, PHPStan L8 2589, deps 1615, Blade 41/41, unit 402/402, arch 69/69, octane 14/14, ci-pins), `pg` (239/239 including `AssembledOutboxDeliveryTest` and `FullInstallerTest`), and `phpbench`.
+
+### T-05: One module registry and one module state (54af5caa)
+
+- Created `FlexPackmanModuleDiscovery` feeding Packman's `ModuleRegistry` from Flex's `ModuleDiscoverer` (filtering `WithPanels` to Packman `PanelProvider` implementations and removing the unused D9-violating `site.site` Entity extender from `SiteModule`), yielding 21 Packman manifests and 20 Flex modules.
+- Made `ModuleStateStore` read-only via `PackmanModuleStateStore` + `ModuleCompositionPolicy` (`DiscoverySource::Core`/`Official` and `'flexcms/foundation'` always active); deleted `DatabaseModuleStateStore`, `InMemoryModuleStateStore`, `TransactionalModuleManager`, and `RepairModuleCommand`; removed dead `'degraded'` branch from `EnsureModuleActive`; enforced module state in `OperationsBindingsRegistrar` and `OutboxEventProcessor`.
+- Fixed 4 real lifecycle/build bugs surfaced by assembled PG17 tests: added `BoxedLifecycleInventory` + `LifecycleCatalogue::expectedOwners()` provider filtering, added `BoxedSavedViewInventory`, fixed `sys_settings` column `'key'` -> `'setting_key'` in `CoreModuleReferences`, and purged host-copied `bootstrap/cache/{modules,flex-modules,config,packages,services,routes-*}.php` in `tools/release/build-editions.php` before `modules:compile`.
+- Verified by `AssembledModuleStateTest`, rewritten `OctaneModuleStateEpochTest` and `TransactionalDdlRollbackTest`, `AssembledOutboxDeliveryTest`, `OctaneWorkerIsolationTest`, `lock-editions.php`, `vendor-verify`, full `qa` (Pint 2909, Rector, PHPStan L8 2591, deps 1616, Blade 41/41, unit 402/402, arch 69/69, octane 14/14, ci-pins), `pg` (241/241 including `FullInstallerTest` for `cms` and `agency`), and `phpbench`.
