@@ -11,6 +11,8 @@ use Flex\Bootstrapper\Data\VerifiedTree;
 use Flex\Bootstrapper\ReleaseLock;
 use Flex\Bootstrapper\StageOne;
 use Flex\Release\BuildEditions;
+use Flex\Release\EditionDistBuilder;
+use Flex\Release\LocalAutoload;
 use Flex\Setup\Bootstrap\SharedConfiguration;
 use Flex\Setup\Host;
 use Flex\Setup\Release\ReleaseProfile;
@@ -614,6 +616,187 @@ final class FullInstallerTest extends TestCase
         self::assertTrue($artisanProbe->isSuccessful(), "artisan Host probe failed:\n".$artisanProbe->getOutput()."\n".$artisanProbe->getErrorOutput());
         self::assertStringContainsString('idle', $artisanProbe->getOutput());
 
+        // 10b. Verify first admin logs into /admin, creates & publishes a page, page opens on site, and outbox event delivers
+        $publishScript = <<<'PHP'
+            $treeDir = $argv[1];
+            $domain = $argv[2];
+            $adminEmail = $argv[3];
+            $adminPassword = $argv[4];
+            require $treeDir.'/vendor/autoload.php';
+            if (is_file($treeDir.'/bootstrap/local-autoload.php')) {
+                require_once $treeDir.'/bootstrap/local-autoload.php';
+            }
+            $private = Flex\Setup\Host::discoverPrivateDir($treeDir);
+            if ($private === null) {
+                throw new RuntimeException('discoverPrivateDir returned null');
+            }
+            $app = Flex\Setup\Host::fromPrivateDir($private);
+            $kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
+            $kernel->bootstrap();
+
+            $guestAdmin = $kernel->handle(Illuminate\Http\Request::create('https://'.$domain.'/admin'));
+            $guestAdminStatus = $guestAdmin->getStatusCode();
+
+            $auth = $app->make('auth');
+            $guard = $auth->guard(Flex\Identity\Models\StaffUser::AUTH_GUARD);
+            $authenticated = $guard->attempt(['email' => $adminEmail, 'password' => $adminPassword]);
+            $staff = $guard->user();
+            if (! $authenticated || ! $staff instanceof Flex\Identity\Models\StaffUser) {
+                throw new RuntimeException('First admin authentication failed.');
+            }
+
+            $adminResponse = $kernel->handle(Illuminate\Http\Request::create('https://'.$domain.'/admin'));
+            $adminStatus = $adminResponse->getStatusCode();
+
+            $homeHandle = $app->make(Illuminate\Database\DatabaseManager::class)
+                ->connection('pgsql')
+                ->table('cms_documents')
+                ->value('handle');
+            if (! is_string($homeHandle) || $homeHandle === '') {
+                throw new RuntimeException('Seeded home document not found in cms_documents.');
+            }
+            $adminPagesResponse = $kernel->handle(Illuminate\Http\Request::create('https://'.$domain.'/admin/pages'));
+            $adminPagesStatus = $adminPagesResponse->getStatusCode();
+            $adminPagesBody = (string) $adminPagesResponse->getContent();
+            $adminPagesSeesHome = str_contains($adminPagesBody, $homeHandle);
+
+            $scope = $app->make(Flex\Foundation\Context\ContextStateHolder::class)->require();
+            $aboutNode = $app->make(Flex\Content\CreatePage::class)->handle($scope, $staff, static fn (): array => [
+                'operationKey' => 'dod-about-create',
+                'slug' => 'about',
+                'title' => 'О компании FlexCMS',
+                'index' => true,
+            ]);
+            $draft = $app->make(Flex\Content\SaveDraft::class)->handle($scope, $staff, new Flex\Content\Editing\DraftPatch(
+                $aboutNode,
+                $scope->locale,
+                1,
+                'r1',
+                'dod-about-draft',
+                [[
+                    'op' => 'add',
+                    'slot' => 'main',
+                    'instance' => 'about-main',
+                    'type' => 'core.text-media',
+                    'variant' => 'default',
+                    'overrides' => [
+                        'heading' => 'О компании FlexCMS',
+                        'text' => 'Страница создана и опубликована первым администратором.',
+                    ],
+                ]],
+            ));
+            $app->make(Flex\Content\SealRevision::class)->handle(
+                $scope,
+                $staff,
+                new Flex\Content\SealRequest($aboutNode, $scope->locale, $draft->version),
+            );
+
+            $releases = $app->make(Flex\Publication\Contracts\ReleaseRepository::class);
+            $head = $releases->head($scope);
+            $manifest = $releases->load($scope, $head);
+            if ($manifest === null) {
+                throw new RuntimeException('Current release manifest not found.');
+            }
+            $revisions = $manifest->documents;
+            $revisions[$aboutNode] = [$scope->locale => 1];
+
+            $candidate = $app->make(Flex\Publication\PrepareRelease::class)->handle(
+                $scope,
+                $staff,
+                new Flex\Publication\Data\ChangeSet($head->releaseNo, $revisions, release: 'r1', canonicalDomain: $domain),
+                'dod-about-session',
+            );
+            $receipt = $app->make(Flex\Publication\PublishRelease::class)->handle(
+                $scope,
+                $staff,
+                Flex\Publication\Data\PublishInput::fromCandidate($candidate, 'dod-about-publish'),
+            );
+
+            $guard->logout();
+            $auth->forgetGuards();
+            $app->make(Flex\Foundation\Context\ContextStateHolder::class)->reset();
+
+            $aboutResponse = $kernel->handle(Illuminate\Http\Request::create('https://'.$domain.'/about'));
+            $aboutBody = (string) $aboutResponse->getContent();
+            $homeResponse = $kernel->handle(Illuminate\Http\Request::create('https://'.$domain.'/'));
+
+            echo json_encode([
+                'guestAdminStatus' => $guestAdminStatus,
+                'authenticated' => $authenticated,
+                'adminStatus' => $adminStatus,
+                'adminPagesStatus' => $adminPagesStatus,
+                'adminPagesSeesHome' => $adminPagesSeesHome,
+                'adminPagesSnippet' => $adminPagesSeesHome ? '' : substr($homeHandle.' | '.strip_tags($adminPagesBody), 0, 500),
+                'releaseNo' => $receipt->releaseNo,
+                'eventId' => $receipt->eventId,
+                'aboutStatus' => $aboutResponse->getStatusCode(),
+                'aboutRelease' => $aboutResponse->headers->get('X-Release'),
+                'aboutHasHeading' => str_contains($aboutBody, 'О компании FlexCMS'),
+                'aboutHasBody' => str_contains($aboutBody, 'Страница создана и опубликована первым администратором.'),
+                'homeStatus' => $homeResponse->getStatusCode(),
+                'homeRelease' => $homeResponse->headers->get('X-Release'),
+            ], JSON_THROW_ON_ERROR);
+            PHP;
+        $publishProbe = new Process([PHP_BINARY, '-r', $publishScript, $treeDir, $domain, $adminEmail, $adminPassword], $treeDir, $cleanEnv);
+        $publishProbe->setTimeout(60);
+        $publishProbe->run();
+        self::assertTrue($publishProbe->isSuccessful(), "Admin login/publish probe failed:\n".$publishProbe->getOutput()."\n".$publishProbe->getErrorOutput());
+        /** @var array<string, mixed> $publishResult */
+        $publishResult = json_decode(trim($publishProbe->getOutput()), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(302, $publishResult['guestAdminStatus'] ?? null);
+        self::assertTrue($publishResult['authenticated'] ?? false);
+        self::assertSame(200, $publishResult['adminStatus'] ?? null);
+        self::assertSame(200, $publishResult['adminPagesStatus'] ?? null);
+        self::assertTrue($publishResult['adminPagesSeesHome'] ?? false, (string) ($publishResult['adminPagesSnippet'] ?? ''));
+        self::assertSame(2, $publishResult['releaseNo'] ?? null);
+        $eventId = $publishResult['eventId'] ?? null;
+        self::assertIsString($eventId);
+        self::assertNotSame('', $eventId);
+        self::assertSame(200, $publishResult['aboutStatus'] ?? null);
+        self::assertSame('r1', $publishResult['aboutRelease'] ?? null);
+        self::assertTrue($publishResult['aboutHasHeading'] ?? false);
+        self::assertTrue($publishResult['aboutHasBody'] ?? false);
+        self::assertSame(200, $publishResult['homeStatus'] ?? null);
+        self::assertSame('r1', $publishResult['homeRelease'] ?? null);
+
+        $headAfterPublish = $this->queryRow($pdo, 'SELECT release_no FROM pub_release_heads');
+        self::assertSame(2, is_numeric($headAfterPublish['release_no'] ?? null) ? (int) $headAfterPublish['release_no'] : -1);
+
+        $eventStmt = $pdo->prepare('SELECT status FROM sys_outbox_events WHERE event_id = :event_id');
+        self::assertInstanceOf(\PDOStatement::class, $eventStmt);
+        $eventStmt->execute(['event_id' => $eventId]);
+        self::assertSame('pending', $eventStmt->fetchColumn());
+
+        $totalSent = 0;
+        for ($pass = 0; $pass < 5; $pass++) {
+            $eventsWorker = new Process([PHP_BINARY, $treeDir.'/artisan', 'flex:events:work', '--once', '--json'], $treeDir, $cleanEnv);
+            $eventsWorker->setTimeout(60);
+            $eventsWorker->run();
+            self::assertTrue($eventsWorker->isSuccessful(), "flex:events:work failed:\n".$eventsWorker->getOutput()."\n".$eventsWorker->getErrorOutput());
+            /** @var array{ok?: bool, claimed?: int, failed?: int, sent?: int} $eventsSummary */
+            $eventsSummary = json_decode(trim($eventsWorker->getOutput()), true, flags: JSON_THROW_ON_ERROR);
+            self::assertTrue($eventsSummary['ok'] ?? false, $eventsWorker->getOutput());
+            self::assertSame(0, $eventsSummary['failed'] ?? -1, $eventsWorker->getOutput());
+            $totalSent += $eventsSummary['sent'] ?? 0;
+            if (($eventsSummary['claimed'] ?? 0) === 0) {
+                break;
+            }
+        }
+        self::assertGreaterThanOrEqual(2, $totalSent);
+
+        $eventStmt->execute(['event_id' => $eventId]);
+        self::assertSame('sent', $eventStmt->fetchColumn());
+
+        $receiptStmt = $pdo->prepare('SELECT consumer FROM sys_outbox_receipts WHERE event_id = :event_id ORDER BY consumer');
+        self::assertInstanceOf(\PDOStatement::class, $receiptStmt);
+        $receiptStmt->execute(['event_id' => $eventId]);
+        /** @var list<string> $consumers */
+        $consumers = $receiptStmt->fetchAll(PDO::FETCH_COLUMN);
+        self::assertSame([
+            'flexcms/publication:index_published_pages',
+            'flexcms/publication:warm_published_page',
+        ], $consumers);
+
         // 11. Verify RotateRestoreEpoch syncs restore-epoch file + env, and fresh boot rejects stale queued context
         $rotatedEpoch = str_repeat('c', 64);
         $rotateScript = <<<'PHP'
@@ -708,6 +891,171 @@ final class FullInstallerTest extends TestCase
         $staleProc->run();
         self::assertTrue($staleProc->isSuccessful(), "Stale hydrate probe failed:\n".$staleProc->getOutput()."\n".$staleProc->getErrorOutput());
         self::assertSame(['epoch' => $rotatedEpoch, 'rejected' => true], json_decode(trim($staleProc->getOutput()), true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    public function test_built_platform_core_edition_installs_offline_and_boots_all_bindings(): void
+    {
+        $repoRoot = dirname(__DIR__, 3);
+        require_once $repoRoot.'/tools/release/EditionDistBuilder.php';
+        require_once $repoRoot.'/tools/release/LocalAutoload.php';
+
+        $distDir = $this->buildDir.'/platform-dist';
+        mkdir($distDir, 0755, true);
+        $dist = EditionDistBuilder::build($repoRoot, $distDir);
+
+        $expectedRepoSha = trim((string) file_get_contents($repoRoot.'/config/platform/repository.sha256'));
+        self::assertSame($expectedRepoSha, $dist['repositorySha256']);
+        $expectedOrigins = json_decode((string) file_get_contents($repoRoot.'/config/platform/origins.json'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame($expectedOrigins, $dist['origins']);
+
+        $srcEditionDir = $repoRoot.'/editions/platform-core';
+        $locks = json_decode((string) file_get_contents($repoRoot.'/config/platform/locks.json'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($locks);
+        $lockCanonical = (string) file_get_contents($srcEditionDir.'/composer.lock');
+        $composerCanonical = (string) file_get_contents($srcEditionDir.'/composer.json');
+        self::assertSame($locks['platform-core'] ?? null, hash('sha256', $lockCanonical));
+
+        $validate = new Process(['composer', 'validate', '--no-plugins', '--no-check-publish'], $srcEditionDir);
+        $validate->setTimeout(60);
+        $validate->run();
+        self::assertTrue($validate->isSuccessful(), $validate->getOutput()."\n".$validate->getErrorOutput());
+
+        $platformDir = $this->root.'/platform-core';
+        mkdir($platformDir, 0755, true);
+        $distUrl = 'file://'.$distDir;
+        file_put_contents($platformDir.'/composer.json', str_replace('file:///dist', $distUrl, $composerCanonical));
+        file_put_contents($platformDir.'/composer.lock', str_replace('file:///dist/', $distUrl.'/', $lockCanonical));
+        copy($srcEditionDir.'/edition.json', $platformDir.'/edition.json');
+
+        $install = new Process([
+            'composer', 'install', '--prefer-dist', '--no-dev', '--no-plugins', '--no-scripts', '--no-progress', '--no-interaction',
+        ], $platformDir);
+        $install->setTimeout(180);
+        $install->run();
+        self::assertTrue($install->isSuccessful(), $install->getOutput()."\n".$install->getErrorOutput());
+
+        $reqs = new Process(['composer', 'check-platform-reqs', '--no-dev'], $platformDir);
+        $reqs->setTimeout(60);
+        $reqs->run();
+        self::assertTrue($reqs->isSuccessful(), $reqs->getOutput()."\n".$reqs->getErrorOutput());
+
+        file_put_contents($platformDir.'/composer.json', $composerCanonical);
+        file_put_contents($platformDir.'/composer.lock', $lockCanonical);
+
+        $installed = json_decode((string) file_get_contents($platformDir.'/vendor/composer/installed.json'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($installed);
+        self::assertFalse($installed['dev'] ?? true);
+        self::assertSame([], $installed['dev-package-names'] ?? []);
+        /** @var list<array{name?: string}> $packages */
+        $packages = is_array($installed['packages'] ?? null) ? $installed['packages'] : [];
+        $names = array_values(array_filter(
+            array_map(static fn (array $p): string => $p['name'] ?? '', $packages),
+            static fn (string $name): bool => $name !== '',
+        ));
+
+        foreach ([
+            'flexcms/foundation', 'flexcms/access', 'flexcms/operations', 'flexcms/runtime',
+            'flexcms/panels', 'flexcms/admin-kit', 'flexcms/dam', 'flexcms/schema',
+            'flexcms/outbox', 'flexcms/wire', 'flexcms/kernel', 'flexcms/sdk',
+        ] as $requiredPkg) {
+            self::assertContains($requiredPkg, $names, "Missing {$requiredPkg} in platform-core build.");
+        }
+        foreach ([
+            'flexcms/tenancy', 'flexcms/site', 'flexcms/content', 'flexcms/publication',
+            'flexcms/render', 'flexcms/blocks', 'flexcms/media', 'flexcms/seo',
+            'flexcms/forms', 'flexcms/bundle', 'phpunit/phpunit', 'phpstan/phpstan',
+        ] as $forbiddenPkg) {
+            self::assertNotContains($forbiddenPkg, $names, "Unexpected {$forbiddenPkg} leaked into platform-core build.");
+        }
+
+        $fs = new Filesystem;
+        foreach (['app', 'bootstrap', 'config', 'database', 'lang'] as $dir) {
+            if (is_dir($repoRoot.'/'.$dir)) {
+                $fs->copyDirectory($repoRoot.'/'.$dir, $platformDir.'/'.$dir);
+            }
+        }
+        copy($repoRoot.'/artisan', $platformDir.'/artisan');
+        chmod($platformDir.'/artisan', 0755);
+        foreach (['modules.php', 'flex-modules.php', 'config.php', 'packages.php', 'services.php'] as $cacheFile) {
+            $cachePath = $platformDir.'/bootstrap/cache/'.$cacheFile;
+            if (is_file($cachePath)) {
+                unlink($cachePath);
+            }
+        }
+        $routeCaches = glob($platformDir.'/bootstrap/cache/routes-*.php');
+        foreach ($routeCaches !== false ? $routeCaches : [] as $routeCacheFile) {
+            unlink($routeCacheFile);
+        }
+        LocalAutoload::write($platformDir);
+        file_put_contents(
+            $platformDir.'/bootstrap/providers.php',
+            "<?php\n\ndeclare(strict_types=1);\n\nuse App\\Composition\\Compositions;\nuse App\\Composition\\Edition;\n\nreturn Compositions::providersFor(Edition::PlatformCore);\n",
+        );
+
+        $compile = new Process([PHP_BINARY, $platformDir.'/artisan', 'modules:compile'], $platformDir, ['APP_ENV' => 'testing']);
+        $compile->setTimeout(60);
+        $compile->run();
+        self::assertTrue($compile->isSuccessful(), $compile->getOutput()."\n".$compile->getErrorOutput());
+        self::assertFileExists($platformDir.'/bootstrap/cache/modules.php');
+
+        $bootScript = <<<'PHP'
+            $dir = $argv[1];
+            require $dir.'/vendor/autoload.php';
+            if (is_file($dir.'/bootstrap/local-autoload.php')) {
+                require_once $dir.'/bootstrap/local-autoload.php';
+            }
+            $providers = App\Composition\Compositions::forEdition(App\Composition\Edition::PlatformCore)->activeProviders();
+            $app = Illuminate\Foundation\Application::configure(basePath: $dir)
+                ->withProviders($providers, withBootstrapProviders: false)
+                ->withRouting()
+                ->withExceptions(static function (): void {})
+                ->create();
+            $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+            $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('t', 32)));
+            $app['config']->set('cache.default', 'array');
+            $app['config']->set('settings.active_kid', 'k1');
+            $app['config']->set('settings.keys', ['k1' => str_repeat('k', 32)]);
+
+            $runtimeState = [
+                Flex\Foundation\Context\Contracts\Principal::class => Illuminate\Auth\AuthenticationException::class,
+                Flex\Runtime\FileSecrets::class => RuntimeException::class,
+                Flex\Runtime\QueueRegistry::class => RuntimeException::class,
+            ];
+            $bindings = array_values(array_filter(
+                array_keys($app->getBindings()),
+                static fn (string $k): bool => str_starts_with($k, 'Flex\\'),
+            ));
+            sort($bindings, SORT_STRING);
+
+            $failures = [];
+            foreach ($bindings as $binding) {
+                if (isset($runtimeState[$binding])) {
+                    try {
+                        $app->make($binding);
+                        $failures[$binding] = 'expected exception '.$runtimeState[$binding];
+                    } catch (Throwable $e) {
+                        if (! $e instanceof $runtimeState[$binding]) {
+                            $failures[$binding] = 'unexpected exception '.$e::class.': '.$e->getMessage();
+                        }
+                    }
+                    continue;
+                }
+                try {
+                    $app->make($binding);
+                } catch (Throwable $e) {
+                    $failures[$binding] = $e::class.': '.$e->getMessage();
+                }
+            }
+            echo json_encode(['count' => count($bindings), 'failures' => $failures], JSON_THROW_ON_ERROR);
+            PHP;
+        $boot = new Process([PHP_BINARY, '-r', $bootScript, $platformDir]);
+        $boot->setTimeout(60);
+        $boot->run();
+        self::assertTrue($boot->isSuccessful(), "platform-core boot failed:\n".$boot->getOutput()."\n".$boot->getErrorOutput());
+        /** @var array{count: int, failures: array<string, string>} $result */
+        $result = json_decode(trim($boot->getOutput()), true, flags: JSON_THROW_ON_ERROR);
+        self::assertGreaterThanOrEqual(100, $result['count']);
+        self::assertSame([], $result['failures'], (string) json_encode($result['failures'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
     }
 
     /**

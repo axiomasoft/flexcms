@@ -25,11 +25,13 @@ if (is_string($closedPool) && $closedPool !== '') {
     }
 }
 
-$privateDir = Host::discoverPrivateDir($root);
-if ($privateDir !== null) {
-    $app = Host::fromPrivateDir($privateDir);
-    $app->handleRequest(Request::capture());
-    exit(0);
+if (class_exists(Host::class)) {
+    $privateDir = Host::discoverPrivateDir($root);
+    if ($privateDir !== null) {
+        $app = Host::fromPrivateDir($privateDir);
+        $app->handleRequest(Request::capture());
+        exit(0);
+    }
 }
 
 /** @var Application $app */

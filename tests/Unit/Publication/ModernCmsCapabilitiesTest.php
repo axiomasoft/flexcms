@@ -19,6 +19,7 @@ use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Contracts\SitemapUrlContributor;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Data\PageView;
+use Flex\Publication\Data\PublishedSearchDocument;
 use Flex\Publication\Data\ReleaseRef;
 use Flex\Publication\Data\RouteEntry;
 use Flex\Publication\Enums\CacheEnvelope;
@@ -33,7 +34,6 @@ use Flex\Publication\Seo\SitemapGenerator;
 use Flex\Render\Data\BlockPresentation;
 use Flex\Render\Data\SourceMapCollector;
 use Flex\Render\RenderMode;
-use Flex\Search\Data\ScopedSearchDocument;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 use Tenant\Enums\IsolationMode;
@@ -136,28 +136,28 @@ final class ModernCmsCapabilitiesTest extends TestCase
         );
 
         $docs = [
-            new ScopedSearchDocument('p1:en', 'site-a', 'en', 'public', [
+            new PublishedSearchDocument('p1:en', 'site-a', 'en', 'public', [
                 'nodeId' => 'p1',
                 'path' => '/docs/atomic-releases',
                 'title' => 'Atomic Releases',
                 'description' => 'Zero-downtime publishing',
                 'body' => 'Immutable release pointers.',
             ]),
-            new ScopedSearchDocument('p2:en', 'site-a', 'en', 'public', [
+            new PublishedSearchDocument('p2:en', 'site-a', 'en', 'public', [
                 'nodeId' => 'p2',
                 'path' => '/blog/overview',
                 'title' => 'Platform Overview',
                 'description' => 'About FlexCMS',
                 'body' => 'Supports atomic releases and blocks.',
             ]),
-            new ScopedSearchDocument('p3:en', 'site-b', 'en', 'public', [
+            new PublishedSearchDocument('p3:en', 'site-b', 'en', 'public', [
                 'nodeId' => 'p3',
                 'path' => '/secret',
                 'title' => 'Atomic Releases on Other Site',
                 'description' => '',
                 'body' => '',
             ]),
-            new ScopedSearchDocument('p4:en', 'site-a', 'en', 'internal', [
+            new PublishedSearchDocument('p4:en', 'site-a', 'en', 'internal', [
                 'nodeId' => 'p4',
                 'path' => '/internal',
                 'title' => 'Atomic Releases Internal',

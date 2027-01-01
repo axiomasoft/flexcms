@@ -29,12 +29,12 @@ use Flex\Outbox\Classic\ClassicOutboxEvent;
 use Flex\Outbox\Contracts\EventPublisherInterface;
 use Flex\Outbox\Contracts\OutboxPublishReceipt;
 use Flex\Publication\Contracts\ReleaseRepository;
+use Flex\Publication\Data\PublishedSearchDocument;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Redirects\RedirectManager;
 use Flex\Publication\Redirects\RedirectRepository;
 use Flex\Publication\Search\PublishedPageSearchProjector;
 use Flex\Publication\Search\PublishedPageSearchService;
-use Flex\Search\Data\ScopedSearchDocument;
 use Flex\Site\Http\ResolveSite;
 use Flex\Site\Http\TrustHostsMiddleware;
 use Flex\Webhooks\Contracts\WebhookHttpTransport;
@@ -442,7 +442,7 @@ final class SecurityHardeningRegressionTest extends TestCase
         );
 
         $docs = [
-            new ScopedSearchDocument('p1:en', $ctx->scope->scopeId, 'en', 'public', [
+            new PublishedSearchDocument('p1:en', $ctx->scope->scopeId, 'en', 'public', [
                 'nodeId' => 'p1',
                 'path' => '/guide/postgres-search',
                 'title' => 'PostgreSQL Full-Text Search',

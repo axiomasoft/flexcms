@@ -36,11 +36,13 @@ if ($command === 'flexcms:install-stage1' && is_string($privateStateDir) && $pri
     exit($status);
 }
 
-$privateDir = Host::discoverPrivateDir(__DIR__);
-if ($privateDir !== null) {
-    $app = Host::fromPrivateDir($privateDir);
-    $status = $app->handleCommand(new ArgvInput);
-    exit($status);
+if (class_exists(Host::class)) {
+    $privateDir = Host::discoverPrivateDir(__DIR__);
+    if ($privateDir !== null) {
+        $app = Host::fromPrivateDir($privateDir);
+        $status = $app->handleCommand(new ArgvInput);
+        exit($status);
+    }
 }
 
 /** @var Application $app */
