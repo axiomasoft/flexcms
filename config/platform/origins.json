@@ -988,14 +988,14 @@
         "path": "core/sdk",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "b7d9b4fd8828dbeadea3db6f2865f31916a8a7de0dccdc7016aee827bbd17d53",
-        "sha1": "b2d03e3630b0fa09ec2e4d10ce182fbb716bf130",
+        "sha256": "6dd9ee2b883371dfc27a0ab4f7438db8949c2703d21462f42865705fba631c36",
+        "sha1": "56b5c01f92138ed4b63903b6f47068382a47aead",
         "license": "MIT",
         "requires": {
             "ext-json": "*",
             "php": ">=8.5 <8.7"
         },
-        "bytes": 34510
+        "bytes": 5971
     },
     "flexcms/search": {
         "url": "https://github.com/axiomasoft/corex.git",

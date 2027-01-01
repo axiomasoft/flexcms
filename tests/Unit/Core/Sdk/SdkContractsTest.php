@@ -5,31 +5,13 @@ declare(strict_types=1);
 namespace Tests\Unit\Core\Sdk;
 
 use Flex\Sdk\Attributes\AllowInTransaction;
-use Flex\Sdk\Attributes\ExposeMcp;
-use Flex\Sdk\Attributes\ExposeRest;
-use Flex\Sdk\Attributes\ExposeWire;
-use Flex\Sdk\Attributes\HttpMethod;
-use Flex\Sdk\Attributes\RequiresEntitlement;
-use Flex\Sdk\Attributes\RequiresPermission;
-use Flex\Sdk\Entity\EntityAccessDecision;
-use Flex\Sdk\Entity\EntityRef;
-use Flex\Sdk\Entity\EntityTypeDescriptor;
-use Flex\Sdk\Entity\EntityTypeKey;
-use Flex\Sdk\Entity\RetentionProfile;
-use Flex\Sdk\Hierarchy\LtreePathCodec;
 use Flex\Sdk\Placements\AppPlacementDescriptor;
 use Flex\Sdk\Placements\PlacementSlot;
 use Flex\Sdk\Placements\PlacementSurfaceMode;
 use Flex\Sdk\Placements\WithPlacements;
-use Flex\Sdk\Settings\CascadeEvaluator;
 use Flex\Sdk\Settings\CmsSettingsHierarchy;
-use Flex\Sdk\Settings\CrmSettingsHierarchy;
-use Flex\Sdk\Settings\SettingDefinition;
-use Flex\Sdk\Settings\SettingOverrideLayer;
 use Flex\Sdk\Settings\SettingsDtoContract;
-use Flex\Sdk\Settings\SettingsScopeLevel;
-use Flex\Sdk\ValueObjects\DateRangeValue;
-use Flex\Sdk\ValueObjects\MoneyString;
+use Flex\Sdk\Settings\SettingsScopeHierarchy;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
@@ -48,36 +30,17 @@ final class SdkContractsTest extends TestCase
         self::assertSame([], $module->placements());
     }
 
-    public function test_ltree_path_codec_round_trips_and_rejects_cycles(): void
-    {
-        $encoded = LtreePathCodec::encode(['org', 'sales', 'emea']);
-        self::assertSame('org.sales.emea', $encoded);
-        self::assertSame(['org', 'sales', 'emea'], LtreePathCodec::decode($encoded));
-        self::assertSame('org.sales', LtreePathCodec::parentPath($encoded));
-        self::assertSame('emea', LtreePathCodec::leafLabel($encoded));
-        self::assertSame('org.sales.emea.north', LtreePathCodec::appendChild($encoded, 'north'));
-        self::assertTrue(LtreePathCodec::isAncestorOf('org', $encoded));
-        self::assertTrue(LtreePathCodec::isDescendantOf($encoded, 'org.sales'));
-        self::assertSame('org.hr.emea', LtreePathCodec::reparentPath($encoded, 'org.hr'));
-        self::assertSame('n_01950000000070008000000000000001', LtreePathCodec::uuidToLabel('01950000-0000-7000-8000-000000000001'));
-
-        $this->expectException(InvalidArgumentException::class);
-        LtreePathCodec::reparentPath('org.sales', 'org.sales.emea');
-    }
-
-    public function test_settings_hierarchies_dto_contract_and_cascade_evaluator(): void
+    public function test_cms_settings_hierarchy_and_dto_contract(): void
     {
         $cms = new CmsSettingsHierarchy;
+        self::assertInstanceOf(SettingsScopeHierarchy::class, $cms);
         self::assertSame(['global', 'tenant', 'app', 'site'], $cms->levels());
         self::assertSame('global', $cms->defaultLevel());
         self::assertTrue($cms->canOverride('site', 'tenant'));
+        self::assertTrue($cms->canOverride('app', 'app'));
         self::assertFalse($cms->canOverride('tenant', 'site'));
-
-        $workspace = new CrmSettingsHierarchy;
-        self::assertSame(['global', 'plan_app', 'account', 'company', 'department', 'active_role', 'user'], $workspace->levels());
-        self::assertSame('global', $workspace->defaultLevel());
-        self::assertTrue($workspace->canOverride('user', 'global'));
-        self::assertFalse($workspace->canOverride('account', 'company'));
+        self::assertFalse($cms->canOverride('unknown', 'global'));
+        self::assertFalse($cms->canOverride('site', 'unknown'));
 
         $dto = new class('light') implements SettingsDtoContract
         {
@@ -105,56 +68,17 @@ final class SdkContractsTest extends TestCase
                 return ['theme' => $this->theme];
             }
         };
+
         self::assertSame(['theme' => 'dark'], $dto::fromArray(['theme' => 'dark'])->toArray());
         self::assertArrayHasKey('properties', $dto::schema());
-
-        $def = new SettingDefinition('ui.theme', ['type' => 'string'], 'light', SettingsScopeLevel::GLOBAL, SettingsScopeLevel::USER);
-        $evaluated = (new CascadeEvaluator)->evaluate($def, [
-            new SettingOverrideLayer(SettingsScopeLevel::ACCOUNT, 'acc-1', 'dark', lockedByParent: true),
-            new SettingOverrideLayer(SettingsScopeLevel::USER, 'usr-1', 'solarized'),
-        ]);
-        self::assertSame('dark', $evaluated['value']);
-        self::assertSame(SettingsScopeLevel::ACCOUNT, $evaluated['effective_level']);
-        self::assertTrue($evaluated['locked']);
     }
 
-    public function test_attributes_entity_anti_oracle_placements_and_value_objects(): void
+    public function test_allow_in_transaction_attribute_and_app_placement_descriptor_invariants(): void
     {
         $allow = new AllowInTransaction('local audit write');
         self::assertSame('local audit write', $allow->reason);
 
-        $rest = new ExposeRest(HttpMethod::POST, '/pages/publish');
-        self::assertSame('/pages/publish', $rest->path);
-
-        $wire = new ExposeWire('/internal/v1/content/pages/publish', ['admin', 'web']);
-        self::assertTrue($wire->allowsCaller('admin'));
-
-        $mcp = new ExposeMcp('content_publish_page', 'Publish a page revision.');
-        self::assertSame('content_publish_page', $mcp->name);
-
-        $perm = new RequiresPermission('content.pages.publish');
-        self::assertSame('content.pages.publish', $perm->permissionKey);
-
-        $ent = new RequiresEntitlement(appSlot: 'plan:pro');
-        self::assertSame('plan:pro', $ent->appSlot);
-
-        $ref = EntityRef::of('content.page', '01950000-0000-7000-8000-000000000010');
-        self::assertSame('urn:flex:entity:content.page:01950000-0000-7000-8000-000000000010', $ref->toUrn());
-
-        $hidden = EntityAccessDecision::hidden(EntityTypeKey::fromString('content.page'), $ref->id);
-        self::assertFalse($hidden->visible);
-        self::assertFalse($hidden->allows('view'));
-
-        $descriptor = new EntityTypeDescriptor(
-            typeKey: $ref->type,
-            ownerApp: 'web',
-            qualifiedTable: 'cms.pages',
-            displayName: 'Page',
-            retentionProfile: new RetentionProfile('standard', false, 0),
-        );
-        self::assertSame('web', $descriptor->ownerApp);
-
-        $placement = new AppPlacementDescriptor(
+        $native = new AppPlacementDescriptor(
             placementId: 'content.nav.pages',
             appSlug: 'content',
             slot: PlacementSlot::LEFT_NAV_PRIMARY,
@@ -164,9 +88,37 @@ final class SdkContractsTest extends TestCase
             requiredAppSlot: 'plan:base',
             requiredPermission: 'content.pages.read',
         );
-        self::assertSame(PlacementSurfaceMode::NATIVE_FILAMENT, $placement->surfaceMode);
+        self::assertSame(PlacementSurfaceMode::NATIVE_FILAMENT, $native->surfaceMode);
 
-        self::assertFalse(MoneyString::of('12.50', 'USD')->isNegative());
-        self::assertTrue((new DateRangeValue('2026-01-01', '2026-12-31'))->containsIso('2026-06-15'));
+        $iframe = new AppPlacementDescriptor(
+            placementId: 'crm.entity.sidebar',
+            appSlug: 'crm',
+            slot: PlacementSlot::ENTITY_CARD_TAB,
+            surfaceMode: PlacementSurfaceMode::SANDBOXED_IFRAME,
+            title: 'Deals',
+            entrypoint: 'https://crm.example.test/embed/deals',
+            requiredAppSlot: 'addon:deals',
+            requiredPermission: 'crm.deals.read',
+            targetEntityTypes: ['crm.contact', 'crm.company'],
+            sortOrder: 10,
+        );
+        self::assertSame(['crm.contact', 'crm.company'], $iframe->targetEntityTypes);
+
+        foreach ([
+            ['malformed app slot', static fn (): AppPlacementDescriptor => new AppPlacementDescriptor('bad.app.slot', 'app', PlacementSlot::LEFT_NAV_PRIMARY, PlacementSurfaceMode::NATIVE_FILAMENT, 'Bad', 'bad.index', requiredAppSlot: 'invalid')],
+            ['malformed permission', static fn (): AppPlacementDescriptor => new AppPlacementDescriptor('bad.perm.key', 'app', PlacementSlot::LEFT_NAV_PRIMARY, PlacementSurfaceMode::NATIVE_FILAMENT, 'Bad', 'bad.index', requiredPermission: 'invalid')],
+            ['malformed target entity type', static fn (): AppPlacementDescriptor => new AppPlacementDescriptor('bad.entity.key', 'app', PlacementSlot::ENTITY_CARD_TAB, PlacementSurfaceMode::NATIVE_FILAMENT, 'Bad', 'bad.index', targetEntityTypes: ['INVALID'])],
+            ['duplicate target entity type', static fn (): AppPlacementDescriptor => new AppPlacementDescriptor('dup.entity.key', 'app', PlacementSlot::ENTITY_CARD_TAB, PlacementSurfaceMode::NATIVE_FILAMENT, 'Bad', 'bad.index', targetEntityTypes: ['crm.contact', 'crm.contact'])],
+            ['target entity type on global slot', static fn (): AppPlacementDescriptor => new AppPlacementDescriptor('global.with.target', 'app', PlacementSlot::LEFT_NAV_PRIMARY, PlacementSurfaceMode::NATIVE_FILAMENT, 'Bad', 'bad.index', targetEntityTypes: ['crm.contact'])],
+            ['non-https sandboxed iframe', static fn (): AppPlacementDescriptor => new AppPlacementDescriptor('bad.iframe.url', 'app', PlacementSlot::LEFT_NAV_PRIMARY, PlacementSurfaceMode::SANDBOXED_IFRAME, 'Bad', 'http://crm.example.test/embed')],
+            ['negative sortOrder', static fn (): AppPlacementDescriptor => new AppPlacementDescriptor('bad.sort.order', 'app', PlacementSlot::LEFT_NAV_PRIMARY, PlacementSurfaceMode::NATIVE_FILAMENT, 'Bad', 'bad.index', sortOrder: -1)],
+        ] as [$label, $factory]) {
+            try {
+                $factory();
+                self::fail("Expected InvalidArgumentException for {$label}.");
+            } catch (InvalidArgumentException) {
+                self::addToAssertionCount(1);
+            }
+        }
     }
 }
