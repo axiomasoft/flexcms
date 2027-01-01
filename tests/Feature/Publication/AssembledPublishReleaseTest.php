@@ -33,6 +33,7 @@ use Flex\Foundation\Context\Data\PhysicalBinding;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\Laravel\DatabaseScopeControl;
 use Flex\Identity\Models\StaffUser;
+use Flex\Media\Publication\ImageLocation;
 use Flex\Media\Publication\PreparePagePlacements;
 use Flex\Media\Usage\PlacementRepository;
 use Flex\Outbox\Contracts\EventPublisherInterface;
@@ -723,27 +724,30 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
     {
         [$scope, $staff, $manager, $candidate, $asset] = $this->prepareImageRelease();
         $entry = $candidate->manifest->placements[0];
+        self::assertIsArray($entry);
         self::assertSame($asset->version, $entry['sourceVersion']);
         $input = PublishInput::fromCandidate($candidate, 'image-publish');
         self::assertSame(1, $manager->publish($scope, $staff, $input)->releaseNo);
-        self::assertSame(1, $manager->publish($scope, $staff, $input)->releaseNo);
+        self::assertTrue($manager->publish($scope, $staff, $input)->replayed);
         self::assertCount(1, $manager->history($scope));
         self::assertSame(1, DB::table('cms_med_placements')->whereNotNull('first_published_at')->count());
         $origin = 'https://main.example.test';
-        $html = $this->get($origin.'/')->assertOk()->assertSee('Hero')->getContent();
+        $html = $this->get($origin.'/')->assertOk()->assertSee('Hero')->baseResponse->getContent();
         self::assertIsString($html);
         self::assertSame(1, preg_match('~<img[^>]*src="([^"]+)"~', $html, $match));
+        self::assertArrayHasKey(1, $match);
         $url = $origin.$match[1];
         $response = $this->get($url)->assertOk();
-        $bytes = $response->getContent();
+        $bytes = $response->baseResponse->getContent();
         self::assertIsString($bytes);
         self::assertNotSame($asset->sha256, hash('sha256', $bytes));
         $info = getimagesizefromstring($bytes);
         self::assertIsArray($info);
         self::assertSame(64, $info[0]);
         $response->assertHeader('Content-Type', $info['mime']);
-        self::assertSame($bytes, $this->get($url)->assertOk()->getContent());
+        self::assertSame($bytes, $this->get($url)->assertOk()->baseResponse->getContent());
         $node = $entry['nodeId'];
+        self::assertIsString($node);
         $draft = $this->app->make(SaveDraft::class)->handle($scope, $staff, new DraftPatch($node, 'ru', 2, 'r1', 'draft-2', [[
             'op' => 'set_field', 'instance' => 'welcome', 'fieldId' => 'heading', 'value' => 'Next',
         ]]));
@@ -763,6 +767,7 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
     {
         $scope = $this->app->make(ExecutionContext::class);
         $staff = $this->grantPublisherStaff();
+        $this->app->make(AzGuard::class)->panel('admin')->for($staff)->grantPermission('media.asset.read', on: AssignmentScopeRef::of('site', $this->siteId));
         $this->app['config']->set('filesystems.default', 'local');
         $this->app['config']->set('filesystems.disks.local', ['driver' => 'local', 'root' => $this->directory.'/storage']);
         $this->app['config']->set('vaulter-media.disk', 'local');
@@ -773,7 +778,10 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         }
         $assets = $this->app->make(AssetManager::class);
         $img = imagecreatetruecolor(64, 64);
-        imagefilledrectangle($img, 0, 0, 40, 40, imagecolorallocate($img, 32, 142, 201));
+        self::assertInstanceOf(\GdImage::class, $img);
+        $color = imagecolorallocate($img, 32, 142, 201);
+        self::assertIsInt($color);
+        imagefilledrectangle($img, 0, 0, 40, 40, $color);
         ob_start();
         imagejpeg($img, null, 85);
         $bytes = ob_get_clean();
@@ -785,11 +793,11 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
             'overrides' => ['heading' => 'Start', 'text' => 'Profile', 'image' => ['fileRef' => $asset->id, 'alt' => 'Hero', 'decorative' => false]],
         ]]));
         $this->app->make(SealRevision::class)->handle($scope, $staff, new SealRequest($node, 'ru', $draft->version));
-        $grant = $this->app->make(PreparePagePlacements::class)->prepareForFile($scope, $asset->id, 'page', $node, 'image');
+        $grant = $this->app->make(PreparePagePlacements::class)->prepareForFile($scope, $asset->id, $node, new ImageLocation('ru', 'welcome', 'image'));
         self::assertNotNull($grant);
         $manager = $this->app->make(PublicationManager::class);
         $changes = new ChangeSet(null, [$node => ['ru' => 1]], grants: [$grant], theme: 'agency', release: 'r1', canonicalDomain: 'main.example.test');
 
-        return [$scope, $staff, $manager, $manager->prepare($scope,$staff,$changes,'dam-1'), $asset];
+        return [$scope, $staff, $manager, $manager->prepare($scope, $staff, $changes, 'dam-1'), $asset];
     }
 }

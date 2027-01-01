@@ -18,6 +18,7 @@ use Flex\Content\Exceptions\ContentException;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Media\Publication\PlacementVisibilityService;
+use Flex\Media\Publication\PreparePagePlacements;
 use Flex\Publication\Contracts\CatalogRouteAdapter;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Contracts\SnapshotVerifier;
@@ -64,9 +65,10 @@ class PrepareRelease
         private readonly ?SnapshotVerifier $snapshotVerifier = null,
         private readonly ?ReleaseStore $releaseStore = null,
         private readonly ?BlockSnapshotRegistry $snapshotRegistry = null,
-        private readonly ?PlacementVisibilityService $mediaVisibility = null,
+        ?PlacementVisibilityService $mediaVisibility = null,
+        ?PreparePagePlacements $pagePlacements = null,
     ) {
-        $this->mediaVerifier = new PublicationMediaVerifier($this->mediaVisibility);
+        $this->mediaVerifier = new PublicationMediaVerifier($this->authorizer, new EffectiveValuesResolver($snapshotRegistry), $mediaVisibility, $pagePlacements);
         $this->snapshotBuilder = new PublicationSnapshotBuilder($this->collectReferences, $this->snapshotVerifier, $this->snapshotRegistry);
     }
 
@@ -76,6 +78,7 @@ class PrepareRelease
         ChangeSet $changeSet,
         string $sessionId = 'default',
         int $ttlSeconds = 600,
+        bool $prepareImages = false,
     ): ReleaseCandidate {
         $principal = $this->authorizer->assertAllowed($scope, $viewer, 'publish');
         $permVersion = $this->authorizer->snapshotPermissionVersion($scope, $viewer, 'publish');
@@ -171,7 +174,10 @@ class PrepareRelease
 
         $this->compareImpact->validateGraphIntegrity($afterRevs);
 
-        $manifestPlacements = $this->mediaVerifier->verify($scope, $afterRevs, $changeSet->grants, $activeManifest);
+        $manifestPlacements = $this->mediaVerifier->verify(
+            $scope, $viewer, $changeSet->grants, $activeManifest, $prepareImages,
+            $this->mediaVerifier->images($afterRevs, $pinnedRegistry, $sharedValuesByLocale, $effectiveLocked, $effectiveThemeDefaults),
+        );
         $builtSnapshots = $this->snapshotBuilder->build($scope, $viewer, $changeSet, $afterRevs, $activeManifest, $releaseInfo, $manifestPlacements);
 
         $impact = $this->compareImpact->handle($scope, $viewer, new BeforeAfter(

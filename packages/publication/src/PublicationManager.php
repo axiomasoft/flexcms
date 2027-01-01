@@ -86,7 +86,7 @@ final readonly class PublicationManager
         ?string $operationKey = null,
         ?ApprovalConsumption $approval = null,
     ): ReleaseReceipt {
-        $candidate = $this->prepare->handle($scope, $viewer, $changeSet, $sessionId);
+        $candidate = $this->prepare->handle($scope, $viewer, $changeSet, $sessionId, prepareImages: $changeSet->grants === []);
 
         return $this->publish->handle(
             $scope,

@@ -7,6 +7,7 @@ namespace Flex\Publication\Internal;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Access\Contracts\AccessDecider;
 use Flex\Content\Documents\Revision;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Exceptions\PublicationException;
@@ -19,6 +20,7 @@ final readonly class PublicationAuthorizer
 {
     public function __construct(
         private AccessChecker $accessChecker,
+        private ?ContextStateHolder $contexts = null,
     ) {}
 
     public function accessChecker(): AccessChecker
@@ -31,6 +33,10 @@ final readonly class PublicationAuthorizer
         Principal $viewer,
         string $right = 'publish',
     ): Principal {
+        $bound = $this->contexts?->current();
+        if ($bound instanceof ExecutionContext && ! $bound->equals($scope)) {
+            throw new PublicationException('hidden', 404, 'ExecutionContext binding mismatch.');
+        }
         if (! $this->accessChecker->allowed($viewer, 'cms.publication', $right)) {
             throw new PublicationException('forbidden', 403, "Right '{$right}' is denied for principal.");
         }
@@ -62,6 +68,13 @@ final readonly class PublicationAuthorizer
         }
 
         return $principal;
+    }
+
+    public function assertMediaAllowed(Principal $viewer): void
+    {
+        if (! $this->accessChecker->allowed($viewer, 'media.asset', 'read')) {
+            throw new PublicationException('forbidden', 403, 'Media read permission required.');
+        }
     }
 
     public function assertPublicReadContext(ExecutionContext $scope, ?Principal $viewer): void

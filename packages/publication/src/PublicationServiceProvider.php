@@ -26,6 +26,7 @@ use Flex\Foundation\Scheduling\Contracts\WakeupScheduler;
 use Flex\Foundation\Scheduling\Data\WakeupHandlerDefinition;
 use Flex\Kernel\Runtime\WorkerStateRegistry;
 use Flex\Media\Publication\PlacementVisibilityService;
+use Flex\Media\Publication\PreparePagePlacements;
 use Flex\Media\Usage\PlacementRepository;
 use Flex\Operations\Invocation\LocalOperationExecutor;
 use Flex\Outbox\Contracts\EventPublisherInterface;
@@ -235,6 +236,7 @@ final class PublicationServiceProvider extends ServiceProvider
             snapshotVerifier: $app->bound(SnapshotVerifier::class) ? $app->make(SnapshotVerifier::class) : null,
             releaseStore: $app->make(ReleaseStore::class),
             snapshotRegistry: $app->make(BlockSnapshotRegistry::class),
+            pagePlacements: $app->bound(PreparePagePlacements::class) ? $app->make(PreparePagePlacements::class) : null,
             mediaVisibility: $app->bound(PlacementVisibilityService::class) ? $app->make(PlacementVisibilityService::class) : null,
         ));
 
