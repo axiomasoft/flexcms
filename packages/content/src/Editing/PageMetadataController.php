@@ -21,6 +21,8 @@ use Flex\Foundation\Context\ExecutionContext;
  */
 final readonly class PageMetadataController
 {
+    public const array SEO_SLOTS = ['title' => 'metaTitle', 'description' => 'metaDescription'];
+
     public function __construct(
         private CreateMenu $createMenu,
         private PageWorkspace $workspace,
@@ -38,13 +40,22 @@ final readonly class PageMetadataController
             return ['kind' => 'set_page_metadata', 'fieldId' => $field, 'value' => $value];
         }
         $this->applyPageMetadataToForm($page, $field, $value);
-        if (($page->fieldErrors[0]['field'] ?? null) === $field) {
-            $page->fieldErrors = null;
-        }
+        self::clearFieldError($page, $field);
         $page->hasUnsavedChanges = true;
         $page->status = 'changed';
 
         return null;
+    }
+
+    public static function clearFieldError(EditPage $page, string $field): void
+    {
+        if ($page->fieldErrors === null) {
+            return;
+        }
+
+        $path = isset(self::SEO_SLOTS[$field]) ? 'seo.'.$field : $field;
+        $remaining = array_filter($page->fieldErrors, static fn (array $error): bool => ($error['field'] ?? null) !== $path);
+        $page->fieldErrors = $remaining === [] ? null : array_values($remaining);
     }
 
     public function applyPageMetadataToForm(EditPage $page, string $field, mixed $value): void

@@ -12,6 +12,12 @@ use Flex\Site\Exceptions\InvalidSegmentException;
 /** Validate editorial input before changing a document or computing an idempotency hash. */
 final readonly class PageMetadataInput
 {
+    public const int SLUG_LIMIT = 120;
+
+    public const int TITLE_LIMIT = 255;
+
+    public const int DESCRIPTION_LIMIT = 2000;
+
     /**
      * @param  array<string, mixed>  $changes
      * @return array<string, mixed>
@@ -29,8 +35,8 @@ final readonly class PageMetadataInput
         }
         if (array_key_exists('slug', $changes)) {
             $errors = [['field' => 'slug', 'code' => 'invalid_slug']];
-            if (! is_string($changes['slug']) || mb_strlen($changes['slug']) > 120) {
-                throw new ContentException('invalid_slug', 422, 'Page slug must be a CMS segment of at most 120 characters.', $errors);
+            if (! is_string($changes['slug']) || mb_strlen($changes['slug']) > self::SLUG_LIMIT) {
+                throw new ContentException('invalid_slug', 422, 'Page slug must be a CMS segment of at most '.self::SLUG_LIMIT.' characters.', $errors);
             }
             try {
                 $changes['slug'] = (new CmsSegment($changes['slug']))->value;
@@ -42,8 +48,8 @@ final readonly class PageMetadataInput
             $seo = StrictJsonDecoder::normalizeMap($changes['seo'], 'invalid_seo', 'SEO must be an object.');
             foreach ($seo as $field => $value) {
                 $valid = match ($field) {
-                    'title' => is_string($value) && mb_strlen($value) <= 255 && ! str_contains($value, "\0"),
-                    'description' => is_string($value) && mb_strlen($value) <= 2000 && ! str_contains($value, "\0"),
+                    'title' => is_string($value) && mb_strlen($value) <= self::TITLE_LIMIT && ! str_contains($value, "\0"),
+                    'description' => is_string($value) && mb_strlen($value) <= self::DESCRIPTION_LIMIT && ! str_contains($value, "\0"),
                     'index' => is_bool($value),
                     'canonical' => $value === null || (is_string($value) && mb_strlen($value) <= 512 && ! str_contains($value, "\0")),
                     'ogImage' => $value === null || (is_string($value) && mb_strlen($value) <= 512 && ! str_contains($value, "\0")),

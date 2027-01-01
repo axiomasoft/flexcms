@@ -278,6 +278,12 @@ final class EditPage extends Component
                 return;
             }
             $this->dirtySlotValues[$slotKey][$field] = $value;
+            if ($slotKey === 'seo' && $this->fieldErrors !== null) {
+                $metadata = array_search($field, PageMetadataController::SEO_SLOTS, true);
+                if ($metadata !== false) {
+                    PageMetadataController::clearFieldError($this, $metadata);
+                }
+            }
             $this->status = 'changed';
         });
     }
@@ -566,11 +572,7 @@ final class EditPage extends Component
 
     public function setPageMetadata(string $field, mixed $value): void
     {
-        $slotField = match ($field) {
-            'title' => 'metaTitle',
-            'description' => 'metaDescription',
-            default => null,
-        };
+        $slotField = PageMetadataController::SEO_SLOTS[$field] ?? null;
         if ($this->form?->kind === NodeKind::Page && $slotField !== null && array_key_exists($slotField, $this->dirtySlotValues['seo'] ?? [])) {
             $this->setSlotField('seo', $slotField, $value);
 
@@ -626,8 +628,8 @@ final class EditPage extends Component
     {
         $this->resetRenderMemo();
         $this->saver()->save($this, $operationKey, $this->collectionSnapshots['default'] ?? null);
-        if ($this->status === 'field_error' && ($this->fieldErrors[0]['field'] ?? null) === 'slug') {
-            $this->dispatch('focus-page-slug');
+        if ($this->status === 'field_error') {
+            $this->dispatch('focus-page-error');
         }
         if ($this->status === 'accepted' && $this->pendingLocalEdits !== []) {
             $this->applyQueuedEdits();

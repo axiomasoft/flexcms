@@ -27,6 +27,7 @@ use Flex\Content\Exceptions\ContentException;
 use Flex\Content\Filament\EditPage;
 use Flex\Content\Internal\ContentAuthorizer;
 use Flex\Content\Internal\DocumentRows;
+use Flex\Content\Operations\SavePageDraftOperation;
 use Flex\Content\Operations\SavePageSeoOperation;
 use Flex\Content\Preview\BlockPreviewRegistry;
 use Flex\Content\SaveDraft as ContentSaveDraft;
@@ -463,6 +464,86 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         self::assertSame('My input', $editor->form?->seo['title'] ?? null);
     }
 
+    public function test_external_seo_errors_still_return_the_page_metadata_path(): void
+    {
+        [, $rows, $ctx, $contexts] = $this->mountPageEditor();
+        $app = $this->app ?? throw new \LogicException('App not initialized.');
+        $host = new SavePageDraftOperation($contexts, $app->make(ContentSaveDraft::class));
+        $slot = new SavePageSeoOperation($contexts, $this->conn(), $app->make(ContentSaveDraft::class));
+        $actor = $this->makePrincipal();
+        $key = new DocumentKey($ctx, self::DOC_DELIVERY, 'ru');
+        foreach (['title' => 255, 'description' => 2000] as $field => $limit) {
+            $invalid = [$field => str_repeat('я', $limit + 1)];
+            foreach ([
+                fn (): array => $host->execute($ctx, $actor, self::DOC_DELIVERY, 'ru', 1, 'b1', 'title', [
+                    ['op' => 'set_page_metadata', 'seo' => $invalid],
+                ]),
+                fn (): array => $slot->execute($ctx, self::DOC_DELIVERY, 'ru', $invalid, 1, $actor),
+            ] as $save) {
+                try {
+                    $save();
+                    self::fail('A long SEO value must fail outside the editor.');
+                } catch (ContentException $error) {
+                    self::assertSame(422, $error->httpStatus);
+                    self::assertSame('invalid_seo', $error->errorCode);
+                    self::assertSame('seo.'.$field, $error->errors[0]['field'] ?? null);
+                }
+                self::assertSame(1, $rows->readDraft($ctx, $key)?->version);
+            }
+        }
+    }
+
+    public function test_long_page_title_keeps_other_edits_until_corrected_or_cancelled(): void
+    {
+        [$editor, $rows, $ctx] = $this->mountPageEditor();
+        $key = new DocumentKey($ctx, self::DOC_DELIVERY, 'ru');
+        $invalid = str_repeat('я', 256);
+        $valid = str_repeat('я', 255);
+        $editor->setPageMetadata('title', $invalid);
+        $editor->setPageMetadata('slug', 'pending');
+        $editor->setSlotField('seo', 'metaDescription', 'Pending slot');
+        for ($attempt = 0; $attempt < 2; $attempt++) {
+            $count = $this->captureQueryCount(fn () => $editor->handleExternalSave(self::DOC_DELIVERY, 'ru'));
+            self::assertLessThanOrEqual(7, $count);
+            self::assertSame('field_error', $editor->status);
+            self::assertSame([['field' => 'seo.title', 'code' => 'invalid_seo']], $editor->fieldErrors);
+            self::assertSame($invalid, $editor->form?->seo['title'] ?? null);
+            self::assertSame('pending', $editor->form->slug);
+            self::assertSame('Pending slot', $editor->dirtySlotValues['seo']['metaDescription'] ?? null);
+            self::assertTrue($editor->hasUnsavedChanges);
+            self::assertSame(1, $rows->readDraft($ctx, $key)?->version);
+        }
+        $editor->setPageMetadata('slug', 'changed');
+        self::assertSame('seo.title', $editor->fieldErrors[0]['field'] ?? null);
+        $other = clone $editor;
+        $other->fieldErrors[] = ['field' => 'slug', 'code' => 'invalid_slug'];
+        $other->setPageMetadata('title', $valid);
+        self::assertSame([['field' => 'slug', 'code' => 'invalid_slug']], $other->fieldErrors);
+        $editor->setPageMetadata('title', $valid);
+        self::assertNull($editor->fieldErrors);
+        $retry = clone $editor;
+        $count = $this->captureQueryCount(fn () => $editor->save());
+        self::assertLessThanOrEqual(16, $count);
+        self::assertSame('accepted', $editor->status);
+        self::assertSame($valid, $editor->form?->seo['title'] ?? null);
+        self::assertSame('Pending slot', $editor->form?->seo['description'] ?? null);
+        self::assertSame(3, $rows->readDraft($ctx, $key)?->version);
+        $count = $this->captureQueryCount(fn () => $retry->save());
+        self::assertLessThanOrEqual(17, $count);
+        self::assertSame('accepted', $retry->status);
+        self::assertSame(3, $rows->readDraft($ctx, $key)->version);
+
+        $editor->setPageMetadata('title', $invalid);
+        $editor->save();
+        self::assertSame('field_error', $editor->status);
+        $count = $this->captureQueryCount(fn () => $editor->discardUnsaved());
+        self::assertLessThanOrEqual(5, $count);
+        self::assertSame($valid, $editor->form?->seo['title'] ?? null);
+        self::assertNull($editor->fieldErrors);
+        self::assertFalse($editor->hasUnsavedChanges);
+        self::assertSame(3, $rows->readDraft($ctx, $key)->version);
+    }
+
     public function test_invalid_slug_preserves_unsaved_fields_and_slot_until_corrected_or_cancelled(): void
     {
         [$editor, $rows, $ctx] = $this->mountPageEditor();
@@ -537,14 +618,13 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
             $alias = 'meta'.ucfirst($field);
             $editor->setSlotField('seo', $alias, 'First');
             $editor->setPageMetadata($field, str_repeat('я', $limit + 1));
-            try {
-                $editor->save();
-                self::fail('The slot must enforce the page limit.');
-            } catch (ContentException $error) {
-                self::assertSame('invalid_seo', $error->errorCode);
-                self::assertSame('seo.'.$field, $error->errors[0]['field'] ?? null);
-            }
+            $editor->save();
+            self::assertSame('field_error', $editor->status);
+            self::assertSame([['field' => 'seo.'.$field, 'code' => 'invalid_seo']], $editor->fieldErrors);
+            self::assertSame(str_repeat('я', $limit + 1), $editor->dirtySlotValues['seo'][$alias]);
+            self::assertSame(1, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'))?->version);
             $editor->setPageMetadata($field, str_repeat('я', $limit));
+            self::assertNull($editor->fieldErrors);
         }
         $editor->save();
         self::assertSame(2, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'))?->version);

@@ -150,7 +150,12 @@ final readonly class DraftSaveCoordinator
         } elseif ($error->httpStatus === 422) {
             $page->status = 'field_error';
             $page->fieldErrors = $error->errors;
-            if ($error->errorCode === 'invalid_slug' && ($error->errors[0]['field'] ?? null) === 'slug') {
+            $inline = match ($error->errors[0]['field'] ?? null) {
+                'slug' => $error->errorCode === 'invalid_slug',
+                'seo.title', 'seo.description' => $error->errorCode === 'invalid_seo',
+                default => false,
+            };
+            if ($inline && $page->form?->kind === NodeKind::Page) {
                 $page->hasUnsavedChanges = true;
 
                 return;
