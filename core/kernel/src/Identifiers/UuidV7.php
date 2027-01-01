@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Flex\Kernel\Identifiers;
 
+use Flex\Sdk\ValueObjects\UuidV7 as Identifier;
 use InvalidArgumentException;
 
 final class UuidV7
 {
-    public const string PATTERN = '/\A[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\z/D';
+    public const string PATTERN = Identifier::PATTERN;
 
     private static int $lastMs = 0;
 
@@ -16,7 +17,7 @@ final class UuidV7
 
     public static function isValid(string $value): bool
     {
-        return preg_match(self::PATTERN, $value) === 1;
+        return Identifier::isValid($value);
     }
 
     public static function assertValid(string $value, string $label = 'UUIDv7'): string

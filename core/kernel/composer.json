@@ -10,6 +10,7 @@
         "ext-mbstring": "*",
         "ext-pdo": "*",
         "brick/math": "^1.0",
+        "flexcms/sdk": "^2.0",
         "illuminate/database": "^13.0"
     },
     "require-dev": {
