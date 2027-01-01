@@ -45,8 +45,8 @@ use Flex\Sdk\Attributes\RequiresPermission;
             'locale' => ['type' => 'string'],
             'expectedVersion' => ['type' => 'integer', 'minimum' => 0],
             'schemaRef' => ['type' => 'string'],
-            'operationKey' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 128],
-            'operations' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['op'], 'properties' => ['op' => ['type' => 'string', 'minLength' => 1]]]],
+            'operationKey' => ['type' => 'string', 'description' => 'Idempotency key, 1 to 128 UTF-8 bytes.', 'minLength' => 1, 'maxLength' => 128],
+            'operations' => ['type' => 'array', 'minItems' => 1, 'items' => ['type' => 'object', 'required' => ['op'], 'properties' => ['op' => ['type' => 'string', 'minLength' => 1]]]],
         ],
         'additionalProperties' => false,
     ],
@@ -56,8 +56,10 @@ use Flex\Sdk\Attributes\RequiresPermission;
         'locale' => ['sometimes', 'string'],
         'expectedVersion' => ['required', 'integer:strict', 'min:0'],
         'schemaRef' => ['required', 'string'],
-        'operationKey' => ['required', 'string', 'max:128'],
-        'operations' => ['present', 'array', 'list'],
+        // DraftPatch limits UTF-8 bytes. The Laravel max rule alone counts characters.
+        'operationKey' => ['required', 'string', 'max:128', 'regex:/\A.{1,128}\z/sD'],
+        // Empty JSON objects and lists both decode to []. Neither expresses an external edit.
+        'operations' => ['required', 'array', 'list'],
         'operations.*' => ['required', 'required_array_keys:op'],
         'operations.*.op' => ['required', 'string'],
     ],
@@ -84,8 +86,8 @@ final readonly class SavePageDraftOperation implements OperationHandler
             throw new ContentException('invalid_expected_version', 422, 'expectedVersion must be an integer.');
         }
         $operations = $input['operations'] ?? null;
-        if (! is_array($operations) || ! array_is_list($operations)) {
-            throw new ContentException('invalid_input', 422, 'operations must be a list.');
+        if (! is_array($operations) || $operations === [] || ! array_is_list($operations)) {
+            throw new ContentException('invalid_input', 422, 'operations must be a non-empty list.');
         }
         foreach ($operations as $operation) {
             if (! is_array($operation) || ! is_string($operation['op'] ?? null) || trim($operation['op']) === '') {

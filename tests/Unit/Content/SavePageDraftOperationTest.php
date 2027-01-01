@@ -37,6 +37,8 @@ final class SavePageDraftOperationTest extends TestCase
         $key = ['operationKey' => 'save-1'];
         $edits = ['operations' => [self::EDIT]];
 
+        yield 'empty list or decoded empty object' => [$key + ['operations' => []], 'invalid_input'];
+        yield 'multibyte key over byte limit' => [$edits + ['operationKey' => str_repeat('я', 65)], 'invalid_operation_key'];
         yield 'missing list' => [$key, 'invalid_input'];
         yield 'scalar instead of list' => [$key + ['operations' => 'edit'], 'invalid_input'];
         yield 'object instead of list' => [$key + ['operations' => ['a' => self::EDIT]], 'invalid_input'];
@@ -82,9 +84,9 @@ final class SavePageDraftOperationTest extends TestCase
         self::assertSame($input, $factory->make($input, $api->inputRules)->validated());
     }
 
-    public function test_explicit_empty_patch_reaches_the_saver(): void
+    public function test_multibyte_key_at_the_byte_limit_reaches_the_saver(): void
     {
-        $input = ['operationKey' => '0', 'operations' => []];
+        $input = ['operationKey' => str_repeat('я', 64), 'operations' => [self::EDIT]];
         $api = OperationBinding::read(SavePageDraftOperation::class)->declaration(ContentModule::NAME);
         $factory = new Factory(new Translator(new ArrayLoader, 'en'));
         self::assertSame(self::BASE + $input, $factory->make($input + self::BASE, $api->inputRules)->validated());
