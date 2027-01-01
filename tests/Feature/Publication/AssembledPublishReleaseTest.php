@@ -10,7 +10,12 @@ use Flex\Access\Contracts\AccessChecker;
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\CreateMenu;
 use Flex\Content\CreatePage;
+use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\DocumentManager;
+use Flex\Content\Documents\NodeKind;
+use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Editing\DraftPatch;
+use Flex\Content\Exceptions\ContentException;
 use Flex\Content\SaveDraft;
 use Flex\Content\SealRequest;
 use Flex\Content\SealRevision;
@@ -165,6 +170,54 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
             (new Filesystem)->deleteDirectory($this->directory);
         }
         parent::tearDown();
+    }
+
+    public function test_sealed_revision_lookup_is_one_scoped_read_by_handle_or_uuid(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $node = $this->createPageWithHeading($scope, $this->grantPublisherStaff(), 'guide', 'Страница', 'read-page');
+        $id = DB::table('cms_documents')->where('handle', $node)->value('document_id');
+        self::assertIsString($id);
+        $documents = $this->app->make(DocumentRepository::class);
+
+        DB::enableQueryLog();
+        try {
+            $byHandle = $documents->read($scope, new RevisionKey(new DocumentKey($scope, $node, 'ru'), 1));
+            $byId = $documents->read($scope, new RevisionKey(new DocumentKey($scope, $id, 'ru'), 1));
+            self::assertSame($byHandle->documentHash, $byId->documentHash);
+            self::assertCount(2, DB::getQueryLog());
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+
+        $otherSite = ExecutionContext::fromScalarProjection(['scopeId' => (string) Str::uuid7()] + $scope->toScalarProjection());
+        $otherInstall = ExecutionContext::fromScalarProjection(['installationId' => (string) Str::uuid7()] + $scope->toScalarProjection());
+        // Reusing a UUID is legal across scopes. The local node exists but only the
+        // original scope owns a revision, so both join predicates matter.
+        $manager = new DocumentManager(DB::connection());
+        foreach ([$otherSite, $otherInstall] as $foreign) {
+            $manager->create($foreign, 'unpublished', NodeKind::Page, 'ru', 'guide', 'Черновик', documentId: $id);
+        }
+
+        foreach ([
+            [$otherSite, $node, 'ru', 1, 'Node'],
+            [$otherInstall, $node, 'ru', 1, 'Node'],
+            [$otherSite, $id, 'ru', 1, 'Revision'],
+            [$otherInstall, $id, 'ru', 1, 'Revision'],
+            [$scope, $node, 'en', 1, 'Revision'],
+            [$scope, $node, 'ru', 2, 'Revision'],
+        ] as [$context, $target, $locale, $number, $missing]) {
+            $key = new RevisionKey(new DocumentKey($context, $target, $locale), $number);
+            try {
+                $documents->read($context, $key);
+                self::fail('A foreign document or absent revision must stay hidden.');
+            } catch (ContentException $error) {
+                self::assertSame('hidden', $error->errorCode);
+                self::assertSame(404, $error->httpStatus);
+                self::assertStringStartsWith($missing, $error->getMessage());
+            }
+        }
     }
 
     public function test_a_contributed_route_cannot_hide_a_shared_menu_from_cold_or_warm_reads(): void

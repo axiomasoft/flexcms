@@ -176,7 +176,7 @@ http {{
         last_ok = args.pages == 1 or result['last_page']['tables'] == budget
         result['sql_budget_met'] = first_ok and last_ok and all(
             result[name]['sql'] == [tuple(budget)] for name in ('hot', 'concurrent', 'conditional')
-        ) and result['misses']['sql'] == [tuple(budget + ['pub_releases', 'pub_routes', 'cms_documents', 'cms_revisions'])]
+        ) and result['misses']['sql'] == [tuple(budget + ['pub_releases', 'pub_routes', 'cms_documents'])]
         print(json.dumps(result, indent=2))
         if code:
             raise RuntimeError(f'Fixture failed with code {code}')

@@ -170,20 +170,7 @@ final readonly class DocumentRows implements DocumentRepository
     /** @return ?array{node_id: string, kind: NodeKind} */
     public function lockNode(ExecutionContext $scope, string $nodeId): ?array
     {
-        $query = $this->db()->table('cms_documents')
-            ->where('installation_id', $scope->installationId)
-            ->where('site_id', $scope->scope->scopeId);
-        if (Str::isUuid($nodeId)) {
-            $query->where(static function (mixed $q) use ($nodeId): void {
-                if ($q instanceof Builder) {
-                    $q->where('document_id', strtolower($nodeId))->orWhere('handle', $nodeId);
-                }
-            });
-        } else {
-            $query->where('handle', $nodeId);
-        }
-
-        $row = $query->lockForUpdate()->first();
+        $row = $this->nodeQuery($scope, $nodeId)->lockForUpdate()->first();
         if ($row === null) {
             return null;
         }
@@ -565,22 +552,22 @@ final readonly class DocumentRows implements DocumentRepository
 
     public function read(ExecutionContext $scope, RevisionKey $key): Revision
     {
-        $doc = $this->findNodeRow($scope, $key->document->nodeId);
-        if (! $doc instanceof stdClass) {
+        // A left join keeps the two missing-data errors distinct. All parts of the
+        // tenant key must match before a revision can be decoded against the node kind.
+        $row = $this->nodeQuery($scope, $key->document->nodeId)
+            ->leftJoin('cms_revisions as r', static function (JoinClause $join) use ($key): void {
+                $join->on('r.installation_id', '=', 'cms_documents.installation_id')
+                    ->on('r.site_id', '=', 'cms_documents.site_id')
+                    ->on('r.document_id', '=', 'cms_documents.document_id')
+                    ->where('r.locale', $key->document->locale)
+                    ->where('r.revision', $key->revision);
+            })
+            ->first(['cms_documents.kind', 'r.*']);
+        if ($row === null) {
             throw new ContentException('hidden', 404, "Node '{$key->document->nodeId}' not found.");
         }
-        $documentId = self::str($doc->document_id);
-        $kind = NodeKind::from(self::str($doc->kind));
-
-        $row = $this->db()->table('cms_revisions')
-            ->where('installation_id', $scope->installationId)
-            ->where('site_id', $scope->scope->scopeId)
-            ->where('document_id', $documentId)
-            ->where('locale', $key->document->locale)
-            ->where('revision', $key->revision)
-            ->first();
-
-        if ($row === null) {
+        $kind = NodeKind::from(self::str($row->kind));
+        if ($row->revision === null) {
             throw new ContentException('hidden', 404, "Revision {$key->revision} not found for '{$key->document->nodeId}'.");
         }
 
@@ -738,21 +725,22 @@ final readonly class DocumentRows implements DocumentRepository
 
     private function findNodeRow(ExecutionContext $scope, string $nodeId): ?stdClass
     {
-        $query = $this->db()->table('cms_documents')
-            ->where('installation_id', $scope->installationId)
-            ->where('site_id', $scope->scope->scopeId);
+        return $this->nodeQuery($scope, $nodeId)->first();
+    }
 
-        if (Str::isUuid($nodeId)) {
-            $query->where(static function (mixed $q) use ($nodeId): void {
-                if ($q instanceof Builder) {
-                    $q->where('document_id', strtolower($nodeId))->orWhere('handle', $nodeId);
-                }
-            });
-        } else {
-            $query->where('handle', $nodeId);
+    private function nodeQuery(ExecutionContext $scope, string $nodeId): Builder
+    {
+        $query = $this->db()->table('cms_documents')
+            ->where('cms_documents.installation_id', $scope->installationId)
+            ->where('cms_documents.site_id', $scope->scope->scopeId);
+
+        if (! Str::isUuid($nodeId)) {
+            return $query->where('cms_documents.handle', $nodeId);
         }
 
-        return $query->first();
+        return $query->where(static function (Builder $nested) use ($nodeId): void {
+            $nested->where('cms_documents.document_id', strtolower($nodeId))->orWhere('cms_documents.handle', $nodeId);
+        });
     }
 
     private function requireDocumentId(ExecutionContext $scope, string $nodeId): string
