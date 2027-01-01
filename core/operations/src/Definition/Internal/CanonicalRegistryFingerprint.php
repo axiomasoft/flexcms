@@ -10,7 +10,7 @@ use Packman\Modules\Data\Compiler\CompiledRegistry;
 use Packman\Modules\Data\Extenders\Api;
 
 /**
- * Declaration-order-invariant registry fingerprint for CoreX Operations contracts.
+ * Declaration-order-invariant registry fingerprint for Flex Operations contracts.
  */
 #[Internal]
 final class CanonicalRegistryFingerprint
@@ -47,7 +47,7 @@ final class CanonicalRegistryFingerprint
         );
 
         return hash('sha256', JsonCanonical::encode([
-            'schema' => 'corex-operations-registry/1',
+            'schema' => 'flex-operations-registry/1',
             'canonical' => CompiledRegistry::hashCanonical(
                 $registry->compiler,
                 $registry->modules,

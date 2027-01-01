@@ -16,7 +16,7 @@ use Packman\Attributes\Internal;
  * the supported runtime), but an Octane runtime invalidates that check (see
  * `Flex\Foundation\Messaging\Contracts\WorkerRuntime` docblock): under Octane, `subscribe()` is
  * refused unless the caller explicitly opts in via
- * `config('corex.pubsub.octane_worker_opt_in')`, set only by a dedicated
+ * `config('flex.pubsub.octane_worker_opt_in')`, set only by a dedicated
  * worker command — never by request-handling code.
  *
  * @internal
@@ -36,7 +36,7 @@ final class SubscribeGuard
                 'CLI process across requests, so runningInConsole() cannot tell an HTTP request from a worker '.
                 'command apart — subscribe() called from an HTTP handler would block that worker forever. '.
                 'Call it only from a dedicated worker command that explicitly sets '.
-                "config(['corex.pubsub.octane_worker_opt_in' => true]) before subscribing.",
+                "config(['flex.pubsub.octane_worker_opt_in' => true]) before subscribing.",
                 $driverClass,
             ));
         }

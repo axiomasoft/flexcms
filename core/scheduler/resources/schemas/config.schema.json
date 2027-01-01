@@ -3,7 +3,7 @@
     "title": "flexcms/scheduler configuration",
     "type": "object",
     "properties": {
-        "corex-scheduler": {
+        "flex-scheduler": {
             "type": "object",
             "properties": {
                 "handlers": {

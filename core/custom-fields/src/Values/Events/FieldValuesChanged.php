@@ -22,7 +22,7 @@ final readonly class FieldValuesChanged
 
     public function envelope(string $messageId, DateTimeImmutable $occurredAt, string $correlationId, string $causationId): MessageEnvelope
     {
-        return new MessageEnvelope(messageId: $messageId, source: 'urn:corex:custom-fields', name: self::NAME, contractVersion: 2, occurredAt: $occurredAt,
+        return new MessageEnvelope(messageId: $messageId, source: 'urn:flex:custom-fields', name: self::NAME, contractVersion: 2, occurredAt: $occurredAt,
             scope: $this->scope, subject: $this->subject, payload: new MessagePayload(['field_ids' => $this->fieldIds, 'schema_revision' => $this->schemaRevision, 'value_revision' => $this->valueRevision]),
             piiClass: PiiClass::Pseudonymous, correlationId: $correlationId, causationId: $causationId);
     }

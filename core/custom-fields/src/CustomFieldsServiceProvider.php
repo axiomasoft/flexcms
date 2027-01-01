@@ -32,7 +32,7 @@ final class CustomFieldsServiceProvider extends ServiceProvider
 
         ProblemDefinitions::register(app: $this->app, composerManifest: __DIR__.'/../composer.json', provider: PackageProblemDefinitions::class);
 
-        $this->mergeConfigFrom(__DIR__.'/../config/corex-custom-fields.php', 'corex-custom-fields');
+        $this->mergeConfigFrom(__DIR__.'/../config/flex-custom-fields.php', 'flex-custom-fields');
 
         foreach (self::REGISTRARS as $registrar) {
             (new $registrar)->register($this->app);

@@ -17,12 +17,12 @@ use Packman\Attributes\Internal;
 #[Internal]
 final class DeliverWebhooks extends Command
 {
-    protected $signature = 'corex:webhooks:deliver
+    protected $signature = 'flex:webhooks:deliver
         {--worker=api-webhook : Lease owner for this process}
         {--max=100 : Maximum deliveries in this pass}
         {--reconcile= : Reconcile one existing provider effect}';
 
-    protected $description = 'Deliver due CoreX webhooks on the current trusted tenant connection.';
+    protected $description = 'Deliver due Flex webhooks on the current trusted tenant connection.';
 
     public function handle(): int
     {

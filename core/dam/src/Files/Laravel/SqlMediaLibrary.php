@@ -125,7 +125,7 @@ final readonly class SqlMediaLibrary implements ConversionOperations, MediaLibra
                 if (! $this->policy->allows(context: $context, action: MediaAction::Store, subject: new MediaSubject($reference))) {
                     throw new MediaAccessDenied('Media upload is denied.');
                 }
-                $this->blobs->pin(blobId: $blob->id, ownerType: 'corex.media.file', referenceKey: $id);
+                $this->blobs->pin(blobId: $blob->id, ownerType: 'flex.media.file', referenceKey: $id);
                 $this->connection->table('med_files')->where($this->operations->conversionIdentity($this->operations->currentConversionScope()))->where('id', $id)->update([
                     'blob_id' => $blob->id, 'state' => 'ready', 'updated_at' => $this->clock->now(),
                 ]);

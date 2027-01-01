@@ -35,6 +35,6 @@ final readonly class WorkflowOptions
     /** @return list<string> config paths of enabled dangerous modes */
     public function dangerousModes(): array
     {
-        return $this->enforceDeclarations ? [] : ['corex-workflow.enforce_declarations'];
+        return $this->enforceDeclarations ? [] : ['flex-workflow.enforce_declarations'];
     }
 }

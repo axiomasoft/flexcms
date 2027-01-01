@@ -28,7 +28,7 @@ use Vaulter\Media\Contracts\Cas\BlobPins;
  * 5-stage Media/DAM garbage collector (K06 / 03-media-dam.md):
  * 1. Select soft-deleted `med_files` past grace period with zero `med_relations` (`FOR UPDATE SKIP LOCKED` on PG)
  * 2. Pre-check via `DeletionBlocker` (aggregates `AssetUsageProvider`s such as `cms_med_placements`)
- * 3. Release pins via `BlobPins::releaseOwner('corex.media.file', ...)` and remove unblocked metadata rows
+ * 3. Release pins via `BlobPins::releaseOwner('flex.media.file', ...)` and remove unblocked metadata rows
  * 4. Reconcile ref_count cache + run Vaulter `BlobGarbageCollector::collect()` (2-phase SERIALIZABLE mark+sweep)
  * 5. Record audit entry and return `GcReport`
  */
@@ -145,8 +145,8 @@ final readonly class FiveStageGarbageCollector
             $this->auditLogger->record(new AuditEntry(
                 action: 'media.gc.five_stage',
                 actorType: ActorType::System,
-                actorId: 'corex.media.gc',
-                entityType: 'corex.media',
+                actorId: 'flex.media.gc',
+                entityType: 'flex.media',
                 entityId: 'gc',
                 changes: JsonDocuments::capture([
                     'scanned' => count($candidates),

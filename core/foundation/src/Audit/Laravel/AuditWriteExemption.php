@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 
-/** @corex-model-extension Exact append-only AuditLog exemption for impersonation write guards; no arbitrary model opt-out. */
+/** @flex-model-extension Exact append-only AuditLog exemption for impersonation write guards; no arbitrary model opt-out. */
 #[Spi(kind: SpiKind::Call, since: '1.0')]
 final class AuditWriteExemption
 {

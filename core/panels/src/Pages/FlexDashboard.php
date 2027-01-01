@@ -23,7 +23,7 @@ final class FlexDashboard extends Page
 
     protected static ?int $navigationSort = -10;
 
-    protected string $view = 'corex-panels::pages.flex-dashboard';
+    protected string $view = 'flex-panels::pages.flex-dashboard';
 
     public static function getNavigationLabel(): string
     {

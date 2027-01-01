@@ -1,6 +1,6 @@
 {
     "name": "flexcms/search",
-    "description": "Authorized search queries, owner projections and durable index generations for CoreX.",
+    "description": "Authorized search queries, owner projections and durable index generations for Flex.",
     "type": "library",
     "license": "MIT",
     "require": {

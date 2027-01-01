@@ -85,7 +85,7 @@ final class Value
 
     public static function profile(string $value): void
     {
-        if ($value !== 'corex-membership/1') {
+        if ($value !== 'flex-membership/1') {
             throw new CentralProtocolViolation('Unnegotiated membership profile.');
         }
     }

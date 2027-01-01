@@ -121,11 +121,11 @@ final readonly class OpenTelemetryBridge implements TracePropagation
         }
 
         $readings = [
-            'corex.messaging.outbox.oldest_pending.seconds' => $oldestPendingSeconds ?? 0,
-            'corex.messaging.outbox.pending' => $pending,
-            'corex.messaging.outbox.publishing' => $publishing,
-            'corex.messaging.outbox.dead' => $dead,
-            'corex.messaging.outbox.max_attempts' => $maxAttempts,
+            'flex.messaging.outbox.oldest_pending.seconds' => $oldestPendingSeconds ?? 0,
+            'flex.messaging.outbox.pending' => $pending,
+            'flex.messaging.outbox.publishing' => $publishing,
+            'flex.messaging.outbox.dead' => $dead,
+            'flex.messaging.outbox.max_attempts' => $maxAttempts,
         ];
 
         foreach ($readings as $name => $value) {

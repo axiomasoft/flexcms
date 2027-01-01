@@ -18,7 +18,7 @@ use Packman\Attributes\SpiKind;
 #[Spi(kind: SpiKind::Call, since: '1.0')]
 final class TenantsMigrateCommand extends Command
 {
-    protected $signature = 'corex:tenancy:migrate {--batch=} {--p=8} {--skip-failing}';
+    protected $signature = 'flex:tenancy:migrate {--batch=} {--p=8} {--skip-failing}';
 
     protected $description = 'Run a migration-wave batch across its target accounts.';
 
@@ -33,7 +33,7 @@ final class TenantsMigrateCommand extends Command
         }
 
         $this->components->info(sprintf(
-            'corex:tenancy:migrate batch=%s -p=%s skip-failing=%s',
+            'flex:tenancy:migrate batch=%s -p=%s skip-failing=%s',
             $batchId,
             (string) $this->option('p'),
             $this->option('skip-failing') ? 'yes' : 'no',

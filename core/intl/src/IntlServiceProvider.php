@@ -35,7 +35,7 @@ final class IntlServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(FieldCastRegistry::class, self::registerMoneyCast(...));
 
-        $this->mergeConfigFrom(__DIR__.'/../config/corex-intl.php', 'corex-intl');
+        $this->mergeConfigFrom(__DIR__.'/../config/flex-intl.php', 'flex-intl');
 
         foreach (self::REGISTRARS as $registrar) {
             (new $registrar)->register($this->app);
@@ -49,8 +49,8 @@ final class IntlServiceProvider extends ServiceProvider
         }
 
         $this->publishes([
-            __DIR__.'/../config/corex-intl.php' => config_path('corex-intl.php'),
-        ], 'corex-intl-config');
+            __DIR__.'/../config/flex-intl.php' => config_path('flex-intl.php'),
+        ], 'flex-intl-config');
 
     }
 

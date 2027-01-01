@@ -41,7 +41,7 @@ final class WidgetFaultIsolationTest extends TestCase
             $resolver->register('blade', static fn (): CompilerEngine => new CompilerEngine($compiler, $fs));
             $resolver->register('php', static fn (): PhpEngine => new PhpEngine($fs));
             $finder = new FileViewFinder($fs, []);
-            $finder->addNamespace('corex-panels', $root.'/core/panels/resources/views');
+            $finder->addNamespace('flex-panels', $root.'/core/panels/resources/views');
             $finder->addNamespace('filament-widgets', $root.'/vendor/filament/widgets/resources/views');
             $factory = new Factory($resolver, $finder, new Dispatcher($app));
             $factory->setContainer($app);

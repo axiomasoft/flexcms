@@ -11,7 +11,7 @@ use Packman\Attributes\SpiKind;
 /**
  * Retention policy for the append-only audit journal. `olderThan()` returns
  * the cutoff: rows with occurred_at STRICTLY BEFORE it may be pruned by
- * `corex:audit:prune`. `null` means "no boundary" — the boxed-safe default
+ * `flex:audit:prune`. `null` means "no boundary" — the boxed-safe default
  * (NullAuditRetention) keeps everything forever.
  *
  * Per-tariff retention numbers (billing) are out of scope here — a host

@@ -8,10 +8,10 @@ use Composer\InstalledVersions;
 use Packman\Attributes\Api;
 
 /**
- * CoreX kernel metadata and runtime capability entry point.
+ * Flex kernel metadata and runtime capability entry point.
  */
 #[Api(since: '2.0.0')]
-final class CoreX
+final class Flex
 {
     public const string VERSION = '2.0.0';
 

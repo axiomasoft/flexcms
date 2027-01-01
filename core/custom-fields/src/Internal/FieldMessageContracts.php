@@ -20,7 +20,7 @@ final class FieldMessageContracts
     {
         return array_map(static fn (string $name): MessageContract => new MessageContract(name: $name, version: 2,
             class: MessageClass::IntegrationEvent, owner: 'flexcms/custom-fields', maxPiiClass: PiiClass::Pseudonymous,
-            channel: 'fields', dataSchema: 'urn:corex:schema:'.$name.'.v2', derived: true),
+            channel: 'fields', dataSchema: 'urn:flex:schema:'.$name.'.v2', derived: true),
             [FieldSchemaChangeRequested::NAME, FieldSchemaChanged::NAME, FieldValuesChanged::NAME]);
     }
 }

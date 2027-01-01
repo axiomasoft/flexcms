@@ -30,7 +30,7 @@ Used when the `app` PostgreSQL cluster must be restored to an earlier point in t
 1. Close ingress / keep `WriteBarrier` active and drain all writers/workers.
 2. Verify restored cluster topology with `VerifyRestoredSet` (checks `topology.json`, `system_identifier`, and WAL continuity — halts on WAL gaps).
 3. Rotate `restore_epoch` (`e1 → e2`) on the `control` cluster so in-flight jobs carrying `e1` fail fast with `stale_epoch_job`, and invalidate stale caches, sessions, and leases.
-4. Replay the external two-phase `RestrictionJournal` (`intent` + `confirmed`; **confirmed-without-intent halts recovery**) AND run `php artisan corex:media:replay-tombstones` so revoked media and disabled extensions remain blocked (`410 Gone`) after rollback.
+4. Replay the external two-phase `RestrictionJournal` (`intent` + `confirmed`; **confirmed-without-intent halts recovery**) AND run `php artisan flex:media:replay-tombstones` so revoked media and disabled extensions remain blocked (`410 Gone`) after rollback.
 5. Reconcile external outbound receipts via **`GET`-only** `VerifyOutcomes` (zero replayed `POST`s; messages exceeding 3 delivery attempts move to `available_at = 'infinity'` / `needs_review`).
 6. Reopen traffic **only** after explicit `OperatorApproval`.
 

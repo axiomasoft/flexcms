@@ -30,7 +30,7 @@ final class WebhooksServiceProvider extends ServiceProvider
 
         ProblemDefinitions::register(app: $this->app, composerManifest: __DIR__.'/../composer.json', provider: PackageProblemDefinitions::class);
 
-        $this->mergeConfigFrom(__DIR__.'/../config/corex-webhooks.php', 'corex-webhooks');
+        $this->mergeConfigFrom(__DIR__.'/../config/flex-webhooks.php', 'flex-webhooks');
         (new WebhookBindingsRegistrar)->register($this->app);
     }
 
@@ -48,7 +48,7 @@ final class WebhooksServiceProvider extends ServiceProvider
             $this->app->make(Dispatcher::class)->listen(ArtisanStarting::class, static fn (ArtisanStarting $event) => $event->artisan->resolveCommands($commands));
         }
 
-        $this->publishes([__DIR__.'/../config/corex-webhooks.php' => config_path('corex-webhooks.php')], 'corex-webhooks-config');
+        $this->publishes([__DIR__.'/../config/flex-webhooks.php' => config_path('flex-webhooks.php')], 'flex-webhooks-config');
 
     }
 }

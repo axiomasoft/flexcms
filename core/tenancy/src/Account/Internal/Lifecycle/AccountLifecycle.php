@@ -323,7 +323,7 @@ final readonly class AccountLifecycle
         if ($connection->transactionLevel() !== 0) {
             throw new RuntimeException('Export and purge must run outside a transaction.');
         }
-        $key = 'corex-account-external:'.$accountId;
+        $key = 'flex-account-external:'.$accountId;
         // Serialize this account's orchestration while the external owner completes its operation.
         // Keep the central metadata connection outside the lock transaction.
         $configuration = $connection->getConfig();
@@ -332,7 +332,7 @@ final readonly class AccountLifecycle
             throw new RuntimeException('Account operation connection configuration is unavailable.');
         }
         $lock = $this->connectionFactory
-            ->make($configuration, 'corex-account-operation-lock');
+            ->make($configuration, 'flex-account-operation-lock');
 
         try {
             return $lock->transaction(static function () use ($lock, $key, $operation): mixed {

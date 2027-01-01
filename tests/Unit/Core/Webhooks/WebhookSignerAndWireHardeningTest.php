@@ -25,7 +25,7 @@ final class WebhookSignerAndWireHardeningTest extends TestCase
     {
         $app = new Application(dirname(__DIR__, 4));
         $app->instance('config', new ConfigRepository([
-            'corex-webhooks' => [
+            'flex-webhooks' => [
                 'delivery_enabled' => true,
                 'worker_ready' => true,
             ],

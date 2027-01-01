@@ -28,7 +28,7 @@ final class TriggerParser
 
     public function parse(string $compact, int $now): MembershipTrigger
     {
-        $p = $this->verifier->verify(compact: $compact, type: 'corex-membership-trigger+jwt', purpose: 'trigger');
+        $p = $this->verifier->verify(compact: $compact, type: 'flex-membership-trigger+jwt', purpose: 'trigger');
         Value::fields(payload: $p, fields: ['iss', 'aud', 'event_id', 'jti', 'iat', 'exp', 'profile_version', 'identity_id', 'account_id', 'product', 'kind', 'commit_ref', 'reason', 'acting_identity_id', 'occurred_at']);
 
         if ($this->issuer === '' || $this->audience === '' || $p['iss'] !== $this->issuer || $p['aud'] !== $this->audience

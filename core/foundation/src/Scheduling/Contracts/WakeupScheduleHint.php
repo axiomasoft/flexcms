@@ -13,7 +13,7 @@ use Packman\Attributes\SpiKind;
 #[Spi(kind: SpiKind::Implement, since: '1.0')]
 interface WakeupScheduleHint
 {
-    public const string TAG = 'corex.wakeup.hints';
+    public const string TAG = 'flex.wakeup.hints';
 
     public function scheduled(TenantContext $context, DateTimeImmutable $fireAt): void;
 }

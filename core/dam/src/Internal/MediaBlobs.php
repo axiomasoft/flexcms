@@ -19,7 +19,7 @@ use Vaulter\Media\Data\Snapshots\BlobSnapshot;
 use Vaulter\Media\Enums\Cas\BlobStatus;
 use Vaulter\Media\ValueObjects\Cas\BlobScope;
 
-/** CoreX owns reference rows; Vaulter owns every byte and its liveness pins. */
+/** Flex owns reference rows; Vaulter owns every byte and its liveness pins. */
 #[Internal]
 final readonly class MediaBlobs
 {
@@ -50,7 +50,7 @@ final readonly class MediaBlobs
     public function assertConnection(ConnectionInterface $connection): void
     {
         if ($connection !== $this->database->connection() || $connection !== $this->connections->connection()) {
-            throw new MediaOperationConflict('CoreX media and Vaulter must share the active database connection.');
+            throw new MediaOperationConflict('Flex media and Vaulter must share the active database connection.');
         }
     }
 

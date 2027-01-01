@@ -16,8 +16,8 @@ use Flex\Foundation\Settings\Internal\NullSettingDefaultsProvider;
 
 return [
     'scope' => [
-        'deployment_id' => env('COREX_DEPLOYMENT_ID'),
-        'control_connection' => env('COREX_SCOPE_CONTROL_CONNECTION'),
+        'deployment_id' => env('FLEX_DEPLOYMENT_ID'),
+        'control_connection' => env('FLEX_SCOPE_CONTROL_CONNECTION'),
         'tenant_jobs' => [],
         'central_jobs' => [],
     ],
@@ -64,8 +64,8 @@ return [
     ],
 
     'storage' => [
-        'durable_root' => storage_path('app/corex/durable'),
-        'ephemeral_root' => storage_path('app/corex/ephemeral'),
+        'durable_root' => storage_path('app/flex/durable'),
+        'ephemeral_root' => storage_path('app/flex/ephemeral'),
     ],
 
     'views' => [
@@ -89,7 +89,7 @@ return [
     'settings' => [
         'cache_store' => 'array',
         'cache_ttl' => 3600,
-        'cache_prefix' => 'corex.settings',
+        'cache_prefix' => 'flex.settings',
     ],
 
     /*
@@ -105,7 +105,7 @@ return [
     | alone cannot tell an HTTP request from a worker command apart there.
     | Never set it from request-handling code.
     |
-    | `retention`: corex:messaging:prune-pubsub's default --older-than window for
+    | `retention`: flex:messaging:prune-pubsub's default --older-than window for
     | sys_pubsub_messages. Schedule it (e.g. daily, php artisan schedule)
     | longer than the worst-case subscriber downtime — pruning a message
     | before every durable cursor behind it has passed it is a silent,
@@ -153,7 +153,7 @@ return [
     | Acknowledged dangerous modes
     |--------------------------------------------------------------------------
     | Exact config paths of dangerous package modes the operator accepts in
-    | `production` (for example `corex-workflow.enforce_declarations`). An
+    | `production` (for example `flex-workflow.enforce_declarations`). An
     | enabled dangerous mode that is not listed here blocks process start;
     | patterns and "acknowledge everything" are not supported.
     */

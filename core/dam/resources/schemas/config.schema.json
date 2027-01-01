@@ -3,7 +3,7 @@
     "title": "flexcms/dam configuration",
     "type": "object",
     "properties": {
-        "corex-media": {
+        "flex-media": {
             "type": "object",
             "properties": {
                 "allowed_mime_types": {
@@ -46,7 +46,7 @@
                 },
                 "conversion_driver_tag": {
                     "type": "string",
-                    "default": "corex.media.conversion-drivers"
+                    "default": "flex.media.conversion-drivers"
                 },
                 "max_image_pixels": {
                     "type": "integer",

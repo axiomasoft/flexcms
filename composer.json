@@ -219,8 +219,8 @@
     },
     "suggest": {
         "brick/money": "Optional currency/money support required by flexcms/intl.",
-        "flexcms/intl": "Optional CoreX internationalization package (requires brick/money).",
-        "flexcms/tenancy": "Optional CoreX SaaS multi-tenancy package (requires firebase/php-jwt).",
+        "flexcms/intl": "Optional Flex internationalization package (requires brick/money).",
+        "flexcms/tenancy": "Optional Flex SaaS multi-tenancy package (requires firebase/php-jwt).",
         "firebase/php-jwt": "Optional JWT support required by flexcms/tenancy."
     },
     "autoload": {

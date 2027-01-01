@@ -54,7 +54,7 @@ final class OperationsBindingsRegistrar implements PackageRegistrar
         $app->tag([OperationsConfigSection::class], ConfigReportSectionInterface::class);
 
         $app->singleton(ApiOptions::class, static fn (Application $app): ApiOptions => ApiOptions::fromArray(
-            (array) $app->make(Repository::class)->get('corex-operations', []),
+            (array) $app->make(Repository::class)->get('flex-operations', []),
         ));
         $app->bind(AppKeyCheck::class, static fn (Application $app): AppKeyCheck => new AppKeyCheck($app->make(Repository::class)->get('app.key')));
         $app->tag([AppKeyCheck::class], RuntimeConfigCheck::class);

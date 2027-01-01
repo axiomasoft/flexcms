@@ -22,7 +22,7 @@ final readonly class SearchCursor
         if (strlen($secret) < 32) {
             throw InvalidSearchConfiguration::weakCursorSecret();
         }
-        $this->key = hash('sha256', 'corex-search/query/v2:'.$secret, true);
+        $this->key = hash('sha256', 'flex-search/query/v2:'.$secret, true);
     }
 
     public static function identity(DataScope $scope, SearchQuery $query): string

@@ -3,16 +3,16 @@
 declare(strict_types=1);
 
 return [
-    'panel' => env('COREX_ACCESS_PANEL', 'admin'),
+    'panel' => env('FLEX_ACCESS_PANEL', 'admin'),
     'policy_panels' => [],
     'cache' => [
-        'store' => env('COREX_ACCESS_CACHE_STORE'),
+        'store' => env('FLEX_ACCESS_CACHE_STORE'),
     ],
     'workspace_scope_class' => null,
     'identity' => [
-        'enabled' => (bool) env('COREX_ACCESS_IDENTITY_ENABLED', true),
-        'connection' => env('COREX_ACCESS_IDENTITY_CONNECTION'),
-        'table' => env('COREX_ACCESS_IDENTITY_TABLE', 'users'),
+        'enabled' => (bool) env('FLEX_ACCESS_IDENTITY_ENABLED', true),
+        'connection' => env('FLEX_ACCESS_IDENTITY_CONNECTION'),
+        'table' => env('FLEX_ACCESS_IDENTITY_TABLE', 'users'),
         'columns' => [
             'id' => 'id',
             'email' => 'email',

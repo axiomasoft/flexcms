@@ -72,7 +72,7 @@ final class WorkQueueBoundary implements Resettable
         if ($mode === 'tenant') {
             $scope = ($this->application)()->make(DataScopeFactory::class)->forCurrentPrincipal(($this->application)()->make(TenantContextResolver::class)->current());
             $wire = ($this->application)()->make(DataScopeCodec::class)->encode($scope);
-            $seal = ($this->application)()->make(StoredWorkIssuer::class)->issue($scope, 'corex.queue', $this->commandRef(id: $id, handler: $handler, data: $data))->seal;
+            $seal = ($this->application)()->make(StoredWorkIssuer::class)->issue($scope, 'flex.queue', $this->commandRef(id: $id, handler: $handler, data: $data))->seal;
         }
         $log = ($this->application)()->make(LogContext::class);
         $metadata = ['seal' => $seal, 'context' => array_filter($log->all(), is_scalar(...)), 'hidden' => array_filter($log->allHidden(), is_scalar(...)), 'handler' => $handler, 'transport' => $transport, 'mode' => $mode, 'scope' => $wire];
@@ -128,7 +128,7 @@ final class WorkQueueBoundary implements Resettable
             if ($scope !== null && ! is_string($metadata['seal'] ?? null)) {
                 throw new ScopeContextMismatch('Missing work provenance.');
             }
-            $proof = $scope === null ? null : new StoredWorkProof(owner: 'corex.queue', reference: $this->commandRef(id: $payload['uuid'], handler: $metadata['handler'], data: $data), seal: $metadata['seal']);
+            $proof = $scope === null ? null : new StoredWorkProof(owner: 'flex.queue', reference: $this->commandRef(id: $payload['uuid'], handler: $metadata['handler'], data: $data), seal: $metadata['seal']);
             $log = ($this->application)()->make(LogContext::class);
             $app = ($this->application)();
             $outerContext = $app->bound(ContextStateHolder::class) ? $app->make(ContextStateHolder::class)->current() : null;

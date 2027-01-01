@@ -25,14 +25,14 @@ final class SearchIntlServiceProvider extends ServiceProvider
     #[Override]
     public function register(): void
     {
-        $this->mergeConfigFrom(__DIR__.'/../../../config/corex-search-intl.php', 'corex-search-intl');
+        $this->mergeConfigFrom(__DIR__.'/../../../config/flex-search-intl.php', 'flex-search-intl');
 
         $this->app->singleton(SearchIntlOptions::class, static fn (Application $app): SearchIntlOptions => SearchIntlOptions::fromArray(
-            (array) $app->make(Repository::class)->get('corex-search-intl', []),
+            (array) $app->make(Repository::class)->get('flex-search-intl', []),
         ));
 
         // The bindings below exist only for an enabled package; this one-off read must not cache Options before boot.
-        if (! SearchIntlOptions::fromArray((array) $this->app->make(Repository::class)->get('corex-search-intl', []))->enabled) {
+        if (! SearchIntlOptions::fromArray((array) $this->app->make(Repository::class)->get('flex-search-intl', []))->enabled) {
             return;
         }
 
@@ -50,7 +50,7 @@ final class SearchIntlServiceProvider extends ServiceProvider
         $this->app->make(SearchIntlOptions::class);
 
         $this->publishes([
-            __DIR__.'/../../../config/corex-search-intl.php' => config_path('corex-search-intl.php'),
-        ], 'corex-search-intl-config');
+            __DIR__.'/../../../config/flex-search-intl.php' => config_path('flex-search-intl.php'),
+        ], 'flex-search-intl-config');
     }
 }

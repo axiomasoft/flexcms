@@ -58,7 +58,7 @@ final class CoreServiceProvider extends ServiceProvider
     {
         ProblemDefinitions::register(app: $this->app, composerManifest: __DIR__.'/../composer.json', provider: PackageProblemDefinitions::class);
 
-        $this->mergeConfigFrom(__DIR__.'/../config/corex.php', 'corex');
+        $this->mergeConfigFrom(__DIR__.'/../config/flex.php', 'flex');
 
         $this->registerPackageRegistrars();
 
@@ -73,7 +73,7 @@ final class CoreServiceProvider extends ServiceProvider
         $this->bootPackageRegistrars();
 
         $this->publishes([
-            __DIR__.'/../config/corex.php' => config_path('corex.php'),
-        ], 'corex-config');
+            __DIR__.'/../config/flex.php' => config_path('flex.php'),
+        ], 'flex-config');
     }
 }

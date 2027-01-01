@@ -19,7 +19,7 @@ use Packman\Attributes\Internal;
 use Psr\Clock\ClockInterface;
 use RuntimeException;
 
-/** CoreX account export metadata; physical effects and archive integrity belong to AccountResources. */
+/** Flex account export metadata; physical effects and archive integrity belong to AccountResources. */
 #[Internal]
 final readonly class DatabaseTenantLifecycle implements TenantDatabaseLifecycle
 {

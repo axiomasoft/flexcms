@@ -11,7 +11,7 @@ use Packman\Attributes\Api;
 #[Api(since: '2.0.0')]
 final readonly class WakeupHandlerDefinition
 {
-    public const string TAG = 'corex.scheduling.wakeup-handlers';
+    public const string TAG = 'flex.scheduling.wakeup-handlers';
 
     /** @var class-string<DueWakeupHandler> */
     public string $handler;

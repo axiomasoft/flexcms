@@ -18,7 +18,7 @@ final class MediaConfigSection implements ConfigReportSection
 
     public function options(): array
     {
-        return [MediaOptions::class => ['corex-media']];
+        return [MediaOptions::class => ['flex-media']];
     }
 
     public function secretKeys(): array

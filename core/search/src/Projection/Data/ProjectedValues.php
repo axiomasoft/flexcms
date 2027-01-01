@@ -18,7 +18,7 @@ final readonly class ProjectedValues
     public function fieldWitness(string $field): string
     {
         return hash('sha256', json_encode([
-            'corex.search.field.v1', $field, array_key_exists($field, $this->values), $this->values[$field] ?? null,
+            'flex.search.field.v1', $field, array_key_exists($field, $this->values), $this->values[$field] ?? null,
         ], JSON_THROW_ON_ERROR));
     }
 }

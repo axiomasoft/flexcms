@@ -16,11 +16,11 @@ final readonly class CustomFieldsOptions
     public static function fromArray(array $config): self
     {
         $validator = new ConfigurationValidator;
-        $validator->rejectUnknownKeys($config, ['ddl'], 'corex-custom-fields');
+        $validator->rejectUnknownKeys($config, ['ddl'], 'flex-custom-fields');
         $enabled = array_key_exists('ddl', $config) ? $config['ddl'] : true;
 
         if (! is_bool($enabled)) {
-            $validator->add('corex-custom-fields.ddl', 'expected a boolean');
+            $validator->add('flex-custom-fields.ddl', 'expected a boolean');
         }
         $validator->failIfAny();
 

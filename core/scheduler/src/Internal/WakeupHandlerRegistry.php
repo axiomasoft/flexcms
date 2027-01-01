@@ -81,12 +81,12 @@ final readonly class WakeupHandlerRegistry
 
     /**
      * @param  array<string, mixed>  $data
-     * @return array{_corex: array{schema: string, extension: array{point: string, id: string, version: string, registryFingerprint: string}}, data: array<string, mixed>}
+     * @return array{_flex: array{schema: string, extension: array{point: string, id: string, version: string, registryFingerprint: string}}, data: array<string, mixed>}
      */
     public function envelope(WakeupHandlerDefinition $definition, array $data): array
     {
         return [
-            '_corex' => [
+            '_flex' => [
                 'schema' => self::Schema,
                 'extension' => $this->stamp($definition)->toArray(),
             ],
@@ -109,7 +109,7 @@ final readonly class WakeupHandlerRegistry
             return ['status' => 'handler-stamp-missing'];
         }
 
-        $metadata = $payload['_corex'] ?? null;
+        $metadata = $payload['_flex'] ?? null;
 
         $data = $payload['data'] ?? null;
 

@@ -49,4 +49,4 @@ All verification commands run inside the pinned runtime `flexcms-t01:p1` (`PHP 8
 
 See full operational runbooks in [docs/operations/RECOVERY-AND-RELEASE.md](operations/RECOVERY-AND-RELEASE.md):
 - [ ] **Code rollback (write pause ≤ 120 s):** keep `WriteBarrier` closed → `EmergencySwitch` → reload FPM/workers → verify records intact & `restore_epoch`/`SequenceGuard` unchanged → reopen barrier.
-- [ ] **PITR recovery (RTO ≤ 30 min):** keep traffic closed → drain writers → `VerifyRestoredSet` → rotate `restore_epoch` on `control` → replay external `RestrictionJournal` + `corex:media:replay-tombstones` → `GET`-only outbox reconciliation → reopen only after explicit `OperatorApproval`.
+- [ ] **PITR recovery (RTO ≤ 30 min):** keep traffic closed → drain writers → `VerifyRestoredSet` → rotate `restore_epoch` on `control` → replay external `RestrictionJournal` + `flex:media:replay-tombstones` → `GET`-only outbox reconciliation → reopen only after explicit `OperatorApproval`.

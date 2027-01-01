@@ -28,7 +28,7 @@ final class FieldBindingsRegistrar implements PackageRegistrar
 {
     public function register(Application $app): void
     {
-        $app->singleton(CustomFieldsOptions::class, static fn (Application $app): CustomFieldsOptions => CustomFieldsOptions::fromArray((array) $app->make(Repository::class)->get('corex-custom-fields', [])));
+        $app->singleton(CustomFieldsOptions::class, static fn (Application $app): CustomFieldsOptions => CustomFieldsOptions::fromArray((array) $app->make(Repository::class)->get('flex-custom-fields', [])));
         $app->singleton(RegisteredFieldTypes::class, static fn (Application $app): RegisteredFieldTypes => new RegisteredFieldTypes(extensions: $app->tagged(FieldType::class), providers: $app->tagged(FieldConverterProvider::class)));
         $app->alias(RegisteredFieldTypes::class, FieldTypes::class);
         $app->alias(RegisteredFieldTypes::class, FieldConversions::class);

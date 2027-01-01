@@ -20,7 +20,7 @@ final class ApiSchemaBindingsRegistrar implements PackageRegistrar
     public function register(Application $app): void
     {
         $app->scoped(ApiSchemaConnections::class, static fn (Application $app): ApiSchemaConnections => ApiSchemaConnections::fromSchema(
-            schema: $app->make(Repository::class)->get('corex-operations.schema'),
+            schema: $app->make(Repository::class)->get('flex-operations.schema'),
             database: $app->make(DatabaseManager::class),
         ));
     }

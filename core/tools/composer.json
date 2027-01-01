@@ -1,6 +1,6 @@
 {
     "name": "flexcms/tools",
-    "description": "Guarded tool runtime for CoreX operations: schemas, contract hash and MCP projection.",
+    "description": "Guarded tool runtime for Flex operations: schemas, contract hash and MCP projection.",
     "type": "library",
     "license": "MIT",
     "require": {

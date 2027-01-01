@@ -21,7 +21,7 @@ return [
         'image/webp',
         'text/plain',
     ],
-    'conversion_driver_tag' => 'corex.media.conversion-drivers',
+    'conversion_driver_tag' => 'flex.media.conversion-drivers',
     'conversion' => [
         'thumbnail' => [
             'max_width' => 4096,

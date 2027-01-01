@@ -39,7 +39,7 @@ final readonly class IndexTarget
 
     public static function uidFor(DataScope $scope, EntityHandle $entity, string $backend, string $cluster, int $generation, string $allocationId = ''): string
     {
-        return 'cx_'.self::digest('corex.search.uid.v2', $scope->deploymentId, $scope->bindingId, (string) $scope->bindingGeneration,
+        return 'cx_'.self::digest('flex.search.uid.v2', $scope->deploymentId, $scope->bindingId, (string) $scope->bindingGeneration,
             $scope->restoreEpoch, $scope->accountId, $scope->accountIncarnation, $scope->workspaceId === null ? 'account' : 'workspace',
             $scope->workspaceId ?? '', $entity->value, $backend, $cluster, (string) $generation, $allocationId);
     }
@@ -50,7 +50,7 @@ final readonly class IndexTarget
             throw new InvalidArgumentException('Record belongs to another index entity.');
         }
 
-        return self::digest('corex.search.document.v2', $this->uid, $this->scope->accountId, $this->scope->accountIncarnation,
+        return self::digest('flex.search.document.v2', $this->uid, $this->scope->accountId, $this->scope->accountIncarnation,
             $this->scope->workspaceId === null ? 'account' : 'workspace', $this->scope->workspaceId ?? '', $record->entity, $record->id);
     }
 

@@ -1,6 +1,6 @@
 {
     "name": "flexcms/panels",
-    "description": "Trusted CoreX context integration for Packman panels and saved views.",
+    "description": "Trusted Flex context integration for Packman panels and saved views.",
     "type": "library",
     "license": "MIT",
     "require": {

@@ -70,7 +70,7 @@ final class MediaServiceProvider extends ServiceProvider
 
         $this->app->tag([MediaConfigSection::class], ConfigReportSection::class);
 
-        $this->mergeConfigFrom(__DIR__.'/../config/corex-media.php', 'corex-media');
+        $this->mergeConfigFrom(__DIR__.'/../config/flex-media.php', 'flex-media');
 
         $this->configureVaulterContentScanner();
 
@@ -101,7 +101,7 @@ final class MediaServiceProvider extends ServiceProvider
     private function configureVaulterContentScanner(): void
     {
         $config = $this->app->make(Repository::class);
-        $raw = $config->get('corex-media.scanner', []);
+        $raw = $config->get('flex-media.scanner', []);
         $scannerConfig = is_array($raw) ? $raw : [];
 
         if ($config->get('vaulter-media.scan.scanner') === null) {
@@ -115,7 +115,7 @@ final class MediaServiceProvider extends ServiceProvider
         }
 
         $this->app->singleton(ClamAvContentScanner::class, static function (Application $app): ClamAvContentScanner {
-            $rawConfig = $app->make(Repository::class)->get('corex-media.scanner', []);
+            $rawConfig = $app->make(Repository::class)->get('flex-media.scanner', []);
             $cfg = is_array($rawConfig) ? $rawConfig : [];
             $endpoint = is_string($cfg['endpoint'] ?? null)
                 ? $cfg['endpoint']
@@ -136,9 +136,9 @@ final class MediaServiceProvider extends ServiceProvider
 
         $this->app->singleton(GdDriver::class, static function (Application $app): GdDriver {
             $config = $app->make(Repository::class);
-            $maxMp = $config->get('corex-media.max_megapixels', 50);
-            $maxDim = $config->get('corex-media.max_dimension', 12_000);
-            $maxCh = $config->get('corex-media.max_channels', 5);
+            $maxMp = $config->get('flex-media.max_megapixels', 50);
+            $maxDim = $config->get('flex-media.max_dimension', 12_000);
+            $maxCh = $config->get('flex-media.max_channels', 5);
 
             return new GdDriver(
                 inspector: $app->make(UploadSecurityInspector::class),
@@ -150,16 +150,16 @@ final class MediaServiceProvider extends ServiceProvider
 
         $this->app->bind(ImageProcessor::class, static function (Application $app): ImageProcessor {
             $config = $app->make(Repository::class);
-            $driver = $config->get('corex-media.processing.driver', 'gd');
-            $maxMp = $config->get('corex-media.max_megapixels', 50);
-            $maxDim = $config->get('corex-media.max_dimension', 12_000);
-            $maxCh = $config->get('corex-media.max_channels', 5);
+            $driver = $config->get('flex-media.processing.driver', 'gd');
+            $maxMp = $config->get('flex-media.max_megapixels', 50);
+            $maxDim = $config->get('flex-media.max_dimension', 12_000);
+            $maxCh = $config->get('flex-media.max_channels', 5);
             $mp = is_int($maxMp) ? $maxMp : 50;
             $dim = is_int($maxDim) ? $maxDim : 12_000;
             $ch = is_int($maxCh) ? $maxCh : 5;
 
             if ($driver === 'vips') {
-                $bin = $config->get('corex-media.processing.vips_binary', 'vips');
+                $bin = $config->get('flex-media.processing.vips_binary', 'vips');
 
                 return new VipsDriver(
                     vipsBinary: is_string($bin) && $bin !== '' ? $bin : 'vips',
@@ -171,9 +171,9 @@ final class MediaServiceProvider extends ServiceProvider
             }
 
             if ($driver === 'imgproxy') {
-                $baseUrl = $config->get('corex-media.processing.imgproxy.base_url', '');
-                $keyHex = $config->get('corex-media.processing.imgproxy.key_hex', '');
-                $saltHex = $config->get('corex-media.processing.imgproxy.salt_hex', '');
+                $baseUrl = $config->get('flex-media.processing.imgproxy.base_url', '');
+                $keyHex = $config->get('flex-media.processing.imgproxy.key_hex', '');
+                $saltHex = $config->get('flex-media.processing.imgproxy.salt_hex', '');
 
                 return new ImgproxyDriver(
                     baseUrl: is_string($baseUrl) ? $baseUrl : '',
@@ -195,8 +195,8 @@ final class MediaServiceProvider extends ServiceProvider
 
         $this->app->scoped(AssetManager::class, static function (Application $app): SqlAssetManager {
             $config = $app->make(Repository::class);
-            $scanOnUpload = (bool) $config->get('corex-media.scanner.enabled_on_upload', false);
-            $maxBytes = $config->get('corex-media.max_upload_bytes', 10_485_760);
+            $scanOnUpload = (bool) $config->get('flex-media.scanner.enabled_on_upload', false);
+            $maxBytes = $config->get('flex-media.max_upload_bytes', 10_485_760);
 
             return new SqlAssetManager(
                 connection: $app->make(DatabaseManager::class)->connection(),

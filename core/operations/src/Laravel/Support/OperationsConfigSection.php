@@ -17,7 +17,7 @@ final class OperationsConfigSection implements ConfigReportSectionInterface
 
     public function options(): array
     {
-        return [ApiOptions::class => ['corex-operations']];
+        return [ApiOptions::class => ['flex-operations']];
     }
 
     public function secretKeys(): array
@@ -32,8 +32,8 @@ final class OperationsConfigSection implements ConfigReportSectionInterface
 
     public function drivers(): array
     {
-        return config('corex-operations.require_physical_tenancy') === false
-            ? ['NOTICE [opt-out] corex-operations.require_physical_tenancy=false']
+        return config('flex-operations.require_physical_tenancy') === false
+            ? ['NOTICE [opt-out] flex-operations.require_physical_tenancy=false']
             : [];
     }
 

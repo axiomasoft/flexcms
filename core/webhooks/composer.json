@@ -1,6 +1,6 @@
 {
     "name": "flexcms/webhooks",
-    "description": "Webhook subscriptions, signing, delivery and replay for CoreX operations.",
+    "description": "Webhook subscriptions, signing, delivery and replay for Flex operations.",
     "type": "library",
     "license": "MIT",
     "require": {

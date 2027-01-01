@@ -25,7 +25,7 @@ use Packman\Attributes\Internal;
 #[Internal]
 final class PruneAuditLog extends Command
 {
-    protected $signature = 'corex:audit:prune {--database= : Connection to prune (default: the app default)}';
+    protected $signature = 'flex:audit:prune {--database= : Connection to prune (default: the app default)}';
 
     protected $description = 'Delete audit-log rows older than the configured retention boundary (the only legal DELETE on the append-only journal).';
 

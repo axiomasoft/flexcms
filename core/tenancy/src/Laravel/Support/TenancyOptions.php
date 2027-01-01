@@ -61,7 +61,7 @@ final readonly class TenancyOptions
         $centralConnection = self::nonEmpty(violations: $violations, path: 'central_connection', value: $config['central_connection'] ?? 'pgsql');
 
         if (($config['bootstrappers'] ?? []) !== []) {
-            $violations->add(path: 'corex-tenancy.bootstrappers', message: 'is no longer supported; compose facilities through axiomasoft/tenant-laravel');
+            $violations->add(path: 'flex-tenancy.bootstrappers', message: 'is no longer supported; compose facilities through axiomasoft/tenant-laravel');
         }
 
         $storage = is_array($config['storage'] ?? null) ? $config['storage'] : [];
@@ -73,12 +73,12 @@ final readonly class TenancyOptions
         $storageDurableRoot = self::nonEmpty(
             violations: $violations,
             path: 'storage.durable_root',
-            value: $storage['durable_root'] ?? 'storage/app/corex/tenancy-durable',
+            value: $storage['durable_root'] ?? 'storage/app/flex/tenancy-durable',
         );
         $storageEphemeralRoot = self::nonEmpty(
             violations: $violations,
             path: 'storage.ephemeral_root',
-            value: $storage['ephemeral_root'] ?? 'storage/app/corex/tenancy-ephemeral',
+            value: $storage['ephemeral_root'] ?? 'storage/app/flex/tenancy-ephemeral',
         );
 
         $hostIdentification = is_array($config['host_identification'] ?? null)
@@ -146,7 +146,7 @@ final readonly class TenancyOptions
         $profile = is_string($configuredProfile) ? ImpersonationProfile::tryFrom($configuredProfile) : null;
 
         if ($profile === null) {
-            $violations->add(path: 'corex-tenancy.impersonation.profile', message: 'must be dev, standard, or regulated');
+            $violations->add(path: 'flex-tenancy.impersonation.profile', message: 'must be dev, standard, or regulated');
             $profile = ImpersonationProfile::Standard;
         }
 

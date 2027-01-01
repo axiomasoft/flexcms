@@ -37,13 +37,13 @@ use Throwable;
  * concurrent {@see fanOut()} waves converge on the latest state instead of
  * an older job clobbering a newer one. Any failure — missing identity,
  * missing account, a tenant-context error — is swallowed into
- * `sync_status=failed`: retried later by `corex:tenancy:reconcile-identities`,
+ * `sync_status=failed`: retried later by `flex:tenancy:reconcile-identities`,
  * never left to throw across the whole fan-out.
  */
 #[Internal]
 final readonly class DatabaseIdentitySyncer implements IdentityPasswordRehasher, IdentitySyncer
 {
-    public const string SERVICE = 'corex.identity-sync';
+    public const string SERVICE = 'flex.identity-sync';
 
     /** @param Closure():Container $application */
     public function __construct(
@@ -113,7 +113,7 @@ final readonly class DatabaseIdentitySyncer implements IdentityPasswordRehasher,
         $connection->transaction(function () use ($connection, $identity, $identityId, $accountId, $scope, $current): void {
             $current->assert($scope, $connection);
             // The lock also covers an absent user row, serializing first delivery.
-            $connection->select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', ['corex-identity:'.$identityId]);
+            $connection->select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', ['flex-identity:'.$identityId]);
             $existing = User::query()->whereKey($identityId)->first();
             $existingProfile = $connection->table('tnt_user_profiles')->where('user_id', $identityId)->first();
             $sourceUpdatedAt = new DateTimeImmutable(TypedValue::text($identity->updated_at, strictString: true));

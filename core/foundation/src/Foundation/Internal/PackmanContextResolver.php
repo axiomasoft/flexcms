@@ -10,7 +10,7 @@ use Flex\Foundation\Context\Exceptions\CentralContextException;
 use Packman\Attributes\Internal;
 use Packman\Context\Contracts\ContextResolverInterface;
 
-/** Adapts CoreX's account context without capturing request-local state. */
+/** Adapts Flex's account context without capturing request-local state. */
 #[Internal]
 final readonly class PackmanContextResolver implements ContextResolverInterface
 {

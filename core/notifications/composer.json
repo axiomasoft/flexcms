@@ -1,6 +1,6 @@
 {
     "name": "flexcms/notifications",
-    "description": "Durable tenant-scoped notification primitives for CoreX.",
+    "description": "Durable tenant-scoped notification primitives for Flex.",
     "type": "packman-module",
     "license": "MIT",
     "require": {

@@ -13,7 +13,7 @@ use Closure;
 use Flex\Foundation\Modules\Contracts\WithPermissions;
 
 /**
- * Feeds permissions declared by CoreX module manifests (WithPermissions) directly into AzGuard.
+ * Feeds permissions declared by Flex module manifests (WithPermissions) directly into AzGuard.
  */
 final readonly class ModuleManifestPermissionSource implements ProvidesPermissions
 {
@@ -22,7 +22,7 @@ final readonly class ModuleManifestPermissionSource implements ProvidesPermissio
      */
     public function __construct(
         private array|Closure $modules = [],
-        private string $sourceId = 'corex-modules',
+        private string $sourceId = 'flex-modules',
     ) {}
 
     public function id(): string

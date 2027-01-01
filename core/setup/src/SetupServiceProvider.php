@@ -27,14 +27,14 @@ final class SetupServiceProvider extends ServiceProvider
         $this->app->scoped(PhysicalBindingVerifier::class, SetupPhysicalBindingVerifier::class);
 
         $config = $this->app->make(Repository::class);
-        $legacyTags = $config->get('corex-schema.legacy_resolver_tags', []);
+        $legacyTags = $config->get('flex-schema.legacy_resolver_tags', []);
         if (! is_array($legacyTags)) {
             $legacyTags = [];
         }
         $legacyTag = VendorMigrationResolver::class;
         if (! in_array($legacyTag, $legacyTags, true)) {
             $legacyTags[] = $legacyTag;
-            $config->set('corex-schema.legacy_resolver_tags', $legacyTags);
+            $config->set('flex-schema.legacy_resolver_tags', $legacyTags);
         }
 
         if (is_file($this->app->bootstrapPath(ReleaseProfile::FILE))) {

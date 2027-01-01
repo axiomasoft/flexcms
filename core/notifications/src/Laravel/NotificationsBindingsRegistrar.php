@@ -61,12 +61,12 @@ final class NotificationsBindingsRegistrar implements PackageRegistrar
         DeliveryPortBindings::register($app);
 
         $app->scoped(NotificationsOptions::class, static fn (Application $app): NotificationsOptions => NotificationsOptions::fromArray(
-            (array) $app->make(Repository::class)->get('corex-notifications', []),
+            (array) $app->make(Repository::class)->get('flex-notifications', []),
         ));
         $app->tag([DigestSchedulerCheck::class], RuntimeConfigCheck::class);
         $app->singleton(NotificationPolicy::class, DenyNotificationPolicy::class);
         $app->singleton(InAppChannelDriver::class);
-        $app->tag(InAppChannelDriver::class, 'corex.notifications.channels');
+        $app->tag(InAppChannelDriver::class, 'flex.notifications.channels');
         $app->singleton(RecipientResolver::class, NullRecipientResolver::class);
         $app->scoped(ChannelDrivers::class, static fn (Application $app): ChannelDrivers => new ChannelDrivers(self::channelDrivers($app)));
         $app->scoped(DeliveryIntents::class, static fn (Application $app): DeliveryIntents => new DeliveryIntents(
@@ -134,7 +134,7 @@ final class NotificationsBindingsRegistrar implements PackageRegistrar
     private static function channelDrivers(Application $app): iterable
     {
         /** @var iterable<NotificationChannelDriver> $drivers */
-        $drivers = $app->tagged('corex.notifications.channels');
+        $drivers = $app->tagged('flex.notifications.channels');
 
         return $drivers;
     }

@@ -17,7 +17,7 @@ return [
     ],
 
     'default_major' => 'v2',
-    'product' => 'corex',
+    'product' => 'flex',
     'build' => 'dev',
 
     'idempotency' => [
@@ -28,7 +28,7 @@ return [
     'cost' => [
         // Enabling requires an explicit shared schema and a host-owned HMAC secret.
         'enabled' => false,
-        'installation_id' => 'corex',
+        'installation_id' => 'flex',
         'scope_hmac_secret' => '',
         'capacity' => 10000,
         'restore_rate' => 1000,

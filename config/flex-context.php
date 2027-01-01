@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Tenant\Enums\IsolationMode;
 
 return [
-    'profile' => env('COREX_CONTEXT_PROFILE', 'single_site'),
+    'profile' => env('FLEX_CONTEXT_PROFILE', 'single_site'),
 
     'profiles' => [
         'single_site' => [
@@ -38,7 +38,7 @@ return [
     ],
 
     'queue' => [
-        'context_key' => 'corex.execution_context',
+        'context_key' => 'flex.execution_context',
     ],
 
     'octane' => [

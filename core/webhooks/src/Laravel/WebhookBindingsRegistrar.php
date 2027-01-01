@@ -63,10 +63,10 @@ final class WebhookBindingsRegistrar implements PackageRegistrar
         $app->tag(WebhookModuleReferences::class, ModuleReferences::class);
 
         // Registration below depends on enabled flags; this one-off read does not cache Options before boot.
-        $options = WebhookOptionsParser::fromArray((array) $app->make(Repository::class)->get('corex-webhooks', []));
+        $options = WebhookOptionsParser::fromArray((array) $app->make(Repository::class)->get('flex-webhooks', []));
 
         $app->singleton(WebhookOptions::class, static fn (Application $app): WebhookOptions => WebhookOptionsParser::fromArray(
-            (array) $app->make(Repository::class)->get('corex-webhooks', []),
+            (array) $app->make(Repository::class)->get('flex-webhooks', []),
         ));
         $app->bind(WebhookSnapshotSection::class, static fn (Application $app): WebhookSnapshotSection => new WebhookSnapshotSection(
             topics: $app->make(WebhookOptions::class)->topics,

@@ -21,7 +21,7 @@ final readonly class FieldSchemaChangeRequested
 
     public function envelope(string $messageId, DateTimeImmutable $occurredAt, string $correlationId, string $causationId): MessageEnvelope
     {
-        return new MessageEnvelope(messageId: $messageId, source: 'urn:corex:custom-fields', name: self::NAME, contractVersion: 2, occurredAt: $occurredAt,
+        return new MessageEnvelope(messageId: $messageId, source: 'urn:flex:custom-fields', name: self::NAME, contractVersion: 2, occurredAt: $occurredAt,
             scope: $this->scope, subject: $this->subject, payload: new MessagePayload(['plan_ref' => $this->plan, 'plan_digest' => $this->digest]),
             piiClass: PiiClass::Pseudonymous, correlationId: $correlationId, causationId: $causationId);
     }

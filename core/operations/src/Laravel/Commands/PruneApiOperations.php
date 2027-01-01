@@ -25,10 +25,10 @@ use Packman\Attributes\Internal;
 #[Internal]
 final class PruneApiOperations extends Command
 {
-    protected $signature = 'corex:operations:prune
+    protected $signature = 'flex:operations:prune
         {--max=100 : Maximum rows in this pass}';
 
-    protected $description = 'Prune expired CoreX API bulk results and budget reservations.';
+    protected $description = 'Prune expired Flex API bulk results and budget reservations.';
 
     public function handle(BudgetRetention $budget): int
     {

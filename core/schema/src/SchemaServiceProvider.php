@@ -16,7 +16,7 @@ use Packman\Schema\Contracts\Migration\SchemaMigrator;
 use Packman\Schema\Contracts\Migration\SchemaSets;
 
 /**
- * Registers the CoreX PG 17 schema engine services without touching any database during boot.
+ * Registers the Flex PG 17 schema engine services without touching any database during boot.
  */
 final class SchemaServiceProvider extends ServiceProvider
 {

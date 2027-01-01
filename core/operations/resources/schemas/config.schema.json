@@ -3,7 +3,7 @@
     "title": "flexcms/operations configuration",
     "type": "object",
     "properties": {
-        "corex-operations": {
+        "flex-operations": {
             "type": "object",
             "properties": {
                 "build": {
@@ -78,7 +78,7 @@
                         },
                         "installation_id": {
                             "type": "string",
-                            "default": "corex"
+                            "default": "flex"
                         },
                         "reservation_ttl_seconds": {
                             "type": "integer",
@@ -147,7 +147,7 @@
                 },
                 "product": {
                     "type": "string",
-                    "default": "corex"
+                    "default": "flex"
                 },
                 "require_physical_tenancy": {
                     "type": "boolean",

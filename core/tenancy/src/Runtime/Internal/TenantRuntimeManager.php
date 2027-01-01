@@ -120,7 +120,7 @@ final class TenantRuntimeManager implements Resettable, TenancyManager
         $this->frame = null;
 
         try {
-            return $this->runtime->run($selection, new Purpose('corex:account'), function () use ($account, $workspace, $callback): mixed {
+            return $this->runtime->run($selection, new Purpose('flex:account'), function () use ($account, $workspace, $callback): mixed {
                 $this->container->forgetScopedInstances();
                 $this->assertProjection(account: $account, workspace: $workspace);
 
@@ -141,7 +141,7 @@ final class TenantRuntimeManager implements Resettable, TenancyManager
     private function enter(AccountRef $account, ?WorkspaceRef $workspace, ?Selection $selection = null): void
     {
         $selection ??= $this->mapper->selection(account: $account, workspace: $workspace);
-        $this->frame = $this->runtime->enter($selection, new Purpose('corex:account'));
+        $this->frame = $this->runtime->enter($selection, new Purpose('flex:account'));
 
         try {
             $this->container->forgetScopedInstances();

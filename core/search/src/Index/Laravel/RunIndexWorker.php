@@ -14,7 +14,7 @@ use Packman\Attributes\Internal;
 #[Internal]
 final class RunIndexWorker extends Command
 {
-    protected $signature = 'corex:search:work {entity} {generation} {--limit=1}';
+    protected $signature = 'flex:search:work {entity} {generation} {--limit=1}';
 
     protected $description = 'Advance one durable search generation in the current verified service scope';
 

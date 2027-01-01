@@ -35,7 +35,7 @@ final class BulkHttpRegistrar implements PackageRegistrar
     {
         $options = $app->make(ApiOptions::class);
 
-        if ($options->routesEnabled && ! Route::has('corex.api.bulk.submit')) {
+        if ($options->routesEnabled && ! Route::has('flex.api.bulk.submit')) {
             Route::prefix($options->routePrefix)
                 ->middleware([OperationErrorBoundary::class, ...$options->routeMiddleware])
                 ->group(self::routes(...));
@@ -44,10 +44,10 @@ final class BulkHttpRegistrar implements PackageRegistrar
 
     private static function routes(): void
     {
-        Route::post('v2/bulk-operations', [BulkRouteRegistrar::class, 'submit'])->name('corex.api.bulk.submit');
-        Route::get('v2/bulk-operations/{id}', [BulkRouteRegistrar::class, 'show'])->name('corex.api.bulk.show');
-        Route::post('v2/bulk-operations/{id}/cancel', [BulkRouteRegistrar::class, 'cancel'])->name('corex.api.bulk.cancel');
-        Route::get('v2/bulk-operations/{id}/result', [BulkRouteRegistrar::class, 'result'])->name('corex.api.bulk.result');
-        Route::get('v2/bulk-operations/{id}/failures', [BulkRouteRegistrar::class, 'failures'])->name('corex.api.bulk.failures');
+        Route::post('v2/bulk-operations', [BulkRouteRegistrar::class, 'submit'])->name('flex.api.bulk.submit');
+        Route::get('v2/bulk-operations/{id}', [BulkRouteRegistrar::class, 'show'])->name('flex.api.bulk.show');
+        Route::post('v2/bulk-operations/{id}/cancel', [BulkRouteRegistrar::class, 'cancel'])->name('flex.api.bulk.cancel');
+        Route::get('v2/bulk-operations/{id}/result', [BulkRouteRegistrar::class, 'result'])->name('flex.api.bulk.result');
+        Route::get('v2/bulk-operations/{id}/failures', [BulkRouteRegistrar::class, 'failures'])->name('flex.api.bulk.failures');
     }
 }

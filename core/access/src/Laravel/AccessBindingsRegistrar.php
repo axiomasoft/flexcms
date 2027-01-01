@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Access\Laravel;
 
-use Flex\Access\Access\Internal\CoreXAccessContextMapper;
+use Flex\Access\Access\Internal\FlexAccessContextMapper;
 use Flex\Access\Access\Internal\PanelAccessChecker;
 use Flex\Access\Access\Internal\ScopedFieldPolicy;
 use Flex\Access\Contracts\AccessChecker;
@@ -31,10 +31,10 @@ final class AccessBindingsRegistrar implements PackageRegistrar
     public function register(Application $app): void
     {
         $app->singleton(AuthOptions::class, static fn (Application $app): AuthOptions => AuthOptions::fromArray(
-            (array) $app->make(Repository::class)->get('corex-access', []),
+            (array) $app->make(Repository::class)->get('flex-access', []),
         ));
 
-        $app->scoped(CoreXAccessContextMapper::class, static fn (Application $app): CoreXAccessContextMapper => new CoreXAccessContextMapper(
+        $app->scoped(FlexAccessContextMapper::class, static fn (Application $app): FlexAccessContextMapper => new FlexAccessContextMapper(
             tenancy: $app->bound(TenancyManager::class) ? $app->make(TenancyManager::class) : null,
             contextHolder: $app->bound(ContextStateHolder::class) ? $app->make(ContextStateHolder::class) : null,
         ));

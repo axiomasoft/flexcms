@@ -37,7 +37,7 @@ final readonly class FieldPatch
                 ? ['set', $op->field->value, FieldJson::canonical($op->input->document->canonicalJson)]
                 : ['remove', $op->field->value];
         }
-        $digest = hash('sha256', FieldJson::encode(['corex.fields.write.v2', DataScope::VERSION, get_object_vars($scope),
+        $digest = hash('sha256', FieldJson::encode(['flex.fields.write.v2', DataScope::VERSION, get_object_vars($scope),
             $record->entity, $record->id, $this->expectedSchema->value, $this->expectedDocument->value, $ops]));
 
         return new WriteToken(operationKey: $operationKey, payloadHash: $digest, expectedRecordVersion: $this->expectedDocument->value);

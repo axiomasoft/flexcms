@@ -18,7 +18,7 @@ use Flex\Chat\Contracts\ChatCapabilities;
 use Flex\Chat\Contracts\ChatGateway;
 use Flex\Chat\Filament\ChatPanelContribution;
 use Flex\Chat\Internal\ChatomGateway;
-use Flex\Chat\Internal\CoreXTenantContextBridge;
+use Flex\Chat\Internal\FlexTenantContextBridge;
 use Flex\Chat\Internal\InstalledChatCapabilities;
 use Flex\Chat\Schema\ChatomMigrationResolver;
 use Flex\Foundation\Context\ExecutionContextRunner;
@@ -37,7 +37,7 @@ final class ChatServiceProvider extends ServiceProvider
 
         $config = $this->app->make(ConfigRepository::class);
         if (! $config->has('chatom.tenancy.context')) {
-            $config->set('chatom.tenancy.context', CoreXTenantContextBridge::class);
+            $config->set('chatom.tenancy.context', FlexTenantContextBridge::class);
         }
 
         $rawModules = $config->get('flexcms-chat.modules', []);

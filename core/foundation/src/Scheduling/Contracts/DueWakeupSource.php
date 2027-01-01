@@ -13,7 +13,7 @@ use Packman\Attributes\SpiKind;
 #[Spi(kind: SpiKind::Implement, since: '1.0')]
 interface DueWakeupSource
 {
-    public const string TAG = 'corex.scheduling.due-sources';
+    public const string TAG = 'flex.scheduling.due-sources';
 
     public function nextDue(TenantContext $context): ?DateTimeImmutable;
 

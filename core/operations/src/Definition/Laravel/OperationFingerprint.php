@@ -18,7 +18,7 @@ final class OperationFingerprint
     public static function request(OperationInvocation $invocation): string
     {
         return hash('sha256', implode("\0", [
-            'corex-operation-request/1',
+            'flex-operation-request/1',
             $invocation->operation->contractHash,
             JsonCanonical::encode($invocation->parameters),
             JsonCanonical::encode(JsonDocuments::map($invocation->input)),

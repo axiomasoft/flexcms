@@ -124,7 +124,7 @@ final class PanelsServiceProvider extends ServiceProvider
         }
 
         if ($this->app->bound('view')) {
-            $this->loadViewsFrom(__DIR__.'/../resources/views', 'corex-panels');
+            $this->loadViewsFrom(__DIR__.'/../resources/views', 'flex-panels');
         }
 
         if ($this->app->bound('router')) {

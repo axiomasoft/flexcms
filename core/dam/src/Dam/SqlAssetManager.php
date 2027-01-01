@@ -36,11 +36,11 @@ use Vaulter\Media\ValueObjects\Cas\BlobScope;
 
 /**
  * Clean-slate DAM implementation over read-only Vaulter CAS (`v_blobs`, `v_blob_references`).
- * CoreX owns `med_*` metadata rows; Vaulter owns every byte and its liveness pins.
+ * Flex owns `med_*` metadata rows; Vaulter owns every byte and its liveness pins.
  */
 final readonly class SqlAssetManager implements AssetManager
 {
-    public const string PIN_OWNER_TYPE = 'corex.media.file';
+    public const string PIN_OWNER_TYPE = 'flex.media.file';
 
     /** @var list<string> */
     private const array RASTER_MIMES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif'];

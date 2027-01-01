@@ -3,7 +3,7 @@
     "title": "flexcms/search configuration",
     "type": "object",
     "properties": {
-        "corex-search": {
+        "flex-search": {
             "type": "object",
             "properties": {
                 "cluster": {

@@ -12,9 +12,9 @@ use Packman\Attributes\Internal;
 #[Internal]
 final class SweepWakeups extends Command
 {
-    protected $signature = 'corex:scheduler:sweep {--limit=100 : Maximum due requests}';
+    protected $signature = 'flex:scheduler:sweep {--limit=100 : Maximum due requests}';
 
-    protected $description = 'Run due CoreX wakeup requests on the current trusted tenant connection.';
+    protected $description = 'Run due Flex wakeup requests on the current trusted tenant connection.';
 
     public function handle(DueWakeupSweeper $sweeper, TenantContextResolver $contexts): int
     {

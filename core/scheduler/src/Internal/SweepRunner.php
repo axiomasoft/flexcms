@@ -244,10 +244,10 @@ final readonly class SweepRunner implements DueWakeupSweeper
 
                 try {
                     $envelope = json_decode(TypedValue::text($row->payload), flags: JSON_THROW_ON_ERROR);
-                    $metadata = $envelope instanceof stdClass ? ($envelope->_corex ?? null) : null;
+                    $metadata = $envelope instanceof stdClass ? ($envelope->_flex ?? null) : null;
                     $data = $envelope instanceof stdClass ? ($envelope->data ?? null) : null;
                     $payload = $this->handlers->inspectPayload(kind: TypedValue::text($row->kind), payload: [
-                        '_corex' => $metadata instanceof stdClass ? ['schema' => $metadata->schema ?? null, 'extension' => (array) ($metadata->extension ?? null)] : null,
+                        '_flex' => $metadata instanceof stdClass ? ['schema' => $metadata->schema ?? null, 'extension' => (array) ($metadata->extension ?? null)] : null,
                         'data' => $data instanceof stdClass || $data === [] ? (array) $data : null,
                     ]);
 

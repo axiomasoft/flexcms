@@ -101,7 +101,7 @@ final class SubmitBulkOperation implements OperationAcceptance, OperationHandler
             return null;
         }
 
-        $url = $this->app->make(UrlGenerator::class)->route('corex.api.bulk.show', ['id' => $id], false);
+        $url = $this->app->make(UrlGenerator::class)->route('flex.api.bulk.show', ['id' => $id], false);
 
         return new AcceptedOperation(operationRef: $id, statusUri: $url);
     }

@@ -19,7 +19,7 @@ use Packman\Attributes\Internal;
 #[Internal]
 final class ManageLifecycle extends Command
 {
-    protected $signature = 'corex:lifecycle {operation : plan, inspect or apply} {target : Module or plan ID} {argument? : Action or confirmed SHA-256 digest}';
+    protected $signature = 'flex:lifecycle {operation : plan, inspect or apply} {target : Module or plan ID} {argument? : Action or confirmed SHA-256 digest}';
 
     protected $description = 'Prepare, inspect or apply an authorized account lifecycle plan';
 

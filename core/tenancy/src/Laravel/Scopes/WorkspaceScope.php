@@ -12,7 +12,7 @@ use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 
 /**
- * @corex-model-extension Eloquent global scope on nullable workspace_id; preserves unrelated scopes and relations.
+ * @flex-model-extension Eloquent global scope on nullable workspace_id; preserves unrelated scopes and relations.
  * Global scope for workspace_scoped entities:
  * `workspace_id = context.workspace.id OR workspace_id IS NULL` (NULL =
  * account-wide record, visible regardless of the narrowed workspace).

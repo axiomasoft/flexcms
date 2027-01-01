@@ -29,7 +29,7 @@ final class WebhookHttpRegistrar implements PackageRegistrar
 
         $options = $app->make(ApiOptions::class);
 
-        if (! $options->routesEnabled || Route::has('corex.api.webhooks.subscription.list')) {
+        if (! $options->routesEnabled || Route::has('flex.api.webhooks.subscription.list')) {
             return;
         }
 
@@ -38,14 +38,14 @@ final class WebhookHttpRegistrar implements PackageRegistrar
 
     private static function routes(): void
     {
-        Route::get('v2/webhook-subscriptions', [WebhookController::class, 'forward'])->name('corex.api.webhooks.subscription.list');
-        Route::post('v2/webhook-subscriptions', [WebhookController::class, 'forward'])->name('corex.api.webhooks.subscription.create');
-        Route::patch('v2/webhook-subscriptions/{id}', [WebhookController::class, 'forward'])->name('corex.api.webhooks.subscription.update');
-        Route::post('v2/webhook-subscriptions/{id}/disable', [WebhookController::class, 'forward'])->name('corex.api.webhooks.subscription.disable');
-        Route::get('v2/webhook-deliveries', [WebhookController::class, 'forward'])->name('corex.api.webhooks.delivery.list');
-        Route::post('v2/webhook-deliveries/replay', [WebhookController::class, 'forward'])->name('corex.api.webhooks.delivery.range-replay');
-        Route::get('v2/webhook-deliveries/{id}', [WebhookController::class, 'forward'])->name('corex.api.webhooks.delivery.show');
-        Route::get('v2/webhook-deliveries/{id}/attempts', [WebhookController::class, 'forward'])->name('corex.api.webhooks.delivery.attempts');
-        Route::post('v2/webhook-deliveries/{id}/replay', [WebhookController::class, 'forward'])->name('corex.api.webhooks.delivery.replay');
+        Route::get('v2/webhook-subscriptions', [WebhookController::class, 'forward'])->name('flex.api.webhooks.subscription.list');
+        Route::post('v2/webhook-subscriptions', [WebhookController::class, 'forward'])->name('flex.api.webhooks.subscription.create');
+        Route::patch('v2/webhook-subscriptions/{id}', [WebhookController::class, 'forward'])->name('flex.api.webhooks.subscription.update');
+        Route::post('v2/webhook-subscriptions/{id}/disable', [WebhookController::class, 'forward'])->name('flex.api.webhooks.subscription.disable');
+        Route::get('v2/webhook-deliveries', [WebhookController::class, 'forward'])->name('flex.api.webhooks.delivery.list');
+        Route::post('v2/webhook-deliveries/replay', [WebhookController::class, 'forward'])->name('flex.api.webhooks.delivery.range-replay');
+        Route::get('v2/webhook-deliveries/{id}', [WebhookController::class, 'forward'])->name('flex.api.webhooks.delivery.show');
+        Route::get('v2/webhook-deliveries/{id}/attempts', [WebhookController::class, 'forward'])->name('flex.api.webhooks.delivery.attempts');
+        Route::post('v2/webhook-deliveries/{id}/replay', [WebhookController::class, 'forward'])->name('flex.api.webhooks.delivery.replay');
     }
 }

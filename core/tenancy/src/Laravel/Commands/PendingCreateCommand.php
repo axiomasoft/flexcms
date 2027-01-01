@@ -20,7 +20,7 @@ use Packman\Attributes\Internal;
 #[Internal]
 final class PendingCreateCommand extends Command
 {
-    protected $signature = 'corex:tenancy:pending-create {--count=} {--cluster=}';
+    protected $signature = 'flex:tenancy:pending-create {--count=} {--cluster=}';
 
     protected $description = 'Top up (or explicitly seed) the pending account pool for one or all active clusters.';
 

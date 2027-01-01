@@ -93,8 +93,8 @@ final class CorePackagesSmokeTest extends TestCase
     {
         $root = dirname(__DIR__, 3);
 
-        self::assertFileExists($root.'/core/search/config/corex-search-custom-fields.php');
-        self::assertFileExists($root.'/core/search/config/corex-search-intl.php');
+        self::assertFileExists($root.'/core/search/config/flex-search-custom-fields.php');
+        self::assertFileExists($root.'/core/search/config/flex-search-intl.php');
 
         self::assertServiceProvider(SearchCustomFieldsServiceProvider::class);
         self::assertTrue(interface_exists(FieldSearchSubscriber::class));

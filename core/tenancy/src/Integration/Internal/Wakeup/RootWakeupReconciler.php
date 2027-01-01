@@ -32,7 +32,7 @@ use Throwable;
 #[Internal]
 final readonly class RootWakeupReconciler
 {
-    private const string SERVICE = 'corex.scheduler-sweep';
+    private const string SERVICE = 'flex.scheduler-sweep';
 
     public function __construct(
         private ConnectionResolverInterface $connections,

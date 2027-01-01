@@ -38,8 +38,8 @@ final class ReleaseProfileTest extends TestCase
             $app['config']->set("database.connections.{$connection}", ['database' => $database] + TestEnvironment::pgConnectionConfig($cluster));
             $app['config']->set("database.connections.{$connection}_admin", TestEnvironment::pgConnectionConfig($cluster));
         }
-        $app['config']->set('corex-operations.schema.budget.database', self::DATABASES['control'][1]);
-        $app['config']->set('corex-operations.schema.tenant.database', self::DATABASES['pgsql'][1]);
+        $app['config']->set('flex-operations.schema.budget.database', self::DATABASES['control'][1]);
+        $app['config']->set('flex-operations.schema.tenant.database', self::DATABASES['pgsql'][1]);
 
         return $app;
     }

@@ -45,7 +45,7 @@ final readonly class SqlDigestBuilder implements DigestBuilder
     ) {
         if ($this->enabled && $this->wakeup === null) {
             throw new InvalidConfiguration([
-                'corex-notifications.digest.enabled requires a bound Flex\Foundation\Scheduling\Contracts\WakeupScheduler',
+                'flex-notifications.digest.enabled requires a bound Flex\Foundation\Scheduling\Contracts\WakeupScheduler',
             ]);
         }
     }
@@ -116,7 +116,7 @@ final readonly class SqlDigestBuilder implements DigestBuilder
 
             if ($this->enabled) {
                 $wakeup = $this->wakeup ?? throw new InvalidConfiguration([
-                    'corex-notifications.digest.enabled requires a bound Flex\Foundation\Scheduling\Contracts\WakeupScheduler',
+                    'flex-notifications.digest.enabled requires a bound Flex\Foundation\Scheduling\Contracts\WakeupScheduler',
                 ]);
                 $result = $wakeup->schedule(new WakeupRequest(
                     scope: $scope,

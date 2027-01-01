@@ -1,6 +1,6 @@
 {
     "name": "flexcms/workflow",
-    "description": "Optional durable workflow engine binding for CoreX modules.",
+    "description": "Optional durable workflow engine binding for Flex modules.",
     "type": "packman-module",
     "license": "MIT",
     "require": {

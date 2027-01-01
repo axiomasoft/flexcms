@@ -1,6 +1,6 @@
 {
     "name": "flexcms/tenancy",
-    "description": "CoreX account and workspace lifecycle with external Tenant runtime and host-owned physical resources.",
+    "description": "Flex account and workspace lifecycle with external Tenant runtime and host-owned physical resources.",
     "type": "library",
     "license": "MIT",
     "keywords": [

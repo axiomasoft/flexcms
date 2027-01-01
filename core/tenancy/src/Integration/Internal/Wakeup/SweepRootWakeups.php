@@ -11,9 +11,9 @@ use Packman\Attributes\Internal;
 #[Internal]
 final class SweepRootWakeups extends Command
 {
-    protected $signature = 'corex:tenancy:wakeup-root-sweep {--limit=100 : Maximum due account hints} {--reconcile : Rebuild one bounded page of advisory hints} {--cursor= : Resume after this account id}';
+    protected $signature = 'flex:tenancy:wakeup-root-sweep {--limit=100 : Maximum due account hints} {--reconcile : Rebuild one bounded page of advisory hints} {--cursor= : Resume after this account id}';
 
-    protected $description = 'Run due CoreX wakeup hints through trusted tenant context switching.';
+    protected $description = 'Run due Flex wakeup hints through trusted tenant context switching.';
 
     public function handle(RootWakeupReconciler $reconciler): int
     {

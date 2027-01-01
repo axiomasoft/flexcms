@@ -11,7 +11,7 @@ use Packman\Attributes\Internal;
 #[Internal]
 final class RunFieldSchemaWorker extends Command
 {
-    protected $signature = 'corex:custom-fields:work {--limit=1 : Maximum bounded schema phases or backfill batches}';
+    protected $signature = 'flex:custom-fields:work {--limit=1 : Maximum bounded schema phases or backfill batches}';
 
     protected $description = 'Advance durable field schema operations in the current trusted service scope';
 

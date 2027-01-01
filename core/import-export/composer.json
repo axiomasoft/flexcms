@@ -1,6 +1,6 @@
 {
     "name": "flexcms/import-export",
-    "description": "Bounded CSV/NDJSON import and export of application records for CoreX.",
+    "description": "Bounded CSV/NDJSON import and export of application records for Flex.",
     "type": "library",
     "license": "MIT",
     "require": {

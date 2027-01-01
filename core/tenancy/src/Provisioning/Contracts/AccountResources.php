@@ -14,7 +14,7 @@ use Packman\Attributes\SpiKind;
  * Required host adapter to the single physical resource owner (for example tenant-postgres).
  * Methods return only after the owner's committed receipt; pending/unknown outcomes must not
  * be reported as success. The host retains idempotency keys and verifies admission and binding.
- * CoreX passes account identities, never an executable database name or DSN.
+ * Flex passes account identities, never an executable database name or DSN.
  */
 #[Spi(kind: SpiKind::Implement, since: '1.0')]
 interface AccountResources

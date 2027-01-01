@@ -16,7 +16,7 @@ use Packman\Attributes\SpiKind;
 #[Spi(kind: SpiKind::Implement, since: '1.0')]
 interface TenantDatabaseLifecycle
 {
-    /** Export through the physical owner; returns the CoreX root_account_exports metadata ID. */
+    /** Export through the physical owner; returns the Flex root_account_exports metadata ID. */
     public function export(AccountRef $account, string $kind): string;
 
     /**

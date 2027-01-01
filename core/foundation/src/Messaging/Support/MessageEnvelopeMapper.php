@@ -13,7 +13,7 @@ use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 
 /**
- * Projects legacy CoreX Messaging envelopes onto canonical {@see EventEnvelope}
+ * Projects legacy Flex Messaging envelopes onto canonical {@see EventEnvelope}
  * instances backed by `core/outbox` (`sys_outbox_events` / `sys_outbox_receipts`).
  */
 #[Spi(kind: SpiKind::Call, since: '1.0')]

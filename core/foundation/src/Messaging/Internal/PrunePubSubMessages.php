@@ -23,15 +23,15 @@ use Psr\Clock\ClockInterface;
  * silent, permanent invalidation loss, not just noise.
  *
  * Example scheduler wiring (host's `routes/console.php` or `AppServiceProvider`):
- * `Schedule::command('corex:messaging:prune-pubsub')->daily();`
+ * `Schedule::command('flex:messaging:prune-pubsub')->daily();`
  *
  * @internal
  */
 #[Internal]
 final class PrunePubSubMessages extends Command
 {
-    protected $signature = 'corex:messaging:prune-pubsub
-        {--older-than= : DateInterval-parseable age threshold, e.g. "30 days" (default: corex.pubsub.retention)}
+    protected $signature = 'flex:messaging:prune-pubsub
+        {--older-than= : DateInterval-parseable age threshold, e.g. "30 days" (default: flex.pubsub.retention)}
         {--database= : Connection to prune (default: the app default)}
         {--batch= : Rows deleted per statement (default: 1000)}';
 

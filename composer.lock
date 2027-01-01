@@ -3638,7 +3638,7 @@
                     "email": "dv.vostrikov@gmail.com"
                 }
             ],
-            "description": "CoreX authorization, record visibility, role matrices and direct grants on AzGuard.",
+            "description": "Flex authorization, record visibility, role matrices and direct grants on AzGuard.",
             "keywords": [
                 "authorization",
                 "laravel",
@@ -4017,7 +4017,7 @@
             "license": [
                 "MIT"
             ],
-            "description": "Versioned custom field schemas, typed values and PostgreSQL storage for CoreX.",
+            "description": "Versioned custom field schemas, typed values and PostgreSQL storage for Flex.",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -4112,7 +4112,7 @@
             "license": [
                 "MIT"
             ],
-            "description": "Tenant-scoped private media lifecycle primitives for CoreX.",
+            "description": "Tenant-scoped private media lifecycle primitives for Flex.",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -4280,7 +4280,7 @@
                 "axiomasoft/tenant-laravel": "Optional Laravel runtime boundary adapter for SaaS isolation.",
                 "axiomasoft/tenant-postgres": "Optional PostgreSQL per-tenant binding and search_path isolation for SaaS profile.",
                 "nikic/php-parser": "Development tooling for source API and error registry scans.",
-                "open-telemetry/api": "Optional operation and messaging traces. CoreX boots without it.",
+                "open-telemetry/api": "Optional operation and messaging traces. Flex boots without it.",
                 "phpstan/phpdoc-parser": "Development tooling for source API PHPDoc parsing.",
                 "phpstan/phpstan": "Development tooling for shipped static analysis rules.",
                 "psr/log": "Optional PSR-3 projection of operation lifecycle events."
@@ -4353,7 +4353,7 @@
                     "email": "dv.vostrikov@gmail.com"
                 }
             ],
-            "description": "CoreX application foundation — tenant context, settings, audit and messaging on Packman modules and schema.",
+            "description": "Flex application foundation — tenant context, settings, audit and messaging on Packman modules and schema.",
             "keywords": [
                 "audit",
                 "entity-registry",
@@ -4480,7 +4480,7 @@
             "license": [
                 "MIT"
             ],
-            "description": "Bounded CSV/NDJSON import and export of application records for CoreX.",
+            "description": "Bounded CSV/NDJSON import and export of application records for Flex.",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -4647,7 +4647,7 @@
             "license": [
                 "MIT"
             ],
-            "description": "Durable tenant-scoped notification primitives for CoreX.",
+            "description": "Durable tenant-scoped notification primitives for Flex.",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -4867,7 +4867,7 @@
             "license": [
                 "MIT"
             ],
-            "description": "Trusted CoreX context integration for Packman panels and saved views.",
+            "description": "Trusted Flex context integration for Packman panels and saved views.",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -5101,7 +5101,7 @@
             "license": [
                 "MIT"
             ],
-            "description": "Durable tenant-local scheduling of one-shot work for CoreX.",
+            "description": "Durable tenant-local scheduling of one-shot work for Flex.",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -5146,7 +5146,7 @@
             "license": [
                 "MIT"
             ],
-            "description": "CoreX PostgreSQL 17 schema introspection, static analysis, planning, locking, and execution engine.",
+            "description": "Flex PostgreSQL 17 schema introspection, static analysis, planning, locking, and execution engine.",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -5261,7 +5261,7 @@
             "license": [
                 "MIT"
             ],
-            "description": "Authorized search queries, owner projections and durable index generations for CoreX.",
+            "description": "Authorized search queries, owner projections and durable index generations for Flex.",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -5555,7 +5555,7 @@
             "license": [
                 "MIT"
             ],
-            "description": "Guarded tool runtime for CoreX operations: schemas, contract hash and MCP projection.",
+            "description": "Guarded tool runtime for Flex operations: schemas, contract hash and MCP projection.",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -5697,7 +5697,7 @@
             "license": [
                 "MIT"
             ],
-            "description": "Webhook subscriptions, signing, delivery and replay for CoreX operations.",
+            "description": "Webhook subscriptions, signing, delivery and replay for Flex operations.",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -5814,7 +5814,7 @@
             "license": [
                 "MIT"
             ],
-            "description": "Optional durable workflow engine binding for CoreX modules.",
+            "description": "Optional durable workflow engine binding for Flex modules.",
             "transport-options": {
                 "symlink": true,
                 "relative": true

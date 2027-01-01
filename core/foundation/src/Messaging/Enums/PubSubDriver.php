@@ -7,7 +7,7 @@ namespace Flex\Foundation\Messaging\Enums;
 use Packman\Attributes\Api;
 
 /**
- * `corex.pubsub.driver` — selects the PubSub implementation PubSubManager
+ * `flex.pubsub.driver` — selects the PubSub implementation PubSubManager
  * delegates to (redis is the cloud default, database/null are the
  * boxed fallbacks when Redis is unavailable).
  */

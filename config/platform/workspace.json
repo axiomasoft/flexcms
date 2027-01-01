@@ -73,7 +73,7 @@
     }
   },
   "flexcms": {
-    "url": "https://github.com/axiomasoft/corex.git",
+    "url": "https://github.com/axiomasoft/flexcms.git",
     "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
     "ecosystem": "composer",
     "packages": {

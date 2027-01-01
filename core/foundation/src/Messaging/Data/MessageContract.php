@@ -83,7 +83,7 @@ final readonly class MessageContract
 
     private static function assertContractName(string $value): void
     {
-        if (str_contains($value, '\\') || str_starts_with($value, 'CoreX')) {
+        if (str_contains($value, '\\') || str_starts_with($value, 'Flex')) {
             throw InvalidMessage::contractName($value);
         }
 

@@ -32,7 +32,7 @@ final readonly class CommittedFieldSearchSubscriber implements FieldSearchSubscr
 
     private function apply(ConnectionInterface $writer, MessageEnvelope $event): void
     {
-        if ($event->source !== 'urn:corex:custom-fields' || $event->contractVersion !== 2) {
+        if ($event->source !== 'urn:flex:custom-fields' || $event->contractVersion !== 2) {
             throw InvalidMessage::identity('Search Custom Fields subscriber contract');
         }
 

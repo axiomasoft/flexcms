@@ -10,7 +10,7 @@ use Flex\Tenancy\Provisioning\Data\TemplateAccountView;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 
-/** @corex-model-extension Exact Account template_version, cluster_id and db_name columns; Account remains final/private. */
+/** @flex-model-extension Exact Account template_version, cluster_id and db_name columns; Account remains final/private. */
 #[Spi(kind: SpiKind::Call, since: '1.0')]
 final class AccountTemplateSnapshot
 {

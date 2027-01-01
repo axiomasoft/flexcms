@@ -20,7 +20,7 @@ use stdClass;
 #[Internal]
 final readonly class WakeupInput
 {
-    public const string PROOF_OWNER = 'corex.scheduler';
+    public const string PROOF_OWNER = 'flex.scheduler';
 
     public static function proofReference(string $id, string $digest): string
     {

@@ -83,7 +83,7 @@ final readonly class HostAccountResolver
 
     public static function key(string $host): string
     {
-        return 'corex-tenancy:host:'.$host;
+        return 'flex-tenancy:host:'.$host;
     }
 
     public static function normalizeHost(string $host): string

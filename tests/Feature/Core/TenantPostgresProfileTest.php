@@ -70,7 +70,7 @@ final class TenantPostgresProfileTest extends TestCase
         self::assertStringEndsWith('pg_temp', $reported);
 
         /** @var array<string, mixed> $config */
-        $config = require dirname(__DIR__, 3).'/config/corex-context.php';
+        $config = require dirname(__DIR__, 3).'/config/flex-context.php';
 
         self::assertFalse(TenantDatabaseProfile::shouldLoadTenancy([...$config, 'profile' => 'single_site']));
         self::assertFalse(TenantDatabaseProfile::shouldLoadTenancy([...$config, 'profile' => 'multi_site']));

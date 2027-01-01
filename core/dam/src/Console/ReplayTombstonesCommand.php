@@ -9,7 +9,7 @@ use Illuminate\Console\Command;
 
 final class ReplayTombstonesCommand extends Command
 {
-    protected $signature = 'corex:media:replay-tombstones
+    protected $signature = 'flex:media:replay-tombstones
         {--epoch= : 64-character lowercase hex restore epoch}
         {--installation= : Optional installation UUID filter}
         {--source= : Optional JSON file containing external tombstone entries}';

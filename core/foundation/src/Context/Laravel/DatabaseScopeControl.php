@@ -63,7 +63,7 @@ final readonly class DatabaseScopeControl implements ProviderEffectLedger, Scope
 
     public function acquire(DataScope $scope, OperationKey $key, AdmissionKind $kind): AdmissionTicket
     {
-        if ($kind !== AdmissionKind::LocalWrite || str_starts_with($key->id, 'corex.lifecycle/')) {
+        if ($kind !== AdmissionKind::LocalWrite || str_starts_with($key->id, 'flex.lifecycle/')) {
             throw new ScopeContextMismatch('Provider sends and receipt projections require their dedicated authority.');
         }
 
@@ -83,7 +83,7 @@ final readonly class DatabaseScopeControl implements ProviderEffectLedger, Scope
     {
         $control = $this->independent();
         $this->binding($this->route($scope->accountId)->first())->assertScope($scope);
-        $identity = 'corex.lifecycle/'.hash('sha256', json_encode([$scope->deploymentId, $scope->bindingId], JSON_THROW_ON_ERROR));
+        $identity = 'flex.lifecycle/'.hash('sha256', json_encode([$scope->deploymentId, $scope->bindingId], JSON_THROW_ON_ERROR));
         $lock = null;
         $verify = static function (): void {};
 
@@ -97,17 +97,17 @@ final readonly class DatabaseScopeControl implements ProviderEffectLedger, Scope
                 if (! is_array($config)) {
                     throw new ScopeAuthorityUnavailable('Independent control session configuration unavailable.');
                 }
-                $lock = $factory->make($config, 'corex-lifecycle-exclusion');
+                $lock = $factory->make($config, 'flex-lifecycle-exclusion');
                 $lock->beginTransaction();
                 $pid = $lock->scalar('select pg_backend_pid()', [], false);
 
-                if ($lock->scalar("select pg_try_advisory_xact_lock(hashtext('corex.lifecycle/2'), hashtext(?))", [$identity], false) !== true) {
+                if ($lock->scalar("select pg_try_advisory_xact_lock(hashtext('flex.lifecycle/2'), hashtext(?))", [$identity], false) !== true) {
                     throw new LifecycleBlocked('Concurrent physical lifecycle transition.');
                 }
                 // The original, host-attested control connection must see this
                 // exact exclusive lock in its own database and lock manager.
                 $verify = static function () use ($control, $pid, $identity): void {
-                    $owns = $control->scalar("select exists(select 1 from pg_locks where locktype='advisory' and pid=? and granted and mode='ExclusiveLock' and database=(select oid from pg_database where datname=current_database()) and objsubid=2 and classid=hashtext('corex.lifecycle/2')::oid and objid=hashtext(?)::oid)", [$pid, $identity], false);
+                    $owns = $control->scalar("select exists(select 1 from pg_locks where locktype='advisory' and pid=? and granted and mode='ExclusiveLock' and database=(select oid from pg_database where datname=current_database()) and objsubid=2 and classid=hashtext('flex.lifecycle/2')::oid and objid=hashtext(?)::oid)", [$pid, $identity], false);
 
                     if ($owns !== true) {
                         throw new LifecycleBlocked('Lost independent lifecycle lock.');

@@ -1,6 +1,6 @@
 {
     "name": "flexcms/intl",
-    "description": "Typed locale, money/rate snapshots, and offline geography reference utilities for CoreX.",
+    "description": "Typed locale, money/rate snapshots, and offline geography reference utilities for Flex.",
     "type": "packman-module",
     "license": "MIT",
     "require": {

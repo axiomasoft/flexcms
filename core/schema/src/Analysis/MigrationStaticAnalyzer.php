@@ -352,7 +352,7 @@ final class MigrationStaticAnalyzer
                     continue;
                 }
 
-                // Delegated schema installers (AzGuard StorageSchema, Vaulter KernelSchema/MediaSchema, CoreX ScopeControlSchema)
+                // Delegated schema installers (AzGuard StorageSchema, Vaulter KernelSchema/MediaSchema, Flex ScopeControlSchema)
                 if (
                     ($method === 'create' && (str_contains($prevContext, 'StorageSchema') || str_contains($prevContext, 'KernelSchema') || str_contains($prevContext, 'MediaSchema')))
                     || ($method === 'install' && str_contains($prevContext, 'ScopeControlSchema'))

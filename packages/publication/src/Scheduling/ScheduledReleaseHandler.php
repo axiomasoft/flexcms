@@ -19,7 +19,7 @@ use Override;
 use RuntimeException;
 
 /**
- * CoreX Scheduler `DueWakeupHandler` executing scheduled `publish_at` and `unpublish_at`
+ * Flex Scheduler `DueWakeupHandler` executing scheduled `publish_at` and `unpublish_at`
  * release transitions atomically via `PublicationManager::publishChanges()`.
  */
 final readonly class ScheduledReleaseHandler implements DueWakeupHandler

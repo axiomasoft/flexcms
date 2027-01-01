@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Auth;
 
 /**
  * Single authorization gate for CMS Content operations (C2).
- * Enforces active ExecutionContext, non-guest Principal, and CoreX AccessChecker rights.
+ * Enforces active ExecutionContext, non-guest Principal, and Flex AccessChecker rights.
  */
 final readonly class ContentAuthorizer
 {

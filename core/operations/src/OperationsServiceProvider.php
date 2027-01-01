@@ -52,7 +52,7 @@ final class OperationsServiceProvider extends ServiceProvider
 
         ProblemDefinitions::register(app: $this->app, composerManifest: __DIR__.'/../composer.json', provider: PackageProblemDefinitions::class);
 
-        $this->mergeConfigFrom(__DIR__.'/../config/corex-operations.php', 'corex-operations');
+        $this->mergeConfigFrom(__DIR__.'/../config/flex-operations.php', 'flex-operations');
 
         foreach (self::REGISTRARS as $registrar) {
             (new $registrar)->register($this->app);
@@ -75,6 +75,6 @@ final class OperationsServiceProvider extends ServiceProvider
             (new $registrar)->boot($this->app);
         }
 
-        $this->publishes([__DIR__.'/../config/corex-operations.php' => config_path('corex-operations.php')], 'corex-operations-config');
+        $this->publishes([__DIR__.'/../config/flex-operations.php' => config_path('flex-operations.php')], 'flex-operations-config');
     }
 }

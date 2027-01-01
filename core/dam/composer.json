@@ -1,6 +1,6 @@
 {
     "name": "flexcms/dam",
-    "description": "Tenant-scoped private media lifecycle primitives for CoreX.",
+    "description": "Tenant-scoped private media lifecycle primitives for Flex.",
     "type": "packman-module",
     "license": "MIT",
     "require": {

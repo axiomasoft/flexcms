@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Access;
 
-use Flex\Access\Access\Internal\CoreXAccessContextMapper;
+use Flex\Access\Access\Internal\FlexAccessContextMapper;
 use Flex\Access\Data\AccessDecision;
 use Flex\Access\Enums\PrincipalKind;
 use Flex\Access\GuestPrincipal;
@@ -56,7 +56,7 @@ final class CoreAccessShrinkAndAzGuardTest extends TestCase
             appId: '01950000-0000-7000-8000-000000000002',
         ));
 
-        $mapper = new CoreXAccessContextMapper(contextHolder: $holder);
+        $mapper = new FlexAccessContextMapper(contextHolder: $holder);
         $scope = $mapper->scope();
         self::assertNotNull($scope);
         self::assertSame('global', $scope->tenant->key());
@@ -73,7 +73,7 @@ final class CoreAccessShrinkAndAzGuardTest extends TestCase
             }
         };
         $source = new ModuleManifestPermissionSource([$module]);
-        self::assertSame('corex-modules', $source->id());
+        self::assertSame('flex-modules', $source->id());
         self::assertFalse($source->isDynamic());
 
         $this->expectException(InvalidArgumentException::class);

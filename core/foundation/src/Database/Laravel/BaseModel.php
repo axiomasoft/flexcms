@@ -12,7 +12,7 @@ use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 
 /**
- * @corex-model-extension Eloquent base; UUIDv7 primary key, deleted_at and Auditable opt-in. Subclasses retain Eloquent relations.
+ * @flex-model-extension Eloquent base; UUIDv7 primary key, deleted_at and Auditable opt-in. Subclasses retain Eloquent relations.
  * Base for ecosystem domain models: UUIDv7 key, soft deletes, and an
  * audit trail that only records when the model also implements Auditable.
  *

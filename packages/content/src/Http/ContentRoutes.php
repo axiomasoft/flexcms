@@ -37,7 +37,7 @@ use Symfony\Component\HttpFoundation\Response;
  * 1. Domain/site resolution via ResolveSite::handle(SiteInput::http($request)) -> 404 hidden (site: null)
  * 2. Authentication check (auth()->user() instanceof Principal) -> 401 authentication_required (with resolved site!)
  * 3. Site membership & version verification (Principal::authenticated($scope)) -> 403 forbidden (with resolved site!)
- * 4. CoreX AccessChecker role/action authorization inside SiteExecution -> 403 forbidden (with resolved site!)
+ * 4. Flex AccessChecker role/action authorization inside SiteExecution -> 403 forbidden (with resolved site!)
  * 5. ONLY THEN strict JSON decoding (duplicate key rejection) and payload validation -> 422 / 409 / 200
  *
  * Every denial logs `content.denied` with the resolved siteId (or null if domain resolution failed)

@@ -135,7 +135,7 @@ final readonly class WebhookOperation implements OperationHandler, OperationReso
             throw $this->missing();
         }
 
-        $sensitive = $this->gate->forUser($context->principal())->allows('corex.webhooks.subscribe-sensitive', [$scope, $topic]);
+        $sensitive = $this->gate->forUser($context->principal())->allows('flex.webhooks.subscribe-sensitive', [$scope, $topic]);
         $this->topics->admit(topic: $topic, sensitiveAbility: $sensitive, policyAllows: $sensitive);
     }
 
@@ -155,7 +155,7 @@ final readonly class WebhookOperation implements OperationHandler, OperationReso
         if ($topic->major !== 'v2') {
             throw new ApiError(errorCode: OperationsErrorCode::UnknownMessageContract, status: 422, message: 'Webhook topic is unavailable.');
         }
-        $sensitive = $this->gate->forUser($context->principal())->allows('corex.webhooks.subscribe-sensitive', [$scope, $topic]);
+        $sensitive = $this->gate->forUser($context->principal())->allows('flex.webhooks.subscribe-sensitive', [$scope, $topic]);
         $now = $this->clock->now();
 
         return $this->project($this->subscriptions->create(
@@ -176,7 +176,7 @@ final readonly class WebhookOperation implements OperationHandler, OperationReso
         $subscription = $this->subscriptions->find(scope: $scope, id: $id)
             ?? throw new ApiError(errorCode: OperationsErrorCode::ResourceNotFound, status: 404, message: 'Webhook subscription does not exist.');
         $topic = $this->topics->get(name: $subscription->topic, version: $subscription->topicVersion);
-        $sensitive = $this->gate->forUser($context->principal())->allows('corex.webhooks.subscribe-sensitive', [$scope, $topic]);
+        $sensitive = $this->gate->forUser($context->principal())->allows('flex.webhooks.subscribe-sensitive', [$scope, $topic]);
 
         return $this->project($this->subscriptions->update(scope: $scope, id: $id,
             expectedRevision: $this->integer(input: $input, key: 'expected_revision'), endpointUrl: $this->text(input: $input, key: 'endpoint_url'),

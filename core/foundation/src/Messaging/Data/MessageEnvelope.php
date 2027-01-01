@@ -26,7 +26,7 @@ final readonly class MessageEnvelope implements DurablePayload
 {
     public const int ENVELOPE_VERSION = 2;
 
-    public const string PROOF_OWNER = 'corex.messaging.outbox';
+    public const string PROOF_OWNER = 'flex.messaging.outbox';
 
     public DateTimeImmutable $occurredAt;
 
@@ -105,7 +105,7 @@ final readonly class MessageEnvelope implements DurablePayload
     public function digest(): string
     {
         return hash('sha256', json_encode([
-            'corex.fact.v2', $this->contract(), $this->messageId, $this->source, $this->occurredAt->format('Y-m-d\\TH:i:s.u\\Z'),
+            'flex.fact.v2', $this->contract(), $this->messageId, $this->source, $this->occurredAt->format('Y-m-d\\TH:i:s.u\\Z'),
             [DataScope::VERSION, $this->scope->deploymentId, $this->scope->accountId, $this->scope->workspaceId, $this->scope->bindingId,
                 $this->scope->bindingGeneration, $this->scope->accountIncarnation, $this->scope->restoreEpoch, $this->scope->principalKind, $this->scope->principalId], $this->subjectData(), $this->correlationId, $this->causationId,
             $this->piiClass->value, $this->payload->encode(),

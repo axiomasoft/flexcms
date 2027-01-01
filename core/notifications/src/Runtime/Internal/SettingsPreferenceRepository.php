@@ -21,7 +21,7 @@ use Packman\Attributes\Internal;
 #[Internal]
 final readonly class SettingsPreferenceRepository implements PreferenceRepository
 {
-    private const string NAMESPACE = 'corex.notifications';
+    private const string NAMESPACE = 'flex.notifications';
 
     public function __construct(
         private ConnectionInterface $connection,

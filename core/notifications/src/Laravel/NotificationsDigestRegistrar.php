@@ -38,7 +38,7 @@ final class NotificationsDigestRegistrar implements PackageRegistrar
     public function register(Application $app): void
     {
         // Digest wiring decides what to register, so it needs the shape at register time; this one-off read does not cache Options before boot.
-        $options = NotificationsOptions::fromArray((array) $app->make(Repository::class)->get('corex-notifications', []));
+        $options = NotificationsOptions::fromArray((array) $app->make(Repository::class)->get('flex-notifications', []));
 
         $app->scoped(DigestWakeupHandler::class, static fn (Application $app): DigestWakeupHandler => new DigestWakeupHandler(
             connection: $app->make(DatabaseManager::class)->connection(),
@@ -55,12 +55,12 @@ final class NotificationsDigestRegistrar implements PackageRegistrar
         ));
 
         if ($options->digestEnabled) {
-            $app->singleton('corex.notifications.digest-wakeup-handler', static fn (): WakeupHandlerDefinition => new WakeupHandlerDefinition(
+            $app->singleton('flex.notifications.digest-wakeup-handler', static fn (): WakeupHandlerDefinition => new WakeupHandlerDefinition(
                 kind: SqlDigestBuilder::HandlerKind,
                 handler: DigestWakeupAdapter::class,
                 version: SqlDigestBuilder::HandlerVersion,
             ));
-            $app->tag('corex.notifications.digest-wakeup-handler', WakeupHandlerDefinition::TAG);
+            $app->tag('flex.notifications.digest-wakeup-handler', WakeupHandlerDefinition::TAG);
             $app->tag(NotificationDigestDueSource::class, DueWakeupSource::TAG);
         }
 

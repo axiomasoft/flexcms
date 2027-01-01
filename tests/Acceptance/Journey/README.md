@@ -36,7 +36,7 @@ php -d memory_limit=512M vendor/bin/phpunit --filter WholeJourneyTest -c /repo/t
 | ID | Владелец записи и поверхность | Потребители, предел совместимости и результат |
 |---|---|---|
 | C1 | Сборка хоста, ProfileBootPlan и writers | CLI, Sites, Store. Lock и dist по профилю, запрет второго писателя, контроль symfony/yaml v8.2.1. J1, J4, J8 |
-| C2 | Sites и CoreX, SiteScope, Viewer, WorkScopeRunner | HTTP, Livewire, очередь. Отзыв роли и старой эпохи закрывает доступ. J1–J3, J5, J8 |
+| C2 | Sites и Flex, SiteScope, Viewer, WorkScopeRunner | HTTP, Livewire, очередь. Отзыв роли и старой эпохи закрывает доступ. J1–J3, J5, J8 |
 | C3 | Delivery Schema и владельцы SchemaSet, PlanSchema, CompareSchema | Студия, Content, CLI. Проверка каталога, чтение Pickup v1 после v2. J1, J4, J8 |
 | C4 | Content и Publication, DraftDocument 1, ChangeSet, Publish | Редактор, Render и v1. Старая редакция читается, конфликт базы и возврат новым поколением. J2, J3, J5 |
 | C5 | Render и MediaPublication, BlockRegistry, GrantRef | Темы и расширения. Проверка варианта до выпуска, отзыв сохраняется после возврата. J2, J4, J7, J8 |

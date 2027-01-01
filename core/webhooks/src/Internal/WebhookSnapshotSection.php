@@ -76,7 +76,7 @@ final readonly class WebhookSnapshotSection implements ContractSnapshotSection
                 'signature' => 'v1',
                 'timestamp_window_seconds' => 300,
             ],
-            'schema' => 'corex-webhook-contract/1',
+            'schema' => 'flex-webhook-contract/1',
             'topics' => $topics,
         ];
     }

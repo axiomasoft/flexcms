@@ -15,8 +15,8 @@ final class RegistrarFactory
     /** @return list<PackageRegistrar> */
     public static function forApplication(Application $app): array
     {
-        $corexTenancy = $app->make(Repository::class)->get('corex-tenancy', []);
-        $corexTenancy = is_array($corexTenancy) ? $corexTenancy : [];
+        $flexTenancy = $app->make(Repository::class)->get('flex-tenancy', []);
+        $flexTenancy = is_array($flexTenancy) ? $flexTenancy : [];
 
         $registrars = [
             new RuntimeRegistrar,
@@ -31,14 +31,14 @@ final class RegistrarFactory
 
         // TenancyOptions stays bind()-lazy: make() here would
         // validate OIDC before Testbench defineEnvironment fills issuer fields.
-        $oidc = is_array($corexTenancy['oidc'] ?? null) ? $corexTenancy['oidc'] : [];
+        $oidc = is_array($flexTenancy['oidc'] ?? null) ? $flexTenancy['oidc'] : [];
         $oidcEnabled = (bool) ($oidc['enabled'] ?? false);
 
         if ($oidcEnabled) {
             $registrars[] = new AuthenticationRegistrar;
         }
 
-        $wakeup = is_array($corexTenancy['wakeup'] ?? null) ? $corexTenancy['wakeup'] : [];
+        $wakeup = is_array($flexTenancy['wakeup'] ?? null) ? $flexTenancy['wakeup'] : [];
         $wakeupDriver = is_string($wakeup['driver'] ?? null)
             ? $wakeup['driver']
             : 'local_sweep';

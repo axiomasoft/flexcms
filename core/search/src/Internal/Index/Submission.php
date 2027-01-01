@@ -19,7 +19,7 @@ use stdClass;
 #[Internal]
 final readonly class Submission
 {
-    public const string OWNER = 'corex.search.index';
+    public const string OWNER = 'flex.search.index';
 
     public function __construct(public IndexBatch $batch, public stdClass $row) {}
 

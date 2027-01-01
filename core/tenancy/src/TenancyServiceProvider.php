@@ -31,7 +31,7 @@ final class TenancyServiceProvider extends ServiceProvider
 
         $this->app->tag([TenancyConfigSection::class], ConfigReportSection::class);
 
-        $this->mergeConfigFrom(__DIR__.'/../config/corex-tenancy.php', 'corex-tenancy');
+        $this->mergeConfigFrom(__DIR__.'/../config/flex-tenancy.php', 'flex-tenancy');
 
         foreach (RegistrarFactory::forApplication($this->app) as $registrar) {
             $registrar->register($this->app);
@@ -42,8 +42,8 @@ final class TenancyServiceProvider extends ServiceProvider
     {
 
         $this->publishes([
-            __DIR__.'/../config/corex-tenancy.php' => config_path('corex-tenancy.php'),
-        ], 'corex-tenancy-config');
+            __DIR__.'/../config/flex-tenancy.php' => config_path('flex-tenancy.php'),
+        ], 'flex-tenancy-config');
 
         foreach (RegistrarFactory::forApplication($this->app) as $registrar) {
             $registrar->boot($this->app);

@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "urn:corex:schema:fields.schema.changed.v2",
+    "$id": "urn:flex:schema:fields.schema.changed.v2",
     "type": "object",
     "additionalProperties": false,
     "required": [

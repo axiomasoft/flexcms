@@ -32,7 +32,7 @@ final readonly class PsrLogOperationObserver implements OperationObserver
     {
         $this->write(
             level: LogLevel::INFO,
-            message: 'corex.operation.started',
+            message: 'flex.operation.started',
             context: [
                 ...$this->context($event->context),
                 'occurred_at' => $event->occurredAt->format(DateTimeInterface::ATOM),
@@ -44,7 +44,7 @@ final readonly class PsrLogOperationObserver implements OperationObserver
     {
         $this->write(
             level: LogLevel::INFO,
-            message: 'corex.operation.completed',
+            message: 'flex.operation.completed',
             context: [
                 ...$this->context($event->context),
                 'duration_ms' => $event->durationMilliseconds,
@@ -57,7 +57,7 @@ final readonly class PsrLogOperationObserver implements OperationObserver
     {
         $this->write(
             level: LogLevel::ERROR,
-            message: 'corex.operation.failed',
+            message: 'flex.operation.failed',
             context: [
                 ...$this->context($event->context),
                 'duration_ms' => $event->durationMilliseconds,

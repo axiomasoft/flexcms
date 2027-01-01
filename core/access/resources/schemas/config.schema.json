@@ -3,7 +3,7 @@
     "title": "flexcms/access configuration",
     "type": "object",
     "properties": {
-        "corex-access": {
+        "flex-access": {
             "type": "object",
             "properties": {
                 "cache": {

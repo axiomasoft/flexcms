@@ -129,10 +129,10 @@ final class AssembledModuleStateTest extends AssembledAppTestCase
         ], JSON_THROW_ON_ERROR));
         chmod($topologyFile, 0600);
 
-        $this->app['config']->set('corex.scope.deployment_id', $this->deploymentId);
-        $this->app['config']->set('corex.scope.control_connection', 'control');
-        $this->app['config']->set('corex-operations.schema.tenant.database', $appIdentity->db);
-        $this->app['config']->set('corex-operations.schema.budget.database', $ctrlIdentity->db);
+        $this->app['config']->set('flex.scope.deployment_id', $this->deploymentId);
+        $this->app['config']->set('flex.scope.control_connection', 'control');
+        $this->app['config']->set('flex-operations.schema.tenant.database', $appIdentity->db);
+        $this->app['config']->set('flex-operations.schema.budget.database', $ctrlIdentity->db);
         $this->app['config']->set('flexcms.installation_id', $this->installationId);
         $this->app['config']->set('flexcms.restore_epoch', self::EPOCH);
         $this->app['config']->set('flexcms.topology_path', $topologyFile);
@@ -229,7 +229,7 @@ final class AssembledModuleStateTest extends AssembledAppTestCase
         $workAuth = new WorkAuthentication($this->app);
 
         // Grant lifecycle operator gate for enable/disable in this test.
-        $this->app->make(Gate::class)->define('corex.lifecycle.disable', static fn (): bool => true);
+        $this->app->make(Gate::class)->define('flex.lifecycle.disable', static fn (): bool => true);
         $this->app->instance(AccessChecker::class, new class implements AccessChecker
         {
             public function allowed(Principal $p, string $entityKey, string $action): bool

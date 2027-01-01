@@ -42,7 +42,7 @@ final readonly class MediaOptions
         $conversionDriverTag = self::nonEmpty(
             violations: $violations,
             path: 'conversion_driver_tag',
-            value: $config['conversion_driver_tag'] ?? 'corex.media.conversion-drivers',
+            value: $config['conversion_driver_tag'] ?? 'flex.media.conversion-drivers',
         );
         $conversion = is_array($config['conversion'] ?? null) ? $config['conversion'] : [];
 

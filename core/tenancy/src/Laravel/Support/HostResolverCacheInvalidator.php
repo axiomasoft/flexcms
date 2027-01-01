@@ -14,7 +14,7 @@ use Packman\Attributes\SpiKind;
 use RuntimeException;
 
 /**
- * @corex-model-extension Observes saved/deleted of the Account and Domain models; reads the Domain `host` and the Account key.
+ * @flex-model-extension Observes saved/deleted of the Account and Domain models; reads the Domain `host` and the Account key.
  *
  * Fences cached host → account mappings after commit. The shared generation also
  * covers account deletion cascades, when no domain rows remain to enumerate.

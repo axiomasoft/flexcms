@@ -76,7 +76,7 @@ final readonly class MediaModuleReferences implements ModuleTableReferences, Ref
         $key = hash('sha256', json_encode([$scope->deploymentId, $scope->bindingId, $scope->bindingGeneration, $scope->restoreEpoch,
             $scope->accountId, $scope->accountIncarnation, $scope->workspaceId, $file, $version, $hash], JSON_THROW_ON_ERROR));
 
-        return new CleanupAction(owner: $this->owner(), namespace: 'corex.media.file', resourceKind: 'release-file-pins', resourceId: $file, version: (string) $version, effectKey: 'lifecycle:'.$key);
+        return new CleanupAction(owner: $this->owner(), namespace: 'flex.media.file', resourceKind: 'release-file-pins', resourceId: $file, version: (string) $version, effectKey: 'lifecycle:'.$key);
     }
 
     private function rows(string $table, DataScope $scope): Builder
@@ -130,12 +130,12 @@ final readonly class MediaModuleReferences implements ModuleTableReferences, Ref
             $released = [];
 
             if ($file->blob_id !== null) {
-                $released[] = [TypedValue::text($file->blob_id), 'corex.media.file', $action->resourceId];
+                $released[] = [TypedValue::text($file->blob_id), 'flex.media.file', $action->resourceId];
             }
             $conversions = $this->rows(table: 'med_conversions', scope: $scope)->where('file_id', $action->resourceId);
             foreach ((clone $conversions)->orderBy('id')->lockForUpdate()->get() as $conversion) {
                 if ($conversion->blob_id !== null) {
-                    $released[] = [TypedValue::text($conversion->blob_id), 'corex.media.conversion', (string) TypedValue::integer($conversion->id)];
+                    $released[] = [TypedValue::text($conversion->blob_id), 'flex.media.conversion', (string) TypedValue::integer($conversion->id)];
                 }
             }
             foreach ($released as [$id, $owner, $reference]) {
