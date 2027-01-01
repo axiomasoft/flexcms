@@ -839,8 +839,10 @@ final class FullInstallerTest extends TestCase
                 restoreEpoch: $newEpoch,
                 requiredRestrictionPosition: 0,
             );
-            (new Flex\System\Recovery\RotateRestoreEpoch)->apply($db, $closed, $reservation, null, $private);
+            $before = $app->make(Flex\Foundation\Context\ConfiguredInstallation::class);
+            $app->make(Flex\System\Recovery\RotateRestoreEpoch::class)->apply($db, $closed, $reservation, null, $private);
             echo json_encode([
+                'before' => $before->restoreEpoch,
                 'env' => getenv('FLEXCMS_RESTORE_EPOCH'),
                 'configured' => $app->make(Flex\Foundation\Context\ConfiguredInstallation::class)->restoreEpoch,
                 'file' => trim((string) file_get_contents($private.'/'.Flex\Setup\Host::RESTORE_EPOCH_FILE)),
@@ -852,6 +854,7 @@ final class FullInstallerTest extends TestCase
         self::assertTrue($rotateProc->isSuccessful(), "RotateRestoreEpoch probe failed:\n".$rotateProc->getOutput()."\n".$rotateProc->getErrorOutput());
         $rotateResult = json_decode(trim($rotateProc->getOutput()), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame([
+            'before' => $initialEpoch,
             'env' => $rotatedEpoch,
             'configured' => $rotatedEpoch,
             'file' => $rotatedEpoch,
