@@ -28,6 +28,7 @@ final class ReleaseStore implements Resettable
         private readonly ?PersistentReleaseStore $persistent = null,
         int $maxRetained = 64,
         int $maxInvalidated = 256,
+        private readonly ?BlockReleases $blockReleases = null,
     ) {
         $this->retained = new BoundedCache($maxRetained);
         $this->invalidated = new BoundedCache($maxInvalidated);
@@ -76,18 +77,12 @@ final class ReleaseStore implements Resettable
             return $fallbackActive;
         }
 
-        if (BlockReleases::isAvailable(app())) {
-            $bound = app(BlockRegistry::class);
-            if ($bound->releaseId === $releaseId) {
-                return $bound;
-            }
-            if (app()->bound(BlockReleases::class)) {
-                $loaded = app(BlockReleases::class)->loadRelease($releaseId);
-                if ($loaded instanceof BlockRegistry) {
-                    $this->retained->put($releaseId, $loaded);
+        if ($this->blockReleases instanceof BlockReleases && $this->blockReleases->hasActive()) {
+            $loaded = $this->blockReleases->loadRelease($releaseId);
+            if ($loaded instanceof BlockRegistry) {
+                $this->retained->put($releaseId, $loaded);
 
-                    return $loaded;
-                }
+                return $loaded;
             }
         }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Http;
 
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Data\RenderedPageResponse;
@@ -20,13 +21,14 @@ final readonly class PublicPageController
 {
     public function __construct(
         private ReadPublishedPage $reader,
+        private ?ContextStateHolder $context = null,
     ) {}
 
     public function __invoke(Request $request): Response
     {
         $ctx = $request->attributes->get(ExecutionContext::class);
-        if (! $ctx instanceof ExecutionContext && function_exists('app') && app()->bound(ExecutionContext::class)) {
-            $ctx = app(ExecutionContext::class);
+        if (! $ctx instanceof ExecutionContext) {
+            $ctx = $this->context?->current();
         }
 
         if (! $ctx instanceof ExecutionContext) {

@@ -14,6 +14,7 @@ use Flex\Publication\Data\RouteEntry;
 use Flex\Publication\Data\RouteMap;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Internal\CanonicalJson;
+use Illuminate\Routing\Router;
 
 /**
  * Compiles and validates the complete URL route map for a publication generation (C4 / J4).
@@ -35,15 +36,16 @@ final class CompileRoutes
      */
     public function __construct(
         private readonly array $entityVerifiedOwners = self::DEFAULT_ENTITY_VERIFIED_OWNERS,
+        private readonly ?Router $router = null,
     ) {}
 
     /**
      * @param  list<string>  $extraPrefixes
      * @return list<string>
      */
-    public static function collectReservedPrefixes(array $extraPrefixes = []): array
+    public static function collectReservedPrefixes(array $extraPrefixes = [], ?Router $router = null): array
     {
-        return RouteNormalizer::collectReservedPrefixes($extraPrefixes);
+        return RouteNormalizer::collectReservedPrefixes($extraPrefixes, $router);
     }
 
     /**
@@ -100,7 +102,7 @@ final class CompileRoutes
     ): RouteMap {
         $releaseNo = $contributions->releaseNo;
         $supportedLocales = array_values(array_unique([$scope->locale, ...$contributions->supportedLocales]));
-        $reservedPrefixes = RouteNormalizer::collectReservedPrefixes($contributions->reservedPrefixes);
+        $reservedPrefixes = RouteNormalizer::collectReservedPrefixes($contributions->reservedPrefixes, $this->router);
 
         $reservedSubtrees = [];
         foreach ([...$contributions->previousReservedSubtrees, ...$contributions->reservedSubtrees] as $sub) {
@@ -247,7 +249,7 @@ final class CompileRoutes
     ): RouteMap {
         $releaseNo = $contributions->releaseNo;
         $supportedLocales = array_values(array_unique([$scope->locale, ...$contributions->supportedLocales]));
-        $reservedPrefixes = RouteNormalizer::collectReservedPrefixes($contributions->reservedPrefixes);
+        $reservedPrefixes = RouteNormalizer::collectReservedPrefixes($contributions->reservedPrefixes, $this->router);
 
         $rawSubtrees = $contributions->releaseReservedSubtrees
             ? $contributions->reservedSubtrees

@@ -16,6 +16,10 @@ use Flex\Publication\Data\Manifest;
  */
 final readonly class MediaGrantVisibilityFilter
 {
+    public function __construct(
+        private ?PlacementVisibilityService $visibility = null,
+    ) {}
+
     /**
      * Indexes manifest grants by "{locale}|{nodeId}|{locationHash}" for O(1) lookup.
      *
@@ -135,11 +139,11 @@ final readonly class MediaGrantVisibilityFilter
             return false;
         }
 
-        if (! app()->bound(PlacementVisibilityService::class)) {
+        if (! $this->visibility instanceof PlacementVisibilityService) {
             return false;
         }
 
-        return app(PlacementVisibilityService::class)->isPublishedPlacementActive(
+        return $this->visibility->isPublishedPlacementActive(
             $scope,
             $grantId,
             $version,

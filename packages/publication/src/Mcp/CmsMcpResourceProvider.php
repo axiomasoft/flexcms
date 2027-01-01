@@ -6,6 +6,7 @@ namespace Flex\Publication\Mcp;
 
 use Flex\Content\Blueprints\BlueprintRegistry;
 use Flex\Content\Blueprints\BlueprintTypeGenerator;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Operations\InspectBlockCatalogOperation;
 use Flex\Publication\Operations\InspectSiteOperation;
@@ -31,6 +32,7 @@ final readonly class CmsMcpResourceProvider implements McpResourceProvider
         private ?InspectSiteOperation $site = null,
         private ?string $themesRoot = null,
         private BlueprintTypeGenerator $typeGenerator = new BlueprintTypeGenerator,
+        private ?ContextStateHolder $context = null,
     ) {}
 
     public function listResources(): array
@@ -125,12 +127,9 @@ final readonly class CmsMcpResourceProvider implements McpResourceProvider
     /** @return array<string, mixed> */
     private function readRoutes(): array
     {
-        if (
-            $this->site instanceof InspectSiteOperation
-            && function_exists('app')
-            && app()->bound(ExecutionContext::class)
-        ) {
-            return $this->site->execute(app(ExecutionContext::class));
+        $ctx = $this->context?->current();
+        if ($this->site instanceof InspectSiteOperation && $ctx instanceof ExecutionContext) {
+            return $this->site->execute($ctx);
         }
 
         return [

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Publication\Http\V1;
 
 use Flex\Publication\BlockApiProjectorRegistry;
+use Flex\Publication\Contracts\BlockApiProjector;
 use Flex\Publication\Data\PageView;
 use Flex\Publication\Exceptions\PublicationException;
 use stdClass;
@@ -127,12 +128,8 @@ final class PageMapper
                 continue;
             }
 
-            $registry = $this->projectorRegistry;
-            if (! $registry instanceof BlockApiProjectorRegistry && function_exists('app') && app()->bound(BlockApiProjectorRegistry::class)) {
-                $registry = app(BlockApiProjectorRegistry::class);
-            }
-            $projector = $registry?->forBlock($type);
-            if ($projector !== null) {
+            $projector = $this->projectorRegistry?->forBlock($type);
+            if ($projector instanceof BlockApiProjector) {
                 $blocks[] = $projector->projectBlock($rawBlock, $fallbackHref, $usedRefs);
 
                 continue;
@@ -188,12 +185,8 @@ final class PageMapper
      */
     private function projectEntity(string $ref, array $raw, array $closedLookup): array
     {
-        $registry = $this->projectorRegistry;
-        if (! $registry instanceof BlockApiProjectorRegistry && function_exists('app') && app()->bound(BlockApiProjectorRegistry::class)) {
-            $registry = app(BlockApiProjectorRegistry::class);
-        }
-        $projector = $registry?->forEntityRef($ref);
-        if ($projector !== null) {
+        $projector = $this->projectorRegistry?->forEntityRef($ref);
+        if ($projector instanceof BlockApiProjector) {
             return $projector->projectEntity($ref, $raw, $closedLookup);
         }
 

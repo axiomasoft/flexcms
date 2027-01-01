@@ -22,6 +22,7 @@ use Flex\Publication\Data\ChangeSet;
 use Flex\Publication\Data\PublishInput;
 use Flex\Publication\PrepareRelease;
 use Flex\Publication\PublishRelease;
+use Flex\Publication\Queries\ResolvePage;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Exceptions\BlockReleaseUnavailableException;
 use Flex\Render\Release\BlockReleaseDoctorCheck;
@@ -263,6 +264,9 @@ final class BlockReleaseCommandTest extends AssembledAppTestCase
 
         $this->get('https://foreign.invalid/')
             ->assertStatus(421);
+
+        $this->expectException(BlockReleaseUnavailableException::class);
+        $this->app->make(ResolvePage::class);
     }
 
     public function test_public_request_skips_full_verification_while_doctor_catches_tampering_and_retained_releases(): void

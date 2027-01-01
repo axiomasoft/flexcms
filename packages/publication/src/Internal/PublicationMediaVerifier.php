@@ -23,6 +23,10 @@ use stdClass;
  */
 final class PublicationMediaVerifier
 {
+    public function __construct(
+        private readonly ?PlacementVisibilityService $visibility = null,
+    ) {}
+
     /**
      * @param  array<string, array<string, Revision>>  $afterRevs
      * @param  list<PreparedPlacement>  $selectedGrants
@@ -68,14 +72,14 @@ final class PublicationMediaVerifier
             return [];
         }
 
-        if (! app()->bound(PlacementVisibilityService::class)) {
+        if (! $this->visibility instanceof PlacementVisibilityService) {
             throw new PublicationException(
                 'journal_unavailable',
                 503,
                 'PlacementVisibilityService is required to verify media placements.',
             );
         }
-        $grantsRepo = app(PlacementVisibilityService::class);
+        $grantsRepo = $this->visibility;
 
         /** @var array<string, array<string, mixed>> $matchedByNodeLoc */
         $matchedByNodeLoc = [];

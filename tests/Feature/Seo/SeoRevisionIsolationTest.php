@@ -29,15 +29,14 @@ use Flex\Content\SaveDraft as ContentSaveDraft;
 use Flex\Content\SealRevision;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
+use Flex\Panels\Data\NavGroupContribution;
 use Flex\Panels\Data\SlotContext;
 use Flex\Panels\Exceptions\SlotVersionConflictException;
 use Flex\Panels\Registries\NavigationRegistry;
 use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Panels\Registries\SlotRegistry;
 use Flex\Publication\Data\PageRequest;
-use Flex\Publication\Internal\ReleaseRows;
 use Flex\Publication\Operations\UpsertRedirectOperation;
-use Flex\Publication\Queries\ResolvePage;
 use Flex\Publication\Redirects\RedirectManager;
 use Flex\Publication\Redirects\RedirectRepository;
 use Flex\Render\Data\BlockRegistry;
@@ -88,34 +87,13 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         $panelRegistry = (new PanelContributionRegistry(navigation: $nav, slots: $slots))
             ->register(SeoPanelContribution::contribution());
 
-        $groupIds = array_map(static fn ($g): string => $g->id, $nav->groups('admin'));
+        $groupIds = array_map(static fn (NavGroupContribution $g): string => $g->id, $nav->groups('admin'));
         self::assertSame('content', $groupIds[0]);
         self::assertSame('seo', $groupIds[1]);
         self::assertFalse(SeoOverviewPage::shouldRegisterNavigation());
         self::assertCount(1, $panelRegistry->slotsFor(SeoMetaTabSlot::HOST_REGION, 'admin'));
 
-        $resolver = new ResolvePage(
-            releases: new ReleaseRows($conn),
-            authorizer: $this->makeAuthorizer(),
-            revisionLoader: static function (ExecutionContext $scope, string $docId, string $locale, int $revision) use ($conn): ?array {
-                $raw = $conn->table('cms_revisions')
-                    ->where('installation_id', $scope->installationId)
-                    ->where('site_id', $scope->scope->scopeId)
-                    ->where('document_id', strtolower($docId))
-                    ->where('locale', $locale)
-                    ->where('revision', $revision)
-                    ->value('document');
-                if (! is_string($raw)) {
-                    return null;
-                }
-                $decoded = json_decode($raw, true);
-
-                /** @var array<string, mixed>|null $result */
-                $result = is_array($decoded) ? $decoded : null;
-
-                return $result;
-            },
-        );
+        $resolver = $this->makeResolver($conn);
 
         // 2. Publish r1 of a page document with SEO title "Live Title v1".
         $pageId = self::DOC_DELIVERY;

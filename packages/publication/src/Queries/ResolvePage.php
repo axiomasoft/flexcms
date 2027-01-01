@@ -14,6 +14,7 @@ use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Editing\ResolveField;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
+use Flex\Media\Publication\PlacementVisibilityService;
 use Flex\Operations\Invocation\Data\OperationContext;
 use Flex\Operations\Invocation\LocalOperationExecutor;
 use Flex\Publication\BlockSnapshotRegistry;
@@ -42,20 +43,17 @@ use PDOException;
  */
 final class ResolvePage
 {
-    private readonly ?PageBlockHydrator $hydrator;
+    private readonly PageBlockHydrator $hydrator;
 
     private readonly MediaGrantVisibilityFilter $mediaFilter;
 
-    private readonly ?PageResponseAssembler $assembler;
+    private readonly PageResponseAssembler $assembler;
 
-    /**
-     * @param  ?(Closure(ExecutionContext, string, string, int): ?array<string, mixed>)  $revisionLoader
-     */
     public function __construct(
         private readonly ReleaseRepository $releases,
         private readonly PublicationAuthorizer $authorizer,
-        private readonly ?DocumentRepository $documentRows = null,
-        private readonly ?BlockRegistry $registry = null,
+        private readonly DocumentRepository $documentRows,
+        private readonly BlockRegistry $registry,
         private readonly ?PageCache $cache = null,
         private readonly ResolveField $resolveField = new ResolveField,
         private readonly ?ExtensionGate $extensionGate = null,
@@ -63,25 +61,20 @@ final class ResolvePage
         private readonly ?CollectPageReferences $collectReferences = null,
         private readonly ?FieldPolicy $fieldPolicy = null,
         private readonly ?BlockSnapshotRegistry $snapshotRegistry = null,
-        private readonly ?Closure $revisionLoader = null,
         private readonly ?RedirectManager $redirects = null,
         private readonly ?EffectiveValuesResolver $effectiveValues = null,
+        private readonly ?PlacementVisibilityService $mediaVisibility = null,
     ) {
-        $this->mediaFilter = new MediaGrantVisibilityFilter;
+        $this->mediaFilter = new MediaGrantVisibilityFilter($this->mediaVisibility);
         $effective = $this->effectiveValues ?? new EffectiveValuesResolver($this->snapshotRegistry);
-        if ($this->documentRows instanceof DocumentRepository) {
-            $this->hydrator = new PageBlockHydrator(
-                documentRows: $this->documentRows,
-                resolveField: $this->resolveField,
-                extensionGate: $this->extensionGate,
-                fieldPolicy: $this->fieldPolicy,
-                effectiveValues: $effective,
-            );
-            $this->assembler = new PageResponseAssembler($this->documentRows, $this->mediaFilter);
-        } else {
-            $this->hydrator = null;
-            $this->assembler = null;
-        }
+        $this->hydrator = new PageBlockHydrator(
+            documentRows: $this->documentRows,
+            resolveField: $this->resolveField,
+            extensionGate: $this->extensionGate,
+            fieldPolicy: $this->fieldPolicy,
+            effectiveValues: $effective,
+        );
+        $this->assembler = new PageResponseAssembler($this->documentRows, $this->mediaFilter);
     }
 
     /**
@@ -302,74 +295,6 @@ final class ResolvePage
             );
         }
 
-        // Clean-slate v2 direct revision loader path (cms_revisions JSON documents, zero legacy DocumentRows dependency).
-        if ($this->revisionLoader instanceof Closure || ! $this->documentRows instanceof DocumentRepository || ! $this->registry instanceof BlockRegistry) {
-            $docPayload = $this->revisionLoader instanceof Closure
-                ? ($this->revisionLoader)($ctx, $docId, $locale, $pageRevNum)
-                : $this->loadRevisionDocumentFromDb($ctx, $docId, $locale, $pageRevNum);
-
-            if ($docPayload === null) {
-                return new PageView(
-                    status: 404,
-                    code: 'not_found',
-                    headers: $baseHeaders,
-                    generation: $pinnedRel,
-                    generationLabel: 'r'.$pinnedRel,
-                );
-            }
-
-            $seo = [];
-            if (is_array($docPayload['seo'] ?? null)) {
-                foreach ($docPayload['seo'] as $sk => $sv) {
-                    $seo[(string) $sk] = $sv;
-                }
-            }
-            $blocks = [];
-            if (is_array($docPayload['slots'] ?? null)) {
-                foreach ($docPayload['slots'] as $slotItems) {
-                    if (! is_array($slotItems)) {
-                        continue;
-                    }
-                    foreach ($slotItems as $item) {
-                        if (! is_array($item)) {
-                            continue;
-                        }
-                        $blocks[] = [
-                            'instance' => is_string($item['instance'] ?? null) ? $item['instance'] : '',
-                            'type' => is_string($item['type'] ?? null) ? $item['type'] : '',
-                            'schemaVersion' => is_int($item['schemaVersion'] ?? null) ? $item['schemaVersion'] : 1,
-                            'variant' => is_string($item['variant'] ?? null) ? $item['variant'] : 'default',
-                            'status' => 'ok',
-                            'fallbackActive' => false,
-                            'data' => is_array($item['overrides'] ?? null) ? $item['overrides'] : [],
-                        ];
-                    }
-                }
-            }
-
-            return new PageView(
-                status: 200,
-                code: 'ok',
-                headers: $baseHeaders,
-                generation: $pinnedRel,
-                generationLabel: 'r'.$pinnedRel,
-                manifestHash: $manifest->manifestHash,
-                nodeId: $docId,
-                locale: $locale,
-                revision: $pageRevNum,
-                revisionLabel: 'r'.$pageRevNum,
-                owner: $route['owner'],
-                target: $docId,
-                canonical: $canonicalUrl,
-                canonicalPath: $canonicalPath,
-                seo: $seo,
-                release: $manifest->release,
-                theme: $manifest->theme,
-                blocks: $blocks,
-                pinnedManifestAssets: $manifest->assets,
-            );
-        }
-
         $pinnedRegistry = $this->resolveRelease($manifest->release);
         if (! $pinnedRegistry instanceof BlockRegistry) {
             return new PageView(
@@ -461,14 +386,8 @@ final class ResolvePage
             );
         }
 
-        $hydrator = $this->hydrator ?? new PageBlockHydrator(
-            $this->documentRows,
-            $this->resolveField,
-            $this->extensionGate,
-            $this->fieldPolicy,
-            $this->effectiveValues ?? new EffectiveValuesResolver($this->snapshotRegistry),
-        );
-        $assembler = $this->assembler ?? new PageResponseAssembler($this->documentRows, $this->mediaFilter);
+        $hydrator = $this->hydrator;
+        $assembler = $this->assembler;
 
         $resolvedSections = $hydrator->loadPinnedResolvedSections($scope, $manifest, $locale);
         $grantsByPlacement = $this->mediaFilter->indexManifestGrantsByPlacement($manifest);
@@ -557,28 +476,6 @@ final class ResolvePage
         return $pageView;
     }
 
-    /** @return ?array<string, mixed> */
-    private function loadRevisionDocumentFromDb(ExecutionContext $ctx, string $docId, string $locale, int $revision): ?array
-    {
-        $row = $this->releases->db()->selectOne(
-            'SELECT document FROM cms_revisions WHERE installation_id = ? AND site_id = ? AND document_id = ? AND locale = ? AND revision = ?',
-            [$ctx->installationId, $ctx->scope->scopeId, strtolower($docId), $locale, $revision],
-        );
-        if (! is_object($row) || ! property_exists($row, 'document') || ! is_string($row->document)) {
-            return null;
-        }
-        $decoded = json_decode($row->document, true, flags: JSON_THROW_ON_ERROR);
-        if (! is_array($decoded)) {
-            return null;
-        }
-        $out = [];
-        foreach ($decoded as $k => $v) {
-            $out[(string) $k] = $v;
-        }
-
-        return $out;
-    }
-
     /** @param array<string, array<string, mixed>> $grantsByPlacement */
     private function isSafeToCacheView(PageView $view, array $grantsByPlacement, string $nodeId, string $locale): bool
     {
@@ -620,6 +517,6 @@ final class ResolvePage
             }
         }
 
-        return $this->registry?->releaseId === $releaseId ? $this->registry : null;
+        return $this->registry->releaseId === $releaseId ? $this->registry : null;
     }
 }

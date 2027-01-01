@@ -12,7 +12,6 @@ use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Data\BlockSpec;
 use Flex\Render\Data\CompatibilityEntry;
 use Flex\Render\Data\ReleaseAssets;
-use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Support\Facades\Cache;
 use JsonException;
@@ -45,7 +44,6 @@ final class PersistentReleaseStore implements Resettable
         private readonly ?CacheRepository $cache = null,
         ?string $storageDir = null,
         private readonly int $ttlSeconds = self::DEFAULT_TTL_SECONDS,
-        private readonly ?string $storeName = null,
         int $maxMemoryRegistries = self::DEFAULT_MAX_MEMORY_REGISTRIES,
         int $maxMemoryInvalidations = self::DEFAULT_MAX_MEMORY_INVALIDATIONS,
     ) {
@@ -404,28 +402,11 @@ final class PersistentReleaseStore implements Resettable
 
     private function cacheStore(): ?CacheRepository
     {
-        if ($this->cache instanceof Repository) {
-            return $this->cache;
-        }
-        if (! function_exists('app') || ! app()->bound('cache')) {
-            return null;
-        }
-        $configured = $this->storeName ?? (function_exists('config') ? config('publication.release_cache_store') : null);
-
-        return is_string($configured) && $configured !== ''
-            ? Cache::store($configured)
-            : Cache::store();
+        return $this->cache;
     }
 
     private static function defaultStorageDir(): string
     {
-        if (function_exists('app') && app()->bound('path.storage')) {
-            $storage = app('path.storage');
-            if (is_string($storage) && $storage !== '') {
-                return $storage.DIRECTORY_SEPARATOR.'framework'.DIRECTORY_SEPARATOR.'cache'.DIRECTORY_SEPARATOR.'flex-releases';
-            }
-        }
-
         return sys_get_temp_dir().DIRECTORY_SEPARATOR.'flex-releases';
     }
 
