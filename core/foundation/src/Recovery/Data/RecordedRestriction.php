@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Flex\System\Recovery\Data;
+namespace Flex\Foundation\Recovery\Data;
 
 final readonly class RecordedRestriction
 {

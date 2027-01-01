@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Flex\System\Recovery;
 
+use Flex\Foundation\Recovery\Data\RecordedRestriction;
 use Flex\Kernel\Support\AtomicFile;
 use Flex\System\Recovery\Data\AuthenticatedCheckpoint;
-use Flex\System\Recovery\Data\RecordedRestriction;
 use Flex\System\Recovery\Data\RestrictionIntent;
 use Flex\System\Recovery\Data\RestrictionReceipt;
 use Flex\Trust\Verify\CanonicalJson;

@@ -13,6 +13,7 @@ use Flex\Dam\Events\AssetRevoked;
 use Flex\Foundation\Config\Data\ApplicationOptions;
 use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Context\ConfiguredInstallation;
+use Flex\Foundation\Recovery\Contracts\RestrictionOwner;
 use Flex\Media\Config\MediaConfigSection;
 use Flex\Media\Data\MediaOptions;
 use Flex\Media\Delivery\CdnPurgeAdapter;
@@ -93,7 +94,7 @@ final class MediaServiceProvider extends ServiceProvider
         ));
 
         $this->app->singleton(Publication\PlacementRecoveryAdapter::class);
-        $this->app->bind('flexcms.recovery.media_grants', Publication\PlacementRecoveryAdapter::class);
+        $this->app->tag(Publication\PlacementRecoveryAdapter::class, RestrictionOwner::class);
 
         $this->app->scoped(PlacementVisibilityService::class, static fn (Application $app): PlacementVisibilityService => new PlacementVisibilityService(
             connection: $app->make(DatabaseManager::class)->connection(),

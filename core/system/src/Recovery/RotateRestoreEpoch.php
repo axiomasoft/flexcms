@@ -4,18 +4,22 @@ declare(strict_types=1);
 
 namespace Flex\System\Recovery;
 
+use Flex\Foundation\Recovery\Contracts\RestoreEpochListener;
 use Flex\Setup\Data\DeploymentOptions;
 use Flex\Setup\Host;
 use Flex\System\Recovery\Data\ClosedRoute;
 use Flex\System\Recovery\Data\EpochReservation;
 use Flex\System\Recovery\Data\InstallationMarkerData;
+use Illuminate\Container\Attributes\Tag;
 use Illuminate\Database\ConnectionInterface;
 
 final readonly class RotateRestoreEpoch
 {
+    /** @param iterable<RestoreEpochListener> $listeners */
     public function __construct(
         private ReadInstallationMarker $readMarker = new ReadInstallationMarker,
         private DeploymentOptions $deployment = new DeploymentOptions,
+        #[Tag(RestoreEpochListener::class)] private iterable $listeners = [],
     ) {}
 
     /**
@@ -83,9 +87,8 @@ final readonly class RotateRestoreEpoch
                     'stage' => 'recovering',
                 ]);
 
-            // Expire any in-flight extension leases from the old epoch so old workers cannot commit.
-            if ($this->tableExists($app, 'ext_requests') && app()->bound('flexcms.recovery.extension_grants')) {
-                app('flexcms.recovery.extension_grants')->expireInFlightRequests($app, $reservation->installationId);
+            foreach ($this->listeners as $listener) {
+                $listener->onRestore($app, $reservation->installationId);
             }
 
             return $this->readMarker->on($app);
@@ -108,12 +111,5 @@ final readonly class RotateRestoreEpoch
         }
 
         return $marker;
-    }
-
-    private function tableExists(ConnectionInterface $app, string $table): bool
-    {
-        $row = $app->selectOne('SELECT to_regclass(?) AS reg', ['public.'.$table], false);
-
-        return is_object($row) && is_string($row->reg ?? null) && $row->reg !== '';
     }
 }

@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace Flex\Extensions;
 
 use Flex\Extensions\Contracts\DisablePackageAction;
-use Flex\Extensions\Contracts\ExtensionGrantRepository;
-use Flex\Extensions\Internal\StoredExtensionGrantRepository;
+use Flex\Extensions\Internal\ExtensionRecovery;
+use Flex\Foundation\Recovery\Contracts\RestoreEpochListener;
+use Flex\Foundation\Recovery\Contracts\RestrictionOwner;
 use Flex\Extensions\Packman\DeclarativeBlockModule;
 use Flex\Extensions\Packman\EnsureHandler;
 use Flex\Extensions\Packman\HandlerPolicy;
@@ -31,8 +32,8 @@ final class ExtensionsServiceProvider extends ServiceProvider
             options: $app->make(PackageStoreOptions::class),
             appBasePath: $app->basePath(),
         ));
-        $this->app->bind(ExtensionGrantRepository::class, StoredExtensionGrantRepository::class);
-        $this->app->bind('flexcms.recovery.extension_grants', StoredExtensionGrantRepository::class);
+        $this->app->singleton(ExtensionRecovery::class);
+        $this->app->tag(ExtensionRecovery::class, [RestrictionOwner::class, RestoreEpochListener::class]);
         $this->app->bindIf(DisablePackageAction::class, DisablePackage::class);
         $this->app->singleton(EnsureHandler::class);
         $this->app->bind(ApplyPackage::class, static fn (Application $app): ApplyPackage => new ApplyPackage(
