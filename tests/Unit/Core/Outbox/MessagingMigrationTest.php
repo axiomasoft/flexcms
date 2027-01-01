@@ -33,9 +33,11 @@ use Flex\Foundation\Messaging\Laravel\MessagingRegistrar;
 use Flex\Foundation\Messaging\Support\MessageEnvelopeMapper;
 use Flex\Foundation\Observability\Data\OperationContext;
 use Flex\Kernel\Events\EventEnvelope;
+use Flex\Kernel\Runtime\RuntimeTopology;
 use Flex\Outbox\Classic\ClassicOutboxDriver;
 use Flex\Outbox\Contracts\EventPublisherInterface;
 use Flex\Outbox\Contracts\OutboxPublishReceipt;
+use Flex\Outbox\Writer\PartitionedPgOutboxDriver;
 use Illuminate\Container\Container;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Foundation\Application;
@@ -68,13 +70,20 @@ final class MessagingMigrationTest extends TestCase
         self::assertSame([], $violations, 'core/foundation/src must not reference sys_outbox_messages or sys_inbox_messages.');
     }
 
-    public function test_messaging_registrar_binds_event_publisher_interface_to_classic_outbox_driver(): void
+    public function test_publisher_matches_the_installation_topology(): void
     {
-        $app = new Application(dirname(__DIR__, 4));
-        (new MessagingRegistrar)->register($app);
+        foreach (RuntimeTopology::cases() as $topology) {
+            $app = new Application(dirname(__DIR__, 4));
+            $app->instance(RuntimeTopology::class, $topology);
+            (new MessagingRegistrar)->register($app);
 
-        self::assertTrue($app->bound(EventPublisherInterface::class));
-        self::assertInstanceOf(ClassicOutboxDriver::class, $app->make(EventPublisherInterface::class));
+            $publisher = $app->make(EventPublisherInterface::class);
+            self::assertInstanceOf(
+                $topology === RuntimeTopology::Distributed ? PartitionedPgOutboxDriver::class : ClassicOutboxDriver::class,
+                $publisher,
+            );
+            self::assertSame($publisher, $app->make(EventPublisherInterface::class));
+        }
     }
 
     public function test_message_envelope_mapper_and_outbox_schema_facts_emit_canonical_event_envelope(): void
