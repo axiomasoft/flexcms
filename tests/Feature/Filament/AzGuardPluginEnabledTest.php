@@ -15,6 +15,7 @@ use AzGuard\Panels\Internal\PanelRecipe;
 use AzGuard\Panels\PanelBuilder;
 use AzGuard\Scopes\ScopesPlugin;
 use Filament\Panel;
+use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Identity\AzGuard\AdminAzGuardPanelProvider;
 use Flex\Identity\IdentityServiceProvider;
 use Flex\Identity\Models\Customer;
@@ -64,6 +65,7 @@ final class AzGuardPluginEnabledTest extends TestCase
             'azguard-filament' => [],
             'auth' => ['defaults' => ['guard' => 'staff'], 'guards' => [], 'providers' => []],
         ]));
+        $app->instance(ConfiguredInstallation::class, new ConfiguredInstallation('01950000-0000-7000-8000-000000000001'));
         $events = new Dispatcher($app);
         $app->instance('events', $events);
         $router = new Router($events, $app);
@@ -77,6 +79,22 @@ final class AzGuardPluginEnabledTest extends TestCase
         Facade::clearResolvedInstances();
         Container::setInstance(null);
         parent::tearDown();
+    }
+
+    public function test_a_conflicting_staff_subject_alias_fails_before_the_panel_catalog_is_built(): void
+    {
+        $app = $this->app;
+        self::assertInstanceOf(Application::class, $app);
+        $previous = Relation::morphMap();
+
+        try {
+            Relation::morphMap(['staff_user' => Customer::class], false);
+            $this->expectException(\LogicException::class);
+            $this->expectExceptionMessage('staff subject alias');
+            (new IdentityServiceProvider($app))->register();
+        } finally {
+            Relation::morphMap($previous, false);
+        }
     }
 
     public function test_azguard_and_packman_both_enforced_with_packman_panel_alias_and_staff_isolation(): void

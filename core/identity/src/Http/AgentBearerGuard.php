@@ -8,11 +8,11 @@ use Closure;
 use Flex\Access\Laravel\AgentPrincipalIdentity;
 use Flex\Access\Principal as AccessPrincipal;
 use Flex\Foundation\Context\ConfiguredInstallation;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Identity\Tokens\AgentTokenStore;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Guard;
-use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Request;
 use Override;
 
@@ -30,7 +30,8 @@ final readonly class AgentBearerGuard implements Guard
      * @param  Closure(): Request  $requestResolver
      */
     public function __construct(
-        private Application $app,
+        private ContextStateHolder $contexts,
+        private ConfiguredInstallation $installation,
         private AgentTokenStore $tokens,
         private Closure $requestResolver,
     ) {}
@@ -67,16 +68,9 @@ final readonly class AgentBearerGuard implements Guard
             return null;
         }
 
-        $installationId = '';
-        $tenantId = null;
-        if ($this->app->bound(ExecutionContext::class)) {
-            $exec = $this->app->make(ExecutionContext::class);
-            $installationId = $exec->installationId;
-            $tenantId = $exec->tenantId !== '' ? $exec->tenantId : null;
-        } elseif ($this->app->bound(ConfiguredInstallation::class)) {
-            $installationId = $this->app->make(ConfiguredInstallation::class)->installationId;
-        }
-
+        $active = $this->contexts->current();
+        $installationId = $active instanceof ExecutionContext ? $active->installationId : $this->installation->installationId;
+        $tenantId = $active instanceof ExecutionContext ? $active->tenantId : null;
         if ($installationId === '') {
             return null;
         }

@@ -8,13 +8,18 @@ use AzGuard\AzGuard;
 use AzGuard\Kernel\Identity\AssignmentScopeRef;
 use Flex\Access\Contracts\AccessDecider;
 use Flex\Access\Data\AccessDecision;
+use Flex\Access\Laravel\AgentPrincipalIdentity;
+use Flex\Access\Laravel\ScopeResolver;
 use Flex\Access\Principal;
 use Flex\Extensions\ExtensionsModule;
 use Flex\Forms\FormsModule;
+use Flex\Foundation\Context\Contracts\Principal as PrincipalContract;
 use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Identity\Models\StaffUser;
+use Flex\Identity\Tokens\AgentTokenStore;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\AssembledAppTestCase;
 use Tests\Support\TestEnvironment;
@@ -90,6 +95,39 @@ final class AssembledAuthorizationTest extends AssembledAppTestCase
         self::assertSame(0, $locks);
     }
 
+    public function test_delegation_preserves_token_abilities_and_tenant_for_model_and_wrapped_principals(): void
+    {
+        $owner = $this->createStaff();
+        $this->enterSite($this->siteId);
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $this->siteId);
+
+        $tokens = $this->app->make(AgentTokenStore::class);
+        $issued = $tokens->issue($this->installationId, $owner, 'reader', abilities: ['cms.document.read']);
+        $agent = $tokens->authenticate($issued->plainTextToken, $this->installationId, $this->installationId);
+        self::assertInstanceOf(Principal::class, $agent);
+        foreach ([$agent, new AgentPrincipalIdentity($agent)] as $principal) {
+            self::assertSame(AccessDecision::Allow, $this->decide($principal, 'cms.document', 'read'));
+            self::assertSame(AccessDecision::Deny, $this->decide($principal, 'cms.document', 'write'));
+        }
+
+        $wrongTenant = Principal::staff($owner->principalId(), (string) Str::uuid7());
+        self::assertSame(AccessDecision::Deny, $this->decide($wrongTenant, 'cms.document', 'read'));
+
+        DB::table('idn_agent_tokens')->where('id', $agent->id)->update(['abilities' => '["*",false]']);
+        self::assertNull($tokens->authenticate($issued->plainTextToken, $this->installationId));
+    }
+
+    public function test_a_denied_visibility_query_cannot_leak_an_existing_or_branch(): void
+    {
+        $staff = $this->createStaff();
+        $this->enterSite($this->siteId);
+        $principal = Principal::apiKey('limited', $this->installationId);
+        $query = StaffUser::query()->whereKey($staff->id)->orWhere('id', (string) Str::uuid7());
+        $visible = $this->app->make(ScopeResolver::class)->apply($query, $principal, 'cms.document', 'read');
+
+        self::assertNull($visible->first());
+    }
+
     public function test_deactivated_staff_is_denied_before_grants_are_consulted(): void
     {
         $staff = $this->createStaff();
@@ -134,7 +172,7 @@ final class AssembledAuthorizationTest extends AssembledAppTestCase
         self::assertSame(AccessDecision::Deny, $this->decide($staff, 'cms.document', 'write'), 'deactivated owner must be denied');
     }
 
-    private function decide(StaffUser|Principal $principal, string $entity, string $action): AccessDecision
+    private function decide(PrincipalContract $principal, string $entity, string $action): AccessDecision
     {
         $this->app->forgetScopedInstances();
 

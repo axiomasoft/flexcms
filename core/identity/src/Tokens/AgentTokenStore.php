@@ -179,17 +179,19 @@ final readonly class AgentTokenStore
      */
     private static function normalizeAbilities(array $abilities): array
     {
-        $out = [];
-        foreach ($abilities as $ability) {
-            if (! is_string($ability)) {
-                continue;
-            }
-            $trimmed = trim($ability);
-            if ($trimmed !== '' && ! in_array($trimmed, $out, true)) {
-                $out[] = $trimmed;
-            }
+        // A malformed list invalidates the whole token, including any wildcard it contains.
+        if (! array_is_list($abilities)) {
+            return [];
         }
 
-        return $out;
+        $out = [];
+        foreach ($abilities as $ability) {
+            if (! is_string($ability) || trim($ability) === '') {
+                return [];
+            }
+            $out[] = trim($ability);
+        }
+
+        return array_values(array_unique($out));
     }
 }

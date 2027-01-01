@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Access\Enums;
 
+use AzGuard\Kernel\Identity\SubjectRef;
 use Flex\Foundation\Context\Enums\PrincipalType;
 
 /**
@@ -31,6 +32,11 @@ enum PrincipalKind: string
     public function subjectType(): string
     {
         return $this === self::Staff ? 'staff_user' : $this->value;
+    }
+
+    public function subject(string $id): SubjectRef
+    {
+        return SubjectRef::of($this->subjectType(), $id);
     }
 
     /** @return list<string> */

@@ -5,23 +5,24 @@ declare(strict_types=1);
 namespace Flex\Identity;
 
 use Closure;
+use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\Contracts\WorkPrincipalAuthority;
 use Flex\Foundation\Context\Data\ScopePrincipal;
 use Flex\Foundation\Context\Data\TenantContext;
+use Flex\Foundation\Context\Enums\PrincipalType;
 use Flex\Foundation\Context\Exceptions\ScopeContextMismatch;
 use Flex\Foundation\Context\Laravel\WorkAuthentication;
 use Flex\Foundation\Data\Data\DataScope;
 use Flex\Identity\Models\StaffUser;
 use Illuminate\Auth\AuthManager;
-use Illuminate\Contracts\Config\Repository as ConfigRepository;
 
 final readonly class StaffWorkPrincipal implements WorkPrincipalAuthority
 {
     public function __construct(
         private AuthManager $auth,
         private WorkAuthentication $frame,
-        private ConfigRepository $config,
+        private ConfiguredInstallation $installation,
     ) {}
 
     public function current(TenantContext $context): ScopePrincipal
@@ -48,7 +49,7 @@ final readonly class StaffWorkPrincipal implements WorkPrincipalAuthority
             return $work();
         }
 
-        if ($scope->principalKind !== 'user') {
+        if ($scope->principalKind !== PrincipalType::User->value) {
             throw new ScopeContextMismatch('Only user principals can be resumed for durable work.');
         }
 
@@ -67,8 +68,7 @@ final readonly class StaffWorkPrincipal implements WorkPrincipalAuthority
             throw new ScopeContextMismatch('The staff principal is no longer active.');
         }
 
-        $installationId = $this->config->get('flexcms.installation_id');
-        if (is_string($installationId) && $installationId !== '' && $staff->installation_id !== $installationId) {
+        if ($this->installation->isInstalled() && $staff->installation_id !== $this->installation->installationId) {
             throw new ScopeContextMismatch('The staff principal belongs to another installation.');
         }
     }

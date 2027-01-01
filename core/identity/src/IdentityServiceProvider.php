@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Flex\Identity;
 
+use Flex\Access\Enums\PrincipalKind;
+use Flex\Foundation\Context\ConfiguredInstallation;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\Contracts\StaffPrincipalLookup;
 use Flex\Foundation\Context\Contracts\WorkPrincipalAuthority;
@@ -23,6 +26,7 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\ServiceProvider;
+use LogicException;
 use Packman\Panels\Contracts\Admission\PanelAdmissionGate;
 use Packman\Panels\Contracts\Registry\PanelRegistry;
 use Packman\Panels\Laravel\PanelExtensionBridge;
@@ -32,9 +36,14 @@ final class IdentityServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        Relation::morphMap([
-            'staff_user' => StaffUser::class,
-        ]);
+        // A conflicting morph alias would detach existing grants from the staff model.
+        $alias = PrincipalKind::Staff->subjectType();
+        foreach (Relation::morphMap() as $name => $model) {
+            if (($name === $alias) !== ($model === StaffUser::class)) {
+                throw new LogicException('The staff subject alias must identify exactly one staff model.');
+            }
+        }
+        Relation::morphMap([$alias => StaffUser::class]);
 
         $this->app->singleton(AdminOwnerGrant::class);
         $this->app->singleton(AgentTokenStore::class);
@@ -89,7 +98,8 @@ final class IdentityServiceProvider extends ServiceProvider
 
         $this->app->afterResolving('auth', function (AuthManager $auth, Application $app): void {
             $auth->extend(AgentBearerGuard::DRIVER_NAME, fn (Application $app): AgentBearerGuard => new AgentBearerGuard(
-                app: $app,
+                contexts: $app->make(ContextStateHolder::class),
+                installation: $app->make(ConfiguredInstallation::class),
                 tokens: $app->make(AgentTokenStore::class),
                 requestResolver: static fn (): Request => $app->make('request'),
             ));

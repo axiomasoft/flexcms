@@ -10,6 +10,7 @@ use AzGuard\Kernel\Identity\SubjectRef;
 use Carbon\CarbonInterface;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
+use Flex\Access\Enums\PrincipalKind;
 use Flex\Foundation\Context\Contracts\RevocablePrincipal;
 use Flex\Foundation\Context\Enums\PrincipalType;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -103,6 +104,6 @@ final class StaffUser extends Authenticatable implements AzGuardSubject, Filamen
 
     public function azguardRef(): SubjectRef
     {
-        return SubjectRef::of('staff_user', (string) $this->getKey());
+        return PrincipalKind::Staff->subject($this->principalId());
     }
 }

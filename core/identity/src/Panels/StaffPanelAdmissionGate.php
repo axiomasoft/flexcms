@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Flex\Identity\Panels;
 
+use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Identity\Models\StaffUser;
-use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Packman\Context\Contracts\ContextScopeInterface;
 use Packman\Panels\Builder\Panel;
 use Packman\Panels\Contracts\Admission\PanelAdmissionGate;
@@ -14,7 +14,7 @@ use UnitEnum;
 final readonly class StaffPanelAdmissionGate implements PanelAdmissionGate
 {
     public function __construct(
-        private ConfigRepository $config,
+        private ConfiguredInstallation $installation,
     ) {}
 
     public function isMember(
@@ -64,11 +64,6 @@ final readonly class StaffPanelAdmissionGate implements PanelAdmissionGate
             return false;
         }
 
-        $installationId = $this->config->get('flexcms.installation_id');
-        if (is_string($installationId) && $installationId !== '' && $subject->installation_id !== $installationId) {
-            return false;
-        }
-
-        return true;
+        return ! $this->installation->isInstalled() || $subject->installation_id === $this->installation->installationId;
     }
 }
