@@ -3000,9 +3000,9 @@
             "description": "Opt-in module operation dispatch, trusted context contracts and OpenAPI projection for Laravel.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/8955e82ba85d459b378abbac93d88f3477bb9522c27c14c836429f148e7751ec.zip",
+                "url": "file:///dist/9160bbcdaf33dc6aa632dd2c95909f47a0665fcb4d51bf97a47190ec6c553e73.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "d840df894e42ef622b8722c669e877a9f4599214"
+                "shasum": "e213ba0ddcabb810766c470bbf96aa2534de8adf"
             },
             "extra": {
                 "branch-alias": {
@@ -3201,9 +3201,9 @@
             "description": "Unified Laravel runtime bootstrap, AppDescriptor registry, and topology compiler.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/7b1fb484518b9afea75530d668f57a183ed348be607445e1c529b95b97b58520.zip",
+                "url": "file:///dist/0d8c36b45e2db1b6e038ffdccb7543557efc25d9dddc7166c4cc4d6c20e9a596.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "424979f4d01b47a6fc3892121083b9173e697376"
+                "shasum": "6671fe2742c6156ff8ae4ac4ceddc7ae41311cfe"
             },
             "extra": {
                 "laravel": {

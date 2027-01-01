@@ -3004,9 +3004,9 @@
             "description": "Opt-in module operation dispatch, trusted context contracts and OpenAPI projection for Laravel.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/8955e82ba85d459b378abbac93d88f3477bb9522c27c14c836429f148e7751ec.zip",
+                "url": "file:///dist/9160bbcdaf33dc6aa632dd2c95909f47a0665fcb4d51bf97a47190ec6c553e73.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "d840df894e42ef622b8722c669e877a9f4599214"
+                "shasum": "e213ba0ddcabb810766c470bbf96aa2534de8adf"
             },
             "extra": {
                 "branch-alias": {

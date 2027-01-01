@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** R-23 (under *Target Architecture* execution order; all P0, T-*, P1 items, R-02, R-03, R-04, R-05, R-06, and R-17 are done).
+**Next node:** R-25 (under *Target Architecture* execution order; all P0, T-*, P1 items, R-02, R-03, R-04, R-05, R-06, R-17, and R-23 are done).
 
 ## Coverage
 
@@ -354,3 +354,8 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 
 - Deleted `core/intl/src/Locale/LocaleContext.php`, removed its fixed-`'en'` singleton binding from `IntlServiceProvider`, and dropped its stale path from `rector.php`.
 - Verified zero `LocaleContext` references remain across `core/`, `packages/`, `app/`, `config/`, `editions/`; `CoreStandardizationTest` (4/4), `AssembledIntlLocaleTest` (real PG17 assembled app: `LocaleResolver` follows `ExecutionContext::$locale` dynamically across `'ru'` and `'en-US'`), refreshed offline dist locks via `lock-editions.php`, full `qa` (Pint 2890, Rector + `--clear-cache`, PHPStan L8 2570, deps 1593, Blade 41/41, unit 418/418, arch 71/71, octane 14/14, templates 3/3, `ci-pins`), `pg` (269/269, 6,599 assertions), and `phpbench` passed.
+
+### R-23: Unify topology under `runtime.topology` and app id under `flexcms.app_id` (cb81f2d0)
+
+- Removed `runtime.app_id` (`FLEX_APP_ID`) from `config/runtime.php` and `AppBootstrap`, trimmed `config/topology.php` strictly to `routes` and `profiles` (removed `mode`, `apps`, `handlers`), and updated `CompileTopologyCommand` and `OperationBusRegistrar` to read only `runtime.topology`.
+- Verified zero `topology.mode`/`runtime.app_id`/`FLEX_APP_ID` references remain; `OperationBusTest` + `AppBootstrapAndTopologyTest` (13/13), `AssembledRuntimeConfigTest` (real PG17 assembled app), refreshed offline dist locks via `lock-editions.php`, `vendor-verify`, full `qa` (Pint 2891, Rector + `--clear-cache`, PHPStan L8 2571, deps 1594, Blade 41/41, unit 418/418, arch 71/71, octane 14/14, templates 3/3, `ci-pins`), `pg` (270/270, 6,617 assertions), and `phpbench` passed.
