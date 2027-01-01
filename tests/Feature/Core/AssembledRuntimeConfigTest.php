@@ -15,8 +15,12 @@ final class AssembledRuntimeConfigTest extends AssembledAppTestCase
 {
     private string $topologyOutput = '';
 
+    private string $appId = '';
+
     protected function configureAssembledApplication(Repository $config): void
     {
+        $this->appId = (string) Str::uuid7();
+        $config->set('flexcms.app_id', $this->appId);
         $config->set('runtime.topology', 'modular-box');
     }
 
@@ -40,13 +44,9 @@ final class AssembledRuntimeConfigTest extends AssembledAppTestCase
         self::assertArrayNotHasKey('app_id', (array) config('runtime'));
         self::assertSame(RuntimeTopology::ModularBox, $this->app->make(RuntimeTopology::class));
 
-        $appId = (string) Str::uuid7();
-        $this->app['config']->set('flexcms.installation_id', $this->installationId);
-        $this->app['config']->set('flexcms.app_id', $appId);
-
         $configured = $this->app->make(ConfiguredInstallation::class);
         self::assertSame($this->installationId, $configured->installationId);
-        self::assertSame($appId, $configured->appId);
+        self::assertSame($this->appId, $configured->appId);
 
         $exit = Artisan::call('flex:topology:compile', [
             '--output' => $this->topologyOutput,

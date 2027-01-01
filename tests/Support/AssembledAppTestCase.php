@@ -57,6 +57,7 @@ abstract class AssembledAppTestCase extends TestCase
             $config->set([
                 'app.key' => 'base64:'.base64_encode(str_repeat('t', 32)),
                 'cache.default' => 'array',
+                'flexcms.installation_id' => $this->installationId,
                 'publication.page_cache_store' => 'array',
                 'database.default' => 'pgsql',
                 'database.connections.pgsql' => ['search_path' => $this->appSchema] + TestEnvironment::pgConnectionConfig(),
@@ -89,6 +90,7 @@ abstract class AssembledAppTestCase extends TestCase
 
     protected function setUp(): void
     {
+        $this->installationId = (string) Str::uuid7();
         parent::setUp();
         DB::statement('DROP SCHEMA IF EXISTS '.$this->appSchema.' CASCADE');
         DB::statement('CREATE SCHEMA '.$this->appSchema);
@@ -103,7 +105,6 @@ abstract class AssembledAppTestCase extends TestCase
             self::assertSame(0, Artisan::call('migrate', ['--path' => $root.'/'.$path, '--realpath' => true, '--force' => true]), Artisan::output());
         }
 
-        $this->installationId = (string) Str::uuid7();
         $this->siteId = $this->createSite('main');
     }
 

@@ -11,7 +11,6 @@ use Flex\Content\Internal\DocumentRows;
 use Flex\Site\Models\Site;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
@@ -90,10 +89,9 @@ final class Document extends Model implements MapsAssignmentScope, ProvidesAssig
         return 'site';
     }
 
-    /** @return BelongsTo<Site, $this> */
-    public function site(): BelongsTo
+    public function site(): DocumentSite
     {
-        return $this->belongsTo(Site::class, 'site_id', 'site_id');
+        return new DocumentSite($this->newRelatedInstance(Site::class)->newQuery(), $this, 'site_id', 'site_id', 'site');
     }
 
     public function resolveRouteBindingQuery($query, $value, $field = null)

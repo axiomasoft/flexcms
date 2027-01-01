@@ -24,11 +24,11 @@ use Flex\Content\Filament\PageResource;
 use Flex\Content\Models\Document;
 use Flex\Content\SaveDraft;
 use Flex\Extensions\Filament\ExtensionResource;
-use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Identity\Models\StaffUser;
 use Flex\Publication\Filament\RedirectResource;
+use Flex\Site\Models\Site;
 use Flex\Site\Scopes\SiteAssignmentScope;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Filesystem\Filesystem;
@@ -86,7 +86,6 @@ final class SingleEntryPointScreensTest extends AssembledAppTestCase
         $this->directory = sys_get_temp_dir().'/flex-single-screens-'.bin2hex(random_bytes(6));
         $this->compileCmsBlocks($this->directory);
 
-        $this->app->instance(ConfiguredInstallation::class, new ConfiguredInstallation($this->installationId));
         DB::table('site_sites')->where('site_id', $this->siteId)->update([
             'account_id' => $this->installationId,
         ]);
@@ -273,19 +272,8 @@ final class SingleEntryPointScreensTest extends AssembledAppTestCase
         $installation = $otherInstallation ? (string) Str::uuid7() : $this->installationId;
         $id = $this->insertPage('elsewhere', $site, $installation);
         $handle = $protected ? 'protected-page' : 'visible-page';
-        $scope = $this->app->make(ExecutionContext::class);
         $staff = $this->grantAdminStaff();
-        (new DocumentManager(DB::connection()))->create($scope, $handle, NodeKind::Page, 'ru', $handle, 'Active', documentId: $id);
-        $this->app->make(SaveDraft::class)->saveDocument($scope, new DocumentDraftPatch($id, 'ru', 0, 'draft-collision', [
-            'format' => 1,
-            'schemaVersion' => 1,
-            'nodeId' => $handle,
-            'locale' => 'ru',
-            'slug' => $handle,
-            'seo' => ['title' => 'Active', 'index' => true],
-            'slots' => ['main' => []],
-        ]), $staff);
-
+        $this->createDraftPage($id, $handle, $staff);
         $this->actingAs($staff, StaffUser::AUTH_GUARD);
         $base = 'https://main.example.test/admin/pages';
         $edit = $base.'/'.$id.'/edit';
@@ -353,6 +341,93 @@ final class SingleEntryPointScreensTest extends AssembledAppTestCase
         $this->app->make(AzGuard::class)->panel('admin')->for($staff)
             ->revokeRole('owner', on: AssignmentScopeRef::of('site', $this->siteId));
         $refresh($next)->assertForbidden()->assertDontSee('elsewhere');
+    }
+
+    public function test_page_authorization_only_loads_sites_in_the_configured_installation(): void
+    {
+        $other = (string) Str::uuid7();
+        $this->insertForeignSite($other, $this->siteId);
+        $id = (string) Str::uuid7();
+        $staff = $this->grantAdminStaff();
+        $this->createDraftPage($id, 'visible-page', $staff);
+        $this->actingAs($staff, StaffUser::AUTH_GUARD);
+        $installations = [];
+        Site::retrieved(static function (Site $site) use (&$installations): void {
+            $installations[] = $site->installation_id;
+        });
+
+        $base = 'https://main.example.test/admin/pages';
+        $this->get($base)->assertOk()->assertSee($base.'/'.$id.'/edit', false);
+        Livewire::flushState();
+        $this->get($base.'/'.$id.'/edit')->assertOk();
+        self::assertSame([$this->installationId], array_values(array_unique($installations)));
+    }
+
+    public function test_document_site_is_matched_by_both_keys_for_lazy_eager_and_existence_queries(): void
+    {
+        $other = (string) Str::uuid7();
+        $this->insertForeignSite($other, $this->siteId);
+        $localId = $this->insertPage('visible-page', $this->siteId);
+        $otherId = $this->insertPage('elsewhere', $this->siteId, $other);
+        $local = Document::query()->whereKey($localId)->sole();
+        self::assertSame($this->installationId, $local->site()->sole()->installation_id);
+        $documents = Document::query()->with('site')->whereKey([$localId, $otherId])->get();
+        self::assertCount(2, $documents);
+        foreach ($documents as $document) {
+            self::assertTrue($document->relationLoaded('site'));
+            $site = $document->azguardContext();
+            self::assertInstanceOf(Site::class, $site);
+            self::assertSame($document->installation_id, $site->installation_id);
+        }
+        self::assertFalse(Document::query()->whereKey($localId)->whereRelation('site', 'installation_id', $other)->toBase()->exists());
+    }
+
+    public function test_site_assignment_denies_foreign_only_and_unconfigured_sites(): void
+    {
+        $other = (string) Str::uuid7();
+        $site = (string) Str::uuid7();
+        $this->insertForeignSite($other, $site);
+        $scope = $this->app->make(SiteAssignmentScope::class);
+        self::assertNull($scope->resolve(AssignmentScopeRef::of('site', $site)));
+        $uninstalled = new SiteAssignmentScope(false, '');
+        self::assertNull($uninstalled->resolve(AssignmentScopeRef::of('site', $this->siteId)));
+
+        $document = (new Document)->newFromBuilder(['installation_id' => '', 'site_id' => $this->siteId]);
+        self::assertNull($document->azguardContext());
+        $document->load('site');
+        self::assertNull($document->azguardContext());
+    }
+
+    private function createDraftPage(string $id, string $handle, StaffUser $staff): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        (new DocumentManager(DB::connection()))->create($scope, $handle, NodeKind::Page, 'ru', $handle, 'Active', documentId: $id);
+        $this->app->make(SaveDraft::class)->saveDocument($scope, new DocumentDraftPatch($id, 'ru', 0, 'draft-collision', [
+            'format' => 1,
+            'schemaVersion' => 1,
+            'nodeId' => $handle,
+            'locale' => 'ru',
+            'slug' => $handle,
+            'seo' => ['title' => 'Active', 'index' => true],
+            'slots' => ['main' => []],
+        ]), $staff);
+    }
+
+    private function insertForeignSite(string $installation, string $site): void
+    {
+        DB::table('site_sites')->insert([
+            'installation_id' => $installation,
+            'site_id' => $site,
+            'app_id' => ExecutionContext::defaultAppIdForInstallation($installation),
+            'account_id' => $installation,
+            'handle' => 'foreign-site',
+            'title' => 'Foreign site',
+            'default_locale' => 'ru',
+            'enabled_locales' => '["ru"]',
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
     }
 
     private function insertPage(string $handle, string $site, ?string $installationId = null): string
