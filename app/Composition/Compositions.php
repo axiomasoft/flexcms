@@ -37,6 +37,7 @@ use Flex\Foundation\Modules\ModulesServiceProvider;
 use Flex\Identity\AzGuard\AdminAzGuardPanelProvider;
 use Flex\Identity\IdentityServiceProvider;
 use Flex\ImportExport\ImportExportServiceProvider;
+use Flex\Intl\IntlDeferredServiceProvider;
 use Flex\Intl\IntlServiceProvider;
 use Flex\Media\MediaServiceProvider as CmsMediaServiceProvider;
 use Flex\Notifications\NotificationsServiceProvider;
@@ -200,22 +201,22 @@ final class Compositions
 
     private static function optional(Capability $capability): Composition
     {
-        $provider = match ($capability) {
-            Capability::Chat => ChatServiceProvider::class,
-            Capability::CustomFields => CustomFieldsServiceProvider::class,
-            Capability::ImportExport => ImportExportServiceProvider::class,
-            Capability::Intl => IntlServiceProvider::class,
-            Capability::Notifications => NotificationsServiceProvider::class,
-            Capability::Runtime => RuntimeServiceProvider::class,
-            Capability::Scheduler => SchedulerServiceProvider::class,
-            Capability::Search => SearchServiceProvider::class,
-            Capability::Tenancy => TenancyServiceProvider::class,
-            Capability::Tools => ToolsServiceProvider::class,
-            Capability::Webhooks => WebhooksServiceProvider::class,
-            Capability::Workflow => WorkflowServiceProvider::class,
+        $providers = match ($capability) {
+            Capability::Chat => [ChatServiceProvider::class],
+            Capability::CustomFields => [CustomFieldsServiceProvider::class],
+            Capability::ImportExport => [ImportExportServiceProvider::class],
+            Capability::Intl => [IntlServiceProvider::class, IntlDeferredServiceProvider::class],
+            Capability::Notifications => [NotificationsServiceProvider::class],
+            Capability::Runtime => [RuntimeServiceProvider::class],
+            Capability::Scheduler => [SchedulerServiceProvider::class],
+            Capability::Search => [SearchServiceProvider::class],
+            Capability::Tenancy => [TenancyServiceProvider::class],
+            Capability::Tools => [ToolsServiceProvider::class],
+            Capability::Webhooks => [WebhooksServiceProvider::class],
+            Capability::Workflow => [WorkflowServiceProvider::class],
         };
 
-        return new Composition($capability->value, ['flexcms/'.$capability->value], [$provider]);
+        return new Composition($capability->value, ['flexcms/'.$capability->value], $providers);
     }
 
     /** @return list<Composition> */

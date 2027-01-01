@@ -10,15 +10,7 @@
                     "type": "object",
                     "properties": {
                         "icu_enabled": {
-                            "type": [
-                                "string",
-                                "integer",
-                                "number",
-                                "boolean",
-                                "array",
-                                "object",
-                                "null"
-                            ]
+                            "type": "boolean"
                         }
                     },
                     "additionalProperties": false
@@ -35,26 +27,29 @@
                             "default": "en"
                         },
                         "explicit_fallback_tags": {
-                            "type": "array"
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "minLength": 1
+                            }
                         },
                         "max_supported_tags": {
                             "type": "integer",
-                            "default": 100
+                            "default": 100,
+                            "minimum": 1
                         },
                         "max_tag_length": {
                             "type": "integer",
-                            "default": 128
-                        },
-                        "settings_key": {
-                            "type": "string",
-                            "default": "locale"
-                        },
-                        "settings_namespace": {
-                            "type": "string",
-                            "default": "intl"
+                            "default": 128,
+                            "minimum": 1
                         },
                         "supported_tags": {
-                            "type": "array"
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "minLength": 1
+                            },
+                            "minItems": 1
                         }
                     },
                     "additionalProperties": false
@@ -64,11 +59,8 @@
                     "properties": {
                         "batch_limit": {
                             "type": "integer",
-                            "default": 1000
-                        },
-                        "default_source": {
-                            "type": "string",
-                            "default": "manual"
+                            "default": 1000,
+                            "minimum": 1
                         },
                         "metadata_version": {
                             "type": "string",
@@ -79,7 +71,9 @@
                 },
                 "reference": {
                     "type": "object",
-                    "required": ["cursor_secret"],
+                    "required": [
+                        "cursor_secret"
+                    ],
                     "properties": {
                         "cursor_secret": {
                             "type": "string",
@@ -89,52 +83,15 @@
                         "dataset_key": {
                             "type": "string",
                             "default": "geography"
-                        },
-                        "providers": {
-                            "type": "object",
-                            "properties": {
-                                "boxes": {
-                                    "type": "object",
-                                    "properties": {
-                                        "fixture": {
-                                            "type": [
-                                                "string",
-                                                "integer",
-                                                "number",
-                                                "boolean",
-                                                "array",
-                                                "object",
-                                                "null"
-                                            ]
-                                        }
-                                    },
-                                    "additionalProperties": false
-                                },
-                                "compact": {
-                                    "type": "object",
-                                    "properties": {
-                                        "fixture": {
-                                            "type": [
-                                                "string",
-                                                "integer",
-                                                "number",
-                                                "boolean",
-                                                "array",
-                                                "object",
-                                                "null"
-                                            ]
-                                        }
-                                    },
-                                    "additionalProperties": false
-                                }
-                            },
-                            "additionalProperties": false
                         }
                     },
                     "additionalProperties": false
                 }
             },
-            "additionalProperties": false
+            "additionalProperties": false,
+            "required": [
+                "reference"
+            ]
         }
     },
     "additionalProperties": false

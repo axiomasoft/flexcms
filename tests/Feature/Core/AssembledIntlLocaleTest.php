@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Core;
 
+use App\Composition\Capability;
+use App\Composition\Compositions;
+use App\Composition\Edition;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
-use Flex\Intl\IntlDeferredServiceProvider;
-use Flex\Intl\IntlServiceProvider;
+use Flex\Intl\Currency\Contracts\CurrencyMetadata;
 use Flex\Intl\Locale\Contracts\LocaleResolver;
 use Flex\Intl\Locale\Data\LocaleInputs;
 use Flex\Intl\Locale\Data\LocalePolicy;
+use Flex\Intl\Territory\Contracts\GeographyProvider;
 use Illuminate\Contracts\Config\Repository;
 use Tenant\Enums\IsolationMode;
 use Tests\Support\AssembledAppTestCase;
@@ -20,12 +23,21 @@ final class AssembledIntlLocaleTest extends AssembledAppTestCase
 {
     protected function additionalProviders(): array
     {
-        return [IntlServiceProvider::class, IntlDeferredServiceProvider::class];
+        return array_values(array_diff(
+            Compositions::providersFor(Edition::Cms, Capability::Intl),
+            Compositions::providersFor(Edition::Cms),
+        ));
     }
 
     protected function configureAssembledApplication(Repository $config): void
     {
         $config->set('flex-intl.reference.cursor_secret', bin2hex(random_bytes(32)));
+    }
+
+    public function test_the_intl_capability_includes_currency_and_geography_services(): void
+    {
+        self::assertInstanceOf(CurrencyMetadata::class, $this->app->make(CurrencyMetadata::class));
+        self::assertInstanceOf(GeographyProvider::class, $this->app->make(GeographyProvider::class));
     }
 
     public function test_locale_context_is_removed_and_locale_resolver_follows_execution_context(): void

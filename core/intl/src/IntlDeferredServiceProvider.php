@@ -16,23 +16,22 @@ use Flex\Intl\Currency\Internal\SqlRateImporter;
 use Flex\Intl\Currency\Internal\SqlRateProvider;
 use Flex\Intl\Formatting\Contracts\MoneyFormatter;
 use Flex\Intl\Formatting\Internal\PlainMoneyFormatter;
-use Flex\Intl\Internal\IntlOptions;
+use Flex\Intl\Internal\FormattingOptions;
+use Flex\Intl\Internal\MoneyOptions;
+use Flex\Intl\Laravel\IntlReferenceRegistrar;
 use Flex\Intl\Territory\Contracts\DatasetImporter;
 use Flex\Intl\Territory\Contracts\GeographyProvider;
 use Flex\Intl\Territory\Internal\Reference\FixtureReferenceNormalizer;
 use Flex\Intl\Territory\Internal\Reference\ReferenceCursorCodec;
-use Flex\Intl\Territory\Internal\Reference\SqlDatasetImporter;
-use Flex\Intl\Territory\Internal\Reference\SqlGeographyProvider;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Support\DeferrableProvider;
-use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\ServiceProvider;
 use Override;
 use Psr\Clock\ClockInterface;
 
 /**
- * Deferred provider for heavy currency/money (brick/money) and territory datasets (K02 / P03).
+ * Deferred provider for heavy currency/money (brick/money) and territory datasets.
  */
 final class IntlDeferredServiceProvider extends ServiceProvider implements DeferrableProvider
 {
@@ -40,7 +39,7 @@ final class IntlDeferredServiceProvider extends ServiceProvider implements Defer
     public function register(): void
     {
         $this->app->scoped(CurrencyMetadata::class, static fn (Application $app): CurrencyMetadata => new BrickCurrencyMetadata(
-            metadataVersion: $app->make(IntlOptions::class)->moneyMetadataVersion,
+            metadataVersion: $app->make(MoneyOptions::class)->metadataVersion,
         ));
         $this->app->scoped(RateProvider::class, static fn (Application $app): RateProvider => new SqlRateProvider(
             connection: $app->make(DatabaseManager::class)->connection(),
@@ -50,31 +49,14 @@ final class IntlDeferredServiceProvider extends ServiceProvider implements Defer
             authorizer: $app->make(DataScopeAuthorizer::class),
             current: $app->make(CurrentWorkScope::class),
             clock: $app->make(ClockInterface::class),
-            batchLimit: $app->make(IntlOptions::class)->moneyBatchLimit,
+            batchLimit: $app->make(MoneyOptions::class)->batchLimit,
         ));
         $this->app->scoped(CurrencyConverter::class, BrickCurrencyConverter::class);
         $this->app->scoped(MoneyFormatter::class, static fn (Application $app): MoneyFormatter => new PlainMoneyFormatter(
-            icuEnabled: $app->make(IntlOptions::class)->formattingIcuEnabled,
+            icuEnabled: $app->make(FormattingOptions::class)->icuEnabled,
         ));
 
-        $this->app->scoped(FixtureReferenceNormalizer::class);
-        $this->app->scoped(ReferenceCursorCodec::class, static fn (Application $app): ReferenceCursorCodec => new ReferenceCursorCodec(
-            secret: $app->make(IntlOptions::class)->referenceCursorSecret->reveal(),
-        ));
-        $this->app->scoped(GeographyProvider::class, static fn (Application $app): SqlGeographyProvider => new SqlGeographyProvider(
-            connection: $app->make(Connection::class),
-            datasetKey: $app->make(IntlOptions::class)->referenceDatasetKey,
-            normalizer: $app->make(FixtureReferenceNormalizer::class),
-            cursors: $app->make(ReferenceCursorCodec::class),
-        ));
-        $this->app->scoped(DatasetImporter::class, static fn (Application $app): SqlDatasetImporter => new SqlDatasetImporter(
-            connection: $app->make(Connection::class),
-            datasetKey: $app->make(IntlOptions::class)->referenceDatasetKey,
-            normalizer: $app->make(FixtureReferenceNormalizer::class),
-            authorizer: $app->make(DataScopeAuthorizer::class),
-            current: $app->make(CurrentWorkScope::class),
-            clock: $app->make(ClockInterface::class),
-        ));
+        (new IntlReferenceRegistrar)->register($this->app);
     }
 
     /**
