@@ -46,7 +46,7 @@ use Flex\Sdk\Attributes\RequiresPermission;
             'expectedVersion' => ['type' => 'integer', 'minimum' => 0],
             'schemaRef' => ['type' => 'string'],
             'operationKey' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 128],
-            'operations' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['op']]],
+            'operations' => ['type' => 'array', 'items' => ['type' => 'object', 'required' => ['op'], 'properties' => ['op' => ['type' => 'string', 'minLength' => 1]]]],
         ],
         'additionalProperties' => false,
     ],
@@ -54,11 +54,12 @@ use Flex\Sdk\Attributes\RequiresPermission;
     inputRules: [
         'nodeId' => ['required', 'string'],
         'locale' => ['sometimes', 'string'],
-        'expectedVersion' => ['required', 'integer', 'min:0'],
+        'expectedVersion' => ['required', 'integer:strict', 'min:0'],
         'schemaRef' => ['required', 'string'],
         'operationKey' => ['required', 'string', 'max:128'],
-        'operations' => ['required', 'array', 'list'],
-        'operations.*' => ['required', 'array', 'required_array_keys:op'],
+        'operations' => ['present', 'array', 'list'],
+        'operations.*' => ['required', 'required_array_keys:op'],
+        'operations.*.op' => ['required', 'string'],
     ],
     mcpCategory: 'draft',
 )]
@@ -79,12 +80,15 @@ final readonly class SavePageDraftOperation implements OperationHandler
     public function handle(RequestContext $context, array $input, array $parameters = []): array
     {
         $ctx = $this->contexts->require();
+        if (! is_int($input['expectedVersion'] ?? null)) {
+            throw new ContentException('invalid_expected_version', 422, 'expectedVersion must be an integer.');
+        }
         $operations = $input['operations'] ?? null;
         if (! is_array($operations) || ! array_is_list($operations)) {
             throw new ContentException('invalid_input', 422, 'operations must be a list.');
         }
         foreach ($operations as $operation) {
-            if (! is_array($operation) || ! array_key_exists('op', $operation)) {
+            if (! is_array($operation) || ! is_string($operation['op'] ?? null) || trim($operation['op']) === '') {
                 throw new ContentException('invalid_input', 422, 'Each operation must be an object with an op key.');
             }
         }
@@ -95,7 +99,7 @@ final readonly class SavePageDraftOperation implements OperationHandler
             actor: $context->principal(),
             nodeId: $parameters['nodeId'] ?? (is_string($input['nodeId'] ?? null) ? $input['nodeId'] : ''),
             locale: is_string($input['locale'] ?? null) ? $input['locale'] : $ctx->locale,
-            expectedVersion: is_int($input['expectedVersion'] ?? null) ? $input['expectedVersion'] : 0,
+            expectedVersion: $input['expectedVersion'],
             schemaRef: is_string($input['schemaRef'] ?? null) ? $input['schemaRef'] : '',
             operationKey: is_string($input['operationKey'] ?? null) ? $input['operationKey'] : '',
             operations: $operations,

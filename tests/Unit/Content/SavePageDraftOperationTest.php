@@ -45,6 +45,9 @@ final class SavePageDraftOperationTest extends TestCase
         yield 'null entry' => [$key + ['operations' => [null, self::EDIT]], 'invalid_input'];
         yield 'list instead of an edit' => [$key + ['operations' => [[self::EDIT]]], 'invalid_input'];
         yield 'missing operation name' => [$key + ['operations' => [['title' => 'Home']]], 'invalid_input'];
+        yield 'empty operation name' => [$key + ['operations' => [['op' => '']]], 'invalid_input'];
+        yield 'non-string operation name' => [$key + ['operations' => [['op' => 123]]], 'invalid_input'];
+        yield 'string version' => [$key + $edits + ['expectedVersion' => '1'], 'invalid_expected_version'];
         yield 'missing key' => [$edits, 'invalid_operation_key'];
         yield 'empty key' => [$edits + ['operationKey' => ''], 'invalid_operation_key'];
         yield 'non-string key' => [$edits + ['operationKey' => 0], 'invalid_operation_key'];
@@ -81,8 +84,12 @@ final class SavePageDraftOperationTest extends TestCase
 
     public function test_explicit_empty_patch_reaches_the_saver(): void
     {
+        $input = ['operationKey' => '0', 'operations' => []];
+        $api = OperationBinding::read(SavePageDraftOperation::class)->declaration(ContentModule::NAME);
+        $factory = new Factory(new Translator(new ArrayLoader, 'en'));
+        self::assertSame(self::BASE + $input, $factory->make($input + self::BASE, $api->inputRules)->validated());
         $this->expectException(BlockReleaseUnavailableException::class);
-        $this->invoke(['operationKey' => '0', 'operations' => []]);
+        $this->invoke($input);
     }
 
     public function test_object_list_with_maximum_length_key_reaches_the_saver(): void
