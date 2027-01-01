@@ -12,10 +12,13 @@ use Illuminate\Console\Command;
  */
 final class MakeModuleCommand extends Command
 {
+    /** @var list<string> */
+    public const array ALLOWED_LAYERS = ['foundation', 'platform', 'cms'];
+
     protected $signature = 'flex:make:module
         {name : Module name in kebab-case (e.g. faq, partner-portal)}
         {--prefix= : Table prefix (defaults to first 3 letters)}
-        {--layer=cms : Layer in composer.json extra.flexcms.layer (cms|product)}
+        {--layer=cms : Layer in composer.json extra.flexcms.layer (foundation|platform|cms)}
         {--path= : Target root directory (defaults to packages/)}
         {--force : Overwrite existing files}
         {--json : Emit machine-readable JSON output}';
@@ -43,9 +46,14 @@ final class MakeModuleCommand extends Command
         }
 
         $rawLayer = $this->option('layer');
-        $layer = is_string($rawLayer) && in_array(trim($rawLayer), ['cms', 'product'], true)
-            ? trim($rawLayer)
-            : 'cms';
+        $layer = is_string($rawLayer) ? trim($rawLayer) : '';
+        if (! in_array($layer, self::ALLOWED_LAYERS, true)) {
+            return $this->failWith(sprintf(
+                "Invalid layer '%s'. Allowed layers: %s.",
+                $layer,
+                implode(', ', self::ALLOWED_LAYERS),
+            ));
+        }
 
         $rawPath = $this->option('path');
         $rootDir = is_string($rawPath) && trim($rawPath) !== ''
@@ -203,6 +211,7 @@ PHP;
         $payload = [
             'ok' => true,
             'module' => "flexcms/{$kebab}",
+            'layer' => $layer,
             'directory' => $moduleDir,
             'files' => $files,
         ];

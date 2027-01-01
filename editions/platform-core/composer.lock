@@ -2692,9 +2692,9 @@
             "description": "Filament 5 and Livewire 4 AdminKit layer with SRI HEAD_END assets, MediaPickerField, JsonSchemaSettingsForm, and FormSlotCoordinator.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/16ab011ccf4721ecb56025ffe0f11af865647abadb5e8a5f4011b3a16bd31581.zip",
+                "url": "file:///dist/0e5642bab71c76582e3069551f8501cc478c990128359202121a6493ab0c111f.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "bef0e332a6a2ea33a5e737102a1daa3a4aee772f"
+                "shasum": "b6b32fc9352b8dc81d2b3c36823708d3ebf07716"
             },
             "extra": {
                 "laravel": {

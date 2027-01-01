@@ -167,17 +167,36 @@ final class PublishAdminAssetsTest extends TestCase
         ]);
         self::assertSame(1, $exitFail);
 
-        // DX generator: flex:make:module
+        // DX generator: flex:make:module rejects invalid layers and accepts foundation|platform|cms
+        foreach (['product', 'invalid'] as $invalidLayer) {
+            $badExit = $artisan->call('flex:make:module', [
+                'name' => 'bad-'.$invalidLayer,
+                '--layer' => $invalidLayer,
+                '--path' => $this->tmpDir.'/gen-packages',
+                '--json' => true,
+            ]);
+            self::assertSame(1, $badExit);
+            /** @var array{ok: bool, error: string} $badPayload */
+            $badPayload = json_decode($artisan->output(), true, flags: JSON_THROW_ON_ERROR);
+            self::assertFalse($badPayload['ok']);
+            self::assertStringContainsString('foundation, platform, cms', $badPayload['error']);
+            self::assertDirectoryDoesNotExist($this->tmpDir.'/gen-packages/bad-'.$invalidLayer);
+        }
+
         $modExit = $artisan->call('flex:make:module', [
             'name' => 'partner-portal',
             '--prefix' => 'prt',
+            '--layer' => 'platform',
             '--path' => $this->tmpDir.'/gen-packages',
             '--json' => true,
         ]);
         self::assertSame(0, $modExit);
         self::assertFileExists($this->tmpDir.'/gen-packages/partner-portal/src/PartnerPortalModule.php');
+        /** @var array{extra: array{flexcms: array{layer: string}}} $modComposer */
+        $modComposer = json_decode((string) file_get_contents($this->tmpDir.'/gen-packages/partner-portal/composer.json'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('platform', $modComposer['extra']['flexcms']['layer']);
 
-        // DX generator: flex:make:admin-page
+        // DX generator: flex:make:admin-page generates page, view, and PanelContribution
         $pageExit = $artisan->call('flex:make:admin-page', [
             'name' => 'audit-report',
             '--path' => $this->tmpDir.'/gen-pages',
@@ -186,8 +205,12 @@ final class PublishAdminAssetsTest extends TestCase
         ]);
         self::assertSame(0, $pageExit);
         self::assertFileExists($this->tmpDir.'/gen-pages/AuditReportPage.php');
+        self::assertFileExists($this->tmpDir.'/gen-pages/AuditReportPanelContribution.php');
         self::assertFileExists($this->tmpDir.'/gen-views/audit-report.blade.php');
         self::assertStringNotContainsString('@island', (string) file_get_contents($this->tmpDir.'/gen-views/audit-report.blade.php'));
+        $contributionSource = (string) file_get_contents($this->tmpDir.'/gen-pages/AuditReportPanelContribution.php');
+        self::assertStringContainsString('NavTarget::page(AuditReportPage::class)', $contributionSource);
+        self::assertStringContainsString('AuditReportPage::class', $contributionSource);
     }
 
     public function test_publish_command_excludes_uncompiled_modules_when_compiled_registry_exists(): void
