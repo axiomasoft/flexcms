@@ -91,7 +91,7 @@ final class ArchitectureMetrics
         $composerCycles = self::cycles($composer);
         $summary['importCycles'] = count($importCycles);
         $summary['composerCycles'] = count($composerCycles);
-        $summary['excludePaths'] = count($config['parameters']['excludePaths'] ?? []);
+        $summary['excludePaths'] = count(ArchitectureReview::excludedPaths($config['parameters']['excludePaths'] ?? []));
         $summary['ignoreErrors'] = count($config['parameters']['ignoreErrors'] ?? []);
 
         $review?->dependencies('imports', $imports);

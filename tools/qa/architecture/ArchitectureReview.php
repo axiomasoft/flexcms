@@ -123,9 +123,31 @@ final class ArchitectureReview
         }
     }
 
+    /**
+     * PHPStan's flat shortcut excludes both analysis and symbol discovery.
+     *
+     * @param  array<mixed>  $paths
+     * @return list<string>
+     */
+    public static function excludedPaths(array $paths): array
+    {
+        $groups = array_is_list($paths) ? ['analyseAndScan' => $paths] : $paths;
+        $rules = [];
+        foreach ($groups as $mode => $patterns) {
+            foreach ($patterns as $pattern) {
+                $rules[] = $mode.' '.$pattern;
+            }
+        }
+
+        return $rules;
+    }
+
     /** @param array<mixed> $rules */
     public function exclusions(string $section, array $rules): void
     {
+        if ($section === 'excludePaths') {
+            $rules = self::excludedPaths($rules);
+        }
         foreach ($rules as $rule) {
             $key = is_string($rule) ? $rule : json_encode($rule, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
             $this->rows[$section][$key] = true;

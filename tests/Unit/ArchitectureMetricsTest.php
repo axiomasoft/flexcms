@@ -72,7 +72,20 @@ final class ArchitectureMetricsTest extends TestCase
 
         self::assertSame(['before' => 1, 'after' => null], $changes['imports']['app -> a']);
         self::assertSame(['before' => null, 'after' => 1], $changes['imports']['app -> b']);
-        self::assertSame(['a.php', 'b.php'], array_keys($changes['excludePaths']));
+        self::assertSame(['analyseAndScan a.php', 'analyseAndScan b.php'], array_keys($changes['excludePaths']));
+    }
+
+    public function test_review_distinguishes_analysis_only_from_excluding_symbol_discovery(): void
+    {
+        $base = new ArchitectureReview;
+        $base->exclusions('excludePaths', ['a.php', 'b.php']);
+        $grouped = new ArchitectureReview;
+        $grouped->exclusions('excludePaths', ['analyseAndScan' => ['a.php', 'b.php']]);
+        self::assertSame($base->rows, $grouped->rows);
+        $changed = new ArchitectureReview;
+        $changed->exclusions('excludePaths', ['analyse' => ['a.php'], 'analyseAndScan' => ['b.php']]);
+        $diff = ArchitectureReview::changes(['review' => $base->rows], ['review' => $changed->rows]);
+        self::assertSame(['analyseAndScan a.php', 'analyse a.php'], array_keys($diff['excludePaths']));
     }
 
     public function test_summary_only_baseline_is_not_an_empty_review(): void
