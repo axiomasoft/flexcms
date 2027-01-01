@@ -18,6 +18,8 @@ use Flex\Extensions\Contracts\PublicationHeadReader;
 use Flex\Extensions\DisablePackage;
 use Flex\Extensions\ReadGrant;
 use Flex\Foundation\Audit\Contracts\AuditLogger;
+use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Messaging\Contracts\MessageContractRegistry;
 use Flex\Foundation\Scheduling\Contracts\WakeupScheduler;
 use Flex\Foundation\Scheduling\Data\WakeupHandlerDefinition;
@@ -243,6 +245,7 @@ final class PublicationServiceProvider extends ServiceProvider
             authorizer: $app->make(PublicationAuthorizer::class),
             preparer: BlockReleases::isAvailable($app) ? $app->make(PrepareRelease::class) : null,
             auditLogger: $app->bound(AuditLogger::class) ? $app->make(AuditLogger::class) : null,
+            approvals: $app->bound(ApprovalBatchRepository::class) ? $app->make(ApprovalBatchRepository::class) : null,
         ));
 
         $this->app->bind(PrepareExtensionFallback::class, static fn (Application $app): PrepareExtensionFallback => new PrepareExtensionFallback(
@@ -470,6 +473,7 @@ final class PublicationServiceProvider extends ServiceProvider
             manager: $app->make(PublicationManager::class),
             impact: $app->make(InspectReleaseImpactOperation::class),
             reservedSubtrees: $app->make(ReservedSubtreeRegistry::class),
+            approvals: $app->bound(ApprovalBatchRepository::class) ? $app->make(ApprovalBatchRepository::class) : null,
         ));
 
         $this->app->bind(CmsMcpResourceProvider::class, static fn (Application $app): CmsMcpResourceProvider => new CmsMcpResourceProvider(
@@ -489,6 +493,14 @@ final class PublicationServiceProvider extends ServiceProvider
         $this->app->bind(ApprovalBatchController::class, static fn (Application $app): ApprovalBatchController => new ApprovalBatchController(
             approvals: $app->make(ApprovalBatchRepository::class),
             access: $app->make(AccessChecker::class),
+            executeRelease: static fn (ExecutionContext $ctx, Principal $staff, string $batchId, ?string $theme, ?string $releaseId, ?string $payloadHash): array => $app->make(PublishReleaseToolOperation::class)->executeApproved(
+                ctx: $ctx,
+                actor: $staff,
+                approvalBatchId: $batchId,
+                theme: $theme,
+                releaseId: $releaseId,
+                expectedPayloadHash: $payloadHash,
+            ),
         ));
     }
 

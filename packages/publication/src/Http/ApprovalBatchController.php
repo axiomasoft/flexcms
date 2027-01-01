@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Http;
 
+use Closure;
 use DateTimeImmutable;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\Enums\PrincipalType;
 use Flex\Foundation\Context\ExecutionContext;
+use Flex\Publication\Exceptions\PublicationException;
 use Flex\Tools\Mcp\Laravel\ElicitationUrlIssuer;
 use Flex\Workflow\Approvals\ApprovalBatch;
+use Flex\Workflow\Approvals\ApprovalBatchException;
 use Flex\Workflow\Approvals\ApprovalBatchRepository;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -28,9 +31,13 @@ final readonly class ApprovalBatchController
         'X-Robots-Tag' => 'noindex, nofollow',
     ];
 
+    /**
+     * @param  (Closure(ExecutionContext, Principal, string, ?string, ?string, ?string): array<string, mixed>)|null  $executeRelease
+     */
     public function __construct(
         private ApprovalBatchRepository $approvals,
         private AccessChecker $access,
+        private ?Closure $executeRelease = null,
     ) {}
 
     public function show(Request $request, string $batchId): JsonResponse
@@ -112,6 +119,49 @@ final readonly class ApprovalBatchController
             'status' => $decision === 'approve' ? 'approved' : 'rejected',
             'decidedBy' => $staff->principalId(),
         ], 200, self::SECURITY_HEADERS);
+    }
+
+    public function execute(Request $request, string $batchId): JsonResponse
+    {
+        $staff = $this->authenticatedStaff();
+        if (! $staff instanceof Principal) {
+            return $this->problem(401, 'authentication_required', 'Staff authentication is required to execute approvals.');
+        }
+
+        $token = $request->input('token', $request->query('token'));
+        if (! is_string($token) || trim($token) === '') {
+            return $this->problem(400, 'missing_elicitation_token', 'Elicitation token is required.');
+        }
+
+        $batch = $this->reviewableBatch($request, $staff, $batchId, trim($token));
+        if ($batch instanceof JsonResponse) {
+            return $batch;
+        }
+
+        $context = $request->attributes->get(ExecutionContext::class);
+        if (! $context instanceof ExecutionContext) {
+            return $this->problem(404, 'approval_batch_not_found', 'Approval batch not found.');
+        }
+
+        if (! $this->executeRelease instanceof Closure) {
+            return $this->problem(503, 'release_execution_unavailable', 'Approval execution handler is not configured.');
+        }
+
+        $theme = is_string($request->input('theme')) && $request->input('theme') !== '' ? $request->input('theme') : null;
+        $releaseId = is_string($request->input('releaseId')) && $request->input('releaseId') !== '' ? $request->input('releaseId') : null;
+        $payloadHash = is_string($request->input('payloadHash')) && trim($request->input('payloadHash')) !== ''
+            ? trim($request->input('payloadHash'))
+            : null;
+
+        try {
+            $result = ($this->executeRelease)($context, $staff, $batch->id, $theme, $releaseId, $payloadHash);
+        } catch (PublicationException $e) {
+            return $this->problem($e->httpStatus, $e->errorCode, $e->getMessage());
+        } catch (ApprovalBatchException $e) {
+            return $this->problem($e->httpStatus, $e->errorCode, $e->getMessage());
+        }
+
+        return new JsonResponse($result, 200, self::SECURITY_HEADERS);
     }
 
     private function authenticatedStaff(): ?Principal

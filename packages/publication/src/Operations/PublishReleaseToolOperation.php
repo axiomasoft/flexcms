@@ -9,9 +9,13 @@ use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Invocation\Attributes\Operation;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Publication\Data\ApprovalConsumption;
 use Flex\Publication\Data\ChangeSet;
+use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\PublicationManager;
 use Flex\Publication\ReservedSubtreeRegistry;
+use Flex\Workflow\Approvals\ApprovalBatch;
+use Flex\Workflow\Approvals\ApprovalBatchRepository;
 use RuntimeException;
 
 /**
@@ -32,6 +36,8 @@ use RuntimeException;
         'properties' => [
             'theme' => ['type' => 'string'],
             'releaseId' => ['type' => 'string'],
+            'approvalBatchId' => ['type' => 'string'],
+            'payloadHash' => ['type' => 'string'],
         ],
         'additionalProperties' => false,
     ],
@@ -50,6 +56,7 @@ final readonly class PublishReleaseToolOperation implements OperationHandler
         private PublicationManager $manager,
         private InspectReleaseImpactOperation $impact,
         private ?ReservedSubtreeRegistry $reservedSubtrees = null,
+        private ?ApprovalBatchRepository $approvals = null,
     ) {}
 
     /**
@@ -63,12 +70,102 @@ final readonly class PublishReleaseToolOperation implements OperationHandler
             throw new RuntimeException('ExecutionContext is not bound for the active site.');
         }
 
+        $theme = is_string($input['theme'] ?? null) && $input['theme'] !== '' ? $input['theme'] : null;
+        $releaseId = is_string($input['releaseId'] ?? null) && $input['releaseId'] !== '' ? $input['releaseId'] : null;
+        $approvalBatchId = is_string($input['approvalBatchId'] ?? null) && trim($input['approvalBatchId']) !== ''
+            ? trim($input['approvalBatchId'])
+            : null;
+        $payloadHash = is_string($input['payloadHash'] ?? null) && trim($input['payloadHash']) !== ''
+            ? trim($input['payloadHash'])
+            : null;
+
+        if ($approvalBatchId !== null) {
+            return $this->executeApproved(
+                ctx: app(ExecutionContext::class),
+                actor: $context->principal(),
+                approvalBatchId: $approvalBatchId,
+                theme: $theme,
+                releaseId: $releaseId,
+                expectedPayloadHash: $payloadHash,
+            );
+        }
+
         return $this->execute(
             ctx: app(ExecutionContext::class),
             actor: $context->principal(),
-            theme: is_string($input['theme'] ?? null) && $input['theme'] !== '' ? $input['theme'] : 'agency',
-            releaseId: is_string($input['releaseId'] ?? null) && $input['releaseId'] !== '' ? $input['releaseId'] : 'b1',
+            theme: $theme ?? 'agency',
+            releaseId: $releaseId ?? 'b1',
         );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function executeApproved(
+        ExecutionContext $ctx,
+        Principal $actor,
+        string $approvalBatchId,
+        ?string $theme = null,
+        ?string $releaseId = null,
+        ?string $expectedPayloadHash = null,
+        string $sessionId = 'approval',
+    ): array {
+        if (! $this->approvals instanceof ApprovalBatchRepository) {
+            throw new PublicationException('approval_repository_unavailable', 503, 'ApprovalBatchRepository is required to execute an approved batch.');
+        }
+
+        $batch = $this->approvals->findById(
+            batchId: $approvalBatchId,
+            installationId: $ctx->installationId,
+            scopeType: $ctx->scope->scopeType,
+            scopeId: $ctx->scope->scopeId,
+        );
+        if (! $batch instanceof ApprovalBatch) {
+            throw new PublicationException('approval_batch_not_found', 404, 'Approval batch not found.');
+        }
+
+        $firstItem = $batch->items[0] ?? [];
+        $batchTheme = is_string($firstItem['theme'] ?? null) && $firstItem['theme'] !== '' ? $firstItem['theme'] : 'agency';
+        $batchReleaseId = is_string($firstItem['releaseId'] ?? null) && $firstItem['releaseId'] !== '' ? $firstItem['releaseId'] : 'b1';
+        $batchNote = is_string($firstItem['note'] ?? null) ? $firstItem['note'] : '';
+
+        $resolvedTheme = $theme !== null && $theme !== '' ? $theme : $batchTheme;
+        $resolvedReleaseId = $releaseId !== null && $releaseId !== '' ? $releaseId : $batchReleaseId;
+
+        $impact = $this->impact->execute($ctx);
+        $items = RequestReleaseApprovalOperation::buildApprovalItems($ctx, $impact, $resolvedTheme, $resolvedReleaseId, $batchNote);
+        $livePayloadHash = ApprovalBatchRepository::computePayloadHash($items);
+
+        if ($expectedPayloadHash !== null && $expectedPayloadHash !== '' && ! hash_equals($expectedPayloadHash, $livePayloadHash)) {
+            throw new PublicationException('approval_batch_payload_mismatch', 409, 'Approval payload hash does not match current release state.');
+        }
+
+        $changes = new ChangeSet(
+            baseGeneration: $impact['currentReleaseNo'],
+            revisions: $impact['candidateRevisions'],
+            snapshots: [],
+            grants: [],
+            theme: $resolvedTheme,
+            release: $resolvedReleaseId,
+            reservedSubtrees: $this->reservedSubtrees?->all() ?? [],
+            supportedLocales: [$ctx->locale],
+        );
+
+        $result = $this->manager->publishChanges(
+            scope: $ctx,
+            viewer: $actor,
+            changeSet: $changes,
+            sessionId: $sessionId,
+            approval: new ApprovalConsumption($approvalBatchId, $livePayloadHash),
+        );
+
+        return [
+            'batchId' => $approvalBatchId,
+            'status' => 'executed',
+            'releaseNo' => $result->releaseNo,
+            'manifestHash' => $result->manifestHash,
+            'replayed' => $result->replayed,
+        ];
     }
 
     /**

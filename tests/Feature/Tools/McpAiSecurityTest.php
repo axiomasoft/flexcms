@@ -10,6 +10,7 @@ use Flex\Tools\Attributes\ToolAnnotations;
 use Flex\Tools\Exceptions\AiActionForbiddenException;
 use Flex\Tools\Internal\AiAgentPolicyGuard;
 use Flex\Tools\Mcp\Laravel\ElicitationUrlIssuer;
+use Flex\Workflow\Approvals\ApprovalBatchException;
 use Flex\Workflow\Approvals\ApprovalBatchRepository;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\Connection;
@@ -58,7 +59,7 @@ final class McpAiSecurityTest extends TestCase
                 created_at         timestamptz(6) NOT NULL,
                 decided_at         timestamptz(6) NULL,
                 CONSTRAINT sys_workflow_approvals_ck CHECK (
-                    status IN ('pending', 'approved', 'rejected', 'expired')
+                    status IN ('pending', 'approved', 'rejected', 'expired', 'executed')
                     AND payload_hash ~ '^[0-9a-f]{64}$'
                     AND (jsonb_typeof(items) = 'array') IS TRUE
                     AND (status = 'pending' OR decided_at IS NOT NULL)
@@ -163,16 +164,43 @@ final class McpAiSecurityTest extends TestCase
         self::assertSame('pending', $elicitation['status']);
         self::assertStringStartsWith('/admin/approvals/', $elicitation['url']);
         self::assertStringContainsString('token='.$elicitation['elicitationToken'], $elicitation['url']);
+        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $elicitation['payloadHash']);
 
-        // ApprovalBatchRepository finds and approves the batch.
+        // Only SHA-256 digest is persisted in sys_workflow_approvals.
+        $storedToken = $conn->table('sys_workflow_approvals')->where('id', $elicitation['batchId'])->value('elicitation_token');
+        self::assertSame(hash('sha256', $elicitation['elicitationToken']), $storedToken);
+        self::assertNotSame($elicitation['elicitationToken'], $storedToken);
+
+        // ApprovalBatchRepository finds, approves, and consumes the batch exactly once.
         $approvals = new ApprovalBatchRepository($conn);
         $found = $approvals->findByToken($elicitation['elicitationToken']);
         self::assertNotNull($found);
         self::assertSame('pending', $found->status);
+        self::assertNull($found->elicitationToken);
         $approvals->approve($found->id, '01950000-0000-7000-8000-000000000777');
         $after = $approvals->findByToken($elicitation['elicitationToken']);
         self::assertNotNull($after);
         self::assertSame('approved', $after->status);
+        $consumed = $approvals->consume(
+            batchId: $after->id,
+            payloadHash: $elicitation['payloadHash'],
+            installationId: '01950000-0000-7000-8000-000000000001',
+            scopeType: 'site',
+            scopeId: '01950000-0000-7000-8000-000000000100',
+        );
+        self::assertSame('executed', $consumed->status);
+        try {
+            $approvals->consume(
+                batchId: $after->id,
+                payloadHash: $elicitation['payloadHash'],
+                installationId: '01950000-0000-7000-8000-000000000001',
+                scopeType: 'site',
+                scopeId: '01950000-0000-7000-8000-000000000100',
+            );
+            self::fail('Expected duplicate consumption to fail.');
+        } catch (ApprovalBatchException $e) {
+            self::assertSame('approval_batch_already_executed', $e->errorCode);
+        }
 
         // Dual-identity audit row for AiAgent call succeeds.
         $conn->insert(

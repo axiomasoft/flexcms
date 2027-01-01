@@ -8,6 +8,7 @@ use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Media\Publication\PreparedPlacement;
 use Flex\Publication\Contracts\ReleaseRepository;
+use Flex\Publication\Data\ApprovalConsumption;
 use Flex\Publication\Data\ChangeSet;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Data\PageRequest;
@@ -83,13 +84,14 @@ final readonly class PublicationManager
         ChangeSet $changeSet,
         string $sessionId,
         ?string $operationKey = null,
+        ?ApprovalConsumption $approval = null,
     ): ReleaseReceipt {
         $candidate = $this->prepare->handle($scope, $viewer, $changeSet, $sessionId);
 
         return $this->publish->handle(
             $scope,
             $viewer,
-            PublishInput::fromCandidate($candidate, $operationKey ?? bin2hex(random_bytes(24))),
+            PublishInput::fromCandidate($candidate, $operationKey ?? bin2hex(random_bytes(24)), $approval),
         );
     }
 

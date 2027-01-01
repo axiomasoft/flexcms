@@ -1046,8 +1046,8 @@
         "path": "core/system",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "ac693bceb9f24672b3ea74c30e057fee73557bd01034dc8e40721228f5615e47",
-        "sha1": "fb20ea05fbf312a50798f74befef9518a19ade4b",
+        "sha256": "2deb4e644528067c631a694b1f326711fc895837baa93183231561bacbd3fc1d",
+        "sha1": "1f656244c74e9c4355fef8d505d0d8b1e4bde02a",
         "license": "proprietary",
         "requires": {
             "axiomasoft/packman-schema": "^0.1",
@@ -1059,7 +1059,7 @@
             "flexcms/trust": "^2.0",
             "php": ">=8.5 <8.7"
         },
-        "bytes": 66831
+        "bytes": 66843
     },
     "flexcms/tenancy": {
         "url": "https://github.com/axiomasoft/corex.git",
@@ -1114,8 +1114,8 @@
         "path": "core/tools",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "0d5fc6e9b0f7e0cdda1c822fcf288ae2a415d9bb943082335cb4afea04e68d27",
-        "sha1": "8264e5a4953392fff76fbed6bda74ccd8f2b1476",
+        "sha256": "2b118a0a1370603df172031273dc6900c7bc332827d61f1e409fbcd5250b4261",
+        "sha1": "c49364a3e4bfc7908f7259eac116d8003dc6bffe",
         "license": "MIT",
         "requires": {
             "axiomasoft/packman": "^0.1",
@@ -1135,7 +1135,7 @@
             "php": ">=8.5 <8.7",
             "symfony/http-kernel": "^7.2|^8.0"
         },
-        "bytes": 44751
+        "bytes": 44773
     },
     "flexcms/trust": {
         "url": "https://github.com/axiomasoft/corex.git",
@@ -1209,8 +1209,8 @@
         "path": "core/workflow",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "9de7baa2bbcf4c8a8cb9614b28df3407745a9255deb6ff7ac62791e5bc6a91d8",
-        "sha1": "b111ae120dba08aa0ccc0b1d7dc94a855e439314",
+        "sha256": "f48fcf2ea50cb63947ca47dda31f8ecb34de67559a5358a0a72bd750ac0fcb63",
+        "sha1": "6943f579631a6dfb6985b150ef6b78a330bf3b48",
         "license": "MIT",
         "requires": {
             "axiomasoft/packman": "^0.1",
@@ -1225,6 +1225,6 @@
             "php": ">=8.5 <8.7",
             "psr/clock": "^1.0"
         },
-        "bytes": 33174
+        "bytes": 35872
     }
 }

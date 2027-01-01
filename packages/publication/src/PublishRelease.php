@@ -22,6 +22,7 @@ use Flex\Publication\Contracts\CatalogRouteAdapter;
 use Flex\Publication\Contracts\PublishReleaseObserver;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Contracts\SnapshotVerifier;
+use Flex\Publication\Data\ApprovalConsumption;
 use Flex\Publication\Data\BeforeAfter;
 use Flex\Publication\Data\ExpectedHead;
 use Flex\Publication\Data\Manifest;
@@ -34,6 +35,8 @@ use Flex\Publication\Internal\CandidateStore;
 use Flex\Publication\Internal\PublicationAuthorizer;
 use Flex\Publication\Internal\SnapshotNormalizer;
 use Flex\Publication\Routes\CompileRoutes;
+use Flex\Workflow\Approvals\ApprovalBatchException;
+use Flex\Workflow\Approvals\ApprovalBatchRepository;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Str;
 
@@ -60,6 +63,7 @@ class PublishRelease
         private readonly ?PrepareRelease $preparer = null,
         private readonly ?AuditLogger $auditLogger = null,
         private readonly ?PublishReleaseObserver $observer = null,
+        private readonly ?ApprovalBatchRepository $approvals = null,
     ) {}
 
     public function handle(
@@ -225,6 +229,24 @@ class PublishRelease
                     adapter: $adapter,
                     reservedSubtrees: $candidate->routeMap->reservedSubtrees,
                 );
+            }
+
+            if ($input->approval instanceof ApprovalConsumption) {
+                if (! $this->approvals instanceof ApprovalBatchRepository) {
+                    throw new PublicationException('approval_repository_unavailable', 503, 'ApprovalBatchRepository is required to consume an approval batch.');
+                }
+                try {
+                    $this->approvals->consume(
+                        batchId: $input->approval->batchId,
+                        payloadHash: $input->approval->payloadHash,
+                        installationId: $scope->installationId,
+                        scopeType: $scope->scope->scopeType,
+                        scopeId: $scope->scope->scopeId,
+                        now: $now,
+                    );
+                } catch (ApprovalBatchException $e) {
+                    throw new PublicationException($e->errorCode, $e->httpStatus, $e->getMessage(), previous: $e);
+                }
             }
 
             $eventId = (string) Str::uuid7();

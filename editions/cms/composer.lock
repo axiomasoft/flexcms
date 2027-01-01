@@ -3343,9 +3343,9 @@
             "description": "Guarded tool runtime for CoreX operations: schemas, contract hash and MCP projection.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/0d5fc6e9b0f7e0cdda1c822fcf288ae2a415d9bb943082335cb4afea04e68d27.zip",
+                "url": "file:///dist/2b118a0a1370603df172031273dc6900c7bc332827d61f1e409fbcd5250b4261.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "8264e5a4953392fff76fbed6bda74ccd8f2b1476"
+                "shasum": "c49364a3e4bfc7908f7259eac116d8003dc6bffe"
             },
             "extra": {
                 "branch-alias": {
@@ -3470,9 +3470,9 @@
             "description": "Optional durable workflow engine binding for CoreX modules.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/9de7baa2bbcf4c8a8cb9614b28df3407745a9255deb6ff7ac62791e5bc6a91d8.zip",
+                "url": "file:///dist/f48fcf2ea50cb63947ca47dda31f8ecb34de67559a5358a0a72bd750ac0fcb63.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "b111ae120dba08aa0ccc0b1d7dc94a855e439314"
+                "shasum": "6943f579631a6dfb6985b150ef6b78a330bf3b48"
             },
             "extra": {
                 "laravel": {
