@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** R-03 (under *Target Architecture* execution order; all P0, T-*, P1 items, and R-02 are done).
+**Next node:** R-04 (under *Target Architecture* execution order; all P0, T-*, P1 items, R-02, and R-03 are done).
 
 ## Coverage
 
@@ -326,3 +326,8 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Deleted `PanelContributionRegistry::navigationMenu()` and `navigationForPanel()`; simplified `AdminPanelProvider::navigationGroups()` to read directly from the shared `NavigationRegistry`.
 - Converted `AdminPanelProgressiveDisclosureTest` to `AssembledAppTestCase` (verifying shared registry, `filamentNavigationItems('admin')`, runtime feature toggle on the same `NavigationItem` instances, Octane `reset()`, and AzGuard permission gating on `seo.overview`); updated `PanelContributionRegistryTest` and `PlatformEndToEndJourneysTest` (`J06`).
 - Refreshed offline dist locks via `lock-editions.php`; zero `navigationMenu`/`navigationForPanel` references remain; `vendor-verify`, full `qa` (Pint 2888, Rector + `--clear-cache`, PHPStan L8 2568, deps 1591, Blade 41/41, unit 415/415, arch 71/71, octane 14/14, templates 3/3, `ci-pins`), `pg` (263/263, 6,460 assertions), and `phpbench` passed.
+
+### R-03: Index surface features by class in `PanelContributionRegistry` (1f79b50c)
+
+- Added `$surfaceFeatures` and `$panelSurfaceFeatures` maps in `PanelContributionRegistry::register()` covering `resources`, `pages`, `widgets`, and `clusters` with first-wins semantics (`array_key_exists`, preserved across Octane `reset()`), replacing the linear scan in `isSurfaceFeatureEnabled()` with an O(1) lookup.
+- Verified by `PanelContributionRegistryTest` (18/18, 199 assertions), `tests/Feature/Filament` (22/22, 1,394 assertions on real PG17 assembled app), refreshed offline dist locks via `lock-editions.php`, `vendor-verify`, full `qa` (Pint 2888, Rector + `--clear-cache`, PHPStan L8 2568, deps 1591, Blade 41/41, unit 416/416, arch 71/71, octane 14/14, templates 3/3, `ci-pins`), `pg` (264/264, 6,473 assertions), and `phpbench` passed.
