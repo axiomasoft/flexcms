@@ -834,7 +834,7 @@ final class EditPage extends Component
 
     private function blocks(): BlockTreeController
     {
-        return $this->blocks ??= new BlockTreeController;
+        return $this->blocks ??= app(BlockTreeController::class);
     }
 
     private function media(): MediaPickerController
@@ -844,37 +844,37 @@ final class EditPage extends Component
 
     private function metadata(): PageMetadataController
     {
-        return $this->metadata ??= new PageMetadataController;
+        return $this->metadata ??= app(PageMetadataController::class);
     }
 
     private function impact(): SharedSectionImpactController
     {
-        return $this->impact ??= new SharedSectionImpactController;
+        return $this->impact ??= app(SharedSectionImpactController::class);
     }
 
     private function conflicts(): ConflictResolutionController
     {
-        return $this->conflicts ??= new ConflictResolutionController($this->impact());
+        return $this->conflicts ??= app(ConflictResolutionController::class);
     }
 
     private function inspector(): InspectorSelectionController
     {
-        return $this->inspector ??= new InspectorSelectionController($this->impact());
+        return $this->inspector ??= app(InspectorSelectionController::class);
     }
 
     private function saver(): DraftSaveCoordinator
     {
-        return $this->saver ??= new DraftSaveCoordinator;
+        return $this->saver ??= app(DraftSaveCoordinator::class);
     }
 
     private function session(): EditorSessionController
     {
-        return $this->session ??= new EditorSessionController;
+        return $this->session ??= app(EditorSessionController::class);
     }
 
     private function slots(): EditorSlotCoordinator
     {
-        return $this->slotCoordinator ??= new EditorSlotCoordinator;
+        return $this->slotCoordinator ??= app(EditorSlotCoordinator::class);
     }
 
     /** @param callable(ExecutionContext, Principal): void $work */
@@ -904,7 +904,7 @@ final class EditPage extends Component
     /** @param callable(ExecutionContext, Principal): void $work */
     private function withSite(callable $work): void
     {
-        [$scope, $principal] = $this->session()->resolveSiteAndPrincipal();
-        $work($scope, $principal);
+        $context = $this->session()->resolveSiteAndPrincipal();
+        $work($context->scope, $context->viewer);
     }
 }

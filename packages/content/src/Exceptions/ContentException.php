@@ -79,8 +79,8 @@ final class ContentException extends DomainException
         } elseif ($request->attributes->has('content.resolved_site')) {
             $attrSite = $request->attributes->get('content.resolved_site');
             $siteId = is_string($attrSite) ? $attrSite : null;
-        } elseif (function_exists('app') && app()->bound(ExecutionContext::class)) {
-            $siteId = app(ExecutionContext::class)->scope->scopeId;
+        } elseif (($scope = $request->attributes->get(ExecutionContext::class)) instanceof ExecutionContext) {
+            $siteId = $scope->scope->scopeId;
         }
 
         $operation = is_string($this->meta['operation'] ?? null)

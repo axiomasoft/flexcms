@@ -22,6 +22,10 @@ use Flex\Render\Data\BlockRegistry;
  */
 final class SharedSectionImpactController
 {
+    public function __construct(
+        private readonly BlockRegistry $registry,
+    ) {}
+
     public function setSectionField(EditPage $page, string $fieldId, mixed $value): void
     {
         if (! $page->form instanceof FormState) {
@@ -283,7 +287,7 @@ final class SharedSectionImpactController
         };
 
         $pages = $rows->readActivePageDrafts($scope, $page->locale);
-        $registry = app(BlockRegistry::class);
+        $registry = $this->registry;
         $result = null;
         foreach (array_keys($raw) as $id) {
             if (! $depends($id)) {
@@ -383,7 +387,7 @@ final class SharedSectionImpactController
             beforeSectionValues: $beforeValues,
             afterSectionValues: $afterValues,
             lockedValuesByInstance: $page->lockedValuesByInstance,
-            registry: app(BlockRegistry::class),
+            registry: $this->registry,
             themeDefaultsByBlock: $page->themeDefaultsByBlock,
         );
     }

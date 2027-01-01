@@ -19,29 +19,20 @@ use Flex\Content\Preview\PreviewSelection;
 use Flex\Content\Preview\PreviewSession;
 use Flex\Content\Preview\ResolveSelection;
 use Flex\Content\SaveDraft;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Render\Data\BlockRegistry;
-use Flex\Site\Http\ResolveSite;
 use Flex\Site\Http\SiteRoutes;
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * HTTP boundary for CMS Content editor & preview endpoints.
- *
- * STRICT SECURITY ORDER (enforced on every request BEFORE payload decoding/validation):
- * 1. Domain/site resolution via ResolveSite::handle(SiteInput::http($request)) -> 404 hidden (site: null)
- * 2. Authentication check (auth()->user() instanceof Principal) -> 401 authentication_required (with resolved site!)
- * 3. Site membership & version verification (Principal::authenticated($scope)) -> 403 forbidden (with resolved site!)
- * 4. Flex AccessChecker role/action authorization inside SiteExecution -> 403 forbidden (with resolved site!)
- * 5. ONLY THEN strict JSON decoding (duplicate key rejection) and payload validation -> 422 / 409 / 200
- *
- * Every denial logs `content.denied` with the resolved siteId (or null if domain resolution failed)
- * and returns `application/problem+json` with `Cache-Control: private, no-store` and `X-Robots-Tag: noindex, nofollow`.
+ * Check the site before authentication, then check access before decoding the body.
+ * This keeps malformed payloads from exposing whether an inaccessible document exists.
  */
 final readonly class ContentRoutes
 {
@@ -50,22 +41,20 @@ final readonly class ContentRoutes
         private IssuePreview $issuePreview,
         private ResolveSelection $resolveSelection,
         private ContentAuthorizer $authorizer,
+        private CreatePage $createPage,
+        private DocumentRows $rows,
+        private BlockRegistry $registry,
+        private ContextStateHolder $contexts,
+        private AuthFactory $auth,
+        private PreviewSession $session,
         private StrictJsonDecoder $jsonDecoder = new StrictJsonDecoder,
     ) {}
-
-    public function register(Router $router): void
-    {
-        if (function_exists('app')) {
-            app()->instance(self::class, $this);
-        }
-        self::registerLazy($router);
-    }
 
     /**
      * Registers Content HTTP & Livewire editor routes without closures so
      * `php artisan route:cache` succeeds and per-request services resolve lazily.
      */
-    public static function registerLazy(Router $router): void
+    public static function register(Router $router): void
     {
         $router->post('admin/content/pages', [self::class, 'createPageEndpoint'])->middleware(SiteRoutes::STAFF)->name('content.pages.create');
         $router->post('admin/content/pages/{nodeId}/resume', [self::class, 'resumePageEndpoint'])->middleware(SiteRoutes::STAFF)->name('content.pages.resume');
@@ -80,7 +69,7 @@ final readonly class ContentRoutes
     {
         return $this->guarded('page.create', 'write', null, function (ExecutionContext $scope, Principal $viewer) use ($request): Response {
             $locale = $scope->locale;
-            $nodeId = app(CreatePage::class)->handle($scope, $viewer, function () use ($request, &$locale): array {
+            $nodeId = $this->createPage->handle($scope, $viewer, function () use ($request, &$locale): array {
                 if ($request->isJson()) {
                     $payload = $this->decodeBody($request);
                 } else {
@@ -112,7 +101,7 @@ final readonly class ContentRoutes
     public function resumePageEndpoint(Request $request, string $nodeId): Response
     {
         return $this->guarded('page.resume', 'write', $nodeId, function (ExecutionContext $scope, Principal $viewer) use ($request, $nodeId): Response {
-            $rows = app(DocumentRows::class);
+            $rows = $this->rows;
             if (! in_array($rows->findNode($scope, $nodeId)['kind'] ?? null, [NodeKind::Page, NodeKind::Menu], true)) {
                 throw new ContentException('hidden', 404, 'Page not found in this site.');
             }
@@ -150,7 +139,7 @@ final readonly class ContentRoutes
                 $normalizedOps[] = $operation;
             }
             $receipt = $this->saveDraft->handle($scope, $viewer,
-                new DraftPatch($nodeId, $locale, 0, app(BlockRegistry::class)->releaseId, $operationKey, $normalizedOps), $initial);
+                new DraftPatch($nodeId, $locale, 0, $this->registry->releaseId, $operationKey, $normalizedOps), $initial);
             $url = '/admin/pages/'.rawurlencode($nodeId).'/edit?locale='.rawurlencode($locale);
 
             return $request->expectsJson()
@@ -213,7 +202,7 @@ final readonly class ContentRoutes
             $locale = is_string($payload['locale'] ?? null) ? $payload['locale'] : $scope->locale;
             $theme = is_string($payload['theme'] ?? null) ? $payload['theme'] : 'agency';
             $siteAlias = is_string($payload['siteAlias'] ?? null) ? $payload['siteAlias'] : null;
-            $sessionId = PreviewSession::current();
+            $sessionId = $this->session->current();
 
             $ticket = $this->issuePreview->handle(
                 scope: $scope,
@@ -236,7 +225,7 @@ final readonly class ContentRoutes
     public function renderPreviewEndpoint(Request $request, string $ticket): Response
     {
         return $this->guarded('preview.render', 'preview', null, function (ExecutionContext $scope, Principal $viewer) use ($ticket): Response {
-            $sessionId = PreviewSession::current();
+            $sessionId = $this->session->current();
             $redeemed = $this->issuePreview->redeemHtml($scope, $viewer, $ticket, $sessionId);
 
             return response($redeemed['html'], 200, $redeemed['headers'] + ['Content-Type' => 'text/html; charset=UTF-8']);
@@ -247,7 +236,7 @@ final readonly class ContentRoutes
     {
         return $this->guarded('preview.select', 'preview', null, function (ExecutionContext $scope, Principal $viewer) use ($request): Response {
             $payload = $this->decodeBody($request);
-            $sessionId = PreviewSession::current();
+            $sessionId = $this->session->current();
             $ticketToken = is_string($payload['ticket'] ?? null) ? $payload['ticket'] : '';
             $origin = is_string($payload['origin'] ?? null) ? $payload['origin'] : null;
 
@@ -299,13 +288,13 @@ final readonly class ContentRoutes
 
         try {
             // STEP 1: ExecutionContext resolution FIRST (before auth & before payload!)
-            if (! app()->bound(ExecutionContext::class)) {
+            if (! $this->contexts->isBound()) {
                 throw new ContentException('hidden', 404, 'Site context not bound.');
             }
-            $resolvedSite = app(ExecutionContext::class);
+            $resolvedSite = $this->contexts->require();
 
             // STEP 2: Authentication BEFORE payload!
-            $user = Auth::guard()->user();
+            $user = $this->auth->guard()->user();
             if (! $user instanceof Principal) {
                 throw new ContentException('authentication_required', 401, 'Authentication required.');
             }

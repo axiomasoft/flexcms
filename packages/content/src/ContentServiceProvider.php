@@ -55,6 +55,7 @@ use Flex\Kernel\Runtime\WorkerStateRegistry;
 use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Render\Data\BlockRegistry;
 use Illuminate\Cache\CacheManager;
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Routing\Router;
@@ -87,8 +88,10 @@ final class ContentServiceProvider extends ServiceProvider
         $this->app->singleton(ResolveField::class);
         $this->app->singleton(PageMetadataInput::class);
         $this->app->singleton(CollectReferences::class);
-        $this->app->singleton(ContentAuthorizer::class, static fn (Application $app): ContentAuthorizer => new ContentAuthorizer(
+        $this->app->scoped(ContentAuthorizer::class, static fn (Application $app): ContentAuthorizer => new ContentAuthorizer(
             $app->make(AccessChecker::class),
+            $app->make(ContextStateHolder::class),
+            $app->make(AuthFactory::class),
         ));
         $this->app->singleton(SaveTransportHook::class, NoopSaveTransportHook::class);
         $this->app->singleton(BlockPreviewRegistry::class);
@@ -147,12 +150,6 @@ final class ContentServiceProvider extends ServiceProvider
             $app->make(PreviewTicketStore::class),
             $app->make(DocumentRows::class),
             $app->make(BlockRegistry::class),
-            $app->make(ContentAuthorizer::class),
-        ));
-        $this->app->bind(ContentRoutes::class, static fn (Application $app): ContentRoutes => new ContentRoutes(
-            $app->make(SaveDraft::class),
-            $app->make(IssuePreview::class),
-            $app->make(ResolveSelection::class),
             $app->make(ContentAuthorizer::class),
         ));
         $this->app->bind(ContentManager::class, static fn (Application $app): ContentManager => new ContentManager(
@@ -235,7 +232,7 @@ final class ContentServiceProvider extends ServiceProvider
         if ($this->app->bound('router')) {
             /** @var Router $router */
             $router = $this->app->make('router');
-            ContentRoutes::registerLazy($router);
+            ContentRoutes::register($router);
         }
         if ($this->app->runningInConsole()) {
             $this->commands([

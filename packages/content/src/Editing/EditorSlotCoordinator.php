@@ -33,14 +33,16 @@ final readonly class EditorSlotCoordinator
         self::SLOT_FORM_TABS,
     ];
 
+    public function __construct(private ?FormSlotCoordinator $slots = null) {}
+
     /** @return list<SlotContribution> */
     public function mountedSlots(): array
     {
-        if (! app()->bound(FormSlotCoordinator::class)) {
+        if ($this->slots === null) {
             return [];
         }
 
-        return app(FormSlotCoordinator::class)->slotsForRegions(self::SLOT_REGIONS);
+        return $this->slots->slotsForRegions(self::SLOT_REGIONS);
     }
 
     /**
@@ -53,7 +55,7 @@ final readonly class EditorSlotCoordinator
      */
     public function hydrateForDocument(ExecutionContext $ctx, string $nodeId, string $locale, array $hostData = []): array
     {
-        if (! app()->bound(FormSlotCoordinator::class)) {
+        if ($this->slots === null) {
             return [
                 'contributions' => [],
                 'schemas' => [],
@@ -70,15 +72,15 @@ final readonly class EditorSlotCoordinator
             hostData: $hostData,
         );
 
-        return app(FormSlotCoordinator::class)->hydrateAll(self::SLOT_REGIONS, $slotContext);
+        return $this->slots->hydrateAll(self::SLOT_REGIONS, $slotContext);
     }
 
     public function hydrate(EditPage $page, ExecutionContext $scope): void
     {
-        if (! app()->bound(FormSlotCoordinator::class)) {
+        if ($this->slots === null) {
             return;
         }
-        $coordinator = app(FormSlotCoordinator::class);
+        $coordinator = $this->slots;
         if ($coordinator->slotsForRegions(self::SLOT_REGIONS) === []) {
             return;
         }
@@ -109,7 +111,7 @@ final readonly class EditorSlotCoordinator
         callable $persistHost,
         array $expectedSlotVersions = [],
     ): array {
-        if (! app()->bound(FormSlotCoordinator::class)) {
+        if ($this->slots === null) {
             unset($formData['slots']);
 
             return [
@@ -130,7 +132,7 @@ final readonly class EditorSlotCoordinator
             hostData: $formData,
         );
 
-        return app(FormSlotCoordinator::class)->persistTransactionally(
+        return $this->slots->persistTransactionally(
             connection: $connection,
             regions: self::SLOT_REGIONS,
             baseContext: $slotContext,
@@ -156,7 +158,7 @@ final readonly class EditorSlotCoordinator
     ): void {
         $preHostDraftVersion = $page->form instanceof FormState ? $page->form->expectedVersion : 0;
 
-        if ($page->dirtySlotValues === [] || ! app()->bound(FormSlotCoordinator::class)) {
+        if ($page->dirtySlotValues === [] || $this->slots === null) {
             $saveHost();
             if ($page->status === 'accepted') {
                 $this->hydrate($page, $scope);
@@ -167,7 +169,7 @@ final readonly class EditorSlotCoordinator
 
         $snapshot = $page->captureSaveSnapshot();
         $dirty = $page->dirtySlotValues;
-        $coordinator = app(FormSlotCoordinator::class);
+        $coordinator = $this->slots;
         $hostContentException = false;
         $postHostDraftVersion = $preHostDraftVersion;
 

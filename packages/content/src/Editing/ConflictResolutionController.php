@@ -23,7 +23,8 @@ use Illuminate\Support\Facades\DB;
 final class ConflictResolutionController
 {
     public function __construct(
-        private readonly SharedSectionImpactController $impactController = new SharedSectionImpactController,
+        private readonly SharedSectionImpactController $impactController,
+        private readonly SharedSections $shared,
     ) {}
 
     /**
@@ -270,7 +271,7 @@ final class ConflictResolutionController
     ): array {
         $this->assertConflictAccess($page, $scope, $viewer, $authorizer, $bindingOf);
         $draft = $loadDraft($scope);
-        $sections = app(SharedSections::class)->all($scope, $viewer, $page->locale);
+        $sections = $this->shared->all($scope, $viewer, $page->locale);
         $current = $mapper->toForm($scope, $viewer, $draft, sharedSectionsOverride: $sections, lockedOverride: $page->lockedValuesByInstance);
         $details = $page->conflictDetails ?? [];
         if ($current->schemaRef !== ($details['schema'] ?? null)) {

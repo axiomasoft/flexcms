@@ -4,17 +4,15 @@ declare(strict_types=1);
 
 namespace Flex\Content\Preview;
 
-use Illuminate\Session\SessionManager;
+use Illuminate\Http\Request;
 
-/** Identity comes exclusively from the server session, never a header or Livewire property. */
-final class PreviewSession
+/** Only the server session can bind tickets, never a header or a Livewire property. */
+final readonly class PreviewSession
 {
-    public static function current(): string
-    {
-        /** @var SessionManager $session */
-        $session = app('session');
-        $id = $session->driver()->getId();
+    public function __construct(private Request $request) {}
 
-        return is_string($id) ? $id : '';
+    public function current(): string
+    {
+        return $this->request->session()->getId();
     }
 }

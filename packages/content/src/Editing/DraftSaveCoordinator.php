@@ -22,6 +22,11 @@ use Illuminate\Support\Facades\Crypt;
  */
 final class DraftSaveCoordinator
 {
+    public function __construct(
+        private readonly SharedSections $shared,
+        private readonly SaveTransportHook $transport = new NoopSaveTransportHook,
+    ) {}
+
     /**
      * @param  list<array<string, mixed>>  $pendingLocalEdits
      * @param  callable(ExecutionContext): DraftDocument  $loadDraft
@@ -59,7 +64,7 @@ final class DraftSaveCoordinator
         }
 
         $originalSections = $page->sharedSections;
-        $page->sharedSections = array_replace($originalSections, app(SharedSections::class)->all($scope, $viewer, $page->locale));
+        $page->sharedSections = array_replace($originalSections, $this->shared->all($scope, $viewer, $page->locale));
         $patch = null;
 
         try {
@@ -92,10 +97,7 @@ final class DraftSaveCoordinator
                 $page->themeDefaultsByBlock,
             );
 
-            $transportHook = app()->bound(SaveTransportHook::class)
-                ? app(SaveTransportHook::class)
-                : new NoopSaveTransportHook;
-            if ($transportHook->shouldDropAfterWrite($scope, $patch, $receipt)) {
+            if ($this->transport->shouldDropAfterWrite($scope, $patch, $receipt)) {
                 $page->status = 'unknown';
                 $page->hasUnsavedChanges = true;
 

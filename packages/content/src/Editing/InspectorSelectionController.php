@@ -33,7 +33,9 @@ use Illuminate\Support\Facades\DB;
 final class InspectorSelectionController
 {
     public function __construct(
-        private readonly SharedSectionImpactController $impactController = new SharedSectionImpactController,
+        private readonly SharedSectionImpactController $impactController,
+        private readonly BlockRegistry $registry,
+        private readonly PreviewSession $session,
     ) {}
 
     public function preview(
@@ -45,7 +47,7 @@ final class InspectorSelectionController
         ResolveSelection $resolveSelection,
         ?object $pickupSnapshot,
     ): void {
-        $sessionId = PreviewSession::current();
+        $sessionId = $this->session->current();
         $page->activePreview = $issuePreview->handle(
             scope: $scope,
             viewer: $viewer,
@@ -94,7 +96,7 @@ final class InspectorSelectionController
             selection: new PreviewSelection(
                 ticketToken: $page->activePreview->token,
                 marker: $ref,
-                sessionId: PreviewSession::current(),
+                sessionId: $this->session->current(),
                 origin: $origin,
             ),
         );
@@ -137,7 +139,7 @@ final class InspectorSelectionController
         }
         $fieldSpec = FieldValueNormalizer::findFieldSpec($page->form->slots, $target->instance, $target->fieldId);
         $value = FieldValueNormalizer::normalizeUiValue($fieldSpec, $page->selectionValue, 'local');
-        $spec = app(BlockRegistry::class)->require($target->definition)->fields[$target->fieldId];
+        $spec = $this->registry->require($target->definition)->fields[$target->fieldId];
         if (! FieldSchemaValidator::accepts($spec, $value)) {
             throw new ContentException('invalid_field', 422, 'Value does not match the selected field schema.');
         }
@@ -300,7 +302,7 @@ final class InspectorSelectionController
         $target = $resolveSelection->handle(
             $scope,
             $viewer,
-            new PreviewSelection($page->activePreview->token, $page->selectedMarker, PreviewSession::current(), $page->selectedOrigin),
+            new PreviewSelection($page->activePreview->token, $page->selectedMarker, $this->session->current(), $page->selectedOrigin),
         );
         if (! $target->matched || ! $target->editable || $target->nodeId !== $page->nodeId) {
             throw new ContentException('forbidden', 403, 'Selected field is not writable here.');
