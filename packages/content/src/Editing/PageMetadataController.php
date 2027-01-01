@@ -47,7 +47,25 @@ final readonly class PageMetadataController
         return null;
     }
 
-    public static function clearFieldError(EditPage $page, string $field): void
+    public static function applySlotEdit(EditPage $page, string $slot, string $field, mixed $value): void
+    {
+        $page->dirtySlotValues[$slot][$field] = $value;
+        if ($slot !== 'seo' || $page->form?->kind !== NodeKind::Page) {
+            return;
+        }
+        $alias = array_search($field, self::SEO_SLOTS, true);
+        if ($alias === false) {
+            return;
+        }
+
+        // A missing form key leaves the host value untouched. Only the slot owns this edit now.
+        $state = $page->form->toLivewire();
+        unset($state['seo'][$alias]);
+        $page->form = FormState::fromLivewire($state);
+        self::clearFieldError($page, $alias);
+    }
+
+    private static function clearFieldError(EditPage $page, string $field): void
     {
         if ($page->fieldErrors === null) {
             return;

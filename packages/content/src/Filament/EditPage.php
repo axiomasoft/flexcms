@@ -277,13 +277,7 @@ final class EditPage extends Component
 
                 return;
             }
-            $this->dirtySlotValues[$slotKey][$field] = $value;
-            if ($slotKey === 'seo' && $this->fieldErrors !== null) {
-                $metadata = array_search($field, PageMetadataController::SEO_SLOTS, true);
-                if ($metadata !== false) {
-                    PageMetadataController::clearFieldError($this, $metadata);
-                }
-            }
+            PageMetadataController::applySlotEdit($this, $slotKey, $field, $value);
             $this->status = 'changed';
         });
     }
@@ -643,7 +637,7 @@ final class EditPage extends Component
             if ($edit['kind'] === 'unplaced') {
                 $unplaced[] = $edit;
             } elseif ($edit['kind'] === 'set_slot_field') {
-                $this->dirtySlotValues[(string) $edit['slot']][(string) $edit['fieldId']] = $edit['value'];
+                PageMetadataController::applySlotEdit($this, (string) $edit['slot'], (string) $edit['fieldId'], $edit['value']);
             } elseif ($edit['kind'] === 'set_page_metadata') {
                 $this->setPageMetadata($edit['fieldId'], $edit['value']);
             } else {

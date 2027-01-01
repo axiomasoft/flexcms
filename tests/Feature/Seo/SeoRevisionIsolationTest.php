@@ -611,6 +611,48 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         self::assertSame('My input', $editor->dirtySlotValues['seo']['metaTitle']);
     }
 
+    public function test_a_slot_can_correct_rejected_page_metadata_before_saving_other_edits(): void
+    {
+        [$editor, $rows, $ctx] = $this->mountPageEditor();
+        $editor->setPageMetadata('title', str_repeat('я', 256));
+        $editor->setPageMetadata('description', str_repeat('я', 2001));
+        $editor->setPageMetadata('slug', 'also-pending');
+        $editor->save();
+        self::assertSame('field_error', $editor->status);
+        $editor->setSlotField('seo', 'metaTitle', 'Corrected');
+        $editor->setSlotField('seo', 'metaDescription', 'New description');
+        $editor->save();
+        self::assertSame('accepted', $editor->status);
+        self::assertSame('Corrected', $editor->form?->seo['title'] ?? null);
+        self::assertSame('New description', $editor->form?->seo['description'] ?? null);
+        self::assertSame('also-pending', $editor->form->slug);
+        self::assertSame(3, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'))?->version);
+    }
+
+    public function test_invalid_input_in_a_stale_tab_can_be_corrected_before_review(): void
+    {
+        [$editor, $rows, $ctx] = $this->mountPageEditor();
+        $other = new EditPage;
+        $other->mount(self::DOC_DELIVERY, 'ru');
+        $other->setPageMetadata('title', 'Concurrent title');
+        $other->save();
+
+        $editor->setPageMetadata('title', str_repeat('я', 256));
+        $editor->setPageMetadata('slug', 'invalid/path');
+        $editor->save();
+        self::assertSame('field_error', $editor->status);
+        self::assertSame('slug', $editor->fieldErrors[0]['field'] ?? null);
+        $editor->setPageMetadata('slug', 'corrected');
+        $editor->save();
+        self::assertSame('field_error', $editor->status);
+        self::assertSame('seo.title', $editor->fieldErrors[0]['field'] ?? null);
+        $editor->setPageMetadata('title', 'Corrected');
+        $editor->save();
+        self::assertSame('stale', $editor->status);
+        self::assertNotEmpty($editor->conflictDetails['fields'] ?? []);
+        self::assertSame(2, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'))?->version);
+    }
+
     public function test_slot_alias_cannot_bypass_page_text_limits(): void
     {
         [$editor, $rows, $ctx] = $this->mountPageEditor();
@@ -876,11 +918,17 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
     {
         $checker = new class implements AccessChecker
         {
+            public bool $preview = true;
+
             public bool $read = true;
 
             public function allowed(Principal $p, string $entityKey, string $action): bool
             {
-                return $action !== 'read' || $this->read;
+                return match ($action) {
+                    'preview' => $this->preview,
+                    'read' => $this->read,
+                    default => true,
+                };
             }
 
             public function canOnRecord(Principal $p, string $action, object $record): bool
@@ -901,8 +949,9 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
 
         $contexts->setPrincipal($this->makePrincipal());
         DB::listen(static function (QueryExecuted $query) use ($checker): void {
-            if ($query->connection->transactionLevel() > 0 && str_contains(strtolower($query->sql), 'for update')) {
-                $checker->read = false;
+            if ($query->connection->transactionLevel() > 0 && str_contains($query->sql, 'cms_drafts')
+                && str_contains(strtolower($query->sql), 'for update')) {
+                $checker->preview = false;
             }
         });
         try {
@@ -911,6 +960,9 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         } catch (ContentException $error) {
             self::assertSame(403, $error->httpStatus);
         }
+        self::assertFalse($checker->preview);
+        $checker->preview = true;
+        $checker->read = false;
         try {
             $editor->hydrate();
             self::fail('A conflict cannot be shown with only preview permission.');

@@ -134,14 +134,20 @@ final readonly class DraftSaveCoordinator
         ?string $operationKey,
         ContentException $error,
     ): void {
-        if ($error->httpStatus === 409) {
-            $page->status = 'stale';
-            if ($error->errorCode === 'stale_draft' && $operationKey === null
-                && $page->form instanceof FormState && $page->form->kind !== NodeKind::Menu && $page->draftBase !== '') {
+        if ($error->errorCode === 'stale_draft' && $error->httpStatus === 409 && $operationKey === null
+            && $page->form instanceof FormState && $page->form->kind !== NodeKind::Menu && $page->draftBase !== '') {
+            try {
                 $this->conflicts->openConflict($page, $context, $patch);
+                $page->status = 'stale';
 
                 return;
+            } catch (ContentException $reviewError) {
+                $error = $reviewError;
             }
+        }
+
+        if ($error->httpStatus === 409) {
+            $page->status = 'stale';
             $page->conflictDetails = [
                 'code' => $error->errorCode,
                 'message' => $error->getMessage(),

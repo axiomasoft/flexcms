@@ -39,6 +39,12 @@ final readonly class ConflictResolutionController
         if (! $page->form instanceof FormState) {
             throw new ContentException('not_mounted', 422, 'EditPage must be mounted first.');
         }
+        // SaveDraft checks CAS before applying metadata. The review screen has no editable fields.
+        foreach ($intent->operations as $operation) {
+            if ($operation['op'] === 'set_page_metadata') {
+                (new PageMetadataInput)->validate(array_diff_key($operation, ['op' => true]));
+            }
+        }
         $original = $this->session->originalDraft($page, $scope);
         $base = $this->mapper->toForm(
             $scope,
