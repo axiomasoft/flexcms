@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Core;
 
+use App\Composition\Compositions;
+use App\Composition\Edition;
+use App\Composition\Search\PublishedPageSearch;
 use AzGuard\AzGuard;
 use AzGuard\Kernel\Identity\AssignmentScopeRef;
 use DateTimeImmutable;
@@ -51,6 +54,7 @@ use Flex\Publication\Search\PublishedPageSearchService;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Release\BlockReleases;
 use Flex\Render\RenderServiceProvider;
+use Flex\Search\Data\ScopedSearchDocument;
 use Flex\Setup\SetupPhysicalBindingVerifier;
 use Illuminate\Console\Command;
 use Illuminate\Console\Scheduling\Event as ScheduledEvent;
@@ -77,6 +81,15 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
     private string $controlSchema = '';
 
     private string $deploymentId = '';
+
+    protected function additionalProviders(): array
+    {
+        // Enable the real optional composition before the module and error registries freeze.
+        return array_values(array_diff(
+            Compositions::providersFor(Edition::Cms, ['search']),
+            Compositions::providersFor(Edition::Cms),
+        ));
+    }
 
     protected function setUp(): void
     {
@@ -207,6 +220,10 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
         $staff = $this->grantPublisherStaff();
         $nodeId = $this->createPageWithHeading($scope, $staff, 'welcome', 'Добро пожаловать в FlexCMS', 't04-p1');
 
+        self::assertTrue($this->app->bound(PublishedPageSearch::class));
+        $projection = $this->app->make(PublishedPageSearch::class);
+        self::assertSame([], iterator_to_array($projection->documents($scope), false), 'Drafts must remain invisible.');
+
         $cand = $this->app->make(PrepareRelease::class)->handle(
             $scope,
             $staff,
@@ -275,6 +292,17 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
         $hits = $this->app->make(PublishedPageSearchService::class)->search($scope, 'FlexCMS', 'ru');
         self::assertCount(1, $hits);
         self::assertSame($nodeId, $hits[0]['nodeId']);
+
+        $documents = iterator_to_array($projection->documents($scope, 'ru'), false);
+        self::assertCount(1, $documents);
+        self::assertInstanceOf(ScopedSearchDocument::class, $documents[0]);
+        self::assertSame($nodeId.':ru', $documents[0]->id);
+        self::assertSame($this->siteId, $documents[0]->scopeId);
+        self::assertSame('ru', $documents[0]->locale);
+        self::assertSame('public', $documents[0]->visibility);
+        self::assertSame($receipt->releaseNo, $documents[0]->payload['releaseNo']);
+        self::assertSame($hits[0]['nodeId'], $documents[0]->payload['nodeId']);
+        self::assertSame([], iterator_to_array($projection->documents($scope, 'en'), false));
     }
 
     public function test_multi_consumer_fanout_retries_only_failed_consumer_inside_event_context(): void
