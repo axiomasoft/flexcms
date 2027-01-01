@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** R-01 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, R-12, R-13, R-07, A-01, T-02, T-06, T-03, T-04, R-24, T-05, and R-28 are done).
+**Next node:** R-08 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, R-12, R-13, R-07, A-01, T-02, T-06, T-03, T-04, R-24, T-05, R-28, and R-01 are done).
 
 ## Coverage
 
@@ -242,3 +242,9 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Added `pg-app`/`pg-control` services to CI `reproducible-release` job and `$(COMPOSE) up -d --wait` to `Makefile` `release-check`.
 - Deleted `config/platform/schema-map.json`, `core/setup/src/ReleaseFiles.php`, and 20 dead Wave 1/2 release scripts/helpers (`-21,536` lines total); cleaned `composer-dependency-analyser.php` (kept `symfony/yaml` for offline `editions/agency/composer.lock` generation); refreshed offline dist locks via `lock-editions.php`.
 - Verified by `FullInstallerTest` + `ReleaseProfileTest` (3/3, 120 assertions, direct `flex:schema` install on `agency` without `--map` and full `StageOne` install on `cms`), bit-for-bit deterministic pair build (`cms` `65403e53...`, `agency` `a21b1b11...`), `vendor-verify`, full `qa` (Pint 2895, Rector, PHPStan L8 2577, deps 1602, Blade 41/41, unit 402/402, arch 69/69, octane 14/14, templates 3/3, `ci-pins`), `pg` (241/241), and `phpbench`.
+
+### R-01: Key settings DTOs by module and class with idempotent replay (20da7e8c)
+
+- Keyed `SettingsFormRegistry` DTO schemas by `(namespace, dtoClass)` with idempotent Octane replay, extracted shared `mergeSchema()` and `indexSchemaProperties()`, and replaced single-valued `dtoClassFor()` with `dtoClassesFor()`, `dtoSchemasFor()`, and `schemasFor()`.
+- Added `JsonSchemaSettingsForm::buildSectionsForModule()` rendering one Filament `Section` per registered DTO/schema, and refreshed offline edition dist locks via `lock-editions.php`.
+- Verified by `OpenRegistriesAndSlotsTest`, `SettingsClusterSearchTest` (2 sections with masked secret field, idempotent replay), full `qa` (Pint 2895, Rector, PHPStan L8 2577, deps 1602, Blade 41/41, unit 403/403, arch 69/69, octane 14/14, templates 3/3, `ci-pins`), `pg` (242/242), and `phpbench`.

@@ -58,12 +58,10 @@ Decisions: where an item lists options, its **Recommended** option is accepted, 
 
 ## Ready for Implementation (Routine / Localized)
 
-### R-01 (P1) Settings DTOs overwrite each other per module
-- **Files:** `core/panels/src/Registries/SettingsFormRegistry.php` (`registerDto`), `PanelContributionRegistry.php` (feeds `settingsDtoClasses`).
-- **Problem:** `registerDto` is keyed by module id, so only the last class of `settingsDtoClasses` survives.
-- **Target:** key by `(moduleId, dtoClass)`; reads by module id return a list; registering the same pair again is a no-op (Octane replay).
-- **Accept:** a module declaring two DTOs renders both sections; replaying the contribution leaves the count unchanged.
-- **Verify:** `vendor/bin/phpunit tests/Unit/Core/Panels` and QA.
+### R-01 (done) Settings DTOs overwrite each other per module (20da7e8c)
+- **Files:** `core/panels/src/Registries/SettingsFormRegistry.php`, `core/admin-kit/src/Components/JsonSchemaSettingsForm.php`, `tests/Unit/Core/Panels/OpenRegistriesAndSlotsTest.php`, `tests/Feature/Filament/SettingsClusterSearchTest.php`.
+- **Done:** keyed `SettingsFormRegistry` DTO schemas by `(namespace, dtoClass)` (`$dtoSchemas`), made `registerDto()` idempotent on replay, extracted shared `indexSchemaProperties()` + `mergeSchema()`, replaced single-valued `dtoClassFor()` with `dtoClassesFor()`, `dtoSchemasFor()`, and `schemasFor()` (keeping merged `schemaFor()`), and added `JsonSchemaSettingsForm::buildSectionsForModule()` rendering one Filament `Section` per registered DTO/schema. Refreshed offline dist locks via `lock-editions.php`.
+- **Accept:** verified by `OpenRegistriesAndSlotsTest` (two DTOs preserved, merged properties, foundation flags, and idempotent Octane replay), `SettingsClusterSearchTest` (2 distinct `Section`s rendered with password-masked secret field and replay leaves count unchanged), full `qa` (Pint 2895, Rector, PHPStan L8 2577, deps 1602, Blade 41/41, unit 403/403, arch 69/69, octane 14/14, templates 3/3, `ci-pins`), `pg` (242/242, 5,860 assertions), and `phpbench`.
 
 ### R-02 (P2) Remove the hard-coded module menu
 - **Files:** `core/panels/src/Registries/PanelContributionRegistry.php::navigationMenu()`, `navigationForPanel()`; `AdminPanelProvider::navigationGroups()`.
