@@ -206,6 +206,39 @@ final class AdminPanelProgressiveDisclosureTest extends AssembledAppTestCase
         self::assertTrue($items['Overview']->isVisible());
     }
 
+    public function test_surface_feature_index_enforces_first_wins_and_panel_scope_on_assembled_app(): void
+    {
+        $registry = $this->registerStandardContributions();
+        $registry->overrideFeatures([]);
+
+        // Register a duplicate contribution for FormResource with a different feature and null;
+        // the original 'forms' requirement from FormsPanelContribution must win.
+        $registry->register(new PanelContribution(
+            moduleId: 'flexcms/forms-duplicate-beta',
+            resources: [FormResource::class],
+            requiredFeature: 'other-feature',
+            panels: ['admin'],
+        ));
+        $registry->register(new PanelContribution(
+            moduleId: 'flexcms/forms-duplicate-null',
+            resources: [FormResource::class],
+            requiredFeature: null,
+            panels: ['admin'],
+        ));
+
+        self::assertFalse($registry->isSurfaceFeatureEnabled(FormResource::class, 'admin'));
+        self::assertTrue($registry->isSurfaceFeatureEnabled(FormResource::class, 'internal'));
+
+        $registry->overrideFeatures(['other-feature']);
+        self::assertFalse($registry->isSurfaceFeatureEnabled(FormResource::class, 'admin'));
+
+        $registry->overrideFeatures(['forms']);
+        self::assertTrue($registry->isSurfaceFeatureEnabled(FormResource::class, 'admin'));
+
+        $registry->reset();
+        self::assertTrue($registry->isSurfaceFeatureEnabled(FormResource::class, 'admin'));
+    }
+
     private function registerStandardContributions(): PanelContributionRegistry
     {
         return $this->app->make(PanelContributionRegistry::class)
