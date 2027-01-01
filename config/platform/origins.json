@@ -1066,8 +1066,8 @@
         "path": "core/tenancy",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "d53e16645a34a21a141da259ab347004ec546d49e5073b42b0046aaed236a1ce",
-        "sha1": "a959e67ea9dba8c1e2bdb4578fe7cc15d9d1e644",
+        "sha256": "7147cc075ffbc6eeeb46544fe0a779da6bd7074a43b1e51d3776375aedbabf47",
+        "sha1": "117632593815e8055c057f9b468e25a30804f301",
         "license": "MIT",
         "requires": {
             "axiomasoft/packman": "^0.1",
@@ -1086,7 +1086,7 @@
             "psr/log": "^3.0",
             "symfony/http-foundation": "^7.2|^8.0"
         },
-        "bytes": 232051
+        "bytes": 232478
     },
     "flexcms/testing": {
         "url": "https://github.com/axiomasoft/corex.git",

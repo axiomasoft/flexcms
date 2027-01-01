@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Tenancy\Authentication\Internal\Oidc;
 
+use Closure;
 use Firebase\JWT\JWT;
 use Flex\Kernel\Encoding\Base64Url;
 use Flex\Tenancy\Authentication\Exceptions\OidcAuthenticationException;
@@ -13,7 +14,7 @@ use Throwable;
 /**
  * Verifies one `id_token` in the ID-token validation sequence: header (`alg` allow-list + `kid` present) BEFORE `JWT::decode()` —
  * an `alg: none`/HS256-with-public-key-as-secret forgery must never reach
- * the decoder — then signature, then `iss`/`aud`/`nonce`/`sub`. Membership
+ * the decoder — then signature, then `iss`/`aud`/`azp`/`exp`/`nonce`/`sub`. Membership
  * (`acct`/`root_identity_accounts.status`) and the `imp` gate are NOT this
  * class's job (CoreX-specific, not generic OIDC) — the controller does
  * those against the claims this returns.
@@ -25,6 +26,7 @@ final readonly class IdTokenVerifier
 {
     /**
      * @param  list<string>  $allowedAlgs
+     * @param  (Closure(string, array<string, mixed>, int): array<string, mixed>)|null  $tokenDecoder
      */
     public function __construct(
         private JwksKeySet $jwks,
@@ -32,6 +34,7 @@ final readonly class IdTokenVerifier
         private string $clientId,
         private array $allowedAlgs,
         private int $leewaySeconds,
+        private ?Closure $tokenDecoder = null,
     ) {}
 
     /**
@@ -55,22 +58,34 @@ final readonly class IdTokenVerifier
 
         $keys = $this->jwks->keysForVerification(jwksUri: $jwksUri, kid: $kid);
 
-        $previousLeeway = JWT::$leeway;
-        JWT::$leeway = $this->leewaySeconds;
-
         try {
-            $decoded = JWT::decode($idToken, $keys);
+            if ($this->tokenDecoder !== null) {
+                $claims = ($this->tokenDecoder)($idToken, $keys, $this->leewaySeconds);
+            } else {
+                $previousLeeway = JWT::$leeway;
+                JWT::$leeway = $this->leewaySeconds;
+
+                try {
+                    $decoded = JWT::decode($idToken, $keys);
+                } finally {
+                    JWT::$leeway = $previousLeeway;
+                }
+
+                /** @var array<string, mixed> $claims */
+                $claims = (array) $decoded;
+            }
         } catch (Throwable) {
             throw OidcAuthenticationException::invalidSignature();
-        } finally {
-            JWT::$leeway = $previousLeeway;
         }
-
-        /** @var array<string, mixed> $claims */
-        $claims = (array) $decoded;
 
         if (($claims['iss'] ?? null) !== $this->issuer) {
             throw OidcAuthenticationException::claimMismatch('iss');
+        }
+
+        $exp = $claims['exp'] ?? null;
+
+        if (! is_int($exp) && ! is_float($exp)) {
+            throw OidcAuthenticationException::claimMismatch('exp');
         }
 
         $aud = $claims['aud'] ?? null;
@@ -78,6 +93,12 @@ final readonly class IdTokenVerifier
 
         if (! in_array($this->clientId, $audience, true)) {
             throw OidcAuthenticationException::claimMismatch('aud');
+        }
+
+        if (count($audience) > 1 || array_key_exists('azp', $claims)) {
+            if (($claims['azp'] ?? null) !== $this->clientId) {
+                throw OidcAuthenticationException::claimMismatch('azp');
+            }
         }
 
         if (($claims['nonce'] ?? null) !== $nonce) {
