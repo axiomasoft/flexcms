@@ -35,6 +35,7 @@ use Flex\Foundation\Context\Laravel\DatabaseScopeControl;
 use Flex\Identity\Models\StaffUser;
 use Flex\Media\Publication\ImageLocation;
 use Flex\Media\Publication\PreparePagePlacements;
+use Flex\Media\Publication\ConfirmPlacements;
 use Flex\Media\Usage\PlacementRepository;
 use Flex\Outbox\Contracts\EventPublisherInterface;
 use Flex\Publication\CompareImpact;
@@ -580,7 +581,7 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
             compareImpact: $this->app->make(CompareImpact::class),
             candidates: $this->app->make(CandidateStore::class),
             eventPublisher: $this->app->bound(EventPublisherInterface::class) ? $this->app->make(EventPublisherInterface::class) : null,
-            placements: $this->app->bound(PlacementRepository::class) ? $this->app->make(PlacementRepository::class) : null,
+            placements: $this->app->make(ConfirmPlacements::class),
             snapshotVerifier: $this->app->bound(SnapshotVerifier::class) ? $this->app->make(SnapshotVerifier::class) : null,
             preparer: $prepare,
             auditLogger: $this->app->bound(AuditLogger::class) ? $this->app->make(AuditLogger::class) : null,
