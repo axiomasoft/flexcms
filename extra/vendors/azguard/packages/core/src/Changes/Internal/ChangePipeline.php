@@ -100,12 +100,12 @@ final readonly class ChangePipeline
 
     /**
      * Makes the stored grants of one kind in exactly this tenant, context and origin equal the list: extra grants are
-     * revoked, missing ones granted, matching ones untouched.
+     * revoked, missing or expired ones granted (with `$until` as their expiry), active matching ones untouched.
      *
      * @param  list<RoleKey>|list<PermissionPattern>  $keys
      */
     public function sync(Panel $panel, TenantRef $tenant, SubjectRef $subject, string $kind, array $keys, AssignmentScopeRef $context,
-        string $origin = IdentityCodec::DEFAULT_ORIGIN, ?ActorRef $actor = null): ChangeResult
+        string $origin = IdentityCodec::DEFAULT_ORIGIN, ?ActorRef $actor = null, ?DateTimeImmutable $until = null): ChangeResult
     {
         if ($kind !== 'role' && $kind !== 'permission') {
             throw InvalidConfigurationException::failing('changing', 'Sync kind is role or permission.');
@@ -119,11 +119,14 @@ final readonly class ChangePipeline
         }
         $scope = AccessScope::in($tenant, $context);
 
-        return $this->run($panel, $tenant, static function (LockedReads $reads, ?ActorRef $actor) use ($panel, $tenant, $subject, $kind, $wanted, $context, $origin, $scope): array {
+        return $this->operate($panel, $tenant, static function (LockedReads $reads, ?ActorRef $actor, DateTimeImmutable $now) use ($panel, $tenant, $subject, $kind, $wanted, $context, $origin, $scope, $until): array {
             $changes = $present = [];
             foreach ($reads->grants($kind, $tenant, $subject, null, $context, $origin) as $record) {
                 $local = $record->role?->key() ?? $record->permission?->local() ?? '';
-                $present[$local] = true;
+
+                if ($record->until === null || $record->until > $now) {
+                    $present[$local] = true;
+                }
 
                 if (! isset($wanted[$local])) {
                     $changes[] = Change::revoke($panel->id(), $record->scope, $record->subject, $record->role ?? $record->permission
@@ -132,7 +135,7 @@ final readonly class ChangePipeline
             }
             foreach ($wanted as $local => $key) {
                 if (! isset($present[$local])) {
-                    $changes[] = Change::grant($panel->id(), $scope, $subject, $key, $origin, $actor);
+                    $changes[] = Change::grant($panel->id(), $scope, $subject, $key, $origin, $actor, $until);
                 }
             }
 
@@ -303,7 +306,7 @@ final readonly class ChangePipeline
         }
         $storage = $writer->boundStorage();
 
-        return $this->operate($panel, TenantRef::global(), static fn (LockedReads $reads, ?ActorRef $actor): array => [
+        return $this->operate($panel, TenantRef::global(), static fn (LockedReads $reads, ?ActorRef $actor, DateTimeImmutable $now): array => [
             Change::touchPanel($panel->id(), 'reset', $actor),
         ], $actor, static fn (): PanelState => $storage->renewIncarnation($panel->id()))->state;
     }
@@ -397,11 +400,11 @@ final readonly class ChangePipeline
      */
     public function run(Panel $panel, TenantRef $tenant, Closure $plan, ?ActorRef $actor = null): ChangeResult
     {
-        return $this->operate($panel, $tenant, $plan, $actor);
+        return $this->operate($panel, $tenant, static fn (LockedReads $reads, ?ActorRef $actor, DateTimeImmutable $now): array => $plan($reads, $actor), $actor);
     }
 
     /**
-     * @param  Closure(LockedReads, ?ActorRef): list<Change>  $plan
+     * @param  Closure(LockedReads, ?ActorRef, DateTimeImmutable): list<Change>  $plan
      * @param  (Closure(): mixed)|null  $locked  runs first under the lock, before the context of the changes is read
      */
     private function operate(Panel $panel, TenantRef $tenant, Closure $plan, ?ActorRef $actor = null, ?Closure $locked = null): ChangeResult
@@ -410,15 +413,16 @@ final readonly class ChangePipeline
         $registry = $this->container->make(PanelRegistry::class);
         $build = [$registry, $registry->buildId(), $registry->fingerprint($panel->id())];
         $actorModel = null;
+        $unacceptedActor = false;
 
         if ($actor === null) {
-            [$actor, $actorModel] = $this->actors->resolve($panel);
+            [$actor, $actorModel, $unacceptedActor] = $this->actors->resolveWithStatus($panel);
         }
         $nested = $writer->inTransaction();
         $correlation = strtolower((string) Str::ulid());
 
         /** @var array{list<ChangeResult>, StateToken} $outcome */
-        $outcome = $writer->transaction(function () use ($writer, $panel, $tenant, $plan, $actor, $actorModel, $build, $correlation, $locked): array {
+        $outcome = $writer->transaction(function () use ($writer, $panel, $tenant, $plan, $actor, $actorModel, $unacceptedActor, $build, $correlation, $locked): array {
             $reads = $writer->lockedReads($panel);
             $this->assertBuild($panel, ...$build);
 
@@ -427,10 +431,10 @@ final readonly class ChangePipeline
             }
             $now = CarbonImmutable::now('UTC')->startOfSecond()->toDateTimeImmutable();
             $validator = new ChangeValidator($this->container, $panel, $tenant, $reads, $now, $reads->token(), $actor, $actorModel, $writer->isRolesOnly(), $writer->isDynamic());
-            $frame = new ChangeFrame($validator->context(...), $correlation, $now);
+            $frame = new ChangeFrame($validator->context(...), $correlation, $now, $unacceptedActor);
             $results = $events = $records = [];
             $effects = 0;
-            foreach ($plan($reads, $actor) as $change) {
+            foreach ($plan($reads, $actor, $now) as $change) {
                 if ($change->panel !== $panel->id() || ! $change->scope->tenant->equals($tenant)) {
                     throw InvalidConfigurationException::failing('changing', 'A planned change leaves the panel or tenant of its operation.');
                 }

@@ -15,9 +15,9 @@ use AzGuard\Directories\LookupContext;
 use AzGuard\Exceptions\Identity\InvalidIdentityException;
 use AzGuard\Facades\AzGuard;
 use AzGuard\Filament\Forms\SchemaFields;
+use AzGuard\Filament\Internal\Authorization\FilamentContext;
 use AzGuard\Kernel\Decision\AccessRequest;
 use AzGuard\Kernel\Decision\Explanation;
-use AzGuard\Kernel\Identity\ActorRef;
 use AzGuard\Kernel\Identity\AssignmentScopeRef;
 use AzGuard\Kernel\Identity\PermissionKey;
 use AzGuard\Kernel\Identity\SubjectRef;
@@ -440,7 +440,7 @@ final readonly class GrantEditor
         return new LookupContext(
             panel: $this->access->definition(),
             scope: $this->access->scope(),
-            actor: $actor === null ? null : ActorRef::of($actor->getMorphClass(), ModelKey::of($actor)),
+            actor: $actor === null ? null : FilamentContext::actor($this->access->definition(), $actor),
             actorModel: $actor,
             subject: $subject,
             user: $subject === null ? null : $this->subjectModel($subject),

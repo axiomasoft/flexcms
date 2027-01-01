@@ -8851,6 +8851,56 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
+        "AzGuard\\Contracts\\Tenancy\\BatchesTenantMembership": {
+            "kind": "interface",
+            "layer": "spi",
+            "since": "1.0",
+            "final": false,
+            "readonly": false,
+            "abstract": false,
+            "extends": [
+                "AzGuard\\Contracts\\Tenancy\\TenantMembership"
+            ],
+            "implements": [],
+            "uses": [],
+            "doc": [],
+            "methods": {
+                "members": {
+                    "visibility": "public",
+                    "static": false,
+                    "final": false,
+                    "abstract": false,
+                    "by_reference": false,
+                    "parameters": [
+                        {
+                            "name": "subjects",
+                            "type": "array",
+                            "by_reference": false,
+                            "variadic": false,
+                            "optional": false,
+                            "default": null,
+                            "flags": 0
+                        },
+                        {
+                            "name": "tenant",
+                            "type": "AzGuard\\Kernel\\Identity\\TenantRef",
+                            "by_reference": false,
+                            "variadic": false,
+                            "optional": false,
+                            "default": null,
+                            "flags": 0
+                        }
+                    ],
+                    "return": "array",
+                    "doc": []
+                }
+            },
+            "properties": {},
+            "constants": [],
+            "enum_backing": null,
+            "enum_cases": [],
+            "spi_kind": "implement"
+        },
         "AzGuard\\Contracts\\Tenancy\\HostTenantResolver": {
             "kind": "interface",
             "layer": "spi",
@@ -23728,10 +23778,10 @@
             "abstract": false,
             "extends": [],
             "implements": [
+                "AzGuard\\Contracts\\Sources\\BatchesRoleGrants",
                 "AzGuard\\Contracts\\Sources\\DescribesSchema",
                 "AzGuard\\Contracts\\Sources\\FiltersQueries",
                 "AzGuard\\Contracts\\Sources\\PanelAwareSource",
-                "AzGuard\\Contracts\\Sources\\ProvidesRoleGrants",
                 "AzGuard\\Contracts\\Sources\\ValidatesCatalog"
             ],
             "uses": [],
@@ -23935,6 +23985,44 @@
                         }
                     ],
                     "return": "iterable",
+                    "doc": []
+                },
+                "roleGrantsMany": {
+                    "visibility": "public",
+                    "static": false,
+                    "final": false,
+                    "abstract": false,
+                    "by_reference": false,
+                    "parameters": [
+                        {
+                            "name": "subjects",
+                            "type": "array",
+                            "by_reference": false,
+                            "variadic": false,
+                            "optional": false,
+                            "default": null,
+                            "flags": 0
+                        },
+                        {
+                            "name": "scopes",
+                            "type": "array",
+                            "by_reference": false,
+                            "variadic": false,
+                            "optional": false,
+                            "default": null,
+                            "flags": 0
+                        },
+                        {
+                            "name": "context",
+                            "type": "AzGuard\\Contracts\\Authorization\\EvaluationContext",
+                            "by_reference": false,
+                            "variadic": false,
+                            "optional": false,
+                            "default": null,
+                            "flags": 0
+                        }
+                    ],
+                    "return": "array",
                     "doc": []
                 },
                 "validateCatalog": {

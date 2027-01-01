@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AzGuard\Authorization\Internal;
 
+use AzGuard\Authorization\Internal\Cache\PermissionSetCache;
 use AzGuard\Catalog\Internal\PanelCatalog;
 use AzGuard\Catalog\Internal\RoleCompiler;
 use AzGuard\Contracts\Sources\EvaluatesAutomaticRoles;
@@ -22,7 +23,7 @@ use Throwable;
 final class ContributionQualifier
 {
     /** @return array{CompiledRole|null, ?string} */
-    public static function qualify(Source $source, Grant|RoleContribution $item, PanelCatalog $catalog, Panel $panel, TenantRef $tenant, DateTimeImmutable $now): array
+    public static function qualify(Source $source, Grant|RoleContribution $item, PanelCatalog $catalog, Panel $panel, TenantRef $tenant, DateTimeImmutable $now, ?PermissionSetCache $memo = null): array
     {
         if (! $item->activeAt($now)) {
             return [null, 'expired'];
@@ -44,9 +45,11 @@ final class ContributionQualifier
             }
             $reason = $current !== null ? 'former_role_key' : ($role === null ? 'unknown_role' : 'not_grantable_role');
 
-            try {
-                Log::notice('AzGuard ignored role contribution.', ['component' => $source::class, 'reason' => $reason, 'role' => $item->role->full(), 'current_key' => $current ?? $role['key'] ?? null]);
-            } catch (Throwable) {
+            if ($memo === null || $memo->shouldLogIgnoredRole($panel->id(), $source::class, $reason, $item->role->full())) {
+                try {
+                    Log::notice('AzGuard ignored role contribution.', ['component' => $source::class, 'reason' => $reason, 'role' => $item->role->full(), 'current_key' => $current ?? $role['key'] ?? null]);
+                } catch (Throwable) {
+                }
             }
 
             return [null, $reason];

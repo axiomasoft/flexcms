@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AzGuard\Directories\Internal;
 
 use AzGuard\Contracts\Subjects\SubjectDirectory;
+use AzGuard\Contracts\Tenancy\BatchesTenantMembership;
 use AzGuard\Contracts\Tenancy\TenantMembership;
 use AzGuard\Directories\LookupContext;
 use AzGuard\Directories\SubjectOption;
@@ -100,16 +101,38 @@ final readonly class ModelSubjectDirectory implements SubjectDirectory
                 }
                 $scanned += $records->count();
 
-                foreach ($records as $record) {
-                    $subject = SubjectRef::of($alias, ModelKey::of($record));
-
-                    if (! $membership->isMember($subject, $lookup->scope->tenant)) {
-                        continue;
+                if ($membership instanceof BatchesTenantMembership) {
+                    $subjects = [];
+                    foreach ($records as $record) {
+                        $subjects[] = SubjectRef::of($alias, ModelKey::of($record));
                     }
-                    $options[] = new SubjectOption($subject, ModelLookup::label($record));
+                    $allowed = $membership->members($subjects, $lookup->scope->tenant);
+                    $index = 0;
 
-                    if (count($options) >= $limit) {
-                        break 2;
+                    foreach ($records as $record) {
+                        $subject = $subjects[$index++];
+
+                        if (($allowed[$subject->key()] ?? false) !== true) {
+                            continue;
+                        }
+                        $options[] = new SubjectOption($subject, ModelLookup::label($record));
+
+                        if (count($options) >= $limit) {
+                            break 2;
+                        }
+                    }
+                } else {
+                    foreach ($records as $record) {
+                        $subject = SubjectRef::of($alias, ModelKey::of($record));
+
+                        if (! $membership->isMember($subject, $lookup->scope->tenant)) {
+                            continue;
+                        }
+                        $options[] = new SubjectOption($subject, ModelLookup::label($record));
+
+                        if (count($options) >= $limit) {
+                            break 2;
+                        }
                     }
                 }
 

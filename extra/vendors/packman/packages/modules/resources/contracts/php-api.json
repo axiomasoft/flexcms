@@ -260,6 +260,35 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
+        "Packman\\Modules\\Contracts\\Definition\\ModuleClassSource": {
+            "kind": "interface",
+            "layer": "spi",
+            "since": "1.0",
+            "final": false,
+            "readonly": false,
+            "abstract": false,
+            "extends": [],
+            "implements": [],
+            "uses": [],
+            "doc": [],
+            "methods": {
+                "moduleClasses": {
+                    "visibility": "public",
+                    "static": false,
+                    "final": false,
+                    "abstract": false,
+                    "by_reference": false,
+                    "parameters": [],
+                    "return": "array",
+                    "doc": []
+                }
+            },
+            "properties": {},
+            "constants": [],
+            "enum_backing": null,
+            "enum_cases": [],
+            "spi_kind": "implement"
+        },
         "Packman\\Modules\\Contracts\\Definition\\ModuleDefinition": {
             "kind": "class",
             "layer": "spi",

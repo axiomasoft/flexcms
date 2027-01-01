@@ -7,9 +7,9 @@ namespace AzGuard\Filament\Exports;
 use AnourValar\EloquentSerialize\Facades\EloquentSerializeFacade;
 use AzGuard\Contracts\Subjects\AzGuardSubject;
 use AzGuard\Facades\AzGuard;
+use AzGuard\Filament\Internal\Authorization\FilamentContext;
 use AzGuard\Kernel\Decision\AccessRequest;
 use AzGuard\Kernel\Identity\PermissionKey;
-use AzGuard\Kernel\Identity\SubjectRef;
 use AzGuard\Kernel\Identity\TenantRef;
 use AzGuard\Panels\Reads;
 use AzGuard\Support\ModelKey;
@@ -17,6 +17,7 @@ use Filament\Actions\Exports\Jobs\ExportCsv;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
 use Packman\Attributes\Api;
+use Throwable;
 
 /**
  * Writes a chunk of an export with only the rows the user of the export may still view.
@@ -86,7 +87,14 @@ class AuthorizedExportCsv extends ExportCsv
         } elseif ($tenant !== null) {
             return [];
         }
-        $subject = SubjectRef::of($user->getMorphClass(), ModelKey::of($user));
+
+        try {
+            $subject = FilamentContext::identity($access->definition(), $user);
+        } catch (Throwable $error) {
+            Log::warning('AzGuard: an export chunk could not resolve its subject; it writes none.', ['export' => $this->export->getKey(), 'exception' => $error::class]);
+
+            return [];
+        }
 
         if (! $access->definition()->accepts($subject)) {
             return [];
@@ -105,11 +113,16 @@ class AuthorizedExportCsv extends ExportCsv
         }
         $modelQuery = $model->newQuery();
         $modelQuery->getQuery()->useWritePdo();
-        $query = $access->visibility()->visibleTo($access->definition(), $modelQuery, $user,
+        $query = $access->visibility()->visibleTo($access->definition(), $modelQuery, $subject,
             $authority['permission'], $access->scope());
         $visible = [];
+        $hasResolver = $access->definition()->subjectResolver() !== null;
         foreach (ModelKey::where($query, $keys)->get() as $record) {
-            $request = AccessRequest::for($subject, PermissionKey::of($panel->id(), $authority['permission']))->on(null, $record)->withSubjectModel($user);
+            $request = AccessRequest::for($subject, PermissionKey::of($panel->id(), $authority['permission']))->on(null, $record);
+
+            if (! $hasResolver) {
+                $request = $request->withSubjectModel($user);
+            }
 
             if ($access->decide($request)->allowed()) {
                 $key = $record->getKey();

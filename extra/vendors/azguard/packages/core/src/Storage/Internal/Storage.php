@@ -18,6 +18,7 @@ use AzGuard\Storage\Models\RoleGrant;
 use Closure;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\DatabaseTransactionRecord;
 use Illuminate\Database\DetectsConcurrencyErrors;
 use Illuminate\Database\Eloquent\Attributes\Connection as ModelConnection;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -53,6 +54,9 @@ final class Storage
     private ?StorageMutation $current = null;
 
     private ?AuthorityTransaction $authorityTransaction = null;
+
+    /** @var WeakMap<DatabaseTransactionRecord, SharedPanelLock>|null */
+    private ?WeakMap $sharedReadRoots = null;
 
     private ?Connection $pinnedConnection = null;
 
@@ -204,9 +208,24 @@ final class Storage
     }
 
     /** @internal Consumed authority reads share one PDO for their complete fence. */
-    public function readSession(Reads $reads, ?string $panel = null): StorageReadSession
+    public function readSession(Reads $reads, ?string $panel = null, bool $sharedTransactionReads = false): StorageReadSession
     {
-        return new StorageReadSession($this, $reads, fn (string $kind, ?string $class): Model => $this->makeModel($kind, $class), $panel);
+        return new StorageReadSession($this, $reads, fn (string $kind, ?string $class): Model => $this->makeModel($kind, $class), $panel, $sharedTransactionReads);
+    }
+
+    /** Keep host transactions read-only with respect to authority even across nested savepoints. */
+    public function reserveSharedRead(DatabaseTransactionRecord $record, SharedPanelLock $lock): void
+    {
+        while ($record->parent !== null) {
+            $record = $record->parent;
+        }
+        $this->sharedReadRoots ??= new WeakMap;
+        $previous = $this->sharedReadRoots[$record] ?? null;
+
+        if ($this->current !== null || ($previous !== null && ! $previous->sameHost($lock))) {
+            throw InvalidConfigurationException::failing('authority_transaction', 'A shared authority read must stay in the same host transaction and execution context.');
+        }
+        $this->sharedReadRoots[$record] = $lock;
     }
 
     /** @internal Only the storage's currently registered capability can authorize tentative reads. */
@@ -443,6 +462,14 @@ final class Storage
 
         $connection = $this->connection();
         $nested = $connection->transactionLevel() > 0;
+
+        if ($nested && $this->sharedReadRoots !== null) {
+            foreach (app('db.transactions')->getPendingTransactions() as $record) {
+                if ($record->connection === $connection->getName() && isset($this->sharedReadRoots[$record])) {
+                    throw InvalidConfigurationException::failing('authority_transaction', 'A shared authority read cannot be upgraded to a grant mutation.');
+                }
+            }
+        }
 
         if (! $nested && $this->transactionInitializer === null) {
             $this->assertSchema($connection);

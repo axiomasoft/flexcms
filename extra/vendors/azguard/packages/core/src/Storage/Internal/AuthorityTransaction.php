@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace AzGuard\Storage\Internal;
 
 use AzGuard\Exceptions\Configuration\InvalidConfigurationException;
+use AzGuard\Panels\Reads;
 use Fiber;
+use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseTransactionRecord;
 use Illuminate\Database\DatabaseTransactionsManager;
 use Packman\Attributes\Internal;
 use PDO;
 
-/** @internal A capability bound to one registered root attempt, handle and execution context. */
+/** @internal A capability bound to one registered root or savepoint, handle and execution context. */
 #[Internal]
 final class AuthorityTransaction
 {
@@ -21,9 +23,10 @@ final class AuthorityTransaction
     private function __construct(
         private readonly Storage $storage,
         private readonly DatabaseTransactionsManager $manager,
-        private readonly DatabaseTransactionRecord $root,
+        private readonly DatabaseTransactionRecord $attempt,
         private readonly PDO $pdo,
         private readonly ?Fiber $fiber,
+        public readonly ?SharedPanelLock $shared = null,
     ) {}
 
     public static function begin(Storage $storage): self
@@ -38,13 +41,31 @@ final class AuthorityTransaction
         return new self($storage, $manager, $root, $storage->connection()->getPdo(), Fiber::getCurrent());
     }
 
+    public static function share(Storage $storage, Connection $connection, string $panel, Reads $reads): self
+    {
+        $manager = app('db.transactions');
+        $attempt = $manager->getPendingTransactions()->last(static fn (DatabaseTransactionRecord $record): bool => $record->connection === $connection->getName());
+        $pdo = $connection->getRawPdo();
+
+        // Pin the exact savepoint. Rolling back and creating another at the same depth releases its row locks.
+        if (! $attempt instanceof DatabaseTransactionRecord || $attempt->level !== $connection->transactionLevel()
+            || ! $pdo instanceof PDO || ! $pdo->inTransaction()) {
+            throw InvalidConfigurationException::failing('authority_transaction', 'Shared reads require an active Laravel transaction on the primary PDO.');
+        }
+
+        $lock = SharedPanelLock::acquire($storage, $connection, $panel, $reads);
+        $storage->reserveSharedRead($attempt, $lock);
+
+        return new self($storage, $manager, $attempt, $pdo, Fiber::getCurrent(), $lock);
+    }
+
     public function assertActive(): void
     {
         $connection = $this->storage->connection();
 
         if (! $this->active || $this->fiber !== Fiber::getCurrent() || $connection->transactionLevel() < 1
             || $connection->getRawPdo() !== $this->pdo || ! $this->pdo->inTransaction()
-            || ! $this->manager->getPendingTransactions()->contains(fn (DatabaseTransactionRecord $record): bool => $record === $this->root)) {
+            || ! $this->manager->getPendingTransactions()->contains(fn (DatabaseTransactionRecord $record): bool => $record === $this->attempt)) {
             throw InvalidConfigurationException::failing('authority_transaction', 'Authority root attempt, PDO or execution context has changed.');
         }
     }

@@ -14,6 +14,7 @@ use AzGuard\Catalog\Internal\RoleCompiler;
 use AzGuard\Catalog\PermissionDefinition;
 use AzGuard\Context\Internal\ContextIdentity;
 use AzGuard\Contracts\Authorization\GrantCondition;
+use AzGuard\Contracts\Scopes\AssignmentScopeEvaluator;
 use AzGuard\Contracts\Sources\Source;
 use AzGuard\Exceptions\Authorization\ConsistencyException;
 use AzGuard\Exceptions\Authorization\InvalidSourceContributionException;
@@ -104,7 +105,7 @@ final readonly class AuthorityStage
     }
 
     /** @return array{EvaluationFrame,bool,?Decision} */
-    public function qualify(AccessRequest $request, EvaluationFrame $frame, PanelCatalog $catalog, Trace $trace): array
+    public function qualify(AccessRequest $request, EvaluationFrame $frame, PanelCatalog $catalog, Trace $trace, bool $matchPermissionFirst = true): array
     {
         $permission = $request->permission()->local();
 
@@ -117,28 +118,51 @@ final readonly class AuthorityStage
         $qualified = false;
         $roleIndex = $catalog->roleIndex();
         $roleCovers = [];
-        [$frame, $denial, $count] = $this->walk($request, $frame, $catalog, $trace,
+        [$frame, $denial, $count] = $this->walk(
+            $request,
+            $frame,
+            $catalog,
+            $trace,
             function (Source $source, Grant|RoleContribution $item, ?array $roleDefinition) use ($permission, $trace, $roleIndex, &$matching, &$superAdmin, &$qualified, &$roleCovers): void {
                 $admin = $item instanceof RoleContribution && $this->superAdmin($roleDefinition);
                 // Exact patterns are a lookup, as in permissionSet(); only wildcards are matched.
                 $covers = self::covers($permission, $item, $roleDefinition, $roleIndex, $roleCovers);
 
-                if ($admin || $covers) {
-                    $qualified = true;
-                    $superAdmin = $superAdmin || $admin;
-
-                    if ($item instanceof Grant && $covers) {
-                        $matching[] = $item;
-                    }
-                    $trace->record('contribution', 'qualified', $source::class);
-
-                    if ($admin && $roleDefinition !== null && $roleDefinition['permissions'] === []) {
-                        $trace->record('contribution', 'qualified_empty_super_admin', $source::class);
-                    }
-                } else {
+                if (! $admin && ! $covers) {
                     $trace->record('contribution', 'not_matching', $source::class, null, [], 'skipped');
+
+                    return;
                 }
-            });
+
+                $qualified = true;
+                $superAdmin = $superAdmin || $admin;
+
+                if ($item instanceof Grant && $covers) {
+                    $matching[] = $item;
+                }
+                $trace->record('contribution', 'qualified', $source::class);
+
+                if ($admin && $roleDefinition !== null && $roleDefinition['permissions'] === []) {
+                    $trace->record('contribution', 'qualified_empty_super_admin', $source::class);
+                }
+            },
+            function (Source $source, Grant|RoleContribution $item, ?array $roleDefinition) use ($matchPermissionFirst, $permission, $trace, $roleIndex, &$roleCovers): bool {
+                if (! $matchPermissionFirst) {
+                    return true;
+                }
+
+                $admin = $item instanceof RoleContribution && $this->superAdmin($roleDefinition);
+                $covers = self::covers($permission, $item, $roleDefinition, $roleIndex, $roleCovers);
+
+                if (! $admin && ! $covers) {
+                    $trace->record('contribution', 'not_matching', $source::class, null, [], 'skipped');
+
+                    return false;
+                }
+
+                return true;
+            },
+        );
 
         if ($denial !== null) {
             return [$frame, false, $denial];
@@ -185,7 +209,8 @@ final readonly class AuthorityStage
                 }
 
                 $frame = $readAttempt->consumedFrame($frame);
-                [$compiled, $cacheable] = self::compileIndex($contributions, $catalog, $frame);
+                $memo = $this->container->make(PermissionSetCache::class);
+                [$compiled, $cacheable] = self::compileIndex($contributions, $catalog, $frame, $memo);
                 $readAttempt->rememberCompiledIndex($frame, $compiled, $cacheable);
             } else {
                 $frame = $readAttempt->consumedFrame($frame);
@@ -206,7 +231,7 @@ final readonly class AuthorityStage
      * @param  list<array{Source, Grant|RoleContribution}>  $contributions
      * @return array{CompiledContributionIndex, bool}
      */
-    private static function compileIndex(array $contributions, PanelCatalog $catalog, EvaluationFrame $frame): array
+    private static function compileIndex(array $contributions, PanelCatalog $catalog, EvaluationFrame $frame, ?PermissionSetCache $memo = null): array
     {
         $superAdmin = false;
         $exactGrants = [];
@@ -225,13 +250,9 @@ final readonly class AuthorityStage
         $order = 0;
 
         foreach ($contributions as [$source, $item]) {
-            [$roleDefinition, $reason] = ContributionQualifier::qualify($source, $item, $catalog, $panel, $tenant, $now);
+            [$roleDefinition, $reason] = ContributionQualifier::qualify($source, $item, $catalog, $panel, $tenant, $now, $memo);
 
             if ($reason !== null) {
-                if (in_array($reason, ['former_role_key', 'unknown_role', 'not_grantable_role'], true)) {
-                    $cacheable = false;
-                }
-
                 continue;
             }
 
@@ -373,9 +394,10 @@ final readonly class AuthorityStage
      * Reads the contributions of the subject and hands every one that passes the qualification checks to `$accept`.
      *
      * @param  Closure(Source, Grant|RoleContribution, CompiledRole|null): void  $accept
+     * @param  (Closure(Source, Grant|RoleContribution, CompiledRole|null): bool)|null  $preFilter
      * @return array{EvaluationFrame, ?Decision, int}
      */
-    private function walk(AccessRequest $request, EvaluationFrame $frame, PanelCatalog $catalog, Trace $trace, Closure $accept): array
+    private function walk(AccessRequest $request, EvaluationFrame $frame, PanelCatalog $catalog, Trace $trace, Closure $accept, ?Closure $preFilter = null): array
     {
         $component = 'sources';
 
@@ -425,11 +447,15 @@ final readonly class AuthorityStage
         $now = $frame->now();
         $conditions = $panel->grantConditions();
         $needsBranch = ! $frame->scope()->context->isGlobal() || $conditions !== [];
+        // Resolved on first use and shared by the contributions of this one walk, never across decisions.
+        $roles = $resolvedConditions = [];
+        $evaluator = null;
+        $memo = $this->container->make(PermissionSetCache::class);
 
         foreach ($contributions as [$source, $item]) {
             $trace->qualifying($item);
 
-            [$roleDefinition, $reason] = ContributionQualifier::qualify($source, $item, $catalog, $panel, $tenant, $now);
+            [$roleDefinition, $reason] = ContributionQualifier::qualify($source, $item, $catalog, $panel, $tenant, $now, $memo);
 
             if ($reason !== null) {
                 $trace->record('contribution', $reason, $source::class);
@@ -437,10 +463,14 @@ final readonly class AuthorityStage
                 continue;
             }
 
+            if ($preFilter !== null && ! $preFilter($source, $item, $roleDefinition)) {
+                continue;
+            }
+
             if ($needsBranch) {
                 try {
                     $component = $source::class;
-                    $role = $roleDefinition === null ? null : $this->container->make($roleDefinition['class']);
+                    $role = $roleDefinition === null ? null : $roles[$roleDefinition['class']] ??= $this->container->make($roleDefinition['class']);
 
                     if ($role !== null && ! $role instanceof BaseRole) {
                         throw new RuntimeException('Role resolver did not return BaseRole.');
@@ -448,7 +478,7 @@ final readonly class AuthorityStage
                     $branch = $frame->forContribution($item, $role);
 
                     try {
-                        if (! $this->contributionEligible($request, $branch, $trace)) {
+                        if (! $this->contributionEligible($request, $branch, $trace, $evaluator)) {
                             $trace->record('contribution', 'scope_ineligible', $source::class);
 
                             continue;
@@ -459,9 +489,9 @@ final readonly class AuthorityStage
                         return [$frame, Decision::deny(DecisionReason::AssignmentScopeFilterError, $frame->state(), $frame->scope(), $source::class), 0];
                     }
                     $passes = true;
-                    foreach ($conditions as $declared) {
+                    foreach ($conditions as $n => $declared) {
                         $component = is_string($declared) ? $declared : $declared::class;
-                        $condition = is_string($declared) ? $this->container->make($declared) : $declared;
+                        $condition = $resolvedConditions[$n] ??= is_string($declared) ? $this->container->make($declared) : $declared;
                         $component = is_object($condition) ? $condition::class : $component;
 
                         if (! $condition instanceof GrantCondition) {
@@ -546,15 +576,17 @@ final readonly class AuthorityStage
      * The scope eligibility of one contribution: none for a global context; a context other than the one the boundary
      * verified is verified structurally here and must pass the common check first; then the evaluator answers for the
      * contribution's runtime.
+     *
+     * @param  ?AssignmentScopeEvaluator  $evaluator  the evaluator of the panel, resolved once per walk
      */
-    private function contributionEligible(AccessRequest $request, EvaluationFrame $branch, Trace $trace): bool
+    private function contributionEligible(AccessRequest $request, EvaluationFrame $branch, Trace $trace, ?AssignmentScopeEvaluator &$evaluator): bool
     {
         $context = $branch->scope()->context;
 
         if ($context->isGlobal()) {
             return true;
         }
-        $evaluator = ContextIdentity::evaluator($branch->panel(), $this->container);
+        $evaluator ??= ContextIdentity::evaluator($branch->panel(), $this->container);
 
         $resolved = $branch->assignmentScope;
 

@@ -1,7 +1,7 @@
 {
   "packman": {
     "url": "https://github.com/axiomasoft/packman.git",
-    "commit": "22c62dbbd6155af390f79e336a3594fdf91254af",
+    "commit": "a4a44d3034369741dfaaa605b9626c9c26fc09c7",
     "ecosystem": "composer",
     "packages": {
       "core": "axiomasoft/packman",
@@ -17,7 +17,7 @@
   },
   "azguard": {
     "url": "https://github.com/axiomasoft/azguard.git",
-    "commit": "f8357d260fd29e36f56be419b4360eeacdc3e75b",
+    "commit": "2b0d4dd724589783d8684bf268a686b4a5ed9807",
     "ecosystem": "composer",
     "packages": {
       "core": "axiomasoft/azguard",

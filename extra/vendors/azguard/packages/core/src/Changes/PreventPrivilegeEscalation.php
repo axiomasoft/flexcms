@@ -13,9 +13,11 @@ use AzGuard\Kernel\Identity\PermissionKey;
 use AzGuard\Kernel\Identity\SubjectRef;
 use AzGuard\Kernel\Internal\PatternMatcher;
 use AzGuard\Panels\Internal\PanelRegistry;
+use AzGuard\Panels\Panel;
 use AzGuard\Sources\Database\DatabaseSource;
 use AzGuard\Tenancy\TenantMode;
 use Closure;
+use DateTimeImmutable;
 use Packman\Attributes\Api;
 
 /**
@@ -24,21 +26,30 @@ use Packman\Attributes\Api;
  * When attached via `changing([PreventPrivilegeEscalation::class])`, system and console operations
  * and super-admin actors proceed unchanged. Any other acting user is blocked from granting a
  * super-admin role or granting a role or permission that confers permissions the acting user does
- * not themselves hold in that panel and scope.
+ * not themselves hold in that panel and scope. An update of a stored grant that extends its expiry or
+ * changes its fields is checked like a new grant; one that only shortens it proceeds.
  */
 #[Api(since: '1.0')]
 final readonly class PreventPrivilegeEscalation implements ChangePipe
 {
     public function handle(Change $change, Closure $next): ChangeResult
     {
-        if (! $change->type->isGrant()) {
+        if (! $change->type->isGrant() && $change->type !== ChangeType::UpdateGrant) {
             return $next($change);
         }
 
         $context = $change->context();
         $actor = $context->actor;
 
-        if ($actor === null || $actor->type === ActorRef::SYSTEM_TYPE || $actor->id === null) {
+        if ($actor === null) {
+            if ($change->hasUnacceptedActor()) {
+                $change->cancel('Authenticated user is not an accepted subject of panel "'.$context->panel->id().'".');
+            }
+
+            return $next($change);
+        }
+
+        if ($actor->type === ActorRef::SYSTEM_TYPE || $actor->id === null) {
             return $next($change);
         }
 
@@ -72,9 +83,13 @@ final readonly class PreventPrivilegeEscalation implements ChangePipe
             ? $writer->lockedReads($panel)->catalog($scope->tenant)
             : $registry->catalog($panel->id());
 
+        if ($change->type === ChangeType::UpdateGrant && self::onlyShortens($change, $context, $panel)) {
+            return $next($change);
+        }
+
         $patterns = [];
 
-        if ($change->type === ChangeType::GrantRole && $change->role !== null) {
+        if ($change->role !== null) {
             $compiledRole = $catalog->roles()[$change->role->key()] ?? null;
 
             if ($context->role?->superAdmin() === true || ($compiledRole !== null && $compiledRole['super_admin'])) {
@@ -86,7 +101,7 @@ final readonly class PreventPrivilegeEscalation implements ChangePipe
             }
 
             $patterns = $compiledRole['permissions'];
-        } elseif ($change->type === ChangeType::GrantPermission && $change->permission !== null) {
+        } elseif ($change->permission !== null) {
             $patterns = [$change->permission->local()];
         }
 
@@ -105,8 +120,9 @@ final readonly class PreventPrivilegeEscalation implements ChangePipe
                 continue;
             }
 
-            if ($change->type === ChangeType::GrantPermission && $catalog->isDynamic()) {
-                $change->cancel('Non-super-admin actors cannot grant wildcard permission "'.$pattern.'" in dynamic panel "'.$panel->id().'".');
+            if ($catalog->isDynamic()) {
+                $target = $change->role !== null ? 'role "'.$change->role->key().'" with wildcard pattern' : 'wildcard permission';
+                $change->cancel('Non-super-admin actors cannot grant '.$target.' "'.$pattern.'" in dynamic panel "'.$panel->id().'".');
             }
 
             $matched = false;
@@ -133,5 +149,26 @@ final readonly class PreventPrivilegeEscalation implements ChangePipe
         }
 
         return $next($change);
+    }
+
+    /** Whether an update leaves the fields of the stored grant as they are and its expiry no later. */
+    private static function onlyShortens(Change $change, ChangeContext $context, Panel $panel): bool
+    {
+        $writer = $panel->writerSource();
+        $until = $context->proposed['until'] ?? null;
+        $fields = $context->proposed['fields'] ?? [];
+
+        if (! $writer instanceof DatabaseSource || $change->grantId === null || ! is_array($fields)) {
+            return false;
+        }
+        $reads = $writer->lockedReads($panel);
+        $stored = $reads->find($change->grantId, $context->scope->tenant, $change->origin);
+
+        if ($stored === null || ($stored->until !== null && (! $until instanceof DateTimeImmutable || $until > $stored->until))) {
+            return false;
+        }
+        $schema = $reads->fields($change->isRole() ? 'role' : 'permission');
+
+        return $schema->canonical($schema->toRow($fields)) === $stored->fields;
     }
 }

@@ -26,8 +26,12 @@ final class ChangeFrame
     private array $removed = [];
 
     /** @param Closure(Change): ChangeContext $context */
-    public function __construct(private readonly Closure $context, public readonly string $correlationId, public readonly DateTimeImmutable $now)
-    {
+    public function __construct(
+        private readonly Closure $context,
+        public readonly string $correlationId,
+        public readonly DateTimeImmutable $now,
+        public readonly bool $unacceptedActor = false,
+    ) {
         $this->contexts = new WeakMap;
     }
 

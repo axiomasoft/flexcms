@@ -75,6 +75,9 @@ final class PermissionSetCache
     /** @var array<string, int> */
     private array $compiledPanelCounts = [];
 
+    /** @var array<string, string> */
+    private array $loggedIgnoredRoles = [];
+
     private readonly int $maxMemoEntries;
 
     private readonly int $maxStateEntries;
@@ -112,6 +115,28 @@ final class PermissionSetCache
             }
         }
         unset($this->compiledPanelCounts[$panel]);
+        foreach ($this->loggedIgnoredRoles as $key => $id) {
+            if ($id === $panel) {
+                unset($this->loggedIgnoredRoles[$key]);
+            }
+        }
+    }
+
+    public function shouldLogIgnoredRole(string $panel, string $source, string $reason, string $role): bool
+    {
+        $key = IdentityCodec::compose([$panel, $source, $reason, $role]);
+
+        if (isset($this->loggedIgnoredRoles[$key])) {
+            return false;
+        }
+
+        if (count($this->loggedIgnoredRoles) >= 1024) {
+            unset($this->loggedIgnoredRoles[array_key_first($this->loggedIgnoredRoles)]);
+        }
+
+        $this->loggedIgnoredRoles[$key] = $panel;
+
+        return true;
     }
 
     public function hasPanelEntries(string $panel): bool
@@ -166,6 +191,9 @@ final class PermissionSetCache
 
             return null;
         }
+
+        unset($this->compiledIndexes[$key]);
+        $this->compiledIndexes[$key] = $entry;
 
         return $entry['index'];
     }
@@ -323,8 +351,15 @@ final class PermissionSetCache
                 try {
                     $repository = $this->stores->store($store);
                     $raw = $this->readEnvelope($repository->getStore(), $key);
-                    $envelope = $signer->decode($this->unwrapEnvelope($raw), $key, $now);
-                    $entry = $envelope === null ? null : $this->decodeWirePayload($envelope['payload'], $envelope['validUntil'], $now);
+                    $inspection = $signer->inspect($this->unwrapEnvelope($raw), $key, $now);
+
+                    if ($inspection['status'] === 'future') {
+                        return null;
+                    }
+
+                    $entry = $inspection['status'] === 'valid'
+                        ? $this->decodeWirePayload($inspection['payload'], $inspection['validUntil'], $now)
+                        : null;
 
                     if ($raw !== null && $entry === null) {
                         $this->forgetEnvelope($repository->getStore(), $key, $raw);

@@ -60,7 +60,12 @@ final readonly class GateBridge
             }
             $owned = true;
 
-            if ($subject === null && $user !== null) {
+            // A guest is an ordinary denial, not an evaluation error: any anonymous request could flood the log.
+            if ($user === null) {
+                return Response::deny(code: 'unauthenticated');
+            }
+
+            if ($subject === null) {
                 $custom = $subjects->custom($owner);
 
                 if ($custom !== null) {

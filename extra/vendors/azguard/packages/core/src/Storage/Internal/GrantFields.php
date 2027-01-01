@@ -12,6 +12,7 @@ use AzGuard\Schema\Field;
 use AzGuard\Schema\FieldTarget;
 use AzGuard\Storage\Models\PermissionGrant;
 use AzGuard\Storage\Models\RoleGrant;
+use AzGuard\Support\ModelKey;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
@@ -204,11 +205,10 @@ final readonly class GrantFields
             return [];
         }
 
-        $meta = $model->getAttribute('meta');
-        $meta = $meta instanceof Traversable ? iterator_to_array($meta) : (is_array($meta) ? $meta : []);
+        $stored = $this->stored($model);
         $values = [];
         foreach ($this->decisionFields as $name) {
-            $values[$name] = $this->fields[$name]->isInMeta() ? ($meta[$name] ?? null) : $model->getAttribute($name);
+            $values[$name] = $stored[$name] ?? null;
         }
 
         return $values;
@@ -227,10 +227,19 @@ final readonly class GrantFields
             if (! $model instanceof Model) {
                 throw new DefinitionException('Model field requires an Eloquent model.');
             }
-            $table = $model->getTable();
-            $connection = $model->getConnectionName();
 
-            return Rule::exists($connection === null ? $table : $connection.'.'.$table, $model->getKeyName());
+            return static function (string $attribute, mixed $value, callable $fail) use ($model): void {
+                if (! is_int($value) && ! is_string($value)) {
+                    $fail('The '.$attribute.' field must be a valid model key.');
+
+                    return;
+                }
+                $id = (string) $value;
+
+                if (! ModelKey::canHold($model, $id) || ModelKey::find($model->newQuery(), $id) === null) {
+                    $fail('The selected '.$attribute.' is invalid.');
+                }
+            };
         }
 
         return match ($field->type()) {

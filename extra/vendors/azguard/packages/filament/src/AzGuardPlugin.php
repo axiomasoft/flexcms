@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AzGuard\Filament;
 
+use AzGuard\AzGuard;
 use AzGuard\Contracts\Panels\PanelRegistry;
 use AzGuard\Contracts\Sources\SourceDescription;
 use AzGuard\Exceptions\Configuration\InvalidConfigurationException;
@@ -34,6 +35,8 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Resources\RelationManagers\RelationManagerConfiguration;
 use Filament\Resources\Resource;
 use Illuminate\Contracts\Config\Repository;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 use Packman\Attributes\Api;
 use Packman\Attributes\Internal;
 use Packman\Filament\Contracts\FilamentPanelPlugin;
@@ -80,6 +83,9 @@ final class AzGuardPlugin implements FilamentPanelPlugin
 
     /** @var list<string> */
     private array $abilities;
+
+    /** @var array<class-string<Model>, array<string, true>> */
+    private array $modelAbilities = [];
 
     /** @var array{resources: list<string>, pages: list<string>, widgets: list<string>} */
     private array $exclude;
@@ -327,6 +333,13 @@ final class AzGuardPlugin implements FilamentPanelPlugin
         return $this->abilities;
     }
 
+    /** @param class-string<Model> $model */
+    #[Internal('Missing Laravel policies for resource-specific actions must fail closed on their own models.')]
+    public function guardsModelAbility(string $model, string $ability): bool
+    {
+        return isset($this->modelAbilities[$model][$ability]);
+    }
+
     /**
      * @return array{resources: list<string>, pages: list<string>, widgets: list<string>}
      */
@@ -521,8 +534,19 @@ final class AzGuardPlugin implements FilamentPanelPlugin
 
         if ($this->enforce) {
             $classes = [];
+            $catalog = $this->definitions === FilamentDefinitions::Resources
+                ? app(AzGuard::class)->panel($guard->id())->catalog()
+                : null;
+            $this->modelAbilities = [];
 
             foreach ($keys as $key) {
+                if ($catalog !== null && ! $catalog->has($key->local)) {
+                    throw self::invalid('Missing permission "'.$key->local.'" for '.$key->class.'. Register the resource before catalog compilation and rebuild cached definitions.');
+                }
+
+                if ($key->model !== null) {
+                    $this->modelAbilities[$key->model][Str::afterLast($key->local, '.')] = true;
+                }
                 $classes[$key->class] = $key->surface;
             }
 

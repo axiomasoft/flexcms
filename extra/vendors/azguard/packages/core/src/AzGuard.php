@@ -218,7 +218,7 @@ final class AzGuard
      */
     public function actingAs(Model|Authenticatable|SubjectRef|string $actor, Closure $callback): mixed
     {
-        return $this->container()->make(ActingActor::class)->run($this->actorOf($actor), $callback);
+        return $this->container()->make(ActingActor::class)->run($this->actorOf($actor), $callback, $actor instanceof Model ? $actor : null);
     }
 
     /**

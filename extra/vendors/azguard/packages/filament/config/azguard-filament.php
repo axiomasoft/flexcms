@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use AzGuard\Filament\ResourceAbilities;
+
 return [
 
     /*
@@ -36,20 +38,7 @@ return [
     'authority' => 'grants',
 
     // Abilities of a resource, in snake_case.
-    'abilities' => [
-        'view_any',
-        'view',
-        'create',
-        'update',
-        'delete',
-        'delete_any',
-        'force_delete',
-        'force_delete_any',
-        'restore',
-        'restore_any',
-        'replicate',
-        'reorder',
-    ],
+    'abilities' => ResourceAbilities::STANDARD,
 
     // Classes that get no permission.
     'exclude' => [

@@ -14,10 +14,8 @@ use AzGuard\Facades\AzGuard;
 use AzGuard\Filament\AzGuardPlugin;
 use AzGuard\Filament\Internal\Authorization\FilamentContext;
 use AzGuard\Kernel\Identity\AccessScope;
-use AzGuard\Kernel\Identity\ActorRef;
 use AzGuard\Kernel\Identity\TenantRef;
 use AzGuard\Panels\Panel;
-use AzGuard\Support\ModelKey;
 use Closure;
 use DateTimeImmutable;
 use Filament\Facades\Filament;
@@ -206,7 +204,7 @@ final readonly class TargetSelector
         return new LookupContext(
             panel: $panel,
             scope: AccessScope::in(TenantRef::global()),
-            actor: $actor === null ? null : ActorRef::of($actor->getMorphClass(), ModelKey::of($actor)),
+            actor: $actor === null ? null : FilamentContext::actor($panel, $actor),
             actorModel: $actor,
             subject: null,
             user: null,

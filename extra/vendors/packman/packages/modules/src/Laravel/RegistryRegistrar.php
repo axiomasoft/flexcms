@@ -20,6 +20,7 @@ use Packman\Foundation\Contracts\PackageRegistrar;
 use Packman\Modules\Contracts\Compiler\FieldCastRegistry;
 use Packman\Modules\Contracts\Compiler\ManifestSectionCompiler;
 use Packman\Modules\Contracts\Compiler\ModuleCompilation;
+use Packman\Modules\Contracts\Definition\ModuleClassSource;
 use Packman\Modules\Contracts\Definition\ModuleDiscovery as ModuleDiscoveryContract;
 use Packman\Modules\Contracts\Entities\EntityRegistry;
 use Packman\Modules\Contracts\Lifecycle\ModuleActivationGate;
@@ -97,6 +98,7 @@ final class RegistryRegistrar implements PackageRegistrar
                 packageTypes: $options->packageTypes,
                 extraKeys: $options->extraKeys,
                 localModules: $options->localModules,
+                source: $app->bound(ModuleClassSource::class) ? $app->make(ModuleClassSource::class) : null,
             );
         });
 

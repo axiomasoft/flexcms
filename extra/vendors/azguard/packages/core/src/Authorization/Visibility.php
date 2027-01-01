@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AzGuard\Authorization;
 
 use AzGuard\Authorization\Internal\Authorizer;
+use AzGuard\Authorization\Internal\Cache\PermissionSetCache;
 use AzGuard\Authorization\Internal\ContributionQualifier;
 use AzGuard\Authorization\Internal\EvaluationFrame;
 use AzGuard\Authorization\Internal\ModelSubjectResolver;
@@ -172,9 +173,10 @@ final readonly class Visibility
             $frameContext = $frame->scope()->context;
             $frameContextIsGlobal = $frameContext->isGlobal();
             $modelClass = $query->getModel()::class;
+            $memo = $this->container->make(PermissionSetCache::class);
 
             foreach ($contributions as [$source, $item, $everyContext]) {
-                [$roleDefinition, $reason] = ContributionQualifier::qualify($source, $item, $catalog, $panel, $tenant, $now);
+                [$roleDefinition, $reason] = ContributionQualifier::qualify($source, $item, $catalog, $panel, $tenant, $now, $memo);
 
                 if ($reason !== null) {
                     continue;
@@ -233,7 +235,11 @@ final readonly class Visibility
                     continue;
                 }
 
-                // Conditions and role eligibility qualify each live contribution before permission matching.
+                if (! $admin && ! $covers) {
+                    continue;
+                }
+
+                // Permission coverage is matched before role eligibility, mapping and grant conditions.
                 $role = $roleDefinition === null ? null : Narrow::instance($this->container->make($roleDefinition['class']), BaseRole::class, 'role');
                 $branchFrame = ($refIsGlobal ? $frame : $frame->withScope(AccessScope::in($tenant, $ref)))->forContribution($item, $role);
                 $branch = $query->getModel()->newModelQuery();
@@ -253,9 +259,6 @@ final readonly class Visibility
                     $branch->getQuery()->whereRaw('1 = 1');
                 }
 
-                if (! $admin && ! $covers) {
-                    continue;
-                }
                 $qualified = $branchFrame->withRowAuthority($admin);
                 $this->restrictions($branch, $request, $qualified, $compiler);
                 $branches[] = $branch;

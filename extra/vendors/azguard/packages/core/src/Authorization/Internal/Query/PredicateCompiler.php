@@ -308,6 +308,11 @@ final class PredicateCompiler
             return;
         }
 
+        if ($value === null) {
+            throw new DefinitionException('Predicate value cannot be null for operator '.$predicate->operation.'.');
+        }
+        $value = self::coerceValue($value, $columnType);
+
         // Without the explicit NULL guard, NOT(column = value) would lose NULL rows.
         $query->getQuery()->whereNotNull($column);
         $query->where($column, match ($predicate->operation) {
@@ -338,6 +343,11 @@ final class PredicateCompiler
             return;
         }
 
+        $values = array_map(
+            static fn (bool|int|float|string $value): bool|int|float|string => self::coerceValue($value, $columnType),
+            $values,
+        );
+
         $pgArray = $driver === 'pgsql'
             ? $this->postgresAnyArray($values, $columnType)
             : null;
@@ -361,6 +371,94 @@ final class PredicateCompiler
                 $nestedQuery->orWhereNull($column);
             }
         });
+    }
+
+    private static function coerceValue(bool|int|float|string $value, string $columnType): bool|int|float|string
+    {
+        $normalized = strtolower(trim($columnType));
+
+        if ($normalized === 'tinyint') {
+            if (is_bool($value)) {
+                return $value ? 1 : 0;
+            }
+
+            return self::coerceInteger($value, $normalized);
+        }
+
+        if (in_array($normalized, ['int', 'integer', 'bigint', 'smallint', 'mediumint', 'int2', 'int4', 'int8', 'year'], true)) {
+            return self::coerceInteger($value, $normalized);
+        }
+
+        if (in_array($normalized, ['bool', 'boolean'], true)) {
+            return is_bool($value) ? $value : throw self::typeMismatch($value, $normalized);
+        }
+
+        if (in_array($normalized, ['decimal', 'numeric'], true)) {
+            if (is_int($value) || (is_float($value) && is_finite($value))) {
+                return $value;
+            }
+
+            if (is_string($value) && preg_match('/\A-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?\z/', $value) === 1) {
+                return $value;
+            }
+
+            throw self::typeMismatch($value, $normalized);
+        }
+
+        if (in_array($normalized, ['float', 'double', 'real', 'float4', 'float8', 'double precision'], true)) {
+            if (is_int($value) || (is_float($value) && is_finite($value))) {
+                return $value;
+            }
+
+            if (is_string($value) && preg_match('/\A-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?\z/', $value) === 1) {
+                $float = (float) $value;
+
+                if (is_finite($float)) {
+                    return $float;
+                }
+            }
+
+            throw self::typeMismatch($value, $normalized);
+        }
+
+        if (in_array($normalized, ['varchar', 'character varying', 'char', 'character', 'bpchar', 'text', 'tinytext', 'mediumtext', 'longtext', 'citext', 'enum', 'set'], true)) {
+            return is_string($value) ? $value : throw self::typeMismatch($value, $normalized);
+        }
+
+        if ($normalized === 'uuid') {
+            return is_string($value) && preg_match('/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/i', $value) === 1
+                ? $value
+                : throw self::typeMismatch($value, $normalized);
+        }
+
+        if (in_array($normalized, [
+            'date', 'datetime', 'timestamp', 'timestamptz', 'timestamp without time zone', 'timestamp with time zone',
+            'time', 'timetz', 'json', 'jsonb', 'binary', 'varbinary', 'blob', 'tinyblob', 'mediumblob', 'longblob', 'bytea',
+        ], true)) {
+            return is_string($value) ? $value : throw self::typeMismatch($value, $normalized);
+        }
+
+        throw self::typeMismatch($value, $normalized);
+    }
+
+    private static function coerceInteger(bool|int|float|string $value, string $columnType): int
+    {
+        if (is_int($value)) {
+            return $value;
+        }
+
+        if (is_string($value)
+            && preg_match('/\A(?:0|-?[1-9][0-9]{0,18})\z/', $value) === 1
+            && filter_var($value, FILTER_VALIDATE_INT) !== false) {
+            return (int) $value;
+        }
+
+        throw self::typeMismatch($value, $columnType);
+    }
+
+    private static function typeMismatch(bool|int|float|string $value, string $columnType): DefinitionException
+    {
+        return new DefinitionException('Predicate value type '.get_debug_type($value).' does not match column type "'.$columnType.'".');
     }
 
     /**

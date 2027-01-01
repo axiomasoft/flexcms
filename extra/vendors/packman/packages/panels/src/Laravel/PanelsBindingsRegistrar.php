@@ -13,6 +13,7 @@ use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Packman\Config\Laravel\ConfigSectionRegistration;
 use Packman\Foundation\Contracts\PackageRegistrar;
+use Packman\Modules\Contracts\Definition\ModuleClassSource;
 use Packman\Modules\Contracts\Definition\ModuleDiscovery;
 use Packman\Modules\Contracts\Entities\EntityRegistry;
 use Packman\Modules\Contracts\Registry\CompiledRegistryStore;
@@ -226,7 +227,9 @@ final class PanelsBindingsRegistrar implements PackageRegistrar
             return false;
         }
 
-        return ! $app->isAlias(ModuleDiscovery::class) || $app->resolved(ModuleDiscovery::class);
+        return $app->bound(ModuleClassSource::class)
+            || ! $app->isAlias(ModuleDiscovery::class)
+            || $app->resolved(ModuleDiscovery::class);
     }
 
     private static function registerFromModuleDiscovery(Application $app, ModuleDiscovery $discovery): void

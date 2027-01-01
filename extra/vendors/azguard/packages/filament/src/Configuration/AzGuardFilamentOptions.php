@@ -6,6 +6,7 @@ namespace AzGuard\Filament\Configuration;
 
 use AzGuard\Exceptions\Configuration\InvalidConfigurationException;
 use AzGuard\Filament\FilamentDefinitions;
+use AzGuard\Filament\ResourceAbilities;
 use AzGuard\Kernel\Decision\PermissionAuthority;
 use Illuminate\Contracts\Config\Repository;
 use Packman\Attributes\Api;
@@ -96,7 +97,7 @@ final readonly class AzGuardFilamentOptions implements OptionsFactory
         $authority = PermissionAuthority::tryFrom($rawAuthority)
             ?? throw self::invalid('authority must be "grants" or "policy".');
 
-        $abilities = self::abilityNames($config['abilities'] ?? []);
+        $abilities = array_key_exists('abilities', $config) ? self::abilityNames($config['abilities']) : ResourceAbilities::STANDARD;
 
         $exclude = [
             'resources' => self::strings($rawExclude['resources'] ?? [], 'exclude.resources'),
@@ -122,6 +123,9 @@ final readonly class AzGuardFilamentOptions implements OptionsFactory
      */
     public static function abilityNames(mixed $abilities): array
     {
+        if (! is_array($abilities) || ! array_is_list($abilities)) {
+            throw self::invalid('abilities must be a list of strings.');
+        }
         $names = self::strings($abilities, 'abilities');
 
         foreach ($names as $name) {

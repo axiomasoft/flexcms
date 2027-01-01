@@ -15,6 +15,8 @@ use Packman\Modules\Contracts\Definition\ModuleDiscovery;
 #[Internal]
 final readonly class ModulesOptions implements OptionsFactory
 {
+    public const string CENTRAL_RECORDS_TABLE = 'mod_central_records';
+
     /**
      * @param  list<string>  $packageTypes
      * @param  list<list<string>>  $extraKeys
@@ -179,6 +181,12 @@ final readonly class ModulesOptions implements OptionsFactory
 
     private static function tableName(ConfigurationValidator $violations, string $path, mixed $value, string $default): string
     {
+        if ($value === self::CENTRAL_RECORDS_TABLE) {
+            $violations->add(path: $path, message: 'is reserved for central module ownership');
+
+            return $default;
+        }
+
         if (is_string($value) && strlen($value) <= 63 && preg_match('/\A[a-z_][a-z0-9_]*\z/', $value) === 1) {
             return $value;
         }

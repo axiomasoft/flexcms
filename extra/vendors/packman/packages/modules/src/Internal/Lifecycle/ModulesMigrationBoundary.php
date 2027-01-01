@@ -11,7 +11,9 @@ use Illuminate\Database\Migrations\Migration;
 use LogicException;
 use Packman\Attributes\Internal;
 use Packman\Modules\Internal\Support\ModulesOptions;
-use Packman\Schema\Contracts\Migration\ModuleMigrationBoundary;
+use Packman\Schema\Contracts\Migration\ScopedModuleMigrationBoundary;
+use Packman\Schema\Data\Migration\ModuleMigrationTarget;
+use Packman\Schema\Enums\SchemaScope;
 use Psr\Clock\ClockInterface;
 use ReflectionClass;
 
@@ -21,13 +23,24 @@ use ReflectionClass;
  * @internal
  */
 #[Internal]
-final readonly class ModulesMigrationBoundary implements ModuleMigrationBoundary
+final readonly class ModulesMigrationBoundary implements ScopedModuleMigrationBoundary
 {
     public function __construct(
         private ConnectionResolverInterface $connections,
         private ClockInterface $clock,
         private ?ModulesOptions $options = null,
+        private SchemaScope $scope = SchemaScope::Tenant,
     ) {}
+
+    public function forScope(SchemaScope $scope): ModuleMigrationTarget
+    {
+        // A scope is a property of the selection. Inferring it from a connection
+        // would conflate central and tenant ownership on shared installations.
+        return new ModuleMigrationTarget(
+            boundary: new self($this->connections, $this->clock, $this->options, $scope),
+            prerequisiteSetId: $scope === SchemaScope::Central ? 'axiomasoft/packman-modules:central' : null,
+        );
+    }
 
     public function run(Connection $connection, string $connectionName, array $owners, Closure $run): void
     {
@@ -39,7 +52,9 @@ final readonly class ModulesMigrationBoundary implements ModuleMigrationBoundary
             ?? throw new LogicException('Module schema ownership requires the Laravel migration dispatcher.');
 
         $lockKey = $this->options->lockKey ?? 'modules:lifecycle-graph';
-        $recordsTable = $this->options->recordsTable ?? 'mod_records';
+        $recordsTable = $this->scope === SchemaScope::Central
+            ? ModulesOptions::CENTRAL_RECORDS_TABLE
+            : ($this->options->recordsTable ?? 'mod_records');
 
         $connection->transaction(function () use ($connection, $connectionName, $events, $owners, $run, $lockKey, $recordsTable): void {
             $connection->statement('select pg_advisory_xact_lock(hashtext(?))', [$lockKey]);

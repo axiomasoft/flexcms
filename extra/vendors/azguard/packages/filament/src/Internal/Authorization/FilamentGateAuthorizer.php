@@ -8,6 +8,7 @@ use AzGuard\Exceptions\Authorization\VisibilityNotSupportedException;
 use AzGuard\Exceptions\Changes\UnknownPermissionException;
 use AzGuard\Exceptions\Configuration\InvalidConfigurationException;
 use AzGuard\Facades\AzGuard;
+use AzGuard\Filament\AzGuardPlugin;
 use AzGuard\Filament\Internal\Reflection\ClassTraits;
 use AzGuard\Kernel\Decision\AccessRequest;
 use AzGuard\Kernel\Identity\PermissionKey;
@@ -148,9 +149,9 @@ final class FilamentGateAuthorizer
      * @param  list<string>  $abilities
      * @param  array<mixed>  $arguments
      */
-    public static function beforeForAbilities(bool $enforced, array $abilities, string $ability, array $arguments = []): ?bool
+    public static function beforeForAbilities(bool $enforced, array $abilities, string $ability, array $arguments = [], ?AzGuardPlugin $plugin = null): ?bool
     {
-        if (! $enforced || ! in_array(FilamentSurfaceInspector::ability($ability), $abilities, true)) {
+        if (! $enforced) {
             return null;
         }
         $model = $arguments[0] ?? null;
@@ -159,9 +160,14 @@ final class FilamentGateAuthorizer
             is_string($model) && is_subclass_of($model, Model::class) => $model,
             default => null,
         };
+        $name = FilamentSurfaceInspector::ability($ability);
+
+        if ($model === null || (! in_array($name, $abilities, true) && $plugin?->guardsModelAbility($model, $name) !== true)) {
+            return null;
+        }
         $gate = app(Gate::class);
 
-        if ($model === null || $gate->has($ability)) {
+        if ($gate->has($ability)) {
             return null;
         }
         $policy = $gate->getPolicyFor($model);
@@ -208,7 +214,11 @@ final class FilamentGateAuthorizer
             $request = AccessRequest::for($subject, PermissionKey::of($guardPanel, $key))->on(null, $record);
             $user = Filament::auth()->user();
 
-            return GateBridge::toGateResult($access->decide($user === null ? $request : $request->withSubjectModel($user)));
+            if ($user !== null && $access->definition()->subjectResolver() === null) {
+                $request = $request->withSubjectModel($user);
+            }
+
+            return GateBridge::toGateResult($access->decide($request));
         } catch (UnknownPermissionException) {
             if (! $enforced) {
                 return $otherwise();
