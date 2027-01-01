@@ -1,0 +1,515 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Bundle;
+
+use DateTimeImmutable;
+use DateTimeZone;
+use FilesystemIterator;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Bundle\Exceptions\BundleException;
+use Flex\Bundle\Persistence\BundleJobRepository;
+use Flex\Bundle\SiteBundle\BundleManifestV2;
+use Flex\Bundle\SiteBundle\SiteBundleExporter;
+use Flex\Bundle\SiteBundle\SiteBundleImporter;
+use Flex\Content\Blueprints\BlueprintRepository;
+use Flex\Content\Blueprints\Compiler\CompileType;
+use Flex\Content\Blueprints\Field;
+use Flex\Content\Blueprints\TypeDefinition;
+use Flex\Content\Documents\CollectReferences;
+use Flex\Content\Documents\DocumentManager;
+use Flex\Content\Documents\NodeKind;
+use Flex\Content\Editing\DocumentDraftPatch;
+use Flex\Content\Editing\RevisionRequest;
+use Flex\Content\SaveDraft;
+use Flex\Content\SealRevision;
+use Flex\Dam\Contracts\AssetManager;
+use Flex\Dam\Data\AssetUpload;
+use Flex\Dam\Enums\AssetVisibility;
+use Flex\Forms\FormsRepository;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Settings\CascadeSettingsStore;
+use Flex\Identity\AzGuard\AdminOwnerGrant;
+use Flex\Identity\Models\StaffUser;
+use Flex\Media\Usage\PlacementRepository;
+use Flex\Publication\Contracts\ReleaseRepository;
+use Flex\Publication\Data\ExpectedHead;
+use Flex\Publication\Data\Manifest;
+use Flex\Publication\Data\RouteEntry;
+use Flex\Publication\Data\RouteMap;
+use Flex\Publication\Redirects\RedirectRepository;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use RuntimeException;
+use SplFileInfo;
+use Tests\Support\AssembledAppTestCase;
+use Tests\Support\TestEnvironment;
+use ZipArchive;
+
+/**
+ * R-20 assembled PG17 verification (zero container doubles):
+ * - A child process killed after `documents` leaves a restartable job with persisted ID map
+ *   and completed sections; retrying completes without duplicates or changed remapped IDs.
+ * - A mid-run failure rolls back the failing section atomically and resumes cleanly.
+ * - An oversized archive (even highly compressible) is refused before any DB write.
+ */
+final class AssembledBundleImportTest extends AssembledAppTestCase
+{
+    private string $tmpDir = '';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->app['config']->set('database.connections.pgsql', ['search_path' => self::SCHEMA.', public, pg_temp'] + TestEnvironment::pgConnectionConfig());
+        $this->app->make('db')->purge('pgsql');
+        DB::statement('SET search_path TO '.self::SCHEMA.', public, pg_temp');
+
+        $this->tmpDir = sys_get_temp_dir().'/flexcms_r20_'.bin2hex(random_bytes(4));
+        mkdir($this->tmpDir.'/storage', 0700, true);
+        mkdir($this->tmpDir.'/tmp', 0700, true);
+
+        $this->app['config']->set('filesystems.default', 'local');
+        $this->app['config']->set('filesystems.disks.local.driver', 'local');
+        $this->app['config']->set('filesystems.disks.local.root', $this->tmpDir.'/storage');
+        $this->app['config']->set('vaulter-media.disk', 'local');
+        $this->app->forgetInstance('filesystem');
+
+        $root = dirname(__DIR__, 3);
+        foreach ([
+            'core/foundation/database/migrations/tenant',
+            'extra/vendors/vaulter/packages/media/database/migrations',
+            'core/dam/database/migrations/tenant',
+            'packages/content/database/migrations/tenant',
+            'packages/media/database/migrations',
+            'packages/publication/database/migrations/tenant',
+            'packages/forms/database/migrations',
+            'packages/bundle/database/migrations',
+        ] as $path) {
+            self::assertDirectoryExists($root.'/'.$path);
+            self::assertSame(0, Artisan::call('migrate', ['--path' => $root.'/'.$path, '--realpath' => true, '--force' => true]), Artisan::output());
+        }
+    }
+
+    protected function tearDown(): void
+    {
+        $this->removeDir($this->tmpDir);
+        parent::tearDown();
+    }
+
+    public function test_killed_process_after_documents_completes_on_retry_without_duplicates(): void
+    {
+        $owner = $this->createStaff();
+        $sourceSiteId = $this->siteId;
+        $targetSiteId = $this->createSite('target');
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $sourceSiteId);
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $targetSiteId);
+
+        $archivePath = $this->seedAndExportSourceSite($sourceSiteId, $owner);
+
+        // Spawn a real child PHP process that kills itself with SIGKILL right after `documents` commits.
+        $childScript = $this->tmpDir.'/kill_after_documents.php';
+        $childPayload = $this->tmpDir.'/child_config.json';
+        file_put_contents($childPayload, json_encode([
+            'root' => dirname(__DIR__, 3),
+            'schema' => self::SCHEMA,
+            'storageRoot' => $this->tmpDir.'/storage',
+            'installationId' => $this->installationId,
+            'siteId' => $targetSiteId,
+            'actorId' => $owner->id,
+            'archivePath' => $archivePath,
+        ], JSON_THROW_ON_ERROR));
+
+        file_put_contents($childScript, <<<'PHP'
+<?php
+declare(strict_types=1);
+
+$cfg = json_decode((string) file_get_contents($argv[1]), true, flags: JSON_THROW_ON_ERROR);
+require $cfg['root'].'/vendor/autoload.php';
+
+$app = require $cfg['root'].'/bootstrap/app.php';
+$app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('t', 32)));
+$app['config']->set('cache.default', 'array');
+$app['config']->set('database.default', 'pgsql');
+$app['config']->set('database.connections.pgsql', ['search_path' => $cfg['schema'].', public, pg_temp'] + \Tests\Support\TestEnvironment::pgConnectionConfig());
+$app['config']->set('filesystems.default', 'local');
+$app['config']->set('filesystems.disks.local.driver', 'local');
+$app['config']->set('filesystems.disks.local.root', $cfg['storageRoot']);
+$app['config']->set('vaulter-media.disk', 'local');
+$app->forgetInstance('filesystem');
+
+$ctx = new \Flex\Foundation\Context\ExecutionContext(
+    installationId: $cfg['installationId'],
+    tenantId: $cfg['installationId'],
+    isolationMode: \Tenant\Enums\IsolationMode::Single,
+    scope: new \Flex\Foundation\Context\ScopeDimension($cfg['installationId'], 'site', $cfg['siteId']),
+    locale: 'ru',
+    channel: 'web',
+    restoreEpoch: str_repeat('0', 64),
+    appId: \Flex\Foundation\Context\ExecutionContext::defaultAppIdForInstallation($cfg['installationId']),
+);
+$app->make(\Flex\Foundation\Context\ContextStateHolder::class)->bind($ctx);
+
+$actor = \Flex\Identity\Models\StaffUser::query()->findOrFail($cfg['actorId']);
+$importer = $app->make(\Flex\Bundle\SiteBundle\SiteBundleImporter::class);
+
+$importer->importFromArchive(
+    $ctx,
+    $actor,
+    $cfg['archivePath'],
+    afterSection: static function (string $section): void {
+        if ($section === 'documents') {
+            if (function_exists('posix_kill')) {
+                posix_kill(getmypid(), 9);
+            }
+            exit(137);
+        }
+    },
+);
+PHP);
+
+        $env = getenv();
+        $env['TMPDIR'] = $this->tmpDir.'/tmp';
+
+        $descriptors = [
+            0 => ['pipe', 'r'],
+            1 => ['pipe', 'w'],
+            2 => ['pipe', 'w'],
+        ];
+        $proc = proc_open([PHP_BINARY, $childScript, $childPayload], $descriptors, $pipes, dirname(__DIR__, 3), $env);
+        self::assertIsResource($proc);
+        fclose($pipes[0]);
+        $stdout = (string) stream_get_contents($pipes[1]);
+        $stderr = (string) stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        $exitCode = proc_close($proc);
+
+        self::assertNotSame(0, $exitCode, "Expected killed child process to exit non-zero. stdout={$stdout} stderr={$stderr}");
+
+        // Verify persisted incomplete job & checkpoint right after kill.
+        $targetJobs = DB::table('bnd_jobs')->where('site_id', $targetSiteId)->where('direction', 'import')->get();
+        self::assertCount(1, $targetJobs);
+        $killedJob = $targetJobs->first();
+        self::assertNotNull($killedJob);
+        self::assertSame('running', $killedJob->status);
+        self::assertIsString($killedJob->job_id);
+        $killedJobId = $killedJob->job_id;
+
+        self::assertIsString($killedJob->report);
+        $reportData = json_decode($killedJob->report, true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($reportData);
+        self::assertIsArray($reportData['checkpoint'] ?? null);
+        $checkpoint = $reportData['checkpoint'];
+        self::assertEqualsCanonicalizing(['blueprints', 'media', 'documents'], array_keys($checkpoint['completedSections']));
+        self::assertCount(3, $checkpoint['idMap']['document']);
+        self::assertCount(1, $checkpoint['idMap']['file']);
+
+        $docIdsAfterKill = DB::table('cms_documents')->where('site_id', $targetSiteId)->orderBy('document_id')->pluck('document_id')->all();
+        $fileIdsAfterKill = DB::table('med_files')->where('scope_id', $targetSiteId)->orderBy('id')->pluck('id')->all();
+        self::assertCount(3, $docIdsAfterKill);
+        self::assertCount(1, $fileIdsAfterKill);
+        self::assertSame(0, DB::table('cms_revisions')->where('site_id', $targetSiteId)->count());
+        self::assertSame(0, DB::table('pub_releases')->where('site_id', $targetSiteId)->count());
+
+        // Retry WITHOUT passing $jobId: importer must auto-resume the incomplete job for this bundle digest.
+        $this->enterSite($targetSiteId);
+        $targetCtx = $this->app->make(ExecutionContext::class);
+        $importer = $this->app->make(SiteBundleImporter::class);
+        $report = $importer->importFromArchive($targetCtx, $owner, $archivePath);
+
+        self::assertSame($killedJobId, $report->jobId);
+        self::assertTrue($report->referenceMultisetVerified);
+        self::assertSame(1, $report->blueprintsImported);
+        self::assertSame(1, $report->mediaFilesImported);
+        self::assertSame(3, $report->documentsImported);
+        self::assertSame(3, $report->revisionsImported);
+        self::assertSame(1, $report->placementsImported);
+        self::assertSame(1, $report->formsImported);
+        self::assertSame(1, $report->redirectsImported);
+        self::assertSame(1, $report->settingsImported);
+        self::assertSame(1, $report->releaseNo);
+
+        // Verify exact same remapped UUIDs preserved and zero duplicates across all tables.
+        self::assertSame($docIdsAfterKill, DB::table('cms_documents')->where('site_id', $targetSiteId)->orderBy('document_id')->pluck('document_id')->all());
+        self::assertSame($fileIdsAfterKill, DB::table('med_files')->where('scope_id', $targetSiteId)->orderBy('id')->pluck('id')->all());
+        self::assertSame(1, DB::table('cms_blueprints')->where('installation_id', $this->installationId)->count());
+        self::assertSame(1, DB::table('med_files')->where('scope_id', $targetSiteId)->count());
+        self::assertSame(3, DB::table('cms_documents')->where('site_id', $targetSiteId)->count());
+        self::assertSame(3, DB::table('cms_document_variants')->where('site_id', $targetSiteId)->count());
+        self::assertSame(3, DB::table('cms_revisions')->where('site_id', $targetSiteId)->count());
+        self::assertSame(3, DB::table('cms_references')->where('site_id', $targetSiteId)->count());
+        self::assertSame(1, DB::table('cms_med_placements')->where('site_id', $targetSiteId)->count());
+        self::assertSame(1, DB::table('frm_forms')->where('site_id', $targetSiteId)->count());
+        self::assertSame(1, DB::table('pub_redirects')->where('site_id', $targetSiteId)->count());
+        self::assertSame(1, DB::table('sys_settings')->where('scope_id', $targetSiteId)->count());
+        self::assertSame(1, DB::table('pub_releases')->where('site_id', $targetSiteId)->count());
+        self::assertSame(3, DB::table('pub_routes')->where('site_id', $targetSiteId)->count());
+        self::assertSame(1, DB::table('bnd_jobs')->where('site_id', $targetSiteId)->where('direction', 'import')->count());
+        self::assertCount(count(BundleManifestV2::SECTIONS), $this->app->make(BundleJobRepository::class)->listCursors($report->jobId));
+
+        $completedJob = $this->app->make(BundleJobRepository::class)->findJob($report->jobId);
+        self::assertNotNull($completedJob);
+        self::assertSame('completed', $completedJob->status);
+
+        // Re-running with the completed jobId is idempotent and creates zero duplicates.
+        $replay = $importer->importFromArchive($targetCtx, $owner, $archivePath, $report->jobId);
+        self::assertSame($report->jobId, $replay->jobId);
+        self::assertSame($report->documentIdMap, $replay->documentIdMap);
+        self::assertSame($report->fileIdMap, $replay->fileIdMap);
+        self::assertSame(3, DB::table('cms_documents')->where('site_id', $targetSiteId)->count());
+        self::assertSame(1, DB::table('pub_releases')->where('site_id', $targetSiteId)->count());
+    }
+
+    public function test_mid_run_failure_preserves_checkpoint_and_rejects_mismatched_bundle_on_resume(): void
+    {
+        $owner = $this->createStaff();
+        $sourceSiteId = $this->siteId;
+        $targetSiteId = $this->createSite('target-resume');
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $sourceSiteId);
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $targetSiteId);
+
+        $archivePath = $this->seedAndExportSourceSite($sourceSiteId, $owner);
+        $this->enterSite($targetSiteId);
+        $targetCtx = $this->app->make(ExecutionContext::class);
+        $importer = $this->app->make(SiteBundleImporter::class);
+
+        try {
+            $importer->importFromArchive(
+                $targetCtx,
+                $owner,
+                $archivePath,
+                afterSection: static function (string $section): void {
+                    if ($section === 'media') {
+                        throw new RuntimeException('simulated_crash_after_media');
+                    }
+                },
+            );
+            self::fail('Expected RuntimeException after media.');
+        } catch (RuntimeException $e) {
+            self::assertSame('simulated_crash_after_media', $e->getMessage());
+        }
+
+        $failedJob = $this->app->make(BundleJobRepository::class)->findIncompleteImportJob($targetCtx, $importer->verifyArchive($archivePath)['manifest']->bundleDigest);
+        self::assertNotNull($failedJob);
+        self::assertSame('failed', $failedJob->status);
+        self::assertIsArray($failedJob->report['checkpoint'] ?? null);
+
+        // Resuming the same jobId with a different bundle archive must fail closed with 409.
+        $otherSiteId = $this->createSite('other-source');
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $otherSiteId);
+        $otherArchive = $this->tmpDir.'/other-bundle.zip';
+        $this->enterSite($otherSiteId);
+        $this->app->make(SiteBundleExporter::class)->exportToArchive($this->app->make(ExecutionContext::class), $otherArchive);
+
+        $this->enterSite($targetSiteId);
+        try {
+            $importer->importFromArchive($targetCtx, $owner, $otherArchive, $failedJob->jobId);
+            self::fail('Expected job_bundle_mismatch.');
+        } catch (BundleException $e) {
+            self::assertSame('job_bundle_mismatch', $e->errorCode);
+            self::assertSame(409, $e->status);
+        }
+
+        // Resuming with the original archive completes cleanly without duplicates.
+        $report = $importer->importFromArchive($targetCtx, $owner, $archivePath, $failedJob->jobId);
+        self::assertSame($failedJob->jobId, $report->jobId);
+        self::assertSame(1, $report->releaseNo);
+        self::assertSame(1, DB::table('med_files')->where('scope_id', $targetSiteId)->count());
+        self::assertSame(3, DB::table('cms_documents')->where('site_id', $targetSiteId)->count());
+        self::assertSame(1, DB::table('pub_releases')->where('site_id', $targetSiteId)->count());
+    }
+
+    public function test_oversized_archive_is_refused_before_any_write(): void
+    {
+        $owner = $this->createStaff();
+        $targetSiteId = $this->createSite('oversized-target');
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $targetSiteId);
+
+        $this->app['config']->set('flexcms.bundle.max_unpacked_bytes', 65_536);
+        $this->app['config']->set('flexcms.bundle.max_blob_bytes', 32_768);
+        $this->app['config']->set('flexcms.bundle.max_section_bytes', 32_768);
+
+        $oversizedZip = $this->tmpDir.'/oversized.zip';
+        $zip = new ZipArchive;
+        self::assertTrue($zip->open($oversizedZip, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true);
+        // Highly compressible 256 KiB payload (tiny zip file, exceeds declared unpacked limit).
+        $zip->addFromString('manifest.json', '{}');
+        $zip->addFromString('media/blobs/bomb.bin', str_repeat('A', 262_144));
+        $zip->close();
+
+        $this->enterSite($targetSiteId);
+        $ctx = $this->app->make(ExecutionContext::class);
+        $importer = $this->app->make(SiteBundleImporter::class);
+
+        try {
+            $importer->verifyArchive($oversizedZip);
+            self::fail('Expected archive_size_limit_exceeded on verifyArchive.');
+        } catch (BundleException $e) {
+            self::assertSame('archive_size_limit_exceeded', $e->errorCode);
+            self::assertSame(413, $e->status);
+        }
+
+        try {
+            $importer->importFromArchive($ctx, $owner, $oversizedZip);
+            self::fail('Expected archive_size_limit_exceeded on importFromArchive.');
+        } catch (BundleException $e) {
+            self::assertSame('archive_size_limit_exceeded', $e->errorCode);
+            self::assertSame(413, $e->status);
+        }
+
+        self::assertSame(0, DB::table('bnd_jobs')->where('site_id', $targetSiteId)->count());
+        self::assertSame(0, DB::table('bnd_cursors')->count());
+        self::assertSame(0, DB::table('cms_blueprints')->where('installation_id', $this->installationId)->count());
+        self::assertSame(0, DB::table('med_files')->where('scope_id', $targetSiteId)->count());
+        self::assertSame(0, DB::table('cms_documents')->where('site_id', $targetSiteId)->count());
+        self::assertSame(0, DB::table('cms_revisions')->where('site_id', $targetSiteId)->count());
+        self::assertSame(0, DB::table('pub_releases')->where('site_id', $targetSiteId)->count());
+    }
+
+    private function seedAndExportSourceSite(string $sourceSiteId, StaffUser $owner): string
+    {
+        $this->enterSite($sourceSiteId);
+        $s1 = $this->app->make(ExecutionContext::class);
+
+        $blueprints = $this->app->make(BlueprintRepository::class);
+        $compileType = $this->app->make(CompileType::class);
+        $documents = $this->app->make(DocumentManager::class);
+        $saveDraft = SaveDraft::forConnection(DB::connection(), $this->app->make(AccessChecker::class));
+        $sealRevision = SealRevision::forConnection(DB::connection(), $this->app->make(AccessChecker::class), $this->app->make(CollectReferences::class));
+        $assets = $this->app->make(AssetManager::class);
+        $placements = $this->app->make(PlacementRepository::class);
+        $releases = $this->app->make(ReleaseRepository::class);
+        $redirects = $this->app->make(RedirectRepository::class);
+        $forms = $this->app->make(FormsRepository::class);
+        $settings = $this->app->make(CascadeSettingsStore::class);
+
+        $bpType = new TypeDefinition(
+            typeKey: 'cms.article',
+            package: 'flexcms/bundle',
+            tablePrefix: 'ct',
+            primaryTable: 'ct_article',
+            schemaVersion: 1,
+            fields: [Field::text('article.headline', 'headline', 160)->exposeAs('headline')],
+            tables: ['ct_article'],
+            indexes: [],
+            constraints: [],
+            views: [],
+        );
+        $blueprints->upsert($s1, 'article', $bpType, $compileType->handle($bpType)->lock, 'physical');
+
+        $uploaded = $assets->upload($s1, new AssetUpload(
+            requestKey: 'r20-hero',
+            originalName: 'hero.jpg',
+            bytes: $this->makeJpeg(),
+            declaredMimeType: 'image/jpeg',
+            kind: 'image',
+            visibility: AssetVisibility::Public,
+            altDefault: 'Hero',
+            title: 'Hero image',
+            uploadedBy: $owner->id,
+        ));
+
+        $homeId = (string) Str::uuid7();
+        $weeklyId = (string) Str::uuid7();
+        $deliveryId = (string) Str::uuid7();
+
+        $documents->create($s1, 'home', NodeKind::Page, 'ru', 'home', 'Home', documentId: $homeId, status: 'published');
+        $documents->create($s1, 'weekly', NodeKind::Section, 'ru', 'weekly', 'Weekly', documentId: $weeklyId, status: 'published');
+        $documents->create($s1, 'delivery', NodeKind::Page, 'ru', 'delivery', 'Delivery', blueprintKey: 'article', parentId: $homeId, documentId: $deliveryId, status: 'published');
+
+        $dHome = $saveDraft->saveDocument($s1, new DocumentDraftPatch($homeId, 'ru', 0, 's1-home', ['format' => 1, 'schemaVersion' => 1, 'slug' => 'home', 'slots' => []]), $owner);
+        $rHome = $sealRevision->sealDocument($s1, new RevisionRequest($homeId, 'ru', $dHome->version), $owner);
+
+        $dWeekly = $saveDraft->saveDocument($s1, new DocumentDraftPatch($weeklyId, 'ru', 0, 's1-weekly', ['format' => 1, 'schemaVersion' => 1, 'slug' => 'weekly', 'slots' => []]), $owner);
+        $rWeekly = $sealRevision->sealDocument($s1, new RevisionRequest($weeklyId, 'ru', $dWeekly->version), $owner);
+
+        $dDelivery = $saveDraft->saveDocument($s1, new DocumentDraftPatch($deliveryId, 'ru', 0, 's1-delivery', [
+            'format' => 1,
+            'schemaVersion' => 1,
+            'slug' => 'delivery',
+            'slots' => [
+                'main' => [
+                    ['instance' => 'sec-1', 'type' => 'core.section-ref', 'schemaVersion' => 1, 'ref' => ['kind' => 'section', 'target' => $weeklyId]],
+                    ['instance' => 'sec-2', 'type' => 'core.section-ref', 'schemaVersion' => 1, 'ref' => ['kind' => 'section', 'target' => $weeklyId]],
+                    ['instance' => 'img-1', 'type' => 'core.text-media', 'schemaVersion' => 1, 'overrides' => ['image' => ['fileRef' => $uploaded->id, 'alt' => 'Hero']]],
+                ],
+            ],
+        ]), $owner);
+        $rDelivery = $sealRevision->sealDocument($s1, new RevisionRequest($deliveryId, 'ru', $dDelivery->version), $owner);
+
+        $placementId = $placements->recordPlacement($s1, $uploaded->id, 1, 'cms.page', $deliveryId, 'img-1', AssetVisibility::Public, markPublished: true);
+
+        $routeEntries = [
+            new RouteEntry($sourceSiteId, 'ru', 1, '/', 'cms.content', $homeId, 'canonical', true, 1),
+            new RouteEntry($sourceSiteId, 'ru', 1, '/delivery', 'cms.content', $deliveryId, 'canonical', true, 1),
+            new RouteEntry($sourceSiteId, 'ru', 1, '/old-delivery', 'cms.content', $deliveryId, 'redirect', false, 1),
+        ];
+        $routeMap = new RouteMap($routeEntries, ['/' => 'ru', '/delivery' => 'ru', '/old-delivery' => 'ru'], 's1.test', [], [], [], str_repeat('1', 64));
+        $manifestS1 = Manifest::create(
+            $this->installationId,
+            $sourceSiteId,
+            'ru',
+            1,
+            null,
+            'b1',
+            'agency',
+            [$homeId => ['ru' => $rHome['revision']], $weeklyId => ['ru' => $rWeekly['revision']], $deliveryId => ['ru' => $rDelivery['revision']]],
+            $routeEntries,
+            placements: [$placementId],
+            canonicalDomain: 's1.test',
+        );
+        $releases->ensureHead($s1);
+        $releases->insertRelease($s1, $manifestS1, 's1-r1', str_repeat('a', 64), $owner->id, str_repeat('b', 64), (string) Str::uuid7(), new DateTimeImmutable('now', new DateTimeZone('UTC')));
+        $releases->insertRoutes($s1, 1, $routeMap);
+        DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
+        self::assertTrue($releases->advance($s1, new ExpectedHead(null), $manifestS1));
+
+        $redirects->upsert($s1, '/legacy-url', '/delivery', 301, true, 'ru');
+        $forms->createForm($s1, 'contact', 'Contact', ['fields' => ['email']], 90);
+        $settings->put('site', $this->installationId, $sourceSiteId, 'brand', 'title', 'Site One', isSecret: false, publicSafe: true, autoload: true);
+        $settings->put('site', $this->installationId, $sourceSiteId, 'brand', 'secret_token', 'do-not-export', isSecret: true, publicSafe: false, autoload: false);
+
+        $archivePath = $this->tmpDir.'/s1-bundle.zip';
+        $this->app->make(SiteBundleExporter::class)->exportToArchive($s1, $archivePath);
+
+        return $archivePath;
+    }
+
+    private function makeJpeg(): string
+    {
+        $img = imagecreatetruecolor(64, 64);
+        self::assertNotFalse($img);
+        ob_start();
+        imagejpeg($img, null, 85);
+
+        return (string) ob_get_clean();
+    }
+
+    private function removeDir(string $dir): void
+    {
+        if (! is_dir($dir)) {
+            return;
+        }
+        $it = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::CHILD_FIRST,
+        );
+        foreach ($it as $item) {
+            if (! $item instanceof SplFileInfo) {
+                continue;
+            }
+            if ($item->isDir() && ! $item->isLink()) {
+                rmdir($item->getPathname());
+            } else {
+                unlink($item->getPathname());
+            }
+        }
+        rmdir($dir);
+    }
+}

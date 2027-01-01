@@ -43,6 +43,77 @@ final readonly class SiteBundleExporter
      */
     public function export(ExecutionContext $ctx): array
     {
+        $exported = $this->exportInternal($ctx, null);
+
+        return [
+            'jobId' => $exported['jobId'],
+            'manifest' => $exported['manifest'],
+            'sections' => $exported['sections'],
+            'blobs' => $exported['blobs'],
+        ];
+    }
+
+    /**
+     * @return array{jobId: string, manifest: BundleManifestV2, archivePath: string}
+     */
+    public function exportToArchive(ExecutionContext $ctx, string $archivePath): array
+    {
+        $dir = dirname($archivePath);
+        if (! is_dir($dir) && ! mkdir($dir, 0700, true) && ! is_dir($dir)) {
+            throw new BundleException('archive_dir_failed', 500, "Unable to create directory '{$dir}'.");
+        }
+
+        $tempDir = rtrim(sys_get_temp_dir(), '/').'/flexcms_bundle_export_'.bin2hex(random_bytes(8));
+        if (! mkdir($tempDir, 0700, true) && ! is_dir($tempDir)) {
+            throw new BundleException('temp_dir_failed', 500, "Unable to create temporary export directory '{$tempDir}'.");
+        }
+
+        try {
+            $exported = $this->exportInternal($ctx, $tempDir);
+
+            $zip = new ZipArchive;
+            if ($zip->open($archivePath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+                throw new BundleException('archive_create_failed', 500, "Unable to create SiteBundle archive '{$archivePath}'.");
+            }
+
+            $closed = false;
+            try {
+                $zip->addFromString('manifest.json', $exported['manifest']->toJson());
+                foreach (BundleManifestV2::SECTIONS as $section) {
+                    $zip->addFromString(
+                        "{$section}/data.json",
+                        BundleManifestV2::canonicalJson($exported['sections'][$section]),
+                    );
+                }
+                foreach ($exported['blobPaths'] as $fileId => $tempPath) {
+                    if (! $zip->addFile($tempPath, "media/blobs/{$fileId}.bin")) {
+                        throw new BundleException('archive_add_blob_failed', 500, "Unable to add media blob '{$fileId}' to archive.");
+                    }
+                }
+                // ZipArchive::addFile reads temp files on close(), so close before removing $tempDir.
+                $zip->close();
+                $closed = true;
+            } finally {
+                if (! $closed) {
+                    $zip->close();
+                }
+            }
+
+            return [
+                'jobId' => $exported['jobId'],
+                'manifest' => $exported['manifest'],
+                'archivePath' => $archivePath,
+            ];
+        } finally {
+            $this->removeTempDir($tempDir);
+        }
+    }
+
+    /**
+     * @return array{jobId: string, manifest: BundleManifestV2, sections: array<string, mixed>, blobs: array<string, string>, blobPaths: array<string, string>}
+     */
+    private function exportInternal(ExecutionContext $ctx, ?string $tempDir): array
+    {
         $job = $this->jobs->createJob($ctx, 'export', status: 'running');
 
         try {
@@ -51,7 +122,7 @@ final readonly class SiteBundleExporter
             $documents = $this->exportDocuments($ctx->installationId, $siteId);
             $revisions = $this->exportRevisions($ctx, $siteId);
             $releases = $this->exportReleases($ctx);
-            [$media, $blobs] = $this->exportMedia($ctx);
+            [$media, $blobs, $blobPaths] = $this->exportMedia($ctx, $tempDir);
             $routes = $this->exportRoutes($ctx, $releases['headReleaseNo']);
             $forms = $this->exportForms($ctx);
             $settings = $this->exportSettings($ctx->tenantId, $siteId);
@@ -95,49 +166,12 @@ final readonly class SiteBundleExporter
                 'manifest' => $manifest,
                 'sections' => $sections,
                 'blobs' => $blobs,
+                'blobPaths' => $blobPaths,
             ];
         } catch (\Throwable $e) {
             $this->jobs->markFailed($job->jobId, $e instanceof BundleException ? $e->errorCode : 'export_failed');
             throw $e;
         }
-    }
-
-    /**
-     * @return array{jobId: string, manifest: BundleManifestV2, archivePath: string}
-     */
-    public function exportToArchive(ExecutionContext $ctx, string $archivePath): array
-    {
-        $exported = $this->export($ctx);
-        $dir = dirname($archivePath);
-        if (! is_dir($dir) && ! mkdir($dir, 0700, true) && ! is_dir($dir)) {
-            throw new BundleException('archive_dir_failed', 500, "Unable to create directory '{$dir}'.");
-        }
-
-        $zip = new ZipArchive;
-        if ($zip->open($archivePath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
-            throw new BundleException('archive_create_failed', 500, "Unable to create SiteBundle archive '{$archivePath}'.");
-        }
-
-        try {
-            $zip->addFromString('manifest.json', $exported['manifest']->toJson());
-            foreach (BundleManifestV2::SECTIONS as $section) {
-                $zip->addFromString(
-                    "{$section}/data.json",
-                    BundleManifestV2::canonicalJson($exported['sections'][$section]),
-                );
-            }
-            foreach ($exported['blobs'] as $fileId => $bytes) {
-                $zip->addFromString("media/blobs/{$fileId}.bin", $bytes);
-            }
-        } finally {
-            $zip->close();
-        }
-
-        return [
-            'jobId' => $exported['jobId'],
-            'manifest' => $exported['manifest'],
-            'archivePath' => $archivePath,
-        ];
     }
 
     /** @return list<array<string, mixed>> */
@@ -298,27 +332,38 @@ final readonly class SiteBundleExporter
         ];
     }
 
-    /** @return array{0: array{files: list<array<string, mixed>>, placements: list<array<string, mixed>>}, 1: array<string, string>} */
-    private function exportMedia(ExecutionContext $ctx): array
+    /**
+     * @return array{0: array{files: list<array<string, mixed>>, placements: list<array<string, mixed>>}, 1: array<string, string>, 2: array<string, string>}
+     */
+    private function exportMedia(ExecutionContext $ctx, ?string $tempDir): array
     {
         $files = [];
         $placements = [];
         $blobs = [];
+        $blobPaths = [];
         $cursor = null;
 
         do {
             $page = $this->assets->list($ctx, after: $cursor, limit: 100);
             foreach ($page->items as $asset) {
+                $fileId = strtolower($asset->id);
                 $stream = $this->assets->openReadStream($ctx, $asset->id);
-                $bytes = is_resource($stream) ? (string) stream_get_contents($stream) : '';
-                if (is_resource($stream)) {
-                    fclose($stream);
+                if ($tempDir !== null) {
+                    $tempPath = "{$tempDir}/{$fileId}.bin";
+                    [$blobSha, $sizeBytes] = $this->writeStreamToTempFile($stream, $tempPath);
+                    $blobPaths[$fileId] = $tempPath;
+                } else {
+                    $bytes = is_resource($stream) ? (string) stream_get_contents($stream) : '';
+                    if (is_resource($stream)) {
+                        fclose($stream);
+                    }
+                    $blobSha = hash('sha256', $bytes);
+                    $sizeBytes = strlen($bytes);
+                    $blobs[$asset->id] = $bytes;
                 }
-                $blobSha = hash('sha256', $bytes);
-                $blobs[$asset->id] = $bytes;
 
                 $files[] = [
-                    'fileId' => strtolower($asset->id),
+                    'fileId' => $fileId,
                     'originalName' => $asset->slug.'.'.$asset->extension(),
                     'mimeType' => $asset->mimeType,
                     'kind' => $asset->kind,
@@ -329,13 +374,13 @@ final readonly class SiteBundleExporter
                     'focalY' => $asset->focalY,
                     'tags' => $asset->tags,
                     'sha256' => $blobSha,
-                    'sizeBytes' => strlen($bytes),
+                    'sizeBytes' => $sizeBytes,
                 ];
 
                 foreach ($this->placements->listForFile($ctx, $asset->id) as $p) {
                     $placements[] = [
                         'placementId' => is_string($p->id ?? null) ? strtolower($p->id) : '',
-                        'fileId' => strtolower($asset->id),
+                        'fileId' => $fileId,
                         'fileVersion' => is_numeric($p->file_version ?? null) ? (int) $p->file_version : 1,
                         'ownerKind' => is_string($p->owner_kind ?? null) ? $p->owner_kind : '',
                         'ownerId' => is_string($p->owner_id ?? null) ? $p->owner_id : '',
@@ -348,7 +393,71 @@ final readonly class SiteBundleExporter
             $cursor = $page->nextCursor;
         } while ($cursor !== null);
 
-        return [['files' => $files, 'placements' => $placements], $blobs];
+        return [['files' => $files, 'placements' => $placements], $blobs, $blobPaths];
+    }
+
+    /**
+     * @return array{0: string, 1: int}
+     */
+    private function writeStreamToTempFile(mixed $stream, string $tempPath): array
+    {
+        $target = fopen($tempPath, 'wb');
+        if ($target === false) {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+            throw new BundleException('temp_blob_write_failed', 500, "Unable to open temporary blob file '{$tempPath}'.");
+        }
+
+        $hashCtx = hash_init('sha256');
+        $sizeBytes = 0;
+
+        try {
+            if (is_resource($stream)) {
+                while (! feof($stream)) {
+                    $chunk = fread($stream, 65_536);
+                    if ($chunk === false) {
+                        throw new BundleException('blob_stream_read_failed', 500, 'Failed reading media asset stream.');
+                    }
+                    if ($chunk === '') {
+                        continue;
+                    }
+                    hash_update($hashCtx, $chunk);
+                    $written = fwrite($target, $chunk);
+                    if ($written !== strlen($chunk)) {
+                        throw new BundleException('temp_blob_write_failed', 500, "Failed writing temporary blob file '{$tempPath}'.");
+                    }
+                    $sizeBytes += strlen($chunk);
+                }
+            }
+        } finally {
+            fclose($target);
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+        }
+
+        return [hash_final($hashCtx), $sizeBytes];
+    }
+
+    private function removeTempDir(string $dir): void
+    {
+        if (! is_dir($dir)) {
+            return;
+        }
+        $entries = scandir($dir);
+        if (is_array($entries)) {
+            foreach ($entries as $entry) {
+                if ($entry === '.' || $entry === '..') {
+                    continue;
+                }
+                $path = $dir.'/'.$entry;
+                if (is_file($path) || is_link($path)) {
+                    unlink($path);
+                }
+            }
+        }
+        rmdir($dir);
     }
 
     /** @return array{compiled: list<array<string, mixed>>, redirects: list<array<string, mixed>>} */

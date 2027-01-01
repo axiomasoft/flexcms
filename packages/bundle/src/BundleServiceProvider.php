@@ -49,27 +49,53 @@ final class BundleServiceProvider extends ServiceProvider
             redirects: $app->make(RedirectRepository::class),
             forms: $app->make(FormsRepository::class),
         ));
-        $this->app->bind(SiteBundleImporter::class, static fn (Application $app): SiteBundleImporter => new SiteBundleImporter(
-            jobs: $app->make(BundleJobRepository::class),
-            blueprints: $app->make(BlueprintRepository::class),
-            compileType: $app->make(CompileType::class),
-            documents: $app->make(DocumentManager::class),
-            saveDraft: SaveDraft::forConnection(
-                $app->make(ConnectionInterface::class),
-                $app->make(AccessChecker::class),
-            ),
-            sealRevision: SealRevision::forConnection(
-                $app->make(ConnectionInterface::class),
-                $app->make(AccessChecker::class),
-                $app->make(CollectReferences::class),
-            ),
-            assets: $app->make(AssetManager::class),
-            placements: $app->make(PlacementRepository::class),
-            releases: $app->make(ReleaseRepository::class),
-            redirects: $app->make(RedirectRepository::class),
-            forms: $app->make(FormsRepository::class),
-            settings: $app->make(CascadeSettingsStore::class),
-        ));
+        $this->app->bind(SiteBundleImporter::class, static function (Application $app): SiteBundleImporter {
+            $config = $app->make('config');
+            $rawMaxUnpacked = $config->get('flexcms.bundle.max_unpacked_bytes');
+            $rawMaxBlob = $config->get('flexcms.bundle.max_blob_bytes');
+            $rawMaxSection = $config->get('flexcms.bundle.max_section_bytes');
+
+            $maxUnpackedBytes = is_int($rawMaxUnpacked) && $rawMaxUnpacked > 0
+                ? $rawMaxUnpacked
+                : (is_numeric($rawMaxUnpacked) && (int) $rawMaxUnpacked > 0
+                    ? (int) $rawMaxUnpacked
+                    : SiteBundleImporter::DEFAULT_MAX_UNPACKED_BYTES);
+            $maxBlobBytes = is_int($rawMaxBlob) && $rawMaxBlob > 0
+                ? $rawMaxBlob
+                : (is_numeric($rawMaxBlob) && (int) $rawMaxBlob > 0
+                    ? (int) $rawMaxBlob
+                    : SiteBundleImporter::DEFAULT_MAX_BLOB_BYTES);
+            $maxSectionBytes = is_int($rawMaxSection) && $rawMaxSection > 0
+                ? $rawMaxSection
+                : (is_numeric($rawMaxSection) && (int) $rawMaxSection > 0
+                    ? (int) $rawMaxSection
+                    : SiteBundleImporter::DEFAULT_MAX_SECTION_BYTES);
+
+            return new SiteBundleImporter(
+                jobs: $app->make(BundleJobRepository::class),
+                blueprints: $app->make(BlueprintRepository::class),
+                compileType: $app->make(CompileType::class),
+                documents: $app->make(DocumentManager::class),
+                saveDraft: SaveDraft::forConnection(
+                    $app->make(ConnectionInterface::class),
+                    $app->make(AccessChecker::class),
+                ),
+                sealRevision: SealRevision::forConnection(
+                    $app->make(ConnectionInterface::class),
+                    $app->make(AccessChecker::class),
+                    $app->make(CollectReferences::class),
+                ),
+                assets: $app->make(AssetManager::class),
+                placements: $app->make(PlacementRepository::class),
+                releases: $app->make(ReleaseRepository::class),
+                redirects: $app->make(RedirectRepository::class),
+                forms: $app->make(FormsRepository::class),
+                settings: $app->make(CascadeSettingsStore::class),
+                maxUnpackedBytes: $maxUnpackedBytes,
+                maxBlobBytes: $maxBlobBytes,
+                maxSectionBytes: $maxSectionBytes,
+            );
+        });
     }
 
     public function boot(): void

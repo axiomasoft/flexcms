@@ -39,12 +39,21 @@ use ZipArchive;
 
 /**
  * Graph importer for `SiteBundle` v2.0 archives.
- * Enforces SHA-256 verification of all sections and blobs before any write,
- * remaps UUIDv7s via `IdRemapper`, verifies exact `cms_references` multiset
- * parity before creating the first Release, and records progress in `bnd_jobs`/`bnd_cursors`.
+ * Enforces archive size limits and SHA-256 verification of all sections and streamed blobs
+ * before any write, persists the remapped UUIDv7 map and completed sections in `bnd_jobs`
+ * for atomic per-section execution and restartability, verifies exact `cms_references`
+ * multiset parity before creating the first Release, and records progress in `bnd_cursors`.
  */
 final readonly class SiteBundleImporter
 {
+    public const int DEFAULT_MAX_UNPACKED_BYTES = 268_435_456;
+
+    public const int DEFAULT_MAX_BLOB_BYTES = 67_108_864;
+
+    public const int DEFAULT_MAX_SECTION_BYTES = 33_554_432;
+
+    private const int STREAM_CHUNK_BYTES = 65_536;
+
     public function __construct(
         private BundleJobRepository $jobs,
         private BlueprintRepository $blueprints,
@@ -58,17 +67,21 @@ final readonly class SiteBundleImporter
         private RedirectRepository $redirects,
         private FormsRepository $forms,
         private CascadeSettingsStore $settings,
+        private int $maxUnpackedBytes = self::DEFAULT_MAX_UNPACKED_BYTES,
+        private int $maxBlobBytes = self::DEFAULT_MAX_BLOB_BYTES,
+        private int $maxSectionBytes = self::DEFAULT_MAX_SECTION_BYTES,
     ) {}
 
     /**
-     * Read-only archive integrity check verifying `manifest.json`, all 8 section SHA-256 digests,
-     * and all media blob SHA-256 digests without mutating the database.
+     * Read-only archive integrity check verifying declared size limits, `manifest.json`,
+     * all 8 section SHA-256 digests, and streamed media blob SHA-256 digests without
+     * mutating the database.
      *
      * @return array{manifest: BundleManifestV2, sectionCounts: array<string, int>, blobCount: int}
      */
     public function verifyArchive(string $archivePath): array
     {
-        [$manifest, $sections, $blobs] = $this->readAndVerifyArchive($archivePath);
+        [$manifest, $sections, $blobCount] = $this->readAndVerifyArchive($archivePath, null);
 
         $sectionCounts = [];
         foreach (BundleManifestV2::SECTIONS as $section) {
@@ -79,25 +92,44 @@ final readonly class SiteBundleImporter
         return [
             'manifest' => $manifest,
             'sectionCounts' => $sectionCounts,
-            'blobCount' => count($blobs),
+            'blobCount' => $blobCount,
         ];
     }
 
+    /**
+     * @param  ?callable(string): void  $afterSection
+     */
     public function importFromArchive(
         ExecutionContext $ctx,
         Principal $actor,
         string $archivePath,
         ?string $jobId = null,
+        ?callable $afterSection = null,
     ): SiteBundleImportReport {
-        [$manifest, $sections, $blobs] = $this->readAndVerifyArchive($archivePath);
+        $tempDir = rtrim(sys_get_temp_dir(), '/').'/flexcms_bundle_import_'.bin2hex(random_bytes(8));
+        try {
+            [$manifest, $sections, , $blobPaths] = $this->readAndVerifyArchive($archivePath, $tempDir);
 
-        return $this->import($ctx, $actor, $manifest, $sections, $blobs, $jobId, rawVerified: true);
+            return $this->runImport(
+                ctx: $ctx,
+                actor: $actor,
+                manifest: $manifest,
+                sections: $sections,
+                blobs: [],
+                blobPaths: $blobPaths,
+                jobId: $jobId,
+                rawVerified: true,
+                afterSection: $afterSection,
+            );
+        } finally {
+            $this->removeTempDir($tempDir);
+        }
     }
 
     /**
-     * @return array{0: BundleManifestV2, 1: array<string, mixed>, 2: array<string, string>}
+     * @return array{0: BundleManifestV2, 1: array<string, mixed>, 2: int, 3: array<string, string>}
      */
-    private function readAndVerifyArchive(string $archivePath): array
+    private function readAndVerifyArchive(string $archivePath, ?string $tempDir): array
     {
         if (! is_file($archivePath)) {
             throw new BundleException('archive_missing', 404, "SiteBundle archive not found: '{$archivePath}'.");
@@ -109,10 +141,11 @@ final readonly class SiteBundleImporter
         }
 
         try {
-            $rawManifest = $zip->getFromName('manifest.json');
-            if (! is_string($rawManifest)) {
-                throw new BundleException('manifest_missing', 422, 'Archive is missing manifest.json.');
-            }
+            // Check declared sizes BEFORE reading manifest, extracting any entry, or writing to DB.
+            $this->assertDeclaredArchiveWithinLimits($zip);
+
+            $totalReadBytes = 0;
+            $rawManifest = $this->readZipEntryBounded($zip, 'manifest.json', $this->maxSectionBytes, $totalReadBytes);
             $manifestArr = json_decode($rawManifest, true, flags: JSON_THROW_ON_ERROR);
             if (! is_array($manifestArr)) {
                 throw new BundleException('manifest_invalid', 422, 'manifest.json must decode to an object.');
@@ -121,45 +154,254 @@ final readonly class SiteBundleImporter
 
             $sections = [];
             foreach (BundleManifestV2::SECTIONS as $section) {
-                $rawSection = $zip->getFromName("{$section}/data.json");
-                if (! is_string($rawSection)) {
-                    throw new BundleException('section_missing', 422, "Archive is missing section '{$section}/data.json'.");
-                }
+                $rawSection = $this->readZipEntryBounded($zip, "{$section}/data.json", $this->maxSectionBytes, $totalReadBytes);
                 // Verify raw canonical SHA-256 BEFORE any database mutation!
                 $manifest->verifySection($section, $rawSection);
                 $decoded = json_decode($rawSection, true, flags: JSON_THROW_ON_ERROR);
                 $sections[$section] = $decoded;
             }
 
-            $blobs = [];
             $mediaSection = is_array($sections['media'] ?? null) ? $sections['media'] : [];
             $mediaFiles = is_array($mediaSection['files'] ?? null) ? $mediaSection['files'] : [];
+            $this->assertDeclaredMediaSizesWithinLimits($mediaFiles, $totalReadBytes);
+
+            if ($tempDir !== null && $mediaFiles !== [] && ! is_dir($tempDir) && ! mkdir($tempDir, 0700, true) && ! is_dir($tempDir)) {
+                throw new BundleException('temp_dir_failed', 500, "Unable to create temporary import directory '{$tempDir}'.");
+            }
+
+            $blobCount = 0;
+            $blobPaths = [];
             foreach ($mediaFiles as $fileMeta) {
                 if (! is_array($fileMeta) || ! is_string($fileMeta['fileId'] ?? null)) {
                     continue;
                 }
                 $oldFileId = strtolower($fileMeta['fileId']);
-                $blobBytes = $zip->getFromName("media/blobs/{$oldFileId}.bin");
-                if (! is_string($blobBytes)) {
-                    throw new BundleException('blob_missing', 422, "Archive is missing media blob for '{$oldFileId}'.");
-                }
                 $expectedSha = is_string($fileMeta['sha256'] ?? null) ? $fileMeta['sha256'] : '';
-                $actualSha = hash('sha256', $blobBytes);
-                if ($expectedSha === '' || ! hash_equals($expectedSha, $actualSha)) {
+                if ($expectedSha === '') {
+                    throw new BundleException('blob_digest_mismatch', 422, "Missing expected SHA-256 for media blob '{$oldFileId}'.");
+                }
+                $entryName = "media/blobs/{$oldFileId}.bin";
+                $targetPath = $tempDir !== null ? "{$tempDir}/{$oldFileId}.bin" : null;
+                $actualSha = $this->streamAndHashZipBlob($zip, $entryName, $oldFileId, $targetPath, $totalReadBytes);
+                if (! hash_equals($expectedSha, $actualSha)) {
                     throw new BundleException('blob_digest_mismatch', 422, "SHA-256 mismatch for media blob '{$oldFileId}'.");
                 }
-                $blobs[$oldFileId] = $blobBytes;
+                if ($targetPath !== null) {
+                    $blobPaths[$oldFileId] = $targetPath;
+                }
+                $blobCount++;
             }
         } finally {
             $zip->close();
         }
 
-        return [$manifest, $sections, $blobs];
+        return [$manifest, $sections, $blobCount, $blobPaths];
+    }
+
+    private function assertDeclaredArchiveWithinLimits(ZipArchive $zip): void
+    {
+        $totalDeclaredBytes = 0;
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $stat = $zip->statIndex($i);
+            if (! is_array($stat)) {
+                throw new BundleException('archive_corrupt', 422, "Unable to inspect archive entry #{$i}.");
+            }
+            $name = $stat['name'];
+            $rawSize = $stat['size'];
+            if ($rawSize < 0) {
+                throw new BundleException('archive_corrupt', 422, "Invalid declared size for archive entry '{$name}'.");
+            }
+
+            if ($name === 'manifest.json' || str_ends_with($name, '/data.json')) {
+                if ($rawSize > $this->maxSectionBytes) {
+                    throw new BundleException(
+                        'archive_size_limit_exceeded',
+                        413,
+                        "Archive entry '{$name}' exceeds maxSectionBytes limit ({$rawSize} > {$this->maxSectionBytes}).",
+                        ['entry' => $name, 'declaredBytes' => $rawSize, 'maxSectionBytes' => $this->maxSectionBytes],
+                    );
+                }
+            } elseif (str_starts_with($name, 'media/blobs/') && $rawSize > $this->maxBlobBytes) {
+                throw new BundleException(
+                    'archive_size_limit_exceeded',
+                    413,
+                    "Archive blob '{$name}' exceeds maxBlobBytes limit ({$rawSize} > {$this->maxBlobBytes}).",
+                    ['entry' => $name, 'declaredBytes' => $rawSize, 'maxBlobBytes' => $this->maxBlobBytes],
+                );
+            }
+
+            $totalDeclaredBytes += $rawSize;
+            if ($totalDeclaredBytes > $this->maxUnpackedBytes) {
+                throw new BundleException(
+                    'archive_size_limit_exceeded',
+                    413,
+                    "Archive unpacked size exceeds maxUnpackedBytes limit ({$totalDeclaredBytes} > {$this->maxUnpackedBytes}).",
+                    ['declaredBytes' => $totalDeclaredBytes, 'maxUnpackedBytes' => $this->maxUnpackedBytes],
+                );
+            }
+        }
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $mediaFiles
+     */
+    private function assertDeclaredMediaSizesWithinLimits(array $mediaFiles, int $baseBytes): void
+    {
+        $totalDeclared = $baseBytes;
+        foreach ($mediaFiles as $fileMeta) {
+            if (! is_array($fileMeta)) {
+                continue;
+            }
+            $sizeBytes = $fileMeta['sizeBytes'] ?? null;
+            if (! is_int($sizeBytes)) {
+                continue;
+            }
+            $fileId = is_string($fileMeta['fileId'] ?? null) ? strtolower($fileMeta['fileId']) : '';
+            if ($sizeBytes < 0) {
+                throw new BundleException('archive_corrupt', 422, "Invalid declared sizeBytes for media blob '{$fileId}'.");
+            }
+            if ($sizeBytes > $this->maxBlobBytes) {
+                throw new BundleException(
+                    'archive_size_limit_exceeded',
+                    413,
+                    "Declared media blob '{$fileId}' exceeds maxBlobBytes limit ({$sizeBytes} > {$this->maxBlobBytes}).",
+                    ['fileId' => $fileId, 'declaredBytes' => $sizeBytes, 'maxBlobBytes' => $this->maxBlobBytes],
+                );
+            }
+            $totalDeclared += $sizeBytes;
+            if ($totalDeclared > $this->maxUnpackedBytes) {
+                throw new BundleException(
+                    'archive_size_limit_exceeded',
+                    413,
+                    "Declared media payload exceeds maxUnpackedBytes limit ({$totalDeclared} > {$this->maxUnpackedBytes}).",
+                    ['declaredBytes' => $totalDeclared, 'maxUnpackedBytes' => $this->maxUnpackedBytes],
+                );
+            }
+        }
+    }
+
+    private function readZipEntryBounded(ZipArchive $zip, string $entryName, int $maxEntryBytes, int &$totalReadBytes): string
+    {
+        $stream = $zip->getStream($entryName);
+        if (! is_resource($stream)) {
+            $code = $entryName === 'manifest.json' ? 'manifest_missing' : 'section_missing';
+            throw new BundleException($code, 422, "Archive is missing '{$entryName}'.");
+        }
+
+        $chunks = '';
+        $entryBytes = 0;
+
+        try {
+            while (! feof($stream)) {
+                $chunk = fread($stream, self::STREAM_CHUNK_BYTES);
+                if ($chunk === false) {
+                    throw new BundleException('archive_corrupt', 422, "Failed reading archive entry '{$entryName}'.");
+                }
+                if ($chunk === '') {
+                    continue;
+                }
+                $len = strlen($chunk);
+                $entryBytes += $len;
+                $totalReadBytes += $len;
+                if ($entryBytes > $maxEntryBytes) {
+                    throw new BundleException(
+                        'archive_size_limit_exceeded',
+                        413,
+                        "Archive entry '{$entryName}' exceeds size limit ({$entryBytes} > {$maxEntryBytes}).",
+                        ['entry' => $entryName, 'maxEntryBytes' => $maxEntryBytes],
+                    );
+                }
+                if ($totalReadBytes > $this->maxUnpackedBytes) {
+                    throw new BundleException(
+                        'archive_size_limit_exceeded',
+                        413,
+                        "Archive unpacked size exceeds maxUnpackedBytes limit ({$totalReadBytes} > {$this->maxUnpackedBytes}).",
+                        ['maxUnpackedBytes' => $this->maxUnpackedBytes],
+                    );
+                }
+                $chunks .= $chunk;
+            }
+        } finally {
+            fclose($stream);
+        }
+
+        return $chunks;
+    }
+
+    private function streamAndHashZipBlob(
+        ZipArchive $zip,
+        string $entryName,
+        string $oldFileId,
+        ?string $targetPath,
+        int &$totalReadBytes,
+    ): string {
+        $stream = $zip->getStream($entryName);
+        if (! is_resource($stream)) {
+            throw new BundleException('blob_missing', 422, "Archive is missing media blob for '{$oldFileId}'.");
+        }
+
+        $target = null;
+        if ($targetPath !== null) {
+            $target = fopen($targetPath, 'wb');
+            if ($target === false) {
+                fclose($stream);
+                throw new BundleException('temp_blob_write_failed', 500, "Unable to open temporary blob file '{$targetPath}'.");
+            }
+        }
+
+        $hashCtx = hash_init('sha256');
+        $entryBytes = 0;
+
+        try {
+            while (! feof($stream)) {
+                $chunk = fread($stream, self::STREAM_CHUNK_BYTES);
+                if ($chunk === false) {
+                    throw new BundleException('archive_corrupt', 422, "Failed reading media blob '{$oldFileId}'.");
+                }
+                if ($chunk === '') {
+                    continue;
+                }
+                $len = strlen($chunk);
+                $entryBytes += $len;
+                $totalReadBytes += $len;
+                if ($entryBytes > $this->maxBlobBytes) {
+                    throw new BundleException(
+                        'archive_size_limit_exceeded',
+                        413,
+                        "Media blob '{$oldFileId}' exceeds maxBlobBytes limit ({$entryBytes} > {$this->maxBlobBytes}).",
+                        ['fileId' => $oldFileId, 'maxBlobBytes' => $this->maxBlobBytes],
+                    );
+                }
+                if ($totalReadBytes > $this->maxUnpackedBytes) {
+                    throw new BundleException(
+                        'archive_size_limit_exceeded',
+                        413,
+                        "Archive unpacked size exceeds maxUnpackedBytes limit ({$totalReadBytes} > {$this->maxUnpackedBytes}).",
+                        ['maxUnpackedBytes' => $this->maxUnpackedBytes],
+                    );
+                }
+                hash_update($hashCtx, $chunk);
+                if ($target !== null) {
+                    $written = fwrite($target, $chunk);
+                    if ($written !== $len) {
+                        throw new BundleException('temp_blob_write_failed', 500, "Failed writing temporary blob file '{$targetPath}'.");
+                    }
+                }
+            }
+        } finally {
+            fclose($stream);
+            if ($target !== null) {
+                fclose($target);
+            }
+        }
+
+        return hash_final($hashCtx);
     }
 
     /**
      * @param  array<string, mixed>  $sections
      * @param  array<string, string>  $blobs
+     * @param  ?callable(string): void  $afterSection
      */
     public function import(
         ExecutionContext $ctx,
@@ -169,6 +411,37 @@ final readonly class SiteBundleImporter
         array $blobs = [],
         ?string $jobId = null,
         bool $rawVerified = false,
+        ?callable $afterSection = null,
+    ): SiteBundleImportReport {
+        return $this->runImport(
+            ctx: $ctx,
+            actor: $actor,
+            manifest: $manifest,
+            sections: $sections,
+            blobs: $blobs,
+            blobPaths: [],
+            jobId: $jobId,
+            rawVerified: $rawVerified,
+            afterSection: $afterSection,
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $sections
+     * @param  array<string, string>  $blobs
+     * @param  array<string, string>  $blobPaths
+     * @param  ?callable(string): void  $afterSection
+     */
+    private function runImport(
+        ExecutionContext $ctx,
+        Principal $actor,
+        BundleManifestV2 $manifest,
+        array $sections,
+        array $blobs,
+        array $blobPaths,
+        ?string $jobId,
+        bool $rawVerified,
+        ?callable $afterSection,
     ): SiteBundleImportReport {
         // 1. Fail-closed verification of ALL 8 sections & ALL media blobs BEFORE any DB write!
         foreach (BundleManifestV2::SECTIONS as $section) {
@@ -182,115 +455,315 @@ final readonly class SiteBundleImporter
 
         $mediaSection = is_array($sections['media'] ?? null) ? $sections['media'] : [];
         $mediaFiles = is_array($mediaSection['files'] ?? null) ? $mediaSection['files'] : [];
-        foreach ($mediaFiles as $fileMeta) {
-            if (! is_array($fileMeta) || ! is_string($fileMeta['fileId'] ?? null)) {
-                continue;
+        if ($blobPaths === []) {
+            $totalBlobBytes = 0;
+            foreach ($mediaFiles as $fileMeta) {
+                if (! is_array($fileMeta) || ! is_string($fileMeta['fileId'] ?? null)) {
+                    continue;
+                }
+                $oldFileId = strtolower($fileMeta['fileId']);
+                $expectedSha = is_string($fileMeta['sha256'] ?? null) ? $fileMeta['sha256'] : '';
+                if (! array_key_exists($oldFileId, $blobs)) {
+                    throw new BundleException('blob_missing', 422, "Missing media blob '{$oldFileId}'.");
+                }
+                $blobLen = strlen($blobs[$oldFileId]);
+                $totalBlobBytes += $blobLen;
+                if ($blobLen > $this->maxBlobBytes) {
+                    throw new BundleException(
+                        'archive_size_limit_exceeded',
+                        413,
+                        "Media blob '{$oldFileId}' exceeds maxBlobBytes limit ({$blobLen} > {$this->maxBlobBytes}).",
+                        ['fileId' => $oldFileId, 'maxBlobBytes' => $this->maxBlobBytes],
+                    );
+                }
+                if ($totalBlobBytes > $this->maxUnpackedBytes) {
+                    throw new BundleException(
+                        'archive_size_limit_exceeded',
+                        413,
+                        "Archive unpacked size exceeds maxUnpackedBytes limit ({$totalBlobBytes} > {$this->maxUnpackedBytes}).",
+                        ['maxUnpackedBytes' => $this->maxUnpackedBytes],
+                    );
+                }
+                $actualSha = hash('sha256', $blobs[$oldFileId]);
+                if ($expectedSha === '' || ! hash_equals($expectedSha, $actualSha)) {
+                    throw new BundleException('blob_digest_mismatch', 422, "SHA-256 mismatch for media blob '{$oldFileId}'.");
+                }
             }
-            $oldFileId = strtolower($fileMeta['fileId']);
-            $expectedSha = is_string($fileMeta['sha256'] ?? null) ? $fileMeta['sha256'] : '';
-            if (! array_key_exists($oldFileId, $blobs)) {
-                throw new BundleException('blob_missing', 422, "Missing media blob '{$oldFileId}'.");
-            }
-            $actualSha = hash('sha256', $blobs[$oldFileId]);
-            if ($expectedSha === '' || ! hash_equals($expectedSha, $actualSha)) {
-                throw new BundleException('blob_digest_mismatch', 422, "SHA-256 mismatch for media blob '{$oldFileId}'.");
+        } else {
+            foreach ($mediaFiles as $fileMeta) {
+                if (! is_array($fileMeta) || ! is_string($fileMeta['fileId'] ?? null)) {
+                    continue;
+                }
+                $oldFileId = strtolower($fileMeta['fileId']);
+                if (! array_key_exists($oldFileId, $blobPaths) || ! is_file($blobPaths[$oldFileId])) {
+                    throw new BundleException('blob_missing', 422, "Missing staged media blob '{$oldFileId}'.");
+                }
             }
         }
 
         $job = $this->jobs->requireOrStartJob($ctx, 'import', $jobId, $manifest->bundleDigest);
+        $jobCompleted = $job->status === 'completed';
 
         try {
-            $remapper = new IdRemapper;
+            $checkpoint = $this->hydrateCheckpoint($job->report);
+            $remapper = IdRemapper::fromArray($checkpoint['idMap']);
+            $completedSections = $checkpoint['completedSections'];
+            $latestRevisions = $checkpoint['latestRevisions'];
 
-            // Pre-map all documents and forms so forward references resolve deterministically.
-            $docList = is_array($sections['documents'] ?? null) ? $sections['documents'] : [];
+            // Pre-map all documents and forms so forward references resolve deterministically
+            // and keep existing remapped IDs unchanged on restart.
+            $docList = is_array($sections['documents'] ?? null) ? array_values($sections['documents']) : [];
             foreach ($docList as $doc) {
                 if (is_array($doc) && is_string($doc['documentId'] ?? null)) {
                     $remapper->map('document', $doc['documentId']);
                 }
             }
-            $formList = is_array($sections['forms'] ?? null) ? $sections['forms'] : [];
+            $formList = is_array($sections['forms'] ?? null) ? array_values($sections['forms']) : [];
             foreach ($formList as $form) {
                 if (is_array($form) && is_string($form['id'] ?? null)) {
                     $remapper->map('form', $form['id']);
                 }
             }
 
-            // 2. Import Blueprints
+            $checkpoint['idMap'] = $remapper->toArray();
+            if (! $jobCompleted) {
+                $this->jobs->saveCheckpoint($job->jobId, $checkpoint);
+            }
+
+            $conn = $this->jobs->db();
             $bpList = is_array($sections['blueprints'] ?? null) ? array_values($sections['blueprints']) : [];
-            $bpCount = $this->importBlueprints($ctx, $job->jobId, $bpList);
-
-            // 3. Import Media Files (capturing AssetManager's generated UUIDv7)
-            $mediaCount = $this->importMediaFiles($ctx, $job->jobId, $actor, array_values($mediaFiles), $blobs, $remapper);
-
-            // Verify zero collisions between source and remapped IDs
-            $remapper->assertNoSourceCollisions('document');
-            $remapper->assertNoSourceCollisions('file');
-            $remapper->assertNoSourceCollisions('form');
-
-            // 4. Import Documents & Variants (topological parent-first order)
-            $docList = array_values($docList);
-            $docCount = $this->importDocuments($ctx, $job->jobId, $docList, $remapper);
-
-            // 5. Import Revisions & verify cms_references multiset BEFORE first Release!
             $revList = is_array($sections['revisions'] ?? null) ? array_values($sections['revisions']) : [];
-            [$revCount, $latestRevByDoc] = $this->importRevisionsAndVerifyReferences($ctx, $job->jobId, $actor, $revList, $remapper);
-
-            // 6. Rebuild cms_med_placements with remapped fileId and ownerId
             $placementList = is_array($mediaSection['placements'] ?? null) ? array_values($mediaSection['placements']) : [];
-            $placementCount = $this->importPlacements($ctx, $job->jobId, $placementList, $remapper);
-
-            // 7. Import Forms
-            $formList = array_values($formList);
-            $formCount = $this->importForms($ctx, $job->jobId, $formList, $remapper);
-
-            // 8. Import Redirects
             $routesSection = is_array($sections['routes'] ?? null) ? $sections['routes'] : [];
             $redirectList = is_array($routesSection['redirects'] ?? null) ? array_values($routesSection['redirects']) : [];
-            $redirectCount = $this->importRedirects($ctx, $job->jobId, $redirectList);
-
-            // 9. Import non-secret site settings
             $settingsList = is_array($sections['settings'] ?? null) ? array_values($sections['settings']) : [];
-            $settingsCount = $this->importSettings($ctx, $job->jobId, $settingsList);
-
-            // 10. Create initial Release (release_no = 1) ONLY AFTER reference multiset verification!
             $releaseSection = is_array($sections['releases'] ?? null) ? $this->stringKeyMap($sections['releases']) : [];
             $compiledRoutes = is_array($routesSection['compiled'] ?? null) ? array_values($routesSection['compiled']) : [];
-            $releaseNo = $this->publishInitialRelease(
-                ctx: $ctx,
-                actor: $actor,
-                jobId: $job->jobId,
-                releaseSection: $releaseSection,
-                compiledRoutes: $compiledRoutes,
-                latestRevByDoc: $latestRevByDoc,
-                remapper: $remapper,
-            );
-            $this->jobs->recordCursor($job->jobId, 'releases', $releaseNo !== null ? "r{$releaseNo}" : 'none');
 
-            $this->jobs->markCompleted($job->jobId, [
-                'blueprints' => $bpCount,
-                'mediaFiles' => $mediaCount,
-                'documents' => $docCount,
-                'revisions' => $revCount,
-                'placements' => $placementCount,
-                'forms' => $formCount,
-                'redirects' => $redirectCount,
-                'settings' => $settingsCount,
-                'releaseNo' => $releaseNo,
-                'referenceMultisetVerified' => true,
-            ], $manifest->bundleDigest);
+            $counts = [
+                'blueprints' => $completedSections['blueprints']['count'] ?? 0,
+                'media' => $completedSections['media']['count'] ?? 0,
+                'documents' => $completedSections['documents']['count'] ?? 0,
+                'revisions' => $completedSections['revisions']['count'] ?? 0,
+                'placements' => $completedSections['placements']['count'] ?? 0,
+                'forms' => $completedSections['forms']['count'] ?? 0,
+                'routes' => $completedSections['routes']['count'] ?? 0,
+                'settings' => $completedSections['settings']['count'] ?? 0,
+            ];
+            $releaseNo = $completedSections['releases']['releaseNo'] ?? null;
+
+            // 2. Import Blueprints
+            if (! isset($completedSections['blueprints'])) {
+                $counts['blueprints'] = $conn->transaction(function () use ($ctx, $job, $bpList, &$checkpoint, &$completedSections): int {
+                    $count = $this->importBlueprints($ctx, $job->jobId, $bpList);
+                    $completedSections['blueprints'] = ['count' => $count];
+                    $checkpoint['completedSections'] = $completedSections;
+                    $this->jobs->saveCheckpoint($job->jobId, $checkpoint);
+
+                    return $count;
+                });
+                if ($afterSection !== null) {
+                    $afterSection('blueprints');
+                }
+            }
+
+            // 3. Import Media Files (capturing AssetManager's generated UUIDv7)
+            if (! isset($completedSections['media'])) {
+                $counts['media'] = $conn->transaction(function () use ($ctx, $job, $actor, $mediaFiles, $blobs, $blobPaths, $remapper, &$checkpoint, &$completedSections): int {
+                    $count = $this->importMediaFiles($ctx, $job->jobId, $actor, array_values($mediaFiles), $blobs, $blobPaths, $remapper);
+                    $remapper->assertNoSourceCollisions('document');
+                    $remapper->assertNoSourceCollisions('file');
+                    $remapper->assertNoSourceCollisions('form');
+                    $completedSections['media'] = ['count' => $count];
+                    $checkpoint['idMap'] = $remapper->toArray();
+                    $checkpoint['completedSections'] = $completedSections;
+                    $this->jobs->saveCheckpoint($job->jobId, $checkpoint);
+
+                    return $count;
+                });
+                if ($afterSection !== null) {
+                    $afterSection('media');
+                }
+            }
+
+            // 4. Import Documents & Variants (topological parent-first order)
+            if (! isset($completedSections['documents'])) {
+                $counts['documents'] = $conn->transaction(function () use ($ctx, $job, $docList, $remapper, &$checkpoint, &$completedSections): int {
+                    $count = $this->importDocuments($ctx, $job->jobId, $docList, $remapper);
+                    $completedSections['documents'] = ['count' => $count];
+                    $checkpoint['idMap'] = $remapper->toArray();
+                    $checkpoint['completedSections'] = $completedSections;
+                    $this->jobs->saveCheckpoint($job->jobId, $checkpoint);
+
+                    return $count;
+                });
+                if ($afterSection !== null) {
+                    $afterSection('documents');
+                }
+            }
+
+            // 5. Import Revisions & verify cms_references multiset BEFORE first Release!
+            if (! isset($completedSections['revisions'])) {
+                $counts['revisions'] = $conn->transaction(function () use ($ctx, $job, $actor, $revList, $remapper, &$latestRevisions, &$checkpoint, &$completedSections): int {
+                    [$count, $importedLatest] = $this->importRevisionsAndVerifyReferences($ctx, $job->jobId, $actor, $revList, $remapper);
+                    $latestRevisions = $importedLatest;
+                    $completedSections['revisions'] = ['count' => $count];
+                    $checkpoint['idMap'] = $remapper->toArray();
+                    $checkpoint['latestRevisions'] = $latestRevisions;
+                    $checkpoint['completedSections'] = $completedSections;
+                    $this->jobs->saveCheckpoint($job->jobId, $checkpoint);
+
+                    return $count;
+                });
+                if ($afterSection !== null) {
+                    $afterSection('revisions');
+                }
+            }
+
+            // 6. Rebuild cms_med_placements with remapped fileId and ownerId
+            if (! isset($completedSections['placements'])) {
+                $counts['placements'] = $conn->transaction(function () use ($ctx, $job, $placementList, $remapper, &$checkpoint, &$completedSections): int {
+                    $count = $this->importPlacements($ctx, $job->jobId, $placementList, $remapper);
+                    $completedSections['placements'] = ['count' => $count];
+                    $checkpoint['idMap'] = $remapper->toArray();
+                    $checkpoint['completedSections'] = $completedSections;
+                    $this->jobs->saveCheckpoint($job->jobId, $checkpoint);
+
+                    return $count;
+                });
+                if ($afterSection !== null) {
+                    $afterSection('placements');
+                }
+            }
+
+            // 7. Import Forms
+            if (! isset($completedSections['forms'])) {
+                $counts['forms'] = $conn->transaction(function () use ($ctx, $job, $formList, $remapper, &$checkpoint, &$completedSections): int {
+                    $count = $this->importForms($ctx, $job->jobId, $formList, $remapper);
+                    $completedSections['forms'] = ['count' => $count];
+                    $checkpoint['idMap'] = $remapper->toArray();
+                    $checkpoint['completedSections'] = $completedSections;
+                    $this->jobs->saveCheckpoint($job->jobId, $checkpoint);
+
+                    return $count;
+                });
+                if ($afterSection !== null) {
+                    $afterSection('forms');
+                }
+            }
+
+            // 8. Import Redirects
+            if (! isset($completedSections['routes'])) {
+                $counts['routes'] = $conn->transaction(function () use ($ctx, $job, $redirectList, &$checkpoint, &$completedSections): int {
+                    $count = $this->importRedirects($ctx, $job->jobId, $redirectList);
+                    $completedSections['routes'] = ['count' => $count];
+                    $checkpoint['completedSections'] = $completedSections;
+                    $this->jobs->saveCheckpoint($job->jobId, $checkpoint);
+
+                    return $count;
+                });
+                if ($afterSection !== null) {
+                    $afterSection('routes');
+                }
+            }
+
+            // 9. Import non-secret site settings
+            if (! isset($completedSections['settings'])) {
+                $counts['settings'] = $conn->transaction(function () use ($ctx, $job, $settingsList, &$checkpoint, &$completedSections): int {
+                    $count = $this->importSettings($ctx, $job->jobId, $settingsList);
+                    $completedSections['settings'] = ['count' => $count];
+                    $checkpoint['completedSections'] = $completedSections;
+                    $this->jobs->saveCheckpoint($job->jobId, $checkpoint);
+
+                    return $count;
+                });
+                if ($afterSection !== null) {
+                    $afterSection('settings');
+                }
+            }
+
+            // 10. Create initial Release (release_no = 1) ONLY AFTER reference multiset verification!
+            if (! isset($completedSections['releases'])) {
+                $releaseNo = $conn->transaction(function () use (
+                    $ctx,
+                    $actor,
+                    $job,
+                    $manifest,
+                    $releaseSection,
+                    $compiledRoutes,
+                    $latestRevisions,
+                    $remapper,
+                    $counts,
+                    &$checkpoint,
+                    &$completedSections,
+                ): ?int {
+                    $publishedReleaseNo = $this->publishInitialRelease(
+                        ctx: $ctx,
+                        actor: $actor,
+                        jobId: $job->jobId,
+                        releaseSection: $releaseSection,
+                        compiledRoutes: $compiledRoutes,
+                        latestRevisions: $latestRevisions,
+                        remapper: $remapper,
+                    );
+                    $this->jobs->recordCursor($job->jobId, 'releases', $publishedReleaseNo !== null ? "r{$publishedReleaseNo}" : 'none');
+
+                    $completedSections['releases'] = [
+                        'count' => $publishedReleaseNo !== null ? 1 : 0,
+                        'releaseNo' => $publishedReleaseNo,
+                    ];
+                    $checkpoint['idMap'] = $remapper->toArray();
+                    $checkpoint['latestRevisions'] = $latestRevisions;
+                    $checkpoint['completedSections'] = $completedSections;
+
+                    $this->jobs->markCompleted($job->jobId, [
+                        'blueprints' => $counts['blueprints'],
+                        'mediaFiles' => $counts['media'],
+                        'documents' => $counts['documents'],
+                        'revisions' => $counts['revisions'],
+                        'placements' => $counts['placements'],
+                        'forms' => $counts['forms'],
+                        'redirects' => $counts['routes'],
+                        'settings' => $counts['settings'],
+                        'releaseNo' => $publishedReleaseNo,
+                        'referenceMultisetVerified' => true,
+                        'checkpoint' => $checkpoint,
+                    ], $manifest->bundleDigest);
+
+                    return $publishedReleaseNo;
+                });
+                $jobCompleted = true;
+                if ($afterSection !== null) {
+                    $afterSection('releases');
+                }
+            } elseif (! $jobCompleted) {
+                $this->jobs->markCompleted($job->jobId, [
+                    'blueprints' => $counts['blueprints'],
+                    'mediaFiles' => $counts['media'],
+                    'documents' => $counts['documents'],
+                    'revisions' => $counts['revisions'],
+                    'placements' => $counts['placements'],
+                    'forms' => $counts['forms'],
+                    'redirects' => $counts['routes'],
+                    'settings' => $counts['settings'],
+                    'releaseNo' => $releaseNo,
+                    'referenceMultisetVerified' => true,
+                    'checkpoint' => $checkpoint,
+                ], $manifest->bundleDigest);
+                $jobCompleted = true;
+            }
 
             return new SiteBundleImportReport(
                 jobId: $job->jobId,
                 bundleDigest: $manifest->bundleDigest,
-                blueprintsImported: $bpCount,
-                mediaFilesImported: $mediaCount,
-                documentsImported: $docCount,
-                revisionsImported: $revCount,
-                placementsImported: $placementCount,
-                formsImported: $formCount,
-                redirectsImported: $redirectCount,
-                settingsImported: $settingsCount,
+                blueprintsImported: $counts['blueprints'],
+                mediaFilesImported: $counts['media'],
+                documentsImported: $counts['documents'],
+                revisionsImported: $counts['revisions'],
+                placementsImported: $counts['placements'],
+                formsImported: $counts['forms'],
+                redirectsImported: $counts['routes'],
+                settingsImported: $counts['settings'],
                 releaseNo: $releaseNo,
                 referenceMultisetVerified: true,
                 documentIdMap: $remapper->all('document'),
@@ -299,9 +772,75 @@ final readonly class SiteBundleImporter
                 formIdMap: $remapper->all('form'),
             );
         } catch (\Throwable $e) {
-            $this->jobs->markFailed($job->jobId, $e instanceof BundleException ? $e->errorCode : 'import_failed');
+            if (! $jobCompleted) {
+                $this->jobs->markFailed($job->jobId, $e instanceof BundleException ? $e->errorCode : 'import_failed');
+            }
             throw $e;
         }
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $report
+     * @return array{
+     *     idMap: array<string, array<string, string>>,
+     *     completedSections: array<string, array{count: int, releaseNo?: ?int}>,
+     *     latestRevisions: array<string, array<string, int>>
+     * }
+     */
+    private function hydrateCheckpoint(?array $report): array
+    {
+        $raw = is_array($report['checkpoint'] ?? null) ? $report['checkpoint'] : [];
+
+        /** @var array<string, array<string, string>> $idMap */
+        $idMap = [];
+        $rawIdMap = is_array($raw['idMap'] ?? null) ? $raw['idMap'] : [];
+        foreach ($rawIdMap as $namespace => $entries) {
+            if (! is_array($entries)) {
+                continue;
+            }
+            $ns = (string) $namespace;
+            foreach ($entries as $oldId => $newId) {
+                if (is_string($newId)) {
+                    $idMap[$ns][(string) $oldId] = $newId;
+                }
+            }
+        }
+
+        /** @var array<string, array{count: int, releaseNo?: ?int}> $completedSections */
+        $completedSections = [];
+        $rawCompleted = is_array($raw['completedSections'] ?? null) ? $raw['completedSections'] : [];
+        foreach ($rawCompleted as $section => $meta) {
+            if (! is_array($meta)) {
+                continue;
+            }
+            $entry = [
+                'count' => is_int($meta['count'] ?? null) ? $meta['count'] : 0,
+            ];
+            if (array_key_exists('releaseNo', $meta)) {
+                $entry['releaseNo'] = is_int($meta['releaseNo']) ? $meta['releaseNo'] : null;
+            }
+            $completedSections[(string) $section] = $entry;
+        }
+
+        /** @var array<string, array<string, int>> $latestRevisions */
+        $latestRevisions = [];
+        $rawLatest = is_array($raw['latestRevisions'] ?? null) ? $raw['latestRevisions'] : [];
+        foreach ($rawLatest as $docId => $locales) {
+            if (! is_array($locales)) {
+                continue;
+            }
+            foreach ($locales as $locale => $revNo) {
+                if (is_int($revNo)) {
+                    $latestRevisions[(string) $docId][(string) $locale] = $revNo;
+                }
+            }
+        }
+
+        return [
+            'idMap' => $idMap,
+            'completedSections' => $completedSections,
+            'latestRevisions' => $latestRevisions,
+        ];
     }
 
     /** @param list<mixed> $bpList */
@@ -380,6 +919,7 @@ final readonly class SiteBundleImporter
     /**
      * @param  list<mixed>  $mediaFiles
      * @param  array<string, string>  $blobs
+     * @param  array<string, string>  $blobPaths
      */
     private function importMediaFiles(
         ExecutionContext $ctx,
@@ -387,6 +927,7 @@ final readonly class SiteBundleImporter
         Principal $actor,
         array $mediaFiles,
         array $blobs,
+        array $blobPaths,
         IdRemapper $remapper,
     ): int {
         $count = 0;
@@ -401,7 +942,14 @@ final readonly class SiteBundleImporter
             }
             $seen[$oldFileId] = true;
 
-            $bytes = $blobs[$oldFileId];
+            if (array_key_exists($oldFileId, $blobPaths)) {
+                $bytes = file_get_contents($blobPaths[$oldFileId]);
+                if (! is_string($bytes)) {
+                    throw new BundleException('blob_missing', 422, "Failed reading staged media blob '{$oldFileId}'.");
+                }
+            } else {
+                $bytes = $blobs[$oldFileId];
+            }
             $visibility = AssetVisibility::tryFrom(is_string($meta['visibility'] ?? null) ? $meta['visibility'] : 'public') ?? AssetVisibility::Public;
             $tags = is_array($meta['tags'] ?? null) ? array_values(array_map('strval', $meta['tags'])) : [];
             $upload = new AssetUpload(
@@ -421,6 +969,7 @@ final readonly class SiteBundleImporter
             );
 
             $record = $this->assets->upload($ctx, $upload);
+            unset($bytes);
             $remapper->registerExplicit('file', $oldFileId, $record->id);
             $this->jobs->recordCursor($jobId, 'media', $oldFileId);
             $count++;
@@ -513,7 +1062,7 @@ final readonly class SiteBundleImporter
      * `cms_references` multiset matches the remapped source multiset BEFORE any Release.
      *
      * @param  list<mixed>  $revList
-     * @return array{0: int, 1: array<string, array<string, array{revision: int, document: array<string, mixed>}>>}
+     * @return array{0: int, 1: array<string, array<string, int>>}
      */
     private function importRevisionsAndVerifyReferences(
         ExecutionContext $ctx,
@@ -525,7 +1074,7 @@ final readonly class SiteBundleImporter
         $count = 0;
         /** @var array<string, int> $draftVersions */
         $draftVersions = [];
-        /** @var array<string, array<string, array{revision: int, document: array<string, mixed>}>> $latest */
+        /** @var array<string, array<string, int>> $latest */
         $latest = [];
 
         foreach ($revList as $rev) {
@@ -599,10 +1148,7 @@ final readonly class SiteBundleImporter
                 );
             }
 
-            $latest[$newDocId][$locale] = [
-                'revision' => $sealed['revision'],
-                'document' => $remappedDoc,
-            ];
+            $latest[$newDocId][$locale] = $sealed['revision'];
 
             $this->jobs->recordCursor($jobId, 'revisions', $extKey);
             $count++;
@@ -740,7 +1286,7 @@ final readonly class SiteBundleImporter
      *
      * @param  array<string, mixed>  $releaseSection
      * @param  list<mixed>  $compiledRoutes
-     * @param  array<string, array<string, array{revision: int, document: array<string, mixed>}>>  $latestRevByDoc
+     * @param  array<string, array<string, int>>  $latestRevisions
      */
     private function publishInitialRelease(
         ExecutionContext $ctx,
@@ -748,10 +1294,10 @@ final readonly class SiteBundleImporter
         string $jobId,
         array $releaseSection,
         array $compiledRoutes,
-        array $latestRevByDoc,
+        array $latestRevisions,
         IdRemapper $remapper,
     ): ?int {
-        if ($latestRevByDoc === [] && $compiledRoutes === []) {
+        if ($latestRevisions === [] && $compiledRoutes === []) {
             return null;
         }
 
@@ -760,12 +1306,7 @@ final readonly class SiteBundleImporter
         $theme = is_string($activeRaw['theme'] ?? null) && $activeRaw['theme'] !== '' ? $activeRaw['theme'] : 'agency';
         $canonicalDomain = is_string($activeRaw['canonicalDomain'] ?? null) ? $activeRaw['canonicalDomain'] : '';
 
-        $docMap = [];
-        foreach ($latestRevByDoc as $docId => $locales) {
-            foreach ($locales as $locale => $entry) {
-                $docMap[$docId][$locale] = $entry['revision'];
-            }
-        }
+        $docMap = $latestRevisions;
 
         $routeEntries = [];
         $externalPathToLocale = [];
@@ -917,5 +1458,25 @@ final readonly class SiteBundleImporter
         }
 
         return $out;
+    }
+
+    private function removeTempDir(string $dir): void
+    {
+        if (! is_dir($dir)) {
+            return;
+        }
+        $entries = scandir($dir);
+        if (is_array($entries)) {
+            foreach ($entries as $entry) {
+                if ($entry === '.' || $entry === '..') {
+                    continue;
+                }
+                $path = $dir.'/'.$entry;
+                if (is_file($path) || is_link($path)) {
+                    unlink($path);
+                }
+            }
+        }
+        rmdir($dir);
     }
 }

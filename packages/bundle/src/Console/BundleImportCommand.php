@@ -17,6 +17,7 @@ final class BundleImportCommand extends Command
     protected $signature = 'flex:bundle:import
         {archive : Path to SiteBundle v2.0 .zip archive}
         {--actor= : Staff actor UUID recorded on the import job (defaults to explicit system principal)}
+        {--job= : Resume an existing import job UUID}
         {--dry-run : Verify manifest, section digests, and media blob SHA-256 without writing to the database}
         {--json : Emit machine-readable JSON summary}';
 
@@ -59,7 +60,9 @@ final class BundleImportCommand extends Command
         $actor = is_string($rawActor) && trim($rawActor) !== ''
             ? AccessPrincipal::staff(trim($rawActor), $ctx->tenantId)
             : AccessPrincipal::system('bundle-import', $ctx->tenantId);
-        $report = $importer->importFromArchive($ctx, $actor, $archivePath);
+        $rawJob = $this->option('job');
+        $jobId = is_string($rawJob) && trim($rawJob) !== '' ? trim($rawJob) : null;
+        $report = $importer->importFromArchive($ctx, $actor, $archivePath, $jobId);
 
         $payload = [
             'ok' => true,

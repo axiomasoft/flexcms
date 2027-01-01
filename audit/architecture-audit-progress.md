@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** R-20 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, R-12, R-13, R-07, A-01, T-02, T-06, T-03, T-04, R-24, T-05, R-28, R-01, R-08, R-11, R-14, R-15, R-16, R-18, and R-19 are done).
+**Next node:** R-21 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, R-12, R-13, R-07, A-01, T-02, T-06, T-03, T-04, R-24, T-05, R-28, R-01, R-08, R-11, R-14, R-15, R-16, R-18, R-19, and R-20 are done).
 
 ## Coverage
 
@@ -289,3 +289,9 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Added `Principal::system()` factory and caught `SubjectNotAcceptedException` in `PanelAccessChecker::decide()` so unaccepted subject types fail closed with `AccessDecision::Deny`.
 - Extracted read-only `ReferenceReader` for `CompareImpact`, removed every `instanceof AccessChecker` from `core/` and `packages/`, and made `AccessChecker` and `Principal` strictly required across `SaveDraft`, `SealRevision`, `ContentAuthorizer`, `PublicationAuthorizer`, `UpdateSeoMetaOperation`, `ChatManager`, `MediaPickerController`, `Inbox`, `MediaController`, and `LocalOperationExecutor`.
 - Verified by `AuthorizationStrictnessArchTest`, `AssembledAuthorizationEnforcementTest` (real PG17 + AzGuard), refreshed dist locks via `lock-editions.php`, `vendor-verify`, full `qa` (Pint 2915, Rector, PHPStan L8 2595, deps 1619, Blade 41/41, unit 408/408, arch 71/71, octane 14/14, templates 3/3, `ci-pins`), `pg` (253/253, 6,169 assertions), and `phpbench` passed.
+
+### R-20: Atomic, restartable, size-bounded SiteBundle import (3a92d2e2)
+
+- Added `config('flexcms.bundle.{max_unpacked_bytes,max_blob_bytes,max_section_bytes}')` enforced on declared ZIP entry sizes, declared `media/data.json` `sizeBytes`, and streamed bytes before reading entries or writing to PostgreSQL.
+- Streamed media blobs through temporary files on export (`ZipArchive::addFile()`, closed before temp cleanup) and import; made `IdRemapper` serializable (`toArray`/`fromArray`); persisted `checkpoint.{idMap,completedSections,latestRevisions}` atomically inside each section transaction in `bnd_jobs.report` (preserving checkpoints across `markFailed`/`markCompleted`), added auto-resume (`findIncompleteImportJob()`), `job_bundle_mismatch` (409), idempotent replay on completed jobs, and `--job=` on `flex:bundle:import`.
+- Verified by `AssembledBundleImportTest` (real PG17 assembled app with `SIGKILL`ed child process after `documents`, mid-run failure resume + mismatch guard, and oversized compressible archive refusal before any write), `SiteBundleRoundTripTest` (5/5 Bundle tests, 245 assertions), `vendor-verify`, full `qa` (Pint 2916, Rector + `--clear-cache`, PHPStan L8 2596, deps 1620, Blade 41/41, unit 408/408, arch, octane, templates, `ci-pins`), `pg` (256/256, 6,318 assertions), and `phpbench` passed.
