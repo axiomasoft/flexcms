@@ -119,7 +119,7 @@ final class OpenRegistriesAndSlotsTest extends TestCase
         self::assertTrue($registry->foundation()->isSecret('seo', 'apiKey'));
         self::assertTrue($registry->isPublicSafe('seo', 'titleTemplate'));
         self::assertSame(['global', 'site'], $registry->allowedLevels('seo', 'titleTemplate'));
-        self::assertSame(SampleSeoSettingsDto::class, $registry->dtoClassFor('seo'));
+        self::assertSame([SampleSeoSettingsDto::class], $registry->dtoClassesFor('seo'));
         self::assertCount(2, $registry->contributionsByCategory('seo'));
 
         $ctx = self::makeContext('site-a');
@@ -210,6 +210,51 @@ final class OpenRegistriesAndSlotsTest extends TestCase
         self::assertCount(1, $slots->slotsFor('content.document.form.tabs', panelId: 'admin'));
         self::assertSame([], $slots->slotsFor('content.document.form.tabs', panelId: 'partners'));
         self::assertSame([], $slots->slotsFor('content.document.form.tabs', featureChecker: static fn (string $f): bool => $f !== 'reviews'));
+    }
+
+    public function test_module_with_two_settings_dtos_keeps_both_and_ignores_octane_replay(): void
+    {
+        $settings = new SettingsFormRegistry;
+        $contribution = new PanelContribution(
+            moduleId: 'acme/seo',
+            panels: ['admin'],
+            settingsDtoClasses: [
+                SampleSeoSettingsDto::class,
+                SampleSitemapSettingsDto::class,
+            ],
+        );
+
+        (new PanelContributionRegistry(settingsSchemas: $settings))->register($contribution);
+
+        self::assertSame(
+            [SampleSeoSettingsDto::class, SampleSitemapSettingsDto::class],
+            $settings->dtoClassesFor('acme/seo'),
+        );
+        self::assertCount(2, $settings->schemasFor('acme/seo'));
+        self::assertCount(2, $settings->dtoSchemasFor('acme/seo'));
+
+        $merged = $settings->schemaFor('acme/seo');
+        self::assertIsArray($merged);
+        self::assertIsArray($merged['properties'] ?? null);
+        self::assertArrayHasKey('titleTemplate', $merged['properties']);
+        self::assertArrayHasKey('apiKey', $merged['properties']);
+        self::assertArrayHasKey('includeLastMod', $merged['properties']);
+        self::assertTrue($settings->foundation()->isSecret('acme/seo', 'apiKey'));
+        self::assertTrue($settings->isPublicSafe('acme/seo', 'titleTemplate'));
+        self::assertTrue($settings->isPublicSafe('acme/seo', 'includeLastMod'));
+        self::assertCount(3, $settings->contributions());
+
+        // Simulate Octane per-request flush + direct replay registration.
+        (new PanelContributionRegistry(settingsSchemas: $settings))->register($contribution);
+        $settings->registerDto('acme/seo', SampleSeoSettingsDto::class);
+        $settings->registerDto('acme/seo', SampleSitemapSettingsDto::class);
+
+        self::assertSame(
+            [SampleSeoSettingsDto::class, SampleSitemapSettingsDto::class],
+            $settings->dtoClassesFor('acme/seo'),
+        );
+        self::assertCount(2, $settings->schemasFor('acme/seo'));
+        self::assertCount(3, $settings->contributions());
     }
 
     public function test_app_placement_registry_loads_aot_snapshot_and_emits_ui_bootstrap_v1(): void
@@ -445,5 +490,40 @@ final class WorkspaceScopedResource
     public static function scopeId(ExecutionContext $context): string
     {
         return 'ws-'.$context->scope->scopeId;
+    }
+}
+
+final readonly class SampleSitemapSettingsDto implements SettingsDtoContract
+{
+    public function __construct(
+        public bool $includeLastMod = true,
+    ) {}
+
+    public static function schema(): array
+    {
+        return [
+            'title' => 'Sitemap Settings',
+            'type' => 'object',
+            'properties' => [
+                'includeLastMod' => [
+                    'type' => 'boolean',
+                    'title' => 'Include Last Modified',
+                    'default' => true,
+                    'x-flex-public-safe' => true,
+                    'x-flex-levels' => ['global', 'site'],
+                    'x-flex-category' => 'seo',
+                ],
+            ],
+        ];
+    }
+
+    public static function fromArray(array $data): static
+    {
+        return new self(includeLastMod: (bool) ($data['includeLastMod'] ?? true));
+    }
+
+    public function toArray(): array
+    {
+        return ['includeLastMod' => $this->includeLastMod];
     }
 }

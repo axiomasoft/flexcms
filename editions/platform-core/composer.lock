@@ -2692,9 +2692,9 @@
             "description": "Filament 5 and Livewire 4 AdminKit layer with SRI HEAD_END assets, MediaPickerField, JsonSchemaSettingsForm, and FormSlotCoordinator.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/df83fd690206daa79561c5393b89b8f2bd7698809de8f6b77d80fd3e05a8a67c.zip",
+                "url": "file:///dist/16ab011ccf4721ecb56025ffe0f11af865647abadb5e8a5f4011b3a16bd31581.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "367d7f326ec6a63846038d8ece375d6823bea06a"
+                "shasum": "bef0e332a6a2ea33a5e737102a1daa3a4aee772f"
             },
             "extra": {
                 "laravel": {
@@ -3136,9 +3136,9 @@
             "description": "Trusted CoreX context integration for Packman panels and saved views.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/93bebea1fa57c0327778307f60964630147dd00869b3456458149e325a5874f3.zip",
+                "url": "file:///dist/0c73994fedf3d19e23c62bc680711d1b90bb5650ebce2733a09b39d4e704de46.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "18665f2e19e2cc47e4d35dcb5563b5ff93e7c264"
+                "shasum": "f552a51e4dce0c6709accb88c0112728ec339706"
             },
             "extra": {
                 "laravel": {
