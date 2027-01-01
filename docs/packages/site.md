@@ -12,6 +12,8 @@
 $match = $resolver->resolve($installationId, $rawHost, $rawPath, $appId);
 ```
 
+В [SiteAssignmentScope](../../packages/site/src/Scopes/SiteAssignmentScope.php) разрешение site_id ограничено установкой из ConfiguredInstallation. Задайте её до запуска провайдеров. При пустом или неверном ID область не разрешается. При повторном запросе связи из документа используйте [DocumentSite](../../packages/content/src/Models/DocumentSite.php) с ключом installation_id и site_id.
+
 ## Типичная ошибка и защита
 
 Подстановка сайта по умолчанию при неизвестном хосте раскрывает чужой контент. Сохраняйте отказ HTTP 421 для неподходящей привязки и доверяйте прокси-заголовкам только от настроенных посредников.
