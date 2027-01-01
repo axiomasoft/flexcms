@@ -167,7 +167,14 @@ final class AssembledDistributedTest extends TopologyTestCase
 
             try {
                 $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($staff, $site);
-                self::assertSame('tenant:'.$database->accountId, $owner->table('azg_role_grants')->value('tenant_key'));
+                $this->assertDatabaseHas('azg_role_grants', [
+                    'panel' => 'admin',
+                    'role' => 'owner',
+                    'subject_type' => 'staff_user',
+                    'subject_id' => $staff->id,
+                    'tenant_key' => 'tenant:'.$database->accountId,
+                    'context_key' => 'site:'.$site,
+                ], 'receiver-owner');
                 try {
                     $staff->inTenant(RecordContext::tenant(UuidV7::generate()))
                         ->grantPermission('cms.document.read', on: AssignmentScopeRef::of('site', $site));

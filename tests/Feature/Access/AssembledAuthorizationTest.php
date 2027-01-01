@@ -26,8 +26,7 @@ use Tests\Support\TestEnvironment;
 
 /**
  * Runs the real AccessChecker of the assembled application against stored AzGuard grants.
- * Every other suite replaces the checker, so only this one notices when the permission catalog,
- * the subject identity or the scope of a grant drift apart.
+ * Pin the stored identifiers independently of the mapper shared by grants and checks.
  */
 final class AssembledAuthorizationTest extends AssembledAppTestCase
 {
@@ -53,6 +52,15 @@ final class AssembledAuthorizationTest extends AssembledAppTestCase
 
         $this->app->make(AzGuard::class)->panel('admin')->for($staff)
             ->grantPermission($permission, on: AssignmentScopeRef::of('site', $this->siteId));
+
+        $this->assertDatabaseHas('azg_permission_grants', [
+            'panel' => 'admin',
+            'permission' => $permission,
+            'subject_type' => 'staff_user',
+            'subject_id' => $staff->id,
+            'tenant_key' => 'global',
+            'context_key' => 'site:'.$this->siteId,
+        ]);
 
         self::assertSame(AccessDecision::Allow, $this->decide($staff, $entity, $action), 'signed-in staff model');
         self::assertSame(AccessDecision::Allow, $this->decide($reference, $entity, $action), 'staff referenced by id');
