@@ -5,17 +5,20 @@ declare(strict_types=1);
 namespace Tests\Feature\Publication;
 
 use Flex\Access\Contracts\AccessChecker;
+use Flex\Blocks\BlocksModule;
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\Documents\CollectReferences;
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DocumentManager;
 use Flex\Content\Documents\DraftDocument;
 use Flex\Content\Documents\NodeKind;
+use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\ReferenceSet;
 use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Editing\DocumentDraftPatch;
 use Flex\Content\Editing\RevisionRequest;
+use Flex\Content\Exceptions\ContentException;
 use Flex\Content\SaveDraft;
 use Flex\Content\SealRevision;
 use Flex\Foundation\Audit\Contracts\AuditLogger;
@@ -45,6 +48,11 @@ use Flex\Publication\PrepareRelease;
 use Flex\Publication\PublishRelease;
 use Flex\Publication\Queries\ResolvePage;
 use Flex\Publication\Routes\CompileRoutes;
+use Flex\Render\CompileBlocks;
+use Flex\Render\Data\BlockPackageSource;
+use Flex\Render\Data\BlockRegistry;
+use Flex\Render\Release\BlockReleases;
+use Flex\Render\Release\BlockSources;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Repository as CacheRepository;
 use Illuminate\Container\Container;
@@ -474,11 +482,134 @@ abstract class PublicationTestCase extends TestCase
         );
     }
 
-    protected function makeResolver(?ConnectionInterface $conn = null): ResolvePage
+    private static ?BlockRegistry $compiledRegistry = null;
+
+    private static string $compiledRegistryDir = '';
+
+    protected function compiledBlockRegistry(): BlockRegistry
     {
+        if (self::$compiledRegistry instanceof BlockRegistry) {
+            return self::$compiledRegistry;
+        }
+
+        $root = dirname(__DIR__, 3);
+        $dir = sys_get_temp_dir().'/flexcms_pub_blocks_'.bin2hex(random_bytes(5));
+        self::$compiledRegistryDir = $dir;
+        $releases = new BlockReleases($dir.'/releases', $dir.'/views', $dir.'/assets', basePath: $root);
+        $blocksPkg = new BlockPackageSource(
+            manifest: (new BlocksModule)->manifest(),
+            root: $root.'/packages/blocks',
+            namespacePrefix: 'Flex\\Blocks\\',
+        );
+        $sources = new BlockSources(
+            packages: [$blocksPkg],
+            themes: [$root.'/themes/agency', $root.'/themes/showcase'],
+            studio: [],
+        );
+
+        $themeplyPath = $root.'/extra/vendors/themeply/packages/css';
+        self::$compiledRegistry = $releases->compile(
+            new CompileBlocks,
+            $sources,
+            'b1',
+            'agency',
+            [
+                'packageJsonPath' => $themeplyPath.'/package.json',
+                'distDir' => $themeplyPath.'/dist',
+                'export' => './reset.css',
+                'sourceSha256' => 'df5408f98f9458ff32f3aa7744876b642c17b33909ac2272d6ed7d38401af3de',
+                'commit' => 'cd643b9987e0d7e1d6b18907e7c7459954d9b4b6',
+                'lock' => 'bfd0f6a0db77cbfaeb644577e2ef2f71b5349f93c3d43e5b12cbbb82c0cda73a',
+                'variants' => ['cms' => '#195354', 'studio' => '#3642aa', 'agency' => '#3642aa', 'store' => '#653925'],
+            ],
+        );
+
+        return self::$compiledRegistry;
+    }
+
+    protected function makeDocumentRepository(?ConnectionInterface $conn = null): DocumentRepository
+    {
+        $c = $conn ?? $this->conn();
+
+        return new class($c) implements DocumentRepository
+        {
+            public function __construct(private readonly ConnectionInterface $conn) {}
+
+            public function pageKeys(ExecutionContext $scope): array
+            {
+                return [];
+            }
+
+            public function sectionIds(ExecutionContext $scope): array
+            {
+                return [];
+            }
+
+            public function read(ExecutionContext $scope, RevisionKey $key): Revision
+            {
+                $row = $this->conn->table('cms_revisions')
+                    ->where('installation_id', $scope->installationId)
+                    ->where('site_id', $scope->scope->scopeId)
+                    ->where('document_id', strtolower($key->document->nodeId))
+                    ->where('locale', $key->document->locale)
+                    ->where('revision', $key->revision)
+                    ->first();
+                if (! is_object($row)) {
+                    throw new ContentException('hidden', 404, "Revision {$key->revision} not found for '{$key->document->nodeId}'.");
+                }
+
+                $raw = property_exists($row, 'document') && is_string($row->document) ? $row->document : '{}';
+                $decoded = json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
+                /** @var array<string, mixed> $doc */
+                $doc = is_array($decoded) ? $decoded : [];
+
+                return new Revision(
+                    key: $key,
+                    format: property_exists($row, 'format') && is_numeric($row->format) ? (int) $row->format : 1,
+                    schemaVersion: property_exists($row, 'schema_version') && is_numeric($row->schema_version) ? (int) $row->schema_version : 1,
+                    kind: NodeKind::Page,
+                    body: PageBody::fromArray([
+                        'parentId' => is_string($doc['parentId'] ?? null) ? $doc['parentId'] : null,
+                        'slug' => is_string($doc['slug'] ?? null) ? $doc['slug'] : 'page',
+                        'seo' => is_array($doc['seo'] ?? null) ? $doc['seo'] : [],
+                        'slots' => is_array($doc['slots'] ?? null) ? $doc['slots'] : [],
+                    ]),
+                    authorId: property_exists($row, 'author_id') && is_string($row->author_id) ? $row->author_id : '',
+                    source: property_exists($row, 'source') && is_string($row->source) ? $row->source : 'draft',
+                    documentHash: property_exists($row, 'document_hash') && is_string($row->document_hash) ? $row->document_hash : '',
+                    createdAt: new \DateTimeImmutable(property_exists($row, 'created_at') && is_string($row->created_at) ? $row->created_at : 'now'),
+                );
+            }
+
+            public function readDraft(ExecutionContext $scope, DocumentKey $key): ?DraftDocument
+            {
+                return null;
+            }
+
+            public function latestRevisionNumber(ExecutionContext $scope, DocumentKey $key): int
+            {
+                return 0;
+            }
+
+            public function readReferences(ExecutionContext $scope, RevisionKey $key, NodeKind $kind = NodeKind::Page): ReferenceSet
+            {
+                return new ReferenceSet;
+            }
+        };
+    }
+
+    protected function makeResolver(
+        ?ConnectionInterface $conn = null,
+        ?PublicationAuthorizer $authorizer = null,
+        ?ReleaseRepository $releases = null,
+    ): ResolvePage {
+        $c = $conn ?? $this->conn();
+
         return new ResolvePage(
-            releases: new ReleaseRows($conn ?? $this->conn()),
-            authorizer: $this->makeAuthorizer(),
+            releases: $releases ?? new ReleaseRows($c),
+            authorizer: $authorizer ?? $this->makeAuthorizer(),
+            documentRows: $this->makeDocumentRepository($c),
+            registry: $this->compiledBlockRegistry(),
         );
     }
 

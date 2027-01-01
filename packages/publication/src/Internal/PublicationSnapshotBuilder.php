@@ -12,6 +12,7 @@ use Flex\Content\Documents\ValidatedDocument;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\BlockSnapshotRegistry;
+use Flex\Publication\Contracts\BlockSnapshotProvider;
 use Flex\Publication\Contracts\SnapshotVerifier;
 use Flex\Publication\Data\ChangeSet;
 use Flex\Publication\Data\Manifest;
@@ -28,6 +29,7 @@ final readonly class PublicationSnapshotBuilder
     public function __construct(
         private CollectReferences $collectReferences = new CollectReferences,
         private ?SnapshotVerifier $snapshotVerifier = null,
+        private ?BlockSnapshotRegistry $snapshotRegistry = null,
     ) {}
 
     /**
@@ -148,13 +150,11 @@ final readonly class PublicationSnapshotBuilder
      */
     private function collectProviderCollectionsFromSlots(array $slots, array &$required): void
     {
-        $registry = function_exists('app') && app()->bound(BlockSnapshotRegistry::class)
-            ? app(BlockSnapshotRegistry::class)
-            : null;
+        $registry = $this->snapshotRegistry;
         foreach ($slots as $slot) {
             foreach ($slot->placements as $placement) {
                 $provider = $registry?->forBlock($placement->type);
-                if ($provider !== null) {
+                if ($provider instanceof BlockSnapshotProvider) {
                     foreach ($provider->requiredCollections($placement) as $col) {
                         if ($col !== '') {
                             $required[$col] = true;

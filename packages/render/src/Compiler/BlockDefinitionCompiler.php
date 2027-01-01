@@ -302,11 +302,7 @@ final class BlockDefinitionCompiler
         }
         $reader = $publicData['reader'] ?? null;
         if (is_string($reader) && $profile !== 'store') {
-            $policy = $this->policy;
-            if ($policy->forbiddenNamespacePrefixes === [] && function_exists('app') && app()->bound(BlockCompilePolicy::class)) {
-                $policy = app(BlockCompilePolicy::class);
-            }
-            if ($policy->isForbidden($reader)) {
+            if ($this->policy->isForbidden($reader)) {
                 throw new DomainException("forbidden_store_dependency:{$reader}");
             }
         }

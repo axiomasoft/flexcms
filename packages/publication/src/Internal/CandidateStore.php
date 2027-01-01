@@ -33,6 +33,7 @@ final class CandidateStore implements Resettable
     public function __construct(
         private readonly ?CacheRepository $cache = null,
         private readonly ?string $storeName = null,
+        private readonly ?CatalogRouteAdapter $defaultAdapter = null,
     ) {}
 
     public function put(ReleaseCandidate $candidate): void
@@ -92,8 +93,7 @@ final class CandidateStore implements Resettable
             return null;
         }
 
-        $adapter = $this->adapters[$slotKey]
-            ?? (function_exists('app') && app()->bound(CatalogRouteAdapter::class) ? app(CatalogRouteAdapter::class) : null);
+        $adapter = $this->adapters[$slotKey] ?? $this->defaultAdapter;
 
         return ReleaseCandidate::fromCacheArray($raw, $adapter);
     }

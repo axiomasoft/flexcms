@@ -14,8 +14,6 @@ use Flex\Publication\Data\PageRequest;
 use Flex\Publication\Http\V1\PageMapper;
 use Flex\Publication\Http\V1\ReadPage;
 use Flex\Publication\Internal\PublicationAuthorizer;
-use Flex\Publication\Internal\ReleaseRows;
-use Flex\Publication\Queries\ResolvePage;
 use Tests\Feature\Publication\PublicationTestCase;
 
 final class OperationParityTest extends PublicationTestCase
@@ -112,7 +110,7 @@ final class OperationParityTest extends PublicationTestCase
         };
 
         $executor = new LocalOperationExecutor($checker);
-        $resolver = new ResolvePage(new ReleaseRows($this->conn()), authorizer: new PublicationAuthorizer($checker));
+        $resolver = $this->makeResolver(authorizer: new PublicationAuthorizer($checker));
         $readPage = new ReadPage($resolver, new PageMapper, $executor);
 
         $fast = $resolver->executeOperation($ctx, OperationContext::localFastRead($principal, $ctx->scope, 'ru', 'web'), new PageRequest('/delivery', 'shop.test'), $executor);

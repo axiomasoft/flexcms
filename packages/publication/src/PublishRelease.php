@@ -64,6 +64,7 @@ class PublishRelease
         private readonly ?AuditLogger $auditLogger = null,
         private readonly ?PublishReleaseObserver $observer = null,
         private readonly ?ApprovalBatchRepository $approvals = null,
+        private readonly ?CatalogRouteAdapter $catalogRoutes = null,
     ) {}
 
     public function handle(
@@ -217,9 +218,8 @@ class PublishRelease
 
             $hasCatalogEntityRoutes = $candidate->catalogVerifications !== [];
             if ($hasCatalogEntityRoutes) {
-                $adapter = $candidate->changeSet->catalogAdapter
-                    ?? (function_exists('app') && app()->bound(CatalogRouteAdapter::class) ? app(CatalogRouteAdapter::class) : null);
-                if ($adapter === null) {
+                $adapter = $candidate->changeSet->catalogAdapter ?? $this->catalogRoutes;
+                if (! $adapter instanceof CatalogRouteAdapter) {
                     throw new PublicationException('catalog_adapter_unavailable', 503, 'CatalogRouteAdapter is required.');
                 }
                 CompileRoutes::reverifyCatalogBeforeCommit(
@@ -286,7 +286,7 @@ class PublishRelease
 
             $this->observer?->afterHeadAdvance($nextReleaseNo);
 
-            $logger = $this->auditLogger ?? (function_exists('app') && app()->bound(AuditLogger::class) ? app(AuditLogger::class) : null);
+            $logger = $this->auditLogger;
             $logger?->record(new AuditEntry(
                 action: 'publication.'.$input->purpose,
                 actorType: ActorType::User,

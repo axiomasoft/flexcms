@@ -16,6 +16,7 @@ use Flex\Content\Documents\ValidateDocument;
 use Flex\Content\Exceptions\ContentException;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
+use Flex\Media\Publication\PlacementVisibilityService;
 use Flex\Publication\Contracts\CatalogRouteAdapter;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Contracts\SnapshotVerifier;
@@ -61,9 +62,11 @@ class PrepareRelease
         private readonly BuildLayers $buildLayers = new BuildLayers,
         private readonly ?SnapshotVerifier $snapshotVerifier = null,
         private readonly ?ReleaseStore $releaseStore = null,
+        private readonly ?BlockSnapshotRegistry $snapshotRegistry = null,
+        private readonly ?PlacementVisibilityService $mediaVisibility = null,
     ) {
-        $this->mediaVerifier = new PublicationMediaVerifier;
-        $this->snapshotBuilder = new PublicationSnapshotBuilder($this->collectReferences, $this->snapshotVerifier);
+        $this->mediaVerifier = new PublicationMediaVerifier($this->mediaVisibility);
+        $this->snapshotBuilder = new PublicationSnapshotBuilder($this->collectReferences, $this->snapshotVerifier, $this->snapshotRegistry);
     }
 
     public function handle(
@@ -314,8 +317,8 @@ class PrepareRelease
     /** @return array{registry: BlockRegistry, releaseDigest: string, themeDigest: string, registryChecksum: string} */
     public function verifyReleaseAndTheme(ExecutionContext $scope, string $release, string $theme): array
     {
-        $store = $this->releaseStore ?? (function_exists('app') && app()->bound(ReleaseStore::class) ? app(ReleaseStore::class) : null);
-        if ($store !== null && $store->isInvalidated($release)) {
+        $store = $this->releaseStore;
+        if ($store instanceof ReleaseStore && $store->isInvalidated($release)) {
             throw new PublicationException('release_invalidated', 409, "Release '{$release}' has been invalidated.", ['release' => $release, 'reason' => $store->invalidationReason($release)]);
         }
 
@@ -356,8 +359,8 @@ class PrepareRelease
 
     private function resolveRelease(string $releaseId): ?BlockRegistry
     {
-        $store = $this->releaseStore ?? (function_exists('app') && app()->bound(ReleaseStore::class) ? app(ReleaseStore::class) : null);
-        if ($store !== null && ($found = $store->find($releaseId, $this->registry)) !== null) {
+        $store = $this->releaseStore;
+        if ($store instanceof ReleaseStore && ($found = $store->find($releaseId, $this->registry)) instanceof BlockRegistry) {
             return $found;
         }
 

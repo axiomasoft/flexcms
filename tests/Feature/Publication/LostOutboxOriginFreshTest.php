@@ -8,7 +8,6 @@ use Flex\Content\Documents\NodeKind;
 use Flex\Publication\Data\PageRequest;
 use Flex\Publication\Data\ReleaseRef;
 use Flex\Publication\Internal\ReleaseRows;
-use Flex\Publication\Queries\ResolvePage;
 
 final class LostOutboxOriginFreshTest extends PublicationTestCase
 {
@@ -63,7 +62,7 @@ final class LostOutboxOriginFreshTest extends PublicationTestCase
                 throw new \PDOException('simulated_head_read_failure');
             }
         };
-        $resolver = new ResolvePage($brokenRepo, authorizer: $this->makeAuthorizer());
+        $resolver = $this->makeResolver(releases: $brokenRepo);
         $view = $resolver->handle($ctx, null, new PageRequest('/delivery', 'shop.test'));
         self::assertSame(503, $view->status);
         self::assertSame('head_unverified', $view->code);

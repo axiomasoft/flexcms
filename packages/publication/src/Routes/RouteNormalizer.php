@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Publication\Routes;
 
 use Flex\Publication\Exceptions\PublicationException;
+use Illuminate\Routing\Router;
 use Normalizer;
 
 /**
@@ -35,12 +36,11 @@ final class RouteNormalizer
      * @param  list<string>  $extraPrefixes
      * @return list<string>
      */
-    public static function collectReservedPrefixes(array $extraPrefixes = []): array
+    public static function collectReservedPrefixes(array $extraPrefixes = [], ?Router $router = null): array
     {
         $prefixes = [...self::SYSTEM_PREFIXES, ...$extraPrefixes];
 
-        if (function_exists('app') && app()->bound('router')) {
-            $router = app('router');
+        if ($router instanceof Router) {
             foreach ($router->getRoutes()->getRoutes() as $route) {
                 if ($route->isFallback) {
                     continue;

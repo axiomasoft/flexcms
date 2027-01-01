@@ -22,7 +22,6 @@ use Flex\Publication\Http\V1\PageMapper;
 use Flex\Publication\Http\V1\ReadPage;
 use Flex\Publication\Internal\PublicationAuthorizer;
 use Flex\Publication\Internal\ReleaseRows;
-use Flex\Publication\Queries\ResolvePage;
 use Flex\Publication\Routes\CompileRoutes;
 use Flex\Publication\Seo\RobotsGenerator;
 use Flex\Publication\Seo\SitemapGenerator;
@@ -121,7 +120,7 @@ final class AuthoringAndReleaseJourneyTest extends PublicationTestCase
 
         $allow = $allowAll;
         $opCtx = OperationContext::localFastRead($principal, $ctx->scope, 'ru', 'web');
-        $resolver = new ResolvePage(new ReleaseRows($conn), authorizer: new PublicationAuthorizer($allow));
+        $resolver = $this->makeResolver($conn, new PublicationAuthorizer($allow));
         $readPage = new ReadPage($resolver, new PageMapper, new LocalOperationExecutor($allow));
 
         $before = $resolver->handle($ctx, $principal, new PageRequest('/delivery', 'shop.test'));

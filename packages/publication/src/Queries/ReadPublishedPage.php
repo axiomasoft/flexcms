@@ -30,6 +30,7 @@ use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Data\PagePresentation;
 use Flex\Render\RenderMode;
 use Flex\Render\RenderPage;
+use Illuminate\Contracts\View\Factory as ViewFactory;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -66,6 +67,8 @@ final class ReadPublishedPage
         ?FieldPolicy $fieldPolicy = null,
         ?RedirectManager $redirects = null,
         ?ResolvePage $resolvePage = null,
+        private readonly ?ViewFactory $viewFactory = null,
+        private readonly ?string $basePath = null,
     ) {
         $this->cachePolicy = $cachePolicy ?? CachePolicyRegistry::defaults();
         if ($resolvePage instanceof ResolvePage) {
@@ -474,16 +477,16 @@ final class ReadPublishedPage
             'blocks' => $blocks,
         ];
 
-        if (function_exists('app') && app()->bound('view')) {
-            $viewFactory = app('view');
+        if ($this->viewFactory instanceof ViewFactory) {
+            $viewFactory = $this->viewFactory;
             $safeTheme = preg_replace('/[^a-zA-Z0-9_-]/', '', $theme);
             if (is_string($safeTheme) && $safeTheme !== '') {
                 $themeOverrideView = "themes.{$safeTheme}.layouts.site";
                 if ($viewFactory->exists($themeOverrideView)) {
                     return $viewFactory->make($themeOverrideView, $viewData)->render();
                 }
-                if (function_exists('base_path')) {
-                    $themeFile = base_path("themes/{$safeTheme}/layouts/site.blade.php");
+                if ($this->basePath !== null && $this->basePath !== '') {
+                    $themeFile = rtrim($this->basePath, '/\\')."/themes/{$safeTheme}/layouts/site.blade.php";
                     if (is_file($themeFile) && ! is_link($themeFile)) {
                         return $viewFactory->file($themeFile, $viewData)->render();
                     }

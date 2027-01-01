@@ -8,6 +8,7 @@ use AzGuard\Kernel\Identity\SubjectRef;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\BlockSnapshotRegistry;
+use Flex\Publication\Contracts\BlockSnapshotProvider;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Internal\CanonicalJson;
@@ -198,11 +199,8 @@ final class CollectPageReferences
                     $loadedItems = $customLoader($group);
                 } else {
                     $registry = $this->snapshotRegistry;
-                    if (! $registry instanceof BlockSnapshotRegistry && function_exists('app') && app()->bound(BlockSnapshotRegistry::class)) {
-                        $registry = app(BlockSnapshotRegistry::class);
-                    }
                     $provider = $registry?->forSource($group['source']);
-                    if ($provider !== null && $viewer instanceof Principal) {
+                    if ($provider instanceof BlockSnapshotProvider && $viewer instanceof Principal) {
                         $providerCalls++;
                         $loadedItems = $provider->loadGroupItems($scope, $viewer, $manifest, $group);
                         if ($loadedItems === null) {
