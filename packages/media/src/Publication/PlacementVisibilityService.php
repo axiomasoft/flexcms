@@ -66,7 +66,7 @@ final readonly class PlacementVisibilityService
         $asset = $this->assets->find($scope, $row->file_id);
         if (! $asset instanceof AssetRecord || $asset->version !== $ref->version
             || $asset->visibility !== AssetVisibility::Public || $asset->status !== AssetStatus::Active
-            || $asset->deletedAt !== null || $asset->revokedAt !== null || $asset->blobId === null
+            || $asset->deletedAt instanceof \DateTimeImmutable || $asset->revokedAt instanceof \DateTimeImmutable || $asset->blobId === null
             || ! in_array($asset->mimeType, ['image/jpeg', 'image/png', 'image/webp'], true)
             || $asset->width === null || $asset->height === null || $asset->sizeBytes < 1) {
             throw new MediaNotFoundException;

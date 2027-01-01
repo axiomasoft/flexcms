@@ -64,7 +64,7 @@ final readonly class MediaGrantVisibilityFilter
         $location = new ImageLocation($locale, $instance, 'image');
         $key = "{$locale}|{$nodeId}|{$location->locationHash()}";
         $grant = $grantsByPlacement[$key] ?? null;
-        if ($this->visibility === null || $grant === null
+        if (! $this->visibility instanceof PlacementVisibilityService || $grant === null
             || ! is_string($grant['grantId'] ?? null) || ! is_int($grant['version'] ?? null)
             || ($grant['fileRef'] ?? null) !== $rawImg['fileRef']
             || ($grant['consumer'] ?? null) !== $nodeId
