@@ -9,6 +9,7 @@ use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
 use Flex\Publication\Cache\LaravelPageCache;
 use Flex\Publication\Data\PageRequest;
+use Flex\Publication\Exceptions\PageCacheWriteFailed;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Events\WritingKey;
 use Illuminate\Cache\FileStore;
@@ -61,16 +62,41 @@ final class LaravelPageCacheTest extends TestCase
         self::assertNotSame($base, PageRequest::buildKey($siteA, 1, '/', 'ru', 'json'));
     }
 
-    public function test_file_cache_does_not_swallow_listener_failures(): void
+    public function test_file_cache_reports_its_own_write_failure_to_the_caller(): void
     {
-        $repository = new Repository(new FileStore(new Filesystem, sys_get_temp_dir()));
+        $repository = new Repository(new FileStore(new Filesystem, __FILE__));
+        $this->expectException(PageCacheWriteFailed::class);
+        $this->writeWithWarningsAsExceptions($repository);
+    }
+
+    public function test_file_cache_does_not_swallow_a_listener_writing_an_unrelated_file(): void
+    {
+        $repository = new Repository(new FileStore(new Filesystem, __FILE__));
         $events = new Dispatcher;
-        $failure = new ErrorException('Listener failed', 0, E_WARNING);
-        $events->listen(WritingKey::class, static fn (): never => throw $failure);
+        $listener = new Repository(new FileStore(new Filesystem, __FILE__));
+        $events->listen(WritingKey::class, static fn (): bool => $listener->put('unrelated', 'data', 30));
         $repository->setEventDispatcher($events);
 
-        $this->expectExceptionObject($failure);
-        (new LaravelPageCache($repository))->put('test-page', ['html' => 'Unwritten']);
+        $this->expectException(ErrorException::class);
+        $this->writeWithWarningsAsExceptions($repository);
+    }
+
+    private function writeWithWarningsAsExceptions(Repository $repository): void
+    {
+        $level = error_reporting(E_ALL);
+        set_error_handler(static function (int $severity, string $message): bool {
+            if ((error_reporting() & $severity) !== 0) {
+                throw new ErrorException($message, 0, $severity);
+            }
+
+            return false;
+        });
+        try {
+            (new LaravelPageCache($repository))->put('test-page', ['html' => 'Unwritten']);
+        } finally {
+            restore_error_handler();
+            error_reporting($level);
+        }
     }
 
     public function test_each_put_writes_only_the_value_no_shared_index(): void

@@ -6,6 +6,7 @@ namespace Flex\Publication\Cache;
 
 use ErrorException;
 use Flex\Publication\Contracts\PageCache;
+use Flex\Publication\Exceptions\PageCacheWriteFailed;
 use Illuminate\Cache\FileStore;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 
@@ -34,16 +35,14 @@ final readonly class LaravelPageCache implements PageCache
         try {
             return $this->cache->put($key, $value, max(1, min($this->ttlSeconds, 86400 * 7)));
         } catch (ErrorException $error) {
-            // Laravel promotes FileStore's failed write to an exception before put can return false.
-            // Keep exceptions from listeners, serialization and other stores visible.
-            $trace = $error->getTrace();
-            if ($error->getSeverity() !== E_WARNING
-                || ! in_array(FileStore::class, array_column($trace, 'class'), true)
-                || ! in_array('file_put_contents', array_column($trace, 'function'), true)) {
-                throw $error;
+            // Match only the warning for this exact file. A cache listener may be writing another key.
+            $store = $this->cache->getStore();
+            if ($store instanceof FileStore && $error->getSeverity() === E_WARNING
+                && str_starts_with($error->getMessage(), 'file_put_contents('.$store->path($key).'):')) {
+                throw new PageCacheWriteFailed('Page cache file could not be written.', previous: $error);
             }
 
-            return false;
+            throw $error;
         }
     }
 
