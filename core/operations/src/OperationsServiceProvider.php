@@ -12,6 +12,7 @@ use Flex\Operations\Errors\Internal\PackageProblemDefinitions;
 use Flex\Operations\Internal\OperationsSchemaSets;
 use Flex\Operations\Laravel\ApiSchemaBindingsRegistrar;
 use Flex\Operations\Laravel\Commands\PruneApiOperations;
+use Flex\Operations\Laravel\Commands\RunOperationCommand;
 use Flex\Operations\Laravel\HttpRegistrar;
 use Flex\Operations\Laravel\IdempotencyRegistrar;
 use Flex\Operations\Laravel\OperationBusRegistrar;
@@ -61,7 +62,7 @@ final class OperationsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {
-            $commands = [WriteApiSnapshots::class, PruneApiOperations::class];
+            $commands = [WriteApiSnapshots::class, PruneApiOperations::class, RunOperationCommand::class];
 
             if ($this->app->make(BulkOptions::class)->enabled) {
                 $commands[] = WorkBulkOperations::class;

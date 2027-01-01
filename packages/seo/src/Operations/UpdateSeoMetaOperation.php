@@ -50,7 +50,7 @@ final readonly class UpdateSeoMetaOperation
             }
 
             $seoFields = $this->mapToPageBodySeo($dirty);
-            $result = $this->savePageSeo->handle(
+            $result = $this->savePageSeo->execute(
                 ctx: $ctx,
                 documentId: $entityId,
                 locale: $targetLocale,

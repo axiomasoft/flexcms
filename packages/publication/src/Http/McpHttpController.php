@@ -56,6 +56,7 @@ final readonly class McpHttpController
             principalId: $principalId,
             agentClientId: is_string($agentClientId) && trim($agentClientId) !== '' ? trim($agentClientId) : null,
             instance: '/mcp/v1',
+            principal: $user instanceof Principal ? $user : null,
         );
 
         if ($result['body'] === null) {

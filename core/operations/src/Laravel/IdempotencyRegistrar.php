@@ -59,6 +59,7 @@ final class IdempotencyRegistrar implements PackageRegistrar
                 inputs: $app->make(OperationInput::class)->normalize(...),
                 bulkGateway: static fn (): BulkSubmitGateway => $app->make(BulkSubmitGateway::class),
                 ownerPolicy: static fn (OperationInvocation $invocation): ?OperationResourceAuthorizer => self::ownerPolicy(app: $app, invocation: $invocation),
+                isCompositionModule: static fn (string $module): bool => OperationsBindingsRegistrar::isCompositionModule($app, $module),
                 resources: $app->bound(OperationResourceAuthorizer::class) ? $app->make(OperationResourceAuthorizer::class) : null,
             ));
         $app->scoped(IdempotencyStore::class, static fn (Application $app): IdempotencyStore => (new IdempotencyStoreFactory)->make($app));

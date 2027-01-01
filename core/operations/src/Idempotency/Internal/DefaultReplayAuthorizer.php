@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Operations\Idempotency\Internal;
 
+use Closure;
 use Flex\Foundation\Data\Laravel\JsonDocuments;
 use Flex\Operations\Authorization\Contracts\ClientScopeAuthorizer;
 use Flex\Operations\Authorization\Contracts\OperationAuthorizer;
@@ -27,6 +28,8 @@ final readonly class DefaultReplayAuthorizer implements ReplayAuthorizer
         private ClientScopeAuthorizer $clientScopes,
         private OperationAuthorizer $authorizer,
         private OperationFieldAuthorizer $fields,
+        /** @var (Closure(string): bool)|null */
+        private ?Closure $isCompositionModule = null,
     ) {}
 
     #[Override]
@@ -35,7 +38,9 @@ final readonly class DefaultReplayAuthorizer implements ReplayAuthorizer
         StoredOperationOutcome $outcome,
         bool $replayed,
     ): StoredOperationOutcome {
-        if ($replayed && ! $this->modules->isActive(name: $invocation->operation->module, ctx: $invocation->context->tenant())) {
+        $isActive = ($this->isCompositionModule !== null && ($this->isCompositionModule)($invocation->operation->module))
+            || $this->modules->isActive(name: $invocation->operation->module, ctx: $invocation->context->tenant());
+        if ($replayed && ! $isActive) {
             throw new ApiError(errorCode: OperationsErrorCode::ModuleUnavailable, status: 404, message: 'Operation not found.');
         }
 

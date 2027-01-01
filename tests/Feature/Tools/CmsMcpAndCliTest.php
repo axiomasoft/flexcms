@@ -15,8 +15,10 @@ use Flex\Content\Blueprints\TypeDefinition;
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\Enums\ContentKind;
 use Flex\Dam\Contracts\AssetManager;
+use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
+use Flex\Operations\Audit\OperationAuditLogger;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\ReleaseRef;
 use Flex\Publication\Http\ApprovalBatchController;
@@ -159,6 +161,19 @@ final class CmsMcpAndCliTest extends TestCase
             appId: '01950000-0000-7000-8000-000000000002',
         );
         $app->instance(ExecutionContext::class, $ctx);
+        $app->instance(OperationAuditLogger::class, new OperationAuditLogger(static fn (): Connection => $conn));
+        $app->instance(AccessChecker::class, new class implements AccessChecker
+        {
+            public function allowed(Principal $p, string $entityKey, string $action): bool
+            {
+                return true;
+            }
+
+            public function canOnRecord(Principal $p, string $action, object $record): bool
+            {
+                return true;
+            }
+        });
         $app->instance(ElicitationUrlIssuer::class, new ElicitationUrlIssuer($conn));
         $app->instance(ApprovalBatchRepository::class, new ApprovalBatchRepository($conn));
 
@@ -230,13 +245,13 @@ final class CmsMcpAndCliTest extends TestCase
             agentClientId: 'claude-code-test',
         );
         self::assertSame(200, $listCall['httpStatus']);
-        self::assertFalse((bool) ($listCall['body']['result']['isError'] ?? true));
+        self::assertFalse((bool) ($listCall['body']['result']['isError'] ?? true), json_encode($listCall['body'] ?? $listCall, JSON_THROW_ON_ERROR));
 
         $auditCount = $conn->table('sys_audit_log')
             ->where('actor_kind', 'ai_agent')
             ->where('agent_client_id', 'claude-code-test')
             ->where('delegating_user_id', $staffId)
-            ->where('action', 'mcp.tool.cms.blueprint.list')
+            ->where('action', 'operation.cms.blueprint.list')
             ->count();
         self::assertSame(1, $auditCount);
 

@@ -67,7 +67,7 @@ final readonly class CmsMcpResourceProvider implements McpResourceProvider
     {
         $payload = match ($uri) {
             self::URI_BLUEPRINTS => $this->readBlueprints(),
-            self::URI_BLOCKS => $this->blocks->handle(),
+            self::URI_BLOCKS => $this->blocks->execute(),
             self::URI_THEMES => $this->readThemes(),
             self::URI_ROUTES => $this->readRoutes(),
             default => null,
@@ -130,7 +130,7 @@ final readonly class CmsMcpResourceProvider implements McpResourceProvider
             && function_exists('app')
             && app()->bound(ExecutionContext::class)
         ) {
-            return $this->site->handle(app(ExecutionContext::class));
+            return $this->site->execute(app(ExecutionContext::class));
         }
 
         return [

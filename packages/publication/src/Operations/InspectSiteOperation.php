@@ -5,24 +5,24 @@ declare(strict_types=1);
 namespace Flex\Publication\Operations;
 
 use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Invocation\Attributes\Operation;
+use Flex\Foundation\Invocation\Contracts\OperationHandler;
+use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Routes\CompileRoutes;
-use Flex\Tools\Attributes\McpExposure;
-use Flex\Tools\Attributes\ToolAnnotations;
+use RuntimeException;
 
-#[McpExposure(
-    toolName: 'cms.site.inspect',
-    category: 'read',
-    annotations: new ToolAnnotations(
-        readOnlyHint: true,
-        destructiveHint: false,
-        idempotentHint: true,
-        openWorldHint: false,
-    ),
+#[Operation(
+    id: self::OPERATION_ID,
+    method: 'GET',
+    path: '/cms/site',
+    ability: 'cms.document.read',
+    mcp: true,
+    mcpCategory: 'read',
     description: 'Inspects the active site publication head, theme, locales, and canonical routes.',
 )]
-final readonly class InspectSiteOperation
+final readonly class InspectSiteOperation implements OperationHandler
 {
     public const string OPERATION_ID = 'cms.site.inspect';
 
@@ -31,9 +31,23 @@ final readonly class InspectSiteOperation
     ) {}
 
     /**
+     * @param  array<string, mixed>  $input
+     * @param  array<string, string>  $parameters
      * @return array<string, mixed>
      */
-    public function handle(ExecutionContext $ctx): array
+    public function handle(RequestContext $context, array $input, array $parameters = []): array
+    {
+        if (! app()->bound(ExecutionContext::class)) {
+            throw new RuntimeException('ExecutionContext is not bound for the active site.');
+        }
+
+        return $this->execute(app(ExecutionContext::class));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function execute(ExecutionContext $ctx): array
     {
         $head = $this->releases->head($ctx);
         $manifest = $head->releaseNo === null ? null : $this->releases->load($ctx, $head);

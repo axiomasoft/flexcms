@@ -705,8 +705,8 @@
         "path": "core/foundation",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "5141d0d7b6c7ed248e1fe4fc70d60fe7b84b6be84d0e8a336b1051b0e6a64ad3",
-        "sha1": "548f45d62aaf16de94871945abe19ee4fc88fc8f",
+        "sha256": "0bd4e6221ba786cc45258e1b3fd5ad6afdb439f10f93e30ba8ba1c0578f65d03",
+        "sha1": "6229f7b22febfac4e821ff4720c74550c46ed92b",
         "license": "MIT",
         "requires": {
             "axiomasoft/packman": "^0.1",
@@ -729,15 +729,15 @@
             "php": ">=8.5 <8.7",
             "psr/clock": "^1.0"
         },
-        "bytes": 361536
+        "bytes": 363289
     },
     "flexcms/identity": {
         "url": "https://github.com/axiomasoft/corex.git",
         "path": "core/identity",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "c9d695876dec0605a0f4ab79a808f31bec879b24d1b657d391351dbf85e9bc42",
-        "sha1": "4f608fbb472edb4f0fe91f792f585f2b0444da62",
+        "sha256": "c82cf1e1160a16a1380abe747735c2e1e56873b3c683522b8b85fb3017310bbb",
+        "sha1": "b43483e171f9f4142d0ffc66524cb863bb346094",
         "license": "proprietary",
         "requires": {
             "axiomasoft/azguard": "^2.0",
@@ -753,7 +753,7 @@
             "laravel/framework": "^13.0",
             "php": ">=8.5 <8.7"
         },
-        "bytes": 13366
+        "bytes": 13845
     },
     "flexcms/import-export": {
         "url": "https://github.com/axiomasoft/corex.git",
@@ -844,8 +844,8 @@
         "path": "core/operations",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "a66462c5b9be04a66cbfa3e01041603389decf9d873bdb2b6275a52ff12cf431",
-        "sha1": "ea0fe247d0ed554dd8a630bdb0a1ba709724de22",
+        "sha256": "e343c9db28d28b1a470ad1450c3d7483d18bce85a438b3966c2ae17539014575",
+        "sha1": "d00437c959a3c612146b098c22577dc686340028",
         "license": "MIT",
         "requires": {
             "axiomasoft/packman": "^0.1",
@@ -869,7 +869,7 @@
             "psr/clock": "^1.0",
             "symfony/http-kernel": "^7.2|^8.0"
         },
-        "bytes": 223950
+        "bytes": 233602
     },
     "flexcms/outbox": {
         "url": "https://github.com/axiomasoft/corex.git",
@@ -1113,8 +1113,8 @@
         "path": "core/tools",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "44cbc4cd021b64c339cf24c5e083cb90948d2706a5e4acd3fa070b3fe47f3d00",
-        "sha1": "552de44bebc7ddbc751e40b47afa279f0746b324",
+        "sha256": "0d5fc6e9b0f7e0cdda1c822fcf288ae2a415d9bb943082335cb4afea04e68d27",
+        "sha1": "8264e5a4953392fff76fbed6bda74ccd8f2b1476",
         "license": "MIT",
         "requires": {
             "axiomasoft/packman": "^0.1",
@@ -1134,7 +1134,7 @@
             "php": ">=8.5 <8.7",
             "symfony/http-kernel": "^7.2|^8.0"
         },
-        "bytes": 44144
+        "bytes": 44751
     },
     "flexcms/trust": {
         "url": "https://github.com/axiomasoft/corex.git",

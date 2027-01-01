@@ -70,6 +70,17 @@ final class OpenApiSplitAndParityTest extends TestCase
             {
                 return [$this->ops[0], []];
             }
+
+            public function find(string $version, string $operationId): ?Operation
+            {
+                foreach ($this->ops as $op) {
+                    if ($op->id === $operationId) {
+                        return $op;
+                    }
+                }
+
+                return null;
+            }
         };
 
         $schemas = new class implements SchemaContributor

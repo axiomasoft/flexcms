@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Identity;
 
 use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\Contracts\StaffPrincipalLookup;
 use Flex\Foundation\Context\Contracts\WorkPrincipalAuthority;
 use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Identity\AzGuard\AuthorityConnection;
@@ -33,6 +34,7 @@ final class IdentityServiceProvider extends ServiceProvider
         ]);
 
         $this->app->singleton(AdminOwnerGrant::class);
+        $this->app->singleton(StaffPrincipalLookup::class, StaffUserPrincipalLookup::class);
         $this->app->scoped(WorkPrincipalAuthority::class, StaffWorkPrincipal::class);
         $this->app->singleton(PanelRequestGuard::class, StaffPanelRequestGuard::class);
         $this->app->singleton(StaffPanelAdmissionGate::class);

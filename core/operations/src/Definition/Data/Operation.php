@@ -54,6 +54,14 @@ final readonly class Operation
         public ?array $cost = null,
         public InputEnvelope $inputEnvelope = InputEnvelope::JsonObject,
         public OperationAudience $audience = OperationAudience::Admin,
+        public bool $mcp = false,
+        public string $mcpCategory = 'read',
+        public string $description = '',
+        public bool $readOnlyHint = true,
+        public bool $destructiveHint = false,
+        public bool $idempotentHint = true,
+        public bool $openWorldHint = false,
+        public bool $requiresElicitation = false,
     ) {}
 
 }

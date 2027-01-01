@@ -16,4 +16,6 @@ interface OperationRegistry
 
     /** @return array{Operation, array<string, string>} */
     public function match(string $version, string $method, string $path): array;
+
+    public function find(string $version, string $operationId): ?Operation;
 }
