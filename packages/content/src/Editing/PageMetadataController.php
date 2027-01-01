@@ -173,12 +173,9 @@ final readonly class PageMetadataController
         $page->status = 'changed';
     }
 
-    /** @return list<array<string, mixed>> */
+    /** @return list<array{nodeId: string, title: string}> */
     public function navigationTargets(ExecutionContext $scope, Principal $viewer, string $locale): array
     {
-        return array_values(array_filter(
-            $this->workspace->index($scope, $viewer),
-            static fn (array $page): bool => $page['locale'] === $locale,
-        ));
+        return $this->workspace->navigationTargets($scope, $viewer, $locale);
     }
 }

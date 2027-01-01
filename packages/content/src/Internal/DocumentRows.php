@@ -9,6 +9,7 @@ use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DraftDocument;
 use Flex\Content\Documents\NodeKind;
+use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\ReferenceEntry;
 use Flex\Content\Documents\ReferenceSet;
 use Flex\Content\Documents\Revision;
@@ -138,6 +139,49 @@ final readonly class DocumentRows implements DocumentRepository
         );
         if ($changed !== 1) {
             throw new ContentException('idempotency_conflict', 409, 'Creation receipt already exists.');
+        }
+    }
+
+    /**
+     * Navigation needs the current draft or, after discard, the last sealed page.
+     * Do not load other locales or calculate workspace paths on every editor interaction.
+     *
+     * @return iterable<string, PageBody>
+     */
+    public function navigationPages(ExecutionContext $scope, string $locale): iterable
+    {
+        $pages = $this->db()->cursor(<<<'SQL'
+            SELECT n.handle, COALESCE(d.document, r.document) AS document, r.revision, r.document_hash
+            FROM cms_documents n
+            LEFT JOIN cms_drafts d
+              ON (d.installation_id, d.site_id, d.document_id) = (n.installation_id, n.site_id, n.document_id)
+             AND d.locale = ? AND (d.document->'discarded') IS DISTINCT FROM 'true'::jsonb
+            LEFT JOIN LATERAL (
+                SELECT document, revision, document_hash
+                FROM cms_revisions
+                WHERE (installation_id, site_id, document_id) = (n.installation_id, n.site_id, n.document_id)
+                  AND locale = ? AND d.document_id IS NULL
+                ORDER BY revision DESC LIMIT 1
+            ) r ON true
+            WHERE n.installation_id = ? AND n.site_id = ? AND n.kind = 'page'
+              AND (d.document_id IS NOT NULL OR r.revision IS NOT NULL)
+              AND NOT EXISTS (
+                  SELECT 1 FROM cms_documents other
+                  WHERE other.installation_id = n.installation_id AND other.site_id = n.site_id
+                    AND other.document_id <> n.document_id AND other.document_id::text = lower(n.handle)
+              )
+            ORDER BY n.handle
+            SQL, [$locale, $locale, $scope->installationId, $scope->scope->scopeId]);
+
+        foreach ($pages as $page) {
+            /** @var object{handle: mixed, document: mixed, revision: mixed, document_hash: mixed} $page */
+            $handle = self::str($page->handle);
+            $document = $page->revision === null
+                ? $this->storedDocument($scope, NodeKind::Page, self::str($page->document))
+                : $this->verifiedRevision($scope, NodeKind::Page, $page);
+            if ($document->body instanceof PageBody) {
+                yield $handle => $document->body;
+            }
         }
     }
 
@@ -398,12 +442,16 @@ final readonly class DocumentRows implements DocumentRepository
         // JSONB can reorder object keys. Build the first receipt from exactly what a retry will read.
         /** @var object{version: mixed, document: mixed} $stored */
         $stored = $rows[0];
-        $data = $this->jsonDecoder->decodeObject(self::str($stored->document));
+
+        return $this->storedDocument($scope, $draft->kind, self::str($stored->document), self::int($stored->version), $draft->baseRevision);
+    }
+
+    private function storedDocument(ExecutionContext $scope, NodeKind $kind, string $json, int $version = 0, ?int $baseRevision = null): DraftDocument
+    {
+        $data = $this->jsonDecoder->decodeObject($json);
         unset($data['documentId']);
 
-        return DraftDocument::fromEnvelopeArray(
-            $scope, $draft->kind, $data, self::int($stored->version), $draft->baseRevision,
-        );
+        return DraftDocument::fromEnvelopeArray($scope, $kind, $data, $version, $baseRevision);
     }
 
     public function discardDraft(
@@ -571,22 +619,7 @@ final readonly class DocumentRows implements DocumentRepository
             throw new ContentException('hidden', 404, "Revision {$key->revision} not found for '{$key->document->nodeId}'.");
         }
 
-        $decoded = $this->jsonDecoder->decodeObject(self::str($row->document));
-        unset($decoded['documentId']);
-        $revisionNum = self::int($row->revision);
-        $documentHash = self::str($row->document_hash);
-        $draftDoc = DraftDocument::fromEnvelopeArray(
-            scope: $scope,
-            kind: $kind,
-            data: $decoded,
-            version: 0,
-            baseRevision: $revisionNum,
-        );
-
-        $expectedHash = $draftDoc->canonicalHash($key->label($kind));
-        if (! hash_equals($documentHash, $expectedHash)) {
-            throw new ContentException('corrupt_revision', 500, 'Stored revision document_hash mismatch.');
-        }
+        $draftDoc = $this->verifiedRevision($scope, $kind, $row);
 
         return new Revision(
             key: $key,
@@ -596,9 +629,22 @@ final readonly class DocumentRows implements DocumentRepository
             body: $draftDoc->body,
             authorId: self::str($row->author_id),
             source: self::str($row->source),
-            documentHash: $documentHash,
+            documentHash: self::str($row->document_hash),
             createdAt: new DateTimeImmutable(self::str($row->created_at)),
         );
+    }
+
+    private function verifiedRevision(ExecutionContext $scope, NodeKind $kind, object $row): DraftDocument
+    {
+        /** @var object{revision: mixed, document_hash: mixed, document: mixed} $row */
+        $revision = self::int($row->revision);
+        $document = $this->storedDocument($scope, $kind, self::str($row->document), baseRevision: $revision);
+        $key = new RevisionKey($document->key, $revision);
+        if (! hash_equals(self::str($row->document_hash), $document->canonicalHash($key->label($kind)))) {
+            throw new ContentException('corrupt_revision', 500, 'Stored revision document_hash mismatch.');
+        }
+
+        return $document;
     }
 
     public function readReferences(ExecutionContext $scope, RevisionKey $key, NodeKind $kind = NodeKind::Page): ReferenceSet
