@@ -232,9 +232,9 @@ final class BuildEditions
         $copyDirs = ['app', 'bootstrap', 'config', 'database', 'lang'];
         foreach ($copyDirs as $dir) {
             if (is_dir($repoRoot.'/'.$dir)) {
-                // A platform artifact has no CMS panel, search adapter or webhook controllers.
+                // A platform artifact has no CMS panel, site adapters or webhook controllers.
                 if (! $variant->includesCms() && $dir === 'app') {
-                    self::copyTree($repoRoot.'/app/Composition', $appDir.'/app/Composition', ['Search']);
+                    self::copyTree($repoRoot.'/app/Composition', $appDir.'/app/Composition', ['Search', 'Tenancy']);
 
                     continue;
                 }
