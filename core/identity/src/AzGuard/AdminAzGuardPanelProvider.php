@@ -12,6 +12,7 @@ use AzGuard\Panels\PanelProvider;
 use AzGuard\Panels\TransactionReads;
 use AzGuard\Sources\Database\DatabaseSource;
 use Flex\Identity\Contracts\AdminPanelPluginContributor;
+use Flex\Identity\Data\AdminTenant;
 use Flex\Identity\Models\StaffUser;
 
 final class AdminAzGuardPanelProvider extends PanelProvider
@@ -31,6 +32,13 @@ final class AdminAzGuardPanelProvider extends PanelProvider
         }
         $plugins[] = AuditPlugin::make();
 
+        $resolvers = [FilamentTenantResolver::class];
+        if ($this->app->bound(AdminTenant::class)) {
+            $tenant = $this->app->make(AdminTenant::class);
+            $panel->tenants($tenant->policy);
+            array_unshift($resolvers, $tenant->resolver);
+        }
+
         return $panel
             ->label('Admin')
             ->default()
@@ -44,9 +52,7 @@ final class AdminAzGuardPanelProvider extends PanelProvider
                 DatabaseSource::make()->withSharedTransactionReads(TransactionReads::LockedOrSnapshot),
                 FilamentSource::make('admin'),
             ])
-            ->tenantResolvers([
-                FilamentTenantResolver::class,
-            ])
+            ->tenantResolvers($resolvers)
             ->scopeResolvers([
                 ExecutionContextScopeResolver::class,
             ])

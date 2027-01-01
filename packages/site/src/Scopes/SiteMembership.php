@@ -21,7 +21,7 @@ final readonly class SiteMembership implements AssignmentScopeMembership, Filter
 {
     public function isMember(SubjectRef $subject, AssignmentScopeRef $context): bool
     {
-        if ($subject->type() !== PrincipalKind::Staff->subjectType() || $context->isGlobal() || $context->type() !== 'site') {
+        if ($subject->type() !== PrincipalKind::Staff->subjectType() || $context->isGlobal() || $context->type() !== SiteAssignmentScope::TYPE) {
             return false;
         }
 

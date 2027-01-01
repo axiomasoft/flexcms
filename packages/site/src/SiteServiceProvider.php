@@ -6,10 +6,10 @@ namespace Flex\Site;
 
 use AzGuard\Contracts\Scopes\AssignmentScopeDefinition;
 use AzGuard\Scopes\Contracts\AssignmentScopeMembership;
-use AzGuard\Scopes\ModelAssignmentScopeDefinition;
 use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Context\Contracts\WorkScopeDirectory;
 use Flex\Identity\Contracts\AdminPanelPluginContributor;
+use Flex\Identity\Data\AdminTenant;
 use Flex\Panels\Laravel\PanelContributions;
 use Flex\Setup\Contracts\SiteDirectoryPort;
 use Flex\Site\Adapters\EloquentSiteDirectory;
@@ -21,6 +21,7 @@ use Flex\Site\Http\ResolveSite;
 use Flex\Site\Http\TrustConfiguredProxies;
 use Flex\Site\Http\TrustProxiesConfig;
 use Flex\Site\Models\Site;
+use Flex\Site\Scopes\SiteAssignmentScope;
 use Flex\Site\Scopes\SiteMembership;
 use Flex\Site\Scopes\SiteWorkScopeDirectory;
 use Illuminate\Contracts\Foundation\Application;
@@ -35,17 +36,17 @@ final class SiteServiceProvider extends ServiceProvider
     public function register(): void
     {
         Relation::morphMap([
-            'site' => Site::class,
+            SiteAssignmentScope::TYPE => Site::class,
         ]);
 
         $this->app->scoped(SiteCapabilities::class);
         $this->app->singleton(SiteMembership::class);
         $this->app->bind(AssignmentScopeMembership::class, SiteMembership::class);
         $this->app->singleton(
-            ModelAssignmentScopeDefinition::class,
-            static fn (): ModelAssignmentScopeDefinition => ModelAssignmentScopeDefinition::make(Site::class, type: 'site'),
+            SiteAssignmentScope::class,
+            static fn (Application $app): SiteAssignmentScope => new SiteAssignmentScope($app->bound(AdminTenant::class)),
         );
-        $this->app->tag([ModelAssignmentScopeDefinition::class], AssignmentScopeDefinition::class);
+        $this->app->tag([SiteAssignmentScope::class], AssignmentScopeDefinition::class);
         $this->app->singleton(
             ResolveSite::class,
             static fn (Application $app): ResolveSite => new ResolveSite($app->make(DatabaseManager::class)),

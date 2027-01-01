@@ -76,7 +76,7 @@ final readonly class FlexAccessContextMapper
         if ($exec instanceof ExecutionContext) {
             $tenant = match ($exec->isolationMode) {
                 IsolationMode::Single => TenantRef::global(),
-                IsolationMode::Tenant => TenantRef::of('tenant', $exec->tenantId),
+                IsolationMode::Tenant => RecordContext::tenant($exec->tenantId),
                 IsolationMode::Central => null,
             };
             $active = RecordContext::fromDimension($exec->scope);
@@ -85,7 +85,7 @@ final readonly class FlexAccessContextMapper
             if (! $current instanceof TenantContext) {
                 return null;
             }
-            $tenant = $current->isBoxed() ? TenantRef::global() : TenantRef::of('tenant', $current->id());
+            $tenant = $current->isBoxed() ? TenantRef::global() : RecordContext::tenant($current->id());
             $active = $current->workspace instanceof WorkspaceRef
                 ? new RecordContext($current->workspace->type, $current->workspace->id)
                 : null;

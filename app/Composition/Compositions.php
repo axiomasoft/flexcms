@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Composition;
 
 use App\Composition\Search\PublishedSearchServiceProvider;
+use App\Composition\Tenancy\AccountAuthorizationServiceProvider;
 use App\Providers\Filament\AdminPanelProvider;
 use AzGuard\Audit\AuditServiceProvider;
 use AzGuard\AzGuardServiceProvider;
@@ -50,6 +51,7 @@ use Flex\Seo\SeoServiceProvider;
 use Flex\Setup\SetupServiceProvider;
 use Flex\Site\SiteServiceProvider;
 use Flex\System\SystemServiceProvider;
+use Flex\Tenancy\TenancyServiceProvider;
 use Flex\Tools\ToolsServiceProvider;
 use Flex\Trust\TrustServiceProvider;
 use Flex\Webhooks\WebhooksServiceProvider;
@@ -217,9 +219,6 @@ final class Compositions
     /** @return array<string, Composition> */
     public static function optionalCapabilities(): array
     {
-        /** @var class-string<ServiceProvider> $tenancyProvider */
-        $tenancyProvider = 'Flex\\Tenancy\\TenancyServiceProvider';
-
         return [
             'webhooks' => new Composition('webhooks', ['flexcms/webhooks'], [WebhooksServiceProvider::class]),
             'search' => new Composition('search', ['flexcms/search'], [SearchServiceProvider::class]),
@@ -227,7 +226,7 @@ final class Compositions
             'import-export' => new Composition('import-export', ['flexcms/import-export'], [ImportExportServiceProvider::class]),
             'intl' => new Composition('intl', ['flexcms/intl'], [IntlServiceProvider::class]),
             'chat' => new Composition('chat', ['flexcms/chat'], [ChatServiceProvider::class]),
-            'tenancy' => new Composition('tenancy', ['flexcms/tenancy'], [$tenancyProvider]),
+            'tenancy' => new Composition('tenancy', ['flexcms/tenancy'], [TenancyServiceProvider::class]),
         ];
     }
 
@@ -269,6 +268,11 @@ final class Compositions
         if (in_array(PublicationServiceProvider::class, $deduped, true)
             && in_array(SearchServiceProvider::class, $deduped, true)) {
             $deduped[] = PublishedSearchServiceProvider::class;
+        }
+
+        if (in_array(IdentityServiceProvider::class, $deduped, true)
+            && in_array(TenancyServiceProvider::class, $deduped, true)) {
+            $deduped[] = AccountAuthorizationServiceProvider::class;
         }
 
         return $deduped;
