@@ -74,14 +74,25 @@ final readonly class ChangeSet
      */
     public function normalizedRevisions(): array
     {
+        return self::normalizeRevisionMap($this->revisions);
+    }
+
+    /**
+     * Preparation and publication must agree on ordering and omit documents without revisions.
+     *
+     * @internal
+     *
+     * @param  array<string, array<string, int>>  $revisions
+     * @return array<string, array<string, int>>
+     */
+    public static function normalizeRevisionMap(array $revisions): array
+    {
         $out = [];
-        $docs = array_keys($this->revisions);
-        sort($docs, SORT_STRING);
-        foreach ($docs as $docId) {
-            $locales = $this->revisions[$docId];
+        ksort($revisions, SORT_STRING);
+        foreach ($revisions as $docId => $locales) {
             ksort($locales, SORT_STRING);
-            foreach ($locales as $locale => $rev) {
-                $out[$docId][$locale] = $rev;
+            foreach ($locales as $locale => $revision) {
+                $out[$docId][$locale] = $revision;
             }
         }
 

@@ -52,17 +52,6 @@ final readonly class PublishInput
     /** @return array<string, array<string, int>> */
     public function normalizedRevisions(): array
     {
-        $out = [];
-        $docs = array_keys($this->revisions);
-        sort($docs, SORT_STRING);
-        foreach ($docs as $docId) {
-            $locales = $this->revisions[$docId];
-            ksort($locales, SORT_STRING);
-            foreach ($locales as $locale => $rev) {
-                $out[$docId][$locale] = $rev;
-            }
-        }
-
-        return $out;
+        return ChangeSet::normalizeRevisionMap($this->revisions);
     }
 }
