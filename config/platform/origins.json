@@ -847,8 +847,8 @@
         "path": "core/operations",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "b50a73a1d4b1bc7cd0ddcb87775e91187375fe0b4bbf51cdf1c77a2e0d093567",
-        "sha1": "c3cb67a0ac5cb6f92c937e7692e74e00e4aa2d63",
+        "sha256": "8a9555a52ee480f4cbc93b81feccee842687be8bbcca746463e92fbfdfd30216",
+        "sha1": "50c10d8878aeb1ff411ab40fd39ae0673b80593a",
         "license": "MIT",
         "requires": {
             "axiomasoft/packman": "^0.1",
@@ -872,7 +872,7 @@
             "psr/clock": "^1.0",
             "symfony/http-kernel": "^7.2|^8.0"
         },
-        "bytes": 237021
+        "bytes": 237324
     },
     "flexcms/outbox": {
         "url": "https://github.com/axiomasoft/flexcms.git",
@@ -1161,8 +1161,8 @@
         "path": "core/webhooks",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "521491369fb47a1b5c1d6462df4135526d7cbb4ac5d6d055e8315a0da7d8c6f8",
-        "sha1": "14a0c71b0ffd9507fe7e9bf17aed556f7b87b8e8",
+        "sha256": "f9fa65b3a2e5595844b1a4e7524183b42c245d89755735cf1ff40af6a8453928",
+        "sha1": "178cf4640d18eb39ab54eb6cf9f5a90f1b3275eb",
         "license": "MIT",
         "requires": {
             "axiomasoft/packman": "^0.1",
@@ -1183,7 +1183,7 @@
             "php": ">=8.5 <8.7",
             "psr/clock": "^1.0"
         },
-        "bytes": 78798
+        "bytes": 78045
     },
     "flexcms/wire": {
         "url": "https://github.com/axiomasoft/flexcms.git",
