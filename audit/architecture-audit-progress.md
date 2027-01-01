@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** R-21 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, R-12, R-13, R-07, A-01, T-02, T-06, T-03, T-04, R-24, T-05, R-28, R-01, R-08, R-11, R-14, R-15, R-16, R-18, R-19, and R-20 are done).
+**Next node:** R-22 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, R-12, R-13, R-07, A-01, T-02, T-06, T-03, T-04, R-24, T-05, R-28, R-01, R-08, R-11, R-14, R-15, R-16, R-18, R-19, R-20, and R-21 are done).
 
 ## Coverage
 
@@ -295,3 +295,9 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Added `config('flexcms.bundle.{max_unpacked_bytes,max_blob_bytes,max_section_bytes}')` enforced on declared ZIP entry sizes, declared `media/data.json` `sizeBytes`, and streamed bytes before reading entries or writing to PostgreSQL.
 - Streamed media blobs through temporary files on export (`ZipArchive::addFile()`, closed before temp cleanup) and import; made `IdRemapper` serializable (`toArray`/`fromArray`); persisted `checkpoint.{idMap,completedSections,latestRevisions}` atomically inside each section transaction in `bnd_jobs.report` (preserving checkpoints across `markFailed`/`markCompleted`), added auto-resume (`findIncompleteImportJob()`), `job_bundle_mismatch` (409), idempotent replay on completed jobs, and `--job=` on `flex:bundle:import`.
 - Verified by `AssembledBundleImportTest` (real PG17 assembled app with `SIGKILL`ed child process after `documents`, mid-run failure resume + mismatch guard, and oversized compressible archive refusal before any write), `SiteBundleRoundTripTest` (5/5 Bundle tests, 245 assertions), `vendor-verify`, full `qa` (Pint 2916, Rector + `--clear-cache`, PHPStan L8 2596, deps 1620, Blade 41/41, unit 408/408, arch, octane, templates, `ci-pins`), `pg` (256/256, 6,318 assertions), and `phpbench` passed.
+
+### R-21: Concurrent `StageOne` pipe draining, capture cap, and deadline timeout (693beafb)
+
+- Replaced sequential `stream_get_contents()` reads in `bootstrapper/src/StageOne.php` with non-blocking `stream_select()` draining (`drainProcess()`), zero framework/vendor imports (`StageOneZeroDepArchTest` clean).
+- Capped captured bytes per pipe (`DEFAULT_MAX_CAPTURE_BYTES = 262_144`) while draining continuously to prevent pipe-buffer deadlocks, failed closed with `stage1_output_limit_exceeded` on stdout truncation, and enforced an overall wall-clock deadline (`DEFAULT_TIMEOUT_SECONDS = 300.0`, including after early pipe close) that sends `SIGTERM` then `SIGKILL` and throws `stage1_timeout`.
+- Verified by `StageOneProcessTest` (4/4), `StageOneZeroDepArchTest` (2/2), `FullInstallerTest` (1/1, 88 assertions), `vendor-verify`, full `qa` (Pint 2917, Rector + `--clear-cache`, PHPStan L8 2597, deps 1621, Blade 41/41, unit 412/412, arch 71/71, octane 14/14, templates 3/3, `ci-pins`), `pg` (256/256, 6,318 assertions), and `phpbench` passed.

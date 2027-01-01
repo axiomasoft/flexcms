@@ -12,12 +12,30 @@ use Flex\Trust\Clients\Data\InstallLocation;
 use Flex\Trust\Clients\SecretScrubber;
 use Flex\Trust\Verify\CanonicalJson;
 use Flex\Trust\Verify\TrustException;
+use InvalidArgumentException;
 
 final readonly class StageOne
 {
+    public const float DEFAULT_TIMEOUT_SECONDS = 300.0;
+
+    public const int DEFAULT_MAX_CAPTURE_BYTES = 262_144;
+
+    private const int READ_CHUNK_BYTES = 65_536;
+
+    private const int SELECT_SLICE_NS = 100_000_000;
+
     public function __construct(
         private ReleaseLock $releaseLock = new ReleaseLock,
-    ) {}
+        private float $timeoutSeconds = self::DEFAULT_TIMEOUT_SECONDS,
+        private int $maxCaptureBytes = self::DEFAULT_MAX_CAPTURE_BYTES,
+    ) {
+        if ($this->timeoutSeconds <= 0.0) {
+            throw new InvalidArgumentException('StageOne timeoutSeconds must be greater than zero.');
+        }
+        if ($this->maxCaptureBytes <= 0) {
+            throw new InvalidArgumentException('StageOne maxCaptureBytes must be greater than zero.');
+        }
+    }
 
     /**
      * Hands off ONLY verified tree, operationId, and protected config reference to a fresh child CLI process.
@@ -84,12 +102,7 @@ final readonly class StageOne
             );
         }
 
-        fclose($pipes[0]);
-        $stdout = (string) stream_get_contents($pipes[1]);
-        $stderr = (string) stream_get_contents($pipes[2]);
-        fclose($pipes[1]);
-        fclose($pipes[2]);
-        $exitCode = proc_close($proc);
+        [$stdout, $stderr, $exitCode, $stdoutTruncated] = $this->drainProcess($proc, $pipes);
 
         $sanitized = $scrubber->scrub(trim($stdout.($stderr !== '' ? "\n".$stderr : '')));
 
@@ -100,6 +113,16 @@ final readonly class StageOne
                 "Stage 1 CLI process exited with code {$exitCode}.",
                 'inspect_stage1_diagnostics_and_resume',
                 ['exitCode' => $exitCode],
+            );
+        }
+
+        if ($stdoutTruncated) {
+            throw new BootstrapException(
+                'stage1_handoff',
+                'stage1_output_limit_exceeded',
+                "Stage 1 CLI stdout exceeded capture limit ({$this->maxCaptureBytes} bytes).",
+                'inspect_stage1_diagnostics_and_resume',
+                ['maxCaptureBytes' => $this->maxCaptureBytes],
             );
         }
 
@@ -186,5 +209,143 @@ final readonly class StageOne
             stage1CommitToken: $commitToken,
             sanitizedOutput: $sanitized,
         );
+    }
+
+    /**
+     * Concurrently drains stdout and stderr with non-blocking `stream_select`, caps captured
+     * bytes per pipe while continuing to drain so verbose children never deadlock, and enforces
+     * an overall wall-clock deadline that terminates runaway child processes.
+     *
+     * @param  resource  $proc
+     * @param  array<int, resource>  $pipes
+     * @return array{0: string, 1: string, 2: int, 3: bool}
+     */
+    private function drainProcess($proc, array $pipes): array
+    {
+        if (isset($pipes[0])) {
+            fclose($pipes[0]);
+        }
+
+        /** @var array<int, resource> $openStreams */
+        $openStreams = [];
+        foreach ([1, 2] as $fd) {
+            if (isset($pipes[$fd])) {
+                stream_set_blocking($pipes[$fd], false);
+                $openStreams[$fd] = $pipes[$fd];
+            }
+        }
+
+        $buffers = [1 => '', 2 => ''];
+        $truncated = [1 => false, 2 => false];
+        $deadlineNs = (int) hrtime(true) + (int) ceil($this->timeoutSeconds * 1_000_000_000);
+        $timedOut = false;
+
+        while ($openStreams !== []) {
+            $remainingNs = $deadlineNs - (int) hrtime(true);
+            if ($remainingNs <= 0) {
+                $timedOut = true;
+                break;
+            }
+
+            $waitNs = min($remainingNs, self::SELECT_SLICE_NS);
+            $read = array_values($openStreams);
+            $write = null;
+            $except = null;
+
+            $ready = @stream_select(
+                $read,
+                $write,
+                $except,
+                intdiv($waitNs, 1_000_000_000),
+                intdiv($waitNs % 1_000_000_000, 1_000),
+            );
+
+            if ($ready === false) {
+                continue;
+            }
+
+            foreach ($read as $stream) {
+                $fd = isset($openStreams[1]) && $stream === $openStreams[1] ? 1 : 2;
+                $chunk = fread($stream, self::READ_CHUNK_BYTES);
+                if ($chunk === false || $chunk === '') {
+                    if (feof($stream)) {
+                        fclose($stream);
+                        unset($openStreams[$fd]);
+                    }
+
+                    continue;
+                }
+
+                $remainingCap = $this->maxCaptureBytes - strlen($buffers[$fd]);
+                if ($remainingCap > 0) {
+                    $buffers[$fd] .= substr($chunk, 0, $remainingCap);
+                }
+                if (strlen($chunk) > $remainingCap) {
+                    $truncated[$fd] = true;
+                }
+
+                if (feof($stream)) {
+                    fclose($stream);
+                    unset($openStreams[$fd]);
+                }
+            }
+        }
+
+        $capturedExitCode = -1;
+        if (! $timedOut) {
+            while (true) {
+                $status = proc_get_status($proc);
+                if (! $status['running']) {
+                    $capturedExitCode = $status['exitcode'];
+                    break;
+                }
+                if ($deadlineNs - (int) hrtime(true) <= 0) {
+                    $timedOut = true;
+                    break;
+                }
+                usleep(10_000);
+            }
+        }
+
+        foreach ($openStreams as $stream) {
+            fclose($stream);
+        }
+
+        if ($timedOut) {
+            $this->terminateProcess($proc);
+
+            throw new BootstrapException(
+                'stage1_handoff',
+                'stage1_timeout',
+                sprintf('Stage 1 CLI process timed out after %.2f seconds.', $this->timeoutSeconds),
+                'inspect_stage1_diagnostics_and_resume',
+                ['timeoutSeconds' => $this->timeoutSeconds],
+            );
+        }
+
+        $closeCode = proc_close($proc);
+        $exitCode = $capturedExitCode >= 0 ? $capturedExitCode : $closeCode;
+
+        return [$buffers[1], $buffers[2], $exitCode, $truncated[1]];
+    }
+
+    /**
+     * @param  resource  $proc
+     */
+    private function terminateProcess($proc): void
+    {
+        @proc_terminate($proc, 15);
+        for ($attempt = 0; $attempt < 10; $attempt++) {
+            $status = proc_get_status($proc);
+            if (! $status['running']) {
+                proc_close($proc);
+
+                return;
+            }
+            usleep(20_000);
+        }
+
+        @proc_terminate($proc, 9);
+        proc_close($proc);
     }
 }
