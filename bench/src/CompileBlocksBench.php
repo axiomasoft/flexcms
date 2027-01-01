@@ -11,6 +11,7 @@ use Flex\Blocks\TextMedia\Definition as TextMediaDefinition;
 use Flex\Render\BlockCompilePolicy;
 use Flex\Render\CompileBlocks;
 use Flex\Render\Data\BlockPackageSource;
+use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Data\ReleaseInputs;
 use Flex\Render\Data\ThemeplyOptions;
 use Flex\Render\Enums\BlockProfile;
@@ -21,6 +22,7 @@ use PhpBench\Attributes\Iterations;
 use PhpBench\Attributes\Revs;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use UnexpectedValueException;
 
 #[BeforeMethods('setUp')]
 #[AfterMethods('tearDown')]
@@ -32,9 +34,11 @@ final class CompileBlocksBench
 
     private ?CompileBlocks $compiler = null;
 
+    private ?BlockRegistry $registry = null;
+
     private int $sequence = 0;
 
-    private ThemeplyOptions $themeply;
+    private ?ThemeplyOptions $themeply = null;
 
     /** @var list<BlockPackageSource> */
     private array $sources = [];
@@ -57,11 +61,11 @@ final class CompileBlocksBench
         $themeplyDir = $this->repoRoot.'/tests/Fixtures/themeply/packages/css';
 
         $this->themeply = new ThemeplyOptions(
-            commit: $workspaceJson['themeon']['commit'],
-            lock: $themeJson['lock'],
+            path: $themeplyDir,
             export: './reset.css',
             sourceSha256: $themeJson['sha256'],
-            path: $themeplyDir,
+            commit: $workspaceJson['themeon']['commit'],
+            lock: $themeJson['lock'],
             variants: $themeJson['variants'],
         );
 
@@ -102,6 +106,7 @@ final class CompileBlocksBench
 
     #[Revs(2)]
     #[Iterations(3)]
+    #[AfterMethods('checkRegistry')]
     public function benchCompileStudioBlocks(): void
     {
         $this->sequence++;
@@ -114,7 +119,6 @@ final class CompileBlocksBench
             profile: BlockProfile::Cms,
             sources: $this->sources,
             themes: [$this->repoRoot.'/examples/studio-pickup-demo/themes/agency', $this->repoRoot.'/examples/studio-pickup-demo/themes/showcase'],
-            studio: ['s1' => $this->repoRoot.'/examples/studio-pickup-demo/studio/s1'],
             allowedRoots: [
                 $this->repoRoot.'/packages/blocks',
                 $this->repoRoot.'/examples/studio-pickup-demo',
@@ -123,10 +127,21 @@ final class CompileBlocksBench
             cacheFile: $outDir.'/bootstrap/cache/flex-blocks.php',
             bladeCacheDir: $outDir.'/storage/framework/views',
             publicAssetsDir: $outDir.'/public/assets',
-            themeply: $this->themeply,
+            themeply: $this->themeply ?? throw new \LogicException('Benchmark not initialized.'),
+            studio: ['s1' => $this->repoRoot.'/examples/studio-pickup-demo/studio/s1'],
         );
 
-        $this->compiler()->handle($inputs);
+        $this->registry = $this->compiler()->handle($inputs);
+    }
+
+    public function checkRegistry(): void
+    {
+        $registry = $this->registry;
+        if (! $registry instanceof BlockRegistry || $registry->releaseId !== 'bench-compile-'.$this->sequence
+            || ! isset($registry->blocks['core.text-media'], $registry->blocks['studio.pickup-points'], $registry->themes['agency'], $registry->projects['s1'])
+            || ($registry->compiledViews['public'] ?? []) === [] || ($registry->compiledViews['preview'] ?? []) === []) {
+            throw new UnexpectedValueException('Expected compiled public and preview views for the studio release.');
+        }
     }
 
     private function compiler(): CompileBlocks

@@ -17,6 +17,8 @@ use Flex\Render\Data\BlockPresentation;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Data\PagePresentation;
 use Flex\Render\Data\ReleaseInputs;
+use Flex\Render\Data\RenderedPage;
+use Flex\Render\Data\SelectedViews;
 use Flex\Render\Data\ThemeplyOptions;
 use Flex\Render\Enums\BlockProfile;
 use Flex\Render\RenderMode;
@@ -30,6 +32,7 @@ use PhpBench\Attributes\Revs;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Tenant\Enums\IsolationMode;
+use UnexpectedValueException;
 
 #[BeforeMethods('setUp')]
 #[AfterMethods('tearDown')]
@@ -44,6 +47,11 @@ final class RenderPageBench
     private ?ExecutionContext $scope = null;
 
     private ?PagePresentation $presentation = null;
+
+    private ?RenderedPage $rendered = null;
+
+    /** @var array{layer: string, variant: string, view: string, fallback: bool}|null */
+    private ?array $variant = null;
 
     /** @var array<string, array<string, array<string, mixed>>> */
     private array $variantLayers = [];
@@ -131,8 +139,7 @@ final class RenderPageBench
             ],
             'parent' => [],
             'package' => [
-                'default' => ['viewContract' => 1, 'assetsReady' => true, 'path' => 'packages/studio-pickup/blocks/PickupPoints/views/default.blade.php'],
-                'compact' => ['viewContract' => 1, 'assetsReady' => true, 'path' => 'packages/studio-pickup/blocks/PickupPoints/views/compact.blade.php'],
+                'default' => ['viewContract' => 1, 'assetsReady' => true, 'path' => 'examples/studio-pickup-demo/blocks/PickupPoints/views/default.blade.php'],
             ],
         ];
         $this->allowFallback = [
@@ -160,23 +167,62 @@ final class RenderPageBench
 
     #[Revs(20)]
     #[Iterations(5)]
+    #[AfterMethods('checkPublicPage')]
     public function benchRenderPublicPage(): void
     {
-        $this->renderPage()->handle($this->scope(), $this->presentation(), RenderMode::Public);
+        $this->rendered = $this->renderPage()->handle($this->scope(), $this->presentation(), RenderMode::Public);
+    }
+
+    public function checkPublicPage(): void
+    {
+        $page = $this->checkRenderedPage(RenderMode::Public);
+        if ($page->trace !== [] || $page->sourceMap !== [] || $page->selectedViews instanceof SelectedViews || $page->assets->scripts !== []) {
+            throw new UnexpectedValueException('Expected public output without preview metadata or scripts.');
+        }
     }
 
     #[Revs(20)]
     #[Iterations(5)]
+    #[AfterMethods('checkPreviewPage')]
     public function benchRenderPreviewPage(): void
     {
-        $this->renderPage()->handle($this->scope(), $this->presentation(), RenderMode::Preview);
+        $this->rendered = $this->renderPage()->handle($this->scope(), $this->presentation(), RenderMode::Preview);
+    }
+
+    public function checkPreviewPage(): void
+    {
+        $page = $this->checkRenderedPage(RenderMode::Preview);
+        if (count($page->trace) !== 2 || array_column($page->sourceMap, 'instanceId') !== ['hero-1', 'pickup-1']) {
+            throw new UnexpectedValueException('Expected preview metadata for both blocks.');
+        }
+    }
+
+    private function checkRenderedPage(RenderMode $mode): RenderedPage
+    {
+        $page = $this->rendered;
+        if (! $page instanceof RenderedPage || $page->mode !== $mode || $page->catalogScans !== 0
+            || ! str_contains($page->html, 'Добро пожаловать в FlexCMS')
+            || ! str_contains($page->html, 'Северный пункт')) {
+            throw new UnexpectedValueException('Expected both rendered blocks with no catalog scans.');
+        }
+
+        return $page;
     }
 
     #[Revs(500)]
     #[Iterations(5)]
+    #[AfterMethods('checkFallback')]
     public function benchResolveVariantFallback(): void
     {
-        $this->resolveVariant()->handle($this->variantLayers, $this->allowFallback, 1, 'compact');
+        $this->variant = $this->resolveVariant()->handle($this->variantLayers, $this->allowFallback, 1, 'compact');
+    }
+
+    public function checkFallback(): void
+    {
+        if ($this->variant === null || ! $this->variant['fallback']
+            || $this->variant['variant'] !== 'default' || $this->variant['layer'] !== 'theme') {
+            throw new UnexpectedValueException('Expected the missing compact variant to fall back to the theme default.');
+        }
     }
 
     private function loadBlockDefinitions(string $repoRoot): void
@@ -212,7 +258,6 @@ final class RenderPageBench
                 ),
             ],
             themes: [$repoRoot.'/examples/studio-pickup-demo/themes/agency', $repoRoot.'/examples/studio-pickup-demo/themes/showcase'],
-            studio: ['s1' => $repoRoot.'/examples/studio-pickup-demo/studio/s1'],
             allowedRoots: [
                 $repoRoot.'/packages/blocks',
                 $repoRoot.'/examples/studio-pickup-demo',
@@ -222,13 +267,14 @@ final class RenderPageBench
             bladeCacheDir: $outDir.'/storage/framework/views',
             publicAssetsDir: $outDir.'/public/assets',
             themeply: new ThemeplyOptions(
-                commit: $workspaceJson['themeon']['commit'],
-                lock: $themeJson['lock'],
+                path: $themeplyDir,
                 export: './reset.css',
                 sourceSha256: $themeJson['sha256'],
-                path: $themeplyDir,
+                commit: $workspaceJson['themeon']['commit'],
+                lock: $themeJson['lock'],
                 variants: $themeJson['variants'],
             ),
+            studio: ['s1' => $repoRoot.'/examples/studio-pickup-demo/studio/s1'],
         );
 
         $policy = new BlockCompilePolicy(['App\\']);
