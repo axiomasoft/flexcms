@@ -28,8 +28,9 @@ use Illuminate\View\ViewFinderInterface;
 /**
  * Renders pre-resolved PagePresentation using precompiled Blade templates and site-bound layers.
  *
- * Stateless and Octane-safe: Filesystem, PhpEngine, and EngineResolver are reused across renders,
- * while compiled-file SHA-256 verification memoization is strictly scoped to a single handle() call.
+ * Stateless and Octane-safe: Filesystem, PhpEngine, and EngineResolver are reused across renders.
+ * Public renders execute OPcache-backed compiled views without per-request SHA-256 rehashing;
+ * preview renders verify compiled view integrity once per handle() call.
  */
 final class RenderPage
 {
@@ -160,22 +161,24 @@ final class RenderPage
             throw new DomainException("forbidden_public_js:{$block->blockKey}:{$resolved->variant}");
         }
         $compiledKey = $entry['rootAlias'].':'.$entry['path'];
-        $compiledMeta = $registry->compiledView($mode, $compiledKey);
         $compiledPath = $registry->compiledViewFile($mode, $compiledKey);
 
-        $expectedHeader = "release={$registry->releaseId} mode={$mode->value} hash={$entry['sourceHash']}";
-        $verifyKey = $compiledPath.'|'.$expectedHeader;
-        if (! isset($verifiedPaths[$verifyKey])) {
-            $bytes = @file_get_contents($compiledPath);
-            if (
-                ! is_string($bytes)
-                || strlen($bytes) !== $compiledMeta->bytes
-                || ! hash_equals($compiledMeta->sha256, hash('sha256', $bytes))
-                || ! str_contains(substr($bytes, 0, 256), $expectedHeader)
-            ) {
-                throw new DomainException("compiled_view_mismatch:{$compiledKey}");
+        if ($mode === RenderMode::Preview) {
+            $compiledMeta = $registry->compiledView($mode, $compiledKey);
+            $expectedHeader = "release={$registry->releaseId} mode={$mode->value} hash={$entry['sourceHash']}";
+            $verifyKey = $compiledPath.'|'.$expectedHeader;
+            if (! isset($verifiedPaths[$verifyKey])) {
+                $bytes = @file_get_contents($compiledPath);
+                if (
+                    ! is_string($bytes)
+                    || strlen($bytes) !== $compiledMeta->bytes
+                    || ! hash_equals($compiledMeta->sha256, hash('sha256', $bytes))
+                    || ! str_contains(substr($bytes, 0, 256), $expectedHeader)
+                ) {
+                    throw new DomainException("compiled_view_mismatch:{$compiledKey}");
+                }
+                $verifiedPaths[$verifyKey] = true;
             }
-            $verifiedPaths[$verifyKey] = true;
         }
 
         $html = SourceMapCollector::annotateHtml(
