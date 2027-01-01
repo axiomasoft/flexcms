@@ -30,6 +30,7 @@ use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Identity\Models\StaffUser;
 use Flex\Publication\Filament\RedirectResource;
 use Flex\Site\Scopes\SiteAssignmentScope;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Artisan;
@@ -296,10 +297,62 @@ final class SingleEntryPointScreensTest extends AssembledAppTestCase
         }
         Livewire::flushState();
         $this->get($edit)->assertStatus($protected ? 403 : 200);
+        if (! $protected) {
+            $this->assertEditorRestoresOnlyLocalDocument($staff, $base.'/'.$handle.'/edit', $id);
+        }
 
         // A primary-key reread must be unambiguous regardless of PostgreSQL row order.
         $record = Document::query()->where('installation_id', $this->installationId)->where('site_id', $this->siteId)->whereKey($id)->sole();
         self::assertSame($handle, $record->newQuery()->whereKey($id)->sole()->handle);
+    }
+
+    private function assertEditorRestoresOnlyLocalDocument(StaffUser $staff, string $url, string $id): void
+    {
+        Livewire::flushState();
+        $html = (string) $this->get($url)->assertOk()->baseResponse->getContent();
+        preg_match_all('/wire:snapshot="([^"]+)"/', $html, $matches);
+        $snapshot = null;
+        foreach ($matches[1] as $encoded) {
+            $value = html_entity_decode($encoded, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $json = json_decode($value, true, 512, JSON_THROW_ON_ERROR);
+            if (array_key_exists('expectedLockVersion', $json['data'])) {
+                $snapshot = $value;
+                break;
+            }
+        }
+        self::assertIsString($snapshot);
+
+        // An unscoped UUID query can accidentally return the right row on a different PostgreSQL plan.
+        DB::listen(static function (QueryExecuted $query) use ($id): void {
+            if (str_contains($query->sql, 'cms_documents')) {
+                self::assertNotSame([$id], $query->bindings);
+            }
+        });
+        $base = 'https://main.example.test';
+        $refresh = function (string $snapshot) use ($base, $url) {
+            Livewire::flushState();
+
+            return $this->postJson($base.Livewire::getUpdateUri(), [
+                'components' => [['snapshot' => $snapshot, 'updates' => [], 'calls' => []]],
+            ], ['X-Livewire' => 'true', 'Origin' => $base, 'Referer' => $url]);
+        };
+        $next = $refresh($snapshot)->assertOk()->assertDontSee('elsewhere')->json('components.0.snapshot');
+        self::assertIsString($next);
+
+        // A previously valid handle can now point at another editable document.
+        DB::beginTransaction();
+        try {
+            DB::table('cms_documents')->where('installation_id', $this->installationId)
+                ->where('site_id', $this->siteId)->where('handle', 'visible-page')->update(['handle' => 'moved-page']);
+            $this->insertPage('visible-page', $this->siteId);
+            $refresh($next)->assertNotFound();
+        } finally {
+            DB::rollBack();
+        }
+
+        $this->app->make(AzGuard::class)->panel('admin')->for($staff)
+            ->revokeRole('owner', on: AssignmentScopeRef::of('site', $this->siteId));
+        $refresh($next)->assertForbidden()->assertDontSee('elsewhere');
     }
 
     private function insertPage(string $handle, string $site, ?string $installationId = null): string

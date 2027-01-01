@@ -34,6 +34,9 @@ final class EditPageRecord extends EditRecord
     public string $nodeId = '';
 
     #[Locked]
+    public string $documentBinding = '';
+
+    #[Locked]
     public string $locale = 'ru';
 
     #[Locked]
@@ -48,6 +51,7 @@ final class EditPageRecord extends EditRecord
         parent::mount($record);
 
         $current = $this->getRecord();
+        $this->documentBinding = self::documentBinding($current);
         $requestedLocale = request()->query('locale');
         if (is_string($requestedLocale) && $requestedLocale !== '') {
             $this->locale = $requestedLocale;
@@ -57,6 +61,25 @@ final class EditPageRecord extends EditRecord
 
         $version = $current->getAttribute('lock_version');
         $this->expectedLockVersion = is_int($version) ? $version : 1;
+    }
+
+    #[\Override]
+    protected function resolveRecordFromLivewire(Model $model): Model
+    {
+        // Touching the lazy model would first load a document by UUID alone, outside the resource scope.
+        $record = $this->resolveRecord($this->nodeId);
+        abort_unless(self::documentBinding($record) === $this->documentBinding, 404);
+
+        return $record;
+    }
+
+    private static function documentBinding(Model $record): string
+    {
+        return hash('sha256', json_encode([
+            $record->getAttribute('installation_id'),
+            $record->getAttribute('site_id'),
+            $record->getKey(),
+        ], JSON_THROW_ON_ERROR));
     }
 
     public function editorNodeId(): string
