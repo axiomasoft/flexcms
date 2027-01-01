@@ -25,6 +25,8 @@ final readonly class BoxRecords implements OperationHandler
         }
 
         return [
+            'isolation' => $db->scalar('SHOW transaction_isolation'),
+            'readOnly' => $db->scalar('SHOW transaction_read_only'),
             'role' => $db->scalar('SELECT current_user'),
             'login' => $db->scalar('SELECT session_user'),
             'rls' => $db->scalar("SELECT row_security_active('box_records')"),

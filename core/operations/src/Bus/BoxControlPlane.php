@@ -7,6 +7,7 @@ namespace Flex\Operations\Bus;
 use Closure;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Kernel\Database\CrossModuleTransactionException;
+use Flex\Kernel\Database\IsolationLevel;
 use Flex\Kernel\Database\TenantContextSwitchException;
 use Flex\Kernel\Database\TenantSqlTransaction;
 use Flex\Kernel\Database\TransactionState;
@@ -65,6 +66,7 @@ final class BoxControlPlane
             throw new CrossModuleTransactionException('Cannot introduce a module role into an existing transaction.');
         }
 
+        $readOnly = $invocation->operation->mode === OperationMode::Query;
         $this->activeRole = $role;
         try {
             return TenantSqlTransaction::run(
@@ -76,7 +78,9 @@ final class BoxControlPlane
 
                     return $invoker->invoke($invocation);
                 },
-                readOnly: $invocation->operation->mode === OperationMode::Query,
+                // Queries share one consistent snapshot. Writers recheck permissions against the latest committed grants.
+                isolation: $readOnly ? IsolationLevel::RepeatableRead : IsolationLevel::ReadCommitted,
+                readOnly: $readOnly,
             );
         } finally {
             $this->activeRole = $previousRole;

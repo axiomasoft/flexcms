@@ -65,6 +65,7 @@ final class AssembledModularBoxTest extends TopologyTestCase
         DB::statement('GRANT USAGE ON SCHEMA '.self::SCHEMA.' TO cms_runtime, '.$this->accountDatabase('issuer')->login);
         DB::statement('GRANT SELECT ON users, site_sites TO cms_runtime');
         DB::statement('GRANT SELECT ON users TO '.$this->accountDatabase('issuer')->login);
+        $this->grantAuthorityReads();
         foreach (['cms_documents', 'cms_drafts', 'cms_revisions'] as $table) {
             (new RlsPolicyBuilder(DB::connection(), self::SCHEMA))
                 ->forTable($table)
@@ -82,6 +83,7 @@ final class AssembledModularBoxTest extends TopologyTestCase
         self::assertTrue(DB::scalar("SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid = 'box_records'::regclass"));
 
         DB::setDefaultConnection('box');
+        $this->assertAuthorityLockIsReadOnly();
         $bus = $this->app->make(OperationBus::class);
         $query = $this->invocation($actor);
         try {
@@ -114,6 +116,8 @@ final class AssembledModularBoxTest extends TopologyTestCase
         self::assertSame('cms_runtime', $data['role']);
         self::assertSame($this->accountDatabase('issuer')->login, $data['login']);
         self::assertTrue($data['rls']);
+        self::assertSame('repeatable read', $data['isolation']);
+        self::assertSame('on', $data['readOnly']);
         self::assertIsString($data['plan']);
         self::assertStringContainsString('InitPlan', $data['plan']);
         self::assertSame(['own'], $data['titles']);
@@ -128,8 +132,37 @@ final class AssembledModularBoxTest extends TopologyTestCase
         }
         $this->assertTransactionReleased();
         $allowed = $bus->dispatch($this->invocation($actor, $this->siteId), $exec);
-        self::assertSame(['own', 'written'], JsonDocuments::map($allowed->data)['titles']);
+        $written = JsonDocuments::map($allowed->data);
+        self::assertSame('read committed', $written['isolation']);
+        self::assertSame('off', $written['readOnly']);
+        self::assertSame(['own', 'written'], $written['titles']);
         $this->assertTransactionReleased();
+    }
+
+    private function grantAuthorityReads(): void
+    {
+        DB::statement('GRANT SELECT ON azg_panel_state, azg_storage_state, azg_subject_revisions, azg_permission_grants, azg_role_grants TO cms_runtime');
+        // PostgreSQL requires UPDATE on a column for FOR SHARE. The policy admits the lock and rejects every new row version.
+        DB::statement('GRANT UPDATE(panel) ON azg_panel_state TO cms_runtime');
+        DB::statement('ALTER TABLE azg_panel_state ENABLE ROW LEVEL SECURITY');
+        DB::statement('ALTER TABLE azg_panel_state FORCE ROW LEVEL SECURITY');
+        DB::statement("CREATE POLICY panel_read ON azg_panel_state FOR SELECT TO cms_runtime USING (panel = 'admin')");
+        DB::statement("CREATE POLICY panel_lock ON azg_panel_state FOR UPDATE TO cms_runtime USING (panel = 'admin') WITH CHECK (false)");
+    }
+
+    private function assertAuthorityLockIsReadOnly(): void
+    {
+        try {
+            DB::transaction(static function (): void {
+                DB::statement('SET LOCAL ROLE cms_runtime');
+                self::assertSame('admin', DB::scalar("SELECT panel FROM azg_panel_state WHERE panel = 'admin' FOR SHARE"));
+                DB::statement("UPDATE azg_panel_state SET panel = 'another' WHERE panel = 'admin'");
+                self::fail('A module role must never change AzGuard state.');
+            });
+        } catch (QueryException $e) {
+            self::assertSame('42501', $e->getCode());
+            self::assertStringContainsString('row-level security', $e->getMessage());
+        }
     }
 
     private function assertTransactionReleased(): void

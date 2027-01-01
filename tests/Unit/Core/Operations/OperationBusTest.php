@@ -286,7 +286,7 @@ final class OperationBusTest extends TestCase
         self::assertSame('committed', $result->outcome->value);
     }
 
-    public function test_modular_box_local_bus_transport_switches_role_strictly_first_in_tx1(): void
+    public function test_modular_box_pins_isolation_then_switches_role_before_invocation(): void
     {
         $statements = [];
         $txLevel = 0;
@@ -358,9 +358,11 @@ final class OperationBusTest extends TestCase
         $res = $bus->dispatch($invocation, $exec);
 
         self::assertSame(['ok' => true], JsonDocuments::array($res->data));
-        self::assertCount(2, $statements);
-        self::assertSame(['txLevel' => 1, 'sql' => 'SET LOCAL ROLE "cms_content_runtime"'], $statements[0]);
-        self::assertSame(['txLevel' => 1, 'sql' => 'HANDLER_EXECUTE'], $statements[1]);
+        self::assertSame([
+            ['txLevel' => 1, 'sql' => 'SET TRANSACTION ISOLATION LEVEL READ COMMITTED'],
+            ['txLevel' => 1, 'sql' => 'SET LOCAL ROLE "cms_content_runtime"'],
+            ['txLevel' => 1, 'sql' => 'HANDLER_EXECUTE'],
+        ], $statements);
     }
 
     public function test_deadline_admission_enforced_for_local_and_wire_routes(): void
