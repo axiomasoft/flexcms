@@ -11,13 +11,13 @@ use Flex\Content\Documents\RevisionKey;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\Manifest;
+use Flex\Publication\Data\PublishedSearchDocument;
 use Flex\Publication\Routes\CompileRoutes;
-use Flex\Search\Data\ScopedSearchDocument;
 use Throwable;
 
 /**
  * Projects published pages from the active release into site- and locale-scoped
- * {@see ScopedSearchDocument} records suitable for PostgreSQL FTS or external drivers.
+ * {@see PublishedSearchDocument} records suitable for PostgreSQL FTS or external drivers.
  * Only canonical, indexable pages in the active release are projected (never drafts).
  */
 final readonly class PublishedPageSearchProjector
@@ -28,7 +28,7 @@ final readonly class PublishedPageSearchProjector
     ) {}
 
     /**
-     * @return list<ScopedSearchDocument>
+     * @return list<PublishedSearchDocument>
      */
     public function projectActiveRelease(ExecutionContext $ctx, ?string $localeFilter = null): array
     {
@@ -80,7 +80,7 @@ final readonly class PublishedPageSearchProjector
             $bodyText = $this->extractPlainText($slots);
             $path = CompileRoutes::encodeCanonicalPath(is_string($route['normalized_path'] ?? null) ? $route['normalized_path'] : '/');
 
-            $docs[] = new ScopedSearchDocument(
+            $docs[] = new PublishedSearchDocument(
                 id: $nodeId.':'.$locale,
                 scopeId: $ctx->scope->scopeId,
                 locale: $locale,

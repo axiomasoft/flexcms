@@ -7,7 +7,7 @@ namespace Flex\Publication\Search;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Contracts\PageCache;
 use Flex\Publication\Contracts\ReleaseRepository;
-use Flex\Search\Data\ScopedSearchDocument;
+use Flex\Publication\Data\PublishedSearchDocument;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +16,7 @@ use stdClass;
 /**
  * Zero-external-server PostgreSQL 17 full-text search service over active published pages,
  * strictly enforcing `(installation_id, site_id, locale)` isolation and indexability.
- * Also supports pure in-memory ranking over {@see ScopedSearchDocument} collections.
+ * Also supports pure in-memory ranking over {@see PublishedSearchDocument} collections.
  */
 final readonly class PublishedPageSearchService
 {
@@ -72,9 +72,9 @@ final readonly class PublishedPageSearchService
     }
 
     /**
-     * Pure deterministic scorer over {@see ScopedSearchDocument} collections enforcing scope, locale, and public visibility.
+     * Pure deterministic scorer over {@see PublishedSearchDocument} collections enforcing scope, locale, and public visibility.
      *
-     * @param  list<ScopedSearchDocument>  $documents
+     * @param  list<PublishedSearchDocument>  $documents
      * @return list<array{nodeId: string, locale: string, path: string, title: string, description: string, excerpt: string, rank: float}>
      */
     public function searchDocuments(
@@ -153,7 +153,7 @@ final readonly class PublishedPageSearchService
     /**
      * Ranks projected site/locale documents using native PostgreSQL 17 `setweight` + `websearch_to_tsquery` + `ts_rank_cd`.
      *
-     * @param  list<ScopedSearchDocument>  $docs
+     * @param  list<PublishedSearchDocument>  $docs
      * @return list<array{nodeId: string, locale: string, path: string, title: string, description: string, excerpt: string, rank: float}>
      */
     private function rankWithPostgresFts(
@@ -243,7 +243,7 @@ final readonly class PublishedPageSearchService
     }
 
     /**
-     * @return list<ScopedSearchDocument>
+     * @return list<PublishedSearchDocument>
      */
     private function loadDocuments(ExecutionContext $ctx, string $targetLocale): array
     {
@@ -266,7 +266,7 @@ final readonly class PublishedPageSearchService
                     /** @var array<string, mixed> $payload */
                     $payload = is_array($entry['payload'] ?? null) ? $entry['payload'] : [];
                     if ($id !== '' && $scopeId !== '' && $locale !== '') {
-                        $docs[] = new ScopedSearchDocument($id, $scopeId, $locale, $visibility, $payload);
+                        $docs[] = new PublishedSearchDocument($id, $scopeId, $locale, $visibility, $payload);
                     }
                 }
 
