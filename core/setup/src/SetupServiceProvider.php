@@ -42,6 +42,7 @@ final class SetupServiceProvider extends ServiceProvider
         // planner has replaced the DDL login and bound the site's runtime context.
         $this->app->bind(HomePublisher::FACTORY, static fn (Application $app): Closure => static fn (): HomePublisher => $app->make(HomePublisher::class));
 
+        $this->app->scoped(InstallerAuthority::class);
         $this->app->scoped(PhysicalBindingVerifier::class, SetupPhysicalBindingVerifier::class);
 
         if (is_file($this->app->bootstrapPath(ReleaseProfile::FILE))) {

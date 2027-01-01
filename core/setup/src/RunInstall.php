@@ -35,6 +35,7 @@ final readonly class RunInstall
         private SyncRestoreEpoch $epochs,
         private ProvisionRoute $route,
         private InstallAdministrator $admin,
+        private InstallerAuthority $authority,
         private ProbeInstall $probe,
         private ProfileRuntimeContext $profile,
         private SiteDirectoryPort $sites,
@@ -77,7 +78,7 @@ final readonly class RunInstall
                 $account,
                 fn (): PublishedHome => $ready
                     ? $this->provision($plan, null)
-                    : VerifiedInstall::run($plan->installation, fn (VerifiedInstall $install): PublishedHome => $this->provision($plan, $install)),
+                    : VerifiedInstall::run($this->authority, $plan->installation, fn (VerifiedInstall $install): PublishedHome => $this->provision($plan, $install)),
             );
         } finally {
             $this->holder->restore($previousContext);
@@ -99,10 +100,7 @@ final readonly class RunInstall
     private function provision(InstallPlan $plan, ?VerifiedInstall $install): PublishedHome
     {
         $intent = $plan->intent;
-        $subject = Host::id('subject', $plan->installation);
-        if ($install instanceof VerifiedInstall) {
-            Guard::check($install->subjectId === $subject, 'installer');
-        }
+        $subject = $install->subjectId ?? Host::id('subject', $plan->installation);
 
         $sites = $this->sites;
         $this->steps->handle(

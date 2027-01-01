@@ -5,18 +5,15 @@ declare(strict_types=1);
 namespace Flex\Setup;
 
 use Closure;
-use Flex\Foundation\Context\Contracts\PhysicalBindingVerifier;
-use Flex\Foundation\Context\Contracts\ScopeAuthority;
-use Flex\Foundation\Context\Contracts\TenantContextResolver;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
-/** Operator CLI token limited to Setup's installation phase and one preselected subject. */
+/** Operator CLI token limited to one installation phase and its preselected subject. */
 final readonly class VerifiedInstall
 {
+    /** @param Closure(): string $resolveAccount */
     private function __construct(
         public string $installationId,
         public string $subjectId,
+        private Closure $resolveAccount,
     ) {}
 
     /**
@@ -25,35 +22,17 @@ final readonly class VerifiedInstall
      * @param  Closure(self): T  $work
      * @return T
      */
-    public static function run(string $installationId, Closure $work): mixed
+    public static function run(InstallerAuthority $authority, string $installationId, Closure $work): mixed
     {
-        $subject = getenv('SITES_INSTALLER_ID');
-        if (! app()->runningInConsole() || request()->route() !== null || $subject === false || ! Str::isUuid($subject) || app()->bound(self::class)) {
-            throw new InstallFailure('installer');
-        }
-        $install = new self($installationId, $subject);
-        app()->instance(self::class, $install);
-        try {
-            $install->account();
+        $subject = Host::id('subject', $installationId);
 
-            return $work($install);
-        } finally {
-            app()->forgetInstance(self::class);
-        }
+        return $authority->run($subject, static fn (Closure $account): mixed => $work(
+            new self($installationId, $subject, $account),
+        ));
     }
 
     public function account(): string
     {
-        if ($this->subjectId === '' || ! app()->bound(self::class) || app(self::class) !== $this) {
-            throw new InstallFailure('installer');
-        }
-        $tenant = app(TenantContextResolver::class)->current();
-        $binding = app(ScopeAuthority::class)->resolve($tenant->account);
-        if ($binding->mode !== 'open') {
-            throw new InstallFailure('closed');
-        }
-        app(PhysicalBindingVerifier::class)->verify($binding, $tenant, DB::connection());
-
-        return $tenant->id();
+        return ($this->resolveAccount)();
     }
 }
