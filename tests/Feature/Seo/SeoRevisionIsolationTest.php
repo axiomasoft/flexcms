@@ -56,12 +56,15 @@ use Flex\Seo\Repositories\SeoMetaRepository;
 use Flex\Seo\SeoServiceProvider;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Auth\Guard;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\QueryException;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Tests\Feature\Publication\PublicationTestCase;
+use Tests\Support\AssertsQueryBudget;
 
 /**
  * End-to-end J03 verification:
@@ -76,6 +79,8 @@ use Tests\Feature\Publication\PublicationTestCase;
  */
 final class SeoRevisionIsolationTest extends PublicationTestCase
 {
+    use AssertsQueryBudget;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -678,14 +683,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
     public function test_a_stale_host_prevents_slot_persistence_and_opens_comparison(): void
     {
         [$editor, $rows, $ctx] = $this->mountPageEditor();
-        $other = new EditPage;
-        $other->mount(self::DOC_DELIVERY, 'ru');
-        $other->setPageMetadata('slug', 'winner');
-        $other->save();
-
-        $editor->setPageMetadata('slug', 'mine');
-        $editor->setSlotField('seo', 'metaTitle', 'Pending SEO');
-        $editor->save();
+        $this->openSlugConflict($editor);
         self::assertSame('stale', $editor->status);
         self::assertSame('stale_draft', $editor->conflictDetails['code'] ?? null);
         self::assertSame('Pending SEO', $editor->dirtySlotValues['seo']['metaTitle'] ?? null);
@@ -705,6 +703,143 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         self::assertSame(2, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'))?->version);
         $editor->save();
         self::assertSame('Pending SEO', $editor->form?->seo['title'] ?? null);
+    }
+
+    private function openSlugConflict(EditPage $editor): void
+    {
+        $other = new EditPage;
+        $other->mount(self::DOC_DELIVERY, 'ru');
+        $other->setPageMetadata('slug', 'winner');
+        $other->save();
+
+        $editor->setPageMetadata('slug', 'mine');
+        $editor->setSlotField('seo', 'metaTitle', 'Pending SEO');
+        $editor->save();
+    }
+
+    private function reviewSlug(EditPage $editor): string
+    {
+        $this->openSlugConflict($editor);
+        $editor->hydrate();
+        $editor->chooseConflict(0, 'mine');
+        $key = $editor->conflictDetails['plan']['key'] ?? null;
+        self::assertIsString($key);
+
+        return $key;
+    }
+
+    public function test_conflict_confirmation_replays_only_the_reviewed_host_write(): void
+    {
+        [$editor, $rows, $ctx, $contexts] = $this->mountPageEditor();
+        $key = $this->reviewSlug($editor);
+        $retry = clone $editor;
+
+        $confirmQueries = $this->captureQueryCount(fn () => $editor->confirmConflict($key));
+        $contexts->bind($this->makeContext(epoch: str_repeat('b', 64)));
+        try {
+            $retry->confirmConflict($key);
+            self::fail('A new restore epoch must not recover a conflict receipt.');
+        } catch (ContentException $error) {
+            self::assertSame(404, $error->httpStatus);
+        }
+        $contexts->bind($ctx);
+        $replayQueries = $this->captureQueryCount(fn () => $retry->confirmConflict($key));
+
+        $stored = $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'));
+        self::assertSame(3, $stored?->version);
+        self::assertFalse($editor->lastReceipt?->replayed);
+        self::assertTrue($retry->lastReceipt?->replayed);
+        foreach ([$editor, $retry] as $tab) {
+            self::assertSame($key, $tab->lastReceipt?->operationKey);
+            self::assertSame($stored->canonicalHash(), $tab->lastReceipt->documentHash);
+            self::assertSame('mine', $tab->form?->slug);
+            self::assertSame('Initial SEO', $tab->slotValues['seo']['metaTitle'] ?? null);
+            self::assertSame('Pending SEO', $tab->dirtySlotValues['seo']['metaTitle'] ?? null);
+            self::assertTrue($tab->hasUnsavedChanges);
+            self::assertNull($tab->conflictDetails);
+        }
+        // Compare and preview the locked row, then use the receipt from SaveDraft.
+        self::assertLessThanOrEqual(14, $confirmQueries);
+        self::assertLessThanOrEqual(11, $replayQueries);
+    }
+
+    public function test_another_change_invalidates_the_review_without_losing_input(): void
+    {
+        [$editor, $rows, $ctx] = $this->mountPageEditor();
+        $key = $this->reviewSlug($editor);
+        $beforeChoice = clone $editor;
+        $other = new EditPage;
+        $other->mount(self::DOC_DELIVERY, 'ru');
+        $other->setPageMetadata('slug', 'latest');
+        $other->save();
+
+        $beforeChoice->chooseConflict(0, 'mine');
+        self::assertSame([], $beforeChoice->conflictDetails['choices'] ?? null);
+        $editor->confirmConflict($key);
+        self::assertSame('impact_changed', $editor->conflictDetails['code'] ?? null);
+        self::assertSame([], $editor->conflictDetails['choices'] ?? null);
+        self::assertNull($editor->conflictDetails['plan']);
+        self::assertSame('latest', $editor->conflictDetails['fields'][0]['current']['value'] ?? null);
+        self::assertSame('mine', $editor->conflictDetails['fields'][0]['mine'] ?? null);
+        $editor->chooseConflict(0, 'mine');
+        try {
+            $editor->confirmConflict($key);
+            self::fail('An old review must not approve a new comparison.');
+        } catch (ContentException $error) {
+            self::assertSame('confirmation_required', $error->errorCode);
+        }
+        self::assertSame('Pending SEO', $editor->dirtySlotValues['seo']['metaTitle'] ?? null);
+        self::assertSame(3, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'))?->version);
+    }
+
+    public function test_conflict_rechecks_binding_and_revocation_after_locking(): void
+    {
+        $checker = new class implements AccessChecker
+        {
+            public bool $read = true;
+
+            public function allowed(Principal $p, string $entityKey, string $action): bool
+            {
+                return $action !== 'read' || $this->read;
+            }
+
+            public function canOnRecord(Principal $p, string $action, object $record): bool
+            {
+                return true;
+            }
+        };
+        [$editor, $rows, $ctx, $contexts] = $this->mountPageEditor($checker);
+        $key = $this->reviewSlug($editor);
+
+        $contexts->setPrincipal($this->makePrincipal('other'));
+        try {
+            $editor->confirmConflict($key);
+            self::fail('Only the original editor can confirm the review.');
+        } catch (ContentException $error) {
+            self::assertSame(404, $error->httpStatus);
+        }
+
+        $contexts->setPrincipal($this->makePrincipal());
+        DB::listen(static function (QueryExecuted $query) use ($checker): void {
+            if ($query->connection->transactionLevel() > 0 && str_contains(strtolower($query->sql), 'for update')) {
+                $checker->read = false;
+            }
+        });
+        try {
+            $editor->confirmConflict($key);
+            self::fail('A transaction must not rely on an earlier permission check.');
+        } catch (ContentException $error) {
+            self::assertSame(403, $error->httpStatus);
+        }
+        try {
+            $editor->hydrate();
+            self::fail('A conflict cannot be shown with only preview permission.');
+        } catch (ContentException $error) {
+            self::assertSame(403, $error->httpStatus);
+        }
+        self::assertNull($editor->lastReceipt);
+        self::assertSame('Pending SEO', $editor->dirtySlotValues['seo']['metaTitle'] ?? null);
+        self::assertSame(2, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'))?->version);
     }
 
     public function test_disabled_slot_rejects_the_whole_save_from_an_open_tab(): void
