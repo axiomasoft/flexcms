@@ -61,6 +61,11 @@ final class SettingsClusterSearchTest extends TestCase
             self::assertTrue($matches[0]->envLocked);
             self::assertTrue($matches[0]->isReadOnly());
 
+            $cookie = $registry->searchSettings('STAFF_SESSION_COOKIE');
+            self::assertCount(1, $cookie);
+            self::assertSame('security.session_cookie', $cookie[0]->key);
+            self::assertTrue($cookie[0]->isReadOnly());
+
             $page = new SettingsOverviewPage;
             $page->searchQuery = 'MAIL_MAILER';
             $filtered = $page->filteredSettings();

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Panels\Http\Middleware;
 
 use Closure;
+use Flex\Panels\Data\PanelSession;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,10 +16,9 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final readonly class UsePanelSessionCookie
 {
-    public const string DEFAULT_COOKIE = '__Host-staff_sid';
-
     public function __construct(
         private ConfigRepository $config,
+        private PanelSession $session,
     ) {}
 
     /**
@@ -26,16 +26,10 @@ final readonly class UsePanelSessionCookie
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $configured = $this->config->get('session.staff_cookie', self::DEFAULT_COOKIE);
-        $cookieName = is_string($configured) && $configured !== '' ? $configured : self::DEFAULT_COOKIE;
-
-        // Avoid `__Host-` prefix on plain HTTP local/testing requests so browsers accept the cookie safely.
-        if (! $request->isSecure() && str_starts_with($cookieName, '__Host-')) {
-            $cookieName = substr($cookieName, strlen('__Host-'));
-        }
-
+        // Save the live Laravel setting so nested middleware and persistent workers
+        // regain the exact cookie name that was active on entry, even on failure.
         $previous = $this->config->get('session.cookie');
-        $this->config->set('session.cookie', $cookieName);
+        $this->config->set('session.cookie', $this->session->cookieFor($request->isSecure()));
 
         try {
             return $next($request);

@@ -13,6 +13,7 @@ use Filament\Panel;
 use Flex\Access\Contracts\StaffPrincipal;
 use Flex\Access\Enums\PrincipalKind;
 use Flex\Foundation\Context\Enums\PrincipalType;
+use Flex\Panels\Data\PanelSession;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 
 /**
@@ -35,7 +36,7 @@ final class StaffUser extends Authenticatable implements AzGuardSubject, Filamen
 
     public const string AUTH_GUARD = 'staff';
 
-    public const string SESSION_COOKIE = '__Host-staff_sid';
+    public const string SESSION_COOKIE = PanelSession::DEFAULT_COOKIE;
 
     protected $table = 'users';
 

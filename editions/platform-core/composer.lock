@@ -3136,9 +3136,9 @@
             "description": "Trusted Flex context integration for Packman panels and saved views.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/39addb0b80e71aff9ecc47bcbfda6687f33843c1b5b685519dfc3e011fe48659.zip",
+                "url": "file:///dist/780a687acfad6796aa88f9a7e99e2818bb523ffceddce0517d01de07d8ebaa9c.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "6363e8b59e8570fb95c57e7b4be7be87021c498c"
+                "shasum": "90c371cc373b3f0082d9e4a944000d264190f09b"
             },
             "extra": {
                 "laravel": {
