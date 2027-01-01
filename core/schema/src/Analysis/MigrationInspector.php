@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Schema\Analysis;
 
+use Flex\Schema\Data\MigrationAnalysis;
 use Flex\Schema\Data\SchemaPolicy;
 use Flex\Schema\Exceptions\SchemaPlanException;
 use Packman\Schema\Data\Compiler\ConstraintNames;
@@ -141,28 +142,21 @@ final readonly class MigrationInspector
                 ? array_values($manifestEntry['approvedCompatibility'])
                 : [];
 
-            if ($analysis['unrecognizedEffects'] !== [] && ! $manifestHashVerified) {
+            if ($analysis->unrecognizedEffects !== [] && ! $manifestHashVerified) {
                 throw new SchemaPlanException(
                     'unconfirmed_ddl_effect',
-                    "Migration '{$name}' in '{$set->id()}' contains unrecognized or delegated DDL (".implode(', ', $analysis['unrecognizedEffects']).') without a verified release manifest entry.',
-                    ['migration' => $name, 'setId' => $set->id(), 'effects' => $analysis['unrecognizedEffects']],
+                    "Migration '{$name}' in '{$set->id()}' contains unrecognized or delegated DDL (".implode(', ', $analysis->unrecognizedEffects).') without a verified release manifest entry.',
+                    ['migration' => $name, 'setId' => $set->id(), 'effects' => $analysis->unrecognizedEffects],
                 );
             }
 
-            foreach ($analysis['issues'] as $issue) {
-                $code = $issue['code'];
-                if (in_array($code, [
-                    'concurrent_index_forbidden',
-                    'unsupported_index_type',
-                    'non_transactional_migration',
-                    'explicit_transaction_control',
-                    'connection_mismatch',
-                    'unreadable_migration',
-                ], true)) {
+            foreach ($analysis->issues as $issue) {
+                $code = $issue->code->value;
+                if (! $issue->code->allowsCompatibilityReview()) {
                     throw new SchemaPlanException(
                         $code,
-                        "Migration '{$name}' in '{$set->id()}': {$issue['message']}",
-                        ['migration' => $name, 'setId' => $set->id(), 'detail' => $issue['detail'] ?? null],
+                        "Migration '{$name}' in '{$set->id()}': {$issue->message}",
+                        ['migration' => $name, 'setId' => $set->id(), 'detail' => $issue->detail],
                     );
                 }
 
@@ -174,16 +168,16 @@ final readonly class MigrationInspector
                     'migration' => $name,
                     'setId' => $set->id(),
                     'code' => $code,
-                    'message' => $issue['message'],
-                    'detail' => $issue['detail'] ?? '',
+                    'message' => $issue->message,
+                    'detail' => $issue->detail,
                 ];
             }
 
-            if ($analysis['declaredConnection'] !== null && $analysis['declaredConnection'] !== $connection) {
+            if ($analysis->declaredConnection !== null && $analysis->declaredConnection !== $connection) {
                 throw new SchemaPlanException(
                     'connection_mismatch',
-                    "Migration '{$name}' hardcodes getConnection() = '{$analysis['declaredConnection']}', expected '{$connection}'.",
-                    ['migration' => $name, 'declared' => $analysis['declaredConnection'], 'expected' => $connection],
+                    "Migration '{$name}' hardcodes getConnection() = '{$analysis->declaredConnection}', expected '{$connection}'.",
+                    ['migration' => $name, 'declared' => $analysis->declaredConnection, 'expected' => $connection],
                 );
             }
 
@@ -234,7 +228,7 @@ final readonly class MigrationInspector
                 'tables' => $physicalCreated,
                 'alteredTables' => $physicalAltered,
                 'indexes' => $physicalIndexes,
-                'hasTablesFalse' => $analysis['hasTablesFalse'],
+                'hasTablesFalse' => $analysis->hasTablesFalse,
             ];
         }
 
@@ -252,7 +246,6 @@ final readonly class MigrationInspector
     }
 
     /**
-     * @param  array{createdTables:list<string>, physicalCreates:array<int,true>, extendsClass:?string, hasTablesFalse:bool}  $analysis
      * @param  ?array<string, mixed>  $manifestEntry
      * @param  array<string, string>  $prefixOwners
      * @param  array<string, string>  $tableOwners
@@ -260,7 +253,7 @@ final readonly class MigrationInspector
      * @return list<string>
      */
     private function resolveCreatedTables(
-        array $analysis,
+        MigrationAnalysis $analysis,
         bool $manifestHashVerified,
         ?array $manifestEntry,
         SchemaSet $set,
@@ -271,10 +264,8 @@ final readonly class MigrationInspector
         int $nextMigrationIndex,
     ): array {
         $rawCreated = [];
-        foreach ($analysis['createdTables'] as $index => $logical) {
-            $rawCreated[] = isset($analysis['physicalCreates'][$index])
-                ? $logical
-                : $this->tables->resolve($logical, $analysis['extendsClass'], $analysis['hasTablesFalse']);
+        foreach ($analysis->createdTables as $table) {
+            $rawCreated[] = $table->physical ? $table->name : $this->tables->resolve($table->name, $analysis->extendsClass, $analysis->hasTablesFalse);
         }
         if ($manifestHashVerified && is_array($manifestEntry['tables'] ?? null)) {
             foreach ($manifestEntry['tables'] as $manifestTable) {
@@ -303,14 +294,13 @@ final readonly class MigrationInspector
     }
 
     /**
-     * @param  array<string, mixed>  $analysis
      * @param  ?array<string, mixed>  $manifestEntry
      * @param  list<string>  $physicalCreated
      * @param  array<string, string>  $prefixOwners
      * @return list<string>
      */
     private function resolveAlteredTables(
-        array $analysis,
+        MigrationAnalysis $analysis,
         bool $manifestHashVerified,
         ?array $manifestEntry,
         array $physicalCreated,
@@ -319,8 +309,8 @@ final readonly class MigrationInspector
         array $prefixOwners,
     ): array {
         $rawAltered = [];
-        foreach ($analysis['alteredTables'] as $logical) {
-            $tbl = $this->tables->resolve($logical, $analysis['extendsClass'], $analysis['hasTablesFalse']);
+        foreach ($analysis->alteredTables as $table) {
+            $tbl = $table->physical ? $table->name : $this->tables->resolve($table->name, $analysis->extendsClass, $analysis->hasTablesFalse);
             if (! in_array($tbl, $physicalCreated, true) && ! in_array($tbl, $rawAltered, true)) {
                 $rawAltered[] = $tbl;
             }
@@ -343,14 +333,13 @@ final readonly class MigrationInspector
     }
 
     /**
-     * @param  array<string, mixed>  $analysis
      * @param  ?array<string, mixed>  $manifestEntry
      * @param  array<string, string>  $prefixOwners
      * @param  array<string, string>  $indexOwners
      * @return list<array{name: string, table: string, owner: string}>
      */
     private function resolveCreatedIndexes(
-        array $analysis,
+        MigrationAnalysis $analysis,
         bool $manifestHashVerified,
         ?array $manifestEntry,
         SchemaSet $set,
@@ -360,14 +349,14 @@ final readonly class MigrationInspector
     ): array {
         $rawIndexes = [];
         $seenIndexPairs = [];
-        foreach ($analysis['createdIndexes'] as $idxEntry) {
-            $rawTbl = (string) $idxEntry['table'];
-            $idxName = (string) $idxEntry['name'];
-            $tbl = $this->tables->resolve($rawTbl, $analysis['extendsClass'], $analysis['hasTablesFalse']);
+        foreach ($analysis->createdIndexes as $idxEntry) {
+            $rawTbl = $idxEntry->table;
+            $idxName = $idxEntry->name;
+            $tbl = $this->tables->resolve($rawTbl, $analysis->extendsClass, $analysis->hasTablesFalse);
             if ($tbl !== $rawTbl && str_starts_with($idxName, $rawTbl.'_')) {
-                $idxName = $this->tables->resolve($idxName, $analysis['extendsClass'], $analysis['hasTablesFalse']);
+                $idxName = $this->tables->resolve($idxName, $analysis->extendsClass, $analysis->hasTablesFalse);
             }
-            $rawIndexes[] = ['name' => $idxName, 'table' => $tbl, 'replaces' => ($idxEntry['replaces'] ?? false) === true];
+            $rawIndexes[] = ['name' => $idxName, 'table' => $tbl, 'replaces' => $idxEntry->replaces];
             $seenIndexPairs[$idxName."\0".$tbl] = true;
         }
         if ($manifestHashVerified && is_array($manifestEntry['indexes'] ?? null)) {

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Unit\Schema;
 
 use Flex\Schema\Analysis\MigrationStaticAnalyzer;
+use Flex\Schema\Data\MigrationIndex;
+use Flex\Schema\Data\MigrationTable;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -42,11 +44,11 @@ final class MigrationStaticAnalyzerTest extends TestCase
 
         $report = $this->analyzer()->analyzeSource($src);
 
-        self::assertTrue($report['withinTransaction']);
-        self::assertSame('Migration', $report['extendsClass']);
-        self::assertSame(['cst_items'], $report['createdTables']);
-        self::assertSame(['cst_items'], $report['alteredTables']);
-        self::assertSame([], $report['issues']);
+        self::assertTrue($report->withinTransaction);
+        self::assertSame('Migration', $report->extendsClass);
+        self::assertEquals([new MigrationTable('cst_items', physical: true)], $report->createdTables);
+        self::assertEquals([new MigrationTable('cst_items', physical: true)], $report->alteredTables);
+        self::assertSame([], $report->issues);
     }
 
     public function test_only_literal_schema_calls_bypass_the_vendor_table_resolver(): void
@@ -62,8 +64,11 @@ final class MigrationStaticAnalyzerTest extends TestCase
         };
         PHP);
 
-        self::assertSame(['logical', 'physical', 'resolved'], $report['createdTables']);
-        self::assertSame([1 => true], $report['physicalCreates']);
+        self::assertEquals([
+            new MigrationTable('logical'),
+            new MigrationTable('physical', physical: true),
+            new MigrationTable('resolved'),
+        ], $report->createdTables);
     }
 
     public function test_detects_forbidden_sql_operations(): void
@@ -87,9 +92,9 @@ final class MigrationStaticAnalyzerTest extends TestCase
         PHP;
 
         $report = $this->analyzer()->analyzeSource($src);
-        $codes = array_column($report['issues'], 'code');
+        $codes = $report->issueCodes();
 
-        self::assertFalse($report['withinTransaction']);
+        self::assertFalse($report->withinTransaction);
         self::assertContains('non_transactional_migration', $codes);
         self::assertContains('concurrent_index_forbidden', $codes);
         self::assertContains('unsupported_index_type', $codes);
@@ -98,11 +103,11 @@ final class MigrationStaticAnalyzerTest extends TestCase
         self::assertContains('incompatible_not_null', $codes);
         self::assertContains('incompatible_rename', $codes);
         self::assertContains('explicit_transaction_control', $codes);
-        self::assertSame(['cst_old'], $report['droppedTables']);
-        self::assertSame([
-            ['name' => 'idx_x', 'table' => 'cst_items'],
-            ['name' => 'idx_hash', 'table' => 'cst_items'],
-        ], $report['createdIndexes']);
+        self::assertSame(['cst_old'], $report->droppedTables);
+        self::assertEquals([
+            new MigrationIndex('idx_x', 'cst_items'),
+            new MigrationIndex('idx_hash', 'cst_items'),
+        ], $report->createdIndexes);
     }
 
     public function test_detects_blueprint_incompatible_alter_operations_and_hardcoded_connection(): void
@@ -129,7 +134,7 @@ final class MigrationStaticAnalyzerTest extends TestCase
         PHP;
 
         $report = $this->analyzer()->analyzeSource($src);
-        $codes = array_column($report['issues'], 'code');
+        $codes = $report->issueCodes();
 
         self::assertContains('connection_mismatch', $codes);
         self::assertContains('incompatible_not_null', $codes);
@@ -167,8 +172,8 @@ final class MigrationStaticAnalyzerTest extends TestCase
 
         $report = $this->analyzer()->analyzeSource($src);
 
-        self::assertSame(['cst_alpha', 'cst_beta'], $report['createdTables']);
-        self::assertContains('recursive_helper:loop', $report['unrecognizedEffects']);
+        self::assertSame(['cst_alpha', 'cst_beta'], array_column($report->createdTables, 'name'));
+        self::assertContains('recursive_helper:loop', $report->unrecognizedEffects);
     }
 
     public function test_detects_schema_rename_blueprint_rename_column_and_heavy_locks(): void
@@ -194,7 +199,7 @@ final class MigrationStaticAnalyzerTest extends TestCase
         PHP;
 
         $report = $this->analyzer()->analyzeSource($src);
-        $codes = array_column($report['issues'], 'code');
+        $codes = $report->issueCodes();
 
         self::assertContains('incompatible_rename', $codes);
         self::assertContains('incompatible_drop', $codes);
@@ -211,7 +216,7 @@ final class MigrationStaticAnalyzerTest extends TestCase
         foreach ($payloads as $sql) {
             $exported = var_export($sql, true);
             $src = "<?php\nuse Illuminate\\Database\\Migrations\\Migration;\nuse Illuminate\\Support\\Facades\\DB;\nreturn new class extends Migration { public function up(): void { DB::statement({$exported}); } };\n";
-            $codes = array_column($this->analyzer()->analyzeSource($src)['issues'], 'code');
+            $codes = $this->analyzer()->analyzeSource($src)->issueCodes();
             self::assertContains('incompatible_drop', $codes, "Expected incompatible_drop for: {$sql}");
         }
 
@@ -229,7 +234,7 @@ final class MigrationStaticAnalyzerTest extends TestCase
         ] as $sql) {
             $exported = var_export($sql, true);
             $src = "<?php\nuse Illuminate\\Database\\Migrations\\Migration;\nuse Illuminate\\Support\\Facades\\DB;\nreturn new class extends Migration { public function up(): void { DB::statement({$exported}); } };\n";
-            $codes = array_column($this->analyzer()->analyzeSource($src)['issues'], 'code');
+            $codes = $this->analyzer()->analyzeSource($src)->issueCodes();
             self::assertContains('opaque_sql', $codes, "Expected opaque_sql for: {$sql}");
         }
     }
@@ -257,7 +262,7 @@ final class MigrationStaticAnalyzerTest extends TestCase
         };
         PHP;
 
-        self::assertSame([], $this->analyzer()->analyzeSource($src)['issues']);
+        self::assertSame([], $this->analyzer()->analyzeSource($src)->issues);
     }
 
     public function test_only_an_index_dropped_first_counts_as_rebuilt(): void
@@ -278,11 +283,11 @@ final class MigrationStaticAnalyzerTest extends TestCase
         };
         PHP;
 
-        self::assertSame([
-            ['name' => 'cst_early_uq', 'table' => 'cst_items'],
-            ['name' => 'cst_items_uq', 'table' => 'cst_items', 'replaces' => true],
-            ['name' => 'cst_new_idx', 'table' => 'cst_items'],
-        ], $this->analyzer()->analyzeSource($src)['createdIndexes']);
+        self::assertEquals([
+            new MigrationIndex('cst_early_uq', 'cst_items'),
+            new MigrationIndex('cst_items_uq', 'cst_items', replaces: true),
+            new MigrationIndex('cst_new_idx', 'cst_items'),
+        ], $this->analyzer()->analyzeSource($src)->createdIndexes);
     }
 
     private function analyzer(): MigrationStaticAnalyzer
