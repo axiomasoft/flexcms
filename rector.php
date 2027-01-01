@@ -133,7 +133,6 @@ return static function (RectorConfig $rectorConfig): void {
         __DIR__.'/packages/*/tests/Fixtures/*',
         __DIR__.'/tests/Fixtures/*',
         __DIR__.'/tests/Feature/Schema/Fixtures/*',
-        __DIR__.'/tests/Feature/Content/ContentTestCase.php',
         __DIR__.'/tests/Feature/Publication/PublicationTestCase.php',
         __DIR__.'/*/Generated/*',
         __DIR__.'/packages/*/src/Generated/*',

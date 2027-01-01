@@ -98,7 +98,6 @@ parameters:
         - '**/database/migrations/**'
         - '**/Fixtures/**'
         - '**/Generated/**'
-        - 'tests/Feature/Content/ContentTestCase.php'
         - 'tests/Feature/Publication/PublicationTestCase.php'
         # Optional brick/money adapter (suggested in core/intl/composer.json, absent in offline builds).
         - 'core/intl/src/Currency/Contracts/CurrencyConverter.php'
