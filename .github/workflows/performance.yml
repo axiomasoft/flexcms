@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       base:
-        description: 'Full first-parent SHA, default is the parent of the candidate'
+        description: 'Full first-parent SHA, default is the reviewed baseline'
         type: string
         required: false
       candidate:
@@ -37,7 +37,8 @@ jobs:
     env:
       FLEXCMS_QA_IMAGE: flexcms-t01:p1
       COMPOSE_PROJECT_NAME: flexcms_performance
-      BASE_SHA: ${{ inputs.base }}
+      # Never promote a new mainline commit to the reference automatically.
+      BASE_SHA: ${{ inputs.base || 'd22baea80c78381c0b88696c5a66d641a55e7479' }}
       CANDIDATE_SHA: ${{ inputs.candidate }}
       PROBE_HTTP: ${{ github.event_name == 'schedule' || inputs.http }}
     steps:
