@@ -10,6 +10,7 @@ use Flex\Foundation\Invocation\Attributes\Operation;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Flex\Tools\Mcp\Laravel\ElicitationUrlIssuer;
+use Flex\Workflow\Approvals\ApprovalBatchRepository;
 use RuntimeException;
 
 #[Operation(
@@ -23,6 +24,8 @@ use RuntimeException;
         'type' => 'object',
         'properties' => [
             'summaryNote' => ['type' => 'string'],
+            'theme' => ['type' => 'string'],
+            'releaseId' => ['type' => 'string'],
         ],
         'additionalProperties' => false,
     ],
@@ -61,7 +64,50 @@ final readonly class RequestReleaseApprovalOperation implements OperationHandler
             requestedBy: $principal->principalId(),
             agentClientId: $agentClientId,
             summaryNote: is_string($input['summaryNote'] ?? null) ? $input['summaryNote'] : '',
+            theme: is_string($input['theme'] ?? null) && $input['theme'] !== '' ? $input['theme'] : 'agency',
+            releaseId: is_string($input['releaseId'] ?? null) && $input['releaseId'] !== '' ? $input['releaseId'] : 'b1',
         );
+    }
+
+    /**
+     * @param  array{
+     *     currentReleaseNo: ?int,
+     *     added: int,
+     *     updated: int,
+     *     removed: int,
+     *     pendingCount: int,
+     *     candidateRevisions: array<string, array<string, int>>,
+     * }  $impact
+     * @return list<array<string, mixed>>
+     */
+    public static function buildApprovalItems(
+        ExecutionContext $ctx,
+        array $impact,
+        string $theme = 'agency',
+        string $releaseId = 'b1',
+        string $summaryNote = '',
+    ): array {
+        $revisions = [];
+        foreach ($impact['candidateRevisions'] as $docId => $locales) {
+            $normDoc = strtolower($docId);
+            ksort($locales, SORT_STRING);
+            $revisions[$normDoc] = $locales;
+        }
+        ksort($revisions, SORT_STRING);
+
+        return [[
+            'action' => 'publication.release',
+            'siteId' => $ctx->scope->scopeId,
+            'currentReleaseNo' => $impact['currentReleaseNo'],
+            'candidateRevisions' => $revisions,
+            'theme' => $theme,
+            'releaseId' => $releaseId,
+            'pendingCount' => $impact['pendingCount'],
+            'added' => $impact['added'],
+            'updated' => $impact['updated'],
+            'removed' => $impact['removed'],
+            'note' => $summaryNote,
+        ]];
     }
 
     /**
@@ -72,21 +118,14 @@ final readonly class RequestReleaseApprovalOperation implements OperationHandler
         string $requestedBy,
         ?string $agentClientId = null,
         string $summaryNote = '',
+        string $theme = 'agency',
+        string $releaseId = 'b1',
     ): array {
         $impact = $this->impact->execute($ctx);
+        $items = self::buildApprovalItems($ctx, $impact, $theme, $releaseId, $summaryNote);
+        $payloadHash = ApprovalBatchRepository::computePayloadHash($items);
 
-        $items = [[
-            'action' => 'publication.release',
-            'siteId' => $ctx->scope->scopeId,
-            'currentReleaseNo' => $impact['currentReleaseNo'],
-            'pendingCount' => $impact['pendingCount'],
-            'added' => $impact['added'],
-            'updated' => $impact['updated'],
-            'removed' => $impact['removed'],
-            'note' => $summaryNote,
-        ]];
-
-        $batchKey = 'release:'.$ctx->scope->scopeId.':'.($impact['currentReleaseNo'] ?? 0).':'.$impact['pendingCount'];
+        $batchKey = 'release:'.$ctx->scope->scopeId.':'.($impact['currentReleaseNo'] ?? 0).':'.substr($payloadHash, 0, 12).':'.bin2hex(random_bytes(4));
         $elicitation = $this->elicitation->issueForBatch(
             installationId: $ctx->installationId,
             scopeType: 'site',
@@ -99,6 +138,7 @@ final readonly class RequestReleaseApprovalOperation implements OperationHandler
 
         return [
             'elicitation' => $elicitation,
+            'payloadHash' => $elicitation['payloadHash'],
             'impact' => [
                 'currentReleaseNo' => $impact['currentReleaseNo'],
                 'added' => $impact['added'],

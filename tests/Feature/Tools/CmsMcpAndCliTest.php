@@ -24,6 +24,7 @@ use Flex\Publication\Data\ReleaseRef;
 use Flex\Publication\Http\ApprovalBatchController;
 use Flex\Publication\Mcp\CmsMcpServerFactory;
 use Flex\Tools\Mcp\Laravel\ElicitationUrlIssuer;
+use Flex\Workflow\Approvals\ApprovalBatchException;
 use Flex\Workflow\Approvals\ApprovalBatchRepository;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Database\Connection;
@@ -94,7 +95,7 @@ final class CmsMcpAndCliTest extends TestCase
                 created_at         timestamptz(6) NOT NULL,
                 decided_at         timestamptz(6) NULL,
                 CONSTRAINT sys_workflow_approvals_ck CHECK (
-                    status IN ('pending', 'approved', 'rejected', 'expired')
+                    status IN ('pending', 'approved', 'rejected', 'expired', 'executed')
                     AND payload_hash ~ '^[0-9a-f]{64}$'
                     AND (jsonb_typeof(items) = 'array') IS TRUE
                     AND (status = 'pending' OR decided_at IS NOT NULL)
@@ -289,8 +290,15 @@ final class CmsMcpAndCliTest extends TestCase
         self::assertSame('url', $elicitation['mode'] ?? null);
         $batchId = (string) ($elicitation['batchId'] ?? '');
         $token = (string) ($elicitation['elicitationToken'] ?? '');
+        $payloadHash = (string) ($elicitation['payloadHash'] ?? '');
         self::assertNotSame('', $batchId);
         self::assertNotSame('', $token);
+        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $payloadHash);
+
+        // Plaintext token MUST NEVER be persisted in sys_workflow_approvals.
+        $storedToken = $conn->table('sys_workflow_approvals')->where('id', $batchId)->value('elicitation_token');
+        self::assertSame(hash('sha256', $token), $storedToken);
+        self::assertNotSame($token, $storedToken);
 
         // 7. ApprovalBatchController rejects chat_text confirmation (403) and accepts admin_ui human staff approval (200)
         $staffPrincipal = AccessPrincipal::staff($staffId, $tenantId);
@@ -343,6 +351,68 @@ final class CmsMcpAndCliTest extends TestCase
         self::assertNotNull($approvedRow);
         self::assertSame('approved', $approvedRow->status);
         self::assertSame($staffId, $approvedRow->decided_by);
+
+        $repo = new ApprovalBatchRepository($conn);
+        $lookedUp = $repo->findByToken($token);
+        self::assertNotNull($lookedUp);
+        self::assertNull($lookedUp->elicitationToken);
+
+        // Changed payload hash is refused.
+        try {
+            $repo->consume($batchId, str_repeat('0', 64), $installationId, 'site', $siteId);
+            self::fail('Expected mismatched payloadHash to fail.');
+        } catch (ApprovalBatchException $e) {
+            self::assertSame('approval_batch_payload_mismatch', $e->errorCode);
+            self::assertSame(409, $e->httpStatus);
+        }
+
+        // Another site is refused with 404.
+        try {
+            $repo->consume($batchId, $payloadHash, $installationId, 'site', (string) Str::uuid7());
+            self::fail('Expected wrong site to fail.');
+        } catch (ApprovalBatchException $e) {
+            self::assertSame('approval_batch_not_found', $e->errorCode);
+            self::assertSame(404, $e->httpStatus);
+        }
+
+        // Expiry between approval and execution is refused with 410.
+        $conn->table('sys_workflow_approvals')->where('id', $batchId)->update(['expires_at' => $conn->raw('created_at')]);
+        try {
+            $repo->consume($batchId, $payloadHash, $installationId, 'site', $siteId);
+            self::fail('Expected expired approved batch to fail.');
+        } catch (ApprovalBatchException $e) {
+            self::assertSame('approval_batch_expired', $e->errorCode);
+            self::assertSame(410, $e->httpStatus);
+        }
+        $conn->table('sys_workflow_approvals')->where('id', $batchId)->update(['expires_at' => $expiresAt]);
+
+        // Valid consumption moves approved -> executed exactly once.
+        $consumed = $repo->consume($batchId, $payloadHash, $installationId, 'site', $siteId);
+        self::assertSame('executed', $consumed->status);
+        self::assertSame('executed', $conn->table('sys_workflow_approvals')->where('id', $batchId)->value('status'));
+
+        // Second consumption is refused with 409.
+        try {
+            $repo->consume($batchId, $payloadHash, $installationId, 'site', $siteId);
+            self::fail('Expected second consumption to fail.');
+        } catch (ApprovalBatchException $e) {
+            self::assertSame('approval_batch_already_executed', $e->errorCode);
+            self::assertSame(409, $e->httpStatus);
+        }
+
+        // expirePending() expires overdue pending/approved batches.
+        $overdue = $repo->createBatch(
+            installationId: $installationId,
+            scopeType: 'site',
+            scopeId: $siteId,
+            batchKey: 'overdue-batch-1',
+            requestedBy: $staffId,
+            agentClientId: 'claude-code-test',
+            items: [['action' => 'test']],
+            ttlSeconds: 1,
+        );
+        self::assertSame(1, $repo->expirePending($overdue->expiresAt));
+        self::assertSame('expired', $conn->table('sys_workflow_approvals')->where('id', $overdue->id)->value('status'));
 
         // 8. MediaPickerField fails closed when asset cannot be verified via AssetManager
         $assetStub = self::createStub(AssetManager::class);

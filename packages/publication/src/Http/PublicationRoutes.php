@@ -50,6 +50,7 @@ final readonly class PublicationRoutes
         $router->post('mcp/v1', McpHttpController::class)->middleware(SiteRoutes::DELIVERY)->name('publication.mcp.v1');
         $router->get('admin/approvals/{batchId}', [ApprovalBatchController::class, 'show'])->middleware(SiteRoutes::STAFF)->name('publication.approvals.show');
         $router->post('admin/approvals/{batchId}/decide', [ApprovalBatchController::class, 'decide'])->middleware(SiteRoutes::STAFF)->name('publication.approvals.decide');
+        $router->post('admin/approvals/{batchId}/execute', [ApprovalBatchController::class, 'execute'])->middleware(SiteRoutes::STAFF)->name('publication.approvals.execute');
         $router->fallback(PublicPageController::class)->middleware(SiteRoutes::DELIVERY)->name('publication.public.page');
     }
 

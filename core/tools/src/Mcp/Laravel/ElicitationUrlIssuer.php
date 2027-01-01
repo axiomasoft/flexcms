@@ -32,6 +32,7 @@ final readonly class ElicitationUrlIssuer
      *     url: string,
      *     batchId: string,
      *     elicitationToken: string,
+     *     payloadHash: string,
      *     expiresAt: string,
      *     status: 'pending',
      * }
@@ -47,6 +48,7 @@ final readonly class ElicitationUrlIssuer
     ): array {
         $batchId = (string) Str::uuid7();
         $token = bin2hex(random_bytes(32));
+        $tokenHash = hash('sha256', $token);
         $itemsJson = json_encode($items, JSON_THROW_ON_ERROR);
         $payloadHash = hash('sha256', $itemsJson);
         $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
@@ -72,7 +74,7 @@ final readonly class ElicitationUrlIssuer
                 $batchKey,
                 $requestedBy,
                 $agentClientId,
-                $token,
+                $tokenHash,
                 $payloadHash,
                 $itemsJson,
                 $expires->format('Y-m-d H:i:s.uP'),
@@ -85,6 +87,7 @@ final readonly class ElicitationUrlIssuer
             'url' => sprintf('%s/%s?token=%s', rtrim($this->adminBasePath, '/'), $batchId, $token),
             'batchId' => $batchId,
             'elicitationToken' => $token,
+            'payloadHash' => $payloadHash,
             'expiresAt' => $expires->format(DATE_ATOM),
             'status' => 'pending',
         ];

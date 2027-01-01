@@ -1,0 +1,22 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Flex\Publication\Data;
+
+use Flex\Publication\Exceptions\PublicationException;
+
+final readonly class ApprovalConsumption
+{
+    public function __construct(
+        public string $batchId,
+        public string $payloadHash,
+    ) {
+        if (trim($batchId) === '') {
+            throw new PublicationException('invalid_approval_consumption', 422, 'Approval batchId is required.');
+        }
+        if (preg_match('/^[0-9a-f]{64}$/', $payloadHash) !== 1) {
+            throw new PublicationException('invalid_approval_consumption', 422, 'Approval payloadHash must be a 64-character lowercase hex SHA-256 digest.');
+        }
+    }
+}

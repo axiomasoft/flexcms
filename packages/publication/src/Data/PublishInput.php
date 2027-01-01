@@ -21,6 +21,7 @@ final readonly class PublishInput
         public string $manifestRef,
         public string $sessionId = 'default',
         public string $purpose = 'publish',
+        public ?ApprovalConsumption $approval = null,
     ) {
         $this->baseReleaseNo = $baseGeneration;
         if ($operationKey === '' || strlen($operationKey) > 128) {
@@ -34,7 +35,7 @@ final readonly class PublishInput
         }
     }
 
-    public static function fromCandidate(ReleaseCandidate $candidate, string $operationKey): self
+    public static function fromCandidate(ReleaseCandidate $candidate, string $operationKey, ?ApprovalConsumption $approval = null): self
     {
         return new self(
             operationKey: $operationKey,
@@ -44,6 +45,7 @@ final readonly class PublishInput
             manifestRef: $candidate->candidateId,
             sessionId: $candidate->sessionId,
             purpose: $candidate->changeSet->purpose,
+            approval: $approval,
         );
     }
 
