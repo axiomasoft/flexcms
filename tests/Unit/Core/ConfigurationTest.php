@@ -11,6 +11,7 @@ use Flex\Kernel\Console\ArtisanMigrationGuard;
 use Flex\Kernel\Runtime\RuntimeTopology;
 use Flex\Render\Config\RenderConfigSection;
 use Flex\Render\Config\ThemeplyConfigSection;
+use Flex\Render\Data\ThemeplyOptions;
 use Illuminate\Config\Repository;
 use Illuminate\Container\Container;
 use Illuminate\Foundation\Application;
@@ -96,6 +97,16 @@ final class ConfigurationTest extends TestCase
         self::assertCount(1, $errors);
         self::assertStringContainsString('flex-render.themes_path', $errors[0]);
         self::assertStringContainsString('flex-render.themeply.path', $errors[0]);
+    }
+
+    public function test_group_checks_the_parent_even_when_it_only_owns_child_sections(): void
+    {
+        $app = $this->application();
+        Configuration::group($app, 'flex-render', new ThemeplyConfigSection);
+        $app['config']->set('flex-render', ['themeply' => false]);
+        $this->expectException(InvalidConfiguration::class);
+        $this->expectExceptionMessage('flex-render.themeply must be a configuration map.');
+        $app->make(ThemeplyOptions::class);
     }
 
     public function test_migration_admission_needs_an_explicit_trusted_cell(): void

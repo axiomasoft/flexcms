@@ -28,11 +28,16 @@ final readonly class Configuration
     /** Compile a package's root and its nested sections together, with one diagnostic report. */
     public static function register(Application $app, ConfigSection $root, ConfigSection ...$children): void
     {
-        $path = $root->key();
-        $sections = [$root, ...array_values($children)];
-        $binding = self::class.':'.$root->settingsClass();
+        self::group($app, $root->key(), $root, ...$children);
+    }
+
+    /** A root containing only sibling sections does not need an empty settings class. */
+    public static function group(Application $app, string $path, ConfigSection $first, ConfigSection ...$others): void
+    {
+        $sections = [$first, ...array_values($others)];
+        $binding = self::class.':'.$first->settingsClass();
         foreach ($sections as $section) {
-            if ($section !== $root && ! str_starts_with($section->key(), $path.'.')) {
+            if ($section->key() !== $path && ! str_starts_with($section->key(), $path.'.')) {
                 throw new LogicException("Section {$section->key()} must be nested under $path.");
             }
             $type = $section->settingsClass();
@@ -48,8 +53,10 @@ final readonly class Configuration
             $config = $app->make(self::class);
             // Reject malformed intermediate nodes, including explicit nulls, before defaults apply.
             $values = $config->section($path);
-            foreach (array_slice($sections, 1) as $section) {
-                $config->section($section->key());
+            foreach ($sections as $section) {
+                if ($section->key() !== $path) {
+                    $config->section($section->key());
+                }
             }
 
             return self::compile($sections, $path, $values,
@@ -58,7 +65,7 @@ final readonly class Configuration
 
         // Resolving any member compiles the entire group. A validator per child
         // would repeat the same diagnostic report for every invalid group.
-        self::validateWithDoctor($app, $root->settingsClass());
+        self::validateWithDoctor($app, $first->settingsClass());
     }
 
     /**
