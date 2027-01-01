@@ -117,7 +117,6 @@ final class MediaServiceProvider extends ServiceProvider
         $this->app->scoped(MediaPicker::class, static fn (Application $app): MediaPicker => new MediaPicker(
             assets: $app->make(AssetManager::class),
             placements: $app->make(PlacementRepository::class),
-            urls: $app->make(MediaUrlBuilder::class),
         ));
         $this->app->scoped(AssetPicker::class, static fn (Application $app): AssetPicker => $app->make(MediaPicker::class));
 
@@ -153,6 +152,12 @@ final class MediaServiceProvider extends ServiceProvider
             Route::middleware(SiteRoutes::DELIVERY)
                 ->get('files/{site}/{filename}', [MediaController::class, 'serveAlias'])
                 ->name('media.alias');
+
+            Route::middleware(SiteRoutes::STAFF)
+                ->get('media/preview/{file}/v{version}-{fingerprint}.webp', [PlacementImageController::class, 'preview'])
+                ->whereUuid('file')
+                ->where(['version' => '[1-9][0-9]{0,9}', 'fingerprint' => '[0-9a-f]{32}'])
+                ->name('media.preview');
 
             Route::middleware(SiteRoutes::STAFF)
                 ->get('media/s/{site}/{shortId}/v{version}-{specHash}/{filename}', [MediaController::class, 'serveProtected'])

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Media\Delivery;
 
 use Flex\Dam\Dam\AssetUrlBuilder;
+use Flex\Dam\Data\AssetRecord;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Media\Publication\PreparedPlacement;
 
@@ -31,6 +32,16 @@ final readonly class MediaUrlBuilder
         $fingerprint = substr(hash('sha256', $identity), 0, 32);
 
         return sprintf('/media/placement/%s/v%d-%s.webp', $placement->ref->id, $placement->ref->version, $fingerprint);
+    }
+
+    public static function previewUrl(ExecutionContext $scope, AssetRecord $asset): string
+    {
+        $identity = json_encode([
+            $scope->installationId, $scope->appId, $scope->tenantId, $scope->scope->scopeId,
+            $scope->restoreEpoch, $asset->id, $asset->version, $asset->sha256,
+        ], JSON_THROW_ON_ERROR);
+
+        return sprintf('/media/preview/%s/v%d-%s.webp', $asset->id, $asset->version, substr(hash('sha256', $identity), 0, 32));
     }
 
     public function specHash(

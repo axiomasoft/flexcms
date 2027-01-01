@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Flex\Media\Delivery;
 
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Access\Contracts\StaffPrincipal;
 use Flex\Dam\Contracts\ImageProcessor;
+use Flex\Dam\Data\TransformedAsset;
 use Flex\Dam\Data\TransformSpec;
 use Flex\Dam\Exceptions\MediaNotFoundException;
 use Flex\Dam\Exceptions\MediaProcessingException;
@@ -47,23 +50,10 @@ final readonly class PlacementImageController
                 return new Response('', 404, self::HEADERS);
             }
 
-            $stream = fopen('php://temp', 'w+b');
-            if ($stream === false) {
-                return new Response('', 503, self::HEADERS);
-            }
-            try {
-                if (fwrite($stream, $bytes) !== $receipt->sizeBytes || ! rewind($stream)) {
-                    return new Response('', 503, self::HEADERS);
-                }
-                $limit = min(1600, max($receipt->width, $receipt->height));
-                $image = $this->processor->transform($stream, new TransformSpec($limit, $limit, fit: 'scale', format: 'webp'));
-            } finally {
-                fclose($stream);
-            }
+            $image = $this->webp($bytes, min(1600, max($receipt->width, $receipt->height)));
 
             // Recheck after potentially slow decoding, before committing any response bytes.
-            if ($image->mimeType !== 'image/webp' || max($image->width, $image->height) > $limit
-                || ! $receipt->equals($this->visibility->requirePlacement($scope, $ref, published: true))) {
+            if (! $receipt->equals($this->visibility->requirePlacement($scope, $ref, published: true))) {
                 return new Response('', 404, self::HEADERS);
             }
 
@@ -73,5 +63,57 @@ final readonly class PlacementImageController
         } catch (MediaProcessingException|MediaSecurityException) {
             return new Response('', 503, self::HEADERS);
         }
+    }
+
+    public function preview(Request $request, AccessChecker $access, string $file): Response
+    {
+        $scope = $request->attributes->get(ExecutionContext::class);
+        $viewer = $request->user();
+        if (! $scope instanceof ExecutionContext || $scope->scope->scopeType !== 'site'
+            || ! $viewer instanceof StaffPrincipal || ! $viewer->mayAct()
+            || ! $viewer->belongsToInstallation($scope->installationId)
+            || ! $access->allowed($viewer, 'media.asset', 'read')) {
+            return new Response('', 403, self::HEADERS);
+        }
+
+        try {
+            [$asset, $bytes] = $this->visibility->previewImage($scope, $file);
+            if (! hash_equals(MediaUrlBuilder::previewUrl($scope, $asset), $request->getPathInfo())) {
+                return new Response('', 404, self::HEADERS);
+            }
+            $image = $this->webp($bytes, min(400, max((int) $asset->width, (int) $asset->height)));
+            [$current] = $this->visibility->previewImage($scope, $file);
+            if (! hash_equals(MediaUrlBuilder::previewUrl($scope, $current), $request->getPathInfo())
+                || ! $access->allowed($viewer, 'media.asset', 'read')) {
+                return new Response('', 404, self::HEADERS);
+            }
+
+            return new Response($image->bytes, 200, [...self::HEADERS, 'Content-Type' => $image->mimeType]);
+        } catch (MediaNotFoundException|MediaRevokedException|InvalidArgumentException) {
+            return new Response('', 404, self::HEADERS);
+        } catch (MediaProcessingException|MediaSecurityException) {
+            return new Response('', 503, self::HEADERS);
+        }
+    }
+
+    private function webp(string $bytes, int $limit): TransformedAsset
+    {
+        $stream = fopen('php://temp', 'w+b');
+        if ($stream === false) {
+            throw new MediaProcessingException('stream_unavailable');
+        }
+        try {
+            if (fwrite($stream, $bytes) !== strlen($bytes) || ! rewind($stream)) {
+                throw new MediaProcessingException('stream_unavailable');
+            }
+            $image = $this->processor->transform($stream, new TransformSpec($limit, $limit, fit: 'scale', format: 'webp'));
+        } finally {
+            fclose($stream);
+        }
+        if ($image->mimeType !== 'image/webp' || max($image->width, $image->height) > $limit) {
+            throw new MediaProcessingException('unexpected_derivative');
+        }
+
+        return $image;
     }
 }

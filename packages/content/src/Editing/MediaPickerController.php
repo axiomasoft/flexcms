@@ -49,7 +49,7 @@ final readonly class MediaPickerController
     /** @return array{items: list<array{fileId: string, version: int, thumbnail: ?string}>, next: ?string} */
     public function imageSourcePage(EditPage $page, ExecutionContext $scope, Principal $viewer): array
     {
-        return $this->requirePicker()->page($scope, $page->imageAfter)->toLegacyArray();
+        return $this->requirePicker($viewer)->page($scope, $page->imageAfter)->toLegacyArray();
     }
 
     /** @return list<object> */
@@ -70,7 +70,7 @@ final readonly class MediaPickerController
     {
         [$instance, $fieldId] = $page->imageTarget ?? throw new ContentException('image_target', 422, 'Open an image field.');
         $this->imageField($page, $instance, $fieldId);
-        $asset = $this->requirePicker()->find($scope, $fileId);
+        $asset = $this->requirePicker($viewer)->find($scope, $fileId);
         if (! $asset instanceof AssetRecord) {
             throw new ContentException('image_target', 404, 'Image asset not found.');
         }
@@ -91,7 +91,7 @@ final readonly class MediaPickerController
         if (! is_string($bytes)) {
             throw new ContentException('upload', 422, 'Unable to read uploaded file.');
         }
-        $asset = $this->requirePicker()->upload(
+        $asset = $this->requirePicker($viewer)->upload(
             $scope,
             new AssetUpload(
                 requestKey: 'panel-'.hash('sha256', $bytes),
@@ -105,7 +105,7 @@ final readonly class MediaPickerController
 
     public function reviewImageUses(EditPage $page, ExecutionContext $scope, Principal $viewer, string $fileId): void
     {
-        $this->requirePicker()->uses($scope, $fileId);
+        $this->requirePicker($viewer)->uses($scope, $fileId);
         $page->reviewedImage = $fileId;
     }
 
@@ -118,7 +118,7 @@ final readonly class MediaPickerController
 
         return array_map(
             static fn (AssetPlacementUse $use): array => $use->toLegacyArray(),
-            $this->requirePicker()->uses($scope, $page->reviewedImage),
+            $this->requirePicker($viewer)->uses($scope, $page->reviewedImage),
         );
     }
 
@@ -127,7 +127,7 @@ final readonly class MediaPickerController
         if ($page->reviewedImage === null) {
             throw new ContentException('image_use', 404, 'Review current uses before revoking.');
         }
-        $picker = $this->requirePicker();
+        $picker = $this->requirePicker($viewer);
         $uses = $picker->uses($scope, $page->reviewedImage);
         foreach ($uses as $use) {
             if ($use->placementId !== $placementId) {
@@ -163,10 +163,14 @@ final readonly class MediaPickerController
         throw new ContentException('image_use', 404, 'Review current uses before revoking.');
     }
 
-    private function requirePicker(): AssetPicker
+    private function requirePicker(Principal $viewer): AssetPicker
     {
         if (! $this->picker instanceof AssetPicker) {
             throw new ContentException('media_unavailable', 501, 'Media picker is not available.');
+        }
+
+        if (! $this->accessChecker->allowed($viewer, 'media.asset', 'read')) {
+            throw new ContentException('forbidden', 403, 'Media read permission required.');
         }
 
         return $this->picker;

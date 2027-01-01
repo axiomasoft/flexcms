@@ -117,7 +117,7 @@ final class MediaPickerControllerTest extends TestCase
         }
 
         self::assertSame([], $picker->revokedPlacements);
-        self::assertSame([[RevokeAsset::PERMISSION_ENTITY, RevokeAsset::PERMISSION_ACTION]], $checker->checks);
+        self::assertSame([['media.asset', 'read'], [RevokeAsset::PERMISSION_ENTITY, RevokeAsset::PERMISSION_ACTION]], $checker->checks);
     }
 
     public function test_source_wide_revoke_records_actor_on_tombstone_when_permitted(): void
@@ -221,6 +221,18 @@ final class MediaPickerControllerTest extends TestCase
         self::assertSame('panel_revoke_asset', $capturedTombstone['reason']);
     }
 
+    public function test_editor_without_media_read_cannot_enumerate_images(): void
+    {
+        $checker = new FakeMediaAccessChecker(allowRevoke: false, allowRead: false);
+        $controller = new MediaPickerController($checker, new ContentAuthorizer($checker), new FakeAssetPicker([]));
+        try {
+            $controller->imageSourcePage(new EditPage, $this->makeContext(), $this->makePrincipal());
+            self::fail('Document access cannot grant access to media.');
+        } catch (ContentException $error) {
+            self::assertSame(403, $error->httpStatus);
+        }
+    }
+
     public function test_unbound_asset_picker_throws_501_media_unavailable(): void
     {
         $denyChecker = new FakeMediaAccessChecker(allowRevoke: false);
@@ -301,11 +313,15 @@ final class FakeMediaAccessChecker implements AccessChecker
     /** @var list<array{0: string, 1: string}> */
     public array $checks = [];
 
-    public function __construct(private readonly bool $allowRevoke) {}
+    public function __construct(private readonly bool $allowRevoke, private readonly bool $allowRead = true) {}
 
     public function allowed(Principal $p, string $entityKey, string $action): bool
     {
         $this->checks[] = [$entityKey, $action];
+
+        if ($entityKey === 'media.asset' && $action === 'read') {
+            return $this->allowRead;
+        }
 
         return $this->allowRevoke && $entityKey === RevokeAsset::PERMISSION_ENTITY && $action === RevokeAsset::PERMISSION_ACTION;
     }

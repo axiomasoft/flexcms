@@ -64,24 +64,39 @@ final readonly class PlacementVisibilityService
         }
 
         $asset = $this->assets->find($scope, $row->file_id);
-        if (! $asset instanceof AssetRecord || $asset->version !== $ref->version
-            || $asset->visibility !== AssetVisibility::Public || $asset->status !== AssetStatus::Active
-            || $asset->deletedAt instanceof \DateTimeImmutable || $asset->revokedAt instanceof \DateTimeImmutable || $asset->blobId === null
-            || ! in_array($asset->mimeType, ['image/jpeg', 'image/png', 'image/webp'], true)
-            || $asset->width === null || $asset->height === null || $asset->sizeBytes < 1) {
+        if (! $asset instanceof AssetRecord || $asset->version !== $ref->version || ! self::isPublicImage($asset)) {
             throw new MediaNotFoundException;
         }
 
         return new PreparedPlacement(
             $ref, $row->owner_id, $row->slot_key, 'image', $asset->sha256,
-            $asset->mimeType, $asset->sizeBytes, $asset->width, $asset->height, $asset->id,
+            $asset->mimeType, $asset->sizeBytes, (int) $asset->width, (int) $asset->height, $asset->id,
         );
     }
 
-    private function verifiedBytes(ExecutionContext $scope, PreparedPlacement $placement): string
+    public static function isPublicImage(AssetRecord $asset): bool
+    {
+        return $asset->visibility === AssetVisibility::Public && $asset->status === AssetStatus::Active
+            && $asset->deletedAt === null && $asset->revokedAt === null && $asset->blobId !== null
+            && in_array($asset->mimeType, ['image/jpeg', 'image/png', 'image/webp'], true)
+            && ($asset->width ?? 0) > 0 && ($asset->height ?? 0) > 0 && $asset->sizeBytes > 0 && $asset->version > 0;
+    }
+
+    /** @return array{AssetRecord, string} */
+    public function previewImage(ExecutionContext $scope, string $fileId): array
+    {
+        $asset = $this->assets->find($scope, $fileId);
+        if (! $asset instanceof AssetRecord || ! self::isPublicImage($asset)) {
+            throw new MediaNotFoundException;
+        }
+
+        return [$asset, $this->verifiedBytes($scope, $asset)];
+    }
+
+    private function verifiedBytes(ExecutionContext $scope, PreparedPlacement|AssetRecord $placement): string
     {
         // AssetManager checks the tombstone before opening the current Vaulter object.
-        $stream = $this->assets->openReadStream($scope, $placement->fileId);
+        $stream = $this->assets->openReadStream($scope, $placement instanceof AssetRecord ? $placement->id : $placement->fileId);
         try {
             $bytes = stream_get_contents($stream, $placement->sizeBytes + 1);
         } finally {

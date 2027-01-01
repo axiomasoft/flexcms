@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\Media;
 
 use Flex\Access\Contracts\AccessChecker;
+use Flex\Access\Contracts\StaffPrincipal;
 use Flex\Dam\Data\AssetUpload;
 use Flex\Dam\Enums\AssetVisibility;
 use Flex\Dam\Exceptions\MediaSecurityException;
+use Flex\Dam\Processing\GdDriver;
 use Flex\Dam\Security\SvgSanitizer;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\Enums\PrincipalType;
@@ -15,6 +17,9 @@ use Flex\Foundation\Context\ExecutionContext;
 use Flex\Media\Delivery\MediaController;
 use Flex\Media\Delivery\MediaSiteContextResolver;
 use Flex\Media\Delivery\MediaUrlBuilder;
+use Flex\Media\Delivery\PlacementImageController;
+use Flex\Media\Filament\MediaPicker;
+use Flex\Media\Publication\PlacementVisibilityService;
 use Flex\Media\Usage\PlacementRepository;
 use Illuminate\Http\Request;
 
@@ -29,6 +34,39 @@ require_once __DIR__.'/MediaTestCase.php';
  */
 final class MediaPublicStaticContractTest extends MediaTestCase
 {
+    public function test_picker_preview_requires_staff_access_and_the_current_public_file(): void
+    {
+        $scope = $this->ctx($this->siteAId);
+        $assets = $this->assetManager();
+        $file = $assets->upload($scope, new AssetUpload('preview', 'photo.jpg', $this->makeJpeg()));
+        $picker = new MediaPicker($assets, new PlacementRepository($this->conn()));
+        $url = $picker->page($scope)->items[0]->thumbnail;
+        self::assertIsString($url);
+        self::assertStringStartsWith('/media/preview/', $url);
+        $controller = new PlacementImageController(new PlacementVisibilityService($this->conn(), $assets), new GdDriver);
+        $request = Request::create($url);
+        $request->attributes->set(ExecutionContext::class, $scope);
+        $access = self::createStub(AccessChecker::class);
+        $access->method('allowed')->willReturn(true);
+        self::assertSame(403, $controller->preview($request, $access, $file->id)->getStatusCode());
+        $staff = self::createStub(StaffPrincipal::class);
+        $staff->method('mayAct')->willReturn(true);
+        $staff->method('belongsToInstallation')->willReturn(true);
+        $request->setUserResolver(static fn () => $staff);
+        self::assertSame(403, $controller->preview($request, self::createStub(AccessChecker::class), $file->id)->getStatusCode());
+        $response = $controller->preview($request, $access, $file->id);
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame('image/webp', $response->headers->get('Content-Type'));
+        self::assertTrue($response->headers->hasCacheControlDirective('no-store'));
+        self::assertFalse($response->headers->has('X-Accel-Redirect'));
+        $request->attributes->set(ExecutionContext::class, $this->ctx($this->siteBId));
+        self::assertSame(404, $controller->preview($request, $access, $file->id)->getStatusCode());
+        $request->attributes->set(ExecutionContext::class, $scope);
+        $assets->setVisibility($scope, $file->id, AssetVisibility::Private);
+        self::assertSame(404, $controller->preview($request, $access, $file->id)->getStatusCode());
+        self::assertNull($picker->find($scope, $file->id));
+    }
+
     public function test_three_delivery_modes_and_svg_csp_sandbox(): void
     {
         $ctxA = $this->ctx($this->siteAId);
