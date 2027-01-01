@@ -15,6 +15,7 @@ use Flex\Forms\Events\DeliverFormSubmissionConsumer;
 use Flex\Forms\Exceptions\FormException;
 use Flex\Forms\FormsRepository;
 use Flex\Forms\Operations\SubmitFormOperation;
+use Flex\Forms\SubmissionRateLimiter;
 use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
@@ -40,6 +41,9 @@ use Flex\Site\Http\TrustHostsMiddleware;
 use Flex\Webhooks\Contracts\WebhookHttpTransport;
 use Flex\Webhooks\Contracts\WebhookSigner;
 use Flex\Webhooks\Data\WebhookSignedHeaders;
+use Illuminate\Cache\ArrayStore;
+use Illuminate\Cache\RateLimiter;
+use Illuminate\Cache\Repository;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
@@ -322,7 +326,8 @@ final class SecurityHardeningRegressionTest extends TestCase
             signatures: ['v1,'.base64_encode(hash_hmac('sha256', 'payload', 'secret', true))],
         ));
 
-        $op = new SubmitFormOperation(forms: $repo, eventPublisher: $outbox);
+        $limiter = new SubmissionRateLimiter(new RateLimiter(new Repository(new ArrayStore)));
+        $op = new SubmitFormOperation(forms: $repo, rateLimitGuard: $limiter->allow(...), eventPublisher: $outbox);
         $opCtx = OperationContext::full(
             principal: GuestPrincipal::instance(),
             scope: $ctx->scope,

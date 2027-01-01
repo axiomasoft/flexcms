@@ -97,9 +97,8 @@ final readonly class FormManager
 
     /**
      * @param  Closure(int): (string|false)  $reader
-     * @return array<string, mixed>
      */
-    public function receivePublicSubmission(ExecutionContext $scope, string $permit, int $contentLength, Closure $reader): array
+    public function receivePublicSubmission(ExecutionContext $scope, string $permit, int $contentLength, Closure $reader): SubmissionResult
     {
         return $this->receiver->handle($scope, $permit, $contentLength, $reader);
     }

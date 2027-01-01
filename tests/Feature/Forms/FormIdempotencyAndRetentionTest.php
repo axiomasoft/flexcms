@@ -265,6 +265,20 @@ final class FormIdempotencyAndRetentionTest extends TestCase
         $now = new DateTimeImmutable('2026-12-30T10:00:00+00:00');
         $payload = ['email' => 'visitor@example.test', 'message' => 'Hello FlexCMS'];
 
+        // A withdrawal between reading the browser permit and persisting must leave no traces.
+        try {
+            $op->handle($ctx, $opCtx, 'contact', $payload, 'withdrawn', $senderHash, $now,
+                beforePersist: static function () use ($conn): void {
+                    self::assertGreaterThan(0, $conn->transactionLevel());
+                    throw new FormException('form_changed', 409);
+                });
+            self::fail('Expected release revalidation to abort the write.');
+        } catch (FormException $e) {
+            self::assertSame('form_changed', $e->errorCode);
+            self::assertSame(0, $conn->table('frm_submissions')->count());
+            self::assertSame(0, $conn->table('sys_outbox_events')->count());
+        }
+
         // 4. First valid submission writes 1 row + 1 outbox event in the same transaction; nothing sent synchronously.
         $first = $op->handle($ctx, $opCtx, 'contact', $payload, 'idem-001', $senderHash, $now);
         self::assertFalse($first->replayed);

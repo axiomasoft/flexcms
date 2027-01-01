@@ -65,6 +65,12 @@ final readonly class PageView
         $this->releaseLabel = $generationLabel ?? ($generation !== null ? 'r'.$generation : null);
     }
 
+    /** @param list<BlockPresentation> $presentations */
+    public function withPresentations(array $presentations): self
+    {
+        return \clone($this, ['presentations' => $presentations]);
+    }
+
     public function isRedirect(): bool
     {
         return in_array($this->status, self::REDIRECT_STATUSES, true);

@@ -181,7 +181,7 @@ final class PublicationServiceProvider extends ServiceProvider
         $this->app->singleton(BlockSnapshotRegistry::class);
         $this->app->singleton(BlockApiProjectorRegistry::class);
         $this->app->singleton(ReservedSubtreeRegistry::class);
-        $this->app->singleton(PublicBlockPresenterRegistry::class);
+        $this->app->scoped(PublicBlockPresenterRegistry::class);
         $this->app->singleton(CandidateStore::class, static fn (Application $app): CandidateStore => new CandidateStore(
             cache: $app->make(CacheFactory::class)->store($app->make(PublicationCacheOptions::class)->candidateStore),
             defaultAdapter: $app->bound(CatalogRouteAdapter::class) ? $app->make(CatalogRouteAdapter::class) : null,

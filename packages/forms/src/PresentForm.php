@@ -6,16 +6,23 @@ namespace Flex\Forms;
 
 use Closure;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Kernel\Encoding\Base64Url;
 use Flex\Publication\Contracts\PublicBlockPresenter;
 use Flex\Publication\Data\PageView;
 use Flex\Render\Data\BlockPresentation;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Pipeline;
-use Illuminate\Support\Facades\Crypt;
+use Illuminate\Routing\Router;
 use Symfony\Component\HttpFoundation\Response;
 
-final class PresentForm implements PublicBlockPresenter
+final readonly class PresentForm implements PublicBlockPresenter
 {
+    public function __construct(
+        private Request $request,
+        private Pipeline $pipeline,
+        private Router $router,
+        private ContactPermits $permits,
+    ) {}
+
     /** @param Closure(): Response $next */
     public function respond(ExecutionContext $site, PageView $page, Closure $next): Response
     {
@@ -24,8 +31,8 @@ final class PresentForm implements PublicBlockPresenter
                 if ($block->blockKey === 'forms.contact') {
                     // Use the host's complete browser protection only for a resolved form.
                     // Ordinary public reads never start a session or resolve the encrypter.
-                    $response = (new Pipeline(app()))->send(request())
-                        ->through(app('router')->resolveMiddleware(['web']))
+                    $response = $this->pipeline->send($this->request)
+                        ->through($this->router->resolveMiddleware(['web']))
                         ->then(static fn (): Response => $next());
                     if (! $response instanceof Response) {
                         throw new \UnexpectedValueException('forms.invalid_response');
@@ -43,12 +50,12 @@ final class PresentForm implements PublicBlockPresenter
     {
         $result = [];
         foreach ($page->presentations as $block) {
-            if ($block->blockKey !== 'forms.contact' || ! function_exists('request') || ! request()->hasSession() || auth()->guard()->check()) {
+            if ($block->blockKey !== 'forms.contact' || ! $this->request->hasSession() || $this->request->user() !== null) {
                 $result[] = $block;
 
                 continue;
             }
-            $session = request()->session();
+            $session = $this->request->session();
             if (! $session->has('forms.sender')) {
                 $session->put('forms.sender', bin2hex(random_bytes(32)));
             }
@@ -58,20 +65,7 @@ final class PresentForm implements PublicBlockPresenter
 
                 continue;
             }
-            $permit = [
-                'installation' => $site->installationId,
-                'site' => $site->scope->scopeId,
-                'epoch' => $site->restoreEpoch,
-                'page' => $page->nodeId,
-                'locale' => $page->locale,
-                'generation' => $page->generation,
-                'revision' => $page->revision,
-                'form' => $block->instanceId,
-                'sender' => hash('sha256', $sender),
-                'key' => bin2hex(random_bytes(32)),
-                'expires' => time() + 1800,
-            ];
-            $token = Base64Url::encode(Crypt::encryptString(json_encode($permit, JSON_THROW_ON_ERROR)));
+            $token = $this->permits->issue($site, $page, $block->instanceId, $sender);
             $result[] = new BlockPresentation(
                 $block->instanceId,
                 $block->blockKey,

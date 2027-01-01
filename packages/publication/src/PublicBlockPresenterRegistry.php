@@ -18,13 +18,14 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class PublicBlockPresenterRegistry implements PublicBlockPresenter
 {
-    /** @var array<string, PublicBlockPresenter> */
+    /** @var array<string, Closure(): PublicBlockPresenter> */
     private array $byType = [];
 
     /** @var list<PublicBlockPresenter> */
     private array $fallbacks = [];
 
-    public function registerForType(string $blockType, PublicBlockPresenter $presenter): void
+    /** @param Closure(): PublicBlockPresenter $presenter Resolve request services only for blocks on this page. */
+    public function registerForType(string $blockType, Closure $presenter): void
     {
         $this->byType[$blockType] = $presenter;
     }
@@ -58,40 +59,13 @@ final class PublicBlockPresenterRegistry implements PublicBlockPresenter
     /** @return list<BlockPresentation> */
     public function present(ExecutionContext $site, PageView $page): array
     {
-        $current = $page;
         $presentations = $page->presentations;
-
         foreach ($this->activePresenters($page) as $presenter) {
-            $presentations = $presenter->present($site, $current);
-            $current = new PageView(
-                status: $current->status,
-                code: $current->code,
-                headers: $current->headers,
-                generation: $current->generation,
-                generationLabel: $current->generationLabel,
-                manifestHash: $current->manifestHash,
-                nodeId: $current->nodeId,
-                locale: $current->locale,
-                revision: $current->revision,
-                revisionLabel: $current->revisionLabel,
-                owner: $current->owner,
-                target: $current->target,
-                location: $current->location,
-                canonical: $current->canonical,
-                canonicalPath: $current->canonicalPath,
-                seo: $current->seo,
-                menu: $current->menu,
-                release: $current->release,
-                theme: $current->theme,
-                blocks: $current->blocks,
-                entities: $current->entities,
-                presentations: $presentations,
-                pinnedRegistry: $current->pinnedRegistry,
-                cacheKey: $current->cacheKey,
-                cacheHit: $current->cacheHit,
-                closedFields: $current->closedFields,
-                pinnedManifestAssets: $current->pinnedManifestAssets,
-            );
+            // The common case has at most one presenter. Copy only if the next one needs an update.
+            if ($presentations !== $page->presentations) {
+                $page = $page->withPresentations($presentations);
+            }
+            $presentations = $presenter->present($site, $page);
         }
 
         return $presentations;
@@ -102,12 +76,15 @@ final class PublicBlockPresenterRegistry implements PublicBlockPresenter
     {
         $presenters = [];
         $seen = [];
+        $types = [];
 
         foreach ($page->presentations as $block) {
-            $presenter = $this->byType[$block->blockKey] ?? null;
-            if ($presenter === null) {
+            $type = $block->blockKey;
+            if (isset($types[$type]) || ! isset($this->byType[$type])) {
                 continue;
             }
+            $types[$type] = true;
+            $presenter = ($this->byType[$type])();
             $id = spl_object_id($presenter);
             if (! isset($seen[$id])) {
                 $seen[$id] = true;

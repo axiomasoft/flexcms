@@ -10,7 +10,6 @@ use Flex\Forms\Data\FormDefinition;
 use Flex\Forms\Exceptions\FormException;
 use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Database\ConnectionInterface;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -19,12 +18,12 @@ use Illuminate\Support\Str;
 final readonly class FormsRepository
 {
     public function __construct(
-        private ?ConnectionInterface $db = null,
+        private ConnectionInterface $db,
     ) {}
 
     public function connection(): ConnectionInterface
     {
-        return $this->db ?? DB::connection();
+        return $this->db;
     }
 
     /**
