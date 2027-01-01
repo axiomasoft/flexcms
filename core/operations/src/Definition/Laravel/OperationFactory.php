@@ -23,7 +23,9 @@ final class OperationFactory
 {
     public static function fromDeclaration(Api $api, string $registryFingerprint = ''): Operation
     {
-        return self::project($api, $registryFingerprint);
+        // Validation normalizes a declaration. Keep the shared compiled
+        // snapshot untouched when a new request builds its catalogue.
+        return self::project(clone $api, $registryFingerprint);
     }
 
     public static function fromBinding(OperationBinding $binding, string $module, string $registryFingerprint = ''): Operation
@@ -73,7 +75,7 @@ final class OperationFactory
             pagination: JsonDocuments::nullable($api->pagination),
             capabilities: $api->capabilities,
             deprecation: $api->deprecation,
-            contractHash: OperationContractHasher::hash($api, $registryFingerprint, $policy),
+            contractHash: OperationContractHasher::hash($api, $registryFingerprint, $binding),
             effectMode: $api->effectMode,
             executionSupported: $api->executionSupported,
             cost: $cost,

@@ -287,6 +287,11 @@ final class AssembledModuleStateTest extends AssembledAppTestCase
                 private readonly Operation $operation,
             ) {}
 
+            public function fingerprint(): string
+            {
+                return hash('sha256', $this->inner->fingerprint().$this->operation->id);
+            }
+
             public function all(string $version): array
             {
                 return [...$this->inner->all($version), $this->operation];

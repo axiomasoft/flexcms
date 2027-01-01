@@ -18,6 +18,8 @@ use Flex\Operations\Definition\Contracts\OperationRegistry;
 use Flex\Operations\Definition\Data\Operation;
 use Flex\Operations\Definition\Enums\OperationMode;
 use Flex\Operations\Idempotency\Enums\IdempotencyRequirement;
+use Flex\Operations\Invocation\Contracts\EffectiveCapabilities;
+use Flex\Operations\Versioning\Contracts\ApiProfiles;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -115,6 +117,38 @@ final class AssembledOperationParityTest extends AssembledAppTestCase
         self::assertFalse($registry->find('v2', 'cms.page.save_seo')?->mcp);
         self::assertTrue($registry->find('v2', 'cms.release.request_approval')?->requiresElicitation);
         self::assertTrue($registry->find('v2', 'cms.release.publish')?->destructiveHint);
+    }
+
+    public function test_discovery_and_snapshot_cover_the_same_installed_contracts_as_dispatch(): void
+    {
+        $registry = $this->app->make(OperationRegistry::class);
+        $profiles = $this->app->make(ApiProfiles::class);
+        $profile = $profiles->make();
+        self::assertSame($profile, $this->app->make(ApiProfiles::class)->make());
+        self::assertSame($registry->fingerprint(), $profile->registryFingerprint);
+        self::assertSame($profile->fingerprint(), $this->app->make(EffectiveCapabilities::class)->fingerprint());
+        self::assertCount(count($registry->all('v2')), $profile->operations);
+        self::assertContains('cms.release.publish', array_column($profile->operations, 'id'));
+        foreach ($profile->operations as $operation) {
+            self::assertSame($operation, $registry->find('v2', $operation->id));
+        }
+
+        // Webhooks is optional. A plain CMS build must still be able to
+        // produce and verify a deterministic API snapshot.
+        $directory = $this->directory.'/contracts';
+        self::assertSame(0, Artisan::call('flex:operations:snapshot', ['directory' => $directory]), Artisan::output());
+        self::assertSame(0, Artisan::call('flex:operations:snapshot', ['directory' => $directory, '--check' => true]), Artisan::output());
+        $files = new Filesystem;
+        $manifest = $files->json($directory.'/manifest.json');
+        self::assertSame($profile->fingerprint(), $manifest['contract_fingerprint']);
+        self::assertSame($registry->fingerprint(), $manifest['registry_fingerprint']);
+        $operations = $files->json($directory.'/operations.json');
+        self::assertSame(array_column($profile->operations, 'contractHash', 'id'), array_column($operations, 'contract_hash', 'id'));
+        /** @var array{paths: array<string, array<string, array{operationId: string}>>} $openApi */
+        $openApi = $files->json($directory.'/openapi.json');
+        foreach ($profile->operations as $operation) {
+            self::assertSame($operation->id, $openApi['paths'][$operation->path][strtolower($operation->method)]['operationId']);
+        }
     }
 
     public function test_agent_header_only_delegates_current_staff_and_cannot_relabel_a_bearer(): void

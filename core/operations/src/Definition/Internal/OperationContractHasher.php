@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace Flex\Operations\Definition\Internal;
 
+use Flex\Foundation\Invocation\Data\OperationBinding;
 use Flex\Operations\Validation\Laravel\JsonCanonical;
-use Flex\Sdk\Attributes\Operation;
 use Packman\Attributes\Internal;
 use Packman\Modules\Data\Extenders\Api;
 
-/** Canonical operation-contract/1 hash. Excludes activation, host and time. */
+/** Canonical operation-contract/2 hash. Excludes activation, host and time. */
 #[Internal]
 final class OperationContractHasher
 {
-    public static function hash(Api $api, string $registryFingerprint, ?Operation $policy = null): string
+    public static function hash(Api $api, string $registryFingerprint, ?OperationBinding $binding = null): string
     {
         $payload = [
-            'schema' => 'operation-contract/1',
+            'schema' => 'operation-contract/2',
             'registryFingerprint' => $registryFingerprint,
             'module' => $api->declaringModule,
             'id' => $api->operationId,
@@ -38,14 +38,21 @@ final class OperationContractHasher
             'requestSchema' => JsonCanonical::encode($api->requestSchema),
             'responseSchema' => JsonCanonical::encode($api->responseSchema),
             'successStatus' => $api->successStatus,
+            'inputRules' => $api->inputRules,
         ];
 
-        if ($policy !== null) {
+        if ($binding !== null) {
+            $policy = $binding->operation;
             $payload['policy'] = [
                 'transactional' => $policy->transactional,
                 'timeoutMs' => $policy->defaultTimeoutMs,
                 'hitl' => $policy->hitl->value,
                 'idempotency' => $policy->idempotency->value,
+                // MCP category determines admission for delegated AI callers.
+                'mcp' => $binding->mcp === null ? null : [
+                    'category' => $binding->schema?->mcpCategory,
+                    'exposure' => get_object_vars($binding->mcp),
+                ],
             ];
         }
 

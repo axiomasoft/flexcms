@@ -29,7 +29,7 @@ final class OperationPortBindings
     {
         $app->bind(OpenApiDocuments::class, static fn (Application $app): OpenApiDocuments => $app->make(OpenApiDocumentGenerator::class));
         $app->bind(EffectiveCapabilities::class, static fn (Application $app): EffectiveCapabilities => $app->make(CapabilityResolver::class));
-        $app->bind(ApiProfiles::class, static fn (Application $app): ApiProfiles => $app->make(ApiProfileFactory::class));
+        $app->scoped(ApiProfiles::class, ApiProfileFactory::class);
         $app->bind(ErrorMapping::class, static fn (Application $app): ErrorMapping => $app->make(ErrorMapper::class));
         $app->scoped(OperationRegistry::class, static fn (Application $app): CompiledOperations => new CompiledOperations(
             modules: $app->make(ModuleRegistry::class),

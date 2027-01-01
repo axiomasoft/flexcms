@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Operations\Definition\Internal;
 
+use Flex\Foundation\Invocation\Data\OperationBinding;
 use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
 use Flex\Foundation\Modules\Discovery\ModuleDiscoverer;
 use Flex\Operations\Definition\Data\Operation;
@@ -13,15 +14,12 @@ use Flex\Operations\Errors\Exceptions\ApiError;
 use LogicException;
 use Packman\Attributes\Internal;
 use Packman\Modules\Contracts\Registry\ModuleRegistry;
+use Packman\Modules\Data\Compiler\CompiledRegistry;
 
 #[Internal]
 final class OperationRegistry implements \Flex\Operations\Definition\Contracts\OperationRegistry
 {
-    /** @var list<Operation>|null */
-    private ?array $catalogue = null;
-
-    /** @var array<string, Operation> */
-    private array $byId = [];
+    private ?OperationCatalogue $catalogue = null;
 
     public function __construct(
         private readonly ModuleRegistry $modules,
@@ -29,106 +27,89 @@ final class OperationRegistry implements \Flex\Operations\Definition\Contracts\O
         private readonly ?ModuleDiscoverer $discoverer = null,
     ) {}
 
-    /** @return list<Operation> Installed code catalogue; activation and authorization are checked on every dispatch. */
+    public function fingerprint(): string
+    {
+        return $this->catalogue()->fingerprint;
+    }
+
+    /** @return list<Operation> Installed code catalogue. Dispatch rechecks activation and authorization. */
     public function all(string $version): array
     {
-        if ($version !== 'v2') {
-            return [];
-        }
+        return $version === 'v2' ? $this->catalogue()->operations : [];
+    }
 
-        // The registry is request-scoped. Repeated CLI, HTTP and MCP lookups
-        // share the immutable catalogue while each dispatch still authorizes.
+    public function find(string $version, string $operationId): ?Operation
+    {
+        return $version === 'v2' ? ($this->catalogue()->byId[$operationId] ?? null) : null;
+    }
+
+    /** @return array{Operation, array<string, string>} */
+    public function match(string $version, string $method, string $path): array
+    {
+        $match = $version === 'v2' ? $this->catalogue()->match($method, $path) : null;
+
+        return $match ?? throw new ApiError(errorCode: OperationsErrorCode::OperationNotFound, status: 404, message: 'Operation not found.');
+    }
+
+    private function catalogue(): OperationCatalogue
+    {
         if ($this->catalogue !== null) {
             return $this->catalogue;
         }
-        $operations = [];
-        $keys = [];
-        $byId = [];
-        foreach ($this->declarations($version) as $operation) {
-            $key = $operation->method.':'.preg_replace('/\{[a-zA-Z_][a-zA-Z0-9_]*\}/', '{}', $operation->path);
-            if (isset($keys[$key]) || isset($byId[$operation->id])) {
-                throw new LogicException('Duplicate compiled API operation '.$operation->id);
-            }
-            $keys[$key] = true;
-            $byId[$operation->id] = $operation;
-            $operations[] = $operation;
-        }
 
-        // Literal routes precede parameter routes; the remaining order is deterministic.
-        usort($operations, static function (Operation $a, Operation $b): int {
-            $parameters = substr_count($a->path, '{') <=> substr_count($b->path, '{');
-            $path = strcmp($a->path, $b->path);
+        $compiled = $this->modules->compiled();
+        $bindings = $this->bindings();
+        $fingerprint = CanonicalRegistryFingerprint::of($compiled, $bindings);
 
-            return $parameters !== 0 ? $parameters : ($path !== 0 ? $path : strcmp($a->method, $b->method));
-        });
-
-        $this->byId = $byId;
-
-        return $this->catalogue = $operations;
+        // Publish all indexes together only after every declaration validates.
+        return $this->catalogue = new OperationCatalogue(
+            $fingerprint,
+            $this->declarations($compiled, $bindings, $fingerprint),
+        );
     }
 
-    /** @return iterable<Operation> */
-    private function declarations(string $version): iterable
+    /**
+     * @param  array<string, array<string, OperationBinding>>  $bindings
+     * @return iterable<Operation>
+     */
+    private function declarations(CompiledRegistry $compiled, array $bindings, string $fingerprint): iterable
     {
-        $compiled = $this->modules->compiled();
-        $registryFingerprint = CanonicalRegistryFingerprint::of($compiled);
-
         foreach ($compiled->api as $api) {
-            if ($api->mode === 'operation' && $api->version === $version) {
-                yield OperationFactory::fromDeclaration($api, $registryFingerprint);
+            if ($api->mode !== 'operation') {
+                continue;
+            }
+            if ($api->version !== 'v2') {
+                throw new LogicException('Operation version is not a configured major: '.$api->version);
+            }
+            yield OperationFactory::fromDeclaration($api, $fingerprint);
+        }
+        foreach ($bindings as $owner => $module) {
+            foreach ($module as $binding) {
+                yield OperationFactory::fromBinding($binding, $owner, $fingerprint);
             }
         }
+    }
 
+    /** @return array<string, array<string, OperationBinding>> Indexed by declaring module and operation id. */
+    private function bindings(): array
+    {
         $descriptors = match (true) {
             $this->compiledModules !== null && $this->compiledModules->exists() => $this->compiledModules->load()->modules,
             $this->discoverer !== null => $this->discoverer->discover(),
             default => [],
         };
 
+        $result = [];
         foreach ($descriptors as $descriptor) {
             foreach ($descriptor->operations as $binding) {
-                yield OperationFactory::fromBinding($binding, $descriptor->name, $registryFingerprint);
-            }
-        }
-    }
-
-    /** @return array{Operation, array<string, string>} */
-    public function match(string $version, string $method, string $path): array
-    {
-        foreach ($this->all($version) as $operation) {
-            if ($operation->method !== $method) {
-                continue;
-            }
-
-            $names = [];
-            $segments = [];
-
-            foreach (explode('/', $operation->path) as $segment) {
-                if (preg_match('/^\{([a-zA-Z_][a-zA-Z0-9_]*)\}$/D', $segment, $parameter) === 1) {
-                    $names[] = $parameter[1];
-                    $segments[] = '([^/]+)';
-                } else {
-                    $segments[] = preg_quote($segment, '#');
+                $id = $binding->operation->id;
+                if (isset($result[$descriptor->name][$id])) {
+                    throw new LogicException('Duplicate operation ownership for '.$id);
                 }
-            }
-
-            if (preg_match('#^'.implode('/', $segments).'$#D', $path, $matches) === 1) {
-                array_shift($matches);
-
-                return [$operation, array_combine($names, $matches)];
+                $result[$descriptor->name][$id] = $binding;
             }
         }
 
-        throw new ApiError(errorCode: OperationsErrorCode::OperationNotFound, status: 404, message: 'Operation not found.');
-    }
-
-    public function find(string $version, string $operationId): ?Operation
-    {
-        if ($version !== 'v2') {
-            return null;
-        }
-        $this->all($version);
-
-        return $this->byId[$operationId] ?? null;
+        return $result;
     }
 }

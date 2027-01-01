@@ -11,6 +11,9 @@ use Packman\Attributes\SpiKind;
 #[Spi(kind: SpiKind::Call, since: '1.0')]
 interface OperationRegistry
 {
+    /** Deterministic identity of the installed declarations, independent of activation. */
+    public function fingerprint(): string;
+
     /** @return list<Operation> Installed code catalogue; activation and authorization are checked on every dispatch. */
     public function all(string $version): array;
 

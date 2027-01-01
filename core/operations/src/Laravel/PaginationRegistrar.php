@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Operations\Laravel;
 
-use Flex\Operations\Definition\Internal\OperationRegistry;
+use Flex\Operations\Definition\Contracts\OperationRegistry;
 use Flex\Operations\Laravel\Support\ApiOptions;
 use Flex\Operations\Pagination\Contracts\CursorCodec;
 use Flex\Operations\Pagination\Contracts\CursorKeyring;
@@ -16,7 +16,6 @@ use Override;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Packman\Foundation\Contracts\PackageRegistrar;
-use Packman\Modules\Contracts\Registry\ModuleRegistry;
 use Psr\Clock\ClockInterface;
 
 /** Composition of the operations package. */
@@ -32,7 +31,7 @@ final class PaginationRegistrar implements PackageRegistrar
             keyring: $app->make(CursorKeyring::class),
         ));
         $app->scoped(OrderingRegistry::class, static fn (Application $app): OrderingRegistry => OrderingRegistry::fromOperations(
-            new OperationRegistry($app->make(ModuleRegistry::class))->all($app->make(ApiOptions::class)->defaultMajor),
+            $app->make(OperationRegistry::class)->all($app->make(ApiOptions::class)->defaultMajor),
         ));
         $app->alias(SignedCursorCodec::class, CursorCodec::class);
         $app->alias(OrderingRegistry::class, \Flex\Operations\Pagination\Contracts\OrderingRegistry::class);

@@ -61,6 +61,11 @@ final class OpenApiSplitAndParityTest extends TestCase
             /** @param list<Operation> $ops */
             public function __construct(private array $ops) {}
 
+            public function fingerprint(): string
+            {
+                return hash('sha256', 'openapi-audience-test');
+            }
+
             public function all(?string $version = null): array
             {
                 return $this->ops;

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Flex\Operations\OpenApi\Internal\Commands;
 
-use Flex\Operations\Definition\Contracts\OperationRegistry;
 use Flex\Operations\Laravel\Support\ApiOptions;
 use Flex\Operations\OpenApi\Contracts\ContractSnapshotSection;
 use Flex\Operations\OpenApi\Internal\ContractSnapshotBuilder;
@@ -13,7 +12,6 @@ use Flex\Operations\Versioning\Contracts\ApiProfiles as ApiProfileFactory;
 use Illuminate\Console\Command;
 use Packman\Attributes\Internal;
 use Packman\Errors\Contracts\ProblemRegistry;
-use Packman\Modules\Contracts\Registry\ModuleRegistry;
 use RuntimeException;
 
 /** @internal Writes the installed-code v2 contract snapshot. */
@@ -25,11 +23,9 @@ final class WriteApiSnapshots extends Command
     protected $description = 'Write or check the deterministic v2 API contract snapshot';
 
     public function handle(
-        OperationRegistry $operations,
         OpenApiDocumentGenerator $openApi,
         ApiProfileFactory $profiles,
         ApiOptions $options,
-        ModuleRegistry $modules,
         ProblemRegistry $problems,
     ): int {
         if ($this->option('major') !== 'v2') {
@@ -48,7 +44,7 @@ final class WriteApiSnapshots extends Command
             $sections[] = $section;
         }
 
-        $builder = new ContractSnapshotBuilder(operations: $operations, openApi: $openApi, profile: $profiles->make(registry: $modules->compiled(), options: $options), problems: $problems, serverUrl: $options->publicBaseUri(), sections: $sections);
+        $builder = new ContractSnapshotBuilder(openApi: $openApi, profile: $profiles->make(), problems: $problems, serverUrl: $options->publicBaseUri(), sections: $sections);
 
         $directory = $this->argument('directory');
 
@@ -57,7 +53,8 @@ final class WriteApiSnapshots extends Command
         }
 
         $documents = $builder->documents();
-        $paths = $this->paths(directory: $directory, files: ContractSnapshotBuilder::FILES);
+        $files = array_keys($documents);
+        $paths = $this->paths(directory: $directory, files: $files);
 
         if ($this->option('check') === true) {
             if (! is_dir($directory)) {
@@ -66,7 +63,7 @@ final class WriteApiSnapshots extends Command
                 return 1;
             }
 
-            if (! $this->hasOnlyCarriers(directory: $directory, files: ContractSnapshotBuilder::FILES)) {
+            if (! $this->hasOnlyCarriers(directory: $directory, files: $files)) {
                 $this->error('Snapshot directory contains unexpected entries.');
 
                 return 1;
@@ -88,7 +85,7 @@ final class WriteApiSnapshots extends Command
             throw new RuntimeException('Snapshot directory cannot be created.');
         }
 
-        if (! $this->hasOnlyCarriers(directory: $directory, files: ContractSnapshotBuilder::FILES)) {
+        if (! $this->hasOnlyCarriers(directory: $directory, files: $files)) {
             throw new RuntimeException('Snapshot directory contains unexpected entries.');
         }
         $temporary = [];
