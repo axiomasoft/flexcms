@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Measure a fixed allowlist of complete PHPUnit journeys in clean Git snapshots."""
 import argparse
+import fcntl
 import hashlib
 import json
 import math
@@ -73,7 +74,9 @@ def command(directory, *args, timeout=60):
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError(f"Timeout after {timeout}s: {args[0]}") from exc
     if process.returncode:
-        raise RuntimeError(f"exit {process.returncode}: {process.stdout.strip()[-900:]}")
+        output = process.stdout.strip()
+        detail = output if len(output) <= 1800 else output[:1200] + "\n…\n" + output[-600:]
+        raise RuntimeError(f"exit {process.returncode}: {detail}")
     return process.stdout.strip()
 
 
@@ -348,7 +351,12 @@ def main():
         "workloads": args.workloads, "runs": runs, "errors": [],
     }
     errors = report["errors"]
-    with tempfile.TemporaryDirectory(prefix="flexcms-suite-") as root:
+    # Share the QA runner's lock across worktrees. PostgreSQL extensions belong to
+    # a database even when their objects are installed in different test schemas.
+    lock = Path.home() / ".cache/flexcms-test-pg.lock"
+    lock.parent.mkdir(exist_ok=True)
+    with lock.open("a") as guard, tempfile.TemporaryDirectory(prefix="flexcms-suite-") as root:
+        fcntl.flock(guard, fcntl.LOCK_EX)
         directories = {side: Path(root) / side for side in runs}
         try:
             for side, run in runs.items():
