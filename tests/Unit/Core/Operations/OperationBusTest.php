@@ -193,6 +193,7 @@ final class OperationBusTest extends TestCase
         $server = new DoubleServer($protoServer, $wireOp);
         $transport = new ContractDouble($server);
         $wireClient = new WireClient($protoClient, $transport, static fn (): array => []);
+        $actorId = UuidV7::generate();
         $wireContextFactory = static fn (ExecutionContext $exec, string $targetAppSlug): WireContext => WireContext::fromClaims([
             'issuer_cell' => 'cms',
             'audience_cell' => $targetAppSlug,
@@ -200,7 +201,7 @@ final class OperationBusTest extends TestCase
             'incarnation' => str_repeat('a', 128),
             'scope_id' => null,
             'scope_mode' => ScopeMode::System->value,
-            'actor_id' => $exec->tenantId,
+            'actor_id' => $actorId,
             'active_role_id' => null,
             'active_role_slug' => null,
             'role_revision' => 1,
@@ -269,7 +270,7 @@ final class OperationBusTest extends TestCase
 
         $invoker = new GuardedToolInvoker($modules, $policy, $schemas, $guard, $container, $adapter);
         $result = $invoker->invoke(
-            self::requestContext(AccessPrincipal::staff(UuidV7::generate(), UuidV7::generate())),
+            self::requestContext(AccessPrincipal::staff($actorId, UuidV7::generate())),
             new ToolCall(
                 code: 'leads.submit',
                 toolVersion: 'v1',

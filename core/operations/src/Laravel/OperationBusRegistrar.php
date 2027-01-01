@@ -21,8 +21,6 @@ use Flex\Operations\Invocation\Contracts\OperationInputAdmission;
 use Flex\Operations\Invocation\Contracts\OperationInvoker;
 use Flex\Operations\Invocation\Data\OperationInvocation;
 use Flex\Operations\OperationBus;
-use Flex\Wire\Client\WireClient;
-use Flex\Wire\Signing\WireHeaderConfig;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\DatabaseManager;
@@ -47,6 +45,7 @@ final class OperationBusRegistrar implements PackageRegistrar
             OperationRouteResolver::class,
             static fn (Application $app): OperationRouteResolver => CompiledTopologyRouteResolver::fromCacheFile(
                 $app->basePath('bootstrap/cache/flex-topology.php'),
+                $app->make(RuntimeTopology::class),
             ),
         );
 
@@ -111,9 +110,7 @@ final class OperationBusRegistrar implements PackageRegistrar
     {
         $wireTransport = $app->bound(WireBusTransport::class)
             ? $app->make(WireBusTransport::class)
-            : ($app->bound(WireClient::class) && $app->bound(WireHeaderConfig::class)
-                ? new WireBusTransport($app->make(WireClient::class), $app->make(WireHeaderConfig::class))
-                : null);
+            : null;
 
         $auditLogger = $app->bound(OperationAuditLogger::class)
             ? $app->make(OperationAuditLogger::class)
