@@ -24,7 +24,6 @@ use Flex\Foundation\Foundation\Contracts\DoctorCheck;
 use Flex\Foundation\Messaging\Contracts\MessageContractRegistry;
 use Flex\Foundation\Scheduling\Contracts\WakeupScheduler;
 use Flex\Foundation\Scheduling\Data\WakeupHandlerDefinition;
-use Flex\Kernel\Runtime\Resettable;
 use Flex\Kernel\Runtime\WorkerStateRegistry;
 use Flex\Media\Publication\PlacementVisibilityService;
 use Flex\Media\Usage\PlacementRepository;
@@ -198,11 +197,6 @@ final class PublicationServiceProvider extends ServiceProvider
                 cache: $app->make(CacheFactory::class)->store($options->pageStore),
                 ttlSeconds: $options->pageTtlSeconds,
             );
-        });
-        $this->app->afterResolving(PageCache::class, static function (PageCache $cache, Application $app): void {
-            if ($cache instanceof Resettable && $app->bound(WorkerStateRegistry::class)) {
-                $app->make(WorkerStateRegistry::class)->register($cache);
-            }
         });
 
         $this->app->singleton(ManifestMemo::class);

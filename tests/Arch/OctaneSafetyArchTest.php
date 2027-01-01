@@ -82,6 +82,12 @@ final class OctaneSafetyArchTest extends TestCase
         foreach (self::CRITICAL_RESETTABLE_CLASSES as $class) {
             self::assertTrue(class_exists($class), "Expected class {$class} to exist.");
             $ref = new ReflectionClass($class);
+            if ($class === LaravelPageCache::class) {
+                self::assertTrue($ref->isReadOnly());
+                self::assertSame(['cache', 'ttlSeconds'], array_column($ref->getProperties(), 'name'));
+
+                continue;
+            }
             self::assertTrue(
                 $ref->implementsInterface(Resettable::class),
                 "Mutable singleton {$class} must implement ".Resettable::class.' for Octane/long-running worker safety.',

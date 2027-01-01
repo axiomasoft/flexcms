@@ -6,10 +6,10 @@ namespace Tests\Unit\Publication;
 
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
-use Flex\Kernel\Runtime\Resettable;
 use Flex\Publication\Cache\LaravelPageCache;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Repository;
+use Illuminate\Support\Carbon;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Tenant\Enums\IsolationMode;
@@ -17,7 +17,7 @@ use Tenant\Enums\IsolationMode;
 #[CoversClass(LaravelPageCache::class)]
 final class LaravelPageCacheTest extends TestCase
 {
-    public function test_release_keyed_put_get_has_keys_and_clear(): void
+    public function test_release_keyed_put_get_and_expiry(): void
     {
         $repo = new Repository(new ArrayStore);
         $cache = new LaravelPageCache($repo, ttlSeconds: 600);
@@ -32,11 +32,10 @@ final class LaravelPageCacheTest extends TestCase
 
         self::assertTrue($cache->has($key));
         self::assertSame($payload, $cache->get($key));
-        self::assertSame([$key], $cache->keys());
-
-        $cache->clear();
-        self::assertFalse($cache->has($key));
-        self::assertSame([], $cache->keys());
+        $this->assertFalse($cache->has($key.'.other'));
+        Carbon::withTestNow(now()->addSeconds(601), static function () use ($cache, $key): void {
+            self::assertNull($cache->get($key));
+        });
     }
 
     public function test_keys_are_isolated_across_release_site_epoch_locale_and_channel(): void
@@ -56,28 +55,7 @@ final class LaravelPageCacheTest extends TestCase
         self::assertNotSame($base, LaravelPageCache::buildKey($siteA, 1, '/', 'ru', 'json'));
     }
 
-    public function test_switch_release_advances_active_pointer_without_touching_other_sites(): void
-    {
-        $repo = new Repository(new ArrayStore);
-        $cache = new LaravelPageCache($repo, ttlSeconds: 600);
-        $siteA = $this->scope('site-a', str_repeat('a', 64));
-        $siteB = $this->scope('site-b', str_repeat('a', 64));
-
-        self::assertNull($cache->activeRelease($siteA));
-        self::assertNull($cache->activeRelease($siteB));
-
-        $cache->switchRelease($siteA, 4);
-        $cache->switchRelease($siteB, 9);
-
-        self::assertSame(4, $cache->activeRelease($siteA));
-        self::assertSame(9, $cache->activeRelease($siteB));
-
-        $cache->switchRelease($siteA, 5);
-        self::assertSame(5, $cache->activeRelease($siteA));
-        self::assertSame(9, $cache->activeRelease($siteB));
-    }
-
-    public function test_reset_clears_local_keys_and_repeated_put_skips_redundant_index_write(): void
+    public function test_each_put_writes_only_the_value_no_shared_index(): void
     {
         $writes = 0;
         $store = new class($writes) extends ArrayStore
@@ -90,26 +68,21 @@ final class LaravelPageCacheTest extends TestCase
             /** @param mixed $value */
             public function put($key, $value, $seconds): bool
             {
-                if ($key === 'pub:page-cache:index') {
-                    $this->writes++;
-                }
+                $this->writes++;
 
                 return parent::put($key, $value, $seconds);
             }
         };
         $repo = new Repository($store);
         $cache = new LaravelPageCache($repo, ttlSeconds: 600);
-        self::assertInstanceOf(Resettable::class, $cache);
-
         $scope = $this->scope('site-a', str_repeat('a', 64));
         $key = LaravelPageCache::buildKey($scope, releaseNo: 1, path: '/home', locale: 'ru');
 
         $cache->put($key, ['html' => '<h1>1</h1>']);
         $cache->put($key, ['html' => '<h1>2</h1>']);
-        self::assertSame(1, $writes);
-
-        $cache->reset();
-        self::assertSame([$key], $cache->keys());
+        self::assertSame(2, $writes);
+        self::assertNull($repo->get('pub:page-cache:index'));
+        self::assertSame(['html' => '<h1>2</h1>'], $cache->get($key));
     }
 
     private function scope(string $siteId, string $epoch, string $channel = 'web'): ExecutionContext

@@ -53,14 +53,4 @@ final class InMemoryPageCache implements PageCache
     {
         return isset($this->entries[$key]);
     }
-
-    public function keys(): array
-    {
-        return array_keys($this->entries);
-    }
-
-    public function clear(): void
-    {
-        $this->entries = [];
-    }
 }
