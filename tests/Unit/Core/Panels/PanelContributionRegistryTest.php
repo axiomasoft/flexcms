@@ -352,7 +352,6 @@ final class PanelContributionRegistryTest extends TestCase
             version: '1.0.0',
             tablePrefix: 'acm',
             facets: [WithPanelContributions::class],
-            rawMetadata: [],
         );
         $compiled = new CompiledModules(
             schemaVersion: CompiledModules::SCHEMA_VERSION,

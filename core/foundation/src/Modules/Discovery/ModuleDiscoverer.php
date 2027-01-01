@@ -140,14 +140,14 @@ final readonly class ModuleDiscoverer
         }
 
         $operationIds = [];
-        $rawOperations = [];
+        $operations = [];
         if ($definition instanceof WithOperations) {
             foreach ($definition->operations() as $handlerClass) {
                 $binding = OperationBinding::read($handlerClass);
                 $operationIds[] = $binding->operation->id;
                 if ($binding->exposed()) {
                     OperationDefinitionValidator::validate($binding->declaration($manifest->composerName));
-                    $rawOperations[] = $binding->toArray();
+                    $operations[] = $binding;
                 }
             }
         }
@@ -209,31 +209,6 @@ final readonly class ModuleDiscoverer
             ];
         }
 
-        $rawMetadata = [];
-        if ($rawOperations !== []) {
-            $rawMetadata['operations'] = $rawOperations;
-        }
-        if ($definition instanceof WithPlacements) {
-            $rawPlacements = [];
-            foreach ($definition->placements() as $placement) {
-                $rawPlacements[] = [
-                    'placementId' => $placement->placementId,
-                    'appSlug' => $placement->appSlug,
-                    'slot' => $placement->slot->value,
-                    'surfaceMode' => $placement->surfaceMode->value,
-                    'title' => $placement->title,
-                    'entrypoint' => $placement->entrypoint,
-                    'requiredAppSlot' => $placement->requiredAppSlot,
-                    'requiredPermission' => $placement->requiredPermission,
-                    'targetEntityTypes' => $placement->targetEntityTypes,
-                    'sortOrder' => $placement->sortOrder,
-                ];
-            }
-            if ($rawPlacements !== []) {
-                $rawMetadata['placements'] = $rawPlacements;
-            }
-        }
-
         return new ModuleDescriptor(
             name: $manifest->composerName,
             class: $class,
@@ -257,7 +232,8 @@ final readonly class ModuleDiscoverer
             facets: $facets,
             extenders: $extenders,
             panelContributions: $definition instanceof WithPanelContributions ? $definition->panelContributions() : [],
-            rawMetadata: $rawMetadata,
+            operations: $operations,
+            placements: $definition instanceof WithPlacements ? $definition->placements() : [],
         );
     }
 

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Flex\Operations\Definition\Internal;
 
-use Flex\Foundation\Invocation\Data\OperationBinding;
 use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
 use Flex\Foundation\Modules\Discovery\ModuleDiscoverer;
 use Flex\Operations\Definition\Data\Operation;
@@ -87,19 +86,7 @@ final class OperationRegistry implements \Flex\Operations\Definition\Contracts\O
         };
 
         foreach ($descriptors as $descriptor) {
-            $bindings = $descriptor->rawMetadata['operations'] ?? [];
-            if (! is_array($bindings) || ! array_is_list($bindings)) {
-                throw new LogicException('Invalid compiled operation list for '.$descriptor->name);
-            }
-            foreach ($bindings as $raw) {
-                if (! is_array($raw)) {
-                    throw new LogicException('Invalid compiled operation for '.$descriptor->name);
-                }
-                /** @var array<string, mixed> $raw */
-                $binding = OperationBinding::fromArray($raw);
-                if (! in_array($binding->operation->id, $descriptor->operationIds, true)) {
-                    throw new LogicException('Operation is outside its declaring module.');
-                }
+            foreach ($descriptor->operations as $binding) {
                 yield OperationFactory::fromBinding($binding, $descriptor->name, $registryFingerprint);
             }
         }

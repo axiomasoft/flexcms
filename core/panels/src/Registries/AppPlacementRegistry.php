@@ -24,6 +24,10 @@ final class AppPlacementRegistry
 
     public function register(AppPlacementDescriptor $placement): self
     {
+        $known = $this->placements[$placement->placementId] ?? null;
+        if ($known !== null && $known->toArray() !== $placement->toArray()) {
+            throw new InvalidArgumentException("Conflicting placement {$placement->placementId}.");
+        }
         $this->placements[$placement->placementId] = $placement;
 
         return $this;
@@ -46,30 +50,40 @@ final class AppPlacementRegistry
      */
     public function loadFromSnapshotArray(array $snapshot): self
     {
-        if (isset($snapshot['placements']) && is_array($snapshot['placements'])) {
-            foreach ($snapshot['placements'] as $raw) {
-                if (is_array($raw)) {
-                    /** @var array<string, mixed> $raw */
-                    $this->register(self::deserializePlacement($raw));
-                }
-            }
+        // A cross-cell snapshot can contain the same contribution at the top
+        // level and in its module. Conflicting definitions must never win by order.
+        $this->readPlacements($snapshot);
+        $modules = $snapshot['modules'] ?? [];
+        if (! is_array($modules)) {
+            throw new InvalidArgumentException('Invalid placement modules.');
         }
-
-        if (isset($snapshot['modules']) && is_array($snapshot['modules'])) {
-            foreach ($snapshot['modules'] as $module) {
-                if (! is_array($module) || ! isset($module['placements']) || ! is_array($module['placements'])) {
-                    continue;
-                }
-                foreach ($module['placements'] as $raw) {
-                    if (is_array($raw)) {
-                        /** @var array<string, mixed> $raw */
-                        $this->register(self::deserializePlacement($raw));
-                    }
-                }
+        foreach ($modules as $module) {
+            if (! is_array($module)) {
+                throw new InvalidArgumentException('Invalid placement module.');
             }
+            $this->readPlacements($module);
         }
 
         return $this;
+    }
+
+    /** @param array<array-key, mixed> $section */
+    private function readPlacements(array $section): void
+    {
+        if (! array_key_exists('placements', $section)) {
+            return;
+        }
+        $rows = $section['placements'];
+        if (! is_array($rows) || ! array_is_list($rows)) {
+            throw new InvalidArgumentException('Expected a list of placements.');
+        }
+        foreach ($rows as $row) {
+            if (! is_array($row)) {
+                throw new InvalidArgumentException('Invalid placement descriptor.');
+            }
+            /** @var array<string, mixed> $row */
+            $this->register(AppPlacementDescriptor::fromArray($row));
+        }
     }
 
     public function loadFromSnapshotFile(string $jsonPath): self
@@ -100,18 +114,7 @@ final class AppPlacementRegistry
     public function loadFromCompiledModules(CompiledModules $compiled): self
     {
         foreach ($compiled->modules as $descriptor) {
-            $rawPlacements = $descriptor->rawMetadata['placements'] ?? null;
-            if (! is_array($rawPlacements)) {
-                continue;
-            }
-            foreach ($rawPlacements as $raw) {
-                if ($raw instanceof AppPlacementDescriptor) {
-                    $this->register($raw);
-                } elseif (is_array($raw)) {
-                    /** @var array<string, mixed> $raw */
-                    $this->register(self::deserializePlacement($raw));
-                }
-            }
+            $this->registerMany($descriptor->placements);
         }
 
         return $this;
@@ -186,93 +189,18 @@ final class AppPlacementRegistry
             if ($surfaceMode instanceof PlacementSurfaceMode && $placement->surfaceMode !== $surfaceMode) {
                 continue;
             }
-            if ($placement->requiredAppSlot !== null && $entitlementChecker !== null && ! $entitlementChecker($placement->requiredAppSlot)) {
+            if ($placement->requiredAppSlot !== null && ($entitlementChecker === null || ! $entitlementChecker($placement->requiredAppSlot))) {
                 continue;
             }
-            if ($placement->requiredPermission !== null && $permissionChecker !== null && ! $permissionChecker($placement->requiredPermission)) {
+            if ($placement->requiredPermission !== null && ($permissionChecker === null || ! $permissionChecker($placement->requiredPermission))) {
                 continue;
             }
-            $entries[] = self::serializePlacement($placement);
+            $entries[] = $placement->toArray();
         }
 
         return [
             'schema' => self::BOOTSTRAP_SCHEMA,
             'placements' => $entries,
         ];
-    }
-
-    /**
-     * @return array{
-     *     placementId: string,
-     *     appSlug: string,
-     *     slot: string,
-     *     surfaceMode: string,
-     *     title: string,
-     *     entrypoint: string,
-     *     requiredAppSlot: ?string,
-     *     requiredPermission: ?string,
-     *     targetEntityTypes: list<string>,
-     *     sortOrder: int,
-     * }
-     */
-    public static function serializePlacement(AppPlacementDescriptor $placement): array
-    {
-        return [
-            'placementId' => $placement->placementId,
-            'appSlug' => $placement->appSlug,
-            'slot' => $placement->slot->value,
-            'surfaceMode' => $placement->surfaceMode->value,
-            'title' => $placement->title,
-            'entrypoint' => $placement->entrypoint,
-            'requiredAppSlot' => $placement->requiredAppSlot,
-            'requiredPermission' => $placement->requiredPermission,
-            'targetEntityTypes' => $placement->targetEntityTypes,
-            'sortOrder' => $placement->sortOrder,
-        ];
-    }
-
-    /**
-     * @param  array<string, mixed>  $data
-     */
-    public static function deserializePlacement(array $data): AppPlacementDescriptor
-    {
-        $placementId = $data['placementId'] ?? null;
-        $appSlug = $data['appSlug'] ?? null;
-        $slot = $data['slot'] ?? null;
-        $surfaceMode = $data['surfaceMode'] ?? null;
-        $title = $data['title'] ?? null;
-        $entrypoint = $data['entrypoint'] ?? null;
-
-        if (! is_string($placementId)
-            || ! is_string($appSlug)
-            || ! is_string($slot)
-            || ! is_string($surfaceMode)
-            || ! is_string($title)
-            || ! is_string($entrypoint)) {
-            throw new InvalidArgumentException('Serialized AppPlacementDescriptor requires string placementId, appSlug, slot, surfaceMode, title, and entrypoint.');
-        }
-
-        /** @var list<string> $targetEntityTypes */
-        $targetEntityTypes = [];
-        if (isset($data['targetEntityTypes']) && is_array($data['targetEntityTypes'])) {
-            foreach ($data['targetEntityTypes'] as $target) {
-                if (is_string($target)) {
-                    $targetEntityTypes[] = $target;
-                }
-            }
-        }
-
-        return new AppPlacementDescriptor(
-            placementId: $placementId,
-            appSlug: $appSlug,
-            slot: PlacementSlot::from($slot),
-            surfaceMode: PlacementSurfaceMode::from($surfaceMode),
-            title: $title,
-            entrypoint: $entrypoint,
-            requiredAppSlot: isset($data['requiredAppSlot']) && is_string($data['requiredAppSlot']) ? $data['requiredAppSlot'] : null,
-            requiredPermission: isset($data['requiredPermission']) && is_string($data['requiredPermission']) ? $data['requiredPermission'] : null,
-            targetEntityTypes: $targetEntityTypes,
-            sortOrder: isset($data['sortOrder']) && is_int($data['sortOrder']) ? $data['sortOrder'] : 100,
-        );
     }
 }

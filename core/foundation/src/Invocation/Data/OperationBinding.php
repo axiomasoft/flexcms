@@ -47,7 +47,7 @@ final readonly class OperationBinding implements JsonSchemaValueObject
 
         // A platform handler has a single ability. Never silently discard a
         // resource restriction, extra guard or middleware during compilation.
-        if (! is_a($handler, OperationHandler::class, true) || $operation->version !== 'v2'
+        if ($operation->version !== 'v2'
             || $schema === null || $permission === null || $permission->resourceParam !== null
             || $permission->entityType !== null || $rest->middleware !== []) {
             throw new InvalidArgumentException("Unsupported platform operation binding for {$operation->id}.");
@@ -67,9 +67,14 @@ final readonly class OperationBinding implements JsonSchemaValueObject
             throw new InvalidArgumentException("No platform admission adapter for the requested policies on {$handler}.");
         }
 
+        $rest = self::attribute($class, ExposeRest::class);
+        if ($rest !== null && ! $class->implementsInterface(OperationHandler::class)) {
+            throw new InvalidArgumentException("Invalid platform operation handler {$handler}.");
+        }
+
         return new self(
             $handler, $operation,
-            self::attribute($class, ExposeRest::class),
+            $rest,
             self::attribute($class, RequiresPermission::class),
             self::attribute($class, OperationSchema::class),
             self::attribute($class, ExposeMcp::class),
@@ -159,7 +164,9 @@ final readonly class OperationBinding implements JsonSchemaValueObject
         $handler = $data['handler'] ?? null;
         $operation = $data['operation'] ?? null;
         $rest = $data['rest'] ?? null;
-        if (! is_string($handler) || ! class_exists($handler) || ! is_array($operation)
+        // OperationFactory validates the handler before exposing it. Reading
+        // another facet such as panel metadata must not autoload every handler.
+        if (! is_string($handler) || trim($handler) === '' || ! is_array($operation)
             || ! is_string($operation['hitl'] ?? null) || ! is_string($operation['idempotency'] ?? null)
             || ($rest !== null && (! is_array($rest) || ! is_string($rest['method'] ?? null)))) {
             throw new UnexpectedValueException('Invalid operation metadata. Rebuild the module registry.');
@@ -170,6 +177,7 @@ final readonly class OperationBinding implements JsonSchemaValueObject
         if ($rest !== null) {
             $rest['method'] = HttpMethod::from($rest['method']);
         }
+        /** @var class-string $handler */
         $result = new self(
             $handler,
             new Operation(...$operation),

@@ -13,7 +13,7 @@ use UnexpectedValueException;
  */
 final readonly class CompiledModules
 {
-    public const int SCHEMA_VERSION = 4;
+    public const int SCHEMA_VERSION = 5;
 
     /**
      * @param  list<string>  $discoveryOrder

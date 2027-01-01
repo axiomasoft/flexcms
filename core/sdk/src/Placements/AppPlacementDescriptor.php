@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Flex\Sdk\Placements;
 
+use Flex\Sdk\Attributes\RequiresEntitlement;
+use Flex\Sdk\Attributes\RequiresPermission;
+use Flex\Sdk\Entity\EntityTypeKey;
+use Flex\Sdk\Operations\JsonSchemaValueObject;
 use InvalidArgumentException;
 
 /**
@@ -11,19 +15,13 @@ use InvalidArgumentException;
  * verticals and first-party separate-database sibling apps
  * render under one platform shell.
  */
-final readonly class AppPlacementDescriptor
+final readonly class AppPlacementDescriptor implements JsonSchemaValueObject
 {
     private const string PLACEMENT_ID_PATTERN = '/^[a-z][a-z0-9_.-]{2,63}$/D';
 
     private const string APP_SLUG_PATTERN = '/^[a-z][a-z0-9_]{1,31}$/D';
 
     private const string ENTRYPOINT_PATTERN = '/^[\x21-\x7E]{1,2048}$/D';
-
-    private const string APP_SLOT_PATTERN = '/^(plan|app|addon|pack):[a-z][a-z0-9_]{1,47}$/D';
-
-    private const string PERMISSION_KEY_PATTERN = '/^[a-z][a-z0-9_]{1,31}\.[a-z][a-z0-9_]{1,47}\.[a-z][a-z0-9_]{1,31}$/D';
-
-    private const string ENTITY_TYPE_KEY_PATTERN = '/^[a-z][a-z0-9_]{1,31}\.[a-z][a-z0-9_]{1,47}$/D';
 
     private const string HTTPS_PREFIX = 'https://';
 
@@ -70,16 +68,16 @@ final readonly class AppPlacementDescriptor
             self::assertSandboxedIframeEntrypoint($entrypoint);
         }
 
-        if ($requiredAppSlot !== null && preg_match(self::APP_SLOT_PATTERN, $requiredAppSlot) !== 1) {
+        if ($requiredAppSlot !== null && preg_match(RequiresEntitlement::APP_SLOT_PATTERN, $requiredAppSlot) !== 1) {
             throw new InvalidArgumentException(sprintf(
                 'AppPlacementDescriptor requiredAppSlot "%s" must match (plan|app|addon|pack):<slug> (CF-12).',
                 $requiredAppSlot,
             ));
         }
 
-        if ($requiredPermission !== null && preg_match(self::PERMISSION_KEY_PATTERN, $requiredPermission) !== 1) {
+        if ($requiredPermission !== null && preg_match(RequiresPermission::PERMISSION_KEY_PATTERN, $requiredPermission) !== 1) {
             throw new InvalidArgumentException(sprintf(
-                'AppPlacementDescriptor requiredPermission "%s" must match <domain>.<resource>.<action>.',
+                'AppPlacementDescriptor requiredPermission "%s" must be a canonical permission key.',
                 $requiredPermission,
             ));
         }
@@ -88,6 +86,54 @@ final readonly class AppPlacementDescriptor
 
         if ($sortOrder < 0) {
             throw new InvalidArgumentException('AppPlacementDescriptor sortOrder must be >= 0.');
+        }
+    }
+
+    /**
+     * @return array{
+     *     placementId: string,
+     *     appSlug: string,
+     *     slot: string,
+     *     surfaceMode: string,
+     *     title: string,
+     *     entrypoint: string,
+     *     requiredAppSlot: ?string,
+     *     requiredPermission: ?string,
+     *     targetEntityTypes: list<string>,
+     *     sortOrder: int,
+     * }
+     */
+    public function toArray(): array
+    {
+        return [
+            'placementId' => $this->placementId,
+            'appSlug' => $this->appSlug,
+            'slot' => $this->slot->value,
+            'surfaceMode' => $this->surfaceMode->value,
+            'title' => $this->title,
+            'entrypoint' => $this->entrypoint,
+            'requiredAppSlot' => $this->requiredAppSlot,
+            'requiredPermission' => $this->requiredPermission,
+            'targetEntityTypes' => $this->targetEntityTypes,
+            'sortOrder' => $this->sortOrder,
+        ];
+    }
+
+    /** @param array<string, mixed> $data */
+    public static function fromArray(array $data): static
+    {
+        // Treat invalid optional guards as malformed input. Dropping them would
+        // convert a restricted placement into an unconditional contribution.
+        if (! is_string($data['slot'] ?? null) || ! is_string($data['surfaceMode'] ?? null)) {
+            throw new InvalidArgumentException('Placement slot and surfaceMode must be strings.');
+        }
+        try {
+            $data['slot'] = PlacementSlot::from($data['slot']);
+            $data['surfaceMode'] = PlacementSurfaceMode::from($data['surfaceMode']);
+
+            return new self(...$data);
+        } catch (\Error $e) {
+            throw new InvalidArgumentException('Invalid placement fields.', previous: $e);
         }
     }
 
@@ -141,7 +187,7 @@ final readonly class AppPlacementDescriptor
                 throw new InvalidArgumentException('AppPlacementDescriptor targetEntityTypes entries must be strings.');
             }
 
-            if (preg_match(self::ENTITY_TYPE_KEY_PATTERN, $target) !== 1) {
+            if (preg_match(EntityTypeKey::PATTERN, $target) !== 1) {
                 throw new InvalidArgumentException(sprintf(
                     'AppPlacementDescriptor targetEntityTypes entry "%s" must match lowercase snake_case <domain>.<entity>.',
                     $target,

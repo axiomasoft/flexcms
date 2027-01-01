@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Flex\Foundation\Modules\Data;
 
+use Flex\Foundation\Invocation\Data\OperationBinding;
 use Flex\Foundation\Modules\Enums\DiscoverySource;
+use Flex\Sdk\Operations\JsonSchemaValueObject;
+use Flex\Sdk\Placements\AppPlacementDescriptor;
 use UnexpectedValueException;
 
 /**
@@ -31,7 +34,8 @@ final readonly class ModuleDescriptor
      * @param  list<string>  $facets
      * @param  list<array<string, mixed>>  $extenders
      * @param  list<class-string>  $panelContributions
-     * @param  array<string, mixed>  $rawMetadata
+     * @param  list<OperationBinding>  $operations  Exposed handlers. Private handlers contribute only an operation ID.
+     * @param  list<AppPlacementDescriptor>  $placements
      */
     public function __construct(
         public string $name,
@@ -57,8 +61,15 @@ final readonly class ModuleDescriptor
         public ?string $navGroup = null,
         public array $extenders = [],
         public array $panelContributions = [],
-        public array $rawMetadata = [],
-    ) {}
+        public array $operations = [],
+        public array $placements = [],
+    ) {
+        foreach ($operations as $binding) {
+            if (! $binding->exposed() || ! in_array($binding->operation->id, $operationIds, true)) {
+                throw new UnexpectedValueException("Operation outside the public declarations of {$name}.");
+            }
+        }
+    }
 
     /** @return array<string, mixed> */
     public function toArray(): array
@@ -87,7 +98,8 @@ final readonly class ModuleDescriptor
             'navGroup' => $this->navGroup,
             'extenders' => $this->extenders,
             'panelContributions' => $this->panelContributions,
-            'rawMetadata' => $this->rawMetadata,
+            'operations' => array_map(static fn (OperationBinding $operation): array => $operation->toArray(), $this->operations),
+            'placements' => array_map(static fn (AppPlacementDescriptor $placement): array => $placement->toArray(), $this->placements),
         ];
     }
 
@@ -128,6 +140,32 @@ final readonly class ModuleDescriptor
             }
         }
 
+        $data['operations'] = self::descriptors($data['operations'] ?? null, OperationBinding::class);
+        $data['placements'] = self::descriptors($data['placements'] ?? null, AppPlacementDescriptor::class);
+
         return new self(...$data);
+    }
+
+    /**
+     * @template T of JsonSchemaValueObject
+     *
+     * @param  class-string<T>  $type
+     * @return list<T>
+     */
+    private static function descriptors(mixed $items, string $type): array
+    {
+        if (! is_array($items) || ! array_is_list($items)) {
+            throw new UnexpectedValueException("Expected a list of {$type} declarations.");
+        }
+        $result = [];
+        foreach ($items as $item) {
+            if (! is_array($item)) {
+                throw new UnexpectedValueException("Invalid {$type} declaration.");
+            }
+            /** @var array<string, mixed> $item */
+            $result[] = $type::fromArray($item);
+        }
+
+        return $result;
     }
 }
