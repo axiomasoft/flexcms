@@ -32,6 +32,8 @@ use Chatom\Spaces\Data\SpaceView;
 use Chatom\Support\Data\Page;
 use DateTimeImmutable;
 use DomainException;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Access\Principal;
 use Flex\Chat\Blocks\ChatWidget\Definition as ChatWidgetDefinition;
 use Flex\Chat\ChatManager;
 use Flex\Chat\ChatThreadRef;
@@ -157,9 +159,22 @@ final class SiteChatContextTest extends TestCase
         $spaces = new InMemorySpaces;
         $channels = new InMemoryChannels;
         $messages = new InMemoryMessages;
-        $manager = new ChatManager(new ChatomGateway($spaces, $channels, $messages), new SiteSpaceRepository);
+        $allowAll = new class implements AccessChecker
+        {
+            public function allowed(\Flex\Foundation\Context\Contracts\Principal $p, string $entityKey, string $action): bool
+            {
+                return true;
+            }
 
-        $thread = $manager->openSupportThread($siteA, 'order', 'ORD-1001', 'Order #1001 Help');
+            public function canOnRecord(\Flex\Foundation\Context\Contracts\Principal $p, string $action, object $record): bool
+            {
+                return true;
+            }
+        };
+        $actor = Principal::system('chat-test', 'acc-1');
+        $manager = new ChatManager(new ChatomGateway($spaces, $channels, $messages), new SiteSpaceRepository, $allowAll);
+
+        $thread = $manager->openSupportThread($siteA, $actor, 'order', 'ORD-1001', 'Order #1001 Help');
 
         self::assertSame($siteA->spaceKey(), $thread->spaceId);
         self::assertSame($siteA->spaceKey(), $thread->siteKey);
@@ -171,11 +186,11 @@ final class SiteChatContextTest extends TestCase
         self::assertSame('ORD-1001', $channels->lastCreate->extraData['subject_id'] ?? null);
         self::assertSame($siteA->siteId, $channels->lastCreate->extraData['site_id'] ?? null);
 
-        $found = $manager->findThread($siteA, $thread);
+        $found = $manager->findThread($siteA, $actor, $thread);
         self::assertSame($thread->channelId, $found->id->value);
 
         try {
-            $manager->findThread($siteB, $thread);
+            $manager->findThread($siteB, $actor, $thread);
             self::fail('Expected cross_site_chat_thread exception');
         } catch (DomainException $e) {
             self::assertSame('cross_site_chat_thread', $e->getMessage());
@@ -201,7 +216,7 @@ final class SiteChatContextTest extends TestCase
             }
         };
 
-        $poisonedManager = new ChatManager(new ChatomGateway($poisonedSpaces, $channels, $messages), new SiteSpaceRepository);
+        $poisonedManager = new ChatManager(new ChatomGateway($poisonedSpaces, $channels, $messages), new SiteSpaceRepository, $allowAll);
         $this->expectException(DomainException::class);
         $this->expectExceptionMessage('chat_space_boundary_mismatch');
         $poisonedManager->resolveSpace($siteA);
@@ -209,15 +224,28 @@ final class SiteChatContextTest extends TestCase
 
     public function test_open_support_thread_rejects_invalid_subject_type(): void
     {
+        $allowAll = new class implements AccessChecker
+        {
+            public function allowed(\Flex\Foundation\Context\Contracts\Principal $p, string $entityKey, string $action): bool
+            {
+                return true;
+            }
+
+            public function canOnRecord(\Flex\Foundation\Context\Contracts\Principal $p, string $action, object $record): bool
+            {
+                return true;
+            }
+        };
         $manager = new ChatManager(
             new ChatomGateway(new InMemorySpaces, new InMemoryChannels, new InMemoryMessages),
             new SiteSpaceRepository,
+            $allowAll,
         );
         $site = new SiteChatContext('inst-1', 'acc-1', 'site-a', 'en');
 
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('invalid_chat_subject_type');
-        $manager->openSupportThread($site, 'Invalid Type!', '123', 'Title');
+        $manager->openSupportThread($site, Principal::system('chat-test', 'acc-1'), 'Invalid Type!', '123', 'Title');
     }
 
     public function test_chat_widget_view_passes_template_guard_and_required_slots(): void

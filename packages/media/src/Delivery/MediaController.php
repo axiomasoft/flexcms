@@ -37,7 +37,7 @@ final readonly class MediaController
     public function __construct(
         private AssetManager $assets,
         private MediaSiteContextResolver $sites,
-        private ?AccessChecker $accessChecker = null,
+        private AccessChecker $accessChecker,
         private ?AssetConversionResolver $conversions = null,
     ) {}
 
@@ -187,11 +187,6 @@ final readonly class MediaController
 
         $principal = $this->resolvePrincipal($request);
         if (! $principal instanceof Principal) {
-            return $this->emptyResponse(403);
-        }
-
-        // Fail closed when AccessChecker is absent or denies media read permission.
-        if (! $this->accessChecker instanceof AccessChecker) {
             return $this->emptyResponse(403);
         }
 

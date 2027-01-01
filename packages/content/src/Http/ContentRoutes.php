@@ -49,7 +49,7 @@ final readonly class ContentRoutes
         private SaveDraft $saveDraft,
         private IssuePreview $issuePreview,
         private ResolveSelection $resolveSelection,
-        private ContentAuthorizer $authorizer = new ContentAuthorizer,
+        private ContentAuthorizer $authorizer,
         private StrictJsonDecoder $jsonDecoder = new StrictJsonDecoder,
     ) {}
 

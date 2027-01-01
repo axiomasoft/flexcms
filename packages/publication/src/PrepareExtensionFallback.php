@@ -41,7 +41,7 @@ final class PrepareExtensionFallback
         private readonly DocumentRepository $documentRows,
         private readonly CompareImpact $compareImpact,
         private readonly CandidateStore $candidates,
-        private readonly PublicationAuthorizer $authorizer = new PublicationAuthorizer,
+        private readonly PublicationAuthorizer $authorizer,
     ) {}
 
     public function handle(

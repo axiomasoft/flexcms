@@ -10,34 +10,32 @@ use Flex\Content\Documents\Revision;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Exceptions\PublicationException;
-use Illuminate\Contracts\Auth\Guard;
 
 /**
  * Authorization gate for CMS Publication operations backed by CoreX AccessChecker.
- * Denies by default when a principal lacks the required right or is unauthenticated.
+ * Denies by default when a principal lacks the required right.
  */
-final class PublicationAuthorizer
+final readonly class PublicationAuthorizer
 {
     public function __construct(
-        private readonly ?AccessChecker $accessChecker = null,
+        private AccessChecker $accessChecker,
     ) {}
+
+    public function accessChecker(): AccessChecker
+    {
+        return $this->accessChecker;
+    }
 
     public function assertAllowed(
         ExecutionContext $scope,
-        ?Principal $viewer,
+        Principal $viewer,
         string $right = 'publish',
     ): Principal {
-        $principal = $this->resolvePrincipal($viewer);
-        if (! $principal instanceof Principal) {
-            throw new PublicationException('forbidden', 403, 'Authenticated principal is required for publication actions.');
-        }
-
-        $checker = $this->checker();
-        if ($checker instanceof AccessChecker && ! $checker->allowed($principal, 'cms.publication', $right)) {
+        if (! $this->accessChecker->allowed($viewer, 'cms.publication', $right)) {
             throw new PublicationException('forbidden', 403, "Right '{$right}' is denied for principal.");
         }
 
-        return $principal;
+        return $viewer;
     }
 
     /**
@@ -45,24 +43,21 @@ final class PublicationAuthorizer
      */
     public function assertDocumentsAllowed(
         ExecutionContext $scope,
-        ?Principal $viewer,
+        Principal $viewer,
         array $affectedRevisions,
         string $right = 'publish',
     ): Principal {
         $principal = $this->assertAllowed($scope, $viewer, $right);
-        $checker = $this->checker();
-        if ($checker instanceof AccessChecker) {
-            foreach ($affectedRevisions as $rev) {
-                $allowed = $checker instanceof AccessDecider
-                    ? $checker->decide($principal, 'cms.document', $right, $rev)->isAllowed()
-                    : $checker->canOnRecord($principal, $right, $rev);
-                if (! $allowed) {
-                    throw new PublicationException(
-                        'forbidden',
-                        403,
-                        "Access denied for document '{$rev->key->document->nodeId}' ({$rev->key->document->locale}).",
-                    );
-                }
+        foreach ($affectedRevisions as $rev) {
+            $allowed = $this->accessChecker instanceof AccessDecider
+                ? $this->accessChecker->decide($principal, 'cms.document', $right, $rev)->isAllowed()
+                : $this->accessChecker->canOnRecord($principal, $right, $rev);
+            if (! $allowed) {
+                throw new PublicationException(
+                    'forbidden',
+                    403,
+                    "Access denied for document '{$rev->key->document->nodeId}' ({$rev->key->document->locale}).",
+                );
             }
         }
 
@@ -86,7 +81,7 @@ final class PublicationAuthorizer
     /**
      * @return array{principal: Principal, permissionVersion: string}
      */
-    public function lockAndVerify(ExecutionContext $scope, ?Principal $viewer, string $right = 'publish'): array
+    public function lockAndVerify(ExecutionContext $scope, Principal $viewer, string $right = 'publish'): array
     {
         $principal = $this->assertAllowed($scope, $viewer, $right);
         $permVersion = CanonicalJson::hash([
@@ -103,35 +98,8 @@ final class PublicationAuthorizer
         ];
     }
 
-    public function snapshotPermissionVersion(ExecutionContext $scope, ?Principal $viewer, string $right = 'publish'): string
+    public function snapshotPermissionVersion(ExecutionContext $scope, Principal $viewer, string $right = 'publish'): string
     {
         return $this->lockAndVerify($scope, $viewer, $right)['permissionVersion'];
-    }
-
-    private function resolvePrincipal(?Principal $viewer): ?Principal
-    {
-        if ($viewer instanceof Principal) {
-            return $viewer;
-        }
-        if (function_exists('app') && app()->bound(Guard::class)) {
-            $user = app(Guard::class)->user();
-            if ($user instanceof Principal) {
-                return $user;
-            }
-        }
-
-        return null;
-    }
-
-    private function checker(): ?AccessChecker
-    {
-        if ($this->accessChecker instanceof AccessChecker) {
-            return $this->accessChecker;
-        }
-        if (function_exists('app') && app()->bound(AccessChecker::class)) {
-            return app(AccessChecker::class);
-        }
-
-        return null;
     }
 }

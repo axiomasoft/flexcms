@@ -35,23 +35,24 @@ final class SealRevision
 {
     public function __construct(
         private readonly DocumentRows $rows,
+        private readonly ContentAuthorizer $authorizer,
+        private readonly AccessChecker $accessChecker,
         private readonly ?ValidateDocument $validateDocument = null,
         private readonly CollectReferences $collectReferences = new CollectReferences,
-        private readonly ContentAuthorizer $authorizer = new ContentAuthorizer,
         private readonly ?ConnectionInterface $connection = null,
-        private readonly ?AccessChecker $accessChecker = null,
     ) {}
 
     public static function forConnection(
         ConnectionInterface $connection,
+        AccessChecker $accessChecker,
         CollectReferences $collectReferences = new CollectReferences,
-        ?AccessChecker $accessChecker = null,
     ): self {
         return new self(
             rows: new DocumentRows($connection),
+            authorizer: new ContentAuthorizer($accessChecker),
+            accessChecker: $accessChecker,
             collectReferences: $collectReferences,
             connection: $connection,
-            accessChecker: $accessChecker,
         );
     }
 
@@ -65,11 +66,11 @@ final class SealRevision
     public function sealDocument(
         ExecutionContext $ctx,
         RevisionRequest $request,
+        Principal $principal,
         ?Closure $referenceMutator = null,
-        ?Principal $principal = null,
     ): array {
-        return (new RawRevisionPersistence($this->connection ?? DB::connection(), $this->collectReferences, $this->accessChecker))
-            ->seal($ctx, $request, $referenceMutator, $principal);
+        return (new RawRevisionPersistence($this->connection ?? DB::connection(), $this->accessChecker, $this->collectReferences))
+            ->seal($ctx, $request, $principal, $referenceMutator);
     }
 
     public function readReferences(
@@ -79,7 +80,7 @@ final class SealRevision
         int $revision,
         ?string $sourceKey = null,
     ): ReferenceSet {
-        return (new RawRevisionPersistence($this->connection ?? DB::connection(), $this->collectReferences, $this->accessChecker))
+        return (new RawRevisionPersistence($this->connection ?? DB::connection(), $this->accessChecker, $this->collectReferences))
             ->readReferences($ctx, $documentId, $locale, $revision, $sourceKey);
     }
 
@@ -95,7 +96,7 @@ final class SealRevision
         string $target,
         array $revisionMap,
     ): array {
-        return (new RawRevisionPersistence($this->connection ?? DB::connection(), $this->collectReferences, $this->accessChecker))
+        return (new RawRevisionPersistence($this->connection ?? DB::connection(), $this->accessChecker, $this->collectReferences))
             ->incomingReferences($ctx, $kind, $target, $revisionMap);
     }
 

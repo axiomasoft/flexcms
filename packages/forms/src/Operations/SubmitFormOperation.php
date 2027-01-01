@@ -18,6 +18,7 @@ use Flex\Kernel\Json\JcsCanonicalizer;
 use Flex\Kernel\Json\JcsDigest;
 use Flex\Operations\Errors\Enums\OperationsErrorCode;
 use Flex\Operations\Invocation\Data\OperationContext;
+use Flex\Operations\Invocation\Enums\ExecutionMode;
 use Flex\Operations\Invocation\LocalOperationExecutor;
 use Flex\Outbox\Contracts\EventPublisherInterface;
 use Illuminate\Support\Facades\RateLimiter;
@@ -69,7 +70,11 @@ final readonly class SubmitFormOperation
         ?DateTimeImmutable $submittedAt = null,
     ): SubmissionResult {
         try {
-            ($this->executor ?? new LocalOperationExecutor)->assertMutationAllowed($opCtx);
+            if ($this->executor instanceof LocalOperationExecutor) {
+                $this->executor->assertMutationAllowed($opCtx);
+            } elseif ($opCtx->executionMode === ExecutionMode::LocalFastRead) {
+                throw new InvalidArgumentException('Mutations are forbidden in ExecutionMode::LocalFastRead.');
+            }
         } catch (InvalidArgumentException $e) {
             throw new FormException('local_fast_read_mutation_forbidden', 400, $e->getMessage(), $e);
         }

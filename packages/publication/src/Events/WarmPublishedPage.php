@@ -29,7 +29,7 @@ final readonly class WarmPublishedPage
     public function __construct(
         private ReleaseRepository $releases,
         private PageCache $cache,
-        private PublicationAuthorizer $authorizer = new PublicationAuthorizer,
+        private PublicationAuthorizer $authorizer,
     ) {}
 
     public function handle(

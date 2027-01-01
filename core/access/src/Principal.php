@@ -88,6 +88,11 @@ final readonly class Principal implements PrincipalContract
         return new self(PrincipalKind::Service, $id, $tenantId);
     }
 
+    public static function system(string $id, ?string $tenantId = null): self
+    {
+        return self::service($id, $tenantId);
+    }
+
     /**
      * @param  list<string>  $abilities
      */

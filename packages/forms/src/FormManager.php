@@ -77,12 +77,12 @@ final readonly class FormManager
     }
 
     /** @return list<\stdClass> */
-    public function listSubmissions(?ExecutionContext $scope = null, ?Principal $actor = null): array
+    public function listSubmissions(ExecutionContext $scope, Principal $actor): array
     {
         return $this->inbox->index($scope, $actor);
     }
 
-    public function deleteSubmission(string $receipt, ?ExecutionContext $scope = null, ?Principal $actor = null): void
+    public function deleteSubmission(string $receipt, ExecutionContext $scope, Principal $actor): void
     {
         $this->inbox->delete($receipt, $scope, $actor);
     }

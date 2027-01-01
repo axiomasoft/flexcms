@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Media;
 
+use Flex\Access\Contracts\AccessChecker;
 use Flex\Dam\Console\ReplayTombstonesCommand;
 use Flex\Dam\Data\AssetUpload;
 use Flex\Dam\Data\TransformSpec;
 use Flex\Dam\Events\AssetRevoked;
 use Flex\Dam\Processing\GdDriver;
 use Flex\Dam\Revocation\TombstoneReplayer;
+use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Media\Delivery\MediaController;
 use Flex\Media\Delivery\MediaSiteContextResolver;
@@ -107,7 +109,19 @@ final class MediaIsolationAndRevokeTest extends MediaTestCase
                 };
             }
         };
-        $controller = new MediaController($assets, $siteResolver);
+        $denyAll = new class implements AccessChecker
+        {
+            public function allowed(Principal $p, string $entityKey, string $action): bool
+            {
+                return false;
+            }
+
+            public function canOnRecord(Principal $p, string $action, object $record): bool
+            {
+                return false;
+            }
+        };
+        $controller = new MediaController($assets, $siteResolver, $denyAll);
 
         $etagA = sprintf('"%s-v%d-%s"', $assetA->shortId, $assetA->version, $specHash);
         $reqA = Request::create($urlA, 'GET', server: ['HTTP_IF_NONE_MATCH' => $etagA]);

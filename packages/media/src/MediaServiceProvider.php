@@ -85,7 +85,7 @@ final class MediaServiceProvider extends ServiceProvider
         $this->app->scoped(MediaController::class, static fn (Application $app): MediaController => new MediaController(
             assets: $app->make(AssetManager::class),
             sites: $app->make(MediaSiteContextResolver::class),
-            accessChecker: $app->bound(AccessChecker::class) ? $app->make(AccessChecker::class) : null,
+            accessChecker: $app->make(AccessChecker::class),
             conversions: $app->bound(AssetConversionResolver::class)
                 ? $app->make(AssetConversionResolver::class)
                 : null,

@@ -124,7 +124,9 @@ final class PublicationServiceProvider extends ServiceProvider
             return new DecoratingMessageContractRegistry($registry, $contract);
         });
 
-        $this->app->singleton(PublicationAuthorizer::class);
+        $this->app->singleton(PublicationAuthorizer::class, static fn (Application $app): PublicationAuthorizer => new PublicationAuthorizer(
+            accessChecker: $app->make(AccessChecker::class),
+        ));
         $this->app->singleton(CachePolicyRegistry::class);
         $this->app->singleton(CompileRoutes::class);
         $this->app->singleton(Redirects\RedirectRepository::class);
@@ -242,13 +244,13 @@ final class PublicationServiceProvider extends ServiceProvider
 
         $this->app->bind(PublishRelease::class, static fn (Application $app): PublishRelease => new PublishRelease(
             releases: $app->make(ReleaseRepository::class),
+            authorizer: $app->make(PublicationAuthorizer::class),
             documentRows: $app->bound(DocumentRepository::class) ? $app->make(DocumentRepository::class) : null,
             compareImpact: $app->bound(CompareImpact::class) ? $app->make(CompareImpact::class) : null,
             candidates: $app->make(CandidateStore::class),
             eventPublisher: $app->bound(EventPublisherInterface::class) ? $app->make(EventPublisherInterface::class) : null,
             placements: $app->bound(PlacementRepository::class) ? $app->make(PlacementRepository::class) : null,
             snapshotVerifier: $app->bound(SnapshotVerifier::class) ? $app->make(SnapshotVerifier::class) : null,
-            authorizer: $app->make(PublicationAuthorizer::class),
             preparer: BlockReleases::isAvailable($app) ? $app->make(PrepareRelease::class) : null,
             auditLogger: $app->bound(AuditLogger::class) ? $app->make(AuditLogger::class) : null,
             approvals: $app->bound(ApprovalBatchRepository::class) ? $app->make(ApprovalBatchRepository::class) : null,
@@ -286,17 +288,16 @@ final class PublicationServiceProvider extends ServiceProvider
 
         $this->app->bind(ResolvePage::class, static fn (Application $app): ResolvePage => new ResolvePage(
             releases: $app->make(ReleaseRepository::class),
+            authorizer: $app->make(PublicationAuthorizer::class),
             documentRows: $app->bound(DocumentRepository::class) ? $app->make(DocumentRepository::class) : null,
             registry: BlockReleases::isAvailable($app) ? $app->make(BlockRegistry::class) : null,
             cache: $app->make(PageCache::class),
             resolveField: $app->make(ResolveField::class),
             extensionGate: $app->bound(ExtensionGate::class) ? $app->make(ExtensionGate::class) : null,
-            authorizer: $app->make(PublicationAuthorizer::class),
             releaseStore: $app->make(ReleaseStore::class),
             collectReferences: $app->make(CollectPageReferences::class),
             fieldPolicy: $app->bound(FieldPolicy::class) ? $app->make(FieldPolicy::class) : null,
             snapshotRegistry: $app->make(BlockSnapshotRegistry::class),
-            accessChecker: $app->bound(AccessChecker::class) ? $app->make(AccessChecker::class) : null,
             redirects: $app->bound(Redirects\RedirectManager::class) ? $app->make(Redirects\RedirectManager::class) : null,
             effectiveValues: $app->make(EffectiveValuesResolver::class),
         ));
@@ -306,7 +307,7 @@ final class PublicationServiceProvider extends ServiceProvider
         ));
 
         $this->app->singleton(LocalOperationExecutor::class, static fn (Application $app): LocalOperationExecutor => new LocalOperationExecutor(
-            accessChecker: $app->bound(AccessChecker::class) ? $app->make(AccessChecker::class) : null,
+            accessChecker: $app->make(AccessChecker::class),
         ));
 
         $this->app->bind(ReadPage::class, static function (Application $app): ReadPage {
@@ -324,10 +325,10 @@ final class PublicationServiceProvider extends ServiceProvider
             documentRows: $app->make(DocumentRepository::class),
             registry: $app->make(BlockRegistry::class),
             cache: $app->make(PageCache::class),
+            authorizer: $app->make(PublicationAuthorizer::class),
             resolveField: $app->make(ResolveField::class),
             renderPage: new RenderPage,
             extensionGate: $app->bound(ExtensionGate::class) ? $app->make(ExtensionGate::class) : null,
-            authorizer: $app->make(PublicationAuthorizer::class),
             releaseStore: $app->make(ReleaseStore::class),
             publicBlocks: (static function (Application $app): ?Contracts\PublicBlockPresenter {
                 $registry = $app->make(PublicBlockPresenterRegistry::class);

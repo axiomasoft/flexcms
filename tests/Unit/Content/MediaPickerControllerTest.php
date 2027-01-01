@@ -9,6 +9,7 @@ use Flex\Access\Principal as AccessPrincipal;
 use Flex\Content\Editing\MediaPickerController;
 use Flex\Content\Exceptions\ContentException;
 use Flex\Content\Filament\EditPage;
+use Flex\Content\Internal\ContentAuthorizer;
 use Flex\Dam\Contracts\AssetPicker;
 use Flex\Dam\Data\AssetPickerPage;
 use Flex\Dam\Data\AssetPlacementUse;
@@ -40,7 +41,12 @@ final class MediaPickerControllerTest extends TestCase
                 revoked: false,
             ),
         ]);
-        $controller = new MediaPickerController(picker: $picker);
+        $denyChecker = new FakeMediaAccessChecker(allowRevoke: false);
+        $controller = new MediaPickerController(
+            accessChecker: $denyChecker,
+            authorizer: new ContentAuthorizer($denyChecker),
+            picker: $picker,
+        );
 
         $page = new EditPage;
         $page->nodeId = 'doc-1';
@@ -64,7 +70,12 @@ final class MediaPickerControllerTest extends TestCase
                 revoked: false,
             ),
         ]);
-        $controller = new MediaPickerController(picker: $picker);
+        $denyChecker = new FakeMediaAccessChecker(allowRevoke: false);
+        $controller = new MediaPickerController(
+            accessChecker: $denyChecker,
+            authorizer: new ContentAuthorizer($denyChecker),
+            picker: $picker,
+        );
 
         $page = new EditPage;
         $page->nodeId = 'doc-1';
@@ -87,7 +98,12 @@ final class MediaPickerControllerTest extends TestCase
             new AssetPlacementUse('place-1', 1, 'page', 'doc-1', 'hero', 'ru', false),
         ]);
         $checker = new FakeMediaAccessChecker(allowRevoke: false);
-        $controller = new MediaPickerController(picker: $picker, accessChecker: $checker);
+        $checker = new FakeMediaAccessChecker(allowRevoke: false);
+        $controller = new MediaPickerController(
+            accessChecker: $checker,
+            authorizer: new ContentAuthorizer($checker),
+            picker: $picker,
+        );
 
         $page = new EditPage;
         $page->reviewedImage = 'asset-1';
@@ -186,10 +202,12 @@ final class MediaPickerControllerTest extends TestCase
             }
         };
 
+        $allowChecker = new FakeMediaAccessChecker(allowRevoke: true);
         $controller = new MediaPickerController(
+            accessChecker: $allowChecker,
+            authorizer: new ContentAuthorizer($allowChecker),
             picker: $picker,
             revoke: new RevokeAsset($connection, $clock),
-            accessChecker: new FakeMediaAccessChecker(allowRevoke: true),
         );
 
         $page = new EditPage;
@@ -205,7 +223,11 @@ final class MediaPickerControllerTest extends TestCase
 
     public function test_unbound_asset_picker_throws_501_media_unavailable(): void
     {
-        $controller = new MediaPickerController;
+        $denyChecker = new FakeMediaAccessChecker(allowRevoke: false);
+        $controller = new MediaPickerController(
+            accessChecker: $denyChecker,
+            authorizer: new ContentAuthorizer($denyChecker),
+        );
         $page = new EditPage;
         $page->reviewedImage = 'asset-1';
 

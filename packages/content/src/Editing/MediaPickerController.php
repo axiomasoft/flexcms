@@ -27,11 +27,11 @@ use Illuminate\Http\UploadedFile;
 final readonly class MediaPickerController
 {
     public function __construct(
+        private AccessChecker $accessChecker,
+        private ContentAuthorizer $authorizer,
         private ?AssetPicker $picker = null,
         private ?RevokeAsset $revoke = null,
-        private ?AccessChecker $accessChecker = null,
         private ?PrepareImages $prepareImages = null,
-        private ?ContentAuthorizer $authorizer = null,
     ) {}
 
     public function openImagePicker(EditPage $page, string $instance, string $fieldId): void
@@ -136,7 +136,7 @@ final readonly class MediaPickerController
 
             if (! $sourceWide) {
                 $sameDocument = $use->ownerId !== '' && $use->ownerId === $page->nodeId;
-                if (! $sameDocument && ! ($this->authorizer instanceof ContentAuthorizer && $this->authorizer->can($scope, $viewer, 'publish', $use->ownerId))) {
+                if (! $sameDocument && ! $this->authorizer->can($scope, $viewer, 'publish', $use->ownerId)) {
                     throw new ContentException('forbidden', 403, 'Publish permission on target document required to revoke this image use.');
                 }
                 $picker->revokeUse($scope, $placementId);
@@ -144,8 +144,7 @@ final readonly class MediaPickerController
                 return;
             }
 
-            if (! $this->accessChecker instanceof AccessChecker
-                || ! $this->accessChecker->allowed($viewer, RevokeAsset::PERMISSION_ENTITY, RevokeAsset::PERMISSION_ACTION)) {
+            if (! $this->accessChecker->allowed($viewer, RevokeAsset::PERMISSION_ENTITY, RevokeAsset::PERMISSION_ACTION)) {
                 throw new ContentException('forbidden', 403, 'Media revocation permission required.');
             }
             if (! $this->revoke instanceof RevokeAsset) {

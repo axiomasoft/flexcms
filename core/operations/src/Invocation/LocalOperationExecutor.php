@@ -21,7 +21,7 @@ use InvalidArgumentException;
 final readonly class LocalOperationExecutor
 {
     public function __construct(
-        private ?AccessChecker $accessChecker = null,
+        private AccessChecker $accessChecker,
     ) {}
 
     /**
@@ -94,13 +94,8 @@ final readonly class LocalOperationExecutor
             return $this->accessChecker->decide($context->principal, $entityKey, $action);
         }
 
-        if ($this->accessChecker instanceof AccessChecker) {
-            return $this->accessChecker->allowed($context->principal, $entityKey, $action)
-                ? AccessDecision::Allow
-                : AccessDecision::Deny;
-        }
-
-        // Strict default-deny when no policy or AccessChecker is bound.
-        return AccessDecision::Deny;
+        return $this->accessChecker->allowed($context->principal, $entityKey, $action)
+            ? AccessDecision::Allow
+            : AccessDecision::Deny;
     }
 }

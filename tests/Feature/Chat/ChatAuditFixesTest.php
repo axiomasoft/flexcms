@@ -215,7 +215,7 @@ final class ChatAuditFixesTest extends TestCase
         $actor = ActorRef::of('staff', 'reader-1');
 
         // Reader with ONLY chat.read can list threads and read history, but gets 403 on write!
-        $page = $manager->listThreads($ctx, $actor, principal: $reader);
+        $page = $manager->listThreads($ctx, $reader, $actor);
         self::assertCount(0, $page->items);
 
         $app->instance('auth', new class($reader)
@@ -238,23 +238,23 @@ final class ChatAuditFixesTest extends TestCase
         self::assertFalse(ChatSpaceResource::canWrite());
 
         try {
-            $manager->openThread($ctx, 'support', 't-1', 'Help', createdBy: $actor, principal: $reader);
+            $manager->openThread($ctx, $reader, 'support', 't-1', 'Help', createdBy: $actor);
             self::fail('Expected 403 AuthorizationException for reader opening thread.');
         } catch (AuthorizationException $e) {
             self::assertSame(403, $e->getCode());
         }
 
         try {
-            $manager->sendMessage($ctx, 'chan-1', $actor, 'Reply', principal: $reader);
+            $manager->sendMessage($ctx, $reader, 'chan-1', $actor, 'Reply');
             self::fail('Expected 403 AuthorizationException for reader sending reply.');
         } catch (AuthorizationException $e) {
             self::assertSame(403, $e->getCode());
         }
 
         // Writer with chat.write succeeds!
-        $channel = $manager->openThread($ctx, 'support', 't-1', 'Help', createdBy: $actor, principal: $writer);
+        $channel = $manager->openThread($ctx, $writer, 'support', 't-1', 'Help', createdBy: $actor);
         self::assertSame('chan-1', $channel->id->value);
-        $sent = $manager->sendMessage($ctx, $channel->id->value, $actor, 'Reply', principal: $writer);
+        $sent = $manager->sendMessage($ctx, $writer, $channel->id->value, $actor, 'Reply');
         self::assertSame('msg-1', $sent->message->id->value);
     }
 

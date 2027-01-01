@@ -123,7 +123,7 @@ final class PublicationRaceTest extends PublicationTestCase
         ], 'w-r1');
 
         $cache = new LaravelPageCache(new CacheRepository(new ArrayStore));
-        $worker = new WarmPublishedPage(new ReleaseRows($this->conn()), $cache);
+        $worker = new WarmPublishedPage(new ReleaseRows($this->conn()), $cache, $this->makeAuthorizer());
 
         $staleEpoch = str_repeat('b', 64);
         $staleScope = new DataScope('default', self::TENANT_ID, null, 'default', 1, 'default', $staleEpoch, 'user', self::AUTHOR_ID);

@@ -381,7 +381,6 @@ final class EcosystemUnificationAcceptanceTest extends TestCase
         $app->instance(Principal::class, $principal);
 
         $seoRepo = new SeoMetaRepository($conn);
-        $savePageSeo = new SavePageSeoOperation($conn, SaveDraft::forConnection($conn));
         $allowAll = new class implements AccessChecker
         {
             public function allowed(Principal $p, string $entityKey, string $action): bool
@@ -394,7 +393,8 @@ final class EcosystemUnificationAcceptanceTest extends TestCase
                 return true;
             }
         };
-        $slotHandler = new SeoMetaTabSlot($seoRepo, new UpdateSeoMetaOperation($seoRepo, $savePageSeo, $allowAll), $savePageSeo);
+        $savePageSeo = new SavePageSeoOperation($conn, SaveDraft::forConnection($conn, $allowAll));
+        $slotHandler = new SeoMetaTabSlot($seoRepo, new UpdateSeoMetaOperation($seoRepo, $allowAll, $savePageSeo), $savePageSeo);
 
         $productId = '01950000-0000-7000-8000-000000009001';
         $connName = $conn->getName();
@@ -433,7 +433,7 @@ final class EcosystemUnificationAcceptanceTest extends TestCase
                 return false;
             }
         };
-        $deniedOp = new UpdateSeoMetaOperation($seoRepo, $savePageSeo, $denyAll);
+        $deniedOp = new UpdateSeoMetaOperation($seoRepo, $denyAll, $savePageSeo);
         try {
             $deniedOp->handle($ctx, 'store.product', $productId, 'ru', ['metaTitle' => 'Denied'], 1, $principal);
             self::fail('Expected 403 permission denial.');

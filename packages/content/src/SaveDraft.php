@@ -50,21 +50,22 @@ final class SaveDraft
 {
     public function __construct(
         private readonly DocumentRows $rows,
+        private readonly ContentAuthorizer $authorizer,
+        private readonly AccessChecker $accessChecker,
         private readonly ?ValidateDocument $validateDocument = null,
         private readonly ?PageDraftMapper $mapper = null,
         private readonly ?BlockRegistry $registry = null,
-        private readonly ContentAuthorizer $authorizer = new ContentAuthorizer,
         private readonly CollectReferences $collectReferences = new CollectReferences,
         private readonly ?ConnectionInterface $connection = null,
-        private readonly ?AccessChecker $accessChecker = null,
     ) {}
 
-    public static function forConnection(ConnectionInterface $connection, ?AccessChecker $accessChecker = null): self
+    public static function forConnection(ConnectionInterface $connection, AccessChecker $accessChecker): self
     {
         return new self(
             rows: new DocumentRows($connection),
-            connection: $connection,
+            authorizer: new ContentAuthorizer($accessChecker),
             accessChecker: $accessChecker,
+            connection: $connection,
         );
     }
 
@@ -75,7 +76,7 @@ final class SaveDraft
     public function saveDocument(
         ExecutionContext $ctx,
         DocumentDraftPatch $patch,
-        ?Principal $principal = null,
+        Principal $principal,
     ): DocumentDraftReceipt {
         return (new RawDraftPersistence($this->connection ?? DB::connection(), $this->accessChecker))
             ->save($ctx, $patch, $principal);

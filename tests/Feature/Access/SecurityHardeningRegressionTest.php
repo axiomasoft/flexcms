@@ -17,6 +17,7 @@ use Flex\Forms\FormsRepository;
 use Flex\Forms\Operations\SubmitFormOperation;
 use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Foundation\Context\ContextStateHolder;
+use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
 use Flex\Identity\Models\StaffUser;
@@ -247,10 +248,22 @@ final class SecurityHardeningRegressionTest extends TestCase
         $sites = self::createStub(MediaSiteContextResolver::class);
         $sites->method('resolveByHandle')->willReturn($ctx);
 
+        $denyAll = new class implements AccessChecker
+        {
+            public function allowed(Principal $p, string $entityKey, string $action): bool
+            {
+                return false;
+            }
+
+            public function canOnRecord(Principal $p, string $action, object $record): bool
+            {
+                return false;
+            }
+        };
         $controller = new MediaController(
             assets: self::createStub(AssetManager::class),
             sites: $sites,
-            accessChecker: null,
+            accessChecker: $denyAll,
         );
 
         $request = Request::create('/media/x/main/abc12345/secret.pdf', 'GET');

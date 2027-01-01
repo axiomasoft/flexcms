@@ -80,7 +80,7 @@ final class ChatServiceProvider extends ServiceProvider
             static fn (Application $app): ChatManager => new ChatManager(
                 gateway: $app->make(ChatGateway::class),
                 spaces: $app->make(SiteSpaceRepository::class),
-                accessChecker: $app->bound(AccessChecker::class) ? $app->make(AccessChecker::class) : null,
+                accessChecker: $app->make(AccessChecker::class),
             ),
         );
 

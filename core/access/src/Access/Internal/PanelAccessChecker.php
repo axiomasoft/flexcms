@@ -7,6 +7,7 @@ namespace Flex\Access\Access\Internal;
 use AzGuard\AzGuard;
 use AzGuard\Contracts\Scopes\ProvidesAccessScope;
 use AzGuard\Exceptions\Authorization\VisibilityNotSupportedException;
+use AzGuard\Exceptions\Definitions\SubjectNotAcceptedException;
 use AzGuard\Kernel\Decision\AccessRequest;
 use AzGuard\Kernel\Identity\AccessScope;
 use AzGuard\Kernel\Identity\PermissionKey;
@@ -87,7 +88,11 @@ final readonly class PanelAccessChecker implements AccessChecker, AccessDecider,
 
         $request = AccessRequest::for($this->contexts->subject($p), $key)->inScope($scope, $record);
 
-        return $this->authorization->panel($key->panel())->decide($request)->allowed() ? AccessDecision::Allow : AccessDecision::Deny;
+        try {
+            return $this->authorization->panel($key->panel())->decide($request)->allowed() ? AccessDecision::Allow : AccessDecision::Deny;
+        } catch (SubjectNotAcceptedException) {
+            return AccessDecision::Deny;
+        }
     }
 
     public function apply(Builder $q, Principal $p, string $entityKey, string $action, ?RecordContext $ctx = null): Builder
