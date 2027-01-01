@@ -10,7 +10,13 @@ use Flex\Access\Contracts\AccessChecker;
 use Flex\Extensions\Access;
 use Flex\Extensions\ApplyPackage;
 use Flex\Extensions\ClaimRequest;
+use Flex\Extensions\Data\PackageLease;
+use Flex\Extensions\Data\PackagePurchase;
+use Flex\Extensions\Enums\ActivationProfile;
+use Flex\Extensions\Enums\ExtensionAbility;
+use Flex\Extensions\Enums\PackageAction;
 use Flex\Extensions\Exceptions\ExtensionException;
+use Flex\Extensions\Filament\Purchases;
 use Flex\Extensions\PackageStore;
 use Flex\Extensions\PackageStoreOptions;
 use Flex\Extensions\Packman\HandlerPolicy;
@@ -25,6 +31,7 @@ use Flex\Foundation\Context\Laravel\DatabaseScopeControl;
 use Flex\Foundation\Context\Laravel\WorkAuthentication;
 use Flex\Foundation\Context\ScopeDimension;
 use Flex\Identity\Models\StaffUser;
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -69,15 +76,8 @@ final class AssembledExtensionWorkerTest extends AssembledAppTestCase
         self::ensureModuleRegistry();
     }
 
-    protected function setUp(): void
+    protected function configureAssembledApplication(Repository $config): void
     {
-        parent::setUp();
-
-        $root = dirname(__DIR__, 3);
-        $this->controlSchema = 'assembled_ext_ctrl_'.bin2hex(random_bytes(4));
-        $this->deploymentId = (string) Str::uuid7();
-        $this->entitlementId = (string) Str::uuid7();
-
         $this->tempDir = sys_get_temp_dir().'/flex-ext-worker-'.bin2hex(random_bytes(6));
         $this->storageDir = $this->tempDir.'/storage';
         $this->trustFile = $this->tempDir.'/trust.json';
@@ -87,6 +87,22 @@ final class AssembledExtensionWorkerTest extends AssembledAppTestCase
 
         $this->keys = PublisherKeyring::deterministicTestFixture();
         file_put_contents($this->trustFile, json_encode($this->keys->trustRoots()->toArray(), JSON_THROW_ON_ERROR));
+
+        $config->set([
+            'flex-extensions.storage' => $this->storageDir,
+            'flex-extensions.trust' => $this->trustFile,
+            'flex-extensions.catalog' => null,
+        ]);
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $root = dirname(__DIR__, 3);
+        $this->controlSchema = 'assembled_ext_ctrl_'.bin2hex(random_bytes(4));
+        $this->deploymentId = (string) Str::uuid7();
+        $this->entitlementId = (string) Str::uuid7();
 
         $ctrlDbConfig = TestEnvironment::pgConnectionConfig('control');
         $this->app['config']->set('database.connections.control', ['search_path' => $this->controlSchema] + $ctrlDbConfig);
@@ -115,14 +131,7 @@ final class AssembledExtensionWorkerTest extends AssembledAppTestCase
         $this->app['config']->set('flexcms.installation_id', $this->installationId);
         $this->app['config']->set('flexcms.restore_epoch', self::EPOCH);
         $this->app['config']->set('flexcms.deployment.topology_path', $this->topologyFile);
-        $this->app['config']->set('flexcms.profile', 'cms');
         $this->app->instance(ConfiguredInstallation::class, new ConfiguredInstallation($this->installationId, restoreEpoch: self::EPOCH));
-
-        $this->app['config']->set('flex-extensions.storage', $this->storageDir);
-        $this->app['config']->set('flex-extensions.trust', $this->trustFile);
-        $this->app['config']->set('flex-extensions.catalog', null);
-        $this->app->forgetInstance(PackageStoreOptions::class);
-        $this->app->forgetInstance(PackageStore::class);
 
         // Prepare isolated control schema with scp_routes/scp_tickets.
         DB::connection('control')->statement('DROP SCHEMA IF EXISTS '.$this->controlSchema.' CASCADE');
@@ -184,8 +193,6 @@ final class AssembledExtensionWorkerTest extends AssembledAppTestCase
 
     protected function tearDown(): void
     {
-        $this->app->forgetInstance(PackageStoreOptions::class);
-        $this->app->forgetInstance(PackageStore::class);
         if ($this->controlSchema !== '') {
             DB::connection('control')->statement('DROP SCHEMA IF EXISTS '.$this->controlSchema.' CASCADE');
         }
@@ -232,6 +239,41 @@ final class AssembledExtensionWorkerTest extends AssembledAppTestCase
             'grantVersion' => 1,
             'reason' => 'allowed',
         ], $decision);
+    }
+
+    public function test_panel_confirmation_is_bound_to_the_action_and_requester(): void
+    {
+        $staff = $this->createStaffWithInstallGrant();
+        [, $ctx] = $this->seedSignedPackageAndRequest($staff, null);
+        $this->actingAs($staff);
+        $this->app->make(ExecutionContextRunner::class)->run($ctx, new Purpose('extensions:request'), function (): void {
+            $purchases = $this->app->make(Purchases::class);
+            $row = $purchases->rows()['pickup.terms'];
+            self::assertSame('install', $row['action']);
+            self::assertIsString($row['confirmation']);
+            try {
+                $purchases->submit(PackageAction::Disable, $row['confirmation']);
+                self::fail('An install confirmation cannot authorize disabling.');
+            } catch (ExtensionException $e) {
+                self::assertSame('forbidden', $e->errorCode);
+            }
+            $purchases->submit(PackageAction::Install, $row['confirmation']);
+            $purchases->submit(PackageAction::Install, $row['confirmation']);
+            self::assertSame(1, DB::table('ext_requests')->count());
+            $this->actingAs($this->createStaff());
+            $this->expectException(ExtensionException::class);
+            $purchases->submit(PackageAction::Install, $row['confirmation']);
+        });
+    }
+
+    public function test_worker_refuses_purchase_for_a_different_host_profile(): void
+    {
+        $this->seedSignedPackageAndRequest($this->createStaffWithInstallGrant(), 'wrong-profile');
+        DB::table('ext_purchases')->update(['profile' => 'store']);
+
+        self::assertSame(1, Artisan::call('flex:extensions:run', ['--once' => true]));
+        self::assertSame('package', DB::table('ext_requests')->value('error_code'));
+        self::assertSame(0, DB::table('ext_scope_grants')->count());
     }
 
     public function test_worker_reads_installation_and_epoch_from_configured_installation(): void
@@ -333,14 +375,13 @@ final class AssembledExtensionWorkerTest extends AssembledAppTestCase
         [, $ctx] = $this->seedSignedPackageAndRequest($staff, 'op-worker-leaselost-1');
 
         $claim = $this->app->make(ClaimRequest::class)->next($this->installationId, self::EPOCH);
-        self::assertInstanceOf(\stdClass::class, $claim);
+        self::assertInstanceOf(PackageLease::class, $claim);
 
-        self::assertIsInt($claim->lease_no);
         // Simulate another worker stealing the lease before ApplyPackage runs.
         DB::table('ext_requests')
             ->where('operation_key', 'op-worker-leaselost-1')
             ->update([
-                'lease_no' => $claim->lease_no + 1,
+                'lease_no' => $claim->number + 1,
                 'lease_owner' => (string) Str::uuid7(),
             ]);
 
@@ -416,13 +457,7 @@ if (! $app->configurationIsCached()) {
     fwrite(STDERR, "config is not cached\n");
     exit(2);
 }
-$purchase = (object) [
-    'receipt_digest' => $argv[2],
-    'publisher' => 'issuer-test',
-    'package_id' => 'pickup.terms',
-    'version' => '1.0.0',
-    'profile' => 'cms',
-];
+$purchase = new Flex\Extensions\Data\PackagePurchase('pickup.terms', '1.0.0', 'issuer-test', $argv[2], '01950000-0000-7000-8000-000000000500', 'cms');
 $data = $app->make(Flex\Extensions\PackageStore::class)->read($purchase, fetch: true);
 echo json_encode($data, JSON_THROW_ON_ERROR);
 PHP;
@@ -453,7 +488,7 @@ PHP;
     {
         $repoRoot = dirname(__DIR__, 3);
         $digest = str_repeat('a', 64);
-        $purchase = (object) ['receipt_digest' => $digest];
+        $purchase = new PackagePurchase('pickup.terms', '1.0.0', 'issuer-test', $digest, $this->entitlementId, 'cms');
 
         // 1. World-readable storage directory (0755) must be rejected.
         $insecureDir = $this->tempDir.'/insecure-storage';
@@ -462,6 +497,7 @@ PHP;
         $insecureStore = new PackageStore(
             new PackageStoreOptions(storageRoot: $insecureDir, trustFile: $this->trustFile),
             $repoRoot,
+            ActivationProfile::Cms,
         );
         try {
             $insecureStore->read($purchase);
@@ -478,6 +514,7 @@ PHP;
             $insideStore = new PackageStore(
                 new PackageStoreOptions(storageRoot: $insideDir, trustFile: $this->trustFile),
                 $repoRoot,
+                ActivationProfile::Cms,
             );
             try {
                 $insideStore->read($purchase);
@@ -493,6 +530,7 @@ PHP;
         $offlineStore = new PackageStore(
             new PackageStoreOptions(storageRoot: $this->storageDir, catalogRoot: null, trustFile: $this->trustFile),
             $repoRoot,
+            ActivationProfile::Cms,
         );
         try {
             $offlineStore->read($purchase, fetch: true);
@@ -519,9 +557,9 @@ PHP;
         );
 
         // Real assembled AzGuard allows granted staff and denies ungranted staff.
-        self::assertSame($grantedStaff->principalId(), Access::check($ctx, $grantedStaff, 'install'));
+        self::assertSame($grantedStaff->principalId(), $this->app->make(Access::class)->check($ctx, $grantedStaff, ExtensionAbility::Install));
         try {
-            Access::check($ctx, $ungrantedStaff, 'install');
+            $this->app->make(Access::class)->check($ctx, $ungrantedStaff, ExtensionAbility::Install);
             self::fail('Expected ungranted staff to be denied.');
         } catch (ExtensionException $e) {
             self::assertSame('forbidden', $e->errorCode);
@@ -549,7 +587,7 @@ PHP;
         $this->app->instance(AccessChecker::class, $spy);
 
         try {
-            Access::check($ctx, $ungrantedStaff, 'install');
+            $this->app->make(Access::class)->check($ctx, $ungrantedStaff, ExtensionAbility::Install);
             self::fail('Expected spy AccessChecker denial.');
         } catch (ExtensionException $e) {
             self::assertSame('forbidden', $e->errorCode);
@@ -575,7 +613,7 @@ PHP;
     }
 
     /** @return array{0: string, 1: ExecutionContext} */
-    private function seedSignedPackageAndRequest(StaffUser $staff, string $operationKey): array
+    private function seedSignedPackageAndRequest(StaffUser $staff, ?string $operationKey): array
     {
         $keyring = $this->keyring();
         $bytes = $keyring->signEnvelope('block_data', [
@@ -621,6 +659,10 @@ PHP;
             restoreEpoch: self::EPOCH,
             appId: ExecutionContext::defaultAppIdForInstallation($this->installationId),
         );
+
+        if ($operationKey === null) {
+            return [$digest, $ctx];
+        }
 
         $this->app->make(ExecutionContextRunner::class)->run($ctx, new Purpose('extensions:request'), function (ExecutionContext $activeCtx) use ($staff, $digest, $operationKey): void {
             $this->app->make(RequestInstall::class)->handle($activeCtx, $staff, [

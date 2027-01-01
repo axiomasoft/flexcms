@@ -6,10 +6,8 @@ namespace Tests\Feature\Extensions;
 
 use Flex\Extensions\ApplyPackage;
 use Flex\Extensions\ClaimRequest;
+use Flex\Extensions\Data\PackageLease;
 use Flex\Extensions\DisablePackage;
-use Flex\Extensions\PackageStore;
-use Flex\Extensions\PackageStoreOptions;
-use Flex\Extensions\Packman\EnsureHandler;
 use Flex\Extensions\ReadGrant;
 use Flex\Extensions\RequestInstall;
 
@@ -50,10 +48,10 @@ final class ExtensionEnableNoAutoPublishTest extends ExtensionTestCase
         $digest = hash('sha256', $bytes);
         $this->seedPurchase($digest);
 
-        $requester = new RequestInstall;
-        $leases = new ClaimRequest;
-        $applier = new ApplyPackage($leases, new PackageStore(new PackageStoreOptions), new EnsureHandler);
-        $reader = new ReadGrant($this->conn());
+        $requester = $this->services()->make(RequestInstall::class);
+        $leases = $this->services()->make(ClaimRequest::class);
+        $applier = $this->services()->make(ApplyPackage::class);
+        $reader = $this->services()->make(ReadGrant::class);
 
         // 1. Install/enable grant_version = 1 -> pub_release_heads stays at 1 (no auto-publish).
         $requester->handle($ctx, $actor, [
@@ -67,7 +65,7 @@ final class ExtensionEnableNoAutoPublishTest extends ExtensionTestCase
             'release' => 'b1',
         ], $this->conn());
         $claim1 = $leases->next(self::INSTALL_ID, self::EPOCH_A, $this->conn());
-        self::assertInstanceOf(\stdClass::class, $claim1);
+        self::assertInstanceOf(PackageLease::class, $claim1);
         $applier->handle($claim1, $ctx, $actor, $this->keyring()->trustRoots(), static fn (): string => $bytes, $this->conn());
 
         self::assertSame(1, $this->conn()->table('pub_release_heads')->value('release_no'));
@@ -75,7 +73,7 @@ final class ExtensionEnableNoAutoPublishTest extends ExtensionTestCase
         self::assertTrue($reader->forRender($ctx, $refV1, 1, $this->keyring()->trustRoots(), $this->conn())['allowed']);
 
         // 2. Disable package -> grant_version = 2, enabled = false -> refV1 denied.
-        (new DisablePackage)->handle($ctx, $actor, [
+        $this->services()->make(DisablePackage::class)->handle($ctx, $actor, [
             'action' => 'disable',
             'operation' => 'op-dis-2',
             'package' => 'pickup.terms',
@@ -99,7 +97,7 @@ final class ExtensionEnableNoAutoPublishTest extends ExtensionTestCase
             'release' => 'b1',
         ], $this->conn());
         $claim3 = $leases->next(self::INSTALL_ID, self::EPOCH_A, $this->conn());
-        self::assertInstanceOf(\stdClass::class, $claim3);
+        self::assertInstanceOf(PackageLease::class, $claim3);
         $applier->handle($claim3, $ctx, $actor, $this->keyring()->trustRoots(), static fn (): string => $bytes, $this->conn());
 
         self::assertSame(1, $this->conn()->table('pub_release_heads')->value('release_no'));

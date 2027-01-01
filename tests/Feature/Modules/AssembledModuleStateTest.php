@@ -7,6 +7,7 @@ namespace Tests\Feature\Modules;
 use DateTimeImmutable;
 use DateTimeZone;
 use Flex\Access\Contracts\AccessChecker;
+use Flex\Extensions\Packman\ActivationWorker;
 use Flex\Extensions\Packman\HandlerPolicy;
 use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Foundation\Context\ContextStateHolder;
@@ -137,7 +138,6 @@ final class AssembledModuleStateTest extends AssembledAppTestCase
         $this->app['config']->set('flexcms.installation_id', $this->installationId);
         $this->app['config']->set('flexcms.restore_epoch', self::EPOCH);
         $this->app['config']->set('flexcms.deployment.topology_path', $topologyFile);
-        $this->app['config']->set('flexcms.profile', 'cms');
         $this->app->instance(ConfiguredInstallation::class, new ConfiguredInstallation($this->installationId, restoreEpoch: self::EPOCH));
         $this->app->scoped(PhysicalBindingVerifier::class, SetupPhysicalBindingVerifier::class);
 
@@ -330,12 +330,9 @@ final class AssembledModuleStateTest extends AssembledAppTestCase
         // 1. Enable extension via Packman ModuleLifecycle on real mod_modules + mod_lifecycle_log.
         $runner->run($scope, new Purpose('test:enable'), function () use ($workAuth, $staff, $lifecycle): void {
             $workAuth->run($staff, function () use ($staff, $lifecycle): void {
-                $this->app->instance('extensions.worker', $staff->id);
-                try {
+                $this->app->make(ActivationWorker::class)->run($staff->id, static function () use ($lifecycle): void {
                     $lifecycle->enable(HandlerPolicy::MODULE, 'standard', false);
-                } finally {
-                    $this->app->forgetInstance('extensions.worker');
-                }
+                });
             });
         });
 

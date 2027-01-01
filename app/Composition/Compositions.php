@@ -6,6 +6,7 @@ namespace App\Composition;
 
 use App\Composition\Search\PublishedSearchServiceProvider;
 use App\Composition\Tenancy\AccountAuthorizationServiceProvider;
+use App\Providers\ExtensionsProfileProvider;
 use App\Providers\Filament\AdminPanelProvider;
 use AzGuard\Audit\AuditServiceProvider;
 use AzGuard\AzGuardServiceProvider;
@@ -159,6 +160,7 @@ final class Compositions
                 SeoServiceProvider::class,
                 BundleServiceProvider::class,
                 CmsFormsServiceProvider::class,
+                ExtensionsProfileProvider::class,
                 ExtensionsServiceProvider::class,
             ],
             optionalCapabilities: [

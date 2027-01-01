@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Flex\Extensions\Diagnostics;
 
+use Flex\Kernel\Support\TypedValue;
 use Flex\System\Release\WriteBarrier;
 use Illuminate\Database\ConnectionInterface;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Read-only diagnostic check for extension lease queue and write barrier state.
@@ -14,24 +14,20 @@ use Illuminate\Support\Facades\DB;
 final readonly class ExtensionsHealthCheck
 {
     public function __construct(
-        private ?ConnectionInterface $db = null,
+        private WriteBarrier $barrier,
+        private ConnectionInterface $db,
     ) {}
 
     /** @return array{ok: bool, writeBarrierActive: bool, pendingRequests: int, expiredLeases: int} */
     public function check(): array
     {
-        $barrierActive = (new WriteBarrier)->isWriteBlocked();
-        $connection = $this->db ?? DB::connection();
-
-        $pending = $connection->table('ext_requests')
+        $barrierActive = $this->barrier->isWriteBlocked();
+        $totals = $this->db->table('ext_requests')
             ->whereIn('stage', ['requested', 'claimed', 'verified', 'prepared'])
-            ->count();
-
-        $expired = $connection->table('ext_requests')
-            ->whereIn('stage', ['claimed', 'verified', 'prepared'])
-            ->whereNotNull('lease_until')
-            ->whereRaw('lease_until <= clock_timestamp()')
-            ->count();
+            ->selectRaw('count(*) AS pending, count(*) FILTER (WHERE lease_until <= clock_timestamp()) AS expired')
+            ->first();
+        $pending = TypedValue::integer($totals->pending ?? null);
+        $expired = TypedValue::integer($totals->expired ?? null);
 
         return [
             'ok' => ! $barrierActive && $expired === 0,

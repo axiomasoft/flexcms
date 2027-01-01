@@ -1,9 +1,21 @@
-# Extensions W1
+# Декларативные расширения
 
-В профилях cms и store хост подключает поставленный каталог `packages/extensions` при настройке Filament. На стенде он доступен только для чтения по ссылке из приложения на `/repo/packages/extensions`, как и studio-pickup. До запуска нужны `php artisan modules:compile`, набор схем Packman `flexcms/extensions:tenant` и включение `Blocks\Notice\Definition` в студийный реестр при сборке. См. `ExtensionLeaseTest::compileBlockRegistry`. Установка данных эти шаги не выполняет.
+Хост выбирает профиль через `ActivationProfile`. Издания `cms` и `agency` регистрируют `ExtensionsProfileProvider` с профилем `Cms`. В приложении без явного выбора действует `Disabled`. Профиль покупки и список профилей в подписанном пакете должны разрешать этот хост.
 
-Тестовый каталог представляет подтверждённое локальное право в `ext_purchases`. Заполняет его доверенная сторона стенда. Панель и исполнитель читают эту таблицу. `FLEXCMS_EXTENSION_CATALOG` указывает на каталог выдачи подписанных файлов `<sha256>.json`. Для работы без портала ранее проверенные байты сохраняются в `FLEXCMS_EXTENSION_STORAGE` вне приложения, каталог с режимом 0700. Корни доверия берутся из `bootstrap/trust.json` или файла оператора `FLEXCMS_EXTENSION_TRUST`.
+Перед первым запуском нужны `php artisan modules:compile`, схемы Packman для `flexcms/extensions:tenant` и регистрация блока `extension.notice`. Заявка на установку не выполняет DDL и не меняет состав кода приложения.
 
-В панели `/admin/extensions` права `install` и `extensions_disable` проверяются отдельно. POST принимает зашифрованное подтверждение сервера. Для cron используется `php artisan flex:extensions:run --once` без переменной установщика `SITES_INSTALLER_ID`. Сбой процесса оставляет заявку до истечения аренды. Отказ проверки завершает её с безопасным кодом.
+## Хранение
 
-Для J7.v1 поддержан один тип декларативного уведомления на сайте. `ReadGrant::palette` возвращает размещение для редакции и запись для `ChangeSet::activeExtensions`. Поле `packageId` хранит исходный ID. В существующем строковом ключе `package` передаётся `packageId@digest#grantVersion`, чтобы запрет в `fallbackPackages` оставался привязан к прежнему допуску. Адаптер `PublicationHead` проверяет привязку внутри транзакции T11. Возврат требует нового подтверждения через PrepareRelease и PublishRelease. Пример для T18 находится в `ExtensionLeaseTest::testJ7InstallPublishDisableAndRestoreOffline`.
+Доверенная сторона записывает локальное право в `ext_purchases`. За пути отвечает `PackageStoreOptions`.
+
+- `FLEXCMS_EXTENSION_CATALOG` задаёт каталог выдачи подписанных файлов с именами `<sha256>.json`.
+- `FLEXCMS_EXTENSION_STORAGE` указывает на каталог вне приложения с режимом доступа `0700`. Проверенные файлы доступны локально при недоступном каталоге выдачи.
+- `FLEXCMS_EXTENSION_TRUST` указывает на файл корней доверия. По умолчанию используется `bootstrap/trust.json`.
+
+## Выдача и отзыв доступа
+
+В панели `/admin/extensions` раздельно проверяются `extensions.install`, `extensions.enable` и `extensions.disable`. Подтверждение связывает сотрудника, действие, установку, сайт, эпоху восстановления, релиз и ожидаемую версию разрешения.
+
+Исполнитель `php artisan flex:extensions:run --once` захватывает одну заявку. После сбоя новый исполнитель получает её по истечении аренды. Каждое изменение сверяет неизменяемые поля заявки, этап, номер и владельца аренды. Перед записью повторно проверяются права и активный релиз. Только выполняющий эту заявку оператор может активировать модуль Packman.
+
+Для публикации `ReadGrant::palette` создаёт размещение через подключённый хостом `DocumentPlacementPort`. Привязка `packageId@digest#grantVersion` перестаёт действовать при отзыве разрешения. Повторное включение создаёт новую версию. Для отображения блока нужна явная публикация новой привязки. См. `ExtensionEnableNoAutoPublishTest` и `AssembledExtensionWorkerTest`.

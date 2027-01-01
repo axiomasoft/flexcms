@@ -10,6 +10,7 @@ use Flex\Access\Principal as AccessPrincipal;
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Dam\Contracts\AssetManager;
 use Flex\Extensions\Access as ExtensionsAccess;
+use Flex\Extensions\Enums\ExtensionAbility;
 use Flex\Extensions\Exceptions\ExtensionException;
 use Flex\Forms\Events\DeliverFormSubmissionConsumer;
 use Flex\Forms\Exceptions\FormException;
@@ -243,7 +244,7 @@ final class SecurityHardeningRegressionTest extends TestCase
         $ctx = $this->makeContext();
 
         $this->expectException(ExtensionException::class);
-        ExtensionsAccess::check($ctx, $staff, 'install');
+        (new ExtensionsAccess($checker))->check($ctx, $staff, ExtensionAbility::Install);
     }
 
     public function test_media_controller_serve_restricted_fails_closed_without_access_checker(): void

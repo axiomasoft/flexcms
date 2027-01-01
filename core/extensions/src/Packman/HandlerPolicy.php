@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Extensions\Packman;
 
+use Flex\Extensions\Enums\ActivationProfile;
 use Flex\Extensions\Exceptions\ExtensionException;
 use Flex\Extensions\ExtensionsModule;
 use Flex\Foundation\Context\Contracts\TenantContextResolver;
@@ -17,10 +18,10 @@ use Packman\Modules\Contracts\Lifecycle\ModuleActivationGate;
 use Packman\Modules\Data\Lifecycle\ModuleActivationDecision;
 
 /**
- * Fail-closed activation gate for declarative extension packages (K02 §4).
+ * Fail-closed activation gate for declarative extension packages.
  * Never accepts User/StaffUser objects. Data packages may never declare DDL or PHP.
  */
-final class HandlerPolicy implements ModuleActivationGate
+final readonly class HandlerPolicy implements ModuleActivationGate
 {
     public const string MODULE = 'flexcms/block-declarative';
 
@@ -36,14 +37,20 @@ final class HandlerPolicy implements ModuleActivationGate
         'schema_sets',
     ];
 
+    public function __construct(
+        private TenantContextResolver $contexts,
+        private ActivationProfile $profile,
+        private ActivationWorker $worker,
+        private bool $console,
+    ) {}
+
     public function check(ContextScopeInterface $ctx, string $module, string $edition): ModuleActivationDecision
     {
         if (! in_array($module, [self::MODULE, ExtensionsModule::PACKAGE], true) || $edition !== 'standard') {
             return ModuleActivationDecision::deny('extensions.handler');
         }
 
-        $profile = self::resolveProfile();
-        if (! in_array($profile, ['cms', 'store'], true)) {
+        if ($this->profile === ActivationProfile::Disabled) {
             return ModuleActivationDecision::deny('extensions.handler');
         }
 
@@ -51,14 +58,12 @@ final class HandlerPolicy implements ModuleActivationGate
             return ModuleActivationDecision::deny('extensions.handler');
         }
 
-        if (function_exists('app') && app()->bound(TenantContextResolver::class)) {
-            $current = app(TenantContextResolver::class)->current();
-            if ($ctx->id() !== $current->id()
-                || $ctx->isBoxed() !== $current->isBoxed()
-                || $ctx->workspace?->id !== $current->workspace?->id
-                || $ctx->workspace?->type !== $current->workspace?->type) {
-                return ModuleActivationDecision::deny('extensions.handler');
-            }
+        $current = $this->contexts->current();
+        if ($ctx->id() !== $current->id()
+            || $ctx->isBoxed() !== $current->isBoxed()
+            || $ctx->workspace?->id !== $current->workspace?->id
+            || $ctx->workspace?->type !== $current->workspace?->type) {
+            return ModuleActivationDecision::deny('extensions.handler');
         }
 
         return ModuleActivationDecision::allow();
@@ -89,37 +94,16 @@ final class HandlerPolicy implements ModuleActivationGate
 
     public function inspect(ScopePrincipal $principal, DataScope $scope, ModuleRef $module): bool
     {
-        return function_exists('app')
-            && app()->runningInConsole()
+        return $this->console
+            && $this->profile !== ActivationProfile::Disabled
             && $module->package === self::MODULE
             && $principal->kind === 'user'
+            && $scope->principalKind === $principal->kind
             && $principal->id === $scope->principalId;
     }
 
     public function enable(ScopePrincipal $principal, DataScope $scope, ModuleRef $module): bool
     {
-        return function_exists('app')
-            && app()->runningInConsole()
-            && app()->bound('extensions.worker')
-            && $module->package === self::MODULE
-            && $principal->kind === 'user'
-            && $principal->id === $scope->principalId
-            && $principal->id === app('extensions.worker');
-    }
-
-    private static function resolveProfile(): string
-    {
-        if (function_exists('config')) {
-            try {
-                $value = config('flexcms.profile');
-                if (is_string($value) && $value !== '') {
-                    return $value;
-                }
-            } catch (\Throwable) {
-                return 'cms';
-            }
-        }
-
-        return 'cms';
+        return $this->inspect($principal, $scope, $module) && $this->worker->owns($principal->id);
     }
 }

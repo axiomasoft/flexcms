@@ -7,11 +7,7 @@ namespace Flex\Extensions\Contracts;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 
-/**
- * Transitional marker interface allowing the host composition root to decorate
- * extension disabling with publication fallback orchestration without coupling
- * `core/extensions` to `packages/publication`.
- */
+/** The host may follow a successful disable with publication fallback. */
 interface DisablePackageAction
 {
     /** @param array<string, mixed> $input */

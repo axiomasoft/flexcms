@@ -6,6 +6,7 @@ namespace Flex\Extensions;
 
 use Flex\Extensions\Blocks\Notice\Definition as NoticeDefinition;
 use Flex\Extensions\Diagnostics\ExtensionsHealthCheck;
+use Flex\Extensions\Enums\ExtensionAbility;
 use Flex\Extensions\Filament\ExtensionsPanelContribution;
 use Flex\Foundation\Modules\Contracts\WithBlocks;
 use Flex\Foundation\Modules\Contracts\WithPanelContributions;
@@ -51,12 +52,7 @@ final class ExtensionsModule extends ModuleDefinition implements WithBlocks, Wit
     /** @return list<string> */
     public function permissions(): array
     {
-        return [
-            'extensions.read',
-            'extensions.install',
-            'extensions.enable',
-            'extensions.disable',
-        ];
+        return array_column(ExtensionAbility::cases(), 'value');
     }
 
     /** @return list<class-string> */

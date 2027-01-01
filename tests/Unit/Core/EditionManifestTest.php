@@ -7,6 +7,7 @@ namespace Tests\Unit\Core;
 use App\Composition\Compositions;
 use App\Composition\Edition;
 use App\Composition\EditionManifest;
+use App\Providers\ExtensionsProfileProvider;
 use Flex\Content\ContentServiceProvider;
 use Flex\Search\SearchServiceProvider;
 use InvalidArgumentException;
@@ -22,6 +23,7 @@ final class EditionManifestTest extends TestCase
             self::assertSame([], $manifest->enabledCapabilities);
             $providers = Compositions::providersFor($manifest->edition, $manifest->enabledCapabilities);
             self::assertSame($edition->includesCms(), in_array(ContentServiceProvider::class, $providers, true));
+            self::assertSame($edition->includesCms(), in_array(ExtensionsProfileProvider::class, $providers, true));
             self::assertNotContains(SearchServiceProvider::class, $providers);
         }
     }
