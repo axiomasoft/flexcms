@@ -1,0 +1,141 @@
+"""Measure the assembled guest path against a private nginx socket, never a remote URL."""
+import argparse
+import concurrent.futures
+import gzip
+import hashlib
+import http.client
+import json
+import math
+import os
+from pathlib import Path
+import platform
+import re
+import socket
+import statistics
+import subprocess as sp
+import tempfile
+import time
+
+
+def request(sock, etag=None, cold=False):
+    connection = http.client.HTTPConnection('main.example.test', timeout=10)
+    connection.sock = socket.socket(socket.AF_UNIX)
+    connection.sock.settimeout(10)
+    start = time.perf_counter()
+    connection.sock.connect(str(sock))
+    connection.request('GET', '/welcome', headers={'X-Probe-Cold': '1'} if cold else ({'If-None-Match': etag} if etag else {}))
+    response = connection.getresponse()
+    ttfb = time.perf_counter() - start
+    body = response.read()
+    duration = time.perf_counter() - start
+    connection.close()
+    if response.status != (304 if etag else 200) or (not etag and 'Добро пожаловать в FlexCMS'.encode() not in body):
+        raise ValueError((response.status, body[:200]))
+    if re.search(rb'<script(?![^>]*type=["\x27]application/(?:ld\+)?json["\x27])', body, re.I):
+        raise ValueError('Executable JS on static page')
+    data = json.loads(response.getheader('X-Probe'))
+    if etag and body or not response.getheader('ETag'):
+        raise ValueError('Invalid conditional response')
+    return dict(data, ttfb_ms=ttfb*1000, total_ms=duration*1000, etag=response.getheader('ETag'),
+                html_bytes=len(body), gzip_bytes=len(gzip.compress(body)), digest=hashlib.sha256(body).hexdigest())
+
+
+def measure(path, samples, concurrency):
+    first = request(path)
+    result = {'after_worker': first}
+    for name in ['hot', 'concurrent', 'conditional', 'misses']:
+        workers = concurrency if name in ('concurrent', 'misses') else 1
+        etag = first['etag'] if name == 'conditional' else None
+        with concurrent.futures.ThreadPoolExecutor(workers) as executor:
+            start = time.perf_counter()
+            runs = list(executor.map(lambda _: request(path, etag, name == 'misses'), range(samples)))
+            elapsed = time.perf_counter() - start
+        if any((not etag and r['digest'] != first['digest']) or r['etag'] != first['etag'] for r in runs):
+            raise ValueError('Inconsistent representation')
+        summary = {'rps': samples/elapsed, 'concurrency': workers, 'pids': sorted(set(r['pid'] for r in runs)),
+                   'sql': sorted(set(tuple(r['tables']) for r in runs))}
+        for metric in ['ttfb_ms', 'total_ms', 'boot_ms', 'sql_ms', 'cpu_ms', 'rss_max_kib', 'peak_bytes', 'files', 'classes']:
+            values = sorted(r[metric] for r in runs)
+            summary[metric] = {f'p{q}': values[math.ceil(q*samples/100)-1] for q in (50, 95, 99)}
+            summary[metric]['stddev'] = statistics.pstdev(values)
+        result[name] = summary
+    if len(result['concurrent']['pids']) < 2 and concurrency > 1:
+        raise ValueError('Cross-worker read was not observed')
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--samples', type=int, default=30)
+    parser.add_argument('--concurrency', type=int, default=4)
+    parser.add_argument('--observe', action='store_true', help='Report SQL even for pre-budget revisions')
+    args = parser.parse_args()
+    if not 3 <= args.samples <= 400 or not 1 <= args.concurrency <= 8:
+        parser.error('samples 3..400, concurrency 1..8')
+    Path('build').mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir='build', prefix='probe-') as name:
+        d = Path(name).resolve()
+        (d/'nginx.conf').write_text(f"""
+daemon off;
+pid nginx.pid;
+error_log stderr warn;
+events {{ worker_connections 128; }}
+http {{
+    access_log off;
+    client_body_temp_path body;
+    fastcgi_temp_path fastcgi;
+    proxy_temp_path proxy;
+    uwsgi_temp_path uwsgi;
+    scgi_temp_path scgi;
+    server {{
+        listen unix:{d}/http.sock;
+        server_name main.example.test;
+        location = /welcome {{
+            fastcgi_param SCRIPT_FILENAME /repo/tools/performance/request.php;
+            fastcgi_param REQUEST_METHOD GET;
+            fastcgi_param SCRIPT_NAME /index.php;
+            fastcgi_param REQUEST_URI /welcome;
+            fastcgi_param SERVER_NAME main.example.test;
+            fastcgi_param SERVER_PORT 443;
+            fastcgi_param HTTPS on;
+            fastcgi_param REMOTE_ADDR 127.0.0.1;
+            fastcgi_param SERVER_PROTOCOL HTTP/1.1;
+            fastcgi_pass unix:{d}/fpm.sock;
+        }}
+    }}
+}}
+""")
+        with sp.Popen(['nginx', '-p', str(d), '-c', str(d/'nginx.conf'), '-e', 'stderr']) as nginx:
+            try:
+                fixture = sp.Popen(['scripts/run-qa.sh', 'exec', 'bash', 'tools/performance/http.sh',
+                                    '/repo/build/'+d.name], stdout=2)
+                try:
+                    deadline = time.monotonic() + 45
+                    while not (d/'ready').exists():
+                        if fixture.poll() is not None or nginx.poll() is not None or time.monotonic() > deadline:
+                            raise RuntimeError('Fixture failed to start')
+                        time.sleep(.1)
+                    result = measure(d/'http.sock', args.samples, args.concurrency)
+                finally:
+                    (d/'done').touch()
+                    code = fixture.wait(timeout=55)
+            finally:
+                nginx.terminate()
+        if code:
+            raise RuntimeError(f'Fixture failed with code {code}')
+        result.update(sha=sp.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
+                      lock=hashlib.sha256(Path('composer.lock').read_bytes()).hexdigest(),
+                      machine=platform.platform(), cpus=os.cpu_count(), samples=args.samples,
+                      profile='one published page, CMS classic, file store, four FPM children',
+                      warmup='outbox + one measured GET before series', correct=True)
+        budget = ['site_bindings', 'pub_release_heads']
+        result['sql_budget_met'] = first_ok = result['after_worker']['tables'] == budget and all(
+            result[name]['sql'] == [tuple(budget)] for name in ('hot', 'concurrent', 'conditional')
+        ) and all(len(sql) <= 6 and sql[:2] == tuple(budget) for sql in result['misses']['sql'])
+        print(json.dumps(result, indent=2))
+        if not first_ok and not args.observe:
+            raise SystemExit('Public SQL budget exceeded')
+
+
+if __name__ == '__main__':
+    main()

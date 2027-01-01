@@ -54,6 +54,7 @@ use Flex\Setup\SetupPhysicalBindingVerifier;
 use Illuminate\Console\Command;
 use Illuminate\Console\Scheduling\Event as ScheduledEvent;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -87,6 +88,14 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
             Compositions::providersFor(Edition::Cms, Capability::Search),
             Compositions::providersFor(Edition::Cms),
         ));
+    }
+
+    protected function configureAssembledApplication(Repository $config): void
+    {
+        if (getenv('FLEX_HTTP_PROBE') === '1') {
+            $config->set('publication.page_cache_store', 'file');
+            $config->set('cache.stores.file.path', '/tmp/flex-probe/pages');
+        }
     }
 
     protected function setUp(): void
@@ -257,6 +266,18 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
             IndexPublishedPagesConsumer::CONSUMER_NAME,
             WarmPublishedPageConsumer::CONSUMER_NAME,
         ], $receipts);
+
+        if (getenv('FLEX_HTTP_PROBE') === '1') {
+            // Keep the isolated fixture alive while independent FPM processes serve the published page.
+            file_put_contents('/tmp/flex-probe/fixture.json', json_encode([
+                'directory' => $this->directory, 'installation' => $this->installationId, 'schema' => self::SCHEMA,
+            ], JSON_THROW_ON_ERROR));
+            $deadline = time() + 120;
+            while (! is_file('/tmp/flex-probe/done')) {
+                self::assertLessThan($deadline, time(), 'HTTP probe timed out');
+                usleep(100000);
+            }
+        }
 
         // A receipt only proves delivery. The first HTML request must already be a hit.
         $url = 'https://main.example.test/welcome';

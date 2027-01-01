@@ -66,6 +66,10 @@ case "${cmd}" in
             python3 "${REPO_DIR}/scripts/check-workflow-pins.py"
         fi
         ;;
+    http)
+        ensure_pg
+        python3 tools/performance/public_http.py "$@"
+        ;;
     pg)
         ensure_pg
         if [[ $# -eq 0 ]]; then
@@ -88,7 +92,7 @@ case "${cmd}" in
         docker_exec "$@"
         ;;
     *)
-        echo "Usage: $0 {qa|pg [phpunit-args...]|vendor-verify|exec <cmd...>}" >&2
+        echo "Usage: $0 {qa|http|pg [phpunit-args...]|vendor-verify|exec <cmd...>}" >&2
         exit 2
         ;;
 esac
