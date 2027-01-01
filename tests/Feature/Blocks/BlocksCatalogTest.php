@@ -56,7 +56,7 @@ final class BlocksCatalogTest extends TestCase
             'TextMedia',
         ];
 
-        $actualNames = [];
+        $expectedDefinitions = [];
         foreach ($expectedNames as $name) {
             $blockDir = $root.'/packages/blocks/blocks/'.$name;
             self::assertDirectoryExists($blockDir);
@@ -64,10 +64,22 @@ final class BlocksCatalogTest extends TestCase
             self::assertFileExists($blockDir.'/views/default.blade.php');
             self::assertFileExists($blockDir.'/assets/default.css');
             self::assertFileExists($blockDir.'/lang/ru.php');
-            self::assertFileExists($blockDir.'/tests/ContractTest.php');
-            $actualNames[] = $name;
+            $definition = 'Flex\\Blocks\\'.$name.'\\Definition';
+            $expectedDefinitions[] = $definition;
+            $describe = [$definition, 'describe'];
+            self::assertIsCallable($describe, $name);
+            $descriptor = $describe();
+            self::assertIsArray($descriptor);
+            self::assertIsString($descriptor['key'] ?? null);
+            foreach (['schemaVersion', 'viewContract'] as $version) {
+                self::assertIsInt($descriptor[$version] ?? null);
+                self::assertGreaterThanOrEqual(1, $descriptor[$version]);
+            }
+            $lang = require $blockDir.'/lang/ru.php';
+            self::assertIsArray($lang);
+            self::assertNotEmpty($lang['title'] ?? null, $name);
         }
-        self::assertSame($expectedNames, $actualNames);
+        self::assertSame($expectedDefinitions, $manifest->components);
 
         // Compile all 16 blocks into bootstrap/cache/flex-blocks.php via CompileBlocks
         $themeDir = $this->createMinimalTheme($this->tempDir.'/theme-base');
@@ -75,8 +87,8 @@ final class BlocksCatalogTest extends TestCase
         $cacheFile = $this->tempDir.'/bootstrap/cache/flex-blocks.php';
 
         $registry = (new CompileBlocks)->handle(new ReleaseInputs(
-            releaseId: 'p06-blocks',
-            baseRelease: 'p06-blocks',
+            releaseId: 'catalog-blocks',
+            baseRelease: 'catalog-blocks',
             profile: 'cms',
             sources: [
                 new BlockPackageSource($manifest, $root.'/packages/blocks', 'Flex\\Blocks\\'),
