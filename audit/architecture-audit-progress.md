@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** R-17 (under *Target Architecture* execution order; all P0, T-*, P1 items, R-02, R-03, R-04, R-05, and R-06 are done).
+**Next node:** R-23 (under *Target Architecture* execution order; all P0, T-*, P1 items, R-02, R-03, R-04, R-05, R-06, and R-17 are done).
 
 ## Coverage
 
@@ -349,3 +349,8 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Audited `core/system/src/Recovery/RestrictionJournal.php` and ruled out any locking race in `core/system` (all mutations serialize via `flock(LOCK_EX)` on `journal.lock` + `AtomicFile::write()`).
 - Replaced `usleep(250000)` / wall-clock assertions with explicit file barriers across two child processes and a non-blocking `LOCK_EX | LOCK_NB` probe, and added `test_simultaneous_advance_epoch_and_begin_preserve_chain_regardless_of_winner()`.
 - Verified by 50/50 consecutive passes, `vendor-verify`, full `qa` (Pint 2890, Rector + `--clear-cache`, PHPStan L8 2570, deps 1593, Blade 41/41, unit 418/418, arch 71/71, octane 14/14, templates 3/3, `ci-pins`), `pg` (268/268, 6,583 assertions), and `phpbench` passed.
+
+### R-17: Remove unused `LocaleContext` singleton and binding (8baef084)
+
+- Deleted `core/intl/src/Locale/LocaleContext.php`, removed its fixed-`'en'` singleton binding from `IntlServiceProvider`, and dropped its stale path from `rector.php`.
+- Verified zero `LocaleContext` references remain across `core/`, `packages/`, `app/`, `config/`, `editions/`; `CoreStandardizationTest` (4/4), `AssembledIntlLocaleTest` (real PG17 assembled app: `LocaleResolver` follows `ExecutionContext::$locale` dynamically across `'ru'` and `'en-US'`), refreshed offline dist locks via `lock-editions.php`, full `qa` (Pint 2890, Rector + `--clear-cache`, PHPStan L8 2570, deps 1593, Blade 41/41, unit 418/418, arch 71/71, octane 14/14, templates 3/3, `ci-pins`), `pg` (269/269, 6,599 assertions), and `phpbench` passed.

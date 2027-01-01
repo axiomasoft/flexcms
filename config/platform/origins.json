@@ -781,8 +781,8 @@
         "path": "core/intl",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "18a26548a74c4754d428d775fc35ab9fb4d49df4f61ba7d4578405ea9c3a07e9",
-        "sha1": "6a208173103c061cb01287043e465f82bfe135dc",
+        "sha256": "dc8d2a98db19698de33d275c39c35cb21e14fb703ba4bd63c94f647bf0dde84c",
+        "sha1": "cf113e824f627003d80442655243239d0022f262",
         "license": "MIT",
         "requires": {
             "axiomasoft/packman": "^0.1",
@@ -800,7 +800,7 @@
             "php": ">=8.5 <8.7",
             "psr/clock": "^1.0"
         },
-        "bytes": 72996
+        "bytes": 72378
     },
     "flexcms/kernel": {
         "url": "https://github.com/axiomasoft/corex.git",

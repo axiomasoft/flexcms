@@ -7,7 +7,6 @@ namespace Flex\Intl;
 use Flex\Intl\Errors\Internal\PackageProblemDefinitions;
 use Flex\Intl\Internal\IntlConfigSection;
 use Flex\Intl\Laravel\IntlBindingsRegistrar;
-use Flex\Intl\Locale\LocaleContext;
 use Flex\Intl\Money\Laravel\MoneyCast;
 use Illuminate\Support\ServiceProvider;
 use Override;
@@ -28,7 +27,6 @@ final class IntlServiceProvider extends ServiceProvider
     #[Override]
     public function register(): void
     {
-        $this->app->singleton(LocaleContext::class, static fn (): LocaleContext => new LocaleContext('en'));
         $this->app->tag((new IntlModule)->schemaSetProviders(), SchemaSetProvider::class);
 
         ProblemDefinitions::register(app: $this->app, composerManifest: __DIR__.'/../composer.json', provider: PackageProblemDefinitions::class);
