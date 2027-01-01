@@ -33,9 +33,15 @@ final class RuntimeSection implements ConfigSection
             $config->fail('octane_allowed', 'must match the deployment topology');
         }
 
-        $cells = $config->has('cells') ? $config->stringList('cells', []) : null;
+        $cells = $config->stringList('cells', []);
+        if (! $config->has('cells')) {
+            $cells = null;
+        }
         $controlPlane = $config->nullableString('control_plane_cell');
-        $roleMap = $config->has('role_to_cell_map') ? $config->stringMap('role_to_cell_map', []) : null;
+        $roleMap = $config->stringMap('role_to_cell_map', []);
+        if (! $config->has('role_to_cell_map')) {
+            $roleMap = null;
+        }
         if ($cells !== null) {
             if ($cells === [] || count($cells) !== count(array_unique($cells))) {
                 $config->fail('cells', 'must declare a non-empty list of distinct cells');

@@ -7,6 +7,7 @@ namespace Tests\Unit\Core;
 use Flex\Foundation\Config\Data\RuntimeOptions;
 use Flex\Foundation\Config\Laravel\ConfigRegistrar;
 use Flex\Foundation\Config\Laravel\Configuration;
+use Flex\Kernel\Console\ArtisanMigrationGuard;
 use Flex\Kernel\Runtime\RuntimeTopology;
 use Illuminate\Config\Repository;
 use Illuminate\Container\Container;
@@ -73,6 +74,17 @@ final class ConfigurationTest extends TestCase
             self::assertIsCallable($validate);
             $validate();
         }
+    }
+
+    public function test_migration_admission_needs_an_explicit_trusted_cell(): void
+    {
+        $app = $this->application();
+        $app['config']->set('kernel', ['cell' => 'central']);
+        $app->make(ArtisanMigrationGuard::class)->assertAllowed('migrate');
+        $guard = $this->application()->make(ArtisanMigrationGuard::class);
+        $guard->assertAllowed('queue:work');
+        $this->expectException(LogicException::class);
+        $guard->assertAllowed('migrate:fresh');
     }
 
     public function test_two_packages_cannot_overwrite_the_same_options_type(): void

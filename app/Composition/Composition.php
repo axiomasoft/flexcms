@@ -25,7 +25,7 @@ final readonly class Composition
     {
         return array_values(array_filter(
             $this->providers,
-            static fn (string $provider): bool => class_exists($provider),
+            class_exists(...),
         ));
     }
 }

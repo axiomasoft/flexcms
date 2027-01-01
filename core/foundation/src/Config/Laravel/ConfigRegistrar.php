@@ -8,6 +8,7 @@ use Flex\Foundation\Config\Data\ApplicationOptions;
 use Flex\Foundation\Config\Data\CoreOptions;
 use Flex\Foundation\Config\Data\RuntimeOptions;
 use Flex\Foundation\Config\Internal\KernelConfigSection;
+use Flex\Foundation\Config\Internal\MigrationSection;
 use Flex\Foundation\Config\Internal\RuntimeSection;
 use Flex\Foundation\Config\Internal\SettingsSection;
 use Flex\Kernel\Runtime\RuntimeTopology;
@@ -27,6 +28,7 @@ final class ConfigRegistrar implements PackageRegistrar
     {
         self::registerHost($app);
         Configuration::register($app, new SettingsSection);
+        Configuration::register($app, new MigrationSection);
         Configuration::bind($app, 'flex', CoreOptions::class, CoreOptionsParser::fromArray(...));
         $app->tag([KernelConfigSection::class], ConfigReportSection::class);
     }

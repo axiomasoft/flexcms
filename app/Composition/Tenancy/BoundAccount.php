@@ -12,6 +12,7 @@ use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\PhysicalBindingVerifier;
 use Flex\Foundation\Context\Contracts\TenancyManager;
 use Flex\Foundation\Context\Data\PhysicalBinding;
+use Flex\Foundation\Context\Data\TenantContext;
 use Flex\Foundation\Context\Exceptions\ScopeStale;
 use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Database\DatabaseManager;
@@ -33,7 +34,7 @@ final readonly class BoundAccount implements HostTenantResolver
     {
         $tenant = $this->tenancy->context();
         $execution = $this->contexts->current();
-        if ($tenant === null || $tenant->isBoxed() || ! in_array($tenant->account->status, ['active', 'trial'], true)
+        if (! $tenant instanceof TenantContext || $tenant->isBoxed() || ! in_array($tenant->account->status, ['active', 'trial'], true)
             || ! $execution instanceof ExecutionContext || $execution->isolationMode !== IsolationMode::Tenant
             || $execution->tenantId !== $tenant->id() || $this->binding->mode !== 'open'
             || $execution->restoreEpoch !== $this->binding->restoreEpoch) {

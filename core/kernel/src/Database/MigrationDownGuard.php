@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Flex\Kernel\Database;
 
+use Illuminate\Container\Container;
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
 use Throwable;
@@ -46,7 +48,7 @@ final class MigrationDownGuard
             return;
         }
 
-        $cfg = $config ?? self::$defaultConfig ?? self::resolveDefaultConfig($configResolver);
+        $cfg = $config ?? self::$defaultConfig ?? self::resolveDefaultConfig($cfgGet);
 
         $appEnv = (string) ($cfgGet('app.env') ?? $envGet('APP_ENV') ?? '');
         $host = (string) ($cfgGet("database.connections.{$connection}.host") ?? '');
@@ -222,11 +224,10 @@ final class MigrationDownGuard
     }
 
     /**
-     * @param  (callable(string, mixed=): mixed)|null  $configResolver
+     * @param  callable(string, mixed=): mixed  $cfgGet
      */
-    private static function resolveDefaultConfig(?callable $configResolver): MigrationDownGuardConfig
+    private static function resolveDefaultConfig(callable $cfgGet): MigrationDownGuardConfig
     {
-        $cfgGet = $configResolver ?? self::defaultConfigResolver();
         $prefix = $cfgGet('app.guard_prefix');
         $runIdEnv = $cfgGet('app.guard_run_id_env');
         $hostsEnv = $cfgGet('app.guard_allowed_hosts_env');
@@ -275,16 +276,11 @@ final class MigrationDownGuard
      */
     private static function defaultConfigResolver(): callable
     {
-        return static function (string $key, mixed $default = null): mixed {
-            if (function_exists('config')) {
-                try {
-                    return config($key, $default);
-                } catch (Throwable) {
-                    return $default;
-                }
-            }
+        // A migration can also run outside Laravel. Without a repository the
+        // live target checks still require every explicit ownership proof.
+        $container = Container::getInstance();
+        $repository = $container->bound(Repository::class) ? $container->make(Repository::class) : null;
 
-            return $default;
-        };
+        return static fn (string $key, mixed $default = null): mixed => $repository?->get($key, $default) ?? $default;
     }
 }

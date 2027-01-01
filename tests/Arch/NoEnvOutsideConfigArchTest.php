@@ -36,7 +36,7 @@ final class NoEnvOutsideConfigArchTest extends TestCase
         $bootstrapApp = $root.'/bootstrap/app.php';
         if (is_file($bootstrapApp)) {
             $scannedFiles++;
-            array_push($violations, ...self::findEnvCalls($parser, $finder, (string) file_get_contents($bootstrapApp), 'bootstrap/app.php'));
+            array_push($violations, ...self::findConfigurationCalls($parser, $finder, (string) file_get_contents($bootstrapApp), 'bootstrap/app.php'));
         }
         foreach ($scanDirs as $dir) {
             foreach (self::phpFiles($dir) as $file) {
@@ -46,12 +46,12 @@ final class NoEnvOutsideConfigArchTest extends TestCase
                 }
                 $scannedFiles++;
                 $source = (string) file_get_contents($file);
-                array_push($violations, ...self::findEnvCalls($parser, $finder, $source, $rel));
+                array_push($violations, ...self::findConfigurationCalls($parser, $finder, $source, $rel));
             }
         }
 
         self::assertGreaterThan(0, $scannedFiles, 'Expected source files to be scanned for env() calls.');
-        self::assertSame([], array_values(array_unique($violations)), 'env() must not be called outside config/*.php.');
+        self::assertSame([], array_values(array_unique($violations)), 'Read environment variables in config files and inject typed options into application code.');
     }
 
     public function test_rejects_env_calls_and_ignores_method_calls(): void
@@ -59,13 +59,29 @@ final class NoEnvOutsideConfigArchTest extends TestCase
         $parser = (new ParserFactory)->createForNewestSupportedVersion();
         $finder = new NodeFinder;
 
-        self::assertNotEmpty(self::findEnvCalls($parser, $finder, "<?php\n\$k = env('APP_KEY');\n", 'a.php'));
-        self::assertNotEmpty(self::findEnvCalls($parser, $finder, "<?php\n\$u = \\env('DB_URL');\n", 'b.php'));
-        self::assertSame([], self::findEnvCalls($parser, $finder, "<?php\n\$v = \$obj->env('foo');\n", 'c.php'));
+        self::assertNotEmpty(self::findConfigurationCalls($parser, $finder, "<?php\n\$k = env('APP_KEY');\n", 'a.php'));
+        self::assertNotEmpty(self::findConfigurationCalls($parser, $finder, "<?php\n\$u = \\env('DB_URL');\n", 'b.php'));
+        self::assertSame([], self::findConfigurationCalls($parser, $finder, "<?php\n\$v = \$obj->env('foo');\n", 'c.php'));
+    }
+
+    public function test_rejects_helpers_facades_and_repository_lookups_of_package_options(): void
+    {
+        $parser = (new ParserFactory)->createForNewestSupportedVersion();
+        $source = <<<'PHP'
+        <?php
+        use Illuminate\Support\Facades\Config as Options;
+        config('flexcms.app_id');
+        $config->get('flex-media.scanner');
+        $config?->string('runtime.topology');
+        Options::getMany(['flex.scope', 'app.url']);
+        $request->attributes->get('flex.client_id');
+        $database->get('database.default');
+        PHP;
+        self::assertCount(4, self::findConfigurationCalls($parser, new NodeFinder, $source, 'source.php'));
     }
 
     /** @return list<string> */
-    private static function findEnvCalls(Parser $parser, NodeFinder $finder, string $source, string $label): array
+    private static function findConfigurationCalls(Parser $parser, NodeFinder $finder, string $source, string $label): array
     {
         $ast = $parser->parse($source);
         if ($ast === null) {
@@ -78,8 +94,36 @@ final class NoEnvOutsideConfigArchTest extends TestCase
             if (! $call->name instanceof Node\Name) {
                 continue;
             }
-            if (strtolower($call->name->toString()) === 'env') {
-                $violations[] = "{$label}:{$call->getStartLine()} -> env()";
+            $name = strtolower($call->name->toString());
+            if (in_array($name, ['env', 'config'], true)) {
+                $violations[] = "{$label}:{$call->getStartLine()} -> {$name}()";
+            }
+        }
+
+        // Package config belongs to typed sections. Framework connections and
+        // request attributes have different namespaces and remain boundary data.
+        foreach ($finder->findInstanceOf($nodes, Node\Expr\CallLike::class) as $call) {
+            if (! ($call instanceof Node\Expr\MethodCall || $call instanceof Node\Expr\NullsafeMethodCall || $call instanceof Node\Expr\StaticCall)
+                || ! $call->name instanceof Node\Identifier
+                || ! in_array(strtolower($call->name->name), ['get', 'string', 'integer', 'float', 'boolean', 'array', 'getmany'], true)) {
+                continue;
+            }
+
+            if (! $call instanceof Node\Expr\StaticCall && $call->var instanceof Node\Expr\PropertyFetch
+                && $call->var->name instanceof Node\Identifier && $call->var->name->name === 'attributes') {
+                continue;
+            }
+
+            $argument = $call->args[0] ?? null;
+            if (! $argument instanceof Node\Arg) {
+                continue;
+            }
+            $keys = $argument->value instanceof Node\Expr\Array_ ? $argument->value->items : [$argument];
+            foreach ($keys as $item) {
+                $value = $item->value;
+                if ($value instanceof Node\Scalar\String_ && preg_match('/\A(?:flexcms|flex-[a-z-]+|flex|kernel|runtime|publication|settings|topology)(?:\.|\z)/D', $value->value) === 1) {
+                    $violations[] = "{$label}:{$call->getStartLine()} -> untyped {$value->value}";
+                }
             }
         }
 

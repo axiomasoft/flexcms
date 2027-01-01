@@ -29,7 +29,7 @@ final readonly class TenancyConfigSection implements ConfigReportSection
 
     public function options(): array
     {
-        return [TenancyOptions::class => ['flex-tenancy']];
+        return [];
     }
 
     public function secretKeys(): array

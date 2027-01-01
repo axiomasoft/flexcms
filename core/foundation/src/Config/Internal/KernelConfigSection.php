@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Flex\Foundation\Config\Internal;
 
 use Flex\Foundation\Config\Data\CoreOptions;
-use Flex\Foundation\Config\Laravel\CoreOptionsParser;
 use Flex\Foundation\Messaging\Enums\PubSubDriver;
 use Flex\Foundation\Messaging\Laravel\PubSubAdapters;
 use Packman\Attributes\Internal;
@@ -13,9 +12,9 @@ use Packman\Config\Contracts\ConfigReportSectionInterface as ConfigReportSection
 
 /** @internal Configuration report composition. */
 #[Internal]
-final class KernelConfigSection implements ConfigReportSection
+final readonly class KernelConfigSection implements ConfigReportSection
 {
-    public function __construct(private readonly CoreOptions $options) {}
+    public function __construct(private CoreOptions $options) {}
 
     public function order(): int
     {
@@ -24,7 +23,7 @@ final class KernelConfigSection implements ConfigReportSection
 
     public function options(): array
     {
-        return [CoreOptionsParser::class => ['flex']];
+        return [];
     }
 
     public function secretKeys(): array

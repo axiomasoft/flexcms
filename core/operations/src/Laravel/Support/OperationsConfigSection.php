@@ -19,7 +19,7 @@ final class OperationsConfigSection implements ConfigReportSectionInterface
 
     public function options(): array
     {
-        return [ApiOptions::class => ['flex-operations']];
+        return [];
     }
 
     public function secretKeys(): array
