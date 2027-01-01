@@ -22,6 +22,9 @@ use Flex\Content\Exceptions\ContentException;
 use Flex\Content\SaveDraft;
 use Flex\Content\SealRequest;
 use Flex\Content\SealRevision;
+use Flex\Dam\Contracts\AssetManager;
+use Flex\Dam\Data\AssetRecord;
+use Flex\Dam\Data\AssetUpload;
 use Flex\Foundation\Audit\Contracts\AuditLogger;
 use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Foundation\Context\Contracts\PhysicalBindingVerifier;
@@ -30,6 +33,7 @@ use Flex\Foundation\Context\Data\PhysicalBinding;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\Laravel\DatabaseScopeControl;
 use Flex\Identity\Models\StaffUser;
+use Flex\Media\Publication\PreparePagePlacements;
 use Flex\Media\Usage\PlacementRepository;
 use Flex\Outbox\Contracts\EventPublisherInterface;
 use Flex\Publication\CompareImpact;
@@ -713,5 +717,79 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
             ]],
         ));
         $this->app->make(SealRevision::class)->handle($scope, $staff, new SealRequest($nodeId, 'ru', $draft->version));
+    }
+
+    public function test_image_release_replays_and_serves_only_while_published_and_permitted(): void
+    {
+        [$scope, $staff, $manager, $candidate, $asset] = $this->prepareImageRelease();
+        $entry = $candidate->manifest->placements[0];
+        self::assertSame($asset->version, $entry['sourceVersion']);
+        $input = PublishInput::fromCandidate($candidate, 'image-publish');
+        self::assertSame(1, $manager->publish($scope, $staff, $input)->releaseNo);
+        self::assertSame(1, $manager->publish($scope, $staff, $input)->releaseNo);
+        self::assertCount(1, $manager->history($scope));
+        self::assertSame(1, DB::table('cms_med_placements')->whereNotNull('first_published_at')->count());
+        $origin = 'https://main.example.test';
+        $html = $this->get($origin.'/')->assertOk()->assertSee('Hero')->getContent();
+        self::assertIsString($html);
+        self::assertSame(1, preg_match('~<img[^>]*src="([^"]+)"~', $html, $match));
+        $url = $origin.$match[1];
+        $response = $this->get($url)->assertOk();
+        $bytes = $response->getContent();
+        self::assertIsString($bytes);
+        self::assertNotSame($asset->sha256, hash('sha256', $bytes));
+        $info = getimagesizefromstring($bytes);
+        self::assertIsArray($info);
+        self::assertSame(64, $info[0]);
+        $response->assertHeader('Content-Type', $info['mime']);
+        self::assertSame($bytes, $this->get($url)->assertOk()->getContent());
+        $node = $entry['nodeId'];
+        $draft = $this->app->make(SaveDraft::class)->handle($scope, $staff, new DraftPatch($node, 'ru', 2, 'r1', 'draft-2', [[
+            'op' => 'set_field', 'instance' => 'welcome', 'fieldId' => 'heading', 'value' => 'Next',
+        ]]));
+        $this->app->make(SealRevision::class)->handle($scope, $staff, new SealRequest($node, 'ru', $draft->version));
+        $changes = new ChangeSet(1, [$node => ['ru' => 2]], theme: 'agency', release: 'r1', canonicalDomain: 'main.example.test');
+        self::assertSame(2, $manager->publishChanges($scope, $staff, $changes, 'dam-2', 'dam-op-2')->releaseNo);
+        $this->get($origin.'/')->assertOk()->assertSee('Next')->assertSee('Hero');
+        self::assertSame(3, $manager->rollbackTo($scope, $staff, 1, 'dam-3', operationKey: 'dam-op-3')->releaseNo);
+        $this->get($origin.'/')->assertOk()->assertSee('Start')->assertSee('Hero')->assertDontSee('Next');
+        self::assertSame(1, $this->app->make(PlacementRepository::class)->markRevoked($scope, $entry['grantId']));
+        $this->get($origin.'/')->assertOk()->assertDontSee('Hero')->assertDontSee($match[1]);
+        $this->get($url, ['If-None-Match' => '*'])->assertNotFound();
+    }
+
+    /** @return array{ExecutionContext, StaffUser, PublicationManager, ReleaseCandidate, AssetRecord} */
+    private function prepareImageRelease(): array
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->grantPublisherStaff();
+        $this->app['config']->set('filesystems.default', 'local');
+        $this->app['config']->set('filesystems.disks.local', ['driver' => 'local', 'root' => $this->directory.'/storage']);
+        $this->app['config']->set('vaulter-media.disk', 'local');
+        $this->app->forgetInstance('filesystem');
+        DB::statement('SET search_path TO '.$this->appSchema.', public, pg_temp');
+        foreach (['extra/vendors/vaulter/packages/media/database/migrations', 'core/dam/database/migrations/tenant', 'packages/media/database/migrations'] as $path) {
+            self::assertSame(0, Artisan::call('migrate', ['--path' => dirname(__DIR__, 3).'/'.$path, '--realpath' => true, '--force' => true]), Artisan::output());
+        }
+        $assets = $this->app->make(AssetManager::class);
+        $img = imagecreatetruecolor(64, 64);
+        imagefilledrectangle($img, 0, 0, 40, 40, imagecolorallocate($img, 32, 142, 201));
+        ob_start();
+        imagejpeg($img, null, 85);
+        $bytes = ob_get_clean();
+        self::assertIsString($bytes);
+        $asset = $assets->upload($scope, new AssetUpload('hero', 'hero.jpg', $bytes, 'image/jpeg', 'image', altDefault: 'Hero'));
+        $node = $this->app->make(CreatePage::class)->handle($scope, $staff, static fn () => ['operationKey' => 'home', 'slug' => 'home', 'title' => 'DAM', 'index' => true]);
+        $draft = $this->app->make(SaveDraft::class)->handle($scope, $staff, new DraftPatch($node, 'ru', 1, 'r1', 'draft-1', [[
+            'op' => 'add', 'instance' => 'welcome', 'slot' => 'main', 'type' => 'core.text-media', 'variant' => 'default',
+            'overrides' => ['heading' => 'Start', 'text' => 'Profile', 'image' => ['fileRef' => $asset->id, 'alt' => 'Hero', 'decorative' => false]],
+        ]]));
+        $this->app->make(SealRevision::class)->handle($scope, $staff, new SealRequest($node, 'ru', $draft->version));
+        $grant = $this->app->make(PreparePagePlacements::class)->prepareForFile($scope, $asset->id, 'page', $node, 'image');
+        self::assertNotNull($grant);
+        $manager = $this->app->make(PublicationManager::class);
+        $changes = new ChangeSet(null, [$node => ['ru' => 1]], grants: [$grant], theme: 'agency', release: 'r1', canonicalDomain: 'main.example.test');
+
+        return [$scope, $staff, $manager, $manager->prepare($scope,$staff,$changes,'dam-1'), $asset];
     }
 }
