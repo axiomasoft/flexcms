@@ -204,6 +204,19 @@ final class MediaPublicStaticContractTest extends MediaTestCase
         $editor = $assets->upload($ctxA, new AssetUpload('editor', 'editor.jpg', $this->makeJpeg(64, 64), kind: 'page-image'));
         self::assertSame(404, $controller->serveAlias(Request::create('/'), 's1', $editor->slug.'.jpg')->getStatusCode());
         self::assertSame(404, $controller->servePublic(Request::create('/'), 's1', $editor->shortId, '1', $specHash, 'editor-64w.webp')->getStatusCode());
+        // A pre-upgrade editor request was recorded as an attachment, even before first use.
+        $bytes = $this->makeJpeg(65, 65);
+        $key = 'panel-'.hash('sha256', $bytes);
+        $legacy = $assets->upload($ctxA, new AssetUpload($key, 'legacy.jpg', $bytes));
+        self::assertSame(404, $controller->serveAlias(Request::create('/'), 's1', $legacy->slug.'.jpg')->getStatusCode());
+        self::assertSame(404, $controller->servePublic(Request::create('/'), 's1', $legacy->shortId, '1', $specHash, 'legacy-65w.webp')->getStatusCode());
+        try {
+            $assets->upload($ctxA, new AssetUpload(AssetUpload::pageImageKey(hash('sha256', $bytes)), 'legacy.jpg', $bytes, kind: AssetUpload::PAGE_IMAGE));
+            self::fail('Changing the kind requires reconciliation.');
+        } catch (MediaSecurityException $error) {
+            self::assertSame('idempotency_conflict', $error->reason);
+        }
+
         $id = $placements->recordPlacement($ctxA, $source->id, 1, 'page', 'home', 'image');
         // Merely preparing a use cannot withdraw a separate, already public attachment.
         self::assertSame(200, $controller->serveAlias(Request::create('/'), 's1', $source->slug.'.jpg')->getStatusCode());

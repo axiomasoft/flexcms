@@ -97,13 +97,19 @@ final readonly class MediaPickerController
             $asset = $this->requirePicker($viewer)->upload(
                 $scope,
                 new AssetUpload(
-                    requestKey: 'panel-'.hash('sha256', $bytes),
+                    requestKey: AssetUpload::pageImageKey(hash('sha256', $bytes)),
                     originalName: $file->getClientOriginalName(),
                     bytes: $bytes,
                     kind: AssetUpload::PAGE_IMAGE,
                 ),
             );
         } catch (MediaSecurityException|MediaProcessingException $error) {
+            if ($error->getCode() === 409) {
+                throw new ContentException($error->reason, 409, 'Upload conflicts with a previous request. Check the existing image before retrying.', previous: $error);
+            }
+            if ($error->getCode() !== 422) {
+                throw $error;
+            }
             throw new ContentException('upload', 422, 'Choose a JPEG, PNG or WebP image.', previous: $error);
         }
         $page->uploadedImage = $asset->id;

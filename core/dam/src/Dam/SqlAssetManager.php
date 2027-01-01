@@ -517,6 +517,13 @@ final readonly class SqlAssetManager implements AssetManager
     /** @param list<string> $tags */
     private function hydrate(stdClass $row, array $tags = []): AssetRecord
     {
+        $sha256 = self::str($row->sha256);
+        $kind = self::str($row->kind);
+        // Earlier editor uploads persisted as attachments. Restrict delivery without rewriting the request receipt.
+        if ($kind === 'attachment' && ($row->request_key ?? null) === AssetUpload::pageImageKey($sha256)) {
+            $kind = AssetUpload::PAGE_IMAGE;
+        }
+
         return new AssetRecord(
             id: self::str($row->id),
             installationId: self::nullableStr($row->installation_id ?? null) ?? '',
@@ -526,9 +533,9 @@ final readonly class SqlAssetManager implements AssetManager
             shortId: self::nullableStr($row->short_id ?? null) ?? '',
             slug: self::nullableStr($row->slug ?? null) ?? '',
             blobId: self::nullableStr($row->blob_id ?? null),
-            sha256: self::str($row->sha256),
+            sha256: $sha256,
             mimeType: self::str($row->mime_type),
-            kind: self::str($row->kind),
+            kind: $kind,
             sizeBytes: self::int($row->size_bytes),
             width: isset($row->width) && is_numeric($row->width) ? (int) $row->width : null,
             height: isset($row->height) && is_numeric($row->height) ? (int) $row->height : null,

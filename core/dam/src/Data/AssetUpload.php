@@ -13,6 +13,12 @@ final readonly class AssetUpload
 
     public const array PAGE_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
+    /** The editor request key has always been normalized by DAM before storage. */
+    public static function pageImageKey(string $sha256): string
+    {
+        return hash('sha256', 'panel-'.$sha256);
+    }
+
     /**
      * @param  list<string>  $tagSlugs
      */
