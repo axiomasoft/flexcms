@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** R-25 (under *Target Architecture* execution order; all P0, T-*, P1 items, R-02, R-03, R-04, R-05, R-06, R-17, and R-23 are done).
+**Next node:** R-26 (under *Target Architecture* execution order; all P0, T-*, P1 items, R-02, R-03, R-04, R-05, R-06, R-17, R-23, and R-25 are done).
 
 ## Coverage
 
@@ -359,3 +359,8 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 
 - Removed `runtime.app_id` (`FLEX_APP_ID`) from `config/runtime.php` and `AppBootstrap`, trimmed `config/topology.php` strictly to `routes` and `profiles` (removed `mode`, `apps`, `handlers`), and updated `CompileTopologyCommand` and `OperationBusRegistrar` to read only `runtime.topology`.
 - Verified zero `topology.mode`/`runtime.app_id`/`FLEX_APP_ID` references remain; `OperationBusTest` + `AppBootstrapAndTopologyTest` (13/13), `AssembledRuntimeConfigTest` (real PG17 assembled app), refreshed offline dist locks via `lock-editions.php`, `vendor-verify`, full `qa` (Pint 2891, Rector + `--clear-cache`, PHPStan L8 2571, deps 1594, Blade 41/41, unit 418/418, arch 71/71, octane 14/14, templates 3/3, `ci-pins`), `pg` (270/270, 6,617 assertions), and `phpbench` passed.
+
+### R-25: Require `ResolvePage` dependencies and remove service location in publication/render (2febde59)
+
+- Required non-nullable `DocumentRepository`, `BlockRegistry`, `BlockHydrator`, and `PageAssembler` on `ResolvePage`, deleted `?Closure $revisionLoader` and the unrendered JSON fallback path, and removed all `function_exists('app')` (and non-Filament `app()`) service location across `packages/publication/src` and `packages/render/src` with full DI wiring in `PublicationServiceProvider`.
+- Verified zero `function_exists('app')` remains in `packages/publication/src` and `packages/render/src`; removed unused `$storeName` param in `PersistentReleaseStore`; added `PublicationNoServiceLocationArchTest`; verified `BlockReleaseCommandTest` (503 / `BlockReleaseUnavailableException` without active block release), `vendor-verify`, full `qa` (Pint 2892, Rector + `--clear-cache`, PHPStan L8 2572, deps 1595, Blade 41/41, unit 418/418, arch 74/74, octane 14/14, templates 3/3, `ci-pins`), `pg` (270/270, 6,618 assertions), and `phpbench` (16/16) passed.
