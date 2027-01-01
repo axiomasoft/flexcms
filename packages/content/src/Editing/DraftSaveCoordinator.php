@@ -49,7 +49,10 @@ final readonly class DraftSaveCoordinator
             $base = $this->session->originalDraft($page, $scope);
         }
         $patch = $this->mapper->patch(
-            $scope, $viewer, $form, $base, $operationKey ?? $page->saveKey, $sections, $page->lockedValuesByInstance,
+            $scope, $viewer, $form, $base,
+            operationKey: $operationKey ?? $page->saveKey,
+            sharedSectionsOverride: $sections,
+            lockedOverride: $page->lockedValuesByInstance,
         )->forEditorNode($page->nodeId);
         $writeHost = ! $patch->isEmpty() || $page->resumeRevision !== null;
         if (! $writeHost && $page->dirtySlotValues === []) {
@@ -79,10 +82,10 @@ final readonly class DraftSaveCoordinator
                         $scope,
                         $viewer,
                         $patch,
-                        $page->resumeRevision === null ? null : $base,
-                        $page->lockedValuesByInstance,
-                        $sections,
-                        $page->themeDefaultsByBlock,
+                        initialDocument: $page->resumeRevision === null ? null : $base,
+                        lockedValuesByInstance: $page->lockedValuesByInstance,
+                        sharedSections: $sections,
+                        themeDefaultsByBlock: $page->themeDefaultsByBlock,
                     );
                 },
             );
@@ -113,7 +116,7 @@ final readonly class DraftSaveCoordinator
         }
 
         $page->sharedSections = $sections;
-        $fresh = $this->session->reloadPersistedDraft($page, $scope, $viewer, $this->mapper, $pickupSnapshot);
+        $fresh = $this->session->reloadPersistedDraft($page, $context, $this->mapper, $pickupSnapshot);
         // Only attribute the final SEO version to this save if a subsequent writer has not overtaken it.
         if ($receipt instanceof DraftReceipt && isset($page->dirtySlotValues['seo']) && $fresh->version === $patch->expectedVersion + 2) {
             $hash = $fresh->canonicalHash();

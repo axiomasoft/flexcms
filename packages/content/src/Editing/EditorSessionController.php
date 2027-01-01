@@ -101,13 +101,14 @@ final readonly class EditorSessionController
 
     public function mount(
         EditPage $page,
-        ExecutionContext $scope,
-        Principal $viewer,
+        EditorContext $context,
         PageDraftMapper $mapper,
         BlockTreeController $blocks,
         EditorSlotCoordinator $slots,
         ?object $pickupSnapshot,
     ): void {
+        $scope = $context->scope;
+        $viewer = $context->viewer;
         $principal = $this->authorizer->assertAllowed($scope, $viewer, 'preview', $page->nodeId);
         $page->saveKey = 'panel-'.bin2hex(random_bytes(16));
         $page->editorBinding = $this->binding($page, $scope, $principal);
@@ -162,11 +163,12 @@ final readonly class EditorSessionController
 
     public function reloadPersistedDraft(
         EditPage $page,
-        ExecutionContext $scope,
-        Principal $viewer,
+        EditorContext $context,
         PageDraftMapper $mapper,
         ?object $pickupSnapshot,
     ): DraftDocument {
+        $scope = $context->scope;
+        $viewer = $context->viewer;
         $page->resumeRevision = null;
         $fresh = $this->loadServerDraft($page, $scope);
         $page->draftBase = Crypt::encryptString($fresh->canonicalJson());

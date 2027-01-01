@@ -433,6 +433,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         $editor->save();
         self::assertSame('Last description', $editor->form?->seo['description'] ?? null);
         self::assertSame('Last', $editor->form?->seo['title'] ?? null);
+        self::assertSame(2, $editor->form->expectedVersion, 'Both aliases are owned by the same slot write.');
     }
 
     public function test_changed_slot_only_save_requires_review_before_retry(): void

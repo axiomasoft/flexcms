@@ -258,10 +258,11 @@ final class EditPage extends Component
             $this->siteAlias = $siteAlias;
         }
         $this->resetRenderMemo();
-        $this->withSite(fn (ExecutionContext $scope, Principal $viewer) => $this->session()->mount(
-            $this, $scope, $viewer, $this->mapper(),
+        $session = $this->session();
+        $session->mount(
+            $this, $session->resolveSiteAndPrincipal(), $this->mapper(),
             $this->blocks(), $this->slots(), $this->collectionSnapshots['default'] ?? null,
-        ));
+        );
         $this->resetImpactState();
     }
 
