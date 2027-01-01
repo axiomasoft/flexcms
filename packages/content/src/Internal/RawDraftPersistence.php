@@ -60,12 +60,13 @@ final readonly class RawDraftPersistence
                 ->first();
             $this->assertAuthorized($principal);
 
-            $version = $current->version ?? null;
-            if ($current !== null && ($current->operation_key === $patch->operationKey || ! is_numeric($version) || (int) $version !== $patch->expectedVersion)) {
-                return $this->replayOrConflict($current, $patch, $authorId, $inputHash);
+            if ($current !== null && $current->operation_key === $patch->operationKey) {
+                return $this->replay($current, $patch, $authorId, $inputHash);
             }
-            if ($current === null && $patch->expectedVersion !== 0) {
-                throw new ContentException('version_conflict', 409, 'Draft not found.');
+
+            $version = $current->version ?? 0;
+            if (! is_numeric($version) || (int) $version !== $patch->expectedVersion) {
+                throw new ContentException('version_conflict', 409, 'Draft version does not match the command.');
             }
 
             $base = $current;
@@ -164,34 +165,13 @@ final readonly class RawDraftPersistence
         return $receipt;
     }
 
-    private function replayOrConflict(
+    private function replay(
         stdClass $row,
         DocumentDraftPatch|PageSeoPatch $patch,
         string $authorId,
         string $inputHash,
     ): DocumentDraftReceipt {
-        $storedOpKey = is_string($row->operation_key ?? null) ? $row->operation_key : '';
-        $storedAuthor = is_string($row->author_id ?? null) ? $row->author_id : '';
-        $storedHash = is_string($row->input_hash ?? null) ? $row->input_hash : '';
-        $storedVersion = is_int($row->version ?? null) || is_numeric($row->version ?? null) ? (int) $row->version : 0;
-        $storedDoc = $this->decodeDocument($row->document ?? '{}');
-        $docJson = json_encode($storedDoc, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-
-        if ($storedOpKey === $patch->operationKey) {
-            if ($storedAuthor === $authorId && hash_equals($storedHash, $inputHash)) {
-                return new DocumentDraftReceipt(
-                    documentId: strtolower($patch->documentId),
-                    locale: $patch->locale,
-                    version: $storedVersion,
-                    baseRevision: is_int($row->base_revision ?? null) || is_numeric($row->base_revision ?? null) ? (int) $row->base_revision : null,
-                    operationKey: $storedOpKey,
-                    inputHash: $storedHash,
-                    documentHash: hash('sha256', $docJson),
-                    replayed: true,
-                    document: $storedDoc,
-                );
-            }
-
+        if ($row->author_id !== $authorId || ! is_string($row->input_hash) || ! hash_equals($row->input_hash, $inputHash)) {
             throw new ContentException(
                 'idempotency_conflict',
                 409,
@@ -199,10 +179,19 @@ final readonly class RawDraftPersistence
             );
         }
 
-        throw new ContentException(
-            'version_conflict',
-            409,
-            "Expected draft version {$patch->expectedVersion}, but current version is {$storedVersion}.",
+        $storedDoc = $this->decodeDocument($row->document);
+        $docJson = json_encode($storedDoc, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+
+        return new DocumentDraftReceipt(
+            documentId: strtolower($patch->documentId),
+            locale: $patch->locale,
+            version: is_numeric($row->version) ? (int) $row->version : 0,
+            baseRevision: is_numeric($row->base_revision) ? (int) $row->base_revision : null,
+            operationKey: $patch->operationKey,
+            inputHash: $inputHash,
+            documentHash: hash('sha256', $docJson),
+            replayed: true,
+            document: $storedDoc,
         );
     }
 
