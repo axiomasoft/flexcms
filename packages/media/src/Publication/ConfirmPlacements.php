@@ -7,7 +7,6 @@ namespace Flex\Media\Publication;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Media\Usage\PlacementRepository;
-use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
@@ -22,7 +21,7 @@ final readonly class ConfirmPlacements
     /** @param list<PreparedPlacement> $selection */
     public function handle(ExecutionContext $site, ?Principal $viewer, array $selection): void
     {
-        if (DB::transactionLevel() === 0) {
+        if (! $this->placements->inTransaction()) {
             throw new RuntimeException('publication_transaction', 409);
         }
 

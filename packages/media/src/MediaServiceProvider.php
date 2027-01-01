@@ -33,7 +33,6 @@ use Flex\Media\View\ImageComponent;
 use Flex\Panels\Laravel\PanelContributions;
 use Flex\Site\Contracts\SiteDirectory;
 use Flex\Site\Http\SiteRoutes;
-use Illuminate\Container\Container;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;
@@ -131,12 +130,7 @@ final class MediaServiceProvider extends ServiceProvider
         if ($this->app->bound(Dispatcher::class)) {
             $this->app->make(Dispatcher::class)->listen(
                 AssetRevoked::class,
-                static function (AssetRevoked $event): void {
-                    $container = Container::getInstance();
-                    if ($container->bound(PurgeCdnOnAssetRevoked::class)) {
-                        $container->make(PurgeCdnOnAssetRevoked::class)->handle($event);
-                    }
-                },
+                PurgeCdnOnAssetRevoked::class,
             );
         }
 

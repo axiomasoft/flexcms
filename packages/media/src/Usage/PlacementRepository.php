@@ -19,6 +19,12 @@ final readonly class PlacementRepository
         private ConnectionInterface $connection,
     ) {}
 
+    /** The caller must share the same transaction that persists the selected placements. */
+    public function inTransaction(): bool
+    {
+        return $this->connection->transactionLevel() > 0;
+    }
+
     public function recordPlacement(
         ExecutionContext $ctx,
         string $fileId,
