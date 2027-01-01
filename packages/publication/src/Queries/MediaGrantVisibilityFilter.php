@@ -6,14 +6,12 @@ namespace Flex\Publication\Queries;
 
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Media\Delivery\MediaUrlBuilder;
+use Flex\Media\Publication\ImageLocation;
+use Flex\Media\Publication\PlacementRef;
 use Flex\Media\Publication\PlacementVisibilityService;
 use Flex\Publication\Data\Manifest;
+use InvalidArgumentException;
 
-/**
- * Evaluates live media grant visibility against both the pinned manifest entry
- * and the live RestrictionJournal / MediaGrantRepository on every request
- * (including warm structural cache hits).
- */
 final readonly class MediaGrantVisibilityFilter
 {
     public function __construct(
@@ -53,7 +51,6 @@ final readonly class MediaGrantVisibilityFilter
      */
     public function resolveVisibleImage(
         ExecutionContext $scope,
-        Manifest $manifest,
         string $locale,
         string $nodeId,
         string $instance,
@@ -64,90 +61,39 @@ final readonly class MediaGrantVisibilityFilter
             return null;
         }
 
-        $fileRef = $rawImg['fileRef'];
-        $locHash = hash('sha256', json_encode([$instance, 'image'], JSON_THROW_ON_ERROR));
-        $placementKey = "{$locale}|{$nodeId}|{$locHash}";
-        $grantEntry = $grantsByPlacement[$placementKey] ?? null;
-
-        if (
-            $grantEntry === null
-            || ($grantEntry['fileRef'] ?? null) !== $fileRef
-            || ! $this->isGrantLivePermitted($scope, $manifest, $grantEntry)
-        ) {
+        $location = new ImageLocation($locale, $instance, 'image');
+        $key = "{$locale}|{$nodeId}|{$location->locationHash()}";
+        $grant = $grantsByPlacement[$key] ?? null;
+        if ($this->visibility === null || $grant === null
+            || ! is_string($grant['grantId'] ?? null) || ! is_int($grant['version'] ?? null)
+            || ($grant['fileRef'] ?? null) !== $rawImg['fileRef']
+            || ($grant['consumer'] ?? null) !== $nodeId
+            || ($grant['instance'] ?? null) !== $instance || ($grant['slot'] ?? null) !== 'image'
+            || ($grant['sourceVersion'] ?? null) !== $grant['version']
+            || ($grant['useId'] ?? null) !== $location->slotKey($grant['version'])) {
             return null;
         }
 
-        $src = sprintf('/media/%s/v%d', $grantEntry['grantId'], (int) $grantEntry['version']);
-        $siteHandle = is_string($grantEntry['siteHandle'] ?? null) ? $grantEntry['siteHandle'] : '';
-        $shortId = is_string($grantEntry['shortId'] ?? null) ? $grantEntry['shortId'] : '';
-        $specHash = is_string($grantEntry['specHash'] ?? null) ? $grantEntry['specHash'] : '';
-        $slug = is_string($grantEntry['slug'] ?? null) ? $grantEntry['slug'] : '';
-        $ext = is_string($grantEntry['ext'] ?? null) ? $grantEntry['ext'] : 'webp';
-        $width = (int) ($grantEntry['width'] ?? 0);
-
-        if ($siteHandle !== '' && $shortId !== '' && $specHash !== '' && $slug !== '') {
-            $src = (new MediaUrlBuilder)->publicUrl(
-                siteHandle: $siteHandle,
-                shortId: $shortId,
-                version: max(1, (int) ($grantEntry['version'] ?? 1)),
-                specHash: $specHash,
-                slug: $slug,
-                width: max(1, $width),
-                ext: $ext,
-            );
+        try {
+            $ref = new PlacementRef($grant['grantId'], $grant['version']);
+        } catch (InvalidArgumentException) {
+            return null;
+        }
+        $live = $this->visibility->publishedImage($scope, $ref)[0] ?? null;
+        if ($live === null) {
+            return null;
+        }
+        foreach ($live->toArray() as $field => $value) {
+            if (($grant[$field] ?? null) !== $value) {
+                return null;
+            }
         }
 
         return [
-            'src' => $src,
+            'src' => MediaUrlBuilder::placementUrl($scope, $live),
             'alt' => ($rawImg['decorative'] ?? false) === true ? '' : (string) ($rawImg['alt'] ?? ''),
-            'width' => $width,
-            'height' => (int) ($grantEntry['height'] ?? 0),
+            'width' => $live->width,
+            'height' => $live->height,
         ];
-    }
-
-    /**
-     * @param  array<string, mixed>  $grantEntry
-     */
-    public function isGrantLivePermitted(ExecutionContext $scope, Manifest $manifest, array $grantEntry): bool
-    {
-        $grantId = (string) ($grantEntry['grantId'] ?? '');
-        $version = (int) ($grantEntry['version'] ?? 1);
-        $fileRef = (string) ($grantEntry['fileRef'] ?? '');
-        $useId = is_string($grantEntry['useId'] ?? null) ? $grantEntry['useId'] : '';
-        $locationHash = (string) ($grantEntry['locationHash'] ?? '');
-
-        if ($grantId === '' || $fileRef === '' || $useId === '' || $locationHash === '') {
-            return false;
-        }
-
-        $inPinnedManifest = false;
-        foreach ($manifest->placements as $mg) {
-            if (! is_array($mg)) {
-                continue;
-            }
-            if (
-                ($mg['grantId'] ?? null) === $grantId
-                && (int) ($mg['version'] ?? 0) === $version
-                && ($mg['locationHash'] ?? null) === $locationHash
-                && ($mg['fileRef'] ?? null) === $fileRef
-            ) {
-                $inPinnedManifest = true;
-                break;
-            }
-        }
-        if (! $inPinnedManifest) {
-            return false;
-        }
-
-        if (! $this->visibility instanceof PlacementVisibilityService) {
-            return false;
-        }
-
-        return $this->visibility->isPublishedPlacementActive(
-            $scope,
-            $grantId,
-            $version,
-            $fileRef,
-        );
     }
 }

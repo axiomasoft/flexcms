@@ -26,6 +26,7 @@ use Flex\Identity\Models\StaffUser;
 use Flex\Kernel\Events\EventEnvelope;
 use Flex\Media\Delivery\MediaController;
 use Flex\Media\Delivery\MediaSiteContextResolver;
+use Flex\Media\Usage\PlacementRepository;
 use Flex\Operations\Invocation\Data\OperationContext;
 use Flex\Outbox\Classic\ClassicOutboxEvent;
 use Flex\Outbox\Contracts\EventPublisherInterface;
@@ -271,6 +272,7 @@ final class SecurityHardeningRegressionTest extends TestCase
             assets: self::createStub(AssetManager::class),
             sites: $sites,
             accessChecker: $denyAll,
+            placements: new PlacementRepository($this->connection ?? throw new RuntimeException('DB missing.')),
         );
 
         $request = Request::create('/media/x/main/abc12345/secret.pdf', 'GET');

@@ -15,6 +15,7 @@ use Flex\Foundation\Context\ExecutionContext;
 use Flex\Media\Delivery\MediaController;
 use Flex\Media\Delivery\MediaSiteContextResolver;
 use Flex\Media\Delivery\MediaUrlBuilder;
+use Flex\Media\Usage\PlacementRepository;
 use Illuminate\Http\Request;
 
 require_once __DIR__.'/MediaTestCase.php';
@@ -100,7 +101,7 @@ final class MediaPublicStaticContractTest extends MediaTestCase
             }
         };
 
-        $controller = new MediaController($assets, $resolver, $allowRead);
+        $controller = new MediaController($assets, $resolver, $allowRead, new PlacementRepository($this->conn()));
         $specHash = $urls->specHash(400, null, 'scale', 82, 'svg', 0.5, 0.5);
 
         // 1. Public SVG: 200 without auth, immutable, CSP sandbox, 0 SHA-256 in URL.
@@ -112,6 +113,11 @@ final class MediaPublicStaticContractTest extends MediaTestCase
         self::assertStringContainsString('immutable', $pubCc);
         self::assertSame(SvgSanitizer::CSP_HEADER, $pubResp->headers->get('Content-Security-Policy'));
         self::assertSame('nosniff', $pubResp->headers->get('X-Content-Type-Options'));
+
+        $wrongHost = Request::create('/files/s1/'.$publicAsset->slug.'.svg');
+        $wrongHost->attributes->set(ExecutionContext::class, $ctxB);
+        self::assertSame(404, $controller->serveAlias($wrongHost, 's1', $publicAsset->slug.'.svg')->getStatusCode());
+        self::assertSame(404, $controller->servePublic($wrongHost, 's1', $publicAsset->shortId, '1', $specHash, 'logo-400w.svg')->getStatusCode());
 
         // Foreign site B cannot read site A's public asset -> 404, 0 bytes.
         $foreignResp = $controller->servePublic(Request::create('/media/p/s2/'.$publicAsset->shortId.'/v1-'.$specHash.'/logo-400w.svg'), 's2', $publicAsset->shortId, '1', $specHash, 'logo-400w.svg');
@@ -136,6 +142,22 @@ final class MediaPublicStaticContractTest extends MediaTestCase
 
         $this->revoker()->revoke($ctxA, $publicAsset->id, 'test-revoke');
         self::assertSame(410, $controller->serveAlias($alias304Req, 's1', $publicAsset->slug.'.svg')->getStatusCode());
+
+        // A public source linked to a revocable placement cannot be fetched
+        // through a static derivative miss or an alias, even after revocation.
+        $source = $assets->upload($ctxA, new AssetUpload('page-image', 'page.jpg', $this->makeJpeg(64, 64)));
+        $placements = new PlacementRepository($this->conn());
+        $id = $placements->recordPlacement($ctxA, $source->id, 1, 'page', 'home', 'image', markPublished: true);
+        $request = Request::create('/media/p/s1/'.$source->shortId.'/v1-'.$specHash.'/page-64w.webp');
+        foreach ([false, true] as $revoked) {
+            if ($revoked) {
+                self::assertSame(1, $placements->markRevoked($ctxA, $id));
+            }
+            $response = $controller->servePublic($request, 's1', $source->shortId, '1', $specHash, 'page-64w.webp');
+            self::assertSame(404, $response->getStatusCode());
+            self::assertFalse($response->headers->has('X-Accel-Redirect'));
+            self::assertSame(404, $controller->serveAlias($request, 's1', $source->slug.'.jpg')->getStatusCode());
+        }
 
         // 2. Protected & Private: guest gets 403 with 0 bytes.
         $protGuest = $controller->serveProtected(Request::create('/media/s/s1/'.$protectedAsset->shortId.'/v1-'.$specHash.'/contract-200w.jpg'), 's1', $protectedAsset->shortId, '1', $specHash, 'contract-200w.jpg');

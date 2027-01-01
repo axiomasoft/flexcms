@@ -43,7 +43,6 @@ final readonly class PageResponseAssembler
     public function assembleBlocks(
         ExecutionContext $scope,
         Principal $viewer,
-        Manifest $manifest,
         string $locale,
         string $nodeId,
         string $canonicalPath,
@@ -107,7 +106,6 @@ final readonly class PageResponseAssembler
                 $text = (string) ($data['text'] ?? '');
                 $imageData = $this->mediaFilter->resolveVisibleImage(
                     scope: $scope,
-                    manifest: $manifest,
                     locale: $locale,
                     nodeId: $nodeId,
                     instance: $placement->instance,

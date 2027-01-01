@@ -93,6 +93,7 @@ final readonly class SqlAssetManager implements AssetManager
 
         $existing = $this->connection->table('med_files')
             ->where('installation_id', $ctx->installationId)
+            ->where('account_id', $ctx->tenantId)
             ->where('scope_type', $ctx->scope->scopeType)
             ->where('scope_id', $ctx->scope->scopeId)
             ->where('request_key', $requestKey)
@@ -216,6 +217,7 @@ final readonly class SqlAssetManager implements AssetManager
     {
         $row = $this->connection->table('med_files')
             ->where('installation_id', $ctx->installationId)
+            ->where('account_id', $ctx->tenantId)
             ->where('scope_type', $ctx->scope->scopeType)
             ->where('scope_id', $ctx->scope->scopeId)
             ->where('id', $fileId)
@@ -228,6 +230,7 @@ final readonly class SqlAssetManager implements AssetManager
     {
         $row = $this->connection->table('med_files')
             ->where('installation_id', $ctx->installationId)
+            ->where('account_id', $ctx->tenantId)
             ->where('scope_type', $ctx->scope->scopeType)
             ->where('scope_id', $ctx->scope->scopeId)
             ->where('short_id', $shortId)
@@ -240,6 +243,7 @@ final readonly class SqlAssetManager implements AssetManager
     {
         $rows = $this->connection->table('med_files')
             ->where('installation_id', $ctx->installationId)
+            ->where('account_id', $ctx->tenantId)
             ->where('scope_type', $ctx->scope->scopeType)
             ->where('scope_id', $ctx->scope->scopeId)
             ->where('slug', $slug)

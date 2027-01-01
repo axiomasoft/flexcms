@@ -22,9 +22,4 @@ final readonly class PlacementRef
     {
         return $this->id === $other->id && $this->version === $other->version;
     }
-
-    public function url(string $siteHandle = 'default'): string
-    {
-        return sprintf('/media/p/%s/%s/v%d', $siteHandle, $this->id, $this->version);
-    }
 }
