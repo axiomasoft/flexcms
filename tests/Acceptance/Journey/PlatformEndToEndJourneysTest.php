@@ -29,6 +29,9 @@ use Flex\Media\Filament\MediaPanelContribution;
 use Flex\Operations\Errors\Enums\OperationsErrorCode;
 use Flex\Operations\Errors\Exceptions\ApiError;
 use Flex\Operations\Idempotency\Internal\SqlIdempotencyStore;
+use Flex\Panels\Data\NavItemContribution;
+use Flex\Panels\Data\NavTarget;
+use Flex\Panels\Data\PanelContribution;
 use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Filament\PublicationPanelContribution;
@@ -479,7 +482,10 @@ final class PlatformEndToEndJourneysTest extends TestCase
         $start = hrtime(true);
         $root = dirname(__DIR__, 3);
 
-        // Minimal CMS shows strictly 7 navigation items
+        // Progressive disclosure via shared NavigationRegistry::filamentNavigationItems()
+        $container = new Container;
+        Container::setInstance($container);
+
         $registry = (new PanelContributionRegistry)
             ->register(SitePanelContribution::contribution())
             ->register(ContentPanelContribution::contribution())
@@ -487,8 +493,51 @@ final class PlatformEndToEndJourneysTest extends TestCase
             ->register(MediaPanelContribution::contribution())
             ->register(ExtensionsPanelContribution::contribution())
             ->register(SystemPanelContribution::contribution())
-            ->register(FormsPanelContribution::contribution());
-        self::assertCount(7, $registry->navigationMenu());
+            ->register(FormsPanelContribution::contribution())
+            ->register(new PanelContribution(
+                moduleId: 'flexcms/core-nav-probe',
+                navItems: [
+                    new NavItemContribution(
+                        id: 'probe.core',
+                        groupId: 'content',
+                        labelKey: 'admin.nav.core',
+                        target: NavTarget::url('/admin/pages'),
+                        fallbackLabel: 'Core Probe',
+                    ),
+                ],
+            ))
+            ->register(new PanelContribution(
+                moduleId: 'flexcms/forms-nav-probe',
+                requiredFeature: 'forms',
+                navItems: [
+                    new NavItemContribution(
+                        id: 'probe.forms',
+                        groupId: 'communications',
+                        labelKey: 'admin.nav.forms',
+                        target: NavTarget::url('/admin/forms'),
+                        fallbackLabel: 'Forms Probe',
+                    ),
+                ],
+            ));
+        $container->instance(PanelContributionRegistry::class, $registry);
+
+        $activeModules = array_map(static fn (PanelContribution $c): string => $c->moduleId, $registry->activeContributions('admin'));
+        self::assertNotContains('flexcms/forms', $activeModules);
+
+        $itemsByLabel = [];
+        foreach ($registry->navigation()->filamentNavigationItems('admin') as $item) {
+            $label = $item->getLabel();
+            self::assertIsString($label);
+            $itemsByLabel[$label] = $item;
+        }
+        self::assertArrayHasKey('Core Probe', $itemsByLabel);
+        self::assertArrayHasKey('Forms Probe', $itemsByLabel);
+        self::assertTrue($itemsByLabel['Core Probe']->isVisible());
+        self::assertFalse($itemsByLabel['Forms Probe']->isVisible());
+
+        $registry->installFeature('forms');
+        self::assertTrue($itemsByLabel['Forms Probe']->isVisible());
+
         self::assertTrue(class_exists(AzGuardPlugin::class));
         self::assertNotSame(StaffUser::AUTH_GUARD, Customer::AUTH_GUARD);
 
@@ -524,7 +573,7 @@ final class PlatformEndToEndJourneysTest extends TestCase
         }
         self::assertTrue($negOk);
 
-        self::record('J06', $start, ['minimalMenuItems' => 7, 'unknownHostStatus' => 421, 'staffCustomerIsolated' => true], $negOk);
+        self::record('J06', $start, ['progressiveDisclosureOk' => true, 'unknownHostStatus' => 421, 'staffCustomerIsolated' => true], $negOk);
     }
 
     public function test_j07_operations_idempotency_and_mcp_security(): void

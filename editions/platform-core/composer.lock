@@ -3136,9 +3136,9 @@
             "description": "Trusted CoreX context integration for Packman panels and saved views.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/0c73994fedf3d19e23c62bc680711d1b90bb5650ebce2733a09b39d4e704de46.zip",
+                "url": "file:///dist/c0f733dcb0c02b6fc2a0b60439003f856fb4c8beacd10b19f43c82418f218fa5.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "f552a51e4dce0c6709accb88c0112728ec339706"
+                "shasum": "131c6827a91a9cb06a30b9778e025946abffffbf"
             },
             "extra": {
                 "laravel": {
