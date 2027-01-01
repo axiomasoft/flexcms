@@ -44,7 +44,7 @@ $canRead = $checker->canOnRecord($principal, 'read', $record);
 Миграций в пакете нет.
 
 <details>
-<summary>Связанные тесты (41)</summary>
+<summary>Связанные тесты (42)</summary>
 
 - [`tests/Acceptance/EcosystemUnificationAcceptanceTest.php`](../../tests/Acceptance/EcosystemUnificationAcceptanceTest.php)
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
@@ -73,6 +73,7 @@ $canRead = $checker->canOnRecord($principal, 'read', $record);
 - [`tests/Feature/Publication/AssembledPublishReleaseTest.php`](../../tests/Feature/Publication/AssembledPublishReleaseTest.php)
 - [`tests/Feature/Publication/AuthoringAndReleaseJourneyTest.php`](../../tests/Feature/Publication/AuthoringAndReleaseJourneyTest.php)
 - [`tests/Feature/Publication/ChannelParityTest.php`](../../tests/Feature/Publication/ChannelParityTest.php)
+- [`tests/Feature/Publication/DynamicPageCacheTest.php`](../../tests/Feature/Publication/DynamicPageCacheTest.php)
 - [`tests/Feature/Seo/SeoRevisionIsolationTest.php`](../../tests/Feature/Seo/SeoRevisionIsolationTest.php)
 - [`tests/Feature/Tools/CmsMcpAndCliTest.php`](../../tests/Feature/Tools/CmsMcpAndCliTest.php)
 - [`tests/Feature/Tools/McpAiSecurityTest.php`](../../tests/Feature/Tools/McpAiSecurityTest.php)

@@ -64,7 +64,7 @@ $result = $resolver->executeOperation($site, $operationContext, $pageRequest);
 | [`tenant/2026_12_30_000200_create_pub_release_tables.php`](../../packages/publication/database/migrations/tenant/2026_12_30_000200_create_pub_release_tables.php) | `pub_releases`, `pub_release_heads`, `pub_routes`, `pub_redirects`, `pub_preview_tokens` |
 
 <details>
-<summary>Связанные тесты (45)</summary>
+<summary>Связанные тесты (46)</summary>
 
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
 - [`tests/Arch/AuthorizationStrictnessArchTest.php`](../../tests/Arch/AuthorizationStrictnessArchTest.php)
@@ -86,6 +86,7 @@ $result = $resolver->executeOperation($site, $operationContext, $pageRequest);
 - [`tests/Feature/Publication/AssembledPublishReleaseTest.php`](../../tests/Feature/Publication/AssembledPublishReleaseTest.php)
 - [`tests/Feature/Publication/AuthoringAndReleaseJourneyTest.php`](../../tests/Feature/Publication/AuthoringAndReleaseJourneyTest.php)
 - [`tests/Feature/Publication/ChannelParityTest.php`](../../tests/Feature/Publication/ChannelParityTest.php)
+- [`tests/Feature/Publication/DynamicPageCacheTest.php`](../../tests/Feature/Publication/DynamicPageCacheTest.php)
 - [`tests/Feature/Publication/ImpactNoHistoricalLeakTest.php`](../../tests/Feature/Publication/ImpactNoHistoricalLeakTest.php)
 - [`tests/Feature/Publication/LostOutboxOriginFreshTest.php`](../../tests/Feature/Publication/LostOutboxOriginFreshTest.php)
 - [`tests/Feature/Publication/RedirectDeferredTriggerTest.php`](../../tests/Feature/Publication/RedirectDeferredTriggerTest.php)

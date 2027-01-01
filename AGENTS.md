@@ -9,7 +9,7 @@ Keep contracts explicit, changes small, names domain-based, source comments in E
 1. Check Git status and worktrees. Preserve other people's changes. For concurrent editing use separate worktrees.
 2. With a root `.codegraph/`, use CodeGraph explore **before** text search or source reads. Without an index skip it. Verify the current implementation and dynamic registrations before removal.
 3. Run `tools/bin/ctx rules <path>` and read each listed file before editing. Nested instructions may not load from the root. Use `tools/bin/ctx locate <symbol-or-table>`, `package <name>`, `dependencies <name>`, `impact <symbol>`, `tests <name>` with optional `--json --limit 8`.
-4. Read the [package card](docs/packages/README.md), relevant [task guide](docs/development/README.md) and [agent workflow](docs/agents/README.md). Check version-dependent APIs with Context7. [Decisions](docs/decisions/README.md) record trade-offs. Historical plans do not override current contracts.
+4. Routes live in package Http directories and provider registrations. There is no root routes directory. Read the [package card](docs/packages/README.md), relevant [task guide](docs/development/README.md) and [agent workflow](docs/agents/README.md). Check version-dependent APIs with Context7. [Decisions](docs/decisions/README.md) record trade-offs. Historical plans do not override current contracts.
 
 ## Boundaries
 
