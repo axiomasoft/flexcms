@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Flex\Content\Operations;
 
 use Flex\Content\Editing\DocumentDraftPatch;
-use Flex\Content\Editing\PageMetadataInput;
+use Flex\Content\Editing\PageSeoInput;
 use Flex\Content\Exceptions\ContentException;
 use Flex\Content\Internal\DocumentRows;
 use Flex\Content\SaveDraft;
@@ -59,21 +59,6 @@ use stdClass;
 final readonly class SavePageSeoOperation implements OperationHandler
 {
     public const string OPERATION_ID = 'cms.page.save_seo';
-
-    /** @var list<string> */
-    private const array ALLOWED_FIELDS = [
-        'title',
-        'description',
-        'canonical',
-        'ogImage',
-        'ogImageId',
-        'ogTitle',
-        'ogDescription',
-        'ogType',
-        'twitterCard',
-        'robots',
-        'index',
-    ];
 
     public function __construct(
         private ContextStateHolder $contexts,
@@ -178,7 +163,9 @@ final readonly class SavePageSeoOperation implements OperationHandler
     ): array {
         $docId = $this->resolveDocumentId($ctx, $documentId);
         $targetLocale = $locale !== '' ? $locale : $ctx->locale;
-        $validated = $this->validateSeoFields($seoFields);
+        foreach ($seoFields as $field => $value) {
+            PageSeoInput::Slot->assertValid($field, $value);
+        }
 
         $current = $this->readResolvedSeo($ctx, $docId, $targetLocale);
         $baseDoc = [];
@@ -197,7 +184,7 @@ final readonly class SavePageSeoOperation implements OperationHandler
             }
         }
 
-        $mergedSeo = array_replace($current['seo'], $validated);
+        $mergedSeo = array_replace($current['seo'], $seoFields);
         $patchPayload = $expectedVersion === 0 ? $baseDoc : [];
         $patchPayload['seo'] = $mergedSeo;
 
@@ -238,43 +225,6 @@ final readonly class SavePageSeoOperation implements OperationHandler
             'version' => $receipt->version,
             'seo' => $savedSeo,
         ];
-    }
-
-    /**
-     * @param  array<string, mixed>  $seoFields
-     * @return array<string, mixed>
-     */
-    private function validateSeoFields(array $seoFields): array
-    {
-        // The slot also supports clearing a value with null. Text follows the same rules as the page.
-        $text = array_intersect_key($seoFields, ['title' => true, 'description' => true]);
-        (new PageMetadataInput)->validate(['seo' => array_filter($text, static fn (mixed $value): bool => $value !== null)]);
-        $out = [];
-        foreach ($seoFields as $key => $value) {
-            if (! in_array($key, self::ALLOWED_FIELDS, true)) {
-                throw new ContentException('invalid_seo', 422, "Unsupported SEO field '{$key}'.");
-            }
-            if ($key === 'index') {
-                if (! is_bool($value)) {
-                    throw new ContentException('invalid_seo', 422, 'SEO field index must be boolean.');
-                }
-                $out[$key] = $value;
-
-                continue;
-            }
-            if ($value !== null && ! is_string($value)) {
-                throw new ContentException('invalid_seo', 422, "SEO field '{$key}' must be a string or null.");
-            }
-            if (is_string($value) && str_contains($value, "\0")) {
-                throw new ContentException('invalid_seo', 422, "SEO field '{$key}' must not contain null bytes.");
-            }
-            if ($key === 'ogImageId' && is_string($value) && $value !== '' && ! Str::isUuid($value)) {
-                throw new ContentException('invalid_seo', 422, 'SEO field ogImageId must be a valid UUID.');
-            }
-            $out[$key] = $value;
-        }
-
-        return $out;
     }
 
     private function resolveDocumentId(ExecutionContext $ctx, string $documentId): string

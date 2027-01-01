@@ -529,6 +529,42 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         self::assertSame('My input', $editor->form?->seo['title'] ?? null);
     }
 
+    public function test_seo_paths_share_field_errors_but_only_the_slot_can_clear_text(): void
+    {
+        [, $rows, $ctx, $contexts] = $this->mountPageEditor();
+        $app = $this->app ?? throw new \LogicException('App not initialized.');
+        $slot = new SavePageSeoOperation($contexts, $this->conn(), $app->make(ContentSaveDraft::class));
+        $actor = $this->makePrincipal();
+        $metadata = new PageMetadataInput;
+        foreach (['index' => '0', 'canonical' => "bad\0url", 'ogImageId' => 'invalid', 'robots' => true, 'unknown' => null] as $field => $value) {
+            foreach ([
+                fn (): array => $metadata->validate(['seo' => [$field => $value]]),
+                fn (): array => $slot->execute($ctx, self::DOC_DELIVERY, 'ru', [$field => $value], 1, $actor),
+            ] as $save) {
+                try {
+                    $save();
+                    self::fail('Both endpoints must identify the rejected field.');
+                } catch (ContentException $error) {
+                    self::assertSame(422, $error->httpStatus);
+                    self::assertSame([['field' => 'seo.'.$field, 'code' => 'invalid_seo']], $error->errors);
+                }
+            }
+        }
+        foreach (['title' => null, 'description' => null, 'ogTitle' => 'Open Graph', 'ogImageId' => '', 'robots' => str_repeat('r', 65)] as $field => $value) {
+            try {
+                $metadata->validate(['seo' => [$field => $value]]);
+                self::fail('Slot-only input must remain invalid in page metadata.');
+            } catch (ContentException $error) {
+                self::assertSame('invalid_seo', $error->errorCode);
+            }
+        }
+        self::assertSame(1, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'))?->version);
+        $changes = ['title' => null, 'description' => '0', 'ogTitle' => 'Open Graph', 'ogImageId' => '', 'robots' => str_repeat('r', 65)];
+        $saved = $slot->execute($ctx, self::DOC_DELIVERY, 'ru', $changes, 1, $actor);
+        self::assertSame(2, $saved['version']);
+        self::assertEquals($changes + ['index' => true], $saved['seo']);
+    }
+
     public function test_external_seo_errors_still_return_the_page_metadata_path(): void
     {
         [, $rows, $ctx, $contexts] = $this->mountPageEditor();
