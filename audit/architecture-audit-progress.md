@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** A-02 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, R-12, R-13, R-07, A-01, T-02, T-06, T-03, T-04, R-24, T-05, R-28, R-01, R-08, R-11, R-14, R-15, R-16, R-18, R-19, R-20, R-21, R-22, and A-03 are done).
+**Next node:** R-02 (under *Target Architecture* execution order; all P0, T-*, and P1 items — T-01, A-05, R-29, R-10, R-12, R-13, R-07, A-01, T-02, T-06, T-03, T-04, R-24, T-05, R-28, R-01, R-08, R-11, R-14, R-15, R-16, R-18, R-19, R-20, R-21, R-22, A-03, and A-02 — are done).
 
 ## Coverage
 
@@ -314,3 +314,9 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Enforced validity windows in `EnvelopeVerifier::verify()` and `ReleaseVerifier::verify()` for new releases, receipts, deliveries, and packages while keeping already-installed local artifacts verifiable (`allowExpiredRoot: true` / `offlineLocalCopy: true`) and allowing dual-signed rotation away from an expired root.
 - Added `DoctorWarningCheck` SPI and `TrustRootsDoctorCheck` (wired in `SystemServiceProvider` and `DoctorCommand`, with `flexcms.trust_roots_path` set in `config/flexcms.php` and `Host::application()`), warning 30 days ahead (exit 0) and failing on expired / not-yet-valid roots (exit 1); refreshed offline dist locks via `lock-editions.php`.
 - Verified by `TrustRootValidityWindowTest` (43/43 Trust unit tests, 269 assertions), `AssembledTrustRootValidityTest` (real PG17 assembled app), `vendor-verify`, full `qa` (Pint 2922, Rector, PHPStan L8 2602, deps 1625, Blade 41/41, unit 416/416, arch 71/71, octane 14/14, templates 3/3, `ci-pins`), `pg` (261/261, 6,399 assertions), and `phpbench` passed.
+
+### A-02: Reduce `core/sdk` to consumed contracts (3610e33d)
+
+- Removed 34 unconsumed / CRM-only `Flex\Sdk\*` contracts with zero compatibility shims (owner-approved for FLEXCRM follow-up): `Access/{FieldAccessMode,PermissionCatalogContributor,PermissionDefinition,RolePresetGrant}`, `Attributes/{ExposeMcp,ExposeRest,ExposeWire,FromQuery,FromRoute,HitlPolicy,HttpMethod,IdempotencyPolicy,RequiresEntitlement,RequiresPermission}`, `Entity/{EntityAccessDecision,EntityAccessRequestItem,EntityRef,EntitySummaryItem,EntityTypeContributor,EntityTypeDescriptor,EntityTypeKey,RetentionProfile}`, `Events/ConsumerRegistration`, `Hierarchy/LtreePathCodec`, `Operations/JsonSchemaValueObject`, `Settings/{CascadeEvaluator,CrmSettingsHierarchy,ModuleSettingsContributor,SettingDefinition,SettingOverrideLayer,SettingsScopeLevel}`, and `ValueObjects/{DateRangeValue,MoneyString,UuidV7}`.
+- Kept the 8 consumed contracts (`Attributes/AllowInTransaction`, `Placements/{AppPlacementDescriptor,PlacementSlot,PlacementSurfaceMode,WithPlacements}`, `Settings/{CmsSettingsHierarchy,SettingsDtoContract,SettingsScopeHierarchy}`), inlined 3 validation regex constants in `AppPlacementDescriptor`, updated `SdkZeroFrameworkArchTest` to enforce exact file set equality, and refreshed offline dist locks via `lock-editions.php`.
+- Verified by `SdkZeroFrameworkArchTest`, `SdkContractsTest`, `CorePackagesSmokeTest`, `vendor-verify`, full `qa` (Pint 2888, Rector, PHPStan L8 2568, deps 1591, Blade 41/41, unit 415/415, arch 71/71, octane 14/14, templates 3/3, `ci-pins`), `pg` (261/261, 6,399 assertions), and `phpbench` passed.
