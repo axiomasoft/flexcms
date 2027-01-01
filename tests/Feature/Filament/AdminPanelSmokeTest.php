@@ -108,7 +108,7 @@ final class AdminPanelSmokeTest extends TestCase
                     'fallback_locale' => 'en',
                     'key' => 'base64:'.base64_encode(random_bytes(32)),
                 ],
-                'flexcms' => ['brand_name' => 'FlexCMS'],
+                'flexcms' => ['brand' => ['name' => 'FlexCMS']],
                 'packman-filament' => [],
                 'azguard-filament' => [],
                 'livewire' => [

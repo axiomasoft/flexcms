@@ -48,8 +48,10 @@ return [
         ],
     ],
 
-    'brand_name' => env('FLEXCMS_BRAND_NAME', 'FlexCMS'),
-    'brand_color' => env('FLEXCMS_BRAND_COLOR'),
+    'brand' => [
+        'name' => env('FLEXCMS_BRAND_NAME', 'FlexCMS'),
+        'color' => env('FLEXCMS_BRAND_COLOR'),
+    ],
 
     'media' => [
         'signing_key' => env('FLEXCMS_MEDIA_SIGNING_KEY'),

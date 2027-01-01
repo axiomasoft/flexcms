@@ -59,7 +59,7 @@ final class AzGuardPluginEnabledTest extends TestCase
         $app->singleton('files', static fn (): Filesystem => new Filesystem);
         $app->singleton('config', static fn (): Repository => new Repository([
             'app' => ['locale' => 'en', 'fallback_locale' => 'en'],
-            'flexcms' => ['brand_name' => 'FlexCMS'],
+            'flexcms' => ['brand' => ['name' => 'FlexCMS']],
             'packman-filament' => [],
             'azguard-filament' => [],
             'auth' => ['defaults' => ['guard' => 'staff'], 'guards' => [], 'providers' => []],

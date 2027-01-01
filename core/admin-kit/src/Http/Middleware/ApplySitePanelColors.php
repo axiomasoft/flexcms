@@ -6,6 +6,8 @@ namespace Flex\AdminKit\Http\Middleware;
 
 use Closure;
 use Filament\Support\Facades\FilamentColor;
+use Flex\AdminKit\Data\PanelBrand;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Settings\CascadeSettingsStore;
 use Flex\Panels\Support\ThemeColorSanitizer;
@@ -19,50 +21,31 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final readonly class ApplySitePanelColors
 {
-    /** @param (Closure(Request): ?string)|null $colorResolver */
     public function __construct(
-        private ?Closure $colorResolver = null,
+        private PanelBrand $brand,
+        private ContextStateHolder $contexts,
+        private CascadeSettingsStore $settings,
     ) {}
 
-    /**
-     * @param  Closure(Request): Response  $next
-     */
+    /** @param Closure(Request): Response $next */
     public function handle(Request $request, Closure $next): Response
     {
-        $rawColor = $this->resolvePrimaryColor($request);
-        $sanitized = $rawColor !== null ? ThemeColorSanitizer::sanitize($rawColor) : null;
-
-        FilamentColor::register(ThemeplyOklchPalette::colors($sanitized));
-
-        return $next($request);
-    }
-
-    private function resolvePrimaryColor(Request $request): ?string
-    {
-        if ($this->colorResolver instanceof Closure) {
-            return ($this->colorResolver)($request);
-        }
-
-        if (function_exists('app') && app()->bound(CascadeSettingsStore::class) && app()->bound(ExecutionContext::class)) {
-            $ctx = app(ExecutionContext::class);
-            $val = app(CascadeSettingsStore::class)->get(
+        // Resolve on every request. A long-lived worker can switch sites between requests.
+        $color = $this->brand->color;
+        $context = $this->contexts->current();
+        if ($context instanceof ExecutionContext) {
+            $value = $this->settings->get(
                 namespace: 'theme',
                 settingKey: 'primaryColor',
-                tenantId: $ctx->tenantId,
-                scopeId: $ctx->scope->scopeId,
+                tenantId: $context->tenantId,
+                scopeId: $context->scope->scopeId,
             );
-            if (is_string($val) && $val !== '') {
-                return $val;
+            if (is_string($value)) {
+                $color = ThemeColorSanitizer::sanitize($value, $color);
             }
         }
+        FilamentColor::register(ThemeplyOklchPalette::colors($color));
 
-        if (function_exists('app') && app()->bound('config')) {
-            $cfg = app('config')->get('flexcms.brand_color');
-            if (is_string($cfg) && $cfg !== '') {
-                return $cfg;
-            }
-        }
-
-        return null;
+        return $next($request);
     }
 }
