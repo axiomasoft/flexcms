@@ -9,6 +9,7 @@ use Flex\Foundation\Context\Contracts\CurrentWorkScope;
 use Flex\Foundation\Context\Contracts\DataScopeFactory;
 use Flex\Foundation\Context\Contracts\TenantContextResolver;
 use Flex\Foundation\Context\Contracts\WorkScopeRunner;
+use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Setup\InstallFailure as Guard;
 use Flex\Trust\Verify\CanonicalJson as Json;
 use Illuminate\Database\Connection;
@@ -26,6 +27,7 @@ final readonly class RunStep
         private TenantContextResolver $tenants,
         private WorkScopeRunner $runner,
         private CurrentWorkScope $current,
+        private AdminOwnerGrant $owners,
     ) {}
 
     /** @return array<string, array<string, mixed>|null> */
@@ -147,33 +149,52 @@ final readonly class RunStep
     {
         $db = $this->database->connection();
         Guard::check($db->transactionLevel() === 0, 'nested_transaction');
-        $db->transaction(function (Connection $db) use ($step, $plan, $write): void {
-            $pdo = $db->getPdo();
-            $pid = $db->scalar('select pg_backend_pid()', [], false);
-            $check = function () use ($db, $pdo, $pid): void {
-                if ($this->database->connection() !== $db) {
-                    $connName = $db->getName();
-                    if ($connName !== null) {
-                        $this->database->setDefaultConnection($connName);
-                    }
-                    throw new Guard('split_connection');
+        $work = function (Connection $active) use ($step, $plan, $write, $db): void {
+            Guard::check($active === $db, 'split_connection');
+            $this->writeStep($active, $plan, $step, $write);
+        };
+
+        // Grant mutations and their postconditions must share the panel lock. A
+        // normal host transaction only permits reads while grants are untouched.
+        if ($step === Step::Role) {
+            $this->owners->transaction($work);
+
+            return;
+        }
+
+        $db->transaction($work);
+    }
+
+    /** @param Closure(Connection): void $write */
+    private function writeStep(Connection $db, InstallPlan $plan, Step $step, Closure $write): void
+    {
+        Guard::check($this->database->connection() === $db, 'split_connection');
+        $pdo = $db->getPdo();
+        $pid = $db->scalar('select pg_backend_pid()', [], false);
+        $check = function () use ($db, $pdo, $pid): void {
+            if ($this->database->connection() !== $db) {
+                $connName = $db->getName();
+                if ($connName !== null) {
+                    $this->database->setDefaultConnection($connName);
                 }
-                Guard::check($db->getPdo() === $pdo && $db->transactionLevel() === 1
-                    && $pdo->inTransaction() && $db->scalar('select pg_backend_pid()', [], false) === $pid, 'split_connection');
-            };
-            if (in_array($step, [Step::Marker, Step::Route, Step::Site, Step::Admin, Step::Ready], true)) {
-                $write($db);
-            } else {
-                $scope = $this->scopes->forCurrentPrincipal($this->tenants->current());
-                $this->runner->run($scope, function () use ($scope, $db, $write, $check): void {
-                    $this->current->assert($scope, $db);
-                    $check();
-                    $write($db);
-                    $check();
-                });
+                throw new Guard('split_connection');
             }
+            Guard::check($db->getPdo() === $pdo && $db->transactionLevel() === 1
+                && $pdo->inTransaction() && $db->scalar('select pg_backend_pid()', [], false) === $pid, 'split_connection');
+        };
+        if (in_array($step, [Step::Marker, Step::Route, Step::Site, Step::Admin, Step::Ready], true)) {
             $check();
-            $plan->assertLocks();
-        });
+            $write($db);
+        } else {
+            $scope = $this->scopes->forCurrentPrincipal($this->tenants->current());
+            $this->runner->run($scope, function () use ($scope, $db, $write, $check): void {
+                $this->current->assert($scope, $db);
+                $check();
+                $write($db);
+                $check();
+            });
+        }
+        $check();
+        $plan->assertLocks();
     }
 }
