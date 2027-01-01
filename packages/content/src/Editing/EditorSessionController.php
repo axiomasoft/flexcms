@@ -221,6 +221,8 @@ final readonly class EditorSessionController
         Principal $viewer,
         SaveDraft $saveDraft,
     ): void {
+        $principal = $this->authorizer->assertAllowed($scope, $viewer, 'write', $page->nodeId);
+        $this->assertBinding($page, $scope, $principal);
         if (! $page->form instanceof FormState || $page->form->expectedVersion < 1) {
             throw new ContentException('stale_draft', 409, 'No active draft.');
         }

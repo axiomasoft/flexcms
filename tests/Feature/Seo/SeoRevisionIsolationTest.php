@@ -1217,15 +1217,43 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         self::assertSame(1, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'))?->version);
     }
 
+    #[TestWith(['discard'])]
+    #[TestWith(['cancel'])]
+    public function test_a_change_of_principal_after_hydration_cannot_cancel_another_editors_work(string $action): void
+    {
+        [$editor, $rows, $ctx, $contexts] = $this->mountPageEditor();
+        $editor->setPageMetadata('slug', 'pending');
+        $editor->setSlotField('seo', 'metaTitle', 'Pending SEO');
+        $editor->hydrate();
+        $contexts->setPrincipal($this->makePrincipal(self::DOC_PROMO));
+        try {
+            if ($action === 'discard') {
+                $editor->discardDraft();
+            } else {
+                $editor->discardUnsaved();
+            }
+            self::fail('Neither cancellation may cross the editor binding.');
+        } catch (ContentException $error) {
+            self::assertSame(404, $error->httpStatus);
+        }
+        self::assertSame('pending', $editor->form?->slug);
+        self::assertSame('Pending SEO', $editor->dirtySlotValues['seo']['metaTitle'] ?? null);
+        self::assertSame(1, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'))?->version);
+    }
+
     #[TestWith(['save'])]
     #[TestWith(['replay'])]
     #[TestWith(['discard'])]
     #[TestWith(['slot'])]
+    #[TestWith(['slot-draft'])]
     public function test_editor_rechecks_write_after_waiting_for_a_row_lock(string $action): void
     {
         DB::statement('CREATE TABLE editor_grant AS SELECT true AS can_write');
         $checker = self::createStub(AccessChecker::class);
-        $checker->method('allowed')->willReturnCallback(static function (Principal $p, string $entityKey, string $permission): bool {
+        $checker->method('allowed')->willReturnCallback(static function (Principal $p, string $entityKey, string $permission) use ($action): bool {
+            if ($action === 'slot-draft') {
+                return $entityKey !== 'seo.meta' || DB::table('editor_grant')->where('can_write', true)->exists();
+            }
             if ($entityKey === 'seo.meta') {
                 self::fail('Host write must be checked before invoking any slot.');
             }
@@ -1233,10 +1261,10 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
             return $permission !== 'write' || DB::table('editor_grant')->where('can_write', true)->exists();
         });
         [$editor, $rows, $ctx] = $this->mountPageEditor($checker);
-        if ($action !== 'slot') {
+        if (! str_starts_with($action, 'slot')) {
             $editor->setPageMetadata('slug', 'pending');
         }
-        if ($action === 'slot' || $action === 'discard') {
+        if (str_starts_with($action, 'slot') || $action === 'discard') {
             $editor->setSlotField('seo', 'metaTitle', 'Pending SEO');
         }
         if ($action === 'replay') {
@@ -1279,6 +1307,9 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
             self::fail('Revoked editors cannot write, discard or replay.');
         } catch (ContentException $error) {
             self::assertSame(403, $error->httpStatus);
+        } catch (RuntimeException $error) {
+            self::assertSame('slot-draft', $action);
+            self::assertSame(403, $error->getCode());
         } finally {
             self::assertSame(0, $blocker->wait(), $blocker->getErrorOutput());
         }

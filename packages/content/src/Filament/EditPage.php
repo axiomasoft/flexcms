@@ -538,6 +538,8 @@ final class EditPage extends Component
 
     public function discardUnsaved(): void
     {
+        $context = $this->session()->resolveSiteAndPrincipal();
+        $this->session()->assertBinding($this, $context->scope, $context->viewer);
         $this->mount($this->nodeId, $this->locale);
         $this->pendingLocalEdits = [];
         $this->lastReceipt = null;
@@ -618,7 +620,7 @@ final class EditPage extends Component
 
     public function discardDraft(): void
     {
-        $this->withAllowed('write', fn (ExecutionContext $s, Principal $v) => $this->session()->discardDraft($this, $s, $v, $this->saveDraft()));
+        $this->withSite(fn (ExecutionContext $s, Principal $v) => $this->session()->discardDraft($this, $s, $v, $this->saveDraft()));
     }
 
     #[On('content-editor-save')]
