@@ -64,6 +64,6 @@ final readonly class StaffPanelAdmissionGate implements PanelAdmissionGate
             return false;
         }
 
-        return ! $this->installation->isInstalled() || $subject->installation_id === $this->installation->installationId;
+        return ! $this->installation->isInstalled() || $subject->belongsToInstallation($this->installation->installationId);
     }
 }

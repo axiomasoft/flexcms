@@ -10,8 +10,8 @@ use AzGuard\Kernel\Identity\SubjectRef;
 use Carbon\CarbonInterface;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
+use Flex\Access\Contracts\StaffPrincipal;
 use Flex\Access\Enums\PrincipalKind;
-use Flex\Foundation\Context\Contracts\RevocablePrincipal;
 use Flex\Foundation\Context\Enums\PrincipalType;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 
@@ -29,7 +29,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
  * @property int $version
  * @property CarbonInterface|null $revoked_at
  */
-final class StaffUser extends Authenticatable implements AzGuardSubject, FilamentUser, RevocablePrincipal
+final class StaffUser extends Authenticatable implements AzGuardSubject, FilamentUser, StaffPrincipal
 {
     use HasAzGuard;
 
@@ -85,6 +85,11 @@ final class StaffUser extends Authenticatable implements AzGuardSubject, Filamen
 
         return ($attributes['is_active'] ?? false) === true
             && ($attributes['revoked_at'] ?? null) === null;
+    }
+
+    public function belongsToInstallation(string $installationId): bool
+    {
+        return $installationId !== '' && ($this->getAttributes()['installation_id'] ?? null) === $installationId;
     }
 
     public function principalType(): PrincipalType

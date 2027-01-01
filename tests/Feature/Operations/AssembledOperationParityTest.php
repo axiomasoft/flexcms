@@ -4,15 +4,20 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Operations;
 
+use Flex\Access\Laravel\AgentPrincipalIdentity;
+use Flex\Access\Principal as AccessPrincipal;
 use Flex\Content\CreatePage;
 use Flex\Foundation\Context\ConfiguredInstallation;
+use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Identity\Models\StaffUser;
 use Flex\Identity\Tokens\AgentTokenStore;
+use Flex\Operations\Authorization\Contracts\PrincipalResolver;
 use Flex\Operations\Definition\Contracts\OperationRegistry;
 use Flex\Operations\Definition\Data\Operation;
 use Illuminate\Filesystem\Filesystem;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -93,6 +98,52 @@ final class AssembledOperationParityTest extends AssembledAppTestCase
         ] as $expectedId) {
             self::assertContains($expectedId, $ids, "Expected {$expectedId} in OperationRegistry::all('v2').");
         }
+    }
+
+    public function test_agent_header_only_delegates_current_staff_and_cannot_relabel_a_bearer(): void
+    {
+        $staff = $this->createStaff();
+        $resolver = $this->app->make(PrincipalResolver::class);
+        $requestFor = static function (Principal $principal, bool $fallback = false): Request {
+            $request = Request::create('/api/v2/cms/pages');
+            $request->headers->set('X-Agent-Client-Id', 'requested-client');
+            $request->setUserResolver(static fn (?string $guard = null): ?Principal => $fallback && $guard === 'staff' ? null : $principal);
+
+            return $request;
+        };
+
+        // A shared identifier never transfers the staff role to a different guard or subject.
+        foreach ([
+            AccessPrincipal::customer($staff->id, $this->installationId),
+            AccessPrincipal::apiKey($staff->id, $this->installationId, ['*']),
+            AccessPrincipal::staff($staff->id, (string) Str::uuid7()),
+            (clone $staff)->forceFill(['is_active' => false]),
+            (clone $staff)->forceFill(['installation_id' => (string) Str::uuid7()]),
+        ] as $other) {
+            $request = $requestFor($other);
+            self::assertNull($resolver->resolve($request));
+            self::assertFalse($request->attributes->has('flex.client_id'));
+        }
+        self::assertNull($resolver->resolve($requestFor($staff, fallback: true)));
+        $ambiguous = $requestFor($staff);
+        $ambiguous->headers->set('X-Agent-Client-Id', ['first', 'second']);
+        self::assertNull($resolver->resolve($ambiguous));
+
+        $reader = AccessPrincipal::staff($staff->id, $this->installationId, ['cms.document.read']);
+        $delegated = $resolver->resolve($requestFor($reader));
+        self::assertInstanceOf(AccessPrincipal::class, $delegated);
+        self::assertSame($staff->id, $delegated->delegatingUserId);
+        self::assertSame($reader->abilities, $delegated->abilities);
+
+        $tokens = $this->app->make(AgentTokenStore::class);
+        $issued = $tokens->issue($this->installationId, $staff, 'verified-client', abilities: $reader->abilities);
+        $agent = $tokens->authenticate($issued->plainTextToken, $this->installationId, $this->installationId);
+        self::assertInstanceOf(AccessPrincipal::class, $agent);
+        $request = $requestFor(new AgentPrincipalIdentity($agent), fallback: true);
+        self::assertSame($agent, $resolver->resolve($request));
+        self::assertSame('verified-client', $request->attributes->get('flex.client_id'));
+        $request->attributes->set('flex.client_id', 'conflicting-client');
+        self::assertNull($resolver->resolve($request));
     }
 
     public function test_http_mcp_and_cli_share_result_denial_and_audit_parity(): void

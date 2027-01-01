@@ -68,7 +68,7 @@ final readonly class StaffWorkPrincipal implements WorkPrincipalAuthority
             throw new ScopeContextMismatch('The staff principal is no longer active.');
         }
 
-        if ($this->installation->isInstalled() && $staff->installation_id !== $this->installation->installationId) {
+        if ($this->installation->isInstalled() && ! $staff->belongsToInstallation($this->installation->installationId)) {
             throw new ScopeContextMismatch('The staff principal belongs to another installation.');
         }
     }
