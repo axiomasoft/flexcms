@@ -79,10 +79,12 @@
                 },
                 "reference": {
                     "type": "object",
+                    "required": ["cursor_secret"],
                     "properties": {
                         "cursor_secret": {
                             "type": "string",
-                            "default": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+                            "minLength": 32,
+                            "writeOnly": true
                         },
                         "dataset_key": {
                             "type": "string",

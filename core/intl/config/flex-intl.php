@@ -20,7 +20,7 @@ return [
     ],
     'reference' => [
         'dataset_key' => 'geography',
-        'cursor_secret' => env('FLEX_INTL_CURSOR_SECRET', '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'),
+        'cursor_secret' => env('FLEX_INTL_CURSOR_SECRET'),
         'providers' => [
             'boxes' => ['fixture' => __DIR__.'/../tests/fixtures/reference/boxes.json'],
             'compact' => ['fixture' => __DIR__.'/../tests/fixtures/reference/compact.json'],

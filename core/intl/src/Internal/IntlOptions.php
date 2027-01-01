@@ -64,8 +64,8 @@ final readonly class IntlOptions
         $datasetKey = self::nonEmpty(violations: $violations, path: 'reference.dataset_key', value: $reference['dataset_key'] ?? 'geography');
         $cursorSecret = $reference['cursor_secret'] ?? '';
 
-        if (! is_string($cursorSecret)) {
-            $violations->add(path: 'reference.cursor_secret', message: 'must be a string');
+        if (! is_string($cursorSecret) || strlen($cursorSecret) < 32) {
+            $violations->add(path: 'flex-intl.reference.cursor_secret', message: 'configure at least 32 bytes with FLEX_INTL_CURSOR_SECRET');
             $cursorSecret = '';
         }
         $configuredProviders = $reference['providers'] ?? [];
