@@ -70,6 +70,7 @@ use Closure;
 use DateTimeImmutable;
 use Illuminate\Container\Container as LaravelContainer;
 use Illuminate\Contracts\Container\Container;
+use Illuminate\Database\Connection;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
@@ -521,7 +522,7 @@ final class DatabaseSource implements ChecksHealth, DescribesSchema, FencesReads
     /**
      * @template T
      *
-     * @param  Closure(): T  $callback
+     * @param  Closure(Connection): T  $callback
      * @return T
      */
     #[Internal('Joint root helper; the public host facade is defined separately.')]

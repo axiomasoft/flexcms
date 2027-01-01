@@ -29,6 +29,7 @@ use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Container\Container;
+use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
@@ -117,6 +118,17 @@ final class AzGuardFake
     public function authorize(Model|Authenticatable|SubjectRef $subject, string|UnitEnum $permission, Model|AssignmentScopeRef|null $on = null, ?string $guard = null): void
     {
         $this->entry()->authorize($subject, $permission, $on, $guard);
+    }
+
+    /**
+     * @template TResult
+     *
+     * @param  Closure(Connection): TResult  $work
+     * @return TResult
+     */
+    public function withinAuthorityTransaction(string $panel, Closure $work): mixed
+    {
+        return $this->entry()->withinAuthorityTransaction($panel, $work);
     }
 
     /**

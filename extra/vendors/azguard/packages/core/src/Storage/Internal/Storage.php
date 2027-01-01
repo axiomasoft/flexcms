@@ -244,7 +244,7 @@ final class Storage
     /** @internal Start a joint host/authority root, locking state before the host callback.
      * @template T
      *
-     * @param  Closure(): T  $work
+     * @param  Closure(Connection): T  $work
      * @return T
      */
     public function withinAuthorityTransaction(string $panel, Closure $work): mixed
@@ -256,7 +256,9 @@ final class Storage
             throw InvalidConfigurationException::failing('authority_transaction', 'Joint authority work requires a new root transaction.');
         }
 
-        return $this->mutate($panel, static fn (): mixed => $work());
+        // Resolve once. A dynamic resolver must not select another handle between admission and BEGIN.
+        // Application callbacks can have side effects that cannot be replayed after a deadlock.
+        return $this->mutateOn($connection, $panel, static fn (): mixed => $work($connection), 1);
     }
 
     /**
@@ -450,6 +452,18 @@ final class Storage
      */
     public function mutate(string|array $panels, Closure $work, int $attempts = 3): mixed
     {
+        return $this->mutateOn($this->connection(), $panels, $work, $attempts);
+    }
+
+    /**
+     * @template T
+     *
+     * @param  string|list<string>  $panels
+     * @param  Closure(StorageMutation): T  $work
+     * @return T
+     */
+    private function mutateOn(Connection $connection, string|array $panels, Closure $work, int $attempts): mixed
+    {
         $panels = is_string($panels) ? [$panels] : $panels;
         foreach ($panels as $panel) {
             PermissionGrammar::assertPanelId($panel);
@@ -461,7 +475,6 @@ final class Storage
             throw new InvalidArgumentException('Mutation needs panels and at least one attempt.');
         }
 
-        $connection = $this->connection();
         $nested = $connection->transactionLevel() > 0;
 
         if ($nested && $this->sharedReadRoots !== null) {

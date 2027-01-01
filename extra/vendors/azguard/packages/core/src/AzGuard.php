@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AzGuard;
 
+use AzGuard\Authorization\Internal\Authorizer;
 use AzGuard\Authorization\Internal\ModelSubjectResolver;
 use AzGuard\Changes\Internal\ActingActor;
 use AzGuard\Concerns\Internal\ScopedPanelAccess;
@@ -43,6 +44,7 @@ use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
@@ -141,6 +143,27 @@ final class AzGuard
     public function panel(string $id): PanelAccess
     {
         return new ScopedPanelAccess($this->container()->make(PanelRegistry::class)->get($id));
+    }
+
+    /**
+     * Lock this panel and run application writes, grant changes and checks in one root transaction.
+     * Use the supplied writer connection for application data. A thrown exception rolls back all
+     * changes. The callback runs once and checks still apply the normal panel and tenant rules.
+     *
+     * @template TResult
+     *
+     * @param  Closure(Connection): TResult  $work
+     * @return TResult
+     *
+     * @throws UnknownPanelException
+     * @throws InvalidConfigurationException when the panel has no database writer or its connection is in a transaction
+     */
+    public function withinAuthorityTransaction(string $panel, Closure $work): mixed
+    {
+        $container = $this->container();
+        $definition = $container->make(PanelRegistry::class)->get($panel);
+
+        return $container->make(Authorizer::class)->withinAuthorityTransaction($definition, $work);
     }
 
     /**
