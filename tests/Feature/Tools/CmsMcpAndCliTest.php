@@ -15,6 +15,7 @@ use Flex\Content\Blueprints\TypeDefinition;
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\Enums\ContentKind;
 use Flex\Dam\Contracts\AssetManager;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
@@ -161,7 +162,7 @@ final class CmsMcpAndCliTest extends TestCase
             restoreEpoch: str_repeat('a', 64),
             appId: '01950000-0000-7000-8000-000000000002',
         );
-        $app->instance(ExecutionContext::class, $ctx);
+        $app->make(ContextStateHolder::class)->bind($ctx);
         $app->instance(OperationAuditLogger::class, new OperationAuditLogger(static fn (): Connection => $conn));
         $app->instance(AccessChecker::class, new class implements AccessChecker
         {

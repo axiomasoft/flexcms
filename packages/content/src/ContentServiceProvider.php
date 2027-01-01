@@ -49,6 +49,7 @@ use Flex\Dam\Contracts\AssetPicker;
 use Flex\Dam\Revocation\RevokeAsset;
 use Flex\Extensions\Contracts\DocumentPlacementPort;
 use Flex\Foundation\Config\Laravel\Configuration;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Kernel\Runtime\WorkerStateRegistry;
 use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Render\Data\BlockRegistry;
@@ -185,15 +186,19 @@ final class ContentServiceProvider extends ServiceProvider
             typeGenerator: $app->make(BlueprintTypeGenerator::class),
         ));
         $this->app->bind(ListPagesOperation::class, static fn (Application $app): ListPagesOperation => new ListPagesOperation(
+            contexts: $app->make(ContextStateHolder::class),
             documents: $app->make(DocumentRepository::class),
         ));
         $this->app->bind(GetPageOperation::class, static fn (Application $app): GetPageOperation => new GetPageOperation(
+            contexts: $app->make(ContextStateHolder::class),
             documents: $app->make(DocumentRepository::class),
         ));
         $this->app->bind(CreatePageDraftOperation::class, static fn (Application $app): CreatePageDraftOperation => new CreatePageDraftOperation(
+            contexts: $app->make(ContextStateHolder::class),
             createPage: $app->make(CreatePage::class),
         ));
         $this->app->bind(SavePageDraftOperation::class, static fn (Application $app): SavePageDraftOperation => new SavePageDraftOperation(
+            contexts: $app->make(ContextStateHolder::class),
             saveDraft: $app->make(SaveDraft::class),
         ));
         $this->app->bind(MediaPickerController::class, static fn (Application $app): MediaPickerController => new MediaPickerController(
@@ -204,6 +209,7 @@ final class ContentServiceProvider extends ServiceProvider
             prepareImages: $app->bound(PrepareImages::class) ? $app->make(PrepareImages::class) : null,
         ));
         $this->app->scoped(SavePageSeoOperation::class, static fn (Application $app): SavePageSeoOperation => new SavePageSeoOperation(
+            contexts: $app->make(ContextStateHolder::class),
             connection: $app->make(ConnectionInterface::class),
             saveDraft: SaveDraft::forConnection(
                 $app->make(ConnectionInterface::class),

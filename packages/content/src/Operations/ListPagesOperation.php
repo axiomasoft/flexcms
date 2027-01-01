@@ -6,11 +6,11 @@ namespace Flex\Content\Operations;
 
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\Documents\DocumentKey;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Invocation\Attributes\Operation;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
-use RuntimeException;
 
 #[Operation(
     id: self::OPERATION_ID,
@@ -34,6 +34,7 @@ final readonly class ListPagesOperation implements OperationHandler
     public const string OPERATION_ID = 'cms.page.list';
 
     public function __construct(
+        private ContextStateHolder $contexts,
         private DocumentRepository $documents,
     ) {}
 
@@ -44,10 +45,7 @@ final readonly class ListPagesOperation implements OperationHandler
      */
     public function handle(RequestContext $context, array $input, array $parameters = []): array
     {
-        if (! app()->bound(ExecutionContext::class)) {
-            throw new RuntimeException('ExecutionContext is not bound for the active site.');
-        }
-        $ctx = app(ExecutionContext::class);
+        $ctx = $this->contexts->require();
         $locale = is_string($input['locale'] ?? null) && $input['locale'] !== '' ? $input['locale'] : null;
         $rawLimit = $input['limit'] ?? 100;
         $limit = is_int($rawLimit) ? $rawLimit : (is_numeric($rawLimit) ? (int) $rawLimit : 100);

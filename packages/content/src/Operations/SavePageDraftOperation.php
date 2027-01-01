@@ -6,13 +6,13 @@ namespace Flex\Content\Operations;
 
 use Flex\Content\Editing\DraftPatch;
 use Flex\Content\SaveDraft;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Invocation\Attributes\Operation;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Illuminate\Support\Str;
-use RuntimeException;
 
 #[Operation(
     id: self::OPERATION_ID,
@@ -46,6 +46,7 @@ final readonly class SavePageDraftOperation implements OperationHandler
     public const string OPERATION_ID = 'cms.page.save_draft';
 
     public function __construct(
+        private ContextStateHolder $contexts,
         private SaveDraft $saveDraft,
     ) {}
 
@@ -56,10 +57,7 @@ final readonly class SavePageDraftOperation implements OperationHandler
      */
     public function handle(RequestContext $context, array $input, array $parameters = []): array
     {
-        if (! app()->bound(ExecutionContext::class)) {
-            throw new RuntimeException('ExecutionContext is not bound for the active site.');
-        }
-        $ctx = app(ExecutionContext::class);
+        $ctx = $this->contexts->require();
         $rawOps = is_array($input['operations'] ?? null) ? $input['operations'] : [];
         /** @var list<array<string, mixed>> $ops */
         $ops = [];

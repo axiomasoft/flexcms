@@ -468,28 +468,34 @@ final class PublicationServiceProvider extends ServiceProvider
         ));
 
         $this->app->bind(InspectSiteOperation::class, static fn (Application $app): InspectSiteOperation => new InspectSiteOperation(
+            contexts: $app->make(ContextStateHolder::class),
             releases: $app->make(ReleaseRepository::class),
         ));
         $this->app->bind(InspectBlockCatalogOperation::class, static fn (Application $app): InspectBlockCatalogOperation => new InspectBlockCatalogOperation(
             registry: BlockReleases::isAvailable($app) ? $app->make(BlockRegistry::class) : null,
         ));
         $this->app->bind(InspectReleaseImpactOperation::class, static fn (Application $app): InspectReleaseImpactOperation => new InspectReleaseImpactOperation(
+            contexts: $app->make(ContextStateHolder::class),
             releases: $app->make(ReleaseRepository::class),
             documents: $app->make(DocumentRepository::class),
         ));
         $this->app->bind(AuditSeoOperation::class, static fn (Application $app): AuditSeoOperation => new AuditSeoOperation(
+            contexts: $app->make(ContextStateHolder::class),
             releases: $app->make(ReleaseRepository::class),
             documents: $app->make(DocumentRepository::class),
             redirects: $app->make(Redirects\RedirectManager::class),
         ));
         $this->app->bind(UpsertRedirectOperation::class, static fn (Application $app): UpsertRedirectOperation => new UpsertRedirectOperation(
+            contexts: $app->make(ContextStateHolder::class),
             redirects: $app->make(Redirects\RedirectManager::class),
         ));
         $this->app->bind(RequestReleaseApprovalOperation::class, static fn (Application $app): RequestReleaseApprovalOperation => new RequestReleaseApprovalOperation(
+            contexts: $app->make(ContextStateHolder::class),
             elicitation: $app->make(ElicitationUrlIssuer::class),
             impact: $app->make(InspectReleaseImpactOperation::class),
         ));
         $this->app->bind(PublishReleaseToolOperation::class, static fn (Application $app): PublishReleaseToolOperation => new PublishReleaseToolOperation(
+            contexts: $app->make(ContextStateHolder::class),
             manager: $app->make(PublicationManager::class),
             impact: $app->make(InspectReleaseImpactOperation::class),
             reservedSubtrees: $app->make(ReservedSubtreeRegistry::class),

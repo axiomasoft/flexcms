@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Flex\Publication\Operations;
 
 use Flex\Access\Principal as AccessPrincipal;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Invocation\Attributes\Operation;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Flex\Tools\Mcp\Laravel\ElicitationUrlIssuer;
 use Flex\Workflow\Approvals\ApprovalBatchRepository;
-use RuntimeException;
 
 #[Operation(
     id: self::OPERATION_ID,
@@ -42,6 +42,7 @@ final readonly class RequestReleaseApprovalOperation implements OperationHandler
     public const string OPERATION_ID = 'cms.release.request_approval';
 
     public function __construct(
+        private ContextStateHolder $contexts,
         private ElicitationUrlIssuer $elicitation,
         private InspectReleaseImpactOperation $impact,
     ) {}
@@ -53,14 +54,11 @@ final readonly class RequestReleaseApprovalOperation implements OperationHandler
      */
     public function handle(RequestContext $context, array $input, array $parameters = []): array
     {
-        if (! app()->bound(ExecutionContext::class)) {
-            throw new RuntimeException('ExecutionContext is not bound for the active site.');
-        }
         $principal = $context->principal();
         $agentClientId = $principal instanceof AccessPrincipal ? $principal->agentClientId : null;
 
         return $this->execute(
-            ctx: app(ExecutionContext::class),
+            ctx: $this->contexts->require(),
             requestedBy: $principal->principalId(),
             agentClientId: $agentClientId,
             summaryNote: is_string($input['summaryNote'] ?? null) ? $input['summaryNote'] : '',

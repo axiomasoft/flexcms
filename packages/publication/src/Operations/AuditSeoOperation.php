@@ -8,6 +8,7 @@ use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\RevisionKey;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Invocation\Attributes\Operation;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
@@ -15,7 +16,6 @@ use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Redirects\RedirectManager;
-use RuntimeException;
 
 #[Operation(
     id: self::OPERATION_ID,
@@ -31,6 +31,7 @@ final readonly class AuditSeoOperation implements OperationHandler
     public const string OPERATION_ID = 'cms.seo.audit';
 
     public function __construct(
+        private ContextStateHolder $contexts,
         private ReleaseRepository $releases,
         private DocumentRepository $documents,
         private RedirectManager $redirects,
@@ -43,11 +44,8 @@ final readonly class AuditSeoOperation implements OperationHandler
      */
     public function handle(RequestContext $context, array $input, array $parameters = []): array
     {
-        if (! app()->bound(ExecutionContext::class)) {
-            throw new RuntimeException('ExecutionContext is not bound for the active site.');
-        }
 
-        return $this->execute(app(ExecutionContext::class));
+        return $this->execute($this->contexts->require());
     }
 
     /**

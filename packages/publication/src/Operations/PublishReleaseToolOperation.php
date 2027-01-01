@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Operations;
 
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Invocation\Attributes\Operation;
@@ -16,7 +17,6 @@ use Flex\Publication\PublicationManager;
 use Flex\Publication\ReservedSubtreeRegistry;
 use Flex\Workflow\Approvals\ApprovalBatch;
 use Flex\Workflow\Approvals\ApprovalBatchRepository;
-use RuntimeException;
 
 /**
  * Direct release publication operation.
@@ -53,6 +53,7 @@ final readonly class PublishReleaseToolOperation implements OperationHandler
     public const string OPERATION_ID = 'cms.release.publish';
 
     public function __construct(
+        private ContextStateHolder $contexts,
         private PublicationManager $manager,
         private InspectReleaseImpactOperation $impact,
         private ?ReservedSubtreeRegistry $reservedSubtrees = null,
@@ -66,10 +67,8 @@ final readonly class PublishReleaseToolOperation implements OperationHandler
      */
     public function handle(RequestContext $context, array $input, array $parameters = []): array
     {
-        if (! app()->bound(ExecutionContext::class)) {
-            throw new RuntimeException('ExecutionContext is not bound for the active site.');
-        }
 
+        $ctx = $this->contexts->require();
         $theme = is_string($input['theme'] ?? null) && $input['theme'] !== '' ? $input['theme'] : null;
         $releaseId = is_string($input['releaseId'] ?? null) && $input['releaseId'] !== '' ? $input['releaseId'] : null;
         $approvalBatchId = is_string($input['approvalBatchId'] ?? null) && trim($input['approvalBatchId']) !== ''
@@ -81,7 +80,7 @@ final readonly class PublishReleaseToolOperation implements OperationHandler
 
         if ($approvalBatchId !== null) {
             return $this->executeApproved(
-                ctx: app(ExecutionContext::class),
+                ctx: $ctx,
                 actor: $context->principal(),
                 approvalBatchId: $approvalBatchId,
                 theme: $theme,
@@ -91,7 +90,7 @@ final readonly class PublishReleaseToolOperation implements OperationHandler
         }
 
         return $this->execute(
-            ctx: app(ExecutionContext::class),
+            ctx: $ctx,
             actor: $context->principal(),
             theme: $theme ?? 'agency',
             releaseId: $releaseId ?? 'b1',

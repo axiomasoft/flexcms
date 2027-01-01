@@ -27,6 +27,7 @@ use Flex\Content\Operations\SavePageSeoOperation;
 use Flex\Content\Preview\BlockPreviewRegistry;
 use Flex\Content\SaveDraft as ContentSaveDraft;
 use Flex\Content\SealRevision;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Panels\Data\NavGroupContribution;
@@ -133,7 +134,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
                 return true;
             }
         };
-        $savePageSeo = new SavePageSeoOperation($conn, ContentSaveDraft::forConnection($conn, $allowAll));
+        $savePageSeo = new SavePageSeoOperation(new ContextStateHolder, $conn, ContentSaveDraft::forConnection($conn, $allowAll));
         $updateOp = new UpdateSeoMetaOperation($seoRepo, $allowAll, $savePageSeo);
         $slotHandler = new SeoMetaTabSlot($seoRepo, $updateOp, $savePageSeo);
         $slots->registerHandler(SeoMetaTabSlot::SLOT_ID, $slotHandler);
@@ -234,7 +235,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
 
         // 6. Redirects delegate strictly to pub_redirects.
         $redirectOp = new ManageSeoRedirectOperation(
-            new UpsertRedirectOperation(new RedirectManager(new RedirectRepository($conn))),
+            new UpsertRedirectOperation(new ContextStateHolder, new RedirectManager(new RedirectRepository($conn))),
         );
         $redirResult = $redirectOp->handle($ctx, '/old-seo', '/delivery', 301, true, 'ru');
         self::assertSame('/old-seo', $redirResult['sourcePath']);
@@ -308,7 +309,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         (new PanelContributionRegistry(navigation: NavigationRegistry::withCoreGroups(), slots: $slots))
             ->register(SeoPanelContribution::contribution());
         $seoRepo = new SeoMetaRepository($conn);
-        $savePageSeo = new SavePageSeoOperation($conn, ContentSaveDraft::forConnection($conn, $allowAll));
+        $savePageSeo = new SavePageSeoOperation(new ContextStateHolder, $conn, ContentSaveDraft::forConnection($conn, $allowAll));
         $slotHandler = new SeoMetaTabSlot($seoRepo, new UpdateSeoMetaOperation($seoRepo, $allowAll, $savePageSeo), $savePageSeo);
         $slots->registerHandler(SeoMetaTabSlot::SLOT_ID, $slotHandler);
         $coordinator = new FormSlotCoordinator($slots, $app, new Dispatcher($app));
@@ -318,6 +319,10 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         $app->instance('auth', $this->makeAuthFactory($principal));
         Facade::clearResolvedInstance('auth');
         $app->instance(PageMetadataInput::class, new PageMetadataInput(static fn (string $slug): string => $slug));
+        $contexts = new ContextStateHolder;
+        $contexts->bind($ctx);
+        $contexts->setPrincipal($principal);
+        $app->instance(ContextStateHolder::class, $contexts);
         $app->instance(ExecutionContext::class, $ctx);
         $app->instance(Principal::class, $principal);
         $app->instance(DocumentRows::class, $rows);
@@ -486,7 +491,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         };
 
         $seoRepo = new SeoMetaRepository($conn);
-        $savePageSeo = new SavePageSeoOperation($conn, ContentSaveDraft::forConnection($conn, $checker));
+        $savePageSeo = new SavePageSeoOperation(new ContextStateHolder, $conn, ContentSaveDraft::forConnection($conn, $checker));
         $updateOp = new UpdateSeoMetaOperation($seoRepo, $checker, $savePageSeo);
         $slotHandler = new SeoMetaTabSlot($seoRepo, $updateOp, $savePageSeo);
 

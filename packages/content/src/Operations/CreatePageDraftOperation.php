@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Flex\Content\Operations;
 
 use Flex\Content\CreatePage;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Invocation\Attributes\Operation;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Illuminate\Support\Str;
-use RuntimeException;
 
 #[Operation(
     id: self::OPERATION_ID,
@@ -44,6 +44,7 @@ final readonly class CreatePageDraftOperation implements OperationHandler
     public const string OPERATION_ID = 'cms.page.create_draft';
 
     public function __construct(
+        private ContextStateHolder $contexts,
         private CreatePage $createPage,
     ) {}
 
@@ -54,10 +55,7 @@ final readonly class CreatePageDraftOperation implements OperationHandler
      */
     public function handle(RequestContext $context, array $input, array $parameters = []): array
     {
-        if (! app()->bound(ExecutionContext::class)) {
-            throw new RuntimeException('ExecutionContext is not bound for the active site.');
-        }
-        $ctx = app(ExecutionContext::class);
+        $ctx = $this->contexts->require();
         if (! isset($input['operationKey']) || ! is_string($input['operationKey']) || $input['operationKey'] === '') {
             $input['operationKey'] = (string) Str::uuid7();
         }

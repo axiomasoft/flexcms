@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Operations;
 
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Invocation\Attributes\Operation;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Flex\Publication\Redirects\RedirectManager;
-use RuntimeException;
 
 #[Operation(
     id: self::OPERATION_ID,
@@ -42,6 +42,7 @@ final readonly class UpsertRedirectOperation implements OperationHandler
     public const string OPERATION_ID = 'cms.redirect.upsert';
 
     public function __construct(
+        private ContextStateHolder $contexts,
         private RedirectManager $redirects,
     ) {}
 
@@ -52,12 +53,9 @@ final readonly class UpsertRedirectOperation implements OperationHandler
      */
     public function handle(RequestContext $context, array $input, array $parameters = []): array
     {
-        if (! app()->bound(ExecutionContext::class)) {
-            throw new RuntimeException('ExecutionContext is not bound for the active site.');
-        }
 
         return $this->execute(
-            ctx: app(ExecutionContext::class),
+            ctx: $this->contexts->require(),
             sourcePath: is_string($input['sourcePath'] ?? null) ? $input['sourcePath'] : '',
             targetPath: is_string($input['targetPath'] ?? null) ? $input['targetPath'] : null,
             statusCode: is_int($input['statusCode'] ?? null) ? $input['statusCode'] : 301,
