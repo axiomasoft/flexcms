@@ -321,6 +321,105 @@ final class PanelContributionRegistryTest extends TestCase
         self::assertSame([], $registry->contributionsForModule('acme/compiled'));
     }
 
+    public function test_surface_feature_index_covers_all_surface_types_panel_scoping_and_first_wins(): void
+    {
+        $resource = 'Acme\\Filament\\SampleResource';
+        $page = 'Acme\\Filament\\SamplePage';
+        $widget = 'Acme\\Filament\\SampleWidget';
+        $cluster = 'Acme\\Filament\\SampleCluster';
+        $unregistered = 'Acme\\Filament\\UnregisteredPage';
+        $alwaysOn = 'Acme\\Filament\\AlwaysOnPage';
+        $sharedSurface = 'Acme\\Filament\\SharedSurfacePage';
+
+        /** @var class-string $resource */
+        /** @var class-string $page */
+        /** @var class-string $widget */
+        /** @var class-string $cluster */
+        /** @var class-string $alwaysOn */
+        /** @var class-string $sharedSurface */
+        $registry = (new PanelContributionRegistry)
+            ->register(new PanelContribution(
+                moduleId: 'acme/first',
+                resources: [$resource],
+                pages: [$page],
+                widgets: [$widget],
+                clusters: [$cluster],
+                requiredFeature: 'alpha',
+                panels: ['admin'],
+            ))
+            ->register(new PanelContribution(
+                moduleId: 'acme/second-beta',
+                pages: [$page],
+                requiredFeature: 'beta',
+                panels: ['admin'],
+            ))
+            ->register(new PanelContribution(
+                moduleId: 'acme/third-null',
+                pages: [$page],
+                requiredFeature: null,
+                panels: ['admin'],
+            ))
+            ->register(new PanelContribution(
+                moduleId: 'acme/always-on-first',
+                pages: [$alwaysOn],
+                requiredFeature: null,
+                panels: ['admin'],
+            ))
+            ->register(new PanelContribution(
+                moduleId: 'acme/always-on-second',
+                pages: [$alwaysOn],
+                requiredFeature: 'beta',
+                panels: ['admin'],
+            ))
+            ->register(new PanelContribution(
+                moduleId: 'acme/shared-admin',
+                pages: [$sharedSurface],
+                requiredFeature: 'alpha',
+                panels: ['admin'],
+            ))
+            ->register(new PanelContribution(
+                moduleId: 'acme/shared-internal',
+                pages: [$sharedSurface],
+                requiredFeature: 'beta',
+                panels: ['internal'],
+            ));
+
+        // Unregistered classes remain enabled.
+        self::assertTrue($registry->isSurfaceFeatureEnabled($unregistered));
+        self::assertTrue($registry->isSurfaceFeatureEnabled($unregistered, 'admin'));
+
+        // All four surface kinds gated on 'admin'; unaffected on 'internal'.
+        self::assertFalse($registry->isSurfaceFeatureEnabled($resource));
+        self::assertFalse($registry->isSurfaceFeatureEnabled($page, 'admin'));
+        self::assertFalse($registry->isSurfaceFeatureEnabled($widget, 'admin'));
+        self::assertFalse($registry->isSurfaceFeatureEnabled($cluster, 'admin'));
+        self::assertTrue($registry->isSurfaceFeatureEnabled($page, 'internal'));
+
+        // First-wins: 'alpha' wins over later 'beta' and null registrations for $page.
+        $registry->overrideFeatures(['beta']);
+        self::assertFalse($registry->isSurfaceFeatureEnabled($page, 'admin'));
+        self::assertFalse($registry->isSurfaceFeatureEnabled($sharedSurface, 'admin'));
+        self::assertTrue($registry->isSurfaceFeatureEnabled($sharedSurface, 'internal'));
+
+        // First-wins: null wins over later 'beta' registration for $alwaysOn.
+        $registry->overrideFeatures([]);
+        self::assertTrue($registry->isSurfaceFeatureEnabled($alwaysOn, 'admin'));
+
+        $registry->overrideFeatures(['alpha']);
+        self::assertTrue($registry->isSurfaceFeatureEnabled($resource, 'admin'));
+        self::assertTrue($registry->isSurfaceFeatureEnabled($page, 'admin'));
+        self::assertTrue($registry->isSurfaceFeatureEnabled($widget, 'admin'));
+        self::assertTrue($registry->isSurfaceFeatureEnabled($cluster, 'admin'));
+        self::assertTrue($registry->isSurfaceFeatureEnabled($sharedSurface, 'admin'));
+        self::assertFalse($registry->isSurfaceFeatureEnabled($sharedSurface, 'internal'));
+
+        // Octane reset clears overrides while keeping surface feature index intact.
+        $registry->reset();
+        self::assertFalse($registry->isSurfaceFeatureEnabled($page, 'admin'));
+        self::assertTrue($registry->isSurfaceFeatureEnabled($alwaysOn, 'admin'));
+        self::assertFalse($registry->isSurfaceFeatureEnabled($sharedSurface, 'internal'));
+    }
+
     private static function makePackmanPlugin(string $guardPanel): PackmanFilamentPlugin
     {
         $ref = new \ReflectionClass(FilamentOptions::class);

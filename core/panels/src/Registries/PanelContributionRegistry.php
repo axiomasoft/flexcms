@@ -56,6 +56,12 @@ final class PanelContributionRegistry implements Resettable
     /** @var array<string, true>|null per-request feature override; cleared to null by reset() */
     private ?array $featureOverrides = null;
 
+    /** @var array<string, ?string> First-registered required feature per surface class across all panels. */
+    private array $surfaceFeatures = [];
+
+    /** @var array<string, array<string, ?string>> First-registered required feature per panel ID and surface class. */
+    private array $panelSurfaceFeatures = [];
+
     public function __construct(
         ?NavigationRegistry $navigation = null,
         ?SlotRegistry $slots = null,
@@ -105,6 +111,22 @@ final class PanelContributionRegistry implements Resettable
         $this->registeredContributionKeys[$key] = true;
 
         $this->contributions[$contribution->moduleId][] = $contribution;
+
+        foreach ([
+            ...$contribution->resources,
+            ...$contribution->pages,
+            ...$contribution->widgets,
+            ...$contribution->clusters,
+        ] as $surfaceClass) {
+            if (! array_key_exists($surfaceClass, $this->surfaceFeatures)) {
+                $this->surfaceFeatures[$surfaceClass] = $contribution->requiredFeature;
+            }
+            foreach ($contribution->panels as $panelId) {
+                if (! array_key_exists($surfaceClass, $this->panelSurfaceFeatures[$panelId] ?? [])) {
+                    $this->panelSurfaceFeatures[$panelId][$surfaceClass] = $contribution->requiredFeature;
+                }
+            }
+        }
 
         $this->navigation->registerContribution($contribution);
         $this->slots->registerContribution($contribution);
@@ -267,22 +289,17 @@ final class PanelContributionRegistry implements Resettable
 
     public function isSurfaceFeatureEnabled(string $surfaceClass, ?string $panelId = null): bool
     {
-        $found = false;
-        foreach ($this->allContributions($panelId) as $contribution) {
-            $declares = in_array($surfaceClass, $contribution->resources, true)
-                || in_array($surfaceClass, $contribution->pages, true)
-                || in_array($surfaceClass, $contribution->widgets, true)
-                || in_array($surfaceClass, $contribution->clusters, true);
-            if (! $declares) {
-                continue;
-            }
-            $found = true;
-            if ($contribution->requiredFeature === null || $this->hasFeature($contribution->requiredFeature)) {
-                return true;
-            }
+        $index = $panelId === null
+            ? $this->surfaceFeatures
+            : ($this->panelSurfaceFeatures[$panelId] ?? []);
+
+        if (! array_key_exists($surfaceClass, $index)) {
+            return true;
         }
 
-        return ! $found;
+        $requiredFeature = $index[$surfaceClass];
+
+        return $requiredFeature === null || $this->hasFeature($requiredFeature);
     }
 
     public function shouldShowSiteSwitcher(): bool
