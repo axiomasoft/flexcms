@@ -94,7 +94,6 @@ use Flex\Publication\Search\PublishedPageSearchService;
 use Flex\Publication\Seo\SeoGraphBuilder;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Release\BlockReleases;
-use Flex\Render\RenderPage;
 use Flex\Render\Themes\BuildLayers;
 use Flex\Setup\Contracts\HomePublisher;
 use Flex\Tools\Mcp\Laravel\ElicitationUrlIssuer;
@@ -317,15 +316,8 @@ final class PublicationServiceProvider extends ServiceProvider
         ));
 
         $this->app->bind(ReadPublishedPage::class, static fn (Application $app): ReadPublishedPage => new ReadPublishedPage(
-            releases: $app->make(ReleaseRepository::class),
-            documentRows: $app->make(DocumentRepository::class),
+            resolvePage: $app->make(ResolvePage::class),
             registry: $app->make(BlockRegistry::class),
-            cache: $app->make(PageCache::class),
-            authorizer: $app->make(PublicationAuthorizer::class),
-            resolveField: $app->make(ResolveField::class),
-            renderPage: new RenderPage,
-            extensionGate: $app->bound(ExtensionGate::class) ? $app->make(ExtensionGate::class) : null,
-            releaseStore: $app->make(ReleaseStore::class),
             publicBlocks: (static function (Application $app): ?Contracts\PublicBlockPresenter {
                 $registry = $app->make(PublicBlockPresenterRegistry::class);
                 if ($registry->hasAny()) {
@@ -334,9 +326,7 @@ final class PublicationServiceProvider extends ServiceProvider
 
                 return $app->bound(Contracts\PublicBlockPresenter::class) ? $app->make(Contracts\PublicBlockPresenter::class) : null;
             })($app),
-            snapshotRegistry: $app->make(BlockSnapshotRegistry::class),
             cachePolicy: $app->make(CachePolicyRegistry::class),
-            resolvePage: $app->make(ResolvePage::class),
             viewFactory: $app->bound('view') ? $app->make('view') : null,
             basePath: $app->basePath(),
         ));

@@ -278,14 +278,7 @@ final class RenderedPageResponseAndCachePolicyTest extends TestCase
             cache: $cache,
             redirects: $redirects,
         );
-        $reader = new ReadPublishedPage(
-            releases: $releases,
-            documentRows: $documents,
-            registry: $registry,
-            cache: $cache,
-            authorizer: $authorizer,
-            resolvePage: $resolvePage,
-        );
+        $reader = new ReadPublishedPage($resolvePage, $registry);
 
         $result = $reader->handle($ctx, null, '/old-path', 'example.test');
 
@@ -439,14 +432,7 @@ final class RenderedPageResponseAndCachePolicyTest extends TestCase
                 cache: $cache,
                 redirects: $redirects,
             );
-            $reader = new ReadPublishedPage(
-                releases: $releases,
-                documentRows: $documents,
-                registry: $registry,
-                cache: $cache,
-                authorizer: $authorizer,
-                resolvePage: $resolvePage,
-            );
+            $reader = new ReadPublishedPage($resolvePage, $registry);
 
             $expectedLocation = 'https://example.test/%D0%BE-%D0%BD%D0%B0%D1%81';
             $rendered = $reader->renderResponse($ctx, null, '/old', 'example.test');

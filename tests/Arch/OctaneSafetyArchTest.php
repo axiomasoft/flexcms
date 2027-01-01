@@ -23,6 +23,7 @@ use Flex\Publication\Internal\CandidateStore;
 use Flex\Publication\Internal\ReleaseStore;
 use Flex\Runtime\TenantSqlGuard;
 use Flex\Site\Capabilities\SiteCapabilities;
+use Illuminate\Contracts\Cache\Repository;
 use PhpParser\Node;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\NodeFinder;
@@ -48,7 +49,6 @@ final class OctaneSafetyArchTest extends TestCase
         PersistentReleaseStore::class,
         ReleaseStore::class,
         CandidateStore::class,
-        LaravelPageCache::class,
         ExtensionDisplay::class,
         PreviewTicketStore::class,
         StateMachineSqlGuard::class,
@@ -78,17 +78,21 @@ final class OctaneSafetyArchTest extends TestCase
         'Laravel\\Octane\\Events\\WorkerStopping',
     ];
 
+    public function test_public_page_store_cannot_accumulate_worker_state(): void
+    {
+        $ref = new ReflectionClass(LaravelPageCache::class);
+        self::assertTrue($ref->isFinal());
+        self::assertTrue($ref->isReadOnly());
+        self::assertSame(['cache', 'ttlSeconds'], array_column($ref->getProperties(), 'name'));
+        self::assertSame(Repository::class, (string) $ref->getProperty('cache')->getType());
+        self::assertSame('int', (string) $ref->getProperty('ttlSeconds')->getType());
+    }
+
     public function test_critical_mutable_singletons_implement_resettable(): void
     {
         foreach (self::CRITICAL_RESETTABLE_CLASSES as $class) {
             self::assertTrue(class_exists($class), "Expected class {$class} to exist.");
             $ref = new ReflectionClass($class);
-            if ($class === LaravelPageCache::class) {
-                self::assertTrue($ref->isReadOnly());
-                self::assertSame(['cache', 'ttlSeconds'], array_column($ref->getProperties(), 'name'));
-
-                continue;
-            }
             self::assertTrue(
                 $ref->implementsInterface(Resettable::class),
                 "Mutable singleton {$class} must implement ".Resettable::class.' for Octane/long-running worker safety.',
@@ -517,7 +521,7 @@ final class OctaneSafetyArchTest extends TestCase
         $finder = new NodeFinder;
         $criticalShort = array_map(
             static fn (string $fqcn): string => substr($fqcn, (int) strrpos($fqcn, '\\') + 1),
-            self::CRITICAL_RESETTABLE_CLASSES,
+            [...self::CRITICAL_RESETTABLE_CLASSES, LaravelPageCache::class],
         );
         $violations = [];
         $scanned = 0;
