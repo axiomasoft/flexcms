@@ -576,8 +576,8 @@
         "path": "core/access",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "4642136f43d1992f8d53006c69f1a0d48a288577fe90e6dfda0017576829da88",
-        "sha1": "ffc298a845e44b5c05a8ece416b93928263234b1",
+        "sha256": "f6d556a8d0848ad97408b3c0d031c296c5f0d53c849bf40b67e67f0874588ad7",
+        "sha1": "db7baf5cde6e5881f2b85767ea937e2bffd9f113",
         "license": "MIT",
         "requires": {
             "axiomasoft/azguard": "^2.0",
@@ -596,7 +596,7 @@
             "php": ">=8.5 <8.7",
             "psr/clock": "^1.0"
         },
-        "bytes": 24273
+        "bytes": 23642
     },
     "flexcms/admin-kit": {
         "url": "https://github.com/axiomasoft/flexcms.git",

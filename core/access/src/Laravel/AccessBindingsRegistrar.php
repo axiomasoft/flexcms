@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Flex\Access\Laravel;
 
+use AzGuard\AzGuard;
+use AzGuard\Panels\PanelBuilder;
 use Flex\Access\Access\Internal\FlexAccessContextMapper;
 use Flex\Access\Access\Internal\PanelAccessChecker;
 use Flex\Access\Access\Internal\ScopedFieldPolicy;
@@ -71,5 +73,12 @@ final class AccessBindingsRegistrar implements PackageRegistrar
     public function boot(Application $app): void
     {
         $app->make(AccessOptions::class);
+
+        // Configure any declared panels before the catalog freezes. A headless
+        // edition may have no panels and still uses the access contracts.
+        $source = $app->make(ModuleManifestPermissionSource::class);
+        $app->make(AzGuard::class)->configurePanels(static function (PanelBuilder $builder) use ($source): void {
+            $builder->permissions([$source]);
+        });
     }
 }

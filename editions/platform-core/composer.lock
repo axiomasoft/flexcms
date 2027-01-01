@@ -2602,9 +2602,9 @@
             "description": "Flex authorization, record visibility, role matrices and direct grants on AzGuard.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/4642136f43d1992f8d53006c69f1a0d48a288577fe90e6dfda0017576829da88.zip",
+                "url": "file:///dist/f6d556a8d0848ad97408b3c0d031c296c5f0d53c849bf40b67e67f0874588ad7.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "ffc298a845e44b5c05a8ece416b93928263234b1"
+                "shasum": "db7baf5cde6e5881f2b85767ea937e2bffd9f113"
             },
             "extra": {
                 "laravel": {
