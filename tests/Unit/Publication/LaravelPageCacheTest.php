@@ -7,6 +7,7 @@ namespace Tests\Unit\Publication;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
 use Flex\Publication\Cache\LaravelPageCache;
+use Flex\Publication\Data\PageRequest;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Repository;
 use Illuminate\Support\Carbon;
@@ -23,7 +24,7 @@ final class LaravelPageCacheTest extends TestCase
         $cache = new LaravelPageCache($repo, ttlSeconds: 600);
         $scope = $this->scope('site-a', str_repeat('a', 64));
 
-        $key = LaravelPageCache::buildKey($scope, releaseNo: 1, path: '/about', locale: 'ru');
+        $key = PageRequest::buildKey($scope, releaseNo: 1, path: '/about', locale: 'ru');
         self::assertFalse($cache->has($key));
         self::assertNull($cache->get($key));
 
@@ -32,7 +33,7 @@ final class LaravelPageCacheTest extends TestCase
 
         self::assertTrue($cache->has($key));
         self::assertSame($payload, $cache->get($key));
-        $this->assertFalse($cache->has($key.'.other'));
+        self::assertFalse($cache->has($key.'.other'));
         Carbon::withTestNow(now()->addSeconds(601), static function () use ($cache, $key): void {
             self::assertNull($cache->get($key));
         });
@@ -45,14 +46,14 @@ final class LaravelPageCacheTest extends TestCase
         $siteAEpoch2 = $this->scope('site-a', str_repeat('b', 64), 'web');
         $siteAMobile = $this->scope('site-a', str_repeat('a', 64), 'mobile');
 
-        $base = LaravelPageCache::buildKey($siteA, 1, '/', 'ru');
-        self::assertSame($base, LaravelPageCache::buildKey($siteA, 1, '/', 'ru'));
-        self::assertNotSame($base, LaravelPageCache::buildKey($siteA, 2, '/', 'ru'));
-        self::assertNotSame($base, LaravelPageCache::buildKey($siteB, 1, '/', 'ru'));
-        self::assertNotSame($base, LaravelPageCache::buildKey($siteAEpoch2, 1, '/', 'ru'));
-        self::assertNotSame($base, LaravelPageCache::buildKey($siteA, 1, '/', 'en'));
-        self::assertNotSame($base, LaravelPageCache::buildKey($siteAMobile, 1, '/', 'ru'));
-        self::assertNotSame($base, LaravelPageCache::buildKey($siteA, 1, '/', 'ru', 'json'));
+        $base = PageRequest::buildKey($siteA, 1, '/', 'ru');
+        self::assertSame($base, PageRequest::buildKey($siteA, 1, '/', 'ru'));
+        self::assertNotSame($base, PageRequest::buildKey($siteA, 2, '/', 'ru'));
+        self::assertNotSame($base, PageRequest::buildKey($siteB, 1, '/', 'ru'));
+        self::assertNotSame($base, PageRequest::buildKey($siteAEpoch2, 1, '/', 'ru'));
+        self::assertNotSame($base, PageRequest::buildKey($siteA, 1, '/', 'en'));
+        self::assertNotSame($base, PageRequest::buildKey($siteAMobile, 1, '/', 'ru'));
+        self::assertNotSame($base, PageRequest::buildKey($siteA, 1, '/', 'ru', 'json'));
     }
 
     public function test_each_put_writes_only_the_value_no_shared_index(): void
@@ -76,7 +77,7 @@ final class LaravelPageCacheTest extends TestCase
         $repo = new Repository($store);
         $cache = new LaravelPageCache($repo, ttlSeconds: 600);
         $scope = $this->scope('site-a', str_repeat('a', 64));
-        $key = LaravelPageCache::buildKey($scope, releaseNo: 1, path: '/home', locale: 'ru');
+        $key = PageRequest::buildKey($scope, releaseNo: 1, path: '/home', locale: 'ru');
 
         $cache->put($key, ['html' => '<h1>1</h1>']);
         $cache->put($key, ['html' => '<h1>2</h1>']);

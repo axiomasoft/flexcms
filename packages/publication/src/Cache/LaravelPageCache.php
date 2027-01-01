@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Cache;
 
-use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Contracts\PageCache;
-use Flex\Publication\Internal\CanonicalJson;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 
 /**
@@ -21,32 +19,6 @@ final readonly class LaravelPageCache implements PageCache
         private CacheRepository $cache,
         private int $ttlSeconds = self::DEFAULT_TTL_SECONDS,
     ) {}
-
-    /**
-     * Builds a deterministic cache key scoped to (installation, site, epoch, release_no, path, locale).
-     */
-    public static function buildKey(
-        ExecutionContext $scope,
-        int $releaseNo,
-        string $path,
-        string $locale,
-        string $representation = 'html',
-        int $contractVersion = 1,
-    ): string {
-        return 'pub:page:'.CanonicalJson::hash([
-            $scope->tenantId,
-            $scope->appId,
-            $scope->installationId,
-            $scope->scope->scopeId,
-            $scope->restoreEpoch,
-            $releaseNo,
-            $path,
-            $locale,
-            $scope->channel,
-            $representation,
-            $contractVersion,
-        ]);
-    }
 
     public function get(string $key): ?array
     {

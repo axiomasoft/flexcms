@@ -4,12 +4,8 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Queries;
 
-use Flex\Content\Contracts\DocumentRepository;
-use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\Placement;
-use Flex\Content\Documents\RevisionKey;
-use Flex\Content\Documents\SectionBody;
 use Flex\Content\Editing\ResolveField;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
@@ -30,37 +26,11 @@ use Flex\Render\Data\BlockRegistry;
 final readonly class PageBlockHydrator
 {
     public function __construct(
-        private DocumentRepository $documentRows,
         private ResolveField $resolveField = new ResolveField,
         private ?ExtensionGate $extensionGate = null,
         private ?FieldPolicy $fieldPolicy = null,
         private EffectiveValuesResolver $effectiveValues = new EffectiveValuesResolver,
     ) {}
-
-    /**
-     * Loads and resolves all pinned section documents for a locale.
-     *
-     * @return array<string, array{values: array<string, mixed>, ancestors: list<string>}>
-     */
-    public function loadPinnedResolvedSections(ExecutionContext $scope, Manifest $manifest, string $locale): array
-    {
-        $sectionIds = array_fill_keys($this->documentRows->sectionIds($scope), true);
-        $rawSections = [];
-        foreach ($manifest->documents as $nodeId => $locales) {
-            if (! isset($locales[$locale]) || ! isset($sectionIds[$nodeId])) {
-                continue;
-            }
-            $rev = $this->documentRows->read(
-                $scope,
-                new RevisionKey(new DocumentKey($scope, $nodeId, $locale), $locales[$locale]),
-            );
-            if ($rev->body instanceof SectionBody) {
-                $rawSections[$nodeId] = $rev->body->values;
-            }
-        }
-
-        return EffectiveValuesResolver::resolveSectionsForLocale($rawSections);
-    }
 
     /**
      * Plans ordered block entries, reference batch inputs, and active closed fields

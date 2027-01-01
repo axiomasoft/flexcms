@@ -19,6 +19,7 @@ use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
 use Flex\Operations\Invocation\Data\OperationContext;
 use Flex\Publication\Cache\CachePolicyRegistry;
+use Flex\Publication\Cache\LaravelPageCache;
 use Flex\Publication\Contracts\PageCacheClassifier;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\Manifest;
@@ -29,7 +30,6 @@ use Flex\Publication\Data\RenderedPageResponse;
 use Flex\Publication\Enums\CacheEnvelope;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Http\V1\ReadPage;
-use Flex\Publication\Internal\InMemoryPageCache;
 use Flex\Publication\Internal\PublicationAuthorizer;
 use Flex\Publication\Queries\ReadPublishedPage;
 use Flex\Publication\Queries\ResolvePage;
@@ -37,6 +37,8 @@ use Flex\Publication\Redirects\RedirectManager;
 use Flex\Publication\Redirects\RedirectRepository;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Data\ReleaseAssets;
+use Illuminate\Cache\ArrayStore;
+use Illuminate\Cache\Repository;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use PHPUnit\Framework\TestCase;
@@ -213,7 +215,7 @@ final class RenderedPageResponseAndCachePolicyTest extends TestCase
             }
         };
 
-        $cache = new InMemoryPageCache;
+        $cache = new LaravelPageCache(new Repository(new ArrayStore));
         $registry = new BlockRegistry(
             releaseId: 'b1',
             baseRelease: 'b1',
@@ -398,7 +400,7 @@ final class RenderedPageResponseAndCachePolicyTest extends TestCase
                     };
                 }
             };
-            $cache = new InMemoryPageCache;
+            $cache = new LaravelPageCache(new Repository(new ArrayStore));
             $redirects = new RedirectManager(new RedirectRepository($redirectConn));
             $authorizer = new PublicationAuthorizer(new class implements AccessChecker
             {

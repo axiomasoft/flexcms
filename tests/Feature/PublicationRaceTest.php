@@ -14,6 +14,7 @@ use Flex\Publication\Events\PublicationReleased;
 use Flex\Publication\Events\WarmPublishedPage;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Internal\ReleaseRows;
+use Flex\Publication\Queries\ResolvePage;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Repository as CacheRepository;
 use Illuminate\Database\Capsule\Manager as Capsule;
@@ -123,7 +124,9 @@ final class PublicationRaceTest extends PublicationTestCase
         ], 'w-r1');
 
         $cache = new LaravelPageCache(new CacheRepository(new ArrayStore));
-        $worker = new WarmPublishedPage(new ReleaseRows($this->conn()), $cache, $this->makeAuthorizer());
+        $rows = new ReleaseRows($this->conn());
+        $pages = new ResolvePage($rows, $this->makeAuthorizer(), $this->makeDocumentRepository(), $this->compiledBlockRegistry(), $cache);
+        $worker = new WarmPublishedPage($rows, $pages, $this->makeAuthorizer());
 
         $staleEpoch = str_repeat('b', 64);
         $staleScope = new DataScope('default', self::TENANT_ID, null, 'default', 1, 'default', $staleEpoch, 'user', self::AUTHOR_ID);

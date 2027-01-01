@@ -60,6 +60,7 @@ final readonly class PageView
         public array $closedFields = [],
         public array $pinnedManifestAssets = [],
         public array $globals = [],
+        public bool $privateResponse = false,
     ) {
         $this->releaseNo = $generation;
         $this->releaseLabel = $generationLabel ?? ($generation !== null ? 'r'.$generation : null);
@@ -69,6 +70,12 @@ final readonly class PageView
     public function withPresentations(array $presentations): self
     {
         return \clone($this, ['presentations' => $presentations]);
+    }
+
+    /** Store only portable data. Reattach the checked registry in the reading process. */
+    public function withCacheRegistry(?BlockRegistry $registry): self
+    {
+        return \clone($this, ['pinnedRegistry' => $registry, 'cacheHit' => $registry !== null]);
     }
 
     public function isRedirect(): bool

@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Queries;
 
-use Flex\Content\Contracts\DocumentRepository;
-use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\GlobalBody;
 use Flex\Content\Documents\InternalLink;
 use Flex\Content\Documents\MenuBody;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\Placement;
-use Flex\Content\Documents\RevisionKey;
+use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\SectionBody;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
@@ -30,7 +28,6 @@ use Flex\Render\Formatting\SafeRichTextRenderer;
 final readonly class PageResponseAssembler
 {
     public function __construct(
-        private DocumentRepository $documentRows,
         private MediaGrantVisibilityFilter $mediaFilter,
     ) {}
 
@@ -226,7 +223,7 @@ final readonly class PageResponseAssembler
                     foreach ($liveResult['entities'] as $ref => $facts) {
                         $entities[$ref] = $facts;
                     }
-                    $resolvedBlocks[] = $liveResult['block'];
+                    $resolvedBlocks[] = ['dynamic' => true] + $liveResult['block'];
                     $presentations[] = new BlockPresentation(
                         instanceId: $placement->instance,
                         blockKey: $placement->type,
@@ -273,9 +270,10 @@ final readonly class PageResponseAssembler
     }
 
     /**
+     * @param  array<string, Revision>  $revisions
      * @return list<array{menuId: string, label: string, href: string, targetNodeId: ?string, openInNewTab?: bool, children?: list<array{label: string, href: string, targetNodeId: ?string, openInNewTab?: bool}>}>
      */
-    public function buildPinnedMenus(ExecutionContext $scope, Manifest $manifest, string $locale): array
+    public function buildPinnedMenus(Manifest $manifest, string $locale, array $revisions): array
     {
         $canonicalPathByNode = [];
         foreach ($manifest->routes as $route) {
@@ -284,22 +282,8 @@ final readonly class PageResponseAssembler
             }
         }
 
-        $nonMenuIds = array_fill_keys($this->documentRows->sectionIds($scope), true);
-        foreach ($this->documentRows->pageKeys($scope) as $pageKey) {
-            $nonMenuIds[$pageKey->nodeId] = true;
-        }
-
         $links = [];
-        $nodeIds = array_keys($manifest->documents);
-        sort($nodeIds, SORT_STRING);
-        foreach ($nodeIds as $nodeId) {
-            if (! isset($manifest->documents[$nodeId][$locale]) || isset($nonMenuIds[$nodeId])) {
-                continue;
-            }
-            $rev = $this->documentRows->read(
-                $scope,
-                new RevisionKey(new DocumentKey($scope, $nodeId, $locale), $manifest->documents[$nodeId][$locale]),
-            );
+        foreach ($revisions as $nodeId => $rev) {
             if (! $rev->body instanceof MenuBody) {
                 continue;
             }
@@ -355,31 +339,13 @@ final readonly class PageResponseAssembler
         return $links;
     }
 
-    /**
-     * Loads pinned `NodeKind::Global` documents from the active release manifest
-     * so site-wide settings (header, footer, contacts, banners) are available to layouts.
-     *
+    /** @param array<string, Revision> $revisions
      * @return array<string, array<string, mixed>>
      */
-    public function buildPinnedGlobals(ExecutionContext $scope, Manifest $manifest, string $locale): array
+    public function buildPinnedGlobals(array $revisions): array
     {
-        $nonGlobalIds = array_fill_keys($this->documentRows->sectionIds($scope), true);
-        foreach ($this->documentRows->pageKeys($scope) as $pageKey) {
-            $nonGlobalIds[$pageKey->nodeId] = true;
-        }
-
         $globals = [];
-        $nodeIds = array_keys($manifest->documents);
-        sort($nodeIds, SORT_STRING);
-
-        foreach ($nodeIds as $nodeId) {
-            if (! isset($manifest->documents[$nodeId][$locale]) || isset($nonGlobalIds[$nodeId])) {
-                continue;
-            }
-            $rev = $this->documentRows->read(
-                $scope,
-                new RevisionKey(new DocumentKey($scope, $nodeId, $locale), $manifest->documents[$nodeId][$locale]),
-            );
+        foreach ($revisions as $nodeId => $rev) {
             if ($rev->body instanceof GlobalBody) {
                 $key = $rev->body->handle !== '' ? $rev->body->handle : $nodeId;
                 $globals[$key] = $rev->body->values;

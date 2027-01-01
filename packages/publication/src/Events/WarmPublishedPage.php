@@ -8,14 +8,13 @@ use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Data\Data\DataScope;
 use Flex\Foundation\Messaging\Data\MessageEnvelope;
-use Flex\Publication\Contracts\PageCache;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Data\ReleaseRef;
 use Flex\Publication\Data\WarmResult;
 use Flex\Publication\Exceptions\PublicationException;
-use Flex\Publication\Internal\InMemoryPageCache;
 use Flex\Publication\Internal\PublicationAuthorizer;
+use Flex\Publication\Queries\ResolvePage;
 
 /**
  * Handles publication.released v1 (envelope v2) for cache warming:
@@ -28,7 +27,7 @@ final readonly class WarmPublishedPage
 {
     public function __construct(
         private ReleaseRepository $releases,
-        private PageCache $cache,
+        private ResolvePage $pages,
         private PublicationAuthorizer $authorizer,
     ) {}
 
@@ -98,44 +97,8 @@ final readonly class WarmPublishedPage
             return new WarmResult('skipped_hash_mismatch', $eventReleaseNo, 0, []);
         }
 
-        // 5. Read confirmed route map by release reference and warm cache ONLY under this release's keys.
-        $routes = $this->releases->listRoutesForRelease($scope, $eventReleaseNo);
-        $warmedKeys = [];
-        $releaseDigest = is_string($manifest->assets['releaseDigest'] ?? null)
-            ? $manifest->assets['releaseDigest']
-            : hash('sha256', $manifest->release);
-        $themeDigest = is_string($manifest->assets['themeDigest'] ?? null)
-            ? $manifest->assets['themeDigest']
-            : hash('sha256', $manifest->theme);
-
-        foreach ($routes as $route) {
-            if ($route['kind'] !== 'canonical' || $route['owner'] !== 'cms.content') {
-                continue;
-            }
-            $docId = (string) $route['target'];
-            $locale = (string) $route['locale'];
-            $cacheKey = InMemoryPageCache::buildKey(
-                scope: $scope,
-                locale: $locale,
-                releaseNo: $eventReleaseNo,
-                releaseDigest: $releaseDigest,
-                themeDigest: $themeDigest,
-                documentId: $docId,
-                representation: 'html',
-                contractVersion: 1,
-            );
-            $this->cache->put($cacheKey, [
-                'releaseNo' => $eventReleaseNo,
-                'manifestHash' => $manifest->manifestHash,
-                'documentId' => $docId,
-                'locale' => $locale,
-                'revision' => $manifest->documents[$docId][$locale] ?? null,
-                'normalizedPath' => $route['normalized_path'],
-                'theme' => $manifest->theme,
-                'release' => $manifest->release,
-            ]);
-            $warmedKeys[] = $cacheKey;
-        }
+        // A later commit cannot redirect this work to a new head. Only this manifest's keys are written.
+        $warmedKeys = $this->pages->warm($scope, $manifest);
 
         return new WarmResult(
             status: 'warmed',

@@ -9,8 +9,10 @@ use Flex\Access\Data\AccessDecision;
 use Flex\Access\GuestPrincipal;
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\RevisionKey;
+use Flex\Content\Documents\SectionBody;
 use Flex\Content\Editing\ResolveField;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
@@ -18,6 +20,7 @@ use Flex\Media\Publication\PlacementVisibilityService;
 use Flex\Operations\Invocation\Data\OperationContext;
 use Flex\Operations\Invocation\LocalOperationExecutor;
 use Flex\Publication\BlockSnapshotRegistry;
+use Flex\Publication\Cache\CachePolicyRegistry;
 use Flex\Publication\Contracts\ExtensionGate;
 use Flex\Publication\Contracts\FieldPolicy;
 use Flex\Publication\Contracts\PageCache;
@@ -26,9 +29,9 @@ use Flex\Publication\Data\Manifest;
 use Flex\Publication\Data\PageOperationResult;
 use Flex\Publication\Data\PageRequest;
 use Flex\Publication\Data\PageView;
+use Flex\Publication\Enums\CacheEnvelope;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Internal\EffectiveValuesResolver;
-use Flex\Publication\Internal\InMemoryPageCache;
 use Flex\Publication\Internal\PublicationAuthorizer;
 use Flex\Publication\Internal\ReleaseStore;
 use Flex\Publication\Redirects\RedirectManager;
@@ -38,6 +41,8 @@ use Illuminate\Database\QueryException;
 use PDOException;
 
 /**
+ * @phpstan-type PageLayout array{sections: array<string, array{values: array<string, mixed>, ancestors: list<string>}>, menu: list<array{menuId: string, label: string, href: string, targetNodeId: ?string, openInNewTab?: bool, children?: list<array{label: string, href: string, targetNodeId: ?string, openInNewTab?: bool}>}>, globals: array<string, array<string, mixed>>, grants: array<string, array<string, mixed>>}
+ *
  * Single-head public page query — sole source of truth for PHP, Blade, and HTTP API v1
  * (0 internal HTTP calls). Always reads `pub_release_heads` directly on origin.
  */
@@ -55,26 +60,26 @@ final class ResolvePage
         private readonly DocumentRepository $documentRows,
         private readonly BlockRegistry $registry,
         private readonly ?PageCache $cache = null,
-        private readonly ResolveField $resolveField = new ResolveField,
-        private readonly ?ExtensionGate $extensionGate = null,
+        ResolveField $resolveField = new ResolveField,
+        ?ExtensionGate $extensionGate = null,
         private readonly ?ReleaseStore $releaseStore = null,
         private readonly ?CollectPageReferences $collectReferences = null,
         private readonly ?FieldPolicy $fieldPolicy = null,
         private readonly ?BlockSnapshotRegistry $snapshotRegistry = null,
         private readonly ?RedirectManager $redirects = null,
-        private readonly ?EffectiveValuesResolver $effectiveValues = null,
-        private readonly ?PlacementVisibilityService $mediaVisibility = null,
+        ?EffectiveValuesResolver $effectiveValues = null,
+        ?PlacementVisibilityService $mediaVisibility = null,
+        private readonly CachePolicyRegistry $cachePolicy = new CachePolicyRegistry,
     ) {
-        $this->mediaFilter = new MediaGrantVisibilityFilter($this->mediaVisibility);
-        $effective = $this->effectiveValues ?? new EffectiveValuesResolver($this->snapshotRegistry);
+        $this->mediaFilter = new MediaGrantVisibilityFilter($mediaVisibility);
+        $effective = $effectiveValues ?? new EffectiveValuesResolver($this->snapshotRegistry);
         $this->hydrator = new PageBlockHydrator(
-            documentRows: $this->documentRows,
-            resolveField: $this->resolveField,
-            extensionGate: $this->extensionGate,
+            resolveField: $resolveField,
+            extensionGate: $extensionGate,
             fieldPolicy: $this->fieldPolicy,
             effectiveValues: $effective,
         );
-        $this->assembler = new PageResponseAssembler($this->documentRows, $this->mediaFilter);
+        $this->assembler = new PageResponseAssembler($this->mediaFilter);
     }
 
     /**
@@ -140,6 +145,13 @@ final class ResolvePage
         }
 
         $pinnedRel = $head->releaseNo;
+        if (! $norm['redirectNeeded'] && $head->manifestHash !== null && $this->canShare($viewer)) {
+            $key = PageRequest::buildKey($ctx, $pinnedRel, $normalizedPath, $ctx->locale, $request->representation, $head->manifestHash);
+            $hit = $this->cached($key, $request->requestHost, $head->manifestHash, $pinnedRel);
+            if ($hit !== null) {
+                return $hit;
+            }
+        }
 
         try {
             $manifest = $this->releases->load($ctx, $head);
@@ -283,7 +295,79 @@ final class ResolvePage
             );
         }
 
-        $docId = $route['target'];
+        return $this->page($scope, $viewer, $manifest, $route['target'], $locale, $normalizedPath, $request->representation);
+    }
+
+    private function canShare(?Principal $viewer): bool
+    {
+        // Live visibility must be re-evaluated even if the previous decision closed no fields.
+        return $this->cache !== null && $this->fieldPolicy === null && ($viewer === null || $viewer instanceof GuestPrincipal);
+    }
+
+    private function cached(string $key, string $host, string $hash, int $releaseNo): ?PageView
+    {
+        $entry = $this->cache?->get($key);
+        $view = $entry['pageView'] ?? null;
+        if (! $view instanceof PageView || $view->manifestHash !== $hash || $view->generation !== $releaseNo
+            || $view->privateResponse || $view->cacheKey !== $key || ($host !== '' && parse_url($view->canonical, PHP_URL_HOST) !== strtolower($host))
+            || $this->cachePolicy->classify($view, '') !== CacheEnvelope::ReleaseSnapshot) {
+            return null;
+        }
+
+        // Compiled paths belong to this process and deployment, never to the writer's filesystem.
+        $registry = $this->resolveRelease($view->release);
+        if ($registry === null || $registry->checksum !== ($entry['checksum'] ?? null)) {
+            return null;
+        }
+
+        return $view->withCacheRegistry($registry);
+    }
+
+    /** @internal Called only with the verified immutable release from the publication consumer.
+     * @return list<string>
+     */
+    public function warm(ExecutionContext $scope, Manifest $manifest): array
+    {
+        $this->authorizer->assertPublicReadContext($scope, null);
+        if (! $this->canShare(null) || $manifest->activeExtensions !== [] || $manifest->canonicalDomain === ''
+            || $manifest->installationId !== $scope->installationId || $manifest->siteId !== $scope->scope->scopeId) {
+            return [];
+        }
+
+        $keys = [];
+        $layouts = [];
+        foreach ($manifest->routes as $route) {
+            if ($route->kind !== 'canonical' || ! in_array($route->owner, ['cms.content', 'cms.page'], true)) {
+                continue;
+            }
+
+            $locale = $route->locale;
+
+            $layouts[$locale] ??= $this->layout($scope, $manifest, $locale);
+            $view = $this->page($scope, null, $manifest, $route->target, $locale, $route->normalizedPath, 'html', $layouts[$locale]);
+            if ($view->cacheKey !== null && $this->cache?->has($view->cacheKey) === true) {
+                $keys[] = $view->cacheKey;
+            }
+        }
+
+        return $keys;
+    }
+
+    /** @param ?PageLayout $layout */
+    private function page(
+        ExecutionContext $scope,
+        ?Principal $viewer,
+        Manifest $manifest,
+        string $docId,
+        string $locale,
+        string $normalizedPath,
+        string $representation,
+        ?array $layout = null,
+    ): PageView {
+        $pinnedRel = $manifest->releaseNo;
+        $canonicalPath = CompileRoutes::encodeCanonicalPath($normalizedPath);
+        $canonicalUrl = 'https://'.strtolower($manifest->canonicalDomain).$canonicalPath;
+        $baseHeaders = ['Cache-Control' => 'private, no-store'];
         $pageRevNum = $manifest->documents[$docId][$locale] ?? null;
         if ($pageRevNum === null) {
             return new PageView(
@@ -317,64 +401,7 @@ final class ResolvePage
             );
         }
 
-        $releaseDigest = is_string($manifest->assets['releaseDigest'] ?? null)
-            ? $manifest->assets['releaseDigest']
-            : hash('sha256', $manifest->release);
-        $themeDigest = is_string($manifest->assets['themeDigest'] ?? null)
-            ? $manifest->assets['themeDigest']
-            : hash('sha256', $manifest->theme);
-
-        $cacheKey = InMemoryPageCache::buildKey(
-            scope: $ctx,
-            locale: $locale,
-            releaseNo: $pinnedRel,
-            releaseDigest: $releaseDigest,
-            themeDigest: $themeDigest,
-            documentId: $docId,
-            representation: $request->representation !== '' ? $request->representation : 'page_v1',
-            contractVersion: 1,
-        );
-        $cachedEntry = $this->cache?->get($cacheKey);
-        if (
-            $cachedEntry !== null
-            && ($cachedEntry['releaseNo'] ?? null) === $pinnedRel
-            && ($cachedEntry['manifestHash'] ?? null) === $manifest->manifestHash
-            && ($cachedEntry['pageView'] ?? null) instanceof PageView
-        ) {
-            $cachedView = $cachedEntry['pageView'];
-
-            return new PageView(
-                status: $cachedView->status,
-                code: $cachedView->code,
-                headers: $baseHeaders,
-                generation: $cachedView->generation,
-                generationLabel: $cachedView->generationLabel,
-                manifestHash: $cachedView->manifestHash,
-                nodeId: $cachedView->nodeId,
-                locale: $cachedView->locale,
-                revision: $cachedView->revision,
-                revisionLabel: $cachedView->revisionLabel,
-                owner: $cachedView->owner,
-                target: $cachedView->target,
-                location: $cachedView->location,
-                canonical: $cachedView->canonical,
-                canonicalPath: $cachedView->canonicalPath,
-                seo: $cachedView->seo,
-                menu: $cachedView->menu,
-                release: $cachedView->release,
-                theme: $cachedView->theme,
-                blocks: $cachedView->blocks,
-                entities: $cachedView->entities,
-                presentations: $cachedView->presentations,
-                pinnedRegistry: $pinnedRegistry,
-                cacheKey: $cacheKey,
-                cacheHit: true,
-                closedFields: $cachedView->closedFields,
-                pinnedManifestAssets: $cachedView->pinnedManifestAssets,
-                globals: $cachedView->globals,
-            );
-        }
-
+        $cacheKey = PageRequest::buildKey($scope, $pinnedRel, $normalizedPath, $scope->locale, $representation, $manifest->manifestHash);
         $pageRev = $this->documentRows->read($scope, new RevisionKey(new DocumentKey($scope, $docId, $locale), $pageRevNum));
         if (! $pageRev->body instanceof PageBody) {
             return new PageView(
@@ -389,8 +416,8 @@ final class ResolvePage
         $hydrator = $this->hydrator;
         $assembler = $this->assembler;
 
-        $resolvedSections = $hydrator->loadPinnedResolvedSections($scope, $manifest, $locale);
-        $grantsByPlacement = $this->mediaFilter->indexManifestGrantsByPlacement($manifest);
+        $layout ??= $this->layout($scope, $manifest, $locale);
+        $grantsByPlacement = $layout['grants'];
         $themeDefaults = $manifest->themeDefaults !== []
             ? $manifest->themeDefaults
             : EffectiveValuesResolver::resolveThemeDefaults($pinnedRegistry, $manifest->theme);
@@ -403,7 +430,7 @@ final class ResolvePage
             manifest: $manifest,
             body: $pageRev->body,
             pinnedRegistry: $pinnedRegistry,
-            resolvedSections: $resolvedSections,
+            resolvedSections: $layout['sections'],
             lockedByInstance: $manifest->lockedValues,
             themeDefaults: $themeDefaults,
             snapshotRegistry: $snapshotRegistry,
@@ -428,9 +455,14 @@ final class ResolvePage
             snapshotRegistry: $snapshotRegistry,
         );
 
-        $menuLinks = $assembler->buildPinnedMenus($scope, $manifest, $locale);
-        $globals = $assembler->buildPinnedGlobals($scope, $manifest, $locale);
-
+        $private = ! ($viewer === null || $viewer instanceof GuestPrincipal)
+            || $this->fieldPolicy !== null || $manifest->activeExtensions !== [];
+        foreach ($grantsByPlacement as $placement => $_) {
+            if (str_starts_with($placement, "{$locale}|{$docId}|")) {
+                $private = true;
+                break;
+            }
+        }
         $pageView = new PageView(
             status: 200,
             code: 'ok',
@@ -445,7 +477,7 @@ final class ResolvePage
             canonical: $canonicalUrl,
             canonicalPath: $canonicalPath,
             seo: $pageRev->body->seo,
-            menu: $menuLinks,
+            menu: $layout['menu'],
             release: $manifest->release,
             theme: $manifest->theme,
             blocks: $assembled['blocks'],
@@ -456,61 +488,62 @@ final class ResolvePage
             cacheHit: false,
             closedFields: $planned['closedFields'],
             pinnedManifestAssets: $manifest->assets,
-            globals: $globals,
+            globals: $layout['globals'],
+            privateResponse: $private,
         );
 
-        if ($this->cache instanceof PageCache && $this->isSafeToCacheView($pageView, $grantsByPlacement, $docId, $locale)) {
+        if ($this->cache !== null && ! $private && $this->cachePolicy->classify($pageView, '') === CacheEnvelope::ReleaseSnapshot) {
             $this->cache->put($cacheKey, [
-                'releaseNo' => $pinnedRel,
-                'manifestHash' => $manifest->manifestHash,
-                'documentId' => $docId,
-                'locale' => $locale,
-                'revision' => $pageRevNum,
-                'normalizedPath' => $normalizedPath,
-                'theme' => $manifest->theme,
-                'release' => $manifest->release,
-                'pageView' => $pageView,
+                'checksum' => $pinnedRegistry->checksum,
+                'pageView' => $pageView->withCacheRegistry(null),
             ]);
         }
 
         return $pageView;
     }
 
-    /** @param array<string, array<string, mixed>> $grantsByPlacement */
-    private function isSafeToCacheView(PageView $view, array $grantsByPlacement, string $nodeId, string $locale): bool
+    /**
+     * Resolve shared documents once per locale for a whole warm run. The same read serves
+     * menus, globals and shared sections without reloading each revision for each projection.
+     *
+     * @return PageLayout
+     */
+    private function layout(ExecutionContext $scope, Manifest $manifest, string $locale): array
     {
-        if ($view->closedFields !== []) {
-            return false;
-        }
-        foreach ($grantsByPlacement as $key => $_) {
-            if (str_starts_with($key, "{$locale}|{$nodeId}|")) {
-                return false;
+        $documents = $manifest->documents;
+        $sections = $revisions = [];
+        if (count($documents) > 1) {
+            foreach ($this->documentRows->pageKeys($scope) as $page) {
+                unset($documents[$page->nodeId]);
             }
-        }
-        foreach ($view->blocks as $block) {
-            if (
-                ($block['status'] ?? 'ok') !== 'ok'
-                || ($block['fallbackActive'] ?? false) === true
-                || ($block['dynamic'] ?? false) === true
-                || ($block['revocable'] ?? false) === true
-                || ($block['cacheable'] ?? true) === false
-            ) {
-                return false;
-            }
-            $type = strtolower((string) ($block['type'] ?? ''));
-            foreach (['forms.', 'store.', 'shop.', 'commerce.', 'cart.', 'checkout.', 'chat.', 'pickup.'] as $prefix) {
-                if (str_starts_with($type, $prefix)) {
-                    return false;
+            ksort($documents, SORT_STRING);
+            foreach ($documents as $id => $locales) {
+                if (! isset($locales[$locale])) {
+                    continue;
+                }
+                $revision = $this->documentRows->read($scope, new RevisionKey(new DocumentKey($scope, $id, $locale), $locales[$locale]));
+                if ($revision->body instanceof SectionBody && $revision->kind === NodeKind::Section) {
+                    $sections[$id] = $revision->body->values;
+                } else {
+                    $revisions[$id] = $revision;
                 }
             }
         }
 
-        return true;
+        return [
+            'sections' => EffectiveValuesResolver::resolveSectionsForLocale($sections),
+            'menu' => $this->assembler->buildPinnedMenus($manifest, $locale, $revisions),
+            'globals' => $this->assembler->buildPinnedGlobals($revisions),
+            'grants' => $this->mediaFilter->indexManifestGrantsByPlacement($manifest),
+        ];
     }
 
     private function resolveRelease(string $releaseId): ?BlockRegistry
     {
         if ($this->releaseStore instanceof ReleaseStore) {
+            if ($this->releaseStore->isInvalidated($releaseId)) {
+                return null;
+            }
             $found = $this->releaseStore->find($releaseId, $this->registry);
             if ($found instanceof BlockRegistry) {
                 return $found;

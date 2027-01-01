@@ -42,13 +42,10 @@ use Flex\Operations\Invocation\Data\OperationContext;
 use Flex\Outbox\Classic\ClassicOutboxEvent;
 use Flex\Outbox\Contracts\EventPublisherInterface;
 use Flex\Publication\Contracts\PageCache;
-use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\ChangeSet;
 use Flex\Publication\Data\PublishInput;
-use Flex\Publication\Data\ReleaseRef;
 use Flex\Publication\Events\IndexPublishedPagesConsumer;
 use Flex\Publication\Events\WarmPublishedPageConsumer;
-use Flex\Publication\Internal\InMemoryPageCache;
 use Flex\Publication\PrepareRelease;
 use Flex\Publication\PublishRelease;
 use Flex\Publication\Search\PublishedPageSearchService;
@@ -261,22 +258,28 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
             WarmPublishedPageConsumer::CONSUMER_NAME,
         ], $receipts);
 
-        $manifest = $this->app->make(ReleaseRepository::class)->load(
-            $scope,
-            new ReleaseRef($scope->installationId, $scope->scope->scopeId, 1),
-        );
-        self::assertNotNull($manifest);
-        $releaseDigest = is_string($manifest->assets['releaseDigest'] ?? null)
-            ? $manifest->assets['releaseDigest']
-            : hash('sha256', $manifest->release);
-        $themeDigest = is_string($manifest->assets['themeDigest'] ?? null)
-            ? $manifest->assets['themeDigest']
-            : hash('sha256', $manifest->theme);
+        // A receipt only proves delivery. The first HTML request must already be a hit.
+        $url = 'https://main.example.test/welcome';
+        $this->get($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private')->assertHeaderMissing('ETag');
+        $this->app['auth']->forgetGuards();
+        DB::enableQueryLog();
+        try {
+            $response = $this->get($url)->assertOk()->assertSee('Добро пожаловать в FlexCMS');
+            $etag = $response->headers->get('ETag');
+            self::assertNotNull($etag);
+            $this->get($url)->assertOk()->assertSee('Добро пожаловать в FlexCMS')->assertHeader('ETag', $etag);
+            $this->get($url, ['If-None-Match' => $etag])->assertStatus(304);
+            $queries = array_column(DB::getQueryLog(), 'query');
+            self::assertCount(6, $queries, implode("\n", $queries));
+            foreach ($queries as $i => $sql) {
+                self::assertStringContainsString($i % 2 === 0 ? 'site_bindings' : 'pub_release_heads', $sql);
+            }
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
 
-        $warmKey = InMemoryPageCache::buildKey($scope, 'ru', 1, $releaseDigest, $themeDigest, $nodeId, 'html', 1);
         $cache = $this->app->make(PageCache::class);
-        self::assertIsArray($cache->get($warmKey));
-
         $searchKey = PublishedPageSearchService::indexCacheKey($scope, 1, 'ru');
         self::assertIsArray($cache->get($searchKey));
 

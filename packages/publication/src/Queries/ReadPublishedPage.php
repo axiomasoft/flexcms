@@ -309,7 +309,7 @@ final class ReadPublishedPage
         );
 
         $etag = self::computeEtag($view, $fullHtml);
-        $envelope = $this->cachePolicy->classify($view, $rendered->html) ?? CacheEnvelope::Interactive;
+        $envelope = $view->privateResponse ? CacheEnvelope::Interactive : ($this->cachePolicy->classify($view, $rendered->html) ?? CacheEnvelope::Interactive);
         $cacheable = $envelope->allowsSharedCache();
         $headers = $view->headers + [
             'X-Content-Type-Options' => 'nosniff',

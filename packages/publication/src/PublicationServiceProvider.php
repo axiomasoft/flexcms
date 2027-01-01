@@ -268,7 +268,7 @@ final class PublicationServiceProvider extends ServiceProvider
 
         $this->app->bind(WarmPublishedPage::class, static fn (Application $app): WarmPublishedPage => new WarmPublishedPage(
             releases: $app->make(ReleaseRepository::class),
-            cache: $app->make(PageCache::class),
+            pages: $app->make(ResolvePage::class),
             authorizer: $app->make(PublicationAuthorizer::class),
         ));
         $this->app->bind(WarmPublishedPageConsumer::class, static fn (Application $app): WarmPublishedPageConsumer => new WarmPublishedPageConsumer(
@@ -290,6 +290,7 @@ final class PublicationServiceProvider extends ServiceProvider
             documentRows: $app->make(DocumentRepository::class),
             registry: $app->make(BlockRegistry::class),
             cache: $app->make(PageCache::class),
+            cachePolicy: $app->make(CachePolicyRegistry::class),
             resolveField: $app->make(ResolveField::class),
             extensionGate: $app->bound(ExtensionGate::class) ? $app->make(ExtensionGate::class) : null,
             releaseStore: $app->make(ReleaseStore::class),
