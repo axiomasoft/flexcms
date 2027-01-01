@@ -7,10 +7,17 @@ namespace Tests\Feature\Core;
 use App\Composition\Capability;
 use App\Composition\Compositions;
 use App\Composition\Edition;
+use Brick\Math\RoundingMode;
+use Brick\Money\Context\DefaultContext;
+use Brick\Money\Money;
+use DateTimeImmutable;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
+use Flex\Intl\Currency\Contracts\CurrencyConverter;
 use Flex\Intl\Currency\Contracts\CurrencyMetadata;
+use Flex\Intl\Currency\Data\RateSnapshot;
+use Flex\Intl\Currency\Laravel\ConversionPolicy;
 use Flex\Intl\Locale\Contracts\LocaleResolver;
 use Flex\Intl\Locale\Data\LocaleInputs;
 use Flex\Intl\Locale\Data\LocalePolicy;
@@ -36,7 +43,19 @@ final class AssembledIntlLocaleTest extends AssembledAppTestCase
 
     public function test_the_intl_capability_includes_currency_and_geography_services(): void
     {
-        self::assertInstanceOf(CurrencyMetadata::class, $this->app->make(CurrencyMetadata::class));
+        $currency = $this->app->make(CurrencyMetadata::class)->get('JPY');
+        self::assertSame(0, $currency->exponent);
+        $snapshot = new RateSnapshot(
+            'rate-snapshot/1', 'USD', $currency->isoCode, '125', '2026-01-01', new DateTimeImmutable('2026-01-01T00:00:00Z'),
+            'published', 'batch', '1', hash('sha256', 'rate'), 'usd-jpy',
+        );
+        $receipt = $this->app->make(CurrencyConverter::class)->convert(
+            Money::ofMinor(102, 'USD'), $snapshot,
+            new ConversionPolicy(RoundingMode::HalfEven, new DefaultContext, 'accounting', false),
+        );
+
+        self::assertSame(128, $receipt->result->getMinorAmount()->toInt());
+        self::assertSame('JPY', $receipt->result->getCurrency()->getCurrencyCode());
         self::assertInstanceOf(GeographyProvider::class, $this->app->make(GeographyProvider::class));
     }
 

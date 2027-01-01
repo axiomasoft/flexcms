@@ -7,8 +7,8 @@
         "axiomasoft/packman": "^0.1",
         "axiomasoft/packman-modules": "^0.1.1",
         "axiomasoft/packman-schema": "^0.1",
-        "brick/math": "^0.14|^0.15",
-        "brick/money": "^0.9 || ^0.10",
+        "brick/math": "^1.0",
+        "brick/money": "^0.15.2",
         "ext-intl": "*",
         "ext-mbstring": "*",
         "flexcms/foundation": "^2.0",
@@ -30,15 +30,11 @@
             "Flex\\Intl\\": "src/"
         }
     },
-    "autoload-dev": {
-        "psr-4": {
-            "Flex\\Intl\\Tests\\": "tests/"
-        }
-    },
     "extra": {
         "laravel": {
             "providers": [
-                "Flex\\Intl\\IntlServiceProvider"
+                "Flex\\Intl\\IntlServiceProvider",
+                "Flex\\Intl\\IntlDeferredServiceProvider"
             ]
         },
         "branch-alias": {

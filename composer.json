@@ -170,6 +170,7 @@
         "flexcms/foundation": "2.0.0",
         "flexcms/identity": "2.0.0",
         "flexcms/import-export": "2.0.0",
+        "flexcms/intl": "2.0.0",
         "flexcms/kernel": "2.0.0",
         "flexcms/notifications": "2.0.0",
         "flexcms/operations": "2.0.0",
@@ -182,6 +183,7 @@
         "flexcms/search": "2.0.0",
         "flexcms/setup": "2.0.0",
         "flexcms/system": "2.0.0",
+        "flexcms/tenancy": "2.0.0",
         "flexcms/tools": "2.0.0",
         "flexcms/trust": "2.0.0",
         "flexcms/webhooks": "2.0.0",
@@ -219,7 +221,7 @@
         "axiomasoft/packman-devtools": "0.1.4",
         "axiomasoft/packman-testkit": "0.1.4",
         "brianium/paratest": "^7.20",
-        "flexcms/tenancy": "2.0.0",
+        "brick/money": "^0.15.2",
         "flexcms/testing": "2.0.0",
         "larastan/larastan": "^3.12",
         "laravel/pint": "^1.32",
@@ -230,10 +232,6 @@
         "rector/rector": "^2.6",
         "shipmonk/composer-dependency-analyser": "^1.8"
     },
-    "suggest": {
-        "brick/money": "Optional currency/money support required by flexcms/intl.",
-        "flexcms/intl": "Optional Flex internationalization package (requires brick/money)."
-    },
     "autoload": {
         "psr-4": {
             "App\\": "app/"
@@ -241,7 +239,6 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "Flex\\Intl\\": "core/intl/src/",
             "Examples\\PickupDemo\\": "examples/studio-pickup-demo/src/",
             "Examples\\PickupDemo\\Blocks\\": "examples/studio-pickup-demo/blocks/",
             "Examples\\PickupDemo\\LegacyV1\\": "examples/studio-pickup-demo/tests/Fixtures/v1-code/",

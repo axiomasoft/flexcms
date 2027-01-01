@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a762e2fd78ec9196d060687f139e2ab6",
+    "content-hash": "120e8682758cf83d5fc110112e912932",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -2120,6 +2120,64 @@
             "published-time": "2026-09-12T12:23:30+00:00"
         },
         {
+            "name": "brick/money",
+            "version": "0.15.2",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/brick/money.git",
+                "reference": "d025eb4a105071028764859d93537d394a147c31"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/brick/money/zipball/d025eb4a105071028764859d93537d394a147c31",
+                "reference": "d025eb4a105071028764859d93537d394a147c31",
+                "shasum": ""
+            },
+            "require": {
+                "brick/math": "~0.15.0 || ~0.16.0 || ~0.17.0 || ~0.18.0 || ~0.19.0 || ~0.20.0 || ^1.0",
+                "php": "^8.2",
+                "psr/simple-cache": "^2.0 || ^3.0"
+            },
+            "require-dev": {
+                "brick/varexporter": "0.7.0",
+                "ext-dom": "*",
+                "ext-pdo": "*",
+                "phpstan/phpstan": "2.1.40",
+                "phpunit/phpunit": "^11.0"
+            },
+            "suggest": {
+                "ext-intl": "Required to format Money objects to a locale (needs ICU 62.1 or later)"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Brick\\Money\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Money and currency library",
+            "keywords": [
+                "brick",
+                "currency",
+                "money"
+            ],
+            "support": {
+                "issues": "https://github.com/brick/money/issues",
+                "source": "https://github.com/brick/money/tree/0.15.2"
+            },
+            "funding": [
+                {
+                    "url": "https://github.com/BenMorel",
+                    "type": "github"
+                }
+            ],
+            "time": "2026-09-29T22:27:31+00:00",
+            "published-time": "2026-09-29T22:29:29+00:00"
+        },
+        {
             "name": "carbonphp/carbon-doctrine-types",
             "version": "3.2.1",
             "source": {
@@ -3539,6 +3597,81 @@
             "published-time": "2026-12-18T12:04:14+00:00"
         },
         {
+            "name": "firebase/php-jwt",
+            "version": "v7.3.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/googleapis/php-jwt.git",
+                "reference": "3fa0862d301f0a84395ae359332315206ae64bf3"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/googleapis/php-jwt/zipball/3fa0862d301f0a84395ae359332315206ae64bf3",
+                "reference": "3fa0862d301f0a84395ae359332315206ae64bf3",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.0"
+            },
+            "require-dev": {
+                "guzzlehttp/guzzle": "^7.4||^8.0",
+                "phpfastcache/phpfastcache": "^9.2",
+                "phpseclib/phpseclib": "^3.0||^4.0.1",
+                "phpspec/prophecy-phpunit": "^2.2",
+                "phpunit/phpunit": "^9.5",
+                "psr/cache": "^2.0||^3.0",
+                "psr/http-client": "^1.0",
+                "psr/http-factory": "^1.0"
+            },
+            "suggest": {
+                "ext-sodium": "Support EdDSA (Ed25519) signatures",
+                "paragonie/sodium_compat": "Support EdDSA (Ed25519) signatures when libsodium is not present",
+                "phpseclib/phpseclib": "Support PS256 (RSASSA-PSS) signatures"
+            },
+            "type": "library",
+            "extra": {
+                "component": {
+                    "id": "jwt",
+                    "path": "Jwt",
+                    "entry": "README.md",
+                    "target": "googleapis/php-jwt.git"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Firebase\\JWT\\": "src"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "BSD-3-Clause"
+            ],
+            "authors": [
+                {
+                    "name": "Neuman Vong",
+                    "email": "neuman+pear@twilio.com",
+                    "role": "Developer"
+                },
+                {
+                    "name": "Anant Narayanan",
+                    "email": "anant@php.net",
+                    "role": "Developer"
+                }
+            ],
+            "description": "A simple library to encode and decode JSON Web Tokens (JWT) in PHP. Should conform to the current spec.",
+            "homepage": "https://github.com/googleapis/php-jwt",
+            "keywords": [
+                "jwt",
+                "php"
+            ],
+            "support": {
+                "issues": "https://github.com/googleapis/php-jwt/issues",
+                "source": "https://github.com/googleapis/php-jwt/tree/v7.3.1"
+            },
+            "time": "2026-12-16T02:48:32+00:00",
+            "published-time": "2026-12-16T02:57:56+00:00"
+        },
+        {
             "name": "flexcms/access",
             "version": "2.0.0",
             "dist": {
@@ -4506,6 +4639,85 @@
                 "MIT"
             ],
             "description": "Bounded CSV/NDJSON import and export of application records for Flex.",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "flexcms/intl",
+            "version": "2.0.0",
+            "dist": {
+                "type": "path",
+                "url": "core/intl",
+                "reference": "26ac1baece84bd26a8d68a219cea8da8cf85e27b"
+            },
+            "require": {
+                "axiomasoft/packman": "^0.1",
+                "axiomasoft/packman-modules": "^0.1.1",
+                "axiomasoft/packman-schema": "^0.1",
+                "brick/math": "^1.0",
+                "brick/money": "^0.15.2",
+                "ext-intl": "*",
+                "ext-mbstring": "*",
+                "flexcms/foundation": "^2.0",
+                "flexcms/kernel": "^2.0",
+                "illuminate/contracts": "^13.0",
+                "illuminate/database": "^13.0",
+                "illuminate/support": "^13.0",
+                "php": ">=8.5 <8.7",
+                "psr/clock": "^1.0"
+            },
+            "require-dev": {
+                "larastan/larastan": "^3.12",
+                "laravel/pint": "^1.32",
+                "orchestra/testbench": "^11.3",
+                "orchestra/testbench-core": "^11.5"
+            },
+            "type": "packman-module",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Flex\\Intl\\IntlServiceProvider",
+                        "Flex\\Intl\\IntlDeferredServiceProvider"
+                    ]
+                },
+                "branch-alias": {
+                    "dev-main": "2.0.x-dev"
+                },
+                "packman": {
+                    "module": "Flex\\Intl\\IntlModule",
+                    "schema-version": 1,
+                    "package-type": "capability",
+                    "stability": "stable",
+                    "profile": "modular-platform",
+                    "error-prefix": "intl",
+                    "owns": [
+                        "Currency",
+                        "Errors",
+                        "Formatting",
+                        "Internal",
+                        "Laravel",
+                        "Locale",
+                        "Money",
+                        "Territory",
+                        "Translation"
+                    ]
+                },
+                "flexcms": {
+                    "layer": "platform",
+                    "kind": "module"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Flex\\Intl\\": "src/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Typed locale, money/rate snapshots, and offline geography reference utilities for Flex.",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -5517,6 +5729,137 @@
                 "proprietary"
             ],
             "description": "FlexCMS release lifecycle, PITR recovery, independent control store, and flex:doctor",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "flexcms/tenancy",
+            "version": "2.0.0",
+            "dist": {
+                "type": "path",
+                "url": "core/tenancy",
+                "reference": "7ad59179cde969ea33bca3448993b325376db3f3"
+            },
+            "require": {
+                "axiomasoft/packman": "^0.1",
+                "axiomasoft/packman-schema": "^0.1.1",
+                "axiomasoft/tenant": "^1.0",
+                "ext-filter": "*",
+                "ext-mbstring": "*",
+                "ext-openssl": "*",
+                "firebase/php-jwt": "^7.1",
+                "flexcms/foundation": "^2.0",
+                "flexcms/kernel": "^2.0",
+                "laravel/framework": "^13.0",
+                "nesbot/carbon": "^3.0",
+                "php": ">=8.5 <8.7",
+                "psr/clock": "^1.0",
+                "psr/log": "^3.0",
+                "symfony/http-foundation": "^7.2|^8.0"
+            },
+            "require-dev": {
+                "axiomasoft/tenant-laravel": "^1.0",
+                "ext-pdo": "*",
+                "ext-redis": "*",
+                "ext-tokenizer": "*",
+                "flexcms/scheduler": "^2.0",
+                "larastan/larastan": "^3.12",
+                "laravel/pint": "^1.32",
+                "league/flysystem-aws-s3-v3": "3.35.3",
+                "mockery/mockery": "^1.6",
+                "nikic/php-parser": "^5.4",
+                "orchestra/testbench": "^11.3",
+                "orchestra/testbench-core": "^11.5",
+                "phpstan/phpstan": "^2.2.16",
+                "symfony/console": "^7.2|^8.0",
+                "symfony/http-kernel": "^7.2|^8.0",
+                "symfony/process": "^7.2|^8.0"
+            },
+            "suggest": {
+                "axiomasoft/tenant-laravel": "Compose the single host TenantRuntime and guarded Laravel facilities.",
+                "axiomasoft/tenant-postgres": "Verified PostgreSQL resource binding and physical provisioning owner.",
+                "ext-redis": "Optional Redis account menu cache integration; its conformance tests require this extension.",
+                "flexcms/scheduler": "Install to opt into root_registry wakeup hints; boxed and local_sweep profiles do not require it.",
+                "league/flysystem-aws-s3-v3": "Install the qualified native S3 adapter to explicitly construct optional ObjectTenantStorage."
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Flex\\Tenancy\\TenancyServiceProvider"
+                    ]
+                },
+                "branch-alias": {
+                    "dev-main": "2.0.x-dev"
+                },
+                "phpstan": {
+                    "includes": [
+                        "extension.neon"
+                    ]
+                },
+                "packman": {
+                    "schema-version": 1,
+                    "package-type": "capability",
+                    "stability": "stable",
+                    "profile": "laravel-package",
+                    "error-prefix": "tenancy",
+                    "owns": [
+                        "Account",
+                        "Authentication",
+                        "Contracts",
+                        "DomainTrust",
+                        "Errors",
+                        "Identity",
+                        "Impersonation",
+                        "Integration",
+                        "Internal",
+                        "Laravel",
+                        "Membership",
+                        "Provisioning",
+                        "Runtime",
+                        "Workspace"
+                    ]
+                },
+                "flexcms": {
+                    "layer": "platform",
+                    "kind": "module"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Flex\\Tenancy\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Flex\\Tenancy\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "lint": [
+                    "pint"
+                ],
+                "lint:check": [
+                    "pint --test"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Dmitry Vostrikov",
+                    "email": "dv.vostrikov@gmail.com"
+                }
+            ],
+            "description": "Flex account and workspace lifecycle with external Tenant runtime and host-owned physical resources.",
+            "keywords": [
+                "laravel",
+                "multi-tenancy",
+                "saas"
+            ],
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -13521,212 +13864,6 @@
             ],
             "time": "2026-12-14T00:10:13+00:00",
             "published-time": "2026-12-14T00:10:49+00:00"
-        },
-        {
-            "name": "firebase/php-jwt",
-            "version": "v7.3.1",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/googleapis/php-jwt.git",
-                "reference": "3fa0862d301f0a84395ae359332315206ae64bf3"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/googleapis/php-jwt/zipball/3fa0862d301f0a84395ae359332315206ae64bf3",
-                "reference": "3fa0862d301f0a84395ae359332315206ae64bf3",
-                "shasum": ""
-            },
-            "require": {
-                "php": "^8.0"
-            },
-            "require-dev": {
-                "guzzlehttp/guzzle": "^7.4||^8.0",
-                "phpfastcache/phpfastcache": "^9.2",
-                "phpseclib/phpseclib": "^3.0||^4.0.1",
-                "phpspec/prophecy-phpunit": "^2.2",
-                "phpunit/phpunit": "^9.5",
-                "psr/cache": "^2.0||^3.0",
-                "psr/http-client": "^1.0",
-                "psr/http-factory": "^1.0"
-            },
-            "suggest": {
-                "ext-sodium": "Support EdDSA (Ed25519) signatures",
-                "paragonie/sodium_compat": "Support EdDSA (Ed25519) signatures when libsodium is not present",
-                "phpseclib/phpseclib": "Support PS256 (RSASSA-PSS) signatures"
-            },
-            "type": "library",
-            "extra": {
-                "component": {
-                    "id": "jwt",
-                    "path": "Jwt",
-                    "entry": "README.md",
-                    "target": "googleapis/php-jwt.git"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Firebase\\JWT\\": "src"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "BSD-3-Clause"
-            ],
-            "authors": [
-                {
-                    "name": "Neuman Vong",
-                    "email": "neuman+pear@twilio.com",
-                    "role": "Developer"
-                },
-                {
-                    "name": "Anant Narayanan",
-                    "email": "anant@php.net",
-                    "role": "Developer"
-                }
-            ],
-            "description": "A simple library to encode and decode JSON Web Tokens (JWT) in PHP. Should conform to the current spec.",
-            "homepage": "https://github.com/googleapis/php-jwt",
-            "keywords": [
-                "jwt",
-                "php"
-            ],
-            "support": {
-                "issues": "https://github.com/googleapis/php-jwt/issues",
-                "source": "https://github.com/googleapis/php-jwt/tree/v7.3.1"
-            },
-            "time": "2026-12-16T02:48:32+00:00",
-            "published-time": "2026-12-16T02:57:56+00:00"
-        },
-        {
-            "name": "flexcms/tenancy",
-            "version": "2.0.0",
-            "dist": {
-                "type": "path",
-                "url": "core/tenancy",
-                "reference": "7ad59179cde969ea33bca3448993b325376db3f3"
-            },
-            "require": {
-                "axiomasoft/packman": "^0.1",
-                "axiomasoft/packman-schema": "^0.1.1",
-                "axiomasoft/tenant": "^1.0",
-                "ext-filter": "*",
-                "ext-mbstring": "*",
-                "ext-openssl": "*",
-                "firebase/php-jwt": "^7.1",
-                "flexcms/foundation": "^2.0",
-                "flexcms/kernel": "^2.0",
-                "laravel/framework": "^13.0",
-                "nesbot/carbon": "^3.0",
-                "php": ">=8.5 <8.7",
-                "psr/clock": "^1.0",
-                "psr/log": "^3.0",
-                "symfony/http-foundation": "^7.2|^8.0"
-            },
-            "require-dev": {
-                "axiomasoft/tenant-laravel": "^1.0",
-                "ext-pdo": "*",
-                "ext-redis": "*",
-                "ext-tokenizer": "*",
-                "flexcms/scheduler": "^2.0",
-                "larastan/larastan": "^3.12",
-                "laravel/pint": "^1.32",
-                "league/flysystem-aws-s3-v3": "3.35.3",
-                "mockery/mockery": "^1.6",
-                "nikic/php-parser": "^5.4",
-                "orchestra/testbench": "^11.3",
-                "orchestra/testbench-core": "^11.5",
-                "phpstan/phpstan": "^2.2.16",
-                "symfony/console": "^7.2|^8.0",
-                "symfony/http-kernel": "^7.2|^8.0",
-                "symfony/process": "^7.2|^8.0"
-            },
-            "suggest": {
-                "axiomasoft/tenant-laravel": "Compose the single host TenantRuntime and guarded Laravel facilities.",
-                "axiomasoft/tenant-postgres": "Verified PostgreSQL resource binding and physical provisioning owner.",
-                "ext-redis": "Optional Redis account menu cache integration; its conformance tests require this extension.",
-                "flexcms/scheduler": "Install to opt into root_registry wakeup hints; boxed and local_sweep profiles do not require it.",
-                "league/flysystem-aws-s3-v3": "Install the qualified native S3 adapter to explicitly construct optional ObjectTenantStorage."
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Flex\\Tenancy\\TenancyServiceProvider"
-                    ]
-                },
-                "branch-alias": {
-                    "dev-main": "2.0.x-dev"
-                },
-                "phpstan": {
-                    "includes": [
-                        "extension.neon"
-                    ]
-                },
-                "packman": {
-                    "schema-version": 1,
-                    "package-type": "capability",
-                    "stability": "stable",
-                    "profile": "laravel-package",
-                    "error-prefix": "tenancy",
-                    "owns": [
-                        "Account",
-                        "Authentication",
-                        "Contracts",
-                        "DomainTrust",
-                        "Errors",
-                        "Identity",
-                        "Impersonation",
-                        "Integration",
-                        "Internal",
-                        "Laravel",
-                        "Membership",
-                        "Provisioning",
-                        "Runtime",
-                        "Workspace"
-                    ]
-                },
-                "flexcms": {
-                    "layer": "platform",
-                    "kind": "module"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Flex\\Tenancy\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "Flex\\Tenancy\\Tests\\": "tests/"
-                }
-            },
-            "scripts": {
-                "lint": [
-                    "pint"
-                ],
-                "lint:check": [
-                    "pint --test"
-                ]
-            },
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Dmitry Vostrikov",
-                    "email": "dv.vostrikov@gmail.com"
-                }
-            ],
-            "description": "Flex account and workspace lifecycle with external Tenant runtime and host-owned physical resources.",
-            "keywords": [
-                "laravel",
-                "multi-tenancy",
-                "saas"
-            ],
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
         },
         {
             "name": "flexcms/testing",
