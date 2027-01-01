@@ -6,6 +6,7 @@ namespace Tests\Feature\Publication;
 
 use AzGuard\AzGuard;
 use AzGuard\Kernel\Identity\AssignmentScopeRef;
+use Flex\Access\Contracts\AccessChecker;
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\CreatePage;
 use Flex\Content\Editing\DraftPatch;
@@ -15,6 +16,7 @@ use Flex\Content\SealRevision;
 use Flex\Foundation\Audit\Contracts\AuditLogger;
 use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Foundation\Context\Contracts\PhysicalBindingVerifier;
+use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\Data\PhysicalBinding;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\Laravel\DatabaseScopeControl;
@@ -342,6 +344,55 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
             ->assertStatus(200)
             ->assertSee('Живая версия')
             ->assertDontSee('Откаченная версия');
+    }
+
+    public function test_publication_authorizer_performs_single_lookup_without_sit_node_fallback(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $grantedStaff = $this->grantPublisherStaff();
+        $ungrantedStaff = $this->createStaff();
+
+        $realAuthorizer = $this->app->make(PublicationAuthorizer::class);
+        self::assertSame($grantedStaff->principalId(), $realAuthorizer->assertAllowed($scope, $grantedStaff, 'publish')->principalId());
+        try {
+            $realAuthorizer->assertAllowed($scope, $ungrantedStaff, 'publish');
+            self::fail('Expected ungranted staff to be denied.');
+        } catch (PublicationException $e) {
+            self::assertSame('forbidden', $e->errorCode);
+            self::assertSame(403, $e->httpStatus);
+        }
+
+        $spy = new class implements AccessChecker
+        {
+            /** @var list<array{entityKey: string, action: string}> */
+            public array $calls = [];
+
+            public function allowed(Principal $p, string $entityKey, string $action): bool
+            {
+                $this->calls[] = ['entityKey' => $entityKey, 'action' => $action];
+
+                return false;
+            }
+
+            public function canOnRecord(Principal $p, string $action, object $record): bool
+            {
+                return false;
+            }
+        };
+
+        $spyAuthorizer = new PublicationAuthorizer($spy);
+        try {
+            $spyAuthorizer->assertAllowed($scope, $ungrantedStaff, 'publish');
+            self::fail('Expected spy AccessChecker denial.');
+        } catch (PublicationException $e) {
+            self::assertSame('forbidden', $e->errorCode);
+            self::assertSame(403, $e->httpStatus);
+        }
+
+        self::assertSame(
+            [['entityKey' => 'cms.publication', 'action' => 'publish']],
+            $spy->calls,
+        );
     }
 
     private function grantPublisherStaff(): StaffUser

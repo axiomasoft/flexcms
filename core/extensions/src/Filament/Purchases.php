@@ -33,10 +33,8 @@ final class Purchases
             throw new ExtensionException('forbidden', 403);
         }
         $checker = app(AccessChecker::class);
-        $canInstall = $checker->allowed($user, ExtensionsModule::ENTITY_KEY, 'extensions.install')
-            || $checker->allowed($user, 'sit.node', 'install');
-        $canDisable = $checker->allowed($user, ExtensionsModule::ENTITY_KEY, 'extensions.disable')
-            || $checker->allowed($user, 'sit.node', 'extensions_disable');
+        $canInstall = $checker->allowed($user, ExtensionsModule::ENTITY_KEY, 'extensions.install');
+        $canDisable = $checker->allowed($user, ExtensionsModule::ENTITY_KEY, 'extensions.disable');
         $subject = Access::check($scope, $user, $canInstall ? 'install' : 'disable');
 
         $offers = [];

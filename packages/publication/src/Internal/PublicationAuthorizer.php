@@ -34,10 +34,7 @@ final class PublicationAuthorizer
 
         $checker = $this->checker();
         if ($checker instanceof AccessChecker && ! $checker->allowed($principal, 'cms.publication', $right)) {
-            // Fall back to legacy resource key 'sit.node' if AccessChecker denies 'cms.publication'
-            if (! $checker->allowed($principal, 'sit.node', $right)) {
-                throw new PublicationException('forbidden', 403, "Right '{$right}' is denied for principal.");
-            }
+            throw new PublicationException('forbidden', 403, "Right '{$right}' is denied for principal.");
         }
 
         return $principal;
