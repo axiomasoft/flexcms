@@ -12,31 +12,20 @@ use Flex\Intl\IntlServiceProvider;
 use Flex\Intl\Locale\Contracts\LocaleResolver;
 use Flex\Intl\Locale\Data\LocaleInputs;
 use Flex\Intl\Locale\Data\LocalePolicy;
-use Illuminate\Contracts\Console\Kernel;
-use Illuminate\Foundation\Application;
-use Illuminate\Foundation\Bootstrap\RegisterProviders;
+use Illuminate\Contracts\Config\Repository;
 use Tenant\Enums\IsolationMode;
 use Tests\Support\AssembledAppTestCase;
-use Tests\Support\TestEnvironment;
 
 final class AssembledIntlLocaleTest extends AssembledAppTestCase
 {
-    public function createApplication(): Application
+    protected function additionalProviders(): array
     {
-        $root = dirname(__DIR__, 3);
-        /** @var Application $app */
-        $app = require $root.'/bootstrap/app.php';
-        $app->afterBootstrapping(RegisterProviders::class, static function (Application $booting): void {
-            $booting->register(IntlServiceProvider::class);
-            $booting->register(IntlDeferredServiceProvider::class);
-        });
-        $app->make(Kernel::class)->bootstrap();
-        $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('t', 32)));
-        $app['config']->set('cache.default', 'array');
-        $app['config']->set('database.default', 'pgsql');
-        $app['config']->set('database.connections.pgsql', ['search_path' => self::SCHEMA] + TestEnvironment::pgConnectionConfig());
+        return [IntlServiceProvider::class, IntlDeferredServiceProvider::class];
+    }
 
-        return $app;
+    protected function configureAssembledApplication(Repository $config): void
+    {
+        $config->set('flex-intl.reference.cursor_secret', bin2hex(random_bytes(32)));
     }
 
     public function test_locale_context_is_removed_and_locale_resolver_follows_execution_context(): void

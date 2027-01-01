@@ -19,22 +19,18 @@ use Flex\Panels\Pages\SettingsOverviewPage;
 use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Panels\Search\FlexGlobalSearchProvider;
 use Flex\Site\Filament\SitePanelContribution;
-use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Support\AssembledAppTestCase;
-use Tests\Support\TestEnvironment;
 
 final class GlobalSearchHardeningTest extends AssembledAppTestCase
 {
-    public function createApplication(): Application
+    protected function prepareAssembledApplication(Application $app): void
     {
         $root = dirname(__DIR__, 3);
-        /** @var Application $app */
-        $app = require $root.'/bootstrap/app.php';
         $app->afterResolving('filament', static function (object $filament) use ($root): void {
             if (! method_exists($filament, 'registerPanel')) {
                 return;
@@ -52,13 +48,6 @@ final class GlobalSearchHardeningTest extends AssembledAppTestCase
                     ]),
             );
         });
-        $app->make(Kernel::class)->bootstrap();
-        $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('t', 32)));
-        $app['config']->set('cache.default', 'array');
-        $app['config']->set('database.default', 'pgsql');
-        $app['config']->set('database.connections.pgsql', ['search_path' => self::SCHEMA] + TestEnvironment::pgConnectionConfig());
-
-        return $app;
     }
 
     protected function setUp(): void
