@@ -11,13 +11,23 @@ use Illuminate\Http\Request;
 use Tests\Performance\EditorRole;
 use Tests\Support\TestEnvironment;
 
-if (PHP_SAPI !== 'fpm-fcgi' || ! getenv('FLEX_EDITOR_DIR') || ! is_file('/tmp/editor/fixture.json')) {
+$directory = getenv('FLEX_EDITOR_DIR');
+if (PHP_SAPI !== 'fpm-fcgi' || $directory === false || $directory === '' || ! is_file('/tmp/editor/fixture.json')) {
     http_response_code(404);
     exit;
 }
 $cpu = static function (): int {
     $usage = getrusage();
+    if ($usage === false) {
+        throw new RuntimeException('FPM resource usage unavailable.');
+    }
+    foreach (['ru_utime.tv_sec', 'ru_stime.tv_sec', 'ru_utime.tv_usec', 'ru_stime.tv_usec'] as $name) {
+        if (! is_int($usage[$name] ?? null)) {
+            throw new RuntimeException('Invalid FPM resource counter.');
+        }
+    }
 
+    /** @var array<string, int> $usage */
     return ($usage['ru_utime.tv_sec'] + $usage['ru_stime.tv_sec']) * 1000000
         + $usage['ru_utime.tv_usec'] + $usage['ru_stime.tv_usec'];
 };
@@ -25,9 +35,13 @@ $start = $cpu();
 define('LARAVEL_START', microtime(true));
 $root = dirname(__DIR__, 3);
 require $root.'/vendor/autoload.php';
-$fixture = json_decode(file_get_contents('/tmp/editor/fixture.json'), true, flags: JSON_THROW_ON_ERROR);
+/** @var array{schema: string, installation: string} $fixture */
+$fixture = json_decode((string) file_get_contents('/tmp/editor/fixture.json'), true, flags: JSON_THROW_ON_ERROR);
 $app = require $root.'/bootstrap/app.php';
-$app->usePublicPath(getenv('FLEX_EDITOR_DIR').'/public');
+if (! $app instanceof Application) {
+    throw new RuntimeException('Expected an assembled application.');
+}
+$app->usePublicPath($directory.'/public');
 $queries = [];
 $app->afterBootstrapping(LoadConfiguration::class, static function (Application $app) use ($fixture, &$queries): void {
     $app['config']->set([
@@ -56,7 +70,7 @@ $kernel = $app->make(Kernel::class);
 $kernel->bootstrap();
 $app->instance(BlockReleases::class, new BlockReleases('/tmp/editor/releases', '/tmp/editor/views', '/tmp/editor/assets', basePath: $root));
 // Stop immediately before the document lock. Only the CLI fixture moves the handle.
-if (is_file(getenv('FLEX_EDITOR_DIR').'/move')) {
+if (is_file($directory.'/move')) {
     $app['db']->connection()->beforeExecuting(static function (string $sql): void {
         if (! str_contains($sql, 'from "cms_documents"') || ! str_contains($sql, 'for update')) {
             return;
