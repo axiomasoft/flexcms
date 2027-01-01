@@ -63,6 +63,7 @@ use Illuminate\Encryption\Encrypter;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
 use Tests\Feature\Publication\PublicationTestCase;
 use Tests\Support\AssertsQueryBudget;
@@ -377,6 +378,69 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         $editPage->mount($pageId, 'ru');
 
         return [$editPage, $rows, $ctx, $contexts];
+    }
+
+    #[TestWith(['save'])]
+    #[TestWith(['slot'])]
+    #[TestWith(['discard'])]
+    #[TestWith(['hydrate'])]
+    public function test_child_editor_cannot_follow_a_handle_to_another_document_after_mount(string $action): void
+    {
+        [, $rows, $ctx] = $this->mountPageEditor();
+        $editor = new EditPage;
+        $editor->mount('delivery', 'ru');
+        if ($action === 'slot') {
+            $editor->setSlotField('seo', 'metaTitle', 'Pending');
+        } else {
+            $editor->setPageMetadata('slug', 'unsaved');
+        }
+        $editor->hydrate();
+
+        $other = new DocumentKey($ctx, self::DOC_PROMO, 'ru');
+        (new DocumentManager($this->conn()))->create($ctx, 'replacement', NodeKind::Page, 'ru', 'other', 'Other', documentId: self::DOC_PROMO);
+        $app = $this->app ?? throw new \LogicException('App not initialized.');
+        $app->make(ContentSaveDraft::class)->saveDocument($ctx, new DocumentDraftPatch(
+            self::DOC_PROMO, 'ru', 0, 'replacement', [
+                'format' => 1,
+                'schemaVersion' => 1,
+                'nodeId' => self::DOC_PROMO,
+                'locale' => 'ru',
+                'slug' => 'other',
+                'seo' => ['title' => 'Other', 'index' => true],
+                'slots' => ['main' => []],
+            ],
+        ), $this->makePrincipal());
+
+        $transfer = function () use ($ctx): void {
+            $documents = $this->conn()->table('cms_documents')->where('installation_id', $ctx->installationId)
+                ->where('site_id', $ctx->scope->scopeId);
+            (clone $documents)->where('document_id', self::DOC_DELIVERY)->update(['handle' => 'previous-delivery']);
+            $documents->where('document_id', self::DOC_PROMO)->update(['handle' => 'delivery']);
+        };
+        if ($action === 'save' || $action === 'slot') {
+            // Transfer after the host draft read. Both drafts have version 1.
+            DB::listen(static function (QueryExecuted $query) use (&$transfer): void {
+                if ($transfer !== null && str_contains($query->sql, 'from "cms_drafts"')) {
+                    $transfer();
+                    $transfer = null;
+                }
+            });
+        } else {
+            $transfer();
+        }
+
+        try {
+            match ($action) {
+                'hydrate' => $editor->hydrate(),
+                'discard' => $editor->discardDraft(),
+                default => $editor->save(),
+            };
+            self::fail('The stale editor must not follow the handle to a different document at v1.');
+        } catch (ContentException $error) {
+            self::assertSame(404, $error->httpStatus);
+        }
+        self::assertSame(1, $rows->readDraft($ctx, $other)?->version);
+        self::assertTrue($editor->hasUnsavedChanges);
     }
 
     public function test_uppercase_uuid_in_the_stored_document_still_matches_the_locked_row(): void

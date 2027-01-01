@@ -53,7 +53,7 @@ final readonly class DraftSaveCoordinator
             operationKey: $operationKey ?? $page->saveKey,
             sharedSectionsOverride: $sections,
             lockedOverride: $page->lockedValuesByInstance,
-        )->forEditorNode($page->nodeId);
+        )->forEditorNode($page->nodeId, $page->mountedDocumentId);
         $writeHost = ! $patch->isEmpty() || $page->resumeRevision !== null;
         if (! $writeHost && $page->dirtySlotValues === []) {
             $page->status = 'loaded';
@@ -74,6 +74,7 @@ final readonly class DraftSaveCoordinator
                     if (! $writeHost) {
                         // Slot-only saves still require host write access inside the transaction.
                         $this->authorizer->assertAllowed($scope, $viewer, 'write', $page->nodeId);
+                        $this->rows->lockNode($scope, $page->nodeId, $page->mountedDocumentId);
 
                         return null;
                     }

@@ -95,8 +95,19 @@ final readonly class EditorSessionController
             return $this->rows->read($scope, new RevisionKey(new DocumentKey($scope, $page->nodeId, $page->locale), $page->resumeRevision))->toDraftDocument();
         }
 
-        return $this->rows->readDraft($scope, new DocumentKey($scope, $page->nodeId, $page->locale))
+        return $this->draftTarget($page, $scope)['draft']
             ?? throw new ContentException('hidden', 404, "Draft '{$page->nodeId}' not found.");
+    }
+
+    /** @return array{documentId: string, kind: NodeKind, draft: ?DraftDocument} */
+    private function draftTarget(EditPage $page, ExecutionContext $scope): array
+    {
+        $target = $this->rows->readDraftTarget($scope, new DocumentKey($scope, $page->nodeId, $page->locale));
+        if ($target === null || ($page->mountedDocumentId !== '' && $target['documentId'] !== $page->mountedDocumentId)) {
+            throw new ContentException('hidden', 404, 'Editor is unavailable.');
+        }
+
+        return $target;
     }
 
     public function mount(
@@ -111,10 +122,12 @@ final readonly class EditorSessionController
         $viewer = $context->viewer;
         $principal = $this->authorizer->assertAllowed($scope, $viewer, 'preview', $page->nodeId);
         $page->saveKey = 'panel-'.bin2hex(random_bytes(16));
+        $target = $this->draftTarget($page, $scope);
+        $page->mountedDocumentId = $target['documentId'];
         $page->editorBinding = $this->binding($page, $scope, $principal);
 
-        $draft = $this->rows->readDraft($scope, new DocumentKey($scope, $page->nodeId, $page->locale));
-        if (! $draft instanceof DraftDocument && ($this->rows->findNode($scope, $page->nodeId)['kind'] ?? null) === NodeKind::Menu) {
+        $draft = $target['draft'];
+        if (! $draft instanceof DraftDocument && $target['kind'] === NodeKind::Menu) {
             $this->authorizer->assertAllowed($scope, $viewer, 'write', $page->nodeId);
             $page->form = null;
 
@@ -150,6 +163,10 @@ final readonly class EditorSessionController
     {
         $principal = $this->authorizer->assertAllowed($context->scope, $context->viewer, 'preview', $page->nodeId);
         $this->assertBinding($page, $context->scope, $principal);
+        // Child actions hydrate independently of the Filament page. A handle may have changed owners.
+        if ($this->rows->requireDocumentId($context->scope, $page->nodeId) !== $page->mountedDocumentId) {
+            throw new ContentException('hidden', 404, 'Editor is unavailable.');
+        }
     }
 
     /** After a conflict the user still needs to review and save pending slot edits. */
@@ -202,7 +219,10 @@ final readonly class EditorSessionController
         if (! $page->form instanceof FormState || $page->form->expectedVersion < 1) {
             throw new ContentException('stale_draft', 409, 'No active draft.');
         }
-        $saveDraft->discardDraft($scope, $viewer, new DocumentKey($scope, $page->nodeId, $page->locale), $page->form->expectedVersion);
+        $saveDraft->discardDraft(
+            $scope, $viewer, new DocumentKey($scope, $page->nodeId, $page->locale), $page->form->expectedVersion,
+            expectedDocumentId: $page->mountedDocumentId,
+        );
         $page->form = null;
         $page->resumeRevision = null;
         $page->activePreview = null;

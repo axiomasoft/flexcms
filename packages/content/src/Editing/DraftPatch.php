@@ -27,6 +27,7 @@ final readonly class DraftPatch
         public ?int $baseRevision = null,
         public ?string $inputHash = null,
         public bool $externalInput = false,
+        public ?string $expectedDocumentId = null,
     ) {
         if ($nodeId === '' || strlen($nodeId) > 96) {
             throw new ContentException('invalid_node_id', 422, 'DraftPatch requires valid nodeId.');
@@ -46,16 +47,13 @@ final readonly class DraftPatch
     }
 
     /** Keep the validated route key when the draft envelope uses another name for the same document. */
-    public function forEditorNode(string $nodeId): self
+    public function forEditorNode(string $nodeId, string $documentId): self
     {
-        if ($nodeId === $this->nodeId) {
-            return $this;
-        }
         if ($nodeId === '' || strlen($nodeId) > 96 || $this->externalInput || $this->inputHash !== null) {
             throw new ContentException('invalid_node_id', 422, 'Invalid editor draft target.');
         }
 
-        return \clone($this, ['nodeId' => $nodeId]);
+        return \clone($this, ['nodeId' => $nodeId, 'expectedDocumentId' => $documentId]);
     }
 
     /**

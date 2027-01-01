@@ -72,6 +72,9 @@ final class EditPage extends Component
     public string $nodeId = '';
 
     #[Locked]
+    public string $mountedDocumentId = '';
+
+    #[Locked]
     public string $locale = 'ru';
 
     #[Locked]

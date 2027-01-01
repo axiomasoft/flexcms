@@ -211,9 +211,13 @@ final readonly class DocumentRows implements DocumentRepository
     }
 
     /** @return ?array{node_id: string, kind: NodeKind} */
-    public function lockNode(ExecutionContext $scope, string $nodeId): ?array
+    public function lockNode(ExecutionContext $scope, string $nodeId, ?string $expectedDocumentId = null): ?array
     {
         $row = $this->nodeQuery($scope, $nodeId)->lockForUpdate()->first();
+        // A handle can move while the editor waits. Draft versions are local to the document UUID.
+        if ($expectedDocumentId !== null && ($row->document_id ?? null) !== $expectedDocumentId) {
+            throw new ContentException('hidden', 404, 'Editor is unavailable.');
+        }
         if ($row === null) {
             return null;
         }
@@ -298,6 +302,12 @@ final readonly class DocumentRows implements DocumentRepository
 
     public function readDraft(ExecutionContext $scope, DocumentKey $key): ?DraftDocument
     {
+        return $this->readDraftTarget($scope, $key)['draft'] ?? null;
+    }
+
+    /** @return ?array{documentId: string, kind: NodeKind, draft: ?DraftDocument} */
+    public function readDraftTarget(ExecutionContext $scope, DocumentKey $key): ?array
+    {
         $doc = $this->findNodeRow($scope, $key->nodeId);
         if (! $doc instanceof stdClass) {
             return null;
@@ -310,16 +320,14 @@ final readonly class DocumentRows implements DocumentRepository
             ->where('locale', $key->locale)
             ->first();
 
-        if ($row === null) {
-            return null;
-        }
+        $kind = NodeKind::from(self::str($doc->kind));
+        $hydrated = $row === null ? null : $this->hydrateDraftRow($scope, $kind, $row);
 
-        $hydrated = $this->hydrateDraftRow($scope, NodeKind::from(self::str($doc->kind)), $row);
-        if ($hydrated['discarded']) {
-            return null;
-        }
-
-        return $hydrated['document'];
+        return [
+            'documentId' => self::str($doc->document_id),
+            'kind' => $kind,
+            'draft' => $hydrated === null || $hydrated['discarded'] ? null : $hydrated['document'],
+        ];
     }
 
     /**
@@ -804,7 +812,7 @@ final readonly class DocumentRows implements DocumentRepository
         });
     }
 
-    private function requireDocumentId(ExecutionContext $scope, string $nodeId): string
+    public function requireDocumentId(ExecutionContext $scope, string $nodeId): string
     {
         $doc = $this->findNodeRow($scope, $nodeId);
         if (! $doc instanceof stdClass) {

@@ -202,7 +202,7 @@ final readonly class EditorSlotCoordinator
                     }
                     // SaveDraft already checked the host permissions. The slot still verifies
                     // its own permissions, author and input hash in the same transaction.
-                    $rows->lockNode($scope, $patch->nodeId);
+                    $rows->lockNode($scope, $patch->nodeId, $patch->expectedDocumentId);
                     $row = $rows->lockDraft($scope, new DocumentKey($scope, $patch->nodeId, $patch->locale));
                     if ($row === null || $row['operation_key'] !== $slotKey || $row['version'] !== $patch->expectedVersion + 2) {
                         throw $error;

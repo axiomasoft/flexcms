@@ -161,7 +161,7 @@ final readonly class ConflictResolutionController
         if (($patch->operations[0]['op'] ?? null) === 'set_section_field') {
             $this->rows->lockSharedSectionImpact(includeRevisions: true);
         }
-        $this->rows->lockNode($scope, $page->nodeId);
+        $this->rows->lockNode($scope, $page->nodeId, $page->mountedDocumentId);
         $row = $this->rows->lockDraft($scope, new DocumentKey($scope, $page->nodeId, $page->locale));
         /** @var array<string, mixed> $deps */
         $deps = is_array($page->conflictDetails['dependencies'] ?? null) ? $page->conflictDetails['dependencies'] : [];

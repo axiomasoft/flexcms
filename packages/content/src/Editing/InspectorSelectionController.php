@@ -211,7 +211,7 @@ final readonly class InspectorSelectionController
             if ($command['section'] !== null) {
                 $rows->lockSharedSectionImpact(includeRevisions: false);
             }
-            $rows->lockNode($scope, $page->nodeId);
+            $rows->lockNode($scope, $page->nodeId, $page->mountedDocumentId);
             $rows->lockDraft($scope, new DocumentKey($scope, $page->nodeId, $page->locale));
             $target = $this->verifiedSelection($page, $scope, $viewer, $authorizer, $resolveSelection);
             if ($target->instance !== $command['instance'] || $target->fieldId !== $command['field'] || $target->fieldId === null) {
