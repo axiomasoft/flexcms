@@ -10,10 +10,12 @@ use Flex\Foundation\Audit\Internal\ModuleAuditHook;
 use Flex\Foundation\Context\Contracts\CurrentWorkScope;
 use Flex\Foundation\Context\Internal\LocalWorkTransactions;
 use Flex\Foundation\Context\Laravel\DatabaseScopeControl;
+use Flex\Foundation\Foundation\Contracts\LifecycleInventory;
 use Flex\Foundation\Foundation\Contracts\LifecyclePlans;
 use Flex\Foundation\Foundation\Contracts\ModuleReferences;
 use Flex\Foundation\Foundation\Contracts\ProviderRemovalGate;
 use Flex\Foundation\Foundation\Contracts\ReferenceAdmission;
+use Flex\Foundation\Foundation\Internal\BoxedLifecycleInventory;
 use Flex\Foundation\Foundation\Internal\CoreModuleReferences;
 use Flex\Foundation\Foundation\Internal\DatabaseLifecyclePlans;
 use Flex\Foundation\Foundation\Internal\DatabaseReferenceAdmission;
@@ -25,6 +27,8 @@ use Flex\Foundation\Foundation\Internal\PackmanActorResolver;
 use Flex\Foundation\Foundation\Internal\PackmanContextResolver;
 use Flex\Foundation\Foundation\Internal\PackmanFeatureFlags;
 use Flex\Foundation\Invocation\Internal\OperationSectionCompiler;
+use Flex\Foundation\Modules\Discovery\FlexPackmanModuleDiscovery;
+use Flex\Foundation\Modules\Discovery\ModuleDiscoverer;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Foundation\Application as LaravelApplication;
@@ -39,6 +43,7 @@ use Packman\Features\Contracts\FeatureFlagsInterface;
 use Packman\Foundation\Concerns\RegistersNothingOnBoot;
 use Packman\Foundation\Contracts\PackageRegistrar;
 use Packman\Modules\Contracts\Compiler\ManifestSectionCompiler;
+use Packman\Modules\Contracts\Definition\ModuleDiscovery;
 use Packman\Modules\Contracts\Entities\EntityRegistryHook;
 use Packman\Modules\Contracts\Lifecycle\ModuleLifecycle;
 
@@ -62,6 +67,7 @@ final class PackmanRegistrar implements PackageRegistrar
         $app->when(DatabaseLifecyclePlans::class)->needs('$packmanConnection')->give(static fn (Application $app): ?string => self::packmanConnection($app->make(Repository::class)));
         $app->scoped(DatabaseLifecyclePlans::class);
         $app->alias(DatabaseLifecyclePlans::class, LifecyclePlans::class);
+        $app->singletonIf(LifecycleInventory::class, BoxedLifecycleInventory::class);
         $app->scoped(ProviderRemovalGate::class, HostProviderRemoval::class);
         $app->scoped(LifecycleFrame::class);
 
@@ -80,6 +86,18 @@ final class PackmanRegistrar implements PackageRegistrar
         $app->singleton(FeatureFlagsInterface::class, PackmanFeatureFlags::class);
         $app->tag([ModuleAuditHook::class], EntityRegistryHook::class);
         $app->tag([OperationSectionCompiler::class], ManifestSectionCompiler::class);
+
+        $app->singletonIf(
+            ModuleDiscovery::class,
+            static fn (Application $app): ModuleDiscovery => new FlexPackmanModuleDiscovery(
+                discoverer: $app->bound(ModuleDiscoverer::class)
+                    ? $app->make(ModuleDiscoverer::class)
+                    : new ModuleDiscoverer(
+                        installedJsonPath: $app->basePath('vendor/composer/installed.json'),
+                        basePath: $app->basePath(),
+                    ),
+            ),
+        );
     }
 
     /** @var array<string,true> */

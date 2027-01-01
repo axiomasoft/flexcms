@@ -5,12 +5,10 @@ declare(strict_types=1);
 namespace Flex\Site;
 
 use Flex\Site\Filament\SitePanelContribution;
-use Flex\Site\Models\Site;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
 use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Persistence\WithSchema;
 use Packman\Modules\Contracts\Definition\ModuleDefinition;
-use Packman\Modules\Data\Entities\Entity;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 
 final class SiteModule extends ModuleDefinition implements WithPanels, WithSchema
@@ -25,10 +23,7 @@ final class SiteModule extends ModuleDefinition implements WithPanels, WithSchem
     {
         return ModuleManifest::make(self::NAME)
             ->title('Site')
-            ->tablePrefix($this->tablePrefix())
-            ->extends([
-                Entity::make(Site::class)->handle('site.site')->table('site_sites')->titleAttribute('title'),
-            ]);
+            ->tablePrefix($this->tablePrefix());
     }
 
     public function tablePrefix(): string

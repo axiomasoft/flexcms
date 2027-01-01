@@ -705,8 +705,8 @@
         "path": "core/foundation",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "962cf4d2decbae4f0df36a3ba9ee59cb92d902ab7a15f8fb211cc360e1c7625d",
-        "sha1": "cc36b912c49af69cc510b1fdcc612700ed45cd79",
+        "sha256": "f3399efbe91a03f3025149e141efbb4d6e9d3a2187075f2d34effef7eeb0ae9b",
+        "sha1": "349a20d42759b2186dab6e09bc7da5cdfbe0ffc2",
         "license": "MIT",
         "requires": {
             "axiomasoft/packman": "^0.1",
@@ -729,7 +729,7 @@
             "php": ">=8.5 <8.7",
             "psr/clock": "^1.0"
         },
-        "bytes": 370766
+        "bytes": 371948
     },
     "flexcms/identity": {
         "url": "https://github.com/axiomasoft/corex.git",
@@ -844,8 +844,8 @@
         "path": "core/operations",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "e343c9db28d28b1a470ad1450c3d7483d18bce85a438b3966c2ae17539014575",
-        "sha1": "d00437c959a3c612146b098c22577dc686340028",
+        "sha256": "10086351a19c8b4369875250921d432963a39cdc076bdf57bf31f263bd13c127",
+        "sha1": "8cc984b44acfe50b399c113d6fcbb30686a95770",
         "license": "MIT",
         "requires": {
             "axiomasoft/packman": "^0.1",
@@ -869,7 +869,7 @@
             "psr/clock": "^1.0",
             "symfony/http-kernel": "^7.2|^8.0"
         },
-        "bytes": 233602
+        "bytes": 233456
     },
     "flexcms/outbox": {
         "url": "https://github.com/axiomasoft/corex.git",
@@ -895,8 +895,8 @@
         "path": "core/panels",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "a9295263e5faba7a728ea3c45422d5e1f165638b87ef287527dc77296fa8dbc3",
-        "sha1": "4862c0d625247bd64c867a8d6e965522c83eda96",
+        "sha256": "93bebea1fa57c0327778307f60964630147dd00869b3456458149e325a5874f3",
+        "sha1": "18665f2e19e2cc47e4d35dcb5563b5ff93e7c264",
         "license": "MIT",
         "requires": {
             "axiomasoft/packman": "^0.1",
@@ -909,7 +909,7 @@
             "illuminate/support": "^13.0",
             "php": ">=8.5 <8.7"
         },
-        "bytes": 49945
+        "bytes": 50902
     },
     "flexcms/runtime": {
         "url": "https://github.com/axiomasoft/corex.git",

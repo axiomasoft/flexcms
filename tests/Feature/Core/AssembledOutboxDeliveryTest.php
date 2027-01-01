@@ -326,8 +326,8 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
         $this->app->instance($flakyConsumer::class, $flakyConsumer);
 
         $registry = $this->app->make(EventConsumerRegistry::class);
-        $registry->register(new EventConsumerDescriptor('test/mod', 'test:healthy', 'test.fanout', 1, $healthyConsumer::class));
-        $registry->register(new EventConsumerDescriptor('test/mod', 'test:flaky', 'test.fanout', 1, $flakyConsumer::class));
+        $registry->register(new EventConsumerDescriptor('flexcms/publication', 'test:healthy', 'test.fanout', 1, $healthyConsumer::class));
+        $registry->register(new EventConsumerDescriptor('flexcms/publication', 'test:flaky', 'test.fanout', 1, $flakyConsumer::class));
 
         $eventId = $this->publishTestEvent($scope, 'test.fanout', 1);
 
@@ -376,7 +376,7 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
         };
         $this->app->instance($failingConsumer::class, $failingConsumer);
         $this->app->make(EventConsumerRegistry::class)->register(
-            new EventConsumerDescriptor('test/mod', 'test:always_fail', 'test.exhaust', 1, $failingConsumer::class),
+            new EventConsumerDescriptor('flexcms/publication', 'test:always_fail', 'test.exhaust', 1, $failingConsumer::class),
         );
 
         $maxAttempts = $this->app->make(CoreOptions::class)->messagingMaxAttempts;

@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace Flex\Operations\Laravel;
 
 use Flex\Access\Contracts\AccessChecker;
-use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
-use Flex\Foundation\Modules\Discovery\ModuleDiscoverer;
-use Flex\Foundation\Modules\Enums\DiscoverySource;
+use Flex\Foundation\Modules\ModuleCompositionPolicy;
 use Flex\Foundation\Time\Laravel\SystemClock;
 use Flex\Operations\Authorization\Contracts\ClientScopeAuthorizer;
 use Flex\Operations\Authorization\Contracts\OperationAuthorizer;
@@ -101,19 +99,10 @@ final class OperationsBindingsRegistrar implements PackageRegistrar
 
     public static function isCompositionModule(Application $app, string $moduleName): bool
     {
-        $descriptors = [];
-        if ($app->bound(CompiledRegistryStore::class) && $app->make(CompiledRegistryStore::class)->exists()) {
-            $descriptors = $app->make(CompiledRegistryStore::class)->load()->modules;
-        } elseif ($app->bound(ModuleDiscoverer::class)) {
-            $descriptors = $app->make(ModuleDiscoverer::class)->discover();
+        if (! $app->bound(ModuleCompositionPolicy::class)) {
+            return false;
         }
 
-        foreach ($descriptors as $descriptor) {
-            if ($descriptor->name === $moduleName) {
-                return in_array($descriptor->source, [DiscoverySource::Core, DiscoverySource::Official], true);
-            }
-        }
-
-        return false;
+        return $app->make(ModuleCompositionPolicy::class)->isAlwaysActive($moduleName);
     }
 }

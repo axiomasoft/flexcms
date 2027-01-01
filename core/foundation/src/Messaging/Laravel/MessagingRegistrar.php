@@ -40,6 +40,7 @@ use Flex\Foundation\Messaging\Internal\SqlOutboxHealthReader;
 use Flex\Foundation\Messaging\Internal\SqlOutboxRelay;
 use Flex\Foundation\Messaging\OutboxEventProcessor;
 use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
+use Flex\Foundation\Modules\Contracts\ModuleStateStore;
 use Flex\Foundation\Modules\Discovery\ModuleDiscoverer;
 use Flex\Outbox\Classic\ClassicOutboxDispatcher;
 use Flex\Outbox\Classic\ClassicOutboxDriver;
@@ -110,6 +111,7 @@ final class MessagingRegistrar implements PackageRegistrar
                 installation: $app->make(ConfiguredInstallation::class),
                 scopeCodec: $app->make(DataScopeCodec::class),
                 container: $app,
+                moduleStates: $app->make(ModuleStateStore::class),
             ),
         );
         $app->singletonIf(

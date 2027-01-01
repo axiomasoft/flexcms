@@ -8,11 +8,28 @@ use Composer\InstalledVersions;
 use Flex\Foundation\Foundation\Data\ModuleRef;
 use Flex\Foundation\Foundation\Exceptions\LifecycleBlocked;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Foundation\Application as LaravelApplication;
 use Packman\Attributes\Internal;
 
 #[Internal]
 final readonly class LifecycleCatalogue
 {
+    /** @var array<string, array{0: string, 1: string}> */
+    private const array PROBE_OWNERS = [
+        'flexcms/dam' => ['Flex\\Dam\\MediaServiceProvider', 'flexcms/dam'],
+        'flexcms/operations' => ['Flex\\Operations\\OperationsServiceProvider', 'flexcms/operations'],
+        'flexcms/panels' => ['Flex\\Panels\\PanelsServiceProvider', 'axiomasoft/packman-panels'],
+        'flexcms/notifications' => ['Flex\\Notifications\\NotificationsServiceProvider', 'flexcms/notifications'],
+        'flexcms/scheduler' => ['Flex\\Scheduler\\SchedulerServiceProvider', 'flexcms/scheduler'],
+        'flexcms/workflow' => ['Flex\\Workflow\\WorkflowServiceProvider', 'flexcms/workflow'],
+        'flexcms/custom-fields' => ['Flex\\CustomFields\\CustomFieldsServiceProvider', 'flexcms/custom-fields'],
+        'flexcms/import-export' => ['Flex\\ImportExport\\ImportExportServiceProvider', 'flexcms/import-export'],
+        'flexcms/intl' => ['Flex\\Intl\\IntlServiceProvider', 'flexcms/intl'],
+        'flexcms/search' => ['Flex\\Search\\SearchServiceProvider', 'flexcms/search'],
+        'flexcms/tenancy' => ['Flex\\Tenancy\\TenancyServiceProvider', 'flexcms/tenancy'],
+        'flexcms/webhooks' => ['Flex\\Webhooks\\WebhooksServiceProvider', 'flexcms/webhooks'],
+    ];
+
     public function __construct(private Application $app) {}
 
     /** @return non-empty-list<string> */
@@ -37,23 +54,25 @@ final readonly class LifecycleCatalogue
     public function expectedOwners(array $composition): array
     {
         $owners = ['flexcms/foundation'];
-        foreach (['access', 'chat', 'tenancy', 'custom-fields', 'import-export', 'intl', 'media', 'notifications', 'operations', 'recurring-tasks', 'scheduler', 'search', 'tasks', 'webhooks', 'workflow'] as $suffix) {
-            $owner = 'flexcms/'.$suffix;
+        $loadedProviders = $this->app instanceof LaravelApplication ? $this->app->getLoadedProviders() : null;
 
-            if (isset($composition[$owner])) {
-                $owners[] = $owner;
+        foreach (self::PROBE_OWNERS as $package => [$provider, $owner]) {
+            if (! isset($composition[$package])) {
+                continue;
             }
+            if ($loadedProviders !== null && ! isset($loadedProviders[$provider])) {
+                continue;
+            }
+            $owners[] = $owner;
         }
 
         if (isset($composition['flex/crm'])) {
             $owners[] = 'flex/crm';
         }
 
-        if (isset($composition['axiomasoft/packman-panels'])) {
-            $owners[] = 'axiomasoft/packman-panels';
-        }
+        sort($owners, SORT_STRING);
 
-        return $owners;
+        return array_values(array_unique($owners));
     }
 
     /** @return array<string,array<string,mixed>> */

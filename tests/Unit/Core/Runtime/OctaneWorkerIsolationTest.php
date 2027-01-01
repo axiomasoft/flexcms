@@ -137,11 +137,6 @@ final class OctaneWorkerIsolationTest extends TestCase
                 {
                     return $this->statusOf($module) === 'enabled';
                 }
-
-                public function setModuleState(string $module, string $status): int
-                {
-                    return 1;
-                }
             };
             $middleware = new EnsureModuleActive($stateStore);
 

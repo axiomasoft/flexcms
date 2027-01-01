@@ -38,10 +38,6 @@ final class EnsureModuleActive implements Resettable
     {
         $status = $this->resolveStatus($module);
 
-        if ($status === 'degraded') {
-            return new Response("Module '{$module}' is degraded.", Response::HTTP_SERVICE_UNAVAILABLE);
-        }
-
         if ($status !== 'enabled') {
             return new Response("Module '{$module}' is not active.", Response::HTTP_NOT_FOUND);
         }
