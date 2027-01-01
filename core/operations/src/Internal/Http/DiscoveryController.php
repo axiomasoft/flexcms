@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Flex\Operations\Internal\Http;
 
-use Flex\Operations\Invocation\Contracts\EffectiveCapabilities as CapabilityResolver;
+use Flex\Operations\Definition\Enums\DiscoveryMode;
+use Flex\Operations\Invocation\Contracts\EffectiveCapabilities;
+use Flex\Operations\Invocation\Laravel\InvocationMetadataFactory;
+use Flex\Operations\Invocation\Laravel\OperationContextResolver;
 use Flex\Operations\Laravel\Support\ApiOptions;
-use Flex\Operations\OpenApi\Contracts\OpenApiDocuments as OpenApiDocumentGenerator;
+use Flex\Operations\OpenApi\Contracts\OpenApiDocuments;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Packman\Attributes\Internal;
@@ -17,12 +20,14 @@ final readonly class DiscoveryController
 {
     public function __construct(
         private ApiOptions $options,
-        private CapabilityResolver $capabilities,
-        private OpenApiDocumentGenerator $openApi,
+        private EffectiveCapabilities $capabilities,
+        private OpenApiDocuments $openApi,
+        private OperationContextResolver $contexts,
     ) {}
 
-    public function root(): JsonResponse
+    public function root(Request $request): JsonResponse
     {
+        $this->admitDiscovery($request);
         $version = $this->options->defaultMajor;
         $base = $this->options->publicBaseUri();
 
@@ -46,11 +51,25 @@ final readonly class DiscoveryController
         return new JsonResponse([
             'capabilities' => $this->capabilities->effective($request),
             'profile' => $this->capabilities->fingerprint(),
-        ]);
+        ], headers: ['Cache-Control' => 'private, no-store']);
     }
 
-    public function openapi(): JsonResponse
+    public function openapi(Request $request): JsonResponse
     {
-        return new JsonResponse($this->openApi->document(version: 'v2', serverUrl: $this->options->publicBaseUri()));
+        $this->admitDiscovery($request);
+
+        return new JsonResponse($this->openApi->publicDocument(
+            version: $this->options->defaultMajor,
+            serverUrl: $this->options->publicBaseUri(),
+        ));
+    }
+
+    private function admitDiscovery(Request $request): void
+    {
+        // Authentication can narrow who sees the public document. It never
+        // changes its audience or turns the URL into an admin endpoint.
+        if ($this->options->discovery === DiscoveryMode::Authenticated) {
+            $this->contexts->resolve($request, InvocationMetadataFactory::fromRequest($request, $this->options->defaultMajor));
+        }
     }
 }

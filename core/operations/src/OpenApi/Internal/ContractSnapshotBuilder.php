@@ -75,7 +75,7 @@ final readonly class ContractSnapshotBuilder
             $operations[] = $this->operation($operation);
         }
 
-        $normalized = SnapshotJson::normalize($this->openApi->document(version: $major, serverUrl: $this->serverUrl));
+        $normalized = SnapshotJson::normalize($this->openApi->snapshotDocument(version: $major, serverUrl: $this->serverUrl));
 
         if (! is_array($normalized)) {
             throw new InvalidArgumentException('OpenAPI snapshot is not a document.');

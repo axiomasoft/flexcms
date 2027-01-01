@@ -4,18 +4,15 @@ declare(strict_types=1);
 
 namespace Flex\Operations\Invocation\Internal;
 
-use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Flex\Foundation\Modules\ModuleCompositionPolicy;
+use Flex\Operations\Authorization\Contracts\ClientScopeAuthorizer;
 use Flex\Operations\Authorization\Contracts\OperationAuthorizer;
-use Flex\Operations\Authorization\Contracts\PrincipalResolver;
-use Flex\Operations\Errors\Enums\OperationsErrorCode;
-use Flex\Operations\Errors\Exceptions\ApiError;
-use Flex\Operations\Invocation\Contracts\ContextResolver;
+use Flex\Operations\Definition\Enums\OperationAudience;
 use Flex\Operations\Invocation\Contracts\EffectiveCapabilities;
 use Flex\Operations\Invocation\Laravel\InvocationMetadataFactory;
+use Flex\Operations\Invocation\Laravel\OperationContextResolver;
 use Flex\Operations\Laravel\Support\ApiOptions;
 use Flex\Operations\Versioning\Contracts\ApiProfiles as ApiProfileFactory;
-use Flex\Operations\Versioning\Data\ApiProfile;
 use Flex\Operations\Versioning\Data\EffectiveCapability;
 use Illuminate\Http\Request;
 use Packman\Attributes\Internal;
@@ -29,8 +26,8 @@ final readonly class CapabilityResolver implements EffectiveCapabilities
         private ModuleRegistry $modules,
         private ApiOptions $options,
         private ApiProfileFactory $profiles,
-        private PrincipalResolver $principals,
-        private ContextResolver $contexts,
+        private OperationContextResolver $contexts,
+        private ClientScopeAuthorizer $clients,
         private OperationAuthorizer $authorizer,
         private ?ModuleCompositionPolicy $composition = null,
     ) {}
@@ -43,25 +40,37 @@ final readonly class CapabilityResolver implements EffectiveCapabilities
     /** @return list<array{id: string, enabled: bool, reason: ?string, limits: array<string, int|string>}> */
     public function effective(Request $request): array
     {
-        $version = $request->route('version');
-        $metadata = InvocationMetadataFactory::fromRequest(request: $request, version: is_string($version) ? $version : $this->options->defaultMajor);
-        $principal = $this->principals->resolve($request)
-            ?? throw new ApiError(errorCode: OperationsErrorCode::AuthenticationRequired, status: 401, message: 'Authentication is required.');
-        $context = $this->contexts->resolve(request: $request, principal: $principal, metadata: $metadata);
+        $metadata = InvocationMetadataFactory::fromRequest($request, $this->options->defaultMajor);
+        $context = $this->contexts->resolve($request, $metadata);
         $profile = $this->profiles->make();
         $modules = [];
+        $hidden = [];
 
+        // A shared capability is visible only if every contributing operation
+        // belongs to the public API and admits this exact caller and client.
         foreach ($profile->operations as $operation) {
-            if ($operation->capabilities !== []) {
-                $modules[$operation->module] ??= $this->composition?->isAlwaysActive($operation->module) === true
-                    || $this->modules->isActive(name: $operation->module, ctx: $context->tenant());
+            if ($operation->capabilities === []) {
+                continue;
             }
+
+            $invocation = OperationContextResolver::forOperation($context, $operation);
+            if ($operation->audience !== OperationAudience::Public
+                || ! $this->clients->allows($operation, $invocation)
+                || ! $this->authorizer->allows($operation, $invocation)) {
+                foreach ($operation->capabilities as $id) {
+                    $hidden[$id] = true;
+                }
+
+                continue;
+            }
+
+            $modules[$operation->module] ??= $this->composition?->isAlwaysActive($operation->module) === true
+                || $this->modules->isActive(name: $operation->module, ctx: $context->tenant());
         }
 
         $visible = [];
-
         foreach ($profile->capabilities as $capability) {
-            if (! $this->hidden(profile: $profile, operationIds: $capability->operationIds, context: $context)) {
+            if (! isset($hidden[$capability->id])) {
                 $visible[] = $capability->id;
             }
         }
@@ -70,21 +79,5 @@ final readonly class CapabilityResolver implements EffectiveCapabilities
             static fn (EffectiveCapability $row): array => $row->publicMap(),
             $this->profiles->effective(profile: $profile, moduleAvailable: $modules, knownIds: $visible),
         );
-    }
-
-    /** @param  list<string>  $operationIds */
-    private function hidden(ApiProfile $profile, array $operationIds, RequestContext $context): bool
-    {
-        foreach ($profile->operations as $operation) {
-            if (! in_array($operation->version.':'.$operation->id, $operationIds, true)) {
-                continue;
-            }
-
-            if (! $this->authorizer->allows(operation: $operation, context: $context)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

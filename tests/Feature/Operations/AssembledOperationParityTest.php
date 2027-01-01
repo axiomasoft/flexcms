@@ -151,6 +151,29 @@ final class AssembledOperationParityTest extends AssembledAppTestCase
         }
     }
 
+    public function test_public_discovery_never_exports_admin_or_private_contracts_even_to_a_staff_session(): void
+    {
+        $base = 'https://main.example.test/api';
+        $this->getJson($base)->assertOk()->assertJsonPath('links.openapi', '/api/v2/openapi.json');
+        $this->getJson($base.'/v2/capabilities')->assertUnauthorized();
+
+        $guest = $this->getJson($base.'/v2/openapi.json')->assertOk();
+        $guest->assertJsonPath('info.version', 'v2');
+        $guest->assertJsonPath('servers.0.url', '/api/v2');
+        $guest->assertJsonMissingPath('paths./cms/pages');
+        foreach (['cms.document.write', 'cms.release.publish', 'forms.submit', 'seo.meta.update', 'seo.redirect.upsert'] as $hidden) {
+            $guest->assertDontSee($hidden, false);
+        }
+
+        $owner = $this->createStaff();
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $this->siteId);
+        $this->actingAs($owner, StaffUser::AUTH_GUARD);
+        $this->getJson($base.'/v2/openapi.json')->assertOk()->assertExactJson($guest->json());
+        $capabilities = $this->getJson($base.'/v2/capabilities')->assertOk();
+        self::assertTrue($capabilities->headers->hasCacheControlDirective('no-store'));
+        self::assertSame([], $capabilities->json('capabilities'));
+    }
+
     public function test_agent_header_only_delegates_current_staff_and_cannot_relabel_a_bearer(): void
     {
         $staff = $this->createStaff();
