@@ -20,10 +20,14 @@ use Flex\Publication\Data\PageView;
 use Flex\Publication\Data\WarmResult;
 use Flex\Publication\Events\PublicationReleased;
 use Flex\Publication\Events\WarmPublishedPage;
+use Flex\Publication\Exceptions\PageCacheWriteFailed;
 use Flex\Publication\Internal\ReleaseRows;
 use Flex\Publication\Queries\ResolvePage;
 use Illuminate\Cache\ArrayStore;
+use Illuminate\Cache\FileStore;
 use Illuminate\Cache\Repository as CacheRepository;
+use Illuminate\Filesystem\Filesystem;
+use Illuminate\Foundation\Bootstrap\HandleExceptions;
 use Illuminate\Translation\ArrayLoader;
 use Illuminate\Translation\Translator;
 use PHPUnit\Framework\Assert;
@@ -101,6 +105,37 @@ final class DynamicPageCacheTest extends PublicationTestCase
         self::assertSame([$key], $this->warm($event)->cacheKeys);
         self::assertTrue($this->cache->has($key));
         self::assertTrue($this->read()->cacheHit);
+    }
+
+    public function test_blocked_page_store_allows_a_read_but_keeps_warm_delivery_retryable(): void
+    {
+        [, $event] = $this->publishPage();
+        $this->pages = new ResolvePage(
+            new ReleaseRows($this->conn()),
+            $this->makeAuthorizer(),
+            $this->makeDocumentRepository(),
+            $this->compiledBlockRegistry(),
+            new LaravelPageCache(new CacheRepository(new FileStore(new Filesystem, __FILE__))),
+            snapshotRegistry: $this->registry,
+        );
+
+        $level = error_reporting(E_ALL);
+        set_error_handler(static function (int $level, string $message, string $file, int $line): bool {
+            (new HandleExceptions)->handleError($level, $message, $file, $line);
+
+            return false;
+        }, E_WARNING);
+        try {
+            $view = $this->read();
+            self::assertSame(200, $view->status);
+            self::assertFalse($view->cacheHit);
+            self::assertNull($view->cacheKey);
+            $this->expectException(PageCacheWriteFailed::class);
+            $this->warm($event);
+        } finally {
+            restore_error_handler();
+            error_reporting($level);
+        }
     }
 
     public function test_anonymous_read_passes_guest_to_the_required_collection_loader(): void
