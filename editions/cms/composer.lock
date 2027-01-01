@@ -2536,9 +2536,9 @@
             "description": "Flex authorization, record visibility, role matrices and direct grants on AzGuard.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/f6d556a8d0848ad97408b3c0d031c296c5f0d53c849bf40b67e67f0874588ad7.zip",
+                "url": "file:///dist/d2ec5b938a2729cb814ae483d943e92310796bad3d1b2837f815d203c8501f84.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "db7baf5cde6e5881f2b85767ea937e2bffd9f113"
+                "shasum": "2b9b173637d379f3ed548306ecc773ee6282c04b"
             },
             "extra": {
                 "laravel": {
@@ -2678,9 +2678,9 @@
             "description": "Tenant-scoped private media lifecycle primitives for Flex.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/082f686cc6558925f1b5ce46d1f94dc328973b60287cd088d4258a74f26eac48.zip",
+                "url": "file:///dist/e3627847d4b4494b090ad0e11f09e7eac256d0271bd27839918e8bcb6eb4a8ab.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "43fc5ab91ccb6644c198c7a98f94f66023bccee1"
+                "shasum": "93367a1bbda37721eb814bac2e201b0343631f44"
             },
             "extra": {
                 "laravel": {
@@ -2769,9 +2769,9 @@
             "description": "Flex application foundation \u2014 tenant context, settings, audit and messaging on Packman modules and schema.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/264d55df7645a0e811e3d9ca02b0d1cac57d5f060f78fd5221d51e7d8eb37339.zip",
+                "url": "file:///dist/b24d2eb39f1cea7c48bcaabe86e9cedf573fc7cc88e708661e067a69a84737c7.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "349408a38dc9fb0eb91a23be2edf125a91d9e82d"
+                "shasum": "b765e4eaf580808e363aa2303c85838be2b49dda"
             },
             "extra": {
                 "laravel": {
@@ -3141,9 +3141,9 @@
             "description": "Trusted Flex context integration for Packman panels and saved views.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/4981a1184561e2afd5385868880094a75911453bb5c1a09e51661664cbd7422b.zip",
+                "url": "file:///dist/6b91f2c61ae2c6c0383b766d6c3a2f440811219fef321c4bbae4fd823fea4b3f.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "eb8c989b50c2d12f8b25c2ad7070c81590e3b9c6"
+                "shasum": "bfa5cd544d32750e21b2c90f278999e75d67480b"
             },
             "extra": {
                 "laravel": {
@@ -3271,9 +3271,9 @@
             "description": "Flex PostgreSQL 17 schema introspection, static analysis, planning, locking, and execution engine.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/858ec1b623b199e63d6611417a7282cf7dc52dea923e19341125ee6fec5ae5a3.zip",
+                "url": "file:///dist/c910100e3b96380c7f3a69966a127eae0879f808488fa4d16d7c4fdb6356eb7b.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "127af5070f5955492d417f7f6aa8ebe809f92142"
+                "shasum": "de6bcb2ab20a0352aa16ec46e1475279463236a8"
             },
             "extra": {
                 "laravel": {
@@ -3471,9 +3471,9 @@
             "description": "Optional durable workflow engine binding for Flex modules.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/857d273f84d47ca41a5d376efe29a4d76b6ab054f75cd427dc885cd0aee010f1.zip",
+                "url": "file:///dist/cb6b8f065590859dade4a17f665c389d3c5d560e5a37c16b9deee6457da92cbb.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "5fa3a7e29f90c451ec73f7fbe0179d2c1b2130e5"
+                "shasum": "e5afd095d3cf8921f8f18bd37c15700d16eaf694"
             },
             "extra": {
                 "laravel": {
