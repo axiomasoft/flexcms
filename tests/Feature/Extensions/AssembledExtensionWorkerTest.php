@@ -6,6 +6,8 @@ namespace Tests\Feature\Extensions;
 
 use AzGuard\AzGuard;
 use AzGuard\Kernel\Identity\AssignmentScopeRef;
+use Flex\Access\Contracts\AccessChecker;
+use Flex\Extensions\Access;
 use Flex\Extensions\ApplyPackage;
 use Flex\Extensions\ClaimRequest;
 use Flex\Extensions\Exceptions\ExtensionException;
@@ -15,6 +17,7 @@ use Flex\Extensions\Packman\HandlerPolicy;
 use Flex\Extensions\ReadGrant;
 use Flex\Extensions\RequestInstall;
 use Flex\Foundation\Context\ConfiguredInstallation;
+use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\Data\PhysicalBinding;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ExecutionContextRunner;
@@ -504,6 +507,65 @@ PHP;
             self::assertSame('offline', $e->errorCode);
             self::assertSame(503, $e->httpStatus);
         }
+    }
+
+    public function test_access_check_performs_single_lookup_without_sit_node_fallback(): void
+    {
+        $grantedStaff = $this->createStaffWithInstallGrant();
+        $ungrantedStaff = $this->createStaff();
+        $ctx = new ExecutionContext(
+            installationId: $this->installationId,
+            tenantId: $this->installationId,
+            isolationMode: IsolationMode::Single,
+            scope: new ScopeDimension($this->installationId, 'site', $this->siteId),
+            locale: 'ru',
+            channel: 'http',
+            restoreEpoch: self::EPOCH,
+            appId: ExecutionContext::defaultAppIdForInstallation($this->installationId),
+        );
+
+        // Real assembled AzGuard allows granted staff and denies ungranted staff.
+        self::assertSame($grantedStaff->principalId(), Access::check($ctx, $grantedStaff, 'install'));
+        try {
+            Access::check($ctx, $ungrantedStaff, 'install');
+            self::fail('Expected ungranted staff to be denied.');
+        } catch (ExtensionException $e) {
+            self::assertSame('forbidden', $e->errorCode);
+            self::assertSame(403, $e->httpStatus);
+        }
+
+        // Verify strictly one AccessChecker::allowed() call (no legacy or unnormalized fallback).
+        $spy = new class implements AccessChecker
+        {
+            /** @var list<array{entityKey: string, action: string}> */
+            public array $calls = [];
+
+            public function allowed(Principal $p, string $entityKey, string $action): bool
+            {
+                $this->calls[] = ['entityKey' => $entityKey, 'action' => $action];
+
+                return false;
+            }
+
+            public function canOnRecord(Principal $p, string $action, object $record): bool
+            {
+                return false;
+            }
+        };
+        $this->app->instance(AccessChecker::class, $spy);
+
+        try {
+            Access::check($ctx, $ungrantedStaff, 'install');
+            self::fail('Expected spy AccessChecker denial.');
+        } catch (ExtensionException $e) {
+            self::assertSame('forbidden', $e->errorCode);
+            self::assertSame(403, $e->httpStatus);
+        }
+
+        self::assertSame(
+            [['entityKey' => 'ext.extension', 'action' => 'extensions.install']],
+            $spy->calls,
+        );
     }
 
     private function createStaffWithInstallGrant(): StaffUser

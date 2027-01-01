@@ -44,9 +44,7 @@ final class Access
         }
 
         $normalized = str_starts_with($right, 'extensions.') ? $right : 'extensions.'.$right;
-        if (! $checker->allowed($principal, ExtensionsModule::ENTITY_KEY, $normalized)
-            && ! $checker->allowed($principal, ExtensionsModule::ENTITY_KEY, $right)
-            && ! $checker->allowed($principal, 'sit.node', $right)) {
+        if (! $checker->allowed($principal, ExtensionsModule::ENTITY_KEY, $normalized)) {
             throw new ExtensionException('forbidden', 403);
         }
 
