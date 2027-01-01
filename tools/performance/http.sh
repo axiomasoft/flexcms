@@ -20,6 +20,11 @@ pool=$!
 trap 'kill "$pool" 2>/dev/null || true; cat /tmp/flex-probe/error.log >&2' EXIT
 (
   while [[ ! -s /tmp/flex-probe/fixture.json || ! -S "$1/fpm.sock" ]]; do sleep 0.1; done
+  if [[ "${2:-}" == browser ]]; then
+    directory=$(php -r 'echo json_decode(file_get_contents("/tmp/flex-probe/fixture.json"), true, flags: JSON_THROW_ON_ERROR)["directory"];')
+    mkdir -p "$1/assets/r1"
+    cp "$directory"/assets/r1/*.css "$1/assets/r1/"
+  fi
   touch "$1/ready"
   while [[ ! -f "$1/done" ]]; do sleep 0.1; done
   touch /tmp/flex-probe/done

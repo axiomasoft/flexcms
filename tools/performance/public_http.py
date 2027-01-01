@@ -80,6 +80,7 @@ def main():
     parser.add_argument('--samples', type=int, default=30)
     parser.add_argument('--concurrency', type=int, default=4)
     parser.add_argument('--observe', action='store_true', help='Report SQL even for pre-budget revisions')
+    parser.add_argument('--browser', action='store_true', help='Measure five Chromium navigations through the private socket')
     parser.add_argument('--postgres', action='store_true', help='Explain the two warm reads in a separate GET after sampling')
     args = parser.parse_args()
     if not 3 <= args.samples <= 400 or not 1 <= args.concurrency <= 8:
@@ -103,6 +104,11 @@ http {{
     server {{
         listen unix:{d}/http.sock;
         server_name main.example.test;
+        location ~ ^/assets/r1/[a-zA-Z0-9._-]+[.]css$ {{
+            root {d};
+            default_type text/css;
+        }}
+        location / {{ return 404; }}
         location = /welcome {{
             fastcgi_param SCRIPT_FILENAME /repo/tools/performance/request.php;
             fastcgi_param REQUEST_METHOD GET;
@@ -121,7 +127,7 @@ http {{
         with sp.Popen(['nginx', '-p', str(d), '-c', str(d/'nginx.conf'), '-e', 'stderr']) as nginx:
             try:
                 fixture = sp.Popen(['scripts/run-qa.sh', 'exec', 'bash', 'tools/performance/http.sh',
-                                    '/repo/build/'+d.name], stdout=2, start_new_session=True)
+                                    '/repo/build/'+d.name, 'browser' if args.browser else 'http'], stdout=2, start_new_session=True)
                 try:
                     deadline = time.monotonic() + 45
                     while not (d/'ready').exists():
@@ -133,6 +139,10 @@ http {{
                         result['postgres'] = request(d/'http.sock', postgres_sha=sha)
                         if result['postgres']['digest'] != result['after_worker']['digest']:
                             raise ValueError('PostgreSQL probe served a different page')
+                    if args.browser:
+                        result['browser'] = json.loads(sp.check_output([
+                            'node', 'tools/performance/browser.cjs', str(d/'http.sock'), result['after_worker']['digest']
+                        ], text=True, timeout=35))
                 finally:
                     (d/'done').touch()
                     try:
