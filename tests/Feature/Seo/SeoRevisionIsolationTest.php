@@ -419,9 +419,9 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
             $documents->where('document_id', self::DOC_PROMO)->update(['handle' => 'delivery']);
         };
         if ($action === 'save' || $action === 'slot') {
-            // Transfer after the host draft read. Both drafts have version 1.
-            DB::listen(static function (QueryExecuted $query) use (&$transfer): void {
-                if ($transfer !== null && str_contains($query->sql, 'from "cms_drafts"')) {
+            // Transfer after the host draft read but before the editor acquires its locks.
+            DB::connection()->beforeStartingTransaction(static function () use (&$transfer): void {
+                if ($transfer !== null) {
                     $transfer();
                     $transfer = null;
                 }
@@ -440,6 +440,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         } catch (ContentException $error) {
             self::assertSame(404, $error->httpStatus);
         }
+        self::assertSame(1, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'))?->version);
         self::assertSame(1, $rows->readDraft($ctx, $other)?->version);
         self::assertTrue($editor->hasUnsavedChanges);
     }
