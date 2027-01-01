@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** R-28 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, R-12, R-13, R-07, A-01, T-02, T-06, T-03, T-04, R-24, and T-05 are done).
+**Next node:** R-01 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, R-12, R-13, R-07, A-01, T-02, T-06, T-03, T-04, R-24, T-05, and R-28 are done).
 
 ## Coverage
 
@@ -235,3 +235,10 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Made `ModuleStateStore` read-only via `PackmanModuleStateStore` + `ModuleCompositionPolicy` (`DiscoverySource::Core`/`Official` and `'flexcms/foundation'` always active); deleted `DatabaseModuleStateStore`, `InMemoryModuleStateStore`, `TransactionalModuleManager`, and `RepairModuleCommand`; removed dead `'degraded'` branch from `EnsureModuleActive`; enforced module state in `OperationsBindingsRegistrar` and `OutboxEventProcessor`.
 - Fixed 4 real lifecycle/build bugs surfaced by assembled PG17 tests: added `BoxedLifecycleInventory` + `LifecycleCatalogue::expectedOwners()` provider filtering, added `BoxedSavedViewInventory`, fixed `sys_settings` column `'key'` -> `'setting_key'` in `CoreModuleReferences`, and purged host-copied `bootstrap/cache/{modules,flex-modules,config,packages,services,routes-*}.php` in `tools/release/build-editions.php` before `modules:compile`.
 - Verified by `AssembledModuleStateTest`, rewritten `OctaneModuleStateEpochTest` and `TransactionalDdlRollbackTest`, `AssembledOutboxDeliveryTest`, `OctaneWorkerIsolationTest`, `lock-editions.php`, `vendor-verify`, full `qa` (Pint 2909, Rector, PHPStan L8 2591, deps 1616, Blade 41/41, unit 402/402, arch 69/69, octane 14/14, ci-pins), `pg` (241/241 including `FullInstallerTest` for `cms` and `agency`), and `phpbench`.
+
+### R-28: Build the release profile in the release pipeline (30588470)
+
+- Updated `BuildEditions` (`tools/release/build-editions.php`) to run `flex:release:profile` against two fresh temporary PG17 databases per edition (dropped in `finally` with `WITH (FORCE)`), ship `bootstrap/{plan,registry,schema-map}.json` inside `application.zip` and exported alongside release outputs, and remove manual `plan.json` assembly.
+- Added `pg-app`/`pg-control` services to CI `reproducible-release` job and `$(COMPOSE) up -d --wait` to `Makefile` `release-check`.
+- Deleted `config/platform/schema-map.json`, `core/setup/src/ReleaseFiles.php`, and 20 dead Wave 1/2 release scripts/helpers (`-21,536` lines total); cleaned `composer-dependency-analyser.php` (kept `symfony/yaml` for offline `editions/agency/composer.lock` generation); refreshed offline dist locks via `lock-editions.php`.
+- Verified by `FullInstallerTest` + `ReleaseProfileTest` (3/3, 120 assertions, direct `flex:schema` install on `agency` without `--map` and full `StageOne` install on `cms`), bit-for-bit deterministic pair build (`cms` `65403e53...`, `agency` `a21b1b11...`), `vendor-verify`, full `qa` (Pint 2895, Rector, PHPStan L8 2577, deps 1602, Blade 41/41, unit 402/402, arch 69/69, octane 14/14, templates 3/3, `ci-pins`), `pg` (241/241), and `phpbench`.
