@@ -97,7 +97,7 @@ The deployment sets `FLEX_TOPOLOGY`. The runtime compiles its routes into `boots
 
 - **Content (`packages/content`):** code-first Blueprints (`ct_*`), sparse block overrides in `cms_documents` / `cms_revisions`, optional `custom_attrs` JSONB (`core/custom-fields`) indexed via `GIN (jsonb_path_ops)`.
 - **Rendering (`packages/render`, `packages/blocks`):** exact-variant-before-layer cascade (`Package → Parent Theme → Theme → Studio`), stateless Blade SSR (`0` public JS by default), preview markers emitted solely in `RenderMode::Preview`.
-- **Publication (`packages/publication`):** atomic per-site release pointer (`pub_heads`), NFC-normalized `pub_routes` (≤ 1536 bytes), `CacheEnvelope` with fail-closed revocation.
+- **Publication (`packages/publication`):** atomic per-site release pointer (`pub_release_heads`), NFC-normalized `pub_routes` (≤ 1536 bytes), `CacheEnvelope` with fail-closed revocation.
 - **Media (`core/dam` + `packages/media`):** `med_files`, `med_variants`, `med_tombstones` (`core/dam`) and public delivery placements `cms_med_placements` (`packages/media`).
 - **Portable Export (`packages/bundle`):** `SiteBundle` v2 (`bnd_jobs`, `bnd_cursors`, disjoint UUIDv7 `IdRemapper`).
 - **Identity (`core/identity`):** isolated `StaffUser` (`users`, `__Host-staff_sid`) and `Customer` (`customers`, `__Host-customer_sid`), shared `sessions`; SaaS profile extensions live in `tnt_user_profiles` (`core/tenancy`).

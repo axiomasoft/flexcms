@@ -70,29 +70,29 @@ final class SharedSdkOperationsTest extends TestCase
     /** @return iterable<string, array{Closure(): mixed}> */
     public static function invalidDeclarations(): iterable
     {
-        yield 'mutation without key policy' => [static fn () => new Operation('files.save', mutation: true)];
-        yield 'required key on read' => [static fn () => new Operation('files.read', idempotency: IdempotencyPolicy::REQUIRED_JCS_24H)];
-        yield 'confirmation on read' => [static fn () => new Operation('files.read', hitl: HitlPolicy::REQUIRED_CONFIRMATION_GATE)];
-        yield 'missing budget' => [static fn () => new Operation('files.read', defaultTimeoutMs: 200)];
-        yield 'unsafe timeout' => [static fn () => new Operation('files.read', defaultTimeoutMs: 120_001)];
-        yield 'unsupported path depth' => [static fn () => new ExposeWire('/internal/v1/archive/files/history/version/read', ['sales'])];
-        yield 'caller repeated' => [static fn () => new ExposeWire('/internal/v1/files/archive/store', ['sales', 'sales'])];
-        yield 'receiver exhausts budget' => [static fn () => new ExposeWire('/internal/v1/files/archive/store', ['sales'], minReceiverBudgetMs: 201)];
+        yield 'mutation without key policy' => [static fn (): Operation => new Operation('files.save', mutation: true)];
+        yield 'required key on read' => [static fn (): Operation => new Operation('files.read', idempotency: IdempotencyPolicy::REQUIRED_JCS_24H)];
+        yield 'confirmation on read' => [static fn (): Operation => new Operation('files.read', hitl: HitlPolicy::REQUIRED_CONFIRMATION_GATE)];
+        yield 'missing budget' => [static fn (): Operation => new Operation('files.read', defaultTimeoutMs: 200)];
+        yield 'unsafe timeout' => [static fn (): Operation => new Operation('files.read', defaultTimeoutMs: 120_001)];
+        yield 'unsupported path depth' => [static fn (): ExposeWire => new ExposeWire('/internal/v1/archive/files/history/version/read', ['sales'])];
+        yield 'caller repeated' => [static fn (): ExposeWire => new ExposeWire('/internal/v1/files/archive/store', ['sales', 'sales'])];
+        yield 'receiver exhausts budget' => [static fn (): ExposeWire => new ExposeWire('/internal/v1/files/archive/store', ['sales'], minReceiverBudgetMs: 201)];
         yield 'mutation over GET' => [static fn () => (new Operation('files.save', true, IdempotencyPolicy::OPTIONAL))->assertExposures(rest: new ExposeRest(HttpMethod::GET, '/public'))];
         yield 'mixed versions' => [static fn () => (new Operation('files.read'))->assertExposures(rest: new ExposeRest(HttpMethod::GET, '/public', 'v2'))];
-        yield 'private URL' => [static fn () => new ExposeRest(HttpMethod::GET, '/internal/v1/files')];
-        yield 'traversal' => [static fn () => new ExposeRest(HttpMethod::GET, '/public/../internal')];
-        yield 'dot requires explicit binding' => [static fn () => new ExposeMcp('files.save', 'Save a file')];
+        yield 'private URL' => [static fn (): ExposeRest => new ExposeRest(HttpMethod::GET, '/internal/v1/files')];
+        yield 'traversal' => [static fn (): ExposeRest => new ExposeRest(HttpMethod::GET, '/public/../internal')];
+        yield 'dot requires explicit binding' => [static fn (): ExposeMcp => new ExposeMcp('files.save', 'Save a file')];
         yield 'tool name mismatch' => [static fn () => (new Operation('files.read'))->assertExposures(mcp: new ExposeMcp('files.other', 'Read', useOperationId: true))];
-        yield 'contradictory hints' => [static fn () => new ExposeMcp('files_save', 'Save', true, true)];
-        yield 'unsupported permission depth' => [static fn () => new RequiresPermission('files.archive.history.version.save')];
-        yield 'seat without app' => [static fn () => new RequiresEntitlement('files.archive.enabled', requiresUserSeat: true)];
-        yield 'invalid app slot' => [static fn () => new RequiresEntitlement(appSlot: 'app:files:archive')];
-        yield 'invalid route key' => [static fn () => new FromRoute('filter.since')];
-        yield 'unverified caller' => [static fn () => self::context(caller: null)];
-        yield 'scope outside visibility' => [static fn () => self::context(visible: [self::OWNER])];
-        yield 'invalid scope path' => [static fn () => self::context(path: 'tenant..item')];
-        yield 'invalid clock' => [static fn () => self::context()->remainingBudgetMs(-1)];
+        yield 'contradictory hints' => [static fn (): ExposeMcp => new ExposeMcp('files_save', 'Save', true, true)];
+        yield 'unsupported permission depth' => [static fn (): RequiresPermission => new RequiresPermission('files.archive.history.version.save')];
+        yield 'seat without app' => [static fn (): RequiresEntitlement => new RequiresEntitlement('files.archive.enabled', requiresUserSeat: true)];
+        yield 'invalid app slot' => [static fn (): RequiresEntitlement => new RequiresEntitlement(appSlot: 'app:files:archive')];
+        yield 'invalid route key' => [static fn (): FromRoute => new FromRoute('filter.since')];
+        yield 'unverified caller' => [static fn (): OperationContext => self::context(caller: null)];
+        yield 'scope outside visibility' => [static fn (): OperationContext => self::context(visible: [self::OWNER])];
+        yield 'invalid scope path' => [static fn (): OperationContext => self::context(path: 'tenant..item')];
+        yield 'invalid clock' => [static fn (): int => self::context()->remainingBudgetMs(-1)];
     }
 
     /** @param Closure(): mixed $declaration */

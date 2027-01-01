@@ -464,15 +464,19 @@ final class StubScopedSearchProvider implements ScopedSearchProvider
 
 final class CustomScopedModel extends Model
 {
+    #[\Override]
     protected $table = 'articles';
 
+    #[\Override]
     protected $fillable = ['installation_id', 'workspace_id', 'title'];
 }
 
 final class GuardedScopedModel extends Model
 {
+    #[\Override]
     protected $table = 'articles';
 
+    #[\Override]
     protected $guarded = [];
 }
 

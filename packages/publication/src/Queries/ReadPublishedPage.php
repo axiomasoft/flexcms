@@ -5,26 +5,16 @@ declare(strict_types=1);
 namespace Flex\Publication\Queries;
 
 use Closure;
-use Flex\Content\Contracts\DocumentRepository;
-use Flex\Content\Editing\ResolveField;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Publication\BlockSnapshotRegistry;
 use Flex\Publication\Cache\CachePolicyRegistry;
-use Flex\Publication\Contracts\ExtensionGate;
-use Flex\Publication\Contracts\FieldPolicy;
-use Flex\Publication\Contracts\PageCache;
 use Flex\Publication\Contracts\PageCacheClassifier;
 use Flex\Publication\Contracts\PublicBlockPresenter;
-use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\PageRequest;
 use Flex\Publication\Data\PageView;
 use Flex\Publication\Data\RenderedPageResponse;
 use Flex\Publication\Enums\CacheEnvelope;
 use Flex\Publication\Internal\CanonicalJson;
-use Flex\Publication\Internal\PublicationAuthorizer;
-use Flex\Publication\Internal\ReleaseStore;
-use Flex\Publication\Redirects\RedirectManager;
 use Flex\Publication\Seo\SeoGraphBuilder;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Data\PagePresentation;
@@ -34,62 +24,28 @@ use Illuminate\Contracts\View\Factory as ViewFactory;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Single-head public page reader (PHP + full Blade HTML document) for M3 (C4/C5/J2/J3/J4).
+ * Renders a page pinned by ResolvePage for both direct callers and HTTP.
  * Renders the outer document via Blade layout `publication::layouts.site` (checking theme
  * override `themes/{theme}/layouts/site.blade.php` first, falling back to an escaped HTML5
  * shell only when no layout view is registered). Computes deterministic ETags and emits
  * `public, max-age=60, stale-while-revalidate=300` ONLY on strictly static public pages;
  * fails closed to `private, no-store` whenever any dynamic or revocable-media block is present.
  */
-final class ReadPublishedPage
+final readonly class ReadPublishedPage
 {
     public const string PUBLIC_CACHE_CONTROL = 'public, max-age=60, stale-while-revalidate=300';
 
     public const string PRIVATE_CACHE_CONTROL = 'private, no-store';
 
-    private readonly ResolvePage $resolvePage;
-
-    private readonly PageCacheClassifier $cachePolicy;
-
     public function __construct(
-        private readonly ReleaseRepository $releases,
-        private readonly DocumentRepository $documentRows,
-        private readonly BlockRegistry $registry,
-        private readonly PageCache $cache,
-        private readonly PublicationAuthorizer $authorizer,
-        private readonly ResolveField $resolveField = new ResolveField,
-        private readonly RenderPage $renderPage = new RenderPage,
-        private readonly ?ExtensionGate $extensionGate = null,
-        private readonly ?ReleaseStore $releaseStore = null,
-        private readonly ?PublicBlockPresenter $publicBlocks = null,
-        private readonly ?BlockSnapshotRegistry $snapshotRegistry = null,
-        ?PageCacheClassifier $cachePolicy = null,
-        ?FieldPolicy $fieldPolicy = null,
-        ?RedirectManager $redirects = null,
-        ?ResolvePage $resolvePage = null,
-        private readonly ?ViewFactory $viewFactory = null,
-        private readonly ?string $basePath = null,
-    ) {
-        $this->cachePolicy = $cachePolicy ?? CachePolicyRegistry::defaults();
-        if ($resolvePage instanceof ResolvePage) {
-            $this->resolvePage = $resolvePage;
-        } else {
-            $this->resolvePage = new ResolvePage(
-                releases: $this->releases,
-                authorizer: $this->authorizer,
-                documentRows: $this->documentRows,
-                registry: $this->registry,
-                cache: $this->cache,
-                resolveField: $this->resolveField,
-                extensionGate: $this->extensionGate,
-                releaseStore: $this->releaseStore,
-                collectReferences: new CollectPageReferences($this->snapshotRegistry),
-                fieldPolicy: $fieldPolicy,
-                snapshotRegistry: $this->snapshotRegistry,
-                redirects: $redirects,
-            );
-        }
-    }
+        private ResolvePage $resolvePage,
+        private BlockRegistry $registry,
+        private RenderPage $renderPage = new RenderPage,
+        private ?PublicBlockPresenter $publicBlocks = null,
+        private PageCacheClassifier $cachePolicy = new CachePolicyRegistry,
+        private ?ViewFactory $viewFactory = null,
+        private ?string $basePath = null,
+    ) {}
 
     public function renderResponse(
         ExecutionContext $scope,
@@ -309,7 +265,7 @@ final class ReadPublishedPage
         );
 
         $etag = self::computeEtag($view, $fullHtml);
-        $envelope = $this->cachePolicy->classify($view, $rendered->html) ?? CacheEnvelope::Interactive;
+        $envelope = $view->privateResponse ? CacheEnvelope::Interactive : ($this->cachePolicy->classify($view, $fullHtml) ?? CacheEnvelope::Interactive);
         $cacheable = $envelope->allowsSharedCache();
         $headers = $view->headers + [
             'X-Content-Type-Options' => 'nosniff',

@@ -21,13 +21,13 @@ use Flex\Render\Data\BlockRegistry;
  * Delegates value/schema normalization to FieldValueNormalizer, slot-to-form mapping to
  * SlotFormMapper, and slot diff/patch application to SlotDiffEngine.
  */
-final class PageDraftMapper
+final readonly class PageDraftMapper
 {
-    private readonly FieldValueNormalizer $normalizer;
+    private FieldValueNormalizer $normalizer;
 
-    private readonly SlotFormMapper $slotFormMapper;
+    private SlotFormMapper $slotFormMapper;
 
-    private readonly SlotDiffEngine $slotDiffEngine;
+    private SlotDiffEngine $slotDiffEngine;
 
     /**
      * @param  array<string, array<string, mixed>>  $extraBlockSchemas
@@ -37,16 +37,16 @@ final class PageDraftMapper
      * @param  array<string, mixed>  $previewSharedSections
      */
     public function __construct(
-        private readonly BlockRegistry $registry,
+        private BlockRegistry $registry,
         PageMetadataInput $metadata,
-        private readonly ResolveField $resolveField = new ResolveField,
-        private readonly array $extraBlockSchemas = [],
-        private readonly array $sharedSections = [],
-        private readonly array $lockedValuesByInstance = [],
-        private readonly array $themeDefaultsByBlock = [],
-        private readonly array $previewSharedSections = [],
-        private readonly ?object $pickupSnapshot = null,
-        private readonly ?BlockPreviewRegistry $previewRegistry = null,
+        private ResolveField $resolveField = new ResolveField,
+        private array $extraBlockSchemas = [],
+        private array $sharedSections = [],
+        private array $lockedValuesByInstance = [],
+        private array $themeDefaultsByBlock = [],
+        private array $previewSharedSections = [],
+        private ?object $pickupSnapshot = null,
+        private ?BlockPreviewRegistry $previewRegistry = null,
         ?FieldValueNormalizer $normalizer = null,
         ?SlotFormMapper $slotFormMapper = null,
         ?SlotDiffEngine $slotDiffEngine = null,

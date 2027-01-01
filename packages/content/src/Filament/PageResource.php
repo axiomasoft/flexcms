@@ -28,14 +28,18 @@ final class PageResource extends Resource
         ScopesToActiveScope::modifyEloquentQuery insteadof AuthorizesResource;
     }
 
+    #[\Override]
     protected static ?string $model = Document::class;
 
+    #[\Override]
     protected static ?string $slug = 'pages';
 
     protected static ?string $azguardKey = 'pages';
 
+    #[\Override]
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
 
+    #[\Override]
     protected static ?int $navigationSort = 10;
 
     public static function getNavigationGroup(): string

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Core;
 
+use Flex\Foundation\Config\Laravel\ConfigRegistrar;
 use Flex\Foundation\Settings\CascadeSettingsStore;
 use Flex\Foundation\Settings\Console\RotateSettingsSecretsCommand;
 use Flex\Foundation\Settings\Exceptions\SettingSecretDowngradeException;
@@ -369,6 +370,7 @@ final class CascadeSettingsSecurityTest extends TestCase
             ],
         ]));
 
+        (new ConfigRegistrar)->register($app);
         (new SettingsRegistrar)->register($app);
 
         self::assertTrue($app->make(SettingsSchemaRegistry::class)->isEnvLocked('locked', 'mode'));
@@ -426,6 +428,7 @@ final class CascadeSettingsSecurityTest extends TestCase
                 'env_locked' => [],
             ],
         ]));
+        (new ConfigRegistrar)->register($noKeyApp);
         (new SettingsRegistrar)->register($noKeyApp);
         $noKeyStore = $noKeyApp->make(CascadeSettingsStore::class);
         $noKeyStore->put('site', $tenantId, $siteId, 'ui', 'color', 'blue', publicSafe: true);

@@ -256,9 +256,9 @@ final class IdTokenVerifierAndJwksKeySetTest extends TestCase
     {
         $repo = new CacheRepository(new ArrayStore);
 
-        return new class($repo) implements CacheFactory
+        return new readonly class($repo) implements CacheFactory
         {
-            public function __construct(private readonly Repository $repo) {}
+            public function __construct(private Repository $repo) {}
 
             public function store($name = null): Repository
             {

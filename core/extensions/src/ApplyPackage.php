@@ -52,7 +52,7 @@ final readonly class ApplyPackage
         }
 
         try {
-            if ($actor === null || $actor->principalId() !== $intent->subjectId || $intent->action === PackageAction::Disable) {
+            if (! $actor instanceof Principal || $actor->principalId() !== $intent->subjectId || $intent->action === PackageAction::Disable) {
                 throw new ExtensionException('forbidden', 403);
             }
 
@@ -110,7 +110,7 @@ final readonly class ApplyPackage
         }
 
         $purchase = Catalog::confirm($scope, $claim->intent, $release, $db);
-        if ($verified !== null && ! $verified->matches($purchase)) {
+        if ($verified instanceof PackagePurchase && ! $verified->matches($purchase)) {
             throw new ExtensionException('grant', 403);
         }
 

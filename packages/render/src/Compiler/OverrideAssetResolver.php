@@ -755,7 +755,7 @@ final class OverrideAssetResolver
 
         $contractSnapshot = $inputs->baseSnapshots[$inputs->releaseId][$spec->key][$variant] ?? [];
         $snapshotSlots = is_array($contractSnapshot['requiredSlots'] ?? null)
-            ? array_values(array_map('strval', $contractSnapshot['requiredSlots']))
+            ? array_values(array_map(strval(...), $contractSnapshot['requiredSlots']))
             : [];
         $requiredSlots = array_values(array_unique(array_merge(
             $spec->requiredSlotsFor($variant),
@@ -775,7 +775,7 @@ final class OverrideAssetResolver
             templateSource: $templateSource,
             sourceHash: hash('sha256', $templateSource),
             assetVersion: (int) ($overrideJson['assetVersion'] ?? 1),
-            declaredSlots: array_values(array_map('strval', $overrideJson['requiredSlots'] ?? [])),
+            declaredSlots: array_values(array_map(strval(...), $overrideJson['requiredSlots'] ?? [])),
             replacedAssets: $replacedList,
         );
 

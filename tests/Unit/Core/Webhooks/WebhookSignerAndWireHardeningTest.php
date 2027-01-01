@@ -7,7 +7,6 @@ namespace Tests\Unit\Core\Webhooks;
 use Flex\Runtime\FileSecrets;
 use Flex\Runtime\Wire\MountedWireKeys;
 use Flex\Webhooks\Contracts\WebhookSigner;
-use Flex\Webhooks\Data\WebhookOptions;
 use Flex\Webhooks\Internal\WebhookKeyRing;
 use Flex\Webhooks\Laravel\WebhookBindingsRegistrar;
 use Flex\Wire\Client\CurlWireTransport;
@@ -30,20 +29,6 @@ final class WebhookSignerAndWireHardeningTest extends TestCase
                 'worker_ready' => true,
             ],
         ]));
-        $app->singleton(WebhookOptions::class, static fn (): WebhookOptions => new WebhookOptions(
-            deliveryEnabled: true,
-            workerReady: true,
-            leaseSeconds: 30,
-            bodyRetentionSeconds: 604_800,
-            historyRetentionSeconds: 2_592_000,
-            replayHorizonSeconds: 604_800,
-            organizationDeniedCidrs: [],
-            topics: [],
-            projectors: [],
-            maxAttempts: 5,
-            retryHorizonSeconds: 86_400,
-        ));
-
         $counter = 0;
         $app->scoped(WebhookKeyRing::class, static function () use (&$counter): WebhookKeyRing {
             $counter++;

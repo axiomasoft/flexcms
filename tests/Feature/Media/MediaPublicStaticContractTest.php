@@ -57,11 +57,11 @@ final class MediaPublicStaticContractTest extends MediaTestCase
             visibility: AssetVisibility::Private,
         ));
 
-        $resolver = new class($ctxA, $ctxB) implements MediaSiteContextResolver
+        $resolver = new readonly class($ctxA, $ctxB) implements MediaSiteContextResolver
         {
             public function __construct(
-                private readonly ExecutionContext $a,
-                private readonly ExecutionContext $b,
+                private ExecutionContext $a,
+                private ExecutionContext $b,
             ) {}
 
             public function resolveByHandle(string $siteHandle): ?ExecutionContext

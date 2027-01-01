@@ -50,10 +50,13 @@ class ReleaseRows implements ReleaseRepository
     public function head(ExecutionContext $scope): ReleaseRef
     {
         $siteId = $scope->scope->scopeId;
-        $row = $this->db()->table('pub_release_heads')
-            ->where('installation_id', $scope->installationId)
-            ->where('site_id', $siteId)
-            ->first(['release_no']);
+        // Read both pins from the same statement snapshot. A hit never transfers the full JSON manifest.
+        $row = $this->db()->selectOne(
+            'SELECT h.release_no, r.manifest_hash FROM pub_release_heads h
+              LEFT JOIN pub_releases r USING (installation_id, site_id, release_no)
+             WHERE h.installation_id = ? AND h.site_id = ?',
+            [$scope->installationId, $siteId],
+        );
 
         if ($row === null) {
             return new ReleaseRef($scope->installationId, $siteId, null);
@@ -63,6 +66,7 @@ class ReleaseRows implements ReleaseRepository
             $scope->installationId,
             $siteId,
             self::nullableInt($row->release_no),
+            is_string($row->manifest_hash) ? $row->manifest_hash : null,
         );
     }
 

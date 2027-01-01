@@ -81,7 +81,7 @@ final class MediaIsolationAndRevokeTest extends MediaTestCase
         $listener = new PurgeCdnOnAssetRevoked($cdn);
         $this->app()->make(Dispatcher::class)->listen(
             AssetRevoked::class,
-            [$listener, 'handle'],
+            $listener->handle(...),
         );
 
         // 2. Revoke ONLY Site A.
@@ -93,11 +93,11 @@ final class MediaIsolationAndRevokeTest extends MediaTestCase
         self::assertFalse($assets->isRevoked($ctxB, $assetB->id));
 
         // Deliver through MediaController: Site A -> 410 Gone (0 bytes) even with matching If-None-Match; Site B -> 200 OK.
-        $siteResolver = new class($ctxA, $ctxB) implements MediaSiteContextResolver
+        $siteResolver = new readonly class($ctxA, $ctxB) implements MediaSiteContextResolver
         {
             public function __construct(
-                private readonly ExecutionContext $a,
-                private readonly ExecutionContext $b,
+                private ExecutionContext $a,
+                private ExecutionContext $b,
             ) {}
 
             public function resolveByHandle(string $siteHandle): ?ExecutionContext

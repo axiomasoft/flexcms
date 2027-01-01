@@ -23,14 +23,18 @@ final class SubmissionResource extends Resource
         ScopesToActiveScope::modifyEloquentQuery insteadof AuthorizesResource;
     }
 
+    #[\Override]
     protected static ?string $model = Submission::class;
 
+    #[\Override]
     protected static ?string $slug = 'submissions';
 
     protected static ?string $azguardKey = 'form-submissions';
 
+    #[\Override]
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedInboxArrowDown;
 
+    #[\Override]
     protected static ?int $navigationSort = 12;
 
     public static function getNavigationGroup(): string

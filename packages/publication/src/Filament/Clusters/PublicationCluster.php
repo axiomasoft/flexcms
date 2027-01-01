@@ -14,12 +14,15 @@ final class PublicationCluster extends Cluster
 {
     use AuthorizesPage;
 
+    #[\Override]
     protected static ?string $slug = 'publication';
 
     protected static ?string $azguardKey = 'publication';
 
+    #[\Override]
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRocketLaunch;
 
+    #[\Override]
     protected static ?int $navigationSort = 30;
 
     public static function getNavigationGroup(): string

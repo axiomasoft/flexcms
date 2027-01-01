@@ -48,11 +48,11 @@ final readonly class ReadGrant
         ?ConnectionInterface $db = null,
     ): ?array {
         $this->access->check($site, $viewer, ExtensionAbility::Read);
-        if ($this->placements === null) {
+        if (! $this->placements instanceof DocumentPlacementPort) {
             return null;
         }
         $entry = $this->current($site, $id, $db);
-        if ($entry === null) {
+        if (! $entry instanceof GrantedPackage) {
             return null;
         }
         $values = $this->manifest($entry, $roots)['values'] ?? null;
@@ -92,10 +92,10 @@ final readonly class ReadGrant
     ): array {
         $id = explode('@', $package, 2)[0];
         $grant = $this->current($scope, $id, $db);
-        $allowed = $grant !== null
+        $allowed = $grant instanceof GrantedPackage
             && $grant->grantVersion === $grantVersion
             && self::reference($id, $grant->purchase->digest, $grantVersion) === $package
-            && ($roots === null || $this->manifest($grant, $roots) !== null);
+            && (! $roots instanceof TrustRoots || $this->manifest($grant, $roots) !== null);
 
         return [
             'allowed' => $allowed,

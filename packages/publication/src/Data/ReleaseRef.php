@@ -12,6 +12,7 @@ readonly class ReleaseRef
         public string $installationId,
         public string $siteId,
         public ?int $releaseNo,
+        public ?string $manifestHash = null,
     ) {
         $this->generation = $releaseNo;
     }

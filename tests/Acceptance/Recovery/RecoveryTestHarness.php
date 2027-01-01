@@ -256,9 +256,9 @@ abstract class RecoveryTestHarness extends TestCase
             'app' => ['systemIdentifier' => $appInfo['id'], 'database' => $appInfo['db'], 'recoveryGroup' => 'rg-app-01'],
             'control' => ['systemIdentifier' => $ctrlInfo['id'], 'database' => $ctrlInfo['db'], 'recoveryGroup' => 'rg-control-01'],
         ], JSON_THROW_ON_ERROR));
-        $isolation = new class($topoFile) implements ControlStoreIsolation
+        $isolation = new readonly class($topoFile) implements ControlStoreIsolation
         {
-            public function __construct(private readonly string $path) {}
+            public function __construct(private string $path) {}
 
             public function verify(ConnectionInterface $control, string $deploymentId): void
             {

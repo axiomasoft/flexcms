@@ -72,7 +72,7 @@ final class ActiveScopeParticipantTest extends TestCase
             foreach ([self::GENERATION, $foreign] as $generation) {
                 $runtime = self::runtime($app, $generation, $foreign);
                 try {
-                    $runtime->run($selection, $purpose, static fn () => self::fail('Unverified route was activated.'));
+                    $runtime->run($selection, $purpose, static fn (): never => self::fail('Unverified route was activated.'));
                     self::fail('Recovery generation was not checked.');
                 } catch (RecoveryGenerationFence) {
                     self::assertSame($previous, $app->make(ActiveScopeFrame::class));
@@ -111,7 +111,7 @@ final class ActiveScopeParticipantTest extends TestCase
         $runtime = self::runtime($app, connection: $connection);
 
         try {
-            $runtime->run(self::binding()->toSelection(), new Purpose('tenant:queue'), static fn () => null);
+            $runtime->run(self::binding()->toSelection(), new Purpose('tenant:queue'), static fn (): null => null);
             self::fail('An open transaction crossed the worker boundary.');
         } catch (ContextRestoreFailed) {
             self::assertFalse($app->bound(ActiveScopeFrame::class));
@@ -129,7 +129,7 @@ final class ActiveScopeParticipantTest extends TestCase
         ?Connection $connection = null,
     ): SafeTenantRuntime {
         $db = self::createStub(DatabaseManager::class);
-        $db->method('getConnections')->willReturn($connection === null ? [] : ['tenant' => $connection]);
+        $db->method('getConnections')->willReturn($connection instanceof Connection ? ['tenant' => $connection] : []);
 
         return CellTenantRuntimeFactory::buildRuntime(
             self::binding(...),

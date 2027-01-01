@@ -42,9 +42,9 @@ final class SdkContractsTest extends TestCase
         self::assertFalse($cms->canOverride('unknown', 'global'));
         self::assertFalse($cms->canOverride('site', 'unknown'));
 
-        $dto = new class('light') implements SettingsDtoContract
+        $dto = new readonly class('light') implements SettingsDtoContract
         {
-            public function __construct(public readonly string $theme) {}
+            public function __construct(public string $theme) {}
 
             public static function schema(): array
             {

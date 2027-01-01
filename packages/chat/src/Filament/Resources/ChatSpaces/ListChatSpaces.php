@@ -9,5 +9,6 @@ use Flex\Chat\Filament\ChatSpaceResource;
 
 final class ListChatSpaces extends ListRecords
 {
+    #[\Override]
     protected static string $resource = ChatSpaceResource::class;
 }

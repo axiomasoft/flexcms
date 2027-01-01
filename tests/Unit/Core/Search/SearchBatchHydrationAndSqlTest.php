@@ -262,9 +262,9 @@ final class SearchBatchHydrationAndSqlTest extends TestCase
         };
 
         // Hit #1 can read both cfFieldId and intlFieldId; Hit #2 can ONLY read intlFieldId.
-        $authz = new class($cfFieldId) implements DataScopeAuthorizer
+        $authz = new readonly class($cfFieldId) implements DataScopeAuthorizer
         {
-            public function __construct(private readonly string $cfFieldId) {}
+            public function __construct(private string $cfFieldId) {}
 
             public function authorize(DataScope $scope, RecordRef $record, FieldSelection $fields, FieldUse $use): DataScopeAccessDecision
             {
@@ -294,10 +294,10 @@ final class SearchBatchHydrationAndSqlTest extends TestCase
             $sourceRecords[] = new SourceRecord(record: $ref, revision: str_repeat('7', 64), values: new ProjectedValues([]));
         }
 
-        $source = new class($sourceRecords) implements SearchSource
+        $source = new readonly class($sourceRecords) implements SearchSource
         {
             /** @param list<SourceRecord> $records */
-            public function __construct(private readonly array $records) {}
+            public function __construct(private array $records) {}
 
             public function page(DataScope $scope, EntityHandle $entity, ?RecordRef $after, int $limit): RecordBatch
             {

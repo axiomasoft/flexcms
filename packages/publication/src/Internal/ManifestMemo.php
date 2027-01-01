@@ -15,10 +15,10 @@ use Flex\Publication\Data\Manifest;
  * Octane cycles avoids repeated JSON decoding and full CanonicalJson SHA-256 recomputation
  * on page-cache hits without risking stale release pointers.
  */
-final class ManifestMemo
+final readonly class ManifestMemo
 {
     /** @var BoundedCache<string, Manifest> */
-    private readonly BoundedCache $cache;
+    private BoundedCache $cache;
 
     public function __construct(int $maxEntries = 64)
     {

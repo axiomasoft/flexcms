@@ -428,9 +428,9 @@ final class WebhooksHardeningPg17Test extends TestCase
 
     private function makeClock(DateTimeImmutable $now): ClockInterface
     {
-        return new class($now) implements ClockInterface
+        return new readonly class($now) implements ClockInterface
         {
-            public function __construct(private readonly DateTimeImmutable $now) {}
+            public function __construct(private DateTimeImmutable $now) {}
 
             public function now(): DateTimeImmutable
             {
@@ -443,9 +443,9 @@ final class WebhooksHardeningPg17Test extends TestCase
     {
         $tenant = new TenantContext(new AccountRef($accountId, 'default', 'active', [], []), boxed: true);
 
-        return new class($tenant) implements CurrentWorkScope
+        return new readonly class($tenant) implements CurrentWorkScope
         {
-            public function __construct(private readonly TenantContext $tenant) {}
+            public function __construct(private TenantContext $tenant) {}
 
             public function assert(DataScope $scope, ?ConnectionInterface $connection = null): TenantContext
             {

@@ -120,9 +120,7 @@ final class Preflight
         $errors = [];
         $firstErrorCode = null;
         $addError = static function (string $code, string $message) use (&$errors, &$firstErrorCode): void {
-            if ($firstErrorCode === null) {
-                $firstErrorCode = $code;
-            }
+            $firstErrorCode ??= $code;
             $errors[] = "{$code}: {$message}";
         };
 

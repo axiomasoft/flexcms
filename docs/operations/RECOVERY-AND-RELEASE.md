@@ -18,7 +18,11 @@ Production deployments separate transactional application state from control/aud
 ## 2. Code Rollback vs PITR Disaster Recovery
 
 ### A. Code Rollback (Write Pause ≤ 120 s)
-Used when a newly deployed release fails readiness checks (expand-only migrations guarantee backward compatibility):
+Confirm that the target reader understands every persisted release format before reverting code. An additive SQL migration alone cannot establish compatibility.
+
+**Publication manifest rollout.** Pause publication, drain the previous workers and update every HTTP, CLI and queue reader before enabling writers that emit `sharedDocumentIds`. Verify a historical release and its hash. The current reader preserves the canonical bytes of releases without this field. Once a new manifest has been persisted, an older reader will omit the field when computing the digest and reject it. Keep a rollback build with the current reader or deploy a forward correction. Never rewrite a release or its stored hash to permit a downgrade.
+
+For a compatible rollback, proceed as follows.
 1. Keep `WriteBarrier` closed (`503` on mutations).
 2. Run `EmergencySwitch` to repoint the active release symlink to the previous verified Ed25519-signed release.
 3. Reload `php-fpm` and queue workers.

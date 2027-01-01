@@ -24,7 +24,6 @@ use Flex\Foundation\Foundation\Contracts\DoctorCheck;
 use Flex\Foundation\Messaging\Contracts\MessageContractRegistry;
 use Flex\Foundation\Scheduling\Contracts\WakeupScheduler;
 use Flex\Foundation\Scheduling\Data\WakeupHandlerDefinition;
-use Flex\Kernel\Runtime\Resettable;
 use Flex\Kernel\Runtime\WorkerStateRegistry;
 use Flex\Media\Publication\PlacementVisibilityService;
 use Flex\Media\Usage\PlacementRepository;
@@ -95,7 +94,6 @@ use Flex\Publication\Search\PublishedPageSearchService;
 use Flex\Publication\Seo\SeoGraphBuilder;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Release\BlockReleases;
-use Flex\Render\RenderPage;
 use Flex\Render\Themes\BuildLayers;
 use Flex\Setup\Contracts\HomePublisher;
 use Flex\Tools\Mcp\Laravel\ElicitationUrlIssuer;
@@ -199,11 +197,6 @@ final class PublicationServiceProvider extends ServiceProvider
                 ttlSeconds: $options->pageTtlSeconds,
             );
         });
-        $this->app->afterResolving(PageCache::class, static function (PageCache $cache, Application $app): void {
-            if ($cache instanceof Resettable && $app->bound(WorkerStateRegistry::class)) {
-                $app->make(WorkerStateRegistry::class)->register($cache);
-            }
-        });
 
         $this->app->singleton(ManifestMemo::class);
         $this->app->scoped(ReleaseRows::class, static function (Application $app): ReleaseRows {
@@ -274,7 +267,7 @@ final class PublicationServiceProvider extends ServiceProvider
 
         $this->app->bind(WarmPublishedPage::class, static fn (Application $app): WarmPublishedPage => new WarmPublishedPage(
             releases: $app->make(ReleaseRepository::class),
-            cache: $app->make(PageCache::class),
+            pages: $app->make(ResolvePage::class),
             authorizer: $app->make(PublicationAuthorizer::class),
         ));
         $this->app->bind(WarmPublishedPageConsumer::class, static fn (Application $app): WarmPublishedPageConsumer => new WarmPublishedPageConsumer(
@@ -305,6 +298,7 @@ final class PublicationServiceProvider extends ServiceProvider
             redirects: $app->bound(Redirects\RedirectManager::class) ? $app->make(Redirects\RedirectManager::class) : null,
             effectiveValues: $app->make(EffectiveValuesResolver::class),
             mediaVisibility: $app->bound(PlacementVisibilityService::class) ? $app->make(PlacementVisibilityService::class) : null,
+            cachePolicy: $app->make(CachePolicyRegistry::class),
         ));
 
         $this->app->singleton(PageMapper::class, static fn (Application $app): PageMapper => new PageMapper(
@@ -322,15 +316,8 @@ final class PublicationServiceProvider extends ServiceProvider
         ));
 
         $this->app->bind(ReadPublishedPage::class, static fn (Application $app): ReadPublishedPage => new ReadPublishedPage(
-            releases: $app->make(ReleaseRepository::class),
-            documentRows: $app->make(DocumentRepository::class),
+            resolvePage: $app->make(ResolvePage::class),
             registry: $app->make(BlockRegistry::class),
-            cache: $app->make(PageCache::class),
-            authorizer: $app->make(PublicationAuthorizer::class),
-            resolveField: $app->make(ResolveField::class),
-            renderPage: new RenderPage,
-            extensionGate: $app->bound(ExtensionGate::class) ? $app->make(ExtensionGate::class) : null,
-            releaseStore: $app->make(ReleaseStore::class),
             publicBlocks: (static function (Application $app): ?Contracts\PublicBlockPresenter {
                 $registry = $app->make(PublicBlockPresenterRegistry::class);
                 if ($registry->hasAny()) {
@@ -339,16 +326,14 @@ final class PublicationServiceProvider extends ServiceProvider
 
                 return $app->bound(Contracts\PublicBlockPresenter::class) ? $app->make(Contracts\PublicBlockPresenter::class) : null;
             })($app),
-            snapshotRegistry: $app->make(BlockSnapshotRegistry::class),
             cachePolicy: $app->make(CachePolicyRegistry::class),
-            resolvePage: $app->make(ResolvePage::class),
             viewFactory: $app->bound('view') ? $app->make('view') : null,
             basePath: $app->basePath(),
         ));
 
         $this->app->bind(PublicPageController::class, static fn (Application $app): PublicPageController => new PublicPageController(
-            auth: $app->make(AuthFactory::class),
             reader: $app->make(ReadPublishedPage::class),
+            auth: $app->make(AuthFactory::class),
             context: $app->make(ContextStateHolder::class),
         ));
 
@@ -503,13 +488,13 @@ final class PublicationServiceProvider extends ServiceProvider
             app: $app,
         ));
         $this->app->bind(McpHttpController::class, static fn (Application $app): McpHttpController => new McpHttpController(
-            auth: $app->make(AuthFactory::class),
             factory: $app->make(CmsMcpServerFactory::class),
+            auth: $app->make(AuthFactory::class),
         ));
         $this->app->bind(ApprovalBatchController::class, static fn (Application $app): ApprovalBatchController => new ApprovalBatchController(
-            auth: $app->make(AuthFactory::class),
             approvals: $app->make(ApprovalBatchRepository::class),
             access: $app->make(AccessChecker::class),
+            auth: $app->make(AuthFactory::class),
             executeRelease: static fn (ExecutionContext $ctx, Principal $staff, string $batchId, ?string $theme, ?string $releaseId, ?string $payloadHash): array => $app->make(PublishReleaseToolOperation::class)->executeApproved(
                 ctx: $ctx,
                 actor: $staff,

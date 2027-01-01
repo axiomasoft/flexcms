@@ -160,7 +160,7 @@ final readonly class ContentRoutes
                 throw new ContentException('invalid_operation_key', 422, 'Idempotency-Key header or operationKey is required.');
             }
             unset($payload['operationKey']);
-            $payload['nodeId'] = $payload['nodeId'] ?? $nodeId;
+            $payload['nodeId'] ??= $nodeId;
             if ($payload['nodeId'] !== $nodeId) {
                 throw new ContentException('invalid_node_id', 422, 'Route nodeId does not match body nodeId.');
             }

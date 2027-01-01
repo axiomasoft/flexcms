@@ -33,16 +33,21 @@ final class PublicationPage extends Page implements HasTable
     use AuthorizesPage;
     use InteractsWithTable;
 
+    #[\Override]
     protected static ?string $cluster = PublicationCluster::class;
 
+    #[\Override]
     protected static ?string $slug = 'releases';
 
     protected static ?string $azguardKey = 'publication.releases';
 
+    #[\Override]
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRocketLaunch;
 
+    #[\Override]
     protected static ?int $navigationSort = 10;
 
+    #[\Override]
     protected string $view = 'publication-admin::filament.publication-page';
 
     public static function getNavigationLabel(): string

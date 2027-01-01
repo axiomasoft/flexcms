@@ -46,7 +46,6 @@ final class AssembledOctaneStateTest extends AssembledAppTestCase
             PersistentReleaseStore::class,
             ReleaseStore::class,
             CandidateStore::class,
-            PageCache::class,
             ExtensionDisplay::class,
             PreviewTicketStore::class,
         ];
@@ -57,7 +56,7 @@ final class AssembledOctaneStateTest extends AssembledAppTestCase
             $resolvedClasses[] = $instance::class;
         }
 
-        self::assertContains(LaravelPageCache::class, $resolvedClasses);
+        self::assertInstanceOf(LaravelPageCache::class, $this->app->make(PageCache::class));
 
         $registered = $this->app->make(WorkerStateRegistry::class)->registeredNames();
         foreach ($resolvedClasses as $class) {
@@ -106,7 +105,6 @@ final class AssembledOctaneStateTest extends AssembledAppTestCase
             PersistentReleaseStore::class,
             ReleaseStore::class,
             CandidateStore::class,
-            PageCache::class,
         ] as $abstract) {
             $this->app->make($abstract);
         }

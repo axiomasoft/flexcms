@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use Flex\Content\Documents\NodeKind;
+use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Data\Data\DataScope;
 use Flex\Publication\Cache\LaravelPageCache;
 use Flex\Publication\Contracts\PublishReleaseObserver;
 use Flex\Publication\Data\ExpectedHead;
+use Flex\Publication\Data\PageRequest;
 use Flex\Publication\Data\PublishInput;
 use Flex\Publication\Events\PublicationReleased;
 use Flex\Publication\Events\WarmPublishedPage;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Internal\ReleaseRows;
+use Flex\Publication\Queries\ResolvePage;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Repository as CacheRepository;
 use Illuminate\Database\Capsule\Manager as Capsule;
@@ -122,8 +125,10 @@ final class PublicationRaceTest extends PublicationTestCase
             self::DOC_DELIVERY => ['ru' => ['revision' => $r1['revision'], 'document' => $doc1, 'kind' => 'page', 'slug' => 'delivery']],
         ], 'w-r1');
 
-        $cache = new LaravelPageCache(new CacheRepository(new ArrayStore));
-        $worker = new WarmPublishedPage(new ReleaseRows($this->conn()), $cache, $this->makeAuthorizer());
+        $cache = new LaravelPageCache(new CacheRepository(new ArrayStore(true)));
+        $rows = new ReleaseRows($this->conn());
+        $pages = new ResolvePage($rows, $this->makeAuthorizer(), $this->makeDocumentRepository(), $this->compiledBlockRegistry(), $cache);
+        $worker = new WarmPublishedPage($rows, $pages, $this->makeAuthorizer());
 
         $staleEpoch = str_repeat('b', 64);
         $staleScope = new DataScope('default', self::TENANT_ID, null, 'default', 1, 'default', $staleEpoch, 'user', self::AUTHOR_ID);
@@ -134,9 +139,24 @@ final class PublicationRaceTest extends PublicationTestCase
 
         // Fresh epoch warms cache
         $freshScope = new DataScope('default', self::TENANT_ID, null, 'default', 1, 'default', $ctx->restoreEpoch, 'user', self::AUTHOR_ID);
-        $freshRes = $worker->handle($ctx, null, $staleEvent->envelope($freshScope, 'm-fresh', 'c-2', new \DateTimeImmutable('now', new \DateTimeZone('UTC'))));
+        $publisher = ExecutionContext::fromScalarProjection(['channel' => 'cli', 'locale' => 'fr'] + $ctx->toScalarProjection());
+        $freshRes = $worker->handle($publisher, null, $staleEvent->envelope($freshScope, 'm-fresh', 'c-2', new \DateTimeImmutable('now', new \DateTimeZone('UTC'))));
+        $view = $pages->handle($ctx, null, new PageRequest('/delivery', representation: 'html'));
+        self::assertTrue($view->cacheHit);
+        self::assertSame($view->manifestHash, $rel1->manifestHash);
+        self::assertFalse($pages->handle($ctx, $this->makePrincipal(), new PageRequest('/delivery', representation: 'html'))->cacheHit);
+        self::assertFalse($pages->handle($ctx, null, new PageRequest('/delivery'))->cacheHit);
         self::assertSame('warmed', $freshRes->status);
         self::assertSame(1, $freshRes->warmedPages);
+        $this->publishDocs($ctx, 2, 1, [
+            self::DOC_DELIVERY => ['ru' => ['revision' => $r1['revision'], 'document' => $doc1, 'kind' => 'page', 'slug' => 'delivery']],
+        ], 'w-r2');
+        $stale = $worker->handle($ctx, null, $staleEvent->envelope($freshScope, 'm-repeat', 'c-3', new \DateTimeImmutable));
+        self::assertSame('skipped_stale_release', $stale->status);
+        $next = $pages->handle($ctx, null, new PageRequest('/delivery', representation: 'html'));
+        self::assertFalse($next->cacheHit);
+        self::assertSame(2, $next->releaseNo);
+        self::assertNotSame($view->cacheKey, $next->cacheKey);
     }
 
     public function test_observer_failures_roll_back_full_transaction(): void
@@ -159,9 +179,9 @@ final class PublicationRaceTest extends PublicationTestCase
                 self::DOC_DELIVERY => ['ru' => ['revision' => $r2['revision'], 'document' => $doc2, 'kind' => 'page', 'slug' => 'delivery']],
             ], operationKey: $opKey);
 
-            $observer = new class($failAt) implements PublishReleaseObserver
+            $observer = new readonly class($failAt) implements PublishReleaseObserver
             {
-                public function __construct(private readonly string $failAt) {}
+                public function __construct(private string $failAt) {}
 
                 public function afterRoutes(int $releaseNo): void
                 {

@@ -20,11 +20,11 @@ use Illuminate\Support\Facades\Crypt;
  * Coordinates serialized draft saves, unknown(k) retries via SaveTransportHook,
  * queued local edit replay, focus restoration, and conflict/error state transitions.
  */
-final class DraftSaveCoordinator
+final readonly class DraftSaveCoordinator
 {
     public function __construct(
-        private readonly SharedSections $shared,
-        private readonly SaveTransportHook $transport = new NoopSaveTransportHook,
+        private SharedSections $shared,
+        private SaveTransportHook $transport = new NoopSaveTransportHook,
     ) {}
 
     /**

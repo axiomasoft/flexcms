@@ -1,0 +1,52 @@
+{
+    "sha": "03894ea2e2dcc3b9378fdd6918a7aa3c78cf63b6",
+    "lock": "af27bbef3dbd149bcc55d20ac58a0eb368d06ab3977aa4761d175d36bfee76bf",
+    "php": "8.5.13",
+    "kernel": "Linux 7.0.0-56-generic",
+    "arch": "x86_64",
+    "driver": "file",
+    "warmups": 0,
+    "samples": 31,
+    "writes": [
+        {
+            "seed_keys": 0,
+            "seed_bytes": 6,
+            "p50_ms": 0.112947,
+            "p95_ms": 0.132137,
+            "p99_ms": 0.147751
+        },
+        {
+            "seed_keys": 100,
+            "seed_bytes": 8098,
+            "p50_ms": 0.112857,
+            "p95_ms": 0.118746,
+            "p99_ms": 0.125675
+        },
+        {
+            "seed_keys": 1000,
+            "seed_bytes": 81899,
+            "p50_ms": 0.10168,
+            "p95_ms": 0.124601,
+            "p99_ms": 0.126896
+        },
+        {
+            "seed_keys": 5000,
+            "seed_bytes": 413899,
+            "p50_ms": 0.051124,
+            "p95_ms": 0.091858,
+            "p99_ms": 0.09988
+        },
+        {
+            "seed_keys": 9999,
+            "seed_bytes": 828816,
+            "p50_ms": 0.062442,
+            "p95_ms": 0.077128,
+            "p99_ms": 0.078717
+        }
+    ],
+    "workers": 4,
+    "verified_keys": 200,
+    "indexed_keys": 0,
+    "peak_bytes": 12582912,
+    "values_correct": true
+}

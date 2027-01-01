@@ -32,7 +32,7 @@ use stdClass;
  * Issues short-lived, single-session authorized preview tickets and server-side opaque marker maps.
  * Public rendering NEVER receives markers, tickets, or internal studio paths.
  */
-final class IssuePreview
+final readonly class IssuePreview
 {
     public const array SECURITY_HEADERS = [
         'Cache-Control' => 'private, no-store',
@@ -43,15 +43,15 @@ final class IssuePreview
      * @param  ?Closure(ExecutionContext, Principal, Placement): ?object  $snapshotProvider
      */
     public function __construct(
-        private readonly DocumentRows $rows,
-        private readonly BlockRegistry $registry,
-        private readonly PreviewTicketStore $tickets,
-        private readonly ContentAuthorizer $authorizer,
-        private readonly RenderPage $renderer = new RenderPage,
-        private readonly ResolveField $resolveField = new ResolveField,
-        private readonly int $ttlSeconds = 300,
-        private readonly ?Closure $snapshotProvider = null,
-        private readonly ?BlockPreviewRegistry $previewRegistry = null,
+        private DocumentRows $rows,
+        private BlockRegistry $registry,
+        private PreviewTicketStore $tickets,
+        private ContentAuthorizer $authorizer,
+        private RenderPage $renderer = new RenderPage,
+        private ResolveField $resolveField = new ResolveField,
+        private int $ttlSeconds = 300,
+        private ?Closure $snapshotProvider = null,
+        private ?BlockPreviewRegistry $previewRegistry = null,
     ) {}
 
     /**

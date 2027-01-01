@@ -12,6 +12,7 @@ use Illuminate\Console\Command;
 
 final class InstallCommand extends Command
 {
+    #[\Override]
     protected $signature = 'flexcms:install-stage1 {--operation-id=} {--config-ref=} {--state-dir=} {--tree-digest=} {--release-id=}';
 
     public function handle(InstallIntent $intent, PlanInstall $planner, RunInstall $runner): int

@@ -33,7 +33,7 @@ $gate = $app->make(ModuleActivationGate::class);
 $matrix = [$gate->check($scope, $name, 'standard')->allowed];
 foreach ([true, false] as $grant) {
     $id = 'probe.policy.'.(int) $grant;
-    $app->instance($id, new class($grant) implements ModuleActivationGate
+    $app->instance($id, new readonly class($grant) implements ModuleActivationGate
     {
         public function __construct(private bool $grant) {}
 

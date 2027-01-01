@@ -29,13 +29,17 @@ final class Customer extends Authenticatable
 
     public const string SESSION_COOKIE = '__Host-customer_sid';
 
+    #[\Override]
     protected $table = 'customers';
 
+    #[\Override]
     public $incrementing = false;
 
+    #[\Override]
     protected $keyType = 'string';
 
     /** @var list<string> */
+    #[\Override]
     protected $fillable = [
         'id',
         'installation_id',
@@ -51,6 +55,7 @@ final class Customer extends Authenticatable
     ];
 
     /** @var list<string> */
+    #[\Override]
     protected $hidden = [
         'password',
     ];

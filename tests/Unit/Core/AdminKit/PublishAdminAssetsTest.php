@@ -14,11 +14,11 @@ use Flex\Foundation\Modules\Data\CompiledModules;
 use Flex\Foundation\Modules\Data\ModuleDescriptor;
 use Flex\Foundation\Modules\Enums\DiscoverySource;
 use Flex\Panels\Registries\PanelContributionRegistry;
-use Flex\PartnerPortal\PartnerPortalServiceProvider;
 use Flex\Seo\SeoModule;
 use Illuminate\Console\Application as ArtisanApplication;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Foundation\Application;
+use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
@@ -203,7 +203,9 @@ final class PublishAdminAssetsTest extends TestCase
         require_once $source.'/Admin/PartnerPortalPanelContribution.php';
         require_once $source.'/PartnerPortalServiceProvider.php';
         $app->singleton(PanelContributionRegistry::class);
-        $app->register(PartnerPortalServiceProvider::class);
+        $provider = 'Flex\\PartnerPortal\\PartnerPortalServiceProvider';
+        self::assertTrue(is_subclass_of($provider, ServiceProvider::class));
+        $app->register($provider);
         self::assertTrue($app->make(PanelContributionRegistry::class)->has('flexcms/partner-portal'));
 
         // DX generator: flex:make:admin-page generates page, view, and PanelContribution

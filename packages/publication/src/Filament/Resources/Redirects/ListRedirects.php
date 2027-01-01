@@ -17,6 +17,7 @@ use Flex\Publication\Redirects\RedirectManager;
 
 final class ListRedirects extends ListRecords
 {
+    #[\Override]
     protected static string $resource = RedirectResource::class;
 
     /** @return list<Action> */

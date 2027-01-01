@@ -18,7 +18,13 @@ else
 fi
 
 docker_exec() {
+    local -a revision=()
+    # A linked worktree's .git file points outside the container mount.
+    if [[ -f "${REPO_DIR}/.git" ]]; then
+        revision=(-e "FLEXCMS_QA_REVISION=$(git rev-parse HEAD)")
+    fi
     docker run --rm \
+        "${revision[@]}" \
         --user "${CONTAINER_USER}" \
         --network host \
         -e HOME=/tmp \
@@ -46,6 +52,13 @@ ensure_pg() {
 cmd="${1:-qa}"
 shift || true
 
+# A database has only one installation of ltree. Independent schema names do not
+# isolate migrations that install the extension and drop the owning schema.
+if [[ "${cmd}" == pg || "${cmd}" == qa ]]; then
+    exec 9>"${HOME}/.cache/flexcms-test-pg.lock"
+    flock -w 1800 9 || { echo "Test PostgreSQL topology is busy" >&2; exit 1; }
+fi
+
 case "${cmd}" in
     qa)
         echo "==> Running full QA suite inside ${IMAGE}"
@@ -55,16 +68,27 @@ case "${cmd}" in
             composer analyse
             composer deps
             php tools/qa/check-blade-templates.php
+            php tools/qa/package-reference.php --check
+            php tools/performance/artifacts-test.php
             php tools/release/build-theme-tokens.php --source-root=.
             composer test:unit
             composer test:arch
             composer test:octane
             composer test:templates
         '
+        tools/bin/ctx verify
+        python3 tools/qa/doc-links.py
+        python3 -B tools/performance/suite_test.py
+        python3 -B tools/performance/regression_test.py
+        python3 -B tools/performance/profile_test.py
         if [[ -f "${REPO_DIR}/scripts/check-workflow-pins.py" ]]; then
             echo "==> Running ci-pins check on host"
             python3 "${REPO_DIR}/scripts/check-workflow-pins.py"
         fi
+        ;;
+    http)
+        ensure_pg >&2
+        python3 tools/performance/public_http.py "$@"
         ;;
     pg)
         ensure_pg
@@ -88,7 +112,7 @@ case "${cmd}" in
         docker_exec "$@"
         ;;
     *)
-        echo "Usage: $0 {qa|pg [phpunit-args...]|vendor-verify|exec <cmd...>}" >&2
+        echo "Usage: $0 {qa|http|pg [phpunit-args...]|vendor-verify|exec <cmd...>}" >&2
         exit 2
         ;;
 esac

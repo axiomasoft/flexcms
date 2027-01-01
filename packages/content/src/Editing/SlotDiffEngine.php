@@ -14,11 +14,11 @@ use Flex\Content\Exceptions\ContentException;
  * Diffs edited FormState slot trees against server PageBody slots into minimal operations,
  * and applies validated page/slot patch operations onto immutable Slot/Placement trees.
  */
-final class SlotDiffEngine
+final readonly class SlotDiffEngine
 {
     public function __construct(
-        private readonly FieldValueNormalizer $normalizer,
-        private readonly PageMetadataInput $metadata,
+        private FieldValueNormalizer $normalizer,
+        private PageMetadataInput $metadata,
     ) {}
 
     /**
@@ -173,7 +173,7 @@ final class SlotDiffEngine
                 $childFormSlots = $item['slots'] ?? [];
                 if (is_array($childFormSlots) && $childFormSlots !== []) {
                     /** @var list<string> $allowedChildren */
-                    $allowedChildren = array_values(array_map('strval', (array) ($schema['childSlots'] ?? [])));
+                    $allowedChildren = array_values(array_map(strval(...), (array) ($schema['childSlots'] ?? [])));
                     $this->diffSlots(
                         formSlots: $childFormSlots,
                         baseSlots: $basePlacement->slots,

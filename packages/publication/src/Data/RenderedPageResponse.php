@@ -97,13 +97,13 @@ final readonly class RenderedPageResponse
         /** @var array<string, mixed> $seo */
         $seo = is_array($data['seo'] ?? null) ? $data['seo'] : [];
         /** @var list<array<string, mixed>> $menu */
-        $menu = is_array($data['menu'] ?? null) ? array_values(array_filter($data['menu'], 'is_array')) : [];
+        $menu = is_array($data['menu'] ?? null) ? array_values(array_filter($data['menu'], is_array(...))) : [];
         /** @var array<string, array<string, mixed>> $globals */
         $globals = is_array($data['globals'] ?? null) ? $data['globals'] : [];
         /** @var array<string, mixed> $pinnedAssets */
         $pinnedAssets = is_array($data['pinnedManifestAssets'] ?? null) ? $data['pinnedManifestAssets'] : [];
         /** @var list<array<string, mixed>> $blocks */
-        $blocks = is_array($data['blocks'] ?? null) ? array_values(array_filter($data['blocks'], 'is_array')) : [];
+        $blocks = is_array($data['blocks'] ?? null) ? array_values(array_filter($data['blocks'], is_array(...))) : [];
 
         return new self(
             status: is_int($data['status'] ?? null) ? $data['status'] : 404,

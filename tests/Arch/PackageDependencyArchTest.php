@@ -363,7 +363,7 @@ final class PackageDependencyArchTest extends TestCase
                 self::assertIsString($layer, "Missing extra.flexcms.layer in {$composerPath}");
 
                 $psr4 = $decoded['autoload']['psr-4'] ?? [];
-                $prefixes = is_array($psr4) ? array_values(array_filter(array_keys($psr4), 'is_string')) : [];
+                $prefixes = is_array($psr4) ? array_values(array_filter(array_keys($psr4), is_string(...))) : [];
 
                 $relDir = str_replace('\\', '/', substr(dirname($composerPath), strlen($root) + 1));
                 $result[] = [

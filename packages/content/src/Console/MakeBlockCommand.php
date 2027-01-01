@@ -12,6 +12,7 @@ use Illuminate\Console\Command;
  */
 final class MakeBlockCommand extends Command
 {
+    #[\Override]
     protected $signature = 'flex:make:block
         {name : Block name (e.g. feature-grid, FeatureGrid)}
         {--slot=main : Allowed slot name (default: main)}
@@ -20,6 +21,7 @@ final class MakeBlockCommand extends Command
         {--force : Overwrite existing block files}
         {--json : Emit machine-readable JSON output}';
 
+    #[\Override]
     protected $description = 'Scaffolds a declarative FlexCMS block with Definition.php, Blade template, and scoped CSS.';
 
     public function handle(): int
@@ -33,7 +35,7 @@ final class MakeBlockCommand extends Command
         }
 
         $studly = implode('', array_map(static fn (string $s): string => ucfirst(strtolower($s)), $segments));
-        $kebab = implode('-', array_map('strtolower', $segments));
+        $kebab = implode('-', array_map(strtolower(...), $segments));
 
         $rawPrefix = $this->option('prefix');
         $prefix = is_string($rawPrefix) && preg_match('/^[a-z][a-z0-9_-]*$/', trim($rawPrefix)) === 1

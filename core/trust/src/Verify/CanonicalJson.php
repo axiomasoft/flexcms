@@ -423,7 +423,7 @@ final class CanonicalJson
 
                 return $out;
             }
-            $ord = ord($ch);
+            $ord = ord($ch[0]);
             if ($ord < 0x20) {
                 throw new TrustException('invalid_json', 'parse', 'Unescaped control character in JSON string.', 400);
             }

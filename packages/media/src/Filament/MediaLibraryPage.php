@@ -31,14 +31,18 @@ final class MediaLibraryPage extends Page implements HasTable
     use AuthorizesPage;
     use InteractsWithTable;
 
+    #[\Override]
     protected static ?string $slug = 'media';
 
     protected static ?string $azguardKey = 'media';
 
+    #[\Override]
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPhoto;
 
+    #[\Override]
     protected static ?int $navigationSort = 20;
 
+    #[\Override]
     protected string $view = 'flexcms-media::filament.media-library-page';
 
     public string $activeFolder = 'all';

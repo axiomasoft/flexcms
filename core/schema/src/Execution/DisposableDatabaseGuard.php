@@ -31,7 +31,7 @@ final readonly class DisposableDatabaseGuard
         $rawList = trim((string) getenv(self::ENV_ALLOWLIST));
         $allowed = $rawList === ''
             ? []
-            : array_values(array_filter(array_map('trim', explode(',', $rawList)), static fn (string $v): bool => $v !== ''));
+            : array_values(array_filter(array_map(trim(...), explode(',', $rawList)), static fn (string $v): bool => $v !== ''));
 
         return new self($appEnv, $marker, $allowed);
     }

@@ -13,12 +13,12 @@ use Flex\Trust\Verify\Data\TrustRoots;
 use Flex\Trust\Verify\Data\VerificationPurpose;
 use Flex\Trust\Verify\EnvelopeVerifier;
 
-final class PackageStore
+final readonly class PackageStore
 {
     public function __construct(
-        private readonly PackageStoreOptions $options,
-        private readonly string $appBasePath,
-        private readonly ActivationProfile $profile,
+        private PackageStoreOptions $options,
+        private string $appBasePath,
+        private ActivationProfile $profile,
     ) {}
 
     private function root(): string

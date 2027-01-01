@@ -184,13 +184,7 @@ final class EditionDistBuilder
         }
         if (str_starts_with($canonicalName, 'axiomasoft/')) {
             $short = substr($canonicalName, strlen('axiomasoft/'));
-            $allowed = false;
-            foreach (self::PHP_VENDORS as $vendor) {
-                if ($short === $vendor || str_starts_with($short, $vendor.'-')) {
-                    $allowed = true;
-                    break;
-                }
-            }
+            $allowed = array_any(self::PHP_VENDORS, fn (string $vendor): bool => $short === $vendor || str_starts_with($short, $vendor.'-'));
             if (! $allowed) {
                 throw new RuntimeException("Unlisted vendor package: {$canonicalName}");
             }

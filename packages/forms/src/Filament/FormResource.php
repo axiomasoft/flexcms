@@ -24,14 +24,18 @@ final class FormResource extends Resource
         ScopesToActiveScope::modifyEloquentQuery insteadof AuthorizesResource;
     }
 
+    #[\Override]
     protected static ?string $model = Form::class;
 
+    #[\Override]
     protected static ?string $slug = 'forms';
 
     protected static ?string $azguardKey = 'forms';
 
+    #[\Override]
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
 
+    #[\Override]
     protected static ?int $navigationSort = 11;
 
     public static function getNavigationGroup(): string

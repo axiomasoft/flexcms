@@ -73,11 +73,11 @@ final class RenderPagePerformanceAndTamperTest extends TestCase
             bladeCacheDir: $this->tempDir.'/storage/framework/views',
             publicAssetsDir: $this->tempDir.'/public/assets',
             themeply: new ThemeplyOptions(
-                commit: str_repeat('a', 40),
-                lock: str_repeat('b', 64),
+                path: $themeplyDir,
                 export: './reset.css',
                 sourceSha256: hash('sha256', $css),
-                path: $themeplyDir,
+                commit: str_repeat('a', 40),
+                lock: str_repeat('b', 64),
                 variants: ['cms' => '#0f4c81'],
             ),
         ));
@@ -179,11 +179,11 @@ final class RenderPagePerformanceAndTamperTest extends TestCase
             bladeCacheDir: $cleanDir.'/storage/framework/views',
             publicAssetsDir: $cleanDir.'/public/assets',
             themeply: new ThemeplyOptions(
-                commit: str_repeat('a', 40),
-                lock: str_repeat('b', 64),
+                path: $themeplyDir,
                 export: './reset.css',
                 sourceSha256: hash('sha256', $css),
-                path: $themeplyDir,
+                commit: str_repeat('a', 40),
+                lock: str_repeat('b', 64),
                 variants: ['cms' => '#0f4c81'],
             ),
         ));

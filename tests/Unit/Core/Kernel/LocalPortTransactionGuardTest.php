@@ -140,7 +140,7 @@ final class LocalPortTransactionGuardTest extends TestCase
 
         $db->beginTransaction();
         try {
-            foreach ([[self::VERTICAL_SAMPLE_PORT, 'submit'], [self::NESTED_VERTICAL_PORT, 'sync']] as [$cls, $method]) {
+            foreach ([self::VERTICAL_SAMPLE_PORT => 'submit', self::NESTED_VERTICAL_PORT => 'sync'] as $cls => $method) {
                 try {
                     LocalPortTransactionGuard::refuseInsideTransaction($db, $cls, $method, $forgedAllowlist);
                     self::fail("Expected unconditional rejection for vertical {$cls}::{$method}.");

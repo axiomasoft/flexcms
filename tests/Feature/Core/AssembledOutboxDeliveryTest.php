@@ -42,13 +42,10 @@ use Flex\Operations\Invocation\Data\OperationContext;
 use Flex\Outbox\Classic\ClassicOutboxEvent;
 use Flex\Outbox\Contracts\EventPublisherInterface;
 use Flex\Publication\Contracts\PageCache;
-use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\ChangeSet;
 use Flex\Publication\Data\PublishInput;
-use Flex\Publication\Data\ReleaseRef;
 use Flex\Publication\Events\IndexPublishedPagesConsumer;
 use Flex\Publication\Events\WarmPublishedPageConsumer;
-use Flex\Publication\Internal\InMemoryPageCache;
 use Flex\Publication\PrepareRelease;
 use Flex\Publication\PublishRelease;
 use Flex\Publication\Search\PublishedPageSearchService;
@@ -57,6 +54,7 @@ use Flex\Setup\SetupPhysicalBindingVerifier;
 use Illuminate\Console\Command;
 use Illuminate\Console\Scheduling\Event as ScheduledEvent;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -64,6 +62,7 @@ use Illuminate\Support\Str;
 use RuntimeException;
 use Tests\Support\AssembledAppTestCase;
 use Tests\Support\CompilesCmsBlocks;
+use Tests\Support\ReleaseProbe;
 use Tests\Support\TestEnvironment;
 
 /**
@@ -92,8 +91,19 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
         ));
     }
 
+    protected function configureAssembledApplication(Repository $config): void
+    {
+        if (getenv('FLEX_HTTP_PROBE') === '1') {
+            $config->set('publication.page_cache_store', 'file');
+            $config->set('cache.stores.file.path', '/tmp/flex-probe/pages');
+        }
+    }
+
     protected function setUp(): void
     {
+        if (getenv('FLEX_HTTP_PROBE') === '1') {
+            $this->appSchema = 'assembled_probe_'.bin2hex(random_bytes(8));
+        }
         parent::setUp();
         $root = dirname(__DIR__, 3);
         $this->controlSchema = 'assembled_outbox_ctrl_'.bin2hex(random_bytes(4));
@@ -209,19 +219,33 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
     {
         $scope = $this->app->make(ExecutionContext::class);
         $staff = $this->grantPublisherStaff();
+        $probe = getenv('FLEX_HTTP_PROBE') === '1' ? new ReleaseProbe((int) getenv('FLEX_HTTP_PAGES')) : null;
+        $pageCount = $probe->pages ?? 2;
         $nodeId = $this->createPageWithHeading($scope, $staff, 'welcome', 'Добро пожаловать в FlexCMS', 't04-p1');
+
+        $revisions = [$nodeId => ['ru' => 1]];
+        for ($i = 2; $i <= $pageCount; $i++) {
+            $extra = $this->createPageWithHeading($scope, $staff, "guide-$i", "Путеводитель $i", "probe-$i");
+            $revisions[$extra] = ['ru' => 1];
+        }
+        $probe?->finish('author');
 
         self::assertTrue($this->app->bound(PublishedPageSearch::class));
         $projection = $this->app->make(PublishedPageSearch::class);
         self::assertSame([], iterator_to_array($projection->documents($scope), false), 'Drafts must remain invisible.');
 
+        $probe?->start();
         $cand = $this->app->make(PrepareRelease::class)->handle(
             $scope,
             $staff,
-            new ChangeSet(null, [$nodeId => ['ru' => 1]], theme: 'agency', release: 'r1', canonicalDomain: 'main.example.test'),
+            new ChangeSet(null, $revisions, theme: 'agency', release: 'r1', canonicalDomain: 'main.example.test'),
             't04-session-1',
         );
+        $probe?->finish('prepare');
+        self::assertSame([], $cand->manifest->sharedDocumentIds);
+        $probe?->start();
         $receipt = $this->app->make(PublishRelease::class)->handle($scope, $staff, PublishInput::fromCandidate($cand, 't04-pub-1'));
+        $probe?->finish('publish');
         self::assertSame(1, $receipt->releaseNo);
 
         self::assertSame(
@@ -237,7 +261,9 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
         );
         self::assertNotEmpty($matches, 'Expected flex:events:work --once to be scheduled every minute.');
 
+        $probe?->start();
         $exit = Artisan::call('flex:events:work', ['--once' => true, '--json' => true]);
+        $probe?->finish('outbox');
         $out = trim(Artisan::output());
         self::assertSame(Command::SUCCESS, $exit, $out);
         /** @var array{ok: bool, claimed: int, sent: int, failed: int} $summary */
@@ -261,22 +287,42 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
             WarmPublishedPageConsumer::CONSUMER_NAME,
         ], $receipts);
 
-        $manifest = $this->app->make(ReleaseRepository::class)->load(
-            $scope,
-            new ReleaseRef($scope->installationId, $scope->scope->scopeId, 1),
-        );
-        self::assertNotNull($manifest);
-        $releaseDigest = is_string($manifest->assets['releaseDigest'] ?? null)
-            ? $manifest->assets['releaseDigest']
-            : hash('sha256', $manifest->release);
-        $themeDigest = is_string($manifest->assets['themeDigest'] ?? null)
-            ? $manifest->assets['themeDigest']
-            : hash('sha256', $manifest->theme);
+        if ($probe instanceof ReleaseProbe) {
+            $probe->export();
+            // Keep the isolated fixture alive while independent FPM processes serve the published page.
+            file_put_contents('/tmp/flex-probe/fixture.json', json_encode([
+                'directory' => $this->directory, 'installation' => $this->installationId, 'schema' => $this->appSchema,
+                'postgres' => DB::selectOne("SELECT current_setting('server_version') AS version, current_setting('shared_buffers') AS buffers, current_setting('work_mem') AS work_mem"),
+            ], JSON_THROW_ON_ERROR));
+            $deadline = time() + 120;
+            while (! is_file('/tmp/flex-probe/done')) {
+                self::assertLessThan($deadline, time(), 'HTTP probe timed out');
+                usleep(100000);
+            }
+        }
 
-        $warmKey = InMemoryPageCache::buildKey($scope, 'ru', 1, $releaseDigest, $themeDigest, $nodeId, 'html', 1);
+        // A receipt only proves delivery. The first HTML request must already be a hit.
+        $url = 'https://main.example.test/welcome';
+        $this->get($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private')->assertHeaderMissing('ETag');
+        $this->app['auth']->forgetGuards();
+        DB::enableQueryLog();
+        try {
+            $response = $this->get($url)->assertOk()->assertSee('Добро пожаловать в FlexCMS');
+            $etag = $response->headers->get('ETag');
+            self::assertNotNull($etag);
+            $this->get($url)->assertOk()->assertSee('Добро пожаловать в FlexCMS')->assertHeader('ETag', $etag);
+            $this->get($url, ['If-None-Match' => $etag])->assertStatus(304);
+            $queries = array_column(DB::getQueryLog(), 'query');
+            self::assertCount(6, $queries, implode("\n", $queries));
+            foreach ($queries as $i => $sql) {
+                self::assertStringContainsString($i % 2 === 0 ? 'site_bindings' : 'pub_release_heads', $sql);
+            }
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+
         $cache = $this->app->make(PageCache::class);
-        self::assertIsArray($cache->get($warmKey));
-
         $searchKey = PublishedPageSearchService::indexCacheKey($scope, 1, 'ru');
         self::assertIsArray($cache->get($searchKey));
 
@@ -285,6 +331,10 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
         self::assertSame($nodeId, $hits[0]['nodeId']);
 
         $documents = iterator_to_array($projection->documents($scope, 'ru'), false);
+        if ($pageCount > 1) {
+            self::assertCount($pageCount, $documents);
+            $documents = array_values(array_filter($documents, static fn (ScopedSearchDocument $document): bool => $document->id === $nodeId.':ru'));
+        }
         self::assertCount(1, $documents);
         self::assertInstanceOf(ScopedSearchDocument::class, $documents[0]);
         self::assertSame($nodeId.':ru', $documents[0]->id);

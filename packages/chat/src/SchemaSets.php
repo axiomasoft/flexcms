@@ -10,14 +10,14 @@ use Packman\Schema\Data\Migration\SchemaSet;
 use Packman\Schema\Enums\SchemaLifecycle;
 use Packman\Schema\Enums\SchemaScope;
 
-final class SchemaSets implements SchemaSetProvider
+final readonly class SchemaSets implements SchemaSetProvider
 {
     public const string SET_ID = 'flexcms/chat:tenant';
 
     public const int VERSION = 1;
 
     public function __construct(
-        private readonly ?bool $siteInstalled = null,
+        private ?bool $siteInstalled = null,
     ) {}
 
     /** @return list<SchemaSet> */

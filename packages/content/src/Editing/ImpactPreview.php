@@ -16,10 +16,10 @@ use Flex\Render\Data\BlockRegistry;
  * multiple placements per page), local/locked exceptions, and detached copies without mutating
  * any published generation.
  */
-final class ImpactPreview
+final readonly class ImpactPreview
 {
     public function __construct(
-        private readonly ResolveField $resolveField = new ResolveField,
+        private ResolveField $resolveField = new ResolveField,
     ) {}
 
     /**

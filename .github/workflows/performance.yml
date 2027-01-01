@@ -1,0 +1,103 @@
+name: Performance
+
+on:
+  schedule:
+    - cron: '27 2 * * *'
+  workflow_dispatch:
+    inputs:
+      base:
+        description: 'Full first-parent SHA, default is the reviewed baseline'
+        type: string
+        required: false
+      candidate:
+        description: 'Full first-parent SHA, default is the protected branch tip'
+        type: string
+        required: false
+      http:
+        description: 'Run the local HTTP probe (tip candidate only)'
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: flexcms-controlled-performance
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    if: github.ref_protected && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && !github.event.repository.fork
+    environment: flexcms-performance
+    runs-on:
+      group: flexcms-performance
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      actions: read
+    env:
+      FLEXCMS_QA_IMAGE: flexcms-t01:p1
+      COMPOSE_PROJECT_NAME: flexcms_performance
+      # Never promote a new mainline commit to the reference automatically.
+      BASE_SHA: ${{ inputs.base || 'd22baea80c78381c0b88696c5a66d641a55e7479' }}
+      CANDIDATE_SHA: ${{ inputs.candidate }}
+      PROBE_HTTP: ${{ github.event_name == 'schedule' || inputs.http }}
+    steps:
+      - name: Checkout protected history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Validate trusted revisions and comparison logic
+        run: |
+          set -euo pipefail
+          python3 scripts/check-workflow-pins.py
+          python3 -B tools/performance/regression_test.py
+          python3 -B tools/performance/regression.py --plan --base="$BASE_SHA" --candidate="$CANDIDATE_SHA"
+
+      - name: Prepare the dedicated QA topology
+        run: |
+          set -euo pipefail
+          scripts/run-qa.sh exec env COMPOSER_DISABLE_NETWORK=1 composer install --prefer-dist --no-interaction --no-progress --no-plugins --no-scripts
+          scripts/run-qa.sh vendor-verify
+          scripts/run-qa.sh exec php artisan modules:compile
+          scripts/run-qa.sh pg --filter test_batched_order_item_loading_scales_in_constant_sql_queries tests/Feature/Performance/QueryBudgetTest.php
+
+      - name: Compare both revisions and confirm threshold violations
+        id: measure
+        run: python3 -B tools/performance/regression.py --base="$BASE_SHA" --candidate="$CANDIDATE_SHA"
+
+      - name: Record recent completed runs
+        if: always() && steps.measure.outcome != 'skipped' && hashFiles('build/performance/regression/result.json') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if ! gh run list --workflow performance.yml --branch "$GITHUB_REF_NAME" --status completed --limit 14 \
+            --json databaseId,headSha,createdAt,event,conclusion,url > build/performance/regression/history.json; then
+            echo '::warning::Workflow history unavailable'
+            echo '[]' > build/performance/regression/history.json
+          fi
+
+      - name: Publish summary
+        if: always()
+        env:
+          MEASURE_STATUS: ${{ steps.measure.outcome }}
+        run: |
+          if [[ "$MEASURE_STATUS" != skipped && -f build/performance/regression/summary.md ]]; then
+            cat build/performance/regression/summary.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'Performance check could not complete. Inspect the failed preparation step.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Preserve paired reports and decision
+        if: always() && steps.measure.outcome != 'skipped'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: performance-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            build/performance/regression/*.json
+            build/performance/regression/summary.md
+          retention-days: 30
+          if-no-files-found: warn

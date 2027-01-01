@@ -16,7 +16,7 @@ use stdClass;
  * - Normalizes empty `entities` and empty `data` objects to stdClass (`{}` in JSON, never `[]`).
  * - Enforces referential closure: removes unreferenced/orphan entities and fails closed if any referenced key is missing.
  */
-final class PageMapper
+final readonly class PageMapper
 {
     /** @var list<string> */
     private const array FORBIDDEN_KEYS = [
@@ -35,7 +35,7 @@ final class PageMapper
     ];
 
     public function __construct(
-        private readonly ?BlockApiProjectorRegistry $projectorRegistry = null,
+        private ?BlockApiProjectorRegistry $projectorRegistry = null,
     ) {}
 
     /**

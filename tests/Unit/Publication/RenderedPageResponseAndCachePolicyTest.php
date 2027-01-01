@@ -19,6 +19,7 @@ use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
 use Flex\Operations\Invocation\Data\OperationContext;
 use Flex\Publication\Cache\CachePolicyRegistry;
+use Flex\Publication\Cache\LaravelPageCache;
 use Flex\Publication\Contracts\PageCacheClassifier;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\Manifest;
@@ -29,7 +30,6 @@ use Flex\Publication\Data\RenderedPageResponse;
 use Flex\Publication\Enums\CacheEnvelope;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Http\V1\ReadPage;
-use Flex\Publication\Internal\InMemoryPageCache;
 use Flex\Publication\Internal\PublicationAuthorizer;
 use Flex\Publication\Queries\ReadPublishedPage;
 use Flex\Publication\Queries\ResolvePage;
@@ -37,6 +37,8 @@ use Flex\Publication\Redirects\RedirectManager;
 use Flex\Publication\Redirects\RedirectRepository;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Data\ReleaseAssets;
+use Illuminate\Cache\ArrayStore;
+use Illuminate\Cache\Repository;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use PHPUnit\Framework\TestCase;
@@ -72,6 +74,23 @@ final class RenderedPageResponseAndCachePolicyTest extends TestCase
             }
         });
         self::assertSame(CacheEnvelope::LiveTagged, $registry->classify($staticView, '<div data-custom-live>1</div>'));
+    }
+
+    public function test_extensions_cannot_make_private_or_live_content_public(): void
+    {
+        $registry = CachePolicyRegistry::defaults()->addClassifier(new class implements PageCacheClassifier
+        {
+            public function classify(PageView $view, string $fragmentsHtml): CacheEnvelope
+            {
+                return CacheEnvelope::ReleaseSnapshot;
+            }
+        });
+        $private = new PageView(status: 200, code: 'ok', headers: [], generation: 1, privateResponse: true);
+        $dynamic = new PageView(status: 200, code: 'ok', headers: [], generation: 1, blocks: [['type' => 'custom', 'dynamic' => true]]);
+        self::assertFalse(ReadPublishedPage::isPubliclyCacheable($private, ''));
+        self::assertSame(CacheEnvelope::Interactive, $registry->classify($private, ''));
+        self::assertSame(CacheEnvelope::Interactive, $registry->classify($dynamic, 'data-csrf'));
+        self::assertSame(CacheEnvelope::LiveTagged, $registry->classify($dynamic, ''));
     }
 
     public function test_rendered_page_response_round_trips_and_handles_etag_304(): void
@@ -213,7 +232,7 @@ final class RenderedPageResponseAndCachePolicyTest extends TestCase
             }
         };
 
-        $cache = new InMemoryPageCache;
+        $cache = new LaravelPageCache(new Repository(new ArrayStore));
         $registry = new BlockRegistry(
             releaseId: 'b1',
             baseRelease: 'b1',
@@ -259,14 +278,7 @@ final class RenderedPageResponseAndCachePolicyTest extends TestCase
             cache: $cache,
             redirects: $redirects,
         );
-        $reader = new ReadPublishedPage(
-            releases: $releases,
-            documentRows: $documents,
-            registry: $registry,
-            cache: $cache,
-            authorizer: $authorizer,
-            resolvePage: $resolvePage,
-        );
+        $reader = new ReadPublishedPage($resolvePage, $registry);
 
         $result = $reader->handle($ctx, null, '/old-path', 'example.test');
 
@@ -398,7 +410,7 @@ final class RenderedPageResponseAndCachePolicyTest extends TestCase
                     };
                 }
             };
-            $cache = new InMemoryPageCache;
+            $cache = new LaravelPageCache(new Repository(new ArrayStore));
             $redirects = new RedirectManager(new RedirectRepository($redirectConn));
             $authorizer = new PublicationAuthorizer(new class implements AccessChecker
             {
@@ -420,14 +432,7 @@ final class RenderedPageResponseAndCachePolicyTest extends TestCase
                 cache: $cache,
                 redirects: $redirects,
             );
-            $reader = new ReadPublishedPage(
-                releases: $releases,
-                documentRows: $documents,
-                registry: $registry,
-                cache: $cache,
-                authorizer: $authorizer,
-                resolvePage: $resolvePage,
-            );
+            $reader = new ReadPublishedPage($resolvePage, $registry);
 
             $expectedLocation = 'https://example.test/%D0%BE-%D0%BD%D0%B0%D1%81';
             $rendered = $reader->renderResponse($ctx, null, '/old', 'example.test');

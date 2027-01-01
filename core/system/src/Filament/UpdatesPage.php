@@ -14,18 +14,23 @@ final class UpdatesPage extends Page
 {
     use AuthorizesPage;
 
+    #[\Override]
     protected static ?string $cluster = DeveloperCluster::class;
 
+    #[\Override]
     protected static ?string $slug = 'updates';
 
     protected static ?string $azguardKey = 'developer.updates';
 
     protected static bool $isLazy = false;
 
+    #[\Override]
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowUpCircle;
 
+    #[\Override]
     protected static ?int $navigationSort = 30;
 
+    #[\Override]
     protected string $view = 'flexcms-system::filament.updates-page';
 
     public static function getNavigationLabel(): string

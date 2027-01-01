@@ -19,6 +19,20 @@ use Tenant\Enums\IsolationMode;
 
 final class ManifestMemoTest extends TestCase
 {
+    public function test_shared_document_index_is_hashed_without_rewriting_historical_manifests(): void
+    {
+        $original = Manifest::create('installation', 'site', 'ru', 1, null, 'r1', 'agency', ['home' => ['ru' => 1], 'nav' => ['ru' => 1]], []);
+        self::assertArrayNotHasKey('sharedDocumentIds', $original->toArray());
+        self::assertSame('05f739bb65f654bb543379497913a8b5d8783f457c2b3dd79da1b05a8165e2f6', $original->manifestHash);
+        self::assertSame($original->manifestHash, Manifest::fromArray($original->toArray())->manifestHash);
+        $indexed = Manifest::fromArray(['sharedDocumentIds' => ['nav']] + $original->toArray());
+        self::assertNotSame($original->manifestHash, $indexed->manifestHash);
+        self::assertSame(['nav'], $indexed->sharedDocumentIds);
+        self::assertSame($indexed->manifestHash, Manifest::fromArray($indexed->toArray())->manifestHash);
+        $this->expectException(\InvalidArgumentException::class);
+        Manifest::fromArray(['sharedDocumentIds' => ['missing']] + $original->toArray());
+    }
+
     public function test_release_rows_load_hits_database_once_per_immutable_release_and_clear_forces_reload(): void
     {
         $ctx = $this->makeContext();

@@ -24,15 +24,20 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 final class Site extends Model
 {
+    #[\Override]
     protected $table = 'site_sites';
 
+    #[\Override]
     protected $primaryKey = 'site_id';
 
+    #[\Override]
     public $incrementing = false;
 
+    #[\Override]
     protected $keyType = 'string';
 
     /** @var list<string> */
+    #[\Override]
     protected $fillable = [
         'installation_id',
         'site_id',

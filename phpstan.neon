@@ -6,6 +6,12 @@ includes:
 
 parameters:
     level: 8
+    # PHP 8.5.13 on the pinned image crashes in parallel PHPStan workers (SIGSEGV).
+    parallel:
+        maximumNumberOfProcesses: 1
+    # PHPUnit runs setUp before every test method, including each data-provider case.
+    additionalConstructors:
+        - PHPUnit\Framework\TestCase::setUp
     phpVersion: 80500
     tmpDir: build/phpstan
     checkBenevolentUnionTypes: true

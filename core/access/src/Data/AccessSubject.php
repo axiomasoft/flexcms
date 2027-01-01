@@ -20,6 +20,6 @@ final readonly class AccessSubject
 
     public function allows(PermissionKey $permission): bool
     {
-        return $this->actor === null || $this->actor->hasAbility($permission->local());
+        return ! $this->actor instanceof Principal || $this->actor->hasAbility($permission->local());
     }
 }

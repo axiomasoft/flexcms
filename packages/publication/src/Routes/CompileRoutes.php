@@ -21,7 +21,7 @@ use Illuminate\Routing\Router;
  * Delegates path/locale normalization to RouteNormalizer and catalog adapter
  * verification to RouteCatalogVerifier.
  */
-final class CompileRoutes
+final readonly class CompileRoutes
 {
     public const int MAX_PATH_BYTES = RouteNormalizer::MAX_PATH_BYTES;
 
@@ -35,8 +35,8 @@ final class CompileRoutes
      * @param  list<string>  $entityVerifiedOwners
      */
     public function __construct(
-        private readonly array $entityVerifiedOwners = self::DEFAULT_ENTITY_VERIFIED_OWNERS,
-        private readonly ?Router $router = null,
+        private array $entityVerifiedOwners = self::DEFAULT_ENTITY_VERIFIED_OWNERS,
+        private ?Router $router = null,
     ) {}
 
     /**
@@ -230,7 +230,7 @@ final class CompileRoutes
             entries: $entries,
             externalPathToLocale: $externalPathToLocale,
             canonicalDomain: $domain,
-            domainAliases: array_values(array_unique(array_map('strtolower', $contributions->domainAliases))),
+            domainAliases: array_values(array_unique(array_map(strtolower(...), $contributions->domainAliases))),
             reservedSubtrees: $reservedSubtrees,
             sitemap: $sitemap,
             routesHash: CanonicalJson::hash(array_map(static fn (RouteEntry $e): array => $e->toArray(), $entries)),
@@ -489,7 +489,7 @@ final class CompileRoutes
             entries: $entries,
             externalPathToLocale: $externalPathToLocale,
             canonicalDomain: $domain,
-            domainAliases: array_values(array_unique(array_map('strtolower', $contributions->domainAliases))),
+            domainAliases: array_values(array_unique(array_map(strtolower(...), $contributions->domainAliases))),
             reservedSubtrees: $reservedSubtrees,
             sitemap: $sitemap,
             routesHash: CanonicalJson::hash(array_map(static fn (RouteEntry $e): array => $e->toArray(), $entries)),

@@ -24,13 +24,13 @@ use Flex\Render\Data\BlockRegistry;
  * - Live draft version, schemaHash, and releaseId match (stale previews require a new IssuePreview).
  * - Opaque marker exists in this ticket's server map (previous-revision / forged markers are rejected).
  */
-final class ResolveSelection
+final readonly class ResolveSelection
 {
     public function __construct(
-        private readonly PreviewTicketStore $tickets,
-        private readonly DocumentRows $rows,
-        private readonly BlockRegistry $registry,
-        private readonly ContentAuthorizer $authorizer,
+        private PreviewTicketStore $tickets,
+        private DocumentRows $rows,
+        private BlockRegistry $registry,
+        private ContentAuthorizer $authorizer,
     ) {}
 
     public function handle(

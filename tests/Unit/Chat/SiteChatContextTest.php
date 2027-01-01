@@ -204,9 +204,9 @@ final class SiteChatContextTest extends TestCase
             self::assertSame('cross_site_chat_thread', $e->getMessage());
         }
 
-        $poisonedSpaces = new class($siteB->toSpaceId()) implements Spaces
+        $poisonedSpaces = new readonly class($siteB->toSpaceId()) implements Spaces
         {
-            public function __construct(private readonly SpaceId $wrong) {}
+            public function __construct(private SpaceId $wrong) {}
 
             public function find(FindSpace $query): SpaceView
             {

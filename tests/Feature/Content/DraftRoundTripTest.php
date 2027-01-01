@@ -111,9 +111,9 @@ final class DraftRoundTripTest extends TestCase
 
         $gate = new \stdClass;
         $gate->allow = true;
-        $checker = new class($gate) implements AccessChecker
+        $checker = new readonly class($gate) implements AccessChecker
         {
-            public function __construct(private readonly \stdClass $state) {}
+            public function __construct(private \stdClass $state) {}
 
             public function allowed(Principal $p, string $entityKey, string $action): bool
             {
@@ -255,9 +255,9 @@ final class DraftRoundTripTest extends TestCase
 
     private function makePrincipal(string $userId): Principal
     {
-        return new class($userId) implements Principal
+        return new readonly class($userId) implements Principal
         {
-            public function __construct(private readonly string $id) {}
+            public function __construct(private string $id) {}
 
             public function principalType(): PrincipalType
             {

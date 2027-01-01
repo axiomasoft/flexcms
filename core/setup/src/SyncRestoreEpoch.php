@@ -25,7 +25,7 @@ final readonly class SyncRestoreEpoch
 
         // A failed filesystem update must leave the running process on the previous epoch.
         InstallFailure::check(putenv('FLEXCMS_RESTORE_EPOCH='.$restoreEpoch), 'restore_epoch');
-        if ($this->refreshApplication !== null) {
+        if ($this->refreshApplication instanceof Closure) {
             ($this->refreshApplication)($restoreEpoch);
         }
     }

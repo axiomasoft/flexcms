@@ -94,6 +94,7 @@ final class SecurityHardeningRegressionTest extends TestCase
 
         $conn->statement(<<<'SQL'
             CREATE TABLE site_sites (
+                app_id uuid NOT NULL,
                 installation_id uuid NOT NULL,
                 site_id         uuid NOT NULL,
                 account_id      varchar(128) NOT NULL DEFAULT 'main',
@@ -188,6 +189,7 @@ final class SecurityHardeningRegressionTest extends TestCase
         $bindingId = (string) Str::uuid7();
 
         $conn->table('site_sites')->insert([
+            'app_id' => ExecutionContext::defaultAppIdForInstallation($installationId),
             'installation_id' => $installationId,
             'site_id' => $siteId,
             'default_locale' => 'en',

@@ -19,17 +19,17 @@ use Packman\Schema\Contracts\Migration\SchemaMigrator;
  * advisory lock (alias-independent, held through post-commit verification) and per-group transactions
  * covering DDL, module ownership claims, and Laravel's migrations journal.
  */
-final class ApplySchema
+final readonly class ApplySchema
 {
-    private readonly SchemaLockGuard $lockGuard;
+    private SchemaLockGuard $lockGuard;
 
-    private readonly SchemaGroupExecutor $groupExecutor;
+    private SchemaGroupExecutor $groupExecutor;
 
     public function __construct(
-        private readonly DatabaseManager $db,
-        private readonly SchemaMigrator $migrator,
-        private readonly CompareSchema $compare,
-        private readonly ?SchemaExecutionHooks $hooks = null,
+        private DatabaseManager $db,
+        private SchemaMigrator $migrator,
+        private CompareSchema $compare,
+        private ?SchemaExecutionHooks $hooks = null,
     ) {
         $this->lockGuard = new SchemaLockGuard($this->db);
         $this->groupExecutor = new SchemaGroupExecutor(

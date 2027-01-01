@@ -52,8 +52,8 @@ final class FormsServiceProvider extends ServiceProvider
         $this->app->scoped(SubmitFormOperation::class, static fn (Application $app): SubmitFormOperation => new SubmitFormOperation(
             forms: $app->make(FormsRepository::class),
             rateLimitGuard: $app->make(SubmissionRateLimiter::class)->allow(...),
-            events: $app->make(Dispatcher::class),
             clock: $app->bound(ClockInterface::class) ? $app->make(ClockInterface::class) : null,
+            events: $app->make(Dispatcher::class),
             eventPublisher: $app->bound(EventPublisherInterface::class) ? $app->make(EventPublisherInterface::class) : null,
         ));
         $this->app->bind(DeliverFormSubmissionConsumer::class, static fn (Application $app): DeliverFormSubmissionConsumer => new DeliverFormSubmissionConsumer(

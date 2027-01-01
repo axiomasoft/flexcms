@@ -317,14 +317,7 @@ final readonly class StagingTree
                     );
                 }
             }
-
-            $hasMigration = false;
-            foreach (array_keys($fileDigests) as $relPath) {
-                if (str_starts_with($relPath, 'database/migrations/') && str_ends_with($relPath, '.php')) {
-                    $hasMigration = true;
-                    break;
-                }
-            }
+            $hasMigration = array_any(array_keys($fileDigests), fn ($relPath): bool => str_starts_with($relPath, 'database/migrations/') && str_ends_with($relPath, '.php'));
             if (! $hasMigration) {
                 throw new BootstrapException(
                     'verify_tree',

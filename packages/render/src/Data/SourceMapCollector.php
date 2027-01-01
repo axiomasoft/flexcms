@@ -52,7 +52,7 @@ final readonly class SourceMapCollector
         string $layer,
         string $variant,
     ): array {
-        $fields = array_map('strval', array_keys(get_object_vars($block->viewData)));
+        $fields = array_map(strval(...), array_keys(get_object_vars($block->viewData)));
         sort($fields, SORT_STRING);
 
         return [

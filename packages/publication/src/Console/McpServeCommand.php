@@ -13,6 +13,7 @@ use Illuminate\Console\Command;
  */
 final class McpServeCommand extends Command
 {
+    #[\Override]
     protected $signature = 'flex:mcp:serve
         {--agent-client-id=flexcms-cli : Logical MCP client identifier recorded in audit logs}
         {--principal-kind=ai_agent : Principal kind (ai_agent|staff)}
@@ -20,6 +21,7 @@ final class McpServeCommand extends Command
         {--once : Read and dispatch a single JSON-RPC line from STDIN (or --payload) then exit}
         {--payload= : Optional single JSON-RPC payload for non-interactive invocation}';
 
+    #[\Override]
     protected $description = 'Runs the FlexCMS MCP 2025-11-25 JSON-RPC 2.0 server over stdio.';
 
     public function handle(CmsMcpServerFactory $factory): int

@@ -21,10 +21,10 @@ use stdClass;
  * Rejects mismatched consumer/location_hash, extra unused grants,
  * duplicate grants, and missing RestrictionJournal.
  */
-final class PublicationMediaVerifier
+final readonly class PublicationMediaVerifier
 {
     public function __construct(
-        private readonly ?PlacementVisibilityService $visibility = null,
+        private ?PlacementVisibilityService $visibility = null,
     ) {}
 
     /**

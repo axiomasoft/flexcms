@@ -86,9 +86,9 @@ final class MediaFocalCropAndCacheTest extends MediaTestCase
             declaredMimeType: 'application/pdf',
         ));
 
-        $resolver = new class($ctxA) implements MediaSiteContextResolver
+        $resolver = new readonly class($ctxA) implements MediaSiteContextResolver
         {
-            public function __construct(private readonly ExecutionContext $ctx) {}
+            public function __construct(private ExecutionContext $ctx) {}
 
             public function resolveByHandle(string $siteHandle): ?ExecutionContext
             {

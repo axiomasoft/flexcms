@@ -1,0 +1,850 @@
+{
+  "after_worker": {
+    "boot_ms": 416.120746,
+    "peak_bytes": 25165824,
+    "cpu_ms": 470.24699999999996,
+    "worker_max_rss_kib": 104892,
+    "postgres": {
+      "version": "17.12",
+      "buffers": "128MB",
+      "work_mem": "4MB"
+    },
+    "classes": 2216,
+    "files": 2845,
+    "sql_ms": 13.4,
+    "tables": [
+      "site_bindings",
+      "pub_release_heads"
+    ],
+    "pid": 14,
+    "php": "8.5.13",
+    "opcache": "1",
+    "ttfb_ms": 480.49617600008787,
+    "total_ms": 480.51692100034415,
+    "etag": "W/\"1-a277a7267e1ea945\"",
+    "html_bytes": 2927,
+    "gzip_bytes": 969,
+    "digest": "6bf042783bfd115bc79271c36e689e7216869aa0efa1bb391090659676dd7d6e"
+  },
+  "hot": {
+    "rps": 16.46177536478299,
+    "concurrency": 1,
+    "pids": [
+      14,
+      15,
+      16,
+      17
+    ],
+    "sql": [
+      [
+        "site_bindings",
+        "pub_release_heads"
+      ]
+    ],
+    "ttfb_ms": {
+      "p50": 59.196615000473685,
+      "p95": 69.19467700026871,
+      "p99": 78.30595299947163,
+      "stddev": 5.712475666448042
+    },
+    "total_ms": {
+      "p50": 59.217732999968575,
+      "p95": 69.2186699998274,
+      "p99": 78.33100599964382,
+      "stddev": 5.714109958608151
+    },
+    "boot_ms": {
+      "p50": 45.445971,
+      "p95": 52.969907,
+      "p99": 62.102265,
+      "stddev": 4.471102159403406
+    },
+    "sql_ms": {
+      "p50": 10.3,
+      "p95": 12.149999999999999,
+      "p99": 12.22,
+      "stddev": 1.9998768555838633
+    },
+    "cpu_ms": {
+      "p50": 51.205999999999996,
+      "p95": 59.891,
+      "p99": 69.042,
+      "stddev": 4.910902227697066
+    },
+    "worker_max_rss_kib": {
+      "p50": 87280,
+      "p95": 104892,
+      "p99": 104892,
+      "stddev": 7652.0614314052655
+    },
+    "peak_bytes": {
+      "p50": 12582912,
+      "p95": 12582912,
+      "p99": 12582912,
+      "stddev": 0.0
+    },
+    "files": {
+      "p50": 2829,
+      "p95": 2829,
+      "p99": 2829,
+      "stddev": 0.0
+    },
+    "classes": {
+      "p50": 2199,
+      "p95": 2199,
+      "p99": 2199,
+      "stddev": 0.0
+    }
+  },
+  "concurrent": {
+    "rps": 58.52510311178276,
+    "concurrency": 4,
+    "pids": [
+      14,
+      15,
+      16,
+      17
+    ],
+    "sql": [
+      [
+        "site_bindings",
+        "pub_release_heads"
+      ]
+    ],
+    "ttfb_ms": {
+      "p50": 60.39027699989674,
+      "p95": 94.25473400006013,
+      "p99": 97.13871100029792,
+      "stddev": 13.151168470837312
+    },
+    "total_ms": {
+      "p50": 60.4171889999634,
+      "p95": 94.27248900010454,
+      "p99": 97.17852199992194,
+      "stddev": 13.152175785496278
+    },
+    "boot_ms": {
+      "p50": 44.145802,
+      "p95": 79.183914,
+      "p99": 80.285757,
+      "stddev": 12.60257626224382
+    },
+    "sql_ms": {
+      "p50": 9.860000000000001,
+      "p95": 11.77,
+      "p99": 12.16,
+      "stddev": 1.821388481351521
+    },
+    "cpu_ms": {
+      "p50": 51.14799999999996,
+      "p95": 85.625,
+      "p99": 87.55599999999998,
+      "stddev": 13.000132040651549
+    },
+    "worker_max_rss_kib": {
+      "p50": 87988,
+      "p95": 104892,
+      "p99": 104892,
+      "stddev": 7592.01318228571
+    },
+    "peak_bytes": {
+      "p50": 12582912,
+      "p95": 12582912,
+      "p99": 12582912,
+      "stddev": 0.0
+    },
+    "files": {
+      "p50": 2829,
+      "p95": 2829,
+      "p99": 2829,
+      "stddev": 0.0
+    },
+    "classes": {
+      "p50": 2199,
+      "p95": 2199,
+      "p99": 2199,
+      "stddev": 0.0
+    }
+  },
+  "conditional": {
+    "rps": 16.745659255624634,
+    "concurrency": 1,
+    "pids": [
+      14,
+      15,
+      16,
+      17
+    ],
+    "sql": [
+      [
+        "site_bindings",
+        "pub_release_heads"
+      ]
+    ],
+    "ttfb_ms": {
+      "p50": 59.428859999570705,
+      "p95": 66.10888199975307,
+      "p99": 67.844578000404,
+      "stddev": 3.8624714089422554
+    },
+    "total_ms": {
+      "p50": 59.438507999402646,
+      "p95": 66.12332199983939,
+      "p99": 67.85874500019418,
+      "stddev": 3.863529167277028
+    },
+    "boot_ms": {
+      "p50": 45.879805,
+      "p95": 51.258806,
+      "p99": 52.149089,
+      "stddev": 3.0649396017143213
+    },
+    "sql_ms": {
+      "p50": 9.49,
+      "p95": 12.05,
+      "p99": 12.25,
+      "stddev": 1.9362711586965293
+    },
+    "cpu_ms": {
+      "p50": 51.034000000000006,
+      "p95": 57.254000000000005,
+      "p99": 58.141,
+      "stddev": 3.1778239331341185
+    },
+    "worker_max_rss_kib": {
+      "p50": 87448,
+      "p95": 104892,
+      "p99": 104892,
+      "stddev": 7590.924926515872
+    },
+    "peak_bytes": {
+      "p50": 12582912,
+      "p95": 12582912,
+      "p99": 12582912,
+      "stddev": 0.0
+    },
+    "files": {
+      "p50": 2829,
+      "p95": 2829,
+      "p99": 2829,
+      "stddev": 0.0
+    },
+    "classes": {
+      "p50": 2199,
+      "p95": 2199,
+      "p99": 2199,
+      "stddev": 0.0
+    }
+  },
+  "misses": {
+    "rps": 52.2773961491406,
+    "concurrency": 4,
+    "pids": [
+      14,
+      15,
+      16,
+      17
+    ],
+    "sql": [
+      [
+        "site_bindings",
+        "pub_release_heads",
+        "pub_releases",
+        "pub_routes",
+        "cms_documents"
+      ]
+    ],
+    "ttfb_ms": {
+      "p50": 68.39910999951826,
+      "p95": 96.06160299972544,
+      "p99": 101.4485630003037,
+      "stddev": 11.113997916842713
+    },
+    "total_ms": {
+      "p50": 68.42013000004954,
+      "p95": 96.07874999983324,
+      "p99": 101.47037200022169,
+      "stddev": 11.114554222419754
+    },
+    "boot_ms": {
+      "p50": 46.992809,
+      "p95": 76.600618,
+      "p99": 79.343649,
+      "stddev": 10.135935294189142
+    },
+    "sql_ms": {
+      "p50": 14.530000000000001,
+      "p95": 15.700000000000001,
+      "p99": 16,
+      "stddev": 2.1151162940840864
+    },
+    "cpu_ms": {
+      "p50": 55.714999999999996,
+      "p95": 85.729,
+      "p99": 88.38,
+      "stddev": 10.60368942573763
+    },
+    "worker_max_rss_kib": {
+      "p50": 89140,
+      "p95": 104892,
+      "p99": 104892,
+      "stddev": 6860.654997884677
+    },
+    "peak_bytes": {
+      "p50": 12582912,
+      "p95": 12582912,
+      "p99": 12582912,
+      "stddev": 0.0
+    },
+    "files": {
+      "p50": 2846,
+      "p95": 2846,
+      "p99": 2846,
+      "stddev": 0.0
+    },
+    "classes": {
+      "p50": 2213,
+      "p95": 2213,
+      "p99": 2213,
+      "stddev": 0.0
+    }
+  },
+  "batch": {
+    "pages": 1,
+    "stages": {
+      "author": {
+        "wall_ms": 54.521907,
+        "queries": 92,
+        "sql_ms": 23.430000000000003,
+        "used_bytes": 103211728
+      },
+      "prepare": {
+        "wall_ms": 16.779936,
+        "queries": 22,
+        "sql_ms": 4.4,
+        "used_bytes": 104879680
+      },
+      "publish": {
+        "wall_ms": 48.494538,
+        "queries": 74,
+        "sql_ms": 22.450000000000006,
+        "used_bytes": 106473840
+      },
+      "outbox": {
+        "wall_ms": 20.950336,
+        "queries": 15,
+        "sql_ms": 8.370000000000001,
+        "used_bytes": 107693888
+      }
+    },
+    "peak_bytes": 110100480
+  },
+  "postgres": {
+    "sha": "db98c3f3046fd18cd25c3b0757283f4c92213e3f",
+    "digest": "6bf042783bfd115bc79271c36e689e7216869aa0efa1bb391090659676dd7d6e",
+    "release_no": 1,
+    "settings": {
+      "block_size": "8192",
+      "default_statistics_target": "100",
+      "effective_cache_size": "4GB",
+      "jit": "on",
+      "plan_cache_mode": "auto",
+      "random_page_cost": "4",
+      "seq_page_cost": "1",
+      "server_version": "17.12",
+      "shared_buffers": "128MB",
+      "track_io_timing": "off",
+      "work_mem": "4MB"
+    },
+    "plans": {
+      "binding": {
+        "Plan": {
+          "Node Type": "Limit",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Startup Cost": 0.28,
+          "Total Cost": 16.35,
+          "Plan Rows": 1,
+          "Plan Width": 1458,
+          "Actual Startup Time": 0.027,
+          "Actual Total Time": 0.027,
+          "Actual Rows": 1,
+          "Actual Loops": 1,
+          "Shared Hit Blocks": 4,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Nested Loop",
+              "Parent Relationship": "Outer",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Join Type": "Inner",
+              "Startup Cost": 0.28,
+              "Total Cost": 16.35,
+              "Plan Rows": 1,
+              "Plan Width": 1458,
+              "Actual Startup Time": 0.026,
+              "Actual Total Time": 0.026,
+              "Actual Rows": 1,
+              "Actual Loops": 1,
+              "Inner Unique": true,
+              "Join Filter": "(s.site_id = b.site_id)",
+              "Rows Removed by Join Filter": 0,
+              "Shared Hit Blocks": 4,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 0,
+              "Shared Written Blocks": 0,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Index Scan",
+                  "Parent Relationship": "Outer",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Scan Direction": "Forward",
+                  "Index Name": "site_bindings_lookup_ix",
+                  "Relation Name": "site_bindings",
+                  "Alias": "b",
+                  "Startup Cost": 0.14,
+                  "Total Cost": 8.17,
+                  "Plan Rows": 1,
+                  "Plan Width": 1130,
+                  "Actual Startup Time": 0.015,
+                  "Actual Total Time": 0.015,
+                  "Actual Rows": 1,
+                  "Actual Loops": 1,
+                  "Index Cond": "((installation_id = '01a2d162-b205-7af1-99b4-772c88adaf52'::uuid) AND ((host)::text = 'main.example.test'::text))",
+                  "Rows Removed by Index Recheck": 0,
+                  "Filter": "(((path_prefix)::text = '/'::text) OR ('/welcome'::text = (path_prefix)::text) OR (\"left\"('/welcome'::text, (char_length((path_prefix)::text) + 1)) = ((path_prefix)::text || '/'::text)))",
+                  "Rows Removed by Filter": 0,
+                  "Shared Hit Blocks": 2,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0
+                },
+                {
+                  "Node Type": "Index Scan",
+                  "Parent Relationship": "Inner",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Scan Direction": "Forward",
+                  "Index Name": "site_sites_pk",
+                  "Relation Name": "site_sites",
+                  "Alias": "s",
+                  "Startup Cost": 0.14,
+                  "Total Cost": 8.16,
+                  "Plan Rows": 1,
+                  "Plan Width": 372,
+                  "Actual Startup Time": 0.009,
+                  "Actual Total Time": 0.009,
+                  "Actual Rows": 1,
+                  "Actual Loops": 1,
+                  "Index Cond": "(installation_id = '01a2d162-b205-7af1-99b4-772c88adaf52'::uuid)",
+                  "Rows Removed by Index Recheck": 0,
+                  "Filter": "(is_active IS TRUE)",
+                  "Rows Removed by Filter": 0,
+                  "Shared Hit Blocks": 2,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0
+                }
+              ]
+            }
+          ]
+        },
+        "Settings": {
+          "search_path": "assembled_probe_e75a0c372f8319aa"
+        },
+        "Planning": {
+          "Shared Hit Blocks": 0,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning Time": 0.144,
+        "Triggers": [],
+        "Execution Time": 0.074
+      },
+      "head": {
+        "Plan": {
+          "Node Type": "Nested Loop",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Join Type": "Left",
+          "Startup Cost": 0.29,
+          "Total Cost": 16.34,
+          "Plan Rows": 1,
+          "Plan Width": 268,
+          "Actual Startup Time": 0.021,
+          "Actual Total Time": 0.021,
+          "Actual Rows": 1,
+          "Actual Loops": 1,
+          "Inner Unique": true,
+          "Join Filter": "(h.release_no = r.release_no)",
+          "Rows Removed by Join Filter": 0,
+          "Shared Hit Blocks": 4,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Index Scan",
+              "Parent Relationship": "Outer",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Scan Direction": "Forward",
+              "Index Name": "pub_release_heads_pk",
+              "Relation Name": "pub_release_heads",
+              "Alias": "h",
+              "Startup Cost": 0.15,
+              "Total Cost": 8.17,
+              "Plan Rows": 1,
+              "Plan Width": 40,
+              "Actual Startup Time": 0.013,
+              "Actual Total Time": 0.013,
+              "Actual Rows": 1,
+              "Actual Loops": 1,
+              "Index Cond": "((installation_id = '01a2d162-b205-7af1-99b4-772c88adaf52'::uuid) AND (site_id = '01a2d162-b205-7da5-99b4-772c89037a95'::uuid))",
+              "Rows Removed by Index Recheck": 0,
+              "Shared Hit Blocks": 2,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 0,
+              "Shared Written Blocks": 0,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0
+            },
+            {
+              "Node Type": "Index Scan",
+              "Parent Relationship": "Inner",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Scan Direction": "Forward",
+              "Index Name": "pub_releases_pk",
+              "Relation Name": "pub_releases",
+              "Alias": "r",
+              "Startup Cost": 0.14,
+              "Total Cost": 8.16,
+              "Plan Rows": 1,
+              "Plan Width": 300,
+              "Actual Startup Time": 0.006,
+              "Actual Total Time": 0.006,
+              "Actual Rows": 1,
+              "Actual Loops": 1,
+              "Index Cond": "((installation_id = '01a2d162-b205-7af1-99b4-772c88adaf52'::uuid) AND (site_id = '01a2d162-b205-7da5-99b4-772c89037a95'::uuid))",
+              "Rows Removed by Index Recheck": 0,
+              "Shared Hit Blocks": 2,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 0,
+              "Shared Written Blocks": 0,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0
+            }
+          ]
+        },
+        "Settings": {
+          "search_path": "assembled_probe_e75a0c372f8319aa"
+        },
+        "Planning": {
+          "Shared Hit Blocks": 0,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning Time": 0.062,
+        "Triggers": [],
+        "Execution Time": 0.037
+      }
+    },
+    "tables": {
+      "site_bindings": {
+        "rows": 1,
+        "table_bytes": 16384,
+        "indexes_bytes": 81920,
+        "total_bytes": 98304,
+        "indexes": [
+          {
+            "name": "site_bindings_canonical_uq",
+            "definition": "CREATE UNIQUE INDEX site_bindings_canonical_uq ON assembled_probe_e75a0c372f8319aa.site_bindings USING btree (installation_id, site_id) WHERE (is_canonical IS TRUE)",
+            "bytes": 16384
+          },
+          {
+            "name": "site_bindings_host_prefix_uq",
+            "definition": "CREATE UNIQUE INDEX site_bindings_host_prefix_uq ON assembled_probe_e75a0c372f8319aa.site_bindings USING btree (installation_id, host, path_prefix)",
+            "bytes": 16384
+          },
+          {
+            "name": "site_bindings_lookup_ix",
+            "definition": "CREATE INDEX site_bindings_lookup_ix ON assembled_probe_e75a0c372f8319aa.site_bindings USING btree (installation_id, host, char_length((path_prefix)::text) DESC) WHERE (is_active IS TRUE)",
+            "bytes": 16384
+          },
+          {
+            "name": "site_bindings_pk",
+            "definition": "CREATE UNIQUE INDEX site_bindings_pk ON assembled_probe_e75a0c372f8319aa.site_bindings USING btree (installation_id, binding_id)",
+            "bytes": 16384
+          },
+          {
+            "name": "site_bindings_site_binding_uq",
+            "definition": "CREATE UNIQUE INDEX site_bindings_site_binding_uq ON assembled_probe_e75a0c372f8319aa.site_bindings USING btree (installation_id, site_id, binding_id)",
+            "bytes": 16384
+          }
+        ]
+      },
+      "site_sites": {
+        "rows": 1,
+        "table_bytes": 16384,
+        "indexes_bytes": 49152,
+        "total_bytes": 65536,
+        "indexes": [
+          {
+            "name": "site_sites_app_ix",
+            "definition": "CREATE INDEX site_sites_app_ix ON assembled_probe_e75a0c372f8319aa.site_sites USING btree (installation_id, app_id)",
+            "bytes": 16384
+          },
+          {
+            "name": "site_sites_handle_uq",
+            "definition": "CREATE UNIQUE INDEX site_sites_handle_uq ON assembled_probe_e75a0c372f8319aa.site_sites USING btree (installation_id, handle)",
+            "bytes": 16384
+          },
+          {
+            "name": "site_sites_pk",
+            "definition": "CREATE UNIQUE INDEX site_sites_pk ON assembled_probe_e75a0c372f8319aa.site_sites USING btree (installation_id, site_id)",
+            "bytes": 16384
+          }
+        ]
+      },
+      "pub_release_heads": {
+        "rows": 1,
+        "table_bytes": 8192,
+        "indexes_bytes": 16384,
+        "total_bytes": 24576,
+        "indexes": [
+          {
+            "name": "pub_release_heads_pk",
+            "definition": "CREATE UNIQUE INDEX pub_release_heads_pk ON assembled_probe_e75a0c372f8319aa.pub_release_heads USING btree (installation_id, site_id)",
+            "bytes": 16384
+          }
+        ]
+      },
+      "pub_releases": {
+        "rows": 1,
+        "table_bytes": 32768,
+        "indexes_bytes": 49152,
+        "total_bytes": 81920,
+        "indexes": [
+          {
+            "name": "pub_releases_cmd_uq",
+            "definition": "CREATE UNIQUE INDEX pub_releases_cmd_uq ON assembled_probe_e75a0c372f8319aa.pub_releases USING btree (installation_id, site_id, operation_key)",
+            "bytes": 16384
+          },
+          {
+            "name": "pub_releases_event_uq",
+            "definition": "CREATE UNIQUE INDEX pub_releases_event_uq ON assembled_probe_e75a0c372f8319aa.pub_releases USING btree (event_id)",
+            "bytes": 16384
+          },
+          {
+            "name": "pub_releases_pk",
+            "definition": "CREATE UNIQUE INDEX pub_releases_pk ON assembled_probe_e75a0c372f8319aa.pub_releases USING btree (installation_id, site_id, release_no)",
+            "bytes": 16384
+          }
+        ]
+      }
+    },
+    "correct": true
+  },
+  "browser": {
+    "chromium": "159.0.8154.6",
+    "viewport": {
+      "width": 1366,
+      "height": 768
+    },
+    "samples": [
+      {
+        "lcp_ms": 84,
+        "cls": 0,
+        "elements": 26,
+        "styles": 2,
+        "scripts": 0,
+        "visible": true,
+        "requests": [
+          {
+            "path": "/assets/r1/core-text-media-default-0d7721178778.css",
+            "bytes": 87,
+            "gzip": 96
+          },
+          {
+            "path": "/assets/r1/theme-agency-d13c8e1afa34.css",
+            "bytes": 985,
+            "gzip": 561
+          },
+          {
+            "path": "/welcome",
+            "bytes": 2927,
+            "gzip": 968
+          }
+        ]
+      },
+      {
+        "lcp_ms": 76,
+        "cls": 0,
+        "elements": 26,
+        "styles": 2,
+        "scripts": 0,
+        "visible": true,
+        "requests": [
+          {
+            "path": "/assets/r1/core-text-media-default-0d7721178778.css",
+            "bytes": 87,
+            "gzip": 96
+          },
+          {
+            "path": "/assets/r1/theme-agency-d13c8e1afa34.css",
+            "bytes": 985,
+            "gzip": 561
+          },
+          {
+            "path": "/welcome",
+            "bytes": 2927,
+            "gzip": 968
+          }
+        ]
+      },
+      {
+        "lcp_ms": 68,
+        "cls": 0,
+        "elements": 26,
+        "styles": 2,
+        "scripts": 0,
+        "visible": true,
+        "requests": [
+          {
+            "path": "/assets/r1/core-text-media-default-0d7721178778.css",
+            "bytes": 87,
+            "gzip": 96
+          },
+          {
+            "path": "/assets/r1/theme-agency-d13c8e1afa34.css",
+            "bytes": 985,
+            "gzip": 561
+          },
+          {
+            "path": "/welcome",
+            "bytes": 2927,
+            "gzip": 968
+          }
+        ]
+      },
+      {
+        "lcp_ms": 88,
+        "cls": 0,
+        "elements": 26,
+        "styles": 2,
+        "scripts": 0,
+        "visible": true,
+        "requests": [
+          {
+            "path": "/assets/r1/core-text-media-default-0d7721178778.css",
+            "bytes": 87,
+            "gzip": 96
+          },
+          {
+            "path": "/assets/r1/theme-agency-d13c8e1afa34.css",
+            "bytes": 985,
+            "gzip": 561
+          },
+          {
+            "path": "/welcome",
+            "bytes": 2927,
+            "gzip": 968
+          }
+        ]
+      },
+      {
+        "lcp_ms": 80,
+        "cls": 0,
+        "elements": 26,
+        "styles": 2,
+        "scripts": 0,
+        "visible": true,
+        "requests": [
+          {
+            "path": "/assets/r1/core-text-media-default-0d7721178778.css",
+            "bytes": 87,
+            "gzip": 96
+          },
+          {
+            "path": "/assets/r1/theme-agency-d13c8e1afa34.css",
+            "bytes": 985,
+            "gzip": 561
+          },
+          {
+            "path": "/welcome",
+            "bytes": 2927,
+            "gzip": 968
+          }
+        ]
+      }
+    ],
+    "correct": true
+  },
+  "sha": "db98c3f3046fd18cd25c3b0757283f4c92213e3f",
+  "lock": "af27bbef3dbd149bcc55d20ac58a0eb368d06ab3977aa4761d175d36bfee76bf",
+  "machine": "Linux-7.0.0-56-generic-x86_64-with-glibc2.39",
+  "cpus": 28,
+  "samples": 40,
+  "profile": "1 published page(s), CMS classic, file store, four FPM children",
+  "warmup": "outbox + one measured GET before series",
+  "correct": true,
+  "fixture_exit": 0,
+  "sql_budget_met": true
+}

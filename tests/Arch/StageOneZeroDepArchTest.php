@@ -93,13 +93,7 @@ final class StageOneZeroDepArchTest extends TestCase
             $fqcn = $nameNode->toString();
             foreach (self::FORBIDDEN_PREFIXES as $prefix) {
                 if (str_starts_with($fqcn, $prefix)) {
-                    $allowed = false;
-                    foreach (self::ALLOWED_STAGE1_PREFIXES as $allowedPrefix) {
-                        if (str_starts_with($fqcn, $allowedPrefix)) {
-                            $allowed = true;
-                            break;
-                        }
-                    }
+                    $allowed = array_any(self::ALLOWED_STAGE1_PREFIXES, fn (string $allowedPrefix): bool => str_starts_with($fqcn, $allowedPrefix));
                     if (! $allowed) {
                         $violations[] = "{$label}:{$nameNode->getStartLine()} -> {$fqcn}";
                     }

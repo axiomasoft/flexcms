@@ -71,12 +71,6 @@ final readonly class SettingsContribution
             ...$this->keywords,
         ];
 
-        foreach ($haystacks as $haystack) {
-            if ($haystack !== '' && str_contains(mb_strtolower($haystack), $needle)) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($haystacks, fn ($haystack): bool => $haystack !== '' && str_contains(mb_strtolower($haystack), $needle));
     }
 }

@@ -410,9 +410,9 @@ final class FlexTenantMigrationAndRlsBuilderTest extends TestCase
                 return 'tenant_custom';
             }
         });
-        $container->instance('db', new class($wrongDefaultConn)
+        $container->instance('db', new readonly class($wrongDefaultConn)
         {
-            public function __construct(private readonly ConnectionInterface $conn) {}
+            public function __construct(private ConnectionInterface $conn) {}
 
             public function connection(?string $name = null): ConnectionInterface
             {

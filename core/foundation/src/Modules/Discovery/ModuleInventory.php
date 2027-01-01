@@ -54,7 +54,7 @@ final class ModuleInventory implements ModuleClassSource
             }
             foreach ($entries as $entry) {
                 $package = $this->parse($entry, '0.0.0');
-                if ($package !== null) {
+                if ($package instanceof ModulePackage) {
                     $packages[$package->name] = $package;
                 }
             }
@@ -70,7 +70,7 @@ final class ModuleInventory implements ModuleClassSource
                 }
                 foreach ($files as $path) {
                     $package = $this->parse(self::read($path), '2.0.0');
-                    if ($package !== null) {
+                    if ($package instanceof ModulePackage) {
                         $packages[$package->name] ??= $package;
                     }
                 }

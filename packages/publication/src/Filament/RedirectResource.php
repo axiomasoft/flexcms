@@ -27,16 +27,21 @@ final class RedirectResource extends Resource
         ScopesToActiveScope::modifyEloquentQuery insteadof AuthorizesResource;
     }
 
+    #[\Override]
     protected static ?string $model = Redirect::class;
 
+    #[\Override]
     protected static ?string $cluster = PublicationCluster::class;
 
+    #[\Override]
     protected static ?string $slug = 'redirects';
 
     protected static ?string $azguardKey = 'publication.redirects';
 
+    #[\Override]
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowsRightLeft;
 
+    #[\Override]
     protected static ?int $navigationSort = 20;
 
     public static function table(Table $table): Table

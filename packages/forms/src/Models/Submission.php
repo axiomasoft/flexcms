@@ -22,15 +22,20 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 final class Submission extends Model
 {
+    #[\Override]
     protected $table = 'frm_submissions';
 
+    #[\Override]
     public $incrementing = false;
 
+    #[\Override]
     public $timestamps = false;
 
+    #[\Override]
     protected $keyType = 'string';
 
     /** @var list<string> */
+    #[\Override]
     protected $fillable = [
         'id',
         'installation_id',

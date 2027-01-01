@@ -14,12 +14,15 @@ final class DeveloperCluster extends Cluster
 {
     use AuthorizesPage;
 
+    #[\Override]
     protected static ?string $slug = 'developer';
 
     protected static ?string $azguardKey = 'developer';
 
+    #[\Override]
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedWrenchScrewdriver;
 
+    #[\Override]
     protected static ?int $navigationSort = 60;
 
     public static function getNavigationGroup(): string

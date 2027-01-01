@@ -36,6 +36,7 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 final class SetupSchemaCommand extends Command
 {
+    #[\Override]
     protected $signature = 'flex:schema
         {--mode=compare : Execution mode: plan | compare | apply}
         {--profile= : Profile name (defaults to verified ProfileBootPlan profile)}
@@ -49,8 +50,10 @@ final class SetupSchemaCommand extends Command
         {--release=t02 : Release identifier}
         {--json : Emit machine-readable JSON}';
 
+    #[\Override]
     protected $aliases = ['flexcms:schema'];
 
+    #[\Override]
     protected $description = 'Single host schema coordinator (plan, compare, apply) over verified Packman SchemaSets.';
 
     public function handle(
@@ -162,7 +165,7 @@ final class SetupSchemaCommand extends Command
         $rawSets = is_string($setsOpt) ? trim($setsOpt) : '';
         $selectedSetIds = $rawSets === ''
             ? $allowedSetIds
-            : array_values(array_filter(array_map('trim', explode(',', $rawSets)), static fn (string $v): bool => $v !== ''));
+            : array_values(array_filter(array_map(trim(...), explode(',', $rawSets)), static fn (string $v): bool => $v !== ''));
 
         /** @var array<string, string> $ownerPrefixes */
         $ownerPrefixes = $profileSpec['ownerPrefixes'] ?? [];
@@ -257,91 +260,34 @@ final class SetupSchemaCommand extends Command
                     $frozenHashes[$prevMigName] = $prevMigSha;
                 }
 
-                $prevBaselines = is_array($prevMap['catalogBaselines'] ?? null) ? $prevMap['catalogBaselines'] : [];
-                $prevExpectedRef = $prevConnSpec['expectedCatalog'] ?? null;
-                $rawPrev = is_array($prevExpectedRef)
-                    ? $prevExpectedRef
-                    : (is_string($prevExpectedRef) && is_array($prevBaselines[$prevExpectedRef] ?? null) ? $prevBaselines[$prevExpectedRef] : null);
-                if ($rawPrev === null) {
+                $previousCatalog = self::resolveCatalog(
+                    $prevMap, $prevConnSpec['expectedCatalog'] ?? null, $connection, $database, $schemaName, $prevHashes,
+                );
+                if (! $previousCatalog instanceof SchemaCatalogSnapshot) {
                     return $this->emitError(
                         'previous_baseline_missing',
                         "Previous schema map does not contain a verified expectedCatalog for '{$profile}/{$connKey}'.",
                         ['profile' => $profile, 'connection' => $connKey],
                     );
                 }
-                if (! isset($rawPrev['journal']) && $prevHashes !== []) {
-                    $prevNames = array_keys($prevHashes);
-                    sort($prevNames, SORT_STRING);
-                    $rawPrev['journal'] = array_map(
-                        static fn (string $m): array => ['migration' => $m, 'batch' => 1],
-                        $prevNames,
-                    );
-                }
-                /** @var array<string, mixed> $prevRaw */
-                $prevRaw = $rawPrev;
-                if (! is_string($prevExpectedRef)) {
-                    $previousCatalog = SchemaCatalogSnapshot::fromNormalizedArray($prevRaw, $connection, $database, $schemaName);
-                } else {
-                    $previousCatalog = SchemaCatalogSnapshot::pinned($prevRaw, $prevExpectedRef, $connection, $database, $schemaName);
-                }
             }
 
-            // Load verified expectedCatalog and intermediate group catalogs from schema-map.json (T02-R1-01).
-            $expectedCatalog = null;
+            // Validate every intermediate pin before planning, including unselected groups.
             $intermediateCatalogs = [];
-
-            $catalogBaselines = is_array($map['catalogBaselines'] ?? null) ? $map['catalogBaselines'] : [];
-            $resolveCatalog = static function (mixed $entry) use ($catalogBaselines, $connection, $database, $schemaName): ?SchemaCatalogSnapshot {
-                if (is_array($entry)) {
-                    /** @var array<string, mixed> $entry */
-                    return SchemaCatalogSnapshot::fromNormalizedArray($entry, $connection, $database, $schemaName);
-                }
-                if (is_string($entry) && is_array($catalogBaselines[$entry] ?? null)) {
-                    return SchemaCatalogSnapshot::pinned($catalogBaselines[$entry], $entry, $connection, $database, $schemaName);
-                }
-
-                return null;
-            };
-
             foreach ($connSpec['intermediateCatalogs'] ?? [] as $prefixKey => $rawRef) {
-                $snapshot = $resolveCatalog($rawRef);
+                $snapshot = self::resolveCatalog($map, $rawRef, $connection, $database, $schemaName);
                 if (is_string($prefixKey) && $snapshot instanceof SchemaCatalogSnapshot) {
                     $intermediateCatalogs[$prefixKey] = $snapshot;
                 }
             }
 
             $expandedSelected = $this->expandSelectedSets($selectedSetIds, $expectedSets);
-            $sortedSelected = $expandedSelected;
-            sort($sortedSelected, SORT_STRING);
-            $sortedAllowed = array_values(array_unique($allowedSetIds));
+            $sortedAllowed = array_unique($allowedSetIds);
+            sort($expandedSelected, SORT_STRING);
             sort($sortedAllowed, SORT_STRING);
-
-            if ($sortedSelected === $sortedAllowed) {
-                $expectedCatalog = $resolveCatalog($connSpec['expectedCatalog'] ?? null);
-            } else {
-                $subsetMigrations = [];
-                $allMapped = $expandedSelected !== [];
-                foreach ($expandedSelected as $sid) {
-                    $migs = $expectedSets[$sid]['migrations'] ?? null;
-                    if (! is_array($migs)) {
-                        $allMapped = false;
-                        break;
-                    }
-                    foreach ($migs as $m) {
-                        if (is_array($m) && isset($m['migration']) && is_string($m['migration'])) {
-                            $subsetMigrations[] = $m['migration'];
-                        }
-                    }
-                }
-                if ($allMapped && $subsetMigrations !== []) {
-                    $subsetMigrations = array_values(array_unique($subsetMigrations));
-                    sort($subsetMigrations, SORT_STRING);
-                    $subsetKey = hash('sha256', json_encode($subsetMigrations, JSON_THROW_ON_ERROR));
-                    if (isset($intermediateCatalogs[$subsetKey])) {
-                        $expectedCatalog = $intermediateCatalogs[$subsetKey];
-                    }
-                }
-            }
+            $expectedCatalog = $expandedSelected === $sortedAllowed
+                ? self::resolveCatalog($map, $connSpec['expectedCatalog'] ?? null, $connection, $database, $schemaName)
+                : self::subsetCatalog($expandedSelected, $expectedSets, $intermediateCatalogs);
 
             $releaseOpt = $this->option('release');
             $releaseId = is_string($releaseOpt) && $releaseOpt !== '' ? $releaseOpt : 't02';
@@ -364,9 +310,9 @@ final class SetupSchemaCommand extends Command
             $planner = new PlanSchema(
                 sets: $sets,
                 config: $config,
-                tables: $tables,
                 migrator: $this->laravel->make('migrator'),
                 policy: $policy,
+                tables: $tables,
                 moduleBoundaryAvailable: $this->laravel->bound(ModuleMigrationBoundary::class),
             );
             $comparer = new CompareSchema($db, $migrator);
@@ -409,6 +355,70 @@ final class SetupSchemaCommand extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    /**
+     * A string is always a digest pin in the same release map. Only prior releases
+     * may reconstruct a missing journal from their own frozen migration hashes.
+     *
+     * @param  array<string, mixed>  $map
+     * @param  array<string, string>  $previousHashes
+     */
+    private static function resolveCatalog(
+        array $map,
+        mixed $reference,
+        string $connection,
+        string $database,
+        string $schemaName,
+        array $previousHashes = [],
+    ): ?SchemaCatalogSnapshot {
+        $baselines = $map['catalogBaselines'] ?? null;
+        $raw = is_string($reference) && is_array($baselines) ? ($baselines[$reference] ?? null) : $reference;
+        if (! is_array($raw)) {
+            return null;
+        }
+        if (! isset($raw['journal']) && $previousHashes !== []) {
+            $names = array_keys($previousHashes);
+            sort($names, SORT_STRING);
+            $raw['journal'] = array_map(static fn (string $name): array => ['migration' => $name, 'batch' => 1], $names);
+        }
+
+        /** @var array<string, mixed> $raw */
+        return is_string($reference)
+            ? SchemaCatalogSnapshot::pinned($raw, $reference, $connection, $database, $schemaName)
+            : SchemaCatalogSnapshot::fromNormalizedArray($raw, $connection, $database, $schemaName);
+    }
+
+    /**
+     * A subset can only use an intermediate catalog keyed by its complete migration list.
+     *
+     * @param  list<string>  $expandedSelected
+     * @param  array<string, array<string, mixed>>  $expectedSets
+     * @param  array<string, SchemaCatalogSnapshot>  $intermediateCatalogs
+     */
+    private static function subsetCatalog(array $expandedSelected, array $expectedSets, array $intermediateCatalogs): ?SchemaCatalogSnapshot
+    {
+        $names = [];
+        foreach ($expandedSelected as $id) {
+            $migrations = $expectedSets[$id]['migrations'] ?? null;
+            if (! is_array($migrations)) {
+                return null;
+            }
+            foreach ($migrations as $migration) {
+                if (is_array($migration) && is_string($migration['migration'] ?? null)) {
+                    $names[] = $migration['migration'];
+                }
+            }
+        }
+        if ($names === []) {
+            return null;
+        }
+
+        $names = array_unique($names);
+        sort($names, SORT_STRING);
+        $key = hash('sha256', json_encode($names, JSON_THROW_ON_ERROR));
+
+        return $intermediateCatalogs[$key] ?? null;
     }
 
     /**

@@ -46,16 +46,16 @@ use Illuminate\Support\Facades\DB;
  * - Stale expectedVersion from another tab fails with 409 stale_draft without overwriting newer draft.
  * - Never mutates cms_references of already-sealed revisions (e.g. published r8).
  */
-final class SaveDraft
+final readonly class SaveDraft
 {
     public function __construct(
-        private readonly DocumentRows $rows,
-        private readonly ContentAuthorizer $authorizer,
-        private readonly AccessChecker $accessChecker,
-        private readonly ?ValidateDocument $validateDocument = null,
-        private readonly ?PageDraftMapper $mapper = null,
-        private readonly ?BlockRegistry $registry = null,
-        private readonly CollectReferences $collectReferences = new CollectReferences,
+        private DocumentRows $rows,
+        private ContentAuthorizer $authorizer,
+        private AccessChecker $accessChecker,
+        private ?ValidateDocument $validateDocument = null,
+        private ?PageDraftMapper $mapper = null,
+        private ?BlockRegistry $registry = null,
+        private CollectReferences $collectReferences = new CollectReferences,
     ) {}
 
     public static function forConnection(ConnectionInterface $connection, AccessChecker $accessChecker): self

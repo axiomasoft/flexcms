@@ -19,13 +19,17 @@ use Illuminate\Database\Eloquent\Model;
  */
 final class ChatSiteSpace extends Model
 {
+    #[\Override]
     protected $table = 'cht_site_spaces';
 
+    #[\Override]
     public $incrementing = false;
 
+    #[\Override]
     protected $keyType = 'string';
 
     /** @var list<string> */
+    #[\Override]
     protected $fillable = [
         'id',
         'installation_id',

@@ -20,6 +20,7 @@ use Illuminate\Contracts\Queue\Factory as QueueFactory;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
+use Packman\Panels\Builder\Panel;
 use Packman\Panels\Contracts\Registry\PanelRegistry;
 
 final readonly class ProbeInstall
@@ -89,7 +90,7 @@ final readonly class ProbeInstall
         $task->run($this->application);
         Guard::check($seen && $this->queues->connection()->size() === 0, 'scheduler');
 
-        $adminPanelRegistered = $this->panels?->find('admin') !== null;
+        $adminPanelRegistered = $this->panels?->find('admin') instanceof Panel;
 
         if (Fpm::isAvailable()) {
             $result = Fpm::current($intent->location, $this->events, fn (Fpm $fpm): array => $this->probe(

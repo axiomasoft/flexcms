@@ -26,14 +26,18 @@ final class MenusPage extends Page implements HasTable
     use AuthorizesPage;
     use InteractsWithTable;
 
+    #[\Override]
     protected static ?string $slug = 'menus';
 
     protected static ?string $azguardKey = 'menus';
 
+    #[\Override]
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBars3;
 
+    #[\Override]
     protected static ?int $navigationSort = 12;
 
+    #[\Override]
     protected string $view = 'content::filament.menus-page';
 
     public static function getNavigationGroup(): string

@@ -60,15 +60,82 @@ final readonly class PageView
         public array $closedFields = [],
         public array $pinnedManifestAssets = [],
         public array $globals = [],
+        public bool $privateResponse = false,
     ) {
         $this->releaseNo = $generation;
         $this->releaseLabel = $generationLabel ?? ($generation !== null ? 'r'.$generation : null);
+    }
+
+    /** Return a key only after the store has acknowledged this projection. */
+    public function withCacheKey(string $key): self
+    {
+        return \clone($this, ['cacheKey' => $key]);
     }
 
     /** @param list<BlockPresentation> $presentations */
     public function withPresentations(array $presentations): self
     {
         return \clone($this, ['presentations' => $presentations]);
+    }
+
+    /**
+     * Runtime disables class deserialization for every persistent cache driver. Only plain
+     * presentation data travels between workers. A custom object needs a live renderer.
+     *
+     * @return ?array<array-key, mixed>
+     */
+    public function cachePayload(): ?array
+    {
+        $fields = get_object_vars($this);
+        unset($fields['releaseNo'], $fields['releaseLabel'], $fields['pinnedRegistry'], $fields['cacheHit']);
+        $fields['presentations'] = [];
+        foreach ($this->presentations as $block) {
+            if ($block->viewData::class !== \stdClass::class) {
+                return null;
+            }
+            $fields['presentations'][] = [
+                'instanceId' => $block->instanceId, 'blockKey' => $block->blockKey, 'variant' => $block->variant,
+                'slot' => $block->slot, 'viewData' => get_object_vars($block->viewData),
+            ];
+        }
+
+        return self::portable($fields) ? $fields : null;
+    }
+
+    private static function portable(mixed $value): bool
+    {
+        if (! is_array($value)) {
+            return $value === null || is_scalar($value);
+        }
+
+        return array_all($value, self::portable(...));
+    }
+
+    /** @param array<array-key, mixed> $fields */
+    public static function fromCache(array $fields, BlockRegistry $registry): ?self
+    {
+        if (! is_array($fields['presentations'] ?? null)) {
+            return null;
+        }
+        foreach ($fields['presentations'] as $i => $block) {
+            if (! is_array($block) || ! is_array($block['viewData'] ?? null)
+                || ! is_string($block['instanceId'] ?? null) || ! is_string($block['blockKey'] ?? null)
+                || ! is_string($block['slot'] ?? null) || (isset($block['variant']) && ! is_string($block['variant']))) {
+                return null;
+            }
+            $fields['presentations'][$i] = new BlockPresentation(
+                $block['instanceId'], $block['blockKey'], $block['variant'] ?? null, $block['slot'], (object) $block['viewData'],
+            );
+        }
+        $fields['pinnedRegistry'] = $registry;
+        $fields['cacheHit'] = true;
+
+        try {
+            return new self(...$fields);
+        } catch (\Error) {
+            // Missing or incompatible fields after a deployment are a miss.
+            return null;
+        }
     }
 
     public function isRedirect(): bool

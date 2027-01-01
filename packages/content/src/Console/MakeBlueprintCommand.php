@@ -12,6 +12,7 @@ use Illuminate\Console\Command;
  */
 final class MakeBlueprintCommand extends Command
 {
+    #[\Override]
     protected $signature = 'flex:make:blueprint
         {name : Blueprint handle (e.g. article, case-study, site-header)}
         {--kind=collection : ContentKind (single|collection|structure|taxonomy|global)}
@@ -20,6 +21,7 @@ final class MakeBlueprintCommand extends Command
         {--force : Overwrite an existing blueprint file}
         {--json : Emit machine-readable JSON output}';
 
+    #[\Override]
     protected $description = 'Scaffolds a code-first FlexCMS Blueprint TypeDefinition file.';
 
     public function handle(): int

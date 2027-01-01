@@ -20,10 +20,10 @@ use Flex\Render\Data\BlockRegistry;
 /**
  * Coordinates shared-section field edits, recursive impact previews, and explicit scope confirmations.
  */
-final class SharedSectionImpactController
+final readonly class SharedSectionImpactController
 {
     public function __construct(
-        private readonly BlockRegistry $registry,
+        private BlockRegistry $registry,
     ) {}
 
     public function setSectionField(EditPage $page, string $fieldId, mixed $value): void

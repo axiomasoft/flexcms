@@ -339,9 +339,7 @@ final readonly class PageImpactComparator
                 $pageKey = "{$nodeId}:{$locale}";
                 $occChanged = $placementChangedFields !== [];
                 foreach ($afterAncestors as $secKey) {
-                    if (! isset($sectionAccumulator[$secKey])) {
-                        $sectionAccumulator[$secKey] = ['pages' => []];
-                    }
+                    $sectionAccumulator[$secKey] ??= ['pages' => []];
                     if (! isset($sectionAccumulator[$secKey]['pages'][$pageKey])) {
                         $sectionAccumulator[$secKey]['pages'][$pageKey] = [
                             'nodeId' => $nodeId,
@@ -367,13 +365,7 @@ final readonly class PageImpactComparator
 
         // Check if any placement was removed compared to before.
         foreach ($beforeByChain as $chainKey => $beforeP) {
-            $stillExists = false;
-            foreach ($afterPlacements as $item) {
-                if (implode('/', $item['chain']) === $chainKey) {
-                    $stillExists = true;
-                    break;
-                }
-            }
+            $stillExists = array_any($afterPlacements, fn (array $item): bool => implode('/', $item['chain']) === $chainKey);
             if (! $stillExists) {
                 $effectiveChanges[] = [
                     'scope' => 'placement_removed',

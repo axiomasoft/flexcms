@@ -16,6 +16,7 @@ use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\Placement;
 use Flex\Content\Documents\SectionBody;
 use Flex\Content\Documents\Slot;
+use Flex\Content\Documents\ValidatedDocument;
 use Flex\Content\Documents\ValidateDocument;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
@@ -34,6 +35,7 @@ use PhpBench\Attributes\Revs;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Tenant\Enums\IsolationMode;
+use UnexpectedValueException;
 
 #[BeforeMethods('setUp')]
 #[AfterMethods('tearDown')]
@@ -50,6 +52,8 @@ final class ValidateDocumentBench
     private ?DraftDocument $pageDocument = null;
 
     private ?DraftDocument $sectionDocument = null;
+
+    private ?ValidatedDocument $validated = null;
 
     /** @var array<string, array<string, mixed>> */
     private array $themeDefaults = [];
@@ -89,7 +93,6 @@ final class ValidateDocumentBench
                     ),
                 ],
                 themes: [$repoRoot.'/examples/studio-pickup-demo/themes/agency', $repoRoot.'/examples/studio-pickup-demo/themes/showcase'],
-                studio: ['s1' => $repoRoot.'/examples/studio-pickup-demo/studio/s1'],
                 allowedRoots: [
                     $repoRoot.'/packages/blocks',
                     $repoRoot.'/examples/studio-pickup-demo',
@@ -99,13 +102,14 @@ final class ValidateDocumentBench
                 bladeCacheDir: $this->tempDir.'/storage/framework/views',
                 publicAssetsDir: $this->tempDir.'/public/assets',
                 themeply: new ThemeplyOptions(
-                    commit: $workspaceJson['themeon']['commit'],
-                    lock: $themeJson['lock'],
+                    path: $themeplyDir,
                     export: './reset.css',
                     sourceSha256: $themeJson['sha256'],
-                    path: $themeplyDir,
+                    commit: $workspaceJson['themeon']['commit'],
+                    lock: $themeJson['lock'],
                     variants: $themeJson['variants'],
                 ),
+                studio: ['s1' => $repoRoot.'/examples/studio-pickup-demo/studio/s1'],
             ),
         );
 
@@ -209,9 +213,10 @@ final class ValidateDocumentBench
 
     #[Revs(50)]
     #[Iterations(5)]
+    #[AfterMethods('checkPage')]
     public function benchValidatePageDocument(): void
     {
-        $this->validator()->handle(
+        $this->validated = $this->validator()->handle(
             scope: $this->scope(),
             viewer: $this->viewer(),
             document: $this->pageDocument(),
@@ -219,15 +224,33 @@ final class ValidateDocumentBench
         );
     }
 
+    public function checkPage(): void
+    {
+        $result = $this->validated;
+        if (! $result instanceof ValidatedDocument || $result->canonicalHash !== $this->pageDocument()->canonicalHash()
+            || count($result->instanceIndex) !== 12 || ! isset($result->instanceIndex['tm-1'], $result->instanceIndex['pp-6'])) {
+            throw new UnexpectedValueException('Expected a valid page with twelve indexed placements.');
+        }
+    }
+
     #[Revs(100)]
     #[Iterations(5)]
+    #[AfterMethods('checkSection')]
     public function benchValidateSectionDocument(): void
     {
-        $this->validator()->handle(
+        $this->validated = $this->validator()->handle(
             scope: $this->scope(),
             viewer: $this->viewer(),
             document: $this->sectionDocument(),
         );
+    }
+
+    public function checkSection(): void
+    {
+        $result = $this->validated;
+        if (! $result instanceof ValidatedDocument || $result->canonicalHash !== $this->sectionDocument()->canonicalHash() || $result->instanceIndex !== []) {
+            throw new UnexpectedValueException('Expected the validated shared section without placements.');
+        }
     }
 
     private function validator(): ValidateDocument

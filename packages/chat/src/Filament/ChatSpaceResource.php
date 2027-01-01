@@ -39,14 +39,18 @@ final class ChatSpaceResource extends Resource
         ScopesToActiveScope::modifyEloquentQuery insteadof AuthorizesResource;
     }
 
+    #[\Override]
     protected static ?string $model = ChatSiteSpace::class;
 
+    #[\Override]
     protected static ?string $slug = 'chat-spaces';
 
     protected static ?string $azguardKey = 'chat-spaces';
 
+    #[\Override]
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChatBubbleLeftRight;
 
+    #[\Override]
     protected static ?int $navigationSort = 10;
 
     public static function getNavigationGroup(): string

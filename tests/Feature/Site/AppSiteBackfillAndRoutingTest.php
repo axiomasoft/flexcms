@@ -10,6 +10,7 @@ use Flex\Site\Http\ResolveSite;
 use Illuminate\Container\Container;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\QueryException;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Facade;
@@ -127,7 +128,7 @@ final class AppSiteBackfillAndRoutingTest extends TestCase
                 [$installId, '01950000-0000-7000-8000-000000000088'],
             );
             self::fail('Expected CHECK violation for underscore slug.');
-        } catch (\Throwable) {
+        } catch (QueryException) {
             // Expected.
         }
 
@@ -146,7 +147,7 @@ final class AppSiteBackfillAndRoutingTest extends TestCase
 
         $matchSecond = $resolver->resolve($installId, 'site.example', '/', $expectedAppId);
         self::assertSame($siteId, $matchSecond->siteId);
-        self::assertSame(1, $infoSchemaQueries, 'information_schema.columns must be queried at most once per connection.');
+        self::assertSame(0, $infoSchemaQueries, 'Routing must not inspect the schema.');
 
         $this->expectException(MisdirectedHostException::class);
         $resolver->resolve($installId, 'site.example', '/', $otherAppId);

@@ -9,5 +9,6 @@ use Flex\Forms\Filament\SubmissionResource;
 
 final class ListSubmissions extends ListRecords
 {
+    #[\Override]
     protected static string $resource = SubmissionResource::class;
 }

@@ -358,7 +358,7 @@ final readonly class Input
 
         $stage1Command = null;
         if (isset($data['stage1Command']) && is_array($data['stage1Command'])) {
-            $stage1Command = array_values(array_map('strval', $data['stage1Command']));
+            $stage1Command = array_values(array_map(strval(...), $data['stage1Command']));
         }
 
         return new SetupInput(
@@ -379,7 +379,7 @@ final readonly class Input
             issuerBaseUrl: $issuerBaseUrl,
             catalogBaseUrl: $catalogBaseUrl,
             allowStudio: (bool) ($data['allowStudio'] ?? false),
-            allowedStudioIssuers: array_values(array_map('strval', (array) ($data['allowedStudioIssuers'] ?? []))),
+            allowedStudioIssuers: array_values(array_map(strval(...), (array) ($data['allowedStudioIssuers'] ?? []))),
             minFreeBytes: isset($data['minFreeBytes']) ? (int) $data['minFreeBytes'] : null,
             now: $now,
             stage1Command: $stage1Command,

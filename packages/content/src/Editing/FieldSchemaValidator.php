@@ -224,12 +224,7 @@ final class FieldSchemaValidator
     public static function containsForbiddenCode(string $value): bool
     {
         $lower = strtolower($value);
-        foreach (['<?php', '<?=', '<script', '</script', '@php', '@endphp', 'javascript:', 'vbscript:'] as $needle) {
-            if (str_contains($lower, $needle)) {
-                return true;
-            }
-        }
 
-        return false;
+        return array_any(['<?php', '<?=', '<script', '</script', '@php', '@endphp', 'javascript:', 'vbscript:'], fn (string $needle): bool => str_contains($lower, $needle));
     }
 }

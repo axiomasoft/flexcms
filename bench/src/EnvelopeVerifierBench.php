@@ -7,10 +7,13 @@ namespace Flex\Bench;
 use Flex\Trust\Verify\CanonicalJson;
 use Flex\Trust\Verify\Data\TrustRoots;
 use Flex\Trust\Verify\Data\VerificationPurpose;
+use Flex\Trust\Verify\Data\VerifiedPayload;
 use Flex\Trust\Verify\EnvelopeVerifier;
+use PhpBench\Attributes\AfterMethods;
 use PhpBench\Attributes\BeforeMethods;
 use PhpBench\Attributes\Iterations;
 use PhpBench\Attributes\Revs;
+use UnexpectedValueException;
 
 #[BeforeMethods('setUp')]
 final class EnvelopeVerifierBench
@@ -20,6 +23,11 @@ final class EnvelopeVerifierBench
     private string $releaseEnvelopeBytes = '';
 
     private string $payloadJson = '';
+
+    private ?VerifiedPayload $verified = null;
+
+    /** @var array{value: mixed, types: array<string, 'object'|'array'>}|null */
+    private ?array $decoded = null;
 
     public function setUp(): void
     {
@@ -80,16 +88,35 @@ final class EnvelopeVerifierBench
 
     #[Revs(50)]
     #[Iterations(5)]
+    #[AfterMethods('checkVerifiedPayload')]
     public function benchVerifyReleaseEnvelope(): void
     {
-        $this->verifier()->verify($this->releaseEnvelopeBytes, VerificationPurpose::Release);
+        $this->verified = $this->verifier()->verify($this->releaseEnvelopeBytes, VerificationPurpose::Release);
+    }
+
+    public function checkVerifiedPayload(): void
+    {
+        if (! $this->verified instanceof VerifiedPayload || $this->verified->rawPayloadBytes !== $this->payloadJson
+            || $this->verified->kid !== 'rel-key-2026' || $this->verified->role !== 'release'
+            || ($this->verified->data['releaseId'] ?? null) !== '2026.12.26-studio.1') {
+            throw new UnexpectedValueException('Expected the signed release payload and its release key.');
+        }
     }
 
     #[Revs(100)]
     #[Iterations(5)]
+    #[AfterMethods('checkDecodedPayload')]
     public function benchCanonicalJsonDecodeStrict(): void
     {
-        CanonicalJson::decodeStrictWithShape($this->payloadJson);
+        $this->decoded = CanonicalJson::decodeStrictWithShape($this->payloadJson);
+    }
+
+    public function checkDecodedPayload(): void
+    {
+        if ($this->decoded === null || $this->decoded['value'] !== json_decode($this->payloadJson, true, flags: JSON_THROW_ON_ERROR)
+            || $this->decoded['types'] !== ['' => 'object', '/artifacts' => 'array', '/artifacts/0' => 'object', '/artifacts/1' => 'object']) {
+            throw new UnexpectedValueException('Expected the original release data and JSON object and array shapes.');
+        }
     }
 
     private function verifier(): EnvelopeVerifier

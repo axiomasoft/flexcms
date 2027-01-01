@@ -268,7 +268,7 @@ final class FormIdempotencyAndRetentionTest extends TestCase
         // A withdrawal between reading the browser permit and persisting must leave no traces.
         try {
             $op->handle($ctx, $opCtx, 'contact', $payload, 'withdrawn', $senderHash, $now,
-                beforePersist: static function () use ($conn): void {
+                beforePersist: static function () use ($conn): never {
                     self::assertGreaterThan(0, $conn->transactionLevel());
                     throw new FormException('form_changed', 409);
                 });

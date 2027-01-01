@@ -8,10 +8,13 @@ use Flex\Site\Http\TrustConfiguredProxies;
 use Flex\Site\Http\TrustProxiesConfig;
 use Illuminate\Http\Request;
 use Packman\Config\Exceptions\InvalidConfiguration;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
 final class TrustConfiguredProxiesTest extends TestCase
 {
+    // Symfony starts with -1, a sentinel outside the public setter's mask.
+    #[RunInSeparateProcess]
     public function test_header_mask_applies_only_to_a_trusted_peer(): void
     {
         $options = TrustProxiesConfig::fromArray([
@@ -20,22 +23,16 @@ final class TrustConfiguredProxiesTest extends TestCase
         ]);
         $middleware = new TrustConfiguredProxies($options);
         self::assertSame(['192.0.2.0/24', '2001:db8::/32'], $options->proxies);
-        $previous = Request::getTrustedProxies();
-        $headers = Request::getTrustedHeaderSet();
-        try {
-            foreach (['192.0.2.12' => '198.51.100.1', '203.0.113.1' => '203.0.113.1'] as $peer => $expected) {
-                $request = Request::create('https://site.test/', server: [
-                    'REMOTE_ADDR' => $peer,
-                    'HTTP_X_FORWARDED_FOR' => '198.51.100.1',
-                    'HTTP_X_FORWARDED_HOST' => 'other.test',
-                ]);
-                $middleware->handle($request, static function (Request $request) use ($expected): void {
-                    self::assertSame($expected, $request->ip());
-                    self::assertSame('site.test', $request->getHost());
-                });
-            }
-        } finally {
-            Request::setTrustedProxies($previous, $headers);
+        foreach (['192.0.2.12' => '198.51.100.1', '203.0.113.1' => '203.0.113.1'] as $peer => $expected) {
+            $request = Request::create('https://site.test/', server: [
+                'REMOTE_ADDR' => $peer,
+                'HTTP_X_FORWARDED_FOR' => '198.51.100.1',
+                'HTTP_X_FORWARDED_HOST' => 'other.test',
+            ]);
+            $middleware->handle($request, static function (Request $request) use ($expected): void {
+                self::assertSame($expected, $request->ip());
+                self::assertSame('site.test', $request->getHost());
+            });
         }
     }
 

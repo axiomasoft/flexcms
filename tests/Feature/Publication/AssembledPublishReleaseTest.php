@@ -8,8 +8,14 @@ use AzGuard\AzGuard;
 use AzGuard\Kernel\Identity\AssignmentScopeRef;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Content\Contracts\DocumentRepository;
+use Flex\Content\CreateMenu;
 use Flex\Content\CreatePage;
+use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\DocumentManager;
+use Flex\Content\Documents\NodeKind;
+use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Editing\DraftPatch;
+use Flex\Content\Exceptions\ContentException;
 use Flex\Content\SaveDraft;
 use Flex\Content\SealRequest;
 use Flex\Content\SealRevision;
@@ -28,13 +34,16 @@ use Flex\Publication\Contracts\PublishReleaseObserver;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Contracts\SnapshotVerifier;
 use Flex\Publication\Data\ChangeSet;
+use Flex\Publication\Data\PageRequest;
 use Flex\Publication\Data\PublishInput;
+use Flex\Publication\Data\RouteContribution;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Internal\CandidateStore;
 use Flex\Publication\Internal\PublicationAuthorizer;
 use Flex\Publication\PrepareRelease;
 use Flex\Publication\PublicationManager;
 use Flex\Publication\PublishRelease;
+use Flex\Publication\Queries\ResolvePage;
 use Flex\Setup\SetupPhysicalBindingVerifier;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Artisan;
@@ -161,6 +170,91 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
             (new Filesystem)->deleteDirectory($this->directory);
         }
         parent::tearDown();
+    }
+
+    public function test_sealed_revision_lookup_is_one_scoped_read_by_handle_or_uuid(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $node = $this->createPageWithHeading($scope, $this->grantPublisherStaff(), 'guide', 'Страница', 'read-page');
+        $id = DB::table('cms_documents')->where('handle', $node)->value('document_id');
+        self::assertIsString($id);
+        $documents = $this->app->make(DocumentRepository::class);
+
+        DB::enableQueryLog();
+        try {
+            $byHandle = $documents->read($scope, new RevisionKey(new DocumentKey($scope, $node, 'ru'), 1));
+            $byId = $documents->read($scope, new RevisionKey(new DocumentKey($scope, $id, 'ru'), 1));
+            self::assertSame($byHandle->documentHash, $byId->documentHash);
+            self::assertCount(2, DB::getQueryLog());
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+
+        $otherSite = ExecutionContext::fromScalarProjection(['scopeId' => (string) Str::uuid7()] + $scope->toScalarProjection());
+        $otherInstall = ExecutionContext::fromScalarProjection(['installationId' => (string) Str::uuid7()] + $scope->toScalarProjection());
+        // Reusing a UUID is legal across scopes. The local node exists but only the
+        // original scope owns a revision, so both join predicates matter.
+        $manager = new DocumentManager(DB::connection());
+        foreach ([$otherSite, $otherInstall] as $foreign) {
+            $manager->create($foreign, 'unpublished', NodeKind::Page, 'ru', 'guide', 'Черновик', documentId: $id);
+        }
+
+        foreach ([
+            [$otherSite, $node, 'ru', 1, 'Node'],
+            [$otherInstall, $node, 'ru', 1, 'Node'],
+            [$otherSite, $id, 'ru', 1, 'Revision'],
+            [$otherInstall, $id, 'ru', 1, 'Revision'],
+            [$scope, $node, 'en', 1, 'Revision'],
+            [$scope, $node, 'ru', 2, 'Revision'],
+        ] as [$context, $target, $locale, $number, $missing]) {
+            $key = new RevisionKey(new DocumentKey($context, $target, $locale), $number);
+            try {
+                $documents->read($context, $key);
+                self::fail('A foreign document or absent revision must stay hidden.');
+            } catch (ContentException $error) {
+                self::assertSame('hidden', $error->errorCode);
+                self::assertSame(404, $error->httpStatus);
+                self::assertStringStartsWith($missing, $error->getMessage());
+            }
+        }
+    }
+
+    public function test_a_contributed_route_cannot_hide_a_shared_menu_from_cold_or_warm_reads(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->grantPublisherStaff();
+        $grants = $this->app->make(AzGuard::class)->panel('admin')->for($staff);
+        $siteScope = AssignmentScopeRef::of('site', $this->siteId);
+        $grants->grantPermission('cms.document.read', on: $siteScope);
+        $grants->grantPermission('cms.document.preview', on: $siteScope);
+        $page = $this->createPageWithHeading($scope, $staff, 'first', 'Страница', 'menu-page');
+        $menu = $this->app->make(CreateMenu::class)->handle($scope, $staff, 'ru');
+        $draft = $this->app->make(SaveDraft::class)->handle($scope, $staff, new DraftPatch(
+            $menu, 'ru', 1, 'r1', 'menu-items', [[
+                'op' => 'set_menu_items', 'items' => [['label' => 'Ссылка', 'targetNodeId' => $page]],
+            ]],
+        ));
+        $this->app->make(SealRevision::class)->handle($scope, $staff, new SealRequest($menu, 'ru', $draft->version));
+        $changes = new ChangeSet(
+            null,
+            [$page => ['ru' => 1], $menu => ['ru' => 1]],
+            release: 'r1',
+            routeContributions: [new RouteContribution('ru', '/navigation', 'cms.content', $menu)],
+            canonicalDomain: 'main.example.test',
+        );
+        $candidate = $this->app->make(PrepareRelease::class)->handle($scope, $staff, $changes, 'menu-session');
+        self::assertSame([$menu], $candidate->manifest->sharedDocumentIds);
+        $this->app->make(PublishRelease::class)->handle($scope, $staff, PublishInput::fromCandidate($candidate, 'menu-publish'));
+        $this->app['auth']->forgetGuards();
+        $pages = $this->app->make(ResolvePage::class);
+        $cold = $pages->handle($scope, null, new PageRequest('/first', 'main.example.test'));
+        self::assertFalse($cold->cacheHit);
+        self::assertSame('/first', $cold->menu[0]['href']);
+        self::assertCount(1, $pages->warm($scope, $candidate->manifest));
+        $warm = $pages->handle($scope, null, new PageRequest('/first', 'main.example.test', 'html'));
+        self::assertTrue($warm->cacheHit);
+        self::assertSame($cold->menu, $warm->menu);
     }
 
     public function test_prepare_publish_replay_conflict_and_stale_head(): void

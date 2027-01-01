@@ -11,7 +11,7 @@ use Flex\Dam\Exceptions\MediaSecurityException;
 /**
  * Validates uploaded filenames, magic bytes, PHP polyglots, and pre-decode raster header limits.
  */
-final class UploadSecurityInspector
+final readonly class UploadSecurityInspector
 {
     /** @var list<string> */
     private const array EXECUTABLE_EXTENSIONS = [
@@ -19,7 +19,7 @@ final class UploadSecurityInspector
         'sh', 'bash', 'cgi', 'pl', 'py', 'rb', 'exe', 'bat', 'cmd', 'js', 'html', 'htm',
     ];
 
-    public function __construct(private readonly ImageLimits $limits = new ImageLimits) {}
+    public function __construct(private ImageLimits $limits = new ImageLimits) {}
 
     public function assertSafeFilename(string $originalName): void
     {
@@ -59,7 +59,7 @@ final class UploadSecurityInspector
         if (str_starts_with($bytes, 'GIF87a') || str_starts_with($bytes, 'GIF89a')) {
             return 'image/gif';
         }
-        if (strlen($bytes) >= 12 && substr($bytes, 0, 4) === 'RIFF' && substr($bytes, 8, 4) === 'WEBP') {
+        if (strlen($bytes) >= 12 && str_starts_with($bytes, 'RIFF') && substr($bytes, 8, 4) === 'WEBP') {
             return 'image/webp';
         }
         if (strlen($bytes) >= 12 && substr($bytes, 4, 4) === 'ftyp') {
@@ -85,7 +85,6 @@ final class UploadSecurityInspector
             $finfo = finfo_open(FILEINFO_MIME_TYPE);
             if ($finfo !== false) {
                 $detected = finfo_buffer($finfo, $bytes);
-                finfo_close($finfo);
                 if (is_string($detected) && $detected !== '') {
                     return strtolower($detected);
                 }
@@ -123,7 +122,7 @@ final class UploadSecurityInspector
         if ($mimeType === 'image/gif' && ! (str_starts_with($bytes, 'GIF87a') || str_starts_with($bytes, 'GIF89a'))) {
             throw new MediaSecurityException('invalid_mime', 422, 'GIF magic bytes mismatch.');
         }
-        if ($mimeType === 'image/webp' && ! (strlen($bytes) >= 12 && substr($bytes, 0, 4) === 'RIFF' && substr($bytes, 8, 4) === 'WEBP')) {
+        if ($mimeType === 'image/webp' && ! (strlen($bytes) >= 12 && str_starts_with($bytes, 'RIFF') && substr($bytes, 8, 4) === 'WEBP')) {
             throw new MediaSecurityException('invalid_mime', 422, 'WebP magic bytes mismatch.');
         }
         if ($mimeType === 'application/pdf' && ! str_starts_with($bytes, '%PDF-')) {
@@ -148,7 +147,7 @@ final class UploadSecurityInspector
             if ($info === false) {
                 throw new MediaSecurityException('invalid_image', 422, 'Unable to read raster image header.');
             }
-            $channels = isset($info['channels']) ? $info['channels'] : 3;
+            $channels = $info['channels'] ?? 3;
             $result = new ImageProbeResult(
                 mimeType: $info['mime'] !== '' ? $info['mime'] : $mime,
                 width: $info[0],

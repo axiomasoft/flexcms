@@ -29,10 +29,10 @@ final class PersistentReleaseStore implements Resettable
     public const int DEFAULT_MAX_MEMORY_INVALIDATIONS = 256;
 
     /** @var BoundedCache<string, BlockRegistry> */
-    private BoundedCache $memory;
+    private readonly BoundedCache $memory;
 
     /** @var BoundedCache<string, string> */
-    private BoundedCache $invalidatedMemory;
+    private readonly BoundedCache $invalidatedMemory;
 
     /** @var array<string, true> */
     private array $trackedIds = [];

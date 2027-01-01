@@ -14,11 +14,14 @@ use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
 use Flex\Publication\Data\RouteContributions;
 use Flex\Publication\Data\RouteEntry;
+use Flex\Publication\Data\RouteMap;
 use Flex\Publication\Routes\CompileRoutes;
+use PhpBench\Attributes\AfterMethods;
 use PhpBench\Attributes\BeforeMethods;
 use PhpBench\Attributes\Iterations;
 use PhpBench\Attributes\Revs;
 use Tenant\Enums\IsolationMode;
+use UnexpectedValueException;
 
 #[BeforeMethods('setUp')]
 final class CompileRoutesBench
@@ -31,6 +34,11 @@ final class CompileRoutesBench
     private array $candidateNodes = [];
 
     private ?RouteContributions $contributions = null;
+
+    private ?RouteMap $routes = null;
+
+    /** @var array{normalized: string, redirectNeeded: bool, rawPath: string}|null */
+    private ?array $path = null;
 
     public function setUp(): void
     {
@@ -102,24 +110,24 @@ final class CompileRoutesBench
                 $previousRoutes[] = new RouteEntry(
                     siteId: 's1',
                     locale: 'ru',
-                    generation: 1,
                     normalizedPath: '/old-tseny',
                     owner: 'cms.content',
                     target: 'pricing',
                     kind: 'canonical',
                     indexable: true,
+                    releaseNo: 1,
                 );
             }
             if ($nodeId === 'cases') {
                 $previousRoutes[] = new RouteEntry(
                     siteId: 's1',
                     locale: 'en',
-                    generation: 1,
                     normalizedPath: '/en/portfolio',
                     owner: 'cms.content',
                     target: 'cases',
                     kind: 'canonical',
                     indexable: true,
+                    releaseNo: 1,
                 );
             }
         }
@@ -127,16 +135,15 @@ final class CompileRoutesBench
         $previousRoutes[] = new RouteEntry(
             siteId: 's1',
             locale: 'ru',
-            generation: 1,
             normalizedPath: '/catalog/widget-1',
             owner: 'store.catalog',
             target: 'widget-1',
             kind: 'canonical',
             indexable: true,
+            releaseNo: 1,
         );
 
         $this->contributions = new RouteContributions(
-            generation: 2,
             canonicalDomain: 'example.test',
             reservedSubtrees: ['/catalog'],
             goneEntries: [
@@ -144,21 +151,46 @@ final class CompileRoutesBench
             ],
             previousRoutes: $previousRoutes,
             supportedLocales: ['ru', 'en'],
+            releaseNo: 2,
         );
     }
 
     #[Revs(50)]
     #[Iterations(5)]
+    #[AfterMethods('checkRoutes')]
     public function benchCompileRoutes(): void
     {
-        $this->compiler()->handle($this->scope(), $this->candidateNodes, $this->contributions());
+        $this->routes = $this->compiler()->handle($this->scope(), $this->candidateNodes, $this->contributions());
+    }
+
+    public function checkRoutes(): void
+    {
+        $routes = $this->routes ?? throw new UnexpectedValueException('Missing compiled route map.');
+        $entries = array_column($routes->entries, null, 'normalizedPath');
+        if (count($entries) !== 28 || count($routes->sitemap) !== 23
+            || ($entries['/o-kompanii/komanda']->target ?? null) !== 'team'
+            || ($entries['/en/about/careers']->target ?? null) !== 'careers'
+            || ($entries['/old-tseny']->kind ?? null) !== 'redirect'
+            || ($entries['/en/portfolio']->kind ?? null) !== 'redirect'
+            || ($entries['/deprecated-promo']->kind ?? null) !== 'gone'
+            || ($entries['/catalog/widget-1']->releaseNo ?? null) !== 2) {
+            throw new UnexpectedValueException('Expected bilingual routes, redirects, gone and retained catalog entries.');
+        }
     }
 
     #[Revs(200)]
     #[Iterations(5)]
+    #[AfterMethods('checkPath')]
     public function benchNormalizeRequestPath(): void
     {
-        CompileRoutes::normalizeRequestPath('/en/cafe%CC%81/%D0%BA%D0%BE%D0%BC%D0%BF%D0%B0%D0%BD%D0%B8%D1%8F/');
+        $this->path = CompileRoutes::normalizeRequestPath('/en/cafe%CC%81/%D0%BA%D0%BE%D0%BC%D0%BF%D0%B0%D0%BD%D0%B8%D1%8F/');
+    }
+
+    public function checkPath(): void
+    {
+        if ($this->path === null || $this->path['normalized'] !== '/en/café/компания' || ! $this->path['redirectNeeded']) {
+            throw new UnexpectedValueException('Expected redirect to the NFC path without a trailing slash.');
+        }
     }
 
     private function compiler(): CompileRoutes

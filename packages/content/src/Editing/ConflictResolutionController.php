@@ -19,11 +19,11 @@ use Flex\Foundation\Context\ExecutionContext;
  * Coordinates three-way draft conflict detection, review comparisons, field choice selection,
  * and lock-verified conflict resolution commits for EditPage.
  */
-final class ConflictResolutionController
+final readonly class ConflictResolutionController
 {
     public function __construct(
-        private readonly SharedSectionImpactController $impactController,
-        private readonly SharedSections $shared,
+        private SharedSectionImpactController $impactController,
+        private SharedSections $shared,
     ) {}
 
     /**

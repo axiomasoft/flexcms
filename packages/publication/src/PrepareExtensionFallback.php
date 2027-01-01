@@ -34,14 +34,14 @@ use Flex\Publication\Internal\PublicationAuthorizer;
  * - Keeps ALL node revisions, routes, grants, and snapshots identical (never promotes drafts!).
  * - Marks ONLY the specified package in `fallbackPackages` so published placements render the host fallback view.
  */
-final class PrepareExtensionFallback
+final readonly class PrepareExtensionFallback
 {
     public function __construct(
-        private readonly ReleaseRepository $releases,
-        private readonly DocumentRepository $documentRows,
-        private readonly CompareImpact $compareImpact,
-        private readonly CandidateStore $candidates,
-        private readonly PublicationAuthorizer $authorizer,
+        private ReleaseRepository $releases,
+        private DocumentRepository $documentRows,
+        private CompareImpact $compareImpact,
+        private CandidateStore $candidates,
+        private PublicationAuthorizer $authorizer,
     ) {}
 
     public function handle(
@@ -157,6 +157,7 @@ final class PrepareExtensionFallback
             domainAliases: $active->domainAliases,
             canonicalDomain: $active->canonicalDomain,
             supportedLocales: $active->supportedLocales,
+            sharedDocumentIds: $active->sharedDocumentIds,
         );
 
         $impact = $this->compareImpact->handle(

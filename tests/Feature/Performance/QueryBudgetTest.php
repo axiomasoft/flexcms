@@ -8,6 +8,7 @@ use Flex\Dam\Processing\GdDriver;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
 use Flex\Publication\Cache\LaravelPageCache;
+use Flex\Publication\Data\PageRequest;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Repository;
 use Illuminate\Container\Container;
@@ -113,7 +114,7 @@ final class QueryBudgetTest extends TestCase
             restoreEpoch: str_repeat('a', 64),
             appId: '01950000-0000-7000-8000-000000000002',
         );
-        $key = LaravelPageCache::buildKey($scope, 1, '/catalog', 'ru');
+        $key = PageRequest::buildKey($scope, 1, '/catalog', 'ru');
         $cache->put($key, ['html' => '<main>Cached</main>', 'etag' => 'W/"v1"']);
 
         $beforeGd = GdDriver::$decodeCount;

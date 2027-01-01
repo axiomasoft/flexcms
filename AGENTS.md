@@ -1,87 +1,37 @@
-# FlexCMS — Architecture, Paradigm & Agent Rules
+# FlexCMS engineering
 
-## Paradigm
+Build a lean, code-first platform. PHP 8.5, Laravel 13, Filament 5, Livewire 4, PostgreSQL 17.
+Keep public Blade SSR stateless and ordinary pages usable without JavaScript. An absent capability must cost no SQL or assets.
+Keep contracts explicit, changes small, names domain-based, source comments in English and team guides in Russian.
 
-FlexCMS is a lean, modular, strictly typed content and application platform built on **PHP 8.5, Laravel 13, Filament 5, Livewire 4, and PostgreSQL 17**.
+## Find the owner first
 
-- **Code-First & Schema-Governed:** Structure, blueprints, blocks, themes, routes, and permissions live in typed, versioned code (`packages/`, `core/`, `studio/`), while PostgreSQL stores editorial content, immutable revisions, atomic releases, settings, and transactional data — never production DDL or ad-hoc per-user database field-visibility graphs.
-- **Performance by Default:** Public rendering is stateless Blade SSR with atomic release pointers (`pub_heads`), persistent caching, and direct Nginx media delivery (`0%` PHP-FPM on `/media/p/`). Optional capabilities never degrade baseline throughput or add runtime SQL overhead on single-site deployments.
-- **Lean Core, Explicit Contracts:** Every component has a single responsibility, explicit contracts, zero hidden magic, and strict package boundaries. Keep `core/` web-agnostic and minimal; expand capabilities through composable modules and extension registries rather than bloating core services.
-- **AI-Agent & Developer Parity:** Every structural, editorial, and operational capability is designed to be introspectable and executable cleanly through code, typed CLI (`--json`), Operations API, and opt-in MCP tools (`2025-11-25`) just as predictably as through the Filament 5 admin panel.
-- **Universal Domain Naming:** Naming across code, tests, scripts, and configs must be **domain-based and universal** — never tied to temporary build phases, waves, or migration plans.
+1. Check Git status and worktrees. Preserve other people's changes. For concurrent editing use separate worktrees.
+2. With a root `.codegraph/`, use CodeGraph explore **before** text search or source reads. Without an index skip it. Verify the current implementation and dynamic registrations before removal.
+3. Run `tools/bin/ctx rules <path>` and read each listed file before editing. Nested instructions may not load from the root. Use `tools/bin/ctx locate <symbol-or-table>`, `package <name>`, `dependencies <name>`, `impact <symbol>`, `tests <name>` with optional `--json --limit 8`.
+4. Routes live in package Http directories and provider registrations. There is no root routes directory. Read the [package card](docs/packages/README.md), relevant [task guide](docs/development/README.md) and [agent workflow](docs/agents/README.md). Check version-dependent APIs with Context7. [Decisions](docs/decisions/README.md) record trade-offs. Historical plans do not override current contracts.
 
-## Monorepo Layout
+## Boundaries
 
-- `core/` (28 packages) — web-agnostic platform foundation (`Flex\*`, layers `foundation` and `platform` via `extra.flexcms.layer`): `access`, `admin-kit`, `custom-fields`, `dam`, `extensions`, `foundation`, `identity`, `import-export`, `intl`, `kernel`, `notifications`, `operations`, `outbox`, `panels`, `runtime`, `scheduler`, `schema`, `sdk`, `search`, `setup`, `system`, `tenancy`, `testing`, `tools` (MCP), `trust`, `webhooks`, `wire`, `workflow`. Zero imports from `cms`-layer packages, external product namespaces, `Studio\*`, or `App\*`.
-- `packages/` (10 packages) — CMS vertical (`Flex\*`, layer `cms`): `blocks`, `bundle`, `chat`, `content`, `forms`, `media`, `publication`, `render`, `seo`, `site`. Zero imports from external product namespaces or `App\*`.
-- `bootstrapper/` — zero-dependency Stage-1 installer (`PHP 8.5` + `ext-sodium`, zero Laravel/vendor imports).
-- `editions/` — deterministic offline edition builds (`platform-core`, `cms`, `agency`).
-- `studio/` — project-level themes, blueprints, and block overrides (`Studio\*`).
-- `extra/vendors/` — **read-only** vendored snapshots of the 6 base ecosystem packages (`azguard`, `chatom`, `packman`, `tenant`, `themeply`, `vaulter`).
+- `core/*` (foundation, platform) cannot import CMS, Studio, App or other products. `packages/*` (cms) cannot import App or external products. Never import another package's Internal namespace. Keep optional integration at composition time. `studio/` owns themes, blueprints and overrides. `bootstrapper/` has no Laravel/vendor imports. `editions/` owns offline deliveries.
+- Use Composer PSR-4, Packman ModuleDefinition and facets for discovery. A package is a distribution unit. A module owns its tables. Components own no tables and issue no SQL mutations. Use typed config sections, readonly settings, strict PHP types, validated input at boundaries and explicit constructor dependencies. No service locators, legacy shims or speculative abstractions.
+- Never edit `extra/vendors/*`. Universal changes go to the corresponding upstream repository first. Pin the accepted SHA in `extra/manifest.json`, then use `scripts/run-qa.sh exec composer vendor:sync` and `scripts/run-qa.sh vendor-verify`. Explain dependency costs, update affected locks and check consumers.
+- Resolve App before Site. Preserve tenant, appId, scope and restore epoch in ExecutionContext. Unknown hosts fail closed. Keep AzGuardPlugin and PackmanFilamentPlugin enforcement, AiAgentPolicyGuard, transaction-time authorization and site isolation. OperationBus inside an existing transaction requires the explicit local-only exception. Keep REST and MCP exposure opt-in.
+- Use registered SchemaSetProvider migrations in Dedicated(control) → Central → Tenant order. No web DDL, loadMigrationsFrom, closure routes, env() outside config/*.php, FFI in public FPM or @island around Livewire inspectors and modals.
+- Review [security invariants](docs/architecture/INVARIANTS-AND-SECURITY.md), [design](docs/conventions/design.md) and [recovery](docs/operations/RECOVERY-AND-RELEASE.md) for cross-cutting changes.
 
-## Standard Package Anatomy
+## Verify
 
-Every package in `core/*` and `packages/*` follows one predictable layout so any developer or agent can navigate it at a glance:
+Run all PHP, Composer, QA and PostgreSQL commands via `scripts/run-qa.sh` (image flexcms-t01:p1). Use isolated test data.
+Start with a failing regression test. Check both success and denial, replay, boundaries and disabled modules as applicable.
+Keep PHPStan level 8 with strict rules and Larastan, Pint, Rector, dependencies, Blade and architecture guards intact.
 
-```text
-<package>/
-├── composer.json              # PSR-4 autoload + extra.packman.module + extra.laravel.providers
-├── database/migrations/       # Explicitly registered via Packman SchemaSetProvider (never loadMigrationsFrom)
-├── resources/views/           # Blade templates (never placed under src/ or root views/)
-├── blocks/                    # Optional declarative blocks (BlockName/{Definition.php,views/*.blade.php})
-└── src/
-    ├── <Name>Module.php       # Packman ModuleDefinition (NAME, TABLE_PREFIX, facets)
-    ├── <Name>ServiceProvider.php
-    ├── Contracts/             # Public interfaces & extension ports
-    ├── Data/                  # Readonly DTOs & value objects
-    ├── Enums/                 # Backed enums
-    ├── Errors/                # Domain exceptions & RFC 9457 ProblemDefinitions
-    ├── Operations/            # Flex Operations & opt-in #[McpExposure] handlers
-    ├── Filament/              # PanelContribution, Resources, Pages
-    ├── Http/                  # Invokable / controller routes (closure-free for route:cache)
-    ├── Console/               # Artisan commands (support --json where applicable)
-    └── Internal/              # Package-private implementation (forbidden to import cross-package)
+```sh
+scripts/run-qa.sh exec vendor/bin/phpunit tests/Arch
+scripts/run-qa.sh pg tests/Feature/PublicationRaceTest.php
+scripts/run-qa.sh qa
+scripts/run-qa.sh pg
+scripts/run-qa.sh vendor-verify
 ```
 
-## Ecosystem Vendors (`extra/vendors/*`)
-
-Packages in `extra/vendors/*` have independent upstream repositories under `axiomasoft/<vendor>`. They are vendored as SHA-256-verified read-only snapshots to keep builds self-contained, deterministic, and offline-reproducible.
-
-- **Never edit `extra/vendors/*` directly inside `flexcms`.**
-- Submit universal fixes/features as PRs in the upstream repository, pin the merged commit in `extra/manifest.json`, and sync via `composer vendor:sync` + `composer vendor:verify`.
-- Keep upstream libraries strictly universal — never leak CMS-specific concepts into ecosystem packages.
-
-## Key Engineering Invariants & Documentation
-
-- **Architecture & Ubiquitous Language:** [docs/architecture/OVERVIEW.md](docs/architecture/OVERVIEW.md)
-- **Security, Data Ownership & Forbidden Antipatterns:** [docs/architecture/INVARIANTS-AND-SECURITY.md](docs/architecture/INVARIANTS-AND-SECURITY.md)
-- **Recovery & Release Playbook:** [docs/operations/RECOVERY-AND-RELEASE.md](docs/operations/RECOVERY-AND-RELEASE.md)
-- **Release Checklist:** [docs/release-checklist.md](docs/release-checklist.md)
-
-Critical non-negotiable rules (enforced by AST tests in `tests/Arch/*`):
-1. Never call `env()` outside `config/*.php`, never call `loadMigrationsFrom()`, and never run DDL in web requests.
-2. Never register closure routes in service providers (`php artisan route:cache` must always pass).
-3. Never weaken `AzGuardPlugin::enforce(true)`, `PackmanFilamentPlugin::enforce(true)`, site scoping, or `AiAgentPolicyGuard`.
-4. Never use `@island` around Livewire modals/inspectors or enable `ffi.enable=true` in public `php-fpm`.
-5. Respect single-writer table ownership and `SchemaGroupExecutor` scope order (`Dedicated('control') → Central → Tenant`).
-
-## Quality & Verification
-
-- Run all PHP/Composer/QA/PostgreSQL commands inside the pinned Docker image (`flexcms-t01:p1`, PHP 8.5) via `scripts/run-qa.sh` (`vendor-verify`, `qa`, `pg`, `exec`).
-- Never weaken PHPStan Level 8 (`strict-rules` + Larastan), Pint, Rector, `composer deps`, Blade QA, or architectural AST guards (`tests/Arch/*`).
-- Keep `extra/vendors/*` SHA-256 clean and all domain boundaries enforced.
-
-## Ecosystem Ontology (5 Canonical Entities)
-
-- **App (`AppDescriptor`, `rt_apps`):** deployable Laravel composition root with typed `AppSettingsDto`. Mounts Modules and serves `1..N` Sites (`site_sites.app_id`, Host resolves App first, then Site). `ExecutionContext` always carries `appId`.
-- **Site (`packages/site`, `site_*`):** CMS public web channel (`Host -> App -> Site -> 421`, locales, atomic `pub_release_heads`, theme/`studio/`, `SiteSettingsDto`). Mapped to `ExecutionContext` as `ScopeDimension($tenantId, 'site', $siteId)`. Zero overhead in non-CMS apps.
-- **Module (`ModuleDefinition` + `With*` facets):** isolated domain unit with single-writer table ownership, operations, permissions, settings schema (`global` top level, `x-flex-secret`, `x-flex-levels`), events, and declarative UI contributions.
-- **Component (`SsrBlock` | `AdminWidget` | `SpaPlacement`):** typed reusable UI unit with zero owned tables and zero direct SQL mutations.
-- **Package (`core/*`, `packages/*`, `extra/vendors/*`, `vendor/*`):** any Composer library declaring `extra.flexcms.layer` (`foundation|platform|cms`).
-
-## Topologies, AdminKit & Base Vendors
-
-- **Global `RuntimeTopology`:** `classic` (shared hosting, 0 Docker, `IsolationMode::Single`, `strictBackendAffinity=false`), `modular-box` (single PG DB, full `ENABLE+FORCE` InitPlan RLS, `BoxControlPlane`, `pm.max_requests=1` default), `distributed` (multi-container Zero-Trust cells, DB-per-account, `Wire`, `PartitionedPgOutboxDriver`).
-- **Location-Transparent `OperationBus`:** `BusInTransactionGuard` rejects dispatch when `transactionLevel() > 0` across ALL topologies unless marked `#[AllowInTransaction]` (local-only in every profile). Single `OperationPipeline` and `OperationContext`.
-- **Two-Layer AdminKit:** `core/panels` (surface-agnostic `NavigationRegistry` with lazy `NavTarget::page()`, `SlotContribution` + `FormSlotHandler`, `SettingsSchemaRegistry`, `SearchProviderRegistry`, `AppPlacementRegistry`) + `core/admin-kit` (Filament 5 / Livewire 4 base classes, `MediaPickerField` over `core/dam`, `JsonSchemaSettingsForm`, `renderHook(HEAD_END)` assets with CSP nonce + SRI, manifest at `bootstrap/cache/flex-admin-assets.php`).
-- **6 Base Vendors (`extra/vendors/`):** 5 Composer (`packman`, `azguard`, `tenant`, `vaulter`, `chatom`) + 1 npm (`themeply`). Zero `rewrite.packages` aliasing. Built-in isolated modules include `packages/chat`, `packages/seo` (revision-attached), `packages/forms`, `core/intl`.
+Update affected [reference material](docs/packages/README.md), verify generated files and use the [release checklist](docs/release-checklist.md). Report exact checks, missing coverage and migration consequences.

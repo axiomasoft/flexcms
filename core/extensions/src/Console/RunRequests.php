@@ -6,6 +6,7 @@ namespace Flex\Extensions\Console;
 
 use Flex\Extensions\ApplyPackage;
 use Flex\Extensions\ClaimRequest;
+use Flex\Extensions\Data\PackageLease;
 use Flex\Extensions\Exceptions\ExtensionException;
 use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Foundation\Context\ExecutionContext;
@@ -21,8 +22,10 @@ use Throwable;
 
 final class RunRequests extends Command
 {
+    #[\Override]
     protected $signature = 'flex:extensions:run {--once} {--installation=} {--epoch=}';
 
+    #[\Override]
     protected $description = 'Apply pending declarative site packages';
 
     public function handle(
@@ -47,7 +50,7 @@ final class RunRequests extends Command
             $until = microtime(true) + ClaimRequest::HEARTBEAT_INTERVAL_SECONDS;
             do {
                 $claim = $leases->next($installationId, $restoreEpoch);
-                if ($claim === null) {
+                if (! $claim instanceof PackageLease) {
                     $this->line('idle');
                     break;
                 }

@@ -156,9 +156,7 @@ final readonly class ApprovalBatchController
 
         try {
             $result = ($this->executeRelease)($context, $staff, $batch->id, $theme, $releaseId, $payloadHash);
-        } catch (PublicationException $e) {
-            return $this->problem($e->httpStatus, $e->errorCode, $e->getMessage());
-        } catch (ApprovalBatchException $e) {
+        } catch (PublicationException|ApprovalBatchException $e) {
             return $this->problem($e->httpStatus, $e->errorCode, $e->getMessage());
         }
 

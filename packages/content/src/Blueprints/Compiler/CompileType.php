@@ -587,7 +587,7 @@ PHP;
                 } elseif ($field->kind === 'select') {
                     $fieldRules[] = 'string';
                     if (is_array($field->meta['options'] ?? null)) {
-                        $options = array_values(array_filter($field->meta['options'], 'is_string'));
+                        $options = array_values(array_filter($field->meta['options'], is_string(...)));
                         if ($options !== []) {
                             $fieldRules[] = 'in:'.implode(',', $options);
                         }
@@ -799,7 +799,7 @@ PHP;
     private static function defaultClassName(string $typeKey): string
     {
         $parts = preg_split('/[^a-zA-Z0-9]+/', $typeKey);
-        $studly = implode('', array_map('ucfirst', array_filter($parts !== false ? $parts : [], static fn (string $p): bool => $p !== '')));
+        $studly = implode('', array_map(ucfirst(...), array_filter($parts !== false ? $parts : [], static fn (string $p): bool => $p !== '')));
 
         return ($studly !== '' ? $studly : 'Blueprint').'Fields';
     }

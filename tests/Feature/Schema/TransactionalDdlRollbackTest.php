@@ -159,9 +159,9 @@ final class TransactionalDdlRollbackTest extends TestCase
             editions: [],
             components: [],
         );
-        $registry = new class($compiledModule) implements ModuleRegistry
+        $registry = new readonly class($compiledModule) implements ModuleRegistry
         {
-            public function __construct(private readonly CompiledModule $module) {}
+            public function __construct(private CompiledModule $module) {}
 
             public function all(): array
             {
@@ -193,9 +193,9 @@ final class TransactionalDdlRollbackTest extends TestCase
                 return false;
             }
         };
-        $discovery = new class($manifest) implements ModuleDiscovery
+        $discovery = new readonly class($manifest) implements ModuleDiscovery
         {
-            public function __construct(private readonly ModuleManifest $manifest) {}
+            public function __construct(private ModuleManifest $manifest) {}
 
             public function discover(): array
             {
@@ -209,9 +209,9 @@ final class TransactionalDdlRollbackTest extends TestCase
                 return 'acc-demo';
             }
         };
-        $contextResolver = new class($scope) implements ContextResolverInterface
+        $contextResolver = new readonly class($scope) implements ContextResolverInterface
         {
-            public function __construct(private readonly ContextScopeInterface $scope) {}
+            public function __construct(private ContextScopeInterface $scope) {}
 
             public function current(): ContextScopeInterface
             {

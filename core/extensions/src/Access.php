@@ -25,7 +25,7 @@ final readonly class Access
     /** The caller must pass the actual requester. A missing worker identity must never use an ambient login. */
     public function check(ExecutionContext $scope, ?Principal $actor, ExtensionAbility $ability): string
     {
-        if ($actor === null || ! $this->allowed($scope, $actor, $ability)) {
+        if (! $actor instanceof Principal || ! $this->allowed($scope, $actor, $ability)) {
             throw new ExtensionException('forbidden', 403);
         }
 

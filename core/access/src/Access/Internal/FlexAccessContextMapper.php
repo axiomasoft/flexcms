@@ -92,7 +92,7 @@ final readonly class FlexAccessContextMapper
         }
 
         // Record metadata may narrow an unscoped query. It may never change an admitted site.
-        if ($tenant === null || ($context !== null && $active !== null && ! $context->assignment->equals($active->assignment))) {
+        if (! $tenant instanceof TenantRef || ($context instanceof RecordContext && $active instanceof RecordContext && ! $context->assignment->equals($active->assignment))) {
             return null;
         }
 

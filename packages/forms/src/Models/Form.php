@@ -22,15 +22,20 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 final class Form extends Model
 {
+    #[\Override]
     protected $table = 'frm_forms';
 
+    #[\Override]
     public $incrementing = false;
 
+    #[\Override]
     public $timestamps = false;
 
+    #[\Override]
     protected $keyType = 'string';
 
     /** @var list<string> */
+    #[\Override]
     protected $fillable = [
         'id',
         'installation_id',

@@ -10,9 +10,9 @@ use Flex\Dam\Dam\AssetUrlBuilder;
  * Generates SEO-friendly, cache-safe media URLs (K06).
  * Delegates directly to `Flex\Dam\Dam\AssetUrlBuilder`.
  */
-final class MediaUrlBuilder
+final readonly class MediaUrlBuilder
 {
-    private readonly AssetUrlBuilder $builder;
+    private AssetUrlBuilder $builder;
 
     public function __construct(?AssetUrlBuilder $builder = null)
     {

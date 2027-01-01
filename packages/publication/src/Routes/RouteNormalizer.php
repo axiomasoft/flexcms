@@ -174,7 +174,7 @@ final class RouteNormalizer
         }
 
         return '/'.implode('/', array_map(
-            static fn (string $s): string => rawurlencode($s),
+            rawurlencode(...),
             explode('/', ltrim($normalizedPath, '/')),
         ));
     }

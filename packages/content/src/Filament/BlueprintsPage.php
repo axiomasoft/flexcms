@@ -15,18 +15,23 @@ final class BlueprintsPage extends Page
 {
     use AuthorizesPage;
 
+    #[\Override]
     protected static ?string $cluster = DeveloperCluster::class;
 
+    #[\Override]
     protected static ?string $slug = 'blueprints';
 
     protected static ?string $azguardKey = 'developer.blueprints';
 
     protected static bool $isLazy = false;
 
+    #[\Override]
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCubeTransparent;
 
+    #[\Override]
     protected static ?int $navigationSort = 20;
 
+    #[\Override]
     protected string $view = 'content::filament.blueprints-page';
 
     public static function getNavigationLabel(): string

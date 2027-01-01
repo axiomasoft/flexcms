@@ -209,7 +209,7 @@ final readonly class TrustRoots
             testOnly: (bool) ($data['testOnly'] ?? false),
             validFrom: isset($data['validFrom']) && is_string($data['validFrom']) ? $data['validFrom'] : null,
             validUntil: isset($data['validUntil']) && is_string($data['validUntil']) ? $data['validUntil'] : null,
-            allowedStudioIssuers: array_values(array_map('strval', (array) ($data['allowedStudioIssuers'] ?? []))),
+            allowedStudioIssuers: array_values(array_map(strval(...), (array) ($data['allowedStudioIssuers'] ?? []))),
         );
     }
 }

@@ -310,10 +310,10 @@ final class NonAuthorizableUser implements Authenticatable
     }
 }
 
-final class AuthorizableStubUser implements Authenticatable, Authorizable
+final readonly class AuthorizableStubUser implements Authenticatable, Authorizable
 {
     /** @param list<string> $permissions */
-    public function __construct(private readonly array $permissions) {}
+    public function __construct(private array $permissions) {}
 
     /** @param  UnitEnum|iterable<mixed>|string  $abilities */
     public function can($abilities, $arguments = []): bool

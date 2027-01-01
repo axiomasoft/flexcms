@@ -104,14 +104,7 @@ final class CachePolicyRegistry implements PageCacheClassifier
 
     public function classify(PageView $view, string $fragmentsHtml): CacheEnvelope
     {
-        foreach ($this->classifiers as $classifier) {
-            $decision = $classifier->classify($view, $fragmentsHtml);
-            if ($decision instanceof CacheEnvelope) {
-                return $decision;
-            }
-        }
-
-        if ($view->status !== 200 || $view->generation === null || ($view->owner !== null && $view->owner !== 'cms.content')) {
+        if ($view->privateResponse || $view->status !== 200 || $view->generation === null || ($view->owner !== null && $view->owner !== 'cms.content')) {
             return CacheEnvelope::Interactive;
         }
 
@@ -169,6 +162,15 @@ final class CachePolicyRegistry implements PageCacheClassifier
 
         if (str_contains($fragmentsHtml, 'data-dynamic')) {
             $hasLiveTaggedBlock = true;
+        }
+
+        // Extensions can tighten the envelope, never undo a privacy or live-data restriction.
+        foreach ($this->classifiers as $classifier) {
+            $decision = $classifier->classify($view, $fragmentsHtml);
+            if ($decision === CacheEnvelope::Interactive) {
+                return $decision;
+            }
+            $hasLiveTaggedBlock = $hasLiveTaggedBlock || $decision === CacheEnvelope::LiveTagged;
         }
 
         return $hasLiveTaggedBlock ? CacheEnvelope::LiveTagged : CacheEnvelope::ReleaseSnapshot;

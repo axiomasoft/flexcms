@@ -59,7 +59,7 @@ final readonly class PublicationManager
     public function history(ExecutionContext $scope): array
     {
         return array_map(
-            static fn (array $row): ReleaseSummary => ReleaseSummary::fromRow($row),
+            ReleaseSummary::fromRow(...),
             $this->releases->listReleases($scope),
         );
     }
