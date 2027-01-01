@@ -24,15 +24,25 @@ final readonly class ConfiguredInstallation
         }
     }
 
-    public static function fromConfig(mixed $config): self
+    /** @param array<string, mixed> $config */
+    public static function fromConfig(array $config): self
     {
-        $values = is_array($config) ? $config : [];
-        $text = static fn (string $key): string => is_string($values[$key] ?? null) ? trim($values[$key]) : '';
+        $text = static function (string $key) use ($config): string {
+            $value = $config[$key] ?? '';
+            if (! is_string($value)) {
+                throw new InvalidArgumentException("flexcms.$key must be a string.");
+            }
+
+            return trim($value);
+        };
+
+        $appId = $text('app_id');
+        $epoch = $text('restore_epoch');
 
         return new self(
             installationId: $text('installation_id'),
-            appId: $text('app_id') !== '' ? $text('app_id') : null,
-            restoreEpoch: $text('restore_epoch') !== '' ? $text('restore_epoch') : self::INITIAL_EPOCH,
+            appId: $appId !== '' ? $appId : null,
+            restoreEpoch: $epoch !== '' ? $epoch : self::INITIAL_EPOCH,
         );
     }
 

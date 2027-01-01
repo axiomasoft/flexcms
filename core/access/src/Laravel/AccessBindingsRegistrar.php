@@ -10,6 +10,7 @@ use Flex\Access\Access\Internal\ScopedFieldPolicy;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Access\Contracts\AccessDecider;
 use Flex\Access\Sources\ModuleManifestPermissionSource;
+use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\TenancyManager;
 use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
@@ -17,7 +18,6 @@ use Flex\Foundation\Data\Contracts\FieldUsePolicy;
 use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
 use Flex\Foundation\Modules\Contracts\WithPermissions;
 use Flex\Foundation\Modules\Discovery\ModuleDiscoverer;
-use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Override;
 use Packman\Attributes\Spi;
@@ -30,9 +30,7 @@ final class AccessBindingsRegistrar implements PackageRegistrar
     #[Override]
     public function register(Application $app): void
     {
-        $app->singleton(AuthOptions::class, static fn (Application $app): AuthOptions => AuthOptions::fromArray(
-            (array) $app->make(Repository::class)->get('flex-access', []),
-        ));
+        Configuration::bind($app, 'flex-access', AuthOptions::class, AuthOptions::fromArray(...));
 
         $app->scoped(FlexAccessContextMapper::class, static fn (Application $app): FlexAccessContextMapper => new FlexAccessContextMapper(
             tenancy: $app->bound(TenancyManager::class) ? $app->make(TenancyManager::class) : null,

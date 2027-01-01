@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Notifications\Laravel;
 
+use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Context\Contracts\CurrentWorkScope;
 use Flex\Foundation\Context\Contracts\DataScopeFactory;
 use Flex\Foundation\Context\Contracts\ProviderEffectRecovery;
@@ -38,7 +39,6 @@ use Flex\Notifications\Runtime\Internal\NullRecipientResolver;
 use Flex\Notifications\Runtime\Internal\SettingsPreferenceRepository;
 use Flex\Notifications\Runtime\Internal\SqlNotificationCenter;
 use Illuminate\Container\Container;
-use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Encryption\StringEncrypter;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;
@@ -60,9 +60,7 @@ final class NotificationsBindingsRegistrar implements PackageRegistrar
 
         DeliveryPortBindings::register($app);
 
-        $app->scoped(NotificationsOptions::class, static fn (Application $app): NotificationsOptions => NotificationsOptions::fromArray(
-            (array) $app->make(Repository::class)->get('flex-notifications', []),
-        ));
+        Configuration::bind($app, 'flex-notifications', NotificationsOptions::class, NotificationsOptions::fromArray(...));
         $app->tag([DigestSchedulerCheck::class], RuntimeConfigCheck::class);
         $app->singleton(NotificationPolicy::class, DenyNotificationPolicy::class);
         $app->singleton(InAppChannelDriver::class);

@@ -30,6 +30,10 @@ return [
     'brand_name' => env('FLEXCMS_BRAND_NAME', 'FlexCMS'),
     'brand_color' => env('FLEXCMS_BRAND_COLOR'),
 
+    'media' => [
+        'signing_key' => env('FLEXCMS_MEDIA_SIGNING_KEY'),
+    ],
+
     'bundle' => [
         'max_unpacked_bytes' => (int) env('FLEXCMS_BUNDLE_MAX_UNPACKED_BYTES', 268_435_456),
         'max_blob_bytes' => (int) env('FLEXCMS_BUNDLE_MAX_BLOB_BYTES', 67_108_864),

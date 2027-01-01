@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Flex\Operations\Bulk\Laravel;
 
+use Flex\Foundation\Config\Data\ApplicationOptions;
+use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Context\Contracts\CurrentWorkScope;
 use Flex\Foundation\Data\Contracts\DataScopeCodec;
 use Flex\Foundation\Data\Data\DataScope;
@@ -23,7 +25,6 @@ use Flex\Operations\Bulk\Internal\SqlBulkOperationStore;
 use Flex\Operations\Bulk\Internal\TransferCapabilityUnavailable;
 use Flex\Operations\Internal\OperationsModuleReferences;
 use Flex\Operations\Laravel\ApiSchemaConnections;
-use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Override;
 use Packman\Attributes\Spi;
@@ -37,16 +38,14 @@ final class BulkBindingsRegistrar implements PackageRegistrar
     #[Override]
     public function register(Application $app): void
     {
-        $options = BulkOptionsParser::fromArray((array) $app->make(Repository::class)->get('flex-operations.bulk', []));
+        Configuration::bind($app, 'flex-operations.bulk', BulkOptions::class, BulkOptionsParser::fromArray(...));
+        $options = $app->make(BulkOptions::class);
 
         $app->scoped(OperationsModuleReferences::class, static fn (Application $app): OperationsModuleReferences => new OperationsModuleReferences(
             connections: $app->make(ApiSchemaConnections::class), current: $app->make(CurrentWorkScope::class),
         ));
         $app->tag([OperationsModuleReferences::class], ModuleReferences::class);
 
-        $app->singleton(BulkOptions::class, static fn (Application $app): BulkOptions => BulkOptionsParser::fromArray(
-            (array) $app->make(Repository::class)->get('flex-operations.bulk', []),
-        ));
         $app->scoped(BulkRetention::class, static fn (Application $app): BulkRetention => new BulkRetention(
             connection: $app->make(ApiSchemaConnections::class)->tenant(),
             scopeCodec: $app->make(DataScopeCodec::class),
@@ -108,7 +107,7 @@ final class BulkBindingsRegistrar implements PackageRegistrar
 
     private static function submissionSecret(Application $app): ?string
     {
-        $secret = $app->make(Repository::class)->get('app.key');
+        $secret = $app->make(ApplicationOptions::class)->key;
 
         return is_string($secret) ? $secret : null;
     }

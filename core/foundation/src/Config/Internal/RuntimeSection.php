@@ -1,0 +1,64 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Flex\Foundation\Config\Internal;
+
+use Flex\Foundation\Config\Data\RuntimeOptions;
+use Flex\Kernel\Runtime\RuntimeTopology;
+use Packman\Config\Contracts\ConfigReader;
+use Packman\Config\Contracts\ConfigSection;
+
+final class RuntimeSection implements ConfigSection
+{
+    public function key(): string
+    {
+        return 'runtime';
+    }
+
+    public function settingsClass(): string
+    {
+        return RuntimeOptions::class;
+    }
+
+    public function compile(ConfigReader $config): RuntimeOptions
+    {
+        $topology = RuntimeTopology::from($config->oneOf('topology', RuntimeTopology::Classic->value, array_column(RuntimeTopology::cases(), 'value')));
+        $maxRequests = $config->int('pm_max_requests', $topology->defaultPmMaxRequests(), 1, PHP_INT_MAX);
+        if ($topology === RuntimeTopology::Distributed && $maxRequests !== 1) {
+            $config->fail('pm_max_requests', 'distributed workers must exit after one request');
+        }
+
+        if ($config->bool('octane_allowed', $topology->allowsOctane()) !== $topology->allowsOctane()) {
+            $config->fail('octane_allowed', 'must match the deployment topology');
+        }
+
+        // Database setup runs before service providers. Other packages own these
+        // nested sections and validate them independently when installed.
+        foreach (['database_env', 'central_db', 'release', 'otel_pii'] as $branch) {
+            $config->subtree($branch);
+        }
+        $config->nullableString('runtime_role');
+        $config->nullableString('trusted_proxy');
+
+        return new RuntimeOptions(
+            topology: $topology,
+            problemTypePrefix: $config->string('problem_type_prefix', 'urn:app:error:'),
+            emitLegacyV1Code: $config->bool('problem_emit_legacy_v1', true),
+            serviceId: $config->nullableString('service_id'),
+            secretsDir: $config->nullableString('secrets_dir'),
+            fpmRequestTmpDir: $config->nullableString('fpm_request_tmp_dir'),
+            readinessConnection: $config->nullableString('readiness_connection'),
+            readinessSchema: $config->string('readiness_schema', 'integration'),
+            pinnedConfigFalse: $config->stringList('pinned_config_false', []),
+            apcuAllowedPrefixes: $config->stringList('apcu_allowed_prefixes', []),
+            queueNames: $config->stringList('queue_names', []),
+            cells: $config->has('cells') ? $config->stringList('cells', []) : null,
+            controlPlaneCell: $config->nullableString('control_plane_cell'),
+            roleToCellMap: $config->has('role_to_cell_map') ? $config->stringMap('role_to_cell_map', []) : null,
+            pmMaxRequests: $maxRequests,
+            strictBackendAffinity: $config->bool('strict_backend_affinity', $topology->defaultStrictBackendAffinity()),
+            schedulerLockStore: $config->string('scheduler_lock_store', $topology->defaultSchedulerLockStore()),
+        );
+    }
+}

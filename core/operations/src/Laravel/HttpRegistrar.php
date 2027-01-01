@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Operations\Laravel;
 
+use Flex\Foundation\Config\Data\ApplicationOptions;
 use Flex\Foundation\Context\Contracts\TenancyManager;
 use Flex\Foundation\Context\Contracts\TenantContextResolver;
 use Flex\Operations\Bulk\Laravel\BulkHttpRegistrar;
@@ -18,7 +19,6 @@ use Flex\Operations\Invocation\Internal\TrustedContextResolver;
 use Flex\Operations\Invocation\Laravel\OperationContextResolver;
 use Flex\Operations\Laravel\Contracts\HttpOperationDispatcher as Dispatcher;
 use Flex\Operations\Laravel\Support\ApiOptions;
-use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Override;
@@ -60,7 +60,7 @@ final class HttpRegistrar implements PackageRegistrar
 
     private static function dispatcher(Application $app): HttpOperationDispatcher
     {
-        $key = $app->make(Repository::class)->get('app.key');
+        $key = $app->make(ApplicationOptions::class)->key;
 
         return new HttpOperationDispatcher(
             operations: $app->make(OperationRegistry::class),

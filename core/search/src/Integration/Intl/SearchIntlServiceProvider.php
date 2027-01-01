@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Search\Integration\Intl;
 
+use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Intl\Locale\Contracts\LocaleValidation;
 use Flex\Search\Integration\Intl\Contracts\LocalizedSearchValues;
 use Flex\Search\Integration\Intl\Contracts\SavedViewLabelReader;
@@ -12,7 +13,6 @@ use Flex\Search\Integration\Intl\Internal\SqlSavedViewLabelReader;
 use Flex\Search\Integration\Intl\Projection\Internal\LocalizedFieldContributor;
 use Flex\Search\Integration\Intl\Projection\Internal\LocalizedFieldProjector;
 use Flex\Search\Projection\Contracts\SearchProjectionContributor;
-use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 use Override;
@@ -27,12 +27,9 @@ final class SearchIntlServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(__DIR__.'/../../../config/flex-search-intl.php', 'flex-search-intl');
 
-        $this->app->singleton(SearchIntlOptions::class, static fn (Application $app): SearchIntlOptions => SearchIntlOptions::fromArray(
-            (array) $app->make(Repository::class)->get('flex-search-intl', []),
-        ));
+        Configuration::bind($this->app, 'flex-search-intl', SearchIntlOptions::class, SearchIntlOptions::fromArray(...));
 
-        // The bindings below exist only for an enabled package; this one-off read must not cache Options before boot.
-        if (! SearchIntlOptions::fromArray((array) $this->app->make(Repository::class)->get('flex-search-intl', []))->enabled) {
+        if (! $this->app->make(SearchIntlOptions::class)->enabled) {
             return;
         }
 

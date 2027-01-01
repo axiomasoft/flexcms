@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Search;
 
+use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Search\Errors\Internal\PackageProblemDefinitions;
 use Flex\Search\Index\Laravel\IndexBindings;
 use Flex\Search\Internal\SearchManager;
@@ -11,8 +12,6 @@ use Flex\Search\Internal\SearchOptions;
 use Flex\Search\Internal\SearchSchemaSets;
 use Flex\Search\Internal\Support\SearchConfigSection;
 use Flex\Search\Laravel\SearchPortBindings;
-use Illuminate\Contracts\Config\Repository;
-use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 use Override;
 use Packman\Attributes\Spi;
@@ -35,9 +34,7 @@ final class SearchServiceProvider extends ServiceProvider
 
         $this->mergeConfigFrom(__DIR__.'/../config/flex-search.php', 'flex-search');
 
-        $this->app->singleton(SearchOptions::class, static fn (Application $app): SearchOptions => SearchOptions::fromArray(
-            (array) $app->make(Repository::class)->get('flex-search', []),
-        ));
+        Configuration::bind($this->app, 'flex-search', SearchOptions::class, SearchOptions::fromArray(...));
 
         $this->app->singleton(SearchManager::class);
 

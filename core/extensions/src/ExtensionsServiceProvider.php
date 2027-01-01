@@ -11,9 +11,9 @@ use Flex\Extensions\Internal\CompositeModuleDiscovery;
 use Flex\Extensions\Internal\StoredExtensionGrantRepository;
 use Flex\Extensions\Packman\EnsureHandler;
 use Flex\Extensions\Packman\HandlerPolicy;
+use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Panels\Registries\PanelContributionRegistry;
 use Illuminate\Contracts\Auth\Access\Gate;
-use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 use Packman\Modules\Contracts\Definition\ModuleDiscovery;
@@ -26,13 +26,8 @@ final class ExtensionsServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(__DIR__.'/../config/flex-extensions.php', 'flex-extensions');
         SchemaExtensions::registerProviders($this->app, SchemaSets::class);
-        $this->app->singleton(PackageStoreOptions::class, static function (Application $app): PackageStoreOptions {
-            $raw = $app->make(Repository::class)->get('flex-extensions', []);
-            /** @var array<string, mixed> $config */
-            $config = is_array($raw) ? $raw : [];
-
-            return PackageStoreOptions::fromConfig($config, $app->basePath('bootstrap/trust.json'));
-        });
+        Configuration::bind($this->app, 'flex-extensions', PackageStoreOptions::class,
+            fn (array $config): PackageStoreOptions => PackageStoreOptions::fromConfig($config, $this->app->basePath('bootstrap/trust.json')));
         $this->app->singleton(PackageStore::class, static fn (Application $app): PackageStore => new PackageStore(
             options: $app->make(PackageStoreOptions::class),
             appBasePath: $app->basePath(),

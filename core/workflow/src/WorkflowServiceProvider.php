@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Workflow;
 
+use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Context\Contracts\ProviderReceiptProjector;
 use Flex\Foundation\Foundation\Contracts\ModuleReferences;
 use Flex\Workflow\Approvals\ApprovalBatchRepository;
@@ -19,7 +20,6 @@ use Flex\Workflow\Internal\DangerousModesCheck;
 use Flex\Workflow\Internal\WorkflowOptions;
 use Flex\Workflow\Laravel\WorkflowBindingFactory;
 use Illuminate\Console\Scheduling\Schedule;
-use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\ServiceProvider;
@@ -40,9 +40,7 @@ final class WorkflowServiceProvider extends ServiceProvider
         $this->app->tag((new WorkflowModule)->schemaSetProviders(), SchemaSetProvider::class);
 
         $this->mergeConfigFrom(__DIR__.'/../config/flex-workflow.php', 'flex-workflow');
-        $this->app->singleton(WorkflowOptions::class, static fn (Application $app): WorkflowOptions => WorkflowOptions::fromArray(
-            (array) $app->make(Repository::class)->get('flex-workflow', []),
-        ));
+        Configuration::bind($this->app, 'flex-workflow', WorkflowOptions::class, WorkflowOptions::fromArray(...));
         $this->app->tag([DangerousModesCheck::class], RuntimeConfigCheck::class);
         $this->app->bindIf(EngineAdapter::class, UnavailableEngineAdapter::class);
         $this->app->scoped(SqlWorkflowBinding::class, static fn (Application $app): WorkflowBinding => (new WorkflowBindingFactory)->make($app));

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Foundation\Config\Internal;
 
+use Flex\Foundation\Config\Data\CoreOptions;
 use Flex\Foundation\Config\Laravel\CoreOptionsParser;
 use Flex\Foundation\Messaging\Enums\PubSubDriver;
 use Flex\Foundation\Messaging\Laravel\PubSubAdapters;
@@ -14,6 +15,8 @@ use Packman\Config\Contracts\ConfigReportSectionInterface as ConfigReportSection
 #[Internal]
 final class KernelConfigSection implements ConfigReportSection
 {
+    public function __construct(private readonly CoreOptions $options) {}
+
     public function order(): int
     {
         return 0;
@@ -36,17 +39,9 @@ final class KernelConfigSection implements ConfigReportSection
 
     public function drivers(): array
     {
-        $driver = config('flex.pubsub.driver');
-
-        $lines = ['driver pubsub.driver='.$this->scalar($driver)];
-        $acknowledged = config('flex.acknowledged_dangerous_modes', []);
-
-        if (is_array($acknowledged)) {
-            foreach ($acknowledged as $path) {
-                if (is_string($path) && $path !== '') {
-                    $lines[] = 'WARNING [dangerous-mode-acknowledged] '.$path;
-                }
-            }
+        $lines = ['driver pubsub.driver='.$this->options->pubsubDriver->value];
+        foreach ($this->options->acknowledgedDangerousModes as $path) {
+            $lines[] = 'WARNING [dangerous-mode-acknowledged] '.$path;
         }
 
         return $lines;
@@ -54,23 +49,9 @@ final class KernelConfigSection implements ConfigReportSection
 
     public function adapters(): array
     {
-        $driver = config('flex.pubsub.driver');
-        $selected = $driver === PubSubDriver::Redis || $driver === 'redis';
+        $selected = $this->options->pubsubDriver === PubSubDriver::Redis;
         $available = PubSubAdapters::redisAvailable();
 
         return [['line' => 'adapter pubsub.redis='.($selected ? ($available ? 'available' : 'missing') : 'not-selected'), 'error' => $selected && ! $available ? 'adapter pubsub.redis missing' : null]];
-    }
-
-    private function scalar(mixed $value): string
-    {
-        if ($value instanceof PubSubDriver) {
-            return $value->value;
-        }
-
-        if (is_bool($value)) {
-            return $value ? 'true' : 'false';
-        }
-
-        return is_string($value) || is_int($value) ? (string) $value : 'absent';
     }
 }

@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace Flex\ImportExport;
 
+use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\ImportExport\Internal\ImportExportBindings;
 use Flex\ImportExport\Internal\ImportExportOptions;
 use Flex\ImportExport\Internal\ImportExportSchemaSets;
-use Illuminate\Contracts\Config\Repository;
-use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 use Override;
 use Packman\Attributes\Spi;
@@ -24,9 +23,7 @@ final class ImportExportServiceProvider extends ServiceProvider
         $this->app->tag([ImportExportSchemaSets::class], SchemaSetProvider::class);
 
         $this->mergeConfigFrom(__DIR__.'/../config/flex-import-export.php', 'flex-import-export');
-        $this->app->singleton(ImportExportOptions::class, static fn (Application $app): ImportExportOptions => ImportExportOptions::fromArray(
-            (array) $app->make(Repository::class)->get('flex-import-export', []),
-        ));
+        Configuration::bind($this->app, 'flex-import-export', ImportExportOptions::class, ImportExportOptions::fromArray(...));
         ImportExportBindings::register($this->app);
     }
 

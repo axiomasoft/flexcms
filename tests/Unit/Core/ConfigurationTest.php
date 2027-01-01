@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Core;
+
+use Flex\Foundation\Config\Data\RuntimeOptions;
+use Flex\Foundation\Config\Laravel\ConfigRegistrar;
+use Flex\Foundation\Config\Laravel\Configuration;
+use Flex\Kernel\Runtime\RuntimeTopology;
+use Illuminate\Config\Repository;
+use Illuminate\Container\Container;
+use Illuminate\Foundation\Application;
+use LogicException;
+use Packman\Config\Exceptions\InvalidConfiguration;
+use PHPUnit\Framework\TestCase;
+
+final class ConfigurationTest extends TestCase
+{
+    private ?Container $previous = null;
+
+    protected function setUp(): void
+    {
+        $this->previous = Container::getInstance();
+    }
+
+    protected function tearDown(): void
+    {
+        Container::setInstance($this->previous);
+    }
+
+    public function test_options_are_lazy_and_immutable_per_application(): void
+    {
+        $app = $this->application();
+        $app['config']->set('runtime.topology', 'modular-box');
+        $options = $app->make(RuntimeOptions::class);
+        self::assertSame(RuntimeTopology::ModularBox, $options->topology);
+        self::assertSame(1, $options->pmMaxRequests);
+        $app['config']->set('runtime.topology', 'classic');
+
+        self::assertSame($options, $app->make(RuntimeOptions::class));
+        self::assertSame($options->topology, $app->make(RuntimeTopology::class));
+        self::assertSame(RuntimeTopology::Classic, $this->application()->make(RuntimeTopology::class));
+    }
+
+    public function test_diagnostics_include_all_bad_paths_and_suggest_renamed_keys(): void
+    {
+        $app = $this->application();
+        $app['config']->set('runtime', ['toplogy' => 'classic', 'queue_names' => [1], 'pm_max_requests' => 0]);
+
+        $this->expectException(InvalidConfiguration::class);
+        $this->expectExceptionMessageMatches('/(?=.*runtime\.toplogy.*topology)(?=.*runtime\.queue_names)(?=.*runtime\.pm_max_requests)/s');
+        $app->make(RuntimeOptions::class);
+    }
+
+    public function test_parser_rejects_malformed_parent_before_using_defaults(): void
+    {
+        $app = $this->application();
+        $app['config']->set('nested', false);
+        Configuration::bind($app, 'nested.options', \stdClass::class, static fn (array $values): \stdClass => (object) $values);
+        $this->expectException(InvalidConfiguration::class);
+        $this->expectExceptionMessage('nested');
+        $app->make(\stdClass::class);
+    }
+
+    public function test_two_packages_cannot_overwrite_the_same_options_type(): void
+    {
+        $app = $this->application();
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage(RuntimeOptions::class);
+        (new ConfigRegistrar)->register($app);
+    }
+
+    private function application(): Application
+    {
+        $app = new Application(dirname(__DIR__, 3));
+        $app->instance('config', new Repository);
+        (new ConfigRegistrar)->register($app);
+
+        return $app;
+    }
+}

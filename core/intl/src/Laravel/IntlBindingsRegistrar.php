@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Intl\Laravel;
 
+use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Foundation\Contracts\ModuleReferences;
 use Flex\Intl\Internal\IntlModuleReferences;
 use Flex\Intl\Internal\IntlOptions;
@@ -16,7 +17,6 @@ use Flex\Intl\Locale\Internal\RequestLocaleScope;
 use Flex\Intl\Locale\Laravel\LocalePortBindings;
 use Flex\Intl\Translation\Contracts\TranslationReader;
 use Flex\Intl\Translation\Internal\LaravelTranslationReader;
-use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Override;
 use Packman\Attributes\Spi;
@@ -38,9 +38,7 @@ final class IntlBindingsRegistrar implements PackageRegistrar
 
         LocalePortBindings::register($app);
 
-        $app->singleton(IntlOptions::class, static fn (Application $app): IntlOptions => IntlOptions::fromArray(
-            (array) $app->make(Repository::class)->get('flex-intl', []),
-        ));
+        Configuration::bind($app, 'flex-intl', IntlOptions::class, IntlOptions::fromArray(...));
         $app->scoped(LocalePolicy::class, static fn (Application $app): LocalePolicy => (new LocalePolicyBuilder)->build(config: $app->make(IntlOptions::class)->localePolicyConfig()));
         $app->scoped(Bcp47Validator::class, static fn (Application $app): Bcp47Validator => new Bcp47Validator(
             supportedTags: $app->make(LocalePolicy::class)->supportedTags,

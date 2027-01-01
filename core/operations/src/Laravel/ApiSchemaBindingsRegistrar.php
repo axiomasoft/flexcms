@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Flex\Operations\Laravel;
 
-use Illuminate\Contracts\Config\Repository;
+use Flex\Foundation\Config\Laravel\Configuration;
+use Flex\Operations\Data\SchemaOptions;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;
 use Override;
@@ -19,8 +20,9 @@ final class ApiSchemaBindingsRegistrar implements PackageRegistrar
     #[Override]
     public function register(Application $app): void
     {
-        $app->scoped(ApiSchemaConnections::class, static fn (Application $app): ApiSchemaConnections => ApiSchemaConnections::fromSchema(
-            schema: $app->make(Repository::class)->get('flex-operations.schema'),
+        Configuration::bind($app, 'flex-operations.schema', SchemaOptions::class, SchemaOptions::fromArray(...));
+        $app->scoped(ApiSchemaConnections::class, static fn (Application $app): ApiSchemaConnections => ApiSchemaConnections::connect(
+            schema: $app->make(SchemaOptions::class),
             database: $app->make(DatabaseManager::class),
         ));
     }

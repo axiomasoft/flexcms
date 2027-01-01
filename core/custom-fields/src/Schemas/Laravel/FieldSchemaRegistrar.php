@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\CustomFields\Schemas\Laravel;
 
+use Flex\CustomFields\Internal\CustomFieldsOptions;
 use Flex\CustomFields\Schemas\Contracts\DeclaredFields;
 use Flex\CustomFields\Schemas\Contracts\FieldCatalogue;
 use Flex\CustomFields\Schemas\Contracts\FieldMetadata;
@@ -59,7 +60,7 @@ final class FieldSchemaRegistrar implements PackageRegistrar
         $app->scoped(DirectDdlRoute::class, static fn (Application $app): DirectDdlRoute => new DirectDdlRoute(
             current: $app->make(CurrentWorkScope::class),
             routes: $app->bound(AccountConnectionResolver::class) ? $app->make(AccountConnectionResolver::class) : null,
-            enabled: $app->make(Repository::class)->get('flex-custom-fields.ddl', true) === true,
+            enabled: $app->make(CustomFieldsOptions::class)->ddl,
             declaredConnection: static fn (string $name): mixed => self::declaredConnection(app: $app, name: $name),
         ));
         $app->scoped(SchemaReferences::class, static fn (Application $app): SchemaReferences => new SchemaReferences(static fn (): iterable => self::tagged(app: $app, type: FieldSchemaDependencies::class)));

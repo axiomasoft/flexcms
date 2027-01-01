@@ -22,7 +22,6 @@ use Flex\Notifications\Runtime\Internal\DigestWakeupHandler;
 use Flex\Notifications\Runtime\Internal\NotificationDigestDueSource;
 use Flex\Notifications\Runtime\Internal\SqlDigestBuilder;
 use Illuminate\Container\Container;
-use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;
 use Override;
@@ -37,8 +36,7 @@ final class NotificationsDigestRegistrar implements PackageRegistrar
     #[Override]
     public function register(Application $app): void
     {
-        // Digest wiring decides what to register, so it needs the shape at register time; this one-off read does not cache Options before boot.
-        $options = NotificationsOptions::fromArray((array) $app->make(Repository::class)->get('flex-notifications', []));
+        $options = $app->make(NotificationsOptions::class);
 
         $app->scoped(DigestWakeupHandler::class, static fn (Application $app): DigestWakeupHandler => new DigestWakeupHandler(
             connection: $app->make(DatabaseManager::class)->connection(),
