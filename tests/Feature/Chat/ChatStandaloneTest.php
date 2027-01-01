@@ -30,6 +30,7 @@ use Illuminate\Config\Repository;
 use Illuminate\Container\Container;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\DB;
@@ -55,6 +56,8 @@ final class ChatStandaloneTest extends TestCase
 
     private ?ConnectionInterface $connection = null;
 
+    private ConnectionResolverInterface $connections;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -79,6 +82,7 @@ final class ChatStandaloneTest extends TestCase
         Facade::clearResolvedInstances();
         Facade::setFacadeApplication($app);
 
+        $this->connections = $capsule->getDatabaseManager();
         $this->connection = $capsule->getConnection();
         DB::statement("CREATE SCHEMA {$this->schemaName}");
         DB::statement("SET search_path TO {$this->schemaName}");
@@ -133,7 +137,7 @@ final class ChatStandaloneTest extends TestCase
         self::assertSame([], $siteTables);
 
         $runner = new ExecutionContextRunner(new ContextStateHolder);
-        $repo = new SiteSpaceRepository($runner);
+        $repo = new SiteSpaceRepository($runner, $this->connections);
         $gateway = new class implements ChatGateway
         {
             public function space(SpaceId $space): SpaceView

@@ -40,15 +40,23 @@ use Flex\Chat\ChatThreadRef;
 use Flex\Chat\Internal\ChatomGateway;
 use Flex\Chat\SiteChatContext;
 use Flex\Chat\SiteSpaceRepository;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Context\ExecutionContextRunner;
 use Flex\Foundation\Context\ScopeDimension;
 use Flex\Render\Internal\TemplateGuard;
+use Illuminate\Database\ConnectionResolverInterface;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use Tenant\Enums\IsolationMode;
 
 final class SiteChatContextTest extends TestCase
 {
+    private function spaces(): SiteSpaceRepository
+    {
+        return new SiteSpaceRepository(new ExecutionContextRunner(new ContextStateHolder), self::createStub(ConnectionResolverInterface::class));
+    }
+
     public function test_space_key_is_deterministic_and_chatom_compatible(): void
     {
         $a = new SiteChatContext('inst-1', 'acc-1', 'site-1', 'en');
@@ -172,7 +180,7 @@ final class SiteChatContextTest extends TestCase
             }
         };
         $actor = Principal::system('chat-test', 'acc-1');
-        $manager = new ChatManager(new ChatomGateway($spaces, $channels, $messages), new SiteSpaceRepository, $allowAll);
+        $manager = new ChatManager(new ChatomGateway($spaces, $channels, $messages), $this->spaces(), $allowAll);
 
         $thread = $manager->openSupportThread($siteA, $actor, 'order', 'ORD-1001', 'Order #1001 Help');
 
@@ -216,7 +224,7 @@ final class SiteChatContextTest extends TestCase
             }
         };
 
-        $poisonedManager = new ChatManager(new ChatomGateway($poisonedSpaces, $channels, $messages), new SiteSpaceRepository, $allowAll);
+        $poisonedManager = new ChatManager(new ChatomGateway($poisonedSpaces, $channels, $messages), $this->spaces(), $allowAll);
         $this->expectException(DomainException::class);
         $this->expectExceptionMessage('chat_space_boundary_mismatch');
         $poisonedManager->resolveSpace($siteA);
@@ -238,7 +246,7 @@ final class SiteChatContextTest extends TestCase
         };
         $manager = new ChatManager(
             new ChatomGateway(new InMemorySpaces, new InMemoryChannels, new InMemoryMessages),
-            new SiteSpaceRepository,
+            $this->spaces(),
             $allowAll,
         );
         $site = new SiteChatContext('inst-1', 'acc-1', 'site-a', 'en');

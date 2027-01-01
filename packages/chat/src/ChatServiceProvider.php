@@ -19,7 +19,6 @@ use Flex\Chat\Internal\FlexTenantContextBridge;
 use Flex\Chat\Internal\InstalledChatCapabilities;
 use Flex\Chat\Schema\ChatomMigrationResolver;
 use Flex\Foundation\Config\Laravel\Configuration;
-use Flex\Foundation\Context\ExecutionContextRunner;
 use Flex\Panels\Laravel\PanelContributions;
 use Flex\Schema\Contracts\VendorMigrationResolver;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
@@ -60,14 +59,8 @@ final class ChatServiceProvider extends ServiceProvider
             ),
         );
 
-        $this->app->singleton(
-            SiteSpaceRepository::class,
-            static fn (Application $app): SiteSpaceRepository => new SiteSpaceRepository(
-                runner: $app->bound(ExecutionContextRunner::class) ? $app->make(ExecutionContextRunner::class) : null,
-            ),
-        );
-
-        $this->app->singleton(
+        $this->app->scoped(SiteSpaceRepository::class);
+        $this->app->scoped(
             ChatManager::class,
             static fn (Application $app): ChatManager => new ChatManager(
                 gateway: $app->make(ChatGateway::class),
