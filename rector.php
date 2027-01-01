@@ -22,7 +22,6 @@ return static function (RectorConfig $rectorConfig): void {
         __DIR__.'/core/custom-fields/src/Enums/FieldVisibility.php',
         __DIR__.'/core/custom-fields/src/Schemas/JsonSchemaExporter.php',
         __DIR__.'/core/import-export/src/Data/FieldVisibilityProfile.php',
-        __DIR__.'/core/intl/src/Locale/LocaleContext.php',
         __DIR__.'/core/intl/src/IntlDeferredServiceProvider.php',
         __DIR__.'/core/dam/src/Console',
         __DIR__.'/core/dam/src/Contracts/AssetConversionResolver.php',

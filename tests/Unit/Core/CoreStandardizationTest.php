@@ -8,7 +8,6 @@ use Flex\CustomFields\Enums\FieldVisibility;
 use Flex\CustomFields\Schemas\JsonSchemaExporter;
 use Flex\ImportExport\Data\FieldVisibilityProfile;
 use Flex\Intl\IntlDeferredServiceProvider;
-use Flex\Intl\Locale\LocaleContext;
 use Flex\Search\Data\ScopedSearchDocument;
 use Flex\Webhooks\Internal\StandardWebhookVerifier;
 use Illuminate\Contracts\Support\DeferrableProvider;
@@ -33,10 +32,9 @@ final class CoreStandardizationTest extends TestCase
         self::assertSame(['title', 'notes'], array_keys((array) $adminSchema['properties']));
     }
 
-    public function test_intl_splits_eager_locale_context_and_deferred_provider(): void
+    public function test_intl_defers_heavy_providers_without_locale_context_singleton(): void
     {
-        $locale = new LocaleContext('ru-RU', ['ru', 'en', 'ru']);
-        self::assertSame(['ru-RU', 'ru', 'en'], $locale->chain());
+        self::assertFalse(class_exists('Flex\\Intl\\Locale\\LocaleContext'));
 
         $ref = new \ReflectionClass(IntlDeferredServiceProvider::class);
         self::assertTrue($ref->implementsInterface(DeferrableProvider::class));
