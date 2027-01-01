@@ -3,7 +3,7 @@
 Resume here. Status: `pending | in_progress | audited`. Verdict: `sound | improved | backlog-logged`.
 Specs for everything not implemented live in [architecture-backlog.md](architecture-backlog.md).
 
-**Next node:** R-18 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, R-12, R-13, R-07, A-01, T-02, T-06, T-03, T-04, R-24, T-05, R-28, R-01, R-08, R-11, R-14, R-15, and R-16 are done).
+**Next node:** R-19 (under *Target Architecture* execution order; T-01, A-05, R-29, R-10, R-12, R-13, R-07, A-01, T-02, T-06, T-03, T-04, R-24, T-05, R-28, R-01, R-08, R-11, R-14, R-15, R-16, and R-18 are done).
 
 ## Coverage
 
@@ -277,3 +277,9 @@ Specs for everything not implemented live in [architecture-backlog.md](architect
 - Added forward-compatible migration `2026_12_30_000130_add_executed_status_to_sys_workflow_approvals.php` (adds `'executed'` to `sys_workflow_approvals_ck` and partial unique index `sys_workflow_approvals_token_uq`), without modifying `approved-compatibility.json`.
 - Stored only `hash('sha256', $token)` in `elicitation_token` across `ApprovalBatchRepository` and `ElicitationUrlIssuer`, added atomic conditional `consume()` (`approved` -> `executed` inside `PublishRelease`'s transaction), scheduled `flex:approvals:expire` every 5 minutes (allowlisted in `SystemServiceProvider`), and wired `POST /admin/approvals/{batchId}/execute` + `PublishReleaseToolOperation::executeApproved()` while keeping `AiAgentPolicyGuard` strict.
 - Verified by `CmsMcpAndCliTest`, `McpAiSecurityTest`, and `AssembledApprovalBatchExecutionTest` (real PG17 assembled app), refreshed dist locks via `lock-editions.php`, `vendor-verify`, full `qa` (Pint 2909, Rector, PHPStan L8 2589, deps 1614, Blade 41/41, unit 408/408, arch 69/69, octane 14/14, templates 3/3, `ci-pins`), `pg` (251/251, 6,103 assertions), and `phpbench` passed.
+
+### R-18: Verify block releases on activation and `flex:doctor` instead of per-request (46402bb7)
+
+- Added web-agnostic `DoctorCheck` contract in `core/foundation`, wired deduplicated tagged checks into `flex:doctor`, and registered `BlockReleaseDoctorCheck` and `RetainedReleaseDoctorCheck`.
+- Split runtime checksum-only loading (`verifyArtifacts: false`) from full artifact verification (`compile()` / `verifyActive()` / `verifyAll()`) in `BlockRegistry`, `BlockReleases` (preserving sorted `retained` root maps in `active.php`), and `PersistentReleaseStore`; skipped per-request SHA-256 rehashing in `RenderPage` for `RenderMode::Public` while retaining per-render checks for `RenderMode::Preview`.
+- Verified by `RenderPagePerformanceAndTamperTest` and `BlockReleaseCommandTest` (cold public render reads no file outside rendered views; tampering in active, retained, and persisted releases caught by `flex:doctor`; edited cache rejected with `registry_checksum_mismatch`), refreshed dist locks via `lock-editions.php`, `vendor-verify`, full `qa` (Pint 2912, Rector, PHPStan L8 2592, deps 1616, Blade 41/41, unit 408/408, arch 69/69, octane 14/14, templates 3/3, `ci-pins`), `pg` (252/252, 6,142 assertions), and `phpbench` passed.
