@@ -6,6 +6,7 @@ namespace AzGuard\Storage\Internal;
 
 use AzGuard\Exceptions\Configuration\InvalidConfigurationException;
 use AzGuard\Panels\Reads;
+use AzGuard\Panels\TransactionReads;
 use Fiber;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseTransactionRecord;
@@ -26,7 +27,7 @@ final class AuthorityTransaction
         private readonly DatabaseTransactionRecord $attempt,
         private readonly PDO $pdo,
         private readonly ?Fiber $fiber,
-        public readonly ?SharedPanelLock $shared = null,
+        public readonly ?SharedPanelRead $shared = null,
     ) {}
 
     public static function begin(Storage $storage): self
@@ -41,7 +42,7 @@ final class AuthorityTransaction
         return new self($storage, $manager, $root, $storage->connection()->getPdo(), Fiber::getCurrent());
     }
 
-    public static function share(Storage $storage, Connection $connection, string $panel, Reads $reads): self
+    public static function share(Storage $storage, Connection $connection, string $panel, Reads $reads, TransactionReads $mode): self
     {
         $manager = app('db.transactions');
         $attempt = $manager->getPendingTransactions()->last(static fn (DatabaseTransactionRecord $record): bool => $record->connection === $connection->getName());
@@ -53,10 +54,10 @@ final class AuthorityTransaction
             throw InvalidConfigurationException::failing('authority_transaction', 'Shared reads require an active Laravel transaction on the primary PDO.');
         }
 
-        $lock = SharedPanelLock::acquire($storage, $connection, $panel, $reads);
-        $storage->reserveSharedRead($attempt, $lock);
+        $read = SharedPanelRead::acquire($storage, $connection, $panel, $reads, $mode);
+        $storage->reserveSharedRead($attempt, $read);
 
-        return new self($storage, $manager, $attempt, $pdo, Fiber::getCurrent(), $lock);
+        return new self($storage, $manager, $attempt, $pdo, Fiber::getCurrent(), $read);
     }
 
     public function assertActive(): void

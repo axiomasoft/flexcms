@@ -48,6 +48,7 @@ use AzGuard\Kernel\Internal\PrimaryReadContext;
 use AzGuard\Panels\Internal\PanelRegistry;
 use AzGuard\Panels\Panel;
 use AzGuard\Panels\Reads;
+use AzGuard\Panels\TransactionReads;
 use AzGuard\Schema\Field;
 use AzGuard\Schema\FieldTarget;
 use AzGuard\Sources\Database\Internal\ActionWriter;
@@ -92,7 +93,7 @@ final class DatabaseSource implements ChecksHealth, DescribesSchema, FencesReads
 
     private bool $dynamic = false;
 
-    private bool $sharedTransactionReads = false;
+    private ?TransactionReads $sharedTransactionReads = null;
 
     private string|Storage $selectedStorage = 'default';
 
@@ -170,14 +171,14 @@ final class DatabaseSource implements ChecksHealth, DescribesSchema, FencesReads
     }
 
     /**
-     * Recheck assignments on the host's write handle in a Laravel-managed PostgreSQL READ COMMITTED
-     * transaction. A shared lock on panel state holds off concurrent revocations until the host commits.
-     * The host transaction may change application rows only. Authority changes use their own transaction.
+     * Recheck assignments on the primary handle in a Laravel-managed PostgreSQL transaction.
+     * Locked reads order writes against revocation. Snapshot reads authorize immutable data only
+     * and may observe an older grant. Neither mode publishes reads to shared or request caches.
      */
-    public function withSharedTransactionReads(): static
+    public function withSharedTransactionReads(TransactionReads $mode = TransactionReads::Locked): static
     {
         $copy = clone $this;
-        $copy->sharedTransactionReads = true;
+        $copy->sharedTransactionReads = $mode;
 
         return $copy;
     }

@@ -9,6 +9,7 @@ use AzGuard\Kernel\Grammar\PermissionGrammar;
 use AzGuard\Kernel\Identity\IdentityCodec;
 use AzGuard\Kernel\Internal\Narrow;
 use AzGuard\Panels\Reads;
+use AzGuard\Panels\TransactionReads;
 use AzGuard\Storage\Internal\Schema\HostKeyColumns;
 use Closure;
 use Illuminate\Database\Connection;
@@ -50,7 +51,7 @@ final class StorageReadSession
         private readonly Reads $reads,
         private readonly Closure $models,
         private readonly ?string $panel = null,
-        bool $sharedTransactionReads = false,
+        ?TransactionReads $sharedTransactionReads = null,
     ) {
         if ($panel !== null) {
             PermissionGrammar::assertPanelId($panel);
@@ -60,9 +61,9 @@ final class StorageReadSession
         $transaction = $storage->authorityTransaction();
         $this->baseline = app()->bound(AuthorityReadBaseline::class) ? app(AuthorityReadBaseline::class) : null;
         $this->baselineIdentity = $this->baseline?->identity($storage);
-        $this->transaction = $transaction === null && $this->baselineIdentity === null && $sharedTransactionReads
+        $this->transaction = $transaction === null && $this->baselineIdentity === null && $sharedTransactionReads !== null
             && $panel !== null && $authority->transactionLevel() > 0
-            ? AuthorityTransaction::share($storage, $authority, $panel, $reads)
+            ? AuthorityTransaction::share($storage, $authority, $panel, $reads, $sharedTransactionReads)
             : $transaction;
         $this->assertNoTransaction();
 

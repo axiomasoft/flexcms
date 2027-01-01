@@ -17,7 +17,7 @@
   },
   "azguard": {
     "url": "https://github.com/axiomasoft/azguard.git",
-    "commit": "2b0d4dd724589783d8684bf268a686b4a5ed9807",
+    "commit": "48b55f1cc52211331f3b57c98d3a76ac889bfcc4",
     "ecosystem": "composer",
     "packages": {
       "core": "axiomasoft/azguard",

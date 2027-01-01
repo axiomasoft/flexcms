@@ -11,6 +11,7 @@ use AzGuard\Exceptions\Storage\UnsupportedDirectWriteException;
 use AzGuard\Kernel\Grammar\PermissionGrammar;
 use AzGuard\Kernel\Identity\IdentityCodec;
 use AzGuard\Panels\Reads;
+use AzGuard\Panels\TransactionReads;
 use AzGuard\Storage\Internal\Schema\HostKeyColumns;
 use AzGuard\Storage\Models\Permission;
 use AzGuard\Storage\Models\PermissionGrant;
@@ -55,7 +56,7 @@ final class Storage
 
     private ?AuthorityTransaction $authorityTransaction = null;
 
-    /** @var WeakMap<DatabaseTransactionRecord, SharedPanelLock>|null */
+    /** @var WeakMap<DatabaseTransactionRecord, SharedPanelRead>|null */
     private ?WeakMap $sharedReadRoots = null;
 
     private ?Connection $pinnedConnection = null;
@@ -208,13 +209,13 @@ final class Storage
     }
 
     /** @internal Consumed authority reads share one PDO for their complete fence. */
-    public function readSession(Reads $reads, ?string $panel = null, bool $sharedTransactionReads = false): StorageReadSession
+    public function readSession(Reads $reads, ?string $panel = null, ?TransactionReads $sharedTransactionReads = null): StorageReadSession
     {
         return new StorageReadSession($this, $reads, fn (string $kind, ?string $class): Model => $this->makeModel($kind, $class), $panel, $sharedTransactionReads);
     }
 
     /** Keep host transactions read-only with respect to authority even across nested savepoints. */
-    public function reserveSharedRead(DatabaseTransactionRecord $record, SharedPanelLock $lock): void
+    public function reserveSharedRead(DatabaseTransactionRecord $record, SharedPanelRead $read): void
     {
         while ($record->parent !== null) {
             $record = $record->parent;
@@ -222,10 +223,10 @@ final class Storage
         $this->sharedReadRoots ??= new WeakMap;
         $previous = $this->sharedReadRoots[$record] ?? null;
 
-        if ($this->current !== null || ($previous !== null && ! $previous->sameHost($lock))) {
+        if ($this->current !== null || ($previous !== null && ! $previous->sameHost($read))) {
             throw InvalidConfigurationException::failing('authority_transaction', 'A shared authority read must stay in the same host transaction and execution context.');
         }
-        $this->sharedReadRoots[$record] = $lock;
+        $this->sharedReadRoots[$record] = $read;
     }
 
     /** @internal Only the storage's currently registered capability can authorize tentative reads. */

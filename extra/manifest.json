@@ -31,7 +31,7 @@
         },
         "azguard": {
             "url": "https://github.com/axiomasoft/azguard.git",
-            "commit": "2b0d4dd724589783d8684bf268a686b4a5ed9807",
+            "commit": "48b55f1cc52211331f3b57c98d3a76ac889bfcc4",
             "version": "2.0.0",
             "license": "MIT",
             "subdir": "packages",
@@ -42,7 +42,7 @@
                 "scopes": "axiomasoft/azguard-scopes"
             },
             "digests": {
-                "axiomasoft/azguard": "b884f046a116c695b8cd3994987b4d5b04446a4e95e8c651619f2608c508dec2",
+                "axiomasoft/azguard": "b58e32922af22352223e28ccda5ce7cc2fef5d72b556d6dbe613e7b36d12ed04",
                 "axiomasoft/azguard-audit": "02630507906af6145a5874f2211a7f7d7ea5a47ed753fcc9d8fc80f8fd372850",
                 "axiomasoft/azguard-filament": "a692b88bdd25b1b021361c8468e5f3cd0af819a9cbfa0a4ecc5f02e36f3ca044",
                 "axiomasoft/azguard-scopes": "75228f9ec11cceb1420d8194327ae3c3a4035aad03b205f8ef830c2d620bea5d"
