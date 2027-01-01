@@ -58,7 +58,7 @@ $page = $assets->list($context, folderId: $folderId, after: $cursor, limit: 30);
 | [`tenant/2026_12_30_100100_create_med_dam_tables.php`](../../core/dam/database/migrations/tenant/2026_12_30_100100_create_med_dam_tables.php) | `med_folders`, `med_tags`, `med_file_tags`, `med_tombstones` |
 
 <details>
-<summary>Связанные тесты (15)</summary>
+<summary>Связанные тесты (16)</summary>
 
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
 - [`tests/Acceptance/Recovery/PitrDisasterRecoveryTest.php`](../../tests/Acceptance/Recovery/PitrDisasterRecoveryTest.php)
@@ -70,6 +70,7 @@ $page = $assets->list($context, folderId: $folderId, after: $cursor, limit: 30);
 - [`tests/Feature/Media/MediaIsolationAndRevokeTest.php`](../../tests/Feature/Media/MediaIsolationAndRevokeTest.php)
 - [`tests/Feature/Media/MediaPublicStaticContractTest.php`](../../tests/Feature/Media/MediaPublicStaticContractTest.php)
 - [`tests/Feature/Performance/QueryBudgetTest.php`](../../tests/Feature/Performance/QueryBudgetTest.php)
+- [`tests/Feature/Publication/AssembledPublishReleaseTest.php`](../../tests/Feature/Publication/AssembledPublishReleaseTest.php)
 - [`tests/Feature/Tools/CmsMcpAndCliTest.php`](../../tests/Feature/Tools/CmsMcpAndCliTest.php)
 - [`tests/Unit/Content/MediaPickerControllerTest.php`](../../tests/Unit/Content/MediaPickerControllerTest.php)
 - [`tests/Unit/Core/AdminKit/MediaPickerAndColorTokenTest.php`](../../tests/Unit/Core/AdminKit/MediaPickerAndColorTokenTest.php)
