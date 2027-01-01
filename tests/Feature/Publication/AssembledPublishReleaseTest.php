@@ -38,8 +38,10 @@ use Flex\Foundation\Context\Data\PhysicalBinding;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\Laravel\DatabaseScopeControl;
 use Flex\Identity\Models\StaffUser;
+use Flex\Media\Delivery\MediaUrlBuilder;
 use Flex\Media\Publication\ConfirmPlacements;
 use Flex\Media\Publication\ImageLocation;
+use Flex\Media\Publication\PreparedPlacement;
 use Flex\Media\Publication\PreparePagePlacements;
 use Flex\Media\Usage\PlacementRepository;
 use Flex\Outbox\Contracts\EventPublisherInterface;
@@ -733,6 +735,25 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
             ]],
         ));
         $this->app->make(SealRevision::class)->handle($scope, $staff, new SealRequest($nodeId, 'ru', $draft->version));
+    }
+
+    public function test_image_origin_refuses_legacy_slot_even_with_the_matching_url(): void
+    {
+        [$scope, $staff, $manager, $candidate] = $this->prepareImageRelease();
+        $manager->publish($scope, $staff, PublishInput::fromCandidate($candidate, 'legacy-url'));
+        $entry = $candidate->manifest->placements[0];
+        self::assertIsArray($entry);
+        $origin = 'https://main.example.test';
+        $this->get($origin.$this->publishedImagePath($origin))->assertOk();
+
+        foreach (['image', 'p1:2:ru:welcome:image', 'p1:1:ru::image'] as $slot) {
+            $legacy = PreparedPlacement::fromManifest(['useId' => $slot] + $entry);
+            DB::table('cms_med_placements')->where('id', $legacy->ref->id)->update(['slot_key' => $slot]);
+            $path = MediaUrlBuilder::placementUrl($scope, $legacy);
+            $response = $this->get($origin.$path, ['If-None-Match' => '*'])->assertNotFound();
+            self::assertSame('', $response->baseResponse->getContent());
+            self::assertFalse($response->headers->has('X-Accel-Redirect'));
+        }
     }
 
     public function test_image_release_replays_and_serves_only_while_published_and_permitted(): void

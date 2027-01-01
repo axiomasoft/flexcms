@@ -56,7 +56,8 @@ final readonly class PlacementVisibilityService
         if ($scope->scope->scopeType !== 'site'
             || ! $row instanceof stdClass
             || ($published && $row->first_published_at === null)
-            || ! is_string($row->file_id) || ! is_string($row->owner_id) || ! is_string($row->slot_key)) {
+            || ! is_string($row->file_id) || ! is_string($row->owner_id) || ! is_string($row->slot_key)
+            || ! ImageLocation::fromSlotKey($row->slot_key, $ref->version) instanceof ImageLocation) {
             throw new MediaNotFoundException;
         }
 

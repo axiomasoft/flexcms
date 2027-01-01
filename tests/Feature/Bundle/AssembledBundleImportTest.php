@@ -429,6 +429,28 @@ PHP);
         self::assertSame($empty->jobId, $jobs->requireOrStartJob($ctx, 'import', $empty->jobId, $empty->bundleSha256)->jobId);
     }
 
+    public function test_revoked_page_image_cannot_be_confirmed_again_by_import(): void
+    {
+        $owner = $this->createStaff();
+        $target = $this->createSite('target');
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $this->siteId);
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $target);
+        $archive = $this->seedAndExportSourceSite($this->siteId, $owner, 'page');
+        $this->enterSite($target);
+
+        try {
+            $this->app->make(SiteBundleImporter::class)->importFromArchive($this->app->make(ExecutionContext::class), $owner, $archive);
+            self::fail('An ID and a published flag cannot restore image permissions.');
+        } catch (BundleException $error) {
+            self::assertSame('unverified_page_placement', $error->errorCode);
+            self::assertSame(422, $error->status);
+        }
+        foreach (['bnd_jobs', 'cms_med_placements', 'pub_releases', 'cms_documents'] as $table) {
+            self::assertSame(0, DB::table($table)->where('site_id', $target)->count());
+        }
+        self::assertSame(0, DB::table('med_files')->where('scope_id', $target)->count());
+    }
+
     public function test_oversized_archive_is_refused_before_any_write(): void
     {
         $owner = $this->createStaff();
@@ -476,7 +498,7 @@ PHP);
         self::assertSame(0, DB::table('pub_releases')->where('site_id', $targetSiteId)->count());
     }
 
-    private function seedAndExportSourceSite(string $sourceSiteId, StaffUser $owner): string
+    private function seedAndExportSourceSite(string $sourceSiteId, StaffUser $owner, string $ownerKind = 'cms.page'): string
     {
         $this->enterSite($sourceSiteId);
         $s1 = $this->app->make(ExecutionContext::class);
@@ -547,7 +569,11 @@ PHP);
         ]), $owner);
         $rDelivery = $sealRevision->sealDocument($s1, new RevisionRequest($deliveryId, 'ru', $dDelivery->version), $owner);
 
-        $placementId = $placements->recordPlacement($s1, $uploaded->id, 1, 'cms.page', $deliveryId, 'img-1', AssetVisibility::Public, markPublished: true);
+        $slot = $ownerKind === 'page' ? 'p1:1:ru:img-1:image' : 'img-1';
+        $placementId = $placements->recordPlacement($s1, $uploaded->id, 1, $ownerKind, $deliveryId, $slot, AssetVisibility::Public, markPublished: true);
+        if ($ownerKind === 'page') {
+            self::assertSame(1, $placements->markRevoked($s1, $placementId));
+        }
 
         $routeEntries = [
             new RouteEntry($sourceSiteId, 'ru', 1, '/', 'cms.content', $homeId, 'canonical', true, 1),

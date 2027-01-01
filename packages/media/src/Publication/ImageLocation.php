@@ -34,7 +34,8 @@ final readonly class ImageLocation
     public static function fromSlotKey(string $key, int $version): ?self
     {
         $parts = explode(':', $key, 5);
-        if (count($parts) !== 5 || $parts[0] !== 'p1' || $parts[1] !== (string) $version) {
+        if (count($parts) !== 5 || $parts[0] !== 'p1' || $parts[1] !== (string) $version
+            || strlen($key) > 128 || in_array('', $parts, true)) {
             return null;
         }
 
