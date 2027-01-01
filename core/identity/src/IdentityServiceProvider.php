@@ -9,16 +9,20 @@ use Flex\Foundation\Context\Contracts\StaffPrincipalLookup;
 use Flex\Foundation\Context\Contracts\WorkPrincipalAuthority;
 use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Identity\AzGuard\AuthorityConnection;
+use Flex\Identity\Http\AgentBearerGuard;
 use Flex\Identity\Http\StaffPanelRequestGuard;
 use Flex\Identity\Models\Customer;
 use Flex\Identity\Models\StaffUser;
 use Flex\Identity\Panels\AdminPackmanPanelProvider;
 use Flex\Identity\Panels\StaffPanelAdmissionGate;
+use Flex\Identity\Tokens\AgentTokenStore;
 use Flex\Panels\Contracts\PanelRequestGuard;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Auth\AuthManager;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Http\Request;
 use Illuminate\Support\ServiceProvider;
 use Packman\Panels\Contracts\Admission\PanelAdmissionGate;
 use Packman\Panels\Contracts\Registry\PanelRegistry;
@@ -34,6 +38,7 @@ final class IdentityServiceProvider extends ServiceProvider
         ]);
 
         $this->app->singleton(AdminOwnerGrant::class);
+        $this->app->singleton(AgentTokenStore::class);
         $this->app->singleton(StaffPrincipalLookup::class, StaffUserPrincipalLookup::class);
         $this->app->scoped(WorkPrincipalAuthority::class, StaffWorkPrincipal::class);
         $this->app->singleton(PanelRequestGuard::class, StaffPanelRequestGuard::class);
@@ -78,6 +83,19 @@ final class IdentityServiceProvider extends ServiceProvider
                 'model' => Customer::class,
             ]);
         }
+        if (! $config->has('auth.guards.'.AgentBearerGuard::GUARD_NAME)) {
+            $config->set('auth.guards.'.AgentBearerGuard::GUARD_NAME, [
+                'driver' => AgentBearerGuard::DRIVER_NAME,
+            ]);
+        }
+
+        $this->app->afterResolving('auth', function (AuthManager $auth, Application $app): void {
+            $auth->extend(AgentBearerGuard::DRIVER_NAME, fn (Application $app): AgentBearerGuard => new AgentBearerGuard(
+                app: $app,
+                tokens: $app->make(AgentTokenStore::class),
+                requestResolver: static fn (): Request => $app->make('request'),
+            ));
+        });
 
         SchemaExtensions::registerProviders($this->app, IdentitySchemaSets::class);
     }

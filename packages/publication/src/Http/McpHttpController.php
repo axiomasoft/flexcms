@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Flex\Publication\Http;
 
 use Flex\Access\Enums\PrincipalKind;
-use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Access\Laravel\AgentPrincipalIdentity;
 use Flex\Publication\Mcp\CmsMcpServerFactory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -13,8 +13,9 @@ use Illuminate\Support\Facades\Auth;
 
 /**
  * Invokable HTTP JSON-RPC 2.0 MCP endpoint (`POST /mcp/v1`).
- * Fail-closed: requires an authenticated Principal (or explicit agent header + delegating user);
- * enforces `AiAgentPolicyGuard` unconditionally for AI agent requests.
+ * Fail-closed: authenticates exclusively via the stateless `mcp` bearer-token guard
+ * returning an AI agent principal bound to a delegating staff user. Ignores sessions and
+ * untrusted agent identity headers.
  */
 final readonly class McpHttpController
 {
@@ -29,8 +30,8 @@ final readonly class McpHttpController
 
     public function __invoke(Request $request): JsonResponse
     {
-        $user = Auth::guard()->user();
-        if (! is_object($user)) {
+        $identity = Auth::guard('mcp')->user();
+        if (! $identity instanceof AgentPrincipalIdentity) {
             return new JsonResponse([
                 'type' => 'urn:flexcms:problem:authentication-required',
                 'title' => 'Authentication Required',
@@ -39,24 +40,15 @@ final readonly class McpHttpController
             ], 401, self::SECURITY_HEADERS + ['Content-Type' => 'application/problem+json']);
         }
 
-        $principalId = $user instanceof Principal
-            ? $user->principalId()
-            : (string) $user->getAuthIdentifier();
-
-        $agentClientId = $request->header('X-Agent-Client-Id');
-        $isAgent = ($user instanceof Principal && $user->principalType()->value === 'agent')
-            || (is_string($agentClientId) && trim($agentClientId) !== '');
-
-        $principalKind = $isAgent ? PrincipalKind::AiAgent : PrincipalKind::Staff;
-
+        $principal = $identity->principal;
         $server = $this->factory->build();
         $result = $server->dispatchJson(
             rawJson: $request->getContent(),
-            principalKind: $principalKind,
-            principalId: $principalId,
-            agentClientId: is_string($agentClientId) && trim($agentClientId) !== '' ? trim($agentClientId) : null,
+            principalKind: PrincipalKind::AiAgent,
+            principalId: $principal->delegatingUserId ?? $principal->id,
+            agentClientId: $principal->agentClientId,
             instance: '/mcp/v1',
-            principal: $user instanceof Principal ? $user : null,
+            principal: $principal,
         );
 
         if ($result['body'] === null) {

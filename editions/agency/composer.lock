@@ -2536,9 +2536,9 @@
             "description": "CoreX authorization, record visibility, role matrices and direct grants on AzGuard.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/42864fc90805a0910aaa86fb203209423a3e4f80fdbdf79c27bf746ea7b76f23.zip",
+                "url": "file:///dist/98ba295302d71061c2f5665d08250b9d4f17e6ddcb31d9f5a0f06b494cd5a8df.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "5e83ecfaf70c333d4f679de0b481618e7b1dee09"
+                "shasum": "213994585f7ea532e5b2a0a22eec827598d6f310"
             },
             "extra": {
                 "laravel": {

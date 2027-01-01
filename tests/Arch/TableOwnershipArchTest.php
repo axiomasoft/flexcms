@@ -34,6 +34,7 @@ final class TableOwnershipArchTest extends TestCase
         'cht_' => 'chat',
         'seo_' => 'seo',
         'bnd_' => 'bundle',
+        'idn_' => 'core/identity',
     ];
 
     /** @var array<string, string> */

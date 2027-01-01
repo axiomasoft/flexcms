@@ -51,11 +51,15 @@ final readonly class Principal implements PrincipalContract
 
     public function hasAbility(string $ability): bool
     {
-        if ($this->kind !== PrincipalKind::ApiKey) {
-            return true;
+        if ($this->kind === PrincipalKind::ApiKey) {
+            return in_array('*', $this->abilities, true) || in_array($ability, $this->abilities, true);
         }
 
-        return in_array('*', $this->abilities, true) || in_array($ability, $this->abilities, true);
+        if ($this->kind === PrincipalKind::AiAgent && $this->abilities !== []) {
+            return in_array('*', $this->abilities, true) || in_array($ability, $this->abilities, true);
+        }
+
+        return true;
     }
 
     /**
@@ -84,11 +88,15 @@ final readonly class Principal implements PrincipalContract
         return new self(PrincipalKind::Service, $id, $tenantId);
     }
 
+    /**
+     * @param  list<string>  $abilities
+     */
     public static function aiAgent(
         string $id,
         string $agentClientId,
         string $delegatingUserId,
         ?string $tenantId = null,
+        array $abilities = [],
     ): self {
         return new self(
             kind: PrincipalKind::AiAgent,
@@ -96,6 +104,7 @@ final readonly class Principal implements PrincipalContract
             tenantId: $tenantId,
             agentClientId: $agentClientId,
             delegatingUserId: $delegatingUserId,
+            abilities: $abilities,
         );
     }
 
