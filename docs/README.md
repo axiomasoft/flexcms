@@ -4,6 +4,7 @@ FlexCMS состоит из платформы и подключаемого с�
 
 | Задача | С чего начать | Где проверить результат |
 |---|---|---|
+| Проверить исходные измерения | [Отчёт и ограничения](performance/results/README.md) | [Машиночитаемые результаты](performance/results/evidence.json) |
 | Понять продукт и язык команды | [Обзор](architecture/OVERVIEW.md), [словарь терминов](concepts/glossary.md) | [Карта и карточки 38 пакетов](packages/README.md) |
 | Реализовать возможность | [28 практических задач](development/README.md), [инженерный стандарт](conventions/design.md) | [Архитектурные проверки](../tests/Arch), [пользовательские сценарии](../tests/Acceptance) |
 | Создать сторонний модуль | [Модуль, настройки, интеграции](development/composition.md), [SDK](packages/sdk.md) | [Операции, права, REST и MCP](development/operations.md) |

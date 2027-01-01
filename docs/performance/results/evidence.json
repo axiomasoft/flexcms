@@ -1,0 +1,1000 @@
+{
+  "cpu": "Intel Core i7-14700K",
+  "ram_kib": 32613088,
+  "host": {
+    "platform": "Linux-7.0.0-56-generic-x86_64-with-glibc2.39",
+    "cpus": 28,
+    "python": "3.12.3"
+  },
+  "qa_image": "flexcms-t01:p1",
+  "runtime": {
+    "php": "8.5.13",
+    "opcache_cli": "0",
+    "app": "17.12",
+    "control": "17.12"
+  },
+  "lock": "af27bbef3dbd149bcc55d20ac58a0eb368d06ab3977aa4761d175d36bfee76bf",
+  "base": "d22baea80c78381c0b88696c5a66d641a55e7479",
+  "candidate": "03894ea2e2dcc3b9378fdd6918a7aa3c78cf63b6",
+  "source_size": {
+    "d22baea8": {
+      "files": 2571,
+      "lines": 214476,
+      "median": 39,
+      "over500": 47,
+      "readonly": 1334,
+      "interfaces": 333
+    },
+    "03894ea2": {
+      "files": 2570,
+      "lines": 214368,
+      "median": 39.0,
+      "over500": 47,
+      "readonly": 1373,
+      "interfaces": 333
+    }
+  },
+  "architecture": {
+    "files": 2609,
+    "strict": 2609,
+    "classes": 2185,
+    "interfaces": 333,
+    "contracts": 299,
+    "imports": 15280,
+    "crossImports": 3537,
+    "suppressions": 7,
+    "duplicates": 30,
+    "params": 19460,
+    "typedParams": 19391,
+    "returns": 7188,
+    "typedReturns": 7161,
+    "properties": 929,
+    "typedProperties": 722,
+    "mixed": 445,
+    "methods": 7987,
+    "complexity": 33476,
+    "ccOver10": 779,
+    "depthOver3": 179,
+    "paramsOver7": 340,
+    "loc": 217828,
+    "logical": 98955,
+    "touches": 628,
+    "churn": 18191,
+    "maxCc": 164,
+    "p95Cc": 16,
+    "maxLoc": 1557,
+    "p95Loc": 63,
+    "maxDepth": 9,
+    "p95Depth": 3,
+    "maxParams": 35,
+    "p95Params": 7,
+    "duplicateGroups": 12,
+    "importCycles": 1,
+    "composerCycles": 0,
+    "excludePaths": 5,
+    "ignoreErrors": 0
+  },
+  "delta": {
+    "files": -1,
+    "strict": -1,
+    "classes": -1,
+    "imports": -17,
+    "crossImports": -10,
+    "duplicates": -2,
+    "params": -9,
+    "typedParams": -9,
+    "returns": -10,
+    "typedReturns": -10,
+    "properties": -5,
+    "typedProperties": -5,
+    "mixed": 2,
+    "methods": -8,
+    "complexity": -26,
+    "ccOver10": 4,
+    "depthOver3": -1,
+    "paramsOver7": -1,
+    "loc": -123,
+    "logical": -189,
+    "p95Loc": 1,
+    "duplicateGroups": -1
+  },
+  "profiles": {
+    "small": {
+      "format": "flexcms.performance.v1",
+      "profile": "small",
+      "seed": 42,
+      "counts": {
+        "pages": 100,
+        "media": 500,
+        "editors": 2,
+        "sites": 1
+      },
+      "requiredMiB": 6,
+      "written": true,
+      "bytes": 2113292,
+      "peakBytes": 6291456,
+      "rows": {
+        "editors.jsonl": 2,
+        "grants.jsonl": 7,
+        "sites.jsonl": 1,
+        "media.jsonl": 500,
+        "sections.jsonl": 20,
+        "pages.jsonl": 100,
+        "revisions.jsonl": 616,
+        "references.jsonl": 200,
+        "releases.jsonl": 1,
+        "traffic.jsonl": 1000
+      },
+      "verified_streams": 10
+    },
+    "medium": {
+      "format": "flexcms.performance.v1",
+      "profile": "medium",
+      "seed": 42,
+      "counts": {
+        "pages": 10000,
+        "media": 50000,
+        "editors": 20,
+        "sites": 5
+      },
+      "requiredMiB": 470,
+      "written": true,
+      "bytes": 210817818,
+      "peakBytes": 23068672,
+      "rows": {
+        "editors.jsonl": 20,
+        "grants.jsonl": 65,
+        "sites.jsonl": 5,
+        "media.jsonl": 50000,
+        "sections.jsonl": 2000,
+        "pages.jsonl": 10000,
+        "revisions.jsonl": 59808,
+        "references.jsonl": 20000,
+        "releases.jsonl": 5,
+        "traffic.jsonl": 100000
+      },
+      "verified_streams": 10
+    },
+    "large": {
+      "format": "flexcms.performance.v1",
+      "profile": "large",
+      "seed": 42,
+      "counts": {
+        "pages": 100000,
+        "media": 500000,
+        "editors": 100,
+        "sites": 50
+      },
+      "requiredMiB": 4689,
+      "written": true,
+      "bytes": 2116958364,
+      "peakBytes": 23068672,
+      "rows": {
+        "editors.jsonl": 100,
+        "grants.jsonl": 350,
+        "sites.jsonl": 50,
+        "media.jsonl": 500000,
+        "sections.jsonl": 20000,
+        "pages.jsonl": 100000,
+        "revisions.jsonl": 600542,
+        "references.jsonl": 200000,
+        "releases.jsonl": 50,
+        "traffic.jsonl": 1000000
+      },
+      "verified_streams": 10
+    },
+    "enterprise": {
+      "format": "flexcms.performance.v1",
+      "profile": "enterprise",
+      "seed": 42,
+      "counts": {
+        "pages": 1000000,
+        "media": 5000000,
+        "editors": 500,
+        "sites": 500
+      },
+      "requiredMiB": 46876,
+      "written": false
+    }
+  },
+  "phpbench": {
+    "iterations": 3,
+    "revs": 10,
+    "subjects": [
+      "benchCanonicalJsonDecodeStrict",
+      "benchCompareCleanSnapshots",
+      "benchCompareDriftedSnapshots",
+      "benchCompileRoutes",
+      "benchCompileStudioBlocks",
+      "benchComposeSnapshots",
+      "benchNormalizeRequestPath",
+      "benchRenderPreviewPage",
+      "benchRenderPublicPage",
+      "benchResolveFieldValue",
+      "benchResolveSectionsChain",
+      "benchResolveThemeDefaults",
+      "benchResolveVariantFallback",
+      "benchValidatePageDocument",
+      "benchValidateSectionDocument",
+      "benchVerifyReleaseEnvelope"
+    ]
+  },
+  "smoke": {
+    "samples": 1,
+    "warmups": 0,
+    "candidate": "cf2c7ec81f810ee61a95a0a6ff35eb8215790403",
+    "base": "d22baea80c78381c0b88696c5a66d641a55e7479",
+    "status": "fixture_changed",
+    "workloads": {
+      "admin": {
+        "comparison": "fixture_changed",
+        "base": "ok",
+        "candidate": "ok"
+      },
+      "login": {
+        "comparison": "fixture_changed",
+        "base": "ok",
+        "candidate": "ok"
+      },
+      "admin-search": {
+        "comparison": "fixture_changed",
+        "base": "ok",
+        "candidate": "ok"
+      },
+      "rights": {
+        "comparison": "fixture_changed",
+        "base": "ok",
+        "candidate": "ok"
+      },
+      "operation": {
+        "comparison": "fixture_changed",
+        "base": "ok",
+        "candidate": "ok"
+      },
+      "discovery": {
+        "comparison": "fixture_changed",
+        "base": "ok",
+        "candidate": "ok"
+      },
+      "mcp": {
+        "comparison": "fixture_changed",
+        "base": "ok",
+        "candidate": "ok"
+      },
+      "approval": {
+        "comparison": "fixture_changed",
+        "base": "ok",
+        "candidate": "ok"
+      },
+      "draft": {
+        "comparison": "fixture_changed",
+        "base": "ok",
+        "candidate": "ok"
+      },
+      "authoring": {
+        "comparison": "ok",
+        "base": "ok",
+        "candidate": "ok"
+      },
+      "publication": {
+        "comparison": "fixture_changed",
+        "base": "ok",
+        "candidate": "ok"
+      },
+      "rollback": {
+        "comparison": "fixture_changed",
+        "base": "ok",
+        "candidate": "ok"
+      },
+      "recovery": {
+        "comparison": "fixture_changed",
+        "base": "ok",
+        "candidate": "ok"
+      },
+      "outbox": {
+        "comparison": "fixture_changed",
+        "base": "ok",
+        "candidate": "ok"
+      },
+      "fanout": {
+        "comparison": "fixture_changed",
+        "base": "ok",
+        "candidate": "ok"
+      },
+      "relay": {
+        "comparison": "fixture_changed",
+        "base": "ok",
+        "candidate": "ok"
+      },
+      "import": {
+        "comparison": "fixture_changed",
+        "base": "ok",
+        "candidate": "ok"
+      },
+      "search": {
+        "comparison": "fixture_changed",
+        "base": "ok",
+        "candidate": "ok"
+      },
+      "settings": {
+        "comparison": "fixture_changed",
+        "base": "ok",
+        "candidate": "ok"
+      },
+      "media": {
+        "comparison": "fixture_changed",
+        "base": "ok",
+        "candidate": "ok"
+      },
+      "media-gc": {
+        "comparison": "ok",
+        "base": "ok",
+        "candidate": "ok"
+      },
+      "media-revoke": {
+        "comparison": "fixture_changed",
+        "base": "ok",
+        "candidate": "ok"
+      },
+      "render": {
+        "comparison": "ok",
+        "base": "ok",
+        "candidate": "ok"
+      },
+      "themes": {
+        "comparison": "fixture_changed",
+        "base": "ok",
+        "candidate": "ok"
+      },
+      "seo": {
+        "comparison": "ok",
+        "base": "ok",
+        "candidate": "ok"
+      },
+      "forms": {
+        "comparison": "fixture_changed",
+        "base": "ok",
+        "candidate": "ok"
+      },
+      "webhooks": {
+        "comparison": "fixture_changed",
+        "base": "ok",
+        "candidate": "ok"
+      },
+      "chat": {
+        "comparison": "ok",
+        "base": "ok",
+        "candidate": "ok"
+      },
+      "extensions": {
+        "comparison": "fixture_changed",
+        "base": "ok",
+        "candidate": "ok"
+      },
+      "modules": {
+        "comparison": "fixture_changed",
+        "base": "ok",
+        "candidate": "ok"
+      },
+      "octane": {
+        "comparison": "fixture_changed",
+        "base": "ok",
+        "candidate": "ok"
+      },
+      "batch": {
+        "comparison": "fixture_changed",
+        "base": "ok",
+        "candidate": "ok"
+      }
+    }
+  },
+  "pairs": {
+    "samples": 7,
+    "warmups": 1,
+    "workloads": {
+      "authoring": {
+        "base": {
+          "fixture_sha256": "a44802b10e261da2a473acdf5dd247bf41dda4b98631b57d5c9e0f853e03f3d1",
+          "assertions": 228,
+          "summary": {
+            "wall_ms": {
+              "p50": 385.553666,
+              "p95": 461.784921,
+              "p99": 461.784921
+            },
+            "cpu_ms": {
+              "p50": 168.846,
+              "p95": 213.273,
+              "p99": 213.273
+            },
+            "php_peak_bytes": {
+              "p50": 31457280,
+              "p95": 31457280,
+              "p99": 31457280
+            },
+            "rss_peak_bytes": {
+              "p50": 65368064,
+              "p95": 65720320,
+              "p99": 65720320
+            }
+          }
+        },
+        "candidate": {
+          "fixture_sha256": "a44802b10e261da2a473acdf5dd247bf41dda4b98631b57d5c9e0f853e03f3d1",
+          "assertions": 228,
+          "summary": {
+            "wall_ms": {
+              "p50": 367.330401,
+              "p95": 436.993196,
+              "p99": 436.993196
+            },
+            "cpu_ms": {
+              "p50": 164.56,
+              "p95": 232.574,
+              "p99": 232.574
+            },
+            "php_peak_bytes": {
+              "p50": 31457280,
+              "p95": 31457280,
+              "p99": 31457280
+            },
+            "rss_peak_bytes": {
+              "p50": 65196032,
+              "p95": 65708032,
+              "p99": 65708032
+            }
+          }
+        }
+      },
+      "media-gc": {
+        "base": {
+          "fixture_sha256": "9e34387fab98e78e28b6b6effbb3c46721e90b9c9c80caab0186ddb22dd0de34",
+          "assertions": 54,
+          "summary": {
+            "wall_ms": {
+              "p50": 238.767445,
+              "p95": 282.210523,
+              "p99": 282.210523
+            },
+            "cpu_ms": {
+              "p50": 108.09,
+              "p95": 158.051,
+              "p99": 158.051
+            },
+            "php_peak_bytes": {
+              "p50": 33554432,
+              "p95": 33554432,
+              "p99": 33554432
+            },
+            "rss_peak_bytes": {
+              "p50": 65482752,
+              "p95": 65720320,
+              "p99": 65720320
+            }
+          }
+        },
+        "candidate": {
+          "fixture_sha256": "9e34387fab98e78e28b6b6effbb3c46721e90b9c9c80caab0186ddb22dd0de34",
+          "assertions": 54,
+          "summary": {
+            "wall_ms": {
+              "p50": 238.87479,
+              "p95": 300.22707,
+              "p99": 300.22707
+            },
+            "cpu_ms": {
+              "p50": 117.585,
+              "p95": 134.736,
+              "p99": 134.736
+            },
+            "php_peak_bytes": {
+              "p50": 33554432,
+              "p95": 33554432,
+              "p99": 33554432
+            },
+            "rss_peak_bytes": {
+              "p50": 65228800,
+              "p95": 65470464,
+              "p99": 65470464
+            }
+          }
+        }
+      },
+      "render": {
+        "base": {
+          "fixture_sha256": "fe424f3771d2ab7fe7da8e211b0a1db415bad5d2e5aae60e35829dbdca3106f5",
+          "assertions": 14,
+          "summary": {
+            "wall_ms": {
+              "p50": 64.377346,
+              "p95": 68.293171,
+              "p99": 68.293171
+            },
+            "cpu_ms": {
+              "p50": 75.358,
+              "p95": 80.258,
+              "p99": 80.258
+            },
+            "php_peak_bytes": {
+              "p50": 23068672,
+              "p95": 23068672,
+              "p99": 23068672
+            },
+            "rss_peak_bytes": {
+              "p50": 52187136,
+              "p95": 52510720,
+              "p99": 52510720
+            }
+          }
+        },
+        "candidate": {
+          "fixture_sha256": "fe424f3771d2ab7fe7da8e211b0a1db415bad5d2e5aae60e35829dbdca3106f5",
+          "assertions": 14,
+          "summary": {
+            "wall_ms": {
+              "p50": 68.284084,
+              "p95": 115.499805,
+              "p99": 115.499805
+            },
+            "cpu_ms": {
+              "p50": 81.131,
+              "p95": 130.411,
+              "p99": 130.411
+            },
+            "php_peak_bytes": {
+              "p50": 23068672,
+              "p95": 23068672,
+              "p99": 23068672
+            },
+            "rss_peak_bytes": {
+              "p50": 52228096,
+              "p95": 52408320,
+              "p99": 52408320
+            }
+          }
+        }
+      },
+      "seo": {
+        "base": {
+          "fixture_sha256": "bac517d9e8a790fce07b07e346ebfaa767079d68be9fd1fd801cb119b121f32c",
+          "assertions": 22,
+          "summary": {
+            "wall_ms": {
+              "p50": 256.285991,
+              "p95": 287.419598,
+              "p99": 287.419598
+            },
+            "cpu_ms": {
+              "p50": 130.703,
+              "p95": 155.542,
+              "p99": 155.542
+            },
+            "php_peak_bytes": {
+              "p50": 38273024,
+              "p95": 38273024,
+              "p99": 38273024
+            },
+            "rss_peak_bytes": {
+              "p50": 71405568,
+              "p95": 72114176,
+              "p99": 72114176
+            }
+          }
+        },
+        "candidate": {
+          "fixture_sha256": "bac517d9e8a790fce07b07e346ebfaa767079d68be9fd1fd801cb119b121f32c",
+          "assertions": 22,
+          "summary": {
+            "wall_ms": {
+              "p50": 259.634163,
+              "p95": 284.728613,
+              "p99": 284.728613
+            },
+            "cpu_ms": {
+              "p50": 136.835,
+              "p95": 145.087,
+              "p99": 145.087
+            },
+            "php_peak_bytes": {
+              "p50": 38273024,
+              "p95": 38273024,
+              "p99": 38273024
+            },
+            "rss_peak_bytes": {
+              "p50": 71389184,
+              "p95": 72208384,
+              "p99": 72208384
+            }
+          }
+        }
+      },
+      "chat": {
+        "base": {
+          "fixture_sha256": "bb4d8d4509d7142792f01b8a7815607276941a4397be8862f723b695d2f91538",
+          "assertions": 5,
+          "summary": {
+            "wall_ms": {
+              "p50": 88.39232,
+              "p95": 98.17376,
+              "p99": 98.17376
+            },
+            "cpu_ms": {
+              "p50": 91.483,
+              "p95": 109.278,
+              "p99": 109.278
+            },
+            "php_peak_bytes": {
+              "p50": 27262976,
+              "p95": 27262976,
+              "p99": 27262976
+            },
+            "rss_peak_bytes": {
+              "p50": 60166144,
+              "p95": 60657664,
+              "p99": 60657664
+            }
+          }
+        },
+        "candidate": {
+          "fixture_sha256": "bb4d8d4509d7142792f01b8a7815607276941a4397be8862f723b695d2f91538",
+          "assertions": 5,
+          "summary": {
+            "wall_ms": {
+              "p50": 86.554273,
+              "p95": 101.427085,
+              "p99": 101.427085
+            },
+            "cpu_ms": {
+              "p50": 84.248,
+              "p95": 99.246,
+              "p99": 99.246
+            },
+            "php_peak_bytes": {
+              "p50": 27262976,
+              "p95": 27262976,
+              "p99": 27262976
+            },
+            "rss_peak_bytes": {
+              "p50": 60080128,
+              "p95": 60387328,
+              "p99": 60387328
+            }
+          }
+        }
+      }
+    }
+  },
+  "render_repeats": {
+    "samples": 24,
+    "warmups": 2,
+    "attempts": [
+      {
+        "base": {
+          "fixture_sha256": "fe424f3771d2ab7fe7da8e211b0a1db415bad5d2e5aae60e35829dbdca3106f5",
+          "assertions": 14,
+          "summary": {
+            "wall_ms": {
+              "p50": 63.504269,
+              "p95": 66.994368,
+              "p99": 73.966523
+            },
+            "cpu_ms": {
+              "p50": 78.611,
+              "p95": 93.003,
+              "p99": 95.533
+            },
+            "php_peak_bytes": {
+              "p50": 23068672,
+              "p95": 23068672,
+              "p99": 23068672
+            },
+            "rss_peak_bytes": {
+              "p50": 52162560,
+              "p95": 52621312,
+              "p99": 52678656
+            }
+          }
+        },
+        "candidate": {
+          "fixture_sha256": "fe424f3771d2ab7fe7da8e211b0a1db415bad5d2e5aae60e35829dbdca3106f5",
+          "assertions": 14,
+          "summary": {
+            "wall_ms": {
+              "p50": 63.433346,
+              "p95": 73.865886,
+              "p99": 75.63169
+            },
+            "cpu_ms": {
+              "p50": 78.562,
+              "p95": 98.849,
+              "p99": 104.209
+            },
+            "php_peak_bytes": {
+              "p50": 23068672,
+              "p95": 23068672,
+              "p99": 23068672
+            },
+            "rss_peak_bytes": {
+              "p50": 52285440,
+              "p95": 52527104,
+              "p99": 52809728
+            }
+          }
+        }
+      },
+      {
+        "base": {
+          "fixture_sha256": "fe424f3771d2ab7fe7da8e211b0a1db415bad5d2e5aae60e35829dbdca3106f5",
+          "assertions": 14,
+          "summary": {
+            "wall_ms": {
+              "p50": 63.516318,
+              "p95": 73.616062,
+              "p99": 74.733726
+            },
+            "cpu_ms": {
+              "p50": 77.155,
+              "p95": 92.791,
+              "p99": 95.26
+            },
+            "php_peak_bytes": {
+              "p50": 23068672,
+              "p95": 23068672,
+              "p99": 23068672
+            },
+            "rss_peak_bytes": {
+              "p50": 52281344,
+              "p95": 52539392,
+              "p99": 52555776
+            }
+          }
+        },
+        "candidate": {
+          "fixture_sha256": "fe424f3771d2ab7fe7da8e211b0a1db415bad5d2e5aae60e35829dbdca3106f5",
+          "assertions": 14,
+          "summary": {
+            "wall_ms": {
+              "p50": 63.220756,
+              "p95": 70.342352,
+              "p99": 77.2028
+            },
+            "cpu_ms": {
+              "p50": 75.555,
+              "p95": 90.244,
+              "p99": 95.947
+            },
+            "php_peak_bytes": {
+              "p50": 23068672,
+              "p95": 23068672,
+              "p99": 23068672
+            },
+            "rss_peak_bytes": {
+              "p50": 52248576,
+              "p95": 52797440,
+              "p99": 52805632
+            }
+          }
+        }
+      }
+    ]
+  },
+  "composition": {
+    "sha": "a2f439827b0733f6f4a63404044b6b7e29b22936",
+    "kernel": "Linux 7.0.0-56-generic",
+    "php": "8.5.13",
+    "laravel": "13.50.0",
+    "architecture": "x86_64",
+    "lock_sha256": "af27bbef3dbd149bcc55d20ac58a0eb368d06ab3977aa4761d175d36bfee76bf",
+    "registry_sha256": {
+      "flex-modules.php": "27e1049ee964dd4eff188a3bd8780ae92782b9070b907274b4d9e19899ad9b7c",
+      "modules.php": "0037bf55326b861727ce88e1939ac14852423fae593ca4c806127ea89be1cd8c"
+    },
+    "runs": 5,
+    "cases": {
+      "platform-core": {
+        "off": [
+          0,
+          88124399,
+          33407432,
+          33460568
+        ],
+        "custom-fields": [
+          0,
+          89659471,
+          33600840,
+          33653976
+        ],
+        "import-export": [
+          0,
+          88273956,
+          33439808,
+          33492944
+        ],
+        "intl": [
+          0,
+          88389949,
+          33535224,
+          33588360
+        ],
+        "notifications": [
+          0,
+          88457610,
+          33511920,
+          33565056
+        ],
+        "scheduler": [
+          0,
+          87966488,
+          33458240,
+          33511376
+        ],
+        "search": [
+          0,
+          88316573,
+          33506472,
+          33559608
+        ],
+        "tenancy": [
+          0,
+          90028410,
+          33680296,
+          33733432
+        ],
+        "tools": [
+          0,
+          88553072,
+          33443400,
+          33496536
+        ],
+        "webhooks": [
+          0,
+          88328078,
+          33559136,
+          33611632
+        ],
+        "workflow": [
+          0,
+          88562323,
+          33436192,
+          33489328
+        ],
+        "all": [
+          0,
+          92562995,
+          34724368,
+          34776864
+        ]
+      },
+      "cms": {
+        "off": [
+          0,
+          123953509,
+          46884880,
+          47116256
+        ],
+        "chat": [
+          0,
+          192206830,
+          59200472,
+          59609992
+        ],
+        "custom-fields": [
+          0,
+          125444538,
+          47075328,
+          47306704
+        ],
+        "import-export": [
+          0,
+          124160513,
+          46917256,
+          47148632
+        ],
+        "intl": [
+          0,
+          126126196,
+          47006576,
+          47237952
+        ],
+        "runtime": [
+          0,
+          131440332,
+          47343336,
+          47509176
+        ],
+        "search": [
+          0,
+          125913568,
+          46991856,
+          47223232
+        ],
+        "tenancy": [
+          0,
+          131444090,
+          47305832,
+          47537208
+        ],
+        "webhooks": [
+          0,
+          130102410,
+          47031168,
+          47262544
+        ],
+        "all": [
+          0,
+          204413494,
+          61153552,
+          61460128
+        ]
+      },
+      "agency": {
+        "off": [
+          0,
+          127242544,
+          46884880,
+          47116256
+        ],
+        "chat": [
+          0,
+          194050966,
+          59200472,
+          59609992
+        ],
+        "custom-fields": [
+          0,
+          127408209,
+          47075328,
+          47306704
+        ],
+        "import-export": [
+          0,
+          128800222,
+          46917256,
+          47148632
+        ],
+        "intl": [
+          0,
+          126906584,
+          47006576,
+          47237952
+        ],
+        "runtime": [
+          0,
+          129610688,
+          47343336,
+          47509176
+        ],
+        "search": [
+          0,
+          127195533,
+          46991856,
+          47223232
+        ],
+        "tenancy": [
+          0,
+          126654982,
+          47305832,
+          47537208
+        ],
+        "webhooks": [
+          0,
+          125947940,
+          47031168,
+          47262544
+        ],
+        "all": [
+          0,
+          201700627,
+          61153552,
+          61460128
+        ]
+      }
+    },
+    "columns": [
+      "sql",
+      "median_boot_ns",
+      "median_used_bytes",
+      "median_peak_bytes"
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+{
+    "platform-core": {
+        "bytes": {
+            "zip": 22598887,
+            "expanded": 73784616
+        },
+        "limits": {
+            "zip": 23276479,
+            "expanded": 75997832
+        },
+        "files": 17311
+    },
+    "cms": {
+        "bytes": {
+            "zip": 23644290,
+            "expanded": 77638377
+        },
+        "limits": {
+            "zip": 24351763,
+            "expanded": 79965380
+        },
+        "files": 18219
+    },
+    "agency": {
+        "bytes": {
+            "zip": 23703130,
+            "expanded": 77871661
+        },
+        "limits": {
+            "zip": 24412368,
+            "expanded": 80205663
+        },
+        "files": 18244
+    }
+}
