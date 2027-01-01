@@ -49,6 +49,7 @@ use Flex\Operations\OperationBus;
 use Flex\Outbox\Classic\ClassicOutboxEvent;
 use Flex\Outbox\Contracts\EventPublisherInterface;
 use Flex\Setup\SetupPhysicalBindingVerifier;
+use Flex\Site\Filament\SitePanelContribution;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Filesystem\Filesystem;
@@ -208,8 +209,15 @@ final class AssembledModuleStateTest extends AssembledAppTestCase
         sort($flexNames, SORT_STRING);
         sort($packmanNames, SORT_STRING);
 
-        // Every Flex-discovered module is compiled into Packman's registry as well.
-        self::assertSame([], array_values(array_diff($flexNames, $packmanNames)));
+        self::assertSame($flexNames, $packmanNames);
+
+        // These modules extend existing panels. None owns a complete Packman panel.
+        foreach ($this->app->make(ModuleRegistry::class)->all() as $module) {
+            self::assertSame([], $module->panelProviders);
+        }
+        $site = array_find($flexCompiled->modules, static fn (ModuleDescriptor $descriptor): bool => $descriptor->name === 'flexcms/site');
+        self::assertNotNull($site);
+        self::assertSame([SitePanelContribution::class], $site->panelContributions);
         self::assertContains(HandlerPolicy::MODULE, $packmanNames);
 
         // Composition modules are always active with zero rows in mod_modules.

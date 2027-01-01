@@ -10,6 +10,7 @@ use Flex\Extensions\Filament\ExtensionResource;
 use Flex\Forms\Filament\FormResource;
 use Flex\Forms\Filament\FormsPanelContribution;
 use Flex\Forms\Filament\SubmissionResource;
+use Flex\Foundation\Modules\Contracts\WithPanelContributions;
 use Flex\Foundation\Modules\Data\CompiledModules;
 use Flex\Foundation\Modules\Data\ModuleDescriptor;
 use Flex\Foundation\Modules\Enums\DiscoverySource;
@@ -31,7 +32,7 @@ use Illuminate\Container\Container;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Application;
-use Packman\Extensions\Contracts\Composition\WithPanels;
+use InvalidArgumentException;
 use Packman\Filament\Contracts\FilamentPanelPlugin;
 use Packman\Filament\Contracts\FilamentSurfaceGate;
 use Packman\Filament\Internal\Configuration\FilamentOptions;
@@ -72,12 +73,7 @@ final class PanelContributionRegistryTest extends TestCase
                     name: 'vendor/multi',
                     class: 'Vendor\\Multi\\MultiModule',
                     source: DiscoverySource::Official,
-                    rawMetadata: [
-                        'panelProviders' => [
-                            FirstMultiProvider::class,
-                            SecondMultiProvider::class,
-                        ],
-                    ],
+                    panelContributions: [FirstMultiProvider::class, SecondMultiProvider::class],
                 ),
             ],
         );
@@ -97,6 +93,18 @@ final class PanelContributionRegistryTest extends TestCase
         self::assertCount(2, $registry->slotsFor('content.document.form.tabs'));
         self::assertCount(2, $registry->allSettings());
         self::assertCount(2, $registry->navigation()->items('content'));
+    }
+
+    public function test_rejects_non_contributor_classes(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        (new PanelContributionRegistry)->registerContributors('vendor/multi', [Panel::class]);
+    }
+
+    public function test_rejects_contributors_claiming_another_module(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        (new PanelContributionRegistry)->registerContributors('vendor/other', [FirstMultiProvider::class]);
     }
 
     public function test_isolates_contributions_by_panel_id_and_applies_idempotently(): void
@@ -300,7 +308,7 @@ final class PanelContributionRegistryTest extends TestCase
             source: DiscoverySource::Official,
             version: '1.0.0',
             tablePrefix: 'acm',
-            facets: [WithPanels::class],
+            facets: [WithPanelContributions::class],
             rawMetadata: [],
         );
         $compiled = new CompiledModules(

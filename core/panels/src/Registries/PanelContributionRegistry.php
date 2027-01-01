@@ -17,6 +17,7 @@ use Flex\Panels\Data\SavedViewPreset;
 use Flex\Panels\Data\SettingsContribution;
 use Flex\Panels\Data\SlotContribution;
 use Flex\Sdk\Placements\AppPlacementDescriptor;
+use InvalidArgumentException;
 use WeakMap;
 
 /**
@@ -202,24 +203,28 @@ final class PanelContributionRegistry implements Resettable
     public function loadFromCompiledModules(CompiledModules $compiled): self
     {
         foreach ($compiled->modules as $descriptor) {
-            $rawProviders = $descriptor->rawMetadata['panelProviders'] ?? null;
-            if (! is_array($rawProviders)) {
-                continue;
-            }
-
-            foreach ($rawProviders as $providerClass) {
-                if (! is_string($providerClass) || $providerClass === '') {
-                    continue;
-                }
-                if (is_a($providerClass, ContributesToPanel::class, true)) {
-                    $this->register($providerClass::contribution());
-                }
-            }
+            $this->registerContributors($descriptor->name, $descriptor->panelContributions);
         }
 
         $this->placements->loadFromCompiledModules($compiled);
 
         return $this;
+    }
+
+    /** @param list<class-string> $classes */
+    public function registerContributors(string $moduleId, array $classes): void
+    {
+        foreach ($classes as $class) {
+            if (! is_a($class, ContributesToPanel::class, true)) {
+                throw new InvalidArgumentException("Invalid panel contributor $class for $moduleId.");
+            }
+            $contribution = $class::contribution();
+            if ($contribution->moduleId !== $moduleId) {
+                throw new InvalidArgumentException("Panel contributor $class does not belong to $moduleId.");
+            }
+
+            $this->register($contribution);
+        }
     }
 
     public function setActiveSitesCount(int $count): self

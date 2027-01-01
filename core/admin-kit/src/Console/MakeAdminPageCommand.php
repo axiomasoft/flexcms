@@ -194,7 +194,7 @@ BLADE;
         } else {
             $this->info("Created admin page {$pageClass} at {$classFile}");
             $this->info("Created panel contribution {$contributionClass} at {$contributionFile}");
-            $this->line("Register {$contributionClass}::contribution() in PanelContributionRegistry or your module's panelProviders().");
+            $this->line("Register {$contributionClass}::contribution() in PanelContributionRegistry or your module's panelContributions().");
         }
 
         return self::SUCCESS;

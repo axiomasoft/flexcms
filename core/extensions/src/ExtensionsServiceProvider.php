@@ -7,16 +7,16 @@ namespace Flex\Extensions;
 use Flex\Extensions\Contracts\DisablePackageAction;
 use Flex\Extensions\Contracts\ExtensionGrantRepository;
 use Flex\Extensions\Filament\ExtensionsPanelContribution;
-use Flex\Extensions\Internal\CompositeModuleDiscovery;
 use Flex\Extensions\Internal\StoredExtensionGrantRepository;
+use Flex\Extensions\Packman\DeclarativeBlockModule;
 use Flex\Extensions\Packman\EnsureHandler;
 use Flex\Extensions\Packman\HandlerPolicy;
 use Flex\Foundation\Config\Laravel\Configuration;
+use Flex\Foundation\Modules\Discovery\ModuleInventory;
 use Flex\Panels\Registries\PanelContributionRegistry;
 use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
-use Packman\Modules\Contracts\Definition\ModuleDiscovery;
 use Packman\Modules\Contracts\Lifecycle\ModuleActivationGate;
 use Packman\Schema\Laravel\SchemaExtensions;
 
@@ -41,7 +41,7 @@ final class ExtensionsServiceProvider extends ServiceProvider
             store: $app->make(PackageStore::class),
             handler: $app->make(EnsureHandler::class),
         ));
-        $this->app->extend(ModuleDiscovery::class, static fn (ModuleDiscovery $modules): ModuleDiscovery => new CompositeModuleDiscovery($modules));
+        $this->app->tag(DeclarativeBlockModule::class, ModuleInventory::BUNDLED);
         $this->app->tag(HandlerPolicy::class, ModuleActivationGate::class);
 
         if (class_exists(PanelContributionRegistry::class)) {

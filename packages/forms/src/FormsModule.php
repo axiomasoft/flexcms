@@ -11,15 +11,15 @@ use Flex\Forms\Operations\SubmitFormOperation;
 use Flex\Foundation\Modules\Contracts\WithBlocks;
 use Flex\Foundation\Modules\Contracts\WithEvents;
 use Flex\Foundation\Modules\Contracts\WithOperations;
+use Flex\Foundation\Modules\Contracts\WithPanelContributions;
 use Flex\Foundation\Modules\Contracts\WithPermissions;
 use Flex\Foundation\Modules\Contracts\WithRoutes;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
-use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Persistence\WithSchema;
 use Packman\Modules\Contracts\Definition\ModuleDefinition;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 
-final class FormsModule extends ModuleDefinition implements WithBlocks, WithEvents, WithOperations, WithPanels, WithPermissions, WithRoutes, WithSchema
+final class FormsModule extends ModuleDefinition implements WithBlocks, WithEvents, WithOperations, WithPanelContributions, WithPermissions, WithRoutes, WithSchema
 {
     use OwnsSchema;
 
@@ -123,7 +123,7 @@ final class FormsModule extends ModuleDefinition implements WithBlocks, WithEven
     }
 
     /** @return list<class-string> */
-    public function panelProviders(): array
+    public function panelContributions(): array
     {
         return [
             FormsPanelContribution::class,

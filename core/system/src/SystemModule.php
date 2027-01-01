@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Flex\System;
 
+use Flex\Foundation\Modules\Contracts\WithPanelContributions;
 use Flex\System\Filament\SystemPanelContribution;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
-use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Persistence\WithSchema;
 use Packman\Modules\Contracts\Definition\ModuleDefinition;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 
-final class SystemModule extends ModuleDefinition implements WithPanels, WithSchema
+final class SystemModule extends ModuleDefinition implements WithPanelContributions, WithSchema
 {
     use OwnsSchema;
 
@@ -39,7 +39,7 @@ final class SystemModule extends ModuleDefinition implements WithPanels, WithSch
     }
 
     /** @return list<class-string> */
-    public function panelProviders(): array
+    public function panelContributions(): array
     {
         return [SystemPanelContribution::class];
     }

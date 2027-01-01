@@ -20,6 +20,7 @@ use Packman\Modules\Internal\Gate\TaggedModuleActivationGate;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use Symfony\Component\Process\Process;
+use UnexpectedValueException;
 
 final class ModuleCompilationOfflineTest extends TestCase
 {
@@ -43,9 +44,9 @@ final class ModuleCompilationOfflineTest extends TestCase
 
         $raw = require $manifestPath;
         self::assertIsArray($raw);
-        self::assertSame(2, $raw['schemaVersion']);
+        self::assertSame(CompiledModules::SCHEMA_VERSION, $raw['schemaVersion']);
         self::assertFalse($raw['containsClosures']);
-        self::assertSame(['core', 'official', 'studio', 'marketplace'], $raw['discoveryOrder']);
+        self::assertSame(DiscoverySource::orderedValues(), $raw['discoveryOrder']);
         self::assertSame(0, $this->countClosures($raw));
 
         $loaded = (new CompiledRegistryStore($manifestPath))->load();
@@ -79,7 +80,8 @@ final class ModuleCompilationOfflineTest extends TestCase
             $store->write($compiled);
 
             $loaded = $store->load();
-            self::assertSame(2, $loaded->schemaVersion);
+            self::assertSame($expected['schemaVersion'], $loaded->schemaVersion);
+            self::assertSame($descriptor->panelContributions, $loaded->modules[3]->panelContributions);
             self::assertFalse($loaded->containsClosures);
             self::assertSame($expected['discoveryOrder'], $loaded->discoveryOrder);
             self::assertSame(0, $this->countClosures($loaded->toArray()));
@@ -90,6 +92,12 @@ final class ModuleCompilationOfflineTest extends TestCase
                 unlink($tmpFile);
             }
         }
+    }
+
+    public function test_outdated_registry_cannot_silently_drop_panel_contributions(): void
+    {
+        $this->expectException(UnexpectedValueException::class);
+        CompiledModules::fromArray(['schemaVersion' => CompiledModules::SCHEMA_VERSION - 1]);
     }
 
     public function test_module_activation_gate_is_fail_closed_and_accepts_no_user_parameter(): void

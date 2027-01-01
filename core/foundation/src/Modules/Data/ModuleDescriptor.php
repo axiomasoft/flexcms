@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Foundation\Modules\Data;
 
 use Flex\Foundation\Modules\Enums\DiscoverySource;
+use UnexpectedValueException;
 
 /**
  * Scalar-safe compile-time representation of one discovered module.
@@ -29,6 +30,7 @@ final readonly class ModuleDescriptor
      * @param  list<string>  $tables
      * @param  list<string>  $facets
      * @param  list<array<string, mixed>>  $extenders
+     * @param  list<class-string>  $panelContributions
      * @param  array<string, mixed>  $rawMetadata
      */
     public function __construct(
@@ -54,6 +56,7 @@ final readonly class ModuleDescriptor
         public array $facets = [],
         public ?string $navGroup = null,
         public array $extenders = [],
+        public array $panelContributions = [],
         public array $rawMetadata = [],
     ) {}
 
@@ -83,6 +86,7 @@ final readonly class ModuleDescriptor
             'facets' => $this->facets,
             'navGroup' => $this->navGroup,
             'extenders' => $this->extenders,
+            'panelContributions' => $this->panelContributions,
             'rawMetadata' => $this->rawMetadata,
         ];
     }
@@ -152,8 +156,28 @@ final readonly class ModuleDescriptor
             facets: $facets,
             navGroup: isset($data['navGroup']) && is_string($data['navGroup']) ? $data['navGroup'] : null,
             extenders: $extenders,
+            panelContributions: self::panelContributions($data['panelContributions'] ?? null),
             rawMetadata: $rawMetadata,
         );
+    }
+
+    /** @return list<class-string> */
+    private static function panelContributions(mixed $input): array
+    {
+        if (! is_array($input) || ! array_is_list($input)) {
+            throw new UnexpectedValueException('Expected a list of panel contribution classes.');
+        }
+
+        // Reading a compiled registry must never autoload UI packages. The panel
+        // registry checks the concrete contract and owner on first use.
+        foreach ($input as $class) {
+            if (! is_string($class) || trim($class) === '') {
+                throw new UnexpectedValueException('Expected a panel contribution class name.');
+            }
+        }
+
+        /** @var list<class-string> $input */
+        return $input;
     }
 
     /** @return array<string, string> */

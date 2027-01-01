@@ -7,15 +7,15 @@ namespace Flex\Chat;
 use Flex\Chat\Blocks\ChatWidget\Definition as ChatWidgetDefinition;
 use Flex\Chat\Filament\ChatPanelContribution;
 use Flex\Foundation\Modules\Contracts\WithBlocks;
+use Flex\Foundation\Modules\Contracts\WithPanelContributions;
 use Flex\Foundation\Modules\Contracts\WithPermissions;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
-use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Persistence\WithSchema;
 use Packman\Modules\Contracts\Definition\ModuleDefinition;
 use Packman\Modules\Data\Entities\Entity;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 
-final class ChatModule extends ModuleDefinition implements WithBlocks, WithPanels, WithPermissions, WithSchema
+final class ChatModule extends ModuleDefinition implements WithBlocks, WithPanelContributions, WithPermissions, WithSchema
 {
     use OwnsSchema;
 
@@ -74,7 +74,7 @@ final class ChatModule extends ModuleDefinition implements WithBlocks, WithPanel
     }
 
     /** @return list<class-string> */
-    public function panelProviders(): array
+    public function panelContributions(): array
     {
         return [ChatPanelContribution::class];
     }

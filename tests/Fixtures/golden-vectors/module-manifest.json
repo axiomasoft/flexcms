@@ -1,10 +1,10 @@
 {
-  "format": "flexcms.vector.module-manifest.v2",
+  "format": "flexcms.vector.module-manifest.v3",
   "compiledRegistry": {
-    "schemaVersion": 2,
+    "schemaVersion": 3,
     "stateEpoch": 1,
     "containsClosures": false,
-    "discoveryOrder": ["core", "official", "studio", "marketplace"],
+    "discoveryOrder": ["core", "official", "studio", "marketplace", "bundled"],
     "modules": [
       {
         "name": "flexcms/forms",
@@ -19,6 +19,7 @@
         },
         "permissions": ["forms.read", "forms.manage", "submissions.read", "submissions.delete"],
         "blocks": ["core.contact-form"],
+        "panelContributions": ["Flex\\Forms\\Filament\\FormsPanelContribution"],
         "navGroup": "communications"
       }
     ]

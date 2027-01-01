@@ -7,6 +7,7 @@ namespace Flex\Foundation\Foundation\Laravel;
 use Closure;
 use Flex\Foundation\Audit\Internal\CurrentActor;
 use Flex\Foundation\Audit\Internal\ModuleAuditHook;
+use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Context\Contracts\CurrentWorkScope;
 use Flex\Foundation\Context\Internal\LocalWorkTransactions;
 use Flex\Foundation\Context\Laravel\DatabaseScopeControl;
@@ -27,8 +28,10 @@ use Flex\Foundation\Foundation\Internal\PackmanActorResolver;
 use Flex\Foundation\Foundation\Internal\PackmanContextResolver;
 use Flex\Foundation\Foundation\Internal\PackmanFeatureFlags;
 use Flex\Foundation\Invocation\Internal\OperationSectionCompiler;
-use Flex\Foundation\Modules\Discovery\FlexPackmanModuleDiscovery;
+use Flex\Foundation\Modules\Data\ModuleDiscoveryOptions;
 use Flex\Foundation\Modules\Discovery\ModuleDiscoverer;
+use Flex\Foundation\Modules\Discovery\ModuleDiscoverySection;
+use Flex\Foundation\Modules\Discovery\ModuleInventory;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Foundation\Application as LaravelApplication;
@@ -43,7 +46,7 @@ use Packman\Features\Contracts\FeatureFlagsInterface;
 use Packman\Foundation\Concerns\RegistersNothingOnBoot;
 use Packman\Foundation\Contracts\PackageRegistrar;
 use Packman\Modules\Contracts\Compiler\ManifestSectionCompiler;
-use Packman\Modules\Contracts\Definition\ModuleDiscovery;
+use Packman\Modules\Contracts\Definition\ModuleClassSource;
 use Packman\Modules\Contracts\Entities\EntityRegistryHook;
 use Packman\Modules\Contracts\Lifecycle\ModuleLifecycle;
 
@@ -87,17 +90,15 @@ final class PackmanRegistrar implements PackageRegistrar
         $app->tag([ModuleAuditHook::class], EntityRegistryHook::class);
         $app->tag([OperationSectionCompiler::class], ManifestSectionCompiler::class);
 
-        $app->singletonIf(
-            ModuleDiscovery::class,
-            static fn (Application $app): ModuleDiscovery => new FlexPackmanModuleDiscovery(
-                discoverer: $app->bound(ModuleDiscoverer::class)
-                    ? $app->make(ModuleDiscoverer::class)
-                    : new ModuleDiscoverer(
-                        installedJsonPath: $app->basePath('vendor/composer/installed.json'),
-                        basePath: $app->basePath(),
-                    ),
-            ),
-        );
+        Configuration::register($app, new ModuleDiscoverySection);
+        $app->singletonIf(ModuleInventory::class, static fn (Application $app): ModuleInventory => new ModuleInventory(
+            installedJsonPath: $app->basePath('vendor/composer/installed.json'),
+            basePath: $app->basePath(),
+            options: $app->make(ModuleDiscoveryOptions::class),
+            bundled: $app->tagged(ModuleInventory::BUNDLED),
+        ));
+        $app->singletonIf(ModuleClassSource::class, static fn (Application $app): ModuleInventory => $app->make(ModuleInventory::class));
+        $app->singletonIf(ModuleDiscoverer::class);
     }
 
     /** @var array<string,true> */

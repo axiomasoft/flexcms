@@ -118,12 +118,8 @@ final class PublishAdminAssetsCommand extends Command
         }
 
         foreach ($compiled->modules as $descriptor) {
-            $providers = $descriptor->rawMetadata['panelProviders'] ?? null;
-            if (! is_array($providers)) {
-                continue;
-            }
-            foreach ($providers as $providerClass) {
-                if (! is_string($providerClass) || ! class_exists($providerClass) || ! is_a($providerClass, WithAdminAssets::class, true)) {
+            foreach ($descriptor->panelContributions as $providerClass) {
+                if (! is_a($providerClass, WithAdminAssets::class, true)) {
                     continue;
                 }
                 $instance = $this->laravel->make($providerClass);

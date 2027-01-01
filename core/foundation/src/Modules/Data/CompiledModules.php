@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Foundation\Modules\Data;
 
 use Flex\Foundation\Modules\Enums\DiscoverySource;
+use UnexpectedValueException;
 
 /**
  * Immutable compiled module registry matching golden-vectors/module-manifest.json.
@@ -12,7 +13,7 @@ use Flex\Foundation\Modules\Enums\DiscoverySource;
  */
 final readonly class CompiledModules
 {
-    public const int SCHEMA_VERSION = 2;
+    public const int SCHEMA_VERSION = 3;
 
     /**
      * @param  list<string>  $discoveryOrder
@@ -65,6 +66,10 @@ final readonly class CompiledModules
     /** @param array<string, mixed> $data */
     public static function fromArray(array $data): self
     {
+        if (($data['schemaVersion'] ?? null) !== self::SCHEMA_VERSION) {
+            throw new UnexpectedValueException('Unsupported compiled module schema. Rebuild the module registry.');
+        }
+
         $rawModules = is_array($data['modules'] ?? null) ? array_values($data['modules']) : [];
         $modules = [];
         foreach ($rawModules as $row) {
@@ -94,7 +99,7 @@ final readonly class CompiledModules
         $extenderBindings = is_array($data['extenderBindings'] ?? null) ? array_values($data['extenderBindings']) : [];
 
         return new self(
-            schemaVersion: isset($data['schemaVersion']) && is_int($data['schemaVersion']) ? $data['schemaVersion'] : self::SCHEMA_VERSION,
+            schemaVersion: self::SCHEMA_VERSION,
             stateEpoch: isset($data['stateEpoch']) && is_int($data['stateEpoch']) ? $data['stateEpoch'] : 1,
             containsClosures: ($data['containsClosures'] ?? false) === true,
             discoveryOrder: $discoveryOrder,

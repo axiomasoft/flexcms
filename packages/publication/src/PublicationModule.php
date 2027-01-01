@@ -6,6 +6,7 @@ namespace Flex\Publication;
 
 use Flex\Foundation\Modules\Contracts\WithEvents;
 use Flex\Foundation\Modules\Contracts\WithOperations;
+use Flex\Foundation\Modules\Contracts\WithPanelContributions;
 use Flex\Foundation\Modules\Contracts\WithPermissions;
 use Flex\Publication\Events\IndexPublishedPagesConsumer;
 use Flex\Publication\Events\PublicationReleased;
@@ -20,12 +21,11 @@ use Flex\Publication\Operations\PublishReleaseToolOperation;
 use Flex\Publication\Operations\RequestReleaseApprovalOperation;
 use Flex\Publication\Operations\UpsertRedirectOperation;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
-use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Persistence\WithSchema;
 use Packman\Modules\Contracts\Definition\ModuleDefinition;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 
-final class PublicationModule extends ModuleDefinition implements WithEvents, WithOperations, WithPanels, WithPermissions, WithSchema
+final class PublicationModule extends ModuleDefinition implements WithEvents, WithOperations, WithPanelContributions, WithPermissions, WithSchema
 {
     use OwnsSchema;
 
@@ -110,7 +110,7 @@ final class PublicationModule extends ModuleDefinition implements WithEvents, Wi
     }
 
     /** @return list<class-string> */
-    public function panelProviders(): array
+    public function panelContributions(): array
     {
         return [PublicationPanelContribution::class];
     }

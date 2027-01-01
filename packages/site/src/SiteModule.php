@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Flex\Site;
 
+use Flex\Foundation\Modules\Contracts\WithPanelContributions;
 use Flex\Site\Filament\SitePanelContribution;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
-use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Persistence\WithSchema;
 use Packman\Modules\Contracts\Definition\ModuleDefinition;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 
-final class SiteModule extends ModuleDefinition implements WithPanels, WithSchema
+final class SiteModule extends ModuleDefinition implements WithPanelContributions, WithSchema
 {
     use OwnsSchema;
 
@@ -38,7 +38,7 @@ final class SiteModule extends ModuleDefinition implements WithPanels, WithSchem
     }
 
     /** @return list<class-string> */
-    public function panelProviders(): array
+    public function panelContributions(): array
     {
         return [SitePanelContribution::class];
     }

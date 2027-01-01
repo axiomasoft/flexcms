@@ -5,17 +5,17 @@ declare(strict_types=1);
 namespace Flex\Seo;
 
 use Flex\Foundation\Modules\Contracts\WithOperations;
+use Flex\Foundation\Modules\Contracts\WithPanelContributions;
 use Flex\Foundation\Modules\Contracts\WithPermissions;
 use Flex\Seo\Admin\SeoPanelContribution;
 use Flex\Seo\Operations\ManageSeoRedirectOperation;
 use Flex\Seo\Operations\UpdateSeoMetaOperation;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
-use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Persistence\WithSchema;
 use Packman\Modules\Contracts\Definition\ModuleDefinition;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 
-final class SeoModule extends ModuleDefinition implements WithOperations, WithPanels, WithPermissions, WithSchema
+final class SeoModule extends ModuleDefinition implements WithOperations, WithPanelContributions, WithPermissions, WithSchema
 {
     use OwnsSchema;
 
@@ -72,7 +72,7 @@ final class SeoModule extends ModuleDefinition implements WithOperations, WithPa
     }
 
     /** @return list<class-string> */
-    public function panelProviders(): array
+    public function panelContributions(): array
     {
         return [
             SeoPanelContribution::class,

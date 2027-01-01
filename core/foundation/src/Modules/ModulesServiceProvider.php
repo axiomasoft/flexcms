@@ -33,14 +33,6 @@ final class ModulesServiceProvider extends ServiceProvider
     #[Override]
     public function register(): void
     {
-        $this->app->singletonIf(
-            ModuleDiscoverer::class,
-            static fn (Application $app): ModuleDiscoverer => new ModuleDiscoverer(
-                installedJsonPath: $app->basePath('vendor/composer/installed.json'),
-                basePath: $app->basePath(),
-            ),
-        );
-
         $this->app->singletonIf(DependencyGraphSolver::class, static fn (): DependencyGraphSolver => new DependencyGraphSolver);
         $this->app->singletonIf(ConflictDetector::class, static fn (): ConflictDetector => new ConflictDetector);
         $this->app->singletonIf(
