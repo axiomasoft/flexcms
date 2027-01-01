@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use Flex\Content\Documents\NodeKind;
 use Flex\Publication\Data\PageRequest;
 use Flex\Publication\Data\PublishInput;
+use Flex\Publication\Data\ReleaseCandidate;
 use Flex\Publication\Data\RouteContribution;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Internal\ReleaseRows;
@@ -62,6 +63,31 @@ final class PublishReleaseTest extends PublicationTestCase
         self::assertSame(0, $this->conn()->table('pub_release_heads')->count());
         self::assertSame(0, $this->conn()->table('pub_releases')->count());
         self::assertSame([], $this->auditEntries);
+        self::assertSame([], $this->outboxEnvelopes);
+    }
+
+    public function test_reference_only_check_rejects_a_different_prepared_impact_before_writes(): void
+    {
+        $scope = $this->makeContext();
+        $document = ['format' => 1, 'schemaVersion' => 1, 'slug' => 'home', 'slots' => ['main' => []]];
+        $this->createAndSeal($scope, self::DOC_DELIVERY, 'home', NodeKind::Page, 'home', 'Home', $document, 'home');
+        $candidate = $this->buildCandidate($scope, 1, null, [
+            self::DOC_DELIVERY => ['ru' => ['revision' => 1, 'document' => $document, 'slug' => 'home']],
+        ]);
+        self::assertNull($candidate->manifest->sharedDocumentIds);
+        $cached = $candidate->toCacheArray();
+        $cached['impact']['impactHash'] = str_repeat('0', 64);
+        $this->candidateStore?->put(ReleaseCandidate::fromCacheArray($cached));
+
+        try {
+            $this->makePublisher()->handle($scope, $this->makePrincipal(), PublishInput::fromCandidate($candidate, 'diverged'));
+            self::fail('A reference-only check must match the impact prepared from the sealed documents.');
+        } catch (PublicationException $error) {
+            self::assertSame('impact_changed', $error->errorCode);
+            self::assertSame(409, $error->httpStatus);
+        }
+
+        self::assertSame(0, $this->conn()->table('pub_releases')->count());
         self::assertSame([], $this->outboxEnvelopes);
     }
 

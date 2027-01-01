@@ -118,7 +118,7 @@ class PublishRelease
                 throw new PublicationException('invalid_fallback_diff', 403, 'Extension fallback cannot alter document revisions.');
             }
 
-            $this->reverifyDocumentsAndImpact($scope, $viewer, $candidate, $active, $requiredRight, $connection);
+            $this->reverifyDocumentsAndImpact($scope, $viewer, $candidate, $active, $input, $connection);
             $this->reverifyExternalSources($scope, $viewer, $candidate);
 
             if ($input->approval instanceof ApprovalConsumption) {
@@ -281,24 +281,11 @@ class PublishRelease
         Principal $viewer,
         ReleaseCandidate $candidate,
         ?Manifest $activeManifest,
-        string $requiredRight,
+        PublishInput $input,
         ConnectionInterface $connection,
     ): void {
-        if (! $this->compareImpact instanceof CompareImpact) {
-            return;
-        }
-        if (! $this->documentRows instanceof DocumentRepository) {
-            $documents = $this->loadRevisionDocumentsFromDb($connection, $scope, $candidate->manifest->documents);
-            if ($documents !== []) {
-                $this->compareImpact->analyzeRelease(
-                    ctx: $scope,
-                    beforeDocs: [],
-                    afterDocs: $documents,
-                    verifyMultiset: true,
-                    connection: $connection,
-                    baseReleaseNo: $candidate->baseReleaseNo,
-                );
-            }
+        if (! $this->documentRows instanceof DocumentRepository || ! $this->compareImpact instanceof CompareImpact) {
+            $this->verifyReferenceIndexFromJson($connection, $scope, $candidate);
 
             return;
         }
@@ -315,42 +302,65 @@ class PublishRelease
             }
         }
 
-        if ($requiredRight === 'publish') {
-            $explicitRevs = [];
-            foreach ($candidate->changeSet->withdrawals as $nodeId => $locales) {
-                foreach ($locales as $locale => $_expected) {
-                    $explicitRevs[] = $beforeRevs[$nodeId][$locale];
-                }
-            }
-            foreach ($candidate->changeSet->normalizedRevisions() as $nodeId => $locales) {
-                foreach ($locales as $locale => $_revNum) {
-                    if (isset($afterRevs[$nodeId][$locale])) {
-                        $explicitRevs[] = $afterRevs[$nodeId][$locale];
-                    }
-                }
-            }
-            if ($explicitRevs !== []) {
-                $this->authorizer->assertDocumentsAllowed($scope, $viewer, $explicitRevs, 'publish');
-            }
-        }
-
-        $recheckedImpact = $this->compareImpact->handle(
-            $scope,
-            $viewer,
-            new BeforeAfter(
-                baseGeneration: $candidate->baseReleaseNo,
-                beforeRevisions: $beforeRevs,
-                afterRevisions: $afterRevs,
-                lockedValuesByInstance: $candidate->manifest->lockedValues,
-                themeDefaultsByBlock: $candidate->manifest->themeDefaults,
-                sourceVersions: $candidate->impact->sourceVersions,
-                verifyIndex: true,
-            ),
+        $comparison = new BeforeAfter(
+            baseGeneration: $candidate->baseReleaseNo,
+            beforeRevisions: $beforeRevs,
+            afterRevisions: $afterRevs,
+            lockedValuesByInstance: $candidate->manifest->lockedValues,
+            themeDefaultsByBlock: $candidate->manifest->themeDefaults,
+            sourceVersions: $candidate->impact->sourceVersions,
+            verifyIndex: true,
         );
 
-        if (! hash_equals($candidate->impact->impactHash, $recheckedImpact->impactHash)) {
+        if ($input->purpose !== 'extension_fallback') {
+            $changes = self::changedRevisions($comparison, $input);
+            if ($changes !== []) {
+                $this->authorizer->assertDocumentsAllowed($scope, $viewer, $changes);
+            }
+        }
+
+        $impact = $this->compareImpact->handle($scope, $viewer, $comparison);
+        if (! hash_equals($candidate->impact->impactHash, $impact->impactHash)) {
             throw new PublicationException('impact_changed', 409, 'Calculated impact changed between preparation and commit.');
         }
+
+        // A shared section can change an existing page without changing its revision.
+        // Only the fresh comparison determines these additional record permissions.
+        if ($input->purpose === 'extension_fallback') {
+            return;
+        }
+        $inherited = [];
+        foreach ($impact->affectedPages as $page) {
+            $nodeId = (string) $page['nodeId'];
+            $locale = (string) $page['locale'];
+            if ($page['beforeRevision'] === $page['afterRevision'] && ! isset($input->revisions[$nodeId][$locale])) {
+                $inherited[] = $afterRevs[$nodeId][$locale];
+            }
+        }
+        if ($inherited !== []) {
+            $this->authorizer->assertDocumentsAllowed($scope, $viewer, $inherited);
+        }
+    }
+
+    /** @return list<Revision> */
+    private static function changedRevisions(BeforeAfter $comparison, PublishInput $input): array
+    {
+        $changed = [];
+        foreach ($comparison->beforeRevisions as $nodeId => $locales) {
+            foreach (array_diff_key($locales, $comparison->afterRevisions[$nodeId] ?? []) as $withdrawn) {
+                $changed[] = $withdrawn;
+            }
+        }
+        foreach ($comparison->afterRevisions as $nodeId => $locales) {
+            foreach ($locales as $locale => $revision) {
+                $previous = $comparison->beforeRevisions[$nodeId][$locale] ?? null;
+                if ($revision->key->revision !== $previous?->key->revision || isset($input->revisions[$nodeId][$locale])) {
+                    $changed[] = $revision;
+                }
+            }
+        }
+
+        return $changed;
     }
 
     /**
@@ -374,20 +384,22 @@ class PublishRelease
         return $revisions;
     }
 
-    /**
-     * Without a typed document repository the reference multiset still has to match the sealed JSON.
-     *
-     * @param  array<string, array<string, int>>  $revisions
-     * @return array<string, array<string, array{revision: int, document: array<string, mixed>}>>
-     */
-    private function loadRevisionDocumentsFromDb(ConnectionInterface $connection, ExecutionContext $ctx, array $revisions): array
+    private function verifyReferenceIndexFromJson(ConnectionInterface $connection, ExecutionContext $scope, ReleaseCandidate $candidate): void
     {
+        // PrepareRelease pins source versions even before the shared document index was introduced.
+        // A JSON reference check cannot replace record permissions or typed impact verification.
+        if (! $this->compareImpact instanceof CompareImpact
+            || $candidate->impact->sourceVersions !== []
+            || $candidate->manifest->sharedDocumentIds !== null) {
+            throw new PublicationException('publication_verification_unavailable', 503, 'Publication requires document and impact verification.');
+        }
+
         $loaded = [];
-        foreach ($revisions as $docId => $locales) {
+        foreach ($candidate->manifest->documents as $docId => $locales) {
             foreach ($locales as $locale => $revision) {
                 $row = $connection->selectOne(
                     'SELECT document FROM cms_revisions WHERE installation_id = ? AND site_id = ? AND document_id = ? AND locale = ? AND revision = ?',
-                    [$ctx->installationId, $ctx->scope->scopeId, strtolower($docId), $locale, $revision],
+                    [$scope->installationId, $scope->scope->scopeId, strtolower($docId), $locale, $revision],
                 );
                 if (! is_object($row) || ! property_exists($row, 'document') || ! is_string($row->document)) {
                     throw new PublicationException('missing_revision', 404, "Revision {$docId}/{$locale}#{$revision} not found.");
@@ -406,7 +418,17 @@ class PublishRelease
             }
         }
 
-        return $loaded;
+        $impact = $this->compareImpact->analyzeRelease(
+            ctx: $scope,
+            beforeDocs: [],
+            afterDocs: $loaded,
+            verifyMultiset: true,
+            connection: $connection,
+            baseReleaseNo: $candidate->baseReleaseNo,
+        );
+        if (! hash_equals($candidate->impact->impactHash, $impact->impactHash)) {
+            throw new PublicationException('impact_changed', 409, 'Calculated impact changed between preparation and commit.');
+        }
     }
 
     private function reverifyExternalSources(ExecutionContext $scope, Principal $viewer, ReleaseCandidate $candidate): void
