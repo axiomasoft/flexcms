@@ -157,6 +157,7 @@ final readonly class PrepareExtensionFallback
             domainAliases: $active->domainAliases,
             canonicalDomain: $active->canonicalDomain,
             supportedLocales: $active->supportedLocales,
+            sharedDocumentIds: $active->sharedDocumentIds,
         );
 
         $impact = $this->compareImpact->handle(

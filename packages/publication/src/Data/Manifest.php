@@ -32,6 +32,7 @@ final readonly class Manifest
      * @param  array<string, array<string, mixed>>  $themeDefaults  blockType => field => value
      * @param  list<string>  $reservedSubtrees
      * @param  list<string>  $domainAliases
+     * @param  list<string>|null  $sharedDocumentIds  Non-page documents, absent on releases prepared before this index.
      * @param  list<string>  $supportedLocales
      */
     public function __construct(
@@ -56,6 +57,7 @@ final readonly class Manifest
         public array $domainAliases = [],
         public string $canonicalDomain = '',
         public array $supportedLocales = ['ru', 'en'],
+        public ?array $sharedDocumentIds = null,
     ) {
         $this->generation = $releaseNo;
         $this->baseGeneration = $baseReleaseNo;
@@ -78,6 +80,7 @@ final readonly class Manifest
      * @param  array<string, array<string, mixed>>  $themeDefaults
      * @param  list<string>  $reservedSubtrees
      * @param  list<string>  $domainAliases
+     * @param  list<string>|null  $sharedDocumentIds  Non-page documents, absent on releases prepared before this index.
      * @param  list<string>  $supportedLocales
      */
     public static function create(
@@ -101,6 +104,7 @@ final readonly class Manifest
         array $domainAliases = [],
         string $canonicalDomain = '',
         array $supportedLocales = ['ru', 'en'],
+        ?array $sharedDocumentIds = null,
     ): self {
         $sortedDocs = [];
         $docKeys = array_keys($documents);
@@ -156,6 +160,14 @@ final readonly class Manifest
         $normLocales = array_values(array_unique(array_map(strval(...), $supportedLocales)));
         sort($normLocales, SORT_STRING);
         $normDomain = strtolower($canonicalDomain);
+        if ($sharedDocumentIds !== null) {
+            foreach ($sharedDocumentIds as $id) {
+                if (! isset($sortedDocs[$id])) {
+                    throw new \InvalidArgumentException('A shared document must belong to this release.');
+                }
+            }
+            sort($sharedDocumentIds, SORT_STRING);
+        }
 
         $payload = self::canonicalBody(
             installationId: $installationId,
@@ -178,6 +190,7 @@ final readonly class Manifest
             domainAliases: $normAliases,
             canonicalDomain: $normDomain,
             supportedLocales: $normLocales,
+            sharedDocumentIds: $sharedDocumentIds,
         );
 
         $hash = CanonicalJson::hash($payload);
@@ -204,6 +217,7 @@ final readonly class Manifest
             domainAliases: $normAliases,
             canonicalDomain: $normDomain,
             supportedLocales: $normLocales,
+            sharedDocumentIds: $sharedDocumentIds,
         );
     }
 
@@ -231,6 +245,7 @@ final readonly class Manifest
             domainAliases: $this->domainAliases,
             canonicalDomain: $this->canonicalDomain,
             supportedLocales: $this->supportedLocales,
+            sharedDocumentIds: $this->sharedDocumentIds,
         );
     }
 
@@ -259,6 +274,11 @@ final readonly class Manifest
                     }
                 }
             }
+        }
+
+        $shared = $data['sharedDocumentIds'] ?? null;
+        if ($shared !== null && (! is_array($shared) || ! array_is_list($shared) || array_filter($shared, is_string(...)) !== $shared)) {
+            throw new \InvalidArgumentException('Expected a list of shared document IDs.');
         }
 
         $rawPlacements = $data['placements'] ?? $data['grants'] ?? [];
@@ -303,6 +323,7 @@ final readonly class Manifest
             domainAliases: is_array($data['domainAliases'] ?? null) ? array_values($data['domainAliases']) : [],
             canonicalDomain: is_string($data['canonicalDomain'] ?? null) ? $data['canonicalDomain'] : '',
             supportedLocales: is_array($data['supportedLocales'] ?? null) ? array_values($data['supportedLocales']) : ['ru', 'en'],
+            sharedDocumentIds: $shared,
         );
     }
 
@@ -364,6 +385,7 @@ final readonly class Manifest
      * @param  array<string, array<string, mixed>>  $themeDefaults
      * @param  list<string>  $reservedSubtrees
      * @param  list<string>  $domainAliases
+     * @param  list<string>|null  $sharedDocumentIds  Non-page documents, absent on releases prepared before this index.
      * @param  list<string>  $supportedLocales
      * @return array<string, mixed>
      */
@@ -388,6 +410,7 @@ final readonly class Manifest
         array $domainAliases,
         string $canonicalDomain,
         array $supportedLocales,
+        ?array $sharedDocumentIds,
     ): array {
         $routeArrays = array_map(static fn (RouteEntry $e): array => $e->toArray(), $routes);
 
@@ -407,6 +430,8 @@ final readonly class Manifest
             'releaseNo' => $releaseNo,
             'reservedSubtrees' => $reservedSubtrees,
             'routes' => $routeArrays,
+            // Omitting the field preserves the canonical bytes and digest of stored releases.
+            ...($sharedDocumentIds === null ? [] : ['sharedDocumentIds' => $sharedDocumentIds]),
             'siteId' => $siteId,
             'snapshots' => $snapshots === [] ? new stdClass : $snapshots,
             'supportedLocales' => $supportedLocales,

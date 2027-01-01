@@ -8,6 +8,7 @@ use AzGuard\AzGuard;
 use AzGuard\Kernel\Identity\AssignmentScopeRef;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Content\Contracts\DocumentRepository;
+use Flex\Content\CreateMenu;
 use Flex\Content\CreatePage;
 use Flex\Content\Editing\DraftPatch;
 use Flex\Content\SaveDraft;
@@ -28,13 +29,16 @@ use Flex\Publication\Contracts\PublishReleaseObserver;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Contracts\SnapshotVerifier;
 use Flex\Publication\Data\ChangeSet;
+use Flex\Publication\Data\PageRequest;
 use Flex\Publication\Data\PublishInput;
+use Flex\Publication\Data\RouteContribution;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Internal\CandidateStore;
 use Flex\Publication\Internal\PublicationAuthorizer;
 use Flex\Publication\PrepareRelease;
 use Flex\Publication\PublicationManager;
 use Flex\Publication\PublishRelease;
+use Flex\Publication\Queries\ResolvePage;
 use Flex\Setup\SetupPhysicalBindingVerifier;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Artisan;
@@ -161,6 +165,43 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
             (new Filesystem)->deleteDirectory($this->directory);
         }
         parent::tearDown();
+    }
+
+    public function test_a_contributed_route_cannot_hide_a_shared_menu_from_cold_or_warm_reads(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->grantPublisherStaff();
+        $grants = $this->app->make(AzGuard::class)->panel('admin')->for($staff);
+        $siteScope = AssignmentScopeRef::of('site', $this->siteId);
+        $grants->grantPermission('cms.document.read', on: $siteScope);
+        $grants->grantPermission('cms.document.preview', on: $siteScope);
+        $page = $this->createPageWithHeading($scope, $staff, 'first', 'Страница', 'menu-page');
+        $menu = $this->app->make(CreateMenu::class)->handle($scope, $staff, 'ru');
+        $draft = $this->app->make(SaveDraft::class)->handle($scope, $staff, new DraftPatch(
+            $menu, 'ru', 1, 'r1', 'menu-items', [[
+                'op' => 'set_menu_items', 'items' => [['label' => 'Ссылка', 'targetNodeId' => $page]],
+            ]],
+        ));
+        $this->app->make(SealRevision::class)->handle($scope, $staff, new SealRequest($menu, 'ru', $draft->version));
+        $changes = new ChangeSet(
+            null,
+            [$page => ['ru' => 1], $menu => ['ru' => 1]],
+            release: 'r1',
+            routeContributions: [new RouteContribution('ru', '/navigation', 'cms.content', $menu)],
+            canonicalDomain: 'main.example.test',
+        );
+        $candidate = $this->app->make(PrepareRelease::class)->handle($scope, $staff, $changes, 'menu-session');
+        self::assertSame([$menu], $candidate->manifest->sharedDocumentIds);
+        $this->app->make(PublishRelease::class)->handle($scope, $staff, PublishInput::fromCandidate($candidate, 'menu-publish'));
+        $this->app['auth']->forgetGuards();
+        $pages = $this->app->make(ResolvePage::class);
+        $cold = $pages->handle($scope, null, new PageRequest('/first', 'main.example.test'));
+        self::assertFalse($cold->cacheHit);
+        self::assertSame('/first', $cold->menu[0]['href']);
+        self::assertCount(1, $pages->warm($scope, $candidate->manifest));
+        $warm = $pages->handle($scope, null, new PageRequest('/first', 'main.example.test', 'html'));
+        self::assertTrue($warm->cacheHit);
+        self::assertSame($cold->menu, $warm->menu);
     }
 
     public function test_prepare_publish_replay_conflict_and_stale_head(): void

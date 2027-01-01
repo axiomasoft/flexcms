@@ -10,6 +10,7 @@ use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\Documents\CollectReferences;
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\MenuBody;
+use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Documents\ValidateDocument;
@@ -135,9 +136,14 @@ class PrepareRelease
         }
 
         $revisionHashes = [];
+        $shared = [];
         foreach ($afterRevs as $nodeId => $locales) {
             foreach ($locales as $locale => $rev) {
                 $revisionHashes[$nodeId][$locale] = $rev->documentHash;
+                // Route contributions can target arbitrary IDs. Only the pinned revision proves its kind.
+                if ($rev->kind !== NodeKind::Page) {
+                    $shared[$nodeId] = true;
+                }
             }
         }
 
@@ -266,6 +272,7 @@ class PrepareRelease
             domainAliases: $routeMap->domainAliases,
             canonicalDomain: $routeMap->canonicalDomain,
             supportedLocales: $supportedLocales,
+            sharedDocumentIds: array_map(strval(...), array_keys($shared)),
         );
 
         $candidateId = 'manifest-'.substr(CanonicalJson::hash([$manifest->manifestHash, $impact->impactHash]), 0, 16).'-r'.$nextReleaseNo;
