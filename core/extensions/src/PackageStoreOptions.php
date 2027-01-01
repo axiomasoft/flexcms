@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Flex\Extensions;
 
+use Packman\Config\Laravel\ConfigurationValidator;
+
 final readonly class PackageStoreOptions
 {
     public function __construct(
@@ -15,14 +17,28 @@ final readonly class PackageStoreOptions
     /** @param array<string, mixed> $config */
     public static function fromConfig(array $config, string $defaultTrustFile): self
     {
-        $storage = is_string($config['storage'] ?? null) ? trim($config['storage']) : '';
-        $rawCatalog = is_string($config['catalog'] ?? null) ? trim($config['catalog']) : '';
-        $rawTrust = is_string($config['trust'] ?? null) ? trim($config['trust']) : '';
+        $errors = new ConfigurationValidator;
+        $errors->rejectUnknownKeys($config, ['storage', 'catalog', 'trust'], 'flex-extensions');
+        $storage = self::path($config['storage'] ?? null, 'storage', $errors);
+        $catalog = self::path($config['catalog'] ?? null, 'catalog', $errors);
+        $trust = self::path($config['trust'] ?? null, 'trust', $errors);
+        $errors->failIfAny();
 
-        return new self(
-            storageRoot: $storage,
-            catalogRoot: $rawCatalog !== '' ? $rawCatalog : null,
-            trustFile: $rawTrust !== '' ? $rawTrust : $defaultTrustFile,
-        );
+        return new self($storage ?? '', $catalog, $trust ?? $defaultTrustFile);
+    }
+
+    private static function path(mixed $value, string $key, ConfigurationValidator $errors): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+        if (! is_string($value) || str_contains($value, "\0")) {
+            $errors->add('flex-extensions.'.$key, 'must be a path string or null');
+
+            return null;
+        }
+        $value = trim($value);
+
+        return $value === '' ? null : $value;
     }
 }
