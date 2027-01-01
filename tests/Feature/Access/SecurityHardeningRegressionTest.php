@@ -11,6 +11,7 @@ use Flex\Content\Contracts\DocumentRepository;
 use Flex\Dam\Contracts\AssetManager;
 use Flex\Extensions\Access as ExtensionsAccess;
 use Flex\Extensions\Exceptions\ExtensionException;
+use Flex\Forms\Events\DeliverFormSubmissionConsumer;
 use Flex\Forms\Exceptions\FormException;
 use Flex\Forms\FormsRepository;
 use Flex\Forms\Operations\SubmitFormOperation;
@@ -23,6 +24,7 @@ use Flex\Kernel\Events\EventEnvelope;
 use Flex\Media\Delivery\MediaController;
 use Flex\Media\Delivery\MediaSiteContextResolver;
 use Flex\Operations\Invocation\Data\OperationContext;
+use Flex\Outbox\Classic\ClassicOutboxEvent;
 use Flex\Outbox\Contracts\EventPublisherInterface;
 use Flex\Outbox\Contracts\OutboxPublishReceipt;
 use Flex\Publication\Contracts\ReleaseRepository;
@@ -307,7 +309,7 @@ final class SecurityHardeningRegressionTest extends TestCase
             signatures: ['v1,'.base64_encode(hash_hmac('sha256', 'payload', 'secret', true))],
         ));
 
-        $op = new SubmitFormOperation(forms: $repo, webhookSigner: $signer, eventPublisher: $outbox);
+        $op = new SubmitFormOperation(forms: $repo, eventPublisher: $outbox);
         $opCtx = OperationContext::full(
             principal: GuestPrincipal::instance(),
             scope: $ctx->scope,
@@ -338,9 +340,9 @@ final class SecurityHardeningRegressionTest extends TestCase
 
         self::assertFalse($result->replayed);
         self::assertCount(1, $queued);
-        self::assertSame('forms.webhook.dispatch', $queued[0]->eventType);
+        self::assertSame(SubmitFormOperation::EVENT_SUBMISSION_RECEIVED, $queued[0]->eventType);
 
-        // SSRF check: private/loopback webhook destination rejected on direct transport path
+        // SSRF check: private/loopback webhook destination rejected on consumer delivery path
         $repo->createForm(
             scope: $ctx,
             handle: 'ssrf_form',
@@ -356,14 +358,33 @@ final class SecurityHardeningRegressionTest extends TestCase
             webhookEvent: 'forms.ssrf',
         );
 
-        $directOp = new SubmitFormOperation(
+        $ssrfResult = $op->handle($ctx, $opCtx, 'ssrf_form', ['name' => 'Mallory'], 'op-ssrf-1', hash('sha256', '5.6.7.8'));
+        $consumer = new DeliverFormSubmissionConsumer(
             forms: $repo,
             webhookSigner: $signer,
             webhookTransport: self::createStub(WebhookHttpTransport::class),
         );
+        $ssrfEvent = new ClassicOutboxEvent(
+            eventId: $ssrfResult->submissionId,
+            seq: 2,
+            installationId: $ctx->tenantId,
+            scopeType: 'site',
+            scopeId: $ctx->scope->scopeId,
+            orderingKey: 'frm.form:ssrf_form',
+            eventType: SubmitFormOperation::EVENT_SUBMISSION_RECEIVED,
+            payload: $queued[1]->payload,
+            status: 'processing',
+            attempts: 1,
+            leaseOwner: 'sec-worker',
+            leaseExpiresAtRaw: null,
+            availableAtRaw: $queued[1]->occurredAt->format(DATE_ATOM),
+            lastError: null,
+            createdAtRaw: $queued[1]->occurredAt->format(DATE_ATOM),
+        );
 
-        $this->expectException(\Throwable::class);
-        $directOp->handle($ctx, $opCtx, 'ssrf_form', ['name' => 'Mallory'], 'op-ssrf-1', hash('sha256', '5.6.7.8'));
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('webhook_url_forbidden');
+        $consumer->consume($ctx, $ssrfEvent);
     }
 
     public function test_redirect_chain_compression_and_cycle_rejection_on_postgres_17(): void

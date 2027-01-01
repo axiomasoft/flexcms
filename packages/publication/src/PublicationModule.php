@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace Flex\Publication;
 
+use Flex\Foundation\Modules\Contracts\WithEvents;
 use Flex\Foundation\Modules\Contracts\WithOperations;
 use Flex\Foundation\Modules\Contracts\WithPermissions;
+use Flex\Publication\Events\IndexPublishedPagesConsumer;
+use Flex\Publication\Events\PublicationReleased;
+use Flex\Publication\Events\WarmPublishedPageConsumer;
 use Flex\Publication\Filament\PublicationPanelContribution;
 use Flex\Publication\Internal\SchemaSets;
 use Flex\Publication\Operations\AuditSeoOperation;
@@ -21,7 +25,7 @@ use Packman\Extensions\Contracts\Persistence\WithSchema;
 use Packman\Modules\Contracts\Definition\ModuleDefinition;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 
-final class PublicationModule extends ModuleDefinition implements WithOperations, WithPanels, WithPermissions, WithSchema
+final class PublicationModule extends ModuleDefinition implements WithEvents, WithOperations, WithPanels, WithPermissions, WithSchema
 {
     use OwnsSchema;
 
@@ -69,6 +73,33 @@ final class PublicationModule extends ModuleDefinition implements WithOperations
             ['operationId' => UpsertRedirectOperation::OPERATION_ID, 'handler' => UpsertRedirectOperation::class, 'mcpExposure' => true],
             ['operationId' => RequestReleaseApprovalOperation::OPERATION_ID, 'handler' => RequestReleaseApprovalOperation::class, 'mcpExposure' => true],
             ['operationId' => PublishReleaseToolOperation::OPERATION_ID, 'handler' => PublishReleaseToolOperation::class, 'mcpExposure' => true],
+        ];
+    }
+
+    /**
+     * @return array{
+     *     publishes: list<string>,
+     *     consumers: list<array{event: string, version: int, handler: class-string, consumer: string}>,
+     * }
+     */
+    public function events(): array
+    {
+        return [
+            'publishes' => ['publication.released.v1'],
+            'consumers' => [
+                [
+                    'event' => PublicationReleased::CONTRACT_NAME,
+                    'version' => PublicationReleased::CONTRACT_VERSION,
+                    'handler' => WarmPublishedPageConsumer::class,
+                    'consumer' => WarmPublishedPageConsumer::CONSUMER_NAME,
+                ],
+                [
+                    'event' => PublicationReleased::CONTRACT_NAME,
+                    'version' => PublicationReleased::CONTRACT_VERSION,
+                    'handler' => IndexPublishedPagesConsumer::class,
+                    'consumer' => IndexPublishedPagesConsumer::CONSUMER_NAME,
+                ],
+            ],
         ];
     }
 

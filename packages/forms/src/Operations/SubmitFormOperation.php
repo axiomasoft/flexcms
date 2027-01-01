@@ -12,28 +12,14 @@ use Flex\Forms\Data\SubmissionResult;
 use Flex\Forms\Events\FormSubmissionReceived;
 use Flex\Forms\Exceptions\FormException;
 use Flex\Forms\FormsRepository;
-use Flex\Foundation\Context\Data\AccountRef;
-use Flex\Foundation\Context\Data\TenantContext;
-use Flex\Foundation\Context\Data\WorkspaceRef;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Foundation\Data\Data\JsonDocument;
 use Flex\Kernel\Events\EventEnvelope;
 use Flex\Kernel\Json\JcsCanonicalizer;
 use Flex\Kernel\Json\JcsDigest;
-use Flex\Notifications\Delivery\Data\RecipientReference;
-use Flex\Notifications\Inbox\Contracts\NotificationCenter;
-use Flex\Notifications\Inbox\Data\EntityReference;
-use Flex\Notifications\Inbox\Data\NotificationContext;
-use Flex\Notifications\Inbox\Data\NotificationInput;
 use Flex\Operations\Errors\Enums\OperationsErrorCode;
 use Flex\Operations\Invocation\Data\OperationContext;
 use Flex\Operations\Invocation\LocalOperationExecutor;
 use Flex\Outbox\Contracts\EventPublisherInterface;
-use Flex\Outbox\Contracts\OutboxPublishReceipt;
-use Flex\Webhooks\Contracts\WebhookHttpTransport;
-use Flex\Webhooks\Contracts\WebhookSigner;
-use Flex\Webhooks\Data\ValidatedWebhookRequest;
-use Flex\Webhooks\Data\WebhookDestination;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -41,12 +27,17 @@ use Psr\Clock\ClockInterface;
 
 /**
  * Unified compact form submission operation over `core/operations` (K05 / J09).
- * Supports Idempotency-Key replay, honeypot/rate-limit guards, `core/notifications`,
- * and HMAC-signed `core/webhooks` delivery (dispatched strictly once per unique submission).
+ * Persists the submission and a non-PII `forms.submission.received` v1 outbox event
+ * atomically in a single database transaction; notifications and HMAC-signed webhooks
+ * are delivered asynchronously and idempotently by `DeliverFormSubmissionConsumer`.
  */
 final readonly class SubmitFormOperation
 {
     public const string OPERATION_ID = 'forms.submit';
+
+    public const string EVENT_SUBMISSION_RECEIVED = 'forms.submission.received';
+
+    public const int EVENT_VERSION = 1;
 
     public const int MAX_ATTEMPTS_PER_MINUTE = 10;
 
@@ -59,9 +50,6 @@ final readonly class SubmitFormOperation
      */
     public function __construct(
         private FormsRepository $forms,
-        private ?NotificationCenter $notifications = null,
-        private ?WebhookSigner $webhookSigner = null,
-        private ?WebhookHttpTransport $webhookTransport = null,
         private ?ClockInterface $clock = null,
         private ?Closure $rateLimitGuard = null,
         private ?LocalOperationExecutor $executor = null,
@@ -130,11 +118,31 @@ final readonly class SubmitFormOperation
         $inputHash = hash('sha256', $canonicalJson);
 
         $now = $submittedAt ?? ($this->clock?->now() ?? new DateTimeImmutable('now', new DateTimeZone('UTC')));
-        $timestamp = $now->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s.uP');
+        $utcNow = $now->setTimezone(new DateTimeZone('UTC'));
+        $timestamp = $utcNow->format('Y-m-d H:i:s.uP');
+        $submittedAtIso = $utcNow->format(DATE_ATOM);
         $conn = $this->forms->connection();
+        $eventPublisher = $this->eventPublisher;
+        $actorKind = $opCtx->principalKind()->value;
+        $actorId = $opCtx->principal->principalId();
 
-        /** @var array{submissionId: string, status: string, replayed: bool} $persisted */
-        $persisted = $conn->transaction(static function () use ($conn, $scope, $siteId, $form, $senderHash, $opKey, $inputHash, $canonicalJson, $timestamp): array {
+        /** @var array{submissionId: string, status: string, replayed: bool, outboxEventId: ?string} $persisted */
+        $persisted = $conn->transaction(static function () use (
+            $conn,
+            $scope,
+            $siteId,
+            $form,
+            $senderHash,
+            $opKey,
+            $inputHash,
+            $canonicalJson,
+            $timestamp,
+            $utcNow,
+            $submittedAtIso,
+            $eventPublisher,
+            $actorKind,
+            $actorId,
+        ): array {
             $id = (string) Str::uuid7();
             $inserted = $conn->select(
                 <<<'SQL'
@@ -162,10 +170,55 @@ final readonly class SubmitFormOperation
             );
 
             if ($inserted !== []) {
+                $outboxEventId = null;
+                if ($eventPublisher instanceof EventPublisherInterface) {
+                    $eventPayload = [
+                        '_context' => $scope->toScalarProjection(),
+                        '_eventVersion' => self::EVENT_VERSION,
+                        'installationId' => $scope->installationId,
+                        'siteId' => $siteId,
+                        'formId' => $form->id,
+                        'formHandle' => $form->handle,
+                        'submissionId' => $id,
+                        'actorKind' => $actorKind,
+                        'actorId' => $actorId,
+                        'submittedAt' => $submittedAtIso,
+                    ];
+                    $canonicalPayload = (new JcsCanonicalizer)->canonicalize(json_encode(
+                        $eventPayload,
+                        JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION,
+                    ));
+                    $envelope = new EventEnvelope(
+                        eventId: $id,
+                        eventType: self::EVENT_SUBMISSION_RECEIVED,
+                        schemaVersion: self::EVENT_VERSION,
+                        occurredAt: $utcNow,
+                        producerCell: 'flexcms.forms',
+                        routingScope: 'intra_account',
+                        accountId: $scope->tenantId,
+                        scopeId: $siteId,
+                        originScopeType: 'site',
+                        originScopeId: $siteId,
+                        actorType: 'system',
+                        actorId: null,
+                        activeRoleId: null,
+                        orderingKey: 'frm.form:'.$form->id,
+                        orderingSeq: 1,
+                        revision: 0,
+                        payloadSha256: JcsDigest::ofCanonical($canonicalPayload)->value,
+                        traceparent: null,
+                        causationId: null,
+                        correlationId: $id,
+                        payload: $eventPayload,
+                    );
+                    $outboxEventId = $eventPublisher->publish($conn, $envelope)->eventId;
+                }
+
                 return [
                     'submissionId' => $id,
                     'status' => 'new',
                     'replayed' => false,
+                    'outboxEventId' => $outboxEventId,
                 ];
             }
 
@@ -194,6 +247,7 @@ final readonly class SubmitFormOperation
                 'submissionId' => is_string($existing->id ?? null) ? $existing->id : '',
                 'status' => is_string($existing->status ?? null) ? $existing->status : 'new',
                 'replayed' => true,
+                'outboxEventId' => null,
             ];
         });
 
@@ -206,13 +260,9 @@ final readonly class SubmitFormOperation
                 replayed: true,
                 httpStatus: 200,
                 headers: ['Idempotent-Replayed' => 'true'],
-                notificationDispatched: false,
-                webhookDispatched: false,
+                outboxEventId: null,
             );
         }
-
-        $notified = $this->dispatchNotification($scope, $form, $persisted['submissionId'], $opCtx);
-        $webhookSent = $this->dispatchWebhook($scope, $form, $persisted['submissionId'], $now);
 
         if (function_exists('event')) {
             event(new FormSubmissionReceived(
@@ -221,7 +271,7 @@ final readonly class SubmitFormOperation
                 receipt: $persisted['submissionId'],
                 pageId: $form->handle,
                 formId: $form->id,
-                submittedAt: $now->setTimezone(new DateTimeZone('UTC'))->format(DATE_ATOM),
+                submittedAt: $submittedAtIso,
             ));
         }
 
@@ -233,8 +283,7 @@ final readonly class SubmitFormOperation
             replayed: false,
             httpStatus: 201,
             headers: [],
-            notificationDispatched: $notified,
-            webhookDispatched: $webhookSent,
+            outboxEventId: $persisted['outboxEventId'],
         );
     }
 
@@ -421,224 +470,5 @@ final readonly class SubmitFormOperation
         }
 
         return true;
-    }
-
-    private function dispatchNotification(
-        ExecutionContext $scope,
-        FormDefinition $form,
-        string $submissionId,
-        OperationContext $opCtx,
-    ): bool {
-        if (! $this->notifications instanceof NotificationCenter) {
-            return false;
-        }
-
-        $recipients = $form->notifyConfig['recipients'] ?? null;
-        if (! is_array($recipients) || $recipients === []) {
-            return false;
-        }
-
-        $tenant = new TenantContext(
-            account: new AccountRef($scope->tenantId, $scope->tenantId, 'active', [], []),
-            workspace: $scope->scope->scopeId !== ''
-                ? new WorkspaceRef($scope->scope->scopeId, $scope->scope->scopeId, 'site', '/'.$scope->scope->scopeId, null)
-                : null,
-            boxed: true,
-        );
-        $context = new NotificationContext(
-            tenant: $tenant,
-            actorKind: $opCtx->principalKind()->value,
-            actorId: $opCtx->principal->principalId(),
-        );
-
-        $dispatched = false;
-        foreach ($recipients as $recipient) {
-            if (! is_array($recipient)) {
-                continue;
-            }
-            $kind = is_string($recipient['kind'] ?? null) ? $recipient['kind'] : 'user';
-            $id = is_string($recipient['id'] ?? null) ? $recipient['id'] : '';
-            if ($id === '') {
-                continue;
-            }
-
-            $channels = is_array($form->notifyConfig['channels'] ?? null)
-                ? array_values(array_filter($form->notifyConfig['channels'], 'is_string'))
-                : ['in_app'];
-
-            $this->notifications->notify($context, new NotificationInput(
-                requestKey: 'forms.'.$submissionId.'.'.$id,
-                eventType: 'forms.submission.received',
-                recipient: new RecipientReference($kind, $id),
-                templateKey: 'forms.submission_received',
-                payload: new JsonDocument(json_encode([
-                    'formHandle' => $form->handle,
-                    'submissionId' => $submissionId,
-                ], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)),
-                related: new EntityReference('frm.submission', $submissionId),
-                channels: $channels !== [] ? $channels : ['in_app'],
-                source: 'forms.submit',
-            ));
-            $dispatched = true;
-        }
-
-        return $dispatched;
-    }
-
-    private function dispatchWebhook(
-        ExecutionContext $scope,
-        FormDefinition $form,
-        string $submissionId,
-        DateTimeImmutable $now,
-    ): bool {
-        if ($form->webhookEvent === null || $form->webhookEvent === '') {
-            return false;
-        }
-        if (! $this->webhookSigner instanceof WebhookSigner) {
-            return false;
-        }
-
-        $webhookCfg = $form->notifyConfig['webhook'] ?? null;
-        if (! is_array($webhookCfg)) {
-            return false;
-        }
-        $url = is_string($webhookCfg['url'] ?? null) ? $webhookCfg['url'] : '';
-        $secretRefsRaw = $webhookCfg['secretRefs'] ?? null;
-        $secretRefs = is_array($secretRefsRaw)
-            ? array_values(array_filter($secretRefsRaw, 'is_string'))
-            : [];
-
-        if ($url === '' || $secretRefs === []) {
-            return false;
-        }
-
-        $rawBody = json_encode([
-            'event' => $form->webhookEvent,
-            'installationId' => $scope->installationId,
-            'siteId' => $scope->scope->scopeId,
-            'formId' => $form->id,
-            'formHandle' => $form->handle,
-            'submissionId' => $submissionId,
-            'submittedAt' => $now->setTimezone(new DateTimeZone('UTC'))->format(DATE_ATOM),
-        ], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-
-        $deliveryId = 'wh_'.$submissionId;
-        $timestamp = $now->getTimestamp();
-        $signed = $this->webhookSigner->sign($deliveryId, $timestamp, $rawBody, $secretRefs);
-        $destination = WebhookDestination::fromUrl($url);
-        $canonicalUrl = "https://{$destination->host}{$destination->path}";
-        $effectKey = hash('sha256', $deliveryId.':'.$rawBody);
-
-        // Prefer asynchronous Outbox dispatch so public form requests never block on third-party HTTP.
-        if (! $this->webhookTransport instanceof WebhookHttpTransport) {
-            if (! $this->eventPublisher instanceof EventPublisherInterface) {
-                return false;
-            }
-
-            $payload = [
-                'deliveryId' => $deliveryId,
-                'canonicalHost' => $destination->host,
-                'url' => $canonicalUrl,
-                'body' => $rawBody,
-                'signatureHeaders' => $signed->toArray(),
-                'effectKey' => $effectKey,
-                'submissionId' => $submissionId,
-            ];
-            $canonical = (new JcsCanonicalizer)->canonicalize(json_encode(
-                $payload,
-                JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION,
-            ));
-            $envelope = new EventEnvelope(
-                eventId: Str::isUuid($submissionId) ? strtolower($submissionId) : (string) Str::uuid7(),
-                eventType: 'forms.webhook.dispatch',
-                schemaVersion: 1,
-                occurredAt: $now,
-                producerCell: 'flexcms.forms',
-                routingScope: 'intra_account',
-                accountId: $scope->tenantId,
-                scopeId: $scope->scope->scopeId,
-                originScopeType: 'site',
-                originScopeId: $scope->scope->scopeId,
-                actorType: 'system',
-                actorId: null,
-                activeRoleId: null,
-                orderingKey: 'frm.submission:'.$submissionId,
-                orderingSeq: 1,
-                revision: 0,
-                payloadSha256: JcsDigest::ofCanonical($canonical)->value,
-                traceparent: null,
-                causationId: null,
-                correlationId: $submissionId,
-                payload: $payload,
-            );
-            $conn = $this->forms->connection();
-            if ($conn->transactionLevel() === 0) {
-                $conn->transaction(fn (): OutboxPublishReceipt => $this->eventPublisher->publish($conn, $envelope));
-            } else {
-                $this->eventPublisher->publish($conn, $envelope);
-            }
-
-            return true;
-        }
-
-        $address = $this->resolveSafeWebhookAddress($destination->host, $webhookCfg['address'] ?? null);
-        if ($address === null) {
-            throw new FormException('webhook_address_unresolvable', 502, "Webhook destination '{$destination->host}' could not be resolved to a safe public IP.");
-        }
-
-        $request = new ValidatedWebhookRequest(
-            canonicalHost: $destination->host,
-            url: $canonicalUrl,
-            address: $address,
-            body: $rawBody,
-            signatureHeaders: $signed->toArray(),
-            effectKey: $effectKey,
-        );
-
-        $this->webhookTransport->send($request);
-
-        return true;
-    }
-
-    private function resolveSafeWebhookAddress(string $host, mixed $configuredAddress): ?string
-    {
-        if (is_string($configuredAddress) && filter_var($configuredAddress, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false) {
-            return $configuredAddress;
-        }
-
-        $records = @dns_get_record($host, DNS_A | DNS_AAAA);
-        if (is_array($records) && $records !== []) {
-            $firstPublicIp = null;
-            foreach ($records as $record) {
-                $candidate = $record['ip'] ?? $record['ipv6'] ?? null;
-                if (! is_string($candidate) || $candidate === '') {
-                    continue;
-                }
-                if (filter_var($candidate, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
-                    return null;
-                }
-                $firstPublicIp ??= $candidate;
-            }
-            if ($firstPublicIp !== null) {
-                return $firstPublicIp;
-            }
-        }
-
-        $resolved = gethostbyname($host);
-        if ($resolved !== $host && filter_var($resolved, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false) {
-            return $resolved;
-        }
-
-        // RFC 2606 reserved test/documentation hostnames map to RFC 5737 TEST-NET-1 for test doubles.
-        $lowerHost = strtolower($host);
-        if (
-            str_ends_with($lowerHost, '.test')
-            || str_ends_with($lowerHost, '.example')
-            || str_ends_with($lowerHost, '.invalid')
-        ) {
-            return '192.0.2.1';
-        }
-
-        return null;
     }
 }

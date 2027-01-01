@@ -15,8 +15,7 @@ final readonly class SubmissionResult
         public bool $replayed,
         public int $httpStatus = 201,
         public array $headers = [],
-        public bool $notificationDispatched = false,
-        public bool $webhookDispatched = false,
+        public ?string $outboxEventId = null,
     ) {}
 
     /** @return array{id: string, formId: string, handle: string, status: string, replayed: bool} */

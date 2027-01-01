@@ -4,11 +4,17 @@ declare(strict_types=1);
 
 namespace Flex\Forms;
 
+use Flex\Forms\Events\DeliverFormSubmissionConsumer;
 use Flex\Forms\Filament\FormsPanelContribution;
 use Flex\Forms\Http\ContactFormController;
 use Flex\Forms\Http\SubmitFormController;
 use Flex\Forms\Operations\SubmitFormOperation;
 use Flex\Forms\Retention\RetentionPruner;
+use Flex\Foundation\Context\Contracts\DataScopeFactory;
+use Flex\Foundation\Context\Contracts\StaffPrincipalLookup;
+use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Context\Contracts\WorkScopeRunner;
+use Flex\Foundation\Context\Laravel\WorkAuthentication;
 use Flex\Foundation\Scheduling\Data\WakeupHandlerDefinition;
 use Flex\Notifications\Inbox\Contracts\NotificationCenter;
 use Flex\Outbox\Contracts\EventPublisherInterface;
@@ -38,11 +44,19 @@ final class FormsServiceProvider extends ServiceProvider
         ));
         $this->app->singleton(SubmitFormOperation::class, static fn (Application $app): SubmitFormOperation => new SubmitFormOperation(
             forms: $app->make(FormsRepository::class),
+            clock: $app->bound(ClockInterface::class) ? $app->make(ClockInterface::class) : null,
+            eventPublisher: $app->bound(EventPublisherInterface::class) ? $app->make(EventPublisherInterface::class) : null,
+        ));
+        $this->app->bind(DeliverFormSubmissionConsumer::class, static fn (Application $app): DeliverFormSubmissionConsumer => new DeliverFormSubmissionConsumer(
+            forms: $app->make(FormsRepository::class),
             notifications: $app->bound(NotificationCenter::class) ? $app->make(NotificationCenter::class) : null,
             webhookSigner: $app->bound(WebhookSigner::class) ? $app->make(WebhookSigner::class) : null,
             webhookTransport: $app->bound(WebhookHttpTransport::class) ? $app->make(WebhookHttpTransport::class) : null,
-            clock: $app->bound(ClockInterface::class) ? $app->make(ClockInterface::class) : null,
-            eventPublisher: $app->bound(EventPublisherInterface::class) ? $app->make(EventPublisherInterface::class) : null,
+            tenantResolver: $app->bound(TenantContextResolver::class) ? $app->make(TenantContextResolver::class) : null,
+            scopeFactory: $app->bound(DataScopeFactory::class) ? $app->make(DataScopeFactory::class) : null,
+            workScopeRunner: $app->bound(WorkScopeRunner::class) ? $app->make(WorkScopeRunner::class) : null,
+            workAuth: class_exists(WorkAuthentication::class) ? $app->make(WorkAuthentication::class) : null,
+            staffLookup: $app->bound(StaffPrincipalLookup::class) ? $app->make(StaffPrincipalLookup::class) : null,
         ));
         $this->app->bind(ReceiveSubmission::class, static fn (Application $app): ReceiveSubmission => new ReceiveSubmission(
             submit: $app->make(SubmitFormOperation::class),

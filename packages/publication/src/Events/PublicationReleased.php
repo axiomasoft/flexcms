@@ -83,6 +83,8 @@ final readonly class PublicationReleased
             'previousReleaseNo' => $this->previousReleaseNo,
             'releaseNo' => $this->releaseNo,
             'manifestHash' => $this->manifestHash,
+            '_eventVersion' => self::CONTRACT_VERSION,
+            '_context' => $scope->toScalarProjection(),
         ];
         $canonical = (new JcsCanonicalizer)->canonicalize(json_encode(
             $payload,

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\System\Release\Console;
 
+use Flex\Foundation\Messaging\Contracts\OutboxHealthReader;
 use Flex\System\Release\WriteBarrier;
 use Illuminate\Console\Command;
 
@@ -37,12 +38,24 @@ final class DoctorCommand extends Command
             $errors[] = 'write_barrier_active: release write barrier is currently engaged.';
         }
 
+        $failedOutboxEvents = 0;
+        if ($this->laravel->bound(OutboxHealthReader::class)) {
+            $failedOutboxEvents = $this->laravel->make(OutboxHealthReader::class)->failedEventCount();
+            if ($failedOutboxEvents > 0) {
+                $errors[] = sprintf(
+                    'outbox_failed_events: %d exhausted outbox event(s) in sys_outbox_events require operator inspection.',
+                    $failedOutboxEvents,
+                );
+            }
+        }
+
         $disabledFeatures = $this->disabledOptionalFeatures();
 
         if ($this->option('json') === true) {
             $this->line(json_encode([
                 'ok' => $errors === [],
                 'errors' => $errors,
+                'failedOutboxEvents' => $failedOutboxEvents,
                 'disabledFeatures' => $disabledFeatures,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
 
