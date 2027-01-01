@@ -7,10 +7,11 @@ namespace Flex\Render\Console;
 use DomainException;
 use Flex\Foundation\Modules\Discovery\ModuleDiscoverer;
 use Flex\Render\CompileBlocks;
+use Flex\Render\Data\RenderOptions;
+use Flex\Render\Data\ThemeplyOptions;
 use Flex\Render\Release\BlockReleases;
 use Flex\Render\Release\BlockSources;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Config;
 
 /** Builds the block release that the editor, publication and public rendering run on. Needs no database. */
 final class CompileBlocksCommand extends Command
@@ -19,26 +20,20 @@ final class CompileBlocksCommand extends Command
 
     protected $description = 'Compile module blocks, themes and studio overrides into a new active block release.';
 
-    public function handle(BlockReleases $releases, CompileBlocks $compiler, ModuleDiscoverer $modules): int
-    {
-        $themes = array_values(array_filter((array) Config::get('flex-render.themes', []), static fn (mixed $theme): bool => is_string($theme) && $theme !== ''));
-        $path = Config::string('flex-render.themeply.path');
-
+    public function handle(
+        BlockReleases $releases,
+        CompileBlocks $compiler,
+        ModuleDiscoverer $modules,
+        RenderOptions $render,
+        ThemeplyOptions $themeply,
+    ): int {
         try {
             $registry = $releases->compile(
                 compiler: $compiler,
-                sources: BlockSources::discover($modules->discover(), $this->laravel->basePath('studio'), Config::string('flex-render.themes_path'), $themes),
+                sources: BlockSources::discover($modules->discover(), $this->laravel->basePath('studio'), $render->themesPath, $render->themes),
                 releaseId: $this->argument('release'),
-                profile: Config::string('flex-render.profile'),
-                themeply: [
-                    'packageJsonPath' => $path.'/package.json',
-                    'distDir' => $path.'/dist',
-                    'export' => Config::string('flex-render.themeply.export'),
-                    'sourceSha256' => Config::string('flex-render.themeply.sha256'),
-                    'commit' => Config::string('flex-render.themeply.commit'),
-                    'lock' => Config::string('flex-render.themeply.lock'),
-                    'variants' => Config::array('flex-render.themeply.accents'),
-                ],
+                profile: $render->profile,
+                themeply: $themeply,
             );
         } catch (DomainException $error) {
             return $this->finish(['ok' => false, 'error' => $error->getMessage()], 'Block release was not built: '.$error->getMessage());

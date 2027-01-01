@@ -8,6 +8,8 @@ use Flex\Kernel\Support\AtomicFile;
 use Flex\Render\CompileBlocks;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Data\ReleaseInputs;
+use Flex\Render\Data\ThemeplyOptions;
+use Flex\Render\Enums\BlockProfile;
 use Flex\Render\Exceptions\BlockReleaseUnavailableException;
 use Illuminate\Contracts\Foundation\Application;
 use Throwable;
@@ -137,10 +139,8 @@ final readonly class BlockReleases
     /**
      * Compiles a new release, verifies its published artifacts, and makes it the active one;
      * a failed build leaves the active release in place.
-     *
-     * @param  array<string, mixed>  $themeply
      */
-    public function compile(CompileBlocks $compiler, BlockSources $sources, string $releaseId, string $profile, array $themeply): BlockRegistry
+    public function compile(CompileBlocks $compiler, BlockSources $sources, string $releaseId, BlockProfile $profile, ThemeplyOptions $themeply): BlockRegistry
     {
         $registry = $compiler->handle(new ReleaseInputs(
             releaseId: $releaseId,
@@ -148,7 +148,6 @@ final readonly class BlockReleases
             profile: $profile,
             sources: $sources->packages,
             themes: $sources->themes,
-            projects: [],
             allowedRoots: $sources->roots(),
             cacheFile: $this->registryFile($releaseId),
             bladeCacheDir: $this->bladeCacheDir,

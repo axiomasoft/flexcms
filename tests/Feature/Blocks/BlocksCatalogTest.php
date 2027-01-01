@@ -8,7 +8,9 @@ use Flex\Blocks\BlocksModule;
 use Flex\Render\CompileBlocks;
 use Flex\Render\Data\BlockPackageSource;
 use Flex\Render\Data\ReleaseInputs;
+use Flex\Render\Enums\BlockProfile;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\ThemeplyFixture;
 
 final class BlocksCatalogTest extends TestCase
 {
@@ -83,18 +85,17 @@ final class BlocksCatalogTest extends TestCase
 
         // Compile all 16 blocks into bootstrap/cache/flex-blocks.php via CompileBlocks
         $themeDir = $this->createMinimalTheme($this->tempDir.'/theme-base');
-        $themeply = $this->createMinimalThemeply($this->tempDir.'/themeply');
+        $themeply = ThemeplyFixture::create($this->tempDir.'/themeply');
         $cacheFile = $this->tempDir.'/bootstrap/cache/flex-blocks.php';
 
         $registry = (new CompileBlocks)->handle(new ReleaseInputs(
             releaseId: 'catalog-blocks',
             baseRelease: 'catalog-blocks',
-            profile: 'cms',
+            profile: BlockProfile::Cms,
             sources: [
                 new BlockPackageSource($manifest, $root.'/packages/blocks', 'Flex\\Blocks\\'),
             ],
             themes: [$themeDir],
-            projects: [],
             allowedRoots: [$root.'/packages/blocks', $themeDir],
             cacheFile: $cacheFile,
             bladeCacheDir: $this->tempDir.'/storage/framework/views',
@@ -105,29 +106,6 @@ final class BlocksCatalogTest extends TestCase
         self::assertFileExists($cacheFile);
         self::assertCount(16, $registry->blocks);
         $registry->verifyIntegrity();
-    }
-
-    /** @return array<string, mixed> */
-    private function createMinimalThemeply(string $dir): array
-    {
-        $dist = $dir.'/dist';
-        mkdir($dist, 0755, true);
-        $css = "*,*::before,*::after{box-sizing:border-box}\n";
-        file_put_contents($dist.'/reset.css', $css);
-        file_put_contents($dir.'/package.json', json_encode([
-            'name' => '@themeply/test',
-            'exports' => ['./reset.css' => './dist/reset.css'],
-        ], JSON_THROW_ON_ERROR));
-
-        return [
-            'commit' => str_repeat('a', 40),
-            'lock' => str_repeat('b', 64),
-            'export' => './reset.css',
-            'sourceSha256' => hash('sha256', $css),
-            'packageJsonPath' => $dir.'/package.json',
-            'distDir' => $dist,
-            'variants' => ['cms' => '#0f4c81', 'studio' => '#0f4c81', 'store' => '#0f4c81'],
-        ];
     }
 
     private function createMinimalTheme(string $dir): string

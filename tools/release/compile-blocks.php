@@ -9,6 +9,8 @@ use Flex\Render\CompileBlocks;
 use Flex\Render\Data\BlockPackageSource;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Data\ReleaseInputs;
+use Flex\Render\Data\ThemeplyOptions;
+use Flex\Render\Enums\BlockProfile;
 use Flex\Render\RenderModule;
 use Flex\Render\Themes\BuildTokens;
 
@@ -333,10 +335,9 @@ $includeStudio = ($profile === 'studio') && ($releaseId !== 'b1') && is_dir($sou
 $inputs = new ReleaseInputs(
     releaseId: $releaseId,
     baseRelease: $baseRelease,
-    profile: $profile,
+    profile: BlockProfile::from($profile),
     sources: $sources,
     themes: [$sourceRoot.'/themes/agency', $sourceRoot.'/themes/showcase'],
-    projects: [],
     allowedRoots: [
         $sourceRoot.'/packages/blocks',
         $sourceRoot.'/themes',
@@ -345,15 +346,14 @@ $inputs = new ReleaseInputs(
     cacheFile: $cacheFile,
     bladeCacheDir: $outDir.'/storage/framework/views',
     publicAssetsDir: $outDir.'/public/assets',
-    themeply: [
-        'commit' => $workspaceJson['themeon']['commit'],
-        'lock' => $themeJson['lock'],
-        'export' => './reset.css',
-        'sourceSha256' => $themeJson['sha256'],
-        'packageJsonPath' => $themeplyDir.'/package.json',
-        'distDir' => $themeplyDir.'/dist',
-        'variants' => $themeJson['variants'],
-    ],
+    themeply: new ThemeplyOptions(
+        commit: $workspaceJson['themeon']['commit'],
+        lock: $themeJson['lock'],
+        export: './reset.css',
+        sourceSha256: $themeJson['sha256'],
+        path: $themeplyDir,
+        variants: $themeJson['variants'],
+    ),
     previousRegistry: $previousRegistry,
     oldAssetsRequired: isset($opts['old-assets-required']),
     studio: $includeStudio ? ['s1' => $sourceRoot.'/studio/s1'] : [],

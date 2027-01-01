@@ -24,15 +24,16 @@ use Flex\Publication\PrepareRelease;
 use Flex\Publication\PublishRelease;
 use Flex\Publication\Queries\ResolvePage;
 use Flex\Render\Data\BlockRegistry;
+use Flex\Render\Data\RenderOptions;
 use Flex\Render\Exceptions\BlockReleaseUnavailableException;
 use Flex\Render\Release\BlockReleaseDoctorCheck;
 use Flex\Render\Release\BlockReleases;
 use Flex\Render\RenderMode;
-use Flex\Render\RenderServiceProvider;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Packman\Config\Exceptions\InvalidConfiguration;
 use Tests\Support\AssembledAppTestCase;
 
 /** The deployed path from module sources to a working editor: compile a release, bind it, create a page. */
@@ -81,13 +82,22 @@ final class BlockReleaseCommandTest extends AssembledAppTestCase
         self::assertSame(['base'], array_keys($registry->themes));
     }
 
+    public function test_unknown_nested_configuration_is_rejected_before_publication(): void
+    {
+        $this->app['config']->set('flex-render.themeply.sha265', str_repeat('0', 64));
+        $this->expectException(InvalidConfiguration::class);
+        $this->expectExceptionMessage('flex-render.themeply.sha265');
+        $this->app->make(RenderOptions::class);
+    }
+
     public function test_failed_build_keeps_the_active_release(): void
     {
         self::assertSame(0, Artisan::call('flex:blocks:compile', ['release' => 'r1']), Artisan::output());
         self::assertSame(1, Artisan::call('flex:blocks:compile', ['release' => 'r1', '--json' => true]));
         self::assertStringContainsString('release_already_exists', Artisan::output());
 
-        $this->app['config']->set('flex-render.themeply.sha256', str_repeat('0', 64));
+        // Alter the installed bytes after configuration is frozen, as on a corrupted deployment.
+        file_put_contents($this->directory.'/themeply/dist/reset.css', 'tampered');
         self::assertSame(1, Artisan::call('flex:blocks:compile', ['release' => 'r2']));
 
         self::assertSame('r1', $this->bootRelease()->releaseId);
@@ -142,12 +152,7 @@ final class BlockReleaseCommandTest extends AssembledAppTestCase
         }
 
         // Reset config back to the real shipped defaults (`themes/agency`, `themes/showcase`, vendored `@themeply/css`).
-        $this->app['config']->set('flex-render.themes_path', $root.'/themes');
-        $this->app['config']->set('flex-render.themes', ['agency', 'showcase']);
-        $this->app['config']->set('flex-render.themeply.path', $root.'/extra/vendors/themeply/packages/css');
-        $this->app['config']->set('flex-render.themeply.sha256', 'df5408f98f9458ff32f3aa7744876b642c17b33909ac2272d6ed7d38401af3de');
-        $this->app['config']->set('flex-render.themeply.commit', 'cd643b9987e0d7e1d6b18907e7c7459954d9b4b6');
-        $this->app['config']->set('flex-render.themeply.lock', 'bfd0f6a0db77cbfaeb644577e2ef2f71b5349f93c3d43e5b12cbbb82c0cda73a');
+        $this->app['config']->set('flex-render', require $root.'/packages/render/config/flex-render.php');
         $this->app->instance(BlockReleases::class, new BlockReleases($this->directory.'/releases', $this->directory.'/views', $this->directory.'/assets', basePath: $root));
 
         self::assertSame(0, Artisan::call('flex:blocks:compile', ['release' => 'r1']), Artisan::output());
@@ -280,12 +285,7 @@ final class BlockReleaseCommandTest extends AssembledAppTestCase
             self::assertSame(0, Artisan::call('migrate', ['--path' => $migrationPath, '--realpath' => true, '--force' => true]), Artisan::output());
         }
 
-        $this->app['config']->set('flex-render.themes_path', $root.'/themes');
-        $this->app['config']->set('flex-render.themes', ['agency', 'showcase']);
-        $this->app['config']->set('flex-render.themeply.path', $root.'/extra/vendors/themeply/packages/css');
-        $this->app['config']->set('flex-render.themeply.sha256', 'df5408f98f9458ff32f3aa7744876b642c17b33909ac2272d6ed7d38401af3de');
-        $this->app['config']->set('flex-render.themeply.commit', 'cd643b9987e0d7e1d6b18907e7c7459954d9b4b6');
-        $this->app['config']->set('flex-render.themeply.lock', 'bfd0f6a0db77cbfaeb644577e2ef2f71b5349f93c3d43e5b12cbbb82c0cda73a');
+        $this->app['config']->set('flex-render', require $root.'/packages/render/config/flex-render.php');
 
         $releasesDir = $this->directory.'/r18/releases';
         $viewsDir = $this->directory.'/r18/views';
@@ -463,8 +463,6 @@ final class BlockReleaseCommandTest extends AssembledAppTestCase
     /** What the next process does on boot: the provider finds the active release and binds it. */
     private function bootRelease(): BlockRegistry
     {
-        (new RenderServiceProvider($this->app))->register();
-
         return $this->app->make(BlockRegistry::class);
     }
 }

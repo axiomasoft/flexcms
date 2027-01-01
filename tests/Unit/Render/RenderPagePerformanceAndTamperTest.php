@@ -14,6 +14,8 @@ use Flex\Render\Data\BlockPresentation;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Data\PagePresentation;
 use Flex\Render\Data\ReleaseInputs;
+use Flex\Render\Data\ThemeplyOptions;
+use Flex\Render\Enums\BlockProfile;
 use Flex\Render\RenderMode;
 use Flex\Render\RenderPage;
 use PHPUnit\Framework\TestCase;
@@ -61,25 +63,23 @@ final class RenderPagePerformanceAndTamperTest extends TestCase
         $registry = (new CompileBlocks)->handle(new ReleaseInputs(
             releaseId: 'perf-r1',
             baseRelease: 'perf-r1',
-            profile: 'cms',
+            profile: BlockProfile::Cms,
             sources: [
                 new BlockPackageSource((new BlocksModule)->manifest(), $root.'/packages/blocks', 'Flex\\Blocks\\'),
             ],
             themes: [$themeDir],
-            projects: [],
             allowedRoots: [$root.'/packages/blocks', $themeDir],
             cacheFile: $this->tempDir.'/bootstrap/cache/flex-blocks.php',
             bladeCacheDir: $this->tempDir.'/storage/framework/views',
             publicAssetsDir: $this->tempDir.'/public/assets',
-            themeply: [
-                'commit' => str_repeat('a', 40),
-                'lock' => str_repeat('b', 64),
-                'export' => './reset.css',
-                'sourceSha256' => hash('sha256', $css),
-                'packageJsonPath' => $themeplyDir.'/package.json',
-                'distDir' => $themeplyDir.'/dist',
-                'variants' => ['cms' => '#0f4c81'],
-            ],
+            themeply: new ThemeplyOptions(
+                commit: str_repeat('a', 40),
+                lock: str_repeat('b', 64),
+                export: './reset.css',
+                sourceSha256: hash('sha256', $css),
+                path: $themeplyDir,
+                variants: ['cms' => '#0f4c81'],
+            ),
         ));
 
         $blocks = [];
@@ -169,25 +169,23 @@ final class RenderPagePerformanceAndTamperTest extends TestCase
         $cleanRegistry = (new CompileBlocks)->handle(new ReleaseInputs(
             releaseId: 'perf-r2',
             baseRelease: 'perf-r2',
-            profile: 'cms',
+            profile: BlockProfile::Cms,
             sources: [
                 new BlockPackageSource((new BlocksModule)->manifest(), $root.'/packages/blocks', 'Flex\\Blocks\\'),
             ],
             themes: [$themeDir],
-            projects: [],
             allowedRoots: [$root.'/packages/blocks', $themeDir],
             cacheFile: $cleanDir.'/bootstrap/cache/flex-blocks.php',
             bladeCacheDir: $cleanDir.'/storage/framework/views',
             publicAssetsDir: $cleanDir.'/public/assets',
-            themeply: [
-                'commit' => str_repeat('a', 40),
-                'lock' => str_repeat('b', 64),
-                'export' => './reset.css',
-                'sourceSha256' => hash('sha256', $css),
-                'packageJsonPath' => $themeplyDir.'/package.json',
-                'distDir' => $themeplyDir.'/dist',
-                'variants' => ['cms' => '#0f4c81'],
-            ],
+            themeply: new ThemeplyOptions(
+                commit: str_repeat('a', 40),
+                lock: str_repeat('b', 64),
+                export: './reset.css',
+                sourceSha256: hash('sha256', $css),
+                path: $themeplyDir,
+                variants: ['cms' => '#0f4c81'],
+            ),
         ));
 
         foreach (array_keys($cleanRegistry->compiledViews[RenderMode::Preview->value]) as $compiledKey) {

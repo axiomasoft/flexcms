@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Flex\Render;
 
+use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Foundation\Contracts\DoctorCheck;
 use Flex\Render\Assets\CollectAssets;
+use Flex\Render\Config\RenderConfigSection;
+use Flex\Render\Config\ThemeplyConfigSection;
 use Flex\Render\Console\CompileBlocksCommand;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Release\BlockReleaseDoctorCheck;
@@ -26,6 +29,7 @@ final class RenderServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__.'/../config/flex-render.php', 'flex-render');
+        Configuration::register($this->app, new RenderConfigSection, new ThemeplyConfigSection);
         $this->app->singletonIf(BlockReleases::class, static fn (Application $app): BlockReleases => BlockReleases::forApplication($app->basePath()));
         $this->app->singletonIf(BlockRegistry::class, static fn (Application $app): BlockRegistry => $app->make(BlockReleases::class)->active());
         $this->app->singleton(BlockReleaseDoctorCheck::class, static fn (Application $app): BlockReleaseDoctorCheck => new BlockReleaseDoctorCheck(

@@ -12,6 +12,8 @@ use Flex\Render\BlockCompilePolicy;
 use Flex\Render\CompileBlocks;
 use Flex\Render\Data\BlockPackageSource;
 use Flex\Render\Data\ReleaseInputs;
+use Flex\Render\Data\ThemeplyOptions;
+use Flex\Render\Enums\BlockProfile;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 use PhpBench\Attributes\AfterMethods;
 use PhpBench\Attributes\BeforeMethods;
@@ -32,8 +34,7 @@ final class CompileBlocksBench
 
     private int $sequence = 0;
 
-    /** @var array<string, mixed> */
-    private array $themeply = [];
+    private ThemeplyOptions $themeply;
 
     /** @var list<BlockPackageSource> */
     private array $sources = [];
@@ -55,15 +56,14 @@ final class CompileBlocksBench
         $workspaceJson = json_decode((string) file_get_contents($this->repoRoot.'/config/platform/workspace.json'), true, flags: JSON_THROW_ON_ERROR);
         $themeplyDir = $this->repoRoot.'/tests/Fixtures/themeply/packages/css';
 
-        $this->themeply = [
-            'commit' => $workspaceJson['themeon']['commit'],
-            'lock' => $themeJson['lock'],
-            'export' => './reset.css',
-            'sourceSha256' => $themeJson['sha256'],
-            'packageJsonPath' => $themeplyDir.'/package.json',
-            'distDir' => $themeplyDir.'/dist',
-            'variants' => $themeJson['variants'],
-        ];
+        $this->themeply = new ThemeplyOptions(
+            commit: $workspaceJson['themeon']['commit'],
+            lock: $themeJson['lock'],
+            export: './reset.css',
+            sourceSha256: $themeJson['sha256'],
+            path: $themeplyDir,
+            variants: $themeJson['variants'],
+        );
 
         $this->sources = [
             new BlockPackageSource(
@@ -111,10 +111,10 @@ final class CompileBlocksBench
         $inputs = new ReleaseInputs(
             releaseId: $releaseId,
             baseRelease: 'b1',
-            profile: 'cms',
+            profile: BlockProfile::Cms,
             sources: $this->sources,
             themes: [$this->repoRoot.'/examples/studio-pickup-demo/themes/agency', $this->repoRoot.'/examples/studio-pickup-demo/themes/showcase'],
-            projects: ['s1' => $this->repoRoot.'/examples/studio-pickup-demo/studio/s1'],
+            studio: ['s1' => $this->repoRoot.'/examples/studio-pickup-demo/studio/s1'],
             allowedRoots: [
                 $this->repoRoot.'/packages/blocks',
                 $this->repoRoot.'/examples/studio-pickup-demo',

@@ -14,12 +14,14 @@ use Flex\Render\Data\BlockPresentation;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Data\PagePresentation;
 use Flex\Render\Data\ReleaseInputs;
+use Flex\Render\Enums\BlockProfile;
 use Flex\Render\RenderMode;
 use Flex\Render\RenderPage;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 use Tenant\Enums\IsolationMode;
+use Tests\Support\ThemeplyFixture;
 
 final class RenderZeroJsZeroScanTest extends TestCase
 {
@@ -42,7 +44,7 @@ final class RenderZeroJsZeroScanTest extends TestCase
     {
         $root = dirname(__DIR__, 3);
         $themeDir = $this->createTheme($this->tempDir.'/theme-base');
-        $themeply = $this->createThemeply($this->tempDir.'/themeply');
+        $themeply = ThemeplyFixture::create($this->tempDir.'/themeply');
         $cacheFile = $this->tempDir.'/bootstrap/cache/flex-blocks.php';
         $bladeDir = $this->tempDir.'/storage/framework/views';
         $assetsDir = $this->tempDir.'/public/assets';
@@ -50,7 +52,7 @@ final class RenderZeroJsZeroScanTest extends TestCase
         $compiled = (new CompileBlocks)->handle(new ReleaseInputs(
             releaseId: 'j04-r1',
             baseRelease: 'j04-r1',
-            profile: 'studio',
+            profile: BlockProfile::Studio,
             sources: [
                 new BlockPackageSource((new BlocksModule)->manifest(), $root.'/packages/blocks', 'Flex\\Blocks\\'),
                 new BlockPackageSource(
@@ -60,7 +62,6 @@ final class RenderZeroJsZeroScanTest extends TestCase
                 ),
             ],
             themes: [$themeDir],
-            projects: [],
             allowedRoots: [$root.'/packages/blocks', $root.'/examples/studio-pickup-demo', $themeDir],
             cacheFile: $cacheFile,
             bladeCacheDir: $bladeDir,
@@ -135,29 +136,6 @@ final class RenderZeroJsZeroScanTest extends TestCase
             self::assertStringContainsString('Доставка заказов', $page->html);
             self::assertStringContainsString('Пункт 24', $page->html);
         }
-    }
-
-    /** @return array<string, mixed> */
-    private function createThemeply(string $dir): array
-    {
-        $dist = $dir.'/dist';
-        mkdir($dist, 0755, true);
-        $css = "*,*::before,*::after{box-sizing:border-box}\n";
-        file_put_contents($dist.'/reset.css', $css);
-        file_put_contents($dir.'/package.json', json_encode([
-            'name' => '@themeply/j04',
-            'exports' => ['./reset.css' => './dist/reset.css'],
-        ], JSON_THROW_ON_ERROR));
-
-        return [
-            'commit' => str_repeat('a', 40),
-            'lock' => str_repeat('b', 64),
-            'export' => './reset.css',
-            'sourceSha256' => hash('sha256', $css),
-            'packageJsonPath' => $dir.'/package.json',
-            'distDir' => $dist,
-            'variants' => ['cms' => '#0f4c81', 'studio' => '#0f4c81', 'store' => '#0f4c81'],
-        ];
     }
 
     private function createTheme(string $dir): string

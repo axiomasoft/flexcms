@@ -25,6 +25,8 @@ use Flex\Render\CompileBlocks;
 use Flex\Render\Data\BlockPackageSource;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Data\ReleaseInputs;
+use Flex\Render\Data\ThemeplyOptions;
+use Flex\Render\Enums\BlockProfile;
 use Flex\Schema\Analysis\MigrationTableNames;
 use Flex\Schema\Data\SchemaCatalogSnapshot;
 use Flex\Schema\Data\SchemaPolicy;
@@ -411,13 +413,13 @@ abstract class ContentTestCase extends TestCase
         $inputs = new ReleaseInputs(
             releaseId: $releaseId,
             baseRelease: 'b1',
-            profile: 'studio',
+            profile: BlockProfile::Studio,
             sources: $sources,
             themes: [
                 $this->repoRoot.'/examples/studio-pickup-demo/themes/agency',
                 $this->repoRoot.'/examples/studio-pickup-demo/themes/showcase',
             ],
-            projects: [
+            studio: [
                 's1' => $this->repoRoot.'/studio/s1',
             ],
             allowedRoots: [
@@ -429,15 +431,14 @@ abstract class ContentTestCase extends TestCase
             cacheFile: $outDir.'/bootstrap/cache/flex-blocks.php',
             bladeCacheDir: $outDir.'/storage/framework/views',
             publicAssetsDir: $outDir.'/public/assets',
-            themeply: [
-                'commit' => $workspaceJson['themeon']['commit'],
-                'lock' => $themeJson['lock'],
-                'export' => './reset.css',
-                'sourceSha256' => $themeJson['sha256'],
-                'packageJsonPath' => $themeplyDir.'/package.json',
-                'distDir' => $themeplyDir.'/dist',
-                'variants' => $themeJson['variants'],
-            ],
+            themeply: new ThemeplyOptions(
+                commit: $workspaceJson['themeon']['commit'],
+                lock: $themeJson['lock'],
+                export: './reset.css',
+                sourceSha256: $themeJson['sha256'],
+                path: $themeplyDir,
+                variants: $themeJson['variants'],
+            ),
         );
 
         return (new CompileBlocks)->handle($inputs);

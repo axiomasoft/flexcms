@@ -11,6 +11,7 @@ use Flex\Render\Data\BlockSpec;
 use Flex\Render\Data\CompatibilityEntry;
 use Flex\Render\Data\ReleaseAssets;
 use Flex\Render\Data\ReleaseInputs;
+use Flex\Render\Data\ResolvedThemeply;
 use Flex\Render\Internal\PathGuard;
 use Flex\Render\RenderMode;
 use Illuminate\Filesystem\Filesystem;
@@ -50,7 +51,6 @@ final class RegistryCacheWriter
      * @param  array<string, BlockSpec>  $blocks
      * @param  array<string, array<string, mixed>>  $themes
      * @param  array<string, array<string, mixed>>  $projects
-     * @param  array<string, mixed>  $themeply
      * @param array{
      *     themeAssets: array<string, array<string, mixed>>,
      *     assetEntries: array<string, array<string, mixed>>,
@@ -68,7 +68,7 @@ final class RegistryCacheWriter
         array $blocks,
         array $themes,
         array $projects,
-        array $themeply,
+        ResolvedThemeply $themeply,
         array $collectedAssets,
         array $compatibility,
         array $rootMap,
@@ -103,7 +103,7 @@ final class RegistryCacheWriter
             $payload = [
                 'releaseId' => $inputs->releaseId,
                 'baseRelease' => $inputs->baseRelease,
-                'profile' => $inputs->profile,
+                'profile' => $inputs->profile->value,
                 'blocks' => array_map(static fn (BlockSpec $s): array => $s->toArray(), $blocks),
                 'themes' => $themes,
                 'projects' => $projects,
@@ -120,7 +120,7 @@ final class RegistryCacheWriter
             $stagedRegistry = new BlockRegistry(
                 releaseId: $inputs->releaseId,
                 baseRelease: $inputs->baseRelease,
-                profile: $inputs->profile,
+                profile: $inputs->profile->value,
                 blocks: $blocks,
                 themes: $themes,
                 projects: $projects,
@@ -181,7 +181,7 @@ final class RegistryCacheWriter
         return new BlockRegistry(
             releaseId: $inputs->releaseId,
             baseRelease: $inputs->baseRelease,
-            profile: $inputs->profile,
+            profile: $inputs->profile->value,
             blocks: $blocks,
             themes: $themes,
             projects: $projects,
@@ -274,7 +274,6 @@ final class RegistryCacheWriter
     }
 
     /**
-     * @param  array<string, mixed>  $themeply
      * @param array{
      *     themeAssets: array<string, array<string, mixed>>,
      *     assetEntries: array<string, array<string, mixed>>,
@@ -287,7 +286,7 @@ final class RegistryCacheWriter
      */
     private function writeReleaseManifest(
         ReleaseInputs $inputs,
-        array $themeply,
+        ResolvedThemeply $themeply,
         array $collected,
         string $assetsStaging,
     ): ReleaseAssets {
@@ -345,14 +344,8 @@ final class RegistryCacheWriter
         $manifest = [
             'release' => $inputs->releaseId,
             'baseRelease' => $inputs->baseRelease,
-            'profile' => $inputs->profile,
-            'themeply' => [
-                'package' => $themeply['package'],
-                'commit' => $themeply['commit'],
-                'lock' => $themeply['lock'],
-                'export' => $themeply['export'],
-                'sourceSha256' => $themeply['sourceSha256'],
-            ],
+            'profile' => $inputs->profile->value,
+            'themeply' => $themeply->manifest(),
             'assets' => $publicEntries,
             'javascript' => $publicJsEntries,
         ];
@@ -363,7 +356,7 @@ final class RegistryCacheWriter
         return new ReleaseAssets(
             releaseId: $inputs->releaseId,
             baseRelease: $inputs->baseRelease,
-            profile: $inputs->profile,
+            profile: $inputs->profile->value,
             themeply: $manifest['themeply'],
             themeAssets: $themeAssets,
             entries: $resolvedEntries,

@@ -9,6 +9,7 @@ use Flex\Render\BlockCompilePolicy;
 use Flex\Render\Data\BlockPackageSource;
 use Flex\Render\Data\BlockSpec;
 use Flex\Render\Data\ReleaseInputs;
+use Flex\Render\Enums\BlockProfile;
 use Flex\Render\Internal\PathGuard;
 use Flex\Render\Internal\TemplateGuard;
 
@@ -294,14 +295,14 @@ final class BlockDefinitionCompiler
      * @param  array<string, mixed>  $raw
      * @return array<string, mixed>
      */
-    private function validatePublicData(array $raw, string $profile, string $key): array
+    private function validatePublicData(array $raw, BlockProfile $profile, string $key): array
     {
         $publicData = $raw['publicData'] ?? [];
         if (! is_array($publicData) || ! isset($publicData['required']) || ! is_array($publicData['required']) || $publicData['required'] === []) {
             throw new DomainException("invalid_public_data:{$key}");
         }
         $reader = $publicData['reader'] ?? null;
-        if (is_string($reader) && $profile !== 'store') {
+        if (is_string($reader) && $profile !== BlockProfile::Store) {
             if ($this->policy->isForbidden($reader)) {
                 throw new DomainException("forbidden_store_dependency:{$reader}");
             }
