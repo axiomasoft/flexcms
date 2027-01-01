@@ -1,4 +1,5 @@
 <section class="cms-editor"
+         x-on:focus-page-slug.self="$refs.slug.focus()"
          data-status="{{ $status }}"
          data-active-pane="{{ $activePane }}"
          data-focus="{{ $focusControl }}"
@@ -10,6 +11,9 @@
     @endphp
     <section aria-labelledby="draft-conflict">
         <h1 id="draft-conflict">Черновик изменён в другой вкладке</h1>
+        @if ($page->dirtySlotValues !== [])
+            <p role="status">Изменения расширений останутся в форме. После сравнения проверьте их и сохраните отдельно.</p>
+        @endif
         @if ($review['code'] === 'impact_changed')
             <p role="alert">Область изменения или версия черновика изменилась. Сравните поля и подтвердите выбор заново.</p>
         @endif
@@ -130,7 +134,17 @@
                 </select></label>
                 <button type="button" wire:click="chooseHome">Сделать главной (адрес /)</button>
                 <button type="button" wire:click="openMenu">Открыть меню</button>
-                <label>Slug <input name="page-slug" value="{{ $form->slug }}" wire:change="setPageMetadata('slug', $event.target.value)"></label>
+                @php
+                    $invalidSlug = ($page->fieldErrors[0]['field'] ?? null) === 'slug';
+                @endphp
+                <label>Slug
+                    <input name="page-slug" x-ref="slug" value="{{ $form->slug }}"
+                        @if ($invalidSlug) aria-invalid="true" aria-describedby="page-slug-error" @endif
+                        wire:change="setPageMetadata('slug', $event.target.value)">
+                </label>
+                @if ($invalidSlug)
+                    <p id="page-slug-error" role="alert">Укажите от 1 до 120 символов. Используйте буквы, цифры и дефис.</p>
+                @endif
                 <label>Description <textarea name="page-description" wire:change="setPageMetadata('description', $event.target.value)">{{ $form->seo['description'] ?? '' }}</textarea></label>
                 <label><input type="checkbox" name="page-index" @checked($form->seo['index'] ?? false) wire:change="setPageMetadata('index', $event.target.checked)"> Разрешить индексацию</label>
             </fieldset>
@@ -140,13 +154,17 @@
                 @foreach ($mountedSlots as $slotContribution)
                     @php
                         $slotKey = $slotContribution->slotKey();
-                        $slotData = $slotValues[$slotKey] ?? [];
+                        $pending = $page->dirtySlotValues[$slotKey] ?? [];
+                        $slotData = array_replace($slotValues[$slotKey] ?? [], $pending);
                     @endphp
                     <fieldset data-slot-key="{{ $slotKey }}" wire:key="slot-{{ $slotKey }}">
                         <legend>{{ $slotContribution->labelKey ?? $slotKey }}</legend>
                         @foreach ($slotData as $fieldName => $fieldVal)
                             <label>
                                 {{ $fieldName }}
+                                @if (array_key_exists($fieldName, $pending))
+                                    <span>Сохранено сейчас {{ $slotValues[$slotKey][$fieldName] ?? '—' }}</span>
+                                @endif
                                 <input
                                     type="text"
                                     name="slots[{{ $slotKey }}][{{ $fieldName }}]"

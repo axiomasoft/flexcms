@@ -7,6 +7,7 @@ namespace Tests\Feature\Filament;
 use Filament\Notifications\Notification;
 use Filament\Support\Exceptions\Halt;
 use Flex\Content\Filament\BlockInspector;
+use Flex\Content\Filament\EditPage;
 use Flex\Content\Filament\Resources\Pages\EditPageRecord;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\ExecutionContext;
@@ -16,12 +17,30 @@ use Flex\Foundation\Context\UnboundContext;
 use Illuminate\Config\Repository;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Facade;
+use Livewire\Attributes\Locked;
 use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
+use ReflectionProperty;
 use Tenant\Data\Context\Purpose;
 use Tenant\Enums\IsolationMode;
 
 final class OptimisticLockBeforeSaveTest extends TestCase
 {
+    public function test_server_only_save_state_cannot_be_overwritten_by_livewire_actions(): void
+    {
+        foreach (['restoreSaveSnapshot', 'captureSaveSnapshot', 'resetAfterDiscard', 'clearImpactState'] as $method) {
+            self::assertNotContains($method, get_class_methods(EditPage::class));
+        }
+        foreach (['hydrateSlots', 'persistDraftWithSlots'] as $method) {
+            self::assertNotContains($method, get_class_methods(EditPageRecord::class));
+        }
+        foreach (['saveKey', 'pendingLocalEdits', 'form', 'slotValues', 'dirtySlotValues', 'slotVersions', 'lastReceipt', 'hasUnsavedChanges'] as $name) {
+            self::assertNotEmpty((new ReflectionProperty(EditPage::class, $name))->getAttributes(Locked::class), $name);
+        }
+        self::assertNotContains('assertLockVersion', get_class_methods(EditPageRecord::class));
+        self::assertNotEmpty((new ReflectionProperty(EditPageRecord::class, 'expectedLockVersion'))->getAttributes(Locked::class));
+    }
+
     public function test_before_save_halts_with_rollback_and_preserves_entered_form_data(): void
     {
         $page = new EditPageRecord;
@@ -65,7 +84,7 @@ final class OptimisticLockBeforeSaveTest extends TestCase
         $app->singleton(Notification::class, static fn (): Notification => new Notification('conflict'));
 
         try {
-            $page->assertLockVersion(expected: 1, freshVersion: 2);
+            (new ReflectionMethod($page, 'assertLockVersion'))->invoke($page, 1, 2);
         } catch (Halt $halt) {
             $halted = true;
             $rollbackRequested = $halt->shouldRollbackDatabaseTransaction();

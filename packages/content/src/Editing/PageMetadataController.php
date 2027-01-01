@@ -38,6 +38,9 @@ final readonly class PageMetadataController
             return ['kind' => 'set_page_metadata', 'fieldId' => $field, 'value' => $value];
         }
         $this->applyPageMetadataToForm($page, $field, $value);
+        if (($page->fieldErrors[0]['field'] ?? null) === $field) {
+            $page->fieldErrors = null;
+        }
         $page->hasUnsavedChanges = true;
         $page->status = 'changed';
 

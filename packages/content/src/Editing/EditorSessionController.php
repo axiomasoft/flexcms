@@ -54,6 +54,8 @@ final readonly class EditorSessionController
     {
         return hash('sha256', json_encode([
             $scope->installationId,
+            $scope->appId,
+            $scope->scope->scopeType,
             $scope->scope->scopeId,
             $scope->tenantId,
             $scope->restoreEpoch,
@@ -100,6 +102,7 @@ final readonly class EditorSessionController
         ?object $pickupSnapshot,
     ): void {
         $principal = $authorizer->assertAllowed($scope, $viewer, 'preview', $page->nodeId);
+        $page->saveKey = 'panel-'.bin2hex(random_bytes(16));
         $page->editorBinding = $this->binding($scope, $principal, $page->nodeId, $page->locale);
 
         if (! $rows->readDraft($scope, new DocumentKey($scope, $page->nodeId, $page->locale)) instanceof DraftDocument
@@ -126,7 +129,6 @@ final readonly class EditorSessionController
         $page->hasUnsavedChanges = false;
         $page->conflictDetails = null;
         $page->fieldErrors = null;
-        $page->clearImpactState();
         $page->baselineSectionValues = $form->kind === NodeKind::Section ? $form->sectionValues : [];
         $firstKey = $form->kind === NodeKind::Section ? array_key_first($form->sectionValues) : null;
         $page->activeSectionField = is_string($firstKey) ? $firstKey : null;
@@ -162,13 +164,8 @@ final readonly class EditorSessionController
         Principal $viewer,
         DocumentRows $rows,
         PageDraftMapper $mapper,
-        BlockTreeController $blocks,
         ?object $pickupSnapshot,
-        ?string $prevInst,
-        ?string $prevField,
-        string $prevCtrl,
-        bool $hasPendingLocalEdits,
-    ): void {
+    ): DraftDocument {
         $page->resumeRevision = null;
         $fresh = $this->loadServerDraft($page, $scope, $rows);
         $page->draftBase = Crypt::encryptString($fresh->canonicalJson());
@@ -186,18 +183,11 @@ final readonly class EditorSessionController
         }
         $page->conflictDetails = null;
         $page->fieldErrors = null;
-        if ($prevInst !== null && $blocks->formContainsInstance($page, $prevInst)) {
-            $page->focusInstance = $prevInst;
-            $page->focusFieldId = $prevField;
-            $page->focusControl = $prevCtrl;
-        }
-        if ($hasPendingLocalEdits) {
-            $page->status = 'changed';
-            $page->hasUnsavedChanges = true;
-        } else {
-            $page->status = 'accepted';
-            $page->hasUnsavedChanges = false;
-        }
+        $page->saveKey = 'panel-'.bin2hex(random_bytes(16));
+        $page->status = 'accepted';
+        $page->hasUnsavedChanges = false;
+
+        return $fresh;
     }
 
     public function discardDraft(
@@ -210,7 +200,12 @@ final readonly class EditorSessionController
             throw new ContentException('stale_draft', 409, 'No active draft.');
         }
         $saveDraft->discardDraft($scope, $viewer, new DocumentKey($scope, $page->nodeId, $page->locale), $page->form->expectedVersion);
-        $page->resetAfterDiscard();
+        $page->form = null;
+        $page->resumeRevision = null;
+        $page->activePreview = null;
+        $page->pendingLocalEdits = [];
+        $page->dirtySlotValues = [];
+        $page->hasUnsavedChanges = false;
         $page->redirect('/admin/pages');
     }
 }
