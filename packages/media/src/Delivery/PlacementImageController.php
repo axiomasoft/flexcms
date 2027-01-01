@@ -70,9 +70,7 @@ final readonly class PlacementImageController
         $scope = $request->attributes->get(ExecutionContext::class);
         $viewer = $request->user();
         if (! $scope instanceof ExecutionContext || $scope->scope->scopeType !== 'site'
-            || ! $viewer instanceof StaffPrincipal || ! $viewer->mayAct()
-            || ! $viewer->belongsToInstallation($scope->installationId)
-            || ! $access->allowed($viewer, 'media.asset', 'read')) {
+            || ! $viewer instanceof StaffPrincipal || ! $this->mayPreview($scope, $viewer, $access)) {
             return new Response('', 403, self::HEADERS);
         }
 
@@ -84,7 +82,7 @@ final readonly class PlacementImageController
             $image = $this->webp($bytes, min(400, max((int) $asset->width, (int) $asset->height)));
             [$current] = $this->visibility->previewImage($scope, $file);
             if (! hash_equals(MediaUrlBuilder::previewUrl($scope, $current), $request->getPathInfo())
-                || ! $access->allowed($viewer, 'media.asset', 'read')) {
+                || ! $this->mayPreview($scope, $viewer, $access)) {
                 return new Response('', 404, self::HEADERS);
             }
 
@@ -94,6 +92,13 @@ final readonly class PlacementImageController
         } catch (MediaProcessingException|MediaSecurityException) {
             return new Response('', 503, self::HEADERS);
         }
+    }
+
+    /** @phpstan-impure Staff grants can change while decoding. */
+    private function mayPreview(ExecutionContext $scope, StaffPrincipal $viewer, AccessChecker $access): bool
+    {
+        return $viewer->mayAct() && $viewer->belongsToInstallation($scope->installationId)
+            && $access->allowed($viewer, 'media.asset', 'read');
     }
 
     private function webp(string $bytes, int $limit): TransformedAsset
