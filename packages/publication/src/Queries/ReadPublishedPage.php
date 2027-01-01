@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Queries;
 
-use Closure;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Cache\CachePolicyRegistry;
@@ -14,7 +13,6 @@ use Flex\Publication\Data\PageRequest;
 use Flex\Publication\Data\PageView;
 use Flex\Publication\Data\RenderedPageResponse;
 use Flex\Publication\Enums\CacheEnvelope;
-use Flex\Publication\Internal\CanonicalJson;
 use Flex\Publication\Seo\SeoGraphBuilder;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Data\PagePresentation;
@@ -33,10 +31,6 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final readonly class ReadPublishedPage
 {
-    public const string PUBLIC_CACHE_CONTROL = 'public, max-age=60, stale-while-revalidate=300';
-
-    public const string PRIVATE_CACHE_CONTROL = 'private, no-store';
-
     public function __construct(
         private ResolvePage $resolvePage,
         private BlockRegistry $registry,
@@ -53,12 +47,9 @@ final readonly class ReadPublishedPage
         string $rawUri,
         string $requestHost = '',
     ): RenderedPageResponse {
-        return RenderedPageResponse::fromArray($this->handle($scope, $viewer, $rawUri, $requestHost));
-    }
+        $view = $this->resolvePage->handle($scope, $viewer, new PageRequest($rawUri, $requestHost, 'html'));
 
-    public function renderViewResponse(ExecutionContext $scope, PageView $view): RenderedPageResponse
-    {
-        return RenderedPageResponse::fromArray($this->render($scope, $view));
+        return $this->renderViewResponse($scope, $view);
     }
 
     /**
@@ -70,11 +61,7 @@ final readonly class ReadPublishedPage
         string $rawUri,
         string $requestHost = '',
     ): array {
-        return $this->render($scope, $this->resolvePage->handle(
-            scope: $scope,
-            viewer: $viewer,
-            request: new PageRequest($rawUri, $requestHost, 'html'),
-        ));
+        return $this->renderResponse($scope, $viewer, $rawUri, $requestHost)->toArray();
     }
 
     /**
@@ -84,19 +71,19 @@ final readonly class ReadPublishedPage
      */
     public function renderView(ExecutionContext $scope, PageView $view): array
     {
-        return $this->render($scope, $view);
+        return $this->renderViewResponse($scope, $view)->toArray();
     }
 
-    /** @param Closure(array<string, mixed>): Response $respond */
     public function respond(
         ExecutionContext $scope,
         ?Principal $viewer,
         string $rawUri,
         string $requestHost,
-        Closure $respond,
+        ?string $ifNoneMatch,
     ): Response {
         $view = $this->resolvePage->handle($scope, $viewer, new PageRequest($rawUri, $requestHost, 'html'));
-        $next = fn (): Response => $respond($this->render($scope, $view));
+        // Form presenters must wrap both rendering and HTTP response creation in the same session.
+        $next = fn (): Response => $this->renderViewResponse($scope, $view)->toHttpResponse($ifNoneMatch);
 
         return $this->publicBlocks?->respond($scope, $view, $next) ?? $next();
     }
@@ -122,41 +109,10 @@ final readonly class ReadPublishedPage
         return self::classifyCacheEnvelope($view, $fragmentsHtml) === CacheEnvelope::ReleaseSnapshot;
     }
 
-    /**
-     * Computes deterministic weak ETag: W/"<generation>-<digest>".
-     */
-    public static function computeEtag(PageView $view, string $fullHtml): string
-    {
-        $digest = substr(CanonicalJson::hash([
-            'manifestHash' => $view->manifestHash,
-            'nodeId' => $view->nodeId,
-            'locale' => $view->locale,
-            'revision' => $view->revision,
-            'release' => $view->release,
-            'theme' => $view->theme,
-            'htmlSha256' => hash('sha256', $fullHtml),
-        ]), 0, 16);
-
-        return sprintf('W/"%d-%s"', (int) $view->generation, $digest);
-    }
-
-    /** @return array<string, mixed> */
-    private function render(ExecutionContext $scope, PageView $view): array
+    public function renderViewResponse(ExecutionContext $scope, PageView $view): RenderedPageResponse
     {
         if ($view->isRedirect()) {
-            return [
-                'status' => $view->status,
-                'code' => $view->code,
-                'location' => $view->location,
-                'headers' => $view->headers,
-                'releaseNo' => $view->releaseNo,
-                'releaseLabel' => $view->releaseLabel,
-                'generation' => $view->generation,
-                'generationLabel' => $view->generationLabel,
-                'owner' => $view->owner,
-                'target' => $view->target,
-                'html' => '',
-            ];
+            return RenderedPageResponse::route($view);
         }
 
         if ($view->status !== 200) {
@@ -192,40 +148,12 @@ final readonly class ReadPublishedPage
                 siteId: $scope->scope->scopeId,
                 tokens: [],
             );
-            $out = [
-                'status' => $view->status,
-                'code' => $view->code,
-                'headers' => $view->headers + [
-                    'X-Content-Type-Options' => 'nosniff',
-                    'Referrer-Policy' => 'strict-origin-when-cross-origin',
-                    'X-Frame-Options' => 'SAMEORIGIN',
-                    'X-Robots-Tag' => 'noindex, nofollow',
-                ],
-                'releaseNo' => $view->releaseNo,
-                'generation' => $view->generation,
-                'html' => $html,
-            ];
-            if ($view->generationLabel !== null) {
-                $out['generationLabel'] = $view->generationLabel;
-            }
 
-            return $out;
+            return RenderedPageResponse::error($view, $html);
         }
 
         if ($view->owner !== null && $view->owner !== 'cms.content') {
-            return [
-                'status' => 200,
-                'code' => 'ok',
-                'headers' => $view->headers,
-                'releaseNo' => $view->releaseNo,
-                'generation' => $view->generation,
-                'generationLabel' => $view->generationLabel,
-                'owner' => $view->owner,
-                'target' => $view->target,
-                'canonical' => $view->canonical,
-                'html' => '',
-                'blocks' => [],
-            ];
+            return RenderedPageResponse::route($view);
         }
 
         $rendered = $this->renderPage->handle(
@@ -264,54 +192,11 @@ final readonly class ReadPublishedPage
             globals: $view->globals,
         );
 
-        $etag = self::computeEtag($view, $fullHtml);
-        $envelope = $view->privateResponse ? CacheEnvelope::Interactive : ($this->cachePolicy->classify($view, $fullHtml) ?? CacheEnvelope::Interactive);
-        $cacheable = $envelope->allowsSharedCache();
-        $headers = $view->headers + [
-            'X-Content-Type-Options' => 'nosniff',
-            'Referrer-Policy' => 'strict-origin-when-cross-origin',
-            'X-Frame-Options' => 'SAMEORIGIN',
-        ];
-        if ($cacheable) {
-            $headers['Cache-Control'] = self::PUBLIC_CACHE_CONTROL;
-            $headers['ETag'] = $etag;
-            $headers['Vary'] = 'Accept-Encoding';
-        } else {
-            $headers['Cache-Control'] = self::PRIVATE_CACHE_CONTROL;
-            unset($headers['ETag']);
-        }
+        $envelope = $view->privateResponse
+            ? CacheEnvelope::Interactive
+            : ($this->cachePolicy->classify($view, $fullHtml) ?? CacheEnvelope::Interactive);
 
-        return [
-            'status' => 200,
-            'code' => 'ok',
-            'headers' => $headers,
-            'etag' => $cacheable ? $etag : null,
-            'cacheable' => $cacheable,
-            'cacheEnvelope' => $envelope->value,
-            'generation' => $view->generation,
-            'generationLabel' => $view->generationLabel,
-            'manifestHash' => $view->manifestHash,
-            'nodeId' => $view->nodeId,
-            'locale' => $view->locale,
-            'revision' => $view->revision,
-            'revisionLabel' => $view->revisionLabel,
-            'canonical' => $view->canonical,
-            'seo' => $view->seo,
-            'menu' => $view->menu,
-            'globals' => $view->globals,
-            'release' => $view->release,
-            'theme' => $view->theme,
-            'assets' => [
-                'styles' => $rendered->assets->styles,
-                'scripts' => $rendered->assets->scripts,
-            ],
-            'pinnedManifestAssets' => $view->pinnedManifestAssets,
-            'blocks' => $view->blocks,
-            'fragmentsHtml' => $rendered->html,
-            'html' => $fullHtml,
-            'cacheKey' => $view->cacheKey,
-            'cacheHit' => $view->cacheHit,
-        ];
+        return RenderedPageResponse::document($view, $rendered, $fullHtml, $envelope);
     }
 
     /**
