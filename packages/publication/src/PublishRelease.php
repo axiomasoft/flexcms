@@ -452,6 +452,8 @@ class PublishRelease
             'candidateRevisions' => $manifest->documents,
             'theme' => $manifest->theme,
             'releaseId' => $manifest->release,
+            'canonicalDomain' => $manifest->canonicalDomain,
+            'supportedLocales' => $manifest->supportedLocales,
         ];
         $approved = array_intersect_key($batch->items[0] ?? [], $expected);
         $allowed = new ChangeSet($candidate->baseReleaseNo, $manifest->documents);

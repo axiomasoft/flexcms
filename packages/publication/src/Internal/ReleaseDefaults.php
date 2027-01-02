@@ -14,8 +14,8 @@ use Flex\Site\Http\ResolveSite;
 use Flex\Site\Models\Site;
 
 /**
- * Settings that a change set does not name. A release keeps those of the active one.
- * The first release takes them from the site and from the compiled block registry.
+ * Settings that a change set does not name. Theme and block release stay as in the active release;
+ * domain and locales follow the site so changes ship with the next immutable release.
  */
 final readonly class ReleaseDefaults
 {
@@ -39,29 +39,257 @@ final readonly class ReleaseDefaults
         return $active instanceof Manifest && $active->release !== '' ? $active->release : $this->registry->releaseId;
     }
 
+    public function defaultLocale(ExecutionContext $scope, ?Manifest $active): string
+    {
+        $site = $this->site($scope);
+        if ($site instanceof Site && $site->default_locale !== '') {
+            return self::normalizeLocale($site->default_locale);
+        }
+
+        if ($active instanceof Manifest && $active->locale !== '') {
+            return self::normalizeLocale($active->locale);
+        }
+
+        return self::normalizeLocale($scope->locale);
+    }
+
     /** @return non-empty-list<string> */
     public function locales(ExecutionContext $scope, ?Manifest $active): array
     {
-        $locales = $active instanceof Manifest && $active->supportedLocales !== []
-            ? $active->supportedLocales
-            : ($this->site($scope)->enabled_locales ?? []);
+        $site = $this->site($scope);
+        $siteLocales = $site instanceof Site ? self::normalizeLocales($site->enabled_locales) : [];
+        if ($siteLocales !== []) {
+            return $siteLocales;
+        }
 
-        return $locales !== [] ? $locales : [$scope->locale];
+        $activeLocales = $active instanceof Manifest ? self::normalizeLocales($active->supportedLocales) : [];
+
+        return $activeLocales !== [] ? $activeLocales : [self::normalizeLocale($scope->locale)];
     }
 
     public function canonicalDomain(ExecutionContext $scope, ?Manifest $active): string
     {
-        if ($active instanceof Manifest && $active->canonicalDomain !== '') {
-            return $active->canonicalDomain;
-        }
         $site = $this->site($scope);
-        try {
-            $host = $site instanceof Site ? parse_url($this->hosts->canonicalUrl($site), PHP_URL_HOST) : null;
-        } catch (MisdirectedHostException) {
-            $host = null;
+        if ($site instanceof Site) {
+            try {
+                $binding = $this->hosts->canonicalBinding($site);
+            } catch (MisdirectedHostException) {
+                $binding = null;
+            }
+
+            if ($binding !== null) {
+                if ($binding->path_prefix !== '/') {
+                    throw new PublicationException(
+                        'canonical_path_prefix_unsupported',
+                        422,
+                        "Canonical binding '{$binding->host}' uses path prefix '{$binding->path_prefix}'; only '/' is supported for publication.",
+                        ['host' => $binding->host, 'pathPrefix' => $binding->path_prefix],
+                    );
+                }
+
+                return self::normalizeDomain($binding->host);
+            }
         }
 
-        return is_string($host) ? $host : throw new PublicationException('canonical_domain_missing', 422, 'Assign an active canonical domain to the site before its first release.');
+        if ($active instanceof Manifest && $active->canonicalDomain !== '') {
+            return self::normalizeDomain($active->canonicalDomain);
+        }
+
+        throw new PublicationException('canonical_domain_missing', 422, 'Assign an active canonical domain to the site before its first release.');
+    }
+
+    /**
+     * Validates site-level constraints for ordinary publications even when the caller supplies
+     * explicit canonicalDomain or supportedLocales in ChangeSet.
+     *
+     * @param  list<string>  $supportedLocales
+     */
+    public function assertSiteSettingsForPublish(ExecutionContext $scope, string $canonicalDomain, array $supportedLocales): void
+    {
+        $site = $this->site($scope);
+        if (! $site instanceof Site) {
+            return;
+        }
+
+        try {
+            $binding = $this->hosts->canonicalBinding($site);
+        } catch (MisdirectedHostException) {
+            $binding = null;
+        }
+
+        if ($binding !== null && $binding->path_prefix !== '/') {
+            throw new PublicationException(
+                'canonical_path_prefix_unsupported',
+                422,
+                "Canonical binding '{$binding->host}' uses path prefix '{$binding->path_prefix}'; only '/' is supported for publication.",
+                ['host' => $binding->host, 'pathPrefix' => $binding->path_prefix],
+            );
+        }
+
+        if ($site->enabled_locales !== []) {
+            $siteLocales = self::normalizeLocales($site->enabled_locales);
+            $disallowed = array_values(array_diff($supportedLocales, $siteLocales));
+            if ($disallowed !== []) {
+                sort($disallowed, SORT_STRING);
+                throw new PublicationException(
+                    'locale_not_enabled',
+                    422,
+                    sprintf('Locales (%s) are not enabled in site settings.', implode(', ', $disallowed)),
+                    ['locales' => $disallowed, 'enabledLocales' => $siteLocales],
+                );
+            }
+        }
+    }
+
+    /**
+     * Ensures rollback cannot point canonical traffic to a host without an active root binding.
+     */
+    public function assertRollbackDomainActive(ExecutionContext $scope, string $canonicalDomain): void
+    {
+        $site = $this->site($scope);
+        if (! $site instanceof Site) {
+            return;
+        }
+
+        $normalized = self::normalizeDomain($canonicalDomain);
+        if (! $this->hosts->hasActiveRootBinding($scope->installationId, $scope->scope->scopeId, $normalized)) {
+            throw new PublicationException(
+                'rollback_domain_inactive',
+                422,
+                "Cannot roll back to domain '{$normalized}' because no active root ('/') binding exists for this site.",
+                ['host' => $normalized],
+            );
+        }
+    }
+
+    /**
+     * Compares current site domain and enabled locales against the active release manifest.
+     * Never mutates state.
+     *
+     * @return array{
+     *     hasChanges: bool,
+     *     domain: ?array{from: string, to: string},
+     *     localesAdded: list<string>,
+     *     localesRemoved: list<string>,
+     *     error: ?string,
+     * }
+     */
+    public function pendingSiteChanges(ExecutionContext $scope, ?Manifest $active): array
+    {
+        $site = $this->site($scope);
+        $error = null;
+        $nextDomain = null;
+        $domainChange = null;
+        $nextLocales = null;
+
+        if ($site instanceof Site) {
+            try {
+                $binding = $this->hosts->canonicalBinding($site);
+                if ($binding->path_prefix !== '/') {
+                    $error = 'canonical_path_prefix_unsupported';
+                } else {
+                    $nextDomain = self::normalizeDomain($binding->host);
+                }
+            } catch (MisdirectedHostException) {
+                $error = 'canonical_domain_missing';
+            } catch (PublicationException $e) {
+                $error = $e->errorCode;
+            }
+
+            try {
+                $nextLocales = self::normalizeLocales($site->enabled_locales);
+            } catch (PublicationException $e) {
+                $error ??= $e->errorCode;
+            }
+        }
+
+        if (! $active instanceof Manifest) {
+            return [
+                'hasChanges' => $error !== null,
+                'domain' => null,
+                'localesAdded' => [],
+                'localesRemoved' => [],
+                'error' => $error,
+            ];
+        }
+
+        if ($nextDomain !== null) {
+            $activeDomain = $active->canonicalDomain !== '' ? self::normalizeDomain($active->canonicalDomain) : '';
+            if ($activeDomain !== '' && $nextDomain !== $activeDomain) {
+                $domainChange = ['from' => $activeDomain, 'to' => $nextDomain];
+            }
+        }
+
+        $localesAdded = [];
+        $localesRemoved = [];
+        if ($nextLocales !== null && $nextLocales !== []) {
+            $activeLocales = self::normalizeLocales($active->supportedLocales);
+            $localesAdded = array_values(array_diff($nextLocales, $activeLocales));
+            $localesRemoved = array_values(array_diff($activeLocales, $nextLocales));
+        }
+
+        return [
+            'hasChanges' => $domainChange !== null || $localesAdded !== [] || $localesRemoved !== [] || $error !== null,
+            'domain' => $domainChange,
+            'localesAdded' => $localesAdded,
+            'localesRemoved' => $localesRemoved,
+            'error' => $error,
+        ];
+    }
+
+    public static function normalizeLocale(mixed $value): string
+    {
+        if (! is_string($value)) {
+            throw new PublicationException('invalid_locale', 422, 'Locale must be a string.');
+        }
+
+        $trimmed = trim($value);
+        if (preg_match('/\A([a-zA-Z]{2})(?:-([a-zA-Z]{2}))?\z/', $trimmed, $m) !== 1) {
+            throw new PublicationException('invalid_locale', 422, "Invalid locale '{$trimmed}'.", ['locale' => $trimmed]);
+        }
+
+        $lang = strtolower($m[1]);
+        $region = isset($m[2]) && $m[2] !== '' ? '-'.strtoupper($m[2]) : '';
+
+        return $lang.$region;
+    }
+
+    /**
+     * @param  array<mixed>  $locales
+     * @return list<string>
+     */
+    public static function normalizeLocales(array $locales): array
+    {
+        $normalized = [];
+        foreach ($locales as $locale) {
+            $code = self::normalizeLocale($locale);
+            if (! in_array($code, $normalized, true)) {
+                $normalized[] = $code;
+            }
+        }
+
+        return $normalized;
+    }
+
+    public static function normalizeDomain(string $domain): string
+    {
+        $cleaned = rtrim(strtolower(trim($domain)), './');
+        if ($cleaned === '') {
+            throw new PublicationException('canonical_domain_invalid', 422, 'Canonical domain must not be empty.');
+        }
+        if (str_contains($cleaned, '/')) {
+            throw new PublicationException(
+                'canonical_path_prefix_unsupported',
+                422,
+                "Canonical domain '{$domain}' must not contain a path prefix.",
+                ['host' => $domain],
+            );
+        }
+        if (preg_match('/\s/', $cleaned) === 1) {
+            throw new PublicationException('canonical_domain_invalid', 422, "Canonical domain '{$domain}' contains whitespace.", ['host' => $domain]);
+        }
+
+        return $cleaned;
     }
 
     private function site(ExecutionContext $scope): ?Site

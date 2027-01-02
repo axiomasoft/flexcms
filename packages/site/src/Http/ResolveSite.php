@@ -79,10 +79,25 @@ final readonly class ResolveSite
     }
 
     /**
-     * Generates canonical URL strictly from `site_bindings (is_canonical = true)`.
-     * Never trusts raw `$_SERVER['HTTP_HOST']`.
+     * Checks whether the given host has an active root ('/') binding for the site.
      */
-    public function canonicalUrl(Site $site, string $path = '/'): string
+    public function hasActiveRootBinding(string $installationId, string $siteId, string $host): bool
+    {
+        $normalizedHost = HostNormalizer::normalizeHost($host);
+
+        return SiteBinding::query()
+            ->where('installation_id', $installationId)
+            ->where('site_id', $siteId)
+            ->where('host', $normalizedHost)
+            ->where('path_prefix', '/')
+            ->where('is_active', true)
+            ->exists();
+    }
+
+    /**
+     * Returns the active canonical binding for the site, or fails closed.
+     */
+    public function canonicalBinding(Site $site): SiteBinding
     {
         $binding = SiteBinding::query()
             ->where('installation_id', $site->installation_id)
@@ -94,6 +109,17 @@ final readonly class ResolveSite
         if (! $binding instanceof SiteBinding) {
             throw new MisdirectedHostException("Site '{$site->site_id}' has no active canonical binding.");
         }
+
+        return $binding;
+    }
+
+    /**
+     * Generates canonical URL strictly from `site_bindings (is_canonical = true)`.
+     * Never trusts raw `$_SERVER['HTTP_HOST']`.
+     */
+    public function canonicalUrl(Site $site, string $path = '/'): string
+    {
+        $binding = $this->canonicalBinding($site);
 
         $prefix = $binding->path_prefix === '/' ? '' : rtrim($binding->path_prefix, '/');
         $suffix = '/'.ltrim($path, '/');

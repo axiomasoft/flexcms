@@ -9,8 +9,8 @@ use Flex\Publication\Contracts\CatalogRouteAdapter;
 use Flex\Publication\Exceptions\PublicationException;
 
 /**
- * What changes in the next release. Theme, block release, locales and domain stay as they are
- * in the active release unless they are named here.
+ * What changes in the next release. Theme and block release inherit from the active release;
+ * domain and locales follow the site settings on publish unless explicitly supplied.
  */
 final readonly class ChangeSet
 {
@@ -55,6 +55,7 @@ final readonly class ChangeSet
         public array $replacedRouteOwners = [],
         public bool $releaseReservedSubtrees = false,
         public array $withdrawals = [],
+        public ?string $defaultLocale = null,
     ) {
         $this->baseReleaseNo = $baseGeneration;
         if (! in_array($purpose, ['publish', 'rollback', 'extension_fallback', 'extension_enable'], true)) {
@@ -65,6 +66,9 @@ final readonly class ChangeSet
         }
         if ($theme === '' || $release === '') {
             throw new PublicationException('invalid_release_or_theme', 422, 'Theme and release must be non-empty.');
+        }
+        if ($defaultLocale === '') {
+            throw new PublicationException('invalid_locale', 422, 'Default locale must be non-empty.');
         }
     }
 
@@ -166,6 +170,7 @@ final readonly class ChangeSet
             'replacedRouteOwners' => $this->replacedRouteOwners,
             'releaseReservedSubtrees' => $this->releaseReservedSubtrees,
             'withdrawals' => $this->withdrawals,
+            'defaultLocale' => $this->defaultLocale,
         ];
     }
 
@@ -252,6 +257,7 @@ final readonly class ChangeSet
             replacedRouteOwners: is_array($data['replacedRouteOwners'] ?? null) ? array_values($data['replacedRouteOwners']) : [],
             releaseReservedSubtrees: (bool) ($data['releaseReservedSubtrees'] ?? false),
             withdrawals: $withdrawals,
+            defaultLocale: isset($data['defaultLocale']) && is_string($data['defaultLocale']) ? $data['defaultLocale'] : null,
         );
     }
 

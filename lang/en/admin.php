@@ -117,6 +117,13 @@ return [
             'rolled_back' => 'Site rolled back to the selected release.',
             'no_changes' => 'No unpublished changes to release.',
         ],
+        'site_changes' => [
+            'heading' => 'Site settings changed and will take effect on the next publication.',
+            'domain' => 'Canonical domain: :from → :to (previous domain will stay as a 301 alias while its binding remains active).',
+            'locales_added' => 'Locales to add: :locales.',
+            'locales_removed' => 'Locales to remove: :locales.',
+            'error' => 'Site configuration issue: :code.',
+        ],
     ],
 
     'media' => [

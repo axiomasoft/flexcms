@@ -154,8 +154,10 @@ final readonly class PublicationManager
             purpose: 'rollback',
             lockedValuesByInstance: $source->lockedValues,
             themeDefaultsByBlock: $source->themeDefaults,
-            supportedLocales: $base->supportedLocales,
+            canonicalDomain: $source->canonicalDomain !== '' ? $source->canonicalDomain : null,
+            supportedLocales: $source->supportedLocales,
             withdrawals: $removed,
+            defaultLocale: $source->locale !== '' ? $source->locale : null,
         );
 
         return $this->publishChanges($scope, $viewer, $changeSet, $sessionId, $operationKey);

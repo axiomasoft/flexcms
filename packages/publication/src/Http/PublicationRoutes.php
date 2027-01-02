@@ -94,7 +94,7 @@ final readonly class PublicationRoutes
 
         return new JsonResponse([
             'siteId' => $ctx->scope->scopeId,
-            'locale' => $ctx->locale,
+            'locale' => $manifest instanceof Manifest && $manifest->locale !== '' ? $manifest->locale : $ctx->locale,
             'canonicalDomain' => $manifest?->canonicalDomain,
             'supportedLocales' => $manifest->supportedLocales ?? [$ctx->locale],
             'theme' => $manifest?->theme,

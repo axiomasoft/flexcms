@@ -36,7 +36,7 @@ final class SitePanelContribution implements ContributesToPanel
                     key: 'site.default_locale',
                     category: 'localization',
                     label: 'Default Locale',
-                    description: 'Primary language used for canonical routes.',
+                    description: 'Primary language used for canonical routes. Language changes take effect on the next publication.',
                     keywords: ['locale', 'language', 'i18n'],
                 ),
                 new SettingsContribution(

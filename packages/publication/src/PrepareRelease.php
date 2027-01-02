@@ -10,6 +10,7 @@ use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\Documents\CollectReferences;
 use Flex\Content\Documents\MenuBody;
 use Flex\Content\Documents\NodeKind;
+use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\ValidateDocument;
 use Flex\Content\Exceptions\ContentException;
@@ -222,18 +223,47 @@ class PrepareRelease
             $this->authorizer->assertDocumentsAllowed($scope, $viewer, $affectedRevObjects, 'publish');
         }
 
-        $canonicalDomain = $changeSet->canonicalDomain ?? $this->defaults->canonicalDomain($scope, $activeManifest);
+        $rawCanonical = $changeSet->canonicalDomain ?? $this->defaults->canonicalDomain($scope, $activeManifest);
+        $canonicalDomain = ReleaseDefaults::normalizeDomain($rawCanonical);
         $previousRoutes = ($changeSet->preservePreviousRoutes && $activeManifest instanceof Manifest) ? $activeManifest->routes : [];
         $previousReservedSubtrees = ($changeSet->preservePreviousRoutes && $activeManifest instanceof Manifest) ? $activeManifest->reservedSubtrees : [];
-        $mergedAliases = array_values(array_unique(array_map(strtolower(...), [
-            ...($activeManifest instanceof Manifest ? $activeManifest->domainAliases : []),
-            ...$changeSet->domainAliases,
-        ])));
+        $previousCanonical = $activeManifest instanceof Manifest && $activeManifest->canonicalDomain !== ''
+            ? ReleaseDefaults::normalizeDomain($activeManifest->canonicalDomain)
+            : null;
+        $mergedAliases = array_values(array_unique(array_filter(
+            array_map(static fn (string $alias): string => rtrim(strtolower(trim($alias)), './'), [
+                ...($activeManifest instanceof Manifest ? $activeManifest->domainAliases : []),
+                ...($previousCanonical !== null && $previousCanonical !== $canonicalDomain ? [$previousCanonical] : []),
+                ...$changeSet->domainAliases,
+            ]),
+            static fn (string $alias): bool => $alias !== '' && $alias !== $canonicalDomain,
+        )));
         $supportedLocales = $changeSet->supportedLocales !== []
-            ? $changeSet->supportedLocales
+            ? ReleaseDefaults::normalizeLocales($changeSet->supportedLocales)
             : $this->defaults->locales($scope, $activeManifest);
+        $effectiveLocale = $changeSet->defaultLocale !== null
+            ? ReleaseDefaults::normalizeLocale($changeSet->defaultLocale)
+            : $this->defaults->defaultLocale($scope, $activeManifest);
+        if (! in_array($effectiveLocale, $supportedLocales, true)) {
+            throw new PublicationException(
+                'default_locale_not_enabled',
+                422,
+                "Default locale '{$effectiveLocale}' must be included in enabled locales.",
+                ['defaultLocale' => $effectiveLocale, 'supportedLocales' => $supportedLocales],
+            );
+        }
+        if ($changeSet->purpose === 'publish') {
+            $this->defaults->assertSiteSettingsForPublish($scope, $canonicalDomain, $supportedLocales);
+        } elseif ($changeSet->purpose === 'rollback') {
+            $this->defaults->assertRollbackDomainActive($scope, $canonicalDomain);
+        }
+        $this->assertPublishedPageLocalesEnabled($afterRevs, $supportedLocales);
 
-        $routeMap = $this->compileRoutes->handle($scope, $afterRevs, new RouteContributions(
+        $compileScope = $effectiveLocale === $scope->locale
+            ? $scope
+            : ExecutionContext::fromScalarProjection(['locale' => $effectiveLocale] + $scope->toScalarProjection());
+
+        $routeMap = $this->compileRoutes->handle($compileScope, $afterRevs, new RouteContributions(
             canonicalDomain: $canonicalDomain,
             entries: $changeSet->routeContributions,
             reservedPrefixes: $changeSet->reservedPrefixes,
@@ -280,7 +310,7 @@ class PrepareRelease
         $manifest = Manifest::create(
             installationId: $scope->installationId,
             siteId: $scope->scope->scopeId,
-            locale: $scope->locale,
+            locale: $effectiveLocale,
             releaseNo: $nextReleaseNo,
             baseReleaseNo: $head->releaseNo,
             release: $release,
@@ -412,6 +442,42 @@ class PrepareRelease
         }
 
         return $this->registry->releaseId === $releaseId ? $this->registry : null;
+    }
+
+    /**
+     * @param  array<string, array<string, Revision>>  $afterRevs
+     * @param  list<string>  $supportedLocales
+     */
+    private function assertPublishedPageLocalesEnabled(array $afterRevs, array $supportedLocales): void
+    {
+        $enabled = array_fill_keys($supportedLocales, true);
+        $pages = [];
+        $missingLocales = [];
+
+        foreach ($afterRevs as $nodeId => $locales) {
+            foreach ($locales as $locale => $rev) {
+                if ($rev->kind !== NodeKind::Page || isset($enabled[$locale])) {
+                    continue;
+                }
+                $missingLocales[$locale] = true;
+                $pages[] = [
+                    'nodeId' => (string) $nodeId,
+                    'locale' => $locale,
+                    'slug' => $rev->body instanceof PageBody ? $rev->body->slug : '',
+                ];
+            }
+        }
+
+        if ($pages !== []) {
+            $localeList = array_keys($missingLocales);
+            sort($localeList, SORT_STRING);
+            throw new PublicationException(
+                'locale_has_published_pages',
+                422,
+                sprintf('Cannot remove locales (%s) while published pages exist for them.', implode(', ', $localeList)),
+                ['locales' => $localeList, 'pages' => $pages],
+            );
+        }
     }
 
     /** @param array<string, array<string, Revision>> $revisions */
