@@ -30,6 +30,8 @@ final readonly class PageImpactComparator
      * @param  array<string, array<string, array{values: array<string, mixed>, ancestors: list<string>}>>  $afterSections
      * @param  array<string, array<string, mixed>>  $lockedValuesByInstance
      * @param  array<string, array<string, mixed>>  $themeDefaultsByBlock
+     * @param  ?array<string, array<string, mixed>>  $beforeLockedValuesByInstance
+     * @param  ?array<string, array<string, mixed>>  $beforeThemeDefaultsByBlock
      * @return array{
      *     affectedPages: list<array<string, mixed>>,
      *     exceptions: list<array<string, mixed>>,
@@ -44,13 +46,18 @@ final readonly class PageImpactComparator
         array $afterSections,
         array $lockedValuesByInstance,
         array $themeDefaultsByBlock,
+        ?array $beforeLockedValuesByInstance = null,
+        ?array $beforeThemeDefaultsByBlock = null,
     ): array {
         $affectedPages = [];
         $exceptions = [];
         /** @var array<string, array<string, mixed>> $sectionAccumulator */
         $sectionAccumulator = [];
+        $beforeLockedMap = $beforeLockedValuesByInstance ?? $lockedValuesByInstance;
+        $beforeThemeMap = $beforeThemeDefaultsByBlock ?? $themeDefaultsByBlock;
 
         foreach ($nodeIds as $nodeId) {
+            $nodeId = (string) $nodeId;
             $locales = array_keys($afterRevs[$nodeId]);
             sort($locales, SORT_STRING);
             foreach ($locales as $locale) {
@@ -72,6 +79,8 @@ final readonly class PageImpactComparator
                     afterSections: $afterSections[$locale] ?? [],
                     lockedByInstance: $lockedValuesByInstance,
                     themeDefaults: $themeDefaultsByBlock,
+                    beforeLockedByInstance: $beforeLockedMap,
+                    beforeThemeDefaults: $beforeThemeMap,
                     sectionAccumulator: $sectionAccumulator,
                     exceptions: $exceptions,
                 );
@@ -160,6 +169,8 @@ final readonly class PageImpactComparator
      * @param  array<string, array{values: array<string, mixed>, ancestors: list<string>}>  $afterSections
      * @param  array<string, array<string, mixed>>  $lockedByInstance
      * @param  array<string, array<string, mixed>>  $themeDefaults
+     * @param  array<string, array<string, mixed>>  $beforeLockedByInstance
+     * @param  array<string, array<string, mixed>>  $beforeThemeDefaults
      * @param  array<string, array<string, mixed>>  $sectionAccumulator
      * @param  list<array<string, mixed>>  $exceptions
      * @return ?array<string, mixed>
@@ -175,6 +186,8 @@ final readonly class PageImpactComparator
         array $afterSections,
         array $lockedByInstance,
         array $themeDefaults,
+        array $beforeLockedByInstance,
+        array $beforeThemeDefaults,
         array &$sectionAccumulator,
         array &$exceptions,
     ): ?array {
@@ -224,6 +237,8 @@ final readonly class PageImpactComparator
 
             $locked = $lockedByInstance[$afterP->instance] ?? [];
             $theme = $themeDefaults[$afterP->type] ?? [];
+            $beforeLocked = $beforeP !== null ? ($beforeLockedByInstance[$beforeP->instance] ?? []) : [];
+            $beforeTheme = $beforeP !== null ? ($beforeThemeDefaults[$beforeP->type] ?? []) : [];
             $schema = $this->effectiveValues->schemaDefaults($afterP->type);
 
             $fieldNames = array_values(array_unique(array_merge(
@@ -232,7 +247,9 @@ final readonly class PageImpactComparator
                 array_keys($afterShared),
                 array_keys($beforeShared),
                 array_keys($locked),
+                array_keys($beforeLocked),
                 array_keys($theme),
+                array_keys($beforeTheme),
                 array_keys($schema),
             )));
             sort($fieldNames, SORT_STRING);
@@ -256,8 +273,8 @@ final readonly class PageImpactComparator
                     field: $field,
                     localOverrides: $beforeP->overrides,
                     sharedValues: $beforeShared,
-                    lockedValues: $locked,
-                    themeDefaults: $theme,
+                    lockedValues: $beforeLocked,
+                    themeDefaults: $beforeTheme,
                 ) : ['present' => false];
 
                 $afterVal = $afterRes['present'] ? $afterRes['value'] : null;

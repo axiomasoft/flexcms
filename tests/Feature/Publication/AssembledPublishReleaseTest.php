@@ -49,6 +49,7 @@ use Flex\Foundation\Context\Data\TenantContext;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\Laravel\DatabaseScopeControl;
 use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\JsonDocument;
 use Flex\Foundation\Messaging\EventOutbox;
 use Flex\Foundation\Scheduling\Contracts\WakeupScheduler;
 use Flex\Foundation\Scheduling\Data\ScheduleResult;
@@ -68,6 +69,7 @@ use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Contracts\SnapshotVerifier;
 use Flex\Publication\Data\ApprovalConsumption;
 use Flex\Publication\Data\ChangeSet;
+use Flex\Publication\Data\ExpectedHead;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Data\PageRequest;
 use Flex\Publication\Data\PublishInput;
@@ -76,8 +78,11 @@ use Flex\Publication\Data\RouteContribution;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Internal\CandidateStore;
 use Flex\Publication\Internal\PublicationAuthorizer;
+use Flex\Publication\Operations\AuditSeoOperation;
+use Flex\Publication\Operations\InspectReleaseImpactOperation;
 use Flex\Publication\Operations\PublishReleaseToolOperation;
 use Flex\Publication\Operations\RequestReleaseApprovalOperation;
+use Flex\Workflow\Approvals\ApprovalBatchRepository;
 use Flex\Publication\PrepareRelease;
 use Flex\Publication\PublicationManager;
 use Flex\Publication\PublishRelease;
@@ -1754,5 +1759,270 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         self::assertSame(0, DB::table('med_files')->where('scope_id', $target)->count());
         self::assertSame($before, DB::table('sys_outbox_events')->count());
         $this->get('https://recipient.example.test/')->assertNotFound();
+    }
+
+    public function test_uuid_manifest_impact_rollback_and_scheduler_identity_alignment(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->grantPublisherStaff();
+        $page = $this->createPageWithHeading($scope, $staff, 'legacy-uuid', 'Версия 1', 'legacy-uuid-1');
+        $uuid = (string) DB::table('cms_documents')->where('handle', $page)->value('document_id');
+
+        // Release 1 uses the UUID key (legacy manifest shape).
+        $manager = $this->app->make(PublicationManager::class);
+        $rows = $this->app->make(ReleaseRepository::class);
+        $r1Docs = [$uuid => ['ru' => 1]];
+        $r1Manifest = Manifest::create(
+            installationId: $scope->installationId,
+            siteId: $scope->scope->scopeId,
+            locale: $scope->locale,
+            releaseNo: 1,
+            baseReleaseNo: null,
+            release: 'r1',
+            theme: 'agency',
+            documents: $r1Docs,
+            routes: [],
+            canonicalDomain: 'main.example.test',
+            supportedLocales: ['ru'],
+        );
+        $rows->lockHead($scope);
+        $rows->insertRelease($scope, $r1Manifest, 'legacy-op-1', hash('sha256', '1'), $staff->principalId(), hash('sha256', '1'), (string) Str::uuid7(), new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
+        self::assertTrue($rows->advance($scope, new ExpectedHead(null), $r1Manifest));
+
+        // Seal revision 2 (latestPageRevisions returns handle key).
+        $this->updateAndSealHeading($scope, $staff, $page, 2, 'Версия 2', 'legacy-uuid-2');
+
+        $impact = $this->app->make(InspectReleaseImpactOperation::class)->handle($scope);
+        self::assertSame(0, $impact['added']);
+        self::assertSame(1, $impact['updated']);
+        self::assertSame([$uuid => ['ru' => 2]], $impact['candidateRevisions']);
+
+        // Publish r2 using the tool operation (must not throw duplicate_document).
+        $this->app->make(PublishReleaseToolOperation::class)->handle($scope, $staff);
+        self::assertSame([$uuid => ['ru' => 2]], $manager->loadManifest($scope)?->documents);
+
+        // Create a handle-keyed release 3, then rollback to UUID-keyed release 1.
+        $r3Manifest = Manifest::create(
+            installationId: $scope->installationId,
+            siteId: $scope->scope->scopeId,
+            locale: $scope->locale,
+            releaseNo: 3,
+            baseReleaseNo: 2,
+            release: 'r1',
+            theme: 'agency',
+            documents: [$page => ['ru' => 2]],
+            routes: [],
+            canonicalDomain: 'main.example.test',
+            supportedLocales: ['ru'],
+        );
+        $rows->insertRelease($scope, $r3Manifest, 'legacy-op-3', hash('sha256', '3'), $staff->principalId(), hash('sha256', '3'), (string) Str::uuid7(), new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
+        self::assertTrue($rows->advance($scope, new ExpectedHead(2), $r3Manifest));
+
+        $rollback = $manager->rollbackTo($scope, $staff, 1, 'rollback-uuid-handle');
+        self::assertSame(4, $rollback->releaseNo);
+        self::assertSame([$page => ['ru' => 1]], $manager->loadManifest($scope)?->documents);
+
+        // Scheduled publish by uppercase UUID and unpublish by handle against UUID-keyed release.
+        $this->updateAndSealHeading($scope, $staff, $page, 3, 'Версия 3', 'legacy-uuid-3');
+        $rows->advance($scope, new ExpectedHead(4), $r1Manifest);
+        $scheduler = $this->app->make(ScheduledReleaseHandler::class);
+        $makeDelivery = static fn (string $kind, string $docId, string $key): WakeupDelivery => new WakeupDelivery(
+            request: new WakeupRequest(
+                scope: new DataScope($scope->installationId, $scope->tenantId, $scope->scope->scopeId, 'b1', 1, '1', $scope->restoreEpoch, 'user', $staff->principalId()),
+                kind: $kind,
+                handlerVersion: ScheduledReleaseHandler::HANDLER_VERSION,
+                requestKey: $key,
+                fireAt: new \DateTimeImmutable('now', new \DateTimeZone('UTC')),
+                window: null,
+                payload: new JsonDocument(json_encode(['context' => $scope->toScalarProjection(), 'actorId' => $staff->principalId(), 'documentId' => $docId], JSON_THROW_ON_ERROR)),
+            ),
+            context: new TenantContext(new AccountRef($scope->tenantId, '1', 'active', [], []), boxed: true),
+            generation: 1,
+            attempt: 1,
+            idempotencyKey: $key,
+        );
+        // Release 1 is currently active (releaseNo 1) — advance to release 5 with UUID key first so releaseNo is monotonic.
+        $r5Manifest = Manifest::create(
+            installationId: $scope->installationId,
+            siteId: $scope->scope->scopeId,
+            locale: $scope->locale,
+            releaseNo: 5,
+            baseReleaseNo: 4,
+            release: 'r1',
+            theme: 'agency',
+            documents: [$uuid => ['ru' => 2]],
+            routes: [],
+            canonicalDomain: 'main.example.test',
+            supportedLocales: ['ru'],
+        );
+        $rows->insertRelease($scope, $r5Manifest, 'legacy-op-5', hash('sha256', '5'), $staff->principalId(), hash('sha256', '5'), (string) Str::uuid7(), new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
+        self::assertTrue($rows->advance($scope, new ExpectedHead(1), $r5Manifest));
+
+        $scheduler->handle($makeDelivery(ScheduledReleaseHandler::KIND_PUBLISH, strtoupper($uuid), 'sched-uuid-pub'));
+        self::assertSame([$uuid => ['ru' => 3]], $manager->loadManifest($scope)?->documents);
+
+        $scheduler->handle($makeDelivery(ScheduledReleaseHandler::KIND_UNPUBLISH, $page, 'sched-handle-unpub'));
+        self::assertSame([], $manager->loadManifest($scope)?->documents);
+    }
+
+    public function test_first_release_by_uuid_keeps_internal_uuid_references_and_numeric_handles(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->grantPublisherStaff();
+        $parent = $this->createPageWithHeading($scope, $staff, 'uuid-parent', 'Родитель', 'uuid-parent-1');
+        $parentUuid = (string) DB::table('cms_documents')->where('handle', $parent)->value('document_id');
+
+        // Child page with parentId set to parent's UUID.
+        $dm = new DocumentManager(DB::connection());
+        $dm->create($scope, 'uuid-child', NodeKind::Page, 'ru', 'uuid-child', 'Ребёнок');
+        $rows = new SeedDocuments(DB::connection());
+        $rows->draft($scope, 'uuid-child', ['parentId' => $parentUuid, 'slug' => 'uuid-child', 'seo' => ['title' => 'Ребёнок', 'index' => true], 'slots' => ['main' => []]]);
+        $rows->seal($scope, 'uuid-child');
+        $childUuid = (string) DB::table('cms_documents')->where('handle', 'uuid-child')->value('document_id');
+
+        // Menu targeting child page by UUID.
+        $dm->create($scope, 'uuid-menu', NodeKind::Menu, 'ru', 'uuid-menu', 'Меню');
+        $rows->draft($scope, 'uuid-menu', ['items' => [['label' => 'Child', 'nodeId' => $childUuid]]]);
+        $rows->seal($scope, 'uuid-menu');
+        $menuUuid = (string) DB::table('cms_documents')->where('handle', 'uuid-menu')->value('document_id');
+
+        $manager = $this->app->make(PublicationManager::class);
+        $manager->publishChanges($scope, $staff, new ChangeSet(null, [
+            $parentUuid => ['ru' => 1],
+            $childUuid => ['ru' => 1],
+            $menuUuid => ['ru' => 1],
+        ]), 'first-uuid-refs');
+
+        $manifest = $manager->loadManifest($scope) ?? self::fail('Expected manifest.');
+        self::assertSame([$parent => ['ru' => 1], 'uuid-child' => ['ru' => 1], 'uuid-menu' => ['ru' => 1]], $manifest->documents);
+
+        // Numeric handle '0' and '100' publish, serialize as JSON object, and audit cleanly.
+        $dm->create($scope, '0', NodeKind::Page, 'ru', '0', 'Zero');
+        $rows->draft($scope, '0', ['slug' => 'zero', 'seo' => ['title' => 'Zero', 'index' => true], 'slots' => ['main' => []]]);
+        $rows->seal($scope, '0');
+        $dm->create($scope, '100', NodeKind::Page, 'ru', '100', 'Hundred');
+        $rows->draft($scope, '100', ['slug' => 'hundred', 'seo' => ['title' => 'Hundred', 'index' => true], 'slots' => ['main' => []]]);
+        $rows->seal($scope, '100');
+
+        $manager->publishChanges($scope, $staff, new ChangeSet($manifest->releaseNo, ['0' => ['ru' => 1], '100' => ['ru' => 1]]), 'numeric-handles');
+        $zeroManifest = Manifest::create(
+            installationId: $scope->installationId,
+            siteId: $scope->scope->scopeId,
+            locale: 'ru',
+            releaseNo: 1,
+            baseReleaseNo: null,
+            release: 'r1',
+            theme: 'agency',
+            documents: ['0' => ['ru' => 1]],
+            routes: [],
+            canonicalDomain: 'main.example.test',
+            supportedLocales: ['ru'],
+        );
+        self::assertStringContainsString('"documents":{"0":{"ru":1}}', $zeroManifest->canonicalJson());
+        $audit = $this->app->make(AuditSeoOperation::class)->handle($scope);
+        self::assertGreaterThanOrEqual(2, $audit['pagesAudited']);
+    }
+
+    public function test_publish_rejects_incomplete_candidate_revision_hashes_and_approval_normalizes_empty_theme(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->grantPublisherStaff();
+        $page = $this->createPageWithHeading($scope, $staff, 'hash-check', 'Проверка', 'hash-check-1');
+
+        $prepare = $this->app->make(PrepareRelease::class);
+        $publish = $this->app->make(PublishRelease::class);
+        $candidates = $this->app->make(CandidateStore::class);
+
+        $candidate = $prepare->handle($scope, $staff, new ChangeSet(null, [$page => ['ru' => 1]]), 'hash-check-session');
+        $tampered = new ReleaseCandidate(
+            candidateId: $candidate->candidateId,
+            impactRef: $candidate->impactRef,
+            scope: $candidate->scope,
+            ownerId: $candidate->ownerId,
+            permissionVersion: $candidate->permissionVersion,
+            release: $candidate->release,
+            theme: $candidate->theme,
+            baseReleaseNo: $candidate->baseReleaseNo,
+            nextReleaseNo: $candidate->nextReleaseNo,
+            changeSet: $candidate->changeSet,
+            manifest: $candidate->manifest,
+            impact: $candidate->impact,
+            routeMap: $candidate->routeMap,
+            inputHash: $candidate->inputHash,
+            preparedAt: $candidate->preparedAt,
+            expiresAt: $candidate->expiresAt,
+            sessionId: $candidate->sessionId,
+            revisionHashes: [],
+            fallbackPackage: $candidate->fallbackPackage,
+            catalogVerifications: $candidate->catalogVerifications,
+        );
+        $candidates->put($tampered);
+
+        try {
+            $publish->handle($scope, $staff, PublishInput::fromCandidate($tampered, 'op-tampered-hash'));
+            self::fail('Incomplete revisionHashes must be rejected.');
+        } catch (PublicationException $error) {
+            self::assertSame('revision_changed', $error->errorCode);
+        }
+
+        // Empty/whitespace theme and releaseId in RequestReleaseApprovalOperation normalize to defaults.
+        self::assertSame(0, Artisan::call('migrate', [
+            '--path' => dirname(__DIR__, 3).'/core/workflow/database/migrations/tenant',
+            '--realpath' => true,
+            '--force' => true,
+        ]), Artisan::output());
+        $approval = $this->app->make(RequestReleaseApprovalOperation::class)->handle($scope, $staff, 'note', '   ', '');
+        self::assertArrayHasKey('payloadHash', $approval);
+        $batch = $this->app->make(ApprovalBatchRepository::class)->findById(
+            batchId: (string) $approval['elicitation']['batchId'],
+            installationId: $scope->installationId,
+            scopeType: $scope->scope->scopeType,
+            scopeId: $scope->scope->scopeId,
+        );
+        self::assertSame('agency', $batch?->items[0]['theme'] ?? null);
+        self::assertSame('r1', $batch?->items[0]['releaseId'] ?? null);
+    }
+
+    public function test_theme_defaults_survive_next_release_and_layer_changes_appear_in_impact(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->grantPublisherStaff();
+        $first = $this->createPageWithHeading($scope, $staff, 'first-theme', 'Первый', 'theme-inst-1');
+        $second = $this->createPageWithHeading($scope, $staff, 'second-theme', 'Второй', 'theme-inst-2');
+
+        $prepare = $this->app->make(PrepareRelease::class);
+        $publish = $this->app->make(PublishRelease::class);
+
+        $cand1 = $prepare->handle($scope, $staff, new ChangeSet(
+            null,
+            [$first => ['ru' => 1]],
+            theme: 'agency',
+            release: 'r1',
+            themeDefaultsByBlock: ['core.heading' => ['text' => 'Custom Default']],
+        ), 'theme-s1');
+        self::assertSame('Custom Default', $cand1->manifest->themeDefaults['core.heading']['text'] ?? null);
+        $publish->handle($scope, $staff, PublishInput::fromCandidate($cand1, 'theme-op-1'));
+
+        // Release 2 publishes another page without explicitly re-specifying themeDefaultsByBlock.
+        $cand2 = $prepare->handle($scope, $staff, new ChangeSet(
+            1,
+            [$second => ['ru' => 1]],
+            theme: 'agency',
+            release: 'r1',
+        ), 'theme-s2');
+        self::assertSame('Custom Default', $cand2->manifest->themeDefaults['core.heading']['text'] ?? null);
+        $publish->handle($scope, $staff, PublishInput::fromCandidate($cand2, 'theme-op-2'));
+
+        // Release 3 changes only lockedValuesByInstance on an unchanged page revision -> impact must include it.
+        $cand3 = $prepare->handle($scope, $staff, new ChangeSet(
+            2,
+            [],
+            theme: 'agency',
+            release: 'r1',
+            lockedValuesByInstance: ['welcome' => ['heading' => 'Locked Title']],
+        ), 'theme-s3');
+        $affectedIds = array_column($cand3->impact->affectedPages, 'nodeId');
+        self::assertContains($first, $affectedIds);
+        self::assertContains($second, $affectedIds);
     }
 }

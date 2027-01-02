@@ -23,6 +23,7 @@ use Flex\Publication\Data\ChangeSet;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Data\ReleaseRef;
 use Flex\Publication\Filament\Clusters\PublicationCluster;
+use Flex\Publication\Internal\DocumentNames;
 use Flex\Publication\PublicationManager;
 use Illuminate\Contracts\Auth\Guard;
 use Illuminate\Support\Facades\Session;
@@ -102,14 +103,9 @@ final class PublicationPage extends Page implements HasTable
         $rows = app(ReleaseRepository::class);
         $base = $rows->load($scope, $rows->head($scope));
         $baseDocs = $base instanceof Manifest ? $base->documents : [];
-        $revisions = $baseDocs;
-
-        if (app()->bound(DocumentRepository::class)) {
-            $documents = app(DocumentRepository::class);
-            foreach ($documents->latestPageRevisions($scope, sealedOnly: true) as $nodeId => $locales) {
-                $revisions[$nodeId] = $locales + ($revisions[$nodeId] ?? []);
-            }
-        }
+        $revisions = app()->bound(DocumentRepository::class)
+            ? DocumentNames::merge($appDocuments = app(DocumentRepository::class), $scope, $baseDocs, $appDocuments->latestPageRevisions($scope, sealedOnly: true))
+            : $baseDocs;
 
         $summary = ImpactPreviewSlideOver::summarize($baseDocs, $revisions);
 

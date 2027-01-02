@@ -87,8 +87,8 @@ final readonly class RequestReleaseApprovalOperation
         ?string $releaseId = null,
     ): array {
         $impact = $this->impact->handle($ctx);
-        $theme ??= $impact['theme'] ?? $this->defaults->theme(null);
-        $releaseId ??= $impact['releaseId'] ?? $this->defaults->release(null);
+        $theme = is_string($theme) && trim($theme) !== '' ? trim($theme) : ($impact['theme'] ?? $this->defaults->theme(null));
+        $releaseId = is_string($releaseId) && trim($releaseId) !== '' ? trim($releaseId) : ($impact['releaseId'] ?? $this->defaults->release(null));
         $items = self::buildApprovalItems($ctx, $impact, $theme, $releaseId, $summaryNote);
         $payloadHash = ApprovalBatchRepository::computePayloadHash($items);
 

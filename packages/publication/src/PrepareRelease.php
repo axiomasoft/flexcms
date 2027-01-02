@@ -29,6 +29,7 @@ use Flex\Publication\Data\RouteMap;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Internal\CandidateStore;
 use Flex\Publication\Internal\CanonicalJson;
+use Flex\Publication\Internal\DocumentNames;
 use Flex\Publication\Internal\EffectiveValuesResolver;
 use Flex\Publication\Internal\PublicationAuthorizer;
 use Flex\Publication\Internal\PublicationMediaVerifier;
@@ -40,7 +41,6 @@ use Flex\Publication\Routes\CompileRoutes;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Data\ThemeSelection;
 use Flex\Render\Themes\BuildLayers;
-use Illuminate\Support\Str;
 
 /**
  * Prepares a deterministic, verified ReleaseCandidate outside any write transaction.
@@ -161,7 +161,13 @@ class PrepareRelease
             }
         }
 
-        $effectiveThemeDefaults = EffectiveValuesResolver::resolveThemeDefaults($pinnedRegistry, $theme, $changeSet->themeDefaultsByBlock);
+        $effectiveThemeDefaults = $changeSet->purpose !== 'rollback'
+            && $changeSet->themeDefaultsByBlock === []
+            && $activeManifest instanceof Manifest
+            && $activeManifest->theme === $theme
+            && $activeManifest->release === $release
+                ? $activeManifest->themeDefaults
+                : EffectiveValuesResolver::resolveThemeDefaults($pinnedRegistry, $theme, $changeSet->themeDefaultsByBlock);
         $effectiveLocked = $changeSet->purpose === 'rollback' || $changeSet->lockedValuesByInstance !== []
             ? EffectiveValuesResolver::normalizeNestedMap($changeSet->lockedValuesByInstance)
             : ($activeManifest instanceof Manifest ? $activeManifest->lockedValues : []);
@@ -183,7 +189,8 @@ class PrepareRelease
             }
         }
 
-        $this->compareImpact->validateGraphIntegrity($afterRevs);
+        $aliases = DocumentNames::referenceAliases($this->documentRows, $scope, $afterRevs);
+        $this->compareImpact->validateGraphIntegrity($afterRevs, $aliases);
 
         $manifestPlacements = $this->mediaVerifier->verify(
             $scope, $viewer, $changeSet->grants, $changeSet->purpose === 'rollback' ? null : $activeManifest, $prepareImages,
@@ -199,6 +206,8 @@ class PrepareRelease
             themeDefaultsByBlock: $effectiveThemeDefaults,
             sourceVersions: $builtSnapshots['sourceVersions'],
             verifyIndex: true,
+            beforeLockedValuesByInstance: $activeManifest instanceof Manifest ? $activeManifest->lockedValues : [],
+            beforeThemeDefaultsByBlock: $activeManifest instanceof Manifest ? $activeManifest->themeDefaults : [],
         ));
 
         $affectedRevObjects = [];
@@ -238,6 +247,7 @@ class PrepareRelease
             previousReservedSubtrees: $previousReservedSubtrees,
             releaseReservedSubtrees: $changeSet->releaseReservedSubtrees,
             releaseNo: $nextReleaseNo,
+            documentAliases: $aliases,
         ));
         $this->validateMenuUrls($afterRevs, $routeMap);
 
@@ -331,15 +341,8 @@ class PrepareRelease
      */
     private function nameDocuments(ExecutionContext $scope, ChangeSet $changeSet, array $active): ChangeSet
     {
-        $uuids = static fn (array $documents): array => array_values(array_filter(array_map(strval(...), array_keys($documents)), Str::isUuid(...)));
-        $requested = $changeSet->revisions + $changeSet->withdrawals;
-        $handles = $this->documentRows->handles($scope, array_values(array_unique([...$uuids($active), ...$uuids($requested)])));
-        $activeNames = array_flip(array_intersect_key($handles, $active));
-        $names = [];
-        foreach (array_keys(array_diff_key($requested, $active)) as $id) {
-            $handle = $handles[$id] ?? $id;
-            $names[$id] = isset($active[$handle]) ? $handle : $activeNames[$handle] ?? $handle;
-        }
+        $requested = array_map(strval(...), array_keys($changeSet->revisions + $changeSet->withdrawals));
+        $names = DocumentNames::map($this->documentRows, $scope, $active, $requested);
 
         return $changeSet->renameDocuments($names);
     }

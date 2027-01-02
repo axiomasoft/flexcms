@@ -12,8 +12,8 @@ use Flex\Foundation\Scheduling\Data\WakeupDelivery;
 use Flex\Foundation\Scheduling\Data\WakeupHandlerDefinition;
 use Flex\Publication\Data\ChangeSet;
 use Flex\Publication\Data\Manifest;
+use Flex\Publication\Internal\DocumentNames;
 use Flex\Publication\PublicationManager;
-use Illuminate\Support\Str;
 use Override;
 use RuntimeException;
 
@@ -74,23 +74,33 @@ final readonly class ScheduledReleaseHandler implements DueWakeupHandler
         $active = $this->manager->loadManifest($ctx);
         $published = $active instanceof Manifest ? $active->documents : [];
         $documentId = $this->text($decoded, 'documentId');
-        if ($documentId !== null && ! isset($published[$documentId]) && Str::isUuid($documentId)) {
-            $documentId = $this->documents->handles($ctx, [$documentId])[$documentId] ?? $documentId;
-        }
+        $theme = $this->text($decoded, 'theme');
+        $releaseId = $this->text($decoded, 'releaseId');
 
         $revisions = $withdrawals = [];
         if ($delivery->request->kind === self::KIND_UNPUBLISH) {
-            $withdrawals = array_intersect_key($published, [$documentId ?? '' => true]);
+            if ($documentId !== null) {
+                $activeKey = DocumentNames::map($this->documents, $ctx, $published, [$documentId])[$documentId] ?? $documentId;
+                $withdrawals = array_intersect_key($published, [$activeKey => true]);
+            }
         } else {
             $latest = $this->documents->latestPageRevisions($ctx, sealedOnly: true);
-            $revisions = array_filter(
-                $documentId === null ? $latest : array_intersect_key($latest, [$documentId => true]),
-                static fn (array $locales, string $id): bool => array_diff_assoc($locales, $published[$id] ?? []) !== [],
-                ARRAY_FILTER_USE_BOTH,
-            );
+            $publishedByHandle = DocumentNames::align($this->documents, $ctx, $latest, $published);
+            $activeKeys = DocumentNames::map($this->documents, $ctx, $published, array_map(strval(...), array_keys($latest)));
+            $targetHandle = $documentId === null
+                ? null
+                : (DocumentNames::map($this->documents, $ctx, $latest, [$documentId])[$documentId] ?? $documentId);
+            foreach ($targetHandle === null ? $latest : array_intersect_key($latest, [$targetHandle => true]) as $handle => $locales) {
+                $handleKey = (string) $handle;
+                if (array_diff_assoc($locales, $publishedByHandle[$handleKey] ?? []) !== []) {
+                    $revisions[$activeKeys[$handleKey] ?? $handleKey] = $locales;
+                }
+            }
         }
+        $settingsChanged = $active instanceof Manifest
+            && (($theme !== null && $theme !== $active->theme) || ($releaseId !== null && $releaseId !== $active->release));
         // A repeated delivery finds its change already published.
-        if ($revisions === [] && $withdrawals === []) {
+        if ($revisions === [] && $withdrawals === [] && ! $settingsChanged) {
             return;
         }
 
@@ -101,8 +111,8 @@ final readonly class ScheduledReleaseHandler implements DueWakeupHandler
             changeSet: new ChangeSet(
                 $active?->releaseNo,
                 $revisions,
-                theme: $this->text($decoded, 'theme'),
-                release: $this->text($decoded, 'releaseId'),
+                theme: $theme,
+                release: $releaseId,
                 withdrawals: $withdrawals,
             ),
             sessionId: $idempotency,

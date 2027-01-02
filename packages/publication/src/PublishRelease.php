@@ -312,11 +312,19 @@ class PublishRelease
     ): void {
         $revisions = ReleaseRevisions::load($this->documentRows, $scope, $activeManifest->documents ?? [], $candidate->manifest->documents);
 
-        foreach ($candidate->revisionHashes as $nodeId => $locales) {
-            foreach ($locales as $locale => $expectedHash) {
-                $actual = $revisions->after[$nodeId][$locale] ?? null;
-                if ($actual === null || ! hash_equals($expectedHash, $actual->documentHash)) {
+        foreach ($candidate->manifest->documents as $nodeId => $locales) {
+            foreach (array_keys($locales) as $locale) {
+                $expectedHash = $candidate->revisionHashes[(string) $nodeId][$locale] ?? null;
+                $actual = $revisions->after[(string) $nodeId][$locale] ?? null;
+                if (! is_string($expectedHash) || $actual === null || ! hash_equals($expectedHash, $actual->documentHash)) {
                     throw new PublicationException('revision_changed', 409, "Revision {$nodeId}/{$locale} hash diverged before commit.");
+                }
+            }
+        }
+        foreach ($candidate->revisionHashes as $nodeId => $locales) {
+            foreach (array_keys($locales) as $locale) {
+                if (! isset($candidate->manifest->documents[(string) $nodeId][$locale])) {
+                    throw new PublicationException('revision_changed', 409, "Unexpected revision hash for {$nodeId}/{$locale}.");
                 }
             }
         }
@@ -329,6 +337,8 @@ class PublishRelease
             themeDefaultsByBlock: $candidate->manifest->themeDefaults,
             sourceVersions: $candidate->impact->sourceVersions,
             verifyIndex: true,
+            beforeLockedValuesByInstance: $activeManifest instanceof Manifest ? $activeManifest->lockedValues : [],
+            beforeThemeDefaultsByBlock: $activeManifest instanceof Manifest ? $activeManifest->themeDefaults : [],
         );
 
         if ($input->purpose !== 'extension_fallback') {

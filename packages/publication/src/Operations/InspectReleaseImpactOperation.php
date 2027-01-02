@@ -9,6 +9,7 @@ use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Filament\ImpactPreviewSlideOver;
+use Flex\Publication\Internal\DocumentNames;
 use Flex\Sdk\Attributes\ExposeMcp;
 use Flex\Sdk\Attributes\ExposeRest;
 use Flex\Sdk\Attributes\HttpMethod;
@@ -50,11 +51,7 @@ final readonly class InspectReleaseImpactOperation
         $head = $this->releases->head($ctx);
         $base = $head->releaseNo === null ? null : $this->releases->load($ctx, $head);
         $baseDocs = $base instanceof Manifest ? $base->documents : [];
-        $candidate = $baseDocs;
-
-        foreach ($this->documents->latestPageRevisions($ctx, sealedOnly: true) as $nodeId => $locales) {
-            $candidate[$nodeId] = $locales + ($candidate[$nodeId] ?? []);
-        }
+        $candidate = DocumentNames::merge($this->documents, $ctx, $baseDocs, $this->documents->latestPageRevisions($ctx, sealedOnly: true));
 
         $summary = ImpactPreviewSlideOver::summarize($baseDocs, $candidate);
 

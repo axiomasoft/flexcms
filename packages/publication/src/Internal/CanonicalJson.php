@@ -39,7 +39,7 @@ final class CanonicalJson
                 $out[(string) $k] = self::normalize($v);
             }
 
-            return $out;
+            return (object) $out;
         }
 
         if (! is_array($value)) {

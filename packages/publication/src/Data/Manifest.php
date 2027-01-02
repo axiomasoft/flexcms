@@ -193,6 +193,7 @@ final readonly class Manifest
             sharedDocumentIds: $sharedDocumentIds,
         );
 
+        $payload['documents'] = $sortedDocs === [] ? new stdClass : (object) $sortedDocs;
         $hash = CanonicalJson::hash($payload);
 
         return new self(
@@ -251,7 +252,10 @@ final readonly class Manifest
 
     public function canonicalJson(): string
     {
-        return CanonicalJson::encode($this->toArray());
+        $payload = $this->toArray();
+        $payload['documents'] = $this->documents === [] ? new stdClass : (object) $this->documents;
+
+        return CanonicalJson::encode($payload);
     }
 
     /** @param array<string, mixed> $data */

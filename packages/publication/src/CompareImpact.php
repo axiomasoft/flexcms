@@ -15,6 +15,7 @@ use Flex\Publication\Data\BeforeAfter;
 use Flex\Publication\Data\ImpactReport;
 use Flex\Publication\Internal\CandidateGraphValidator;
 use Flex\Publication\Internal\CanonicalJson;
+use Flex\Publication\Internal\DocumentNames;
 use Flex\Publication\Internal\EffectiveValuesResolver;
 use Flex\Publication\Internal\PageImpactComparator;
 use Flex\Publication\Internal\ReferenceParityChecker;
@@ -52,7 +53,7 @@ final readonly class CompareImpact
 
         $orderedPairs = [];
         $flatAfter = [];
-        $nodeIds = array_keys($afterRevs);
+        $nodeIds = array_map(strval(...), array_keys($afterRevs));
         sort($nodeIds, SORT_STRING);
         foreach ($nodeIds as $nodeId) {
             $locales = array_keys($afterRevs[$nodeId]);
@@ -72,7 +73,7 @@ final readonly class CompareImpact
         $graphPin = CanonicalJson::hash($orderedPairs);
         $coveredPairs = count($orderedPairs);
 
-        $this->validateGraphIntegrity($afterRevs);
+        $this->validateGraphIntegrity($afterRevs, DocumentNames::referenceAliases($this->documentRows, $scope, $afterRevs));
 
         $srcEdges = [];
         $idxEdges = [];
@@ -134,6 +135,8 @@ final readonly class CompareImpact
             afterSections: $afterSections,
             lockedValuesByInstance: $beforeAfter->lockedValuesByInstance,
             themeDefaultsByBlock: $beforeAfter->themeDefaultsByBlock,
+            beforeLockedValuesByInstance: $beforeAfter->beforeLockedValuesByInstance,
+            beforeThemeDefaultsByBlock: $beforeAfter->beforeThemeDefaultsByBlock,
         );
 
         $sourceVersions = $beforeAfter->sourceVersions;
@@ -167,9 +170,10 @@ final readonly class CompareImpact
 
     /**
      * @param  array<string, array<string, Revision>>  $revs
+     * @param  array<string, string>  $aliases  Lowercased UUID => manifest key in $revs.
      */
-    public function validateGraphIntegrity(array $revs): void
+    public function validateGraphIntegrity(array $revs, array $aliases = []): void
     {
-        $this->graphValidator->validate($revs);
+        $this->graphValidator->validate($revs, $aliases);
     }
 }

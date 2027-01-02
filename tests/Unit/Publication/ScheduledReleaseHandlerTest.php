@@ -201,6 +201,7 @@ final class ScheduledReleaseHandlerTest extends TestCase
             publish: $publish,
             resolvePage: $resolvePage,
             reader: $reader,
+            documents: $docs,
         );
         $handler = new ScheduledReleaseHandler($manager, $docs);
 
@@ -245,5 +246,97 @@ final class ScheduledReleaseHandlerTest extends TestCase
         self::assertSame(['doc-drop' => ['en' => 2]], $cs->withdrawals);
         self::assertSame('scheduler:idem-abc-123', $captured['sessionId']);
         self::assertSame('scheduler:idem-abc-123', $captured['operationKey']);
+    }
+
+    public function test_explicit_theme_change_without_new_revisions_still_publishes(): void
+    {
+        $ctx = new ExecutionContext(
+            installationId: '01950000-0000-7000-8000-000000000001',
+            tenantId: '01950000-0000-7000-8000-000000000010',
+            isolationMode: IsolationMode::Single,
+            scope: new ScopeDimension('01950000-0000-7000-8000-000000000010', 'site', '01950000-0000-7000-8000-000000000100'),
+            locale: 'en',
+            channel: 'web',
+            restoreEpoch: str_repeat('a', 64),
+            appId: '01950000-0000-7000-8000-000000000002',
+        );
+        $manifest = Manifest::create(
+            installationId: $ctx->installationId,
+            siteId: $ctx->scope->scopeId,
+            locale: 'en',
+            releaseNo: 2,
+            baseReleaseNo: 1,
+            release: 'b1',
+            theme: 'old-theme',
+            documents: ['home' => ['en' => 1]],
+            routes: [],
+            canonicalDomain: 'example.test',
+            supportedLocales: ['en'],
+        );
+        $releases = self::createStub(ReleaseRepository::class);
+        $releases->method('head')->willReturn(new ReleaseRef($manifest->installationId, $manifest->siteId, $manifest->releaseNo));
+        $releases->method('load')->willReturn($manifest);
+        $docs = self::createStub(DocumentRepository::class);
+        $docs->method('latestPageRevisions')->willReturn(['home' => ['en' => 1]]);
+
+        $captured = null;
+        $prepare = self::createStub(PrepareRelease::class);
+        $prepare->method('handle')->willReturnCallback(static function (ExecutionContext $scope, Principal $viewer, ChangeSet $cs) use (&$captured): ReleaseCandidate {
+            $captured = $cs;
+
+            return new ReleaseCandidate(
+                candidateId: 'cand-1',
+                impactRef: 'imp-1',
+                scope: $scope,
+                ownerId: $viewer->principalId(),
+                permissionVersion: 'v1',
+                release: 'b1',
+                theme: 'new-theme',
+                baseReleaseNo: 2,
+                nextReleaseNo: 3,
+                changeSet: $cs,
+                manifest: Manifest::create($scope->installationId, $scope->scope->scopeId, 'en', 3, 2, 'b1', 'new-theme', ['home' => ['en' => 1]], []),
+                impact: new ImpactReport(2, str_repeat('b', 64), 0, 0, 0, '', '', 'matched', [], [], [], [], str_repeat('c', 64)),
+                routeMap: new RouteMap([], [], 'example.test', [], [], [], str_repeat('a', 64)),
+                inputHash: str_repeat('d', 64),
+                preparedAt: new DateTimeImmutable('now', new DateTimeZone('UTC')),
+                expiresAt: new DateTimeImmutable('+10 minutes', new DateTimeZone('UTC')),
+                sessionId: 's1',
+                revisionHashes: [],
+            );
+        });
+        $publish = self::createStub(PublishRelease::class);
+        $publish->method('handle')->willReturn(new ReleaseReceipt('k', 3, 2, [], str_repeat('e', 64), str_repeat('f', 64), 'ev'));
+        $manager = new PublicationManager(
+            releases: $releases,
+            prepare: $prepare,
+            publish: $publish,
+            resolvePage: (new ReflectionClass(ResolvePage::class))->newInstanceWithoutConstructor(),
+            reader: (new ReflectionClass(ReadPublishedPage::class))->newInstanceWithoutConstructor(),
+            documents: $docs,
+        );
+        $handler = new ScheduledReleaseHandler($manager, $docs);
+        $delivery = new WakeupDelivery(
+            request: new WakeupRequest(
+                scope: new DataScope($ctx->installationId, $ctx->tenantId, $ctx->scope->scopeId, 'b1', 1, '1', $ctx->restoreEpoch, 'user', '01950000-0000-7000-8000-000000000099'),
+                kind: ScheduledReleaseHandler::KIND_PUBLISH,
+                handlerVersion: ScheduledReleaseHandler::HANDLER_VERSION,
+                requestKey: 'req-theme',
+                fireAt: new DateTimeImmutable('2026-12-31T12:00:00Z', new DateTimeZone('UTC')),
+                window: null,
+                payload: new JsonDocument(json_encode([
+                    'context' => $ctx->toScalarProjection(),
+                    'actorId' => '01950000-0000-7000-8000-000000000099',
+                    'theme' => 'new-theme',
+                ], JSON_THROW_ON_ERROR)),
+            ),
+            context: new TenantContext(new AccountRef($ctx->tenantId, '1', 'active', [], []), boxed: true),
+            generation: 1,
+            attempt: 1,
+            idempotencyKey: 'idem-theme',
+        );
+        $handler->handle($delivery);
+        self::assertInstanceOf(ChangeSet::class, $captured);
+        self::assertSame('new-theme', $captured->theme);
     }
 }
