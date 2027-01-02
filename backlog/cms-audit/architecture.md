@@ -33,7 +33,7 @@ app / studio ──► packages (cms) ──► core: platform ──► core: f
 | Медиа | DAM хранит файл, Media — размещение на сайте | Без изменений |
 | Импорт | Bundle переносит граф сайта, Import/Export — строки | Без изменений, разные гарантии |
 | События | Outbox: [`ClassicOutboxDriver`](../../core/outbox/src/Classic/ClassicOutboxDriver.php). Foundation: [`EventOutbox`](../../core/foundation/src/Messaging/EventOutbox.php), [`StoredEvent`](../../core/foundation/src/Messaging/StoredEvent.php), обработка | **Сделано:** типизированные события |
-| Вебхуки | Webhooks: подписки и доставка | **Сделано:** отказ получателя повторяется. Открыто: источник и второй путь в Forms, [CA-09](tasks/CA-09-webhook-producer.md) |
+| Вебхуки | Webhooks: подписки и доставка | **Сделано:** единый путь outbox → `WebhookOutboxConsumer` → `WebhookFanout`, легаси-доставка из Forms удалена (CA-09, PR #61) |
 | Фоновая работа | Владелец таблицы | Сделать запуск явным, [CA-11](tasks/CA-11-background-schedule.md) |
 | Восстановление | System: [`WriteBarrier`](../../core/system/src/Release/WriteBarrier.php), [`ReconcileRecovery`](../../core/system/src/Recovery/ReconcileRecovery.php) | Сохранить. Отсутствие ссылок из приложения не доказывает ненужность |
 | Распределённые ячейки | Wire, Runtime, Outbox, Kernel | Решение владельца, [CA-08](tasks/CA-08-distributed-topology.md) |

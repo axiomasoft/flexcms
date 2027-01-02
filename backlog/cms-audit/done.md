@@ -17,7 +17,7 @@
 | I. Типизированные блоки | `e01eb224` | +425 −254 | Описание блока не повторяет поле трижды |
 | K. Маршруты с параметрами, мёртвый запрос | `e957c6a5`, `8884e9cd` | +5 −100 | Сверка маршрутов работает для настоящих адресов |
 | L. Одно имя документа в выпуске (CA-18) | `cf43e776` | +73 −2 | Один документ не попадает в выпуск дважды |
-| P. Источник вебхуков (CA-09, шаг 1) | `ca-09-webhook-producer` | — | `core/webhooks` подключён к outbox через `WebhookOutboxConsumer` и `WebhooksModule` (`whk`), общий разбор вынесен в `MessageEnvelopeMapper::fromOutboxEvent()`/`eventVersion()`, необъявленные темы и устаревшая эпоха пропускаются до `Inbox::claim()`, `WebhookMessagePublisher` удалён, добавлен `HostNamedWorkPrincipal` для CLI без авторизованного пользователя; шаг 2 (`packages/forms`) ждёт решения владельца |
+| P. Источник вебхуков (CA-09, шаги 1 и 2) | PR #61 | +466 −238 | Шаг 1: `core/webhooks` подключён к outbox через `WebhookOutboxConsumer` и `WebhooksModule` (`whk`), общий разбор вынесен в `MessageEnvelopeMapper::fromOutboxEvent()`/`eventVersion()`, необъявленные темы и устаревшая эпоха пропускаются до `Inbox::claim()`, `WebhookMessagePublisher` удалён, добавлен `HostNamedWorkPrincipal`. Шаг 2: легаси-доставка вебхуков удалена из `DeliverFormSubmissionConsumer` (`packages/forms` `+37 −116`), добавлен канонический `FormSubmissionWebhookProjector` (без PII), `AssembledWebhookOutboxTest` проверяет полный путь через `core/webhooks` |
 
 Рост в узле I дают два новых класса, 251 строка. Сами описания, компилятор и генератор стали короче на 108 строк.
 
