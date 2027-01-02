@@ -69,6 +69,36 @@ final readonly class ChangeSet
     }
 
     /**
+     * @param  array<string, string>  $names  New name by the current one. Others stay.
+     */
+    public function renameDocuments(array $names): self
+    {
+        return $names === [] ? $this : clone($this, [
+            'revisions' => self::renameKeys($this->revisions, $names),
+            'withdrawals' => self::renameKeys($this->withdrawals, $names),
+        ]);
+    }
+
+    /**
+     * @param  array<string, array<string, int>>  $documents
+     * @param  array<string, string>  $names
+     * @return array<string, array<string, int>>
+     */
+    private static function renameKeys(array $documents, array $names): array
+    {
+        $out = [];
+        foreach ($documents as $id => $locales) {
+            $name = $names[$id] ?? $id;
+            if (isset($out[$name])) {
+                throw new PublicationException('duplicate_document', 422, "The change set names document '{$name}' twice.");
+            }
+            $out[$name] = $locales;
+        }
+
+        return $out;
+    }
+
+    /**
      * Normalized explicit revisions sorted by documentId and locale.
      *
      * @return array<string, array<string, int>>

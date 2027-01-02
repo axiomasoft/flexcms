@@ -13,6 +13,7 @@ use Flex\Foundation\Scheduling\Data\WakeupHandlerDefinition;
 use Flex\Publication\Data\ChangeSet;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\PublicationManager;
+use Illuminate\Support\Str;
 use Override;
 use RuntimeException;
 
@@ -73,6 +74,9 @@ final readonly class ScheduledReleaseHandler implements DueWakeupHandler
         $active = $this->manager->loadManifest($ctx);
         $published = $active instanceof Manifest ? $active->documents : [];
         $documentId = $this->text($decoded, 'documentId');
+        if ($documentId !== null && ! isset($published[$documentId]) && Str::isUuid($documentId)) {
+            $documentId = $this->documents->handles($ctx, [$documentId])[$documentId] ?? $documentId;
+        }
 
         $revisions = $withdrawals = [];
         if ($delivery->request->kind === self::KIND_UNPUBLISH) {

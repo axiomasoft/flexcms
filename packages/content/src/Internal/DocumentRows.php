@@ -714,6 +714,11 @@ final readonly class DocumentRows implements DocumentRepository
         return $sets;
     }
 
+    public function handles(ExecutionContext $scope, array $uuids): array
+    {
+        return $uuids === [] ? [] : array_map(static fn (array $node): string => $node[2], $this->resolveNodes($scope, $uuids));
+    }
+
     /**
      * Two queries per chunk regardless of its size. A node that is absent or ambiguous yields nothing.
      *
@@ -757,7 +762,7 @@ final readonly class DocumentRows implements DocumentRepository
 
     /**
      * @param  list<string>  $nodeIds  Handles or document UUIDs.
-     * @return array<string, array{string, NodeKind}>
+     * @return array<string, array{string, NodeKind, string}> UUID, kind and handle by the given name.
      */
     private function resolveNodes(ExecutionContext $scope, array $nodeIds): array
     {
@@ -770,7 +775,8 @@ final readonly class DocumentRows implements DocumentRepository
         $candidates = [];
         foreach ($rows as $row) {
             $id = self::str($row->document_id ?? null);
-            $candidates['id:'.$id][$id] = $candidates['handle:'.self::str($row->handle ?? null)][$id] = [$id, NodeKind::from(self::str($row->kind ?? null))];
+            $handle = self::str($row->handle ?? null);
+            $candidates['id:'.$id][$id] = $candidates['handle:'.$handle][$id] = [$id, NodeKind::from(self::str($row->kind ?? null)), $handle];
         }
         $resolved = [];
         foreach ($nodeIds as $nodeId) {

@@ -510,7 +510,8 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
             ));
         };
 
-        $planner->scheduleUnpublish($scope, $data, $drop, new \DateTimeImmutable, $staff->id);
+        // A job can name the document by its UUID.
+        $planner->scheduleUnpublish($scope, $data, (string) DB::table('cms_documents')->where('handle', $drop)->value('document_id'), new \DateTimeImmutable, $staff->id);
         $run('unpublish');
         $manifest = $manager->loadManifest($scope);
         self::assertSame([$keep => ['ru' => 1]], $manifest?->documents);
@@ -532,6 +533,52 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         $this->updateAndSealHeading($scope, $staff, $keep, 3, 'Заголовок агента', 'agent');
         $this->app->make(PublishReleaseToolOperation::class)->handle($scope, $staff);
         self::assertSame($expected, $settings($manager->loadManifest($scope)));
+    }
+
+    public function test_a_document_named_by_uuid_or_handle_is_published_once(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->grantPublisherStaff();
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($staff, $this->siteId);
+        $uuid = static fn (string $handle): string => (string) DB::table('cms_documents')->where('handle', $handle)->value('document_id');
+        $page = $this->createPageWithHeading($scope, $staff, 'named', 'Первая', 'named');
+        $menu = $this->app->make(CreateMenu::class)->handle($scope, $staff, 'ru');
+        $version = DB::table('cms_drafts')->where('document_id', $uuid($menu))->value('version');
+        $this->app->make(SealRevision::class)->handle($scope, $staff, new SealRequest($menu, 'ru', is_int($version) ? $version : self::fail('The menu has no draft.')));
+
+        self::assertEquals([$page => ['ru' => 1], $menu => ['ru' => 1]], $this->publishDocuments($scope, $staff, [$uuid($page) => ['ru' => 1], $menu => ['ru' => 1]]));
+        $this->updateAndSealHeading($scope, $staff, $page, 2, 'Вторая', 'second');
+        self::assertEquals([$page => ['ru' => 2], $menu => ['ru' => 1]], $this->publishDocuments($scope, $staff, [$uuid($page) => ['ru' => 2], strtoupper($uuid($menu)) => ['ru' => 1]]));
+        try {
+            $this->publishDocuments($scope, $staff, [$uuid($page) => ['ru' => 1], $page => ['ru' => 2]]);
+            self::fail('Two revisions of one document were accepted.');
+        } catch (PublicationException $error) {
+            self::assertSame('duplicate_document', $error->errorCode);
+        }
+        self::assertSame([$page => ['ru' => 2]], $this->publishDocuments($scope, $staff, [], [$uuid($menu) => ['ru' => 1]]));
+
+        // A release created before this rule can hold a UUID. The next one keeps that name.
+        $menuId = $uuid($menu);
+        $rename = static fn (string $handle): int => DB::table('cms_documents')->where('document_id', $menuId)->update(['handle' => $handle]);
+        $rename($menuId);
+        self::assertArrayHasKey($menuId, $this->publishDocuments($scope, $staff, [$menuId => ['ru' => 1]]));
+        $rename($menu);
+        $this->updateAndSealHeading($scope, $staff, $page, 3, 'Третья', 'third');
+        self::assertEquals([$page => ['ru' => 3], $menuId => ['ru' => 1]], $this->publishDocuments($scope, $staff, [$page => ['ru' => 3], $menu => ['ru' => 1]]));
+    }
+
+    /**
+     * @param  array<string, array<string, int>>  $revisions
+     * @param  array<string, array<string, int>>  $withdrawals
+     * @return array<string, array<string, int>>
+     */
+    private function publishDocuments(ExecutionContext $scope, StaffUser $staff, array $revisions, array $withdrawals = []): array
+    {
+        $manager = $this->app->make(PublicationManager::class);
+        $base = $manager->loadManifest($scope)?->releaseNo;
+        $manager->publishChanges($scope, $staff, new ChangeSet($base, $revisions, withdrawals: $withdrawals), 'release-'.$base);
+
+        return $manager->loadManifest($scope)->documents ?? [];
     }
 
     public function test_first_release_takes_its_settings_from_the_site(): void

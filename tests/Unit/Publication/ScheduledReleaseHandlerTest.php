@@ -81,6 +81,11 @@ final class ScheduledReleaseHandlerTest extends TestCase
                 return [];
             }
 
+            public function handles(ExecutionContext $scope, array $uuids): array
+            {
+                return [];
+            }
+
             public function sectionIds(ExecutionContext $scope): array
             {
                 return [];

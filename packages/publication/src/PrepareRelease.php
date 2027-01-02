@@ -40,6 +40,7 @@ use Flex\Publication\Routes\CompileRoutes;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Data\ThemeSelection;
 use Flex\Render\Themes\BuildLayers;
+use Illuminate\Support\Str;
 
 /**
  * Prepares a deterministic, verified ReleaseCandidate outside any write transaction.
@@ -101,6 +102,7 @@ class PrepareRelease
 
         $beforeDocMap = $activeManifest instanceof Manifest ? $activeManifest->documents : [];
         $afterDocMap = $beforeDocMap;
+        $changeSet = $this->nameDocuments($scope, $changeSet, $beforeDocMap);
         $explicitRevisionsMap = $changeSet->normalizedRevisions();
         foreach ($explicitRevisionsMap as $nodeId => $locales) {
             foreach ($locales as $locale => $revNum) {
@@ -319,6 +321,27 @@ class PrepareRelease
         $this->candidates->put($candidate);
 
         return $candidate;
+    }
+
+    /**
+     * A document has a UUID and a handle. The release keeps the name of the active release, otherwise the handle,
+     * so one document never appears twice.
+     *
+     * @param  array<string, array<string, int>>  $active
+     */
+    private function nameDocuments(ExecutionContext $scope, ChangeSet $changeSet, array $active): ChangeSet
+    {
+        $uuids = static fn (array $documents): array => array_values(array_filter(array_map(strval(...), array_keys($documents)), Str::isUuid(...)));
+        $requested = $changeSet->revisions + $changeSet->withdrawals;
+        $handles = $this->documentRows->handles($scope, array_values(array_unique([...$uuids($active), ...$uuids($requested)])));
+        $activeNames = array_flip(array_intersect_key($handles, $active));
+        $names = [];
+        foreach (array_keys(array_diff_key($requested, $active)) as $id) {
+            $handle = $handles[$id] ?? $id;
+            $names[$id] = isset($active[$handle]) ? $handle : $activeNames[$handle] ?? $handle;
+        }
+
+        return $changeSet->renameDocuments($names);
     }
 
     /** @param array<string, array<string, int>> $revisions */

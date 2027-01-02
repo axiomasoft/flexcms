@@ -315,6 +315,11 @@ final class RenderedPageResponseAndCachePolicyTest extends TestCase
                 return [];
             }
 
+            public function handles(ExecutionContext $scope, array $uuids): array
+            {
+                return [];
+            }
+
             public function sectionIds(ExecutionContext $scope): array
             {
                 return [];
@@ -407,6 +412,11 @@ final class RenderedPageResponseAndCachePolicyTest extends TestCase
         $documents = new class implements DocumentRepository
         {
             public function latestPageRevisions(ExecutionContext $scope, bool $sealedOnly = false): array
+            {
+                return [];
+            }
+
+            public function handles(ExecutionContext $scope, array $uuids): array
             {
                 return [];
             }

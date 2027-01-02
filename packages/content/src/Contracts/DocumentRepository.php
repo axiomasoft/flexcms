@@ -25,6 +25,14 @@ interface DocumentRepository
      */
     public function latestPageRevisions(ExecutionContext $scope, bool $sealedOnly = false): array;
 
+    /**
+     * Releases name a document by its handle. An unknown or ambiguous UUID is absent from the result.
+     *
+     * @param  list<string>  $uuids
+     * @return array<string, string> Handles by the given UUIDs.
+     */
+    public function handles(ExecutionContext $scope, array $uuids): array;
+
     /** @return list<string> */
     public function sectionIds(ExecutionContext $scope): array;
 
