@@ -17,8 +17,13 @@ use Flex\Foundation\Context\ExecutionContext;
  */
 interface DocumentRepository
 {
-    /** @return list<DocumentKey> */
-    public function pageKeys(ExecutionContext $scope): array;
+    /**
+     * Every page of the site ordered by handle and locale. A page that has only a draft has revision 0
+     * and is absent with `$sealedOnly`.
+     *
+     * @return array<string, array<string, int>> Revision numbers by node and locale, as in a manifest.
+     */
+    public function latestPageRevisions(ExecutionContext $scope, bool $sealedOnly = false): array;
 
     /** @return list<string> */
     public function sectionIds(ExecutionContext $scope): array;

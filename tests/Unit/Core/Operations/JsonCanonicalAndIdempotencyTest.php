@@ -53,6 +53,15 @@ use Throwable;
 
 final class JsonCanonicalAndIdempotencyTest extends TestCase
 {
+    public function test_canonical_json_does_not_depend_on_the_order_of_numeric_and_text_keys(): void
+    {
+        $orders = [['10', '9', '1a'], ['10', '1a', '9'], ['9', '10', '1a'], ['9', '1a', '10'], ['1a', '9', '10'], ['1a', '10', '9']];
+        $encoded = array_map(static fn (array $keys): string => JsonCanonical::encode(array_fill_keys($keys, 0)), $orders);
+
+        self::assertSame(['{"10":0,"1a":0,"9":0}'], array_values(array_unique($encoded)));
+        self::assertSame('{"a":{"b":1,"c":[3,1]},"z":null}', JsonCanonical::encode(['z' => null, 'a' => ['c' => [3, 1], 'b' => 1]]));
+    }
+
     public function test_json_canonical_parses_large_primitive_arrays_linearly_and_enforces_depth_limit(): void
     {
         $json = '['.implode(',', array_fill(0, 64_000, '0')).']';

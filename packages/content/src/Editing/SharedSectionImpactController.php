@@ -286,7 +286,7 @@ final readonly class SharedSectionImpactController
             return is_string($parent) && $depends($parent, [...$chain, $id]);
         };
 
-        $pages = $rows->readActivePageDrafts($scope, $page->locale);
+        $pages = array_column($rows->readPageDrafts($scope, $page->locale), $page->locale);
         $registry = $this->registry;
         $result = null;
         foreach (array_keys($raw) as $id) {
@@ -378,7 +378,7 @@ final readonly class SharedSectionImpactController
         array $afterValues,
         ?array $pagesOverride = null,
     ): array {
-        $pages = $pagesOverride ?? $rows->readActivePageDrafts($scope, $page->locale);
+        $pages = $pagesOverride ?? array_column($rows->readPageDrafts($scope, $page->locale), $page->locale);
 
         return $impactPreview->compareSharedSection(
             sectionId: $sectionId,

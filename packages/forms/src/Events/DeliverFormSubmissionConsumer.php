@@ -30,6 +30,7 @@ use Flex\Webhooks\Contracts\WebhookHttpTransport;
 use Flex\Webhooks\Contracts\WebhookSigner;
 use Flex\Webhooks\Data\ValidatedWebhookRequest;
 use Flex\Webhooks\Data\WebhookDestination;
+use Flex\Webhooks\Enums\WebhookFailureReason;
 use Illuminate\Contracts\Auth\Authenticatable;
 
 /**
@@ -237,7 +238,12 @@ final readonly class DeliverFormSubmissionConsumer implements OutboxEventConsume
             effectKey: $effectKey,
         );
 
-        $this->webhookTransport->send($request);
+        // The transport reports a refusal as a result. Without an exception the outbox would record a delivery.
+        $result = $this->webhookTransport->send($request);
+        $failure = $result->errorCode ?? WebhookFailureReason::fromHttpStatus($result->status ?? 0);
+        if ($failure instanceof WebhookFailureReason || $result->status === null || $result->status < 200) {
+            throw new FormException('webhook_delivery_failed', 502, 'Webhook was not accepted: '.($failure->value ?? 'no_final_response').'.');
+        }
     }
 
     private function resolveSafeWebhookAddress(string $host, mixed $configuredAddress): ?string
@@ -267,16 +273,6 @@ final readonly class DeliverFormSubmissionConsumer implements OutboxEventConsume
         $resolved = gethostbyname($host);
         if ($resolved !== $host && filter_var($resolved, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false) {
             return $resolved;
-        }
-
-        // RFC 2606 reserved test/documentation hostnames map to RFC 5737 TEST-NET-1 for test doubles.
-        $lowerHost = strtolower($host);
-        if (
-            str_ends_with($lowerHost, '.test')
-            || str_ends_with($lowerHost, '.example')
-            || str_ends_with($lowerHost, '.invalid')
-        ) {
-            return '192.0.2.1';
         }
 
         return null;

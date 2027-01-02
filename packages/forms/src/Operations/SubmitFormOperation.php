@@ -214,7 +214,8 @@ final readonly class SubmitFormOperation
                         actorType: 'system',
                         actorId: null,
                         activeRoleId: null,
-                        orderingKey: 'frm.form:'.$form->id,
+                        // One unavailable recipient must not hold the other submissions of the form.
+                        orderingKey: 'frm.submission:'.$id,
                         orderingSeq: 1,
                         revision: 0,
                         payloadSha256: JcsDigest::ofCanonical($canonicalPayload)->value,

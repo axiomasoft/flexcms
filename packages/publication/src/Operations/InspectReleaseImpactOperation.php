@@ -50,11 +50,8 @@ final readonly class InspectReleaseImpactOperation
         $baseDocs = $base instanceof Manifest ? $base->documents : [];
         $candidate = $baseDocs;
 
-        foreach ($this->documents->pageKeys($ctx) as $pageKey) {
-            $latest = $this->documents->latestRevisionNumber($ctx, $pageKey);
-            if ($latest > 0) {
-                $candidate[$pageKey->nodeId][$pageKey->locale] = $latest;
-            }
+        foreach ($this->documents->latestPageRevisions($ctx, sealedOnly: true) as $nodeId => $locales) {
+            $candidate[$nodeId] = $locales + ($candidate[$nodeId] ?? []);
         }
 
         $summary = ImpactPreviewSlideOver::summarize($baseDocs, $candidate);

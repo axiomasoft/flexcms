@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Flex\Content\Operations;
 
 use Flex\Content\Contracts\DocumentRepository;
-use Flex\Content\Documents\DocumentKey;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Invocation\Attributes\Input;
 use Flex\Sdk\Attributes\ExposeMcp;
@@ -39,19 +38,14 @@ final readonly class ListPagesOperation
     ): array {
         $pages = [];
 
-        foreach ($this->documents->pageKeys($ctx) as $key) {
-            if ($locale !== null && $key->locale !== $locale) {
-                continue;
-            }
-            $pages[] = [
-                'nodeId' => $key->nodeId,
-                'locale' => $key->locale,
-                'latestRevision' => $this->documents->latestRevisionNumber($ctx, new DocumentKey($ctx, $key->nodeId, $key->locale)),
-            ];
-            if (count($pages) >= $limit) {
-                break;
+        foreach ($this->documents->latestPageRevisions($ctx) as $nodeId => $locales) {
+            foreach ($locales as $pageLocale => $revision) {
+                if ($locale === null || $pageLocale === $locale) {
+                    $pages[] = ['nodeId' => "{$nodeId}", 'locale' => $pageLocale, 'latestRevision' => $revision];
+                }
             }
         }
+        $pages = array_slice($pages, 0, $limit);
 
         return [
             'siteId' => $ctx->scope->scopeId,

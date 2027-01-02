@@ -310,7 +310,7 @@ final class RenderedPageResponseAndCachePolicyTest extends TestCase
 
         $documents = new class implements DocumentRepository
         {
-            public function pageKeys(ExecutionContext $scope): array
+            public function latestPageRevisions(ExecutionContext $scope, bool $sealedOnly = false): array
             {
                 return [];
             }
@@ -406,7 +406,7 @@ final class RenderedPageResponseAndCachePolicyTest extends TestCase
         );
         $documents = new class implements DocumentRepository
         {
-            public function pageKeys(ExecutionContext $scope): array
+            public function latestPageRevisions(ExecutionContext $scope, bool $sealedOnly = false): array
             {
                 return [];
             }

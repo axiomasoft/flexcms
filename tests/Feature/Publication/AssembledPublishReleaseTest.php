@@ -26,6 +26,8 @@ use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Documents\SectionBody;
 use Flex\Content\Editing\DraftPatch;
 use Flex\Content\Exceptions\ContentException;
+use Flex\Content\Operations\ListPagesOperation;
+use Flex\Content\PageWorkspace;
 use Flex\Content\SaveDraft;
 use Flex\Content\SealRequest;
 use Flex\Content\SealRevision;
@@ -82,6 +84,7 @@ use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\Process\Process;
 use Tests\Support\AssembledAppTestCase;
 use Tests\Support\CompilesCmsBlocks;
+use Tests\Support\SeedDocuments;
 use Tests\Support\TestEnvironment;
 
 /**
@@ -454,7 +457,47 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
             DB::getEventDispatcher()?->forget(QueryExecuted::class);
         }
         // One unchanged page already needs the full set of batch queries. Thirteen must not add any.
-        self::assertSame($counts[1], $counts[3], json_encode($counts, JSON_THROW_ON_ERROR));
+        $report = json_encode($counts, JSON_THROW_ON_ERROR);
+        self::assertSame($counts[1], $counts[3], $report);
+        // A changed page costs the lock and the insert of its own rows, but no separate permission check.
+        self::assertLessThanOrEqual($counts[1][0] + 2 * 11, $counts[2][0], $report);
+        self::assertLessThanOrEqual($counts[1][1] + 2 * 11, $counts[2][1], $report);
+    }
+
+    public function test_page_lists_do_not_query_per_page_and_keep_draft_only_pages(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->grantPublisherStaff();
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($staff, $this->siteId);
+        $documents = $this->app->make(DocumentRepository::class);
+        $rows = new SeedDocuments(DB::connection());
+        $counts = $sealed = [];
+        $list = ['pages' => []];
+        foreach ([2, 9] as $step => $pages) {
+            for ($page = 0; $page < $pages; $page++) {
+                $sealed[] = $this->createPageWithHeading($scope, $staff, "list-{$step}-{$page}", 'Страница', "list-{$step}-{$page}");
+            }
+            // A numeric handle becomes an integer array key.
+            (new DocumentManager(DB::connection()))->create($scope, "10{$step}", NodeKind::Page, 'ru', "10{$step}", 'Draft');
+            $rows->draft($scope, "10{$step}", ['slug' => "10{$step}"]);
+            $queries = 0;
+            DB::listen(static function () use (&$queries): void {
+                $queries++;
+            });
+            $list = $this->app->make(ListPagesOperation::class)->handle($scope);
+            $counts[$step] = [$queries];
+            $index = $this->app->make(PageWorkspace::class)->index($scope, $staff);
+            $counts[$step][] = $queries - $counts[$step][0];
+            DB::getEventDispatcher()?->forget(QueryExecuted::class);
+            self::assertCount(count($sealed) + $step + 1, $index);
+        }
+
+        self::assertSame($counts[0], $counts[1]);
+        self::assertSame(1, $counts[1][0]);
+        self::assertSame(['nodeId' => '100', 'locale' => 'ru', 'latestRevision' => 0], $list['pages'][0]);
+        self::assertSame([['nodeId' => '100', 'locale' => 'ru', 'latestRevision' => 0]], $this->app->make(ListPagesOperation::class)->handle($scope, 'ru', 1)['pages']);
+        self::assertSame([], $this->app->make(ListPagesOperation::class)->handle($scope, 'en')['pages']);
+        self::assertEqualsCanonicalizing($sealed, array_keys($documents->latestPageRevisions($scope, sealedOnly: true)));
     }
 
     public function test_prepare_publish_replay_conflict_and_stale_head(): void

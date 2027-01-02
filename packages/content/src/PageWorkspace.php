@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Flex\Content;
 
+use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DraftDocument;
 use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\Revision;
-use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Internal\ContentAuthorizer;
 use Flex\Content\Internal\DocumentRows;
 use Flex\Foundation\Context\Contracts\Principal;
@@ -34,7 +34,8 @@ final readonly class PageWorkspace
 
     private function canList(ExecutionContext $scope, Principal $viewer): bool
     {
-        // These grants apply to the site. SaveDraft checks the chosen target again inside the write.
+        // These grants apply to the site, so a check per page would repeat the same answer.
+        // SaveDraft checks the chosen target again inside the write.
         $this->authorizer->assertAllowed($scope, $viewer, 'panel');
 
         return $this->authorizer->can($scope, $viewer, 'preview') && $this->authorizer->can($scope, $viewer, 'read');
@@ -60,21 +61,29 @@ final readonly class PageWorkspace
         /** @var array<string, array<string, DraftDocument|Revision>> $documents */
         $documents = [];
         $entries = [];
-        foreach ($this->rows->pageKeys($scope) as $key) {
-            if (! $this->authorizer->can($scope, $viewer, 'preview', $key->nodeId)
-                || ! $this->authorizer->can($scope, $viewer, 'read', $key->nodeId)) {
-                continue;
+        $latest = $this->rows->latestPageRevisions($scope);
+        $drafts = $this->rows->readPageDrafts($scope);
+        $shown = $wanted = [];
+        foreach ($latest as $nodeId => $locales) {
+            foreach ($locales as $locale => $number) {
+                $revision = $shown[$nodeId][$locale] = $published[$nodeId][$locale] ?? ($number === 0 ? null : $number);
+                if ($revision !== null && ! isset($drafts[$nodeId][$locale])) {
+                    $wanted[$nodeId][$locale] = $revision;
+                }
             }
-            $draft = $this->rows->readDraft($scope, $key);
-            $activeRevision = $published[$key->nodeId][$key->locale] ?? null;
-            $latestRevision = $this->rows->latestRevisionNumber($scope, $key);
-            $revision = $activeRevision ?? ($latestRevision !== 0 ? $latestRevision : null);
-            $document = $draft ?? ($revision === null ? null : $this->rows->read($scope, new RevisionKey($key, $revision)));
-            if ($document === null || ! $document->body instanceof PageBody) {
-                continue;
+        }
+        $sealed = $this->rows->readMany($scope, $wanted);
+        foreach ($shown as $nodeId => $locales) {
+            foreach ($locales as $locale => $revision) {
+                $draft = $drafts[$nodeId][$locale] ?? null;
+                $document = $draft ?? $sealed[$nodeId][$locale] ?? null;
+                if ($document === null || ! $document->body instanceof PageBody) {
+                    continue;
+                }
+                $key = new DocumentKey($scope, "{$nodeId}", $locale);
+                $documents[$locale][$key->nodeId] = $document;
+                $entries[] = [$key, $draft, $document, $revision, $published[$nodeId][$locale] ?? null];
             }
-            $documents[$key->locale][$key->nodeId] = $document;
-            $entries[] = [$key, $draft, $document, $revision, $activeRevision];
         }
         $pages = [];
         foreach ($entries as [$key, $draft, $document, $revision, $activeRevision]) {

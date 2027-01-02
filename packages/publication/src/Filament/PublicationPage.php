@@ -107,11 +107,8 @@ final class PublicationPage extends Page implements HasTable
 
         if (app()->bound(DocumentRepository::class)) {
             $documents = app(DocumentRepository::class);
-            foreach ($documents->pageKeys($scope) as $pageKey) {
-                $latest = $documents->latestRevisionNumber($scope, $pageKey);
-                if ($latest > 0) {
-                    $revisions[$pageKey->nodeId][$pageKey->locale] = $latest;
-                }
+            foreach ($documents->latestPageRevisions($scope, sealedOnly: true) as $nodeId => $locales) {
+                $revisions[$nodeId] = $locales + ($revisions[$nodeId] ?? []);
             }
         }
 

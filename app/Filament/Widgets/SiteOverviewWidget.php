@@ -39,7 +39,7 @@ final class SiteOverviewWidget extends SafeWidgetBoundary
 
             if ($pagesCount === 0 && $ctx instanceof ExecutionContext && app()->bound(DocumentRepository::class)) {
                 try {
-                    $pagesCount = count(app(DocumentRepository::class)->pageKeys($ctx));
+                    $pagesCount = array_sum(array_map(count(...), app(DocumentRepository::class)->latestPageRevisions($ctx)));
                 } catch (Throwable) {
                     $pagesCount = 0;
                 }

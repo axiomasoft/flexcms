@@ -183,7 +183,7 @@ final class CmsMcpAndCliTest extends TestCase
         $app->instance(ReleaseRepository::class, $releaseStub);
 
         $docStub = self::createStub(DocumentRepository::class);
-        $docStub->method('pageKeys')->willReturn([]);
+        $docStub->method('latestPageRevisions')->willReturn([]);
         $app->instance(DocumentRepository::class, $docStub);
 
         $app->make(BlueprintRegistry::class)->register(new TypeDefinition(

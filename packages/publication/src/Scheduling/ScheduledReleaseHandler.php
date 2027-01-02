@@ -132,14 +132,6 @@ final readonly class ScheduledReleaseHandler implements DueWakeupHandler
     /** @return array<string, array<string, int>> */
     private function collectLatestSealedRevisions(ExecutionContext $ctx): array
     {
-        $revisions = [];
-        foreach ($this->documents->pageKeys($ctx) as $key) {
-            $latest = $this->documents->latestRevisionNumber($ctx, $key);
-            if ($latest > 0) {
-                $revisions[$key->nodeId][$key->locale] = $latest;
-            }
-        }
-
-        return $revisions;
+        return $this->documents->latestPageRevisions($ctx, sealedOnly: true);
     }
 }

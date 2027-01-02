@@ -33,6 +33,7 @@ use Flex\Notifications\Inbox\Data\NotificationInput;
 use Flex\Notifications\Inbox\Data\NotificationRef;
 use Flex\Notifications\Inbox\Data\UnreadCount;
 use Flex\Operations\Invocation\Data\OperationContext;
+use Flex\Outbox\Classic\ClassicDispatchResult;
 use Flex\Outbox\Classic\ClassicOutboxDispatcher;
 use Flex\Outbox\Classic\ClassicOutboxDriver;
 use Flex\Outbox\Classic\ClassicOutboxEvent;
@@ -42,6 +43,7 @@ use Flex\Webhooks\Contracts\WebhookSigner;
 use Flex\Webhooks\Data\ValidatedWebhookRequest;
 use Flex\Webhooks\Data\WebhookHttpResult;
 use Flex\Webhooks\Data\WebhookSignedHeaders;
+use Flex\Webhooks\Enums\WebhookFailureReason;
 use Flex\Webhooks\Internal\StandardWebhookVerifier;
 use Illuminate\Container\Container;
 use Illuminate\Database\Capsule\Manager as Capsule;
@@ -181,6 +183,8 @@ final class FormIdempotencyAndRetentionTest extends TestCase
 
         $transport = new class implements WebhookHttpTransport
         {
+            public ?int $status = 200;
+
             /** @var list<ValidatedWebhookRequest> */
             public array $requests = [];
 
@@ -188,7 +192,7 @@ final class FormIdempotencyAndRetentionTest extends TestCase
             {
                 $this->requests[] = $request;
 
-                return new WebhookHttpResult(200, null, null, 1);
+                return new WebhookHttpResult($this->status, null, $this->status === null ? WebhookFailureReason::AckUnknown : null, 1);
             }
         };
 
@@ -205,7 +209,7 @@ final class FormIdempotencyAndRetentionTest extends TestCase
             retentionDays: 30,
             notifyConfig: [
                 'recipients' => [['kind' => 'user', 'id' => 'staff-1']],
-                'webhook' => ['url' => 'https://hooks.example.test/forms', 'secretRefs' => ['primary']],
+                'webhook' => ['url' => 'https://hooks.example.test/forms', 'secretRefs' => ['primary'], 'address' => '93.184.215.14'],
             ],
             webhookEvent: 'forms.submission.received',
         );
@@ -288,6 +292,25 @@ final class FormIdempotencyAndRetentionTest extends TestCase
         self::assertCount(0, $notifications->sent);
         self::assertCount(0, $transport->requests);
 
+        // A refused webhook is not a delivery. It does not hold the next submission or repeat the notification.
+        $second = $op->handle($ctx, $opCtx, 'contact', ['message' => 'Second'] + $payload, 'idem-002', $senderHash, $now);
+        $attempt = static fn (): ClassicDispatchResult => $dispatcher->dispatchBatch(
+            db: $conn,
+            consumer: DeliverFormSubmissionConsumer::CONSUMER_NAME,
+            workerId: 'forms-test-worker',
+            handler: static fn (ClassicOutboxEvent $event) => $consumer->consume($ctx, $event),
+        );
+        foreach ([503, null] as $status) {
+            $transport->status = $status;
+            self::assertSame([2, 0, 2], [($refused = $attempt())->claimedCount, $refused->sentCount, $refused->failedCount]);
+            self::assertSame(0, $conn->table('sys_outbox_receipts')->count());
+            $conn->table('sys_outbox_events')->update(['available_at' => $conn->raw("now() - interval '1 second'")]);
+        }
+        $conn->table('sys_outbox_events')->where('event_id', $second->outboxEventId)->delete();
+        $conn->table('frm_submissions')->where('id', $second->submissionId)->delete();
+        $notifications->sent = [];
+        $transport->status = 200;
+
         // 4b. Outbox delivery dispatches 1 notification and 1 valid HMAC-signed webhook.
         $dispatched = $dispatcher->dispatchBatch(
             db: $conn,
@@ -297,9 +320,10 @@ final class FormIdempotencyAndRetentionTest extends TestCase
         );
         self::assertSame(1, $dispatched->sentCount);
         self::assertCount(1, $notifications->sent);
-        self::assertCount(1, $transport->requests);
+        self::assertCount(5, $transport->requests);
 
-        $req = $transport->requests[0];
+        $req = array_last($transport->requests);
+        self::assertInstanceOf(ValidatedWebhookRequest::class, $req);
         $verifier = new StandardWebhookVerifier(300);
         self::assertTrue($verifier->verify(
             deliveryId: $req->signatureHeaders['webhook-id'],
@@ -326,7 +350,7 @@ final class FormIdempotencyAndRetentionTest extends TestCase
             handler: static fn (ClassicOutboxEvent $event) => $consumer->consume($ctx, $event),
         );
         self::assertCount(1, $notifications->sent);
-        self::assertCount(1, $transport->requests);
+        self::assertCount(5, $transport->requests);
 
         // 5b. Absent NotificationCenter skips notification delivery gracefully.
         $nullNotifConsumer = new DeliverFormSubmissionConsumer(forms: $repo);

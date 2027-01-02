@@ -77,7 +77,7 @@ final class ScheduledReleaseHandlerTest extends TestCase
 
         $docs = new class implements DocumentRepository
         {
-            public function pageKeys(ExecutionContext $scope): array
+            public function latestPageRevisions(ExecutionContext $scope, bool $sealedOnly = false): array
             {
                 return [];
             }

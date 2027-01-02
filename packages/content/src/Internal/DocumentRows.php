@@ -189,29 +189,32 @@ final readonly class DocumentRows implements DocumentRepository
         }
     }
 
-    /** @return list<DocumentKey> */
-    public function pageKeys(ExecutionContext $scope): array
+    public function latestPageRevisions(ExecutionContext $scope, bool $sealedOnly = false): array
     {
-        $keys = $this->db()->select(
-            "SELECT DISTINCT n.handle AS node_id, d.locale
+        $rows = $this->db()->select(
+            "SELECT n.handle, d.locale, max(d.revision) AS revision
                FROM cms_documents n
                JOIN (
-                   SELECT installation_id, site_id, document_id, locale FROM cms_drafts
-                   UNION
-                   SELECT installation_id, site_id, document_id, locale FROM cms_revisions
+                   SELECT installation_id, site_id, document_id, locale, 0 AS revision FROM cms_drafts
+                   UNION ALL
+                   SELECT installation_id, site_id, document_id, locale, revision FROM cms_revisions
                ) d USING (installation_id, site_id, document_id)
               WHERE n.installation_id = ? AND n.site_id = ? AND n.kind = 'page'
+              GROUP BY n.handle, d.locale
               ORDER BY n.handle, d.locale",
             [$scope->installationId, $scope->scope->scopeId],
         );
 
-        $result = [];
-        foreach ($keys as $row) {
-            /** @var object{node_id: mixed, locale: mixed} $row */
-            $result[] = new DocumentKey($scope, self::str($row->node_id), self::str($row->locale));
+        $revisions = [];
+        foreach ($rows as $row) {
+            /** @var object{handle: mixed, locale: mixed, revision: mixed} $row */
+            $revision = self::int($row->revision);
+            if ($revision > 0 || ! $sealedOnly) {
+                $revisions[self::str($row->handle)][self::str($row->locale)] = $revision;
+            }
         }
 
-        return $result;
+        return $revisions;
     }
 
     /** @return ?array{node_id: string, kind: NodeKind} */
@@ -346,11 +349,11 @@ final readonly class DocumentRows implements DocumentRepository
     }
 
     /**
-     * Reads all active (non-discarded) page drafts for a site/locale (used by ImpactPreview in EditPage).
+     * Active page drafts by handle and locale. Discarded drafts are absent.
      *
-     * @return list<DraftDocument>
+     * @return array<string, array<string, DraftDocument>>
      */
-    public function readActivePageDrafts(ExecutionContext $scope, string $locale = 'ru'): array
+    public function readPageDrafts(ExecutionContext $scope, ?string $locale = null): array
     {
         $rows = $this->db()->table('cms_drafts as d')
             ->join('cms_documents as n', static function (JoinClause $join): void {
@@ -360,20 +363,20 @@ final readonly class DocumentRows implements DocumentRepository
             })
             ->where('d.installation_id', $scope->installationId)
             ->where('d.site_id', $scope->scope->scopeId)
-            ->where('d.locale', $locale)
+            ->when($locale !== null, static fn (Builder $query): Builder => $query->where('d.locale', $locale))
             ->where('n.kind', NodeKind::Page->value)
             ->orderBy('n.handle')
-            ->get(['d.*']);
+            ->get(['n.handle', 'd.*']);
 
-        $docs = [];
+        $drafts = [];
         foreach ($rows as $row) {
             $hydrated = $this->hydrateDraftRow($scope, NodeKind::Page, $row);
-            if (! $hydrated['discarded'] && $hydrated['document'] !== null) {
-                $docs[] = $hydrated['document'];
+            if ($hydrated['document'] !== null) {
+                $drafts[self::str($row->handle)][self::str($row->locale)] = $hydrated['document'];
             }
         }
 
-        return $docs;
+        return $drafts;
     }
 
     /**
