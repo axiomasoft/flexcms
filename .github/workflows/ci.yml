@@ -92,6 +92,7 @@ jobs:
         run: |
           tools/bin/ctx verify
           python3 tools/qa/doc-links.py
+          python3 -B tools/qa/review_test.py
           python3 -B tools/performance/suite_test.py
           python3 -B tools/performance/regression_test.py
 
@@ -316,7 +317,9 @@ jobs:
           export COMPOSER_HOME="${HOME_DIR}"
           export COMPOSER_CACHE_DIR="${CACHE_DIR}"
           export COMPOSER_CACHE_FILES_DIR="${CACHE_FILES_DIR}"
-          vendor/bin/phpunit --testsuite=filament,feature-cms,feature-studio,feature-chat,performance
+          mkdir -p build
+          vendor/bin/phpunit --log-junit build/cms.xml --testsuite=filament,feature-cms,feature-studio,feature-chat,performance
+          python3 -B tools/qa/review.py --junit build/cms.xml
 
       - name: Stop disposable PostgreSQL clusters
         if: always()
@@ -433,29 +436,6 @@ jobs:
           mkdir -p build/benchmarks
           php tools/qa/architecture.php --baseline=tools/qa/architecture/baseline.json > build/benchmarks/architecture.json
 
-      - name: Review architecture changes against the PR base
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          set -euo pipefail
-          mkdir -p build/pr-base
-          git archive "$BASE_SHA" app core packages bootstrapper phpstan.neon | tar -xf - -C build/pr-base
-          (cd build/pr-base && php ../../tools/qa/architecture.php --review) > build/pr-base.json
-          php tools/qa/architecture.php --review --baseline=build/pr-base.json > build/current.json
-          jq '{delta, changes}' build/current.json > build/benchmarks/architecture-pr.json
-          jq -r '
-            (.changes | if length == 0 then {} else . end) as $diff |
-            "### Architecture review · architecture-pr.json",
-            "Methods with changed metrics: \($diff.methods | length)",
-            "New or longer signatures over 7 parameters: \([$diff.methods[]? | select(.after.params > 7 and .after.params > .before.params)] | length)",
-            "Added or increased public field counts: \([$diff.publicFields[]? | select(.after > .before)] | length)",
-            "Changed wide calls: \($diff.wideCalls | length)",
-            "Changed import or Composer edges: \(($diff.imports | length) + ($diff.requires | length))",
-            "Changed duplicate groups: \($diff.duplicates | length)",
-            "Changed exclusions or suppressions: \(($diff.excludePaths | length) + ($diff.ignoreErrors | length) + ($diff.suppressions | length))"
-          ' build/benchmarks/architecture-pr.json >> "$GITHUB_STEP_SUMMARY"
-
       - name: Run PHPBench and capture JSON report
         run: |
           set -euo pipefail
@@ -471,13 +451,34 @@ jobs:
       - name: Check HTTP bootstrap without SQL for every edition and capability
         run: php tools/performance/composition.php 1 > build/benchmarks/composition.json
 
+      - name: Collect and verify all mandatory reports
+        run: |
+          set -euo pipefail
+          cd build/benchmarks
+          for report in architecture phpbench cache composition; do
+            jq -e 'length > 0' "$report.json" >/dev/null
+          done
+          cd ../..
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            python3 -B tools/qa/review.py --pr >> "$GITHUB_STEP_SUMMARY"
+            test -s build/benchmarks/architecture-pr.json
+          fi
+
       - name: Upload benchmark artifact
+        id: evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: phpbench-results
           path: build/benchmarks/*.json
           retention-days: 14
           if-no-files-found: error
+
+      - name: Link the verified JSON reports
+        env:
+          URL: ${{ steps.evidence.outputs.artifact-url }}
+        run: |
+          test -n "$URL"
+          printf '[Полные результаты PHPBench и архитектуры](%s)\n' "$URL" >> "$GITHUB_STEP_SUMMARY"
 
   reproducible-release:
     name: Reproducible release build
@@ -568,7 +569,7 @@ jobs:
     env:
       RESULTS_JSON: ${{ toJSON(needs) }}
     steps:
-      - name: Verify all upstream jobs succeeded or were legitimately skipped
+      - name: Require success from every upstream job
         run: |
           python3 - <<'PY'
           import json
@@ -576,11 +577,16 @@ jobs:
           import sys
 
           needs = json.loads(os.environ["RESULTS_JSON"])
-          failed = {}
+          required = {
+              "changes", "workflow-security", "code-style", "static-analysis",
+              "architecture-and-unit", "security", "tests-cms", "tests-store",
+              "benchmarks", "reproducible-release",
+          }
+          failed = {job: "missing" for job in required - needs.keys()}
           for job, meta in sorted(needs.items()):
               result = meta.get("result", "unknown")
               print(f"  {job}: {result}")
-              if result not in ("success", "skipped"):
+              if result != "success":
                   failed[job] = result
           if failed:
               print(f"FAIL: CI gate blocked by upstream job(s): {failed}", file=sys.stderr)

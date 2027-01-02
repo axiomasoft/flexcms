@@ -14,7 +14,7 @@ final class ArchitectureReview
 {
     /** @var array<string, array<string, mixed>> */
     public array $rows = [
-        'methods' => [], 'publicFields' => [], 'wideCalls' => [],
+        'methods' => [], 'calls' => [], 'publicFields' => [], 'wideCalls' => [],
         'imports' => [], 'requires' => [], 'duplicates' => [],
         'suppressions' => [], 'excludePaths' => [], 'ignoreErrors' => [],
     ];
@@ -47,7 +47,9 @@ final class ArchitectureReview
             }
         }
 
-        $this->wideCalls($path, $finder->findInstanceOf($ast, Expr\CallLike::class));
+        $calls = $finder->findInstanceOf($ast, Expr\CallLike::class);
+        $this->rows['calls'][$path] = count($calls);
+        $this->wideCalls($path, $calls);
     }
 
     /** @param Expr\CallLike[] $calls */
@@ -107,6 +109,7 @@ final class ArchitectureReview
         $this->rows['methods'][$id] = [
             'kind' => $node->name->toLowerString() === '__construct' ? ($promoted > 0 ? 'record' : 'constructor') : 'routine',
             'public' => $node instanceof Stmt\Function_ || $node->isPublic(),
+            'calls' => count((new NodeFinder)->findInstanceOf($node->stmts ?? [], Expr\CallLike::class)),
             'cc' => $cc, 'depth' => $depth, 'params' => count($node->params),
             'nullable' => $nullable, 'bool' => $bool,
             'loc' => $node->getEndLine() - $node->getStartLine() + 1,

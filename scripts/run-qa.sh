@@ -78,6 +78,7 @@ case "${cmd}" in
         '
         tools/bin/ctx verify
         python3 tools/qa/doc-links.py
+        python3 -B tools/qa/review_test.py
         python3 -B tools/performance/suite_test.py
         python3 -B tools/performance/regression_test.py
         python3 -B tools/performance/profile_test.py
@@ -85,6 +86,10 @@ case "${cmd}" in
             echo "==> Running ci-pins check on host"
             python3 "${REPO_DIR}/scripts/check-workflow-pins.py"
         fi
+        ;;
+    review)
+        [[ $# == 1 && -n "$1" ]] || { echo "Usage: scripts/run-qa.sh review <PR-base>" >&2; exit 2; }
+        python3 -B tools/qa/review.py --base="$1"
         ;;
     editor)
         ensure_pg >&2
@@ -98,7 +103,11 @@ case "${cmd}" in
         ensure_pg
         if [[ $# -eq 0 ]]; then
             echo "==> Running PostgreSQL 17 test suites inside ${IMAGE}"
-            docker_exec vendor/bin/phpunit --testsuite=filament,feature-cms,feature-studio,feature-chat,acceptance-journeys,performance
+            mkdir -p build
+            report=$(mktemp build/pg.XXXXXX)
+            trap 'rm -f "$report"' EXIT
+            docker_exec vendor/bin/phpunit --log-junit "$report" --testsuite=filament,feature-cms,feature-studio,feature-chat,acceptance-journeys,performance
+            python3 -B tools/qa/review.py --junit "$report"
         else
             echo "==> Running targeted PostgreSQL 17 PHPUnit inside ${IMAGE}: $*"
             docker_exec vendor/bin/phpunit "$@"
@@ -116,7 +125,7 @@ case "${cmd}" in
         docker_exec "$@"
         ;;
     *)
-        echo "Usage: $0 {qa|http|editor [1|50|150] [--cached]|pg [phpunit-args...]|vendor-verify|exec <cmd...>}" >&2
+        echo "Usage: $0 {qa|review <PR-base>|http|editor [1|50|150] [--cached]|pg [phpunit-args...]|vendor-verify|exec <cmd...>}" >&2
         exit 2
         ;;
 esac
