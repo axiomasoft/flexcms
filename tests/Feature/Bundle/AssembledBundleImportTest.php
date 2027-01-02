@@ -298,6 +298,7 @@ PHP);
         $failedJob = $this->app->make(BundleJobRepository::class)->findIncompleteImportJob($targetCtx, $importer->verifyArchive($archivePath)['manifest']->bundleDigest);
         self::assertNotNull($failedJob);
         self::assertSame('failed', $failedJob->status);
+        self::assertSame('private', DB::table('med_files')->where('scope_id', $targetSiteId)->value('visibility'));
         self::assertIsArray($failedJob->report['checkpoint'] ?? null);
 
         // Resuming the same jobId with a different bundle archive must fail closed with 409.
@@ -427,6 +428,59 @@ PHP);
         // A crash before the first checkpoint or cursor leaves no section to replay.
         $empty = $jobs->createJob($ctx, 'import', hash('sha256', 'empty'));
         self::assertSame($empty->jobId, $jobs->requireOrStartJob($ctx, 'import', $empty->jobId, $empty->bundleSha256)->jobId);
+    }
+
+    public function test_legacy_graph_import_never_confirms_images_and_rechecks_the_actor_on_retry(): void
+    {
+        $owner = $this->createStaff();
+        $reader = $this->createStaff();
+        $target = $this->createSite('legacy');
+        foreach ([$this->siteId, $target] as $site) {
+            $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $site);
+        }
+        $archive = $this->seedAndExportSourceSite($this->siteId, $owner);
+        $this->enterSite($target);
+        $ctx = $this->app->make(ExecutionContext::class);
+        $importer = $this->app->make(SiteBundleImporter::class);
+        $report = $importer->importFromArchive($ctx, $owner, $archive);
+        $placement = DB::table('cms_med_placements')->where('site_id', $target)->sole();
+        self::assertSame('cms.page', $placement->owner_kind);
+        self::assertNull($placement->first_published_at);
+        self::assertSame('private', DB::table('med_files')->where('scope_id', $target)->value('visibility'));
+        $releases = $this->app->make(ReleaseRepository::class);
+        self::assertSame([], $releases->load($ctx, $releases->head($ctx))?->placements);
+        try {
+            $importer->importFromArchive($ctx, $reader, $archive, $report->jobId);
+            self::fail('A completed job still requires current import permission.');
+        } catch (BundleException $failure) {
+            self::assertSame(403, $failure->status);
+        }
+        self::assertSame(1, DB::table('pub_releases')->where('site_id', $target)->count());
+    }
+
+    public function test_editor_upload_without_a_placement_cannot_be_imported_as_a_public_attachment(): void
+    {
+        $owner = $this->createStaff();
+        $target = $this->createSite('orphan');
+        foreach ([$this->siteId, $target] as $site) {
+            $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $site);
+        }
+        $this->enterSite($this->siteId);
+        $source = $this->app->make(ExecutionContext::class);
+        $this->app->make(AssetManager::class)->upload($source, new AssetUpload(
+            'editor', 'orphan.jpg', $this->makeJpeg(), 'image/jpeg', 'page-image',
+        ));
+        $archive = $this->tmpDir.'/orphan.zip';
+        $this->app->make(SiteBundleExporter::class)->exportToArchive($source, $archive);
+        $this->enterSite($target);
+        try {
+            $this->app->make(SiteBundleImporter::class)->importFromArchive($this->app->make(ExecutionContext::class), $owner, $archive);
+            self::fail('Missing placement data cannot authorize an editor upload.');
+        } catch (BundleException $error) {
+            self::assertSame('unverified_page_placement', $error->errorCode);
+        }
+        self::assertSame(0, DB::table('bnd_jobs')->where('site_id', $target)->count());
+        self::assertSame(0, DB::table('med_files')->where('scope_id', $target)->count());
     }
 
     public function test_revoked_page_image_cannot_be_confirmed_again_by_import(): void
