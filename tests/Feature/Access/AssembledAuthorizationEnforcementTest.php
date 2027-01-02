@@ -6,6 +6,7 @@ namespace Tests\Feature\Access;
 
 use Flex\Access\Principal as AccessPrincipal;
 use Flex\Content\Documents\DocumentManager;
+use Flex\Content\Documents\NewDocument;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Editing\PageSeoPatch;
 use Flex\Content\Exceptions\ContentException;
@@ -56,7 +57,7 @@ final class AssembledAuthorizationEnforcementTest extends AssembledAppTestCase
 
         $ctx = $this->app->make(ExecutionContext::class);
         $docId = (string) Str::uuid7();
-        (new DocumentManager(DB::connection()))->create($ctx, 'auth-test', NodeKind::Page, 'ru', 'auth-test', 'Auth Test', documentId: $docId);
+        (new DocumentManager(DB::connection()))->create($ctx, new NewDocument(handle: 'auth-test', kind: NodeKind::Page, locale: 'ru', slug: 'auth-test', title: 'Auth Test', documentId: $docId));
 
         (new SeedDocuments(DB::connection(), $owner->id))->draft($ctx, $docId, ['slug' => 'auth-test', 'seo' => ['title' => 'T', 'index' => true]]);
         $savePageSeo = $this->app->make(SavePageSeo::class);

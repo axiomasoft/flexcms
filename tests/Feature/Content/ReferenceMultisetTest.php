@@ -7,6 +7,7 @@ namespace Tests\Feature\Content;
 use Flex\Content\Documents\CollectReferences;
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DocumentManager;
+use Flex\Content\Documents\NewDocument;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\ReferenceEntry;
 use Flex\Content\Documents\ReferenceSet;
@@ -89,7 +90,7 @@ final class ReferenceMultisetTest extends TestCase
         $ctx = $this->makeContext($install, $site);
 
         $manager = new DocumentManager($conn);
-        $manager->create($ctx, 'delivery', NodeKind::Page, 'ru', 'delivery', 'Доставка', documentId: $docId);
+        $manager->create($ctx, new NewDocument(handle: 'delivery', kind: NodeKind::Page, locale: 'ru', slug: 'delivery', title: 'Доставка', documentId: $docId));
 
         $seed = new SeedDocuments($conn);
         $collector = new CollectReferences;
@@ -183,8 +184,8 @@ final class ReferenceMultisetTest extends TestCase
         $other = $this->makeContext($install, '01950000-0000-7000-8000-000000000101');
         // An older handle must not shadow the canonical UUID of a different document.
         $aliasId = '01950000-0000-7000-8000-000000001002';
-        $manager->create($other, $docId, NodeKind::Page, 'ru', 'another', 'Another', documentId: $aliasId);
-        $manager->create($other, 'delivery', NodeKind::Page, 'ru', 'delivery', 'Доставка', documentId: $docId);
+        $manager->create($other, new NewDocument(handle: $docId, kind: NodeKind::Page, locale: 'ru', slug: 'another', title: 'Another', documentId: $aliasId));
+        $manager->create($other, new NewDocument(handle: 'delivery', kind: NodeKind::Page, locale: 'ru', slug: 'delivery', title: 'Доставка', documentId: $docId));
         $foreign = new RevisionKey(new DocumentKey($other, 'delivery', 'ru'), 1);
         self::assertSame([], $references($other, $foreign)->entries);
 

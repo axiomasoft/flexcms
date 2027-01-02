@@ -8,6 +8,8 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Access\GuestPrincipal;
+use Flex\Forms\Data\FormEntry;
+use Flex\Forms\Data\NewForm;
 use Flex\Forms\Events\DeliverFormSubmissionConsumer;
 use Flex\Forms\Events\SubmissionReceived;
 use Flex\Forms\Exceptions\FormException;
@@ -163,8 +165,7 @@ final class FormIdempotencyAndRetentionTest extends TestCase
             }
         };
 
-        $repo->createForm(
-            scope: $ctx,
+        $repo->createForm($ctx, new NewForm(
             handle: 'contact',
             title: 'Contact us',
             schemaJson: [
@@ -178,7 +179,7 @@ final class FormIdempotencyAndRetentionTest extends TestCase
                 'recipients' => [['kind' => 'user', 'id' => 'staff-1']],
             ],
             webhookEvent: 'forms.submission.received',
-        );
+        ));
 
         $outboxDriver = new ClassicOutboxDriver(schema: $this->schemaName);
         $op = new SubmitFormOperation(
@@ -194,7 +195,7 @@ final class FormIdempotencyAndRetentionTest extends TestCase
 
         // 1. Missing Idempotency-Key rejected (400).
         try {
-            $op->handle($ctx, $opCtx, 'contact', ['email' => 'a@example.test', 'message' => 'hi'], null, $senderHash);
+            $op->handle($ctx, $opCtx, new FormEntry('contact', ['email' => 'a@example.test', 'message' => 'hi'], null, $senderHash));
             self::fail('Expected missing_idempotency_key.');
         } catch (FormException $e) {
             self::assertSame('missing_idempotency_key', $e->errorCode);
@@ -203,7 +204,7 @@ final class FormIdempotencyAndRetentionTest extends TestCase
 
         // 2. LocalFastRead mutation forbidden.
         try {
-            $op->handle($ctx, OperationContext::localFastRead(GuestPrincipal::instance(), $ctx->scope, 'ru', 'web'), 'contact', ['email' => 'a@example.test', 'message' => 'hi'], 'key-fast', $senderHash);
+            $op->handle($ctx, OperationContext::localFastRead(GuestPrincipal::instance(), $ctx->scope, 'ru', 'web'), new FormEntry('contact', ['email' => 'a@example.test', 'message' => 'hi'], 'key-fast', $senderHash));
             self::fail('Expected LocalFastRead rejection.');
         } catch (FormException $e) {
             self::assertSame('local_fast_read_mutation_forbidden', $e->errorCode);
@@ -211,7 +212,7 @@ final class FormIdempotencyAndRetentionTest extends TestCase
 
         // 3. Honeypot rejected (422).
         try {
-            $op->handle($ctx, $opCtx, 'contact', ['_hp' => 'bot', 'email' => 'a@example.test', 'message' => 'hi'], 'key-hp', $senderHash);
+            $op->handle($ctx, $opCtx, new FormEntry('contact', ['_hp' => 'bot', 'email' => 'a@example.test', 'message' => 'hi'], 'key-hp', $senderHash));
             self::fail('Expected honeypot rejection.');
         } catch (FormException $e) {
             self::assertSame('honeypot_triggered', $e->errorCode);
@@ -224,7 +225,7 @@ final class FormIdempotencyAndRetentionTest extends TestCase
             outbox: new EventOutbox($outboxDriver, new SystemClock),
         );
         try {
-            $rateLimitedOp->handle($ctx, $opCtx, 'contact', ['email' => 'a@example.test', 'message' => 'hi'], 'key-rl', $senderHash);
+            $rateLimitedOp->handle($ctx, $opCtx, new FormEntry('contact', ['email' => 'a@example.test', 'message' => 'hi'], 'key-rl', $senderHash));
             self::fail('Expected rate_limited rejection.');
         } catch (FormException $e) {
             self::assertSame('rate_limited', $e->errorCode);
@@ -236,7 +237,7 @@ final class FormIdempotencyAndRetentionTest extends TestCase
 
         // A withdrawal between reading the browser permit and persisting must leave no traces.
         try {
-            $op->handle($ctx, $opCtx, 'contact', $payload, 'withdrawn', $senderHash, $now,
+            $op->handle($ctx, $opCtx, new FormEntry('contact', $payload, 'withdrawn', $senderHash, $now),
                 beforePersist: static function () use ($conn): never {
                     self::assertGreaterThan(0, $conn->transactionLevel());
                     throw new FormException('form_changed', 409);
@@ -249,7 +250,7 @@ final class FormIdempotencyAndRetentionTest extends TestCase
         }
 
         // 4. First valid submission writes 1 row + 1 outbox event in the same transaction; nothing sent synchronously.
-        $first = $op->handle($ctx, $opCtx, 'contact', $payload, 'idem-001', $senderHash, $now);
+        $first = $op->handle($ctx, $opCtx, new FormEntry('contact', $payload, 'idem-001', $senderHash, $now));
         self::assertFalse($first->replayed);
         self::assertSame(201, $first->httpStatus);
         self::assertSame($first->submissionId, $first->outboxEventId);
@@ -267,7 +268,7 @@ final class FormIdempotencyAndRetentionTest extends TestCase
         self::assertCount(1, $notifications->sent);
 
         // 5. Exact replay returns same ID with Idempotent-Replayed: true and NO extra outbox row or notification.
-        $replay = $op->handle($ctx, $opCtx, 'contact', $payload, 'idem-001', $senderHash, $now);
+        $replay = $op->handle($ctx, $opCtx, new FormEntry('contact', $payload, 'idem-001', $senderHash, $now));
         self::assertTrue($replay->replayed);
         self::assertSame($first->submissionId, $replay->submissionId);
         self::assertSame(200, $replay->httpStatus);
@@ -290,7 +291,7 @@ final class FormIdempotencyAndRetentionTest extends TestCase
 
         // 6. Payload mismatch with same key -> 422 idempotency_payload_mismatch.
         try {
-            $op->handle($ctx, $opCtx, 'contact', ['email' => 'visitor@example.test', 'message' => 'Changed'], 'idem-001', $senderHash, $now);
+            $op->handle($ctx, $opCtx, new FormEntry('contact', ['email' => 'visitor@example.test', 'message' => 'Changed'], 'idem-001', $senderHash, $now));
             self::fail('Expected idempotency_payload_mismatch.');
         } catch (FormException $e) {
             self::assertSame('idempotency_payload_mismatch', $e->errorCode);
@@ -298,7 +299,7 @@ final class FormIdempotencyAndRetentionTest extends TestCase
         }
 
         // 7. Insert one expired submission (45 days old > 30 retention_days) and run RetentionPruner via WakeupDelivery.
-        $expired = $op->handle($ctx, $opCtx, 'contact', ['email' => 'old@example.test', 'message' => 'Old'], 'idem-old', $senderHash, $now->modify('-45 days'));
+        $expired = $op->handle($ctx, $opCtx, new FormEntry('contact', ['email' => 'old@example.test', 'message' => 'Old'], 'idem-old', $senderHash, $now->modify('-45 days')));
         self::assertSame(2, $conn->table('frm_submissions')->count());
 
         $pruner = new RetentionPruner($repo);
@@ -398,7 +399,7 @@ final class FormIdempotencyAndRetentionTest extends TestCase
             restoreEpoch: str_repeat('a', 64),
             appId: '01950000-0000-7000-8000-000000000002',
         );
-        $repo->createForm($ctx, 'freeform', 'Freeform', []);
+        $repo->createForm($ctx, new NewForm('freeform', 'Freeform', []));
 
         $submit = new SubmitFormOperation(forms: $repo, rateLimitGuard: static fn (): bool => true, outbox: new EventOutbox(new ClassicOutboxDriver(schema: $this->schemaName), new SystemClock));
         $opCtx = OperationContext::full(GuestPrincipal::instance(), $ctx->scope, 'ru', 'web');
@@ -409,21 +410,21 @@ final class FormIdempotencyAndRetentionTest extends TestCase
             $tooMany["f{$i}"] = 'v';
         }
         try {
-            $submit->handle($ctx, $opCtx, 'freeform', $tooMany, 'idem-too-many', $senderHash);
+            $submit->handle($ctx, $opCtx, new FormEntry('freeform', $tooMany, 'idem-too-many', $senderHash));
             self::fail('Expected 422 for >100 schemaless fields.');
         } catch (FormException $e) {
             self::assertSame(422, $e->httpStatus);
         }
 
         try {
-            $submit->handle($ctx, $opCtx, 'freeform', ['note' => str_repeat('x', SubmitFormOperation::MAX_SCHEMALESS_VALUE_BYTES + 1)], 'idem-big-val', $senderHash);
+            $submit->handle($ctx, $opCtx, new FormEntry('freeform', ['note' => str_repeat('x', SubmitFormOperation::MAX_SCHEMALESS_VALUE_BYTES + 1)], 'idem-big-val', $senderHash));
             self::fail('Expected 422 for oversized schemaless string value.');
         } catch (FormException $e) {
             self::assertSame(422, $e->httpStatus);
         }
 
         try {
-            $submit->handle($ctx, $opCtx, 'freeform', ['ratio' => INF], 'idem-inf', $senderHash);
+            $submit->handle($ctx, $opCtx, new FormEntry('freeform', ['ratio' => INF], 'idem-inf', $senderHash));
             self::fail('Expected 422 for non-finite float.');
         } catch (FormException $e) {
             self::assertSame(422, $e->httpStatus);

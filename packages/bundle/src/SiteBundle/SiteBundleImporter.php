@@ -14,6 +14,8 @@ use Flex\Content\Blueprints\Compiler\CompileType;
 use Flex\Content\Blueprints\Field;
 use Flex\Content\Blueprints\TypeDefinition;
 use Flex\Content\Documents\DocumentManager;
+use Flex\Content\Documents\DocumentVariantUpdate;
+use Flex\Content\Documents\NewDocument;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\ReferenceEntry;
 use Flex\Content\Documents\ReferenceSet;
@@ -24,11 +26,13 @@ use Flex\Dam\Data\AssetUpload;
 use Flex\Dam\Enums\AssetStatus;
 use Flex\Dam\Enums\AssetVisibility;
 use Flex\Dam\Exceptions\MediaNotFoundException;
+use Flex\Forms\Data\NewForm;
 use Flex\Forms\FormsRepository;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Messaging\EventOutbox;
 use Flex\Foundation\Settings\CascadeSettingsStore;
+use Flex\Foundation\Settings\SettingsScope;
 use Flex\Media\Usage\PlacementRepository;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\ExpectedHead;
@@ -832,8 +836,7 @@ final readonly class SiteBundleImporter
                 $status = is_string($v['status'] ?? null) ? $v['status'] : 'draft';
 
                 if ($first) {
-                    $this->documents->create(
-                        ctx: $ctx,
+                    $this->documents->create($ctx, new NewDocument(
                         handle: $handle,
                         kind: $kind,
                         locale: $locale,
@@ -846,16 +849,22 @@ final readonly class SiteBundleImporter
                         documentId: $newDocId,
                         sortOrder: $sortOrder,
                         status: $status,
-                    );
+                    ));
                     $first = false;
                 } else {
-                    $this->documents->updateVariant($ctx, $newDocId, $locale, $slug, $title, $seoMeta, $customAttrs, $status);
+                    $this->documents->updateVariant($ctx, $newDocId, new DocumentVariantUpdate(
+                        locale: $locale,
+                        slug: $slug,
+                        title: $title,
+                        seoMeta: $seoMeta,
+                        customAttrs: $customAttrs,
+                        status: $status,
+                    ));
                 }
             }
 
             if ($first) {
-                $this->documents->create(
-                    ctx: $ctx,
+                $this->documents->create($ctx, new NewDocument(
                     handle: $handle,
                     kind: $kind,
                     locale: $ctx->locale,
@@ -865,7 +874,7 @@ final readonly class SiteBundleImporter
                     parentId: $parentId,
                     documentId: $newDocId,
                     sortOrder: $sortOrder,
-                );
+                ));
             }
 
             yield $oldDocId;
@@ -995,8 +1004,7 @@ final readonly class SiteBundleImporter
             $oldId = strtolower($f['id']);
 
             $newId = $remapper->map('form', $oldId);
-            $this->forms->createForm(
-                scope: $ctx,
+            $this->forms->createForm($ctx, new NewForm(
                 handle: $f['handle'],
                 title: is_string($f['title'] ?? null) ? $f['title'] : $f['handle'],
                 schemaJson: is_array($f['schemaJson'] ?? null) ? $this->stringKeyMap($f['schemaJson']) : [],
@@ -1005,7 +1013,7 @@ final readonly class SiteBundleImporter
                 webhookEvent: is_string($f['webhookEvent'] ?? null) ? $f['webhookEvent'] : null,
                 isActive: (bool) ($f['isActive'] ?? true),
                 id: $newId,
-            );
+            ));
             yield $oldId;
         }
     }
@@ -1044,9 +1052,7 @@ final readonly class SiteBundleImporter
             $ns = $s['namespace'];
             $key = $s['settingKey'];
             $this->settings->put(
-                scopeType: 'site',
-                tenantId: $ctx->tenantId,
-                scopeId: $ctx->scope->scopeId,
+                scope: SettingsScope::site($ctx->tenantId, $ctx->scope->scopeId),
                 namespace: $ns,
                 settingKey: $key,
                 value: $s['value'] ?? null,

@@ -12,13 +12,14 @@ use Flex\Bundle\Persistence\BundleJobRepository;
 use Flex\Bundle\SiteBundle\PageDraftTransfer;
 use Flex\Bundle\SiteBundle\SiteBundleExporter;
 use Flex\Bundle\SiteBundle\SiteBundleImporter;
-use Flex\Content\ContentManager;
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\CreateMenu;
 use Flex\Content\CreatePage;
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DocumentManager;
 use Flex\Content\Documents\DraftDocument;
+use Flex\Content\Documents\EffectiveValues;
+use Flex\Content\Documents\NewDocument;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\Revision;
@@ -252,7 +253,7 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         // original scope owns a revision, so both join predicates matter.
         $manager = new DocumentManager(DB::connection());
         foreach ([$otherSite, $otherInstall] as $foreign) {
-            $manager->create($foreign, 'unpublished', NodeKind::Page, 'ru', 'guide', 'Черновик', documentId: $id);
+            $manager->create($foreign, new NewDocument(handle: 'unpublished', kind: NodeKind::Page, locale: 'ru', slug: 'guide', title: 'Черновик', documentId: $id));
         }
 
         foreach ([
@@ -360,7 +361,7 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         $seal = $this->app->make(SealRevision::class);
 
         $section = 'shared';
-        (new DocumentManager(DB::connection()))->create($scope, $section, NodeKind::Section, 'ru', 'shared', 'Shared');
+        (new DocumentManager(DB::connection()))->create($scope, new NewDocument(handle: $section, kind: NodeKind::Section, locale: 'ru', slug: 'shared', title: 'Shared'));
         $values = ['heading' => 'First', 'text' => 'Body'];
         $initial = new DraftDocument(1, 1, NodeKind::Section, new DocumentKey($scope, $section, 'ru'), 0, null, new SectionBody($values));
         $draft = $save->handle($scope, $staff, new DraftPatch($section, 'ru', 0, 'r1', 'section', []), $initial);
@@ -373,7 +374,7 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
             'op' => 'add', 'slot' => 'main', 'instance' => 'welcome', 'type' => 'core.text-media',
             'variant' => 'default', 'preset' => $section, 'overrides' => ['text' => 'Body'],
         ]]));
-        $seal->handle($scope, $staff, new SealRequest($page, 'ru', $draft->version), [$section => $values]);
+        $seal->handle($scope, $staff, new SealRequest($page, 'ru', $draft->version), new EffectiveValues(sharedSections: [$section => $values]));
         $manager->publishChanges($scope, $staff, new ChangeSet(
             null, [$page => ['ru' => 1], $section => ['ru' => 1]], release: 'r1', canonicalDomain: 'main.example.test',
         ), 'initial');
@@ -627,7 +628,7 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
                 $sealed[] = $this->createPageWithHeading($scope, $staff, "list-{$step}-{$page}", 'Страница', "list-{$step}-{$page}");
             }
             // A numeric handle becomes an integer array key.
-            (new DocumentManager(DB::connection()))->create($scope, "10{$step}", NodeKind::Page, 'ru', "10{$step}", 'Draft');
+            (new DocumentManager(DB::connection()))->create($scope, new NewDocument(handle: "10{$step}", kind: NodeKind::Page, locale: 'ru', slug: "10{$step}", title: 'Draft'));
             $rows->draft($scope, "10{$step}", ['slug' => "10{$step}"]);
             $queries = 0;
             DB::listen(static function () use (&$queries): void {
@@ -1705,19 +1706,19 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         self::assertSame(0, DB::table('bnd_jobs')->where('site_id', $target)->count());
         $copy = $transfer->import($ctx, $staff, $json, $digest, $job);
         self::assertNotSame($node, $copy);
-        $content = $this->app->make(ContentManager::class);
-        $draft = $content->readDraft($ctx, $copy, 'ru');
+        $documents = $this->app->make(DocumentRepository::class);
+        $draft = $documents->readDraft($ctx, new DocumentKey($ctx, $copy, 'ru'));
         self::assertNotNull($draft);
         self::assertInstanceOf(PageBody::class, $draft->body);
         $block = $draft->body->slots['main']->placements[0];
         self::assertEquals(['heading' => 'Start', 'text' => 'Profile'], $block->overrides);
         self::assertNull($block->preset);
         self::assertFalse($draft->body->seo['index']);
-        $edit = $content->saveDraft($ctx, $staff, new DraftPatch($copy, 'ru', $draft->version, 'r1', 'local-edit', [[
+        $edit = $this->app->make(SaveDraft::class)->handle($ctx, $staff, new DraftPatch($copy, 'ru', $draft->version, 'r1', 'local-edit', [[
             'op' => 'set_field', 'instance' => 'welcome', 'fieldId' => 'heading', 'value' => 'Local edit',
         ]]));
         self::assertSame($copy, $transfer->import($ctx, $staff, $json, $digest, $job));
-        self::assertSame($edit->version, $content->readDraft($ctx, $copy, 'ru')?->version);
+        self::assertSame($edit->version, $documents->readDraft($ctx, new DocumentKey($ctx, $copy, 'ru'))?->version);
         $jobs = $this->app->make(BundleJobRepository::class);
         $receipt = $jobs->findJob($job);
         self::assertNotNull($receipt);
@@ -1877,14 +1878,14 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
 
         // Child page with parentId set to parent's UUID.
         $dm = new DocumentManager(DB::connection());
-        $dm->create($scope, 'uuid-child', NodeKind::Page, 'ru', 'uuid-child', 'Ребёнок');
+        $dm->create($scope, new NewDocument(handle: 'uuid-child', kind: NodeKind::Page, locale: 'ru', slug: 'uuid-child', title: 'Ребёнок'));
         $rows = new SeedDocuments(DB::connection());
         $rows->draft($scope, 'uuid-child', ['parentId' => $parentUuid, 'slug' => 'uuid-child', 'seo' => ['title' => 'Ребёнок', 'index' => true], 'slots' => ['main' => []]]);
         $rows->seal($scope, 'uuid-child');
         $childUuid = (string) DB::table('cms_documents')->where('handle', 'uuid-child')->value('document_id');
 
         // Menu targeting child page by UUID.
-        $dm->create($scope, 'uuid-menu', NodeKind::Menu, 'ru', 'uuid-menu', 'Меню');
+        $dm->create($scope, new NewDocument(handle: 'uuid-menu', kind: NodeKind::Menu, locale: 'ru', slug: 'uuid-menu', title: 'Меню'));
         $rows->draft($scope, 'uuid-menu', ['items' => [['label' => 'Child', 'nodeId' => $childUuid]]]);
         $rows->seal($scope, 'uuid-menu');
         $menuUuid = (string) DB::table('cms_documents')->where('handle', 'uuid-menu')->value('document_id');
@@ -1900,10 +1901,10 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         self::assertSame([$parent => ['ru' => 1], 'uuid-child' => ['ru' => 1], 'uuid-menu' => ['ru' => 1]], $manifest->documents);
 
         // Numeric handle '0' and '100' publish, serialize as JSON object, and audit cleanly.
-        $dm->create($scope, '0', NodeKind::Page, 'ru', '0', 'Zero');
+        $dm->create($scope, new NewDocument(handle: '0', kind: NodeKind::Page, locale: 'ru', slug: '0', title: 'Zero'));
         $rows->draft($scope, '0', ['slug' => 'zero', 'seo' => ['title' => 'Zero', 'index' => true], 'slots' => ['main' => []]]);
         $rows->seal($scope, '0');
-        $dm->create($scope, '100', NodeKind::Page, 'ru', '100', 'Hundred');
+        $dm->create($scope, new NewDocument(handle: '100', kind: NodeKind::Page, locale: 'ru', slug: '100', title: 'Hundred'));
         $rows->draft($scope, '100', ['slug' => 'hundred', 'seo' => ['title' => 'Hundred', 'index' => true], 'slots' => ['main' => []]]);
         $rows->seal($scope, '100');
 

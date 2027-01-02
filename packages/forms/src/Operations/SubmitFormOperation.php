@@ -8,6 +8,7 @@ use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
 use Flex\Forms\Data\FormDefinition;
+use Flex\Forms\Data\FormEntry;
 use Flex\Forms\Data\SubmissionResult;
 use Flex\Forms\Events\SubmissionReceived;
 use Flex\Forms\Exceptions\FormException;
@@ -53,19 +54,19 @@ final readonly class SubmitFormOperation
     ) {}
 
     /**
-     * @param  array<string, mixed>  $payload
      * @param  (Closure(): void)|null  $beforePersist  Revalidate browser-specific admission inside the write transaction.
      */
     public function handle(
         ExecutionContext $scope,
         OperationContext $opCtx,
-        string $handle,
-        array $payload,
-        ?string $idempotencyKey,
-        string $senderHash,
-        ?DateTimeImmutable $submittedAt = null,
+        FormEntry $entry,
         ?Closure $beforePersist = null,
     ): SubmissionResult {
+        $handle = $entry->handle;
+        $payload = $entry->payload;
+        $idempotencyKey = $entry->idempotencyKey;
+        $senderHash = $entry->senderHash;
+        $submittedAt = $entry->submittedAt;
         try {
             if ($this->executor instanceof LocalOperationExecutor) {
                 $this->executor->assertMutationAllowed($opCtx);

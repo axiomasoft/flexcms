@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Flex\Content\Documents\CollectReferences;
 use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\EffectiveValues;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\RevisionKey;
@@ -32,18 +33,11 @@ final readonly class SealRevision
         private CollectReferences $collectReferences = new CollectReferences,
     ) {}
 
-    /**
-     * @param  array<string, array<string, mixed>>  $sharedSections
-     * @param  array<string, array<string, mixed>>  $lockedValuesByInstance
-     * @param  array<string, array<string, mixed>>  $themeDefaultsByBlock
-     */
     public function handle(
         ExecutionContext $scope,
         Principal $viewer,
         SealRequest $request,
-        array $sharedSections = [],
-        array $lockedValuesByInstance = [],
-        array $themeDefaultsByBlock = [],
+        EffectiveValues $values = new EffectiveValues,
     ): RevisionKey {
         $this->authorizer->assertAllowed($scope, $viewer, 'seal', $request->nodeId);
 
@@ -51,9 +45,7 @@ final readonly class SealRevision
             $scope,
             $viewer,
             $request,
-            $sharedSections,
-            $lockedValuesByInstance,
-            $themeDefaultsByBlock,
+            $values,
         ): RevisionKey {
             $principal = $this->authorizer->assertAllowed($scope, $viewer, 'seal', $request->nodeId);
             $authorId = $principal->principalId();
@@ -95,9 +87,7 @@ final readonly class SealRevision
                 $scope,
                 $viewer,
                 $candidateDoc,
-                $sharedSections,
-                $lockedValuesByInstance,
-                $themeDefaultsByBlock,
+                $values,
             );
 
             $nextRevisionNum = $this->rows->latestRevisionNumber($scope, $docKey) + 1;

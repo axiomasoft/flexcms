@@ -24,6 +24,7 @@
 | Q. Замер загрузки гостевого запроса (CA-12) | см. PR | 0 | 55 прогонов (5 серий × 40 запросов): E0 без регрессии; H1 **делать** (`route:cache`: boot p50 −33,7%, TTFB −25,3%, разрешения 6 113 → 524); H2 **делать в upstream Chatom** (после `route:cache` `chat` всё ещё добавляет +13,57 мс / +95% к boot и +632 файла); H3 **закрыть сейчас** (boot −22,0%, TTFB −10,7%, жёсткая связность `FilamentSource`). [Отчёт](../../docs/performance/results/guest-boot.md) |
 | R. Типизированные инструменты и обработчики (CA-15) | см. PR | `src` +285 −153 | `TypedOperationHandler` перенесён в `Invocation/Laravel` (`#[Spi]`) с фильтрацией входов по схеме, защитой `int`/`float` от `bool`/нечисловых строк, поддержкой `1.0` для int-enum и привязкой контекста/принципала по имени параметра; `ApiToolValidator` (совместимость схемы и возврат `array`) и `GuardedToolInvoker` принимают типизированный `handle()` (порядок проверок ИИ прежний); `OperationHandler` помечен `#[Internal]` (оставлен для динамических/эхо-обработчиков `Bulk*`, `MetadataOperation`, `StubOperationHandler`, `StubToolHandler`, `MutatingHandler`); `WebhookOperation` (все 9 `contractHash` без изменений) и 6 обработчиков `Operations/Testing` переведены на типизированный `handle()`. |
 | S. Один владелец запретов ИИ и обязательный `contextResolver` (CA-10) | см. PR | `src` +6 −48 | `OperationBus::AI_FORBIDDEN_ACTIONS` стал публичным единственным источником для `AiAgentPolicyGuard::FORBIDDEN_CATEGORIES`; удалён параметр `$aiPolicyCheck` из `OperationBus::__construct()`; `$contextResolver` стал обязательным в `OperationBusInvokerAdapter::__construct()` (дублирующий запасной `ExecutionContext` удалён; запасной контекст в `OperationBusRegistrar` оставлен до отдельной проверки `platform-core`). |
+| T. Простые вызовы для разработчика (CA-16) | текущая ветка | +362 −344 | `NewDocument`/`DocumentVariantUpdate`, `FormEntry`, `NewForm`, `SettingsScope`, `EffectiveValues`, `ChangeSet::$baseReleaseNo`, удалён `ContentManager` |
 
 Рост в узле I дают два новых класса, 251 строка. Сами описания, компилятор и генератор стали короче на 108 строк.
 
@@ -78,5 +79,12 @@
 | `SiteBundleImporter` | Проверка блоков при импорте отложена (как документировано в `ImportRevision`); `assets.registryChecksum` исходной установки не переносится; начальный выпуск теперь публикует `PublicationReleased` в `sys_outbox_events` при наличии `EventOutbox` |
 | Вложенные ссылки меню | Проверяются при сохранении (`SaveDraft`) и публикации (`CandidateGraphValidator`), переносятся в `IdRemapper`; индексация дочерних ссылок в `cms_references` оставлена за рамками PR, так как требует миграции существующего индекса |
 | Задания расписания, сохранённые до обновления | Содержат `agency` и `b1`. Отменить и запланировать заново |
+| `DocumentManager::create` / `updateVariant` (CA-16) | Передавать `NewDocument` / `DocumentVariantUpdate` вместо списка позиционных параметров |
+| `SubmitFormOperation::handle` / `FormManager::submit` (CA-16) | Передавать `FormEntry` (проверку `$beforePersist` оставлять отдельным аргументом) |
+| `FormsRepository::createForm` / `FormManager::createForm` (CA-16) | Передавать `NewForm` |
+| `CascadeSettingsStore::put` / `JsonSchemaSettingsForm::resetOverride` (CA-16) | Передавать `SettingsScope::global()`, `::tenant(...)` или `::site(...)` |
+| `SaveDraft::handle`, `SealRevision::handle`, `ValidateDocument::handle` (CA-16) | Передавать `EffectiveValues` (по умолчанию пустой) вместо трёх массивов |
+| `ChangeSet` (CA-16) | Использовать `baseReleaseNo` вместо `baseGeneration`; чтение старых кандидатов из кеша по `baseGeneration` сохранено |
+| `ContentManager` (CA-16) | Удалён; вызывать `DocumentRepository`, `SaveDraft`, `SealRevision`, `CreatePage`, `CreateMenu` и `PageWorkspace` напрямую |
 
 Схема базы не менялась. Откат — revert коммитов от последнего к первому, повторная компиляция модулей/блоков и восстановление предыдущих реестров. Обычный revert не вернёт уже отброшенные при импорте или SEO-записи неизвестные верхнеуровневые поля.

@@ -7,6 +7,7 @@ namespace Flex\Content;
 use Flex\Content\Documents\CollectReferences;
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DraftDocument;
+use Flex\Content\Documents\EffectiveValues;
 use Flex\Content\Documents\MenuBody;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\PageBody;
@@ -40,25 +41,17 @@ final readonly class SaveDraft
         private CollectReferences $collectReferences = new CollectReferences,
     ) {}
 
-    /**
-     * @param  array<string, array<string, mixed>>  $lockedValuesByInstance
-     * @param  array<string, array<string, mixed>>  $sharedSections
-     * @param  array<string, array<string, mixed>>  $themeDefaultsByBlock
-     */
     public function handle(
         ExecutionContext $scope,
         Principal $viewer,
         DraftPatch $patch,
         ?DraftDocument $initialDocument = null,
-        array $lockedValuesByInstance = [],
-        array $sharedSections = [],
-        array $themeDefaultsByBlock = [],
+        EffectiveValues $values = new EffectiveValues,
     ): DraftReceipt {
         $this->authorizer->assertAllowed($scope, $viewer, 'write', $patch->nodeId);
 
         return $this->rows->db()->transaction(function () use (
-            $scope, $viewer, $patch, $initialDocument, $lockedValuesByInstance,
-            $sharedSections, $themeDefaultsByBlock,
+            $scope, $viewer, $patch, $initialDocument, $values,
         ): DraftReceipt {
             $kind = $this->lockTarget($scope, $patch);
 
@@ -116,22 +109,27 @@ final readonly class SaveDraft
 
             $base = $current ?? $initialDocument;
             $this->assertSchemaRefMatchesDocument($patch, $base);
-            $sections = $this->resolveSharedSectionsForPatch($scope, $viewer, $patch, $base, $sharedSections);
+            $sections = $this->resolveSharedSectionsForPatch($scope, $viewer, $patch, $base, $values->sharedSections);
+            $effectiveValues = new EffectiveValues(
+                locked: $values->locked,
+                sharedSections: $sections,
+                themeDefaults: $values->themeDefaults,
+            );
             if ($row !== null && $current !== null && $patch->isEmpty()) {
-                $this->validateDocument->handle($scope, $viewer, $current, $sections, $lockedValuesByInstance, $themeDefaultsByBlock);
+                $this->validateDocument->handle($scope, $viewer, $current, $effectiveValues);
 
                 return $this->receipt($key, $current, $row['operation_key'], $row['input_hash']);
             }
 
             $patched = $patch->externalInput
-                ? $this->mapper->applyExternalPatch($base, $patch, $lockedValuesByInstance, $sections)
-                : $this->mapper->applyPatch($base, $patch, $lockedValuesByInstance, $sections);
+                ? $this->mapper->applyExternalPatch($base, $patch, $values->locked, $sections)
+                : $this->mapper->applyPatch($base, $patch, $values->locked, $sections);
             $this->assertNewSectionBindingsCompatible($base, $patched, $sections);
             $next = $patched->withBody($patched->body, ($row['version'] ?? 0) + 1);
             $this->assertNavigationTargets($scope, $viewer, $base, $next);
-            $this->validateDocument->handle($scope, $viewer, $next, $sections, $lockedValuesByInstance, $themeDefaultsByBlock);
+            $this->validateDocument->handle($scope, $viewer, $next, $effectiveValues);
             if ($next->body instanceof SectionBody && $this->rows->latestRevisionNumber($scope, $key) === 0) {
-                $this->validateUnsealedSection($viewer, $next, $lockedValuesByInstance, $themeDefaultsByBlock);
+                $this->validateUnsealedSection($viewer, $next, $values);
             }
 
             $stored = $this->rows->save(
@@ -216,22 +214,22 @@ final readonly class SaveDraft
 
     /**
      * Readers of an unsealed section prefer sealed dependencies. The write graph follows active drafts.
-     *
-     * @param  array<string, array<string, mixed>>  $lockedValuesByInstance
-     * @param  array<string, array<string, mixed>>  $themeDefaultsByBlock
      */
     private function validateUnsealedSection(
         Principal $viewer,
         DraftDocument $section,
-        array $lockedValuesByInstance,
-        array $themeDefaultsByBlock,
+        EffectiveValues $values,
     ): void {
         $scope = $section->key->scope;
         $preset = $section->body instanceof SectionBody ? ($section->body->values['preset'] ?? null) : null;
         $readSections = $preset === null ? [] : (new SharedSections($this->rows, $this->authorizer))->require(
             $scope, $viewer, $section->key->locale, $preset, forWrite: true, activeDrafts: false,
         );
-        $this->validateDocument->handle($scope, $viewer, $section, $readSections, $lockedValuesByInstance, $themeDefaultsByBlock);
+        $this->validateDocument->handle($scope, $viewer, $section, new EffectiveValues(
+            locked: $values->locked,
+            sharedSections: $readSections,
+            themeDefaults: $values->themeDefaults,
+        ));
     }
 
     private function receipt(DocumentKey $key, DraftDocument $document, string $operationKey, string $inputHash, bool $replayed = false): DraftReceipt

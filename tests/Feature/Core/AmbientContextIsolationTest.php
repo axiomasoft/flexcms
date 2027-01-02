@@ -36,6 +36,7 @@ use Flex\Foundation\Scheduling\Data\WakeupHandlerDefinition;
 use Flex\Foundation\Scheduling\Data\WakeupIdentity;
 use Flex\Foundation\Scheduling\Data\WakeupRequest;
 use Flex\Foundation\Settings\CascadeSettingsStore;
+use Flex\Foundation\Settings\SettingsScope;
 use Flex\Notifications\Delivery\Data\RecipientReference;
 use Flex\Notifications\Inbox\Contracts\NotificationCenter;
 use Flex\Notifications\Inbox\Contracts\NotificationPolicy;
@@ -315,9 +316,7 @@ final class AmbientContextIsolationTest extends AssembledAppTestCase
                     self::assertSame(1, $this->app->make(NotificationCenter::class)->unreadCount($notifContext)->count);
 
                     $this->app->make(CascadeSettingsStore::class)->put(
-                        scopeType: 'site',
-                        tenantId: $ctxA->tenantId,
-                        scopeId: $ctxA->scope->scopeId,
+                        scope: SettingsScope::site($ctxA->tenantId, $ctxA->scope->scopeId),
                         namespace: 'cms.site',
                         settingKey: 'banner',
                         value: 'site-a-only',

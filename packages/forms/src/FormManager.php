@@ -7,6 +7,8 @@ namespace Flex\Forms;
 use Closure;
 use DateTimeImmutable;
 use Flex\Forms\Data\FormDefinition;
+use Flex\Forms\Data\FormEntry;
+use Flex\Forms\Data\NewForm;
 use Flex\Forms\Data\SubmissionResult;
 use Flex\Forms\Operations\SubmitFormOperation;
 use Flex\Forms\Retention\RetentionPruner;
@@ -27,28 +29,9 @@ final readonly class FormManager
         private RetentionPruner $pruner,
     ) {}
 
-    /**
-     * @param  array<string, mixed>  $schemaJson
-     * @param  array<string, mixed>  $notifyConfig
-     */
-    public function createForm(
-        ExecutionContext $scope,
-        string $handle,
-        string $title,
-        array $schemaJson,
-        int $retentionDays = 90,
-        array $notifyConfig = [],
-        ?string $webhookEvent = null,
-    ): FormDefinition {
-        return $this->repository->createForm(
-            scope: $scope,
-            handle: $handle,
-            title: $title,
-            schemaJson: $schemaJson,
-            retentionDays: $retentionDays,
-            notifyConfig: $notifyConfig,
-            webhookEvent: $webhookEvent,
-        );
+    public function createForm(ExecutionContext $scope, NewForm $form): FormDefinition
+    {
+        return $this->repository->createForm(scope: $scope, form: $form);
     }
 
     /** @return list<FormDefinition> */
@@ -57,23 +40,9 @@ final readonly class FormManager
         return $this->repository->listForms($scope);
     }
 
-    /** @param array<string, mixed> $payload */
-    public function submit(
-        ExecutionContext $scope,
-        OperationContext $opCtx,
-        string $handle,
-        array $payload,
-        ?string $idempotencyKey,
-        string $senderHash,
-    ): SubmissionResult {
-        return $this->submitOperation->handle(
-            scope: $scope,
-            opCtx: $opCtx,
-            handle: $handle,
-            payload: $payload,
-            idempotencyKey: $idempotencyKey,
-            senderHash: $senderHash,
-        );
+    public function submit(ExecutionContext $scope, OperationContext $opCtx, FormEntry $entry): SubmissionResult
+    {
+        return $this->submitOperation->handle(scope: $scope, opCtx: $opCtx, entry: $entry);
     }
 
     /** @return list<\stdClass> */

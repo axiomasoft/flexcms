@@ -6,6 +6,7 @@ namespace Tests\Feature\Core;
 
 use Flex\Foundation\Settings\CascadeSettingsStore;
 use Flex\Foundation\Settings\Exceptions\SettingValueTooLargeException;
+use Flex\Foundation\Settings\SettingsScope;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\Connection;
 use Illuminate\Events\Dispatcher;
@@ -103,10 +104,10 @@ final class SiteSettingsCascadeTest extends TestCase
         $tenantId = '01950000-0000-7000-8000-000000000010';
         $siteId = '01950000-0000-7000-8000-000000000100';
 
-        $store->put('global', null, null, 'site', 'theme', 'default', publicSafe: true, autoload: true);
-        $store->put('tenant', $tenantId, null, 'site', 'theme', 'corp', publicSafe: true, autoload: true);
-        $store->put('site', $tenantId, $siteId, 'site', 'theme', 'brand', publicSafe: true, autoload: true);
-        $store->put('site', $tenantId, $siteId, 'payments', 'api_secret', 'sk_live_hidden', isSecret: true, publicSafe: false, autoload: false);
+        $store->put(SettingsScope::global(), 'site', 'theme', 'default', publicSafe: true, autoload: true);
+        $store->put(SettingsScope::tenant($tenantId), 'site', 'theme', 'corp', publicSafe: true, autoload: true);
+        $store->put(SettingsScope::site($tenantId, $siteId), 'site', 'theme', 'brand', publicSafe: true, autoload: true);
+        $store->put(SettingsScope::site($tenantId, $siteId), 'payments', 'api_secret', 'sk_live_hidden', isSecret: true, publicSafe: false, autoload: false);
 
         // Cascade resolution: site overrides tenant overrides global.
         self::assertSame('default', $store->get('site', 'theme'));
@@ -120,7 +121,7 @@ final class SiteSettingsCascadeTest extends TestCase
 
         // is_secret && public_safe MUST be rejected.
         try {
-            $store->put('site', $tenantId, $siteId, 'payments', 'bad', 'x', isSecret: true, publicSafe: true);
+            $store->put(SettingsScope::site($tenantId, $siteId), 'payments', 'bad', 'x', isSecret: true, publicSafe: true);
             self::fail('Expected InvalidArgumentException for secret+public_safe.');
         } catch (InvalidArgumentException) {
             // Expected.
@@ -128,6 +129,6 @@ final class SiteSettingsCascadeTest extends TestCase
 
         // Autoload > 64 KB MUST throw SettingValueTooLargeException.
         $this->expectException(SettingValueTooLargeException::class);
-        $store->put('site', $tenantId, $siteId, 'perf', 'blob', str_repeat('a', 70000), publicSafe: true, autoload: true);
+        $store->put(SettingsScope::site($tenantId, $siteId), 'perf', 'blob', str_repeat('a', 70000), publicSafe: true, autoload: true);
     }
 }

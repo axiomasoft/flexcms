@@ -8,6 +8,7 @@ use Flex\AdminKit\Components\JsonSchemaSettingsForm;
 use Flex\AdminKit\Foundation\FlexPage;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Settings\CascadeSettingsStore;
+use Flex\Foundation\Settings\SettingsScope;
 use Flex\Panels\Registries\SettingsFormRegistry;
 use Flex\Seo\Settings\SeoSettingsDto;
 use Illuminate\Database\DatabaseManager;
@@ -104,11 +105,9 @@ final class SeoOverviewPage extends FlexPage
         $ctx = app()->bound(ExecutionContext::class) ? app(ExecutionContext::class) : null;
         $deleted = JsonSchemaSettingsForm::resetOverride(
             store: app(CascadeSettingsStore::class),
+            scope: $ctx instanceof ExecutionContext ? SettingsScope::site($ctx->tenantId, $ctx->scope->scopeId) : SettingsScope::global(),
             namespace: SeoSettingsDto::NAMESPACE,
             settingKey: $settingKey,
-            scopeType: $ctx instanceof ExecutionContext ? 'site' : 'global',
-            tenantId: $ctx instanceof ExecutionContext ? $ctx->tenantId : null,
-            scopeId: $ctx instanceof ExecutionContext ? $ctx->scope->scopeId : null,
             expectedVersion: $this->settingsVersions[$settingKey] ?? null,
         );
 

@@ -12,6 +12,8 @@ use Flex\Dam\Contracts\AssetManager;
 use Flex\Extensions\Access as ExtensionsAccess;
 use Flex\Extensions\Enums\ExtensionAbility;
 use Flex\Extensions\Exceptions\ExtensionException;
+use Flex\Forms\Data\FormEntry;
+use Flex\Forms\Data\NewForm;
 use Flex\Forms\Exceptions\FormException;
 use Flex\Forms\FormsRepository;
 use Flex\Forms\Operations\SubmitFormOperation;
@@ -287,8 +289,7 @@ final class SecurityHardeningRegressionTest extends TestCase
         $ctx = $this->makeContext();
         $repo = new FormsRepository($conn);
 
-        $repo->createForm(
-            scope: $ctx,
+        $repo->createForm($ctx, new NewForm(
             handle: 'lead',
             title: 'Lead Form',
             schemaJson: [
@@ -306,7 +307,7 @@ final class SecurityHardeningRegressionTest extends TestCase
                 ],
             ],
             webhookEvent: 'forms.lead.received',
-        );
+        ));
 
         $queued = [];
         $outbox = new class($queued) implements EventPublisherInterface
@@ -333,24 +334,24 @@ final class SecurityHardeningRegressionTest extends TestCase
 
         // Invalid select option rejected with 422
         try {
-            $op->handle($ctx, $opCtx, 'lead', [
+            $op->handle($ctx, $opCtx, new FormEntry('lead', [
                 'email' => 'alice@example.com',
                 'seats' => 5,
                 'plan' => 'enterprise',
                 'consent' => true,
-            ], 'op-invalid-1', hash('sha256', '1.2.3.4'));
+            ], 'op-invalid-1', hash('sha256', '1.2.3.4')));
             self::fail('Expected invalid select option to throw FormException.');
         } catch (FormException $e) {
             self::assertSame(422, $e->httpStatus);
         }
 
         // Valid typed submission queues async Outbox event once
-        $result = $op->handle($ctx, $opCtx, 'lead', [
+        $result = $op->handle($ctx, $opCtx, new FormEntry('lead', [
             'email' => 'alice@example.com',
             'seats' => 5,
             'plan' => 'pro',
             'consent' => true,
-        ], 'op-valid-1', hash('sha256', '1.2.3.4'));
+        ], 'op-valid-1', hash('sha256', '1.2.3.4')));
 
         self::assertFalse($result->replayed);
         self::assertCount(1, $queued);

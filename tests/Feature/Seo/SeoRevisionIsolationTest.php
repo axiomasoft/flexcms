@@ -11,6 +11,7 @@ use Flex\Content\Contracts\SaveTransportHook;
 use Flex\Content\Documents\CollectReferences;
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DocumentManager;
+use Flex\Content\Documents\NewDocument;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\ValidateDocument;
@@ -349,7 +350,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         $app->instance(ContentSaveDraft::class, $hostSaveDraft);
         $app->instance(FormSlotCoordinator::class, $coordinator);
 
-        (new DocumentManager($conn))->create($ctx, $handle, NodeKind::Page, 'ru', 'delivery', 'Delivery', documentId: $pageId);
+        (new DocumentManager($conn))->create($ctx, new NewDocument(handle: $handle, kind: NodeKind::Page, locale: 'ru', slug: 'delivery', title: 'Delivery', documentId: $pageId));
         $initialEnvelope = [
             'format' => 1,
             'schemaVersion' => 1,
@@ -393,7 +394,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         }
 
         $other = new DocumentKey($ctx, self::DOC_PROMO, 'ru');
-        (new DocumentManager($this->conn()))->create($ctx, 'replacement', NodeKind::Page, 'ru', 'other', 'Other', documentId: self::DOC_PROMO);
+        (new DocumentManager($this->conn()))->create($ctx, new NewDocument(handle: 'replacement', kind: NodeKind::Page, locale: 'ru', slug: 'other', title: 'Other', documentId: self::DOC_PROMO));
         $app = $this->app ?? throw new \LogicException('App not initialized.');
         (new SeedDocuments($this->conn()))->draft($ctx, self::DOC_PROMO, [
             'format' => 1,
@@ -484,7 +485,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
     public function test_seo_resolves_the_same_site_scoped_key_as_the_editor_exactly_once(): void
     {
         [$editor, $rows, $ctx] = $this->mountPageEditor(handle: self::DOC_WEEKLY);
-        (new DocumentManager($this->conn()))->create($ctx, self::DOC_DELIVERY, NodeKind::Page, 'ru', 'alias', 'Alias', documentId: self::DOC_PROMO);
+        (new DocumentManager($this->conn()))->create($ctx, new NewDocument(handle: self::DOC_DELIVERY, kind: NodeKind::Page, locale: 'ru', slug: 'alias', title: 'Alias', documentId: self::DOC_PROMO));
         $app = $this->app ?? throw new \LogicException('App not initialized.');
         $slots = new EditorSlotCoordinator($app->make(FormSlotCoordinator::class));
         try {
@@ -660,7 +661,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         self::assertSame(3, $slot->handle($ctx, $actor, self::DOC_DELIVERY, $edit, 2, 'ru', 'new')['version']);
         self::assertSame(3, $slot->readDraftSeo($ctx, self::DOC_DELIVERY, 'ru')['version']);
 
-        (new DocumentManager($this->conn()))->create($ctx, 'menu', NodeKind::Menu, 'ru', 'menu', 'Menu', documentId: self::DOC_PROMO);
+        (new DocumentManager($this->conn()))->create($ctx, new NewDocument(handle: 'menu', kind: NodeKind::Menu, locale: 'ru', slug: 'menu', title: 'Menu', documentId: self::DOC_PROMO));
         (new SeedDocuments($this->conn()))->draft($ctx, self::DOC_PROMO, ['items' => []]);
         try {
             $slot->handle($ctx, $actor, self::DOC_PROMO, $edit, 1, 'ru', 'wrong-kind');

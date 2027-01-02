@@ -36,7 +36,7 @@
 | 9 | [CA-07](tasks/CA-07-reachability-signal.md) Сигнал достижимости | P1 | желательно CA-06 | 0 |
 | 10 | [CA-08](tasks/CA-08-distributed-topology.md) Решение о распределённой топологии | P1 | список из CA-07 | не учтено |
 | 11 | [CA-17](tasks/CA-17-container.md) Контейнер Laravel | P2 | — | −300…−600 |
-| 12 | [CA-16](tasks/CA-16-developer-calls.md) Длинные вызовы | P2 | — | ±0 |
+| 12 | ~~CA-16 Длинные вызовы~~ → [done.md](done.md) | P2 | — | +362 −344 |
 | 13 | [CA-10](tasks/CA-10-operation-policy-owner.md) Запреты ИИ и контекст | P2 | — | −40…−50 |
 | 14 | [CA-14](tasks/CA-14-small-consolidation.md) Мелкие дубли | P3 | CA-06 | −170 |
 | 15 | [CA-23](tasks/CA-23-small-findings.md) Остальные находки | P3 | по строкам | около −270 |

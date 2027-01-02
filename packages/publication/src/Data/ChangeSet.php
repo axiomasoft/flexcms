@@ -14,8 +14,6 @@ use Flex\Publication\Exceptions\PublicationException;
  */
 final readonly class ChangeSet
 {
-    public ?int $baseReleaseNo;
-
     /**
      * @param  array<string, array<string, int>>  $revisions  documentId => locale => revision
      * @param  array<string, array<string, mixed>>  $snapshots  collectionKey => serialized RecordSnapshot array
@@ -33,7 +31,7 @@ final readonly class ChangeSet
      * @param  list<string>  $replacedRouteOwners
      */
     public function __construct(
-        public ?int $baseGeneration,
+        public ?int $baseReleaseNo,
         public array $revisions,
         public array $snapshots = [],
         public array $grants = [],
@@ -57,11 +55,10 @@ final readonly class ChangeSet
         public array $withdrawals = [],
         public ?string $defaultLocale = null,
     ) {
-        $this->baseReleaseNo = $baseGeneration;
         if (! in_array($purpose, ['publish', 'rollback', 'extension_fallback', 'extension_enable'], true)) {
             throw new PublicationException('invalid_purpose', 422, "Unsupported publication purpose '{$purpose}'.");
         }
-        if ($baseGeneration !== null && $baseGeneration < 1) {
+        if ($baseReleaseNo !== null && $baseReleaseNo < 1) {
             throw new PublicationException('invalid_base_release_no', 422, 'baseReleaseNo must be >= 1 or null.');
         }
         if ($theme === '' || $release === '') {
@@ -139,7 +136,6 @@ final readonly class ChangeSet
     {
         return [
             'baseReleaseNo' => $this->baseReleaseNo,
-            'baseGeneration' => $this->baseGeneration,
             'revisions' => $this->normalizedRevisions(),
             'snapshots' => $this->snapshots,
             'grants' => array_map(static fn (PreparedPlacement $g): array => $g->toArray(), $this->grants),
@@ -235,7 +231,7 @@ final readonly class ChangeSet
         $rawBase = $data['baseReleaseNo'] ?? $data['baseGeneration'] ?? null;
 
         return new self(
-            baseGeneration: is_int($rawBase) || is_string($rawBase) ? (int) $rawBase : null,
+            baseReleaseNo: is_int($rawBase) || is_string($rawBase) ? (int) $rawBase : null,
             revisions: $revisions,
             snapshots: self::nestedMap($data['snapshots'] ?? null),
             grants: $grants,

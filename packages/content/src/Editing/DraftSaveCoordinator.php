@@ -8,6 +8,7 @@ use Flex\Content\Contracts\SaveTransportHook;
 use Flex\Content\Data\EditorContext;
 use Flex\Content\Documents\CollectReferences;
 use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\EffectiveValues;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\ValidatedDocument;
 use Flex\Content\Exceptions\ContentException;
@@ -84,9 +85,11 @@ final readonly class DraftSaveCoordinator
                         $viewer,
                         $patch,
                         initialDocument: $page->resumeRevision === null ? null : $base,
-                        lockedValuesByInstance: $page->lockedValuesByInstance,
-                        sharedSections: $sections,
-                        themeDefaultsByBlock: $page->themeDefaultsByBlock,
+                        values: new EffectiveValues(
+                            locked: $page->lockedValuesByInstance,
+                            sharedSections: $sections,
+                            themeDefaults: $page->themeDefaultsByBlock,
+                        ),
                     );
                 },
             );

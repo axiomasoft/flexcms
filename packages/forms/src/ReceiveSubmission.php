@@ -9,7 +9,9 @@ use Flex\Access\GuestPrincipal;
 use Flex\Forms\Data\ContactInput;
 use Flex\Forms\Data\ContactPermit;
 use Flex\Forms\Data\FormDefinition;
+use Flex\Forms\Data\FormEntry;
 use Flex\Forms\Data\FormsOptions;
+use Flex\Forms\Data\NewForm;
 use Flex\Forms\Data\SubmissionResult;
 use Flex\Forms\Exceptions\FormException;
 use Flex\Forms\Operations\SubmitFormOperation;
@@ -75,10 +77,12 @@ final readonly class ReceiveSubmission
                 locale: $site->locale,
                 channel: 'web',
             ),
-            handle: $permit->form,
-            payload: ['text' => $input->text, 'reply' => $input->reply],
-            idempotencyKey: $permit->key,
-            senderHash: $permit->sender,
+            entry: new FormEntry(
+                handle: $permit->form,
+                payload: ['text' => $input->text, 'reply' => $input->reply],
+                idempotencyKey: $permit->key,
+                senderHash: $permit->sender,
+            ),
             // Keep the release head locked until the submission and its outbox event commit.
             beforePersist: function () use ($site, $permit): void {
                 $this->published->lockCurrent($site, $permit);
@@ -94,12 +98,16 @@ final readonly class ReceiveSubmission
 
         $this->forms->connection()->transaction(function () use ($site, $permit): void {
             $this->published->lockCurrent($site, $permit);
-            $this->forms->createForm($site, $permit->form, $permit->form, [
-                'fields' => [
-                    'text' => ['type' => 'string', 'required' => true, 'maxLength' => 4000],
-                    'reply' => ['type' => 'email', 'required' => true, 'maxLength' => 254],
+            $this->forms->createForm($site, new NewForm(
+                handle: $permit->form,
+                title: $permit->form,
+                schemaJson: [
+                    'fields' => [
+                        'text' => ['type' => 'string', 'required' => true, 'maxLength' => 4000],
+                        'reply' => ['type' => 'email', 'required' => true, 'maxLength' => 254],
+                    ],
                 ],
-            ]);
+            ));
         });
     }
 }

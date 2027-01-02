@@ -65,24 +65,19 @@ final readonly class CascadeSettingsStore
     }
 
     public function put(
-        string $scopeType,
-        ?string $tenantId,
-        ?string $scopeId,
+        SettingsScope $scope,
         string $namespace,
         string $settingKey,
         mixed $value,
         bool $isSecret = false,
         bool $publicSafe = false,
         bool $autoload = false,
-        ?string $scopeKey = null,
         ?int $expectedVersion = null,
     ): void {
-        if ($scopeId === '') {
-            $scopeId = null;
-        }
-        if ($scopeKey === '') {
-            $scopeKey = null;
-        }
+        $scopeType = $scope->scopeType;
+        $tenantId = $scope->tenantId;
+        $scopeId = $scope->scopeId === '' ? null : $scope->scopeId;
+        $scopeKey = $scope->scopeKey === '' ? null : $scope->scopeKey;
 
         $this->validateScopeTarget($scopeType, $tenantId, $scopeId, $scopeKey);
 

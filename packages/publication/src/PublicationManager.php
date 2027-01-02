@@ -145,7 +145,7 @@ final readonly class PublicationManager
         }
 
         $changeSet = new ChangeSet(
-            baseGeneration: $base->releaseNo,
+            baseReleaseNo: $base->releaseNo,
             revisions: $sourceDocuments,
             snapshots: $source->snapshots,
             grants: array_values($pinned),

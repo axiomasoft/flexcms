@@ -11,6 +11,7 @@ use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Settings\CascadeSettingsStore;
+use Flex\Foundation\Settings\SettingsScope;
 use Flex\Panels\Clusters\SettingsCluster;
 use Flex\Panels\Data\SettingsContribution;
 use Flex\Panels\Registries\PanelContributionRegistry;
@@ -128,18 +129,14 @@ final class SettingsOverviewPage extends Page
             $ctx = app()->bound(ExecutionContext::class) ? app(ExecutionContext::class) : null;
             if ($ctx instanceof ExecutionContext) {
                 app(CascadeSettingsStore::class)->put(
-                    scopeType: 'site',
-                    tenantId: $ctx->tenantId,
-                    scopeId: $ctx->scope->scopeId,
+                    scope: SettingsScope::site($ctx->tenantId, $ctx->scope->scopeId),
                     namespace: $namespace,
                     settingKey: $settingKey,
                     value: $value,
                 );
             } else {
                 app(CascadeSettingsStore::class)->put(
-                    scopeType: 'global',
-                    tenantId: null,
-                    scopeId: null,
+                    scope: SettingsScope::global(),
                     namespace: $namespace,
                     settingKey: $settingKey,
                     value: $value,

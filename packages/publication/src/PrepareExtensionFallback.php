@@ -187,7 +187,7 @@ final readonly class PrepareExtensionFallback
         $impactRef = 'impact-'.substr($impact->impactHash, 0, 16).'-r'.$nextReleaseNo;
 
         $changeSet = new ChangeSet(
-            baseGeneration: $active->releaseNo,
+            baseReleaseNo: $active->releaseNo,
             revisions: [],
             theme: $active->theme,
             release: $active->release,

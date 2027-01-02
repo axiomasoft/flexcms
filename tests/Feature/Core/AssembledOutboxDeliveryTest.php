@@ -18,6 +18,8 @@ use Flex\Content\Editing\DraftPatch;
 use Flex\Content\SaveDraft;
 use Flex\Content\SealRequest;
 use Flex\Content\SealRevision;
+use Flex\Forms\Data\FormEntry;
+use Flex\Forms\Data\NewForm;
 use Flex\Forms\FormsRepository;
 use Flex\Forms\Operations\SubmitFormOperation;
 use Flex\Foundation\Config\Data\CoreOptions;
@@ -484,8 +486,7 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
         $staff = $this->createStaff();
         $forms = $this->app->make(FormsRepository::class);
 
-        $forms->createForm(
-            scope: $scope,
+        $forms->createForm($scope, new NewForm(
             handle: 'contact',
             title: 'Contact',
             schemaJson: [
@@ -498,7 +499,7 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
                 'recipients' => [['kind' => 'user', 'id' => $staff->id]],
                 'channels' => ['in_app'],
             ],
-        );
+        ));
 
         $submit = $this->app->make(SubmitFormOperation::class);
         $opCtx = OperationContext::full(GuestPrincipal::instance(), $scope->scope, 'ru', 'web');
@@ -506,7 +507,7 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
         $payload = ['email' => 'guest@example.test', 'message' => 'Hello via outbox'];
 
         // Submission commits row + outbox event atomically; no notification exists yet.
-        $res = $submit->handle($scope, $opCtx, 'contact', $payload, 't04-form-1', $senderHash);
+        $res = $submit->handle($scope, $opCtx, new FormEntry('contact', $payload, 't04-form-1', $senderHash));
         self::assertFalse($res->replayed);
         self::assertSame($res->submissionId, $res->outboxEventId);
         self::assertSame(1, DB::table('frm_submissions')->count());
@@ -514,7 +515,7 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
         self::assertSame(0, DB::table('ntf_notifications')->count());
 
         // Replay does not insert a second outbox row.
-        $replay = $submit->handle($scope, $opCtx, 'contact', $payload, 't04-form-1', $senderHash);
+        $replay = $submit->handle($scope, $opCtx, new FormEntry('contact', $payload, 't04-form-1', $senderHash));
         self::assertTrue($replay->replayed);
         self::assertSame(1, DB::table('sys_outbox_events')->where('event_type', 'forms.submission.received')->count());
 

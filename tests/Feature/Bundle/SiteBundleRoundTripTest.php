@@ -20,6 +20,7 @@ use Flex\Content\Blueprints\Field;
 use Flex\Content\Blueprints\TypeDefinition;
 use Flex\Content\Documents\CollectReferences;
 use Flex\Content\Documents\DocumentManager;
+use Flex\Content\Documents\NewDocument;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\ReferenceEntry;
 use Flex\Content\ImportRevision;
@@ -31,6 +32,7 @@ use Flex\Dam\Enums\AssetVisibility;
 use Flex\Dam\Processing\GdDriver;
 use Flex\Dam\Security\SvgSanitizer;
 use Flex\Dam\Security\UploadSecurityInspector;
+use Flex\Forms\Data\NewForm;
 use Flex\Forms\FormsRepository;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
@@ -38,6 +40,7 @@ use Flex\Foundation\Context\Enums\PrincipalType;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
 use Flex\Foundation\Settings\CascadeSettingsStore;
+use Flex\Foundation\Settings\SettingsScope;
 use Flex\Media\Usage\PlacementRepository;
 use Flex\Publication\Data\ExpectedHead;
 use Flex\Publication\Data\Manifest;
@@ -283,9 +286,9 @@ final class SiteBundleRoundTripTest extends TestCase
         $weeklyId = (string) Str::uuid7();
         $deliveryId = (string) Str::uuid7();
 
-        $documents->create($s1, 'home', NodeKind::Page, 'ru', 'home', 'Главная', documentId: $homeId, status: 'published');
-        $documents->create($s1, 'weekly', NodeKind::Section, 'ru', 'weekly', 'Недельный блок', documentId: $weeklyId, status: 'published');
-        $documents->create($s1, 'delivery', NodeKind::Page, 'ru', 'delivery', 'Доставка', blueprintKey: 'article', parentId: $homeId, documentId: $deliveryId, status: 'published');
+        $documents->create($s1, new NewDocument(handle: 'home', kind: NodeKind::Page, locale: 'ru', slug: 'home', title: 'Главная', documentId: $homeId, status: 'published'));
+        $documents->create($s1, new NewDocument(handle: 'weekly', kind: NodeKind::Section, locale: 'ru', slug: 'weekly', title: 'Недельный блок', documentId: $weeklyId, status: 'published'));
+        $documents->create($s1, new NewDocument(handle: 'delivery', kind: NodeKind::Page, locale: 'ru', slug: 'delivery', title: 'Доставка', blueprintKey: 'article', parentId: $homeId, documentId: $deliveryId, status: 'published'));
 
         $seed->sealed($s1, $homeId, [
             'format' => 1, 'schemaVersion' => 1, 'slug' => 'home', 'slots' => [], 'seo' => ['title' => 'withdrawn'],
@@ -339,9 +342,9 @@ final class SiteBundleRoundTripTest extends TestCase
 
         // Seed redirect, form, and site settings
         $redirects->upsert($s1, '/legacy-url', '/delivery', 301, true, 'ru');
-        $formS1 = $forms->createForm($s1, 'contact', 'Обратная связь', ['fields' => ['email']], 90);
-        $settings->put('site', self::TENANT_ID, self::SITE_S1, 'brand', 'title', 'Site One', isSecret: false, publicSafe: true, autoload: true);
-        $settings->put('site', self::TENANT_ID, self::SITE_S1, 'brand', 'secret_token', 'do-not-export', isSecret: true, publicSafe: false, autoload: false);
+        $formS1 = $forms->createForm($s1, new NewForm('contact', 'Обратная связь', ['fields' => ['email']], 90));
+        $settings->put(SettingsScope::site(self::TENANT_ID, self::SITE_S1), 'brand', 'title', 'Site One', isSecret: false, publicSafe: true, autoload: true);
+        $settings->put(SettingsScope::site(self::TENANT_ID, self::SITE_S1), 'brand', 'secret_token', 'do-not-export', isSecret: true, publicSafe: false, autoload: false);
 
         // Export s1 to SiteBundle v2 archive
         $archivePath = $this->tmpDir.'/s1-bundle.zip';

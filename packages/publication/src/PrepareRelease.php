@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\Documents\CollectReferences;
+use Flex\Content\Documents\EffectiveValues;
 use Flex\Content\Documents\MenuBody;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\PageBody;
@@ -184,7 +185,11 @@ class PrepareRelease
         foreach ($afterRevs as $nodeId => $locales) {
             foreach ($locales as $locale => $rev) {
                 try {
-                    $this->validateDocument->handle($scope, $viewer, $rev->toDraftDocument(0), $sharedValuesByLocale[$locale] ?? [], $effectiveLocked, $effectiveThemeDefaults);
+                    $this->validateDocument->handle($scope, $viewer, $rev->toDraftDocument(0), new EffectiveValues(
+                        locked: $effectiveLocked,
+                        sharedSections: $sharedValuesByLocale[$locale] ?? [],
+                        themeDefaults: $effectiveThemeDefaults,
+                    ));
                 } catch (ContentException $e) {
                     throw new PublicationException($e->errorCode, $e->httpStatus, "Validation failed for {$nodeId} ({$locale}): {$e->getMessage()}", ['nodeId' => $nodeId, 'locale' => $locale], $e);
                 }

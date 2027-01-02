@@ -7,6 +7,7 @@ namespace Flex\Content\Editing;
 use Flex\Content\Data\EditorContext;
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DraftDocument;
+use Flex\Content\Documents\EffectiveValues;
 use Flex\Content\Documents\SectionBody;
 use Flex\Content\Exceptions\ContentException;
 use Flex\Content\Filament\EditPage;
@@ -189,8 +190,10 @@ final readonly class ConflictResolutionController
             $scope,
             $context->viewer,
             $patch,
-            lockedValuesByInstance: $page->lockedValuesByInstance,
-            themeDefaultsByBlock: $page->themeDefaultsByBlock,
+            values: new EffectiveValues(
+                locked: $page->lockedValuesByInstance,
+                themeDefaults: $page->themeDefaultsByBlock,
+            ),
         );
     }
 
