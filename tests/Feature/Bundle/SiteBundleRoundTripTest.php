@@ -22,6 +22,7 @@ use Flex\Content\Documents\CollectReferences;
 use Flex\Content\Documents\DocumentManager;
 use Flex\Content\Documents\NewDocument;
 use Flex\Content\Documents\NodeKind;
+use Flex\Forms\Data\NewForm;
 use Flex\Content\Documents\ReferenceEntry;
 use Flex\Content\ImportRevision;
 use Flex\Content\Internal\ContentAuthorizer;
@@ -340,7 +341,7 @@ final class SiteBundleRoundTripTest extends TestCase
 
         // Seed redirect, form, and site settings
         $redirects->upsert($s1, '/legacy-url', '/delivery', 301, true, 'ru');
-        $formS1 = $forms->createForm($s1, 'contact', 'Обратная связь', ['fields' => ['email']], 90);
+        $formS1 = $forms->createForm($s1, new NewForm('contact', 'Обратная связь', ['fields' => ['email']], 90));
         $settings->put('site', self::TENANT_ID, self::SITE_S1, 'brand', 'title', 'Site One', isSecret: false, publicSafe: true, autoload: true);
         $settings->put('site', self::TENANT_ID, self::SITE_S1, 'brand', 'secret_token', 'do-not-export', isSecret: true, publicSafe: false, autoload: false);
 

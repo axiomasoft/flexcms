@@ -11,6 +11,7 @@ use Flex\Forms\Data\ContactPermit;
 use Flex\Forms\Data\FormDefinition;
 use Flex\Forms\Data\FormEntry;
 use Flex\Forms\Data\FormsOptions;
+use Flex\Forms\Data\NewForm;
 use Flex\Forms\Data\SubmissionResult;
 use Flex\Forms\Exceptions\FormException;
 use Flex\Forms\Operations\SubmitFormOperation;
@@ -97,12 +98,16 @@ final readonly class ReceiveSubmission
 
         $this->forms->connection()->transaction(function () use ($site, $permit): void {
             $this->published->lockCurrent($site, $permit);
-            $this->forms->createForm($site, $permit->form, $permit->form, [
-                'fields' => [
-                    'text' => ['type' => 'string', 'required' => true, 'maxLength' => 4000],
-                    'reply' => ['type' => 'email', 'required' => true, 'maxLength' => 254],
+            $this->forms->createForm($site, new NewForm(
+                handle: $permit->form,
+                title: $permit->form,
+                schemaJson: [
+                    'fields' => [
+                        'text' => ['type' => 'string', 'required' => true, 'maxLength' => 4000],
+                        'reply' => ['type' => 'email', 'required' => true, 'maxLength' => 254],
+                    ],
                 ],
-            ]);
+            ));
         });
     }
 }

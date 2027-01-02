@@ -9,6 +9,7 @@ use DateTimeZone;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Access\GuestPrincipal;
 use Flex\Forms\Data\FormEntry;
+use Flex\Forms\Data\NewForm;
 use Flex\Forms\Events\DeliverFormSubmissionConsumer;
 use Flex\Forms\Events\SubmissionReceived;
 use Flex\Forms\Exceptions\FormException;
@@ -201,8 +202,7 @@ final class FormIdempotencyAndRetentionTest extends TestCase
             }
         };
 
-        $repo->createForm(
-            scope: $ctx,
+        $repo->createForm($ctx, new NewForm(
             handle: 'contact',
             title: 'Contact us',
             schemaJson: [
@@ -217,7 +217,7 @@ final class FormIdempotencyAndRetentionTest extends TestCase
                 'webhook' => ['url' => 'https://hooks.example.test/forms', 'secretRefs' => ['primary'], 'address' => '93.184.215.14'],
             ],
             webhookEvent: 'forms.submission.received',
-        );
+        ));
 
         $outboxDriver = new ClassicOutboxDriver(schema: $this->schemaName);
         $op = new SubmitFormOperation(
@@ -473,7 +473,7 @@ final class FormIdempotencyAndRetentionTest extends TestCase
             restoreEpoch: str_repeat('a', 64),
             appId: '01950000-0000-7000-8000-000000000002',
         );
-        $repo->createForm($ctx, 'freeform', 'Freeform', []);
+        $repo->createForm($ctx, new NewForm('freeform', 'Freeform', []));
 
         $submit = new SubmitFormOperation(forms: $repo, rateLimitGuard: static fn (): bool => true, outbox: new EventOutbox(new ClassicOutboxDriver(schema: $this->schemaName), new SystemClock));
         $opCtx = OperationContext::full(GuestPrincipal::instance(), $ctx->scope, 'ru', 'web');

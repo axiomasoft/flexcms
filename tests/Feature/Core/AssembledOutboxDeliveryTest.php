@@ -20,6 +20,7 @@ use Flex\Content\SealRequest;
 use Flex\Content\SealRevision;
 use Flex\Forms\FormsRepository;
 use Flex\Forms\Data\FormEntry;
+use Flex\Forms\Data\NewForm;
 use Flex\Forms\Operations\SubmitFormOperation;
 use Flex\Foundation\Config\Data\CoreOptions;
 use Flex\Foundation\Context\ConfiguredInstallation;
@@ -473,8 +474,7 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
         $staff = $this->createStaff();
         $forms = $this->app->make(FormsRepository::class);
 
-        $forms->createForm(
-            scope: $scope,
+        $forms->createForm($scope, new NewForm(
             handle: 'contact',
             title: 'Contact',
             schemaJson: [
@@ -487,7 +487,7 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
                 'recipients' => [['kind' => 'user', 'id' => $staff->id]],
                 'channels' => ['in_app'],
             ],
-        );
+        ));
 
         $submit = $this->app->make(SubmitFormOperation::class);
         $opCtx = OperationContext::full(GuestPrincipal::instance(), $scope->scope, 'ru', 'web');

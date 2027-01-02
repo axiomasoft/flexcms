@@ -7,6 +7,7 @@ namespace Flex\Forms;
 use DateTimeImmutable;
 use DateTimeZone;
 use Flex\Forms\Data\FormDefinition;
+use Flex\Forms\Data\NewForm;
 use Flex\Forms\Exceptions\FormException;
 use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Database\ConnectionInterface;
@@ -26,38 +27,25 @@ final readonly class FormsRepository
         return $this->db;
     }
 
-    /**
-     * @param  array<string, mixed>  $schemaJson
-     * @param  array<string, mixed>  $notifyConfig
-     */
-    public function createForm(
-        ExecutionContext $scope,
-        string $handle,
-        string $title,
-        array $schemaJson,
-        int $retentionDays = 90,
-        array $notifyConfig = [],
-        ?string $webhookEvent = null,
-        bool $isActive = true,
-        ?string $id = null,
-    ): FormDefinition {
-        if ($retentionDays < 1 || $retentionDays > 3650) {
+    public function createForm(ExecutionContext $scope, NewForm $form): FormDefinition
+    {
+        if ($form->retentionDays < 1 || $form->retentionDays > 3650) {
             throw new FormException('invalid_retention_days', 422, 'retention_days must be between 1 and 3650.');
         }
 
-        $formId = $id ?? (string) Str::uuid7();
+        $formId = $form->id ?? (string) Str::uuid7();
 
         $this->connection()->table('frm_forms')->insert([
             'id' => $formId,
             'installation_id' => $scope->installationId,
             'site_id' => $scope->scope->scopeId,
-            'handle' => $handle,
-            'title' => $title,
-            'schema_json' => json_encode($schemaJson, JSON_THROW_ON_ERROR),
-            'retention_days' => $retentionDays,
-            'notify_config' => json_encode($notifyConfig, JSON_THROW_ON_ERROR),
-            'webhook_event' => $webhookEvent,
-            'is_active' => $isActive,
+            'handle' => $form->handle,
+            'title' => $form->title,
+            'schema_json' => json_encode($form->schemaJson, JSON_THROW_ON_ERROR),
+            'retention_days' => $form->retentionDays,
+            'notify_config' => json_encode($form->notifyConfig, JSON_THROW_ON_ERROR),
+            'webhook_event' => $form->webhookEvent,
+            'is_active' => $form->isActive,
             'version' => 1,
         ]);
 
@@ -65,13 +53,13 @@ final readonly class FormsRepository
             id: $formId,
             installationId: $scope->installationId,
             siteId: $scope->scope->scopeId,
-            handle: $handle,
-            title: $title,
-            schemaJson: $schemaJson,
-            retentionDays: $retentionDays,
-            notifyConfig: $notifyConfig,
-            webhookEvent: $webhookEvent,
-            isActive: $isActive,
+            handle: $form->handle,
+            title: $form->title,
+            schemaJson: $form->schemaJson,
+            retentionDays: $form->retentionDays,
+            notifyConfig: $form->notifyConfig,
+            webhookEvent: $form->webhookEvent,
+            isActive: $form->isActive,
             version: 1,
         );
     }

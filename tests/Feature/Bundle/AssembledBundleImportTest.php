@@ -22,6 +22,7 @@ use Flex\Content\Blueprints\TypeDefinition;
 use Flex\Content\Documents\DocumentManager;
 use Flex\Content\Documents\NewDocument;
 use Flex\Content\Documents\NodeKind;
+use Flex\Forms\Data\NewForm;
 use Flex\Dam\Contracts\AssetManager;
 use Flex\Dam\Data\AssetUpload;
 use Flex\Dam\Enums\AssetVisibility;
@@ -1003,7 +1004,7 @@ PHP);
         self::assertTrue($releases->advance($s1, new ExpectedHead(null), $manifestS1));
 
         $redirects->upsert($s1, '/legacy-url', '/delivery', 301, true, 'ru');
-        $forms->createForm($s1, 'contact', 'Contact', ['fields' => ['email']], 90);
+        $forms->createForm($s1, new NewForm('contact', 'Contact', ['fields' => ['email']], 90));
         $settings->put('site', $this->installationId, $sourceSiteId, 'brand', 'title', 'Site One', isSecret: false, publicSafe: true, autoload: true);
         $settings->put('site', $this->installationId, $sourceSiteId, 'brand', 'secret_token', 'do-not-export', isSecret: true, publicSafe: false, autoload: false);
 

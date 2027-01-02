@@ -17,6 +17,7 @@ use Flex\Forms\Events\SubmissionReceived;
 use Flex\Forms\Exceptions\FormException;
 use Flex\Forms\FormsRepository;
 use Flex\Forms\Data\FormEntry;
+use Flex\Forms\Data\NewForm;
 use Flex\Forms\Operations\SubmitFormOperation;
 use Flex\Forms\SubmissionRateLimiter;
 use Flex\Foundation\Context\ConfiguredInstallation;
@@ -293,8 +294,7 @@ final class SecurityHardeningRegressionTest extends TestCase
         $ctx = $this->makeContext();
         $repo = new FormsRepository($conn);
 
-        $repo->createForm(
-            scope: $ctx,
+        $repo->createForm($ctx, new NewForm(
             handle: 'lead',
             title: 'Lead Form',
             schemaJson: [
@@ -312,7 +312,7 @@ final class SecurityHardeningRegressionTest extends TestCase
                 ],
             ],
             webhookEvent: 'forms.lead.received',
-        );
+        ));
 
         $queued = [];
         $outbox = new class($queued) implements EventPublisherInterface
@@ -370,8 +370,7 @@ final class SecurityHardeningRegressionTest extends TestCase
         self::assertSame('forms.submission.received', $queued[0]->eventType);
 
         // SSRF check: private/loopback webhook destination rejected on consumer delivery path
-        $repo->createForm(
-            scope: $ctx,
+        $repo->createForm($ctx, new NewForm(
             handle: 'ssrf_form',
             title: 'SSRF Form',
             schemaJson: ['fields' => ['name' => ['type' => 'string', 'required' => true]]],
@@ -383,7 +382,7 @@ final class SecurityHardeningRegressionTest extends TestCase
                 ],
             ],
             webhookEvent: 'forms.ssrf',
-        );
+        ));
 
         $ssrfResult = $op->handle($ctx, $opCtx, new FormEntry('ssrf_form', ['name' => 'Mallory'], 'op-ssrf-1', hash('sha256', '5.6.7.8')));
         $consumer = new DeliverFormSubmissionConsumer(

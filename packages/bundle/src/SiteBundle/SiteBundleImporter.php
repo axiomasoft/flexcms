@@ -25,6 +25,7 @@ use Flex\Dam\Data\AssetRecord;
 use Flex\Dam\Data\AssetUpload;
 use Flex\Dam\Enums\AssetStatus;
 use Flex\Dam\Enums\AssetVisibility;
+use Flex\Forms\Data\NewForm;
 use Flex\Dam\Exceptions\MediaNotFoundException;
 use Flex\Forms\FormsRepository;
 use Flex\Foundation\Context\Contracts\Principal;
@@ -1002,8 +1003,7 @@ final readonly class SiteBundleImporter
             $oldId = strtolower($f['id']);
 
             $newId = $remapper->map('form', $oldId);
-            $this->forms->createForm(
-                scope: $ctx,
+            $this->forms->createForm($ctx, new NewForm(
                 handle: $f['handle'],
                 title: is_string($f['title'] ?? null) ? $f['title'] : $f['handle'],
                 schemaJson: is_array($f['schemaJson'] ?? null) ? $this->stringKeyMap($f['schemaJson']) : [],
@@ -1012,7 +1012,7 @@ final readonly class SiteBundleImporter
                 webhookEvent: is_string($f['webhookEvent'] ?? null) ? $f['webhookEvent'] : null,
                 isActive: (bool) ($f['isActive'] ?? true),
                 id: $newId,
-            );
+            ));
             yield $oldId;
         }
     }
