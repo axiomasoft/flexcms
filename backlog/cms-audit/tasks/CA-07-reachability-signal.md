@@ -11,6 +11,10 @@
 
 Поэтому он зелёный при 248 файлах и примерно 23 600 строках, которые не нужны приложению и инструментам. Большая часть лежит вне `Internal`. Живой пример: после упрощения провайдера Publication класс `ContainsGrant` остался без ссылок, и ни одна проверка этого не показала.
 
+**Статус:** пункты 2 и 3 выполнены (общий `tools/qa/architecture/ReachabilityGraph.php`, отчёт `unreachable` в `tools/qa/architecture.php`, разделение `apiSpi` / `testing` / `regular`, юнит-тест `ReachabilityGraphTest`, см. [done.md](../done.md)). Пункт 1 (снять исключение `Internal + implements` в тесте) ждёт удаления 89 файлов из `CA-06`.
+
+Срез на `d7d90c9e`: `regular` — **248 файлов / 23 865 строк**, `apiSpi` — 75 файлов / 2 796 строк, `testing` — 13 файлов / 1 038 строк.
+
 ## Минимальное изменение
 
 1. В тесте убрать исключение для `Internal` с `implements`. После CA-06 и CA-09 должны остаться `Lease`, [`ObjectTenantStorage`](../../../core/tenancy/src/Runtime/Internal/Storage/ObjectTenantStorage.php) и `StandardWebhookVerifier`. Каждый подключить, сделать публичным SPI или удалить.
