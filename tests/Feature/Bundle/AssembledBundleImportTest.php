@@ -1096,10 +1096,12 @@ PHP);
         self::assertSame(1, $report->releaseNo);
 
         $importedManifest = $releases->load($targetCtx, $releases->head($targetCtx));
+        self::assertNotNull($importedManifest);
         self::assertSame(['fr', 'ru'], $importedManifest->supportedLocales);
         self::assertSame(['www.s1.fr'], $importedManifest->domainAliases);
         self::assertSame(['/reserved'], $importedManifest->reservedSubtrees);
         self::assertSame('Bonjour', $importedManifest->themeDefaults['core.heading']['text'] ?? null);
+        self::assertArrayNotHasKey('registryChecksum', $importedManifest->assets);
         self::assertSame($beforeOutbox + 1, DB::table('sys_outbox_events')->where('scope_id', $targetSiteId)->where('event_type', 'publication.released')->count());
 
         // UUID-shaped handle != documentId is preserved verbatim on target.

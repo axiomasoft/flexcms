@@ -20,7 +20,7 @@ final class CandidateGraphValidator
 {
     /**
      * @param  array<string, array<string, Revision>>  $revs
-     * @param  array<string, string>  $aliases  Lowercased UUID => manifest key in $revs.
+     * @param  array<string, string>  $aliases  Handle or lowercased UUID => manifest key in $revs.
      */
     public function validate(array $revs, array $aliases = []): void
     {
@@ -28,24 +28,27 @@ final class CandidateGraphValidator
         $byLocale = [];
         foreach ($revs as $nodeId => $locales) {
             foreach ($locales as $locale => $rev) {
-                $byLocale[$locale][(string) $nodeId] = $rev;
+                $byLocale[$locale][strval($nodeId)] = $rev;
             }
         }
-        $lookup = static function (array $nodes, string $id) use ($aliases): ?Revision {
-            return $nodes[$id] ?? (isset($aliases[strtolower($id)]) ? ($nodes[$aliases[strtolower($id)]] ?? null) : null);
+        $resolveId = static fn (string $id): string => $aliases[$id] ?? $aliases[strtolower($id)] ?? $id;
+        /** @param array<string, Revision> $nodes */
+        $lookup = static function (array $nodes, string $id) use ($resolveId): ?Revision {
+            $resolved = $resolveId($id);
+
+            return $nodes[$id] ?? $nodes[$resolved] ?? null;
         };
-        $resolveId = static fn (string $id): string => $aliases[strtolower($id)] ?? $id;
 
         foreach ($byLocale as $locale => $nodes) {
             // 1. Page parent checks (dangling parent + cycle detection).
             foreach ($nodes as $nodeId => $rev) {
-                $nodeKey = (string) $nodeId;
+                $nodeKey = strval($nodeId);
                 if (! $rev->body instanceof PageBody) {
                     continue;
                 }
                 if ($rev->body->parentId !== null) {
                     $parent = $lookup($nodes, $rev->body->parentId);
-                    if ($parent === null || $parent->kind !== NodeKind::Page) {
+                    if (! $parent instanceof Revision || $parent->kind !== NodeKind::Page) {
                         throw new PublicationException(
                             'dangling_parent',
                             422,
@@ -68,7 +71,7 @@ final class CandidateGraphValidator
                     }
                     $visited[$cursor] = true;
                     $parentRev = $lookup($nodes, $cursor);
-                    $nextParent = ($parentRev !== null && $parentRev->body instanceof PageBody) ? $parentRev->body->parentId : null;
+                    $nextParent = ($parentRev instanceof Revision && $parentRev->body instanceof PageBody) ? $parentRev->body->parentId : null;
                     $cursor = $nextParent !== null ? $resolveId($nextParent) : null;
                 }
 
@@ -79,7 +82,7 @@ final class CandidateGraphValidator
 
             // 2. Section checks (dangling preset + section cycle detection).
             foreach ($nodes as $nodeId => $rev) {
-                $nodeKey = (string) $nodeId;
+                $nodeKey = strval($nodeId);
                 if (! $rev->body instanceof SectionBody) {
                     continue;
                 }
@@ -96,7 +99,7 @@ final class CandidateGraphValidator
                         );
                     }
                     $targetRev = $lookup($nodes, $cursor);
-                    if ($targetRev === null || $targetRev->kind !== NodeKind::Section) {
+                    if (! $targetRev instanceof Revision || $targetRev->kind !== NodeKind::Section) {
                         throw new PublicationException(
                             'dangling_section',
                             422,
@@ -112,22 +115,35 @@ final class CandidateGraphValidator
                 }
             }
 
-            // 3. Menu checks (menu links must target an existing published page in the candidate!).
+            // 3. Menu checks (menu links and nested children must target an existing published page in the candidate!).
             foreach ($nodes as $nodeId => $rev) {
-                $nodeKey = (string) $nodeId;
+                $nodeKey = strval($nodeId);
                 if (! $rev->body instanceof MenuBody) {
                     continue;
                 }
                 foreach ($rev->body->items as $idx => $item) {
                     if ($item->targetNodeId !== null) {
                         $target = $lookup($nodes, $item->targetNodeId);
-                        if ($target === null || $target->kind !== NodeKind::Page) {
+                        if (! $target instanceof Revision || $target->kind !== NodeKind::Page) {
                             throw new PublicationException(
                                 'dangling_menu_target',
                                 422,
                                 "Menu '{$nodeKey}' item {$idx} references unpublished or missing page '{$item->targetNodeId}'.",
                                 ['menuId' => $nodeKey, 'locale' => $locale, 'targetNodeId' => $item->targetNodeId],
                             );
+                        }
+                    }
+                    foreach ($item->children as $childIdx => $child) {
+                        if ($child->targetNodeId !== null) {
+                            $target = $lookup($nodes, $child->targetNodeId);
+                            if (! $target instanceof Revision || $target->kind !== NodeKind::Page) {
+                                throw new PublicationException(
+                                    'dangling_menu_target',
+                                    422,
+                                    "Menu '{$nodeKey}' item {$idx} child {$childIdx} references unpublished or missing page '{$child->targetNodeId}'.",
+                                    ['menuId' => $nodeKey, 'locale' => $locale, 'targetNodeId' => $child->targetNodeId],
+                                );
+                            }
                         }
                     }
                 }
@@ -149,7 +165,11 @@ final class CandidateGraphValidator
         array &$seenInstances,
         array $aliases = [],
     ): void {
-        $lookup = static fn (string $id): ?Revision => $localeNodes[$id] ?? (isset($aliases[strtolower($id)]) ? ($localeNodes[$aliases[strtolower($id)]] ?? null) : null);
+        $lookup = static function (string $id) use ($localeNodes, $aliases): ?Revision {
+            $resolved = $aliases[$id] ?? $aliases[strtolower($id)] ?? $id;
+
+            return $localeNodes[$id] ?? $localeNodes[$resolved] ?? null;
+        };
         foreach ($slots as $slot) {
             foreach ($slot->placements as $placement) {
                 if (isset($seenInstances[$placement->instance])) {
@@ -164,7 +184,7 @@ final class CandidateGraphValidator
 
                 if ($placement->preset !== null) {
                     $section = $lookup($placement->preset);
-                    if ($section === null || $section->kind !== NodeKind::Section) {
+                    if (! $section instanceof Revision || $section->kind !== NodeKind::Section) {
                         throw new PublicationException(
                             'dangling_section',
                             422,
@@ -177,7 +197,7 @@ final class CandidateGraphValidator
                 foreach ($placement->overrides as $fieldId => $val) {
                     if (is_array($val) && is_string($val['nodeId'] ?? null)) {
                         $target = $lookup($val['nodeId']);
-                        if ($target === null || $target->kind !== NodeKind::Page) {
+                        if (! $target instanceof Revision || $target->kind !== NodeKind::Page) {
                             throw new PublicationException(
                                 'dangling_node_reference',
                                 422,

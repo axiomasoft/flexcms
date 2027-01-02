@@ -71,7 +71,8 @@ final class DocumentNames
         $names = self::map($documents, $scope, $baseDocs, array_map(strval(...), array_keys($latest)));
         $merged = $baseDocs;
         foreach ($latest as $nodeId => $locales) {
-            $key = $names[(string) $nodeId] ?? (string) $nodeId;
+            $idKey = strval($nodeId);
+            $key = $names[$idKey] ?? $idKey;
             $merged[$key] = $locales + ($merged[$key] ?? []);
         }
 
@@ -90,7 +91,8 @@ final class DocumentNames
         $names = self::map($documents, $scope, $reference, array_map(strval(...), array_keys($documentsMap)));
         $aligned = [];
         foreach ($documentsMap as $id => $locales) {
-            $key = $names[(string) $id] ?? (string) $id;
+            $idKey = strval($id);
+            $key = $names[$idKey] ?? $idKey;
             $aligned[$key] = $locales;
         }
 
@@ -98,11 +100,11 @@ final class DocumentNames
     }
 
     /**
-     * Resolves UUID references inside revision bodies (parentId, targetNodeId, preset, overrides.*.nodeId)
-     * to the manifest key under which the target lives in $revs. Zero queries when no UUID refs exist.
+     * Resolves bidirectional UUID <-> handle aliases across manifest keys and references inside
+     * revision bodies (parentId, targetNodeId, preset, overrides.*.nodeId). Zero queries when no UUIDs exist.
      *
      * @param  array<string, array<string, Revision>>  $revs
-     * @return array<string, string>  Lowercased UUID => manifest key in $revs.
+     * @return array<string, string> Alias (handle or lowercased UUID) => manifest key in $revs.
      */
     public static function referenceAliases(DocumentRepository $documents, ExecutionContext $scope, array $revs): array
     {
@@ -112,6 +114,10 @@ final class DocumentNames
                 $uuids[strtolower($value)] = $value;
             }
         };
+        $keys = array_map(strval(...), array_keys($revs));
+        foreach ($keys as $revKey) {
+            $collect($revKey);
+        }
         foreach ($revs as $locales) {
             foreach ($locales as $rev) {
                 if ($rev->body instanceof PageBody) {
@@ -136,12 +142,26 @@ final class DocumentNames
             return [];
         }
 
-        $keys = array_map(strval(...), array_keys($revs));
+        $keySet = array_fill_keys($keys, true);
+        $handles = $documents->handles($scope, array_values($uuids));
+        $lowerHandles = [];
+        foreach ($handles as $uuid => $handle) {
+            $lowerHandles[strtolower($uuid)] = $handle;
+        }
         $names = self::map($documents, $scope, $revs, array_values($uuids));
         $aliases = [];
+        foreach ($keys as $revKey) {
+            if (Str::isUuid($revKey)) {
+                $aliases[strtolower($revKey)] = $revKey;
+                $handle = $lowerHandles[strtolower($revKey)] ?? null;
+                if ($handle !== null && $handle !== '' && ! isset($keySet[$handle])) {
+                    $aliases[$handle] = $revKey;
+                }
+            }
+        }
         foreach ($uuids as $lower => $raw) {
             $mapped = $names[$raw] ?? null;
-            if ($mapped !== null && in_array($mapped, $keys, true)) {
+            if ($mapped !== null && isset($keySet[$mapped])) {
                 $aliases[$lower] = $mapped;
             }
         }

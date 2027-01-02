@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Operations\Invocation\Internal;
 
+use Closure;
 use Flex\Foundation\Data\Laravel\JsonDocuments;
 use Flex\Operations\Errors\Enums\OperationsErrorCode;
 use Flex\Operations\Errors\Exceptions\ApiError;
@@ -44,16 +45,23 @@ final readonly class OperationInput
         $isSafe = in_array(strtoupper($invocation->operation->method), ['GET', 'HEAD'], true);
         if (! $isSafe && $explicit === []) {
             foreach ($rules as $field => $rule) {
-                if (is_array($rule)) {
-                    $rules[$field] = array_map(
-                        static fn (mixed $item): mixed => match ($item) {
-                            'integer' => 'integer:strict',
-                            'boolean' => 'boolean:strict',
-                            default => $item,
-                        },
-                        $rule,
-                    );
+                $rootField = explode('.', $field)[0];
+                if (array_key_exists($rootField, $invocation->parameters)) {
+                    continue;
                 }
+                $rules[$field] = array_map(
+                    static fn (mixed $item): mixed => match ($item) {
+                        'integer' => 'integer:strict',
+                        'boolean' => 'boolean:strict',
+                        'numeric' => static function (string $attribute, mixed $value, Closure $fail): void {
+                            if ($value !== null && ! is_int($value) && ! is_float($value)) {
+                                $fail("The {$attribute} field must be a number.");
+                            }
+                        },
+                        default => $item,
+                    },
+                    $rule,
+                );
             }
         }
         $declared = [];
@@ -85,7 +93,7 @@ final readonly class OperationInput
         $normalized = $explicit !== [] ? array_intersect_key($validator->validated(), $input) : $input;
         if ($explicit !== [] || $isSafe) {
             foreach ($rules as $field => $rule) {
-                if (! isset($normalized[$field]) || ! is_array($rule)) {
+                if (! isset($normalized[$field])) {
                     continue;
                 }
 

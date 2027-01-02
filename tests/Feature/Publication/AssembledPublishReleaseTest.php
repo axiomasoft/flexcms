@@ -24,6 +24,7 @@ use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Documents\SectionBody;
+use Flex\Content\Documents\StrictJsonDecoder;
 use Flex\Content\Editing\DraftPatch;
 use Flex\Content\Exceptions\ContentException;
 use Flex\Content\Operations\ListPagesOperation;
@@ -82,7 +83,6 @@ use Flex\Publication\Operations\AuditSeoOperation;
 use Flex\Publication\Operations\InspectReleaseImpactOperation;
 use Flex\Publication\Operations\PublishReleaseToolOperation;
 use Flex\Publication\Operations\RequestReleaseApprovalOperation;
-use Flex\Workflow\Approvals\ApprovalBatchRepository;
 use Flex\Publication\PrepareRelease;
 use Flex\Publication\PublicationManager;
 use Flex\Publication\PublishRelease;
@@ -90,6 +90,7 @@ use Flex\Publication\Queries\ResolvePage;
 use Flex\Publication\Scheduling\ScheduledReleaseHandler;
 use Flex\Publication\Scheduling\ScheduledReleasePlanner;
 use Flex\Setup\SetupPhysicalBindingVerifier;
+use Flex\Workflow\Approvals\ApprovalBatchRepository;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Artisan;
@@ -1862,7 +1863,7 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         self::assertSame([$uuid => ['ru' => 3]], $manager->loadManifest($scope)?->documents);
 
         $scheduler->handle($makeDelivery(ScheduledReleaseHandler::KIND_UNPUBLISH, $page, 'sched-handle-unpub'));
-        self::assertSame([], $manager->loadManifest($scope)?->documents);
+        self::assertSame([], $manager->loadManifest($scope)->documents);
     }
 
     public function test_first_release_by_uuid_keeps_internal_uuid_references_and_numeric_handles(): void
@@ -1904,7 +1905,11 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         $rows->draft($scope, '100', ['slug' => 'hundred', 'seo' => ['title' => 'Hundred', 'index' => true], 'slots' => ['main' => []]]);
         $rows->seal($scope, '100');
 
-        $manager->publishChanges($scope, $staff, new ChangeSet($manifest->releaseNo, ['0' => ['ru' => 1], '100' => ['ru' => 1]]), 'numeric-handles');
+        /** @var array<string, array<string, int>> $numericDocs */
+        $numericDocs = ['0' => ['ru' => 1], '100' => ['ru' => 1]];
+        $manager->publishChanges($scope, $staff, new ChangeSet($manifest->releaseNo, $numericDocs), 'numeric-handles');
+        /** @var array<string, array<string, int>> $singleZeroDoc */
+        $singleZeroDoc = ['0' => ['ru' => 1]];
         $zeroManifest = Manifest::create(
             installationId: $scope->installationId,
             siteId: $scope->scope->scopeId,
@@ -1913,12 +1918,16 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
             baseReleaseNo: null,
             release: 'r1',
             theme: 'agency',
-            documents: ['0' => ['ru' => 1]],
+            documents: $singleZeroDoc,
             routes: [],
             canonicalDomain: 'main.example.test',
             supportedLocales: ['ru'],
         );
         self::assertStringContainsString('"documents":{"0":{"ru":1}}', $zeroManifest->canonicalJson());
+        $decodedZero = (new StrictJsonDecoder)->decodeObject($zeroManifest->canonicalJson());
+        $rebuiltZero = Manifest::fromArray($decodedZero);
+        self::assertSame($zeroManifest->documents, $rebuiltZero->documents);
+        self::assertSame($zeroManifest->manifestHash, $rebuiltZero->manifestHash);
         $audit = $this->app->make(AuditSeoOperation::class)->handle($scope);
         self::assertGreaterThanOrEqual(2, $audit['pagesAudited']);
     }

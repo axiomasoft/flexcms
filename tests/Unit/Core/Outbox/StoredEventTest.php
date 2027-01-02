@@ -78,8 +78,8 @@ final class StoredEventTest extends TestCase
             try {
                 $factory();
                 self::fail('Expected InvalidArgumentException for invalid event DTO.');
-            } catch (InvalidArgumentException) {
-                self::assertTrue(true);
+            } catch (InvalidArgumentException $e) {
+                self::assertNotSame('', $e->getMessage());
             }
         }
     }
@@ -107,23 +107,39 @@ final class HandlesObjectProperty {}
 #[StoredEvent('test.private')]
 final readonly class PrivateProperty
 {
-    public function __construct(private string $secret)
+    public function __construct(private string $secret) {}
+
+    public function read(): string
     {
-        unset($this->secret);
+        return $this->secret;
     }
 }
 
 final class HandlesPrivateProperty
 {
-    public function handle(ExecutionContext $ctx, PrivateProperty $event): void {}
+    public function handle(ExecutionContext $ctx, PrivateProperty $event): void
+    {
+        $ctx->locale === '' && $event->read() === '';
+    }
 }
 
 final class NonPublicHandle
 {
-    private function handle(ExecutionContext $ctx, PublicationReleased $event): void {}
+    public function invoke(ExecutionContext $ctx, PublicationReleased $event): void
+    {
+        $this->handle($ctx, $event);
+    }
+
+    private function handle(ExecutionContext $ctx, PublicationReleased $event): void
+    {
+        $ctx->locale === '' && $event->releaseNo === 0;
+    }
 }
 
 final class ExtraParamHandle
 {
-    public function handle(ExecutionContext $ctx, PublicationReleased $event, string $extra): void {}
+    public function handle(ExecutionContext $ctx, PublicationReleased $event, string $extra): void
+    {
+        $ctx->locale === '' && $event->releaseNo === 0 && $extra === '';
+    }
 }

@@ -94,7 +94,18 @@ final readonly class SaveDraft
             }
             if ($current === null) {
                 if (! $initialDocument instanceof DraftDocument && $patch->expectedVersion === 0) {
-                    $initialDocument = $this->rows->latestRevision($scope, $key)?->toDraftDocument();
+                    $latest = $this->rows->latestRevision($scope, $key);
+                    if ($latest !== null) {
+                        if ($patch->baseRevision !== null && $patch->baseRevision !== $latest->key->revision) {
+                            throw new ContentException(
+                                'stale_draft',
+                                409,
+                                'Страница изменена в другой вкладке. Сравните с последней версией.',
+                                [['field' => $this->conflictField($patch), 'code' => 'base_revision_mismatch']],
+                            );
+                        }
+                        $initialDocument = $latest->toDraftDocument();
+                    }
                 }
                 if (! $initialDocument instanceof DraftDocument) {
                     throw new ContentException('missing_initial_document', 422, 'Initial draft document is required when version is 0.');
@@ -181,6 +192,11 @@ final readonly class SaveDraft
             foreach ($nextDoc->body->items as $item) {
                 if ($item->targetNodeId !== null) {
                     $targets[] = $item->targetNodeId;
+                }
+                foreach ($item->children as $child) {
+                    if ($child->targetNodeId !== null) {
+                        $targets[] = $child->targetNodeId;
+                    }
                 }
             }
         }

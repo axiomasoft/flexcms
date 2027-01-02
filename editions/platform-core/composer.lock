@@ -2835,9 +2835,9 @@
             "description": "Flex application foundation \u2014 tenant context, settings, audit and messaging on Packman modules and schema.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/1a95b87b0563aec93fb0fc2e44314514374a3538fee9d38d9246b4e0962abf52.zip",
+                "url": "file:///dist/220ee6fda8dc59f1853f096e544361e6a6c955280e3d7107862967f89d81fcc6.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "09ba8f903930cf8ad55d509cd475a222a21500af"
+                "shasum": "544214df97818444f3de9933a97a3c8d04c7870d"
             },
             "extra": {
                 "laravel": {
@@ -3001,9 +3001,9 @@
             "description": "Opt-in module operation dispatch, trusted context contracts and OpenAPI projection for Laravel.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/b41560a6a10a0f7a5c7ea5df912b7748e0a6cb8f47401e48e957bdaeacf95b3d.zip",
+                "url": "file:///dist/43a7c4324b6fe02989784509d139e0976215aab65001b14c231d4f362337f25f.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "d88be406d6cdced21365fcf77d70a4d40f1d7b8e"
+                "shasum": "71d538bb520c6cad5f4a3b3932dd83a3933439a2"
             },
             "extra": {
                 "branch-alias": {

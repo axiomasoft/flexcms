@@ -140,7 +140,7 @@ final readonly class PublicationManager
         $removed = [];
         foreach ($base->documents as $id => $locales) {
             foreach (array_diff_key($locales, $sourceDocuments[$id] ?? []) as $locale => $revision) {
-                $removed[(string) $id][$locale] = $revision;
+                $removed[strval($id)][$locale] = $revision;
             }
         }
 

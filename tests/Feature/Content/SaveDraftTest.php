@@ -329,5 +329,18 @@ final class SaveDraftTest extends AssembledAppTestCase
         $replayed = $save->handle($scope, $staff, $resumedPatch);
         self::assertTrue($replayed->replayed);
         self::assertSame(6, $replayed->version);
+
+        // Stale baseRevision after discard must fail with stale_draft 409 instead of overwriting newer revision.
+        $this->app->make(SealRevision::class)->handle($scope, $staff, new SealRequest($node, 'ru', 6));
+        $save->discardDraft($scope, $staff, $document, 6, 'discard-stale-base');
+        try {
+            $save->handle($scope, $staff, new DraftPatch($node, 'ru', 0, 'r1', 'stale-base-op', [[
+                'op' => 'set_page_metadata', 'seo' => ['title' => 'Stale'],
+            ]], baseRevision: 1));
+            self::fail('Expected stale_draft for mismatched baseRevision.');
+        } catch (ContentException $e) {
+            self::assertSame('stale_draft', $e->errorCode);
+            self::assertSame(409, $e->httpStatus);
+        }
     }
 }

@@ -73,7 +73,8 @@ final readonly class CompareImpact
         $graphPin = CanonicalJson::hash($orderedPairs);
         $coveredPairs = count($orderedPairs);
 
-        $this->validateGraphIntegrity($afterRevs, DocumentNames::referenceAliases($this->documentRows, $scope, $afterRevs));
+        $afterAliases = DocumentNames::referenceAliases($this->documentRows, $scope, $afterRevs);
+        $this->validateGraphIntegrity($afterRevs, $afterAliases);
 
         $srcEdges = [];
         $idxEdges = [];
@@ -124,8 +125,9 @@ final readonly class CompareImpact
             mismatchMessage: 'Independent tree traversal diverged from cms_references index.',
         );
 
-        $beforeSections = EffectiveValuesResolver::resolveSectionsFromRevisions($beforeRevs);
-        $afterSections = EffectiveValuesResolver::resolveSectionsFromRevisions($afterRevs);
+        $beforeAliases = $beforeRevs === [] ? [] : DocumentNames::referenceAliases($this->documentRows, $scope, $beforeRevs);
+        $beforeSections = EffectiveValuesResolver::resolveSectionsFromRevisions($beforeRevs, $beforeAliases);
+        $afterSections = EffectiveValuesResolver::resolveSectionsFromRevisions($afterRevs, $afterAliases);
 
         $comparison = $this->pageComparator->comparePages(
             nodeIds: $nodeIds,

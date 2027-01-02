@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Flex\Foundation\Messaging;
 
-use Flex\Foundation\Messaging\Contracts\OutboxEventConsumer;
 use Flex\Foundation\Messaging\Data\EventConsumerDescriptor;
 use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
 use Flex\Foundation\Modules\Data\ModuleDescriptor;
@@ -123,16 +122,10 @@ final class EventConsumerRegistry
 
             $payload = $entry['payload'] ?? null;
 
-            if (
-                $event === ''
-                || ! class_exists($handler)
-                || ($payload === null && ! is_a($handler, OutboxEventConsumer::class, true))
-                || ($payload !== null && ! class_exists($payload))
-            ) {
+            if ($event === '') {
                 throw new UnexpectedValueException(sprintf(
-                    'Incompatible outbox consumer descriptor "%s" (event "%s") in module "%s". Recompile flex-modules.php.',
+                    'Outbox consumer descriptor "%s" in module "%s" has an empty event name.',
                     $handler,
-                    $event,
                     $module->name,
                 ));
             }

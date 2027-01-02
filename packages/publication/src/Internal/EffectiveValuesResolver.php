@@ -144,23 +144,24 @@ final class EffectiveValuesResolver
      * Resolves full acyclic section preset inheritance chains from Revision map (nodeId => locale => Revision).
      *
      * @param  array<string, array<string, Revision>>  $revs
+     * @param  array<string, string>  $aliases  Handle or lowercased UUID => manifest key in $revs.
      * @return array<string, array<string, array{values: array<string, mixed>, ancestors: list<string>}>>
      */
-    public static function resolveSectionsFromRevisions(array $revs): array
+    public static function resolveSectionsFromRevisions(array $revs, array $aliases = []): array
     {
         /** @var array<string, array<string, array<string, mixed>>> $rawByLocale */
         $rawByLocale = [];
         foreach ($revs as $nodeId => $locales) {
             foreach ($locales as $locale => $rev) {
                 if ($rev->body instanceof SectionBody) {
-                    $rawByLocale[$locale][$nodeId] = $rev->body->values;
+                    $rawByLocale[$locale][strval($nodeId)] = $rev->body->values;
                 }
             }
         }
 
         $out = [];
         foreach ($rawByLocale as $locale => $sections) {
-            $out[$locale] = self::resolveSectionsForLocale($sections);
+            $out[$locale] = self::resolveSectionsForLocale($sections, $aliases);
         }
 
         return $out;
@@ -170,23 +171,25 @@ final class EffectiveValuesResolver
      * Resolves full acyclic section preset inheritance chains for a single locale map (sectionId => raw values).
      *
      * @param  array<string, array<string, mixed>>  $rawSections
+     * @param  array<string, string>  $aliases  Handle or lowercased UUID => canonical key in $rawSections.
      * @return array<string, array{values: array<string, mixed>, ancestors: list<string>}>
      */
-    public static function resolveSectionsForLocale(array $rawSections): array
+    public static function resolveSectionsForLocale(array $rawSections, array $aliases = []): array
     {
+        $resolve = static fn (string $id): string => $aliases[$id] ?? $aliases[strtolower($id)] ?? $id;
         $resolved = [];
         foreach ($rawSections as $sectionId => $values) {
             $chainValues = [];
             $ancestors = [];
             $visited = [];
-            $cursor = $sectionId;
+            $cursor = strval($sectionId);
 
             while ($cursor !== '' && isset($rawSections[$cursor]) && ! isset($visited[$cursor])) {
                 $visited[$cursor] = true;
                 $ancestors[] = $cursor;
                 $chainValues[] = $rawSections[$cursor];
                 $next = $rawSections[$cursor]['preset'] ?? null;
-                $cursor = is_string($next) ? $next : '';
+                $cursor = is_string($next) ? $resolve($next) : '';
             }
 
             $merged = [];
@@ -199,10 +202,17 @@ final class EffectiveValuesResolver
             }
             ksort($merged, SORT_STRING);
 
-            $resolved[$sectionId] = [
+            $resolved[strval($sectionId)] = [
                 'values' => $merged,
                 'ancestors' => $ancestors,
             ];
+        }
+
+        // Duplicate entries under any alias pointing to a resolved section key so UUID/handle refs both resolve.
+        foreach ($aliases as $alias => $target) {
+            if (! isset($resolved[$alias]) && isset($resolved[$target])) {
+                $resolved[$alias] = $resolved[$target];
+            }
         }
 
         ksort($resolved, SORT_STRING);

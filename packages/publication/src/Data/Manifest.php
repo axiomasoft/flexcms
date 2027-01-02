@@ -270,8 +270,14 @@ final readonly class Manifest
 
         $documents = [];
         $rawDocs = $data['documents'] ?? $data['nodes'] ?? [];
+        if ($rawDocs instanceof stdClass) {
+            $rawDocs = get_object_vars($rawDocs);
+        }
         if (is_array($rawDocs)) {
             foreach ($rawDocs as $docId => $locMap) {
+                if ($locMap instanceof stdClass) {
+                    $locMap = get_object_vars($locMap);
+                }
                 if (is_array($locMap)) {
                     foreach ($locMap as $loc => $rev) {
                         $documents[(string) $docId][(string) $loc] = (int) $rev;
@@ -319,8 +325,8 @@ final readonly class Manifest
             snapshots: self::nestedMap($data['snapshots'] ?? null),
             activeExtensions: is_array($data['activeExtensions'] ?? null) ? array_values($data['activeExtensions']) : [],
             placements: $placements,
-            assets: self::stringKeyedArray(is_array($data['assets'] ?? null) ? $data['assets'] : []),
-            fallbackPackages: self::stringMap(is_array($data['fallbackPackages'] ?? null) ? $data['fallbackPackages'] : []),
+            assets: self::stringKeyedArray(self::objectToArray($data['assets'] ?? [])),
+            fallbackPackages: self::stringMap(self::objectToArray($data['fallbackPackages'] ?? [])),
             lockedValues: self::nestedMap($data['lockedValues'] ?? null),
             themeDefaults: self::nestedMap($data['themeDefaults'] ?? null),
             reservedSubtrees: is_array($data['reservedSubtrees'] ?? null) ? array_values($data['reservedSubtrees']) : [],
@@ -361,14 +367,30 @@ final readonly class Manifest
         return $out;
     }
 
+    /** @return array<mixed> */
+    private static function objectToArray(mixed $input): array
+    {
+        if ($input instanceof stdClass) {
+            return get_object_vars($input);
+        }
+
+        return is_array($input) ? $input : [];
+    }
+
     /** @return array<string, array<string, mixed>> */
     private static function nestedMap(mixed $input): array
     {
+        if ($input instanceof stdClass) {
+            $input = get_object_vars($input);
+        }
         if (! is_array($input)) {
             return [];
         }
         $out = [];
         foreach ($input as $key => $value) {
+            if ($value instanceof stdClass) {
+                $value = get_object_vars($value);
+            }
             if (is_array($value)) {
                 $out[(string) $key] = self::stringKeyedArray($value);
             }

@@ -40,6 +40,16 @@ final readonly class TypedOperationHandler implements OperationHandler
     public function handle(RequestContext $context, array $input, array $parameters): array
     {
         $arguments = $parameters + $input;
+        foreach ($this->signature->scalars as $name => $scalarType) {
+            if (! isset($arguments[$name]) || ! is_string($arguments[$name])) {
+                continue;
+            }
+            $arguments[$name] = match ($scalarType) {
+                'int' => is_numeric($arguments[$name]) ? (int) $arguments[$name] : $arguments[$name],
+                'float' => is_numeric($arguments[$name]) ? (float) $arguments[$name] : $arguments[$name],
+                'bool' => filter_var($arguments[$name], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? $arguments[$name],
+            };
+        }
         foreach ($this->signature->enums as $name => $enum) {
             if (isset($arguments[$name]) && (is_int($arguments[$name]) || is_string($arguments[$name]))) {
                 $arguments[$name] = $enum::from($arguments[$name]);

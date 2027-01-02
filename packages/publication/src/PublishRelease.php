@@ -314,8 +314,8 @@ class PublishRelease
 
         foreach ($candidate->manifest->documents as $nodeId => $locales) {
             foreach (array_keys($locales) as $locale) {
-                $expectedHash = $candidate->revisionHashes[(string) $nodeId][$locale] ?? null;
-                $actual = $revisions->after[(string) $nodeId][$locale] ?? null;
+                $expectedHash = $candidate->revisionHashes[strval($nodeId)][$locale] ?? null;
+                $actual = $revisions->after[strval($nodeId)][$locale] ?? null;
                 if (! is_string($expectedHash) || $actual === null || ! hash_equals($expectedHash, $actual->documentHash)) {
                     throw new PublicationException('revision_changed', 409, "Revision {$nodeId}/{$locale} hash diverged before commit.");
                 }
@@ -323,7 +323,7 @@ class PublishRelease
         }
         foreach ($candidate->revisionHashes as $nodeId => $locales) {
             foreach (array_keys($locales) as $locale) {
-                if (! isset($candidate->manifest->documents[(string) $nodeId][$locale])) {
+                if (! isset($candidate->manifest->documents[strval($nodeId)][$locale])) {
                     throw new PublicationException('revision_changed', 409, "Unexpected revision hash for {$nodeId}/{$locale}.");
                 }
             }

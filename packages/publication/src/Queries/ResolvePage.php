@@ -9,6 +9,7 @@ use Flex\Access\Data\AccessDecision;
 use Flex\Access\GuestPrincipal;
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\Documents\DocumentKey;
+use Flex\Content\Documents\MenuBody;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\RevisionKey;
@@ -40,6 +41,7 @@ use Flex\Publication\Redirects\RedirectManager;
 use Flex\Publication\Routes\CompileRoutes;
 use Flex\Render\Data\BlockRegistry;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Str;
 use PDOException;
 
 /**
@@ -570,9 +572,58 @@ final readonly class ResolvePage
             }
         }
 
+        $aliases = [];
+        $uuids = [];
+        foreach (array_keys($manifest->documents) as $docKey) {
+            $docKeyStr = strval($docKey);
+            if (Str::isUuid($docKeyStr)) {
+                $uuids[strtolower($docKeyStr)] = $docKeyStr;
+            }
+        }
+        foreach ($revisions as $rev) {
+            if ($rev->body instanceof MenuBody) {
+                foreach ($rev->body->items as $item) {
+                    if ($item->targetNodeId !== null && Str::isUuid($item->targetNodeId)) {
+                        $uuids[strtolower($item->targetNodeId)] = $item->targetNodeId;
+                    }
+                    foreach ($item->children as $child) {
+                        if ($child->targetNodeId !== null && Str::isUuid($child->targetNodeId)) {
+                            $uuids[strtolower($child->targetNodeId)] = $child->targetNodeId;
+                        }
+                    }
+                }
+            }
+        }
+        foreach ($sections as $vals) {
+            $preset = $vals['preset'] ?? null;
+            if (is_string($preset) && Str::isUuid($preset)) {
+                $uuids[strtolower($preset)] = $preset;
+            }
+        }
+        if ($uuids !== []) {
+            $mapped = $this->documentRows->handles($scope, array_values($uuids));
+            $manifestKeys = array_fill_keys(array_map(strval(...), array_keys($manifest->documents)), true);
+            foreach ($mapped as $uuid => $handle) {
+                $lower = strtolower($uuid);
+                if (isset($manifestKeys[$uuid])) {
+                    $aliases[$lower] = $uuid;
+                    $aliases[$handle] = $uuid;
+                }
+            }
+            foreach ($uuids as $lower => $raw) {
+                if (isset($aliases[$lower])) {
+                    continue;
+                }
+                $handle = $mapped[$raw] ?? $mapped[$lower] ?? null;
+                if ($handle !== null && isset($manifestKeys[$handle])) {
+                    $aliases[$lower] = $handle;
+                }
+            }
+        }
+
         return [
-            'sections' => EffectiveValuesResolver::resolveSectionsForLocale($sections),
-            'menu' => $revisions === [] ? [] : $this->assembler->buildPinnedMenus($manifest, $locale, $revisions),
+            'sections' => EffectiveValuesResolver::resolveSectionsForLocale($sections, $aliases),
+            'menu' => $revisions === [] ? [] : $this->assembler->buildPinnedMenus($manifest, $locale, $revisions, $aliases),
             'globals' => $this->assembler->buildPinnedGlobals($revisions),
             'grants' => $this->mediaFilter->grantsByNode($manifest, $locale),
         ];

@@ -55,7 +55,7 @@ final readonly class AuditSeoOperation
 
         if ($manifest instanceof Manifest) {
             foreach ($manifest->documents as $nodeId => $locales) {
-                $nodeId = (string) $nodeId;
+                $nodeId = strval($nodeId);
                 foreach ($locales as $locale => $revision) {
                     $rev = $this->documents->read(
                         $ctx,

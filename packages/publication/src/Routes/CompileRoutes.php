@@ -366,7 +366,7 @@ final readonly class CompileRoutes
         foreach ($candidateNodes as $nodeId => $locales) {
             foreach ($locales as $locale => $rev) {
                 if ($rev->body instanceof PageBody) {
-                    $pagesByLocale[$locale][(string) $nodeId] = $rev;
+                    $pagesByLocale[$locale][strval($nodeId)] = $rev;
                 }
             }
         }
@@ -537,7 +537,7 @@ final readonly class CompileRoutes
     {
         $segments = [];
         $visited = [];
-        $cursor = $aliases[strtolower($nodeId)] ?? $nodeId;
+        $cursor = $aliases[$nodeId] ?? $aliases[strtolower($nodeId)] ?? $nodeId;
         while ($cursor !== null) {
             if (isset($visited[$cursor])) {
                 throw new PublicationException('page_cycle', 422, "Cycle detected in page parent chain at '{$cursor}'.");
@@ -552,7 +552,7 @@ final readonly class CompileRoutes
             }
             $segments[] = RouteNormalizer::normalizeCmsSegment($rev->body->slug);
             $parentId = $rev->body->parentId;
-            $cursor = $parentId !== null ? ($aliases[strtolower($parentId)] ?? $parentId) : null;
+            $cursor = $parentId !== null ? ($aliases[$parentId] ?? $aliases[strtolower($parentId)] ?? $parentId) : null;
         }
         $segments = array_reverse($segments);
         if ($locale !== $defaultLocale) {

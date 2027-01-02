@@ -147,19 +147,24 @@ final class TypedOperationTest extends TestCase
         $ok = $normalizer->normalize(new OperationInvocation(
             $operation,
             self::createStub(RequestContext::class),
-            JsonDocuments::capture(['version' => 2, 'pinned' => true]),
-            ['id' => 'n1'],
+            JsonDocuments::capture(['version' => 2, 'pinned' => true, 'ratio' => 1.5]),
+            ['id' => '42'],
             null,
         ));
-        self::assertSame(['version' => 2, 'pinned' => true], JsonDocuments::map($ok->input));
+        self::assertSame(['version' => 2, 'pinned' => true, 'ratio' => 1.5], JsonDocuments::map($ok->input));
 
-        foreach ([['version' => '2', 'pinned' => true], ['version' => 2, 'pinned' => 1]] as $bad) {
+        // Coercion on TypedOperationHandler turns string route param '42' into int 42.
+        $handler = TypedOperationHandler::resolve(new Container, UpdateNoteStrict::class);
+        self::assertInstanceOf(OperationHandler::class, $handler);
+        self::assertSame(42, $handler->handle(self::createStub(RequestContext::class), JsonDocuments::map($ok->input), ['id' => '42'])['id']);
+
+        foreach ([['version' => '2', 'pinned' => true, 'ratio' => 1.5], ['version' => 2, 'pinned' => 1, 'ratio' => 1.5], ['version' => 2, 'pinned' => true, 'ratio' => '1.5']] as $bad) {
             try {
                 $normalizer->normalize(new OperationInvocation(
                     $operation,
                     self::createStub(RequestContext::class),
                     JsonDocuments::capture($bad),
-                    ['id' => 'n1'],
+                    ['id' => '42'],
                     null,
                 ));
                 self::fail('Expected strict type validation to reject '.json_encode($bad));
@@ -180,16 +185,16 @@ final class TypedOperationTest extends TestCase
         try {
             OperationBinding::read(BadEnumSubsetNote::class);
             self::fail('Expected invalid enum subset to be rejected.');
-        } catch (InvalidArgumentException) {
-            self::assertTrue(true);
+        } catch (InvalidArgumentException $e) {
+            self::assertNotSame('', $e->getMessage());
         }
 
         // Array parameter with non-array/object schema type rejected.
         try {
             OperationBinding::read(BadArrayTypeNote::class);
             self::fail('Expected non-array/object schema type to be rejected.');
-        } catch (InvalidArgumentException) {
-            self::assertTrue(true);
+        } catch (InvalidArgumentException $e) {
+            self::assertNotSame('', $e->getMessage());
         }
 
         // No-input operation omits empty properties array.
@@ -317,9 +322,9 @@ enum TriState: string
 final readonly class UpdateNoteStrict
 {
     /** @return array<string, mixed> */
-    public function handle(string $id, int $version, bool $pinned): array
+    public function handle(int $id, int $version, bool $pinned, float $ratio = 1.0): array
     {
-        return ['id' => $id, 'version' => $version, 'pinned' => $pinned];
+        return ['id' => $id, 'version' => $version, 'pinned' => $pinned, 'ratio' => $ratio];
     }
 }
 
@@ -374,8 +379,8 @@ final readonly class PingNote
     }
 }
 
-#[Operation('notes.item.export', true, IdempotencyPolicy::OPTIONAL, version: 'v2', successStatus: 202)]
-#[ExposeRest(HttpMethod::POST, '/notes/export')]
+#[Operation('notes.item.export', true, IdempotencyPolicy::OPTIONAL, version: 'v2')]
+#[ExposeRest(HttpMethod::POST, '/notes/export', successStatus: 202)]
 #[RequiresPermission('notes.item.edit')]
 final readonly class AsyncExportNote implements OperationAcceptance
 {

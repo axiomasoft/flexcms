@@ -126,19 +126,19 @@ final class CollectReferencesTest extends TestCase
             ]),
         ]));
         $nestedRefs = $this->collector()->handle($this->scope(), new ValidatedDocument($nestedMenuDoc, $nestedMenuDoc->canonicalHash(), []));
+        // Only top-level menu items are indexed in cms_references until a backfill migration runs.
         self::assertSame(
-            [['products', ['item' => 0]], ['pricing', ['item' => 0, 'children' => [0]]]],
+            [['products', ['item' => 0]]],
             array_map(static fn (ReferenceEntry $e): array => [$e->target, $e->location], $nestedRefs->entries),
         );
         $rawRefs = $this->collector()->collectDocumentArray([
-            'items' => [[
-                'label' => 'Products',
-                'nodeId' => 'products',
-                'children' => [['label' => 'Pricing', 'nodeId' => 'pricing']],
-            ]],
+            'items' => [
+                ['label' => 'Products', 'nodeId' => 'products', 'children' => [['label' => 'Pricing', 'nodeId' => 'pricing']]],
+                ['label' => 'Legacy', 'targetNodeId' => 'legacy'],
+            ],
         ], 'nav/r1');
         self::assertSame(
-            [['products', ['item' => 0]], ['pricing', ['item' => 0, 'children' => [0]]]],
+            [['products', ['item' => 0]], ['legacy', ['item' => 1]]],
             array_map(static fn (ReferenceEntry $e): array => [$e->target, $e->location], $rawRefs->entries),
         );
         self::assertSame('nav/d1', $menuRefs->entries[0]->sourceKey);

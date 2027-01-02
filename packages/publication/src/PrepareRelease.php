@@ -172,8 +172,9 @@ class PrepareRelease
             ? EffectiveValuesResolver::normalizeNestedMap($changeSet->lockedValuesByInstance)
             : ($activeManifest instanceof Manifest ? $activeManifest->lockedValues : []);
 
+        $aliases = DocumentNames::referenceAliases($this->documentRows, $scope, $afterRevs);
         $sharedValuesByLocale = [];
-        foreach (EffectiveValuesResolver::resolveSectionsFromRevisions($afterRevs) as $locale => $secMap) {
+        foreach (EffectiveValuesResolver::resolveSectionsFromRevisions($afterRevs, $aliases) as $locale => $secMap) {
             foreach ($secMap as $secId => $entry) {
                 $sharedValuesByLocale[$locale][$secId] = $entry['values'];
             }
@@ -189,7 +190,6 @@ class PrepareRelease
             }
         }
 
-        $aliases = DocumentNames::referenceAliases($this->documentRows, $scope, $afterRevs);
         $this->compareImpact->validateGraphIntegrity($afterRevs, $aliases);
 
         $manifestPlacements = $this->mediaVerifier->verify(

@@ -611,11 +611,12 @@ final readonly class SiteBundleImporter
                 if (! is_array($ref) || ! is_string($ref['target'] ?? null) || ! is_string($ref['kind'] ?? null)) {
                     throw new BundleException('invalid_id_map', 422, 'Invalid reference.');
                 }
-                if ($ref['kind'] === 'file' && ! isset($assets[$ref['target']])) {
+                $lowerTarget = strtolower($ref['target']);
+                if ($ref['kind'] === 'file' && ! isset($assets[$lowerTarget])) {
                     throw new BundleException('missing_remapped_file', 422, 'The referenced file is missing from this archive.');
                 }
                 if (in_array($ref['kind'], ['node', 'document', 'page', 'section'], true)
-                    && ! isset($documents[$ref['target']]) && ! isset($handles[$ref['target']])) {
+                    && ! isset($documents[$lowerTarget]) && ! isset($handles[$ref['target']])) {
                     throw new BundleException('invalid_id_map', 422, 'The referenced document is missing from this archive.');
                 }
             }
@@ -1147,6 +1148,8 @@ final readonly class SiteBundleImporter
         /** @var array<string, array<string, mixed>> $themeDefaults */
         $themeDefaults = is_array($activeRaw['themeDefaults'] ?? null) ? $this->stringKeyMap($activeRaw['themeDefaults']) : [];
         $assets = is_array($activeRaw['assets'] ?? null) ? $this->stringKeyMap($activeRaw['assets']) : [];
+        // Never carry a source installation's block registry checksum across installations.
+        unset($assets['registryChecksum']);
 
         $routeMap = new RouteMap(
             entries: $routeEntries,

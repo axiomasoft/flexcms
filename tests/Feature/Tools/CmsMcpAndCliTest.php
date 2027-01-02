@@ -296,9 +296,12 @@ final class CmsMcpAndCliTest extends TestCase
         $payloadHash = (string) ($elicitation['payloadHash'] ?? '');
         self::assertNotSame('', $batchId);
 
-        // tools/list must omit empty "properties" instead of emitting JSON array [].
+        // tools/list must omit empty "properties" instead of emitting JSON array [],
+        // and expose optional idempotencyKey on idempotent tools.
         $toolsList = $server->dispatchJson(json_encode(['jsonrpc' => '2.0', 'id' => 71, 'method' => 'tools/list', 'params' => []], JSON_THROW_ON_ERROR));
         self::assertStringNotContainsString('"properties":[]', json_encode($toolsList['body'] ?? [], JSON_THROW_ON_ERROR));
+        $toolsByName = array_column($toolsList['body']['result']['tools'] ?? [], null, 'name');
+        self::assertArrayHasKey('idempotencyKey', $toolsByName['cms.release.request_approval']['inputSchema']['properties'] ?? []);
         self::assertNotSame('', $token);
         self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $payloadHash);
 

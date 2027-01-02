@@ -57,7 +57,7 @@ final readonly class PageImpactComparator
         $beforeThemeMap = $beforeThemeDefaultsByBlock ?? $themeDefaultsByBlock;
 
         foreach ($nodeIds as $nodeId) {
-            $nodeId = (string) $nodeId;
+            $nodeId = strval($nodeId);
             $locales = array_keys($afterRevs[$nodeId]);
             sort($locales, SORT_STRING);
             foreach ($locales as $locale) {

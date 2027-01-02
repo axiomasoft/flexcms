@@ -55,7 +55,7 @@ $response = $forms->respond($site, $pageView, $next);
 | [`2026_12_30_000400_create_frm_tables.php`](../../packages/forms/database/migrations/2026_12_30_000400_create_frm_tables.php) | `frm_forms`, `frm_submissions` |
 
 <details>
-<summary>Связанные тесты (14)</summary>
+<summary>Связанные тесты (15)</summary>
 
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
 - [`tests/Arch/AuthorizationStrictnessArchTest.php`](../../tests/Arch/AuthorizationStrictnessArchTest.php)
@@ -68,6 +68,7 @@ $response = $forms->respond($site, $pageView, $next);
 - [`tests/Feature/Filament/AdminPanelProgressiveDisclosureTest.php`](../../tests/Feature/Filament/AdminPanelProgressiveDisclosureTest.php)
 - [`tests/Feature/Filament/AdminPanelSmokeTest.php`](../../tests/Feature/Filament/AdminPanelSmokeTest.php)
 - [`tests/Feature/Forms/FormIdempotencyAndRetentionTest.php`](../../tests/Feature/Forms/FormIdempotencyAndRetentionTest.php)
+- [`tests/Feature/Modules/ModuleCompilationOfflineTest.php`](../../tests/Feature/Modules/ModuleCompilationOfflineTest.php)
 - [`tests/Unit/Core/Outbox/StoredEventTest.php`](../../tests/Unit/Core/Outbox/StoredEventTest.php)
 - [`tests/Unit/Core/Panels/PanelContributionRegistryTest.php`](../../tests/Unit/Core/Panels/PanelContributionRegistryTest.php)
 - [`tests/Unit/Forms/PresentFormTest.php`](../../tests/Unit/Forms/PresentFormTest.php)

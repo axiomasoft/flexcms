@@ -10,7 +10,6 @@ use LogicException;
 use ReflectionClass;
 use ReflectionMethod;
 use ReflectionNamedType;
-use ReflectionParameter;
 
 /**
  * Marks a class as a fact that {@see EventOutbox} stores together with the change.

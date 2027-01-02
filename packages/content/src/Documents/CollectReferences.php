@@ -39,7 +39,19 @@ final class CollectReferences
                 );
             }
         } elseif ($doc->body instanceof MenuBody) {
-            $this->collectFromMenuItems($doc->body->items, [], $sourceKey, $entries, $ordinal);
+            // Only top-level menu items are indexed in cms_references until an index backfill migration runs.
+            foreach ($doc->body->items as $idx => $item) {
+                if ($item->targetNodeId !== null) {
+                    $entries[] = new ReferenceEntry(
+                        sourceKey: $sourceKey,
+                        location: ['item' => $idx],
+                        fieldId: 'nodeId',
+                        kind: 'node',
+                        target: $item->targetNodeId,
+                        ordinal: ++$ordinal,
+                    );
+                }
+            }
         }
 
         return new ReferenceSet($entries);
@@ -77,64 +89,25 @@ final class CollectReferences
 
         $items = $document['items'] ?? null;
         if (is_array($items)) {
-            $this->collectFromRawMenuItems($items, [], $sourceKey, $entries, $ordinal);
+            foreach (array_values($items) as $idx => $item) {
+                if (! is_array($item)) {
+                    continue;
+                }
+                $target = $item['nodeId'] ?? ($item['targetNodeId'] ?? null);
+                if (is_string($target) && $target !== '') {
+                    $entries[] = new ReferenceEntry(
+                        sourceKey: $sourceKey,
+                        location: ['item' => $idx],
+                        fieldId: 'nodeId',
+                        kind: 'node',
+                        target: $target,
+                        ordinal: ++$ordinal,
+                    );
+                }
+            }
         }
 
         return new ReferenceSet($entries);
-    }
-
-    /**
-     * @param  list<InternalLink>  $items
-     * @param  list<int>  $path
-     * @param  list<ReferenceEntry>  $entries
-     */
-    private function collectFromMenuItems(array $items, array $path, string $sourceKey, array &$entries, int &$ordinal): void
-    {
-        foreach ($items as $idx => $item) {
-            $itemPath = [...$path, $idx];
-            if ($item->targetNodeId !== null) {
-                $entries[] = new ReferenceEntry(
-                    sourceKey: $sourceKey,
-                    location: $path === [] ? ['item' => $idx] : ['item' => $path[0], 'children' => array_slice($itemPath, 1)],
-                    fieldId: 'nodeId',
-                    kind: 'node',
-                    target: $item->targetNodeId,
-                    ordinal: ++$ordinal,
-                );
-            }
-            if ($item->children !== []) {
-                $this->collectFromMenuItems($item->children, $itemPath, $sourceKey, $entries, $ordinal);
-            }
-        }
-    }
-
-    /**
-     * @param  array<array-key, mixed>  $items
-     * @param  list<int>  $path
-     * @param  list<ReferenceEntry>  $entries
-     */
-    private function collectFromRawMenuItems(array $items, array $path, string $sourceKey, array &$entries, int &$ordinal): void
-    {
-        foreach (array_values($items) as $idx => $item) {
-            if (! is_array($item)) {
-                continue;
-            }
-            $itemPath = [...$path, $idx];
-            $target = $item['nodeId'] ?? ($item['targetNodeId'] ?? null);
-            if (is_string($target) && $target !== '') {
-                $entries[] = new ReferenceEntry(
-                    sourceKey: $sourceKey,
-                    location: $path === [] ? ['item' => $idx] : ['item' => $path[0], 'children' => array_slice($itemPath, 1)],
-                    fieldId: 'nodeId',
-                    kind: 'node',
-                    target: $target,
-                    ordinal: ++$ordinal,
-                );
-            }
-            if (isset($item['children']) && is_array($item['children'])) {
-                $this->collectFromRawMenuItems($item['children'], $itemPath, $sourceKey, $entries, $ordinal);
-            }
-        }
     }
 
     /**

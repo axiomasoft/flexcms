@@ -91,7 +91,7 @@ final readonly class ScheduledReleaseHandler implements DueWakeupHandler
                 ? null
                 : (DocumentNames::map($this->documents, $ctx, $latest, [$documentId])[$documentId] ?? $documentId);
             foreach ($targetHandle === null ? $latest : array_intersect_key($latest, [$targetHandle => true]) as $handle => $locales) {
-                $handleKey = (string) $handle;
+                $handleKey = strval($handle);
                 if (array_diff_assoc($locales, $publishedByHandle[$handleKey] ?? []) !== []) {
                     $revisions[$activeKeys[$handleKey] ?? $handleKey] = $locales;
                 }

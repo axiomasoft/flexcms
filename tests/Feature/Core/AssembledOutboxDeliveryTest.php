@@ -656,4 +656,50 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
         self::assertSame(1, (int) DB::table('sys_outbox_events')->where('event_id', $badId)->value('attempts'));
         self::assertNotNull(DB::table('sys_outbox_events')->where('event_id', $badId)->value('last_error'));
     }
+
+    public function test_flat_event_without_context_rejects_mismatched_site_id(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $badId = (string) Str::uuid7();
+        $badPayload = [
+            '_eventVersion' => 1,
+            'installationId' => $scope->installationId,
+            'siteId' => '01950000-0000-7000-8000-00000000ffff',
+            'restoreEpoch' => $scope->restoreEpoch,
+        ];
+        $badCanonical = (new JcsCanonicalizer)->canonicalize(json_encode(
+            $badPayload,
+            JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION,
+        ));
+        DB::transaction(function () use ($scope, $badId, $badPayload, $badCanonical): void {
+            $this->app->make(EventPublisherInterface::class)->publish(DB::connection(), new EventEnvelope(
+                eventId: $badId,
+                eventType: 'forms.submission.received',
+                schemaVersion: 1,
+                occurredAt: new DateTimeImmutable('now', new DateTimeZone('UTC')),
+                producerCell: 'test',
+                routingScope: 'intra_account',
+                accountId: $scope->tenantId,
+                scopeId: $scope->scope->scopeId,
+                originScopeType: 'site',
+                originScopeId: $scope->scope->scopeId,
+                actorType: 'system',
+                actorId: null,
+                activeRoleId: null,
+                orderingKey: 'flat-bad:'.$badId,
+                orderingSeq: 1,
+                revision: 0,
+                payloadSha256: JcsDigest::ofCanonical($badCanonical)->value,
+                traceparent: null,
+                causationId: null,
+                correlationId: $badId,
+                payload: $badPayload,
+            ));
+        });
+
+        $exit = Artisan::call('flex:events:work', ['--once' => true, '--json' => true]);
+        self::assertSame(Command::SUCCESS, $exit, Artisan::output());
+        self::assertSame(1, (int) DB::table('sys_outbox_events')->where('event_id', $badId)->value('attempts'));
+        self::assertNotNull(DB::table('sys_outbox_events')->where('event_id', $badId)->value('last_error'));
+    }
 }

@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Modules;
 
 use Closure;
+use Flex\Forms\Events\DeliverFormSubmissionConsumer;
+use Flex\Foundation\Messaging\EventConsumerRegistry;
 use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
 use Flex\Foundation\Modules\Compiler\ModuleCompiler;
 use Flex\Foundation\Modules\Data\CompiledModules;
 use Flex\Foundation\Modules\Data\ModuleDescriptor;
+use Flex\Foundation\Modules\Discovery\ModuleDiscoverer;
 use Flex\Foundation\Modules\Enums\DiscoverySource;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Console\Kernel;
@@ -156,16 +159,20 @@ final class ModuleCompilationOfflineTest extends TestCase
                     'consumers' => [[
                         'event' => 'forms.submission.received',
                         'version' => 1,
-                        'handler' => \Flex\Forms\Events\DeliverFormSubmissionConsumer::class,
+                        'handler' => DeliverFormSubmissionConsumer::class,
                     ]],
                 ],
             );
             $store = new CompiledRegistryStore($cacheFile);
             $store->write(new CompiledModules(CompiledModules::SCHEMA_VERSION, 1, false, DiscoverySource::orderedValues(), [$module]));
-            $registry = new \Flex\Foundation\Messaging\EventConsumerRegistry($store, new \Flex\Foundation\Modules\Discovery\ModuleDiscoverer);
+            $registry = new EventConsumerRegistry($store, new ModuleDiscoverer);
 
-            $this->expectException(UnexpectedValueException::class);
-            $registry->forEvent('forms.submission.received', 1);
+            // Registry keeps descriptor without throwing globally (so disabled modules cannot break unrelated events);
+            // OutboxEventProcessor validates compatibility only for active modules.
+            $descriptors = $registry->forEvent('forms.submission.received', 1);
+            self::assertCount(1, $descriptors);
+            self::assertNull($descriptors[0]->payload);
+            self::assertSame([], $registry->forEvent('unrelated.event', 1));
         } finally {
             @unlink($tmpDir.'/flex-modules.php');
             @rmdir($tmpDir);

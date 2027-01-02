@@ -706,8 +706,8 @@
         "path": "core/foundation",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "1a95b87b0563aec93fb0fc2e44314514374a3538fee9d38d9246b4e0962abf52",
-        "sha1": "09ba8f903930cf8ad55d509cd475a222a21500af",
+        "sha256": "220ee6fda8dc59f1853f096e544361e6a6c955280e3d7107862967f89d81fcc6",
+        "sha1": "544214df97818444f3de9933a97a3c8d04c7870d",
         "license": "MIT",
         "requires": {
             "axiomasoft/packman": "^0.1",
@@ -730,7 +730,7 @@
             "php": ">=8.5 <8.7",
             "psr/clock": "^1.0"
         },
-        "bytes": 391948
+        "bytes": 392185
     },
     "flexcms/identity": {
         "url": "https://github.com/axiomasoft/flexcms.git",
@@ -847,8 +847,8 @@
         "path": "core/operations",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "b41560a6a10a0f7a5c7ea5df912b7748e0a6cb8f47401e48e957bdaeacf95b3d",
-        "sha1": "d88be406d6cdced21365fcf77d70a4d40f1d7b8e",
+        "sha256": "43a7c4324b6fe02989784509d139e0976215aab65001b14c231d4f362337f25f",
+        "sha1": "71d538bb520c6cad5f4a3b3932dd83a3933439a2",
         "license": "MIT",
         "requires": {
             "axiomasoft/packman": "^0.1",
@@ -872,7 +872,7 @@
             "psr/clock": "^1.0",
             "symfony/http-kernel": "^7.2|^8.0"
         },
-        "bytes": 238547
+        "bytes": 238819
     },
     "flexcms/outbox": {
         "url": "https://github.com/axiomasoft/flexcms.git",
@@ -1116,8 +1116,8 @@
         "path": "core/tools",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "a45e436b291955ac3dc83b01b2cd2fb5cbe25b30434f8a9d3df30be86fd2483e",
-        "sha1": "eb6ae436e8585d7112f6df145e1e43415cd6cc3e",
+        "sha256": "21ef1e9cc2e88b22fb09822352d2ec09ee44984869db34b0a56a2bd1bd77f9a4",
+        "sha1": "0e57d903f681004eff2abdd99708ab23de75bcaf",
         "license": "MIT",
         "requires": {
             "axiomasoft/packman": "^0.1",
@@ -1137,7 +1137,7 @@
             "php": ">=8.5 <8.7",
             "symfony/http-kernel": "^7.2|^8.0"
         },
-        "bytes": 45225
+        "bytes": 45399
     },
     "flexcms/trust": {
         "url": "https://github.com/axiomasoft/flexcms.git",

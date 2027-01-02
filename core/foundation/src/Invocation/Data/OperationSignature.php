@@ -24,10 +24,12 @@ final readonly class OperationSignature
     /**
      * @param  array<string, mixed>  $schema
      * @param  array<string, class-string<BackedEnum>>  $enums
+     * @param  array<string, 'int'|'float'|'bool'>  $scalars
      */
     private function __construct(
         public array $schema,
         public array $enums,
+        public array $scalars = [],
     ) {}
 
     /** @param class-string $handler */
@@ -41,7 +43,7 @@ final readonly class OperationSignature
     /** @param class-string $handler */
     public static function of(string $handler): self
     {
-        $properties = $required = $enums = [];
+        $properties = $required = $enums = $scalars = [];
         foreach (new ReflectionClass($handler)->getMethod('handle')->getParameters() as $parameter) {
             $type = $parameter->getType();
             if (! $type instanceof ReflectionNamedType || $parameter->isVariadic()) {
@@ -61,6 +63,12 @@ final readonly class OperationSignature
             }
             if (is_a($name, BackedEnum::class, true)) {
                 $enums[$parameter->getName()] = $name;
+                $backing = (string) new ReflectionEnum($name)->getBackingType();
+                if ($backing === 'int') {
+                    $scalars[$parameter->getName()] = 'int';
+                }
+            } elseif ($name === 'int' || $name === 'float' || $name === 'bool') {
+                $scalars[$parameter->getName()] = $name;
             }
         }
 
@@ -69,6 +77,7 @@ final readonly class OperationSignature
                 + ($properties === [] ? [] : ['properties' => $properties])
                 + ['additionalProperties' => false],
             $enums,
+            $scalars,
         );
     }
 
