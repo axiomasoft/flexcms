@@ -461,7 +461,7 @@ class PrepareRelease
                 }
                 $missingLocales[$locale] = true;
                 $pages[] = [
-                    'nodeId' => (string) $nodeId,
+                    'nodeId' => $nodeId,
                     'locale' => $locale,
                     'slug' => $rev->body instanceof PageBody ? $rev->body->slug : '',
                 ];

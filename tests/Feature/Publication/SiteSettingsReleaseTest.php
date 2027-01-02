@@ -391,8 +391,8 @@ final class SiteSettingsReleaseTest extends AssembledAppTestCase
         $r3 = $manager->rollbackTo($scope, $staff, 1, 'rb-ok');
         $m3 = $manager->loadManifest($scope, $r3->releaseNo);
         self::assertSame('ru', $m3?->locale);
-        self::assertSame('old.example', $m3?->canonicalDomain);
-        self::assertContains('new.example', $m3?->domainAliases);
+        self::assertSame('old.example', $m3->canonicalDomain);
+        self::assertContains('new.example', $m3->domainAliases);
         $this->get('https://old.example/about')->assertOk();
     }
 
@@ -407,7 +407,7 @@ final class SiteSettingsReleaseTest extends AssembledAppTestCase
         $r1 = $manager->publishChanges($scope, $staff, new ChangeSet(null, [$ruPage => ['ru' => 1]], canonicalDomain: 'OLD.EXAMPLE/', domainAliases: ['old.example']), 'm1-r1');
         $m1 = $manager->loadManifest($scope, $r1->releaseNo);
         self::assertSame('old.example', $m1?->canonicalDomain);
-        self::assertSame([], $m1?->domainAliases);
+        self::assertSame([], $m1->domainAliases);
 
         // Explicit supportedLocales cannot bypass site enabled_locales on normal publish.
         try {

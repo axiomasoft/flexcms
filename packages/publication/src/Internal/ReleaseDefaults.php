@@ -12,6 +12,7 @@ use Flex\Site\Contracts\SiteDirectory;
 use Flex\Site\Exceptions\MisdirectedHostException;
 use Flex\Site\Http\ResolveSite;
 use Flex\Site\Models\Site;
+use Flex\Site\Models\SiteBinding;
 
 /**
  * Settings that a change set does not name. Theme and block release stay as in the active release;
@@ -77,7 +78,7 @@ final readonly class ReleaseDefaults
                 $binding = null;
             }
 
-            if ($binding !== null) {
+            if ($binding instanceof SiteBinding) {
                 if ($binding->path_prefix !== '/') {
                     throw new PublicationException(
                         'canonical_path_prefix_unsupported',
@@ -117,7 +118,7 @@ final readonly class ReleaseDefaults
             $binding = null;
         }
 
-        if ($binding !== null && $binding->path_prefix !== '/') {
+        if ($binding instanceof SiteBinding && $binding->path_prefix !== '/') {
             throw new PublicationException(
                 'canonical_path_prefix_unsupported',
                 422,
@@ -249,7 +250,7 @@ final readonly class ReleaseDefaults
         }
 
         $lang = strtolower($m[1]);
-        $region = isset($m[2]) && $m[2] !== '' ? '-'.strtoupper($m[2]) : '';
+        $region = isset($m[2]) ? '-'.strtoupper($m[2]) : '';
 
         return $lang.$region;
     }

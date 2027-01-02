@@ -91,6 +91,7 @@ final readonly class ResolveSite
             ->where('host', $normalizedHost)
             ->where('path_prefix', '/')
             ->where('is_active', true)
+            ->getQuery()
             ->exists();
     }
 
