@@ -85,8 +85,9 @@ class PrepareRelease
         int $ttlSeconds = 600,
         bool $prepareImages = false,
     ): ReleaseCandidate {
-        $principal = $this->authorizer->assertAllowed($scope, $viewer, 'publish');
-        $permVersion = $this->authorizer->snapshotPermissionVersion($scope, $viewer, 'publish');
+        $auth = $this->authorizer->lockAndVerify($scope, $viewer, 'publish');
+        $principal = $auth['principal'];
+        $permVersion = $auth['permissionVersion'];
 
         $head = $this->releases->head($scope);
         if ($head->releaseNo !== $changeSet->baseReleaseNo) {
@@ -148,7 +149,7 @@ class PrepareRelease
             }
         }
         if ($explicitRevisionObjects !== []) {
-            $this->authorizer->assertDocumentsAllowed($scope, $viewer, $explicitRevisionObjects, 'publish');
+            $this->authorizer->assertDocumentsAllowed($scope, $viewer, $explicitRevisionObjects, 'publish', checkPublicationRight: false);
         }
 
         $revisionHashes = [];
@@ -216,6 +217,7 @@ class PrepareRelease
             beforeThemeDefaultsByBlock: $activeManifest instanceof Manifest ? $activeManifest->themeDefaults : [],
         ));
 
+        // Media preparation and external snapshot confirmation can wait, so re-verify affected pages in full.
         $affectedRevObjects = [];
         foreach ($impact->affectedPages as $ap) {
             $apNode = (string) ($ap['nodeId'] ?? '');

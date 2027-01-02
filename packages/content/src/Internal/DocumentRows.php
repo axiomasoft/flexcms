@@ -927,12 +927,16 @@ final readonly class DocumentRows implements DocumentRepository
 
     private function insertReferences(ExecutionContext $scope, string $documentId, RevisionKey $key, ReferenceSet $references): void
     {
-        foreach ($references->entries as $entry) {
-            $this->db()->statement(
-                'INSERT INTO cms_references
-                    (installation_id, site_id, document_id, locale, revision, ordinal, kind, target, location, field_id)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS jsonb), ?)',
-                [
+        if ($references->entries === []) {
+            return;
+        }
+
+        foreach (array_chunk($references->entries, 200) as $chunk) {
+            $placeholders = implode(', ', array_fill(0, count($chunk), '(?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS jsonb), ?)'));
+            $bindings = [];
+            foreach ($chunk as $entry) {
+                array_push(
+                    $bindings,
                     $scope->installationId,
                     $scope->scope->scopeId,
                     $documentId,
@@ -943,7 +947,13 @@ final readonly class DocumentRows implements DocumentRepository
                     $entry->target,
                     $entry->locationJson(),
                     $entry->fieldId,
-                ],
+                );
+            }
+            $this->db()->statement(
+                'INSERT INTO cms_references
+                    (installation_id, site_id, document_id, locale, revision, ordinal, kind, target, location, field_id)
+                 VALUES '.$placeholders,
+                $bindings,
             );
         }
     }

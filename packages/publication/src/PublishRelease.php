@@ -157,6 +157,8 @@ class PublishRelease
                 throw new PublicationException('candidate_input_mismatch', 409, 'Cached manifest does not match prepared candidate.');
             }
             $this->reverifyExternalSources($scope, $viewer, $candidate);
+            // Re-verify the publication right right before committing to catch time-based expiry during prior waits.
+            $this->authorizer->assertAllowed($scope, $viewer, $requiredRight);
 
             if ($approvalExpiresAt instanceof DateTimeImmutable && $approvalExpiresAt <= new DateTimeImmutable) {
                 throw new PublicationException('approval_batch_expired', 410, 'Approval expired before commit.');
@@ -344,7 +346,7 @@ class PublishRelease
         if ($input->purpose !== 'extension_fallback') {
             $changes = self::changedRevisions($comparison, $input);
             if ($changes !== []) {
-                $this->authorizer->assertDocumentsAllowed($scope, $viewer, $changes);
+                $this->authorizer->assertDocumentsAllowed($scope, $viewer, $changes, checkPublicationRight: false);
             }
         }
 
@@ -367,7 +369,7 @@ class PublishRelease
             }
         }
         if ($inherited !== []) {
-            $this->authorizer->assertDocumentsAllowed($scope, $viewer, $inherited);
+            $this->authorizer->assertDocumentsAllowed($scope, $viewer, $inherited, checkPublicationRight: false);
         }
     }
 

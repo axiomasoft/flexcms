@@ -34,10 +34,7 @@ final readonly class PublicationAuthorizer
         Principal $viewer,
         string $right = 'publish',
     ): Principal {
-        $bound = $this->contexts?->current();
-        if ($bound instanceof ExecutionContext && ! $bound->equals($scope)) {
-            throw new PublicationException('hidden', 404, 'ExecutionContext binding mismatch.');
-        }
+        $this->assertScopeBound($scope);
         if (! $this->accessChecker->allowed($viewer, 'cms.publication', $right)) {
             throw new PublicationException('forbidden', 403, "Right '{$right}' is denied for principal.");
         }
@@ -53,8 +50,14 @@ final readonly class PublicationAuthorizer
         Principal $viewer,
         array $affectedRevisions,
         string $right = 'publish',
+        bool $checkPublicationRight = true,
     ): Principal {
-        $principal = $this->assertAllowed($scope, $viewer, $right);
+        if ($checkPublicationRight) {
+            $principal = $this->assertAllowed($scope, $viewer, $right);
+        } else {
+            $this->assertScopeBound($scope);
+            $principal = $viewer;
+        }
         $allowed = $this->accessChecker instanceof AccessDecider
             ? array_map(static fn (AccessDecision $decision): bool => $decision->isAllowed(), $this->accessChecker->decideMany($principal, 'cms.document', $right, $affectedRevisions))
             : array_map(fn (Revision $revision): bool => $this->accessChecker->canOnRecord($principal, $right, $revision), $affectedRevisions);
@@ -69,6 +72,14 @@ final readonly class PublicationAuthorizer
         }
 
         return $principal;
+    }
+
+    private function assertScopeBound(ExecutionContext $scope): void
+    {
+        $bound = $this->contexts?->current();
+        if ($bound instanceof ExecutionContext && ! $bound->equals($scope)) {
+            throw new PublicationException('hidden', 404, 'ExecutionContext binding mismatch.');
+        }
     }
 
     public function assertMediaAllowed(Principal $viewer): void
