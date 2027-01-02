@@ -25,6 +25,11 @@ final readonly class BlockDefinitionCompiler
         private BlockCompilePolicy $policy,
     ) {}
 
+    public static function acceptsKey(string $key): bool
+    {
+        return preg_match('/^[a-z0-9-]+\.[a-z0-9-]+$/', $key) === 1;
+    }
+
     /**
      * Compiles all discovered package sources into a key-sorted map of BlockSpec instances.
      *
@@ -84,7 +89,7 @@ final readonly class BlockDefinitionCompiler
         /** @var array<string, mixed> $raw */
         $raw = $componentClass::describe();
         $key = $raw['key'] ?? '';
-        if (! is_string($key) || preg_match('/^[a-z0-9-]+\.[a-z0-9-]+$/', $key) !== 1) {
+        if (! is_string($key) || ! self::acceptsKey($key)) {
             throw new DomainException("invalid_block_key:{$key}");
         }
 

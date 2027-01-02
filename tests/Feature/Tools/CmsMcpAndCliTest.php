@@ -35,6 +35,7 @@ use Illuminate\Foundation\Testing\TestCase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\Factory as ViewFactory;
 use RuntimeException;
 use Tenant\Enums\IsolationMode;
 use Tests\Support\TestEnvironment;
@@ -472,6 +473,15 @@ final class CmsMcpAndCliTest extends TestCase
 
         // flex:make:block -> must pass flex:theme:audit!
         $blocksDir = $this->tmpDir.'/blocks';
+        self::assertSame(1, $kernel->call('flex:make:block', [
+            'name' => 'feature-grid',
+            '--prefix' => 'site_news',
+            '--path' => $blocksDir,
+            '--json' => true,
+        ]));
+        self::assertStringContainsString('invalid_block_key:site_news.feature-grid', $kernel->output());
+        self::assertDirectoryDoesNotExist($blocksDir);
+
         self::assertSame(0, $kernel->call('flex:make:block', [
             'name' => 'feature-grid',
             '--slot' => 'main',
@@ -482,7 +492,13 @@ final class CmsMcpAndCliTest extends TestCase
         self::assertIsArray($blockOut);
         self::assertSame('studio.feature-grid', $blockOut['key']);
         self::assertFileExists($blocksDir.'/FeatureGrid/Definition.php');
-        self::assertFileExists($blocksDir.'/FeatureGrid/views/default.blade.php');
+        $template = $blocksDir.'/FeatureGrid/views/default.blade.php';
+        $views = $app->make(ViewFactory::class);
+        $html = $views->file($template, ['view' => (object) ['heading' => '<x>', 'body' => '0']])->render();
+        self::assertStringContainsString('>&lt;x&gt;</h2>', $html);
+        self::assertStringContainsString('>0</p>', $html);
+        $withoutBody = $views->file($template, ['view' => (object) ['heading' => 'Title']])->render();
+        self::assertStringNotContainsString('<p ', $withoutBody);
 
         self::assertSame(0, $kernel->call('flex:theme:audit', ['--path' => [$this->tmpDir], '--strict' => true, '--json' => true]));
         $scaffoldAudit = json_decode($kernel->output(), true, flags: JSON_THROW_ON_ERROR);

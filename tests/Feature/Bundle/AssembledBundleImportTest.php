@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Bundle;
 
+use AzGuard\AzGuard;
+use AzGuard\Kernel\Identity\AssignmentScopeRef;
 use DateTimeImmutable;
 use DateTimeZone;
 use FilesystemIterator;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Bundle\Exceptions\BundleException;
 use Flex\Bundle\Persistence\BundleJobRepository;
+use Flex\Bundle\SiteBundle\BundleAccess;
 use Flex\Bundle\SiteBundle\BundleManifestV2;
 use Flex\Bundle\SiteBundle\SiteBundleExporter;
 use Flex\Bundle\SiteBundle\SiteBundleImporter;
@@ -39,6 +42,7 @@ use Flex\Publication\Data\Manifest;
 use Flex\Publication\Data\RouteEntry;
 use Flex\Publication\Data\RouteMap;
 use Flex\Publication\Redirects\RedirectRepository;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -440,6 +444,50 @@ PHP);
         self::assertSame($empty->jobId, $jobs->requireOrStartJob($ctx, 'import', $empty->jobId, $empty->bundleSha256)->jobId);
     }
 
+    public function test_route_cursor_cannot_split_a_utf8_character_at_the_byte_limit(): void
+    {
+        $this->enterSite($this->siteId);
+        $jobs = $this->app->make(BundleJobRepository::class);
+        $job = $jobs->createJob($this->app->make(ExecutionContext::class), 'import');
+        $cursor = $jobs->recordCursor($job->jobId, 'routes', 'ru:/a'.str_repeat('я', 130));
+        self::assertSame('ru:/a'.str_repeat('я', 125), $cursor->cursorKey);
+    }
+
+    public function test_import_rechecks_write_permission_after_waiting_for_the_grant_lock(): void
+    {
+        $staff = $this->createStaff();
+        $this->enterSite($this->siteId);
+        $ctx = $this->app->make(ExecutionContext::class);
+        $access = $this->app->make(BundleAccess::class);
+        $site = AssignmentScopeRef::of('site', $this->siteId);
+        $grants = $this->app->make(AzGuard::class)->panel('admin')->for($staff);
+        foreach (['bundle.import', 'media.asset.read', 'cms.document.publish', 'cms.publication.publish'] as $right) {
+            $grants->grantPermission($right, on: $site);
+        }
+        $expiry = new DateTimeImmutable('+1 hour');
+        $grants->grantPermission('cms.document.write', on: $site, until: $expiry);
+        DB::transaction(static fn () => $access->assertImport($ctx, $staff, publish: true));
+
+        // Model the moment a blocked grant read returns, without sleeping in CI.
+        $waited = false;
+        DB::listen(function (QueryExecuted $query) use (&$waited, $expiry): void {
+            if (! $waited && str_contains($query->sql, 'azg_panel_state') && str_contains(strtolower($query->sql), 'for share')) {
+                $waited = true;
+                $this->travelTo($expiry->modify('+1 second'));
+            }
+        });
+        try {
+            DB::transaction(static fn () => $access->assertImport($ctx, $staff, publish: true));
+            self::fail('An expired write permission must block the import after the lock wait.');
+        } catch (BundleException $failure) {
+            self::assertTrue($waited);
+            self::assertSame('forbidden', $failure->errorCode);
+            self::assertSame(403, $failure->status);
+        } finally {
+            $this->travelBack();
+        }
+    }
+
     public function test_legacy_graph_import_never_confirms_images_and_rechecks_the_actor_on_retry(): void
     {
         $owner = $this->createStaff();
@@ -467,7 +515,23 @@ PHP);
             }
             self::assertSame(0, DB::table('bnd_jobs')->where('site_id', $target)->count());
         }
+        $cursorQueries = 0;
+        DB::listen(static function (QueryExecuted $query) use (&$cursorQueries): void {
+            if (str_contains($query->sql, 'bnd_cursors')) {
+                $cursorQueries++;
+            }
+        });
         $report = $importer->importFromArchive($ctx, $owner, $archive, approvedDigest: $this->approvedDigest);
+        // One upsert and receipt per section, including policy and the placement update of media.
+        self::assertSame(3, $report->documentsImported);
+        self::assertSame(3, $report->revisionsImported);
+        self::assertGreaterThan(0, $cursorQueries);
+        self::assertLessThanOrEqual(20, $cursorQueries, 'V2 cursor SQL must scale with sections, not objects.');
+
+        $cursorQueries = 0;
+        $replay = $importer->importFromArchive($ctx, $owner, $archive, $report->jobId, approvedDigest: $this->approvedDigest);
+        self::assertEquals($report, $replay);
+        self::assertSame(0, $cursorQueries, 'Completed jobs use the saved checkpoint.');
         try {
             $importer->importFromArchive($ctx, $owner, $archive, approvedDigest: $this->approvedDigest);
             self::fail('Missing job on a published destination must fail before writing another section.');
@@ -488,6 +552,15 @@ PHP);
         } catch (BundleException $failure) {
             self::assertSame(403, $failure->status);
         }
+        self::assertSame(0, $cursorQueries, 'Denied retries must not touch the section cursors.');
+        $jobs = $this->app->make(BundleJobRepository::class);
+        // Export order is by handle for documents and by source UUID for these single revisions.
+        $weekly = DB::table('cms_documents')->where('site_id', $this->siteId)->where('handle', 'weekly')->value('document_id');
+        self::assertIsString($weekly);
+        self::assertSame($weekly, $jobs->findCursor($report->jobId, 'documents')?->cursorKey);
+        self::assertNotEmpty($report->documentIdMap);
+        self::assertSame(max(array_keys($report->documentIdMap)).':ru:r1', $jobs->findCursor($report->jobId, 'revisions')?->cursorKey);
+        self::assertSame('placement:'.array_key_first($report->placementIdMap), $jobs->findCursor($report->jobId, 'media')?->cursorKey);
         self::assertSame(1, DB::table('pub_releases')->where('site_id', $target)->count());
     }
 

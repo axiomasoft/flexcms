@@ -185,7 +185,7 @@ final readonly class BundleJobRepository
     {
         $normalizedJobId = strtolower($jobId);
         $normalizedSection = substr($section, 0, 32);
-        $normalizedKey = substr($cursorKey, 0, 256);
+        $normalizedKey = mb_strcut($cursorKey, 0, 256, 'UTF-8');
         $now = gmdate('Y-m-d H:i:s.u+00');
 
         $this->db()->table('bnd_cursors')->upsert(

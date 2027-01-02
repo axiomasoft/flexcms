@@ -38,6 +38,7 @@ use Flex\Publication\Data\Manifest;
 use Flex\Publication\Data\RouteEntry;
 use Flex\Publication\Data\RouteMap;
 use Flex\Publication\Redirects\RedirectRepository;
+use Generator;
 use Illuminate\Support\Str;
 use ZipArchive;
 
@@ -47,6 +48,8 @@ use ZipArchive;
  * before any write, persists the remapped UUIDv7 map and completed sections in `bnd_jobs`
  * for atomic per-section execution and restartability, verifies exact `cms_references`
  * multiset parity before creating the first Release, and records progress in `bnd_cursors`.
+ *
+ * @phpstan-type PlacementRow array{placementId: string, fileId: string, ownerId: string, ...}
  */
 final readonly class SiteBundleImporter
 {
@@ -478,27 +481,16 @@ final readonly class SiteBundleImporter
         $jobId = $job->jobId;
         $ids = $progress->ids;
         try {
-            $progress->commitSection('blueprints', fn (): int => $this->importBlueprints($ctx, $jobId, $this->rows($sections['blueprints'])));
-            $progress->commitSection('media', function () use ($ctx, $jobId, $actor, $files, $blobPaths, $ids): int {
-                $count = $this->importMediaFiles($ctx, $jobId, $actor, $files, $blobPaths, $ids);
-                $ids->assertNoSourceCollisions('document');
-                $ids->assertNoSourceCollisions('file');
-                $ids->assertNoSourceCollisions('form');
-
-                return $count;
-            });
-            $progress->commitSection('documents', fn (): int => $this->importDocuments($ctx, $jobId, $documents, $ids));
-            $progress->commitSection('revisions', function () use ($ctx, $jobId, $actor, $sections, $ids, $progress): int {
-                [$count, $progress->latestRevisions] = $this->importRevisionsAndVerifyReferences(
-                    $ctx, $jobId, $actor, $this->rows($sections['revisions']), $ids,
-                );
-
-                return $count;
-            });
-            $progress->commitSection('placements', fn (): int => $this->importPlacements($ctx, $jobId, $placements, $ids));
-            $progress->commitSection('forms', fn (): int => $this->importForms($ctx, $jobId, $forms, $ids));
-            $progress->commitSection('routes', fn (): int => $this->importRedirects($ctx, $jobId, $this->rows($routes['redirects'] ?? null)));
-            $progress->commitSection('settings', fn (): int => $this->importSettings($ctx, $jobId, $this->rows($sections['settings'])));
+            $progress->commitSection('blueprints', $this->importBlueprints($ctx, $this->rows($sections['blueprints'])));
+            $progress->commitSection('media', $this->importMediaFiles($ctx, $jobId, $actor, $files, $blobPaths, $ids));
+            $progress->commitSection('documents', $this->importDocuments($ctx, $documents, $ids));
+            $progress->commitSection('revisions', $this->importRevisionsAndVerifyReferences(
+                $ctx, $jobId, $actor, $this->rows($sections['revisions']), $progress,
+            ));
+            $progress->commitSection('placements', $this->importPlacements($ctx, $placements, $ids));
+            $progress->commitSection('forms', $this->importForms($ctx, $forms, $ids));
+            $progress->commitSection('routes', $this->importRedirects($ctx, $this->rows($routes['redirects'] ?? null)));
+            $progress->commitSection('settings', $this->importSettings($ctx, $this->rows($sections['settings'])));
 
             // The release, its cursor and the terminal checkpoint must commit together.
             $needsRelease = ! $progress->hasReleaseCheckpoint();
@@ -565,6 +557,8 @@ final readonly class SiteBundleImporter
      * @param  array<string, mixed>  $sections
      * @param  list<mixed>  $files
      * @param  list<mixed>  $placements
+     *
+     * @phpstan-assert list<PlacementRow> $placements
      */
     private function assertPublishedRevisions(array $sections, array $files, array $placements): void
     {
@@ -617,10 +611,12 @@ final readonly class SiteBundleImporter
         return is_array($value) ? array_values($value) : [];
     }
 
-    /** @param list<mixed> $bpList */
-    private function importBlueprints(ExecutionContext $ctx, string $jobId, array $bpList): int
+    /**
+     * @param  list<mixed>  $bpList
+     * @return Generator<int, string>
+     */
+    private function importBlueprints(ExecutionContext $ctx, array $bpList): Generator
     {
-        $count = 0;
         $seen = [];
         foreach ($bpList as $bp) {
             if (! is_array($bp) || ! is_string($bp['handle'] ?? null) || ! is_array($bp['definition'] ?? null)) {
@@ -683,16 +679,14 @@ final readonly class SiteBundleImporter
             $plan = $this->compileType->handle($type);
             $storageMode = is_string($bp['storageMode'] ?? null) ? $bp['storageMode'] : 'physical';
             $this->blueprints->upsert($ctx, $handle, $type, $plan->lock, $storageMode);
-            $this->jobs->recordCursor($jobId, 'blueprints', $handle);
-            $count++;
+            yield $handle;
         }
-
-        return $count;
     }
 
     /**
      * @param  list<mixed>  $mediaFiles
      * @param  array<string, string>  $blobPaths
+     * @return Generator<int, string>
      */
     private function importMediaFiles(
         ExecutionContext $ctx,
@@ -701,18 +695,12 @@ final readonly class SiteBundleImporter
         array $mediaFiles,
         array $blobPaths,
         IdRemapper $remapper,
-    ): int {
-        $count = 0;
-        $seen = [];
+    ): Generator {
         foreach ($mediaFiles as $meta) {
             if (! is_array($meta) || ! is_string($meta['fileId'] ?? null)) {
                 continue;
             }
             $oldFileId = strtolower($meta['fileId']);
-            if (isset($seen[$oldFileId])) {
-                continue;
-            }
-            $seen[$oldFileId] = true;
 
             $bytes = file_get_contents($blobPaths[$oldFileId]);
             if (! is_string($bytes)) {
@@ -740,11 +728,12 @@ final readonly class SiteBundleImporter
             $this->assertPrivateCopy($ctx, $record, $meta);
             unset($bytes);
             $remapper->registerExplicit('file', $oldFileId, $record->id);
-            $this->jobs->recordCursor($jobId, 'media', $oldFileId);
-            $count++;
+            yield $oldFileId;
         }
 
-        return $count;
+        $remapper->assertNoSourceCollisions('document');
+        $remapper->assertNoSourceCollisions('file');
+        $remapper->assertNoSourceCollisions('form');
     }
 
     /** @param list<mixed> $files */
@@ -781,20 +770,17 @@ final readonly class SiteBundleImporter
         }
     }
 
-    /** @param list<mixed> $docList */
-    private function importDocuments(ExecutionContext $ctx, string $jobId, array $docList, IdRemapper $remapper): int
+    /**
+     * @param  list<mixed>  $docList
+     * @return Generator<int, string>
+     */
+    private function importDocuments(ExecutionContext $ctx, array $docList, IdRemapper $remapper): Generator
     {
-        $count = 0;
-        $seen = [];
         foreach ($docList as $doc) {
             if (! is_array($doc) || ! is_string($doc['documentId'] ?? null)) {
                 continue;
             }
             $oldDocId = strtolower($doc['documentId']);
-            if (isset($seen[$oldDocId])) {
-                continue;
-            }
-            $seen[$oldDocId] = true;
 
             $newDocId = $remapper->map('document', $oldDocId);
             $kind = NodeKind::from(is_string($doc['kind'] ?? null) ? $doc['kind'] : 'page');
@@ -853,11 +839,8 @@ final readonly class SiteBundleImporter
                 );
             }
 
-            $this->jobs->recordCursor($jobId, 'documents', $oldDocId);
-            $count++;
+            yield $oldDocId;
         }
-
-        return $count;
     }
 
     /**
@@ -865,16 +848,16 @@ final readonly class SiteBundleImporter
      * `cms_references` multiset matches the remapped source multiset BEFORE any Release.
      *
      * @param  list<mixed>  $revList
-     * @return array{0: int, 1: array<string, array<string, int>>}
+     * @return Generator<int, string>
      */
     private function importRevisionsAndVerifyReferences(
         ExecutionContext $ctx,
         string $jobId,
         Principal $actor,
         array $revList,
-        IdRemapper $remapper,
-    ): array {
-        $count = 0;
+        ImportProgress $progress,
+    ): Generator {
+        $remapper = $progress->ids;
         /** @var array<string, int> $draftVersions */
         $draftVersions = [];
         /** @var array<string, list<string>> $previousFields */
@@ -961,29 +944,26 @@ final readonly class SiteBundleImporter
             }
             $latest[$newDocId][$locale] = $sealed['revision'];
 
-            $this->jobs->recordCursor($jobId, 'revisions', $extKey);
-            $count++;
+            yield $extKey;
         }
 
-        return [$count, $latest];
+        $progress->latestRevisions = $latest;
     }
 
-    /** @param list<mixed> $placementList */
-    private function importPlacements(ExecutionContext $ctx, string $jobId, array $placementList, IdRemapper $remapper): int
+    /**
+     * @param  list<PlacementRow>  $placementList
+     * @return Generator<int, string>
+     */
+    private function importPlacements(ExecutionContext $ctx, array $placementList, IdRemapper $remapper): Generator
     {
-        $count = 0;
         foreach ($placementList as $p) {
-            if (! is_array($p) || ! is_string($p['fileId'] ?? null)) {
-                continue;
-            }
-            $oldPlacementId = is_string($p['placementId'] ?? null) ? strtolower($p['placementId']) : '';
-            $oldFileId = strtolower($p['fileId']);
+            $oldPlacementId = $p['placementId'];
+            $oldFileId = $p['fileId'];
             $newFileId = $remapper->lookup('file', $oldFileId);
             if ($newFileId === null) {
                 throw new BundleException('missing_remapped_file', 422, "Placement references unknown source file '{$oldFileId}'.");
             }
-            $rawOwnerId = is_string($p['ownerId'] ?? null) ? $p['ownerId'] : '';
-            $newOwnerId = $remapper->remapReferenceTarget('document', $rawOwnerId);
+            $newOwnerId = $remapper->remapReferenceTarget('document', $p['ownerId']);
 
             $newPlacementId = $this->placements->recordPlacement(
                 ctx: $ctx,
@@ -995,30 +975,22 @@ final readonly class SiteBundleImporter
                 visibility: AssetVisibility::Private,
             );
 
-            if ($oldPlacementId !== '') {
-                $remapper->registerExplicit('placement', $oldPlacementId, $newPlacementId);
-                $this->jobs->recordCursor($jobId, 'media', "placement:{$oldPlacementId}");
-            }
-            $count++;
+            $remapper->registerExplicit('placement', $oldPlacementId, $newPlacementId);
+            yield "placement:{$oldPlacementId}";
         }
-
-        return $count;
     }
 
-    /** @param list<mixed> $formList */
-    private function importForms(ExecutionContext $ctx, string $jobId, array $formList, IdRemapper $remapper): int
+    /**
+     * @param  list<mixed>  $formList
+     * @return Generator<int, string>
+     */
+    private function importForms(ExecutionContext $ctx, array $formList, IdRemapper $remapper): Generator
     {
-        $count = 0;
-        $seen = [];
         foreach ($formList as $f) {
             if (! is_array($f) || ! is_string($f['handle'] ?? null) || ! is_string($f['id'] ?? null)) {
                 continue;
             }
             $oldId = strtolower($f['id']);
-            if (isset($seen[$oldId])) {
-                continue;
-            }
-            $seen[$oldId] = true;
 
             $newId = $remapper->map('form', $oldId);
             $this->forms->createForm(
@@ -1032,17 +1004,16 @@ final readonly class SiteBundleImporter
                 isActive: (bool) ($f['isActive'] ?? true),
                 id: $newId,
             );
-            $this->jobs->recordCursor($jobId, 'forms', $oldId);
-            $count++;
+            yield $oldId;
         }
-
-        return $count;
     }
 
-    /** @param list<mixed> $redirectList */
-    private function importRedirects(ExecutionContext $ctx, string $jobId, array $redirectList): int
+    /**
+     * @param  list<mixed>  $redirectList
+     * @return Generator<int, string>
+     */
+    private function importRedirects(ExecutionContext $ctx, array $redirectList): Generator
     {
-        $count = 0;
         foreach ($redirectList as $r) {
             if (! is_array($r) || ! is_string($r['sourcePath'] ?? null)) {
                 continue;
@@ -1054,17 +1025,16 @@ final readonly class SiteBundleImporter
             $active = (bool) ($r['active'] ?? true);
 
             $this->redirects->upsert($ctx, $sourcePath, $targetPath, $statusCode, $active, $locale);
-            $this->jobs->recordCursor($jobId, 'routes', "{$locale}:{$sourcePath}");
-            $count++;
+            yield "{$locale}:{$sourcePath}";
         }
-
-        return $count;
     }
 
-    /** @param list<mixed> $settingsList */
-    private function importSettings(ExecutionContext $ctx, string $jobId, array $settingsList): int
+    /**
+     * @param  list<mixed>  $settingsList
+     * @return Generator<int, string>
+     */
+    private function importSettings(ExecutionContext $ctx, array $settingsList): Generator
     {
-        $count = 0;
         foreach ($settingsList as $s) {
             if (! is_array($s) || ! is_string($s['namespace'] ?? null) || ! is_string($s['settingKey'] ?? null)) {
                 continue;
@@ -1082,11 +1052,8 @@ final readonly class SiteBundleImporter
                 publicSafe: (bool) ($s['publicSafe'] ?? false),
                 autoload: (bool) ($s['autoload'] ?? false),
             );
-            $this->jobs->recordCursor($jobId, 'settings', "{$ns}.{$key}");
-            $count++;
+            yield "{$ns}.{$key}";
         }
-
-        return $count;
     }
 
     /**

@@ -5,6 +5,8 @@
          colors="true"
          cacheDirectory="build/phpunit"
          failOnEmptyTestSuite="true"
+         failOnSkipped="true"
+         failOnIncomplete="true"
          failOnRisky="true"
          failOnWarning="true">
     <testsuites>
@@ -63,6 +65,7 @@
         </testsuite>
         <testsuite name="acceptance-journeys">
             <directory>tests/Acceptance/Recovery</directory>
+            <file>tests/Acceptance/EcosystemUnificationAcceptanceTest.php</file>
             <file>tests/Acceptance/Journey/StageOneInstallAndEditionsTest.php</file>
             <file>tests/Acceptance/Journey/FullCatalogEquivalenceTest.php</file>
             <file>tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php</file>
@@ -103,6 +106,7 @@
             <file>tests/Feature/OperationParityTest.php</file>
             <file>tests/Feature/Schema/SchemaGroupExecutorTest.php</file>
             <file>tests/Feature/Schema/TransactionalDdlRollbackTest.php</file>
+            <file>tests/Acceptance/EcosystemUnificationAcceptanceTest.php</file>
             <file>tests/Acceptance/Journey/StageOneInstallAndEditionsTest.php</file>
             <file>tests/Acceptance/Journey/FullCatalogEquivalenceTest.php</file>
             <file>tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php</file>

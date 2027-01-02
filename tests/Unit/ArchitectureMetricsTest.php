@@ -58,6 +58,28 @@ final class ArchitectureMetricsTest extends TestCase
         self::assertNull($methods['s.php step']['before']);
         self::assertSame(8, $methods['s.php step']['after']['params']);
         self::assertSame(2, $methods['s.php step']['after']['cc']);
+        self::assertSame(0, $methods['s.php run']['before']['calls']);
+        self::assertSame(1, $methods['s.php run']['after']['calls']);
+    }
+
+    public function test_nested_methods_own_their_calls_while_closures_stay_with_the_caller(): void
+    {
+        $rows = self::review('<?php function run() { tap(fn () => act()); return new class { function save() { write(); } }; }')['review'];
+        self::assertSame(4, $rows['calls']['s.php']);
+        self::assertSame(3, $rows['methods']['s.php run']['calls']);
+        self::assertSame(4, array_sum(array_column($rows['methods'], 'calls')));
+    }
+
+    public function test_intermediate_calls_are_counted_across_the_whole_file(): void
+    {
+        $base = self::review('<?php function run() { if (enabled()) { send(); } }');
+        $current = self::review('<?php function run() { first(); } function first() { second(); } function second() { if (enabled()) { send(); } }');
+        $diff = ArchitectureReview::changes($base, $current);
+        self::assertSame(2, $diff['methods']['s.php run']['before']['cc']);
+        self::assertSame(1, $diff['methods']['s.php run']['after']['cc']);
+        self::assertSame(2, $diff['calls']['s.php']['before']);
+        self::assertSame(4, $diff['calls']['s.php']['after']);
+        self::assertSame(4, array_sum(array_column($current['review']['methods'], 'cc')));
     }
 
     public function test_replacing_one_dependency_or_exclusion_is_visible_with_unchanged_totals(): void
