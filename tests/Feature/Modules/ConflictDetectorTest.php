@@ -101,6 +101,10 @@ final class ConflictDetectorTest extends TestCase
 
         $detector->assertClean([$form, $module('flexcms/beta', '/api/v1/forms/{form}/export')]);
         $this->assertErrorCode(ModuleCompilationException::ROUTE_COLLISION, static fn () => $detector->assertClean([$form, $module('flexcms/beta', 'api/v1/forms/{form}/submit/')]));
+
+        self::assertSame('/pages/{slug?}', ConflictDetector::normalizeRouteUri('/pages/{slug?}/'));
+        $optional = $module('flexcms/alpha', '/pages/{slug?}');
+        $this->assertErrorCode(ModuleCompilationException::ROUTE_COLLISION, static fn () => $detector->assertClean([$optional, $module('flexcms/beta', '/pages/{id?}')]));
     }
 
     public function test_detects_block_key_collision(): void

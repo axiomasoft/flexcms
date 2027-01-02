@@ -168,8 +168,13 @@ function moduleFacts(string $dir, ?string $class): array
     if ($events !== []) {
         $names = [];
         foreach (captures('~(\w+)::class~', $events[0]) as $event) {
-            $declared = captures("~#\\[StoredEvent\\((?:{$event}::\\w+|'([^']+)')~", source("$dir/src/Events/$event.php"))[0];
-            $names[] = ($declared !== '' ? $declared : captures("~CONTRACT_NAME = '([^']+)'~", source("$dir/src/Events/$event.php"))[0]).'.v1';
+            $eventSource = source("$dir/src/Events/$event.php");
+            $declared = captures("~#\\[StoredEvent\\((?:{$event}::\\w+|'([^']+)')~", $eventSource)[0];
+            $name = $declared !== '' ? $declared : captures("~CONTRACT_NAME = '([^']+)'~", $eventSource)[0];
+            $version = preg_match("~#\\[StoredEvent\\([^,]+,\\s*(?:{$event}::(\\w+)|(\\d+))\\s*\\)\\]~", $eventSource, $verMatch) === 1
+                ? (($verMatch[2] ?? '') !== '' ? $verMatch[2] : (captures("~{$verMatch[1]} = (\\d+)~", $eventSource)[0] ?? '1'))
+                : (captures('~CONTRACT_VERSION = (\\d+)~', $eventSource)[0] ?? '1');
+            $names[] = $name.'.v'.$version;
         }
         $facts[] = '| Публикует | '.identifiers($names).' |';
         $facts[] = '| Обработчики | '.identifiers(captures('~=> (\\w+)::class~', captures("~'consumers'\\s*=>\\s*\\[([^]]+)\\]~", $code)[0] ?? '')).' |';

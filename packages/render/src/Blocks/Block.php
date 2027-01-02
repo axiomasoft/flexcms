@@ -56,6 +56,13 @@ final class Block
 
     public function fields(Field ...$fields): self
     {
+        $seen = [];
+        foreach ($fields as $field) {
+            if (isset($seen[$field->name])) {
+                throw new \InvalidArgumentException("Duplicate block field '{$field->name}'.");
+            }
+            $seen[$field->name] = true;
+        }
         $this->fields = array_values($fields);
 
         return $this;
@@ -89,7 +96,12 @@ final class Block
      */
     public function reads(string $reader, string $as, array $required, array $optional = []): self
     {
-        $this->publicData = ['reader' => $reader, 'entityPrefix' => $as, 'required' => $required, 'optional' => $optional];
+        $this->publicData = array_replace($this->publicData, [
+            'reader' => $reader,
+            'entityPrefix' => $as,
+            'required' => $required,
+            'optional' => $optional,
+        ]);
 
         return $this;
     }

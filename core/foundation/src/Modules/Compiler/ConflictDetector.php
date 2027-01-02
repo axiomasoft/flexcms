@@ -154,8 +154,15 @@ final readonly class ConflictDetector
         }
 
         $prefixed = str_starts_with($trimmed, '/') ? $trimmed : '/'.$trimmed;
-        $parsed = new Uri('https://flexcms.local'.strtr($prefixed, ['{' => '%7B', '}' => '%7D']));
-        $path = strtr($parsed->getPath(), ['%7B' => '{', '%7D' => '}']);
+        $placeholders = [];
+        $masked = preg_replace_callback('/\{[^{}\/]*\}/', static function (array $match) use (&$placeholders): string {
+            $token = '__FLEX_PARAM_'.count($placeholders).'__';
+            $placeholders[$token] = $match[0];
+
+            return $token;
+        }, $prefixed) ?? $prefixed;
+        $parsed = new Uri('https://flexcms.local'.$masked);
+        $path = strtr($parsed->getPath(), $placeholders);
 
         $collapsed = preg_replace('#/+#', '/', $path);
         $normalized = is_string($collapsed) ? $collapsed : $path;
