@@ -8,9 +8,7 @@ use Flex\Access\Contracts\AccessChecker;
 use Flex\Content\Documents\DocumentManager;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Editing\DocumentDraftPatch;
-use Flex\Content\Editing\RevisionRequest;
 use Flex\Content\SaveDraft;
-use Flex\Content\SealRevision;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Media\Usage\PlacementRepository;
 use Flex\Operations\Invocation\Data\OperationContext;
@@ -67,6 +65,10 @@ final class AuthoringAndReleaseJourneyTest extends PublicationTestCase
         };
         $saver = SaveDraft::forConnection($conn, $allowAll);
         $d1 = $saver->saveDocument($ctx, new DocumentDraftPatch($docId, 'ru', 0, 'j02-d1', [
+            'format' => 1,
+            'schemaVersion' => 1,
+            'nodeId' => $docId,
+            'locale' => 'ru',
             'slug' => $docVec['slug'],
             'seo' => $docVec['seo'],
             'unknownPreservedField' => $docVec['unknownPreservedField'],
@@ -95,8 +97,7 @@ final class AuthoringAndReleaseJourneyTest extends PublicationTestCase
         self::assertTrue($replay->replayed);
 
         // Step 4: Seal r1 and release release_no = 1 (with audit and outbox)
-        $sealer = SealRevision::forConnection($conn, $allowAll);
-        $r1 = $sealer->sealDocument($ctx, new RevisionRequest($docId, 'ru', $d2->version, 'draft'), $principal);
+        $r1 = $this->sealDraft($ctx, $docId);
         $documents = [$docId => ['ru' => ['revision' => $r1['revision'], 'document' => $d2->document, 'kind' => 'page', 'slug' => 'delivery', 'seo' => $docVec['seo']]]];
         // No image in the document. An unrelated ID is not a verified placement.
         try {
@@ -121,7 +122,7 @@ final class AuthoringAndReleaseJourneyTest extends PublicationTestCase
         $d3 = $saver->saveDocument($ctx, new DocumentDraftPatch($docId, 'ru', 2, 'j02-d3', [
             'seo' => ['title' => 'Обновление', 'index' => true],
         ]), $principal);
-        $r2 = $sealer->sealDocument($ctx, new RevisionRequest($docId, 'ru', $d3->version, 'draft'), $principal);
+        $r2 = $this->sealDraft($ctx, $docId);
 
         $allow = $allowAll;
         $opCtx = OperationContext::localFastRead($principal, $ctx->scope, 'ru', 'web');

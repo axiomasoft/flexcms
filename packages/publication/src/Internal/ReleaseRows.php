@@ -13,6 +13,7 @@ use Flex\Publication\Data\ExpectedHead;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Data\PublishedGrantKey;
 use Flex\Publication\Data\ReleaseRef;
+use Flex\Publication\Data\RouteEntry;
 use Flex\Publication\Data\RouteMap;
 use Flex\Publication\Exceptions\PublicationException;
 use Illuminate\Database\ConnectionInterface;
@@ -210,23 +211,18 @@ class ReleaseRows implements ReleaseRepository
 
     public function insertRoutes(ExecutionContext $scope, int $releaseNo, RouteMap $routeMap): void
     {
-        foreach ($routeMap->entries as $entry) {
-            $this->db()->statement(
-                'INSERT INTO pub_routes
-                    (installation_id, site_id, locale, release_no, normalized_path, owner, target, kind, indexable)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                [
-                    $scope->installationId,
-                    $scope->scope->scopeId,
-                    $entry->locale,
-                    $releaseNo,
-                    $entry->normalizedPath,
-                    $entry->owner,
-                    $entry->target,
-                    $entry->kind,
-                    $entry->indexable ? 'true' : 'false',
-                ],
-            );
+        foreach (array_chunk($routeMap->entries, 1_000) as $entries) {
+            $this->db()->table('pub_routes')->insert(array_map(static fn (RouteEntry $entry): array => [
+                'installation_id' => $scope->installationId,
+                'site_id' => $scope->scope->scopeId,
+                'locale' => $entry->locale,
+                'release_no' => $releaseNo,
+                'normalized_path' => $entry->normalizedPath,
+                'owner' => $entry->owner,
+                'target' => $entry->target,
+                'kind' => $entry->kind,
+                'indexable' => $entry->indexable ? 'true' : 'false',
+            ], $entries));
         }
     }
 

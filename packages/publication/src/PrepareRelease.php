@@ -8,11 +8,9 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\Documents\CollectReferences;
-use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\MenuBody;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\Revision;
-use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Documents\ValidateDocument;
 use Flex\Content\Exceptions\ContentException;
 use Flex\Foundation\Context\Contracts\Principal;
@@ -35,6 +33,7 @@ use Flex\Publication\Internal\EffectiveValuesResolver;
 use Flex\Publication\Internal\PublicationAuthorizer;
 use Flex\Publication\Internal\PublicationMediaVerifier;
 use Flex\Publication\Internal\PublicationSnapshotBuilder;
+use Flex\Publication\Internal\ReleaseRevisions;
 use Flex\Publication\Internal\ReleaseStore;
 use Flex\Publication\Routes\CompileRoutes;
 use Flex\Render\Data\BlockRegistry;
@@ -118,8 +117,13 @@ class PrepareRelease
             throw new PublicationException('empty_candidate', 422, 'Release candidate has no revisions.');
         }
 
-        $beforeRevs = $this->loadRevisions($scope, $beforeDocMap);
-        $afterRevs = $this->loadRevisions($scope, $afterDocMap);
+        try {
+            $revisions = ReleaseRevisions::load($this->documentRows, $scope, $beforeDocMap, $afterDocMap);
+        } catch (ContentException $e) {
+            throw new PublicationException($e->errorCode === 'hidden' ? 'missing_revision' : $e->errorCode, $e->errorCode === 'hidden' ? 404 : $e->httpStatus, "Unable to load the release documents: {$e->getMessage()}", previous: $e);
+        }
+        $beforeRevs = $revisions->before;
+        $afterRevs = $revisions->after;
 
         $explicitRevisionObjects = [];
         foreach ($changeSet->withdrawals as $nodeId => $locales) {
@@ -378,30 +382,6 @@ class PrepareRelease
         }
 
         return $this->registry->releaseId === $releaseId ? $this->registry : null;
-    }
-
-    /**
-     * @param  array<string, array<string, int>>  $docMap
-     * @return array<string, array<string, Revision>>
-     */
-    private function loadRevisions(ExecutionContext $scope, array $docMap): array
-    {
-        $out = [];
-        $nodeIds = array_keys($docMap);
-        sort($nodeIds, SORT_STRING);
-        foreach ($nodeIds as $nodeId) {
-            $locales = $docMap[$nodeId];
-            ksort($locales, SORT_STRING);
-            foreach ($locales as $locale => $revNum) {
-                try {
-                    $out[$nodeId][$locale] = $this->documentRows->read($scope, new RevisionKey(new DocumentKey($scope, $nodeId, $locale), $revNum));
-                } catch (ContentException $e) {
-                    throw new PublicationException($e->errorCode === 'hidden' ? 'missing_revision' : $e->errorCode, $e->errorCode === 'hidden' ? 404 : $e->httpStatus, "Unable to load revision {$nodeId}/{$locale}#{$revNum}: {$e->getMessage()}", ['nodeId' => $nodeId, 'locale' => $locale, 'revision' => $revNum], $e);
-                }
-            }
-        }
-
-        return $out;
     }
 
     /** @param array<string, array<string, Revision>> $revisions */

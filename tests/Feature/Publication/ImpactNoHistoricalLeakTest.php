@@ -5,12 +5,19 @@ declare(strict_types=1);
 namespace Tests\Feature\Publication;
 
 use Flex\Content\Documents\CollectReferences;
+use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\NodeKind;
+use Flex\Content\Documents\Revision;
+use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Editing\ResolveField;
+use Flex\Content\Exceptions\ContentException;
 use Flex\Publication\CompareImpact;
+use Flex\Publication\Data\BeforeAfter;
+use Flex\Publication\Data\ImpactReport;
 use Flex\Publication\Data\PageRequest;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Internal\EffectiveValuesResolver;
+use Illuminate\Support\Str;
 
 final class ImpactNoHistoricalLeakTest extends PublicationTestCase
 {
@@ -18,6 +25,9 @@ final class ImpactNoHistoricalLeakTest extends PublicationTestCase
     {
         $ctx = $this->makeContext();
 
+        $section = $this->createAndSeal($ctx, self::DOC_WEEKLY, 'weekly', NodeKind::Section, 'weekly', 'Weekly', [
+            'format' => 1, 'schemaVersion' => 1, 'values' => ['title' => 'Weekly'],
+        ], 'op-weekly');
         // Revision 1 references section 'weekly'
         $docR1 = [
             'format' => 1,
@@ -55,38 +65,64 @@ final class ImpactNoHistoricalLeakTest extends PublicationTestCase
         $r2 = $this->createAndSeal($ctx, self::DOC_DELIVERY, 'delivery', NodeKind::Page, 'delivery', 'Доставка', $docR2, 'op-r2');
         self::assertSame(0, $r2['referenceCount']);
 
-        $compare = new CompareImpact($this->noopDocumentRepo(), new CollectReferences);
-
-        // Impact for release_no = 1 sees weekly ref
-        $impactR1 = $compare->analyzeRelease(
-            ctx: $ctx,
-            beforeDocs: [],
-            afterDocs: [
-                self::DOC_DELIVERY => ['ru' => ['revision' => $r1['revision'], 'document' => $docR1, 'kind' => 'page', 'slug' => 'delivery']],
+        $rows = $this->makeDocumentRepository();
+        $compare = new CompareImpact($rows, new CollectReferences);
+        $impact = fn (int $revision, ?int $base): ImpactReport => $compare->handle($ctx, $this->makePrincipal(), new BeforeAfter(
+            baseGeneration: $base,
+            beforeRevisions: [],
+            afterRevisions: [
+                self::DOC_DELIVERY => ['ru' => $rows->read($ctx, new RevisionKey(new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'), $revision))],
+                'weekly' => ['ru' => $rows->read($ctx, new RevisionKey(new DocumentKey($ctx, 'weekly', 'ru'), $section['revision']))],
             ],
-            targetKind: 'section',
-            target: 'weekly',
-            verifyMultiset: true,
-            connection: $this->conn(),
-            baseReleaseNo: null,
-        );
-        self::assertCount(1, $impactR1->incomingReferences);
+        ));
 
-        // Impact for release_no = 2 MUST NOT leak r1's historical reference!
-        $impactR2 = $compare->analyzeRelease(
-            ctx: $ctx,
-            beforeDocs: [],
-            afterDocs: [
-                self::DOC_DELIVERY => ['ru' => ['revision' => $r2['revision'], 'document' => $docR2, 'kind' => 'page', 'slug' => 'delivery']],
-            ],
-            targetKind: 'section',
-            target: 'weekly',
-            verifyMultiset: true,
-            connection: $this->conn(),
-            baseReleaseNo: 1,
-        );
-        self::assertSame([], $impactR2->incomingReferences, 'Historical r1 reference leaked into release_no = 2 impact.');
-        self::assertSame(0, $impactR2->sectionImpacts['weekly']['linkedOccurrences']);
+        $first = $impact($r1['revision'], null);
+        self::assertSame([1, 1], [$first->srcEdgeCount, $first->idxEdgeCount]);
+
+        // The second release must not see the reference of the superseded revision.
+        $second = $impact($r2['revision'], 1);
+        self::assertSame([0, 0], [$second->srcEdgeCount, $second->idxEdgeCount]);
+    }
+
+    public function test_a_batch_keeps_the_shape_scope_and_errors_of_a_single_read(): void
+    {
+        $ctx = $this->makeContext();
+        $body = ['slots' => ['main' => []]];
+        $this->createAndSeal($ctx, self::DOC_DELIVERY, 'delivery', NodeKind::Page, 'delivery', 'Доставка', ['slug' => 'delivery'] + $body, 'one');
+        $this->createAndSeal($ctx, self::DOC_DELIVERY, 'delivery', NodeKind::Page, 'delivery', 'Доставка', ['slug' => 'moved'] + $body, 'two');
+        $this->createAndSeal($ctx, self::DOC_PROMO, '2027', NodeKind::Page, 'promo', 'Promo', ['slug' => 'promo'] + $body, 'promo');
+        $rows = $this->makeDocumentRepository();
+        $read = static fn (string $node, int $revision): Revision => $rows->read($ctx, new RevisionKey(new DocumentKey($ctx, $node, 'ru'), $revision));
+
+        // A numeric handle becomes an integer array key. A handle and the UUID may name one document.
+        $year = Str::after('year-2027', 'year-');
+        $many = $rows->readMany($ctx, [$year => ['ru' => 1], 'delivery' => ['ru' => 1], self::DOC_DELIVERY => ['ru' => 2]]);
+        self::assertSame([2027, 'delivery', self::DOC_DELIVERY], array_keys($many));
+        self::assertEquals($read('2027', 1), $many[$year]['ru']);
+        self::assertEquals($read('delivery', 1), $many['delivery']['ru']);
+        self::assertEquals($read(self::DOC_DELIVERY, 2), $many[self::DOC_DELIVERY]['ru']);
+        self::assertSame([], $rows->readMany($ctx, []));
+
+        $foreign = $this->makeContext(siteId: '01950000-0000-7000-8000-000000000101');
+        foreach ([[$ctx, 'missing', 1], [$ctx, 'delivery', 3], [$foreign, 'delivery', 1]] as [$scope, $node, $revision]) {
+            $messages = [];
+            foreach ([
+                static fn (): Revision => $rows->read($scope, new RevisionKey(new DocumentKey($scope, $node, 'ru'), $revision)),
+                static fn (): array => $rows->readMany($scope, [$node => ['ru' => $revision]]),
+            ] as $attempt) {
+                try {
+                    $attempt();
+                    self::fail('A missing revision must fail.');
+                } catch (ContentException $error) {
+                    $messages[] = [$error->errorCode, $error->httpStatus, $error->getMessage()];
+                }
+            }
+            self::assertSame($messages[0], $messages[1]);
+        }
+
+        $this->conn()->table('cms_revisions')->where('document_id', self::DOC_PROMO)->update(['document_hash' => str_repeat('0', 64)]);
+        $this->expectExceptionMessage('Stored revision document_hash mismatch.');
+        $rows->readMany($ctx, ['delivery' => ['ru' => 1], $year => ['ru' => 1]]);
     }
 
     public function test_corrupt_cms_references_multiset_blocks_publish_before_head_switch(): void

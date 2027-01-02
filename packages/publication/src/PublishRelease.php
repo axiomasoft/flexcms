@@ -7,9 +7,7 @@ namespace Flex\Publication;
 use DateTimeImmutable;
 use DateTimeZone;
 use Flex\Content\Contracts\DocumentRepository;
-use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\Revision;
-use Flex\Content\Documents\RevisionKey;
 use Flex\Foundation\Audit\Contracts\AuditLogger;
 use Flex\Foundation\Audit\Data\AuditEntry;
 use Flex\Foundation\Audit\Enums\ActorType;
@@ -35,6 +33,7 @@ use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Internal\CandidateStore;
 use Flex\Publication\Internal\CanonicalJson;
 use Flex\Publication\Internal\PublicationAuthorizer;
+use Flex\Publication\Internal\ReleaseRevisions;
 use Flex\Publication\Internal\SnapshotNormalizer;
 use Flex\Publication\Routes\CompileRoutes;
 use Flex\Workflow\Approvals\ApprovalBatchException;
@@ -51,9 +50,9 @@ class PublishRelease
     public function __construct(
         private readonly ReleaseRepository $releases,
         private readonly PublicationAuthorizer $authorizer,
-        private readonly ?DocumentRepository $documentRows = null,
-        private readonly ?CompareImpact $compareImpact = null,
-        private readonly ?CandidateStore $candidates = null,
+        private readonly DocumentRepository $documentRows,
+        private readonly CompareImpact $compareImpact,
+        private readonly CandidateStore $candidates,
         private readonly ?EventPublisherInterface $eventPublisher = null,
         private readonly ?ConfirmPlacements $placements = null,
         private readonly ?SnapshotVerifier $snapshotVerifier = null,
@@ -153,7 +152,7 @@ class PublishRelease
                 }
             }
 
-            $this->reverifyDocumentsAndImpact($scope, $viewer, $candidate, $active, $input, $connection);
+            $this->reverifyDocumentsAndImpact($scope, $viewer, $candidate, $active, $input);
             if ($input->manifestRef !== ReleaseCandidate::manifestRef($manifest, $candidate->impact, $input->purpose)) {
                 throw new PublicationException('candidate_input_mismatch', 409, 'Cached manifest does not match prepared candidate.');
             }
@@ -242,10 +241,6 @@ class PublishRelease
 
     private function preparedCandidate(ExecutionContext $scope, string $subjectId, PublishInput $input, DateTimeImmutable $now): ReleaseCandidate
     {
-        if (! $this->candidates instanceof CandidateStore) {
-            throw new PublicationException('candidate_store_unavailable', 503, 'CandidateStore is not configured.');
-        }
-
         $candidate = $this->candidates->getScoped($scope, $subjectId, $input->sessionId, $input->manifestRef);
         if (! $candidate instanceof ReleaseCandidate) {
             $this->throwMissingCandidateReason($scope, $subjectId, $input, $now);
@@ -274,7 +269,7 @@ class PublishRelease
         PublishInput $input,
         DateTimeImmutable $now,
     ): never {
-        $entries = $this->candidates?->inspectMetadata($input->manifestRef) ?? [];
+        $entries = $this->candidates->inspectMetadata($input->manifestRef);
         if ($entries === []) {
             throw new PublicationException('candidate_missing', 409, 'Prepared candidate not found.');
         }
@@ -319,20 +314,12 @@ class PublishRelease
         ReleaseCandidate $candidate,
         ?Manifest $activeManifest,
         PublishInput $input,
-        ConnectionInterface $connection,
     ): void {
-        if (! $this->documentRows instanceof DocumentRepository || ! $this->compareImpact instanceof CompareImpact) {
-            $this->verifyReferenceIndexFromJson($connection, $scope, $candidate);
-
-            return;
-        }
-
-        $beforeRevs = self::loadRevisions($this->documentRows, $scope, $activeManifest->documents ?? []);
-        $afterRevs = self::loadRevisions($this->documentRows, $scope, $candidate->manifest->documents, $beforeRevs);
+        $revisions = ReleaseRevisions::load($this->documentRows, $scope, $activeManifest->documents ?? [], $candidate->manifest->documents);
 
         foreach ($candidate->revisionHashes as $nodeId => $locales) {
             foreach ($locales as $locale => $expectedHash) {
-                $actual = $afterRevs[$nodeId][$locale] ?? null;
+                $actual = $revisions->after[$nodeId][$locale] ?? null;
                 if ($actual === null || ! hash_equals($expectedHash, $actual->documentHash)) {
                     throw new PublicationException('revision_changed', 409, "Revision {$nodeId}/{$locale} hash diverged before commit.");
                 }
@@ -341,8 +328,8 @@ class PublishRelease
 
         $comparison = new BeforeAfter(
             baseGeneration: $candidate->baseReleaseNo,
-            beforeRevisions: $beforeRevs,
-            afterRevisions: $afterRevs,
+            beforeRevisions: $revisions->before,
+            afterRevisions: $revisions->after,
             lockedValuesByInstance: $candidate->manifest->lockedValues,
             themeDefaultsByBlock: $candidate->manifest->themeDefaults,
             sourceVersions: $candidate->impact->sourceVersions,
@@ -371,7 +358,7 @@ class PublishRelease
             $nodeId = (string) $page['nodeId'];
             $locale = (string) $page['locale'];
             if ($page['beforeRevision'] === $page['afterRevision'] && ! isset($input->revisions[$nodeId][$locale])) {
-                $inherited[] = $afterRevs[$nodeId][$locale];
+                $inherited[] = $revisions->after[$nodeId][$locale];
             }
         }
         if ($inherited !== []) {
@@ -398,74 +385,6 @@ class PublishRelease
         }
 
         return $changed;
-    }
-
-    /**
-     * @param  array<string, array<string, int>>  $docMap
-     * @param  array<string, array<string, Revision>>  $baseline
-     * @return array<string, array<string, Revision>>
-     */
-    private static function loadRevisions(DocumentRepository $documents, ExecutionContext $scope, array $docMap, array $baseline = []): array
-    {
-        $revisions = [];
-        foreach ($docMap as $nodeId => $locales) {
-            foreach ($locales as $locale => $number) {
-                $key = new RevisionKey(new DocumentKey($scope, $nodeId, $locale), $number);
-                $previous = $baseline[$nodeId][$locale] ?? null;
-                $revisions[$nodeId][$locale] = $previous?->key->equals($key) === true
-                    ? $previous
-                    : $documents->read($scope, $key);
-            }
-        }
-
-        return $revisions;
-    }
-
-    private function verifyReferenceIndexFromJson(ConnectionInterface $connection, ExecutionContext $scope, ReleaseCandidate $candidate): void
-    {
-        // PrepareRelease pins source versions even before the shared document index was introduced.
-        // A JSON reference check cannot replace record permissions or typed impact verification.
-        if (! $this->compareImpact instanceof CompareImpact
-            || $candidate->impact->sourceVersions !== []
-            || $candidate->manifest->sharedDocumentIds !== null) {
-            throw new PublicationException('publication_verification_unavailable', 503, 'Publication requires document and impact verification.');
-        }
-
-        $loaded = [];
-        foreach ($candidate->manifest->documents as $docId => $locales) {
-            foreach ($locales as $locale => $revision) {
-                $row = $connection->selectOne(
-                    'SELECT document FROM cms_revisions WHERE installation_id = ? AND site_id = ? AND document_id = ? AND locale = ? AND revision = ?',
-                    [$scope->installationId, $scope->scope->scopeId, strtolower($docId), $locale, $revision],
-                );
-                if (! is_object($row) || ! property_exists($row, 'document') || ! is_string($row->document)) {
-                    throw new PublicationException('missing_revision', 404, "Revision {$docId}/{$locale}#{$revision} not found.");
-                }
-                $decoded = json_decode($row->document, true, flags: JSON_THROW_ON_ERROR);
-                if (is_array($decoded)) {
-                    $docMap = [];
-                    foreach ($decoded as $k => $v) {
-                        $docMap[(string) $k] = $v;
-                    }
-                    $loaded[$docId][$locale] = [
-                        'revision' => $revision,
-                        'document' => $docMap,
-                    ];
-                }
-            }
-        }
-
-        $impact = $this->compareImpact->analyzeRelease(
-            ctx: $scope,
-            beforeDocs: [],
-            afterDocs: $loaded,
-            verifyMultiset: true,
-            connection: $connection,
-            baseReleaseNo: $candidate->baseReleaseNo,
-        );
-        if (! hash_equals($candidate->impact->impactHash, $impact->impactHash)) {
-            throw new PublicationException('impact_changed', 409, 'Calculated impact changed between preparation and commit.');
-        }
     }
 
     private function reverifyExternalSources(ExecutionContext $scope, Principal $viewer, ReleaseCandidate $candidate): void

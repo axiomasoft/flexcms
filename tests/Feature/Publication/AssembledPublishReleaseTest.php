@@ -291,7 +291,7 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         self::assertSame($cold->menu, $warm->menu);
     }
 
-    public function test_impact_recheck_reads_each_sealed_revision_once_inside_publication(): void
+    public function test_impact_recheck_reads_sealed_revisions_in_two_batches_inside_publication(): void
     {
         $scope = $this->app->make(ExecutionContext::class);
         $staff = $this->grantPublisherStaff();
@@ -322,7 +322,7 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
             DB::flushQueryLog();
         }
 
-        self::assertSame(3, $reads, 'Read both revisions of the changed page and one of the unchanged page.');
+        self::assertSame(2, $reads, 'One batch for the active release and one for the changed revision.');
         self::assertSame(2, $receipt->releaseNo);
         self::assertSame($candidate->manifest->manifestHash, $receipt->manifestHash);
         self::assertSame($candidate->manifest->documents, $manager->loadManifest($scope)?->documents);
@@ -427,30 +427,32 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         self::assertSame(2, $approved->releaseNo);
     }
 
-    public function test_versioned_candidate_cannot_skip_document_authorization_when_dependencies_are_absent(): void
+    public function test_release_queries_do_not_grow_with_the_site(): void
     {
         $scope = $this->app->make(ExecutionContext::class);
         $staff = $this->grantPublisherStaff();
-        $node = $this->createPageWithHeading($scope, $staff, 'first', 'Страница', 'partial');
-        $candidate = $this->app->make(PrepareRelease::class)->handle($scope, $staff, new ChangeSet(
-            null, [$node => ['ru' => 1]], release: 'r1', canonicalDomain: 'main.example.test',
-        ));
-        foreach ([null, $this->app->make(CompareImpact::class)] as $impact) {
-            $publisher = new PublishRelease(
-                releases: $this->app->make(ReleaseRepository::class),
-                authorizer: $this->app->make(PublicationAuthorizer::class),
-                compareImpact: $impact,
-                candidates: $this->app->make(CandidateStore::class),
-            );
-            try {
-                $publisher->handle($scope, $staff, PublishInput::fromCandidate($candidate, 'partial'));
-                self::fail('Incomplete dependencies must prevent a versioned publication.');
-            } catch (PublicationException $error) {
-                self::assertSame('publication_verification_unavailable', $error->errorCode);
-                self::assertSame(503, $error->httpStatus);
+        $counts = [];
+        $base = null;
+        foreach ([1, 1, 12, 1] as $step => $pages) {
+            $revisions = [];
+            for ($page = 0; $page < $pages; $page++) {
+                $revisions[$this->createPageWithHeading($scope, $staff, "p{$step}-{$page}", 'Страница', "budget-{$step}-{$page}")] = ['ru' => 1];
             }
+            $queries = [];
+            DB::listen(static function (QueryExecuted $query) use (&$queries): void {
+                $queries[] = $query->sql;
+            });
+            $candidate = $this->app->make(PrepareRelease::class)->handle($scope, $staff, new ChangeSet(
+                $base, $revisions, release: 'r1', canonicalDomain: 'main.example.test',
+            ));
+            $prepared = count($queries);
+            $base = $this->app->make(PublishRelease::class)->handle($scope, $staff, PublishInput::fromCandidate($candidate, "budget-{$step}"))->releaseNo;
+            $counts[$step] = [$prepared, count($queries) - $prepared];
+            self::assertCount(count($candidate->routeMap->entries), DB::table('pub_routes')->where('release_no', $base)->get());
+            DB::getEventDispatcher()?->forget(QueryExecuted::class);
         }
-        self::assertSame(0, DB::table('pub_releases')->count());
+        // One unchanged page already needs the full set of batch queries. Thirteen must not add any.
+        self::assertSame($counts[1], $counts[3], json_encode($counts, JSON_THROW_ON_ERROR));
     }
 
     public function test_prepare_publish_replay_conflict_and_stale_head(): void
@@ -1399,7 +1401,7 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
             '--realpath' => true,
             '--force' => true,
         ]), Artisan::output());
-        $request = $this->app->make(RequestReleaseApprovalOperation::class)->execute($scope, $staff->principalId(), releaseId: 'r1');
+        $request = $this->app->make(RequestReleaseApprovalOperation::class)->handle($scope, $staff, releaseId: 'r1');
         $link = $request['elicitation'];
         $approval = new ApprovalConsumption($link['batchId'], $link['payloadHash']);
         $url = 'https://main.example.test/admin/approvals/'.$approval->batchId;

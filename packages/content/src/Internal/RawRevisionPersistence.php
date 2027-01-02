@@ -176,21 +176,6 @@ final readonly class RawRevisionPersistence
         return (new ReferenceReader($this->connection))->readReferences($ctx, $documentId, $locale, $revision, $sourceKey);
     }
 
-    /**
-     * Exact K07 / DDL-04 CTE query for incoming references scoped strictly to the target release manifest.
-     *
-     * @param  list<array{document_id: string, locale: string, revision: int}>  $revisionMap
-     * @return list<array{document_id: string, locale: string, revision: int, ordinal: int, location: array<string, mixed>, field_id: string}>
-     */
-    public function incomingReferences(
-        ExecutionContext $ctx,
-        string $kind,
-        string $target,
-        array $revisionMap,
-    ): array {
-        return (new ReferenceReader($this->connection))->incomingReferences($ctx, $kind, $target, $revisionMap);
-    }
-
     private function assertAuthorized(Principal $principal): void
     {
         if (! $this->accessChecker->allowed($principal, 'cms.document', 'write')) {

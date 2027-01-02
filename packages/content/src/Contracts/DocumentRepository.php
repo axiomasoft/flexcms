@@ -6,7 +6,6 @@ namespace Flex\Content\Contracts;
 
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DraftDocument;
-use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\ReferenceSet;
 use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\RevisionKey;
@@ -30,5 +29,20 @@ interface DocumentRepository
 
     public function latestRevisionNumber(ExecutionContext $scope, DocumentKey $key): int;
 
-    public function readReferences(ExecutionContext $scope, RevisionKey $key, NodeKind $kind = NodeKind::Page): ReferenceSet;
+    /**
+     * Reads the documents of a release. The result has the shape and the order of the input.
+     * A missing revision fails like `read()`.
+     *
+     * @param  array<string, array<string, int>>  $revisions  Revision numbers by node and locale, as in a manifest.
+     * @return array<string, array<string, Revision>>
+     */
+    public function readMany(ExecutionContext $scope, array $revisions): array;
+
+    /**
+     * Indexed references of the same revisions. A revision without references has an empty set.
+     *
+     * @param  array<string, array<string, int>>  $revisions
+     * @return array<string, array<string, ReferenceSet>>
+     */
+    public function readReferences(ExecutionContext $scope, array $revisions): array;
 }

@@ -9,6 +9,7 @@ use Flex\Content\Documents\CollectReferences;
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DocumentManager;
 use Flex\Content\Documents\NodeKind;
+use Flex\Content\Documents\ReferenceEntry;
 use Flex\Content\Documents\ReferenceSet;
 use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Editing\DocumentDraftPatch;
@@ -172,7 +173,7 @@ final class ReferenceMultisetTest extends TestCase
         }
         self::assertSame(1, $conn->table('cms_revisions')->count(), 'Failed revision must roll back cleanly.');
 
-        // Revision 2: remove `weekly` references completely; incomingReferences CTE must isolate r1 vs r2!
+        // Revision 2: remove `weekly` references completely. The index must keep both revisions apart.
         $d2 = $saver->saveDocument($ctx, new DocumentDraftPatch($docId, 'ru', $d1->version, 'op-r2', [
             'slots' => [
                 'main' => [
@@ -191,32 +192,29 @@ final class ReferenceMultisetTest extends TestCase
         self::assertSame(2, $rev2['revision'], 'Revision numbers must be strictly monotonic.');
         self::assertSame(1, $rev2['referenceCount']);
 
-        // CTE query for r1 sees all 3 occurrences of `weekly`
-        $r1Hits = $sealer->incomingReferences($ctx, 'section', 'weekly', [
-            ['document_id' => $docId, 'locale' => 'ru', 'revision' => 1],
-        ]);
-        self::assertCount(3, $r1Hits);
-
-        // CTE query for r2 sees 0 occurrences of `weekly` (no leakage from r1!)
-        $r2Hits = $sealer->incomingReferences($ctx, 'section', 'weekly', [
-            ['document_id' => $docId, 'locale' => 'ru', 'revision' => 2],
-        ]);
-        self::assertCount(0, $r2Hits);
+        $weekly = static fn (int $revision): int => count(array_filter(
+            $sealer->readReferences($ctx, $docId, 'ru', $revision)->entries,
+            static fn (ReferenceEntry $entry): bool => $entry->target === 'weekly',
+        ));
+        self::assertSame([3, 0], [$weekly(1), $weekly(2)]);
 
         // Publication checks the same index by document handle or UUID for each revision.
         $rows = new DocumentRows($conn);
+        $references = static fn (ExecutionContext $scope, RevisionKey $key): ReferenceSet => $rows->readReferences(
+            $scope, [$key->document->nodeId => [$key->document->locale => $key->revision]],
+        )[$key->document->nodeId][$key->document->locale];
         foreach (['delivery', $docId] as $nodeId) {
             $key = new RevisionKey(new DocumentKey($ctx, $nodeId, 'ru'), 1);
-            $indexed = $this->assertQueryCountAtMost(1, static fn (): ReferenceSet => $rows->readReferences($ctx, $key));
+            $indexed = $this->assertQueryCountAtMost(2, static fn (): ReferenceSet => $references($ctx, $key));
             self::assertInstanceOf(ReferenceSet::class, $indexed);
             self::assertTrue($expected1->equalsMultiset($indexed));
             self::assertSame([1, 2, 3, 4], array_column($indexed->entries, 'ordinal'));
             self::assertSame($nodeId.'/r1', $indexed->entries[0]->sourceKey);
         }
         $english = new RevisionKey(new DocumentKey($ctx, $docId, 'en'), 1);
-        self::assertSame([], $rows->readReferences($ctx, $english)->entries);
+        self::assertSame([], $references($ctx, $english)->entries);
         $missing = new RevisionKey(new DocumentKey($ctx, 'missing', 'ru'), 1);
-        self::assertSame([], $rows->readReferences($ctx, $missing)->entries);
+        self::assertSame([], $references($ctx, $missing)->entries);
 
         $other = $this->makeContext($install, '01950000-0000-7000-8000-000000000101');
         // An older handle must not shadow the canonical UUID of a different document.
@@ -224,7 +222,7 @@ final class ReferenceMultisetTest extends TestCase
         $manager->create($other, $docId, NodeKind::Page, 'ru', 'another', 'Another', documentId: $aliasId);
         $manager->create($other, 'delivery', NodeKind::Page, 'ru', 'delivery', 'Доставка', documentId: $docId);
         $foreign = new RevisionKey(new DocumentKey($other, 'delivery', 'ru'), 1);
-        self::assertSame([], $rows->readReferences($other, $foreign)->entries);
+        self::assertSame([], $references($other, $foreign)->entries);
 
         $alias = $docV1;
         $alias['slots']['main'] = [$docV1['slots']['main'][0]];
@@ -234,9 +232,9 @@ final class ReferenceMultisetTest extends TestCase
         }
         $ambiguous = new RevisionKey(new DocumentKey($other, $docId, 'ru'), 1);
         $byAliasId = new RevisionKey(new DocumentKey($other, $aliasId, 'ru'), 1);
-        self::assertSame(1, $rows->readReferences($other, $byAliasId)->count());
-        self::assertSame(4, $rows->readReferences($other, $foreign)->count());
-        self::assertSame([], $rows->readReferences($other, $ambiguous)->entries);
+        self::assertSame(1, $references($other, $byAliasId)->count());
+        self::assertSame(4, $references($other, $foreign)->count());
+        self::assertSame([], $references($other, $ambiguous)->entries);
         self::assertNull($rows->findNode($other, $docId));
 
         $route = new EloquentBuilder($conn->table('cms_documents')

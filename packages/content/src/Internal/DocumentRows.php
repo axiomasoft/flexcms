@@ -17,6 +17,7 @@ use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Documents\StrictJsonDecoder;
 use Flex\Content\Exceptions\ContentException;
 use Flex\Foundation\Context\ExecutionContext;
+use Generator;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
@@ -30,6 +31,9 @@ use stdClass;
  */
 final readonly class DocumentRows implements DocumentRepository
 {
+    /** Bounds the raw JSON held next to the hydrated revisions. */
+    private const int READ_CHUNK = 100;
+
     public function __construct(
         private ConnectionInterface $connection,
         private StrictJsonDecoder $jsonDecoder = new StrictJsonDecoder,
@@ -643,18 +647,141 @@ final readonly class DocumentRows implements DocumentRepository
             throw new ContentException('hidden', 404, "Revision {$key->revision} not found for '{$key->document->nodeId}'.");
         }
 
-        $draftDoc = $this->verifiedRevision($scope, $kind, $row);
+        return $this->hydrateRevision($scope, $key, $kind, $row);
+    }
+
+    public function readMany(ExecutionContext $scope, array $revisions): array
+    {
+        $found = [];
+        foreach ($this->revisionRows($scope, 'cms_revisions', $revisions) as [$nodeId, $kind, $row]) {
+            $locale = self::str($row->locale ?? null);
+            $key = new RevisionKey(new DocumentKey($scope, $nodeId, $locale), self::int($row->revision ?? null));
+            $found[$nodeId][$locale] = $this->hydrateRevision($scope, $key, $kind, $row);
+        }
+        $ordered = [];
+        foreach ($revisions as $nodeId => $locales) {
+            foreach ($locales as $locale => $revision) {
+                // The single read names the missing part: the node or its revision.
+                $ordered[$nodeId][$locale] = $found[$nodeId][$locale]
+                    ?? $this->read($scope, new RevisionKey(new DocumentKey($scope, "{$nodeId}", $locale), $revision));
+            }
+        }
+
+        return $ordered;
+    }
+
+    public function readReferences(ExecutionContext $scope, array $revisions): array
+    {
+        $entries = [];
+        foreach ($this->revisionRows($scope, 'cms_references', $revisions, 'ordinal') as [$nodeId, $kind, $row]) {
+            $locale = self::str($row->locale ?? null);
+            $key = new RevisionKey(new DocumentKey($scope, $nodeId, $locale), self::int($row->revision ?? null));
+            $entries[$nodeId][$locale][] = new ReferenceEntry(
+                sourceKey: $key->sourceKey($kind),
+                location: $this->jsonDecoder->decodeObject(self::str($row->location ?? null)),
+                fieldId: self::str($row->field_id ?? null),
+                kind: self::str($row->kind ?? null),
+                target: self::str($row->target ?? null),
+                ordinal: self::int($row->ordinal ?? null),
+            );
+        }
+        $sets = [];
+        foreach ($revisions as $nodeId => $locales) {
+            foreach (array_keys($locales) as $locale) {
+                $sets[$nodeId][$locale] = new ReferenceSet($entries[$nodeId][$locale] ?? []);
+            }
+        }
+
+        return $sets;
+    }
+
+    /**
+     * Two queries per chunk regardless of its size. A node that is absent or ambiguous yields nothing.
+     *
+     * @param  'cms_revisions'|'cms_references'  $table
+     * @param  array<string, array<string, int>>  $revisions
+     * @return Generator<int, array{string, NodeKind, stdClass}>
+     */
+    private function revisionRows(ExecutionContext $scope, string $table, array $revisions, string $order = 'revision'): Generator
+    {
+        foreach (array_chunk($revisions, self::READ_CHUNK, preserve_keys: true) as $chunk) {
+            $nodes = $wanted = [];
+            foreach ($this->resolveNodes($scope, array_map(strval(...), array_keys($chunk))) as $nodeId => [$documentId, $kind]) {
+                // A handle and the UUID of the same document are two requests for one row.
+                $nodes[$documentId][] = ["{$nodeId}", $kind];
+                foreach ($chunk[$nodeId] as $locale => $revision) {
+                    $wanted[] = ['document_id' => $documentId, 'locale' => $locale, 'revision' => $revision];
+                }
+            }
+            if ($wanted === []) {
+                continue;
+            }
+            $rows = $this->db()->table($table.' as r')
+                ->select('r.*')
+                ->where('r.installation_id', $scope->installationId)
+                ->where('r.site_id', $scope->scope->scopeId)
+                ->whereRaw('(r.document_id, r.locale, r.revision) IN (
+                    SELECT document_id, locale, revision
+                      FROM jsonb_to_recordset(CAST(? AS jsonb)) AS wanted(document_id uuid, locale varchar(16) COLLATE "C", revision bigint)
+                )', [json_encode($wanted, JSON_THROW_ON_ERROR)])
+                ->orderBy('r.'.$order)
+                ->get();
+            foreach ($rows as $row) {
+                foreach ($nodes[self::str($row->document_id ?? null)] ?? [] as [$nodeId, $kind]) {
+                    if (($chunk[$nodeId][self::str($row->locale ?? null)] ?? null) === self::int($row->revision ?? null)) {
+                        yield [$nodeId, $kind, $row];
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * @param  list<string>  $nodeIds  Handles or document UUIDs.
+     * @return array<string, array{string, NodeKind}>
+     */
+    private function resolveNodes(ExecutionContext $scope, array $nodeIds): array
+    {
+        $uuids = array_values(array_filter($nodeIds, Str::isUuid(...)));
+        $rows = $this->db()->table('cms_documents')
+            ->where('installation_id', $scope->installationId)
+            ->where('site_id', $scope->scope->scopeId)
+            ->where(static fn (Builder $query): Builder => $query->whereIn('handle', $nodeIds)->orWhereIn('document_id', $uuids))
+            ->get(['document_id', 'handle', 'kind']);
+        $candidates = [];
+        foreach ($rows as $row) {
+            $id = self::str($row->document_id ?? null);
+            $candidates['id:'.$id][$id] = $candidates['handle:'.self::str($row->handle ?? null)][$id] = [$id, NodeKind::from(self::str($row->kind ?? null))];
+        }
+        $resolved = [];
+        foreach ($nodeIds as $nodeId) {
+            $matches = $candidates['handle:'.$nodeId] ?? [];
+            if (Str::isUuid($nodeId)) {
+                $matches += $candidates['id:'.strtolower($nodeId)] ?? [];
+            }
+            // Same rule as whereNodeId(): one value must never select between two documents.
+            if (count($matches) === 1) {
+                $resolved[$nodeId] = array_first($matches);
+            }
+        }
+
+        return $resolved;
+    }
+
+    private function hydrateRevision(ExecutionContext $scope, RevisionKey $key, NodeKind $kind, stdClass $row): Revision
+    {
+        $document = $this->verifiedRevision($scope, $kind, $row);
 
         return new Revision(
             key: $key,
-            format: self::int($row->format),
-            schemaVersion: self::int($row->schema_version),
+            format: self::int($row->format ?? null),
+            schemaVersion: self::int($row->schema_version ?? null),
             kind: $kind,
-            body: $draftDoc->body,
-            authorId: self::str($row->author_id),
-            source: self::str($row->source),
-            documentHash: self::str($row->document_hash),
-            createdAt: new DateTimeImmutable(self::str($row->created_at)),
+            body: $document->body,
+            authorId: self::str($row->author_id ?? null),
+            source: self::str($row->source ?? null),
+            documentHash: self::str($row->document_hash ?? null),
+            createdAt: new DateTimeImmutable(self::str($row->created_at ?? null)),
         );
     }
 
@@ -669,35 +796,6 @@ final readonly class DocumentRows implements DocumentRepository
         }
 
         return $document;
-    }
-
-    public function readReferences(ExecutionContext $scope, RevisionKey $key, NodeKind $kind = NodeKind::Page): ReferenceSet
-    {
-        $documentId = $this->nodeQuery($scope, $key->document->nodeId)->select('document_id');
-        $rows = $this->db()->table('cms_references')
-            ->where('installation_id', $scope->installationId)
-            ->where('site_id', $scope->scope->scopeId)
-            ->where('document_id', $documentId)
-            ->where('locale', $key->document->locale)
-            ->where('revision', $key->revision)
-            ->orderBy('ordinal')
-            ->get();
-
-        $entries = [];
-        $sourceKey = $key->sourceKey($kind);
-        foreach ($rows as $row) {
-            $loc = $this->jsonDecoder->decodeObject(self::str($row->location));
-            $entries[] = new ReferenceEntry(
-                sourceKey: $sourceKey,
-                location: $loc,
-                fieldId: self::str($row->field_id),
-                kind: self::str($row->kind),
-                target: self::str($row->target),
-                ordinal: self::int($row->ordinal),
-            );
-        }
-
-        return new ReferenceSet($entries);
     }
 
     public function rebuildReferences(ExecutionContext $scope, RevisionKey $key, ReferenceSet $references): void
@@ -728,65 +826,6 @@ final readonly class DocumentRows implements DocumentRepository
 
             $this->insertReferences($scope, $documentId, $key, $references);
         });
-    }
-
-    /**
-     * Queries incoming references for a specific revision map via CTE jsonb_to_recordset.
-     *
-     * @param  list<array{node_id: string, locale: string, revision: int}>  $revisionMap
-     * @return list<array{node_id: string, locale: string, revision: int, ordinal: int, location: array<string, mixed>, field_id: string}>
-     */
-    public function incomingReferences(ExecutionContext $scope, string $kind, string $target, array $revisionMap): array
-    {
-        $resolved = [];
-        foreach ($revisionMap as $item) {
-            $doc = $this->findNodeRow($scope, $item['node_id']);
-            if (! $doc instanceof stdClass) {
-                continue;
-            }
-            $resolved[] = [
-                'document_id' => self::str($doc->document_id),
-                'locale' => $item['locale'],
-                'revision' => $item['revision'],
-            ];
-        }
-        if ($resolved === []) {
-            return [];
-        }
-
-        $mapJson = json_encode($resolved, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-
-        $rows = $this->db()->select(
-            'WITH selected AS (
-                SELECT * FROM jsonb_to_recordset(CAST(? AS jsonb))
-                    AS x(document_id uuid, locale varchar(16), revision bigint)
-            )
-            SELECT d.handle AS node_id, r.locale, r.revision, r.ordinal, r.location, r.field_id
-              FROM cms_references r
-              JOIN selected x USING (document_id, locale, revision)
-              JOIN cms_documents d ON d.installation_id = r.installation_id AND d.site_id = r.site_id AND d.document_id = r.document_id
-             WHERE r.installation_id = ?
-               AND r.site_id = ?
-               AND r.kind = ?
-               AND r.target = ?
-             ORDER BY d.handle, r.locale, r.ordinal',
-            [$mapJson, $scope->installationId, $scope->scope->scopeId, $kind, $target],
-        );
-
-        $out = [];
-        foreach ($rows as $row) {
-            /** @var object{node_id: mixed, locale: mixed, revision: mixed, ordinal: mixed, location: mixed, field_id: mixed} $row */
-            $out[] = [
-                'node_id' => self::str($row->node_id),
-                'locale' => self::str($row->locale),
-                'revision' => self::int($row->revision),
-                'ordinal' => self::int($row->ordinal),
-                'location' => $this->jsonDecoder->decodeObject(self::str($row->location)),
-                'field_id' => self::str($row->field_id),
-            ];
-        }
-
-        return $out;
     }
 
     private function findNodeRow(ExecutionContext $scope, string $nodeId): ?stdClass

@@ -4,15 +4,6 @@ declare(strict_types=1);
 
 namespace Flex\Publication;
 
-use Flex\Content\Documents\CollectReferences;
-use Flex\Content\Documents\ValidateDocument;
-use Flex\Foundation\Audit\Contracts\AuditLogger;
-use Flex\Media\Publication\ConfirmPlacements;
-use Flex\Media\Publication\PlacementVisibilityService;
-use Flex\Media\Publication\PreparePagePlacements;
-use Flex\Outbox\Contracts\EventPublisherInterface;
-use Flex\Publication\Contracts\SnapshotVerifier;
-use Flex\Render\Themes\BuildLayers;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Content\Blueprints\BlueprintRegistry;
 use Flex\Content\Blueprints\BlueprintTypeGenerator;
@@ -194,39 +185,10 @@ final class PublicationServiceProvider extends ServiceProvider
         $this->app->bind(EffectiveValuesResolver::class);
         $this->app->bind(CompareImpact::class);
 
-        $this->app->bind(PrepareRelease::class, static fn (Application $app): PrepareRelease => new PrepareRelease(
-            releases: $app->make(ReleaseRepository::class),
-            documentRows: $app->make(DocumentRepository::class),
-            compareImpact: $app->make(CompareImpact::class),
-            compileRoutes: $app->make(CompileRoutes::class),
-            validateDocument: $app->make(ValidateDocument::class),
-            registry: $app->make(BlockRegistry::class),
-            candidates: $app->make(CandidateStore::class),
-            authorizer: $app->make(PublicationAuthorizer::class),
-            collectReferences: $app->make(CollectReferences::class),
-            buildLayers: new BuildLayers,
-            snapshotVerifier: $app->bound(SnapshotVerifier::class) ? $app->make(SnapshotVerifier::class) : null,
-            releaseStore: $app->make(ReleaseStore::class),
-            snapshotRegistry: $app->make(BlockSnapshotRegistry::class),
-            mediaVisibility: $app->bound(PlacementVisibilityService::class) ? $app->make(PlacementVisibilityService::class) : null,
-            pagePlacements: $app->bound(PreparePagePlacements::class) ? $app->make(PreparePagePlacements::class) : null,
-        ));
-
-        $this->app->bind(PublishRelease::class, static fn (Application $app): PublishRelease => new PublishRelease(
-            releases: $app->make(ReleaseRepository::class),
-            authorizer: $app->make(PublicationAuthorizer::class),
-            documentRows: $app->bound(DocumentRepository::class) ? $app->make(DocumentRepository::class) : null,
-            compareImpact: $app->bound(CompareImpact::class) ? $app->make(CompareImpact::class) : null,
-            candidates: $app->make(CandidateStore::class),
-            eventPublisher: $app->bound(EventPublisherInterface::class) ? $app->make(EventPublisherInterface::class) : null,
-            placements: $app->bound(ConfirmPlacements::class) ? $app->make(ConfirmPlacements::class) : null,
-            snapshotVerifier: $app->bound(SnapshotVerifier::class) ? $app->make(SnapshotVerifier::class) : null,
-            preparer: BlockReleases::isAvailable($app) ? $app->make(PrepareRelease::class) : null,
-            auditLogger: $app->bound(AuditLogger::class) ? $app->make(AuditLogger::class) : null,
-            approvals: $app->bound(ApprovalBatchRepository::class) ? $app->make(ApprovalBatchRepository::class) : null,
-            catalogRoutes: $app->bound(CatalogRouteAdapter::class) ? $app->make(CatalogRouteAdapter::class) : null,
-            reservedSubtrees: $app->make(ReservedSubtreeRegistry::class),
-        ));
+        // A lean edition publishes without a compiled block release to pin.
+        $this->app->when(PublishRelease::class)->needs(PrepareRelease::class)->give(
+            static fn (Application $app): ?PrepareRelease => BlockReleases::isAvailable($app) ? $app->make(PrepareRelease::class) : null,
+        );
 
         $this->app->bind(CollectPageReferences::class);
 

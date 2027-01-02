@@ -10,8 +10,6 @@ use Flex\Access\GuestPrincipal;
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DraftDocument;
-use Flex\Content\Documents\NodeKind;
-use Flex\Content\Documents\ReferenceSet;
 use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\RevisionKey;
 use Flex\Foundation\Context\Contracts\Principal;
@@ -337,7 +335,12 @@ final class RenderedPageResponseAndCachePolicyTest extends TestCase
                 return 0;
             }
 
-            public function readReferences(ExecutionContext $scope, RevisionKey $key, NodeKind $kind = NodeKind::Page): ReferenceSet
+            public function readMany(ExecutionContext $scope, array $revisions): array
+            {
+                throw new RuntimeException('Not used.');
+            }
+
+            public function readReferences(ExecutionContext $scope, array $revisions): array
             {
                 throw new RuntimeException('Not used.');
             }
@@ -428,7 +431,12 @@ final class RenderedPageResponseAndCachePolicyTest extends TestCase
                 return 0;
             }
 
-            public function readReferences(ExecutionContext $scope, RevisionKey $key, NodeKind $kind = NodeKind::Page): ReferenceSet
+            public function readMany(ExecutionContext $scope, array $revisions): array
+            {
+                throw new RuntimeException('Not used.');
+            }
+
+            public function readReferences(ExecutionContext $scope, array $revisions): array
             {
                 throw new RuntimeException('Not used.');
             }

@@ -82,22 +82,6 @@ final readonly class SealRevision
     }
 
     /**
-     * Exact K07 / DDL-04 CTE query for incoming references scoped strictly to the target release manifest.
-     *
-     * @param  list<array{document_id: string, locale: string, revision: int}>  $revisionMap
-     * @return list<array{document_id: string, locale: string, revision: int, ordinal: int, location: array<string, mixed>, field_id: string}>
-     */
-    public function incomingReferences(
-        ExecutionContext $ctx,
-        string $kind,
-        string $target,
-        array $revisionMap,
-    ): array {
-        return (new RawRevisionPersistence($this->rows->db(), $this->accessChecker, $this->collectReferences))
-            ->incomingReferences($ctx, $kind, $target, $revisionMap);
-    }
-
-    /**
      * @param  array<string, array<string, mixed>>  $sharedSections
      * @param  array<string, array<string, mixed>>  $lockedValuesByInstance
      * @param  array<string, array<string, mixed>>  $themeDefaultsByBlock
