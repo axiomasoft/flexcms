@@ -115,28 +115,6 @@
         {
             "package": "flexcms/foundation",
             "enum": "Flex\\Foundation\\Errors\\Enums\\CoreErrorCode",
-            "case": "OutboxLeaseLost",
-            "code": "core.outbox_lease_lost",
-            "type": "urn:packman:problem:core.outbox_lease_lost",
-            "status": 409,
-            "title": "Outbox lease lost.",
-            "retryable": false,
-            "category": "conflict"
-        },
-        {
-            "package": "flexcms/foundation",
-            "enum": "Flex\\Foundation\\Errors\\Enums\\CoreErrorCode",
-            "case": "OutboxRefused",
-            "code": "core.outbox_refused",
-            "type": "urn:packman:problem:core.outbox_refused",
-            "status": 409,
-            "title": "Outbox refused.",
-            "retryable": false,
-            "category": "conflict"
-        },
-        {
-            "package": "flexcms/foundation",
-            "enum": "Flex\\Foundation\\Errors\\Enums\\CoreErrorCode",
             "case": "ScopeAuthorityUnavailable",
             "code": "core.scope_authority_unavailable",
             "type": "urn:packman:problem:core.scope_authority_unavailable",
