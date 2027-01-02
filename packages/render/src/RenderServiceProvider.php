@@ -34,7 +34,7 @@ final class RenderServiceProvider extends ServiceProvider
         $this->app->singleton(BlockReleaseDoctorCheck::class);
         $this->app->tag([BlockReleaseDoctorCheck::class], DoctorCheck::class);
         $this->app->singleton(BlockDataSourceRegistry::class);
-        $this->app->singletonIf(BlockCompilePolicy::class, static fn (): BlockCompilePolicy => new BlockCompilePolicy);
+        $this->app->singletonIf(BlockCompilePolicy::class);
         $this->app->bind(BuildLayers::class);
         $this->app->bind(BuildTokens::class);
         $this->app->bind(CheckOverride::class);
