@@ -9,8 +9,8 @@
 | Дубль | Изменение | Строки (оценка) |
 |---|---|---:|
 | `positiveInt(ConfigurationValidator, path, value)` в восьми разборщиках настроек шести пакетов | Один метод рядом с [`CoreOptionsParser`](../../../core/foundation/src/Config/Laravel/CoreOptionsParser.php), публичный, в `core/foundation/src/Config`. Если upstream Packman примет метод в `ConfigurationValidator`, предпочесть его | −65 |
-| [`Outbox\Consumer\EqualJitterBackoff`](../../../core/outbox/src/Consumer/EqualJitterBackoff.php) только передаёт вызовы в `Kernel\Retry\EqualJitterBackoff` | Перевести `ClassicOutboxDriver` и тест, обёртку удалить | −60 |
-| [`Kernel\Support\Uuid`](../../../core/kernel/src/Support/Uuid.php) использует только его тест, а в коде 35 UUID-регулярок | Удалить класс | −45 |
+| `Outbox\Consumer\EqualJitterBackoff` только передаёт вызовы в `Kernel\Retry\EqualJitterBackoff` | Выполнено: потребители переведены на `Kernel\Retry\EqualJitterBackoff`, обёртка удалена ([done.md](../done.md)) | −64 |
+| `Kernel\Support\Uuid` использует только его тест, а в коде 35 UUID-регулярок | Выполнено: класс удалён ([done.md](../done.md)) | −45 |
 
 Почему не перевести все регулярки на `Uuid`: они различают регистр, версию и формат ошибки. Для нового кода есть `Kernel\Identifiers\UuidV7` и `Str::isUuid`.
 

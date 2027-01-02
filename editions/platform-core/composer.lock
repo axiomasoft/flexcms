@@ -2962,9 +2962,9 @@
             "description": "Product-neutral platform kernel providing scope descriptors, single-RTT tenant SQL transactions, migration and local port guards, declarative state machines, event/port contracts, and zero-float money arithmetic.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/0abf47082d8f1ddce7168e9d3996215a5acac41a156c2f4eaa16c2e3f3d41c00.zip",
+                "url": "file:///dist/5f90020dc54162c5c6792869b31f9d082c1df06bf69143dcf5db57040eddc8d4.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "59fc9cb86b04241d683ee0d0a7eae70d241d803e"
+                "shasum": "c9d109aeb38318eab352608265f5257029c95c59"
             },
             "extra": {
                 "flexcms": {
@@ -3099,9 +3099,9 @@
             "description": "Product-neutral dual-mode transactional outbox (classic sys_outbox_events/receipts and partitioned PG with Dirty-Set coordinator, fenced consumer, and 3-phase remote custody intent worker).",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/cdadfab9b923cfb50a15c48fa3a78e0b0d0861b0b142a1895d75e701780edd28.zip",
+                "url": "file:///dist/d1b184873c3c1bbdad6e199fea6608d7cbdb16a463a42493965381422d910278.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "55059a203f4be1997b1968776c7519bfc280f350"
+                "shasum": "f2afe4af84187d793066342c26d502e8cedbe4a5"
             },
             "extra": {
                 "flexcms": {
