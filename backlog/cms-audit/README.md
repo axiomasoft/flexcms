@@ -42,7 +42,7 @@
 | 14 | [CA-14](tasks/CA-14-small-consolidation.md) Мелкие дубли | P3 | CA-06 | −170 |
 | 15 | [CA-23](tasks/CA-23-small-findings.md) Остальные находки | P3 | по строкам | около −270 |
 | | **Скорость** | | | |
-| 16 | [CA-20](tasks/CA-20-release-fixed-cost.md) Постоянная цена выпуска | P2 | — | около 0 |
+| 16 | ~~CA-20~~ Постоянная цена выпуска | P2 | — | готово в [done.md](done.md) (PR #73) |
 | 17 | [CA-13](tasks/CA-13-measure-publication-limits.md) Измерить пределы выпуска | P2 | — | 0 |
 
 Номера CA-01…CA-05 и CA-18 закрыты и перенесены в [done.md](done.md).
