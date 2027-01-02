@@ -12,6 +12,7 @@ use Flex\Foundation\Settings\Exceptions\SettingValueTooLargeException;
 use Flex\Foundation\Settings\Exceptions\SettingVersionConflictException;
 use Flex\Foundation\Settings\Laravel\SettingsRegistrar;
 use Flex\Foundation\Settings\SettingsSchemaRegistry;
+use Flex\Foundation\Settings\SettingsScope;
 use Flex\Foundation\Settings\SettingsSecretCipher;
 use Illuminate\Config\Repository as ConfigRepository;
 use Illuminate\Console\Application as ArtisanApplication;
@@ -103,8 +104,8 @@ final class CascadeSettingsSecurityTest extends TestCase
         $tenantId = '01950000-0000-7000-8000-000000000010';
 
         // Non-UUID scope_key (e.g. plan_app / active_role) upsert via COALESCE(scope_key, '').
-        $store->put('plan_app', $tenantId, null, 'ui', 'density', 'compact', publicSafe: true, scopeKey: 'pro:crm');
-        $store->put('plan_app', $tenantId, null, 'ui', 'density', 'cozy', publicSafe: true, scopeKey: 'pro:crm');
+        $store->put(new SettingsScope('plan_app', $tenantId, null, 'pro:crm'), 'ui', 'density', 'compact', publicSafe: true);
+        $store->put(new SettingsScope('plan_app', $tenantId, null, 'pro:crm'), 'ui', 'density', 'cozy', publicSafe: true);
 
         self::assertSame(
             'cozy',
@@ -133,8 +134,8 @@ final class CascadeSettingsSecurityTest extends TestCase
         $tenantId = '01950000-0000-7000-8000-000000000010';
         $siteId = '01950000-0000-7000-8000-000000000100';
 
-        $store->put('global', null, null, 'branding', 'banner', 'public-global', publicSafe: true, autoload: true);
-        $store->put('site', $tenantId, $siteId, 'branding', 'banner', 'private-site', publicSafe: false, autoload: true);
+        $store->put(SettingsScope::global(), 'branding', 'banner', 'public-global', publicSafe: true, autoload: true);
+        $store->put(SettingsScope::site($tenantId, $siteId), 'branding', 'banner', 'private-site', publicSafe: false, autoload: true);
 
         self::assertSame('private-site', $store->get('branding', 'banner', $tenantId, $siteId, forGuest: false));
         self::assertNull($store->get('branding', 'banner', $tenantId, $siteId, forGuest: true));
@@ -156,7 +157,7 @@ final class CascadeSettingsSecurityTest extends TestCase
         $tenantId = '01950000-0000-7000-8000-000000000010';
         $siteId = '01950000-0000-7000-8000-000000000100';
 
-        $store->put('site', $tenantId, $siteId, 'payments', 'secret_key', 'sk_test_123', isSecret: true);
+        $store->put(SettingsScope::site($tenantId, $siteId), 'payments', 'secret_key', 'sk_test_123', isSecret: true);
 
         $raw = $conn->table('sys_settings')
             ->where('namespace', 'payments')
@@ -195,7 +196,7 @@ final class CascadeSettingsSecurityTest extends TestCase
 
         // Downgrading is_secret MUST fail.
         try {
-            $store->put('site', $tenantId, $siteId, 'payments', 'secret_key', 'plain', isSecret: false);
+            $store->put(SettingsScope::site($tenantId, $siteId), 'payments', 'secret_key', 'plain', isSecret: false);
             self::fail('Expected SettingSecretDowngradeException.');
         } catch (SettingSecretDowngradeException) {
             // Expected.
@@ -203,7 +204,7 @@ final class CascadeSettingsSecurityTest extends TestCase
 
         // Writing env-locked key MUST fail.
         try {
-            $store->put('global', null, null, 'locked', 'mode', 'override');
+            $store->put(SettingsScope::global(), 'locked', 'mode', 'override');
             self::fail('Expected InvalidArgumentException for env-locked key.');
         } catch (InvalidArgumentException) {
             // Expected.
@@ -219,19 +220,19 @@ final class CascadeSettingsSecurityTest extends TestCase
         $siteId = '01950000-0000-7000-8000-000000000100';
 
         // 40 KB at global + 30 KB at site = 70 KB merged > 64 KB limit!
-        $store->put('global', null, null, 'perf', 'a', str_repeat('a', 40000), publicSafe: true, autoload: true);
+        $store->put(SettingsScope::global(), 'perf', 'a', str_repeat('a', 40000), publicSafe: true, autoload: true);
         try {
-            $store->put('site', $tenantId, $siteId, 'perf', 'b', str_repeat('b', 30000), publicSafe: true, autoload: true);
+            $store->put(SettingsScope::site($tenantId, $siteId), 'perf', 'b', str_repeat('b', 30000), publicSafe: true, autoload: true);
             self::fail('Expected SettingValueTooLargeException across merged layers.');
         } catch (SettingValueTooLargeException) {
             // Expected.
         }
 
         // Optimistic lock + forget().
-        $store->put('site', $tenantId, $siteId, 'app', 'title', 'V1');
-        $store->put('site', $tenantId, $siteId, 'app', 'title', 'V2', expectedVersion: 1);
+        $store->put(SettingsScope::site($tenantId, $siteId), 'app', 'title', 'V1');
+        $store->put(SettingsScope::site($tenantId, $siteId), 'app', 'title', 'V2', expectedVersion: 1);
         try {
-            $store->put('site', $tenantId, $siteId, 'app', 'title', 'V3', expectedVersion: 1);
+            $store->put(SettingsScope::site($tenantId, $siteId), 'app', 'title', 'V3', expectedVersion: 1);
             self::fail('Expected SettingVersionConflictException.');
         } catch (SettingVersionConflictException) {
             // Expected.
@@ -250,9 +251,9 @@ final class CascadeSettingsSecurityTest extends TestCase
         $tenantId = '01950000-0000-7000-8000-000000000010';
         $siteId = '01950000-0000-7000-8000-000000000100';
 
-        $store->put('global', null, null, 'branding', 'banner', 'public-global', publicSafe: true, autoload: true);
-        $store->put('global', null, null, 'branding', 'footer', 'public-footer', publicSafe: true, autoload: true);
-        $store->put('site', $tenantId, $siteId, 'branding', 'banner', 'private-site', publicSafe: false, autoload: false);
+        $store->put(SettingsScope::global(), 'branding', 'banner', 'public-global', publicSafe: true, autoload: true);
+        $store->put(SettingsScope::global(), 'branding', 'footer', 'public-footer', publicSafe: true, autoload: true);
+        $store->put(SettingsScope::site($tenantId, $siteId), 'branding', 'banner', 'private-site', publicSafe: false, autoload: false);
 
         self::assertSame('private-site', $store->get('branding', 'banner', $tenantId, $siteId, forGuest: false));
         self::assertNull($store->get('branding', 'banner', $tenantId, $siteId, forGuest: true));
@@ -266,12 +267,12 @@ final class CascadeSettingsSecurityTest extends TestCase
         self::assertSame('public-footer', $privateAutoload['branding.footer'] ?? null);
 
         // 3-level re-enable: global (autoload=true) -> tenant (autoload=false) -> site (autoload=true).
-        $store->put('global', null, null, 'branding', 'badge', 'global-badge', publicSafe: true, autoload: true);
-        $store->put('tenant', $tenantId, null, 'branding', 'badge', 'tenant-hidden', publicSafe: false, autoload: false);
+        $store->put(SettingsScope::global(), 'branding', 'badge', 'global-badge', publicSafe: true, autoload: true);
+        $store->put(SettingsScope::tenant($tenantId), 'branding', 'badge', 'tenant-hidden', publicSafe: false, autoload: false);
         self::assertArrayNotHasKey('branding.badge', $store->publicAutoload($tenantId));
         self::assertArrayNotHasKey('branding.badge', $store->autoload($tenantId, guestOnly: false));
 
-        $store->put('site', $tenantId, $siteId, 'branding', 'badge', 'site-badge', publicSafe: true, autoload: true);
+        $store->put(SettingsScope::site($tenantId, $siteId), 'branding', 'badge', 'site-badge', publicSafe: true, autoload: true);
         self::assertSame('site-badge', $store->publicAutoload($tenantId, $siteId)['branding.badge'] ?? null);
     }
 
@@ -284,12 +285,12 @@ final class CascadeSettingsSecurityTest extends TestCase
         $tenantId = '01950000-0000-7000-8000-000000000010';
         $siteId = '01950000-0000-7000-8000-000000000100';
 
-        $store->put('site', $tenantId, $siteId, 'app', 'title', 'V1');
+        $store->put(SettingsScope::site($tenantId, $siteId), 'app', 'title', 'V1');
 
         $conn->flushQueryLog();
         $conn->enableQueryLog();
         try {
-            $store->put('site', $tenantId, $siteId, 'app', 'title', 'V2', expectedVersion: 1);
+            $store->put(SettingsScope::site($tenantId, $siteId), 'app', 'title', 'V2', expectedVersion: 1);
             $putLog = array_map(
                 static fn (array $entry): string => strtolower($entry['query']),
                 $conn->getQueryLog(),
@@ -300,7 +301,7 @@ final class CascadeSettingsSecurityTest extends TestCase
 
             // Stale put must fail without overwriting V2.
             try {
-                $store->put('site', $tenantId, $siteId, 'app', 'title', 'V3', expectedVersion: 1);
+                $store->put(SettingsScope::site($tenantId, $siteId), 'app', 'title', 'V3', expectedVersion: 1);
                 self::fail('Expected SettingVersionConflictException for stale put().');
             } catch (SettingVersionConflictException $e) {
                 self::assertSame(1, $e->expectedVersion);
@@ -378,13 +379,13 @@ final class CascadeSettingsSecurityTest extends TestCase
 
         $store = $app->make(CascadeSettingsStore::class);
         try {
-            $store->put('global', null, null, 'locked', 'mode', 'override');
+            $store->put(SettingsScope::global(), 'locked', 'mode', 'override');
             self::fail('Expected InvalidArgumentException for env-locked key from config.');
         } catch (InvalidArgumentException) {
             // Expected.
         }
 
-        $store->put('site', $tenantId, $siteId, 'payments', 'token', 'tok_secret_1', isSecret: true);
+        $store->put(SettingsScope::site($tenantId, $siteId), 'payments', 'token', 'tok_secret_1', isSecret: true);
         $rawBefore = $conn->table('sys_settings')
             ->where('namespace', 'payments')
             ->where('setting_key', 'token')
@@ -431,7 +432,7 @@ final class CascadeSettingsSecurityTest extends TestCase
         (new ConfigRegistrar)->register($noKeyApp);
         (new SettingsRegistrar)->register($noKeyApp);
         $noKeyStore = $noKeyApp->make(CascadeSettingsStore::class);
-        $noKeyStore->put('site', $tenantId, $siteId, 'ui', 'color', 'blue', publicSafe: true);
+        $noKeyStore->put(SettingsScope::site($tenantId, $siteId), 'ui', 'color', 'blue', publicSafe: true);
         self::assertSame('blue', $noKeyStore->get('ui', 'color', $tenantId, $siteId));
     }
 }

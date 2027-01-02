@@ -6,6 +6,7 @@ namespace Tests\Feature\Seo;
 
 use Flex\AdminKit\Components\JsonSchemaSettingsForm;
 use Flex\Foundation\Settings\CascadeSettingsStore;
+use Flex\Foundation\Settings\SettingsScope;
 use Flex\Foundation\Settings\Exceptions\SettingVersionConflictException;
 use Flex\Foundation\Settings\SettingsSecretCipher;
 use Flex\Panels\Registries\SettingsFormRegistry;
@@ -82,8 +83,8 @@ final class SettingsFormSecretTest extends TestCase
         $siteId = '01950000-0000-7000-8000-000000000100';
 
         // Seed inherited global titleTemplate and site-level secret token.
-        $store->put('global', null, null, 'seo', 'titleTemplate', '{{ title }} | Global', publicSafe: true);
-        $store->put('site', $tenantId, $siteId, 'seo', 'analyticsApiToken', 'super-secret-token-42', isSecret: true);
+        $store->put(SettingsScope::global(), 'seo', 'titleTemplate', '{{ title }} | Global', publicSafe: true);
+        $store->put(SettingsScope::site($tenantId, $siteId), 'seo', 'analyticsApiToken', 'super-secret-token-42', isSecret: true);
 
         $hydrated = JsonSchemaSettingsForm::hydrateForScope(
             store: $store,
@@ -148,7 +149,7 @@ final class SettingsFormSecretTest extends TestCase
             formRegistry: $panelsSchemas,
         );
         self::assertSame(1, $rehydrated['versions']['titleTemplate']);
-        $store->put('site', $tenantId, $siteId, 'seo', 'titleTemplate', '{{ title }} | V2', publicSafe: true, expectedVersion: 1);
+        $store->put(SettingsScope::site($tenantId, $siteId), 'seo', 'titleTemplate', '{{ title }} | V2', publicSafe: true, expectedVersion: 1);
 
         try {
             JsonSchemaSettingsForm::saveOverrides(
@@ -171,17 +172,15 @@ final class SettingsFormSecretTest extends TestCase
         // 4. Resetting override via forget() restores parent global value.
         self::assertTrue(JsonSchemaSettingsForm::resetOverride(
             store: $store,
+            scope: SettingsScope::site($tenantId, $siteId),
             namespace: SeoSettingsDto::NAMESPACE,
             settingKey: 'titleTemplate',
-            scopeType: 'site',
-            tenantId: $tenantId,
-            scopeId: $siteId,
             expectedVersion: 2,
         ));
         self::assertSame('{{ title }} | Global', $store->get('seo', 'titleTemplate', $tenantId, $siteId));
 
         // 5. Guest request on non-public site override returns null without falling back to global.
-        $store->put('site', $tenantId, $siteId, 'seo', 'titleTemplate', 'Private Site', publicSafe: false);
+        $store->put(SettingsScope::site($tenantId, $siteId), 'seo', 'titleTemplate', 'Private Site', publicSafe: false);
         self::assertNull($store->get('seo', 'titleTemplate', $tenantId, $siteId, forGuest: true));
     }
 }

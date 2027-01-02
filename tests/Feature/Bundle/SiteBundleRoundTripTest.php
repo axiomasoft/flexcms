@@ -40,6 +40,7 @@ use Flex\Foundation\Context\Enums\PrincipalType;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
 use Flex\Foundation\Settings\CascadeSettingsStore;
+use Flex\Foundation\Settings\SettingsScope;
 use Flex\Media\Usage\PlacementRepository;
 use Flex\Publication\Data\ExpectedHead;
 use Flex\Publication\Data\Manifest;
@@ -342,8 +343,8 @@ final class SiteBundleRoundTripTest extends TestCase
         // Seed redirect, form, and site settings
         $redirects->upsert($s1, '/legacy-url', '/delivery', 301, true, 'ru');
         $formS1 = $forms->createForm($s1, new NewForm('contact', 'Обратная связь', ['fields' => ['email']], 90));
-        $settings->put('site', self::TENANT_ID, self::SITE_S1, 'brand', 'title', 'Site One', isSecret: false, publicSafe: true, autoload: true);
-        $settings->put('site', self::TENANT_ID, self::SITE_S1, 'brand', 'secret_token', 'do-not-export', isSecret: true, publicSafe: false, autoload: false);
+        $settings->put(SettingsScope::site(self::TENANT_ID, self::SITE_S1), 'brand', 'title', 'Site One', isSecret: false, publicSafe: true, autoload: true);
+        $settings->put(SettingsScope::site(self::TENANT_ID, self::SITE_S1), 'brand', 'secret_token', 'do-not-export', isSecret: true, publicSafe: false, autoload: false);
 
         // Export s1 to SiteBundle v2 archive
         $archivePath = $this->tmpDir.'/s1-bundle.zip';

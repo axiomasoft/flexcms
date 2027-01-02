@@ -29,6 +29,7 @@ use Flex\Dam\Enums\AssetVisibility;
 use Flex\Forms\FormsRepository;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Settings\CascadeSettingsStore;
+use Flex\Foundation\Settings\SettingsScope;
 use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Identity\Models\StaffUser;
 use Flex\Media\Usage\PlacementRepository;
@@ -1005,8 +1006,8 @@ PHP);
 
         $redirects->upsert($s1, '/legacy-url', '/delivery', 301, true, 'ru');
         $forms->createForm($s1, new NewForm('contact', 'Contact', ['fields' => ['email']], 90));
-        $settings->put('site', $this->installationId, $sourceSiteId, 'brand', 'title', 'Site One', isSecret: false, publicSafe: true, autoload: true);
-        $settings->put('site', $this->installationId, $sourceSiteId, 'brand', 'secret_token', 'do-not-export', isSecret: true, publicSafe: false, autoload: false);
+        $settings->put(SettingsScope::site($this->installationId, $sourceSiteId), 'brand', 'title', 'Site One', isSecret: false, publicSafe: true, autoload: true);
+        $settings->put(SettingsScope::site($this->installationId, $sourceSiteId), 'brand', 'secret_token', 'do-not-export', isSecret: true, publicSafe: false, autoload: false);
 
         $archivePath = $this->tmpDir.'/s1-bundle.zip';
         $this->approvedDigest = $this->app->make(SiteBundleExporter::class)->exportToArchive($s1, $archivePath)['manifest']->bundleDigest;

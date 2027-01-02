@@ -32,6 +32,7 @@ use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Messaging\EventOutbox;
 use Flex\Foundation\Settings\CascadeSettingsStore;
+use Flex\Foundation\Settings\SettingsScope;
 use Flex\Media\Usage\PlacementRepository;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\ExpectedHead;
@@ -1051,9 +1052,7 @@ final readonly class SiteBundleImporter
             $ns = $s['namespace'];
             $key = $s['settingKey'];
             $this->settings->put(
-                scopeType: 'site',
-                tenantId: $ctx->tenantId,
-                scopeId: $ctx->scope->scopeId,
+                scope: SettingsScope::site($ctx->tenantId, $ctx->scope->scopeId),
                 namespace: $ns,
                 settingKey: $key,
                 value: $s['value'] ?? null,

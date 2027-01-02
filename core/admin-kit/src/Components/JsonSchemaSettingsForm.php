@@ -11,6 +11,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Section;
 use Flex\Foundation\Settings\CascadeSettingsStore;
+use Flex\Foundation\Settings\SettingsScope;
 use Flex\Foundation\Settings\SettingsSchemaRegistry;
 use Flex\Panels\Registries\SettingsFormRegistry;
 use Illuminate\Database\ConnectionInterface;
@@ -301,16 +302,13 @@ final class JsonSchemaSettingsForm
             $expectedVersion = $expectedVersions[$key] ?? null;
 
             $store->put(
-                scopeType: $scopeType,
-                tenantId: $tenantId,
-                scopeId: $scopeId,
+                scope: new SettingsScope($scopeType, $tenantId, $scopeId, $scopeKey),
                 namespace: $namespace,
                 settingKey: $key,
                 value: $value,
                 isSecret: $isSecret,
                 publicSafe: $publicSafe,
                 autoload: $autoload,
-                scopeKey: $scopeKey,
                 expectedVersion: $expectedVersion,
             );
             $saved[] = $key;
@@ -320,25 +318,22 @@ final class JsonSchemaSettingsForm
     }
 
     /**
-     * Resets an explicit override at `$scopeType` back to the parent cascade layer via `forget()`.
+     * Resets an explicit override at `$scope` back to the parent cascade layer via `forget()`.
      */
     public static function resetOverride(
         CascadeSettingsStore $store,
+        SettingsScope $scope,
         string $namespace,
         string $settingKey,
-        string $scopeType,
-        ?string $tenantId,
-        ?string $scopeId,
-        ?string $scopeKey = null,
         ?int $expectedVersion = null,
     ): bool {
         return $store->forget(
-            scopeType: $scopeType,
-            tenantId: $tenantId,
-            scopeId: $scopeId,
+            scopeType: $scope->scopeType,
+            tenantId: $scope->tenantId,
+            scopeId: $scope->scopeId,
             namespace: $namespace,
             settingKey: $settingKey,
-            scopeKey: $scopeKey,
+            scopeKey: $scope->scopeKey,
             expectedVersion: $expectedVersion,
         );
     }
