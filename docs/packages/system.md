@@ -49,7 +49,7 @@ $barrier->assertWritable();
 | [`tenant/2026_12_15_000030_create_sys_tables.php`](../../core/system/database/migrations/tenant/2026_12_15_000030_create_sys_tables.php) | `sys_installations`, `sys_restrictions` |
 
 <details>
-<summary>Связанные тесты (18)</summary>
+<summary>Связанные тесты (19)</summary>
 
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
 - [`tests/Acceptance/Journey/StageOneInstallAndEditionsTest.php`](../../tests/Acceptance/Journey/StageOneInstallAndEditionsTest.php)
@@ -57,6 +57,7 @@ $barrier->assertWritable();
 - [`tests/Acceptance/Recovery/PitrDisasterRecoveryTest.php`](../../tests/Acceptance/Recovery/PitrDisasterRecoveryTest.php)
 - [`tests/Acceptance/Recovery/RollbackCodeRecoveryTest.php`](../../tests/Acceptance/Recovery/RollbackCodeRecoveryTest.php)
 - [`tests/Acceptance/Recovery/StaleEpochAndWalGapTest.php`](../../tests/Acceptance/Recovery/StaleEpochAndWalGapTest.php)
+- [`tests/Feature/Core/BackgroundScheduleTest.php`](../../tests/Feature/Core/BackgroundScheduleTest.php)
 - [`tests/Feature/Filament/AdminPanelPluginArchitectureTest.php`](../../tests/Feature/Filament/AdminPanelPluginArchitectureTest.php)
 - [`tests/Feature/Filament/AdminPanelProgressiveDisclosureTest.php`](../../tests/Feature/Filament/AdminPanelProgressiveDisclosureTest.php)
 - [`tests/Feature/Filament/AdminPanelSmokeTest.php`](../../tests/Feature/Filament/AdminPanelSmokeTest.php)

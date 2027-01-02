@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Flex\Scheduler;
 
 use Flex\Scheduler\Internal\Commands\SweepWakeups;
+use Flex\Scheduler\Internal\SchedulerOptions;
 use Flex\Scheduler\Laravel\WakeupBindingsRegistrar;
 use Illuminate\Console\Events\ArtisanStarting;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\ServiceProvider;
 use Override;
@@ -41,6 +43,16 @@ final class SchedulerServiceProvider extends ServiceProvider
     {
         foreach (self::REGISTRARS as $registrar) {
             (new $registrar)->boot($this->app);
+        }
+
+        if ($this->app->runningInConsole()) {
+            $app = $this->app;
+            $this->app->afterResolving(Schedule::class, static function (Schedule $schedule) use ($app): void {
+                $cron = $app->make(SchedulerOptions::class)->sweepCron;
+                if ($cron !== null) {
+                    $schedule->command('flex:scheduler:sweep')->cron($cron)->withoutOverlapping();
+                }
+            });
         }
     }
 }

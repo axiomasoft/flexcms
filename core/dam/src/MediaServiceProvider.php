@@ -34,6 +34,7 @@ use Flex\Dam\Security\UploadSecurityInspector;
 use Flex\Foundation\Audit\Contracts\AuditLogger;
 use Flex\Foundation\Context\Laravel\WorkQueueHandlers;
 use Illuminate\Console\Events\ArtisanStarting;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
@@ -98,6 +99,16 @@ final class MediaServiceProvider extends ServiceProvider
     {
         foreach (self::REGISTRARS as $registrar) {
             (new $registrar)->boot($this->app);
+        }
+
+        if ($this->app->runningInConsole()) {
+            $app = $this->app;
+            $this->app->afterResolving(Schedule::class, static function (Schedule $schedule) use ($app): void {
+                $cron = $app->make(MediaOptions::class)->sweepCron;
+                if ($cron !== null) {
+                    $schedule->command('flex:media:sweep')->cron($cron)->withoutOverlapping();
+                }
+            });
         }
     }
 

@@ -48,10 +48,11 @@ $plan = $planner->handle($intent);
 | [`2026_12_15_000020_create_stp_tables.php`](../../core/setup/database/migrations/2026_12_15_000020_create_stp_tables.php) | `stp_steps` |
 
 <details>
-<summary>Связанные тесты (16)</summary>
+<summary>Связанные тесты (17)</summary>
 
 - [`tests/Feature/Core/AmbientContextIsolationTest.php`](../../tests/Feature/Core/AmbientContextIsolationTest.php)
 - [`tests/Feature/Core/AssembledOutboxDeliveryTest.php`](../../tests/Feature/Core/AssembledOutboxDeliveryTest.php)
+- [`tests/Feature/Core/BackgroundScheduleTest.php`](../../tests/Feature/Core/BackgroundScheduleTest.php)
 - [`tests/Feature/Modules/AssembledModuleStateTest.php`](../../tests/Feature/Modules/AssembledModuleStateTest.php)
 - [`tests/Feature/Publication/AssembledPublishReleaseTest.php`](../../tests/Feature/Publication/AssembledPublishReleaseTest.php)
 - [`tests/Feature/Setup/FullInstallerTest.php`](../../tests/Feature/Setup/FullInstallerTest.php)

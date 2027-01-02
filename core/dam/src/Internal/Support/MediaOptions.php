@@ -21,5 +21,6 @@ final readonly class MediaOptions
         public array $purposes,
         public array $allowedMimeTypes,
         public string $conversionDriverTag,
+        public ?string $sweepCron = '*/5 * * * *',
     ) {}
 }
