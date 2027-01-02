@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Flex\Operations\Testing;
 
-use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Flex\Operations\Errors\Enums\OperationsErrorCode;
 use Flex\Operations\Errors\Exceptions\ApiError;
@@ -17,15 +16,16 @@ use Packman\Attributes\SpiKind;
 use RuntimeException;
 
 #[Spi(kind: SpiKind::Call, since: '1.0')]
-final class NoteHandler implements OperationHandler
+final class NoteHandler
 {
     public static int $calls = 0;
 
-    public function handle(RequestContext $context, array $input, array $parameters): array
+    /** @return array{title: string, id: string, actor: string, account: string, workspace: string|null} */
+    public function handle(RequestContext $context, string $title = 'Note', string $id = 'new'): array
     {
         self::$calls++;
 
-        match ($parameters['id'] ?? '') {
+        match ($id) {
             'foreign' => throw new ModelNotFoundException('private table secret'),
             'conflict' => throw new ApiError(errorCode: OperationsErrorCode::Conflict, status: 409, message: 'Note already exists.'),
             'broken' => throw new RuntimeException('SQLSTATE secret_password private_table'),
@@ -36,7 +36,7 @@ final class NoteHandler implements OperationHandler
             default => null,
         };
 
-        return ['title' => $input['title'] ?? 'Note', 'id' => $parameters['id'] ?? 'new',
+        return ['title' => $title, 'id' => $id,
             'actor' => $context->principal()->principalId(), 'account' => $context->tenant()->account->id,
             'workspace' => $context->tenant()->workspace?->id];
     }

@@ -9,7 +9,7 @@ use Flex\Foundation\Context\Contracts\DataScopeFactory;
 use Flex\Foundation\Context\Contracts\WorkScopeRunner;
 use Flex\Foundation\Data\Data\DataScope;
 use Flex\Foundation\Data\Laravel\JsonDocuments;
-use Flex\Foundation\Invocation\Contracts\OperationHandler;
+use Flex\Foundation\Invocation\Attributes\Input;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Flex\Operations\Authorization\Contracts\OperationResourceAuthorizer;
 use Flex\Operations\Errors\Enums\OperationsErrorCode;
@@ -30,7 +30,7 @@ use Packman\Attributes\Internal;
 use Psr\Clock\ClockInterface;
 
 #[Internal]
-final readonly class WebhookOperation implements OperationHandler, OperationResourceAuthorizer
+final readonly class WebhookOperation implements OperationResourceAuthorizer
 {
     public function __construct(
         private DataScopeFactory $scopes,
@@ -43,35 +43,72 @@ final readonly class WebhookOperation implements OperationHandler, OperationReso
         private ClockInterface $clock,
     ) {}
 
-    public function handle(RequestContext $context, array $input, array $parameters): array
-    {
+    /**
+     * @param  list<string>  $key_refs
+     * @return array<string, mixed>
+     */
+    public function handle(
+        RequestContext $context,
+        string $id = '',
+        string $topic = '',
+        int $topic_version = 0,
+        string $endpoint_url = '',
+        #[Input(schema: ['type' => 'array', 'items' => ['type' => 'string']])] array $key_refs = [],
+        int $expected_revision = 0,
+        ?string $status = null,
+        ?string $subscription_id = null,
+        ?string $cursor = null,
+        int $limit = 50,
+        string $from = '',
+        string $to = '',
+        int $max = 0,
+        string $audit_reason = '',
+    ): array {
         if (! $context instanceof ClientRequestContext) {
             throw new ApiError(errorCode: OperationsErrorCode::AccessDenied, status: 403, message: 'The invocation scope is not authorized.');
         }
         $scope = $this->scope($context);
         $operation = $context->metadata()->operationId;
-        $id = $parameters['id'] ?? '';
         $client = $context->clientId();
-        $reason = $this->text(input: $input, key: 'audit_reason');
-        $cursor = $this->text(input: $input, key: 'cursor');
 
         try {
             return $this->runner->run(scope: $scope, work: fn (): array => match ($operation) {
                 'webhook-subscriptions.list' => ['items' => $this->management->subscriptions($scope)],
-                'webhook-subscriptions.create' => $this->create(scope: $scope, context: $context, input: $input),
-                'webhook-subscriptions.update' => $this->update(scope: $scope, context: $context, id: $id, input: $input),
+                'webhook-subscriptions.create' => $this->create(
+                    scope: $scope,
+                    context: $context,
+                    topicName: $topic,
+                    topicVersion: $topic_version,
+                    endpointUrl: $endpoint_url,
+                    keyRefs: $key_refs,
+                ),
+                'webhook-subscriptions.update' => $this->update(
+                    scope: $scope,
+                    context: $context,
+                    id: $id,
+                    expectedRevision: $expected_revision,
+                    endpointUrl: $endpoint_url,
+                    keyRefs: $key_refs,
+                ),
                 'webhook-subscriptions.disable' => $this->project($this->subscriptions->disable(
-                    scope: $scope, id: $id, expectedRevision: $this->integer(input: $input, key: 'expected_revision'),
+                    scope: $scope, id: $id, expectedRevision: $expected_revision,
                 )),
-                'webhook-deliveries.list' => $this->deliveries(scope: $scope, client: $client, input: $input),
+                'webhook-deliveries.list' => $this->deliveries(
+                    scope: $scope,
+                    client: $client,
+                    status: $status,
+                    subscriptionId: $subscription_id,
+                    cursor: $cursor,
+                    limit: $limit,
+                ),
                 'webhook-deliveries.show' => $this->management->delivery(scope: $scope, id: $id)
                     ?? throw new ApiError(errorCode: OperationsErrorCode::ResourceNotFound, status: 404, message: 'Webhook delivery does not exist.'),
                 'webhook-deliveries.attempts' => ['items' => $this->management->attempts(scope: $scope, id: $id)],
-                'webhook-deliveries.replay' => $this->replay->one(scope: $scope, deliveryId: $id, explicit: true, auditReason: $reason),
+                'webhook-deliveries.replay' => $this->replay->one(scope: $scope, deliveryId: $id, explicit: true, auditReason: $audit_reason),
                 'webhook-deliveries.range-replay' => $this->replay->range(scope: $scope, clientId: $client,
-                    subscriptionId: $this->text(input: $input, key: 'subscription_id'), from: new DateTimeImmutable($this->text(input: $input, key: 'from')),
-                    to: new DateTimeImmutable($this->text(input: $input, key: 'to')), max: $this->integer(input: $input, key: 'max'),
-                    cursor: $cursor === '' ? null : $cursor, auditReason: $reason),
+                    subscriptionId: $subscription_id ?? '', from: new DateTimeImmutable($from),
+                    to: new DateTimeImmutable($to), max: $max,
+                    cursor: ($cursor ?? '') === '' ? null : $cursor, auditReason: $audit_reason),
                 default => throw new ApiError(errorCode: OperationsErrorCode::OperationNotFound, status: 404, message: 'Operation not found.'),
             });
         } catch (InvalidArgumentException) {
@@ -145,12 +182,18 @@ final readonly class WebhookOperation implements OperationHandler, OperationReso
     }
 
     /**
-     * @param  array<string,mixed>  $input
+     * @param  list<string>  $keyRefs
      * @return array<string,mixed>
      */
-    private function create(DataScope $scope, RequestContext $context, array $input): array
-    {
-        $topic = $this->topics->get(name: $this->text(input: $input, key: 'topic'), version: $this->integer(input: $input, key: 'topic_version'));
+    private function create(
+        DataScope $scope,
+        RequestContext $context,
+        string $topicName,
+        int $topicVersion,
+        string $endpointUrl,
+        array $keyRefs,
+    ): array {
+        $topic = $this->topics->get(name: $topicName, version: $topicVersion);
 
         if ($topic->major !== 'v2') {
             throw new ApiError(errorCode: OperationsErrorCode::UnknownMessageContract, status: 422, message: 'Webhook topic is unavailable.');
@@ -161,47 +204,55 @@ final readonly class WebhookOperation implements OperationHandler, OperationReso
         return $this->project($this->subscriptions->create(
             scope: $scope,
             subscription: new WebhookSubscription(id: (string) Str::uuid(), revision: 0, major: 'v2',
-                topic: $topic->name, topicVersion: $topic->version, endpointUrl: $this->text(input: $input, key: 'endpoint_url'),
-                status: 'active', maxPiiClass: $topic->piiClass, keyRefs: $this->keys($input), createdAt: $now, updatedAt: $now),
+                topic: $topic->name, topicVersion: $topic->version, endpointUrl: $endpointUrl,
+                status: 'active', maxPiiClass: $topic->piiClass, keyRefs: $keyRefs, createdAt: $now, updatedAt: $now),
             sensitiveAbility: $sensitive, policyAllows: $sensitive,
         ));
     }
 
     /**
-     * @param  array<string,mixed>  $input
+     * @param  list<string>  $keyRefs
      * @return array<string,mixed>
      */
-    private function update(DataScope $scope, RequestContext $context, string $id, array $input): array
-    {
+    private function update(
+        DataScope $scope,
+        RequestContext $context,
+        string $id,
+        int $expectedRevision,
+        string $endpointUrl,
+        array $keyRefs,
+    ): array {
         $subscription = $this->subscriptions->find(scope: $scope, id: $id)
             ?? throw new ApiError(errorCode: OperationsErrorCode::ResourceNotFound, status: 404, message: 'Webhook subscription does not exist.');
         $topic = $this->topics->get(name: $subscription->topic, version: $subscription->topicVersion);
         $sensitive = $this->gate->forUser($context->principal())->allows('flex.webhooks.subscribe-sensitive', [$scope, $topic]);
 
         return $this->project($this->subscriptions->update(scope: $scope, id: $id,
-            expectedRevision: $this->integer(input: $input, key: 'expected_revision'), endpointUrl: $this->text(input: $input, key: 'endpoint_url'),
-            keyRefs: $this->keys($input), sensitiveAbility: $sensitive, policyAllows: $sensitive));
+            expectedRevision: $expectedRevision, endpointUrl: $endpointUrl,
+            keyRefs: $keyRefs, sensitiveAbility: $sensitive, policyAllows: $sensitive));
     }
 
-    /**
-     * @param  array<string,mixed>  $input
-     * @return array<string,mixed>
-     */
-    private function deliveries(DataScope $scope, string $client, array $input): array
-    {
+    /** @return array<string,mixed> */
+    private function deliveries(
+        DataScope $scope,
+        string $client,
+        ?string $status,
+        ?string $subscriptionId,
+        ?string $cursor,
+        int $limit,
+    ): array {
         $filters = [];
 
-        if (is_string($input['status'] ?? null)) {
-            $filters['status'] = $input['status'];
+        if ($status !== null) {
+            $filters['status'] = $status;
         }
 
-        if (is_string($input['subscription_id'] ?? null)) {
-            $filters['subscription_id'] = $input['subscription_id'];
+        if ($subscriptionId !== null) {
+            $filters['subscription_id'] = $subscriptionId;
         }
-        $cursor = $input['cursor'] ?? null;
 
         return $this->management->deliveries(scope: $scope, clientId: $client, filters: $filters,
-            cursor: is_string($cursor) ? $cursor : null, limit: $this->integer(input: $input, key: 'limit', default: 50));
+            cursor: $cursor, limit: $limit);
     }
 
     /** @return array<string,mixed> */
@@ -221,21 +272,10 @@ final readonly class WebhookOperation implements OperationHandler, OperationReso
     }
 
     /** @param array<string,mixed> $input */
-    private function integer(array $input, string $key, int $default = 0): int
+    private function integer(array $input, string $key): int
     {
         $value = $input[$key] ?? null;
 
-        return is_numeric($value) ? (int) $value : $default;
-    }
-
-    /**
-     * @param  array<string,mixed>  $input
-     * @return list<string>
-     */
-    private function keys(array $input): array
-    {
-        $refs = $input['key_refs'] ?? [];
-
-        return is_array($refs) ? array_values(array_filter($refs, is_string(...))) : [];
+        return is_numeric($value) ? (int) $value : 0;
     }
 }
