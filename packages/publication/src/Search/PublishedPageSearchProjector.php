@@ -5,15 +5,14 @@ declare(strict_types=1);
 namespace Flex\Publication\Search;
 
 use Flex\Content\Contracts\DocumentRepository;
-use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\PageBody;
-use Flex\Content\Documents\RevisionKey;
+use Flex\Content\Documents\Revision;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Data\PublishedSearchDocument;
+use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Routes\CompileRoutes;
-use Throwable;
 
 /**
  * Projects published pages from the active release into site- and locale-scoped
@@ -51,7 +50,8 @@ final readonly class PublishedPageSearchProjector
     public function projectManifest(ExecutionContext $ctx, Manifest $manifest, ?string $localeFilter = null): array
     {
         $routes = $this->releases->listRoutesForRelease($ctx, $manifest->releaseNo);
-        $docs = [];
+        $eligible = [];
+        $requested = [];
 
         foreach ($routes as $route) {
             if (($route['kind'] ?? '') !== 'canonical' || ! (bool) ($route['indexable'] ?? false)) {
@@ -70,10 +70,34 @@ final readonly class PublishedPageSearchProjector
                 continue;
             }
 
-            try {
-                $rev = $this->documents->read($ctx, new RevisionKey(new DocumentKey($ctx, $nodeId, $locale), $revNo));
-            } catch (Throwable) {
-                continue;
+            $eligible[] = [
+                'nodeId' => $nodeId,
+                'locale' => $locale,
+                'revNo' => $revNo,
+                'normalizedPath' => is_string($route['normalized_path'] ?? null) ? $route['normalized_path'] : '/',
+            ];
+            $requested[$nodeId][$locale] = $revNo;
+        }
+
+        if ($requested === []) {
+            return [];
+        }
+
+        $loaded = $this->documents->readMany($ctx, $requested);
+        $docs = [];
+
+        foreach ($eligible as $entry) {
+            $nodeId = $entry['nodeId'];
+            $locale = $entry['locale'];
+            $revNo = $entry['revNo'];
+            $rev = $loaded[$nodeId][$locale] ?? null;
+            if (! $rev instanceof Revision) {
+                throw new PublicationException(
+                    'missing_revision',
+                    404,
+                    "Missing revision for {$nodeId} ({$locale}) r{$revNo}.",
+                    ['nodeId' => $nodeId, 'locale' => $locale, 'revision' => $revNo],
+                );
             }
 
             if (! $rev->body instanceof PageBody) {
@@ -86,7 +110,7 @@ final readonly class PublishedPageSearchProjector
             $bodyArray = $rev->body->toArray();
             $slots = is_array($bodyArray['slots'] ?? null) ? $bodyArray['slots'] : [];
             $bodyText = $this->extractPlainText($slots);
-            $path = CompileRoutes::encodeCanonicalPath(is_string($route['normalized_path'] ?? null) ? $route['normalized_path'] : '/');
+            $path = CompileRoutes::encodeCanonicalPath($entry['normalizedPath']);
 
             $docs[] = new PublishedSearchDocument(
                 id: $nodeId.':'.$locale,

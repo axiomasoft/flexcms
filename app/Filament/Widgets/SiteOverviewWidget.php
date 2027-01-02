@@ -25,24 +25,16 @@ final class SiteOverviewWidget extends SafeWidgetBoundary
             $pagesCount = 0;
 
             if ($ctx instanceof ExecutionContext && app()->bound(ReleaseRepository::class)) {
-                try {
-                    $head = app(ReleaseRepository::class)->head($ctx);
-                    if ($head->releaseNo !== null) {
-                        $releaseLabel = 'r'.$head->releaseNo;
-                        $manifest = app(ReleaseRepository::class)->load($ctx, $head);
-                        $pagesCount = count($manifest->documents ?? []);
-                    }
-                } catch (Throwable) {
-                    $releaseLabel = '—';
+                $head = app(ReleaseRepository::class)->head($ctx);
+                if ($head->releaseNo !== null) {
+                    $releaseLabel = 'r'.$head->releaseNo;
+                    $manifest = app(ReleaseRepository::class)->load($ctx, $head);
+                    $pagesCount = count($manifest->documents ?? []);
                 }
             }
 
             if ($pagesCount === 0 && $ctx instanceof ExecutionContext && app()->bound(DocumentRepository::class)) {
-                try {
-                    $pagesCount = array_sum(array_map(count(...), app(DocumentRepository::class)->latestPageRevisions($ctx)));
-                } catch (Throwable) {
-                    $pagesCount = 0;
-                }
+                $pagesCount = array_sum(array_map(count(...), app(DocumentRepository::class)->latestPageRevisions($ctx)));
             }
 
             $modulesCount = app()->bound(PanelContributionRegistry::class)
