@@ -2,7 +2,7 @@
 
 [Обзор](README.md) · [Архитектура](architecture.md) · [Повторное использование](reuse.md)
 
-Это предложения. Действующие инструкции аудит не менял. Переносить отдельным PR вместе с [reuse.md](reuse.md), его новое место: `docs/development/reuse.md`.
+Это предложения. Действующие инструкции в ветке не менялись: решение о правилах принимает владелец. Переносить отдельным PR вместе с [reuse.md](reuse.md), его новое место: `docs/development/reuse.md`.
 
 ## Почему текущих правил не хватает
 
@@ -32,16 +32,23 @@
 **Раздел «Boundaries», добавить к пункту о Composer и модулях:**
 
 ```md
-  A required dependency is never nullable. Use `?Type = null` only for a capability that an edition may omit, and test both states.
+  A required dependency is never nullable: Laravel passes null for an unbound optional class without an error. Use `?Type = null` only for a capability that an edition may omit, and test both states.
+  A default has one owner. Never write a theme, build, locale or domain as a literal in a signature or caller.
 ```
 
-Итог: около +4 строк к нынешним 43. Если владелец инструкций хочет сохранить размер, первым кандидатом на сокращение служит перечень команд `ctx`: его выводит сама команда.
+**Раздел «Verify», добавить к шагу 2:**
+
+```md
+   Run the path the application runs. A stub must not replace the step under test. Damaged stored data must fail, not be skipped.
+```
+
+Итог: около +6 строк к нынешним 43. Если владелец инструкций хочет сохранить размер, первым кандидатом на сокращение служит перечень команд `ctx`: его выводит сама команда.
 
 ## Вложенные инструкции
 
 | Место | Изменение | Когда |
 |---|---|---|
-| [`packages/publication/AGENTS.md`](../../packages/publication/AGENTS.md) | `- Publication tests use the production DocumentRepository. Read revisions and references in batches inside the head lock. Report SQL for 1 and 100 pages.` | после CA-04 |
+| [`packages/publication/AGENTS.md`](../../packages/publication/AGENTS.md) | `- Publication tests use the production DocumentRepository. Read revisions and references in batches inside the head lock. Report SQL for 1 and 100 pages. ReleaseDefaults owns theme, build, locales and domain.` | сейчас |
 | `core/webhooks/AGENTS.md` (новый) | `- Outbound HTTP goes through WebhookFanout and the delivery journal. A transport result is never discarded.` | после CA-09 |
 | Остальные пакеты | Не создавать | — |
 
@@ -98,8 +105,8 @@
 
 | Что | Где |
 |---|---|
-| Использовать | `OperationHandler`, `#[RequiresPermission('submissions.read')]`, `CursorCodec`, `CursorPageBuilder`, `ContextStateHolder`, `Inbox` |
-| Написать | `packages/forms/src/Operations/ListSubmissionsOperation.php`, схема и описание порядка |
+| Использовать | Класс с типизированным `handle()`, `#[RequiresPermission('submissions.read')]`, `CursorCodec`, `CursorPageBuilder`, `Inbox`. Контекст приходит аргументом `ExecutionContext` |
+| Написать | `packages/forms/src/Operations/ListSubmissionsOperation.php`, описание порядка. Схема выводится из сигнатуры |
 | Изменить | [`FormsRepository::listSubmissions`](../../packages/forms/src/FormsRepository.php): условие курсора и второй ключ `id`. Сейчас сортировка только по `created_at`, курсор терял бы строки с одинаковым временем |
 | Зарегистрировать | `FormsModule::operations()` |
 | Не делать | MCP по умолчанию: в заявках личные данные. Репозиторий, сервис и код в core не нужны |
@@ -117,7 +124,7 @@
 
 | Что | Где |
 |---|---|
-| Использовать | `OutboxEventConsumer`, `EventConsumerRegistry::register`, `NotificationCenter::notify`, `TenantContextResolver::current`, `StaffPrincipalLookup` |
+| Использовать | Класс с `handle(ExecutionContext, PublicationReleased)`, `EventConsumerRegistry::register`, `NotificationCenter::notify`, `TenantContextResolver::current`, `StaffPrincipalLookup` |
 | Написать | `app/Composition/Publication/NotifyReleaseAuthor.php` и его провайдер, включение в `Compositions::providersFor` при наличии обоих модулей |
 | Добавить у владельца | Узкое чтение автора одного выпуска в [`ReleaseRepository`](../../packages/publication/src/Contracts/ReleaseRepository.php) |
 | Не делать | Зависимость Publication от Notifications, персональные данные в событии, свою таблицу отправок |

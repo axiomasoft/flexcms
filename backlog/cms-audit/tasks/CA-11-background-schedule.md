@@ -10,7 +10,7 @@
 
 | Команда | Что стоит без запуска |
 |---|---|
-| `flex:scheduler:sweep` | отложенная публикация ([`ScheduledReleasePlanner`](../../../packages/publication/src/Scheduling/ScheduledReleasePlanner.php)), сроки хранения форм |
+| `flex:scheduler:sweep` | отложенная публикация (ей нужен ещё и вход, [CA-19](CA-19-scheduled-publication.md)), сроки хранения форм |
 | `flex:media:sweep` | повтор преобразований и удаление файлов |
 | `flex:notifications:sweep`, `flex:workflow:sweep` | повторы доставки и запуска процессов |
 | `flex:webhooks:deliver`, `flex:search:work`, `flex:custom-fields:work`, `flex:operations:bulk-work`, `flex:tenancy:wakeup-root-sweep` | работа соответствующей возможности |
@@ -33,7 +33,7 @@
 ## Приёмка
 
 - `php artisan schedule:list` показывает команды владельцев и не показывает команды выключенных возможностей.
-- Публикация на ближайшую минуту выполняется через `schedule:run` без ручного вызова.
+- Отложенное задание выполняется через `schedule:run` без ручного вызова.
 - Два одновременных прохода выполняют задание один раз.
 
 **Миграция:** найти и снять дубли внешнего cron. **Откат:** убрать записи, просроченная работа останется в таблицах.

@@ -2,7 +2,9 @@
 
 [Обзор](README.md) · [Повторное использование](reuse.md) · [Правила агентов](agent-rules.md)
 
-**Вывод.** Слои и направление зависимостей менять не нужно. Наименьшая согласованная архитектура — текущая, но с одним рабочим путём проверки публикации, пакетным чтением у владельца данных, одним подключённым движком вебхуков и без кода, которого не достигает ни одна сборка. Новых пакетов и новых базовых абстракций не предлагается.
+**Вывод.** Слои и направление зависимостей менять не нужно. Один путь проверки публикации, один писатель документов и пакетные чтения уже сделаны, см. [done.md](done.md). Остаётся подключить один движок вебхуков, запустить фоновую работу и удалить код, которого не достигает ни одна сборка. Новых пакетов не предлагается.
+
+Статусы в таблицах: **сделано** — реализовано и покрыто тестом, **открыто** — предложение, которое исполнитель проверяет заново.
 
 ## Зависимости
 
@@ -23,15 +25,15 @@ app / studio ──► packages (cms) ──► core: platform ──► core: f
 | Приложение и сайт | Runtime, Site: [`TrustHostsMiddleware`](../../packages/site/src/Http/TrustHostsMiddleware.php), [`ResolveSite`](../../packages/site/src/Http/ResolveSite.php) | Без изменений. Один SQL, неизвестный хост получает 421 |
 | Контекст | Foundation: [`ContextStateHolder`](../../core/foundation/src/Context/ContextStateHolder.php), [`ExecutionContextRunner`](../../core/foundation/src/Context/ExecutionContextRunner.php) | Без изменений. Запасной контекст шины сократить, [CA-10](tasks/CA-10-operation-policy-owner.md) |
 | Права | Access: [`AccessChecker`](../../core/access/src/Contracts/AccessChecker.php). Предметные шлюзы в Content и Publication | Без изменений. Шлюзы похожи, но различают ошибки и проверку записей |
-| Операции | Operations: [`OperationBus`](../../core/operations/src/OperationBus.php) → транспорт → [`IdempotentOperationInvoker`](../../core/operations/src/Idempotency/Internal/IdempotentOperationInvoker.php) → обработчик | Один список запретов для ИИ. Порядок ключей [CA-02](tasks/CA-02-json-canonical-order.md) |
-| Черновики | Content: [`SaveDraft`](../../packages/content/src/SaveDraft.php) | Оставить два входа, см. ниже |
-| Документы | Content: [`DocumentRepository`](../../packages/content/src/Contracts/DocumentRepository.php) | Три пакетных метода, [CA-04](tasks/CA-04-publication-batch.md), [CA-05](tasks/CA-05-latest-revisions.md) |
-| Публикация | Publication: [`PrepareRelease`](../../packages/publication/src/PrepareRelease.php), [`PublishRelease`](../../packages/publication/src/PublishRelease.php) | Убрать проверку только для тестов, [CA-03](tasks/CA-03-publication-verification.md) |
+| Операции | Класс с `handle()`, [`Input`](../../core/foundation/src/Invocation/Attributes/Input.php). Исполнение: [`OperationBus`](../../core/operations/src/OperationBus.php) → транспорт → [`IdempotentOperationInvoker`](../../core/operations/src/Idempotency/Internal/IdempotentOperationInvoker.php) → обработчик | **Сделано:** договор из сигнатуры, порядок ключей. Открыто: один список запретов для ИИ, [CA-10](tasks/CA-10-operation-policy-owner.md), старый договор в Tools, [CA-15](tasks/CA-15-operation-handler.md) |
+| Черновики | Content: [`SaveDraft`](../../packages/content/src/SaveDraft.php) | **Сделано:** один писатель. Импорт готовой ревизии — [`ImportRevision`](../../packages/content/src/ImportRevision.php) |
+| Документы | Content: [`DocumentRepository`](../../packages/content/src/Contracts/DocumentRepository.php) | **Сделано:** `readMany`, `readReferences`, `latestPageRevisions`. Выпуск хранит одно имя документа |
+| Публикация | Publication: [`PrepareRelease`](../../packages/publication/src/PrepareRelease.php), [`PublishRelease`](../../packages/publication/src/PublishRelease.php) | **Сделано:** одна проверка, значения по умолчанию у [`ReleaseDefaults`](../../packages/publication/src/Internal/ReleaseDefaults.php). Открыто: [CA-19](tasks/CA-19-scheduled-publication.md), [CA-20](tasks/CA-20-release-fixed-cost.md), [CA-22](tasks/CA-22-site-settings.md) |
 | Публичный HTML | [`ReadPublishedPage`](../../packages/publication/src/Queries/ReadPublishedPage.php), [`ResolvePage`](../../packages/publication/src/Queries/ResolvePage.php), [`RenderPage`](../../packages/render/src/RenderPage.php) | Без изменений. 2 SQL на попадание и 304, 5 на промах |
 | Медиа | DAM хранит файл, Media — размещение на сайте | Без изменений |
 | Импорт | Bundle переносит граф сайта, Import/Export — строки | Без изменений, разные гарантии |
-| События | Outbox: [`ClassicOutboxDriver`](../../core/outbox/src/Classic/ClassicOutboxDriver.php). Foundation: реестр и обработка | Без изменений для классического режима |
-| Вебхуки | Webhooks: подписки и доставка | Подключить источник, убрать второй путь из Forms, [CA-01](tasks/CA-01-forms-webhook-ack.md), [CA-09](tasks/CA-09-webhook-producer.md) |
+| События | Outbox: [`ClassicOutboxDriver`](../../core/outbox/src/Classic/ClassicOutboxDriver.php). Foundation: [`EventOutbox`](../../core/foundation/src/Messaging/EventOutbox.php), [`StoredEvent`](../../core/foundation/src/Messaging/StoredEvent.php), обработка | **Сделано:** типизированные события |
+| Вебхуки | Webhooks: подписки и доставка | **Сделано:** отказ получателя повторяется. Открыто: источник и второй путь в Forms, [CA-09](tasks/CA-09-webhook-producer.md) |
 | Фоновая работа | Владелец таблицы | Сделать запуск явным, [CA-11](tasks/CA-11-background-schedule.md) |
 | Восстановление | System: [`WriteBarrier`](../../core/system/src/Release/WriteBarrier.php), [`ReconcileRecovery`](../../core/system/src/Recovery/ReconcileRecovery.php) | Сохранить. Отсутствие ссылок из приложения не доказывает ненужность |
 | Распределённые ячейки | Wire, Runtime, Outbox, Kernel | Решение владельца, [CA-08](tasks/CA-08-distributed-topology.md) |
@@ -41,19 +43,12 @@ app / studio ──► packages (cms) ──► core: platform ──► core: f
 ### Публикация
 
 ```text
-Сейчас
-PrepareRelease ─ read × N (до) ─ read × N (после) ─ readReferences × N ─ кандидат
-PublishRelease ─ tx ─ lockHead ─ права ┬ приложение: read × N ─ CompareImpact::handle ─ refs × N
-                                       └ тесты: SQL × N ─ CompareImpact::analyzeRelease
-               ─ INSERT pub_routes × N ─ CAS head ─ outbox ─ commit
-
-После CA-03 и CA-04
-PrepareRelease ─ readMany (до) ─ readMany (только новые) ─ readReferencesMany ─ кандидат
-PublishRelease ─ tx ─ lockHead ─ права ─ readMany ─ CompareImpact::handle ─ readReferencesMany
+PrepareRelease ─ readMany ─ readMany (только новые) ─ readReferences ─ кандидат
+PublishRelease ─ tx ─ lockHead ─ decideMany ─ readMany ─ CompareImpact ─ readReferences
                ─ пакетный INSERT ─ CAS head ─ outbox ─ commit
 ```
 
-Исчезают `verifyReferenceIndexFromJson`, `analyzeRelease` и вторая `loadRevisions`. Остаются проверка хешей, повторная проверка прав и ссылок под блокировкой, отложенные ограничения, CAS и событие в той же транзакции.
+Под блокировкой остаются проверка хешей, повторная проверка прав и ссылок, отложенные ограничения, CAS и событие в той же транзакции. Их не сокращать. Тестов с отдельной реализацией проверки больше нет.
 
 ### Форма и вебхук
 
@@ -61,13 +56,12 @@ PublishRelease ─ tx ─ lockHead ─ права ─ readMany ─ CompareImpact
 Сейчас
 SubmitFormOperation ─ tx: заявка + outbox ─► DeliverFormSubmissionConsumer
     ├ NotificationCenter::notify
-    └ подпись → свой DNS → HTTP → результат отброшен → квитанция
+    └ подпись → свой DNS → HTTP → отказ = исключение → повтор outbox
 WebhookFanout ◄── источника нет
 
-После CA-01                               После CA-09, шаг 2
-HTTP-отказ → исключение → повтор outbox    outbox ─► потребитель webhooks ─► WebhookFanout
-                                                  ─► журнал доставок ─► flex:webhooks:deliver
-                                           Forms хранит только уведомления
+После CA-09
+outbox ─► потребитель webhooks ─► WebhookFanout ─► журнал доставок ─► flex:webhooks:deliver
+Forms хранит только уведомления
 ```
 
 ### Страница для гостя
@@ -83,7 +77,7 @@ Host ─► ResolveSite (1 SQL) ─► head (1 SQL) ─► PageCache ─► Rend
 ```text
 HTTP / CLI / MCP ─► OperationInvoker ─► OperationBus (ИИ, маршрут, срок, транзакция)
    ─► LocalBusTransport ─► идемпотентность ─► активность модуля, область клиента, право, поля
-   ─► OperationHandler ─► сценарий владельца: транзакция и повторная проверка права
+   ─► handle() с типами ─► сценарий владельца: транзакция и повторная проверка права
 ```
 
 Две проверки права не дублируют друг друга. Первая отклоняет вызов дёшево, вторая закрывает отзыв права во время ожидания блокировки.
@@ -106,13 +100,13 @@ HTTP / CLI / MCP ─► OperationInvoker ─► OperationBus (ИИ, маршру
 
 | Идея | Потребители | Решение |
 |---|---|---|
-| Пакетное чтение документов | 5 для последних ревизий, 2 для выпуска | **Делать** у Content |
+| Пакетное чтение документов | 5 для последних ревизий, 2 для выпуска | **Сделано** у Content |
 | Преобразование outbox в `MessageEnvelope` | 2 после CA-09 | **Делать** в Foundation |
 | Одна канонизация JSON | 101 файл с тремя основными кодировщиками | Нет: разные байты, ограничения и ошибки. Выбор дан в [reuse.md](reuse.md) |
 | Общий репозиторий с арендой | 9 | Нет, см. выше |
-| Один вход черновиков | `handle` и `saveDocument` | Нет. Первый проверяет блоки по схеме, второй сохраняет неизвестные поля импорта и SEO. Права, CAS и повтор есть в обоих |
+| Один вход черновиков | `handle` и прежний `saveDocument` | **Сделано.** Прежний вывод аудита «оставить два» опровергнут реализацией: импорт и SEO проходят через один путь. Цена: неизвестные поля SEO не сохраняются |
 | Базовый авторизатор | 2 | Нет: экономия около 20 строк, связь между ошибками пакетов |
-| Разделить `PublishRelease` и `SiteBundleImporter` | — | Не ради размера. Сначала CA-03 уменьшит зависимости |
+| Разделить `PublishRelease` и `SiteBundleImporter` | — | Не ради размера |
 
 ## Как подключаются необязательные функции
 
@@ -122,16 +116,15 @@ HTTP / CLI / MCP ─► OperationInvoker ─► OperationBus (ИИ, маршру
 
 Ограничение: 17 пакетов core, включая Webhooks и Search, не объявляют `ModuleDefinition`. Для них `WithEvents` не работает, пока модуль не объявлен.
 
-`?Type $x = null` используется только для функции, которой действительно может не быть. В конструкторах таких зависимостей 259. Случай CA-03 показывает цену: отсутствие обязательной зависимости молча включило другой алгоритм.
+`?Type $x = null` используется только для функции, которой действительно может не быть. Цена ошибки видна дважды: отсутствие репозитория включало другой алгоритм проверки, а непривязанный `EventOutbox` терял события выпуска. См. [CA-17](tasks/CA-17-container.md).
 
 ## Изменение публичных контрактов
 
+Что уже изменилось и как перейти: [done.md](done.md#совместимость-и-откат). Ещё предлагается:
+
 | Контракт | Изменение | Задача |
 |---|---|---|
-| `DocumentRepository` | + `readMany`, + `readReferencesMany`, + `latestPageRevisions` | CA-04, CA-05 |
-| `CompareImpact` | − `analyzeRelease` | CA-03 |
-| `PublishRelease` | две зависимости становятся обязательными | CA-03 |
 | `OperationBus`, `OperationBusInvokerAdapter` | − `aiPolicyCheck`, `contextResolver` обязателен | CA-10 |
-| Событие `forms.submission.received` | без порядка между заявками | CA-01 |
-
-Это предложения. В текущем коде новых методов нет.
+| `OperationHandler` | Только для динамических обработчиков | CA-15 |
+| `DocumentManager::create`, `SubmitFormOperation::handle` и другие | Объект предметной области вместо длинного списка | [CA-16](tasks/CA-16-developer-calls.md) |
+| `ContentManager` | Удалить, если владелец не назовёт потребителя | CA-16 |
