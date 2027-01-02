@@ -257,6 +257,21 @@ final readonly class RestrictionJournal
         );
     }
 
+    /** @return array{AuthenticatedCheckpoint, list<RecordedRestriction>} */
+    public function replayHistory(string $installationId, AuthenticatedCheckpoint $expected): array
+    {
+        // Take a consistent snapshot without holding the journal lock while applying database changes.
+        return $this->withLock($installationId, function () use ($installationId, $expected): array {
+            $base = $this->baseCheckpoint($installationId);
+            $chain = $this->verifyChain($installationId, $base->position, $base->digest, $expected);
+            if (! hash_equals($this->checkpoint($installationId)->mac, $expected->mac)) {
+                throw new RecoveryException('restriction_journal', 'checkpoint_mismatch', 'Replay requires the current authenticated checkpoint.');
+            }
+
+            return [$base, $chain];
+        });
+    }
+
     /**
      * Verifies continuous hash-linked chain from `$fromPosition/$fromDigest` through `$expected` checkpoint.
      *

@@ -44,7 +44,8 @@ final readonly class ApplyRestriction
             $curDigest = is_string($marker->restriction_digest ?? null) ? $marker->restriction_digest : null;
             $restoreEpoch = is_string($marker->restore_epoch ?? null) ? $marker->restore_epoch : '';
 
-            // Idempotent replay: already at or beyond this position.
+            // A cursor proves progress, not the current state of a restored owner row.
+            // Reapply the idempotent denial under the same lock without moving the cursor.
             if ($curPos >= $record->position) {
                 $stepKey = 'restriction.'.$record->position.'.'.$record->changeId.'.'.$record->stage;
                 $existingRow = $app->table('sys_restrictions')
@@ -69,7 +70,7 @@ final readonly class ApplyRestriction
                         recordedAt: $record->recordedAt,
                         postconditionDigest: $postDigest,
                     ),
-                    'mutations' => 0,
+                    'mutations' => $record->stage === 'intent' ? $ownerHandler($app, $record) : 0,
                 ];
             }
 

@@ -22,11 +22,11 @@ final readonly class ReplayRestrictions
     ) {}
 
     /**
-     * Replays all late restrictions from `$restored` position through `$external` authenticated checkpoint.
+     * Replays every verified intent, including restrictions preceding the restored marker.
      * Safe to invoke multiple times (idempotent).
      * Verifies phase pairing (`intent` + `confirmed` with identical base attributes) and refuses unknown owners.
      *
-     * @param  array<string, callable(ConnectionInterface, RecordedRestriction): int>  $ownerHandlers
+     * @param  array<string, callable(ConnectionInterface, RecordedRestriction): int>  $ownerHandlers  Idempotent as required by RestrictionOwner.
      */
     public function through(
         ConnectionInterface $app,
@@ -44,12 +44,8 @@ final readonly class ReplayRestrictions
             $ownerHandlers[$name] = $owner->replay(...);
         }
 
-        $chain = $journal->verifyChain(
-            installationId: $restored->installationId,
-            fromPosition: $restored->restrictionPosition,
-            fromDigest: $restored->restrictionDigest,
-            expected: $external,
-        );
+        [$base, $chain] = $journal->replayHistory($restored->installationId, $external);
+        $this->checkCursors($app, $restored, $external, $base, $chain);
 
         // Validate owner existence and phase attribute consistency BEFORE mutating DB.
         /** @var array<string, RecordedRestriction> $intentsByChange */
@@ -77,6 +73,9 @@ final readonly class ReplayRestrictions
                 }
                 $intentsByChange[$rec->changeId] = $rec;
             } elseif ($rec->stage === 'confirmed') {
+                if (isset($confirmedChanges[$rec->changeId])) {
+                    throw new RecoveryException('replay_restrictions', 'duplicate_confirmation', 'Duplicate confirmation for a restriction.');
+                }
                 $intent = $intentsByChange[$rec->changeId] ?? null;
                 if ($intent === null) {
                     throw new RecoveryException(
@@ -119,7 +118,10 @@ final readonly class ReplayRestrictions
         }
 
         $afterMarker = $this->readMarker->on($app);
+        // An unavailable or changed journal during a lock wait cannot authorize reopening.
+        $journal->replayHistory($restored->installationId, $external);
         $complete = $pendingIntents === []
+            && $afterMarker->installationId === $restored->installationId
             && $afterMarker->restrictionPosition === $external->position
             && $afterMarker->restrictionDigest !== null
             && hash_equals($afterMarker->restrictionDigest, $external->digest);
@@ -134,5 +136,32 @@ final readonly class ReplayRestrictions
             pendingIntents: $pendingIntents,
             ownerMutations: $totalMutations,
         );
+    }
+
+    /** @param list<RecordedRestriction> $chain */
+    private function checkCursors(
+        ConnectionInterface $app,
+        RestoredCheckpoint $restored,
+        AuthenticatedCheckpoint $external,
+        AuthenticatedCheckpoint $base,
+        array $chain,
+    ): void {
+        if ($external->position < $restored->restrictionPosition) {
+            throw new RecoveryException('restriction_journal', 'restriction_regression', 'External checkpoint position is behind restored DB position.');
+        }
+        // Both the backup and a partially replayed database must lie on the verified history.
+        $digestAt = static fn (int $position): ?string => $position === $base->position
+            ? $base->digest
+            : ($chain[$position - $base->position - 1]->digest ?? null);
+        if ($digestAt($restored->restrictionPosition) !== $restored->restrictionDigest) {
+            throw new RecoveryException('restriction_journal', 'restriction_digest_mismatch', 'Restored checkpoint is not on the verified chain.');
+        }
+        $marker = $this->readMarker->on($app);
+        if ($marker->installationId !== $restored->installationId
+            || $marker->restrictionPosition < $restored->restrictionPosition
+            || $marker->restrictionDigest === null
+            || $digestAt($marker->restrictionPosition) !== $marker->restrictionDigest) {
+            throw new RecoveryException('replay_restrictions', 'restriction_cursor_mismatch', 'Installation marker is not on the verified chain.');
+        }
     }
 }
