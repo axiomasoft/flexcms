@@ -12,6 +12,7 @@ use DateTimeZone;
 use Flex\Access\GuestPrincipal;
 use Flex\Forms\FormsRepository;
 use Flex\Forms\Operations\SubmitFormOperation;
+use Flex\Forms\Webhooks\FormSubmissionWebhookProjector;
 use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Foundation\Context\Contracts\DataScopeFactory;
 use Flex\Foundation\Context\Contracts\PhysicalBindingVerifier;
@@ -42,11 +43,9 @@ use Flex\Outbox\Classic\ClassicOutboxEvent;
 use Flex\Outbox\Contracts\EventPublisherInterface;
 use Flex\Setup\SetupPhysicalBindingVerifier;
 use Flex\Webhooks\Contracts\WebhookEgressPolicy;
-use Flex\Webhooks\Contracts\WebhookPayloadProjector;
 use Flex\Webhooks\Contracts\WebhookSubscriptionStore;
 use Flex\Webhooks\Data\WebhookDestination;
 use Flex\Webhooks\Data\WebhookSubscription;
-use Flex\Webhooks\Data\WebhookTopic;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Filesystem\Filesystem;
@@ -493,19 +492,5 @@ final class AssembledWebhookOutboxTest extends AssembledAppTestCase
         });
 
         return $eventId;
-    }
-}
-
-final readonly class FormSubmissionWebhookProjector implements WebhookPayloadProjector
-{
-    public function project(MessageEnvelope $message, WebhookTopic $topic): array
-    {
-        $data = json_decode($message->payload->encode(), true, flags: JSON_THROW_ON_ERROR);
-        assert(is_array($data));
-
-        return [
-            'form_handle' => is_string($data['formHandle'] ?? null) ? $data['formHandle'] : '',
-            'submission_id' => is_string($data['submissionId'] ?? null) ? $data['submissionId'] : '',
-        ];
     }
 }
