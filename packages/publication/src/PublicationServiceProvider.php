@@ -242,7 +242,6 @@ final class PublicationServiceProvider extends ServiceProvider
         ));
 
         $this->app->bind(PublishRelease::class, static fn (Application $app): PublishRelease => new PublishRelease(
-            reservedSubtrees: $app->make(ReservedSubtreeRegistry::class),
             releases: $app->make(ReleaseRepository::class),
             authorizer: $app->make(PublicationAuthorizer::class),
             documentRows: $app->bound(DocumentRepository::class) ? $app->make(DocumentRepository::class) : null,
@@ -255,6 +254,7 @@ final class PublicationServiceProvider extends ServiceProvider
             auditLogger: $app->bound(AuditLogger::class) ? $app->make(AuditLogger::class) : null,
             approvals: $app->bound(ApprovalBatchRepository::class) ? $app->make(ApprovalBatchRepository::class) : null,
             catalogRoutes: $app->bound(CatalogRouteAdapter::class) ? $app->make(CatalogRouteAdapter::class) : null,
+            reservedSubtrees: $app->make(ReservedSubtreeRegistry::class),
         ));
 
         $this->app->bind(PrepareExtensionFallback::class, static fn (Application $app): PrepareExtensionFallback => new PrepareExtensionFallback(

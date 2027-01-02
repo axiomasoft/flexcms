@@ -535,7 +535,7 @@ class PublishRelease
             $manifest->release, $this->reservedSubtrees?->all() ?? [],
         );
         if (count($batch->items) !== 1
-            || ($candidate->changeSet->catalogAdapter !== null && $candidate->changeSet->catalogAdapter !== $this->catalogRoutes)
+            || ($candidate->changeSet->catalogAdapter instanceof CatalogRouteAdapter && $candidate->changeSet->catalogAdapter !== $this->catalogRoutes)
             || $candidate->changeSet->toCacheArray() !== $allowed->toCacheArray()
             || CanonicalJson::encode($approved) !== CanonicalJson::encode($expected)) {
             throw new PublicationException('approval_batch_payload_mismatch', 409, 'Approval does not match the candidate release.');
