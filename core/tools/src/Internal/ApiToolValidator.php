@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace Flex\Tools\Internal;
 
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
+use Flex\Foundation\Invocation\Data\OperationSignature;
 use Flex\Operations\Definition\Contracts\OperationDefinitionValidator;
+use InvalidArgumentException;
 use JsonException;
 use Packman\Attributes\Internal;
 use Packman\Modules\Data\Extenders\Api;
 use Packman\Modules\Exceptions\Compiler\CompilationException;
+use ReflectionMethod;
+use ReflectionNamedType;
 
 /** @internal Validates compiled tool declarations without depending on tool runtime. */
 #[Internal]
@@ -117,8 +121,58 @@ final class ApiToolValidator
             throw new CompilationException('Tool handler missing for: '.$api->toolCode);
         }
 
-        if (interface_exists(self::OPERATION_HANDLER) && ! is_a($api->handler, self::OPERATION_HANDLER, true)) {
-            throw new CompilationException('Tool handler must implement OperationHandler: '.$api->toolCode);
+        if (is_a($api->handler, self::OPERATION_HANDLER, true)) {
+            return;
+        }
+
+        if (! OperationSignature::supports($api->handler)) {
+            throw new CompilationException('Tool handler must implement OperationHandler or expose a typed handle(): '.$api->toolCode);
+        }
+
+        try {
+            $signature = OperationSignature::of($api->handler);
+        } catch (InvalidArgumentException $exception) {
+            throw new CompilationException('Invalid typed tool handler signature for: '.$api->toolCode, previous: $exception);
+        }
+
+        $returnType = new ReflectionMethod($api->handler, 'handle')->getReturnType();
+        if ($returnType !== null && (! $returnType instanceof ReflectionNamedType || $returnType->getName() !== 'array' || $returnType->allowsNull())) {
+            throw new CompilationException('Typed tool handler must return array: '.$api->toolCode);
+        }
+
+        self::assertInputSchemaCompatible(api: $api, signatureSchema: $signature->schema);
+    }
+
+    /** @param array<string, mixed> $signatureSchema */
+    private static function assertInputSchemaCompatible(Api $api, array $signatureSchema): void
+    {
+        $sigProps = is_array($signatureSchema['properties'] ?? null) ? $signatureSchema['properties'] : [];
+        $sigRequired = is_array($signatureSchema['required'] ?? null) ? $signatureSchema['required'] : [];
+        $declProps = is_array($api->requestSchema['properties'] ?? null) ? $api->requestSchema['properties'] : [];
+        $declRequired = is_array($api->requestSchema['required'] ?? null) ? $api->requestSchema['required'] : [];
+
+        foreach ($sigRequired as $name) {
+            if (! is_string($name) || ! array_key_exists($name, $declProps) || ! in_array($name, $declRequired, true)) {
+                throw new CompilationException("Tool input schema missing required typed parameter [{$name}]: {$api->toolCode}");
+            }
+        }
+
+        foreach ($sigProps as $name => $sigDef) {
+            if (! array_key_exists($name, $declProps) || ! is_array($sigDef) || ! is_array($declProps[$name])) {
+                continue;
+            }
+            $declDef = $declProps[$name];
+            $sigTypes = is_array($sigDef['type'] ?? null) ? $sigDef['type'] : [$sigDef['type'] ?? null];
+            $declTypes = is_array($declDef['type'] ?? null) ? $declDef['type'] : [$declDef['type'] ?? null];
+            if (array_diff($declTypes, $sigTypes) !== []) {
+                throw new CompilationException("Tool input schema type mismatch for [{$name}]: {$api->toolCode}");
+            }
+            if (isset($sigDef['enum']) && is_array($sigDef['enum'])) {
+                if (! isset($declDef['enum']) || ! is_array($declDef['enum'])
+                    || array_udiff($declDef['enum'], $sigDef['enum'], static fn (mixed $a, mixed $b): int => $a === $b ? 0 : strcmp(serialize($a), serialize($b))) !== []) {
+                    throw new CompilationException("Tool input schema enum mismatch for [{$name}]: {$api->toolCode}");
+                }
+            }
         }
     }
 

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Flex\Operations\Testing;
 
-use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
@@ -12,7 +11,7 @@ use Packman\Modules\Data\Compiler\CompiledRegistry;
 use Packman\Modules\Data\Extenders\Api;
 
 #[Spi(kind: SpiKind::Call, since: '1.0')]
-final class LoadContourModule implements OperationHandler
+final class LoadContourModule
 {
     public static int $calls = 0;
 
@@ -58,13 +57,14 @@ final class LoadContourModule implements OperationHandler
         );
     }
 
-    public function handle(RequestContext $context, array $input, array $parameters): array
+    /** @return array{title: string, id: string, actor: string, account: string, workspace: string|null} */
+    public function handle(RequestContext $context, string $title = 'Note', string $id = 'new'): array
     {
         self::$calls++;
 
         return [
-            'title' => $input['title'] ?? 'Note',
-            'id' => $parameters['id'] ?? 'new',
+            'title' => $title,
+            'id' => $id,
             'actor' => $context->principal()->principalId(),
             'account' => $context->tenant()->account->id,
             'workspace' => $context->tenant()->workspace?->id,

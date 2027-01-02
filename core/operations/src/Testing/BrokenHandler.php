@@ -4,16 +4,15 @@ declare(strict_types=1);
 
 namespace Flex\Operations\Testing;
 
-use Flex\Foundation\Invocation\Contracts\OperationHandler;
-use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use RuntimeException;
 
 #[Spi(kind: SpiKind::Call, since: '1.0')]
-final class BrokenHandler implements OperationHandler
+final class BrokenHandler
 {
-    public function handle(RequestContext $context, array $input, array $parameters): array
+    /** @return array<string, mixed> */
+    public function handle(): array
     {
         throw new RuntimeException('SQLSTATE secret_password private_table');
     }

@@ -17,6 +17,7 @@ use Flex\Operations\Invocation\Contracts\ClientRequestContext;
 use Flex\Operations\Invocation\Contracts\OperationInputAdmission;
 use Flex\Operations\Invocation\Contracts\OperationInvoker;
 use Flex\Operations\Invocation\Data\OperationInvocation;
+use Flex\Operations\Invocation\Laravel\TypedOperationHandler;
 use Flex\Operations\Validation\Data\JsonObject;
 use Flex\Operations\Validation\Data\JsonValue;
 use Flex\Operations\Validation\Laravel\JsonCanonical;
@@ -247,7 +248,11 @@ final readonly class GuardedToolInvoker implements ToolInvoker
                 $metadata = JsonDocuments::map($result->metadata);
             } else {
                 [$input, $parameters] = $this->mapArguments(declaration: $declaration, arguments: $call->arguments);
-                $handler = $this->container->make($declaration->handler ?? throw new LogicException('Tool handler missing.'));
+                $handlerClass = $declaration->handler ?? throw new LogicException('Tool handler missing.');
+                if (! class_exists($handlerClass)) {
+                    return $this->denied(errorCode: ToolsErrorCode::InternalError, call: $call);
+                }
+                $handler = TypedOperationHandler::resolve($this->container, $handlerClass);
 
                 if (! $handler instanceof OperationHandler) {
                     return $this->denied(errorCode: ToolsErrorCode::InternalError, call: $call);
