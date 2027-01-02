@@ -452,6 +452,12 @@ PHP);
         $this->enterSite($target);
         $ctx = $this->app->make(ExecutionContext::class);
         $importer = $this->app->make(SiteBundleImporter::class);
+        self::assertSame(1, Artisan::call('flex:bundle:import', [
+            'archive' => $archive, '--actor' => $owner->principalId(), '--json' => true,
+        ]));
+        $response = json_decode(Artisan::output(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertIsArray($response);
+        self::assertSame('unapproved_bundle', $response['code']);
         foreach ([null, str_repeat('0', 64)] as $digest) {
             try {
                 $importer->importFromArchive($ctx, $owner, $archive, approvedDigest: $digest);

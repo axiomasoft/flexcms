@@ -6,6 +6,7 @@ namespace Flex\Bundle\SiteBundle;
 
 use Flex\Bundle\Exceptions\BundleException;
 use Flex\Content\Documents\StrictJsonDecoder;
+use Flex\Content\Exceptions\ContentException;
 use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Support\Str;
 
@@ -22,7 +23,16 @@ final readonly class PortablePage
 
     public static function decode(ExecutionContext $ctx, string $json): self
     {
-        $data = (new StrictJsonDecoder)->decodeObject($json);
+        try {
+            return self::validate($ctx, (new StrictJsonDecoder)->decodeObject($json));
+        } catch (ContentException|\InvalidArgumentException|\ValueError $error) {
+            throw new BundleException('invalid_page_transfer', previous: $error);
+        }
+    }
+
+    /** @param array<string, mixed> $data */
+    private static function validate(ExecutionContext $ctx, array $data): self
+    {
         $fields = ['format', 'source', 'manifest', 'release', 'document', 'node', 'revision', 'slug', 'title', 'description', 'blocks'];
         if (array_diff(array_keys($data), $fields) !== [] || ($data['format'] ?? null) !== self::FORMAT
             || ! is_array($data['source'] ?? null) || ($data['source']['locale'] ?? null) !== $ctx->locale

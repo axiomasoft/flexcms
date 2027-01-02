@@ -44,7 +44,7 @@ final readonly class PageDraftTransfer
             throw new BundleException('published_page_missing', 404);
         }
 
-        $revision = $this->content->readRevision($ctx, $node, $ctx->locale, $version);
+        $revision = $this->content->readRevision($ctx, $id, $ctx->locale, $version);
         $body = $revision->body;
         if (Str::isUuid($node) && strtolower($node) !== $id) {
             throw new BundleException('ambiguous_page');
@@ -74,7 +74,11 @@ final readonly class PageDraftTransfer
             'description' => $body->seo['description'] ?? '',
             'blocks' => $blocks,
         ]);
-        PortablePage::decode($ctx, $json);
+        $page = PortablePage::decode($ctx, $json);
+        PageCreation::fromArray($ctx, $page->metadata + ['operationKey' => 'export'], $this->metadata);
+        if (($this->documents->findByHandle($ctx, $node)['documentId'] ?? null) !== $id || $this->releases->head($ctx)->manifestHash !== $release->manifestHash) {
+            throw new BundleException('published_page_changed', 409);
+        }
         $this->access->assertExport($ctx, $actor);
 
         return $json;
@@ -111,12 +115,14 @@ final readonly class PageDraftTransfer
             $this->jobs->db()->select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', ['bundle-page/'.$jobId]);
             $job = $this->jobs->lockJob($jobId);
             $this->access->assertImport($ctx, $actor, publish: false);
+            $creation = PageCreation::fromArray($ctx, $page->metadata + ['operationKey' => 'page-transfer-'.$jobId], $this->metadata);
             if ($job !== null) {
                 $node = $job->report['node'] ?? null;
                 $id = $job->report['document'] ?? null;
                 if ($job->direction !== 'import' || $job->status !== 'completed' || $job->bundleSha256 !== $intent
                     || $job->installationId !== $ctx->installationId || $job->siteId !== $ctx->scope->scopeId
-                    || ! is_string($node) || ! is_string($id) || ($this->documents->findByHandle($ctx, $node)['documentId'] ?? null) !== $id) {
+                    || ($job->report['digest'] ?? null) !== $approvedDigest || ($job->report['actor'] ?? null) !== $actor->principalId()
+                    || $node !== $creation->key->nodeId || ! is_string($id) || ($this->documents->findByHandle($ctx, $node)['documentId'] ?? null) !== $id) {
                     throw new BundleException('idempotency_conflict', 409);
                 }
 
@@ -124,7 +130,6 @@ final readonly class PageDraftTransfer
             }
 
             $this->jobs->createJob($ctx, 'import', $intent, 'running', $jobId);
-            $creation = PageCreation::fromArray($ctx, $page->metadata + ['operationKey' => 'page-transfer-'.$jobId], $this->metadata);
             $node = $creation->key->nodeId;
             $created = $this->documents->create(
                 $ctx, $node, NodeKind::Page, $ctx->locale, $creation->body->slug, $page->metadata['title'],

@@ -8,6 +8,7 @@ use AzGuard\AzGuard;
 use AzGuard\Kernel\Identity\AssignmentScopeRef;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Bundle\Exceptions\BundleException;
+use Flex\Bundle\Persistence\BundleJobRepository;
 use Flex\Bundle\SiteBundle\PageDraftTransfer;
 use Flex\Content\ContentManager;
 use Flex\Content\Contracts\DocumentRepository;
@@ -68,6 +69,7 @@ use Flex\Publication\PrepareRelease;
 use Flex\Publication\PublicationManager;
 use Flex\Publication\PublishRelease;
 use Flex\Publication\Queries\ResolvePage;
+use Flex\Publication\ReservedSubtreeRegistry;
 use Flex\Setup\SetupPhysicalBindingVerifier;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Filesystem\Filesystem;
@@ -1294,6 +1296,19 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         ], $uses[0]->toLegacyArray()['locations'][0]);
     }
 
+    public function test_approval_preserves_exact_handles_and_expires_across_restores(): void
+    {
+        [$scope] = $this->prepareImageRelease();
+        $revisions = ['Home' => ['ru' => 1], 'home' => ['ru' => 2]];
+        $impact = ['currentReleaseNo' => null, 'candidateRevisions' => $revisions, 'added' => 2, 'updated' => 0, 'removed' => 0, 'pendingCount' => 2];
+        $items = RequestReleaseApprovalOperation::buildApprovalItems($scope, $impact);
+        self::assertSame($revisions, $items[0]['candidateRevisions']);
+        foreach (['restoreEpoch' => str_repeat('c', 64), 'appId' => (string) Str::uuid7(), 'tenantId' => (string) Str::uuid7(), 'locale' => 'en'] as $key => $value) {
+            $changed = ExecutionContext::fromScalarProjection([$key => $value] + $scope->toScalarProjection());
+            self::assertNotSame($items, RequestReleaseApprovalOperation::buildApprovalItems($changed, $impact));
+        }
+    }
+
     public function test_image_approval_cannot_substitute_an_unpinned_file(): void
     {
         [$scope, $staff, $manager, $candidate] = $this->prepareImageRelease();
@@ -1329,6 +1344,15 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
             self::assertSame('approval_batch_payload_mismatch', $error->errorCode);
             self::assertSame(409, $error->httpStatus);
         }
+        $altered = new ChangeSet(1, [$node => ['ru' => 2]], release: 'r1',
+            lockedValuesByInstance: ['welcome' => ['heading' => 'Changed']],
+            reservedSubtrees: $this->app->make(ReservedSubtreeRegistry::class)->all(), supportedLocales: ['ru']);
+        try {
+            $manager->publishChanges($scope, $staff, $altered, 'review', 'altered', $approval);
+            self::fail('A caller cannot override approved content at the same revision.');
+        } catch (PublicationException $error) {
+            self::assertSame('approval_batch_payload_mismatch', $error->errorCode);
+        }
         self::assertSame('approved', $status());
         self::assertSame(1, $manager->currentHead($scope)->releaseNo);
         self::assertSame($outbox, DB::table('sys_outbox_events')->count());
@@ -1349,7 +1373,7 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         [$scope, $staff, $manager, $candidate] = $this->prepareImageRelease();
         $manager->publish($scope, $staff, PublishInput::fromCandidate($candidate, 'image-initial'));
         [$approval] = $this->approveImageRelease($scope, $staff);
-        $changes = new ChangeSet(1, $candidate->manifest->documents, release: 'r1');
+        $changes = new ChangeSet(1, $candidate->manifest->documents, release: 'r1', reservedSubtrees: $this->app->make(ReservedSubtreeRegistry::class)->all(), supportedLocales: ['ru']);
         $pending = $manager->prepare($scope, $staff, $changes, 'review');
         $grant = $pending->manifest->placements[0];
         self::assertIsArray($grant);
@@ -1447,8 +1471,22 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         ]]));
         self::assertSame($copy, $transfer->import($ctx, $staff, $json, $digest, $job));
         self::assertSame($edit->version, $content->readDraft($ctx, $copy, 'ru')?->version);
+        $jobs = $this->app->make(BundleJobRepository::class);
+        $receipt = $jobs->findJob($job);
+        self::assertNotNull($receipt);
+        self::assertNotNull($receipt->report);
+        $jobs->markCompleted($job, ['digest' => str_repeat('0', 64)] + $receipt->report);
+        try {
+            $transfer->import($ctx, $staff, $json, $digest, $job);
+            self::fail('A damaged receipt must be reconciled before returning the document.');
+        } catch (BundleException $failure) {
+            self::assertSame('idempotency_conflict', $failure->errorCode);
+        }
+        $jobs->markCompleted($job, $receipt->report);
+        self::assertSame($copy, $transfer->import($ctx, $staff, $json, $digest, $job));
         $bad = str_replace('Start', 'Changed', $json);
         foreach ([
+            [$ctx, '{', hash('sha256', '{'), 'invalid_page_transfer'],
             [$ctx, $bad, $digest, 'page_digest_mismatch'],
             [$ctx, $bad, hash('sha256', $bad), 'idempotency_conflict'],
             [ExecutionContext::fromScalarProjection(['restoreEpoch' => str_repeat('b', 64)] + $ctx->toScalarProjection()), $json, $digest, 'forbidden'],

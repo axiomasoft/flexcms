@@ -62,6 +62,7 @@ class PublishRelease
         private readonly ?PublishReleaseObserver $observer = null,
         private readonly ?ApprovalBatchRepository $approvals = null,
         private readonly ?CatalogRouteAdapter $catalogRoutes = null,
+        private readonly ?ReservedSubtreeRegistry $reservedSubtrees = null,
     ) {}
 
     public function handle(
@@ -521,6 +522,7 @@ class PublishRelease
         $manifest = $candidate->manifest;
         $expected = [
             'action' => 'publication.release',
+            'context' => ApprovalConsumption::context($scope),
             'siteId' => $scope->scope->scopeId,
             'currentReleaseNo' => $candidate->baseReleaseNo,
             'candidateRevisions' => $manifest->documents,
@@ -528,7 +530,13 @@ class PublishRelease
             'releaseId' => $manifest->release,
         ];
         $approved = array_intersect_key($batch->items[0] ?? [], $expected);
-        if ($candidate->changeSet->purpose !== 'publish' || count($batch->items) !== 1
+        $allowed = ApprovalConsumption::changes(
+            $scope, $candidate->baseReleaseNo, $manifest->documents, $manifest->theme,
+            $manifest->release, $this->reservedSubtrees?->all() ?? [],
+        );
+        if (count($batch->items) !== 1
+            || ($candidate->changeSet->catalogAdapter !== null && $candidate->changeSet->catalogAdapter !== $this->catalogRoutes)
+            || $candidate->changeSet->toCacheArray() !== $allowed->toCacheArray()
             || CanonicalJson::encode($approved) !== CanonicalJson::encode($expected)) {
             throw new PublicationException('approval_batch_payload_mismatch', 409, 'Approval does not match the candidate release.');
         }

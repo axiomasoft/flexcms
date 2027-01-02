@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Bundle\Console;
 
 use Flex\Access\Contracts\StaffPrincipal;
+use Flex\Bundle\Exceptions\BundleException;
 use Flex\Bundle\SiteBundle\SiteBundleImporter;
 use Flex\Foundation\Context\Contracts\StaffPrincipalLookup;
 use Flex\Foundation\Context\ExecutionContext;
@@ -27,6 +28,15 @@ final class BundleImportCommand extends Command
     protected $description = 'Imports or dry-run verifies a SiteBundle v2.0 archive into the active site.';
 
     public function handle(SiteBundleImporter $importer, StaffPrincipalLookup $staff): int
+    {
+        try {
+            return $this->runImport($importer, $staff);
+        } catch (BundleException $failure) {
+            return $this->failWith($failure->getMessage(), $failure->errorCode);
+        }
+    }
+
+    private function runImport(SiteBundleImporter $importer, StaffPrincipalLookup $staff): int
     {
         $archivePath = trim($this->argument('archive'));
         if ($archivePath === '' || ! is_file($archivePath)) {
@@ -102,10 +112,10 @@ final class BundleImportCommand extends Command
         return self::SUCCESS;
     }
 
-    private function failWith(string $message): int
+    private function failWith(string $message, string $code = 'invalid_import_command'): int
     {
         if ($this->option('json') === true) {
-            $this->output->writeln(json_encode(['ok' => false, 'error' => $message], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+            $this->output->writeln(json_encode(['ok' => false, 'error' => $message, 'code' => $code], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
         } else {
             $this->error($message);
         }

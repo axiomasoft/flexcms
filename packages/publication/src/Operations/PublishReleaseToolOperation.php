@@ -150,15 +150,9 @@ final readonly class PublishReleaseToolOperation implements OperationHandler
             throw new PublicationException('approval_batch_payload_mismatch', 409, 'Approval payload hash does not match current release state.');
         }
 
-        $changes = new ChangeSet(
-            baseGeneration: $impact['currentReleaseNo'],
-            revisions: $impact['candidateRevisions'],
-            snapshots: [],
-            grants: [],
-            theme: $resolvedTheme,
-            release: $resolvedReleaseId,
-            reservedSubtrees: $this->reservedSubtrees?->all() ?? [],
-            supportedLocales: [$ctx->locale],
+        $changes = ApprovalConsumption::changes(
+            $ctx, $impact['currentReleaseNo'], $impact['candidateRevisions'], $resolvedTheme,
+            $resolvedReleaseId, $this->reservedSubtrees?->all() ?? [],
         );
 
         $result = $this->manager->publishChanges(

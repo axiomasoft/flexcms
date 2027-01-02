@@ -10,6 +10,7 @@ use Flex\Content\SaveDraft;
 use Flex\Content\SealRequest;
 use Flex\Content\SealRevision;
 use Flex\Foundation\Context\ConfiguredInstallation;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\PhysicalBindingVerifier;
 use Flex\Foundation\Context\Data\PhysicalBinding;
 use Flex\Foundation\Context\ExecutionContext;
@@ -17,6 +18,7 @@ use Flex\Foundation\Context\Laravel\DatabaseScopeControl;
 use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Identity\Models\StaffUser;
 use Flex\Identity\Tokens\AgentTokenStore;
+use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Operations\PublishReleaseToolOperation;
 use Flex\Setup\SetupPhysicalBindingVerifier;
 use Flex\Workflow\Approvals\ApprovalBatchRepository;
@@ -400,6 +402,17 @@ final class AssembledApprovalBatchExecutionTest extends AssembledAppTestCase
         ])->assertStatus(200);
 
         $this->enterSite($this->siteId);
+        // The helper binds epoch zero. A restored copy of the same approval cannot be executed there.
+        $stale = $this->app->make(ExecutionContext::class);
+        try {
+            $this->app->make(PublishReleaseToolOperation::class)->executeApproved($stale, $owner, $thirdBatchId);
+            self::fail('An approval cannot be reused in another restore epoch.');
+        } catch (PublicationException $error) {
+            self::assertSame('approval_batch_payload_mismatch', $error->errorCode);
+        }
+        self::assertSame('approved', DB::table('sys_workflow_approvals')->where('id', $thirdBatchId)->value('status'));
+        $current = ExecutionContext::fromScalarProjection(['restoreEpoch' => self::EPOCH] + $stale->toScalarProjection());
+        $this->app->make(ContextStateHolder::class)->bind($current);
         $opResult = $this->app->make(PublishReleaseToolOperation::class)->executeApproved(
             ctx: $this->app->make(ExecutionContext::class),
             actor: $owner,

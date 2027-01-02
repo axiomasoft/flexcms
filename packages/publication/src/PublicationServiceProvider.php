@@ -242,6 +242,7 @@ final class PublicationServiceProvider extends ServiceProvider
         ));
 
         $this->app->bind(PublishRelease::class, static fn (Application $app): PublishRelease => new PublishRelease(
+            reservedSubtrees: $app->make(ReservedSubtreeRegistry::class),
             releases: $app->make(ReleaseRepository::class),
             authorizer: $app->make(PublicationAuthorizer::class),
             documentRows: $app->bound(DocumentRepository::class) ? $app->make(DocumentRepository::class) : null,
