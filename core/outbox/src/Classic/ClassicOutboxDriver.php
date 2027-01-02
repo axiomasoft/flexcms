@@ -10,7 +10,7 @@ use Flex\Kernel\Database\TransactionState;
 use Flex\Kernel\Events\EventEnvelope;
 use Flex\Kernel\Json\JcsCanonicalizer;
 use Flex\Kernel\Json\JcsDigest;
-use Flex\Outbox\Consumer\EqualJitterBackoff;
+use Flex\Kernel\Retry\EqualJitterBackoff;
 use Flex\Outbox\Contracts\EventPublisherInterface;
 use Flex\Outbox\Contracts\OutboxPublishReceipt;
 use Flex\Outbox\Schema\OutboxSchemaConfig;
