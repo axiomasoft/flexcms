@@ -34,7 +34,7 @@ $response = $forms->respond($site, $pageView, $next);
 | Права | `forms.read`, `forms.manage`, `submissions.read`, `submissions.delete` |
 | Публикует | `forms.submission.received.v1` |
 | Обработчики | `DeliverFormSubmissionConsumer` |
-| Маршрут модуля | `POST /api/v1/forms/submit` |
+| Маршрут модуля | `POST /api/v1/forms/{handle}/submit` |
 | Зависит от | [access](access.md) `^2.0`, [content](content.md) `self.version`, [foundation](foundation.md) `^2.0`, [kernel](kernel.md) `^2.0`, [notifications](notifications.md) `^2.0`, [operations](operations.md) `^2.0`, [outbox](outbox.md) `^2.0`, [panels](panels.md) `^2.0`, [publication](publication.md) `self.version`, [render](render.md) `self.version`, [scheduler](scheduler.md) `^2.0`, [sdk](sdk.md) `^2.0`, [site](site.md) `self.version`, [webhooks](webhooks.md) `^2.0` |
 | Нужен пакетам | [bundle](bundle.md) |
 | Остальные требования | `axiomasoft/packman ^0.1`, `axiomasoft/packman-modules ^0.1`, `axiomasoft/packman-schema ^0.1`, `filament/filament ^5.0`, `php >=8.5 <8.7` |

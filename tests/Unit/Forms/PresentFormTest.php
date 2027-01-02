@@ -196,7 +196,7 @@ final class PresentFormTest extends TestCase
         self::assertSame('flexcms/forms', $compiled->permissionTable['submissions.delete']);
         self::assertSame('flexcms/forms', $compiled->operationTable['forms.submit']);
         self::assertSame('flexcms/forms', $compiled->blockTable['forms.contact']);
-        self::assertArrayHasKey('POST /api/v1/forms/submit', $compiled->routeTable);
+        self::assertArrayHasKey('POST /api/v1/forms/{handle}/submit', $compiled->routeTable);
     }
 
     private function scope(): ExecutionContext

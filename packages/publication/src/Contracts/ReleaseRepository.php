@@ -8,7 +8,6 @@ use DateTimeImmutable;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Data\ExpectedHead;
 use Flex\Publication\Data\Manifest;
-use Flex\Publication\Data\PublishedGrantKey;
 use Flex\Publication\Data\ReleaseRef;
 use Flex\Publication\Data\RouteMap;
 use Illuminate\Database\ConnectionInterface;
@@ -56,8 +55,6 @@ interface ReleaseRepository
         string $normalizedPath,
         ?int $pinnedReleaseNo = null,
     ): ?array;
-
-    public function containsPlacementInActiveHead(ExecutionContext $scope, PublishedGrantKey $key): bool;
 
     public function isPlacementRetained(ExecutionContext $scope, string $grantId, int $version): bool;
 

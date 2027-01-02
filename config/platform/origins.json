@@ -706,8 +706,8 @@
         "path": "core/foundation",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "562568de56c23d5bf182cac1701c7b7c0724ab959bc2ec214d6a64eff8755c24",
-        "sha1": "0b879e3473357694ebd14615fc22b7319b5cf342",
+        "sha256": "f4d98aa6e0e3f57632a183ca2204ae5ce46ae767e7695f8b46f9b07a51d65d89",
+        "sha1": "f0610d236dada0d9d24bc62ff88658b101adc27b",
         "license": "MIT",
         "requires": {
             "axiomasoft/packman": "^0.1",
@@ -730,7 +730,7 @@
             "php": ">=8.5 <8.7",
             "psr/clock": "^1.0"
         },
-        "bytes": 391208
+        "bytes": 391301
     },
     "flexcms/identity": {
         "url": "https://github.com/axiomasoft/flexcms.git",

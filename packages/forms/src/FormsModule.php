@@ -91,7 +91,7 @@ final class FormsModule extends ModuleDefinition implements WithBlocks, WithEven
         return [
             [
                 'method' => 'POST',
-                'uri' => '/api/v1/forms/submit',
+                'uri' => '/api/v1/forms/{handle}/submit',
                 'action' => SubmitFormController::class,
                 'name' => 'forms.api.submit',
             ],

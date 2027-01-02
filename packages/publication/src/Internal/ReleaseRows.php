@@ -11,7 +11,6 @@ use Flex\Publication\Contracts\PublicationGuard;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\ExpectedHead;
 use Flex\Publication\Data\Manifest;
-use Flex\Publication\Data\PublishedGrantKey;
 use Flex\Publication\Data\ReleaseRef;
 use Flex\Publication\Data\RouteEntry;
 use Flex\Publication\Data\RouteMap;
@@ -306,51 +305,6 @@ class ReleaseRows implements ReleaseRepository
             'target' => self::str($row->target),
             'canonical_path' => $row->canonical_path !== null ? self::str($row->canonical_path) : null,
         ];
-    }
-
-    public function containsPlacementInActiveHead(ExecutionContext $scope, PublishedGrantKey $key): bool
-    {
-        $row = $this->db()->selectOne(
-            "SELECT h.release_no, g.manifest->'placements' AS placements_json
-               FROM pub_release_heads h
-               LEFT JOIN pub_releases g
-                 ON g.installation_id = h.installation_id
-                AND g.site_id = h.site_id
-                AND g.release_no = h.release_no
-              WHERE h.installation_id = ? AND h.site_id = ?",
-            [$scope->installationId, $scope->scope->scopeId],
-        );
-
-        if ($row === null || $row->release_no === null || $row->placements_json === null) {
-            return false;
-        }
-
-        $placements = json_decode(self::str($row->placements_json), true, flags: JSON_THROW_ON_ERROR);
-        if (! is_array($placements)) {
-            return false;
-        }
-
-        foreach ($placements as $entry) {
-            if (is_string($entry) && $entry === $key->grantId) {
-                return true;
-            }
-            if (! is_array($entry)) {
-                continue;
-            }
-            if (($entry['grantId'] ?? $entry['placementId'] ?? null) !== $key->grantId) {
-                continue;
-            }
-            if (isset($entry['version']) && (int) $entry['version'] !== $key->version) {
-                continue;
-            }
-            if ($key->profile !== null && ($entry['profile'] ?? null) !== $key->profile) {
-                continue;
-            }
-
-            return true;
-        }
-
-        return false;
     }
 
     public function isPlacementRetained(ExecutionContext $scope, string $grantId, int $version): bool

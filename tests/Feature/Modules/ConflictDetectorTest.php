@@ -88,6 +88,21 @@ final class ConflictDetectorTest extends TestCase
         $this->assertErrorCode(ModuleCompilationException::ROUTE_COLLISION, static fn () => $detector->assertClean([$a, $b]));
     }
 
+    public function test_route_parameters_collide_by_position(): void
+    {
+        $detector = new ConflictDetector;
+        $module = static fn (string $name, string $uri): ModuleDescriptor => new ModuleDescriptor(
+            name: $name,
+            class: 'Any\\Module',
+            source: DiscoverySource::Official,
+            routes: [['method' => 'POST', 'uri' => $uri, 'action' => 'Any\\Controller']],
+        );
+        $form = $module('flexcms/alpha', '/api/v1/forms/{handle}/submit');
+
+        $detector->assertClean([$form, $module('flexcms/beta', '/api/v1/forms/{form}/export')]);
+        $this->assertErrorCode(ModuleCompilationException::ROUTE_COLLISION, static fn () => $detector->assertClean([$form, $module('flexcms/beta', 'api/v1/forms/{form}/submit/')]));
+    }
+
     public function test_detects_block_key_collision(): void
     {
         $detector = new ConflictDetector;

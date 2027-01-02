@@ -144,6 +144,7 @@ final readonly class ConflictDetector
 
     /**
      * Normalizes a route URI path via PHP 8.5's native RFC 3986 Uri parser.
+     * Parameter names do not separate routes, so {id} and {handle} are the same segment.
      */
     public static function normalizeRouteUri(string $uri): string
     {
@@ -153,8 +154,8 @@ final readonly class ConflictDetector
         }
 
         $prefixed = str_starts_with($trimmed, '/') ? $trimmed : '/'.$trimmed;
-        $parsed = new Uri('https://flexcms.local'.$prefixed);
-        $path = $parsed->getPath();
+        $parsed = new Uri('https://flexcms.local'.preg_replace('/\{[^{}\/]*\}/', '%7B%7D', $prefixed));
+        $path = str_replace('%7B%7D', '{}', $parsed->getPath());
 
         $collapsed = preg_replace('#/+#', '/', $path);
         $normalized = is_string($collapsed) ? $collapsed : $path;
