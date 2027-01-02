@@ -10,7 +10,9 @@ use Flex\Access\Contracts\AccessChecker;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\Enums\PrincipalType;
 use Flex\Foundation\Context\ExecutionContext;
+use Flex\Publication\Data\ApprovalConsumption;
 use Flex\Publication\Exceptions\PublicationException;
+use Flex\Publication\Internal\CanonicalJson;
 use Flex\Tools\Mcp\Laravel\ElicitationUrlIssuer;
 use Flex\Workflow\Approvals\ApprovalBatch;
 use Flex\Workflow\Approvals\ApprovalBatchException;
@@ -109,10 +111,14 @@ final readonly class ApprovalBatchController
             return $this->problem(410, 'approval_batch_expired', 'Approval batch has expired.');
         }
 
-        if ($decision === 'approve') {
-            $this->approvals->approve($batch->id, $staff->principalId());
-        } else {
-            $this->approvals->reject($batch->id, $staff->principalId());
+        try {
+            if ($decision === 'approve') {
+                $this->approvals->approve($batch->id, $staff->principalId());
+            } else {
+                $this->approvals->reject($batch->id, $staff->principalId());
+            }
+        } catch (ApprovalBatchException $e) {
+            return $this->problem($e->httpStatus, $e->errorCode, $e->getMessage());
         }
 
         return new JsonResponse([
@@ -181,8 +187,10 @@ final readonly class ApprovalBatchController
         if (! $context instanceof ExecutionContext
             || ! $batch instanceof ApprovalBatch
             || $batch->id !== $batchId
+            || $batch->installationId !== $context->installationId
             || $batch->scopeType !== $context->scope->scopeType
-            || $batch->scopeId !== $context->scope->scopeId) {
+            || $batch->scopeId !== $context->scope->scopeId
+            || CanonicalJson::encode($batch->items[0]['context'] ?? []) !== CanonicalJson::encode(ApprovalConsumption::context($context))) {
             return $this->problem(404, 'approval_batch_not_found', 'Approval batch not found.');
         }
         if (! $this->access->allowed($staff, 'cms.publication', 'publish')) {

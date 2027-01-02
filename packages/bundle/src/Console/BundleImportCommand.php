@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Flex\Bundle\Console;
 
-use Flex\Access\Principal as AccessPrincipal;
+use Flex\Access\Contracts\StaffPrincipal;
+use Flex\Bundle\Exceptions\BundleException;
 use Flex\Bundle\SiteBundle\SiteBundleImporter;
+use Flex\Foundation\Context\Contracts\StaffPrincipalLookup;
 use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Console\Command;
+use Illuminate\Support\Str;
 
 /**
  * Imports (or dry-run verifies) a SHA-256-verified SiteBundle v2.0 archive into the active site.
@@ -16,14 +19,24 @@ final class BundleImportCommand extends Command
 {
     protected $signature = 'flex:bundle:import
         {archive : Path to SiteBundle v2.0 .zip archive}
-        {--actor= : Staff actor UUID recorded on the import job (defaults to explicit system principal)}
+        {--actor= : Active staff UUID for the target site}
+        {--approved-digest= : Independently approved digest for publication at this site}
         {--job= : Resume an existing import job UUID}
         {--dry-run : Verify manifest, section digests, and media blob SHA-256 without writing to the database}
         {--json : Emit machine-readable JSON summary}';
 
     protected $description = 'Imports or dry-run verifies a SiteBundle v2.0 archive into the active site.';
 
-    public function handle(SiteBundleImporter $importer): int
+    public function handle(SiteBundleImporter $importer, StaffPrincipalLookup $staff): int
+    {
+        try {
+            return $this->runImport($importer, $staff);
+        } catch (BundleException $failure) {
+            return $this->failWith($failure->getMessage(), $failure->errorCode);
+        }
+    }
+
+    private function runImport(SiteBundleImporter $importer, StaffPrincipalLookup $staff): int
     {
         $archivePath = trim($this->argument('archive'));
         if ($archivePath === '' || ! is_file($archivePath)) {
@@ -57,12 +70,19 @@ final class BundleImportCommand extends Command
 
         $ctx = $this->laravel->make(ExecutionContext::class);
         $rawActor = $this->option('actor');
-        $actor = is_string($rawActor) && trim($rawActor) !== ''
-            ? AccessPrincipal::staff(trim($rawActor), $ctx->tenantId)
-            : AccessPrincipal::system('bundle-import', $ctx->tenantId);
+        $actor = is_string($rawActor) && Str::isUuid(trim($rawActor))
+            ? $staff->findActiveById($ctx->installationId, trim($rawActor))
+            : null;
+        if (! $actor instanceof StaffPrincipal) {
+            return $this->failWith('An active staff --actor is required.');
+        }
         $rawJob = $this->option('job');
         $jobId = is_string($rawJob) && trim($rawJob) !== '' ? trim($rawJob) : null;
-        $report = $importer->importFromArchive($ctx, $actor, $archivePath, $jobId);
+        if ($jobId !== null && ! Str::isUuid($jobId)) {
+            return $this->failWith('Invalid --job UUID.');
+        }
+        $digest = $this->option('approved-digest');
+        $report = $importer->importFromArchive($ctx, $actor, $archivePath, $jobId, approvedDigest: is_string($digest) ? $digest : null);
 
         $payload = [
             'ok' => true,
@@ -92,10 +112,10 @@ final class BundleImportCommand extends Command
         return self::SUCCESS;
     }
 
-    private function failWith(string $message): int
+    private function failWith(string $message, string $code = 'invalid_import_command'): int
     {
         if ($this->option('json') === true) {
-            $this->output->writeln(json_encode(['ok' => false, 'error' => $message], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+            $this->output->writeln(json_encode(['ok' => false, 'error' => $message, 'code' => $code], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
         } else {
             $this->error($message);
         }

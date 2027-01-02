@@ -7,8 +7,10 @@ namespace Tests\Feature\Bundle;
 use DateTimeImmutable;
 use DateTimeZone;
 use Flex\Access\Contracts\AccessChecker;
+use Flex\Access\Contracts\StaffPrincipal;
 use Flex\Bundle\Exceptions\BundleException;
 use Flex\Bundle\Persistence\BundleJobRepository;
+use Flex\Bundle\SiteBundle\BundleAccess;
 use Flex\Bundle\SiteBundle\BundleManifestV2;
 use Flex\Bundle\SiteBundle\SiteBundleExporter;
 use Flex\Bundle\SiteBundle\SiteBundleImporter;
@@ -30,6 +32,7 @@ use Flex\Dam\Processing\GdDriver;
 use Flex\Dam\Security\SvgSanitizer;
 use Flex\Dam\Security\UploadSecurityInspector;
 use Flex\Forms\FormsRepository;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\Enums\PrincipalType;
 use Flex\Foundation\Context\ExecutionContext;
@@ -81,7 +84,7 @@ use ZipArchive;
  */
 final class SiteBundleRoundTripTest extends TestCase
 {
-    private const string INSTALL_ID = '01950000-0000-7000-8000-000000000001';
+    public const string INSTALL_ID = '01950000-0000-7000-8000-000000000001';
 
     private const string TENANT_ID = '01950000-0000-7000-8000-000000000010';
 
@@ -282,7 +285,11 @@ final class SiteBundleRoundTripTest extends TestCase
         $documents->create($s1, 'weekly', NodeKind::Section, 'ru', 'weekly', 'Недельный блок', documentId: $weeklyId, status: 'published');
         $documents->create($s1, 'delivery', NodeKind::Page, 'ru', 'delivery', 'Доставка', blueprintKey: 'article', parentId: $homeId, documentId: $deliveryId, status: 'published');
 
-        $dHome = $saveDraft->saveDocument($s1, new DocumentDraftPatch($homeId, 'ru', 0, 's1-home', ['format' => 1, 'schemaVersion' => 1, 'slug' => 'home', 'slots' => []]), $actor);
+        $first = $saveDraft->saveDocument($s1, new DocumentDraftPatch($homeId, 'ru', 0, 's1-home-first', [
+            'format' => 1, 'schemaVersion' => 1, 'slug' => 'home', 'slots' => [], 'seo' => ['title' => 'withdrawn'],
+        ]), $actor);
+        $sealRevision->sealDocument($s1, new RevisionRequest($homeId, 'ru', $first->version), $actor);
+        $dHome = $saveDraft->saveDocument($s1, new DocumentDraftPatch($homeId, 'ru', $first->version, 's1-home', [], ['seo']), $actor);
         $rHome = $sealRevision->sealDocument($s1, new RevisionRequest($homeId, 'ru', $dHome->version), $actor);
 
         $dWeekly = $saveDraft->saveDocument($s1, new DocumentDraftPatch($weeklyId, 'ru', 0, 's1-weekly', ['format' => 1, 'schemaVersion' => 1, 'slug' => 'weekly', 'slots' => []]), $actor);
@@ -350,14 +357,16 @@ final class SiteBundleRoundTripTest extends TestCase
         self::assertCount(count(BundleManifestV2::SECTIONS), $jobs->listCursors($exportRes['jobId']));
 
         // Import into clean s2
-        $importer = new SiteBundleImporter($jobs, $blueprints, $compileType, $documents, $saveDraft, $sealRevision, $assets, $placements, $releases, $redirects, $forms, $settings);
-        $report = $importer->importFromArchive($s2, $actor, $archivePath);
+        $contexts = new ContextStateHolder;
+        $contexts->bind($s2);
+        $importer = new SiteBundleImporter($jobs, $blueprints, $compileType, $documents, $saveDraft, $sealRevision, $assets, $placements, $releases, $redirects, $forms, $settings, new BundleAccess($contexts, $allowAll));
+        $report = $importer->importFromArchive($s2, $actor, $archivePath, approvedDigest: $exportRes['manifest']->bundleDigest);
 
         self::assertTrue($report->referenceMultisetVerified);
         self::assertSame(1, $report->blueprintsImported);
         self::assertSame(1, $report->mediaFilesImported);
         self::assertSame(3, $report->documentsImported);
-        self::assertSame(3, $report->revisionsImported);
+        self::assertSame(4, $report->revisionsImported);
         self::assertSame(1, $report->placementsImported);
         self::assertSame(1, $report->formsImported);
         self::assertSame(1, $report->redirectsImported);
@@ -367,10 +376,16 @@ final class SiteBundleRoundTripTest extends TestCase
         self::assertNotNull($importJob);
         self::assertSame('completed', $importJob->status);
         self::assertSame('import', $importJob->direction);
-        self::assertCount(count(BundleManifestV2::SECTIONS), $jobs->listCursors($report->jobId));
+        self::assertCount(count(BundleManifestV2::SECTIONS) + 1, $jobs->listCursors($report->jobId));
+        self::assertSame('private-media-v1', $jobs->findCursor($report->jobId, 'policy')?->cursorKey);
+        self::assertArrayNotHasKey('checkpoint', $importJob->report ?? []);
 
         // Verify ALL UUIDv7s are remapped and disjoint from s1
         $newHomeId = $report->documentIdMap[$homeId];
+        $published = $conn->table('cms_revisions')->where('site_id', self::SITE_S2)
+            ->where('document_id', $newHomeId)->where('revision', 2)->value('document');
+        self::assertIsString($published);
+        self::assertStringNotContainsString('withdrawn', $published);
         $newWeeklyId = $report->documentIdMap[$weeklyId];
         $newDeliveryId = $report->documentIdMap[$deliveryId];
         $newFileId = $report->fileIdMap[$uploaded->id];
@@ -404,7 +419,9 @@ final class SiteBundleRoundTripTest extends TestCase
         $s2Placements = $placements->listForFile($s2, $newFileId);
         self::assertCount(1, $s2Placements);
         self::assertSame($newDeliveryId, $s2Placements[0]->owner_id);
-        self::assertNotNull($s2Placements[0]->first_published_at);
+        self::assertNull($s2Placements[0]->first_published_at);
+        self::assertSame('private', $s2Placements[0]->visibility);
+        self::assertSame(AssetVisibility::Private, $assets->find($s2, $newFileId)?->visibility);
 
         $resolved = $releases->resolveRoute($s2, 'ru', '/delivery', 1);
         self::assertNotNull($resolved);
@@ -448,6 +465,7 @@ final class SiteBundleRoundTripTest extends TestCase
         $s3 = $this->ctx($siteS3);
 
         try {
+            $contexts->bind($s3);
             $importer->importFromArchive($s3, $actor, $tamperedZip);
             self::fail('Expected section_digest_mismatch on tampered archive.');
         } catch (BundleException $e) {
@@ -472,8 +490,18 @@ final class SiteBundleRoundTripTest extends TestCase
 
     private function actor(): Principal
     {
-        return new class implements Principal
+        return new class implements StaffPrincipal
         {
+            public function mayAct(): bool
+            {
+                return true;
+            }
+
+            public function belongsToInstallation(string $installationId): bool
+            {
+                return $installationId === SiteBundleRoundTripTest::INSTALL_ID;
+            }
+
             public function principalId(): string
             {
                 return SiteBundleRoundTripTest::ACTOR_ID;

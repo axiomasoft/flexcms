@@ -62,6 +62,7 @@ class PublishRelease
         private readonly ?PublishReleaseObserver $observer = null,
         private readonly ?ApprovalBatchRepository $approvals = null,
         private readonly ?CatalogRouteAdapter $catalogRoutes = null,
+        private readonly ?ReservedSubtreeRegistry $reservedSubtrees = null,
     ) {}
 
     public function handle(
@@ -134,11 +135,18 @@ class PublishRelease
                     }
                 }
             }
+            $approvalExpiresAt = $input->approval instanceof ApprovalConsumption
+                ? $this->consumeApproval($scope, $input->approval, $candidate)
+                : null;
             if ($manifest->placements !== []) {
                 $this->confirmPlacements($scope, $manifest, $connection);
-                // Media locks can wait. Recheck publication, asset and record permissions after that wait.
+            }
+            // Both the approval and media locks can wait. Recheck rights after acquiring them.
+            if ($approvalExpiresAt instanceof DateTimeImmutable || $manifest->placements !== []) {
                 $this->authorizer->assertAllowed($scope, $viewer, $requiredRight);
-                $this->authorizer->assertMediaAllowed($viewer);
+                if ($manifest->placements !== []) {
+                    $this->authorizer->assertMediaAllowed($viewer);
+                }
                 $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
                 if ($candidate->expiresAt <= $now) {
                     throw new PublicationException('candidate_expired', 409, 'Prepared candidate expired; prepare again.');
@@ -151,8 +159,8 @@ class PublishRelease
             }
             $this->reverifyExternalSources($scope, $viewer, $candidate);
 
-            if ($input->approval instanceof ApprovalConsumption) {
-                $this->consumeApproval($scope, $input->approval, $now);
+            if ($approvalExpiresAt instanceof DateTimeImmutable && $approvalExpiresAt <= new DateTimeImmutable) {
+                throw new PublicationException('approval_batch_expired', 410, 'Approval expired before commit.');
             }
 
             $receipt = new ReleaseReceipt(
@@ -492,23 +500,48 @@ class PublishRelease
         );
     }
 
-    private function consumeApproval(ExecutionContext $scope, ApprovalConsumption $approval, DateTimeImmutable $now): void
+    private function consumeApproval(ExecutionContext $scope, ApprovalConsumption $approval, ReleaseCandidate $candidate): DateTimeImmutable
     {
         if (! $this->approvals instanceof ApprovalBatchRepository) {
             throw new PublicationException('approval_repository_unavailable', 503, 'ApprovalBatchRepository is required to consume an approval batch.');
         }
         try {
-            $this->approvals->consume(
+            $batch = $this->approvals->consume(
                 batchId: $approval->batchId,
                 payloadHash: $approval->payloadHash,
                 installationId: $scope->installationId,
                 scopeType: $scope->scope->scopeType,
                 scopeId: $scope->scope->scopeId,
-                now: $now,
             );
         } catch (ApprovalBatchException $e) {
             throw new PublicationException($e->errorCode, $e->httpStatus, $e->getMessage(), previous: $e);
         }
+
+        // The caller can supply a valid batch hash for a different candidate. Check the locked
+        // approval against the complete release, including revisions inherited from the head.
+        $manifest = $candidate->manifest;
+        $expected = [
+            'action' => 'publication.release',
+            'context' => ApprovalConsumption::context($scope),
+            'siteId' => $scope->scope->scopeId,
+            'currentReleaseNo' => $candidate->baseReleaseNo,
+            'candidateRevisions' => $manifest->documents,
+            'theme' => $manifest->theme,
+            'releaseId' => $manifest->release,
+        ];
+        $approved = array_intersect_key($batch->items[0] ?? [], $expected);
+        $allowed = ApprovalConsumption::changes(
+            $scope, $candidate->baseReleaseNo, $manifest->documents, $manifest->theme,
+            $manifest->release, $this->reservedSubtrees?->all() ?? [],
+        );
+        if (count($batch->items) !== 1
+            || ($candidate->changeSet->catalogAdapter instanceof CatalogRouteAdapter && $candidate->changeSet->catalogAdapter !== $this->catalogRoutes)
+            || $candidate->changeSet->toCacheArray() !== $allowed->toCacheArray()
+            || CanonicalJson::encode($approved) !== CanonicalJson::encode($expected)) {
+            throw new PublicationException('approval_batch_payload_mismatch', 409, 'Approval does not match the candidate release.');
+        }
+
+        return $batch->expiresAt;
     }
 
     private function confirmPlacements(ExecutionContext $scope, Manifest $manifest, ConnectionInterface $transaction): void

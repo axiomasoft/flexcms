@@ -10,6 +10,7 @@ use Flex\Content\SaveDraft;
 use Flex\Content\SealRequest;
 use Flex\Content\SealRevision;
 use Flex\Foundation\Context\ConfiguredInstallation;
+use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\PhysicalBindingVerifier;
 use Flex\Foundation\Context\Data\PhysicalBinding;
 use Flex\Foundation\Context\ExecutionContext;
@@ -17,8 +18,10 @@ use Flex\Foundation\Context\Laravel\DatabaseScopeControl;
 use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Identity\Models\StaffUser;
 use Flex\Identity\Tokens\AgentTokenStore;
+use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Operations\PublishReleaseToolOperation;
 use Flex\Setup\SetupPhysicalBindingVerifier;
+use Flex\Workflow\Approvals\ApprovalBatchRepository;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Filesystem\Filesystem;
@@ -169,6 +172,33 @@ final class AssembledApprovalBatchExecutionTest extends AssembledAppTestCase
             (new Filesystem)->deleteDirectory($this->directory);
         }
         parent::tearDown();
+    }
+
+    public function test_approval_token_for_same_site_id_in_another_installation_cannot_be_reviewed_or_decided(): void
+    {
+        $owner = $this->createStaff();
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $this->siteId);
+        $this->actingAs($owner, StaffUser::AUTH_GUARD);
+
+        $batch = $this->app->make(ApprovalBatchRepository::class)->createBatch(
+            installationId: (string) Str::uuid7(),
+            scopeType: 'site',
+            scopeId: $this->siteId,
+            batchKey: 'foreign-release',
+            requestedBy: (string) Str::uuid7(),
+            agentClientId: null,
+            items: [['action' => 'publication.release']],
+        );
+        self::assertNotNull($batch->elicitationToken);
+        $url = 'https://main.example.test/admin/approvals/'.$batch->id;
+        $payload = ['token' => $batch->elicitationToken];
+
+        $this->getJson($url.'?token='.$batch->elicitationToken)->assertNotFound();
+        $this->postJson($url.'/decide', $payload + ['decision' => 'approve'])->assertNotFound();
+        $this->postJson($url.'/execute', $payload)->assertNotFound();
+
+        self::assertSame('pending', DB::table('sys_workflow_approvals')->where('id', $batch->id)->value('status'));
+        self::assertSame(0, DB::table('pub_releases')->count());
     }
 
     public function test_approved_mcp_release_executes_once_hashes_token_and_enforces_edge_cases(): void
@@ -372,6 +402,17 @@ final class AssembledApprovalBatchExecutionTest extends AssembledAppTestCase
         ])->assertStatus(200);
 
         $this->enterSite($this->siteId);
+        // The helper binds epoch zero. A restored copy of the same approval cannot be executed there.
+        $stale = $this->app->make(ExecutionContext::class);
+        try {
+            $this->app->make(PublishReleaseToolOperation::class)->executeApproved($stale, $owner, $thirdBatchId);
+            self::fail('An approval cannot be reused in another restore epoch.');
+        } catch (PublicationException $error) {
+            self::assertSame('approval_batch_payload_mismatch', $error->errorCode);
+        }
+        self::assertSame('approved', DB::table('sys_workflow_approvals')->where('id', $thirdBatchId)->value('status'));
+        $current = ExecutionContext::fromScalarProjection(['restoreEpoch' => self::EPOCH] + $stale->toScalarProjection());
+        $this->app->make(ContextStateHolder::class)->bind($current);
         $opResult = $this->app->make(PublishReleaseToolOperation::class)->executeApproved(
             ctx: $this->app->make(ExecutionContext::class),
             actor: $owner,

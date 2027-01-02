@@ -10,6 +10,8 @@ use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Invocation\Attributes\OperationSchema;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Publication\Data\ApprovalConsumption;
+use Flex\Publication\Data\ChangeSet;
 use Flex\Sdk\Attributes\ExposeMcp;
 use Flex\Sdk\Attributes\ExposeRest;
 use Flex\Sdk\Attributes\HitlPolicy;
@@ -97,19 +99,12 @@ final readonly class RequestReleaseApprovalOperation implements OperationHandler
         string $releaseId = 'b1',
         string $summaryNote = '',
     ): array {
-        $revisions = [];
-        foreach ($impact['candidateRevisions'] as $docId => $locales) {
-            $normDoc = strtolower($docId);
-            ksort($locales, SORT_STRING);
-            $revisions[$normDoc] = $locales;
-        }
-        ksort($revisions, SORT_STRING);
-
         return [[
             'action' => 'publication.release',
             'siteId' => $ctx->scope->scopeId,
             'currentReleaseNo' => $impact['currentReleaseNo'],
-            'candidateRevisions' => $revisions,
+            'context' => ApprovalConsumption::context($ctx),
+            'candidateRevisions' => ChangeSet::normalizeRevisionMap($impact['candidateRevisions']),
             'theme' => $theme,
             'releaseId' => $releaseId,
             'pendingCount' => $impact['pendingCount'],

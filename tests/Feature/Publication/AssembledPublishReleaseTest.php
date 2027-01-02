@@ -7,6 +7,10 @@ namespace Tests\Feature\Publication;
 use AzGuard\AzGuard;
 use AzGuard\Kernel\Identity\AssignmentScopeRef;
 use Flex\Access\Contracts\AccessChecker;
+use Flex\Bundle\Exceptions\BundleException;
+use Flex\Bundle\Persistence\BundleJobRepository;
+use Flex\Bundle\SiteBundle\PageDraftTransfer;
+use Flex\Content\ContentManager;
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\CreateMenu;
 use Flex\Content\CreatePage;
@@ -14,6 +18,7 @@ use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DocumentManager;
 use Flex\Content\Documents\DraftDocument;
 use Flex\Content\Documents\NodeKind;
+use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Documents\SectionBody;
@@ -37,6 +42,7 @@ use Flex\Foundation\Context\Contracts\TenantContextResolver;
 use Flex\Foundation\Context\Data\PhysicalBinding;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\Laravel\DatabaseScopeControl;
+use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Identity\Models\StaffUser;
 use Flex\Media\Delivery\MediaUrlBuilder;
 use Flex\Media\Publication\ConfirmPlacements;
@@ -58,10 +64,12 @@ use Flex\Publication\Data\RouteContribution;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Internal\CandidateStore;
 use Flex\Publication\Internal\PublicationAuthorizer;
+use Flex\Publication\Operations\RequestReleaseApprovalOperation;
 use Flex\Publication\PrepareRelease;
 use Flex\Publication\PublicationManager;
 use Flex\Publication\PublishRelease;
 use Flex\Publication\Queries\ResolvePage;
+use Flex\Publication\ReservedSubtreeRegistry;
 use Flex\Setup\SetupPhysicalBindingVerifier;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Filesystem\Filesystem;
@@ -1288,6 +1296,19 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         ], $uses[0]->toLegacyArray()['locations'][0]);
     }
 
+    public function test_approval_preserves_exact_handles_and_expires_across_restores(): void
+    {
+        [$scope] = $this->prepareImageRelease();
+        $revisions = ['Home' => ['ru' => 1], 'home' => ['ru' => 2]];
+        $impact = ['currentReleaseNo' => null, 'candidateRevisions' => $revisions, 'added' => 2, 'updated' => 0, 'removed' => 0, 'pendingCount' => 2];
+        $items = RequestReleaseApprovalOperation::buildApprovalItems($scope, $impact);
+        self::assertSame($revisions, $items[0]['candidateRevisions']);
+        foreach (['restoreEpoch' => str_repeat('c', 64), 'appId' => (string) Str::uuid7(), 'tenantId' => (string) Str::uuid7(), 'locale' => 'en'] as $key => $value) {
+            $changed = ExecutionContext::fromScalarProjection([$key => $value] + $scope->toScalarProjection());
+            self::assertNotSame($items, RequestReleaseApprovalOperation::buildApprovalItems($changed, $impact));
+        }
+    }
+
     public function test_image_approval_cannot_substitute_an_unpinned_file(): void
     {
         [$scope, $staff, $manager, $candidate] = $this->prepareImageRelease();
@@ -1301,5 +1322,198 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
             self::assertSame('unapproved_media', $error->errorCode);
         }
         $this->assertImageReleaseRolledBack($outbox);
+    }
+
+    public function test_image_approval_binds_the_committed_revisions_and_retains_the_published_file(): void
+    {
+        [$scope, $staff, $manager, $candidate] = $this->prepareImageRelease();
+        $manager->publish($scope, $staff, PublishInput::fromCandidate($candidate, 'image-initial'));
+        $node = array_key_first($candidate->manifest->documents);
+        self::assertIsString($node);
+        $this->updateAndSealHeading($scope, $staff, $node, 2, 'Approved', 'heading-2');
+        [$approval, $url, $payload] = $this->approveImageRelease($scope, $staff);
+
+        $outbox = DB::table('sys_outbox_events')->count();
+        $status = static fn (): mixed => DB::table('sys_workflow_approvals')->where('id', $approval->batchId)->value('status');
+        // A local caller knows the approved hash but submits the previous revision.
+        $wrong = new ChangeSet(1, [$node => ['ru' => 1]], release: 'r1');
+        try {
+            $manager->publishChanges($scope, $staff, $wrong, 'review', 'wrong-revision', $approval);
+            self::fail('The published revision must match the one reviewed by staff.');
+        } catch (PublicationException $error) {
+            self::assertSame('approval_batch_payload_mismatch', $error->errorCode);
+            self::assertSame(409, $error->httpStatus);
+        }
+        $altered = new ChangeSet(1, [$node => ['ru' => 2]], release: 'r1',
+            lockedValuesByInstance: ['welcome' => ['heading' => 'Changed']],
+            reservedSubtrees: $this->app->make(ReservedSubtreeRegistry::class)->all(), supportedLocales: ['ru']);
+        try {
+            $manager->publishChanges($scope, $staff, $altered, 'review', 'altered', $approval);
+            self::fail('A caller cannot override approved content at the same revision.');
+        } catch (PublicationException $error) {
+            self::assertSame('approval_batch_payload_mismatch', $error->errorCode);
+        }
+        self::assertSame('approved', $status());
+        self::assertSame(1, $manager->currentHead($scope)->releaseNo);
+        self::assertSame($outbox, DB::table('sys_outbox_events')->count());
+
+        $this->postJson($url.'/execute', $payload)->assertOk()->assertJson(['status' => 'executed', 'releaseNo' => 2]);
+        $this->postJson($url.'/execute', $payload)->assertStatus(409)->assertJson(['code' => 'approval_batch_payload_mismatch']);
+        self::assertSame('executed', $status());
+        $published = $manager->loadManifest($scope);
+        self::assertNotNull($published);
+        self::assertSame(2, $published->documents[$node]['ru']);
+        self::assertEquals($candidate->manifest->placements, $published->placements);
+        self::assertSame(1, DB::table('cms_med_placements')->whereNotNull('first_published_at')->count());
+        self::assertSame($outbox + 1, DB::table('sys_outbox_events')->count());
+    }
+
+    public function test_revocation_after_preparation_rolls_back_approval_consumption(): void
+    {
+        [$scope, $staff, $manager, $candidate] = $this->prepareImageRelease();
+        $manager->publish($scope, $staff, PublishInput::fromCandidate($candidate, 'image-initial'));
+        [$approval] = $this->approveImageRelease($scope, $staff);
+        $changes = new ChangeSet(1, $candidate->manifest->documents, release: 'r1', reservedSubtrees: $this->app->make(ReservedSubtreeRegistry::class)->all(), supportedLocales: ['ru']);
+        $pending = $manager->prepare($scope, $staff, $changes, 'review');
+        $grant = $pending->manifest->placements[0];
+        self::assertIsArray($grant);
+        self::assertIsString($grant['grantId']);
+        self::assertSame(1, $this->app->make(PlacementRepository::class)->markRevoked($scope, $grant['grantId']));
+        $outbox = DB::table('sys_outbox_events')->count();
+        try {
+            $manager->publish($scope, $staff, PublishInput::fromCandidate($pending, 'revoked', $approval));
+            self::fail('Approval cannot restore a revoked placement.');
+        } catch (PublicationException $error) {
+            self::assertSame('grant_changed', $error->errorCode);
+        }
+        self::assertSame('approved', DB::table('sys_workflow_approvals')->where('id', $approval->batchId)->value('status'));
+        self::assertSame(1, $manager->currentHead($scope)->releaseNo);
+        self::assertSame($outbox, DB::table('sys_outbox_events')->count());
+    }
+
+    /** @return array{ApprovalConsumption, string, array{token: string, payloadHash: string}} */
+    private function approveImageRelease(ExecutionContext $scope, StaffUser $staff): array
+    {
+        self::assertSame(0, Artisan::call('migrate', [
+            '--path' => dirname(__DIR__, 3).'/core/workflow/database/migrations/tenant',
+            '--realpath' => true,
+            '--force' => true,
+        ]), Artisan::output());
+        $request = $this->app->make(RequestReleaseApprovalOperation::class)->execute($scope, $staff->principalId(), releaseId: 'r1');
+        $link = $request['elicitation'];
+        $approval = new ApprovalConsumption($link['batchId'], $link['payloadHash']);
+        $url = 'https://main.example.test/admin/approvals/'.$approval->batchId;
+        $payload = ['token' => $link['elicitationToken'], 'payloadHash' => $approval->payloadHash];
+        $this->postJson($url.'/decide', $payload + ['decision' => 'approve'])->assertOk();
+        $this->enterSite($this->siteId);
+
+        return [$approval, $url, $payload];
+    }
+
+    public function test_transfer_pins_the_published_revision_without_recreating_source_access(): void
+    {
+        [$source, $staff, $manager, $candidate, $asset] = $this->prepareImageRelease();
+        self::assertSame(0, Artisan::call('migrate', ['--path' => 'packages/bundle/database/migrations', '--force' => true]), Artisan::output());
+        $manager->publish($source, $staff, PublishInput::fromCandidate($candidate, 'image-initial'));
+        $node = array_key_first($candidate->manifest->documents);
+        self::assertIsString($node);
+        $this->updateAndSealHeading($source, $staff, $node, 2, 'Never published', 'unpublished');
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($staff, $this->siteId);
+        $transfer = $this->app->make(PageDraftTransfer::class);
+        $json = $transfer->export($source, $staff, $node);
+        self::assertStringContainsString('Start', $json);
+        foreach (['Never published', $asset->id, $asset->sha256, 'fileRef', 'grantId', 'image/jpeg'] as $sensitive) {
+            self::assertStringNotContainsString($sensitive, $json);
+        }
+        $entry = $candidate->manifest->placements[0];
+        self::assertIsArray($entry);
+        self::assertIsString($entry['grantId']);
+        self::assertSame(1, $this->app->make(PlacementRepository::class)->markRevoked($source, $entry['grantId']));
+        $this->app->make(RevokeAsset::class)->revoke($source, $asset->id, 'expired');
+        self::assertSame($json, $transfer->export($source, $staff, $node));
+
+        $target = $this->createSite('recipient');
+        $this->bindSiteHost($target, 'recipient.example.test');
+        $this->enterSite($target);
+        $ctx = $this->app->make(ExecutionContext::class);
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($staff, $target);
+        $job = (string) Str::uuid7();
+        $digest = hash('sha256', $json);
+        $before = DB::table('sys_outbox_events')->count();
+        $malformed = str_replace('"instance":"welcome"', '"instance":"welcome","image":{"fileRef":"local"}', $json);
+        try {
+            $transfer->import($ctx, $staff, $malformed, hash('sha256', $malformed), $job);
+            self::fail('Even a reviewed text copy cannot carry a file reference.');
+        } catch (BundleException $failure) {
+            self::assertSame('invalid_page_block', $failure->errorCode);
+        }
+        $invalid = str_replace('"instance":"welcome"', '"instance":"bad instance"', $json);
+        try {
+            $transfer->import($ctx, $staff, $invalid, hash('sha256', $invalid), $job);
+            self::fail('Content validation must roll back both the new document and the job.');
+        } catch (ContentException $failure) {
+            self::assertSame('invalid_instance', $failure->errorCode);
+        }
+        self::assertSame(0, DB::table('cms_documents')->where('site_id', $target)->count());
+        self::assertSame(0, DB::table('bnd_jobs')->where('site_id', $target)->count());
+        $copy = $transfer->import($ctx, $staff, $json, $digest, $job);
+        self::assertNotSame($node, $copy);
+        $content = $this->app->make(ContentManager::class);
+        $draft = $content->readDraft($ctx, $copy, 'ru');
+        self::assertNotNull($draft);
+        self::assertInstanceOf(PageBody::class, $draft->body);
+        $block = $draft->body->slots['main']->placements[0];
+        self::assertEquals(['heading' => 'Start', 'text' => 'Profile'], $block->overrides);
+        self::assertNull($block->preset);
+        self::assertFalse($draft->body->seo['index']);
+        $edit = $content->saveDraft($ctx, $staff, new DraftPatch($copy, 'ru', $draft->version, 'r1', 'local-edit', [[
+            'op' => 'set_field', 'instance' => 'welcome', 'fieldId' => 'heading', 'value' => 'Local edit',
+        ]]));
+        self::assertSame($copy, $transfer->import($ctx, $staff, $json, $digest, $job));
+        self::assertSame($edit->version, $content->readDraft($ctx, $copy, 'ru')?->version);
+        $jobs = $this->app->make(BundleJobRepository::class);
+        $receipt = $jobs->findJob($job);
+        self::assertNotNull($receipt);
+        self::assertNotNull($receipt->report);
+        $jobs->markCompleted($job, ['digest' => str_repeat('0', 64)] + $receipt->report);
+        try {
+            $transfer->import($ctx, $staff, $json, $digest, $job);
+            self::fail('A damaged receipt must be reconciled before returning the document.');
+        } catch (BundleException $failure) {
+            self::assertSame('idempotency_conflict', $failure->errorCode);
+        }
+        $jobs->markCompleted($job, $receipt->report);
+        self::assertSame($copy, $transfer->import($ctx, $staff, $json, $digest, $job));
+        $bad = str_replace('Start', 'Changed', $json);
+        foreach ([
+            [$ctx, '{', hash('sha256', '{'), 'invalid_page_transfer'],
+            [$ctx, $bad, $digest, 'page_digest_mismatch'],
+            [$ctx, $bad, hash('sha256', $bad), 'idempotency_conflict'],
+            [ExecutionContext::fromScalarProjection(['restoreEpoch' => str_repeat('b', 64)] + $ctx->toScalarProjection()), $json, $digest, 'forbidden'],
+            [ExecutionContext::fromScalarProjection(['appId' => (string) Str::uuid7()] + $ctx->toScalarProjection()), $json, $digest, 'forbidden'],
+            [$source, $json, $digest, 'forbidden'],
+        ] as [$scope, $input, $hash, $code]) {
+            try {
+                $transfer->import($scope, $staff, $input, $hash, $job);
+                self::fail('An import receipt cannot move to another scope or payload.');
+            } catch (BundleException $failure) {
+                self::assertSame($code, $failure->errorCode);
+            }
+        }
+        StaffUser::query()->whereKey($staff->id)->update(['is_active' => false]);
+        try {
+            $transfer->import($ctx, $staff, $json, $digest, $job);
+            self::fail('A replay must require current staff permissions.');
+        } catch (BundleException $failure) {
+            self::assertSame(403, $failure->status);
+        }
+        self::assertSame(1, DB::table('cms_documents')->where('site_id', $target)->count());
+        self::assertSame(1, DB::table('bnd_jobs')->where('site_id', $target)->count());
+        foreach (['pub_releases', 'pub_release_heads', 'cms_med_placements', 'cms_revisions'] as $table) {
+            self::assertSame(0, DB::table($table)->where('site_id', $target)->count());
+        }
+        self::assertSame(0, DB::table('med_files')->where('scope_id', $target)->count());
+        self::assertSame($before, DB::table('sys_outbox_events')->count());
+        $this->get('https://recipient.example.test/')->assertNotFound();
     }
 }

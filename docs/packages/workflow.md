@@ -50,8 +50,9 @@ $capture = $workflow->capture($trigger, $connection);
 | [`tenant/2026_12_30_000130_add_executed_status_to_sys_workflow_approvals.php`](../../core/workflow/database/migrations/tenant/2026_12_30_000130_add_executed_status_to_sys_workflow_approvals.php) | — |
 
 <details>
-<summary>Связанные тесты (3)</summary>
+<summary>Связанные тесты (4)</summary>
 
+- [`tests/Feature/Tools/AssembledApprovalBatchExecutionTest.php`](../../tests/Feature/Tools/AssembledApprovalBatchExecutionTest.php)
 - [`tests/Feature/Tools/CmsMcpAndCliTest.php`](../../tests/Feature/Tools/CmsMcpAndCliTest.php)
 - [`tests/Feature/Tools/McpAiSecurityTest.php`](../../tests/Feature/Tools/McpAiSecurityTest.php)
 - [`tests/Unit/Core/CorePackagesSmokeTest.php`](../../tests/Unit/Core/CorePackagesSmokeTest.php)
