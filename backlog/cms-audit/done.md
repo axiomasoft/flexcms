@@ -17,6 +17,7 @@
 | I. Типизированные блоки | `e01eb224` | +425 −254 | Описание блока не повторяет поле трижды |
 | K. Маршруты с параметрами, мёртвый запрос | `e957c6a5`, `8884e9cd` | +5 −100 | Сверка маршрутов работает для настоящих адресов |
 | L. Одно имя документа в выпуске (CA-18) | `cf43e776` | +73 −2 | Один документ не попадает в выпуск дважды |
+| AF. Удаление альтернативного SQL outbox (CA-25) | PR #77 | +17 −450 | Удалены `Outbox`, `OutboxRelay`, `SqlOutbox`, `SqlOutboxRelay`, `LeasedMessage`, `OutboxLeaseLost`, `OutboxRefused` (плюс записи в `CoreErrorCode`, `PackageProblemDefinitions`, `error-codes.json`, `php-api.json`, `MessagingRegistrar`, `MessagingFixtures`); `DistributedBrokerPublisherConsumer` переименован в `BrokerPublisherConsumer` с прежним `CONSUMER_NAME` (`flexcms/foundation:broker_publisher`) и проверкой `restoreEpoch` против `_context`, `restoreEpoch` и `_messaging.scope`; добавлен тест устаревшей эпохи в `AssembledOutboxDeliveryTest` |
 
 Рост в узле I дают два новых класса, 251 строка. Сами описания, компилятор и генератор стали короче на 108 строк.
 
