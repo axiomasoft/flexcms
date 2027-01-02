@@ -12,12 +12,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "build/performance/profiles"
+PHP = ["php"] if os.environ.get("GITHUB_ACTIONS") == "true" else ["scripts/run-qa.sh", "exec", "php"]
 
 
 def profile(*options, ok=True):
-    runner = [] if os.environ.get("GITHUB_ACTIONS") == "true" else ["scripts/run-qa.sh", "exec"]
     result = subprocess.run(
-        [*runner, "php", "tools/performance/profile.php", *options],
+        [*PHP, "tools/performance/profile.php", *options],
         cwd=ROOT, timeout=30, text=True, capture_output=True,
     )
     if ok:
@@ -164,7 +164,7 @@ class ProfileTest(unittest.TestCase):
             }
         }
         """
-        subprocess.run(["scripts/run-qa.sh", "exec", "php", "-r", reader,
+        subprocess.run([*PHP, "-r", reader,
                         str(self.site_dir.relative_to(ROOT))], cwd=ROOT, timeout=30, check=True)
 
     def test_reference_targets_and_reuse(self):
