@@ -37,7 +37,7 @@ final readonly class OperationBus
     public const int MIN_WIRE_RECEIVER_BUDGET_MS = 151;
 
     /** @var list<string> */
-    private const array AI_FORBIDDEN_ACTIONS = [
+    public const array AI_FORBIDDEN_ACTIONS = [
         'publish',
         'delete',
         'force_delete',
@@ -49,14 +49,10 @@ final readonly class OperationBus
 
     private const int MAX_ATTRIBUTE_CACHE_ENTRIES = 512;
 
-    /** @var (Closure(string, string): void)|null */
-    private ?Closure $aiPolicyCheck;
-
     /** @var (Closure(): int)|null */
     private ?Closure $monotonicClockNs;
 
     /**
-     * @param  (Closure(string, string): void)|null  $aiPolicyCheck
      * @param  (Closure(): int)|null  $monotonicClockNs
      */
     public function __construct(
@@ -64,11 +60,9 @@ final readonly class OperationBus
         private BusTransport $localTransport,
         private ?BusTransport $wireTransport = null,
         private BusInTransactionGuard $transactionGuard = new BusInTransactionGuard,
-        ?Closure $aiPolicyCheck = null,
         ?Closure $monotonicClockNs = null,
         private ?OperationAuditLogger $auditLogger = null,
     ) {
-        $this->aiPolicyCheck = $aiPolicyCheck;
         $this->monotonicClockNs = $monotonicClockNs;
     }
 
@@ -148,12 +142,6 @@ final readonly class OperationBus
             || (property_exists($principal, 'kind') && $principal->kind === PrincipalKind::AiAgent);
 
         if (! $isAiAgent) {
-            return;
-        }
-
-        if ($this->aiPolicyCheck !== null) {
-            ($this->aiPolicyCheck)($invocation->operation->id, $invocation->operation->ability);
-
             return;
         }
 

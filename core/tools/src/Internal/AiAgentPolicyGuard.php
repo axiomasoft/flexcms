@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Tools\Internal;
 
 use Flex\Access\Enums\PrincipalKind;
+use Flex\Operations\OperationBus;
 use Flex\Tools\Exceptions\AiActionForbiddenException;
 
 /**
@@ -14,15 +15,7 @@ use Flex\Tools\Exceptions\AiActionForbiddenException;
 final readonly class AiAgentPolicyGuard
 {
     /** @var list<string> */
-    public const array FORBIDDEN_CATEGORIES = [
-        'publish',
-        'delete',
-        'force_delete',
-        'manage_roles',
-        'manage_secrets',
-        'manage_billing',
-        'install_extension',
-    ];
+    public const array FORBIDDEN_CATEGORIES = OperationBus::AI_FORBIDDEN_ACTIONS;
 
     public function assertAllowed(
         PrincipalKind $principalKind,
