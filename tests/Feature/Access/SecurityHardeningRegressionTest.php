@@ -12,8 +12,6 @@ use Flex\Dam\Contracts\AssetManager;
 use Flex\Extensions\Access as ExtensionsAccess;
 use Flex\Extensions\Enums\ExtensionAbility;
 use Flex\Extensions\Exceptions\ExtensionException;
-use Flex\Forms\Events\DeliverFormSubmissionConsumer;
-use Flex\Forms\Events\SubmissionReceived;
 use Flex\Forms\Exceptions\FormException;
 use Flex\Forms\FormsRepository;
 use Flex\Forms\Operations\SubmitFormOperation;
@@ -24,7 +22,6 @@ use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
 use Flex\Foundation\Messaging\EventOutbox;
-use Flex\Foundation\Messaging\StoredEvent;
 use Flex\Foundation\Time\Laravel\SystemClock;
 use Flex\Identity\Models\StaffUser;
 use Flex\Kernel\Events\EventEnvelope;
@@ -43,9 +40,7 @@ use Flex\Publication\Search\PublishedPageSearchProjector;
 use Flex\Publication\Search\PublishedPageSearchService;
 use Flex\Site\Http\ResolveSite;
 use Flex\Site\Http\TrustHostsMiddleware;
-use Flex\Webhooks\Contracts\WebhookHttpTransport;
-use Flex\Webhooks\Contracts\WebhookSigner;
-use Flex\Webhooks\Data\WebhookSignedHeaders;
+use Flex\Webhooks\Data\WebhookDestination;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Cache\Repository;
@@ -327,13 +322,6 @@ final class SecurityHardeningRegressionTest extends TestCase
             }
         };
 
-        $signer = self::createStub(WebhookSigner::class);
-        $signer->method('sign')->willReturn(new WebhookSignedHeaders(
-            id: 'wh_test',
-            timestamp: 1700000000,
-            signatures: ['v1,'.base64_encode(hash_hmac('sha256', 'payload', 'secret', true))],
-        ));
-
         $limiter = new SubmissionRateLimiter(new RateLimiter(new Repository(new ArrayStore)));
         $op = new SubmitFormOperation(forms: $repo, rateLimitGuard: $limiter->allow(...), outbox: new EventOutbox($outbox, new SystemClock));
         $opCtx = OperationContext::full(
@@ -368,34 +356,10 @@ final class SecurityHardeningRegressionTest extends TestCase
         self::assertCount(1, $queued);
         self::assertSame('forms.submission.received', $queued[0]->eventType);
 
-        // SSRF check: private/loopback webhook destination rejected on consumer delivery path
-        $repo->createForm(
-            scope: $ctx,
-            handle: 'ssrf_form',
-            title: 'SSRF Form',
-            schemaJson: ['fields' => ['name' => ['type' => 'string', 'required' => true]]],
-            notifyConfig: [
-                'webhook' => [
-                    'url' => 'https://127.0.0.1/internal',
-                    'secretRefs' => ['key-1'],
-                    'address' => '127.0.0.1',
-                ],
-            ],
-            webhookEvent: 'forms.ssrf',
-        );
-
-        $ssrfResult = $op->handle($ctx, $opCtx, 'ssrf_form', ['name' => 'Mallory'], 'op-ssrf-1', hash('sha256', '5.6.7.8'));
-        $consumer = new DeliverFormSubmissionConsumer(
-            forms: $repo,
-            webhookSigner: $signer,
-            webhookTransport: self::createStub(WebhookHttpTransport::class),
-        );
-        $ssrfEvent = StoredEvent::restore(SubmissionReceived::class, $queued[1]->payload);
-        self::assertSame($ssrfResult->submissionId, $ssrfEvent->submissionId);
-
+        // SSRF check: private/loopback webhook destination rejected by core/webhooks destination policy
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('webhook_url_forbidden');
-        $consumer->handle($ctx, $ssrfEvent);
+        WebhookDestination::fromUrl('https://127.0.0.1/internal');
     }
 
     public function test_redirect_chain_compression_and_cycle_rejection_on_postgres_17(): void
