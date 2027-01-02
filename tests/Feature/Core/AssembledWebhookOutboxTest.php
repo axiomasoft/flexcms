@@ -19,6 +19,8 @@ use Flex\Foundation\Context\Contracts\TenantContextResolver;
 use Flex\Foundation\Context\Data\PhysicalBinding;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\Laravel\DatabaseScopeControl;
+use Flex\Foundation\Data\Contracts\DataScopeCodec;
+use Flex\Foundation\Data\Data\DataScope;
 use Flex\Foundation\Data\Data\EntityHandle;
 use Flex\Foundation\Messaging\Contracts\MessageContractRegistry;
 use Flex\Foundation\Messaging\Contracts\Outbox;
@@ -29,7 +31,6 @@ use Flex\Foundation\Messaging\Enums\MessageClass;
 use Flex\Foundation\Messaging\Enums\PiiClass;
 use Flex\Foundation\Messaging\Exceptions\InvalidMessage;
 use Flex\Foundation\Messaging\Support\MessageEnvelopeMapper;
-use Flex\Foundation\Data\Contracts\DataScopeCodec;
 use Flex\Identity\Models\StaffUser;
 use Flex\Kernel\Events\EventEnvelope;
 use Flex\Kernel\Json\JcsCanonicalizer;
@@ -136,7 +137,7 @@ final class AssembledWebhookOutboxTest extends AssembledAppTestCase
 
         $this->app->instance(WebhookEgressPolicy::class, new class implements WebhookEgressPolicy
         {
-            public function allows(\Flex\Foundation\Data\Data\DataScope $scope, WebhookDestination $destination): bool
+            public function allows(DataScope $scope, WebhookDestination $destination): bool
             {
                 return $destination->host !== 'blocked.example.test';
             }
@@ -152,11 +153,11 @@ final class AssembledWebhookOutboxTest extends AssembledAppTestCase
                 channel: 'forms',
             );
 
-            return new class($inner, $contract) implements MessageContractRegistry
+            return new readonly class($inner, $contract) implements MessageContractRegistry
             {
                 public function __construct(
-                    private readonly MessageContractRegistry $inner,
-                    private readonly MessageContract $contract,
+                    private MessageContractRegistry $inner,
+                    private MessageContract $contract,
                 ) {}
 
                 public function has(string $name, int $version): bool
@@ -302,8 +303,12 @@ final class AssembledWebhookOutboxTest extends AssembledAppTestCase
         self::assertCount(2, $deliveries);
         self::assertSame(['sub-a1', 'sub-a2'], $deliveries->pluck('subscription_id')->all());
         self::assertSame(['pending', 'pending'], $deliveries->pluck('status')->all());
-        self::assertStringContainsString($res->submissionId, (string) $deliveries[0]->body);
-        $decodedScope = json_decode((string) $deliveries[0]->scope, true, flags: JSON_THROW_ON_ERROR);
+        $firstBody = $deliveries[0]->body ?? '';
+        self::assertIsString($firstBody);
+        self::assertStringContainsString($res->submissionId, $firstBody);
+        $firstScope = $deliveries[0]->scope ?? '';
+        self::assertIsString($firstScope);
+        $decodedScope = json_decode($firstScope, true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($decodedScope);
         self::assertSame('agent', $decodedScope['principal_kind'] ?? $decodedScope['principalKind'] ?? null);
         self::assertSame('flexcms/webhooks:fanout', $decodedScope['principal_id'] ?? $decodedScope['principalId'] ?? null);
@@ -398,7 +403,9 @@ final class AssembledWebhookOutboxTest extends AssembledAppTestCase
         });
         $tamperedRow = DB::table('sys_outbox_events')->where('event_id', $tamperedId)->first();
         self::assertNotNull($tamperedRow);
-        $tamperedPayload = json_decode((string) $tamperedRow->payload, true, flags: JSON_THROW_ON_ERROR);
+        $rawTampered = $tamperedRow->payload ?? '';
+        self::assertIsString($rawTampered);
+        $tamperedPayload = json_decode($rawTampered, true, flags: JSON_THROW_ON_ERROR);
         $tamperedPayload['_messaging']['seal'] = str_repeat('0', 64);
         DB::table('sys_outbox_events')->where('event_id', $tamperedId)->update(['payload' => json_encode($tamperedPayload, JSON_THROW_ON_ERROR)]);
         self::assertSame(Command::SUCCESS, Artisan::call('flex:events:work', ['--once' => true, '--json' => true]));
@@ -410,24 +417,6 @@ final class AssembledWebhookOutboxTest extends AssembledAppTestCase
     {
         $exec = $this->app->make(ExecutionContext::class);
         $codec = $this->app->make(DataScopeCodec::class);
-        $base = static fn (array $payload): ClassicOutboxEvent => new ClassicOutboxEvent(
-            eventId: '01950000-0000-7000-8000-000000000099',
-            seq: 1,
-            installationId: $exec->tenantId,
-            scopeType: 'site',
-            scopeId: $exec->scope->scopeId,
-            orderingKey: 'test:1',
-            eventType: 'forms.submission.received',
-            payload: $payload,
-            status: 'pending',
-            attempts: 0,
-            leaseOwner: null,
-            leaseExpiresAtRaw: null,
-            availableAtRaw: '2026-12-31T00:00:00Z',
-            lastError: null,
-            createdAtRaw: '2026-12-31T00:00:00Z',
-        );
-
         foreach ([
             ['_messaging' => ['pii_class' => 'sensitive']],
             ['_eventVersion' => 1, '_messaging' => ['contract_version' => 2]],
@@ -435,8 +424,25 @@ final class AssembledWebhookOutboxTest extends AssembledAppTestCase
             ['_messaging' => ['subject' => 'invalid']],
             ['_messaging' => ['scope' => 'invalid']],
         ] as $badPayload) {
+            $event = new ClassicOutboxEvent(
+                eventId: '01950000-0000-7000-8000-000000000099',
+                seq: 1,
+                installationId: $exec->tenantId,
+                scopeType: 'site',
+                scopeId: $exec->scope->scopeId,
+                orderingKey: 'test:1',
+                eventType: 'forms.submission.received',
+                payload: $badPayload,
+                status: 'pending',
+                attempts: 0,
+                leaseOwner: null,
+                leaseExpiresAtRaw: null,
+                availableAtRaw: '2026-12-31T00:00:00Z',
+                lastError: null,
+                createdAtRaw: '2026-12-31T00:00:00Z',
+            );
             try {
-                MessageEnvelopeMapper::fromOutboxEvent($exec, $base($badPayload), $codec, 'flexcms/webhooks:fanout');
+                MessageEnvelopeMapper::fromOutboxEvent($exec, $event, $codec, 'flexcms/webhooks:fanout');
                 self::fail('Expected InvalidMessage for payload: '.json_encode($badPayload));
             } catch (InvalidMessage) {
                 $this->addToAssertionCount(1);

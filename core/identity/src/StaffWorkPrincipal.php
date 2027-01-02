@@ -15,7 +15,6 @@ use Flex\Foundation\Context\Exceptions\ScopeContextMismatch;
 use Flex\Foundation\Context\Laravel\WorkAuthentication;
 use Flex\Foundation\Data\Data\DataScope;
 use Flex\Identity\Models\StaffUser;
-use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Container\Container;
 
 final class StaffWorkPrincipal implements WorkPrincipalAuthority
@@ -36,11 +35,10 @@ final class StaffWorkPrincipal implements WorkPrincipalAuthority
     public function current(TenantContext $context): ScopePrincipal
     {
         if ($this->serviceStack !== []) {
-            return $this->serviceStack[array_key_last($this->serviceStack)];
+            return array_last($this->serviceStack);
         }
 
         // Resolve auth dynamically so WorkAuthentication::run() frames are always observed.
-        /** @var AuthFactory $auth */
         $auth = $this->container->make('auth');
         $user = $auth->guard(StaffUser::AUTH_GUARD)->user() ?? $auth->guard()->user();
         if (! $user instanceof Principal) {

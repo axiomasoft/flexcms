@@ -737,8 +737,8 @@
         "path": "core/identity",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "2e94166e74074a551c4d37ad44bf8397887546558b0146b43003b1578f65e6bb",
-        "sha1": "6ba38eec4131a632bce90e8f54048d6f61cdcf25",
+        "sha256": "c0aeb1b9079c475e48be3f832aa69aa9415988215d88de1dada9ef255a6bb032",
+        "sha1": "ba125d6686ec2eebfc9bbb64bc6fecbedb1d50ab",
         "license": "proprietary",
         "requires": {
             "axiomasoft/azguard": "^2.0",
@@ -755,7 +755,7 @@
             "laravel/framework": "^13.0",
             "php": ">=8.5 <8.7"
         },
-        "bytes": 19660
+        "bytes": 19625
     },
     "flexcms/import-export": {
         "url": "https://github.com/axiomasoft/flexcms.git",
