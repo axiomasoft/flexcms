@@ -39,7 +39,7 @@ $match = $resolver->resolve($installationId, $rawHost, $rawPath, $appId);
 
 ### Интерфейсы
 
-- `Contracts` · [`SiteChannelValidator`](../../packages/site/src/Contracts/SiteChannelValidator.php), [`SiteDirectory`](../../packages/site/src/Contracts/SiteDirectory.php)
+- `Contracts` · [`SiteDirectory`](../../packages/site/src/Contracts/SiteDirectory.php)
 
 ### Хранение данных
 

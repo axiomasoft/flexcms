@@ -69,7 +69,6 @@ return static function (RectorConfig $rectorConfig): void {
         __DIR__.'/core/tools/src/Mcp/McpServer.php',
         __DIR__.'/core/tools/src/Mcp/Laravel/ElicitationUrlIssuer.php',
         __DIR__.'/core/tools/src/Mcp/Laravel/McpToolEndpoint.php',
-        __DIR__.'/core/webhooks/src/Internal/WebhookCircuitBreaker.php',
         __DIR__.'/core/webhooks/src/Internal/StandardWebhookVerifier.php',
         __DIR__.'/core/workflow/src/Approvals',
         __DIR__.'/bootstrapper/src',
