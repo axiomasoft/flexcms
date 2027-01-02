@@ -101,7 +101,7 @@ final class SourceMetrics
         $complexity = new CyclomaticComplexityCalculatingVisitor;
         (new NodeTraverser($depth, $complexity))->traverse($body);
         $cc = $complexity->cyclomaticComplexity();
-        $review?->method($path, $node, $cc, $depth->maximum);
+        $review?->method($path, $node, $cc, $depth->maximum, $depth->calls);
         $params = count($node->params);
         $this->counts['methods']++;
         $this->counts['complexity'] += $cc;

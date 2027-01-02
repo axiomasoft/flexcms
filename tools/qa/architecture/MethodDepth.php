@@ -21,10 +21,15 @@ final class MethodDepth extends NodeVisitorAbstract
 
     public private(set) int $maximum = 0;
 
+    public private(set) int $calls = 0;
+
     public function enterNode(Node $node): ?int
     {
         if ($node instanceof Stmt\ClassMethod || $node instanceof Stmt\Function_) {
             return NodeVisitor::DONT_TRAVERSE_CURRENT_AND_CHILDREN;
+        }
+        if ($node instanceof Node\Expr\CallLike) {
+            $this->calls++;
         }
         if (in_array($node::class, self::CONTROLS, true)) {
             $this->maximum = max($this->maximum, ++$this->depth);

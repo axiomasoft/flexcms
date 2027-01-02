@@ -62,6 +62,14 @@ final class ArchitectureMetricsTest extends TestCase
         self::assertSame(1, $methods['s.php run']['after']['calls']);
     }
 
+    public function test_nested_methods_own_their_calls_while_closures_stay_with_the_caller(): void
+    {
+        $rows = self::review('<?php function run() { tap(fn () => act()); return new class { function save() { write(); } }; }')['review'];
+        self::assertSame(4, $rows['calls']['s.php']);
+        self::assertSame(3, $rows['methods']['s.php run']['calls']);
+        self::assertSame(4, array_sum(array_column($rows['methods'], 'calls')));
+    }
+
     public function test_intermediate_calls_are_counted_across_the_whole_file(): void
     {
         $base = self::review('<?php function run() { if (enabled()) { send(); } }');

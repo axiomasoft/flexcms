@@ -87,7 +87,7 @@ final class ArchitectureReview
         }
     }
 
-    public function method(string $path, Stmt\ClassMethod|Stmt\Function_ $node, int $cc = 0, int $depth = 0): void
+    public function method(string $path, Stmt\ClassMethod|Stmt\Function_ $node, int $cc = 0, int $depth = 0, int $calls = 0): void
     {
         $id = ($this->owners[spl_object_id($node)] ?? $path.' ').$node->name->toString();
         if (isset($this->rows['methods'][$id])) {
@@ -109,7 +109,7 @@ final class ArchitectureReview
         $this->rows['methods'][$id] = [
             'kind' => $node->name->toLowerString() === '__construct' ? ($promoted > 0 ? 'record' : 'constructor') : 'routine',
             'public' => $node instanceof Stmt\Function_ || $node->isPublic(),
-            'calls' => count((new NodeFinder)->findInstanceOf($node->stmts ?? [], Expr\CallLike::class)),
+            'calls' => $calls,
             'cc' => $cc, 'depth' => $depth, 'params' => count($node->params),
             'nullable' => $nullable, 'bool' => $bool,
             'loc' => $node->getEndLine() - $node->getStartLine() + 1,
