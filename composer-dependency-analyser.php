@@ -47,7 +47,6 @@ $config
         __DIR__.'/core/tools/src/Internal/AiAgentPolicyGuard.php',
         __DIR__.'/core/tools/src/Mcp/McpServer.php',
         __DIR__.'/core/tools/src/Mcp/Laravel/ElicitationUrlIssuer.php',
-        __DIR__.'/core/webhooks/src/Internal/WebhookCircuitBreaker.php',
         __DIR__.'/core/workflow/src/Approvals',
         __DIR__.'/bootstrapper/src',
         __DIR__.'/packages/blocks/src',
