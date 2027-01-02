@@ -1905,11 +1905,7 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         $rows->draft($scope, '100', ['slug' => 'hundred', 'seo' => ['title' => 'Hundred', 'index' => true], 'slots' => ['main' => []]]);
         $rows->seal($scope, '100');
 
-        /** @var array<string, array<string, int>> $numericDocs */
-        $numericDocs = ['0' => ['ru' => 1], '100' => ['ru' => 1]];
-        $manager->publishChanges($scope, $staff, new ChangeSet($manifest->releaseNo, $numericDocs), 'numeric-handles');
-        /** @var array<string, array<string, int>> $singleZeroDoc */
-        $singleZeroDoc = ['0' => ['ru' => 1]];
+        $manager->publishChanges($scope, $staff, new ChangeSet($manifest->releaseNo, ['0' => ['ru' => 1], '100' => ['ru' => 1]]), 'numeric-handles'); // @phpstan-ignore argument.type (PHP coerces numeric string keys '0'/'100' to int)
         $zeroManifest = Manifest::create(
             installationId: $scope->installationId,
             siteId: $scope->scope->scopeId,
@@ -1918,7 +1914,7 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
             baseReleaseNo: null,
             release: 'r1',
             theme: 'agency',
-            documents: $singleZeroDoc,
+            documents: ['0' => ['ru' => 1]], // @phpstan-ignore argument.type (PHP coerces numeric string key '0' to int)
             routes: [],
             canonicalDomain: 'main.example.test',
             supportedLocales: ['ru'],

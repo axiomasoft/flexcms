@@ -117,29 +117,29 @@ final readonly class PrivateProperty
 
 final class HandlesPrivateProperty
 {
-    public function handle(ExecutionContext $ctx, PrivateProperty $event): void
+    public function handle(ExecutionContext $ctx, PrivateProperty $event): string
     {
-        $ctx->locale === '' && $event->read() === '';
+        return $ctx->locale.':'.$event->read();
     }
 }
 
 final class NonPublicHandle
 {
-    public function invoke(ExecutionContext $ctx, PublicationReleased $event): void
+    public function invoke(ExecutionContext $ctx, PublicationReleased $event): string
     {
-        $this->handle($ctx, $event);
+        return $this->handle($ctx, $event);
     }
 
-    private function handle(ExecutionContext $ctx, PublicationReleased $event): void
+    private function handle(ExecutionContext $ctx, PublicationReleased $event): string
     {
-        $ctx->locale === '' && $event->releaseNo === 0;
+        return $ctx->locale.':'.$event->releaseNo;
     }
 }
 
 final class ExtraParamHandle
 {
-    public function handle(ExecutionContext $ctx, PublicationReleased $event, string $extra): void
+    public function handle(ExecutionContext $ctx, PublicationReleased $event, string $extra): string
     {
-        $ctx->locale === '' && $event->releaseNo === 0 && $extra === '';
+        return $ctx->locale.':'.$event->releaseNo.':'.$extra;
     }
 }

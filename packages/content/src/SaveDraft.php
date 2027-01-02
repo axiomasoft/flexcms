@@ -11,6 +11,7 @@ use Flex\Content\Documents\MenuBody;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\Placement;
+use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\SectionBody;
 use Flex\Content\Documents\Slot;
 use Flex\Content\Documents\ValidatedDocument;
@@ -95,7 +96,7 @@ final readonly class SaveDraft
             if ($current === null) {
                 if (! $initialDocument instanceof DraftDocument && $patch->expectedVersion === 0) {
                     $latest = $this->rows->latestRevision($scope, $key);
-                    if ($latest !== null) {
+                    if ($latest instanceof Revision) {
                         if ($patch->baseRevision !== null && $patch->baseRevision !== $latest->key->revision) {
                             throw new ContentException(
                                 'stale_draft',

@@ -35,8 +35,9 @@ final class CandidateGraphValidator
         /** @param array<string, Revision> $nodes */
         $lookup = static function (array $nodes, string $id) use ($resolveId): ?Revision {
             $resolved = $resolveId($id);
+            $hit = $nodes[$id] ?? $nodes[$resolved] ?? null;
 
-            return $nodes[$id] ?? $nodes[$resolved] ?? null;
+            return $hit instanceof Revision ? $hit : null;
         };
 
         foreach ($byLocale as $locale => $nodes) {
