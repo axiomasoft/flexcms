@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Flex\Bundle\Console;
 
-use Flex\Access\Principal as AccessPrincipal;
+use Flex\Access\Contracts\StaffPrincipal;
 use Flex\Bundle\SiteBundle\SiteBundleImporter;
+use Flex\Foundation\Context\Contracts\StaffPrincipalLookup;
 use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Console\Command;
 
@@ -16,14 +17,15 @@ final class BundleImportCommand extends Command
 {
     protected $signature = 'flex:bundle:import
         {archive : Path to SiteBundle v2.0 .zip archive}
-        {--actor= : Staff actor UUID recorded on the import job (defaults to explicit system principal)}
+        {--actor= : Active staff UUID for the target site}
+        {--approved-digest= : Independently approved digest for publication at this site}
         {--job= : Resume an existing import job UUID}
         {--dry-run : Verify manifest, section digests, and media blob SHA-256 without writing to the database}
         {--json : Emit machine-readable JSON summary}';
 
     protected $description = 'Imports or dry-run verifies a SiteBundle v2.0 archive into the active site.';
 
-    public function handle(SiteBundleImporter $importer): int
+    public function handle(SiteBundleImporter $importer, StaffPrincipalLookup $staff): int
     {
         $archivePath = trim($this->argument('archive'));
         if ($archivePath === '' || ! is_file($archivePath)) {
@@ -58,11 +60,15 @@ final class BundleImportCommand extends Command
         $ctx = $this->laravel->make(ExecutionContext::class);
         $rawActor = $this->option('actor');
         $actor = is_string($rawActor) && trim($rawActor) !== ''
-            ? AccessPrincipal::staff(trim($rawActor), $ctx->tenantId)
-            : AccessPrincipal::system('bundle-import', $ctx->tenantId);
+            ? $staff->findActiveById($ctx->installationId, trim($rawActor))
+            : null;
+        if (! $actor instanceof StaffPrincipal) {
+            return $this->failWith('An active staff --actor is required.');
+        }
         $rawJob = $this->option('job');
         $jobId = is_string($rawJob) && trim($rawJob) !== '' ? trim($rawJob) : null;
-        $report = $importer->importFromArchive($ctx, $actor, $archivePath, $jobId);
+        $digest = $this->option('approved-digest');
+        $report = $importer->importFromArchive($ctx, $actor, $archivePath, $jobId, approvedDigest: is_string($digest) ? $digest : null);
 
         $payload = [
             'ok' => true,

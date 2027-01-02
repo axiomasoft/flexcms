@@ -71,6 +71,13 @@ final readonly class BundleJobRepository
         return $row instanceof stdClass ? $this->hydrateJob($row) : null;
     }
 
+    public function lockJob(string $jobId): ?BundleJob
+    {
+        $row = $this->db()->table('bnd_jobs')->where('job_id', strtolower($jobId))->lockForUpdate()->first();
+
+        return $row instanceof stdClass ? $this->hydrateJob($row) : null;
+    }
+
     public function markRunning(string $jobId, ?string $bundleSha256 = null): void
     {
         $update = [
@@ -101,7 +108,7 @@ final readonly class BundleJobRepository
     {
         $normalizedJobId = strtolower($jobId);
         $report = $this->readReportMap($normalizedJobId);
-        $report['checkpoint'] = $checkpoint;
+        $report['privateCheckpoint'] = $checkpoint;
 
         $this->db()->table('bnd_jobs')->where('job_id', $normalizedJobId)->update([
             'report' => json_encode($report, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
@@ -112,10 +119,10 @@ final readonly class BundleJobRepository
     public function markCompleted(string $jobId, array $report = [], ?string $bundleSha256 = null): void
     {
         $normalizedJobId = strtolower($jobId);
-        if (! array_key_exists('checkpoint', $report)) {
+        if (! array_key_exists('privateCheckpoint', $report)) {
             $existing = $this->readReportMap($normalizedJobId);
-            if (array_key_exists('checkpoint', $existing)) {
-                $report['checkpoint'] = $existing['checkpoint'];
+            if (array_key_exists('privateCheckpoint', $existing)) {
+                $report['privateCheckpoint'] = $existing['privateCheckpoint'];
             }
         }
 
@@ -135,14 +142,14 @@ final readonly class BundleJobRepository
     {
         $normalizedJobId = strtolower($jobId);
         $payload = ['errorCode' => substr($errorCode, 0, 64)] + $report;
-        if (! array_key_exists('checkpoint', $payload)) {
+        if (! array_key_exists('privateCheckpoint', $payload)) {
             $existing = $this->readReportMap($normalizedJobId);
-            if (array_key_exists('checkpoint', $existing)) {
-                $payload['checkpoint'] = $existing['checkpoint'];
+            if (array_key_exists('privateCheckpoint', $existing)) {
+                $payload['privateCheckpoint'] = $existing['privateCheckpoint'];
             }
         }
 
-        $this->db()->table('bnd_jobs')->where('job_id', $normalizedJobId)->update([
+        $this->db()->table('bnd_jobs')->where('job_id', $normalizedJobId)->where('status', 'running')->update([
             'status' => 'failed',
             'report' => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
             'finished_at' => gmdate('Y-m-d H:i:s.u+00'),
@@ -224,12 +231,15 @@ final readonly class BundleJobRepository
         if (! $existing instanceof BundleJob) {
             return $this->createJob($ctx, $direction, $bundleSha256, status: 'running');
         }
+        if ($this->db()->transactionLevel() > 0) {
+            $existing = $this->lockJob($existing->jobId) ?? throw new BundleException('job_not_found', 404, 'Import job disappeared.');
+        }
         if ($existing->status === 'completed') {
             return $existing;
         }
 
         // A crash before the first checkpoint is safe to resume only if no earlier writer left cursors.
-        if ($direction === 'import' && ! is_array($existing->report['checkpoint'] ?? null)
+        if ($direction === 'import' && ! is_array($existing->report['privateCheckpoint'] ?? null)
             && $this->listCursors($existing->jobId) !== []) {
             throw new BundleException('checkpoint_unavailable', 409, 'Cannot resume an import from cursors alone.');
         }

@@ -8,6 +8,7 @@ use Closure;
 use Flex\Bundle\Data\BundleJob;
 use Flex\Bundle\Exceptions\BundleException;
 use Flex\Bundle\Persistence\BundleJobRepository;
+use Flex\Foundation\Context\ExecutionContext;
 
 /** @internal One attempt only. On failure reload the last committed checkpoint from bnd_jobs. */
 final class ImportProgress
@@ -20,14 +21,24 @@ final class ImportProgress
     /** @var array<string, array{count: int, releaseNo?: ?int}> */
     private array $completed = [];
 
-    /** @param  ?Closure(string): void  $afterSection */
+    /**
+     * @param  ?Closure(string): void  $afterSection
+     * @param  Closure(): void  $authorize
+     */
     public function __construct(
         private readonly BundleJobRepository $jobs,
         private readonly BundleJob $job,
         private readonly string $digest,
         private readonly ?Closure $afterSection,
+        private readonly Closure $authorize,
+        private readonly ExecutionContext $ctx,
+        private readonly string $actorId,
     ) {
-        $raw = is_array($job->report['checkpoint'] ?? null) ? $job->report['checkpoint'] : [];
+        $raw = is_array($job->report['privateCheckpoint'] ?? null) ? $job->report['privateCheckpoint'] : [];
+
+        if ($job->report !== null && ! $this->validCheckpoint($raw)) {
+            throw new BundleException('checkpoint_unavailable', 409, 'Import checkpoint is missing, incompatible or incomplete.');
+        }
 
         /** @var array<string, array<string, string>> $idMap */
         $idMap = [];
@@ -101,6 +112,8 @@ final class ImportProgress
                 $this->ids->map('form', $form['id']);
             }
         }
+        // A pre-upgrade reader refuses to resume a job with cursors and no legacy checkpoint.
+        $this->jobs->recordCursor($this->job->jobId, 'policy', 'private-media-v1');
         $this->jobs->saveCheckpoint($this->job->jobId, $this->checkpoint());
     }
 
@@ -112,13 +125,42 @@ final class ImportProgress
         }
 
         $this->jobs->db()->transaction(function () use ($section, $write): void {
+            $this->assertCurrent();
             $this->completed[$section] = ['count' => $write()];
+            ($this->authorize)();
             $this->jobs->saveCheckpoint($this->job->jobId, $this->checkpoint());
         });
 
         if ($this->afterSection instanceof Closure) {
             ($this->afterSection)($section);
         }
+    }
+
+    public function assertCurrent(): void
+    {
+        $job = $this->jobs->lockJob($this->job->jobId);
+        if ($job?->status !== 'running' || ! $this->validCheckpoint(is_array($job->report['privateCheckpoint'] ?? null) ? $job->report['privateCheckpoint'] : [])
+            || ($job->report['privateCheckpoint']['privateMedia'] ?? null) !== $this->checkpoint()['privateMedia']) {
+            throw new BundleException('stale_checkpoint', 409, 'Another attempt changed this job.');
+        }
+        ($this->authorize)();
+    }
+
+    /** @param array<array-key, mixed> $raw */
+    private function validCheckpoint(array $raw): bool
+    {
+        $expected = $raw['privateMedia'] ?? null;
+        unset($raw['privateMedia']);
+
+        return is_string($expected) && hash_equals($this->fingerprint($raw), $expected);
+    }
+
+    /** @param array<array-key, mixed> $data */
+    private function fingerprint(array $data): string
+    {
+        return hash('sha256', BundleManifestV2::canonicalJson([
+            'private-media-v1', $this->job->jobId, $this->digest, $this->ctx->toScalarProjection(), $this->actorId, $data,
+        ]));
     }
 
     public function hasReleaseCheckpoint(): bool
@@ -144,7 +186,7 @@ final class ImportProgress
             'settings' => $report->settingsImported,
             'releaseNo' => $report->releaseNo,
             'referenceMultisetVerified' => $report->referenceMultisetVerified,
-            'checkpoint' => $this->checkpoint(),
+            'privateCheckpoint' => $this->checkpoint(),
         ], $this->digest);
 
         return $report;
@@ -175,10 +217,12 @@ final class ImportProgress
     /** @return array<string, mixed> */
     private function checkpoint(): array
     {
-        return [
+        $data = [
             'idMap' => $this->ids->toArray(),
             'completedSections' => $this->completed,
             'latestRevisions' => $this->latestRevisions,
         ];
+
+        return $data + ['privateMedia' => $this->fingerprint($data)];
     }
 }

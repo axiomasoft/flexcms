@@ -62,6 +62,7 @@ final readonly class SiteBundleImporter
         private RedirectRepository $redirects,
         private FormsRepository $forms,
         private CascadeSettingsStore $settings,
+        private BundleAccess $access,
         private ArchiveLimits $limits = new ArchiveLimits,
     ) {}
 
@@ -98,7 +99,9 @@ final readonly class SiteBundleImporter
         string $archivePath,
         ?string $jobId = null,
         ?callable $afterSection = null,
+        ?string $approvedDigest = null,
     ): SiteBundleImportReport {
+        $this->access->assertImport($ctx, $actor, publish: true);
         $tempDir = rtrim(sys_get_temp_dir(), '/').'/flexcms_bundle_import_'.bin2hex(random_bytes(8));
         try {
             [$manifest, $sections, , $blobPaths] = $this->readAndVerifyArchive($archivePath, $tempDir);
@@ -107,6 +110,7 @@ final readonly class SiteBundleImporter
                 ctx: $ctx,
                 actor: $actor,
                 digest: $manifest->bundleDigest,
+                approvedDigest: $approvedDigest,
                 sections: $sections,
                 blobPaths: $blobPaths,
                 jobId: $jobId,
@@ -167,6 +171,9 @@ final readonly class SiteBundleImporter
                     continue;
                 }
                 $oldFileId = strtolower($fileMeta['fileId']);
+                if (! Str::isUuid($oldFileId)) {
+                    throw new BundleException('invalid_file_id', 422, 'Invalid media file identifier.');
+                }
                 $expectedSha = is_string($fileMeta['sha256'] ?? null) ? $fileMeta['sha256'] : '';
                 if ($expectedSha === '') {
                     throw new BundleException('blob_digest_mismatch', 422, "Missing expected SHA-256 for media blob '{$oldFileId}'.");
@@ -400,6 +407,7 @@ final readonly class SiteBundleImporter
         ExecutionContext $ctx,
         Principal $actor,
         string $digest,
+        ?string $approvedDigest,
         array $sections,
         array $blobPaths,
         ?string $jobId,
@@ -409,13 +417,22 @@ final readonly class SiteBundleImporter
         $placements = $this->rows($media['placements'] ?? null);
         // V2 loses placement revocations. A previously published flag cannot grant page image access.
         foreach ($placements as $placement) {
-            if (is_array($placement) && ($placement['ownerKind'] ?? null) === 'page') {
+            if (is_array($placement) && (($placement['ownerKind'] ?? null) === 'page'
+                || (is_string($placement['slotKey'] ?? null) && str_starts_with($placement['slotKey'], 'p1:')))) {
                 throw new BundleException('unverified_page_placement', 422, 'This bundle cannot restore page image permissions.');
+            }
+        }
+        foreach ($this->rows($sections['releases']['activeManifest']['placements'] ?? null) as $entry) {
+            if (! is_string($entry)) {
+                throw new BundleException('unverified_page_placement', 422, 'Page grants cannot be imported.');
             }
         }
         $files = $this->rows($media['files'] ?? null);
         foreach ($files as $meta) {
             if (is_array($meta) && is_string($meta['fileId'] ?? null)) {
+                if (($meta['kind'] ?? null) === 'page-image') {
+                    throw new BundleException('unverified_page_placement', 422, 'Editor uploads cannot be imported.');
+                }
                 $id = strtolower($meta['fileId']);
                 if (! isset($blobPaths[$id]) || ! is_file($blobPaths[$id])) {
                     throw new BundleException('blob_missing', 422, "Missing staged media blob '{$id}'.");
@@ -423,20 +440,32 @@ final readonly class SiteBundleImporter
             }
         }
 
-        $job = $this->jobs->requireOrStartJob($ctx, 'import', $jobId, $digest);
-        $jobId = $job->jobId;
-        try {
-            $progress = new ImportProgress($this->jobs, $job, $digest, $afterSection === null ? null : $afterSection(...));
-            if ($job->status === 'completed') {
-                return $progress->report();
+        if ($approvedDigest === null || ! hash_equals($digest, $approvedDigest)) {
+            throw new BundleException('unapproved_bundle', 409, 'Require the exact digest approved for publication at the destination.');
+        }
+        $this->assertPublishedRevisions($sections);
+        $authorize = fn () => $this->access->assertImport($ctx, $actor, publish: true);
+        $documents = $this->rows($sections['documents']);
+        $forms = $this->rows($sections['forms']);
+        $routes = is_array($sections['routes']) ? $sections['routes'] : [];
+        [$job, $progress] = $this->jobs->db()->transaction(function () use ($ctx, $actor, $jobId, $digest, $afterSection, $authorize, $documents, $forms): array {
+            $authorize();
+            $job = $this->jobs->requireOrStartJob($ctx, 'import', $jobId, $digest);
+            $progress = new ImportProgress($this->jobs, $job, $digest, $afterSection === null ? null : $afterSection(...),
+                $authorize, $ctx, $actor->principalId());
+            if ($job->status !== 'completed') {
+                $progress->reserveIds($documents, $forms);
             }
+            $authorize();
 
-            $documents = $this->rows($sections['documents']);
-            $forms = $this->rows($sections['forms']);
-            $routes = is_array($sections['routes']) ? $sections['routes'] : [];
-            $progress->reserveIds($documents, $forms);
-            $ids = $progress->ids;
-
+            return [$job, $progress];
+        });
+        if ($job->status === 'completed') {
+            return $progress->report();
+        }
+        $jobId = $job->jobId;
+        $ids = $progress->ids;
+        try {
             $progress->commitSection('blueprints', fn (): int => $this->importBlueprints($ctx, $jobId, $this->rows($sections['blueprints'])));
             $progress->commitSection('media', function () use ($ctx, $jobId, $actor, $files, $blobPaths, $ids): int {
                 $count = $this->importMediaFiles($ctx, $jobId, $actor, $files, $blobPaths, $ids);
@@ -462,6 +491,7 @@ final readonly class SiteBundleImporter
             // The release, its cursor and the terminal checkpoint must commit together.
             $needsRelease = ! $progress->hasReleaseCheckpoint();
             $report = $this->jobs->db()->transaction(function () use ($ctx, $actor, $jobId, $sections, $routes, $progress, $needsRelease): SiteBundleImportReport {
+                $progress->assertCurrent();
                 if (! $needsRelease) {
                     return $progress->markCompleted();
                 }
@@ -475,12 +505,13 @@ final readonly class SiteBundleImporter
                     latestRevisions: $progress->latestRevisions,
                     remapper: $progress->ids,
                 );
+                $this->access->assertImport($ctx, $actor, publish: true);
                 $this->jobs->recordCursor($jobId, 'releases', $releaseNo !== null ? "r{$releaseNo}" : 'none');
 
                 return $progress->markCompleted($releaseNo);
             });
         } catch (\Throwable $e) {
-            if ($job->status !== 'completed') {
+            if (! $e instanceof BundleException || $e->errorCode !== 'stale_checkpoint') {
                 $this->jobs->markFailed($jobId, $e instanceof BundleException ? $e->errorCode : 'import_failed');
             }
             throw $e;
@@ -492,6 +523,24 @@ final readonly class SiteBundleImporter
         }
 
         return $report;
+    }
+
+    /** @param array<string, mixed> $sections */
+    private function assertPublishedRevisions(array $sections): void
+    {
+        // V2 re-seals every revision in input order. Never promote an unpublished or ambiguous revision.
+        $published = $sections['releases']['activeManifest']['documents'] ?? [];
+        $latest = [];
+        foreach ($this->rows($sections['revisions']) as $row) {
+            if (! is_array($row) || ! is_string($row['documentId'] ?? null) || ! is_string($row['locale'] ?? null)
+                || ($row['revision'] ?? null) !== ($latest[$row['documentId']][$row['locale']] ?? 0) + 1) {
+                throw new BundleException('unverified_revisions', 422, 'Invalid revision sequence.');
+            }
+            $latest[$row['documentId']][$row['locale']] = $row['revision'];
+        }
+        if (BundleManifestV2::canonicalJson($published) !== BundleManifestV2::canonicalJson($latest)) {
+            throw new BundleException('unverified_revisions', 422, 'V2 requires the published UUID map to match every latest revision.');
+        }
     }
 
     /** @return list<mixed> */
@@ -601,7 +650,7 @@ final readonly class SiteBundleImporter
             if (! is_string($bytes)) {
                 throw new BundleException('blob_missing', 422, "Failed reading staged media blob '{$oldFileId}'.");
             }
-            $visibility = AssetVisibility::tryFrom(is_string($meta['visibility'] ?? null) ? $meta['visibility'] : 'public') ?? AssetVisibility::Public;
+            // A V2 archive proves neither current permission nor the absence of a revocation.
             $tags = is_array($meta['tags'] ?? null) ? array_values(array_map('strval', $meta['tags'])) : [];
             $upload = new AssetUpload(
                 requestKey: "bundle-{$jobId}-{$oldFileId}",
@@ -609,7 +658,7 @@ final readonly class SiteBundleImporter
                 bytes: $bytes,
                 declaredMimeType: is_string($meta['mimeType'] ?? null) ? $meta['mimeType'] : null,
                 kind: is_string($meta['kind'] ?? null) ? $meta['kind'] : 'attachment',
-                visibility: $visibility,
+                visibility: AssetVisibility::Private,
                 altDefault: is_string($meta['altDefault'] ?? null) ? $meta['altDefault'] : '',
                 title: is_string($meta['title'] ?? null) ? $meta['title'] : '',
                 focalX: is_numeric($meta['focalX'] ?? null) ? (float) $meta['focalX'] : 0.5,
@@ -735,7 +784,7 @@ final readonly class SiteBundleImporter
             $oldDocId = strtolower($rev['documentId']);
             $locale = is_string($rev['locale'] ?? null) ? $rev['locale'] : $ctx->locale;
             $oldRevNo = is_int($rev['revision'] ?? null) ? $rev['revision'] : 1;
-            $newDocId = $remapper->lookup('document', $oldDocId) ?? $remapper->map('document', $oldDocId);
+            $newDocId = $remapper->lookup('document', $oldDocId) ?? throw new BundleException('unverified_revisions', 422, 'Missing document mapping.');
             $extKey = "{$oldDocId}:{$locale}:r{$oldRevNo}";
 
             $rawDoc = is_array($rev['document'] ?? null) ? $this->stringKeyMap($rev['document']) : [];
@@ -824,7 +873,6 @@ final readonly class SiteBundleImporter
             }
             $rawOwnerId = is_string($p['ownerId'] ?? null) ? $p['ownerId'] : '';
             $newOwnerId = $remapper->lookup('document', $rawOwnerId) ?? $rawOwnerId;
-            $visibility = AssetVisibility::tryFrom(is_string($p['visibility'] ?? null) ? $p['visibility'] : 'public') ?? AssetVisibility::Public;
 
             $newPlacementId = $this->placements->recordPlacement(
                 ctx: $ctx,
@@ -833,8 +881,7 @@ final readonly class SiteBundleImporter
                 ownerKind: is_string($p['ownerKind'] ?? null) ? $p['ownerKind'] : 'cms.page',
                 ownerId: $newOwnerId,
                 slotKey: is_string($p['slotKey'] ?? null) ? $p['slotKey'] : 'default',
-                visibility: $visibility,
-                markPublished: (bool) ($p['published'] ?? false),
+                visibility: AssetVisibility::Private,
             );
 
             if ($oldPlacementId !== '') {
@@ -967,7 +1014,10 @@ final readonly class SiteBundleImporter
                 continue;
             }
             $rawTarget = is_string($row['target'] ?? null) ? $row['target'] : '';
-            $remappedTarget = $remapper->lookup('document', $rawTarget) ?? $rawTarget;
+            $remappedTarget = $remapper->lookup('document', $rawTarget);
+            if ($remappedTarget === null || ! isset($docMap[$remappedTarget][$row['locale']])) {
+                throw new BundleException('unverified_revisions', 422, 'Route has no published target.');
+            }
             $kind = is_string($row['kind'] ?? null) ? $row['kind'] : 'canonical';
             $indexable = (bool) ($row['indexable'] ?? false);
             $owner = is_string($row['owner'] ?? null) ? $row['owner'] : 'cms.content';
@@ -1011,7 +1061,6 @@ final readonly class SiteBundleImporter
             routesHash: $routesHash,
         );
 
-        $remappedPlacements = array_values($remapper->all('placement'));
         $manifest = Manifest::create(
             installationId: $ctx->installationId,
             siteId: $ctx->scope->scopeId,
@@ -1022,16 +1071,17 @@ final readonly class SiteBundleImporter
             theme: $theme,
             documents: $docMap,
             routes: $routeEntries,
-            placements: $remappedPlacements,
+            placements: [],
             canonicalDomain: $canonicalDomain,
         );
 
         $conn = $this->releases->db();
         $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 
-        $conn->transaction(function () use ($ctx, $actor, $jobId, $manifest, $routeMap, $remappedPlacements, $conn, $now): void {
+        $conn->transaction(function () use ($ctx, $actor, $jobId, $manifest, $routeMap, $conn, $now): void {
             $this->releases->ensureHead($ctx);
-            $head = $this->releases->head($ctx);
+            $head = $this->releases->lockHead($ctx);
+            $this->access->assertImport($ctx, $actor, publish: true);
             if ($head->releaseNo !== null) {
                 throw new BundleException('target_site_not_empty', 409, 'Target site already has a published release.');
             }
@@ -1052,10 +1102,6 @@ final readonly class SiteBundleImporter
             );
             $this->releases->insertRoutes($ctx, 1, $routeMap);
             $conn->statement('SET CONSTRAINTS ALL IMMEDIATE');
-
-            foreach ($remappedPlacements as $placementId) {
-                $this->placements->confirmPublished($ctx->installationId, $ctx->scope->scopeId, $placementId);
-            }
 
             if (! $this->releases->advance($ctx, new ExpectedHead(null), $manifest)) {
                 throw new BundleException('release_head_cas_failed', 409, 'Failed to advance pub_release_heads for imported bundle.');

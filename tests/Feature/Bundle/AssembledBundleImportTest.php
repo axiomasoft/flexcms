@@ -61,6 +61,8 @@ final class AssembledBundleImportTest extends AssembledAppTestCase
 {
     private string $tmpDir = '';
 
+    private string $approvedDigest = '';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -122,6 +124,7 @@ final class AssembledBundleImportTest extends AssembledAppTestCase
             'siteId' => $targetSiteId,
             'actorId' => $owner->id,
             'archivePath' => $archivePath,
+            'digest' => $this->approvedDigest,
         ], JSON_THROW_ON_ERROR));
 
         file_put_contents($childScript, <<<'PHP'
@@ -132,15 +135,18 @@ $cfg = json_decode((string) file_get_contents($argv[1]), true, flags: JSON_THROW
 require $cfg['root'].'/vendor/autoload.php';
 
 $app = require $cfg['root'].'/bootstrap/app.php';
+$app->afterBootstrapping(\Illuminate\Foundation\Bootstrap\LoadConfiguration::class, static function ($app) use ($cfg): void {
+    $app['config']->set('flexcms.installation_id', $cfg['installationId']);
+    $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('t', 32)));
+    $app['config']->set('cache.default', 'array');
+    $app['config']->set('database.default', 'pgsql');
+    $app['config']->set('database.connections.pgsql', ['search_path' => $cfg['schema'].', public, pg_temp'] + \Tests\Support\TestEnvironment::pgConnectionConfig());
+    $app['config']->set('filesystems.default', 'local');
+    $app['config']->set('filesystems.disks.local.driver', 'local');
+    $app['config']->set('filesystems.disks.local.root', $cfg['storageRoot']);
+    $app['config']->set('vaulter-media.disk', 'local');
+});
 $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-$app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('t', 32)));
-$app['config']->set('cache.default', 'array');
-$app['config']->set('database.default', 'pgsql');
-$app['config']->set('database.connections.pgsql', ['search_path' => $cfg['schema'].', public, pg_temp'] + \Tests\Support\TestEnvironment::pgConnectionConfig());
-$app['config']->set('filesystems.default', 'local');
-$app['config']->set('filesystems.disks.local.driver', 'local');
-$app['config']->set('filesystems.disks.local.root', $cfg['storageRoot']);
-$app['config']->set('vaulter-media.disk', 'local');
 $app->forgetInstance('filesystem');
 
 $ctx = new \Flex\Foundation\Context\ExecutionContext(
@@ -162,6 +168,7 @@ $importer->importFromArchive(
     $ctx,
     $actor,
     $cfg['archivePath'],
+    approvedDigest: $cfg['digest'],
     afterSection: static function (string $section): void {
         if ($section === 'documents') {
             if (function_exists('posix_kill')) {
@@ -204,8 +211,8 @@ PHP);
         self::assertIsString($killedJob->report);
         $reportData = json_decode($killedJob->report, true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($reportData);
-        self::assertIsArray($reportData['checkpoint'] ?? null);
-        $checkpoint = $reportData['checkpoint'];
+        self::assertIsArray($reportData['privateCheckpoint'] ?? null);
+        $checkpoint = $reportData['privateCheckpoint'];
         self::assertEqualsCanonicalizing(['blueprints', 'media', 'documents'], array_keys($checkpoint['completedSections']));
         self::assertCount(3, $checkpoint['idMap']['document']);
         self::assertCount(1, $checkpoint['idMap']['file']);
@@ -221,7 +228,7 @@ PHP);
         $this->enterSite($targetSiteId);
         $targetCtx = $this->app->make(ExecutionContext::class);
         $importer = $this->app->make(SiteBundleImporter::class);
-        $report = $importer->importFromArchive($targetCtx, $owner, $archivePath);
+        $report = $importer->importFromArchive($targetCtx, $owner, $archivePath, approvedDigest: $this->approvedDigest);
 
         self::assertSame($killedJobId, $report->jobId);
         self::assertTrue($report->referenceMultisetVerified);
@@ -251,14 +258,14 @@ PHP);
         self::assertSame(1, DB::table('pub_releases')->where('site_id', $targetSiteId)->count());
         self::assertSame(3, DB::table('pub_routes')->where('site_id', $targetSiteId)->count());
         self::assertSame(1, DB::table('bnd_jobs')->where('site_id', $targetSiteId)->where('direction', 'import')->count());
-        self::assertCount(count(BundleManifestV2::SECTIONS), $this->app->make(BundleJobRepository::class)->listCursors($report->jobId));
+        self::assertCount(count(BundleManifestV2::SECTIONS) + 1, $this->app->make(BundleJobRepository::class)->listCursors($report->jobId));
 
         $completedJob = $this->app->make(BundleJobRepository::class)->findJob($report->jobId);
         self::assertNotNull($completedJob);
         self::assertSame('completed', $completedJob->status);
 
         // Re-running with the completed jobId is idempotent and creates zero duplicates.
-        $replay = $importer->importFromArchive($targetCtx, $owner, $archivePath, $report->jobId);
+        $replay = $importer->importFromArchive($targetCtx, $owner, $archivePath, $report->jobId, approvedDigest: $this->approvedDigest);
         self::assertSame($report->jobId, $replay->jobId);
         self::assertSame($report->documentIdMap, $replay->documentIdMap);
         self::assertSame($report->fileIdMap, $replay->fileIdMap);
@@ -284,6 +291,7 @@ PHP);
                 $targetCtx,
                 $owner,
                 $archivePath,
+                approvedDigest: $this->approvedDigest,
                 afterSection: static function (string $section): void {
                     if ($section === 'media') {
                         throw new RuntimeException('simulated_crash_after_media');
@@ -299,18 +307,18 @@ PHP);
         self::assertNotNull($failedJob);
         self::assertSame('failed', $failedJob->status);
         self::assertSame('private', DB::table('med_files')->where('scope_id', $targetSiteId)->value('visibility'));
-        self::assertIsArray($failedJob->report['checkpoint'] ?? null);
+        self::assertIsArray($failedJob->report['privateCheckpoint'] ?? null);
 
         // Resuming the same jobId with a different bundle archive must fail closed with 409.
         $otherSiteId = $this->createSite('other-source');
         $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $otherSiteId);
         $otherArchive = $this->tmpDir.'/other-bundle.zip';
         $this->enterSite($otherSiteId);
-        $this->app->make(SiteBundleExporter::class)->exportToArchive($this->app->make(ExecutionContext::class), $otherArchive);
+        $other = $this->app->make(SiteBundleExporter::class)->exportToArchive($this->app->make(ExecutionContext::class), $otherArchive);
 
         $this->enterSite($targetSiteId);
         try {
-            $importer->importFromArchive($targetCtx, $owner, $otherArchive, $failedJob->jobId);
+            $importer->importFromArchive($targetCtx, $owner, $otherArchive, $failedJob->jobId, approvedDigest: $other['manifest']->bundleDigest);
             self::fail('Expected job_bundle_mismatch.');
         } catch (BundleException $e) {
             self::assertSame('job_bundle_mismatch', $e->errorCode);
@@ -327,11 +335,12 @@ PHP);
                 $owner,
                 $archivePath,
                 $jobId,
+                approvedDigest: $this->approvedDigest,
                 afterSection: static function (string $section) use ($jobs, $jobId, $level, &$resumed): void {
                     self::assertSame($level, $jobs->db()->transactionLevel());
                     $job = $jobs->findJob($jobId);
                     self::assertNotNull($job);
-                    $sections = $job->report['checkpoint']['completedSections'] ?? null;
+                    $sections = $job->report['privateCheckpoint']['completedSections'] ?? null;
                     self::assertIsArray($sections);
                     self::assertArrayHasKey($section, $sections);
                     $resumed[] = $section;
@@ -354,7 +363,7 @@ PHP);
         self::assertSame(1, $completed->report['releaseNo']);
         self::assertSame(1, $completed->report['mediaFiles']);
         self::assertSame(3, $completed->report['documents']);
-        self::assertSame($failedJob->report['checkpoint']['idMap']['file'], $completed->report['checkpoint']['idMap']['file']);
+        self::assertSame($failedJob->report['privateCheckpoint']['idMap']['file'], $completed->report['privateCheckpoint']['idMap']['file']);
 
         // Replaying the same completed job must not run even an empty section.
         $report = $importer->importFromArchive(
@@ -362,9 +371,10 @@ PHP);
             $owner,
             $archivePath,
             $jobId,
+            approvedDigest: $this->approvedDigest,
             afterSection: static fn (string $section): never => self::fail("Replayed {$section}"),
         );
-        self::assertSame($completed->report['checkpoint']['idMap']['document'], $report->documentIdMap);
+        self::assertSame($completed->report['privateCheckpoint']['idMap']['document'], $report->documentIdMap);
         self::assertSame($completed->report, $jobs->findJob($jobId)?->report);
         self::assertSame($failedJob->jobId, $report->jobId);
         self::assertSame(1, $report->releaseNo);
@@ -393,7 +403,7 @@ PHP);
         ]);
         $completed = $jobs->findJob($job->jobId);
         try {
-            $importer->importFromArchive($ctx, $owner, $archive, $job->jobId);
+            $importer->importFromArchive($ctx, $owner, $archive, $job->jobId, approvedDigest: $this->approvedDigest);
             self::fail('A summary cannot reconstruct the original ID map.');
         } catch (BundleException $failure) {
             self::assertSame('checkpoint_unavailable', $failure->errorCode);
@@ -442,7 +452,16 @@ PHP);
         $this->enterSite($target);
         $ctx = $this->app->make(ExecutionContext::class);
         $importer = $this->app->make(SiteBundleImporter::class);
-        $report = $importer->importFromArchive($ctx, $owner, $archive);
+        foreach ([null, str_repeat('0', 64)] as $digest) {
+            try {
+                $importer->importFromArchive($ctx, $owner, $archive, approvedDigest: $digest);
+                self::fail('Archive integrity alone cannot authorize a release.');
+            } catch (BundleException $failure) {
+                self::assertSame('unapproved_bundle', $failure->errorCode);
+            }
+            self::assertSame(0, DB::table('bnd_jobs')->where('site_id', $target)->count());
+        }
+        $report = $importer->importFromArchive($ctx, $owner, $archive, approvedDigest: $this->approvedDigest);
         $placement = DB::table('cms_med_placements')->where('site_id', $target)->sole();
         self::assertSame('cms.page', $placement->owner_kind);
         self::assertNull($placement->first_published_at);
@@ -450,12 +469,90 @@ PHP);
         $releases = $this->app->make(ReleaseRepository::class);
         self::assertSame([], $releases->load($ctx, $releases->head($ctx))?->placements);
         try {
-            $importer->importFromArchive($ctx, $reader, $archive, $report->jobId);
+            $importer->importFromArchive($ctx, $reader, $archive, $report->jobId, approvedDigest: $this->approvedDigest);
             self::fail('A completed job still requires current import permission.');
         } catch (BundleException $failure) {
             self::assertSame(403, $failure->status);
         }
         self::assertSame(1, DB::table('pub_releases')->where('site_id', $target)->count());
+    }
+
+    public function test_partial_or_completed_import_cannot_use_an_incomplete_map_or_revoked_staff(): void
+    {
+        $owner = $this->createStaff();
+        $target = $this->createSite('interrupted');
+        foreach ([$this->siteId, $target] as $site) {
+            $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $site);
+        }
+        $archive = $this->seedAndExportSourceSite($this->siteId, $owner);
+        $this->enterSite($target);
+        $ctx = $this->app->make(ExecutionContext::class);
+        $importer = $this->app->make(SiteBundleImporter::class);
+        $jobs = $this->app->make(BundleJobRepository::class);
+        try {
+            $importer->importFromArchive($ctx, $owner, $archive, afterSection: static function (string $section) use ($owner): void {
+                if ($section === 'media') {
+                    StaffUser::query()->whereKey($owner->id)->update(['is_active' => false]);
+                }
+            }, approvedDigest: $this->approvedDigest);
+            self::fail('Revocation after media must prevent further sections.');
+        } catch (BundleException $failure) {
+            self::assertSame(403, $failure->status);
+        }
+        $job = $jobs->findIncompleteImportJob($ctx, $this->approvedDigest);
+        self::assertNotNull($job);
+        self::assertSame(0, DB::table('cms_documents')->where('site_id', $target)->count());
+        self::assertSame('private', DB::table('med_files')->where('scope_id', $target)->value('visibility'));
+        StaffUser::query()->whereKey($owner->id)->update(['is_active' => true]);
+        foreach ([0, 1] as $published) {
+            $original = $jobs->findJob($job->jobId)?->report;
+            self::assertIsArray($original);
+            $broken = $original;
+            unset($broken['privateCheckpoint']['idMap']['file']);
+            $query = DB::table('bnd_jobs')->where('job_id', $job->jobId);
+            $query->update(['report' => json_encode($broken, JSON_THROW_ON_ERROR)]);
+            try {
+                $importer->importFromArchive($ctx, $owner, $archive, $job->jobId, approvedDigest: $this->approvedDigest);
+                self::fail('A cursor or partial ID map cannot restore an import.');
+            } catch (BundleException $error) {
+                self::assertSame('checkpoint_unavailable', $error->errorCode);
+            }
+            self::assertSame($published, DB::table('pub_releases')->where('site_id', $target)->count());
+            $query->update(['report' => json_encode($original, JSON_THROW_ON_ERROR)]);
+            $report = $importer->importFromArchive($ctx, $owner, $archive, $job->jobId, approvedDigest: $this->approvedDigest);
+            self::assertSame(1, $report->releaseNo);
+        }
+    }
+
+    public function test_a_newer_unpublished_revision_is_not_promoted_by_graph_import(): void
+    {
+        $owner = $this->createStaff();
+        $target = $this->createSite('unpublished');
+        foreach ([$this->siteId, $target] as $site) {
+            $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $site);
+        }
+        $this->seedAndExportSourceSite($this->siteId, $owner);
+        $ctx = $this->app->make(ExecutionContext::class);
+        $home = DB::table('cms_documents')->where('site_id', $this->siteId)->where('handle', 'home')->value('document_id');
+        self::assertIsString($home);
+        $access = $this->app->make(AccessChecker::class);
+        $draft = SaveDraft::forConnection(DB::connection(), $access)->saveDocument($ctx, new DocumentDraftPatch(
+            $home, 'ru', 1, 'secret', ['format' => 1, 'schemaVersion' => 1, 'slug' => 'hidden', 'slots' => []],
+        ), $owner);
+        SealRevision::forConnection(DB::connection(), $access, $this->app->make(CollectReferences::class))
+            ->sealDocument($ctx, new RevisionRequest($home, 'ru', $draft->version), $owner);
+        $archive = $this->tmpDir.'/changed.zip';
+        $export = $this->app->make(SiteBundleExporter::class)->exportToArchive($ctx, $archive);
+        $this->enterSite($target);
+        try {
+            $this->app->make(SiteBundleImporter::class)->importFromArchive(
+                $this->app->make(ExecutionContext::class), $owner, $archive, approvedDigest: $export['manifest']->bundleDigest,
+            );
+            self::fail('Unpublished revisions must not enter the destination release.');
+        } catch (BundleException $failure) {
+            self::assertSame('unverified_revisions', $failure->errorCode);
+        }
+        self::assertSame(0, DB::table('bnd_jobs')->where('site_id', $target)->count());
     }
 
     public function test_editor_upload_without_a_placement_cannot_be_imported_as_a_public_attachment(): void
@@ -660,7 +757,7 @@ PHP);
         $settings->put('site', $this->installationId, $sourceSiteId, 'brand', 'secret_token', 'do-not-export', isSecret: true, publicSafe: false, autoload: false);
 
         $archivePath = $this->tmpDir.'/s1-bundle.zip';
-        $this->app->make(SiteBundleExporter::class)->exportToArchive($s1, $archivePath);
+        $this->approvedDigest = $this->app->make(SiteBundleExporter::class)->exportToArchive($s1, $archivePath)['manifest']->bundleDigest;
 
         return $archivePath;
     }

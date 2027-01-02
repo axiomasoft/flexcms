@@ -10,6 +10,7 @@ use Flex\Bundle\Console\BundleExportCommand;
 use Flex\Bundle\Console\BundleImportCommand;
 use Flex\Bundle\Data\ArchiveLimits;
 use Flex\Bundle\Persistence\BundleJobRepository;
+use Flex\Bundle\SiteBundle\BundleAccess;
 use Flex\Bundle\SiteBundle\SiteBundleExporter;
 use Flex\Bundle\SiteBundle\SiteBundleImporter;
 use Flex\Content\Blueprints\BlueprintRepository;
@@ -73,6 +74,7 @@ final class BundleServiceProvider extends ServiceProvider
             redirects: $app->make(RedirectRepository::class),
             forms: $app->make(FormsRepository::class),
             settings: $app->make(CascadeSettingsStore::class),
+            access: $app->make(BundleAccess::class),
             limits: $app->make(ArchiveLimits::class),
         ));
     }
