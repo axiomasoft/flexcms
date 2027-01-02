@@ -473,6 +473,15 @@ final class CmsMcpAndCliTest extends TestCase
 
         // flex:make:block -> must pass flex:theme:audit!
         $blocksDir = $this->tmpDir.'/blocks';
+        self::assertSame(1, $kernel->call('flex:make:block', [
+            'name' => 'feature-grid',
+            '--prefix' => 'site_news',
+            '--path' => $blocksDir,
+            '--json' => true,
+        ]));
+        self::assertStringContainsString('invalid_block_key:site_news.feature-grid', $kernel->output());
+        self::assertDirectoryDoesNotExist($blocksDir);
+
         self::assertSame(0, $kernel->call('flex:make:block', [
             'name' => 'feature-grid',
             '--slot' => 'main',

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Content\Console;
 
+use Flex\Render\Compiler\BlockDefinitionCompiler;
 use Illuminate\Console\Command;
 
 /**
@@ -48,6 +49,9 @@ final class MakeBlockCommand extends Command
             : 'main';
 
         $blockKey = $prefix.'.'.$kebab;
+        if (! BlockDefinitionCompiler::acceptsKey($blockKey)) {
+            return $this->failWith("invalid_block_key:{$blockKey}");
+        }
         $rawPath = $this->option('path');
         $rootDir = is_string($rawPath) && trim($rawPath) !== ''
             ? rtrim(trim($rawPath), '/')
