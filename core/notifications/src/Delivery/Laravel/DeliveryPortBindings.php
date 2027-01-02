@@ -16,6 +16,6 @@ final class DeliveryPortBindings
 {
     public static function register(Application $app): void
     {
-        $app->bind(DeliveryExecution::class, static fn (Application $app): DeliveryExecution => $app->make(DeliveryCoordinator::class));
+        $app->alias(DeliveryCoordinator::class, DeliveryExecution::class);
     }
 }
