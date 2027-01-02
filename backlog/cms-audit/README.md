@@ -43,7 +43,8 @@
 | 15 | [CA-23](tasks/CA-23-small-findings.md) Остальные находки | P3 | по строкам | около −270 |
 | | **Скорость** | | | |
 | 16 | [CA-20](tasks/CA-20-release-fixed-cost.md) Постоянная цена выпуска | P2 | — | около 0 |
-| 17 | [CA-13](tasks/CA-13-measure-publication-limits.md) Измерить пределы выпуска | P2 | — | 0 |
+| 17 | ~~CA-13 Измерить пределы выпуска~~ → [done.md](done.md) · [отчёт](../../docs/performance/results/publication-limits.md) | P2 | — | 0 |
+| 18 | [CA-24](tasks/CA-24-batch-section-lock.md) Пакетная блокировка разделов | P2 | CA-13 | −5…+15 |
 
 Номера CA-01…CA-05 и CA-18 закрыты и перенесены в [done.md](done.md).
 
