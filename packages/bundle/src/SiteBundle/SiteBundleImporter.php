@@ -22,9 +22,11 @@ use Flex\Content\Editing\RevisionRequest;
 use Flex\Content\SaveDraft;
 use Flex\Content\SealRevision;
 use Flex\Dam\Contracts\AssetManager;
+use Flex\Dam\Data\AssetRecord;
 use Flex\Dam\Data\AssetUpload;
 use Flex\Dam\Enums\AssetStatus;
 use Flex\Dam\Enums\AssetVisibility;
+use Flex\Dam\Exceptions\MediaNotFoundException;
 use Flex\Forms\FormsRepository;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
@@ -452,11 +454,14 @@ final readonly class SiteBundleImporter
         $documents = $this->rows($sections['documents']);
         $forms = $this->rows($sections['forms']);
         $routes = is_array($sections['routes']) ? $sections['routes'] : [];
-        [$job, $progress] = $this->jobs->db()->transaction(function () use ($ctx, $actor, $jobId, $digest, $afterSection, $authorize, $documents, $forms): array {
+        [$job, $progress] = $this->jobs->db()->transaction(function () use ($ctx, $actor, $jobId, $digest, $afterSection, $authorize, $documents, $forms, $files): array {
             $authorize();
             $job = $this->jobs->requireOrStartJob($ctx, 'import', $jobId, $digest);
             $progress = new ImportProgress($this->jobs, $job, $digest, $afterSection === null ? null : $afterSection(...),
                 $authorize, $ctx, $actor->principalId());
+            if (isset($job->report['privateCheckpoint']['completedSections']['media'])) {
+                $this->lockPrivateCopies($ctx, $progress->ids, $files);
+            }
             if ($job->status !== 'completed') {
                 if ($this->releases->head($ctx)->releaseNo !== null) {
                     throw new BundleException('target_site_not_empty', 409, 'Target site already has a published release.');
@@ -497,12 +502,18 @@ final readonly class SiteBundleImporter
 
             // The release, its cursor and the terminal checkpoint must commit together.
             $needsRelease = ! $progress->hasReleaseCheckpoint();
-            $report = $this->jobs->db()->transaction(function () use ($ctx, $actor, $jobId, $sections, $routes, $progress, $needsRelease): SiteBundleImportReport {
+            $report = $this->jobs->db()->transaction(function () use ($ctx, $actor, $jobId, $sections, $routes, $progress, $needsRelease, $files): SiteBundleImportReport {
                 $progress->assertCurrent();
                 if (! $needsRelease) {
                     return $progress->markCompleted();
                 }
 
+                // Follow the publisher's lock order. A media checkpoint can predate a deletion or policy change.
+                if ($this->releases->lockHead($ctx)->releaseNo !== null) {
+                    throw new BundleException('target_site_not_empty', 409, 'Target site already has a published release.');
+                }
+                $this->lockPrivateCopies($ctx, $progress->ids, $files);
+                $this->access->assertImport($ctx, $actor, publish: true);
                 $releaseNo = $this->publishInitialRelease(
                     ctx: $ctx,
                     actor: $actor,
@@ -726,14 +737,7 @@ final readonly class SiteBundleImporter
 
             $record = $this->assets->upload($ctx, $upload);
             // DAM can return an earlier receipt for this request key. Visibility is not part of that key.
-            if ($record->visibility !== AssetVisibility::Private || $record->status !== AssetStatus::Active
-                || $record->deletedAt instanceof DateTimeImmutable || $record->revokedAt instanceof DateTimeImmutable || $record->blobId === null
-                || $record->sha256 !== $meta['sha256'] || $record->sizeBytes !== strlen($bytes)
-                || $record->installationId !== $ctx->installationId || $record->scopeType !== $ctx->scope->scopeType
-                || $record->scopeId !== $ctx->scope->scopeId || $record->kind !== $upload->kind
-                || $this->assets->isRevoked($ctx, $record->id)) {
-                throw new BundleException('unsafe_imported_file', 409, 'The imported file is not an active private copy.');
-            }
+            $this->assertPrivateCopy($ctx, $record, $meta);
             unset($bytes);
             $remapper->registerExplicit('file', $oldFileId, $record->id);
             $this->jobs->recordCursor($jobId, 'media', $oldFileId);
@@ -741,6 +745,40 @@ final readonly class SiteBundleImporter
         }
 
         return $count;
+    }
+
+    /** @param list<mixed> $files */
+    private function lockPrivateCopies(ExecutionContext $ctx, IdRemapper $ids, array $files): void
+    {
+        if ($files === []) {
+            return;
+        }
+        try {
+            $this->assets->lockForUse($ctx, array_values($ids->all('file')), $this->jobs->db());
+        } catch (MediaNotFoundException $error) {
+            throw new BundleException('unsafe_imported_file', 409, previous: $error);
+        }
+        foreach ($files as $meta) {
+            if (! is_array($meta) || ! is_string($meta['fileId'] ?? null)) {
+                throw new BundleException('invalid_id_map');
+            }
+            $id = $ids->remapReferenceTarget('file', $meta['fileId']);
+            $this->assertPrivateCopy($ctx, $this->assets->find($ctx, $id), $meta);
+        }
+    }
+
+    /** @param array<array-key, mixed> $meta */
+    private function assertPrivateCopy(ExecutionContext $ctx, ?AssetRecord $record, array $meta): void
+    {
+        $kind = is_string($meta['kind'] ?? null) ? $meta['kind'] : 'attachment';
+        if (! $record instanceof AssetRecord || $record->visibility !== AssetVisibility::Private || $record->status !== AssetStatus::Active
+            || $record->deletedAt instanceof DateTimeImmutable || $record->revokedAt instanceof DateTimeImmutable || $record->blobId === null
+            || $record->sha256 !== $meta['sha256'] || $record->sizeBytes !== $meta['sizeBytes'] || $record->version !== 1
+            || $record->installationId !== $ctx->installationId || $record->scopeType !== $ctx->scope->scopeType
+            || $record->scopeId !== $ctx->scope->scopeId || $record->kind !== $kind
+            || $this->assets->isRevoked($ctx, $record->id) || ! $this->assets->blobExists($record->blobId)) {
+            throw new BundleException('unsafe_imported_file', 409, 'The imported file is not an active private copy.');
+        }
     }
 
     /** @param list<mixed> $docList */
@@ -1152,12 +1190,6 @@ final readonly class SiteBundleImporter
         $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 
         $conn->transaction(function () use ($ctx, $actor, $jobId, $manifest, $routeMap, $conn, $now): void {
-            $head = $this->releases->lockHead($ctx);
-            $this->access->assertImport($ctx, $actor, publish: true);
-            if ($head->releaseNo !== null) {
-                throw new BundleException('target_site_not_empty', 409, 'Target site already has a published release.');
-            }
-
             $opKey = "bundle-import-{$jobId}-r1";
             $inputHash = hash('sha256', "bundle-import\n{$jobId}\n{$manifest->manifestHash}");
             $eventId = (string) Str::uuid7();

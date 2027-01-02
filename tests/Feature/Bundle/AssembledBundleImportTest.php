@@ -538,6 +538,55 @@ PHP);
         }
     }
 
+    public function test_visibility_change_after_media_blocks_publication_and_replay_until_reconciled(): void
+    {
+        $owner = $this->createStaff();
+        $target = $this->createSite('visibility');
+        foreach ([$this->siteId, $target] as $site) {
+            $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $site);
+        }
+        $archive = $this->seedAndExportSourceSite($this->siteId, $owner);
+        $this->enterSite($target);
+        $ctx = $this->app->make(ExecutionContext::class);
+        $jobs = $this->app->make(BundleJobRepository::class);
+        $assets = $this->app->make(AssetManager::class);
+        $importer = $this->app->make(SiteBundleImporter::class);
+        $job = $jobs->createJob($ctx, 'import', $this->approvedDigest);
+        $file = static function () use ($target): string {
+            $id = DB::table('med_files')->where('scope_id', $target)->value('id');
+            self::assertIsString($id);
+
+            return $id;
+        };
+        $change = static function (string $section) use ($ctx, $assets, $file): void {
+            if ($section === 'settings') {
+                $assets->setVisibility($ctx, $file(), AssetVisibility::Public);
+            }
+        };
+        foreach ([0, 0, 1] as $expected) {
+            try {
+                $importer->importFromArchive($ctx, $owner, $archive, $job->jobId, $change, $this->approvedDigest);
+                self::fail('An earlier media checkpoint cannot guarantee a private copy.');
+            } catch (BundleException $failure) {
+                self::assertSame('unsafe_imported_file', $failure->errorCode);
+            }
+            self::assertSame($expected, DB::table('pub_releases')->where('site_id', $target)->count());
+            self::assertSame(0, DB::table('cms_med_placements')->where('site_id', $target)->whereNotNull('first_published_at')->count());
+            if ($change !== null) {
+                $change = null;
+
+                continue;
+            }
+            if ($expected === 0) {
+                $assets->setVisibility($ctx, $file(), AssetVisibility::Private);
+                $report = $importer->importFromArchive($ctx, $owner, $archive, $job->jobId, approvedDigest: $this->approvedDigest);
+                self::assertSame(1, $report->releaseNo);
+                self::assertTrue($assets->delete($ctx, $file()));
+            }
+        }
+        self::assertSame('completed', $jobs->findJob($job->jobId)?->status);
+    }
+
     public function test_a_missing_media_reference_blocks_the_legacy_graph_before_any_write(): void
     {
         $owner = $this->createStaff();
