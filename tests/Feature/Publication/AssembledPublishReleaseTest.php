@@ -476,6 +476,9 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         // One unchanged page already needs the full set of batch queries. Thirteen must not add any.
         $report = json_encode($counts, JSON_THROW_ON_ERROR);
         self::assertSame($counts[1], $counts[3], $report);
+        // Fixed per-release SQL budget lowered after CA-20 (was 26 prepare / 78 publish on warm connections).
+        self::assertLessThanOrEqual(14, $counts[1][0], $report);
+        self::assertLessThanOrEqual(57, $counts[1][1], $report);
         // A changed page costs the lock and the insert of its own rows, but no separate permission check.
         self::assertLessThanOrEqual($counts[1][0] + 2 * 11, $counts[2][0], $report);
         self::assertLessThanOrEqual($counts[1][1] + 2 * 11, $counts[2][1], $report);
