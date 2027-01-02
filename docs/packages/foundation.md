@@ -73,7 +73,7 @@ $result = $runner->runQueueJob($payload, $currentRestoreEpoch, $purpose, $work);
 | [`tenant/2026_12_31_010050_add_sys_settings_lookup_indexes.php`](../../core/foundation/database/migrations/tenant/2026_12_31_010050_add_sys_settings_lookup_indexes.php) | — |
 
 <details>
-<summary>Связанные тесты (116)</summary>
+<summary>Связанные тесты (118)</summary>
 
 - [`tests/Acceptance/EcosystemUnificationAcceptanceTest.php`](../../tests/Acceptance/EcosystemUnificationAcceptanceTest.php)
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
@@ -111,6 +111,7 @@ $result = $runner->runQueueJob($payload, $currentRestoreEpoch, $purpose, $work);
 - [`tests/Feature/Filament/AzGuardPluginEnabledTest.php`](../../tests/Feature/Filament/AzGuardPluginEnabledTest.php)
 - [`tests/Feature/Filament/OptimisticLockBeforeSaveTest.php`](../../tests/Feature/Filament/OptimisticLockBeforeSaveTest.php)
 - [`tests/Feature/Filament/SingleEntryPointScreensTest.php`](../../tests/Feature/Filament/SingleEntryPointScreensTest.php)
+- [`tests/Feature/Filament/WidgetFaultIsolationTest.php`](../../tests/Feature/Filament/WidgetFaultIsolationTest.php)
 - [`tests/Feature/Forms/FormIdempotencyAndRetentionTest.php`](../../tests/Feature/Forms/FormIdempotencyAndRetentionTest.php)
 - [`tests/Feature/Media/MediaFocalCropAndCacheTest.php`](../../tests/Feature/Media/MediaFocalCropAndCacheTest.php)
 - [`tests/Feature/Media/MediaIsolationAndRevokeTest.php`](../../tests/Feature/Media/MediaIsolationAndRevokeTest.php)
@@ -185,6 +186,7 @@ $result = $runner->runQueueJob($payload, $currentRestoreEpoch, $purpose, $work);
 - [`tests/Unit/Publication/LaravelPageCacheTest.php`](../../tests/Unit/Publication/LaravelPageCacheTest.php)
 - [`tests/Unit/Publication/ManifestMemoTest.php`](../../tests/Unit/Publication/ManifestMemoTest.php)
 - [`tests/Unit/Publication/ModernCmsCapabilitiesTest.php`](../../tests/Unit/Publication/ModernCmsCapabilitiesTest.php)
+- [`tests/Unit/Publication/PublishedPageSearchTest.php`](../../tests/Unit/Publication/PublishedPageSearchTest.php)
 - [`tests/Unit/Publication/RenderedPageResponseAndCachePolicyTest.php`](../../tests/Unit/Publication/RenderedPageResponseAndCachePolicyTest.php)
 - [`tests/Unit/Publication/ScheduledReleaseHandlerTest.php`](../../tests/Unit/Publication/ScheduledReleaseHandlerTest.php)
 - [`tests/Unit/Publication/SnapshotNormalizerTest.php`](../../tests/Unit/Publication/SnapshotNormalizerTest.php)
