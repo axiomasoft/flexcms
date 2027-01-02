@@ -44,4 +44,15 @@ final class RevisionNormalizationTest extends TestCase
             self::assertSame([], $input->normalizedRevisions());
         }
     }
+
+    public function test_cache_omits_legacy_base_generation_and_reads_it_as_fallback(): void
+    {
+        $changes = new ChangeSet(baseReleaseNo: 3, revisions: []);
+        $cached = $changes->toCacheArray();
+
+        self::assertSame(3, $cached['baseReleaseNo']);
+        self::assertArrayNotHasKey('baseGeneration', $cached);
+        self::assertSame(3, ChangeSet::fromCacheArray(['baseGeneration' => 3, 'revisions' => []])->baseReleaseNo);
+        self::assertSame(4, ChangeSet::fromCacheArray(['baseReleaseNo' => 4, 'baseGeneration' => 3, 'revisions' => []])->baseReleaseNo);
+    }
 }

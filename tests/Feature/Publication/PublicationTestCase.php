@@ -431,7 +431,7 @@ abstract class PublicationTestCase extends TestCase
             baseReleaseNo: $baseReleaseNo,
             nextReleaseNo: $releaseNo,
             changeSet: new ChangeSet(
-                baseGeneration: $baseReleaseNo,
+                baseReleaseNo: $baseReleaseNo,
                 revisions: $docMap,
                 purpose: $purpose,
                 routeContributions: $routeContributions,
