@@ -32,7 +32,7 @@ final class OperationRuntimeBindings
                 $app->make(ApplicationOptions::class)->debug,
             );
         });
-        $app->singleton(ProblemProjector::class, static fn (Application $app): ProblemProjector => new ProblemProjector($app->make(ProblemProjectorConfig::class)));
+        $app->singleton(ProblemProjector::class);
         $app->singleton(ProblemExceptionHandler::class, static fn (Application $app): ProblemExceptionHandler => new ProblemExceptionHandler(
             $app->make(ProblemProjector::class),
             $app->make(ProblemProjectorConfig::class)->errorUrnPrefix,

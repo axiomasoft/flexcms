@@ -83,6 +83,8 @@ final readonly class Operation
     /** Validate transport claims together only after the host has read all attributes. */
     public function assertExposures(?ExposeRest $rest = null, ?ExposeWire $wire = null, ?ExposeMcp $mcp = null): void
     {
+        $rest = $rest?->forOperation($this);
+        $mcp = $mcp?->forOperation($this);
         if ($rest !== null && ($rest->version !== $this->version || ($this->mutation && $rest->method->isSafe()))) {
             throw new InvalidArgumentException("REST exposure contradicts operation {$this->id}.");
         }
@@ -95,7 +97,7 @@ final readonly class Operation
         if ($mcp->useOperationId && $mcp->name !== $this->id) {
             throw new InvalidArgumentException("MCP name differs from operation {$this->id}.");
         }
-        if (($this->mutation && $mcp->readOnlyHint) || (! $this->mutation && $mcp->destructiveHint)) {
+        if (($this->mutation && $mcp->readOnlyHint === true) || (! $this->mutation && $mcp->destructiveHint === true)) {
             throw new InvalidArgumentException("MCP annotations contradict operation {$this->id}.");
         }
     }

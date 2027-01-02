@@ -26,7 +26,6 @@ use Flex\Site\Scopes\SiteAssignmentScope;
 use Flex\Site\Scopes\SiteMembership;
 use Flex\Site\Scopes\SiteWorkScopeDirectory;
 use Illuminate\Contracts\Foundation\Application;
-use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Support\ServiceProvider;
@@ -51,10 +50,7 @@ final class SiteServiceProvider extends ServiceProvider
             ),
         );
         $this->app->tag([SiteAssignmentScope::class], AssignmentScopeDefinition::class);
-        $this->app->singleton(
-            ResolveSite::class,
-            static fn (Application $app): ResolveSite => new ResolveSite($app->make(DatabaseManager::class)),
-        );
+        $this->app->singleton(ResolveSite::class);
         Configuration::bind($this->app, 'trustedproxy', TrustProxiesConfig::class, TrustProxiesConfig::fromArray(...));
         $this->app->bind(TrustProxies::class, TrustConfiguredProxies::class);
         $this->app->singleton(SiteAdminPanelPluginContributor::class);

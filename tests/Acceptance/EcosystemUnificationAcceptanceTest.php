@@ -12,7 +12,6 @@ use Flex\Bundle\SiteBundle\IdRemapper;
 use Flex\Chat\ChatModule;
 use Flex\Content\Operations\SavePageSeoOperation;
 use Flex\Content\SaveDraft;
-use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\Data\AccountRef;
 use Flex\Foundation\Context\Data\TenantContext;
@@ -394,7 +393,7 @@ final class EcosystemUnificationAcceptanceTest extends TestCase
                 return true;
             }
         };
-        $savePageSeo = new SavePageSeoOperation(new ContextStateHolder, $conn, SaveDraft::forConnection($conn, $allowAll));
+        $savePageSeo = new SavePageSeoOperation($conn, SaveDraft::forConnection($conn, $allowAll));
         $slotHandler = new SeoMetaTabSlot($seoRepo, new UpdateSeoMetaOperation($seoRepo, $allowAll, $savePageSeo), static fn (): Principal => $principal, $savePageSeo);
 
         $productId = '01950000-0000-7000-8000-000000009001';

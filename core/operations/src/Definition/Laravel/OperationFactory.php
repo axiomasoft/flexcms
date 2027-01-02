@@ -7,6 +7,7 @@ namespace Flex\Operations\Definition\Laravel;
 use Flex\Foundation\Data\Laravel\JsonDocuments;
 use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Data\OperationBinding;
+use Flex\Foundation\Invocation\Data\OperationSignature;
 use Flex\Foundation\Invocation\Enums\OperationAudience;
 use Flex\Foundation\Invocation\OperationDefinitionValidator;
 use Flex\Operations\Definition\Data\Operation;
@@ -38,8 +39,9 @@ final class OperationFactory
     {
         OperationDefinitionValidator::validate($api);
 
-        if ($api->declaringModule === null || ! is_string($api->handler) || ! is_a($api->handler, OperationHandler::class, true)) {
-            throw new LogicException('API operation must have compiled ownership and implement OperationHandler.');
+        if ($api->declaringModule === null || ! is_string($api->handler)
+            || (! is_a($api->handler, OperationHandler::class, true) && ! OperationSignature::supports($api->handler))) {
+            throw new LogicException('API operation must have compiled ownership and a handler with a public handle() method.');
         }
 
         $cost = $api->cost;

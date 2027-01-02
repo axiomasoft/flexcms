@@ -73,7 +73,7 @@ $result = $runner->runQueueJob($payload, $currentRestoreEpoch, $purpose, $work);
 | [`tenant/2026_12_31_010050_add_sys_settings_lookup_indexes.php`](../../core/foundation/database/migrations/tenant/2026_12_31_010050_add_sys_settings_lookup_indexes.php) | — |
 
 <details>
-<summary>Связанные тесты (114)</summary>
+<summary>Связанные тесты (115)</summary>
 
 - [`tests/Acceptance/EcosystemUnificationAcceptanceTest.php`](../../tests/Acceptance/EcosystemUnificationAcceptanceTest.php)
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
@@ -164,6 +164,7 @@ $result = $runner->runQueueJob($payload, $currentRestoreEpoch, $purpose, $work);
 - [`tests/Unit/Core/Operations/OperationBindingTest.php`](../../tests/Unit/Core/Operations/OperationBindingTest.php)
 - [`tests/Unit/Core/Operations/OperationBusReflectionCacheTest.php`](../../tests/Unit/Core/Operations/OperationBusReflectionCacheTest.php)
 - [`tests/Unit/Core/Operations/OperationBusTest.php`](../../tests/Unit/Core/Operations/OperationBusTest.php)
+- [`tests/Unit/Core/Operations/TypedOperationTest.php`](../../tests/Unit/Core/Operations/TypedOperationTest.php)
 - [`tests/Unit/Core/Outbox/MessagingMigrationTest.php`](../../tests/Unit/Core/Outbox/MessagingMigrationTest.php)
 - [`tests/Unit/Core/Panels/FlexGlobalSearchProviderTest.php`](../../tests/Unit/Core/Panels/FlexGlobalSearchProviderTest.php)
 - [`tests/Unit/Core/Panels/OpenRegistriesAndSlotsTest.php`](../../tests/Unit/Core/Panels/OpenRegistriesAndSlotsTest.php)

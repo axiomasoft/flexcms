@@ -9,11 +9,8 @@ use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DraftDocument;
 use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Exceptions\ContentException;
-use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Foundation\Invocation\Attributes\OperationSchema;
-use Flex\Foundation\Invocation\Contracts\OperationHandler;
-use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Foundation\Invocation\Attributes\Input;
 use Flex\Sdk\Attributes\ExposeMcp;
 use Flex\Sdk\Attributes\ExposeRest;
 use Flex\Sdk\Attributes\HttpMethod;
@@ -24,62 +21,30 @@ use Flex\Sdk\Attributes\RequiresPermission;
     id: self::OPERATION_ID,
     version: 'v2',
 )]
-#[ExposeRest(method: HttpMethod::GET, path: '/cms/pages/{nodeId}', version: 'v2')]
+#[ExposeRest(method: HttpMethod::GET, path: '/cms/pages/{nodeId}')]
 #[RequiresPermission('cms.document.read')]
-#[ExposeMcp(
-    name: self::OPERATION_ID,
-    description: 'Reads a page draft or sealed revision envelope by nodeId and locale within the active site.',
-    readOnlyHint: true,
-    destructiveHint: false,
-    idempotentHint: true,
-    useOperationId: true,
-)]
-#[OperationSchema(
-    inputSchema: [
-        'type' => 'object',
-        'required' => ['nodeId'],
-        'properties' => [
-            'nodeId' => ['type' => 'string'],
-            'locale' => ['type' => 'string'],
-            'revision' => ['type' => 'integer', 'minimum' => 1],
-        ],
-        'additionalProperties' => false,
-    ],
-)]
-final readonly class GetPageOperation implements OperationHandler
+#[ExposeMcp('Reads a page draft or sealed revision envelope by nodeId and locale within the active site.')]
+final readonly class GetPageOperation
 {
     public const string OPERATION_ID = 'cms.page.get';
 
     public function __construct(
-        private ContextStateHolder $contexts,
         private DocumentRepository $documents,
     ) {}
 
     /**
-     * @param  array<string, mixed>  $input
-     * @param  array<string, string>  $parameters
      * @return array<string, mixed>
      */
-    public function handle(RequestContext $context, array $input, array $parameters = []): array
-    {
-        $ctx = $this->contexts->require();
-        $nodeId = $parameters['nodeId'] ?? (is_string($input['nodeId'] ?? null) ? $input['nodeId'] : '');
-        $locale = is_string($input['locale'] ?? null) && $input['locale'] !== '' ? $input['locale'] : null;
-        $rawRev = $input['revision'] ?? null;
-        $revision = is_int($rawRev) ? $rawRev : (is_numeric($rawRev) ? (int) $rawRev : null);
-
-        return $this->execute(ctx: $ctx, nodeId: $nodeId, locale: $locale, revision: $revision);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public function execute(ExecutionContext $ctx, string $nodeId, ?string $locale = null, ?int $revision = null): array
-    {
-        $targetLocale = $locale !== null && $locale !== '' ? $locale : $ctx->locale;
+    public function handle(
+        ExecutionContext $ctx,
+        string $nodeId,
+        ?string $locale = null,
+        #[Input(min: 1)] ?int $revision = null,
+    ): array {
+        $targetLocale = $locale ?? $ctx->locale;
         $docKey = new DocumentKey($ctx, $nodeId, $targetLocale);
 
-        if ($revision !== null && $revision > 0) {
+        if ($revision !== null) {
             $rev = $this->documents->read($ctx, new RevisionKey($docKey, $revision));
 
             return [

@@ -32,7 +32,7 @@ final readonly class ManageSeoRedirectOperation
         bool $active = true,
         ?string $locale = null,
     ): array {
-        return $this->upsertRedirect->execute(
+        return $this->upsertRedirect->handle(
             ctx: $ctx,
             sourcePath: $sourcePath,
             targetPath: $targetPath,

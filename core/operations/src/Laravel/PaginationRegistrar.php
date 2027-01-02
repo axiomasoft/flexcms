@@ -16,7 +16,6 @@ use Override;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Packman\Foundation\Contracts\PackageRegistrar;
-use Psr\Clock\ClockInterface;
 
 /** Composition of the operations package. */
 #[Spi(kind: SpiKind::Call, since: '1.0')]
@@ -25,11 +24,8 @@ final class PaginationRegistrar implements PackageRegistrar
     #[Override]
     public function register(Application $app): void
     {
-        $app->singleton(CursorKeyring::class, static fn (Application $app): CursorKeyring => new ConfiguredCursorKeyring($app->make(ApiOptions::class)));
-        $app->singleton(SignedCursorCodec::class, static fn (Application $app): SignedCursorCodec => new SignedCursorCodec(
-            clock: $app->make(ClockInterface::class),
-            keyring: $app->make(CursorKeyring::class),
-        ));
+        $app->singleton(CursorKeyring::class, ConfiguredCursorKeyring::class);
+        $app->singleton(SignedCursorCodec::class);
         $app->scoped(OrderingRegistry::class, static fn (Application $app): OrderingRegistry => OrderingRegistry::fromOperations(
             $app->make(OperationRegistry::class)->all($app->make(ApiOptions::class)->defaultMajor),
         ));

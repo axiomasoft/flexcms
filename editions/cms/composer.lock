@@ -2536,9 +2536,9 @@
             "description": "Flex authorization, record visibility, role matrices and direct grants on AzGuard.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/d2ec5b938a2729cb814ae483d943e92310796bad3d1b2837f815d203c8501f84.zip",
+                "url": "file:///dist/246a48d51ceb43190a2248920cc14a734a8ef63b381192cf89474603e728f698.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "2b9b173637d379f3ed548306ecc773ee6282c04b"
+                "shasum": "b789072cc57b65bb7d8a933e58ce2a2a41fe9989"
             },
             "extra": {
                 "laravel": {
@@ -2678,9 +2678,9 @@
             "description": "Tenant-scoped private media lifecycle primitives for Flex.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/499299f704ab01fba33a388588e54a568a2be9b4dcb34f4cb1135552fb8c9009.zip",
+                "url": "file:///dist/11f0c59b76cb583d14ea5e3f04a0960949bd8b16bdb88603ac151a5bcc35190e.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "0453027dc0371caca1ea5a666c9840309ab94687"
+                "shasum": "197f5805da1856fb5b0aee8e9cd23584caef2739"
             },
             "extra": {
                 "laravel": {
@@ -2769,9 +2769,9 @@
             "description": "Flex application foundation \u2014 tenant context, settings, audit and messaging on Packman modules and schema.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/b24d2eb39f1cea7c48bcaabe86e9cedf573fc7cc88e708661e067a69a84737c7.zip",
+                "url": "file:///dist/b8d6ff731a7752b79be2aa846d01d6d494c87be6199b099839b3ffde0af7f2a9.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "b765e4eaf580808e363aa2303c85838be2b49dda"
+                "shasum": "e692338e009198e866dd2a49868f9a2271650e2c"
             },
             "extra": {
                 "laravel": {
@@ -3005,9 +3005,9 @@
             "description": "Opt-in module operation dispatch, trusted context contracts and OpenAPI projection for Laravel.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/8a9555a52ee480f4cbc93b81feccee842687be8bbcca746463e92fbfdfd30216.zip",
+                "url": "file:///dist/e5ec266acd065d6bf7f0764348611c697596a5a19d31686960c9a3d705215461.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "50c10d8878aeb1ff411ab40fd39ae0673b80593a"
+                "shasum": "a04a50940431cf1b2fc134df8a7714b2d752dcea"
             },
             "extra": {
                 "branch-alias": {
@@ -3141,9 +3141,9 @@
             "description": "Trusted Flex context integration for Packman panels and saved views.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/6b91f2c61ae2c6c0383b766d6c3a2f440811219fef321c4bbae4fd823fea4b3f.zip",
+                "url": "file:///dist/f704cd043fdfd2271900ee93461a7530ca599a89f3fa254b5705bda213d6e005.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "bfa5cd544d32750e21b2c90f278999e75d67480b"
+                "shasum": "a9fbd88887a30c4fd05f1ca7d5b075cf4d46a814"
             },
             "extra": {
                 "laravel": {
@@ -3271,9 +3271,9 @@
             "description": "Flex PostgreSQL 17 schema introspection, static analysis, planning, locking, and execution engine.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/c910100e3b96380c7f3a69966a127eae0879f808488fa4d16d7c4fdb6356eb7b.zip",
+                "url": "file:///dist/4a89c53bf601efb4fc8114af06e79b3c9d5941c2074850b44e314613aff50d60.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "de6bcb2ab20a0352aa16ec46e1475279463236a8"
+                "shasum": "c7026f106c0dbef7fd606986537c1d0ce5ae49ea"
             },
             "extra": {
                 "laravel": {
@@ -3314,9 +3314,9 @@
             "description": "Ring-1 zero-I/O platform SDK: WithPlacements facet, operation attributes, scalar OperationContext, ltree codec, settings hierarchies, placements, and pure value objects.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/aa0d078271cc2bb5be7cf701ee7a981dfa4b0b7dbae89669334df847bed640f5.zip",
+                "url": "file:///dist/442f0f406d73f2d67fd1649c7315429c64099bd6f7915e4321bbc16c89492744.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "24507b4b2aff2b9d66f9e511a6a4247c0cd07773"
+                "shasum": "f48ecb9613cbfcf6da6ff5e4c8033c7b8ec0e4b6"
             },
             "extra": {
                 "flexcms": {

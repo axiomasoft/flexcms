@@ -54,7 +54,7 @@ final class OperationBindingTest extends TestCase
         self::assertSame(604_800, $operation->idempotencyRetentionSeconds);
         self::assertSame(750, $operation->defaultTimeoutMs);
         self::assertFalse($operation->mcp);
-        self::assertSame(['required', 'string'], $operation->inputRules['name']);
+        self::assertSame(['type' => 'string'], JsonDocuments::map($operation->requestSchema)['properties']['name'] ?? null);
 
         $context = self::createStub(RequestContext::class);
         $initial = new OperationInvocation($operation, $context, JsonDocuments::capture([]), [], 'key');
@@ -70,7 +70,7 @@ final class OperationBindingTest extends TestCase
         $hash = static fn (OperationBinding $binding): string => OperationFactory::fromBinding($binding, 'example/archive')->contractHash;
 
         $exposed = $base;
-        $exposed['mcp'] = get_object_vars(new ExposeMcp('archive.item.save', 'Save the item', useOperationId: true));
+        $exposed['mcp'] = get_object_vars(new ExposeMcp('Save the item', 'archive.item.save', useOperationId: true));
         $exposed['schema']['mcpCategory'] = 'draft';
         self::assertNotSame($hash(OperationBinding::fromArray($base)), $hash(OperationBinding::fromArray($exposed)));
 

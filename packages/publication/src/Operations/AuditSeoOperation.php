@@ -8,11 +8,7 @@ use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\RevisionKey;
-use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Foundation\Invocation\Attributes\OperationSchema;
-use Flex\Foundation\Invocation\Contracts\OperationHandler;
-use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Redirects\RedirectManager;
@@ -26,38 +22,18 @@ use Flex\Sdk\Attributes\RequiresPermission;
     id: self::OPERATION_ID,
     version: 'v2',
 )]
-#[ExposeRest(method: HttpMethod::GET, path: '/cms/seo/audit', version: 'v2')]
+#[ExposeRest(method: HttpMethod::GET, path: '/cms/seo/audit')]
 #[RequiresPermission('cms.document.read')]
-#[ExposeMcp(
-    name: self::OPERATION_ID,
-    description: 'Audits published pages and redirects for missing SEO titles/descriptions, duplicate titles, and redirect chains.',
-    readOnlyHint: true,
-    destructiveHint: false,
-    idempotentHint: true,
-    useOperationId: true,
-)]
-#[OperationSchema]
-final readonly class AuditSeoOperation implements OperationHandler
+#[ExposeMcp('Audits published pages and redirects for missing SEO titles/descriptions, duplicate titles, and redirect chains.')]
+final readonly class AuditSeoOperation
 {
     public const string OPERATION_ID = 'cms.seo.audit';
 
     public function __construct(
-        private ContextStateHolder $contexts,
         private ReleaseRepository $releases,
         private DocumentRepository $documents,
         private RedirectManager $redirects,
     ) {}
-
-    /**
-     * @param  array<string, mixed>  $input
-     * @param  array<string, string>  $parameters
-     * @return array<string, mixed>
-     */
-    public function handle(RequestContext $context, array $input, array $parameters = []): array
-    {
-
-        return $this->execute($this->contexts->require());
-    }
 
     /**
      * @return array{
@@ -69,7 +45,7 @@ final readonly class AuditSeoOperation implements OperationHandler
      *     issues: list<array{severity: string, code: string, target: string, message: string}>
      * }
      */
-    public function execute(ExecutionContext $ctx): array
+    public function handle(ExecutionContext $ctx): array
     {
         $head = $this->releases->head($ctx);
         $manifest = $head->releaseNo === null ? null : $this->releases->load($ctx, $head);

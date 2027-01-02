@@ -41,9 +41,7 @@ final class BulkBindingsRegistrar implements PackageRegistrar
         Configuration::bind($app, 'flex-operations.bulk', BulkOptions::class, BulkOptionsParser::fromArray(...));
         $options = $app->make(BulkOptions::class);
 
-        $app->scoped(OperationsModuleReferences::class, static fn (Application $app): OperationsModuleReferences => new OperationsModuleReferences(
-            connections: $app->make(ApiSchemaConnections::class), current: $app->make(CurrentWorkScope::class),
-        ));
+        $app->scoped(OperationsModuleReferences::class);
         $app->tag([OperationsModuleReferences::class], ModuleReferences::class);
 
         $app->scoped(BulkRetention::class, static fn (Application $app): BulkRetention => new BulkRetention(

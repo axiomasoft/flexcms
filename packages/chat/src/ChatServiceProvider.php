@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace Flex\Chat;
 
-use Chatom\Channels\Contracts\Channels;
-use Chatom\Messages\Contracts\Messages;
-use Chatom\Spaces\Contracts\Spaces;
-use Flex\Access\Contracts\AccessChecker;
 use Flex\Chat\Config\ChatConfigSection;
 use Flex\Chat\Contracts\ChatCapabilities;
 use Flex\Chat\Contracts\ChatGateway;
@@ -22,7 +18,6 @@ use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Panels\Laravel\PanelContributions;
 use Flex\Schema\Contracts\VendorMigrationResolver;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
-use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 use Packman\Schema\Laravel\SchemaExtensions;
 
@@ -50,24 +45,10 @@ final class ChatServiceProvider extends ServiceProvider
 
         $this->app->instance(ChatCapabilities::class, $capabilities);
 
-        $this->app->singleton(
-            ChatGateway::class,
-            static fn (Application $app): ChatGateway => new ChatomGateway(
-                spaces: $app->make(Spaces::class),
-                channels: $app->make(Channels::class),
-                messages: $app->make(Messages::class),
-            ),
-        );
+        $this->app->singleton(ChatGateway::class, ChatomGateway::class);
 
         $this->app->scoped(SiteSpaceRepository::class);
-        $this->app->scoped(
-            ChatManager::class,
-            static fn (Application $app): ChatManager => new ChatManager(
-                gateway: $app->make(ChatGateway::class),
-                spaces: $app->make(SiteSpaceRepository::class),
-                accessChecker: $app->make(AccessChecker::class),
-            ),
-        );
+        $this->app->scoped(ChatManager::class);
 
         Configuration::bind($this->app, 'chatom', ChatomTables::class, ChatomTables::fromArray(...));
         $this->app->singleton(ChatomMigrationResolver::class);

@@ -97,7 +97,7 @@ final readonly class DefaultOperationInvoker implements OperationInvoker, Transa
 
         try {
             $effect = function (Closure $admitHandler) use ($invocation, &$calls): OperationResult {
-                $handler = $this->container->make($invocation->operation->handler);
+                $handler = TypedOperationHandler::resolve($this->container, $invocation->operation->handler);
 
                 if (! $handler instanceof OperationHandler) {
                     throw new ApiError(errorCode: CoreErrorCode::InternalError, status: 500, message: 'Operation could not be completed.');

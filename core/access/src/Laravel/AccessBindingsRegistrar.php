@@ -15,8 +15,6 @@ use Flex\Access\Contracts\AccessDecider;
 use Flex\Access\Data\AccessOptions;
 use Flex\Access\Sources\ModuleManifestPermissionSource;
 use Flex\Foundation\Config\Laravel\Configuration;
-use Flex\Foundation\Context\ContextStateHolder;
-use Flex\Foundation\Context\Contracts\TenancyManager;
 use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
 use Flex\Foundation\Data\Contracts\FieldUsePolicy;
 use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
@@ -36,10 +34,7 @@ final class AccessBindingsRegistrar implements PackageRegistrar
     {
         Configuration::register($app, new AccessConfigSection);
 
-        $app->scoped(FlexAccessContextMapper::class, static fn (Application $app): FlexAccessContextMapper => new FlexAccessContextMapper(
-            tenancy: $app->bound(TenancyManager::class) ? $app->make(TenancyManager::class) : null,
-            contextHolder: $app->bound(ContextStateHolder::class) ? $app->make(ContextStateHolder::class) : null,
-        ));
+        $app->scoped(FlexAccessContextMapper::class);
 
         $app->scoped(ModuleManifestPermissionSource::class, static fn (Application $app): ModuleManifestPermissionSource => new ModuleManifestPermissionSource(
             static fn (): array => self::modulesWithPermissions($app),

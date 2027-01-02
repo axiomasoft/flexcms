@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Operations;
 
-use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Invocation\Attributes\OperationSchema;
-use Flex\Foundation\Invocation\Contracts\OperationHandler;
-use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Flex\Publication\Data\ApprovalConsumption;
 use Flex\Publication\Data\ChangeSet;
 use Flex\Publication\Exceptions\PublicationException;
@@ -36,35 +33,15 @@ use Flex\Workflow\Approvals\ApprovalBatchRepository;
     idempotency: IdempotencyPolicy::OPTIONAL,
     version: 'v2',
 )]
-#[ExposeRest(method: HttpMethod::POST, path: '/cms/releases/publish', version: 'v2')]
+#[ExposeRest(method: HttpMethod::POST, path: '/cms/releases/publish')]
 #[RequiresPermission('cms.publication.publish')]
-#[ExposeMcp(
-    name: self::OPERATION_ID,
-    description: 'Publishes latest sealed revisions as a new atomic release (forbidden for AI agents; staff only).',
-    readOnlyHint: false,
-    destructiveHint: true,
-    idempotentHint: false,
-    useOperationId: true,
-)]
-#[OperationSchema(
-    inputSchema: [
-        'type' => 'object',
-        'properties' => [
-            'theme' => ['type' => 'string'],
-            'releaseId' => ['type' => 'string'],
-            'approvalBatchId' => ['type' => 'string'],
-            'payloadHash' => ['type' => 'string'],
-        ],
-        'additionalProperties' => false,
-    ],
-    mcpCategory: 'publish',
-)]
-final readonly class PublishReleaseToolOperation implements OperationHandler
+#[ExposeMcp('Publishes latest sealed revisions as a new atomic release (forbidden for AI agents; staff only).', destructiveHint: true, idempotentHint: false)]
+#[OperationSchema(mcpCategory: 'publish')]
+final readonly class PublishReleaseToolOperation
 {
     public const string OPERATION_ID = 'cms.release.publish';
 
     public function __construct(
-        private ContextStateHolder $contexts,
         private PublicationManager $manager,
         private InspectReleaseImpactOperation $impact,
         private ?ReservedSubtreeRegistry $reservedSubtrees = null,
@@ -72,40 +49,21 @@ final readonly class PublishReleaseToolOperation implements OperationHandler
     ) {}
 
     /**
-     * @param  array<string, mixed>  $input
-     * @param  array<string, string>  $parameters
      * @return array<string, mixed>
      */
-    public function handle(RequestContext $context, array $input, array $parameters = []): array
-    {
-
-        $ctx = $this->contexts->require();
-        $theme = is_string($input['theme'] ?? null) && $input['theme'] !== '' ? $input['theme'] : null;
-        $releaseId = is_string($input['releaseId'] ?? null) && $input['releaseId'] !== '' ? $input['releaseId'] : null;
-        $approvalBatchId = is_string($input['approvalBatchId'] ?? null) && trim($input['approvalBatchId']) !== ''
-            ? trim($input['approvalBatchId'])
-            : null;
-        $payloadHash = is_string($input['payloadHash'] ?? null) && trim($input['payloadHash']) !== ''
-            ? trim($input['payloadHash'])
-            : null;
-
-        if ($approvalBatchId !== null) {
-            return $this->executeApproved(
-                ctx: $ctx,
-                actor: $context->principal(),
-                approvalBatchId: $approvalBatchId,
-                theme: $theme,
-                releaseId: $releaseId,
-                expectedPayloadHash: $payloadHash,
-            );
+    public function handle(
+        ExecutionContext $ctx,
+        Principal $actor,
+        ?string $theme = null,
+        ?string $releaseId = null,
+        ?string $approvalBatchId = null,
+        ?string $payloadHash = null,
+    ): array {
+        if ($approvalBatchId === null) {
+            return $this->execute($ctx, $actor, $theme ?? 'agency', $releaseId ?? 'b1');
         }
 
-        return $this->execute(
-            ctx: $ctx,
-            actor: $context->principal(),
-            theme: $theme ?? 'agency',
-            releaseId: $releaseId ?? 'b1',
-        );
+        return $this->executeApproved($ctx, $actor, trim($approvalBatchId), $theme, $releaseId, $payloadHash === null ? null : trim($payloadHash));
     }
 
     /**
@@ -142,7 +100,7 @@ final readonly class PublishReleaseToolOperation implements OperationHandler
         $resolvedTheme = $theme !== null && $theme !== '' ? $theme : $batchTheme;
         $resolvedReleaseId = $releaseId !== null && $releaseId !== '' ? $releaseId : $batchReleaseId;
 
-        $impact = $this->impact->execute($ctx);
+        $impact = $this->impact->handle($ctx);
         $items = RequestReleaseApprovalOperation::buildApprovalItems($ctx, $impact, $resolvedTheme, $resolvedReleaseId, $batchNote);
         $livePayloadHash = ApprovalBatchRepository::computePayloadHash($items);
 
@@ -182,7 +140,7 @@ final readonly class PublishReleaseToolOperation implements OperationHandler
         string $releaseId = 'b1',
         string $sessionId = 'cli',
     ): array {
-        $impact = $this->impact->execute($ctx);
+        $impact = $this->impact->handle($ctx);
         $changes = new ChangeSet(
             baseGeneration: $impact['currentReleaseNo'],
             revisions: $impact['candidateRevisions'],

@@ -49,7 +49,7 @@ $parent = LtreePathCodec::parentPath($path); // teams
 Миграций в пакете нет.
 
 <details>
-<summary>Связанные тесты (13)</summary>
+<summary>Связанные тесты (14)</summary>
 
 - [`tests/Acceptance/EcosystemUnificationAcceptanceTest.php`](../../tests/Acceptance/EcosystemUnificationAcceptanceTest.php)
 - [`tests/Feature/Filament/SettingsClusterSearchTest.php`](../../tests/Feature/Filament/SettingsClusterSearchTest.php)
@@ -58,6 +58,7 @@ $parent = LtreePathCodec::parentPath($path); // teams
 - [`tests/Unit/Core/Operations/OperationBindingTest.php`](../../tests/Unit/Core/Operations/OperationBindingTest.php)
 - [`tests/Unit/Core/Operations/OperationBusReflectionCacheTest.php`](../../tests/Unit/Core/Operations/OperationBusReflectionCacheTest.php)
 - [`tests/Unit/Core/Operations/OperationBusTest.php`](../../tests/Unit/Core/Operations/OperationBusTest.php)
+- [`tests/Unit/Core/Operations/TypedOperationTest.php`](../../tests/Unit/Core/Operations/TypedOperationTest.php)
 - [`tests/Unit/Core/Panels/OpenRegistriesAndSlotsTest.php`](../../tests/Unit/Core/Panels/OpenRegistriesAndSlotsTest.php)
 - [`tests/Unit/Core/Runtime/AppBootstrapAndTopologyTest.php`](../../tests/Unit/Core/Runtime/AppBootstrapAndTopologyTest.php)
 - [`tests/Unit/Core/Sdk/SdkContractsTest.php`](../../tests/Unit/Core/Sdk/SdkContractsTest.php)

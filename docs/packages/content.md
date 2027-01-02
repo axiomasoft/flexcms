@@ -59,12 +59,12 @@ $revision = $documents->read($site, $revisionKey);
 
 | ID | ExposeRest | ExposeMcp | RequiresPermission |
 | --- | --- | --- | --- |
-| [`cms.page.create_draft`](../../packages/content/src/Operations/CreatePageDraftOperation.php) | `v2` · `POST /cms/pages` | да | `cms.document.write` |
-| [`cms.page.get`](../../packages/content/src/Operations/GetPageOperation.php) | `v2` · `GET /cms/pages/{nodeId}` | да | `cms.document.read` |
-| [`cms.blueprint.list`](../../packages/content/src/Operations/InspectBlueprintsOperation.php) | `v2` · `GET /cms/blueprints` | да | `cms.document.read` |
-| [`cms.page.list`](../../packages/content/src/Operations/ListPagesOperation.php) | `v2` · `GET /cms/pages` | да | `cms.document.read` |
-| [`cms.page.save_draft`](../../packages/content/src/Operations/SavePageDraftOperation.php) | `v2` · `POST /cms/pages/{nodeId}/draft` | да | `cms.document.write` |
-| [`cms.page.save_seo`](../../packages/content/src/Operations/SavePageSeoOperation.php) | `v2` · `POST /cms/pages/{nodeId}/seo` | — | `cms.document.write` |
+| [`cms.page.create_draft`](../../packages/content/src/Operations/CreatePageDraftOperation.php) | — | да | `cms.document.write` |
+| [`cms.page.get`](../../packages/content/src/Operations/GetPageOperation.php) | — | да | `cms.document.read` |
+| [`cms.blueprint.list`](../../packages/content/src/Operations/InspectBlueprintsOperation.php) | — | да | `cms.document.read` |
+| [`cms.page.list`](../../packages/content/src/Operations/ListPagesOperation.php) | — | да | `cms.document.read` |
+| [`cms.page.save_draft`](../../packages/content/src/Operations/SavePageDraftOperation.php) | — | да | `cms.document.write` |
+| [`cms.page.save_seo`](../../packages/content/src/Operations/SavePageSeoOperation.php) | — | — | `cms.document.write` |
 
 ### Интерфейсы
 

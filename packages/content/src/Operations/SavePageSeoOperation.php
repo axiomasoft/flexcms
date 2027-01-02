@@ -9,12 +9,9 @@ use Flex\Content\Editing\PageSeoPatch;
 use Flex\Content\Exceptions\ContentException;
 use Flex\Content\Internal\DocumentRows;
 use Flex\Content\SaveDraft;
-use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Foundation\Invocation\Attributes\OperationSchema;
-use Flex\Foundation\Invocation\Contracts\OperationHandler;
-use Flex\Foundation\Invocation\Contracts\RequestContext;
+use Flex\Foundation\Invocation\Attributes\Input;
 use Flex\Panels\Exceptions\SlotVersionConflictException;
 use Flex\Sdk\Attributes\ExposeRest;
 use Flex\Sdk\Attributes\HttpMethod;
@@ -40,28 +37,13 @@ use stdClass;
     summary: 'Persists validated SEO metadata into a page draft without mutating sealed revisions.',
     version: 'v2',
 )]
-#[ExposeRest(method: HttpMethod::POST, path: '/cms/pages/{nodeId}/seo', version: 'v2')]
+#[ExposeRest(method: HttpMethod::POST, path: '/cms/pages/{nodeId}/seo')]
 #[RequiresPermission('cms.document.write')]
-#[OperationSchema(
-    inputSchema: [
-        'type' => 'object',
-        'required' => ['seo', 'expectedVersion'],
-        'properties' => [
-            'nodeId' => ['type' => 'string'],
-            'locale' => ['type' => 'string'],
-            'seo' => ['type' => 'object'],
-            'expectedVersion' => ['type' => 'integer', 'minimum' => 0],
-            'operationKey' => ['type' => 'string'],
-        ],
-        'additionalProperties' => false,
-    ],
-)]
-final readonly class SavePageSeoOperation implements OperationHandler
+final readonly class SavePageSeoOperation
 {
     public const string OPERATION_ID = 'cms.page.save_seo';
 
     public function __construct(
-        private ContextStateHolder $contexts,
         private ConnectionInterface $connection,
         private SaveDraft $saveDraft,
     ) {}
@@ -127,58 +109,35 @@ final readonly class SavePageSeoOperation implements OperationHandler
     }
 
     /**
-     * @param  array<string, mixed>  $input
-     * @param  array<string, string>  $parameters
-     * @return array{documentId: string, locale: string, version: int, seo: array<string, mixed>}
-     */
-    public function handle(RequestContext $context, array $input, array $parameters = []): array
-    {
-        $ctx = $this->contexts->require();
-        $rawSeo = is_array($input['seo'] ?? null) ? $this->normalizeMap($input['seo']) : [];
-
-        return $this->execute(
-            ctx: $ctx,
-            documentId: $parameters['nodeId'] ?? (is_string($input['nodeId'] ?? null) ? $input['nodeId'] : ''),
-            locale: is_string($input['locale'] ?? null) ? $input['locale'] : $ctx->locale,
-            seoFields: $rawSeo,
-            expectedVersion: is_int($input['expectedVersion'] ?? null) ? $input['expectedVersion'] : 0,
-            actor: $context->principal(),
-            operationKey: is_string($input['operationKey'] ?? null) ? $input['operationKey'] : null,
-        );
-    }
-
-    /**
      * Merges validated SEO fields into the document draft's `seo` object (`PageBody.seo`).
      *
-     * @param  array<string, mixed>  $seoFields
+     * @param  array<string, mixed>  $seo
      * @return array{documentId: string, locale: string, version: int, seo: array<string, mixed>}
      */
-    public function execute(
+    public function handle(
         ExecutionContext $ctx,
-        string $documentId,
-        string $locale,
-        array $seoFields,
-        int $expectedVersion,
         Principal $actor,
+        string $nodeId,
+        #[Input(schema: ['type' => 'object'])] array $seo,
+        #[Input(min: 0)] int $expectedVersion,
+        ?string $locale = null,
         ?string $operationKey = null,
     ): array {
-        $docId = $this->resolveDocumentId($ctx, $documentId);
-        $targetLocale = $locale !== '' ? $locale : $ctx->locale;
+        $docId = $this->resolveDocumentId($ctx, $nodeId);
+        $targetLocale = $locale ?? $ctx->locale;
         $changes = [];
-        foreach ($seoFields as $field => $value) {
+        foreach ($seo as $field => $value) {
             PageSeoInput::Slot->assertValid($field, $value);
             $changes[$field] = $value;
         }
 
-        $opKey = ($operationKey !== null && $operationKey !== '')
-            ? $operationKey
-            : 'seo-'.Str::uuid7();
+        $opKey = $operationKey ?? 'seo-'.Str::uuid7();
 
         try {
             $receipt = $this->saveDraft->saveDocument(
                 ctx: $ctx,
                 patch: new PageSeoPatch(
-                    nodeId: $documentId,
+                    nodeId: $nodeId,
                     documentId: $docId,
                     locale: $targetLocale,
                     expectedVersion: $expectedVersion,

@@ -5,11 +5,8 @@ declare(strict_types=1);
 namespace Flex\ImportExport\Internal;
 
 use Flex\Foundation\Context\Contracts\CurrentWorkScope;
-use Flex\Foundation\Context\Contracts\ProviderEffectLedger;
-use Flex\Foundation\Context\Contracts\ScopeAdmission;
 use Flex\Foundation\Data\Contracts\DataScopeAuthorizer;
 use Flex\Foundation\Foundation\Contracts\ModuleReferences;
-use Flex\Foundation\Foundation\Contracts\ReferenceAdmission;
 use Flex\Foundation\Storage\Contracts\TenantStorage;
 use Flex\ImportExport\Contracts\ExportPublications;
 use Flex\ImportExport\Contracts\ExportSchemaWitness;
@@ -30,13 +27,9 @@ final class ImportExportBindings
 {
     public static function register(Application $app): void
     {
-        $app->scoped(TransferModuleReferences::class, static fn (Application $app): TransferModuleReferences => new TransferModuleReferences(
-            connections: $app->make(DatabaseManager::class), current: $app->make(CurrentWorkScope::class),
-        ));
+        $app->scoped(TransferModuleReferences::class);
         $app->tag([TransferModuleReferences::class], ModuleReferences::class);
-        $app->scoped(TransferReferences::class, static fn (Application $app): TransferReferences => new TransferReferences(
-            admission: $app->make(ReferenceAdmission::class), effects: $app->make(ProviderEffectLedger::class), tickets: $app->make(ScopeAdmission::class), clock: $app->make(ClockInterface::class),
-        ));
+        $app->scoped(TransferReferences::class);
         $app->scoped(CurrentExportSchema::class, static fn (Application $app): CurrentExportSchema => new CurrentExportSchema(
             static fn (): ?ExportSchemaWitness => $app->bound(ExportSchemaWitness::class) ? $app->make(ExportSchemaWitness::class) : null,
         ));

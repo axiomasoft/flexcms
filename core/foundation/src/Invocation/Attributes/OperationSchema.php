@@ -7,7 +7,11 @@ namespace Flex\Foundation\Invocation\Attributes;
 use Attribute;
 use Flex\Foundation\Invocation\Enums\OperationAudience;
 
-/** Validation and field projection for handlers dispatched by the platform v2 API. */
+/**
+ * Validation and field projection for handlers dispatched by the platform v2 API.
+ *
+ * `inputSchema` is enforced before the handler runs. `inputRules` replace it when JSON Schema is not expressive enough.
+ */
 #[Attribute(Attribute::TARGET_CLASS)]
 final readonly class OperationSchema
 {
@@ -32,4 +36,10 @@ final readonly class OperationSchema
         public OperationAudience $audience = OperationAudience::Admin,
         public array $capabilities = [],
     ) {}
+
+    /** @param array<string, mixed> $schema */
+    public function withInput(array $schema): self
+    {
+        return new self(...['inputSchema' => $schema] + get_object_vars($this));
+    }
 }

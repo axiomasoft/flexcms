@@ -44,7 +44,6 @@ use Flex\Kernel\Runtime\WorkerStateRegistry;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
-use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Events\TransactionCommitted;
 use Illuminate\Database\Events\TransactionRolledBack;
@@ -59,7 +58,6 @@ use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Packman\Config\Laravel\ConfiguredImplementation;
 use Packman\Foundation\Contracts\PackageRegistrar;
-use Tenant\Tenant;
 
 /** Composition of the kernel module; the public provider delegates here. */
 #[Spi(kind: SpiKind::Call, since: '1.0')]
@@ -76,9 +74,7 @@ final class ContextRegistrar implements PackageRegistrar
             }
         });
         $app->bind(ImpersonationGuard::class, ImpersonationGuardImplementation::class);
-        $app->singleton(ExecutionContextTenantResolver::class, static fn (Application $app): ExecutionContextTenantResolver => new ExecutionContextTenantResolver(
-            holder: $app->make(ContextStateHolder::class),
-        ));
+        $app->singleton(ExecutionContextTenantResolver::class);
         $app->afterResolving(ExecutionContextTenantResolver::class, static function (ExecutionContextTenantResolver $resolver, Application $app): void {
             if ($app->bound(WorkerStateRegistry::class)) {
                 $app->make(WorkerStateRegistry::class)->register($resolver);
@@ -105,11 +101,7 @@ final class ContextRegistrar implements PackageRegistrar
                 $app->make(WorkerStateRegistry::class)->register($holder);
             }
         });
-        $app->singleton(ExecutionContextRunner::class, static fn (Application $app): ExecutionContextRunner => new ExecutionContextRunner(
-            holder: $app->make(ContextStateHolder::class),
-            connections: $app->bound(ConnectionResolverInterface::class) ? $app->make(ConnectionResolverInterface::class) : null,
-            tenant: $app->bound(Tenant::class) ? $app->make(Tenant::class) : null,
-        ));
+        $app->singleton(ExecutionContextRunner::class);
         $app->singleton(WorkProcessHealth::class);
         $app->singleton(LocalWorkTransactions::class);
         $app->afterResolving(LocalWorkTransactions::class, static function (LocalWorkTransactions $tx, Application $app): void {

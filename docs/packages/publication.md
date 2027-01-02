@@ -78,13 +78,13 @@ $etag = $result->headers['ETag'] ?? null;
 
 | ID | ExposeRest | ExposeMcp | RequiresPermission |
 | --- | --- | --- | --- |
-| [`cms.seo.audit`](../../packages/publication/src/Operations/AuditSeoOperation.php) | `v2` · `GET /cms/seo/audit` | да | `cms.document.read` |
-| [`cms.block.catalog`](../../packages/publication/src/Operations/InspectBlockCatalogOperation.php) | `v2` · `GET /cms/blocks` | да | `cms.document.read` |
-| [`cms.release.impact`](../../packages/publication/src/Operations/InspectReleaseImpactOperation.php) | `v2` · `GET /cms/releases/impact` | да | `cms.document.read` |
-| [`cms.site.inspect`](../../packages/publication/src/Operations/InspectSiteOperation.php) | `v2` · `GET /cms/site` | да | `cms.document.read` |
-| [`cms.release.publish`](../../packages/publication/src/Operations/PublishReleaseToolOperation.php) | `v2` · `POST /cms/releases/publish` | да | `cms.publication.publish` |
-| [`cms.release.request_approval`](../../packages/publication/src/Operations/RequestReleaseApprovalOperation.php) | `v2` · `POST /cms/releases/approvals` | да | `cms.document.write` |
-| [`cms.redirect.upsert`](../../packages/publication/src/Operations/UpsertRedirectOperation.php) | `v2` · `POST /cms/redirects` | да | `cms.document.write` |
+| [`cms.seo.audit`](../../packages/publication/src/Operations/AuditSeoOperation.php) | — | да | `cms.document.read` |
+| [`cms.block.catalog`](../../packages/publication/src/Operations/InspectBlockCatalogOperation.php) | — | да | `cms.document.read` |
+| [`cms.release.impact`](../../packages/publication/src/Operations/InspectReleaseImpactOperation.php) | — | да | `cms.document.read` |
+| [`cms.site.inspect`](../../packages/publication/src/Operations/InspectSiteOperation.php) | — | да | `cms.document.read` |
+| [`cms.release.publish`](../../packages/publication/src/Operations/PublishReleaseToolOperation.php) | — | да | `cms.publication.publish` |
+| [`cms.release.request_approval`](../../packages/publication/src/Operations/RequestReleaseApprovalOperation.php) | — | да | `cms.document.write` |
+| [`cms.redirect.upsert`](../../packages/publication/src/Operations/UpsertRedirectOperation.php) | — | да | `cms.document.write` |
 
 ### Интерфейсы
 

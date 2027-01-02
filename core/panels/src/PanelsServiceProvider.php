@@ -7,7 +7,6 @@ namespace Flex\Panels;
 use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Foundation\Contracts\ModuleReferences;
 use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
-use Flex\Foundation\Settings\SettingsSchemaRegistry as FoundationSettingsSchemaRegistry;
 use Flex\Kernel\Runtime\WorkerStateRegistry;
 use Flex\Panels\Contracts\SavedViewInventory;
 use Flex\Panels\Data\PanelSession;
@@ -34,7 +33,6 @@ use Packman\Attributes\SpiKind;
 use Packman\Filament\Contracts\FilamentSurfaceGate;
 use Packman\Panels\Laravel\PanelsServiceProvider as PackmanPanelsServiceProvider;
 use Packman\Panels\SavedViews\Contracts\SavedViewRepository;
-use Psr\Log\LoggerInterface;
 
 #[Spi(kind: SpiKind::Call, since: '1.0')]
 final class PanelsServiceProvider extends ServiceProvider
@@ -58,14 +56,8 @@ final class PanelsServiceProvider extends ServiceProvider
         }
 
         $this->app->singleton(NavigationRegistry::class, static fn (): NavigationRegistry => NavigationRegistry::withCoreGroups());
-        $this->app->singleton(SlotRegistry::class, static fn (Container $app): SlotRegistry => new SlotRegistry(
-            logger: $app->bound(LoggerInterface::class) ? $app->make(LoggerInterface::class) : null,
-        ));
-        $this->app->singleton(SettingsFormRegistry::class, static fn (Container $app): SettingsFormRegistry => new SettingsFormRegistry(
-            foundation: $app->bound(FoundationSettingsSchemaRegistry::class)
-                ? $app->make(FoundationSettingsSchemaRegistry::class)
-                : null,
-        ));
+        $this->app->singleton(SlotRegistry::class);
+        $this->app->singleton(SettingsFormRegistry::class);
         $this->app->singleton(SearchProviderRegistry::class);
         $this->app->singleton(AppPlacementRegistry::class);
         $this->app->singleton(PanelContributionRegistry::class, static function (Container $app): PanelContributionRegistry {

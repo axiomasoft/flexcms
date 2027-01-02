@@ -73,7 +73,7 @@ final class WebhookBindingsRegistrar implements PackageRegistrar
         $app->tag([WebhookSnapshotSection::class], ContractSnapshotSection::class);
         $app->singleton(WebhookUrlPolicy::class, static fn (Application $app): WebhookUrlPolicy => new WebhookUrlPolicy(organizationDeniedCidrs: $app->make(WebhookOptions::class)->organizationDeniedCidrs));
         $app->singletonIf(WebhookEgressPolicy::class, PermitPublicEgressPolicy::class);
-        $app->singleton(WebhookRetryPolicy::class, static fn (Application $app): WebhookRetryPolicy => new WebhookRetryPolicy($app->make(WebhookOptions::class)));
+        $app->singleton(WebhookRetryPolicy::class);
         $app->singleton(WebhookTopicCatalogue::class, static fn (Application $app): WebhookTopicCatalogue => new WebhookTopicCatalogue(
             contracts: $app->make(MessageContractRegistry::class),
             topics: $app->make(WebhookOptions::class)->topics,

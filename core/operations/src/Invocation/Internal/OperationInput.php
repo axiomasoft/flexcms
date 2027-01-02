@@ -9,6 +9,7 @@ use Flex\Operations\Errors\Enums\OperationsErrorCode;
 use Flex\Operations\Errors\Exceptions\ApiError;
 use Flex\Operations\Invocation\Data\OperationInvocation;
 use Illuminate\Contracts\Validation\Factory;
+use Illuminate\JsonSchema\JsonSchema;
 use Packman\Attributes\Internal;
 
 #[Internal]
@@ -32,7 +33,8 @@ final readonly class OperationInput
             }
         }
         $input = JsonDocuments::array(value: $invocation->input);
-        $rules = $invocation->operation->inputRules;
+        $explicit = $invocation->operation->inputRules;
+        $rules = $explicit !== [] ? $explicit : JsonSchema::rules(JsonDocuments::map($invocation->operation->requestSchema));
         $declared = [];
         foreach ($rules as $key => $_rule) {
             $declared[explode('.', $key)[0]] = true;
@@ -58,7 +60,8 @@ final readonly class OperationInput
                 message: 'Input validation failed.', path: is_string($field) ? self::pointer(explode('.', $field)) : null);
         }
 
-        $normalized = $validator->validated();
+        // Schema rules already reject undeclared keys, so an open nested object keeps the ones it allows.
+        $normalized = $explicit !== [] ? $validator->validated() : $input;
         foreach ($rules as $field => $rule) {
             if (! isset($normalized[$field])) {
                 continue;

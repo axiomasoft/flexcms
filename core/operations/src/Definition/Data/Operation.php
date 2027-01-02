@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Flex\Operations\Definition\Data;
 
 use Flex\Foundation\Data\Data\JsonDocument;
-use Flex\Foundation\Invocation\Contracts\OperationHandler;
 use Flex\Foundation\Invocation\Enums\OperationAudience;
 use Flex\Operations\Definition\Enums\OperationMode;
 use Flex\Operations\Idempotency\Enums\IdempotencyRequirement;
@@ -18,7 +17,7 @@ use Packman\Attributes\SpiKind;
 final readonly class Operation
 {
     /**
-     * @param  class-string<OperationHandler>  $handler
+     * @param  class-string  $handler  An OperationHandler or a class with a typed `handle()`.
      * @param  array<string, list<string>>  $inputRules
      * @param  array<string, int>|null  $cost  Canonical compiled recipe or null for the default cost.
      */
