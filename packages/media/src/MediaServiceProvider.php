@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Flex\Media;
 
-use Flex\Dam\Contracts\AssetManager;
 use Flex\Dam\Contracts\AssetPicker;
 use Flex\Dam\Contracts\AssetUsageProvider;
 use Flex\Dam\Events\AssetRevoked;
@@ -35,7 +34,6 @@ use Flex\Site\Contracts\SiteDirectory;
 use Flex\Site\Http\SiteRoutes;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
-use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -64,13 +62,9 @@ final class MediaServiceProvider extends ServiceProvider
             );
         });
 
-        $this->app->scoped(PlacementRepository::class, static fn (Application $app): PlacementRepository => new PlacementRepository(
-            connection: $app->make(DatabaseManager::class)->connection(),
-        ));
+        $this->app->scoped(PlacementRepository::class);
 
-        $this->app->scoped(CmsPlacementUsageProvider::class, static fn (Application $app): CmsPlacementUsageProvider => new CmsPlacementUsageProvider(
-            connection: $app->make(DatabaseManager::class)->connection(),
-        ));
+        $this->app->scoped(CmsPlacementUsageProvider::class);
         $this->app->tag(CmsPlacementUsageProvider::class, AssetUsageProvider::class);
 
         $this->app->scoped(MediaSiteContextResolver::class, static function (Application $app): SiteDirectoryContextResolver {
@@ -88,17 +82,14 @@ final class MediaServiceProvider extends ServiceProvider
         $this->app->singleton(Publication\PlacementRecoveryAdapter::class);
         $this->app->tag(Publication\PlacementRecoveryAdapter::class, RestrictionOwner::class);
 
-        $this->app->scoped(PlacementVisibilityService::class, static fn (Application $app): PlacementVisibilityService => new PlacementVisibilityService(
-            connection: $app->make(DatabaseManager::class)->connection(),
-            assets: $app->make(AssetManager::class),
-        ));
+        $this->app->scoped(PlacementVisibilityService::class);
 
         $this->app->scoped(ConfirmPlacements::class);
 
         $this->app->scoped(PreparePagePlacements::class);
 
         $this->app->scoped(MediaPicker::class);
-        $this->app->scoped(AssetPicker::class, static fn (Application $app): AssetPicker => $app->make(MediaPicker::class));
+        $this->app->alias(MediaPicker::class, AssetPicker::class);
 
         PanelContributions::register($this->app, MediaModule::class);
     }

@@ -6,8 +6,21 @@ namespace Tests\Feature\Core;
 
 use App\Composition\Compositions;
 use App\Composition\Edition;
+use Flex\Content\Blueprints\BlueprintTypeGenerator;
+use Flex\Content\Blueprints\Compiler\CompileType;
+use Flex\Content\Contracts\DocumentRepository;
+use Flex\Content\Internal\DocumentRows;
+use Flex\Dam\Contracts\AssetPicker;
 use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Media\Filament\MediaPicker;
+use Flex\Media\Publication\PlacementVisibilityService;
+use Flex\Media\Usage\CmsPlacementUsageProvider;
+use Flex\Media\Usage\PlacementRepository;
+use Flex\Publication\Contracts\ReleaseRepository;
+use Flex\Publication\Internal\ManifestMemo;
+use Flex\Publication\Internal\ReleaseRows;
 use Flex\Publication\Scheduling\ScheduledReleasePlanner;
+use Flex\Render\BlockCompilePolicy;
 use Flex\Render\Data\BlockRegistry;
 use Flex\Render\Data\ReleaseAssets;
 use Flex\Render\Exceptions\BlockReleaseUnavailableException;
@@ -15,8 +28,10 @@ use Flex\Render\Release\BlockReleases;
 use Flex\Runtime\FileSecrets;
 use Flex\Runtime\QueueRegistry;
 use Flex\Scheduler\SchedulerServiceProvider;
+use Flex\Seo\Repositories\SeoMetaRepository;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Database\PostgresConnection;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
@@ -144,6 +159,80 @@ final class EditionCompositionBindingsTest extends TestCase
 
         $app = $this->bootProviders($providers);
         self::assertFalse($app->bound(ScheduledReleasePlanner::class));
+    }
+
+    public function test_refactored_cms_service_dependencies_are_preserved(): void
+    {
+        $tempDir = sys_get_temp_dir().'/flex-ca17-'.bin2hex(random_bytes(6));
+        mkdir($tempDir, 0755, true);
+
+        try {
+            $app = $this->bootEdition(Edition::Cms);
+            $app->instance(BlockRegistry::class, $this->emptyRegistry($tempDir));
+
+            $describe = static function (object $instance): array {
+                $deps = [];
+                foreach ((new \ReflectionClass($instance))->getProperties() as $prop) {
+                    if ($prop->isStatic()) {
+                        continue;
+                    }
+                    $val = $prop->getValue($instance);
+                    $deps[$prop->getName()] = is_object($val) ? $val::class : get_debug_type($val);
+                }
+
+                return [$instance::class, $deps];
+            };
+
+            $services = [
+                DocumentRepository::class,
+                CompileType::class,
+                BlueprintTypeGenerator::class,
+                AssetPicker::class,
+                PlacementRepository::class,
+                CmsPlacementUsageProvider::class,
+                PlacementVisibilityService::class,
+                SeoMetaRepository::class,
+                BlockCompilePolicy::class,
+                ReleaseRepository::class,
+            ];
+
+            $snapshot = [];
+            foreach ($services as $id) {
+                $snapshot[$id] = $describe($app->make($id));
+            }
+
+            self::assertSame(DocumentRows::class, $snapshot[DocumentRepository::class][0]);
+            self::assertSame(CompileType::class, $snapshot[CompileType::class][0]);
+            self::assertSame(BlueprintTypeGenerator::class, $snapshot[BlueprintTypeGenerator::class][0]);
+            self::assertSame(MediaPicker::class, $snapshot[AssetPicker::class][0]);
+            self::assertSame(PlacementRepository::class, $snapshot[PlacementRepository::class][0]);
+            self::assertSame(PostgresConnection::class, $snapshot[PlacementRepository::class][1]['connection']);
+            self::assertSame(CmsPlacementUsageProvider::class, $snapshot[CmsPlacementUsageProvider::class][0]);
+            self::assertSame(PostgresConnection::class, $snapshot[CmsPlacementUsageProvider::class][1]['connection']);
+            self::assertSame(PlacementVisibilityService::class, $snapshot[PlacementVisibilityService::class][0]);
+            self::assertSame(PostgresConnection::class, $snapshot[PlacementVisibilityService::class][1]['connection']);
+            self::assertSame(SeoMetaRepository::class, $snapshot[SeoMetaRepository::class][0]);
+            self::assertSame(PostgresConnection::class, $snapshot[SeoMetaRepository::class][1]['connection']);
+            self::assertSame(BlockCompilePolicy::class, $snapshot[BlockCompilePolicy::class][0]);
+            self::assertSame(ReleaseRows::class, $snapshot[ReleaseRepository::class][0]);
+            self::assertSame(PostgresConnection::class, $snapshot[ReleaseRepository::class][1]['connection']);
+            self::assertSame(ManifestMemo::class, $snapshot[ReleaseRepository::class][1]['manifestMemo']);
+
+            self::assertSame(
+                $app->make(DocumentRows::class),
+                $app->make(DocumentRepository::class),
+            );
+            self::assertSame(
+                $app->make(MediaPicker::class),
+                $app->make(AssetPicker::class),
+            );
+            self::assertSame(
+                $app->make(ReleaseRows::class),
+                $app->make(ReleaseRepository::class),
+            );
+        } finally {
+            (new Filesystem)->deleteDirectory($tempDir);
+        }
     }
 
     public function test_doctor_reports_disabled_optional_features_on_cms_edition(): void

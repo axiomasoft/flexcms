@@ -180,7 +180,7 @@ final class PublicationServiceProvider extends ServiceProvider
                 manifestMemo: $app->make(ManifestMemo::class),
             );
         });
-        $this->app->bind(ReleaseRepository::class, static fn (Application $app): ReleaseRepository => $app->make(ReleaseRows::class));
+        $this->app->alias(ReleaseRows::class, ReleaseRepository::class);
 
         $this->app->bind(EffectiveValuesResolver::class);
         $this->app->bind(CompareImpact::class);

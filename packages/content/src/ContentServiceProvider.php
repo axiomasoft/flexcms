@@ -77,7 +77,7 @@ final class ContentServiceProvider extends ServiceProvider
         $this->app->singleton(BlockPreviewRegistry::class);
         $this->app->singleton(ImpactPreview::class);
         $this->app->scoped(DocumentRows::class);
-        $this->app->bind(DocumentRepository::class, static fn (Application $app): DocumentRepository => $app->make(DocumentRows::class));
+        $this->app->alias(DocumentRows::class, DocumentRepository::class);
         $this->app->singleton(PreviewTicketStore::class, static function (Application $app): PreviewTicketStore {
             $cache = $app->make(CacheManager::class);
             $options = $app->make(PreviewOptions::class);
@@ -103,9 +103,9 @@ final class ContentServiceProvider extends ServiceProvider
         ));
         $this->app->bind(ResolveSelection::class);
 
-        $this->app->singleton(CompileType::class, static fn (): CompileType => new CompileType);
+        $this->app->singleton(CompileType::class);
         $this->app->singleton(ProposalImporter::class);
-        $this->app->singleton(BlueprintTypeGenerator::class, static fn (): BlueprintTypeGenerator => new BlueprintTypeGenerator);
+        $this->app->singleton(BlueprintTypeGenerator::class);
         $this->app->singleton(BlueprintRegistry::class, static function (Application $app): BlueprintRegistry {
             $registry = new BlueprintRegistry;
             if (function_exists('base_path')) {
