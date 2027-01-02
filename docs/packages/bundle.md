@@ -61,12 +61,13 @@ $report = $importer->importFromArchive($site, $actor, $archivePath, $jobId);
 | [`2026_12_31_000200_create_bnd_tables.php`](../../packages/bundle/database/migrations/2026_12_31_000200_create_bnd_tables.php) | `bnd_jobs`, `bnd_cursors` |
 
 <details>
-<summary>Связанные тесты (5)</summary>
+<summary>Связанные тесты (6)</summary>
 
 - [`tests/Acceptance/EcosystemUnificationAcceptanceTest.php`](../../tests/Acceptance/EcosystemUnificationAcceptanceTest.php)
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
 - [`tests/Feature/Bundle/AssembledBundleImportTest.php`](../../tests/Feature/Bundle/AssembledBundleImportTest.php)
 - [`tests/Feature/Bundle/SiteBundleRoundTripTest.php`](../../tests/Feature/Bundle/SiteBundleRoundTripTest.php)
+- [`tests/Feature/Publication/AssembledPublishReleaseTest.php`](../../tests/Feature/Publication/AssembledPublishReleaseTest.php)
 - [`tests/Unit/Content/CmsConfigurationTest.php`](../../tests/Unit/Content/CmsConfigurationTest.php)
 
 </details>

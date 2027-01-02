@@ -7,6 +7,9 @@ namespace Tests\Feature\Publication;
 use AzGuard\AzGuard;
 use AzGuard\Kernel\Identity\AssignmentScopeRef;
 use Flex\Access\Contracts\AccessChecker;
+use Flex\Bundle\Exceptions\BundleException;
+use Flex\Bundle\SiteBundle\PageDraftTransfer;
+use Flex\Content\ContentManager;
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\CreateMenu;
 use Flex\Content\CreatePage;
@@ -14,6 +17,7 @@ use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DocumentManager;
 use Flex\Content\Documents\DraftDocument;
 use Flex\Content\Documents\NodeKind;
+use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Documents\SectionBody;
@@ -37,6 +41,7 @@ use Flex\Foundation\Context\Contracts\TenantContextResolver;
 use Flex\Foundation\Context\Data\PhysicalBinding;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\Laravel\DatabaseScopeControl;
+use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Identity\Models\StaffUser;
 use Flex\Media\Delivery\MediaUrlBuilder;
 use Flex\Media\Publication\ConfirmPlacements;
@@ -1379,5 +1384,98 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         $this->enterSite($this->siteId);
 
         return [$approval, $url, $payload];
+    }
+
+    public function test_transfer_pins_the_published_revision_without_recreating_source_access(): void
+    {
+        [$source, $staff, $manager, $candidate, $asset] = $this->prepareImageRelease();
+        self::assertSame(0, Artisan::call('migrate', ['--path' => 'packages/bundle/database/migrations', '--force' => true]), Artisan::output());
+        $manager->publish($source, $staff, PublishInput::fromCandidate($candidate, 'image-initial'));
+        $node = array_key_first($candidate->manifest->documents);
+        self::assertIsString($node);
+        $this->updateAndSealHeading($source, $staff, $node, 2, 'Never published', 'unpublished');
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($staff, $this->siteId);
+        $transfer = $this->app->make(PageDraftTransfer::class);
+        $json = $transfer->export($source, $staff, $node);
+        self::assertStringContainsString('Start', $json);
+        foreach (['Never published', $asset->id, $asset->sha256, 'fileRef', 'grantId', 'image/jpeg'] as $sensitive) {
+            self::assertStringNotContainsString($sensitive, $json);
+        }
+        $entry = $candidate->manifest->placements[0];
+        self::assertIsArray($entry);
+        self::assertIsString($entry['grantId']);
+        self::assertSame(1, $this->app->make(PlacementRepository::class)->markRevoked($source, $entry['grantId']));
+        $this->app->make(RevokeAsset::class)->revoke($source, $asset->id, 'expired');
+        self::assertSame($json, $transfer->export($source, $staff, $node));
+
+        $target = $this->createSite('recipient');
+        $this->bindSiteHost($target, 'recipient.example.test');
+        $this->enterSite($target);
+        $ctx = $this->app->make(ExecutionContext::class);
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($staff, $target);
+        $job = (string) Str::uuid7();
+        $digest = hash('sha256', $json);
+        $before = DB::table('sys_outbox_events')->count();
+        $malformed = str_replace('"instance":"welcome"', '"instance":"welcome","image":{"fileRef":"local"}', $json);
+        try {
+            $transfer->import($ctx, $staff, $malformed, hash('sha256', $malformed), $job);
+            self::fail('Even a reviewed text copy cannot carry a file reference.');
+        } catch (BundleException $failure) {
+            self::assertSame('invalid_page_block', $failure->errorCode);
+        }
+        $invalid = str_replace('"instance":"welcome"', '"instance":"bad instance"', $json);
+        try {
+            $transfer->import($ctx, $staff, $invalid, hash('sha256', $invalid), $job);
+            self::fail('Content validation must roll back both the new document and the job.');
+        } catch (ContentException $failure) {
+            self::assertSame('invalid_instance', $failure->errorCode);
+        }
+        self::assertSame(0, DB::table('cms_documents')->where('site_id', $target)->count());
+        self::assertSame(0, DB::table('bnd_jobs')->where('site_id', $target)->count());
+        $copy = $transfer->import($ctx, $staff, $json, $digest, $job);
+        self::assertNotSame($node, $copy);
+        $content = $this->app->make(ContentManager::class);
+        $draft = $content->readDraft($ctx, $copy, 'ru');
+        self::assertNotNull($draft);
+        self::assertInstanceOf(PageBody::class, $draft->body);
+        $block = $draft->body->slots['main']->placements[0];
+        self::assertEquals(['heading' => 'Start', 'text' => 'Profile'], $block->overrides);
+        self::assertNull($block->preset);
+        self::assertFalse($draft->body->seo['index']);
+        $edit = $content->saveDraft($ctx, $staff, new DraftPatch($copy, 'ru', $draft->version, 'r1', 'local-edit', [[
+            'op' => 'set_field', 'instance' => 'welcome', 'fieldId' => 'heading', 'value' => 'Local edit',
+        ]]));
+        self::assertSame($copy, $transfer->import($ctx, $staff, $json, $digest, $job));
+        self::assertSame($edit->version, $content->readDraft($ctx, $copy, 'ru')?->version);
+        $bad = str_replace('Start', 'Changed', $json);
+        foreach ([
+            [$ctx, $bad, $digest, 'page_digest_mismatch'],
+            [$ctx, $bad, hash('sha256', $bad), 'idempotency_conflict'],
+            [ExecutionContext::fromScalarProjection(['restoreEpoch' => str_repeat('b', 64)] + $ctx->toScalarProjection()), $json, $digest, 'forbidden'],
+            [ExecutionContext::fromScalarProjection(['appId' => (string) Str::uuid7()] + $ctx->toScalarProjection()), $json, $digest, 'forbidden'],
+            [$source, $json, $digest, 'forbidden'],
+        ] as [$scope, $input, $hash, $code]) {
+            try {
+                $transfer->import($scope, $staff, $input, $hash, $job);
+                self::fail('An import receipt cannot move to another scope or payload.');
+            } catch (BundleException $failure) {
+                self::assertSame($code, $failure->errorCode);
+            }
+        }
+        StaffUser::query()->whereKey($staff->id)->update(['is_active' => false]);
+        try {
+            $transfer->import($ctx, $staff, $json, $digest, $job);
+            self::fail('A replay must require current staff permissions.');
+        } catch (BundleException $failure) {
+            self::assertSame(403, $failure->status);
+        }
+        self::assertSame(1, DB::table('cms_documents')->where('site_id', $target)->count());
+        self::assertSame(1, DB::table('bnd_jobs')->where('site_id', $target)->count());
+        foreach (['pub_releases', 'pub_release_heads', 'cms_med_placements', 'cms_revisions'] as $table) {
+            self::assertSame(0, DB::table($table)->where('site_id', $target)->count());
+        }
+        self::assertSame(0, DB::table('med_files')->where('scope_id', $target)->count());
+        self::assertSame($before, DB::table('sys_outbox_events')->count());
+        $this->get('https://recipient.example.test/')->assertNotFound();
     }
 }

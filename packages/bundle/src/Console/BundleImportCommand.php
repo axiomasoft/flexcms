@@ -9,6 +9,7 @@ use Flex\Bundle\SiteBundle\SiteBundleImporter;
 use Flex\Foundation\Context\Contracts\StaffPrincipalLookup;
 use Flex\Foundation\Context\ExecutionContext;
 use Illuminate\Console\Command;
+use Illuminate\Support\Str;
 
 /**
  * Imports (or dry-run verifies) a SHA-256-verified SiteBundle v2.0 archive into the active site.
@@ -59,7 +60,7 @@ final class BundleImportCommand extends Command
 
         $ctx = $this->laravel->make(ExecutionContext::class);
         $rawActor = $this->option('actor');
-        $actor = is_string($rawActor) && trim($rawActor) !== ''
+        $actor = is_string($rawActor) && Str::isUuid(trim($rawActor))
             ? $staff->findActiveById($ctx->installationId, trim($rawActor))
             : null;
         if (! $actor instanceof StaffPrincipal) {
@@ -67,6 +68,9 @@ final class BundleImportCommand extends Command
         }
         $rawJob = $this->option('job');
         $jobId = is_string($rawJob) && trim($rawJob) !== '' ? trim($rawJob) : null;
+        if ($jobId !== null && ! Str::isUuid($jobId)) {
+            return $this->failWith('Invalid --job UUID.');
+        }
         $digest = $this->option('approved-digest');
         $report = $importer->importFromArchive($ctx, $actor, $archivePath, $jobId, approvedDigest: is_string($digest) ? $digest : null);
 
