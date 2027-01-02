@@ -3201,9 +3201,9 @@
             "description": "Unified Laravel runtime bootstrap, AppDescriptor registry, and topology compiler.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/66f2a69fb54ecc76f487851561905a2156e2bcf72fab108d587842f94d8138eb.zip",
+                "url": "file:///dist/c447c7191f0c25ac5dcd5f55a8818faba49f955ad22e3524c20c3aa5077d274d.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "b63b439bddbd79af2c1d1ad342d688b8ef5bfd21"
+                "shasum": "6e2b04099cd4301acfb6c7a655188d5871750296"
             },
             "extra": {
                 "laravel": {
@@ -3236,7 +3236,6 @@
                 "flexcms/operations": "2.0.0",
                 "flexcms/outbox": "2.0.0",
                 "flexcms/sdk": "2.0.0",
-                "flexcms/wire": "2.0.0",
                 "laravel/framework": "^13.0"
             },
             "require-dev": {

@@ -10,8 +10,6 @@ use Filament\Support\Assets\AssetManager;
 use Flex\AdminKit\Assets\AdminAssetRegistry;
 use Flex\Foundation\Context\Data\PhysicalBinding;
 use Flex\Kernel\Identifiers\UuidV7;
-use Flex\Runtime\Tenancy\CellTenantBinding;
-use Flex\Runtime\Tenancy\CellTenantRuntimeFactory;
 use Flex\Tenancy\Runtime\Contracts\AccountIsolationMapper;
 use Flex\Tenancy\Runtime\Contracts\TenantBindingAuthority;
 use Illuminate\Contracts\Http\Kernel;
@@ -51,10 +49,12 @@ function measure(Edition $edition, array $enabled): void
     // Use the same host contract as AssembledDistributedTest, with no physical database.
     $hostFixture = in_array(Capability::Chat, $enabled, true) && in_array(Capability::Tenancy, $enabled, true);
     if ($hostFixture) {
-        $binding = new CellTenantBinding(UuidV7::generate(), UuidV7::generate(), 'composition-test', '1');
-        $physical = new PhysicalBinding(UuidV7::generate(), $binding->resourceRef, 1, $binding->incarnation, bin2hex(random_bytes(32)));
-        $authority = new CellAccount($binding, $physical);
-        $app->instance(TenantRuntime::class, CellTenantRuntimeFactory::buildRuntime(static fn (): CellTenantBinding => $binding));
+        $accountId = UuidV7::generate();
+        $incarnation = UuidV7::generate();
+        $resourceRef = 'composition-test';
+        $physical = new PhysicalBinding(UuidV7::generate(), $resourceRef, 1, $incarnation, bin2hex(random_bytes(32)));
+        $authority = new CellAccount($accountId, $incarnation, $resourceRef, '1', $physical);
+        $app->instance(TenantRuntime::class, $authority->buildRuntime());
         $app->instance(PhysicalBinding::class, $physical);
         $app->instance(AccountIsolationMapper::class, $authority);
         $app->instance(TenantBindingAuthority::class, $authority);

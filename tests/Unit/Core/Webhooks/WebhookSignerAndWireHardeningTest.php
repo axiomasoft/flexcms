@@ -4,15 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Core\Webhooks;
 
-use Flex\Runtime\FileSecrets;
-use Flex\Runtime\Wire\MountedWireKeys;
 use Flex\Webhooks\Contracts\WebhookSigner;
 use Flex\Webhooks\Internal\WebhookKeyRing;
 use Flex\Webhooks\Laravel\WebhookBindingsRegistrar;
-use Flex\Wire\Client\CurlWireTransport;
-use Flex\Wire\Client\WireTransportException;
-use Flex\Wire\Signing\WireKey;
-use Flex\Wire\WireRequest;
 use Illuminate\Config\Repository as ConfigRepository;
 use Illuminate\Foundation\Application;
 use Packman\Config\Data\SecretRef;
@@ -51,44 +45,5 @@ final class WebhookSignerAndWireHardeningTest extends TestCase
         self::assertNotSame($signer1, $signer2);
         self::assertNotSame($sig1->signatures, $sig2->signatures);
         self::assertSame(2, $counter);
-    }
-
-    public function test_curl_wire_transport_enforces_default_4mib_response_cap(): void
-    {
-        $oversized = str_repeat('x', CurlWireTransport::DEFAULT_MAX_RESPONSE_BYTES + 1);
-        $transport = new CurlWireTransport(
-            origins: ['peer-a' => 'https://peer-a.internal'],
-            execute: static fn (\CurlHandle $curl): string => $oversized,
-        );
-
-        $this->expectException(WireTransportException::class);
-        $transport->send(new WireRequest('POST', '/wire/v1/op', [], '{}'), 'peer-a', 5_000);
-    }
-
-    public function test_mounted_wire_keys_verifies_kids_with_dots_and_colons(): void
-    {
-        $dir = sys_get_temp_dir().'/flexcms-wire-kid-'.bin2hex(random_bytes(5));
-        mkdir($dir, 0700, true);
-        try {
-            $rawKey = str_repeat('k', 32);
-            $kid = 'cell.prod:2026-12';
-            file_put_contents($dir.'/cell-a.json', json_encode([
-                'active' => $kid,
-                'keys' => [
-                    $kid => base64_encode($rawKey),
-                ],
-            ], JSON_THROW_ON_ERROR));
-
-            $keys = new MountedWireKeys(new FileSecrets($dir));
-            $signing = $keys->signingKey('cell-a');
-            $verifying = $keys->verificationKey('cell-a', $kid);
-
-            self::assertSame($kid, $signing->id);
-            self::assertInstanceOf(WireKey::class, $verifying);
-            self::assertSame($signing->mac('probe'), $verifying->mac('probe'));
-        } finally {
-            @unlink($dir.'/cell-a.json');
-            @rmdir($dir);
-        }
     }
 }

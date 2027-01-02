@@ -22,8 +22,6 @@ use Flex\Foundation\Context\ScopeDimension;
 use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Kernel\Identifiers\UuidV7;
 use Flex\Kernel\Runtime\RuntimeTopology;
-use Flex\Runtime\Tenancy\CellTenantBinding;
-use Flex\Runtime\Tenancy\CellTenantRuntimeFactory;
 use Flex\Tenancy\Account\Contracts\AccountRead;
 use Flex\Tenancy\Runtime\Contracts\AccountIsolationMapper;
 use Flex\Tenancy\Runtime\Contracts\TenantBindingAuthority;
@@ -52,15 +50,15 @@ final class AssembledDistributedTest extends TopologyTestCase
     protected function prepareAssembledApplication(Application $app): void
     {
         $receiver = $this->accountDatabase('receiver');
-        $binding = new CellTenantBinding(
+        $physical = new PhysicalBinding(UuidV7::generate(), $receiver->binding->resourceRef, 1, $receiver->binding->incarnation, bin2hex(random_bytes(32)));
+        $authority = new CellAccount(
             $receiver->accountId,
             $receiver->binding->incarnation,
             $receiver->binding->resourceRef,
             (string) $receiver->binding->recoveryGeneration,
+            $physical,
         );
-        $app->instance(TenantRuntime::class, CellTenantRuntimeFactory::buildRuntime(static fn (): CellTenantBinding => $binding));
-        $physical = new PhysicalBinding(UuidV7::generate(), $binding->resourceRef, 1, $binding->incarnation, bin2hex(random_bytes(32)));
-        $authority = new CellAccount($binding, $physical);
+        $app->instance(TenantRuntime::class, $authority->buildRuntime());
         $app->instance(PhysicalBinding::class, $physical);
         $app->instance(AccountIsolationMapper::class, $authority);
         $app->instance(TenantBindingAuthority::class, $authority);

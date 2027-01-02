@@ -6,7 +6,6 @@ namespace Flex\Runtime;
 
 use Flex\Kernel\Database\TenantSqlTransaction;
 use Flex\Kernel\Scope\SchemaSearchPath;
-use Flex\Outbox\DirtySet\RuntimePoisonedException;
 use Illuminate\Database\DatabaseManager;
 use PDO;
 use Throwable;

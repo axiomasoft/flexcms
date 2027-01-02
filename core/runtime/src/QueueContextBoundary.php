@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Flex\Runtime;
 
-use Flex\Outbox\DirtySet\RuntimePoisonedException;
 use Illuminate\Contracts\Queue\Job;
 use InvalidArgumentException;
 

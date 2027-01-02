@@ -147,7 +147,7 @@ final class CorePackagesSmokeTest extends TestCase
         self::assertFileDoesNotExist($root.'/core/testing/src/Verticals/VerticalComplianceSuite.php');
         self::assertFileExists($root.'/core/testing/src/LaravelDestructiveGuard.php');
         self::assertFileExists($root.'/core/testing/src/PostgresAdmin.php');
-        self::assertFileExists($root.'/core/testing/src/ServiceComponentTestCase.php');
+        self::assertFileDoesNotExist($root.'/core/testing/src/ServiceComponentTestCase.php');
     }
 
     /** @param class-string $class */

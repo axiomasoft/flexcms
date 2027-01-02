@@ -110,7 +110,7 @@
 
 **Последствия.** Нужны раздельные проверки запуска и изоляции. Роль БД и профиль нельзя выбирать из пользовательского ввода. **Пересмотр** нужен при новом способе размещения данных, меняющем границу доверия или время жизни подключения (пересмотр ADR-013 — `2027-07-01`).
 
-[ADR-013](ADR-013-local-runtime-topologies.md) · [Экосистема ADR-003](../../plan/ecosystem-unification/target/adr/ADR-003-three-deployment-topologies-and-location-transparent-bus.md) · [RuntimeTopology](../../core/kernel/src/Runtime/RuntimeTopology.php) · [BoxControlPlane](../../core/operations/src/Bus/BoxControlPlane.php) · [Привязка ячейки](../../core/runtime/src/Tenancy/CellTenantRuntimeFactory.php)
+[ADR-013](ADR-013-local-runtime-topologies.md) · [Экосистема ADR-003](../../plan/ecosystem-unification/target/adr/ADR-003-three-deployment-topologies-and-location-transparent-bus.md) · [RuntimeTopology](../../core/kernel/src/Runtime/RuntimeTopology.php) · [BoxControlPlane](../../core/operations/src/Bus/BoxControlPlane.php)
 
 ## OperationBus
 

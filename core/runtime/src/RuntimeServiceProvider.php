@@ -7,7 +7,6 @@ namespace Flex\Runtime;
 use Flex\Foundation\Config\Data\RuntimeOptions;
 use Flex\Kernel\Database\StateMachineSqlGuard;
 use Flex\Kernel\Runtime\WorkerStateRegistry;
-use Flex\Outbox\DirtySet\RuntimePoisonedException;
 use Flex\Runtime\Bootstrap\OperationRuntimeBindings;
 use Flex\Runtime\Bootstrap\RuntimePlatformBindings;
 use Flex\Runtime\Http\ContextRequestBoundaryMiddleware;
