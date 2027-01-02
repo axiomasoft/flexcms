@@ -36,6 +36,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\Factory as ViewFactory;
+use Packman\Schema\Laravel\PackmanMigration;
 use RuntimeException;
 use Tenant\Enums\IsolationMode;
 use Tests\Support\CompilesCmsBlocks;
@@ -122,6 +123,11 @@ final class CmsMcpAndCliTest extends TestCase
             )
             SQL);
 
+        $siteMigration = require dirname(__DIR__, 3).'/packages/site/database/migrations/2026_12_16_000030_create_site_tables.php';
+        if ($siteMigration instanceof PackmanMigration && method_exists($siteMigration, 'up')) {
+            $siteMigration->up();
+        }
+
         $this->connection = $conn;
     }
 
@@ -163,6 +169,29 @@ final class CmsMcpAndCliTest extends TestCase
             appId: '01950000-0000-7000-8000-000000000002',
         );
         $app->make(ContextStateHolder::class)->bind($ctx);
+        $conn->table('site_sites')->insert([
+            'installation_id' => $installationId,
+            'site_id' => $siteId,
+            'account_id' => $tenantId,
+            'handle' => 'mcp-site',
+            'title' => 'MCP Site',
+            'default_locale' => 'en',
+            'enabled_locales' => '["en"]',
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $conn->table('site_bindings')->insert([
+            'installation_id' => $installationId,
+            'binding_id' => (string) Str::uuid7(),
+            'site_id' => $siteId,
+            'host' => 'mcp.example.test',
+            'path_prefix' => '/',
+            'locale' => 'en',
+            'is_canonical' => true,
+            'is_active' => true,
+            'created_at' => now(),
+        ]);
         $app->instance(OperationAuditLogger::class, new OperationAuditLogger(static fn (): Connection => $conn));
         $app->instance(AccessChecker::class, new class implements AccessChecker
         {
