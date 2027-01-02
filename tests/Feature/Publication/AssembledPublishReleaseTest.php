@@ -58,6 +58,7 @@ use Flex\Publication\Data\RouteContribution;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Internal\CandidateStore;
 use Flex\Publication\Internal\PublicationAuthorizer;
+use Flex\Publication\Operations\RequestReleaseApprovalOperation;
 use Flex\Publication\PrepareRelease;
 use Flex\Publication\PublicationManager;
 use Flex\Publication\PublishRelease;
@@ -1301,5 +1302,82 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
             self::assertSame('unapproved_media', $error->errorCode);
         }
         $this->assertImageReleaseRolledBack($outbox);
+    }
+
+    public function test_image_approval_binds_the_committed_revisions_and_retains_the_published_file(): void
+    {
+        [$scope, $staff, $manager, $candidate] = $this->prepareImageRelease();
+        $manager->publish($scope, $staff, PublishInput::fromCandidate($candidate, 'image-initial'));
+        $node = array_key_first($candidate->manifest->documents);
+        self::assertIsString($node);
+        $this->updateAndSealHeading($scope, $staff, $node, 2, 'Approved', 'heading-2');
+        [$approval, $url, $payload] = $this->approveImageRelease($scope, $staff);
+
+        $outbox = DB::table('sys_outbox_events')->count();
+        $status = static fn (): mixed => DB::table('sys_workflow_approvals')->where('id', $approval->batchId)->value('status');
+        // A local caller knows the approved hash but submits the previous revision.
+        $wrong = new ChangeSet(1, [$node => ['ru' => 1]], release: 'r1');
+        try {
+            $manager->publishChanges($scope, $staff, $wrong, 'review', 'wrong-revision', $approval);
+            self::fail('The published revision must match the one reviewed by staff.');
+        } catch (PublicationException $error) {
+            self::assertSame('approval_batch_payload_mismatch', $error->errorCode);
+            self::assertSame(409, $error->httpStatus);
+        }
+        self::assertSame('approved', $status());
+        self::assertSame(1, $manager->currentHead($scope)->releaseNo);
+        self::assertSame($outbox, DB::table('sys_outbox_events')->count());
+
+        $this->postJson($url.'/execute', $payload)->assertOk()->assertJson(['status' => 'executed', 'releaseNo' => 2]);
+        $this->postJson($url.'/execute', $payload)->assertStatus(409)->assertJson(['code' => 'approval_batch_payload_mismatch']);
+        self::assertSame('executed', $status());
+        $published = $manager->loadManifest($scope);
+        self::assertNotNull($published);
+        self::assertSame(2, $published->documents[$node]['ru']);
+        self::assertEquals($candidate->manifest->placements, $published->placements);
+        self::assertSame(1, DB::table('cms_med_placements')->whereNotNull('first_published_at')->count());
+        self::assertSame($outbox + 1, DB::table('sys_outbox_events')->count());
+    }
+
+    public function test_revocation_after_preparation_rolls_back_approval_consumption(): void
+    {
+        [$scope, $staff, $manager, $candidate] = $this->prepareImageRelease();
+        $manager->publish($scope, $staff, PublishInput::fromCandidate($candidate, 'image-initial'));
+        [$approval] = $this->approveImageRelease($scope, $staff);
+        $changes = new ChangeSet(1, $candidate->manifest->documents, release: 'r1');
+        $pending = $manager->prepare($scope, $staff, $changes, 'review');
+        $grant = $pending->manifest->placements[0];
+        self::assertIsArray($grant);
+        self::assertIsString($grant['grantId']);
+        self::assertSame(1, $this->app->make(PlacementRepository::class)->markRevoked($scope, $grant['grantId']));
+        $outbox = DB::table('sys_outbox_events')->count();
+        try {
+            $manager->publish($scope, $staff, PublishInput::fromCandidate($pending, 'revoked', $approval));
+            self::fail('Approval cannot restore a revoked placement.');
+        } catch (PublicationException $error) {
+            self::assertSame('grant_changed', $error->errorCode);
+        }
+        self::assertSame('approved', DB::table('sys_workflow_approvals')->where('id', $approval->batchId)->value('status'));
+        self::assertSame(1, $manager->currentHead($scope)->releaseNo);
+        self::assertSame($outbox, DB::table('sys_outbox_events')->count());
+    }
+
+    /** @return array{ApprovalConsumption, string, array{token: string, payloadHash: string}} */
+    private function approveImageRelease(ExecutionContext $scope, StaffUser $staff): array
+    {
+        self::assertSame(0, Artisan::call('migrate', [
+            '--path' => dirname(__DIR__, 3).'/core/workflow/database/migrations/tenant',
+            '--realpath' => true,
+            '--force' => true,
+        ]), Artisan::output());
+        $request = $this->app->make(RequestReleaseApprovalOperation::class)->execute($scope, $staff->principalId(), releaseId: 'r1');
+        $link = $request['elicitation'];
+        $approval = new ApprovalConsumption($link['batchId'], $link['payloadHash']);
+        $url = 'https://main.example.test/admin/approvals/'.$approval->batchId;
+        $payload = ['token' => $link['elicitationToken'], 'payloadHash' => $approval->payloadHash];
+        $this->postJson($url.'/decide', $payload + ['decision' => 'approve'])->assertOk();
+        $this->enterSite($this->siteId);
+
+        return [$approval, $url, $payload];
     }
 }
