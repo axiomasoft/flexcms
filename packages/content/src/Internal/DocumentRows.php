@@ -565,6 +565,21 @@ final readonly class DocumentRows implements DocumentRepository
         return $ids;
     }
 
+    /**
+     * Locks every section document in the site in deterministic handle order in one query.
+     * Prevents concurrent reciprocal links from validating against stale section graphs.
+     */
+    public function lockSections(ExecutionContext $scope): void
+    {
+        $this->db()->table('cms_documents')
+            ->where('installation_id', $scope->installationId)
+            ->where('site_id', $scope->scope->scopeId)
+            ->where('kind', NodeKind::Section->value)
+            ->orderBy('handle')
+            ->lockForUpdate()
+            ->pluck('handle');
+    }
+
     public function latestRevisionNumber(ExecutionContext $scope, DocumentKey $key): int
     {
         $doc = $this->findNodeRow($scope, $key->nodeId);

@@ -343,4 +343,75 @@ final class SaveDraftTest extends AssembledAppTestCase
             self::assertSame(409, $e->httpStatus);
         }
     }
+
+    public function test_saving_section_draft_locks_all_sections_in_constant_sql_count(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->navigationEditor();
+        $documents = new DocumentManager(DB::connection());
+        $save = $this->app->make(SaveDraft::class);
+        $seal = $this->app->make(SealRevision::class);
+
+        $seedSection = static function (string $handle) use ($documents, $scope, $save, $staff, $seal): void {
+            $documents->create($scope, $handle, NodeKind::Section, 'ru', $handle, $handle);
+            $draft = new DraftDocument(
+                1,
+                1,
+                NodeKind::Section,
+                new DocumentKey($scope, $handle, 'ru'),
+                0,
+                null,
+                new SectionBody(['heading' => 'H '.$handle, 'text' => 'Body']),
+            );
+            $save->handle($scope, $staff, new DraftPatch($handle, 'ru', 0, 'r1', 'seed-'.$handle, []), $draft);
+            $seal->handle($scope, $staff, new SealRequest($handle, 'ru', 1));
+        };
+
+        for ($i = 0; $i < 10; $i++) {
+            $seedSection(sprintf('sec-%02d', $i));
+        }
+
+        $sql10 = $this->captureQueryCount(static fn () => $save->handle(
+            $scope,
+            $staff,
+            new DraftPatch('sec-00', 'ru', 1, 'r1', 'update-10', [[
+                'op' => 'set_section_field', 'fieldId' => 'heading', 'value' => 'Updated 10',
+            ]]),
+        ));
+
+        for ($i = 10; $i < 50; $i++) {
+            $seedSection(sprintf('sec-%02d', $i));
+        }
+
+        $sectionLockQueries = 0;
+        DB::listen(static function (QueryExecuted $query) use (&$sectionLockQueries): void {
+            if (str_contains($query->sql, 'cms_documents') && preg_match('/\bfor update$/i', trim($query->sql)) === 1) {
+                $sectionLockQueries++;
+            }
+        });
+
+        $sql50 = $this->captureQueryCount(static fn () => $save->handle(
+            $scope,
+            $staff,
+            new DraftPatch('sec-00', 'ru', 2, 'r1', 'update-50', [[
+                'op' => 'set_section_field', 'fieldId' => 'heading', 'value' => 'Updated 50',
+            ]]),
+        ));
+
+        self::assertSame($sql10, $sql50);
+        self::assertSame(2, $sectionLockQueries);
+
+        // Reciprocal section link must still be rejected as a cycle.
+        $save->handle($scope, $staff, new DraftPatch('sec-01', 'ru', 1, 'r1', 'link-01-00', [[
+            'op' => 'set_section_field', 'fieldId' => 'preset', 'value' => 'sec-00',
+        ]]));
+        try {
+            $save->handle($scope, $staff, new DraftPatch('sec-00', 'ru', 3, 'r1', 'cycle-00-01', [[
+                'op' => 'set_section_field', 'fieldId' => 'preset', 'value' => 'sec-01',
+            ]]));
+            self::fail('Expected section_cycle exception.');
+        } catch (ContentException $e) {
+            self::assertSame('section_cycle', $e->errorCode);
+        }
+    }
 }

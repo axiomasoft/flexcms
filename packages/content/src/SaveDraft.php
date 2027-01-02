@@ -148,9 +148,7 @@ final readonly class SaveDraft
         // Section graph writers lock the site's section nodes in PK order, so
         // concurrent reciprocal links cannot both validate against the old graph.
         if (($this->rows->findNode($scope, $nodeId)['kind'] ?? null) === NodeKind::Section) {
-            foreach ($this->rows->sectionIds($scope) as $sectionId) {
-                $this->rows->lockNode($scope, $sectionId);
-            }
+            $this->rows->lockSections($scope);
         }
         $node = $this->rows->lockNode($scope, $nodeId, $patch->expectedDocumentId);
         if ($node === null) {
