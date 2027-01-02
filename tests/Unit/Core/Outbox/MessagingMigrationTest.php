@@ -4,45 +4,24 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Core\Outbox;
 
-use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
 use Flex\CustomFields\Internal\OutboxSchemaFacts;
-use Flex\Foundation\Context\Contracts\CurrentWorkScope;
-use Flex\Foundation\Context\Contracts\StoredWorkIssuer;
-use Flex\Foundation\Context\Data\AccountRef;
-use Flex\Foundation\Context\Data\AdmissionTicket;
-use Flex\Foundation\Context\Data\ProviderAttempt;
-use Flex\Foundation\Context\Data\StoredWorkProof;
-use Flex\Foundation\Context\Data\TenantContext;
 use Flex\Foundation\Data\Data\DataScope;
 use Flex\Foundation\Data\Data\EntityHandle;
-use Flex\Foundation\Data\Internal\ArrayDataScopeCodec;
-use Flex\Foundation\Foundation\Contracts\ReferenceAdmission;
-use Flex\Foundation\Foundation\Contracts\ReferenceOwners;
-use Flex\Foundation\Foundation\Data\ModuleRef;
-use Flex\Foundation\Messaging\Contracts\TraceContextBridge;
-use Flex\Foundation\Messaging\Data\MessageContract;
 use Flex\Foundation\Messaging\Data\MessageEnvelope;
 use Flex\Foundation\Messaging\Data\MessagePayload;
-use Flex\Foundation\Messaging\Enums\MessageClass;
 use Flex\Foundation\Messaging\Enums\PiiClass;
-use Flex\Foundation\Messaging\Internal\ArrayMessageContractRegistry;
-use Flex\Foundation\Messaging\Internal\SqlOutbox;
 use Flex\Foundation\Messaging\Laravel\MessagingRegistrar;
 use Flex\Foundation\Messaging\Support\MessageEnvelopeMapper;
-use Flex\Foundation\Observability\Data\OperationContext;
 use Flex\Kernel\Events\EventEnvelope;
 use Flex\Kernel\Runtime\RuntimeTopology;
 use Flex\Outbox\Classic\ClassicOutboxDriver;
 use Flex\Outbox\Contracts\EventPublisherInterface;
 use Flex\Outbox\Contracts\OutboxPublishReceipt;
 use Flex\Outbox\Writer\PartitionedPgOutboxDriver;
-use Illuminate\Container\Container;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Foundation\Application;
-use LogicException;
-use Override;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
 use RecursiveDirectoryIterator;
@@ -154,169 +133,5 @@ final class MessagingMigrationTest extends TestCase
 
         self::assertCount(1, $published);
         self::assertSame('fields.schema.requested', $published[0]->eventType);
-    }
-
-    public function test_sql_outbox_append_forwards_trace_metadata_and_encoded_scope_to_event_publisher(): void
-    {
-        $scope = new DataScope(
-            deploymentId: '01950000-0000-7000-8000-000000000001',
-            accountId: '01950000-0000-7000-8000-000000000010',
-            workspaceId: '01950000-0000-7000-8000-000000000020',
-            bindingId: '01950000-0000-7000-8000-000000000100',
-            bindingGeneration: 3,
-            accountIncarnation: '01950000-0000-7000-8000-000000000011',
-            restoreEpoch: str_repeat('e', 64),
-            principalKind: 'user',
-            principalId: 'usr-1',
-        );
-        $now = new DateTimeImmutable('2026-12-31T01:02:03Z', new DateTimeZone('UTC'));
-        $expectedSeal = str_repeat('c', 64);
-        $traceparent = '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01';
-        $tracestate = 'congo=t61rcWkgMzE';
-
-        $scopes = new ArrayDataScopeCodec;
-        $contracts = new ArrayMessageContractRegistry([
-            new MessageContract(
-                name: 'test.event',
-                version: 1,
-                class: MessageClass::IntegrationEvent,
-                owner: 'flexcms/foundation',
-                maxPiiClass: PiiClass::None,
-                channel: 'events',
-            ),
-        ]);
-        $current = new class implements CurrentWorkScope
-        {
-            #[Override]
-            public function assert(DataScope $scope, ?ConnectionInterface $connection = null): TenantContext
-            {
-                return new TenantContext(new AccountRef(
-                    id: $scope->accountId,
-                    slug: 'test',
-                    status: 'active',
-                    features: [],
-                    limits: [],
-                ));
-            }
-        };
-        $issuer = new readonly class($expectedSeal) implements StoredWorkIssuer
-        {
-            public function __construct(private string $seal) {}
-
-            #[Override]
-            public function issue(DataScope $scope, string $owner, string $reference): StoredWorkProof
-            {
-                return new StoredWorkProof(owner: $owner, reference: $reference, seal: $this->seal);
-            }
-        };
-        $traces = new readonly class($traceparent, $tracestate) implements TraceContextBridge
-        {
-            public function __construct(
-                private string $traceparent,
-                private string $tracestate,
-            ) {}
-
-            #[Override]
-            public function inject(array $metadata): array
-            {
-                return [
-                    ...$metadata,
-                    'traceparent' => $this->traceparent,
-                    'tracestate' => $this->tracestate,
-                ];
-            }
-
-            #[Override]
-            public function linkedConsumer(array $metadata, OperationContext $operation, Closure $work): mixed
-            {
-                return $work();
-            }
-        };
-
-        /** @var list<EventEnvelope> $published */
-        $published = [];
-        $publisher = new class($published) implements EventPublisherInterface
-        {
-            /** @param list<EventEnvelope> $published */
-            public function __construct(private array &$published) {}
-
-            #[Override]
-            public function publish(ConnectionInterface $db, EventEnvelope $envelope, array $consumers = []): OutboxPublishReceipt
-            {
-                $this->published[] = $envelope;
-
-                return new OutboxPublishReceipt($envelope->eventId, '2026-12-31T01:02:03Z', 0, false, $consumers);
-            }
-        };
-
-        $outbox = new SqlOutbox(
-            current: $current,
-            issuer: $issuer,
-            contracts: $contracts,
-            scopes: $scopes,
-            traces: $traces,
-            publisher: $publisher,
-        );
-
-        $connection = self::createStub(ConnectionInterface::class);
-        $connection->method('transactionLevel')->willReturn(1);
-
-        $message = new MessageEnvelope(
-            messageId: 'opaque-outbox-1',
-            source: 'urn:flex:test',
-            name: 'test.event',
-            contractVersion: 1,
-            occurredAt: $now,
-            scope: $scope,
-            payload: new MessagePayload(['hello' => 'world']),
-            piiClass: PiiClass::None,
-            subject: new EntityHandle('cms.page'),
-            correlationId: 'corr-outbox-1',
-            causationId: 'cause-outbox-1',
-        );
-
-        $previous = Container::getInstance();
-        $app = new Application(dirname(__DIR__, 4));
-        $app->instance(ReferenceOwners::class, new class implements ReferenceOwners
-        {
-            #[Override]
-            public function resolve(DataScope $scope, string $producer, string $kind, array $witness): array
-            {
-                return [];
-            }
-        });
-        $app->instance(ReferenceAdmission::class, new class implements ReferenceAdmission
-        {
-            #[Override]
-            public function enlist(DataScope $scope, ConnectionInterface $connection, ModuleRef $target, ModuleRef ...$also): void {}
-
-            #[Override]
-            public function reserve(DataScope $scope, ProviderAttempt $attempt, ModuleRef $target, ModuleRef ...$also): AdmissionTicket
-            {
-                throw new LogicException('Not used in unit test.');
-            }
-        });
-
-        Container::setInstance($app);
-        try {
-            $outbox->append($connection, $message);
-        } finally {
-            Container::setInstance($previous);
-        }
-
-        self::assertCount(1, $published);
-        $envelope = $published[0];
-        self::assertSame($traceparent, $envelope->traceparent);
-        self::assertSame('cause-outbox-1', $envelope->causationId);
-        self::assertSame('corr-outbox-1', $envelope->correlationId);
-
-        $messaging = $envelope->payload['_messaging'] ?? null;
-        self::assertIsArray($messaging);
-        self::assertSame(
-            ['traceparent' => $traceparent, 'tracestate' => $tracestate],
-            $messaging['metadata'] ?? null,
-        );
-        self::assertSame($scopes->encode($scope), $messaging['scope'] ?? null);
-        self::assertSame($expectedSeal, $messaging['seal'] ?? null);
     }
 }

@@ -18,11 +18,11 @@ use Flex\Outbox\Classic\ClassicOutboxEvent;
 use Packman\Attributes\Internal;
 
 /**
- * Outbox consumer that forwards every outbox event to the configured DurableMessagePublisher
- * in distributed deployments, replacing the standalone single-consumer relay command.
+ * Outbox consumer that forwards every outbox event to the configured DurableMessagePublisher.
+ * Keeps CONSUMER_NAME (`flexcms/foundation:broker_publisher`) so existing receipts prevent duplicate delivery.
  */
 #[Internal]
-final readonly class DistributedBrokerPublisherConsumer implements OutboxEventConsumer
+final readonly class BrokerPublisherConsumer implements OutboxEventConsumer
 {
     public const string CONSUMER_NAME = 'flexcms/foundation:broker_publisher';
 
@@ -34,6 +34,14 @@ final readonly class DistributedBrokerPublisherConsumer implements OutboxEventCo
     public function consume(ExecutionContext $context, ClassicOutboxEvent $event): void
     {
         $payload = $event->payload;
+        $rawContext = is_array($payload['_context'] ?? null) ? $payload['_context'] : null;
+        $eventEpoch = is_string($rawContext['restoreEpoch'] ?? null)
+            ? $rawContext['restoreEpoch']
+            : (is_string($payload['restoreEpoch'] ?? null) ? $payload['restoreEpoch'] : null);
+        if ($eventEpoch !== null && ! hash_equals($context->restoreEpoch, $eventEpoch)) {
+            return;
+        }
+
         $meta = is_array($payload['_messaging'] ?? null) ? $payload['_messaging'] : [];
         unset($payload['_messaging'], $payload['_context'], $payload['_eventVersion']);
 
@@ -51,6 +59,9 @@ final readonly class DistributedBrokerPublisherConsumer implements OutboxEventCo
             /** @var array<string, scalar|null> $encodedScope */
             $encodedScope = $meta['scope'];
             $scope = $this->scopes->decode($encodedScope);
+            if (! hash_equals($context->restoreEpoch, $scope->restoreEpoch)) {
+                return;
+            }
         } else {
             $scope = new DataScope(
                 deploymentId: $context->installationId,

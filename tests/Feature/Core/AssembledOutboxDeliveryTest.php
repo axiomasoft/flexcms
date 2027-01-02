@@ -27,9 +27,12 @@ use Flex\Foundation\Context\Contracts\TenantContextResolver;
 use Flex\Foundation\Context\Data\PhysicalBinding;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\Laravel\DatabaseScopeControl;
+use Flex\Foundation\Messaging\Contracts\DurableMessagePublisher;
 use Flex\Foundation\Messaging\Contracts\OutboxEventConsumer;
 use Flex\Foundation\Messaging\Data\EventConsumerDescriptor;
+use Flex\Foundation\Messaging\Data\MessageEnvelope;
 use Flex\Foundation\Messaging\EventConsumerRegistry;
+use Flex\Foundation\Messaging\Internal\BrokerPublisherConsumer;
 use Flex\Identity\Models\StaffUser;
 use Flex\Kernel\Events\EventEnvelope;
 use Flex\Kernel\Json\JcsCanonicalizer;
@@ -701,5 +704,109 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
         self::assertSame(Command::SUCCESS, $exit, Artisan::output());
         self::assertSame(1, (int) DB::table('sys_outbox_events')->where('event_id', $badId)->value('attempts'));
         self::assertNotNull(DB::table('sys_outbox_events')->where('event_id', $badId)->value('last_error'));
+    }
+
+    public function test_stale_epoch_event_does_not_reach_broker_publisher(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $published = [];
+        $broker = new class($published) implements DurableMessagePublisher
+        {
+            /** @param list<MessageEnvelope> $published */
+            public function __construct(private array &$published) {}
+
+            public function publish(MessageEnvelope $message): void
+            {
+                $this->published[] = $message;
+            }
+        };
+        $this->app->instance(DurableMessagePublisher::class, $broker);
+        $this->app->make(EventConsumerRegistry::class)->register(new EventConsumerDescriptor(
+            module: 'flexcms/foundation',
+            consumer: BrokerPublisherConsumer::CONSUMER_NAME,
+            event: '*',
+            version: 0,
+            handler: BrokerPublisherConsumer::class,
+        ));
+
+        $staleEpoch = str_repeat('9', 64);
+        $staleId = (string) Str::uuid7();
+        $stalePayload = [
+            '_context' => ['restoreEpoch' => $staleEpoch] + $scope->toScalarProjection(),
+            '_eventVersion' => 1,
+            'installationId' => $scope->installationId,
+            'siteId' => $scope->scope->scopeId,
+            'restoreEpoch' => $staleEpoch,
+        ];
+        $staleCanonical = (new JcsCanonicalizer)->canonicalize(json_encode(
+            $stalePayload,
+            JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION,
+        ));
+        $freshId = (string) Str::uuid7();
+        $freshPayload = [
+            '_context' => $scope->toScalarProjection(),
+            '_eventVersion' => 1,
+            'installationId' => $scope->installationId,
+            'siteId' => $scope->scope->scopeId,
+            'restoreEpoch' => $scope->restoreEpoch,
+        ];
+        $freshCanonical = (new JcsCanonicalizer)->canonicalize(json_encode(
+            $freshPayload,
+            JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION,
+        ));
+        DB::transaction(function () use ($scope, $staleId, $stalePayload, $staleCanonical, $freshId, $freshPayload, $freshCanonical): void {
+            $publisher = $this->app->make(EventPublisherInterface::class);
+            $publisher->publish(DB::connection(), new EventEnvelope(
+                eventId: $staleId,
+                eventType: 'forms.submission.received',
+                schemaVersion: 1,
+                occurredAt: new DateTimeImmutable('now', new DateTimeZone('UTC')),
+                producerCell: 'test',
+                routingScope: 'intra_account',
+                accountId: $scope->tenantId,
+                scopeId: $scope->scope->scopeId,
+                originScopeType: 'site',
+                originScopeId: $scope->scope->scopeId,
+                actorType: 'system',
+                actorId: null,
+                activeRoleId: null,
+                orderingKey: 'stale-epoch:'.$staleId,
+                orderingSeq: 1,
+                revision: 0,
+                payloadSha256: JcsDigest::ofCanonical($staleCanonical)->value,
+                traceparent: null,
+                causationId: null,
+                correlationId: $staleId,
+                payload: $stalePayload,
+            ));
+            $publisher->publish(DB::connection(), new EventEnvelope(
+                eventId: $freshId,
+                eventType: 'forms.submission.received',
+                schemaVersion: 1,
+                occurredAt: new DateTimeImmutable('now', new DateTimeZone('UTC')),
+                producerCell: 'test',
+                routingScope: 'intra_account',
+                accountId: $scope->tenantId,
+                scopeId: $scope->scope->scopeId,
+                originScopeType: 'site',
+                originScopeId: $scope->scope->scopeId,
+                actorType: 'system',
+                actorId: null,
+                activeRoleId: null,
+                orderingKey: 'fresh-epoch:'.$freshId,
+                orderingSeq: 1,
+                revision: 0,
+                payloadSha256: JcsDigest::ofCanonical($freshCanonical)->value,
+                traceparent: null,
+                causationId: null,
+                correlationId: $freshId,
+                payload: $freshPayload,
+            ));
+        });
+
+        $exit = Artisan::call('flex:events:work', ['--once' => true, '--json' => true]);
+        self::assertSame(Command::SUCCESS, $exit, Artisan::output());
+        self::assertCount(1, $published, 'Broker publisher must emit only the fresh-epoch event and skip stale-epoch events.');
+        self::assertSame($freshId, $published[0]->messageId);
     }
 }
