@@ -559,17 +559,26 @@ final readonly class ResolvePage
             sort($ids, SORT_STRING);
         }
 
-        $sections = $revisions = [];
+        $needed = [];
         foreach ($ids ?? [] as $id) {
             $number = $manifest->documents[$id][$locale] ?? null;
-            if ($number === null) {
-                continue;
+            if ($number !== null) {
+                $needed[$id][$locale] = $number;
             }
-            $revision = $this->documentRows->read($scope, new RevisionKey(new DocumentKey($scope, $id, $locale), $number));
-            if ($revision->body instanceof SectionBody && $revision->kind === NodeKind::Section) {
-                $sections[$id] = $revision->body->values;
-            } else {
-                $revisions[$id] = $revision;
+        }
+
+        $sections = $revisions = [];
+        if ($needed !== []) {
+            foreach ($this->documentRows->readMany($scope, $needed) as $id => $locales) {
+                $revision = $locales[$locale] ?? null;
+                if ($revision === null) {
+                    continue;
+                }
+                if ($revision->body instanceof SectionBody && $revision->kind === NodeKind::Section) {
+                    $sections[$id] = $revision->body->values;
+                } else {
+                    $revisions[$id] = $revision;
+                }
             }
         }
 

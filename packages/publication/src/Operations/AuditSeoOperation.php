@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace Flex\Publication\Operations;
 
 use Flex\Content\Contracts\DocumentRepository;
-use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\PageBody;
-use Flex\Content\Documents\RevisionKey;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\Manifest;
@@ -53,14 +51,10 @@ final readonly class AuditSeoOperation
         $pagesAudited = 0;
         $titlesSeen = [];
 
-        if ($manifest instanceof Manifest) {
-            foreach ($manifest->documents as $nodeId => $locales) {
+        if ($manifest instanceof Manifest && $manifest->documents !== []) {
+            foreach ($this->documents->readMany($ctx, $manifest->documents) as $nodeId => $locales) {
                 $nodeId = strval($nodeId);
-                foreach ($locales as $locale => $revision) {
-                    $rev = $this->documents->read(
-                        $ctx,
-                        new RevisionKey(new DocumentKey($ctx, $nodeId, $locale), $revision),
-                    );
+                foreach ($locales as $locale => $rev) {
                     if (! $rev->body instanceof PageBody) {
                         continue;
                     }

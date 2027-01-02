@@ -26,6 +26,11 @@ final readonly class ContentAuthorizer
         private ?AuthFactory $auth = null,
     ) {}
 
+    /**
+     * Checks site-level `cms.document` permission for `$action`.
+     * `$nodeId` and `$fieldId` are diagnostic labels used only in the 403 error message,
+     * not per-document or per-field ACL checks.
+     */
     public function assertAllowed(
         ExecutionContext $scope,
         Principal $viewer,
@@ -64,6 +69,10 @@ final readonly class ContentAuthorizer
         return $principal;
     }
 
+    /**
+     * Non-throwing variant of `assertAllowed()`.
+     * `$nodeId` and `$fieldId` are diagnostic labels only; access is checked on `cms.document`.
+     */
     public function can(
         ExecutionContext $scope,
         Principal $viewer,
