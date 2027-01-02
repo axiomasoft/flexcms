@@ -10,19 +10,46 @@ from xml.etree import ElementTree
 
 REPORT = Path('build/benchmarks/architecture-pr.json')
 REQUIRED = {
-    'test_import_rechecks_write_permission_after_waiting_for_the_grant_lock',
-    'test_legacy_graph_import_never_confirms_images_and_rechecks_the_actor_on_retry',
-    'test_ai_developer_cli_commands_emit_valid_json_and_scaffold_compilable_code',
+    'Tests.Feature.Bundle.AssembledBundleImportTest::test_import_rechecks_write_permission_after_waiting_for_the_grant_lock',
+    'Tests.Feature.Bundle.AssembledBundleImportTest::test_legacy_graph_import_never_confirms_images_and_rechecks_the_actor_on_retry',
+    'Tests.Feature.Tools.CmsMcpAndCliTest::test_ai_developer_cli_commands_emit_valid_json_and_scaffold_compilable_code',
 }
+CMS = {'filament', 'feature-cms', 'feature-studio', 'feature-chat', 'performance'}
+SUITES = {'cms': CMS, 'store': {'filament', 'acceptance-journeys', 'performance'},
+          'pg': CMS | {'acceptance-journeys'}, 'static': {'arch', 'unit', 'templates'}}
 
 
-def check_tests(path):
-    passed = {case.attrib['name'] for case in ElementTree.parse(path).iter('testcase')
-              if not len(case) and int(case.attrib['assertions']) > 0}
-    missing = REQUIRED - passed
-    if missing:
+def suite_files(profile):
+    """Expand the repository's explicit PHPUnit selections independently of the actual run."""
+    suites = ElementTree.parse('phpunit.xml').findall('testsuites/testsuite')
+    wanted = SUITES.get(profile, {profile})
+    files = set()
+    for name in sorted(wanted):
+        suite = next((node for node in suites if node.get('name') == name), None)
+        if suite is None or not len(suite):
+            raise ValueError(f'Missing suite: {name}')
+        for node in suite:
+            if node.tag == 'file':
+                files.add(Path(node.text))
+            elif node.tag == 'directory':
+                files.update(Path(node.text).rglob('*Test.php'))
+            else:
+                raise ValueError(f'Unsupported selection in {name}: {node.tag}')
+    return files
+
+
+def check_tests(path, expected, required):
+    passed = set()
+    files = set()
+    for case in ElementTree.parse(path).iter('testcase'):
+        if not len(case) and int(case.attrib['assertions']) > 0:
+            passed.add(case.attrib['classname'] + '::' + case.attrib['name'])
+            source = Path(case.attrib['file'])
+            files.add(source.relative_to('/repo' if source.is_relative_to('/repo') else Path.cwd()))
+    if missing := required - passed:
         raise ValueError(f'Missing successful CMS tests: {sorted(missing)}')
-    print('CMS contracts passed:', ', '.join(sorted(REQUIRED)))
+    if missing := expected - files:
+        raise ValueError(f'Missing successful test files: {sorted(map(str, missing))}')
 
 
 def git(*args):
@@ -48,6 +75,8 @@ def compare(refs, local):
     # Both snapshots use the same analyzer and dependencies, including when those change in the PR.
     subprocess.run(['git', 'diff', '--check', refs['base'], refs['tested']], check=True)
     subprocess.run(['git', 'diff', '--exit-code', '--quiet', 'HEAD'], check=True)
+    if git('ls-files', '--others', '--exclude-standard'):
+        raise ValueError('Untracked files. Review a clean committed snapshot.')
     run = ['scripts/run-qa.sh', 'exec'] if local else []
     with tempfile.TemporaryDirectory(dir='build') as root:
         for side in ('base', 'tested'):
@@ -66,7 +95,8 @@ def compare(refs, local):
         report = json.loads((Path(root) / 'tested.json').read_text())
     # No path filter. Moves keep both endpoints, even outside the PHP sample.
     files = git('diff', '--no-renames', '--name-status', refs['base'], refs['tested']).splitlines()
-    return dict(report, revisions=refs, files=files)
+    analyzer = git('ls-tree', '-r', refs['tested'], 'tools/qa/architecture.php', 'tools/qa/architecture')
+    return dict(report, revisions=refs, files=files, analyzer=analyzer.splitlines())
 
 
 def summary(report, refs):
@@ -76,11 +106,15 @@ def summary(report, refs):
         raise ValueError('Incomplete architecture review')
     if len(report['review']['calls']) != report['summary']['files']:
         raise ValueError('Incomplete file coverage')
+    if not report['analyzer'] or report['delta'] is None or report['changes'] is None:
+        raise ValueError('Missing analyzer or comparison')
     changes = report['changes'] or {}
     methods = changes.get('methods', {})
     yield '### Архитектура · architecture-pr.json'
     yield f"База `{refs['base']}` · проверено `{refs['tested']}`"
     yield f"Файлов в diff {len(report['files'])}, PHP в анализе {report['summary']['files']}"
+    if any('tools/qa/architecture' in entry for entry in report['files']):
+        yield 'Изменён измеритель или эталон. Сверьте исходный срез и тесты измерителя.'
     yield ''
     for scope, metrics in (report['delta'] or {}).items():
         yield f"- `{escape(scope)}` " + ', '.join(f'{key} {n:+}' for key, n in metrics.items())
@@ -117,10 +151,13 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--base')
     mode.add_argument('--pr', action='store_true')
-    mode.add_argument('--junit', type=Path)
+    mode.add_argument('--junit', nargs=2, metavar=('PROFILE', 'FILE'))
     args = parser.parse_args()
     if args.junit:
-        check_tests(args.junit)
+        profile, path = args.junit
+        expected = suite_files(profile)
+        check_tests(path, expected, REQUIRED if profile in ('cms', 'pg') else set())
+        print(f'JUnit {profile}: {len(expected)} test files verified')
         return
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     REPORT.unlink(missing_ok=True)
@@ -136,7 +173,7 @@ def main():
     print('\n'.join(summary(data, refs)))
     REPORT.with_suffix('.tmp').replace(REPORT)
     if not args.pr:
-        print(f'{REPORT} · Тесты и сборки этим запуском не выполнялись.')
+        print(f'{REPORT} · Выполнен анализ. Проверки приложения и сборки запускаются отдельно.')
 
 
 if __name__ == '__main__':

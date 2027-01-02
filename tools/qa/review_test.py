@@ -16,23 +16,35 @@ class EvidenceTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             path = Path(root) / 'cms.xml'
             with self.assertRaises(FileNotFoundError):
-                review.check_tests(path)
+                review.check_tests(path, set(), set())
             suite = ElementTree.Element('testsuite')
-            for name in sorted(review.REQUIRED):
-                case = ElementTree.SubElement(suite, 'testcase', name=name, assertions='1')
+            expected = {Path('tests/RunTest.php')}
+            for key in sorted(review.REQUIRED):
+                owner, name = key.split('::')
+                case = ElementTree.SubElement(suite, 'testcase', name=name, classname=owner,
+                                             file='/repo/tests/RunTest.php', assertions='1')
             tree = ElementTree.ElementTree(suite)
             tree.write(path)
-            review.check_tests(path)
+            review.check_tests(path, expected, review.REQUIRED)
+            with self.assertRaisesRegex(ValueError, 'AbsentTest'):
+                review.check_tests(path, expected | {Path('tests/AbsentTest.php')}, review.REQUIRED)
             for reason in ('skipped', 'failure', 'error'):
                 child = ElementTree.SubElement(case, reason)
                 tree.write(path)
                 with self.assertRaisesRegex(ValueError, case.attrib['name']):
-                    review.check_tests(path)
+                    review.check_tests(path, expected, review.REQUIRED)
                 case.remove(child)
+            for attr, value in [('classname', 'Other'), ('assertions', '0')]:
+                old = case.attrib[attr]
+                case.set(attr, value)
+                tree.write(path)
+                with self.assertRaisesRegex(ValueError, case.attrib['name']):
+                    review.check_tests(path, expected, review.REQUIRED)
+                case.set(attr, old)
             suite.remove(case)
             tree.write(path)
             with self.assertRaisesRegex(ValueError, case.attrib['name']):
-                review.check_tests(path)
+                review.check_tests(path, expected, review.REQUIRED)
 
     def test_summary_shows_a_cheaper_entry_and_costlier_chain(self):
         def row(cc, calls):
@@ -42,7 +54,7 @@ class EvidenceTest(unittest.TestCase):
                    'step': {'before': None, 'after': row(2, 1)}}
         refs = dict(base='a', tested='b')
         report = dict(revisions=refs, schema=1, summary={'files': 1}, packages={'app': {}},
-                      files=['M app/Run.php'], review={'calls': {'app/Run.php': 2}, 'methods': changes},
+                      analyzer=['tool'], files=['M app/Run.php'], review={'calls': {'app/Run.php': 2}, 'methods': changes},
                       delta={'summary': {'complexity': 1}}, changes={'methods': changes})
         summary = '\n'.join(review.summary(report, refs))
         self.assertIn('complexity +1', summary)
@@ -81,17 +93,10 @@ class EvidenceTest(unittest.TestCase):
 
     def test_every_test_is_selected_by_regular_suites_or_isolated_release_tests(self):
         remaining = set(Path('tests').rglob('*Test.php'))
-        suites = ElementTree.parse('phpunit.xml').findall('testsuites/testsuite')
-        for suite in suites:
-            if suite.get('name') in ('unit', 'arch', 'templates', 'filament', 'feature-cms',
-                                     'feature-studio', 'feature-chat', 'performance', 'acceptance-journeys'):
-                for path in suite:
-                    if path.tag == 'file':
-                        remaining.discard(Path(path.text))
-                    elif path.tag == 'directory':
-                        remaining.difference_update(Path(path.text).rglob('*Test.php'))
-        self.assertEqual(remaining, {Path('tests/Acceptance/Bootstrap/BootstrapTrustTest.php'),
-                                     Path('tests/Issuer/IssuerBoundaryTest.php')})
+        for selection in (('unit', 'arch', 'templates', 'pg'), ('static', 'cms', 'store')):
+            covered = set().union(*(review.suite_files(name) for name in selection))
+            self.assertEqual(remaining - covered, {Path('tests/Acceptance/Bootstrap/BootstrapTrustTest.php'),
+                                                   Path('tests/Issuer/IssuerBoundaryTest.php')})
 
 
 if __name__ == '__main__':

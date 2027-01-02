@@ -200,7 +200,11 @@ jobs:
           php tools/performance/artifacts-test.php
 
       - name: Run arch, unit, and template test suites
-        run: vendor/bin/phpunit --testsuite=arch,unit,templates
+        run: |
+          mkdir -p build
+          vendor/bin/phpunit --log-junit build/static.xml --testsuite=arch,unit,templates
+          python3 -B tools/qa/review.py --junit static build/static.xml
+          python3 -B tools/performance/profile_test.py
 
       - name: Run Octane & long-running worker isolation suite
         run: composer test:octane
@@ -319,7 +323,7 @@ jobs:
           export COMPOSER_CACHE_FILES_DIR="${CACHE_FILES_DIR}"
           mkdir -p build
           vendor/bin/phpunit --log-junit build/cms.xml --testsuite=filament,feature-cms,feature-studio,feature-chat,performance
-          python3 -B tools/qa/review.py --junit build/cms.xml
+          python3 -B tools/qa/review.py --junit cms build/cms.xml
 
       - name: Stop disposable PostgreSQL clusters
         if: always()
@@ -408,7 +412,10 @@ jobs:
           composer-install-args: ${{ matrix.php == '8.6' && '--ignore-platform-req=php+' || '' }}
 
       - name: Run acceptance journeys, Filament, and performance test suites
-        run: vendor/bin/phpunit --testsuite=filament,acceptance-journeys,performance
+        run: |
+          mkdir -p build
+          vendor/bin/phpunit --log-junit build/store.xml --testsuite=filament,acceptance-journeys,performance
+          python3 -B tools/qa/review.py --junit store build/store.xml
 
   # ---------------------------------------------------------------------------
   # Stage 3: Benchmarks and reproducible release builds

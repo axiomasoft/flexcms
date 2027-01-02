@@ -1,6 +1,7 @@
 """Small profile integration checks. Larger profiles are only planned."""
 import hashlib
 import json
+import os
 import secrets
 import shutil
 import subprocess
@@ -14,8 +15,9 @@ OUTPUT = ROOT / "build/performance/profiles"
 
 
 def profile(*options, ok=True):
+    runner = [] if os.environ.get("GITHUB_ACTIONS") == "true" else ["scripts/run-qa.sh", "exec"]
     result = subprocess.run(
-        ["scripts/run-qa.sh", "exec", "php", "tools/performance/profile.php", *options],
+        [*runner, "php", "tools/performance/profile.php", *options],
         cwd=ROOT, timeout=30, text=True, capture_output=True,
     )
     if ok:
