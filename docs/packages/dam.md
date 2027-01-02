@@ -4,6 +4,12 @@
 
 Управляет оригиналами, преобразованиями, привязками, отзывом и сборкой мусора в пределах арендатора. Публичные адреса сайта и размещения принадлежат [Media](media.md).
 
+## Источник изображения страницы
+
+`AssetUpload::PAGE_IMAGE` допускает JPEG, PNG и WebP. Исторический запрос панели распознаётся при чтении по `AssetUpload::pageImageKey(sha256)`. Сохранённые вид загрузки и хеш команды остаются прежними. Повтор с другим видом возвращает конфликт. Сверьте существующий файл и выберите его в библиотеке.
+
+`AssetManager::lockForUse` получает уже открытую транзакцию выпуска. Реализация должна заблокировать все указанные файлы своей установки, арендатора и области в порядке ID. [Сценарий приёмки](../performance/results/dam.md) описывает проверку байтов и восстановление.
+
 ## Пример
 
 Откройте следующую страницу библиотеки через [`AssetManager`](../../core/dam/src/Contracts/AssetManager.php) после проверки разрешения на чтение.
@@ -58,7 +64,7 @@ $page = $assets->list($context, folderId: $folderId, after: $cursor, limit: 30);
 | [`tenant/2026_12_30_100100_create_med_dam_tables.php`](../../core/dam/database/migrations/tenant/2026_12_30_100100_create_med_dam_tables.php) | `med_folders`, `med_tags`, `med_file_tags`, `med_tombstones` |
 
 <details>
-<summary>Связанные тесты (15)</summary>
+<summary>Связанные тесты (16)</summary>
 
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
 - [`tests/Acceptance/Recovery/PitrDisasterRecoveryTest.php`](../../tests/Acceptance/Recovery/PitrDisasterRecoveryTest.php)
@@ -70,6 +76,7 @@ $page = $assets->list($context, folderId: $folderId, after: $cursor, limit: 30);
 - [`tests/Feature/Media/MediaIsolationAndRevokeTest.php`](../../tests/Feature/Media/MediaIsolationAndRevokeTest.php)
 - [`tests/Feature/Media/MediaPublicStaticContractTest.php`](../../tests/Feature/Media/MediaPublicStaticContractTest.php)
 - [`tests/Feature/Performance/QueryBudgetTest.php`](../../tests/Feature/Performance/QueryBudgetTest.php)
+- [`tests/Feature/Publication/AssembledPublishReleaseTest.php`](../../tests/Feature/Publication/AssembledPublishReleaseTest.php)
 - [`tests/Feature/Tools/CmsMcpAndCliTest.php`](../../tests/Feature/Tools/CmsMcpAndCliTest.php)
 - [`tests/Unit/Content/MediaPickerControllerTest.php`](../../tests/Unit/Content/MediaPickerControllerTest.php)
 - [`tests/Unit/Core/AdminKit/MediaPickerAndColorTokenTest.php`](../../tests/Unit/Core/AdminKit/MediaPickerAndColorTokenTest.php)

@@ -12,6 +12,7 @@ use Flex\Foundation\Context\ExecutionContext;
 use Flex\Media\Delivery\MediaController;
 use Flex\Media\Delivery\MediaSiteContextResolver;
 use Flex\Media\Delivery\MediaUrlBuilder;
+use Flex\Media\Usage\PlacementRepository;
 use Illuminate\Http\Request;
 
 require_once __DIR__.'/MediaTestCase.php';
@@ -107,7 +108,7 @@ final class MediaFocalCropAndCacheTest extends MediaTestCase
                 return false;
             }
         };
-        $controller = new MediaController($assets, $resolver, $denyAll);
+        $controller = new MediaController($assets, $resolver, $denyAll, new PlacementRepository($this->conn()));
         $aliasResp = $controller->serveAlias(Request::create('/files/s1/price-list.pdf'), 's1', $pdf->slug.'.pdf');
 
         self::assertSame(200, $aliasResp->getStatusCode());

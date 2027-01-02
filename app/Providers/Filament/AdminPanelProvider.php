@@ -26,6 +26,7 @@ use Flex\Panels\Registries\PanelContributionRegistry;
 use Flex\Panels\Search\FlexGlobalSearchProvider;
 use Flex\Panels\Support\ThemeplyOklchPalette;
 use Flex\Site\Http\TrustHostsMiddleware;
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -45,7 +46,13 @@ final class AdminPanelProvider extends PanelProvider
 
         // In the CMS, Livewire serves the staff panel. Select its cookie before web
         // starts the session, including the first POST from the Filament login form.
-        $this->app->booting(static function (): void {
+        $config = $this->app->make(Repository::class);
+        $this->app->booting(static function () use ($config): void {
+            // Livewire prepends web unless it is explicitly present. Keep the configured upload throttle.
+            $middleware = $config->get('livewire.temporary_file_upload.middleware') ?? 'throttle:60,1';
+            $config->set('livewire.temporary_file_upload.middleware', [
+                UsePanelSessionCookie::class, 'web', ...(array) $middleware,
+            ]);
             Livewire::setUpdateRoute(static fn (array $handler, string $path): Route => Routes::post($path, $handler)
                 ->middleware([UsePanelSessionCookie::class, 'web'])
                 ->name('default-livewire.update'));

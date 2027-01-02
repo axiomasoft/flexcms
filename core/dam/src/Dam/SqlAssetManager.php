@@ -70,6 +70,9 @@ final readonly class SqlAssetManager implements AssetManager
         }
 
         $mimeType = $this->inspector->detectMimeType($bytes, $upload->declaredMimeType);
+        if ($upload->kind === AssetUpload::PAGE_IMAGE && ! in_array($mimeType, AssetUpload::PAGE_IMAGE_TYPES, true)) {
+            throw new MediaSecurityException('unsupported_page_image');
+        }
         $this->inspector->assertNotPolyglot($bytes, $mimeType);
 
         $width = null;
@@ -91,10 +94,7 @@ final readonly class SqlAssetManager implements AssetManager
         $requestKey = $this->normalizeRequestKey($upload->requestKey);
         $requestDigest = hash('sha256', $requestKey."\0".$checksum."\0".$upload->kind);
 
-        $existing = $this->connection->table('med_files')
-            ->where('installation_id', $ctx->installationId)
-            ->where('scope_type', $ctx->scope->scopeType)
-            ->where('scope_id', $ctx->scope->scopeId)
+        $existing = $this->files($ctx)
             ->where('request_key', $requestKey)
             ->first();
 
@@ -212,12 +212,18 @@ final readonly class SqlAssetManager implements AssetManager
         return $this->requireAsset($ctx, $id);
     }
 
+    private function files(ExecutionContext $ctx): Builder
+    {
+        return $this->connection->table('med_files')
+            ->where('installation_id', $ctx->installationId)
+            ->where('account_id', $ctx->tenantId)
+            ->where('scope_type', $ctx->scope->scopeType)
+            ->where('scope_id', $ctx->scope->scopeId);
+    }
+
     public function find(ExecutionContext $ctx, string $fileId): ?AssetRecord
     {
-        $row = $this->connection->table('med_files')
-            ->where('installation_id', $ctx->installationId)
-            ->where('scope_type', $ctx->scope->scopeType)
-            ->where('scope_id', $ctx->scope->scopeId)
+        $row = $this->files($ctx)
             ->where('id', $fileId)
             ->first();
 
@@ -226,10 +232,7 @@ final readonly class SqlAssetManager implements AssetManager
 
     public function findByShortId(ExecutionContext $ctx, string $shortId): ?AssetRecord
     {
-        $row = $this->connection->table('med_files')
-            ->where('installation_id', $ctx->installationId)
-            ->where('scope_type', $ctx->scope->scopeType)
-            ->where('scope_id', $ctx->scope->scopeId)
+        $row = $this->files($ctx)
             ->where('short_id', $shortId)
             ->first();
 
@@ -238,10 +241,7 @@ final readonly class SqlAssetManager implements AssetManager
 
     public function findBySlug(ExecutionContext $ctx, string $slug, ?string $ext = null): ?AssetRecord
     {
-        $rows = $this->connection->table('med_files')
-            ->where('installation_id', $ctx->installationId)
-            ->where('scope_type', $ctx->scope->scopeType)
-            ->where('scope_id', $ctx->scope->scopeId)
+        $rows = $this->files($ctx)
             ->where('slug', $slug)
             ->whereNull('deleted_at')
             ->orderByDesc('version')
@@ -260,10 +260,7 @@ final readonly class SqlAssetManager implements AssetManager
     public function list(ExecutionContext $ctx, ?string $folderId = null, ?string $search = null, ?string $after = null, int $limit = 50): AssetPage
     {
         $boundedLimit = max(1, min(100, $limit));
-        $query = $this->connection->table('med_files')
-            ->where('installation_id', $ctx->installationId)
-            ->where('scope_type', $ctx->scope->scopeType)
-            ->where('scope_id', $ctx->scope->scopeId)
+        $query = $this->files($ctx)
             ->whereNull('deleted_at');
 
         if ($folderId !== null) {
@@ -306,9 +303,7 @@ final readonly class SqlAssetManager implements AssetManager
     public function move(ExecutionContext $ctx, string $fileId, ?string $folderId): AssetRecord
     {
         $this->requireAsset($ctx, $fileId);
-        $this->connection->table('med_files')
-            ->where('installation_id', $ctx->installationId)
-            ->where('scope_id', $ctx->scope->scopeId)
+        $this->files($ctx)
             ->where('id', $fileId)
             ->update([
                 'folder_id' => $folderId,
@@ -357,15 +352,31 @@ final readonly class SqlAssetManager implements AssetManager
         return $this->requireAsset($ctx, $fileId);
     }
 
+    public function lockForUse(ExecutionContext $ctx, array $fileIds, ConnectionInterface $transaction): void
+    {
+        if ($transaction !== $this->connection || $transaction->transactionLevel() === 0) {
+            throw new \LogicException('Assets must be locked in the calling transaction.');
+        }
+
+        $ids = array_unique($fileIds);
+        $locked = $this->files($ctx)
+            ->whereIn('id', $ids)
+            ->orderBy('id')
+            ->sharedLock()
+            ->get(['id']);
+
+        if ($locked->count() !== count($ids)) {
+            throw new MediaNotFoundException;
+        }
+    }
+
     public function setFocalPoint(ExecutionContext $ctx, string $fileId, float $focalX, float $focalY): AssetRecord
     {
         $this->requireAsset($ctx, $fileId);
         $fx = $this->clampFocal($focalX);
         $fy = $this->clampFocal($focalY);
 
-        $this->connection->table('med_files')
-            ->where('installation_id', $ctx->installationId)
-            ->where('scope_id', $ctx->scope->scopeId)
+        $this->files($ctx)
             ->where('id', $fileId)
             ->update([
                 'focal_x' => sprintf('%.4f', $fx),
@@ -379,9 +390,7 @@ final readonly class SqlAssetManager implements AssetManager
     public function setVisibility(ExecutionContext $ctx, string $fileId, AssetVisibility $visibility): AssetRecord
     {
         $this->requireAsset($ctx, $fileId);
-        $this->connection->table('med_files')
-            ->where('installation_id', $ctx->installationId)
-            ->where('scope_id', $ctx->scope->scopeId)
+        $this->files($ctx)
             ->where('id', $fileId)
             ->update([
                 'visibility' => $visibility->value,
@@ -393,9 +402,7 @@ final readonly class SqlAssetManager implements AssetManager
 
     public function delete(ExecutionContext $ctx, string $fileId): bool
     {
-        $updated = $this->connection->table('med_files')
-            ->where('installation_id', $ctx->installationId)
-            ->where('scope_id', $ctx->scope->scopeId)
+        $updated = $this->files($ctx)
             ->where('id', $fileId)
             ->whereNull('deleted_at')
             ->update([
@@ -408,9 +415,7 @@ final readonly class SqlAssetManager implements AssetManager
 
     public function restore(ExecutionContext $ctx, string $fileId): AssetRecord
     {
-        $this->connection->table('med_files')
-            ->where('installation_id', $ctx->installationId)
-            ->where('scope_id', $ctx->scope->scopeId)
+        $this->files($ctx)
             ->where('id', $fileId)
             ->update([
                 'deleted_at' => null,
@@ -433,9 +438,7 @@ final readonly class SqlAssetManager implements AssetManager
             return true;
         }
 
-        $row = $this->connection->table('med_files')
-            ->where('installation_id', $ctx->installationId)
-            ->where('scope_id', $ctx->scope->scopeId)
+        $row = $this->files($ctx)
             ->where('id', $fileId)
             ->first(['status', 'revoked_at']);
 
@@ -514,6 +517,13 @@ final readonly class SqlAssetManager implements AssetManager
     /** @param list<string> $tags */
     private function hydrate(stdClass $row, array $tags = []): AssetRecord
     {
+        $sha256 = self::str($row->sha256);
+        $kind = self::str($row->kind);
+        // Earlier editor uploads persisted as attachments. Restrict delivery without rewriting the request receipt.
+        if ($kind === 'attachment' && ($row->request_key ?? null) === AssetUpload::pageImageKey($sha256)) {
+            $kind = AssetUpload::PAGE_IMAGE;
+        }
+
         return new AssetRecord(
             id: self::str($row->id),
             installationId: self::nullableStr($row->installation_id ?? null) ?? '',
@@ -523,9 +533,9 @@ final readonly class SqlAssetManager implements AssetManager
             shortId: self::nullableStr($row->short_id ?? null) ?? '',
             slug: self::nullableStr($row->slug ?? null) ?? '',
             blobId: self::nullableStr($row->blob_id ?? null),
-            sha256: self::str($row->sha256),
+            sha256: $sha256,
             mimeType: self::str($row->mime_type),
-            kind: self::str($row->kind),
+            kind: $kind,
             sizeBytes: self::int($row->size_bytes),
             width: isset($row->width) && is_numeric($row->width) ? (int) $row->width : null,
             height: isset($row->height) && is_numeric($row->height) ? (int) $row->height : null,
@@ -535,7 +545,7 @@ final readonly class SqlAssetManager implements AssetManager
             status: AssetStatus::tryFrom(self::nullableStr($row->status ?? null) ?? 'active') ?? AssetStatus::Active,
             altDefault: self::nullableStr($row->alt_default ?? null) ?? '',
             title: self::nullableStr($row->title ?? null) ?? '',
-            version: max(1, self::int($row->version)),
+            version: self::int($row->version),
             uploadedBy: self::nullableStr($row->uploaded_by ?? null),
             deletedAt: self::nullableDate($row->deleted_at ?? null),
             revokedAt: self::nullableDate($row->revoked_at ?? null),

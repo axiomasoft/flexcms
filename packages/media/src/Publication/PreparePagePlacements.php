@@ -9,11 +9,6 @@ use Flex\Dam\Data\AssetRecord;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Media\Usage\PlacementRepository;
 
-/**
- * Records `cms_med_placements` for image references and returns `PreparedPlacement` receipts.
- * Wired to Flex\Content\Editing\PrepareImages inside the host composition root (PublicationBindings)
- * to keep the package dependency graph strictly acyclic (content -> media).
- */
 final readonly class PreparePagePlacements
 {
     public function __construct(
@@ -24,20 +19,20 @@ final readonly class PreparePagePlacements
     public function prepareForFile(
         ExecutionContext $ctx,
         string $fileId,
-        string $ownerKind,
         string $ownerId,
-        string $slotKey,
+        ImageLocation $location,
     ): ?PreparedPlacement {
         $asset = $this->assets->find($ctx, $fileId);
-        if (! $asset instanceof AssetRecord || $asset->isRevoked() || $this->assets->isRevoked($ctx, $fileId)) {
+        if (! $asset instanceof AssetRecord || ! PlacementVisibilityService::isPublicImage($asset) || $this->assets->isRevoked($ctx, $fileId)) {
             return null;
         }
 
+        $slotKey = $location->slotKey($asset->version);
         $placementId = $this->placements->recordPlacement(
             ctx: $ctx,
             fileId: $asset->id,
             fileVersion: $asset->version,
-            ownerKind: $ownerKind,
+            ownerKind: 'page',
             ownerId: $ownerId,
             slotKey: $slotKey,
             visibility: $asset->visibility,
@@ -53,6 +48,7 @@ final readonly class PreparePagePlacements
             sizeBytes: $asset->sizeBytes,
             width: $asset->width ?? 0,
             height: $asset->height ?? 0,
+            fileId: $asset->id,
         );
     }
 }

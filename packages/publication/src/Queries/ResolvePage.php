@@ -483,7 +483,6 @@ final readonly class ResolvePage
         $assembled = $this->assembler->assembleBlocks(
             scope: $scope,
             viewer: $viewer,
-            manifest: $manifest,
             locale: $locale,
             nodeId: $docId,
             canonicalPath: $canonicalPath,

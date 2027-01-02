@@ -406,6 +406,13 @@ final readonly class SiteBundleImporter
         ?callable $afterSection,
     ): SiteBundleImportReport {
         $media = is_array($sections['media']) ? $sections['media'] : [];
+        $placements = $this->rows($media['placements'] ?? null);
+        // V2 loses placement revocations. A previously published flag cannot grant page image access.
+        foreach ($placements as $placement) {
+            if (is_array($placement) && ($placement['ownerKind'] ?? null) === 'page') {
+                throw new BundleException('unverified_page_placement', 422, 'This bundle cannot restore page image permissions.');
+            }
+        }
         $files = $this->rows($media['files'] ?? null);
         foreach ($files as $meta) {
             if (is_array($meta) && is_string($meta['fileId'] ?? null)) {
@@ -447,7 +454,7 @@ final readonly class SiteBundleImporter
 
                 return $count;
             });
-            $progress->commitSection('placements', fn (): int => $this->importPlacements($ctx, $jobId, $this->rows($media['placements'] ?? null), $ids));
+            $progress->commitSection('placements', fn (): int => $this->importPlacements($ctx, $jobId, $placements, $ids));
             $progress->commitSection('forms', fn (): int => $this->importForms($ctx, $jobId, $forms, $ids));
             $progress->commitSection('routes', fn (): int => $this->importRedirects($ctx, $jobId, $this->rows($routes['redirects'] ?? null)));
             $progress->commitSection('settings', fn (): int => $this->importSettings($ctx, $jobId, $this->rows($sections['settings'])));

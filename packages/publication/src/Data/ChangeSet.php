@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Data;
 
-use Flex\Media\Publication\PlacementRef;
 use Flex\Media\Publication\PreparedPlacement;
 use Flex\Publication\Contracts\CatalogRouteAdapter;
 use Flex\Publication\Exceptions\PublicationException;
@@ -107,18 +106,7 @@ final readonly class ChangeSet
             'baseGeneration' => $this->baseGeneration,
             'revisions' => $this->normalizedRevisions(),
             'snapshots' => $this->snapshots,
-            'grants' => array_map(static fn (PreparedPlacement $g): array => [
-                'grantId' => $g->ref->id,
-                'version' => $g->ref->version,
-                'consumer' => $g->consumer,
-                'useId' => $g->useId,
-                'profile' => $g->profile,
-                'sha256' => $g->sha256,
-                'mimeType' => $g->mimeType,
-                'sizeBytes' => $g->sizeBytes,
-                'width' => $g->width,
-                'height' => $g->height,
-            ], $this->grants),
+            'grants' => array_map(static fn (PreparedPlacement $g): array => $g->toArray(), $this->grants),
             'theme' => $this->theme,
             'release' => $this->release,
             'purpose' => $this->purpose,
@@ -158,17 +146,10 @@ final readonly class ChangeSet
             if (! is_array($g)) {
                 continue;
             }
-            $grants[] = new PreparedPlacement(
-                ref: new PlacementRef((string) $g['grantId'], (int) $g['version']),
-                consumer: (string) $g['consumer'],
-                useId: (string) $g['useId'],
-                profile: (string) $g['profile'],
-                sha256: (string) $g['sha256'],
-                mimeType: (string) $g['mimeType'],
-                sizeBytes: (int) $g['sizeBytes'],
-                width: (int) $g['width'],
-                height: (int) $g['height'],
-            );
+            if (! isset($g['fileRef'])) {
+                throw new PublicationException('candidate_expired', 409, 'Prepare the release again with versioned image placements.');
+            }
+            $grants[] = PreparedPlacement::fromManifest($g);
         }
 
         $contribs = [];

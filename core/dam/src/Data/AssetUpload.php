@@ -8,6 +8,17 @@ use Flex\Dam\Enums\AssetVisibility;
 
 final readonly class AssetUpload
 {
+    /** Sources uploaded by page editors must only be served through checked derivatives. */
+    public const string PAGE_IMAGE = 'page-image';
+
+    public const array PAGE_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+    /** The editor request key has always been normalized by DAM before storage. */
+    public static function pageImageKey(string $sha256): string
+    {
+        return hash('sha256', 'panel-'.$sha256);
+    }
+
     /**
      * @param  list<string>  $tagSlugs
      */

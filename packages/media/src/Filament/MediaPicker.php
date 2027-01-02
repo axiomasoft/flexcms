@@ -11,9 +11,10 @@ use Flex\Dam\Data\AssetPickerPage;
 use Flex\Dam\Data\AssetPlacementUse;
 use Flex\Dam\Data\AssetRecord;
 use Flex\Dam\Data\AssetUpload;
-use Flex\Dam\Enums\AssetVisibility;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Media\Delivery\MediaUrlBuilder;
+use Flex\Media\Publication\ImageLocation;
+use Flex\Media\Publication\PlacementVisibilityService;
 use Flex\Media\Usage\PlacementRepository;
 
 /**
@@ -24,7 +25,6 @@ final readonly class MediaPicker implements AssetPicker
     public function __construct(
         private AssetManager $assets,
         private PlacementRepository $placements,
-        private MediaUrlBuilder $urls,
     ) {}
 
     public function page(ExecutionContext $ctx, ?string $after = null, ?string $search = null, int $limit = 30): AssetPickerPage
@@ -33,23 +33,15 @@ final readonly class MediaPicker implements AssetPicker
 
         $items = [];
         foreach ($page->items as $asset) {
-            $thumb = $asset->visibility === AssetVisibility::Public && ! $asset->isRevoked()
-                ? $this->urls->publicUrl(
-                    $ctx->scope->scopeId,
-                    $asset->shortId,
-                    $asset->version,
-                    $this->urls->specHash(400, 400, 'cover', 80, 'webp', $asset->focalX, $asset->focalY),
-                    $asset->slug,
-                    400,
-                    'webp',
-                )
-                : null;
+            if (! PlacementVisibilityService::isPublicImage($asset)) {
+                continue;
+            }
             $items[] = new AssetPickerItem(
                 fileId: $asset->id,
                 version: $asset->version,
                 shortId: $asset->shortId,
                 slug: $asset->slug,
-                thumbnail: $thumb,
+                thumbnail: MediaUrlBuilder::previewUrl($ctx, $asset),
                 visibility: $asset->visibility->value,
                 focalX: $asset->focalX,
                 focalY: $asset->focalY,
@@ -61,7 +53,10 @@ final readonly class MediaPicker implements AssetPicker
 
     public function find(ExecutionContext $ctx, string $fileId): ?AssetRecord
     {
-        return $this->assets->find($ctx, $fileId);
+        $asset = $this->assets->find($ctx, $fileId);
+
+        return $asset instanceof AssetRecord && PlacementVisibilityService::isPublicImage($asset)
+            && ! $this->assets->isRevoked($ctx, $fileId) ? $asset : null;
     }
 
     public function upload(ExecutionContext $ctx, AssetUpload $upload): AssetRecord
@@ -72,17 +67,27 @@ final readonly class MediaPicker implements AssetPicker
     /** @return list<AssetPlacementUse> */
     public function uses(ExecutionContext $ctx, string $fileId): array
     {
+        if (! $this->assets->find($ctx, $fileId) instanceof AssetRecord) {
+            return [];
+        }
         $rows = $this->placements->listForFile($ctx, $fileId);
         $out = [];
         foreach ($rows as $row) {
+            if (! is_numeric($row->file_version) || ! is_string($row->slot_key)) {
+                throw new \UnexpectedValueException('Invalid stored image location.');
+            }
+            $version = (int) $row->file_version;
+            $slot = $row->slot_key;
+            $location = $row->owner_kind === 'page' ? ImageLocation::fromSlotKey($slot, $version) : null;
             $out[] = new AssetPlacementUse(
                 placementId: is_string($row->id ?? null) ? $row->id : '',
-                fileVersion: isset($row->file_version) && is_numeric($row->file_version) ? (int) $row->file_version : 1,
+                fileVersion: $version,
                 ownerKind: is_string($row->owner_kind ?? null) ? $row->owner_kind : '',
                 ownerId: is_string($row->owner_id ?? null) ? $row->owner_id : '',
-                slotKey: is_string($row->slot_key ?? null) ? $row->slot_key : '',
-                locale: $ctx->locale,
+                slotKey: $location->fieldId ?? $slot,
+                locale: $location->locale ?? $ctx->locale,
                 revoked: ($row->revoked_at ?? null) !== null,
+                instance: $location?->instance,
             );
         }
 

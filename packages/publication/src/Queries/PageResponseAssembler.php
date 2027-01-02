@@ -43,7 +43,6 @@ final readonly class PageResponseAssembler
     public function assembleBlocks(
         ExecutionContext $scope,
         Principal $viewer,
-        Manifest $manifest,
         string $locale,
         string $nodeId,
         string $canonicalPath,
@@ -102,15 +101,15 @@ final readonly class PageResponseAssembler
             }
 
             if ($entry['kind'] === 'image-block') {
-                $heading = (string) ($placement->overrides['heading'] ?? '');
-                $text = (string) ($placement->overrides['text'] ?? '');
+                $data = $entry['resolvedData'] ?? [];
+                $heading = (string) ($data['heading'] ?? '');
+                $text = (string) ($data['text'] ?? '');
                 $imageData = $this->mediaFilter->resolveVisibleImage(
                     scope: $scope,
-                    manifest: $manifest,
                     locale: $locale,
                     nodeId: $nodeId,
                     instance: $placement->instance,
-                    rawImg: $placement->overrides['image'] ?? null,
+                    rawImg: $data['image'] ?? null,
                     grantsByPlacement: $grantsByPlacement,
                 );
 
@@ -127,7 +126,7 @@ final readonly class PageResponseAssembler
                     'variant' => $variant ?? 'default',
                     'status' => 'ok',
                     'fallbackActive' => false,
-                    'revocable' => $imageData !== null,
+                    'revocable' => isset($data['image']['fileRef']),
                     'data' => [
                         'heading' => $heading,
                         'text' => $text,

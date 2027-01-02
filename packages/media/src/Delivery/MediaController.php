@@ -9,10 +9,12 @@ use Flex\Dam\Contracts\AssetConversionResolver;
 use Flex\Dam\Contracts\AssetManager;
 use Flex\Dam\Data\AssetConversionRecord;
 use Flex\Dam\Data\AssetRecord;
+use Flex\Dam\Data\AssetUpload;
 use Flex\Dam\Enums\AssetVisibility;
 use Flex\Dam\Security\SvgSanitizer;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
+use Flex\Media\Usage\PlacementRepository;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -38,6 +40,7 @@ final readonly class MediaController
         private AssetManager $assets,
         private MediaSiteContextResolver $sites,
         private AccessChecker $accessChecker,
+        private PlacementRepository $placements,
         private ?AssetConversionResolver $conversions = null,
     ) {}
 
@@ -49,7 +52,7 @@ final readonly class MediaController
         string $specHash,
         string $filename,
     ): Response {
-        $ctx = $this->sites->resolveByHandle($site);
+        $ctx = $this->site($request, $site);
         if (! $ctx instanceof ExecutionContext) {
             return $this->emptyResponse(404);
         }
@@ -64,7 +67,9 @@ final readonly class MediaController
             return $this->emptyResponse(410);
         }
 
-        if ($asset->deletedAt instanceof \DateTimeImmutable || $asset->visibility !== AssetVisibility::Public) {
+        if ($asset->deletedAt instanceof \DateTimeImmutable || $asset->visibility !== AssetVisibility::Public
+            || $asset->kind === AssetUpload::PAGE_IMAGE
+            || $this->placements->hasPagePlacement($ctx, $asset->id)) {
             return $this->emptyResponse(404);
         }
 
@@ -96,6 +101,8 @@ final readonly class MediaController
 
         $ifNoneMatch = trim((string) $request->headers->get('If-None-Match', ''));
         if ($ifNoneMatch !== '' && hash_equals($etag, $ifNoneMatch)) {
+            unset($headers['X-Accel-Redirect']);
+
             return new Response('', 304, $headers);
         }
 
@@ -104,7 +111,7 @@ final readonly class MediaController
 
     public function serveAlias(Request $request, string $site, string $filename): Response
     {
-        $ctx = $this->sites->resolveByHandle($site);
+        $ctx = $this->site($request, $site);
         if (! $ctx instanceof ExecutionContext) {
             return $this->emptyResponse(404);
         }
@@ -122,7 +129,9 @@ final readonly class MediaController
             return $this->emptyResponse(410);
         }
 
-        if ($asset->deletedAt instanceof \DateTimeImmutable || $asset->visibility !== AssetVisibility::Public) {
+        if ($asset->deletedAt instanceof \DateTimeImmutable || $asset->visibility !== AssetVisibility::Public
+            || $asset->kind === AssetUpload::PAGE_IMAGE
+            || $this->placements->hasPagePlacement($ctx, $asset->id)) {
             return $this->emptyResponse(404);
         }
 
@@ -142,6 +151,8 @@ final readonly class MediaController
 
         $ifNoneMatch = trim((string) $request->headers->get('If-None-Match', ''));
         if ($ifNoneMatch !== '' && hash_equals($etag, $ifNoneMatch)) {
+            unset($headers['X-Accel-Redirect']);
+
             return new Response('', 304, $headers);
         }
 
@@ -174,14 +185,8 @@ final readonly class MediaController
         string $shortId,
         AssetVisibility $expectedVisibility,
     ): Response {
-        $ctx = $this->sites->resolveByHandle($site);
+        $ctx = $this->site($request, $site);
         if (! $ctx instanceof ExecutionContext) {
-            return $this->emptyResponse(404);
-        }
-
-        // Grants are checked for the site of the request, so they must not open another site's file.
-        $current = $request->attributes->get(ExecutionContext::class);
-        if ($current instanceof ExecutionContext && ! $current->scope->equals($ctx->scope)) {
             return $this->emptyResponse(404);
         }
 
@@ -217,6 +222,18 @@ final readonly class MediaController
         }
 
         return new Response('', 200, $this->baseHeaders($asset->mimeType, $asset->sizeBytes, self::PRIVATE_CACHE_CONTROL, $storageKey));
+    }
+
+    private function site(Request $request, string $handle): ?ExecutionContext
+    {
+        $site = $this->sites->resolveByHandle($handle);
+        $host = $request->attributes->get(ExecutionContext::class);
+        if ($site instanceof ExecutionContext && $host instanceof ExecutionContext) {
+            return $host->scope->equals($site->scope) && $host->installationId === $site->installationId
+                && $host->appId === $site->appId && $host->restoreEpoch === $site->restoreEpoch ? $host : null;
+        }
+
+        return $site;
     }
 
     private function resolvePrincipal(Request $request): ?Principal

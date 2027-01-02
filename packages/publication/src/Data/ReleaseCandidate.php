@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Publication\Contracts\CatalogRouteAdapter;
+use Flex\Publication\Internal\CanonicalJson;
 
 readonly class ReleaseCandidate
 {
@@ -43,6 +44,15 @@ readonly class ReleaseCandidate
     ) {
         $this->baseGeneration = $baseReleaseNo;
         $this->nextGeneration = $nextReleaseNo;
+    }
+
+    public static function manifestRef(Manifest $manifest, ImpactReport $impact, string $purpose): string
+    {
+        $digest = $purpose === 'extension_fallback'
+            ? $manifest->manifestHash
+            : CanonicalJson::hash([$manifest->manifestHash, $impact->impactHash]);
+
+        return 'manifest-'.substr($digest, 0, 16).'-r'.$manifest->releaseNo;
     }
 
     /** @return array<string, mixed> */

@@ -3,7 +3,12 @@
 set -euo pipefail
 pages=${1:-1}
 cache=${2:-uncached}
-[[ $# -le 2 && $pages =~ ^(1|50|150)$ && $cache =~ ^(uncached|--cached)$ ]] || exit 2
+[[ $# -le 2 && $pages =~ ^(1|50|150)$ ]] || exit 2
+if [[ $cache =~ ^(--dam|--dam-upload)$ ]]; then
+    [[ $pages == 1 ]] || exit 2
+elif [[ ! $cache =~ ^(uncached|--cached)$ ]]; then
+    exit 2
+fi
 mkdir -p build
 directory=$(mktemp -d build/editor-XXXXXXXX)
 tools=tools/performance/editor

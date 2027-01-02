@@ -22,6 +22,7 @@ use Flex\Media\Delivery\MediaController;
 use Flex\Media\Delivery\MediaSiteContextResolver;
 use Flex\Media\Delivery\MediaUrlBuilder;
 use Flex\Media\Delivery\NullCdnPurgeAdapter;
+use Flex\Media\Delivery\PlacementImageController;
 use Flex\Media\Delivery\PurgeCdnOnAssetRevoked;
 use Flex\Media\Delivery\SiteDirectoryContextResolver;
 use Flex\Media\Filament\MediaPicker;
@@ -88,6 +89,7 @@ final class MediaServiceProvider extends ServiceProvider
             assets: $app->make(AssetManager::class),
             sites: $app->make(MediaSiteContextResolver::class),
             accessChecker: $app->make(AccessChecker::class),
+            placements: $app->make(PlacementRepository::class),
             conversions: $app->bound(AssetConversionResolver::class)
                 ? $app->make(AssetConversionResolver::class)
                 : null,
@@ -99,11 +101,12 @@ final class MediaServiceProvider extends ServiceProvider
         $this->app->scoped(PlacementVisibilityService::class, static fn (Application $app): PlacementVisibilityService => new PlacementVisibilityService(
             connection: $app->make(DatabaseManager::class)->connection(),
             assets: $app->make(AssetManager::class),
-            placements: $app->make(PlacementRepository::class),
         ));
 
         $this->app->scoped(ConfirmPlacements::class, static fn (Application $app): ConfirmPlacements => new ConfirmPlacements(
             placements: $app->make(PlacementRepository::class),
+            assets: $app->make(AssetManager::class),
+            visibility: $app->make(PlacementVisibilityService::class),
         ));
 
         $this->app->scoped(PreparePagePlacements::class, static fn (Application $app): PreparePagePlacements => new PreparePagePlacements(
@@ -114,7 +117,6 @@ final class MediaServiceProvider extends ServiceProvider
         $this->app->scoped(MediaPicker::class, static fn (Application $app): MediaPicker => new MediaPicker(
             assets: $app->make(AssetManager::class),
             placements: $app->make(PlacementRepository::class),
-            urls: $app->make(MediaUrlBuilder::class),
         ));
         $this->app->scoped(AssetPicker::class, static fn (Application $app): AssetPicker => $app->make(MediaPicker::class));
 
@@ -136,12 +138,26 @@ final class MediaServiceProvider extends ServiceProvider
         }
 
         if ($this->app->bound('router')) {
-            Route::get('media/p/{site}/{shortId}/v{version}-{specHash}/{filename}', [MediaController::class, 'servePublic'])
+            Route::middleware(SiteRoutes::DELIVERY)
+                ->get('media/placement/{placement}/v{version}-{fingerprint}.webp', PlacementImageController::class)
+                ->whereUuid('placement')
+                ->where(['version' => '[1-9][0-9]{0,9}', 'fingerprint' => '[0-9a-f]{32}'])
+                ->name('media.placement');
+
+            Route::middleware(SiteRoutes::DELIVERY)
+                ->get('media/p/{site}/{shortId}/v{version}-{specHash}/{filename}', [MediaController::class, 'servePublic'])
                 ->where(['version' => '[0-9]+', 'specHash' => '[0-9a-f]{16}'])
                 ->name('media.public');
 
-            Route::get('files/{site}/{filename}', [MediaController::class, 'serveAlias'])
+            Route::middleware(SiteRoutes::DELIVERY)
+                ->get('files/{site}/{filename}', [MediaController::class, 'serveAlias'])
                 ->name('media.alias');
+
+            Route::middleware(SiteRoutes::STAFF)
+                ->get('media/preview/{file}/v{version}-{fingerprint}.webp', [PlacementImageController::class, 'preview'])
+                ->whereUuid('file')
+                ->where(['version' => '[1-9][0-9]{0,9}', 'fingerprint' => '[0-9a-f]{32}'])
+                ->name('media.preview');
 
             Route::middleware(SiteRoutes::STAFF)
                 ->get('media/s/{site}/{shortId}/v{version}-{specHash}/{filename}', [MediaController::class, 'serveProtected'])

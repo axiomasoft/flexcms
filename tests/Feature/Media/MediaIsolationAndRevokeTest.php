@@ -18,6 +18,7 @@ use Flex\Media\Delivery\MediaSiteContextResolver;
 use Flex\Media\Delivery\MediaUrlBuilder;
 use Flex\Media\Delivery\NullCdnPurgeAdapter;
 use Flex\Media\Delivery\PurgeCdnOnAssetRevoked;
+use Flex\Media\Usage\PlacementRepository;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Http\Request;
 use Symfony\Component\Console\Command\Command;
@@ -121,7 +122,7 @@ final class MediaIsolationAndRevokeTest extends MediaTestCase
                 return false;
             }
         };
-        $controller = new MediaController($assets, $siteResolver, $denyAll);
+        $controller = new MediaController($assets, $siteResolver, $denyAll, new PlacementRepository($this->conn()));
 
         $etagA = sprintf('"%s-v%d-%s"', $assetA->shortId, $assetA->version, $specHash);
         $reqA = Request::create($urlA, 'GET', server: ['HTTP_IF_NONE_MATCH' => $etagA]);

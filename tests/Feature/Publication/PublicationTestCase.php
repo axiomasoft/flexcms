@@ -28,7 +28,6 @@ use Flex\Foundation\Context\Enums\PrincipalType;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
 use Flex\Kernel\Events\EventEnvelope;
-use Flex\Media\Usage\PlacementRepository;
 use Flex\Outbox\Contracts\EventPublisherInterface;
 use Flex\Outbox\Contracts\OutboxPublishReceipt;
 use Flex\Publication\CompareImpact;
@@ -420,7 +419,7 @@ abstract class PublicationTestCase extends TestCase
 
         $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
         $impactRef = 'impact-'.substr($impact->impactHash, 0, 16).'-r'.$releaseNo;
-        $candidateId = 'manifest-'.substr($manifest->manifestHash, 0, 16).'-r'.$releaseNo;
+        $candidateId = ReleaseCandidate::manifestRef($manifest, $impact, $purpose);
         $inputHash = PrepareRelease::computeInputHash(
             scope: $ctx,
             purpose: $purpose,
@@ -478,7 +477,6 @@ abstract class PublicationTestCase extends TestCase
             compareImpact: new CompareImpact($this->noopDocumentRepo(), new CollectReferences),
             candidates: $this->candidateStore ?? new CandidateStore(new CacheRepository(new ArrayStore)),
             eventPublisher: $this->makeOutbox(),
-            placements: new PlacementRepository($c),
             auditLogger: $this->makeAuditLogger(),
             observer: $observer,
         );

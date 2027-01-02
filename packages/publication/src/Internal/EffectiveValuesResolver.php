@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Publication\Internal;
 
+use Flex\Content\Documents\Placement;
 use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\SectionBody;
 use Flex\Content\Editing\ResolveField;
@@ -19,6 +20,55 @@ use Flex\Render\Themes\BuildLayers;
  */
 final class EffectiveValuesResolver
 {
+    /**
+     * Resolves all fields declared by a registered block through the canonical layer ladder.
+     * Missing fields remain absent so required-field failures are not hidden by a fallback value.
+     *
+     * @param  array<string, mixed>  $shared
+     * @param  array<string, mixed>  $locked
+     * @param  array<string, mixed>  $theme
+     * @return array<string, mixed>|null
+     */
+    public function resolveRegisteredBlockData(
+        ResolveField $resolveField,
+        Placement $placement,
+        BlockRegistry $registry,
+        array $shared,
+        array $locked,
+        array $theme,
+    ): ?array {
+        $spec = $registry->blocks[$placement->type] ?? null;
+        if ($spec === null) {
+            return null;
+        }
+
+        $schemaDefaults = [];
+        foreach ($spec->fields as $field => $definition) {
+            if (array_key_exists('default', $definition)) {
+                $schemaDefaults[$field] = $definition['default'];
+            }
+        }
+
+        $resolved = [];
+        foreach (array_keys($spec->fields) as $field) {
+            $result = $this->resolveField(
+                resolveField: $resolveField,
+                blockType: $placement->type,
+                field: $field,
+                localOverrides: $placement->overrides,
+                sharedValues: $shared,
+                lockedValues: $locked,
+                themeDefaults: $theme,
+                schemaDefaults: $schemaDefaults,
+            );
+            if ($result['present']) {
+                $resolved[$field] = $result['value'];
+            }
+        }
+
+        return $resolved;
+    }
+
     /** @var array<string, array<string, mixed>> */
     private array $schemaDefaultsCache = [];
 

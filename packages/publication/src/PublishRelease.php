@@ -16,7 +16,8 @@ use Flex\Foundation\Audit\Enums\ActorType;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Data\Laravel\JsonDocuments;
-use Flex\Media\Usage\PlacementRepository;
+use Flex\Media\Publication\ConfirmPlacements;
+use Flex\Media\Publication\PreparedPlacement;
 use Flex\Outbox\Contracts\EventPublisherInterface;
 use Flex\Publication\Contracts\CatalogRouteAdapter;
 use Flex\Publication\Contracts\PublishReleaseObserver;
@@ -32,6 +33,7 @@ use Flex\Publication\Data\ReleaseReceipt;
 use Flex\Publication\Events\PublicationReleased;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Internal\CandidateStore;
+use Flex\Publication\Internal\CanonicalJson;
 use Flex\Publication\Internal\PublicationAuthorizer;
 use Flex\Publication\Internal\SnapshotNormalizer;
 use Flex\Publication\Routes\CompileRoutes;
@@ -53,7 +55,7 @@ class PublishRelease
         private readonly ?CompareImpact $compareImpact = null,
         private readonly ?CandidateStore $candidates = null,
         private readonly ?EventPublisherInterface $eventPublisher = null,
-        private readonly ?PlacementRepository $placements = null,
+        private readonly ?ConfirmPlacements $placements = null,
         private readonly ?SnapshotVerifier $snapshotVerifier = null,
         private readonly ?PrepareRelease $preparer = null,
         private readonly ?AuditLogger $auditLogger = null,
@@ -83,14 +85,20 @@ class PublishRelease
         $connection = $this->releases->db();
 
         return $connection->transaction(function () use ($scope, $viewer, $input, $revisions, $inputHash, $requiredRight, $connection): ReleaseReceipt {
+            $head = $this->releases->lockHead($scope);
             $auth = $this->authorizer->lockAndVerify($scope, $viewer, $requiredRight);
             $subjectId = $auth['principal']->principalId();
-            $head = $this->releases->lockHead($scope);
 
             // A committed operation survives candidate eviction and subsequent head changes.
             $prior = $this->releases->findReceiptByOperationKey($scope, $input->operationKey);
             if ($prior !== null) {
-                return $this->replayReceipt($prior, $subjectId, $inputHash, $revisions);
+                $receipt = $this->replayReceipt($prior, $subjectId, $inputHash, $revisions);
+                $previous = $prior['manifest'];
+                if (is_array($previous) && ($previous['placements'] ?? $previous['grants'] ?? []) !== []) {
+                    $this->authorizer->assertMediaAllowed($viewer);
+                }
+
+                return $receipt;
             }
 
             $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
@@ -118,7 +126,29 @@ class PublishRelease
                 throw new PublicationException('invalid_fallback_diff', 403, 'Extension fallback cannot alter document revisions.');
             }
 
+            if ($input->approval instanceof ApprovalConsumption && $manifest->placements !== []) {
+                $published = array_fill_keys(array_map(CanonicalJson::hash(...), $active->placements ?? []), true);
+                foreach ($manifest->placements as $entry) {
+                    if (! isset($published[CanonicalJson::hash($entry)])) {
+                        throw new PublicationException('unapproved_media', 409, 'Approval does not pin a new image placement.');
+                    }
+                }
+            }
+            if ($manifest->placements !== []) {
+                $this->confirmPlacements($scope, $manifest, $connection);
+                // Media locks can wait. Recheck publication, asset and record permissions after that wait.
+                $this->authorizer->assertAllowed($scope, $viewer, $requiredRight);
+                $this->authorizer->assertMediaAllowed($viewer);
+                $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+                if ($candidate->expiresAt <= $now) {
+                    throw new PublicationException('candidate_expired', 409, 'Prepared candidate expired; prepare again.');
+                }
+            }
+
             $this->reverifyDocumentsAndImpact($scope, $viewer, $candidate, $active, $input, $connection);
+            if ($input->manifestRef !== ReleaseCandidate::manifestRef($manifest, $candidate->impact, $input->purpose)) {
+                throw new PublicationException('candidate_input_mismatch', 409, 'Cached manifest does not match prepared candidate.');
+            }
             $this->reverifyExternalSources($scope, $viewer, $candidate);
 
             if ($input->approval instanceof ApprovalConsumption) {
@@ -148,7 +178,6 @@ class PublishRelease
             $this->observer?->afterRoutes($receipt->releaseNo);
 
             $connection->statement('SET CONSTRAINTS ALL IMMEDIATE');
-            $this->confirmPlacements($scope, $manifest);
 
             $this->observer?->beforeHeadAdvance($receipt->releaseNo);
             if (! $this->releases->advance($scope, new ExpectedHead($head->releaseNo), $manifest)) {
@@ -482,17 +511,25 @@ class PublishRelease
         }
     }
 
-    private function confirmPlacements(ExecutionContext $scope, Manifest $manifest): void
+    private function confirmPlacements(ExecutionContext $scope, Manifest $manifest, ConnectionInterface $transaction): void
     {
-        if (! $this->placements instanceof PlacementRepository) {
-            return;
-        }
-
-        foreach ($manifest->placements as $placement) {
-            $id = is_string($placement) ? $placement : ($placement['placementId'] ?? $placement['grantId'] ?? null);
-            if (is_string($id) && $id !== '') {
-                $this->placements->confirmPublished($scope->installationId, $scope->scope->scopeId, $id);
+        $selection = [];
+        try {
+            foreach ($manifest->placements as $entry) {
+                if (! is_array($entry)) {
+                    throw new \InvalidArgumentException('A placement ID alone does not identify a verified image.');
+                }
+                $selection[] = PreparedPlacement::fromManifest($entry);
             }
+            if (! $this->placements instanceof ConfirmPlacements) {
+                throw new PublicationException('media_unavailable', 503, 'Media confirmation is required.');
+            }
+            $this->placements->handle($scope, $selection, $transaction);
+        } catch (\InvalidArgumentException|\RuntimeException $error) {
+            if ($error instanceof \RuntimeException && ! in_array($error->getCode(), [404, 409, 410], true)) {
+                throw $error;
+            }
+            throw new PublicationException('grant_changed', 409, 'A prepared image is no longer available.', previous: $error);
         }
     }
 

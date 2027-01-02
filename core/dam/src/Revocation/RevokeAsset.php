@@ -50,6 +50,7 @@ final readonly class RevokeAsset
         /** @var array{receipt: TombstoneReceipt, shortId: string, dispatched: bool} $result */
         $result = $this->connection->transaction(function () use ($ctx, $fileId, $cleanReason, $revokedBy, $now): array {
             $file = $this->connection->table('med_files')
+                ->where('account_id', $ctx->tenantId)
                 ->where('installation_id', $ctx->installationId)
                 ->where('scope_type', $ctx->scope->scopeType)
                 ->where('scope_id', $ctx->scope->scopeId)
@@ -76,6 +77,7 @@ final readonly class RevokeAsset
                     : $now;
 
                 $this->connection->table('med_files')
+                    ->where('account_id', $ctx->tenantId)
                     ->where('installation_id', $ctx->installationId)
                     ->where('scope_id', $ctx->scope->scopeId)
                     ->where('id', $fileId)
@@ -121,6 +123,7 @@ final readonly class RevokeAsset
             ]);
 
             $this->connection->table('med_files')
+                ->where('account_id', $ctx->tenantId)
                 ->where('installation_id', $ctx->installationId)
                 ->where('scope_id', $ctx->scope->scopeId)
                 ->where('id', $fileId)

@@ -9,6 +9,7 @@ use Flex\Dam\Data\AssetRecord;
 use Flex\Dam\Data\AssetUpload;
 use Flex\Dam\Enums\AssetVisibility;
 use Flex\Foundation\Context\ExecutionContext;
+use Illuminate\Database\ConnectionInterface;
 
 interface AssetManager
 {
@@ -28,6 +29,9 @@ interface AssetManager
      * @param  list<string>  $tagSlugs
      */
     public function tag(ExecutionContext $ctx, string $fileId, array $tagSlugs): AssetRecord;
+
+    /** @param list<string> $fileIds */
+    public function lockForUse(ExecutionContext $ctx, array $fileIds, ConnectionInterface $transaction): void;
 
     public function setFocalPoint(ExecutionContext $ctx, string $fileId, float $focalX, float $focalY): AssetRecord;
 

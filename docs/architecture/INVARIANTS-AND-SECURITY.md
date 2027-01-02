@@ -65,7 +65,9 @@ To prevent deadlocks across concurrent releases, module lifecycle operations, an
 
 ## 3. Media / DAM Security Invariants (`core/dam` & `packages/media`)
 
-1. **Three Delivery Tiers (`docs/deploy/nginx-media.conf`):**
+1. **Delivery policies (`docs/deploy/nginx-media.conf`)**
+   - Revocable page images use `/media/placement/` and staff previews use `/media/preview/`. Always route both through the application with cache bypass. Recheck the live source before returning WebP bytes. Exclude these originals from public trees and purge historical copies before switching readers.
+   - The following static publication rules apply only to separately public files.
    - `/media/p/{site}/{shortId}/v{ver}-{specHash}/{slug}-{w}w.{ext}` — public immutable derivative (`max-age=31536000, immutable`), served via Nginx `0%` PHP-FPM on cache hit or generated on miss.
    - `/files/{site}/{slug}.{ext}` — public stable alias (`max-age=3600, must-revalidate`, **never** `immutable`).
    - `/media/s/...` (protected) and `/media/x/...` (private) — authenticated via `AzGuard` + site scope + `med_tombstones`, streamed with `0` bytes PHP body via `X-Accel-Redirect` to internal `/_internal_media/` (`private, no-store`).
