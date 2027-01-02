@@ -35,7 +35,14 @@
 | 7 | [CA-06](tasks/CA-06-delete-unreferenced.md) Удаление кода без ссылок | P1 | проверка внешних потребителей | **−8 206** |
 | 8 | [CA-15](tasks/CA-15-operation-handler.md) Старый договор операции | P1 | — | −100…−150 |
 | 9 | [CA-07](tasks/CA-07-reachability-signal.md) Сигнал достижимости | P1 | желательно CA-06 | 0 |
-| 10 | [CA-08](tasks/CA-08-distributed-topology.md) Решение о распределённой топологии | P1 | список из CA-07 | не учтено |
+| 10 | ~~CA-08~~ Решение о распределённой топологии | P1 | — | готово: [ADR-013](../../docs/decisions/ADR-013-local-runtime-topologies.md) (PR #76) |
+| 10a | [CA-25](tasks/CA-25-remove-alt-sql-outbox.md) Альтернативный SQL outbox + `BrokerPublisherConsumer` | P1 | ADR-013 | −270+ |
+| 10b | [CA-26](tasks/CA-26-recovery-release-cli.md) CLI для `Recovery` и `Release` | P2 | ADR-013 | + |
+| 10c | [CA-27](tasks/CA-27-local-only-operations.md) Локальные операции и удаление `config/topology.php` | P1 | CA-25 | − |
+| 10d | [CA-28](tasks/CA-28-remove-cell-runtime.md) Удаление cell bootstrap из `core/runtime` | P1 | CA-27 | − |
+| 10e | [CA-29](tasks/CA-29-remove-partitioned-outbox.md) Удаление партиционированного `core/outbox` | P1 | CA-28 | − |
+| 10f | [CA-30](tasks/CA-30-remove-wire-package.md) Удаление `core/wire` | P1 | CA-27..29 | − |
+| 10g | [CA-31](tasks/CA-31-remove-kernel-utilities.md) Удаление утилит без потребителя из `core/kernel` | P2 | ADR-013 | − |
 | 11 | [CA-17](tasks/CA-17-container.md) Контейнер Laravel | P2 | — | −300…−600 |
 | 12 | [CA-16](tasks/CA-16-developer-calls.md) Длинные вызовы | P2 | — | ±0 |
 | 13 | [CA-10](tasks/CA-10-operation-policy-owner.md) Запреты ИИ и контекст | P2 | — | −40…−50 |
@@ -60,7 +67,7 @@
 | Вопрос | По умолчанию |
 |---|---|
 | Использует ли внешний продукт код из [списка CA-06](tasks/CA-06-files.md)? | Если ответа нет, удалить: история Git сохранит код |
-| Есть ли продукт с датой запуска для распределённого режима? | Нет, удалить |
+| Есть ли продукт с датой запуска для распределённого режима? | Закрыто в [ADR-013](../../docs/decisions/ADR-013-local-runtime-topologies.md): вариант C (`CA-25`…`CA-31`) |
 | Нужна ли публикация по расписанию в первой продаже? | Да, CA-19 |
 | Переводить ли адреса вебхуков форм на подписки? | Да, вторым шагом CA-09 |
 

@@ -106,11 +106,11 @@
 
 **Проблема и ограничения.** Для одной установки важна простота, для нескольких клиентов — изоляция данных. Можно собрать отдельные продукты, выбирать режим на каждый запрос или задать профиль всей установки.
 
-**Решение.** `RuntimeTopology` задаёт один из трёх профилей. В `classic` используется одиночный режим. В `modular-box` работают общая БД, политики строк и ограниченная роль модуля. В `distributed` границы обслуживают ячейки с проверяемой привязкой клиента. Контекст несёт приложение, tenant и область.
+**Решение.** `RuntimeTopology` переходит к двум локальным профилям — `classic` и `modular-box` (см. [ADR-013](ADR-013-local-runtime-topologies.md)). В `classic` используется одиночный режим. В `modular-box` работают общая БД, политики строк и ограниченная роль модуля. Распределённая топология (`distributed`, Wire, ячейки, партиционированный outbox) подлежит удалению до появления именованного продукта с датой запуска (задачи `CA-25`…`CA-31`). Контекст несёт приложение, tenant и область.
 
-**Последствия.** Нужны раздельные проверки запуска и изоляции. Роль БД и профиль нельзя выбирать из пользовательского ввода. **Пересмотр** нужен при новом способе размещения данных, меняющем границу доверия или время жизни подключения.
+**Последствия.** Нужны раздельные проверки запуска и изоляции. Роль БД и профиль нельзя выбирать из пользовательского ввода. **Пересмотр** нужен при новом способе размещения данных, меняющем границу доверия или время жизни подключения (пересмотр ADR-013 — `2027-07-01`).
 
-[Экосистема ADR-003](../../plan/ecosystem-unification/target/adr/ADR-003-three-deployment-topologies-and-location-transparent-bus.md) · [RuntimeTopology](../../core/kernel/src/Runtime/RuntimeTopology.php) · [BoxControlPlane](../../core/operations/src/Bus/BoxControlPlane.php) · [Привязка ячейки](../../core/runtime/src/Tenancy/CellTenantRuntimeFactory.php)
+[ADR-013](ADR-013-local-runtime-topologies.md) · [Экосистема ADR-003](../../plan/ecosystem-unification/target/adr/ADR-003-three-deployment-topologies-and-location-transparent-bus.md) · [RuntimeTopology](../../core/kernel/src/Runtime/RuntimeTopology.php) · [BoxControlPlane](../../core/operations/src/Bus/BoxControlPlane.php) · [Привязка ячейки](../../core/runtime/src/Tenancy/CellTenantRuntimeFactory.php)
 
 ## OperationBus
 
