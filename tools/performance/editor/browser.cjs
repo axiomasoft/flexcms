@@ -6,6 +6,7 @@ const assert = require('node:assert/strict')
 const [, , directory, count, sha, cache] = process.argv
 const users = JSON.parse(readFileSync(directory + '/users.json'))
 const origin = 'https://main.example.test'
+const recipient = 'https://recipient.example.test'
 const requests = [], errors = [], actions = []
 let step = 'setup'
 
@@ -17,7 +18,7 @@ async function serve(route) {
     requests.push({step, blocked: url.origin})
     return route.abort()
   }
-  assert.equal(url.origin, origin)
+  assert(url.origin === origin || (cache.startsWith('--dam') && url.origin === recipient))
   const headers = await req.allHeaders()
   delete headers['accept-encoding']
   headers.host = url.host
@@ -186,8 +187,8 @@ async function dam(browser) {
   const ssr = await guest.newPage()
   const asset = await guest.newPage()
   const received = {}
-  async function image(url, index) {
-    const response = await asset.goto(new URL(url, origin).href)
+  async function image(url, index, host = origin) {
+    const response = await asset.goto(new URL(url, host).href)
     const bytes = await response.body()
     assert.match(response.headers()['cache-control'], /no-store/)
     if (!index) {
@@ -204,9 +205,9 @@ async function dam(browser) {
     if (received[index]) assert.equal(hash, received[index])
     received[index] = hash
   }
-  async function page(label, alt, index, excluded) {
+  async function page(label, alt, index, excluded, host = origin) {
     step = label
-    const response = await ssr.goto(origin + '/')
+    const response = await ssr.goto(host + '/')
     assert.equal(response.status(), 200)
     const html = await response.text()
     assert(html.includes('Profile'))
@@ -223,7 +224,7 @@ async function dam(browser) {
     assert.deepEqual(await target.evaluate(el => [el.naturalWidth, el.naturalHeight]), [64, 64])
     const url = await target.getAttribute('src')
     assert(url && html.includes(url))
-    await image(url, index)
+    await image(url, index, host)
     return url
   }
   await page('no-image', 'Hero 1')
@@ -306,12 +307,13 @@ async function dam(browser) {
   assert.notEqual(files[1].url, files[2].url)
   assert.notEqual(received[1], received[2])
   await image(files[1].url, 1)
+  let shared
   for (const label of ['delete', 'restore', 'revoke', 'rollback', 'shared']) {
     await signal(label, label + '-ok')
     if (label === 'restore') {
       assert.equal(await page(label, 'Hero 2', 2), files[2].url)
     } else if (label === 'rollback' || label === 'shared') {
-      await page(label, label === 'rollback' ? 'Hero 1' : 'Shared', 1, files[2].url)
+      shared = await page(label, label === 'rollback' ? 'Hero 1' : 'Shared', 1, files[2].url)
       await image(files[2].url)
     } else {
       await page(label, 'Hero 2', null, files[2].url)
@@ -320,6 +322,22 @@ async function dam(browser) {
       await asset.setExtraHTTPHeaders({})
     }
   }
+  await signal('transfer', 'draft-ok')
+  step = 'draft'
+  assert.equal((await ssr.goto(recipient + '/')).status(), 404)
+  await image(shared)
+  await image(shared, null, recipient)
+  await signal('draft-seen', 'text-ok')
+  await page('text', 'Shared', null, shared, recipient)
+  await signal('text-seen', 'local-ok')
+  const local = await page('local', 'Local', 3, shared, recipient)
+  assert.notEqual(local, shared)
+  await image(local)
+  await signal('local-seen', 'retry-ok')
+  await page('retry-transfer', 'Local', null, local, recipient)
+  await asset.setExtraHTTPHeaders({'If-None-Match':'*'})
+  await image(local, null, recipient)
+  await image(shared)
   assert.equal((await guest.cookies()).length, 0)
   return {mode: cache, webp: received, publisher: JSON.parse(readFileSync(directory + '/batch.json'))}
 }

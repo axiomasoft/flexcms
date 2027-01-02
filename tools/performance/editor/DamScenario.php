@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Performance;
 
+use Flex\Bundle\SiteBundle\PageDraftTransfer;
 use Flex\Content\CreatePage;
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DocumentManager;
@@ -21,6 +22,7 @@ use Flex\Foundation\Context\Contracts\PhysicalBindingVerifier;
 use Flex\Foundation\Context\Data\PhysicalBinding;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\Laravel\DatabaseScopeControl;
+use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Identity\Models\StaffUser;
 use Flex\Media\Usage\PlacementRepository;
 use Flex\Publication\Data\ChangeSet;
@@ -103,7 +105,7 @@ trait DamScenario
     private function runDam(string $dir, StaffUser $owner): void
     {
         DB::statement('SET search_path TO '.$this->appSchema.', public, pg_temp');
-        foreach (['extra/vendors/vaulter/packages/media/database/migrations', 'core/dam/database/migrations/tenant', 'packages/media/database/migrations'] as $path) {
+        foreach (['extra/vendors/vaulter/packages/media/database/migrations', 'core/dam/database/migrations/tenant', 'packages/media/database/migrations', 'packages/bundle/database/migrations'] as $path) {
             self::assertSame(0, Artisan::call('migrate', ['--path' => $path, '--force' => true]), Artisan::output());
         }
         $scope = $this->app->make(ExecutionContext::class);
@@ -126,7 +128,7 @@ trait DamScenario
             copy($css, $dir.'/public/assets/r1/'.basename($css));
         }
         $files = [];
-        foreach ([1 => 20, 2 => 220] as $i => $red) {
+        foreach ([1 => 20, 2 => 220, 3 => 130] as $i => $red) {
             $img = imagecreatetruecolor(64, 64);
             self::assertNotFalse($img);
             $color = imagecolorallocate($img, $red, 80, 120);
@@ -137,7 +139,9 @@ trait DamScenario
             $bytes = ob_get_clean();
             self::assertIsString($bytes);
             $files[$i]['sha'] = hash('sha256', $bytes);
-            if (getenv('FLEX_EDITOR_MODE') === '--dam-upload') {
+            if ($i === 3) {
+                file_put_contents($dir.'/local.jpg', $bytes);
+            } elseif (getenv('FLEX_EDITOR_MODE') === '--dam-upload') {
                 file_put_contents($dir.'/hero'.$i.'.jpg', $bytes);
             } else {
                 $files[$i]['id'] = $assets->upload($scope, new AssetUpload('editor-'.$i, 'hero'.$i.'.jpg', $bytes, 'image/jpeg', 'image'))->id;
@@ -212,11 +216,101 @@ trait DamScenario
             }
             touch($dir.'/'.$step.'-ok');
         }
+        while (! is_file($dir.'/transfer')) {
+            if (is_file($dir.'/done') || microtime(true) > $deadline) {
+                self::fail('Browser did not request transfer.');
+            }
+            usleep(10000);
+        }
+        $this->transferPage($dir, $scope, $owner, $node, $probe);
         while (! is_file($dir.'/done')) {
             if (microtime(true) > $deadline) {
                 self::fail('Guest did not finish.');
             }
             usleep(100000);
+        }
+    }
+
+    private function transferPage(string $dir, ExecutionContext $source, StaffUser $owner, string $node, ReleaseProbe $probe): void
+    {
+        $manager = $this->app->make(PublicationManager::class);
+        $sourceImage = $this->activeImage($manager, $source);
+        $transfer = $this->app->make(PageDraftTransfer::class);
+        $json = $transfer->export($source, $owner, $node);
+        self::assertStringNotContainsString($sourceImage['fileRef'], $json);
+        $placements = $this->app->make(PlacementRepository::class);
+        self::assertSame(1, $placements->markRevoked($source, $sourceImage['grantId']));
+
+        $target = $this->createSite('recipient');
+        DB::table('site_sites')->where('site_id', $target)->update(['account_id' => $this->installationId]);
+        DB::table('site_bindings')->insert([
+            'installation_id' => $this->installationId, 'binding_id' => (string) Str::uuid7(),
+            'site_id' => $target, 'host' => 'recipient.example.test', 'path_prefix' => '/',
+            'locale' => 'ru', 'is_canonical' => true, 'is_active' => true, 'created_at' => now(),
+        ]);
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $target);
+        $this->enterSite($target);
+        $ctx = $this->app->make(ExecutionContext::class);
+        $job = (string) Str::uuid7();
+        $digest = hash('sha256', $json);
+        $probe->start();
+        $copy = $transfer->import($ctx, $owner, $json, $digest, $job);
+        $probe->finish('transfer-draft');
+        self::assertSame(0, DB::table('med_files')->where('scope_id', $target)->count());
+        self::assertSame(0, DB::table('cms_revisions')->where('site_id', $target)->count());
+        self::assertNull($manager->currentHead($ctx)->releaseNo);
+        $this->awaitGuest($dir, 'draft');
+
+        $publish = function (int $revision) use ($manager, $ctx, $owner, $copy): void {
+            $this->app->make(SealRevision::class)->handle($ctx, $owner, new SealRequest($copy, 'ru', $revision));
+            $receipt = $manager->publishChanges($ctx, $owner, new ChangeSet(
+                $revision === 1 ? null : $revision - 1, [$copy => ['ru' => $revision]], theme: 'agency',
+                release: 'r1', canonicalDomain: 'recipient.example.test',
+            ), 'recipient', 'local-release-'.$revision);
+            self::assertSame($revision, $receipt->releaseNo);
+            self::assertSame(0, Artisan::call('flex:events:work', ['--once' => true, '--json' => true]), Artisan::output());
+            self::assertSame('sent', DB::table('sys_outbox_events')->where('event_id', $receipt->eventId)->value('status'));
+        };
+        $publish(1);
+        $this->awaitGuest($dir, 'text');
+
+        // Deliberate local upload and review. The source copy has no image identifier.
+        $assets = $this->app->make(AssetManager::class);
+        $bytes = file_get_contents($dir.'/local.jpg');
+        self::assertIsString($bytes);
+        $asset = $assets->upload($ctx, new AssetUpload('local', 'local.jpg', $bytes, 'image/jpeg', AssetUpload::PAGE_IMAGE, uploadedBy: $owner->id));
+        self::assertNotSame($sourceImage['sha256'], $asset->sha256);
+        $this->app->make(SaveDraft::class)->handle($ctx, $owner, new DraftPatch($copy, 'ru', 1, 'r1', 'local-image', [[
+            'op' => 'set_field', 'instance' => 'shared-instance', 'fieldId' => 'image',
+            'value' => ['fileRef' => $asset->id, 'alt' => 'Local', 'decorative' => false],
+        ]]));
+        $publish(2);
+        $this->awaitGuest($dir, 'local');
+        $local = $this->activeImage($manager, $ctx);
+        self::assertSame($asset->id, $local['fileRef']);
+        self::assertSame(1, $placements->markRevoked($ctx, $local['grantId']));
+        self::assertTrue($assets->delete($ctx, $asset->id));
+        self::assertNull($assets->restore($ctx, $asset->id)->deletedAt);
+        $probe->start();
+        self::assertSame($copy, $transfer->import($ctx, $owner, $json, $digest, $job));
+        $probe->finish('transfer-retry');
+        self::assertSame(2, $manager->currentHead($ctx)->releaseNo);
+        self::assertSame(1, DB::table('cms_med_placements')->where('site_id', $target)->whereNotNull('revoked_at')->count());
+        self::assertSame(1, DB::table('bnd_jobs')->where('site_id', $target)->count());
+        $probe->export();
+        copy('/tmp/flex-probe/batch.json', $dir.'/batch.json');
+        touch($dir.'/retry-ok');
+    }
+
+    private function awaitGuest(string $dir, string $stage): void
+    {
+        touch($dir.'/'.$stage.'-ok');
+        $deadline = microtime(true) + 10;
+        while (! is_file($dir.'/'.$stage.'-seen')) {
+            if (is_file($dir.'/done') || microtime(true) > $deadline) {
+                self::fail('Guest did not reach '.$stage);
+            }
+            usleep(10000);
         }
     }
 
