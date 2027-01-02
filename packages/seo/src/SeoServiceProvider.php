@@ -19,7 +19,6 @@ use Flex\Seo\Settings\SeoSettingsDto;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
-use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\ServiceProvider;
 use Override;
 use Packman\Schema\Laravel\SchemaExtensions;
@@ -31,9 +30,7 @@ final class SeoServiceProvider extends ServiceProvider
     {
         SchemaExtensions::registerProviders($this->app, SeoSchemaSets::class);
 
-        $this->app->scoped(SeoMetaRepository::class, static fn (Application $app): SeoMetaRepository => new SeoMetaRepository(
-            connection: $app->make(DatabaseManager::class)->connection(),
-        ));
+        $this->app->scoped(SeoMetaRepository::class);
 
         $this->app->scoped(UpdateSeoMetaOperation::class);
 
