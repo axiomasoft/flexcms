@@ -10,6 +10,7 @@ require_once __DIR__.'/architecture/ArchitectureReview.php';
 require_once __DIR__.'/architecture/MethodDepth.php';
 require_once __DIR__.'/architecture/SourceMetrics.php';
 require_once __DIR__.'/architecture/History.php';
+require_once __DIR__.'/architecture/ReachabilityGraph.php';
 require_once __DIR__.'/architecture/ArchitectureMetrics.php';
 
 $options = getopt('', ['history:', 'baseline:', 'review'], $next);

@@ -7,6 +7,8 @@ namespace FlexQa\Architecture;
 use Nette\Neon\Neon;
 use PhpParser\ParserFactory;
 
+require_once __DIR__.'/ReachabilityGraph.php';
+
 final class ArchitectureMetrics
 {
     /** @return array<string, mixed> */
@@ -65,12 +67,20 @@ final class ArchitectureMetrics
                 }
             }
         }
+        $unreachable = ReachabilityGraph::reportUnreachable(getcwd() ?: '.');
         $packages = [];
         foreach ($imports as $package => $edges) {
             $members = array_intersect_key($files, array_filter($owners, static fn (string $owner): bool => $owner === $package));
             $packages[$package] = self::summary($members, $groups[$package] ?? []);
             $packages[$package]['fanOut'] = count($edges);
             $packages[$package]['fanIn'] = count(array_column($imports, $package));
+            $unreachedPkg = $unreachable['packages'][$package] ?? ['files' => 0, 'loc' => 0, 'apiSpi' => ['files' => 0, 'loc' => 0], 'testing' => ['files' => 0, 'loc' => 0]];
+            $packages[$package]['unreachableFiles'] = $unreachedPkg['files'];
+            $packages[$package]['unreachableLoc'] = $unreachedPkg['loc'];
+            $packages[$package]['unreachableApiSpiFiles'] = $unreachedPkg['apiSpi']['files'];
+            $packages[$package]['unreachableApiSpiLoc'] = $unreachedPkg['apiSpi']['loc'];
+            $packages[$package]['unreachableTestingFiles'] = $unreachedPkg['testing']['files'];
+            $packages[$package]['unreachableTestingLoc'] = $unreachedPkg['testing']['loc'];
         }
 
         $hotspots = [];
@@ -93,6 +103,12 @@ final class ArchitectureMetrics
         $summary['composerCycles'] = count($composerCycles);
         $summary['excludePaths'] = count(ArchitectureReview::excludedPaths($config['parameters']['excludePaths'] ?? []));
         $summary['ignoreErrors'] = count($config['parameters']['ignoreErrors'] ?? []);
+        $summary['unreachableFiles'] = $unreachable['summary']['files'];
+        $summary['unreachableLoc'] = $unreachable['summary']['loc'];
+        $summary['unreachableApiSpiFiles'] = $unreachable['summary']['apiSpi']['files'];
+        $summary['unreachableApiSpiLoc'] = $unreachable['summary']['apiSpi']['loc'];
+        $summary['unreachableTestingFiles'] = $unreachable['summary']['testing']['files'];
+        $summary['unreachableTestingLoc'] = $unreachable['summary']['testing']['loc'];
 
         $review?->dependencies('imports', $imports);
         $review?->dependencies('requires', $composer);
@@ -110,6 +126,10 @@ final class ArchitectureMetrics
             'importCycles' => $importCycles,
             'composerCycles' => $composerCycles,
             'phpstanExcludes' => $config['parameters']['excludePaths'] ?? [],
+            'unreachable' => [
+                'summary' => $unreachable['summary'],
+                'packages' => $unreachable['packages'],
+            ] + ($review instanceof ArchitectureReview ? ['files' => $unreachable['files']] : []),
             'history' => ['commits' => count($history->commits), 'latest' => $history->commits[0] ?? null, 'cochange' => $history->cochange],
         ] + ($review instanceof ArchitectureReview ? ['review' => $review->rows] : []);
     }
