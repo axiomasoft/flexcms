@@ -23,7 +23,13 @@ Keep contracts explicit, changes small, names domain-based, source comments in E
 ## Verify
 
 Run all PHP, Composer, QA and PostgreSQL commands via `scripts/run-qa.sh` (image flexcms-t01:p1). Use isolated test data.
-Start with a failing regression test. Check both success and denial, replay, boundaries and disabled modules as applicable.
+Follow the [risk matrix](docs/agents/README.md#приёмка-изменения) on every task.
+
+1. Before editing, state the outcome, owner, consumers, failure effects and proof. Record the base SHA, behavior and relevant costs. Compare deletion, local change and reuse against the same guarantees. Move shared rules to their owner. Core needs independent consumers.
+2. Reproduce a defect or test the new contract first. For pure refactoring capture passing behavior and demonstrate a wrong change fails in a disposable copy.
+3. After each small change inspect the diff, total cost and dependencies. Test success and denial, replay, boundaries and disabled options as applicable. Fix regressions or withdraw your change alone.
+4. Verify integration, compatibility, docs and generated files. Read the whole diff and obtain independent review for substantial work. Repeat affected checks on the final revision.
+5. Report the simpler call, API and cost changes, evidence with commands and SHA, gaps, migration and rollback. A missing required check blocks readiness.
 Keep PHPStan level 8 with strict rules and Larastan, Pint, Rector, dependencies, Blade and architecture guards intact.
 
 ```sh

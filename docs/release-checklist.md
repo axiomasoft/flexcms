@@ -2,6 +2,8 @@
 
 All verification commands run inside the pinned runtime `flexcms-t01:p1` (`PHP 8.5`) via `scripts/run-qa.sh`.
 
+Перед допуском сверьте [доказательства для последнего SHA](agents/README.md#приёмка-изменения), весь diff от фактической цели и исключения из анализа. Любой пропуск обязательной проверки блокирует допуск. Сравните два независимых результата `build-editions.php` через `tools/release/compare-editions.php` для всех трёх изданий.
+
 ## 1. Pre-Release CI Gates (All Required Exit 0)
 
 - [ ] **Read-only vendors verified:** `scripts/run-qa.sh vendor-verify` passes SHA-256 checks for all 6 base vendors (`packman`, `azguard`, `tenant`, `vaulter`, `chatom`, `themeply`).
@@ -22,6 +24,7 @@ All verification commands run inside the pinned runtime `flexcms-t01:p1` (`PHP 8
 
 ## 3. Media/DAM & Web Server Security (`docs/deploy/nginx-media.conf`)
 
+- [ ] Отзываемые `/media/placement/` и `/media/preview/` всегда проходят приложение без кеширования CDN. До переключения удалены открытые копии и очищен CDN. Публичные правила ниже применимы только к неотзываемым объектам.
 - [ ] `/media/p/` served directly by Nginx with `0%` PHP-FPM, `Cache-Control: public, max-age=31536000, immutable`, `X-Content-Type-Options: nosniff`, and SVG sandbox CSP.
 - [ ] `/files/` served directly by Nginx with **no** `immutable` header (`max-age=3600, must-revalidate`).
 - [ ] `/media/s/` and `/media/x/` routed through PHP (`AzGuard` + site scope + `med_tombstones` check) and streamed via `X-Accel-Redirect` to internal `/_internal_media/` with `proxy_cache_bypass 1` and `private, no-store`.
@@ -49,4 +52,5 @@ All verification commands run inside the pinned runtime `flexcms-t01:p1` (`PHP 8
 
 See full operational runbooks in [docs/operations/RECOVERY-AND-RELEASE.md](operations/RECOVERY-AND-RELEASE.md):
 - [ ] **Code rollback (write pause ≤ 120 s):** keep `WriteBarrier` closed → `EmergencySwitch` → reload FPM/workers → verify records intact & `restore_epoch`/`SequenceGuard` unchanged → reopen barrier.
-- [ ] **PITR recovery (RTO ≤ 30 min):** keep traffic closed → drain writers → `VerifyRestoredSet` → rotate `restore_epoch` on `control` → replay external `RestrictionJournal` + `flex:media:replay-tombstones` → `GET`-only outbox reconciliation → reopen only after explicit `OperatorApproval`.
+- [ ] До первой записи исключите смешанных писателей, обновите совместимых читателей, выполните переходы #50–55 по руководству, пересоберите реестры и маршруты, перезапустите процессы. Проверьте ожидаемые отказы и сверку неизвестных результатов. Одной смены бинарников недостаточно.
+- [ ] **После PITR допуск заблокирован**, пока независимый источник не докажет полноту запретов. Закройте трафик вне приложения, в том числе прямые GET. Проверьте набор, привязку и смену эпохи даже после обрыва между ними. Сверьте историю размещений, оригиналов и preview по исходным эпохам и фактические отказы, затем outbox и явное решение оператора. Одного курсора, нулевых счётчиков или закрытого control недостаточно.

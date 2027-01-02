@@ -68,7 +68,13 @@ def locate(term):
 def query():
     action, term = args.action, args.target
     if action == 'rules':
-        yield from dict.fromkeys(rules(term))
+        # Keep repository paths usable from a package. Resolve local paths like src/ or . there.
+        cwd = Path.cwd()
+        path = Path(term)
+        if cwd.is_relative_to(root) and not path.is_absolute():
+            if not path.parts or not (root / path.parts[0]).is_dir() or (cwd / path.parts[0]).is_dir():
+                path = cwd / path
+        yield from dict.fromkeys(rules(path))
     elif action == 'verify':
         bootstrapper = json.loads((root / 'bootstrapper/composer.json').read_text())['name']
         for name, (directory, data) in packages.items():

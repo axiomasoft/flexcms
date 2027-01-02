@@ -55,6 +55,13 @@ class EvidenceTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'coverage'):
             list(review.summary(report, refs))
 
+    def test_package_rules_are_visible_from_both_starting_directories(self):
+        tool = Path('tools/bin/ctx').resolve()
+        expected = ['AGENTS.md', 'packages/publication/AGENTS.md']
+        for cwd, path in [('.', 'packages/publication/src/Queries'), ('packages/publication', 'src/Queries')]:
+            self.assertEqual(expected, subprocess.check_output(
+                [tool, 'rules', path], cwd=cwd, text=True).splitlines())
+
     def test_gate_requires_every_job(self):
         # Exercise the actual final script without fetching or running PR code in the gate.
         source = Path('.github/workflows/ci.yml').read_text().split('\n  ci-gate:\n')[1]
