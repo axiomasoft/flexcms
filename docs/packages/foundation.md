@@ -73,7 +73,7 @@ $result = $runner->runQueueJob($payload, $currentRestoreEpoch, $purpose, $work);
 | [`tenant/2026_12_31_010050_add_sys_settings_lookup_indexes.php`](../../core/foundation/database/migrations/tenant/2026_12_31_010050_add_sys_settings_lookup_indexes.php) | — |
 
 <details>
-<summary>Связанные тесты (116)</summary>
+<summary>Связанные тесты (117)</summary>
 
 - [`tests/Acceptance/EcosystemUnificationAcceptanceTest.php`](../../tests/Acceptance/EcosystemUnificationAcceptanceTest.php)
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
@@ -130,6 +130,7 @@ $result = $runner->runQueueJob($payload, $currentRestoreEpoch, $purpose, $work);
 - [`tests/Feature/Publication/ChannelParityTest.php`](../../tests/Feature/Publication/ChannelParityTest.php)
 - [`tests/Feature/Publication/DynamicPageCacheTest.php`](../../tests/Feature/Publication/DynamicPageCacheTest.php)
 - [`tests/Feature/Publication/RouteKeyBoundAndLocaleTest.php`](../../tests/Feature/Publication/RouteKeyBoundAndLocaleTest.php)
+- [`tests/Feature/Publication/SiteSettingsReleaseTest.php`](../../tests/Feature/Publication/SiteSettingsReleaseTest.php)
 - [`tests/Feature/PublicationRaceTest.php`](../../tests/Feature/PublicationRaceTest.php)
 - [`tests/Feature/Render/BlockReleaseCommandTest.php`](../../tests/Feature/Render/BlockReleaseCommandTest.php)
 - [`tests/Feature/Render/RenderZeroJsZeroScanTest.php`](../../tests/Feature/Render/RenderZeroJsZeroScanTest.php)
