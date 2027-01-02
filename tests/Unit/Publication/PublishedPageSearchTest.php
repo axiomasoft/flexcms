@@ -172,7 +172,9 @@ final class PublishedPageSearchTest extends TestCase
         ]);
         (new IndexPublishedPagesConsumer($releases, new PublishedPageSearchProjector($releases, $fixedDocs), $cache))->handle($ctx, $event);
         self::assertSame($manifest->manifestHash, $store[$cacheKey]['manifestHash']);
-        self::assertCount(2, $store[$cacheKey]['documents']);
+        $indexedDocs = $store[$cacheKey]['documents'];
+        self::assertIsArray($indexedDocs);
+        self::assertCount(2, $indexedDocs);
     }
 
     private function makeContext(): ExecutionContext
