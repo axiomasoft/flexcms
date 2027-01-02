@@ -6,6 +6,7 @@ FlexCMS состоит из платформы и подключаемого с�
 |---|---|---|
 | Проверить публикацию, импорт и границы редактора | [Итерация #52](performance/results/operations.md) | [Парные замеры](performance/results/operations.json) |
 | Проверить редактор и стоимость расширения | [Итерация #51](performance/results/editor.md) | [Парные замеры](performance/results/editor.json) |
+| Проверить изменение и стоимость | [Блоки, импорт и CI](performance/results/decision.md) | [Данные эксперимента](performance/results/decision.json) |
 | Проверить исходные измерения | [Отчёт и ограничения](performance/results/README.md) | [Машиночитаемые результаты](performance/results/evidence.json) |
 | Понять продукт и язык команды | [Обзор](architecture/OVERVIEW.md), [словарь терминов](concepts/glossary.md) | [Карта и карточки 38 пакетов](packages/README.md) |
 | Реализовать возможность | [28 практических задач](development/README.md), [инженерный стандарт](conventions/design.md) | [Архитектурные проверки](../tests/Arch), [пользовательские сценарии](../tests/Acceptance) |

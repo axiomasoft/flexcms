@@ -1,0 +1,1077 @@
+{
+  "base": "9f5348e5088db49ef3d791ce6685fc3020036b6c",
+  "code": "e8066c370b88c6b9640c24aa216bd3ab01347b58",
+  "tree": "39ac61e27aa96f5522b173334af82fbf161eb7d7",
+  "history": "871e2d24eba84a0848335b1d8f9bf00da5088a1ac90ac4526b415a5f2640da31",
+  "lock": "af27bbef3dbd149bcc55d20ac58a0eb368d06ab3977aa4761d175d36bfee76bf",
+  "extra": "8e9f6b3bc5905482fb0d37a50049a6c40a4c2c8a272be13715eaea45c1a4deda",
+  "baseInventory": {
+    "total": 8184,
+    "group": {
+      "root-metadata": {"files": 8, "bytes": 24536, "lines": 580, "binary": 0},
+      "tools-ci": {"files": 112, "bytes": 638931, "lines": 15160, "binary": 0},
+      "docs-plan": {"files": 916, "bytes": 22308709, "lines": 144548, "binary": 26},
+      "product": {"files": 2973, "bytes": 11030079, "lines": 294561, "binary": 0},
+      "generated-or-snapshot": {"files": 42, "bytes": 3613843, "lines": 97532, "binary": 0},
+      "editions": {"files": 6, "bytes": 10508, "lines": 396, "binary": 0},
+      "examples": {"files": 51, "bytes": 171449, "lines": 4516, "binary": 0},
+      "tests": {"files": 362, "bytes": 3191348, "lines": 74284, "binary": 0},
+      "vendors": {"files": 3714, "bytes": 16734121, "lines": 465469, "binary": 0}
+    },
+    "product": {
+      "app": {"files": 15, "bytes": 32041, "lines": 868, "binary": 0},
+      "artisan": {"files": 1, "bytes": 1607, "lines": 53, "binary": 0},
+      "bootstrap": {"files": 3, "bytes": 1614, "lines": 44, "binary": 0},
+      "bootstrapper": {"files": 21, "bytes": 119275, "lines": 3004, "binary": 0},
+      "config": {"files": 31, "bytes": 83984, "lines": 2223, "binary": 0},
+      "platform": {"files": 1659, "bytes": 5874708, "lines": 156789, "binary": 0},
+      "foundation": {"files": 665, "bytes": 2573785, "lines": 70114, "binary": 0},
+      "lang": {"files": 4, "bytes": 34408, "lines": 906, "binary": 0},
+      "cms": {"files": 568, "bytes": 2307014, "lines": 60492, "binary": 0},
+      "public": {"files": 1, "bytes": 1152, "lines": 39, "binary": 0},
+      "studio": {"files": 5, "bytes": 491, "lines": 29, "binary": 0}
+    }
+  },
+  "baseArchitecture": {
+    "summary": {
+      "files": 2619,
+      "strict": 2619,
+      "classes": 2192,
+      "interfaces": 333,
+      "contracts": 299,
+      "imports": 15392,
+      "crossImports": 3582,
+      "suppressions": 7,
+      "duplicates": 29,
+      "params": 19618,
+      "typedParams": 19547,
+      "returns": 7268,
+      "typedReturns": 7241,
+      "properties": 935,
+      "typedProperties": 728,
+      "mixed": 445,
+      "methods": 8073,
+      "complexity": 33811,
+      "ccOver10": 785,
+      "depthOver3": 179,
+      "paramsOver7": 332,
+      "loc": 218547,
+      "logical": 99073,
+      "touches": 208,
+      "churn": 7973,
+      "maxCc": 164,
+      "p95Cc": 16,
+      "maxLoc": 1557,
+      "p95Loc": 62,
+      "maxDepth": 9,
+      "p95Depth": 3,
+      "maxParams": 35,
+      "p95Params": 7,
+      "duplicateGroups": 12,
+      "importCycles": 1,
+      "composerCycles": 0,
+      "excludePaths": 5,
+      "ignoreErrors": 0
+    },
+    "chain": {
+      "all": {
+        "files": 2619,
+        "declarations": 8763,
+        "methods": 8073,
+        "cc": 33811,
+        "maxCC": 164,
+        "maxDepth": 9,
+        "maxParams": 35,
+        "params": 19618,
+        "public": 6768,
+        "fields": 4432,
+        "methodLines": 149189,
+        "calls": 49212,
+        "wide": 490,
+        "forwarded": 2002
+      },
+      "bundle": {
+        "files": 21,
+        "declarations": 125,
+        "methods": 119,
+        "cc": 768,
+        "maxCC": 37,
+        "maxDepth": 6,
+        "maxParams": 16,
+        "params": 317,
+        "public": 75,
+        "fields": 49,
+        "methodLines": 2927,
+        "calls": 1098,
+        "wide": 18,
+        "forwarded": 49
+      },
+      "content": {
+        "files": 130,
+        "declarations": 778,
+        "methods": 762,
+        "cc": 3611,
+        "maxCC": 38,
+        "maxDepth": 7,
+        "maxParams": 24,
+        "params": 1988,
+        "public": 577,
+        "fields": 351,
+        "methodLines": 16181,
+        "calls": 4452,
+        "wide": 77,
+        "forwarded": 363
+      },
+      "render": {
+        "files": 52,
+        "declarations": 205,
+        "methods": 203,
+        "cc": 849,
+        "maxCC": 29,
+        "maxDepth": 5,
+        "maxParams": 19,
+        "params": 492,
+        "public": 154,
+        "fields": 171,
+        "methodLines": 4400,
+        "calls": 1178,
+        "wide": 21,
+        "forwarded": 96
+      },
+      "cursor": {
+        "files": 9,
+        "declarations": 84,
+        "methods": 84,
+        "cc": 581,
+        "maxCC": 37,
+        "maxDepth": 6,
+        "maxParams": 16,
+        "params": 217,
+        "public": 49,
+        "fields": 28,
+        "methodLines": 2156,
+        "calls": 833,
+        "wide": 17,
+        "forwarded": 49
+      },
+      "block": {
+        "files": 13,
+        "declarations": 98,
+        "methods": 98,
+        "cc": 616,
+        "maxCC": 37,
+        "maxDepth": 5,
+        "maxParams": 13,
+        "params": 309,
+        "public": 58,
+        "fields": 8,
+        "methodLines": 3217,
+        "calls": 965,
+        "wide": 21,
+        "forwarded": 89
+      },
+      "editor": {
+        "files": 13,
+        "declarations": 220,
+        "methods": 220,
+        "cc": 827,
+        "maxCC": 37,
+        "maxDepth": 6,
+        "maxParams": 16,
+        "params": 529,
+        "public": 148,
+        "fields": 51,
+        "methodLines": 4064,
+        "calls": 1269,
+        "wide": 20,
+        "forwarded": 60
+      }
+    }
+  },
+  "codeInventory": {
+    "total": 8187,
+    "group": {
+      "root-metadata": {"files": 8, "bytes": 24536, "lines": 580, "binary": 0},
+      "tools-ci": {"files": 113, "bytes": 651049, "lines": 15401, "binary": 0},
+      "docs-plan": {"files": 917, "bytes": 22331241, "lines": 144626, "binary": 26},
+      "product": {"files": 2973, "bytes": 11029519, "lines": 294553, "binary": 0},
+      "generated-or-snapshot": {"files": 42, "bytes": 3613843, "lines": 97532, "binary": 0},
+      "editions": {"files": 6, "bytes": 10508, "lines": 396, "binary": 0},
+      "examples": {"files": 51, "bytes": 171449, "lines": 4516, "binary": 0},
+      "tests": {"files": 363, "bytes": 3203397, "lines": 74501, "binary": 0},
+      "vendors": {"files": 3714, "bytes": 16734121, "lines": 465469, "binary": 0}
+    },
+    "product": {
+      "app": {"files": 15, "bytes": 32041, "lines": 868, "binary": 0},
+      "artisan": {"files": 1, "bytes": 1607, "lines": 53, "binary": 0},
+      "bootstrap": {"files": 3, "bytes": 1614, "lines": 44, "binary": 0},
+      "bootstrapper": {"files": 21, "bytes": 119275, "lines": 3004, "binary": 0},
+      "config": {"files": 31, "bytes": 83984, "lines": 2223, "binary": 0},
+      "platform": {"files": 1659, "bytes": 5874708, "lines": 156789, "binary": 0},
+      "foundation": {"files": 665, "bytes": 2573785, "lines": 70114, "binary": 0},
+      "lang": {"files": 4, "bytes": 34408, "lines": 906, "binary": 0},
+      "cms": {"files": 568, "bytes": 2306454, "lines": 60484, "binary": 0},
+      "public": {"files": 1, "bytes": 1152, "lines": 39, "binary": 0},
+      "studio": {"files": 5, "bytes": 491, "lines": 29, "binary": 0}
+    }
+  },
+  "codeArchitecture": {
+    "summary": {
+      "files": 2619,
+      "strict": 2619,
+      "classes": 2192,
+      "interfaces": 333,
+      "contracts": 299,
+      "imports": 15395,
+      "crossImports": 3583,
+      "suppressions": 7,
+      "duplicates": 29,
+      "params": 19613,
+      "typedParams": 19542,
+      "returns": 7269,
+      "typedReturns": 7242,
+      "properties": 935,
+      "typedProperties": 728,
+      "mixed": 445,
+      "methods": 8074,
+      "complexity": 33808,
+      "ccOver10": 783,
+      "depthOver3": 179,
+      "paramsOver7": 332,
+      "loc": 218539,
+      "logical": 99046,
+      "touches": 208,
+      "churn": 7973,
+      "maxCc": 164,
+      "p95Cc": 16,
+      "maxLoc": 1557,
+      "p95Loc": 62,
+      "maxDepth": 9,
+      "p95Depth": 3,
+      "maxParams": 35,
+      "p95Params": 7,
+      "duplicateGroups": 12,
+      "importCycles": 1,
+      "composerCycles": 0,
+      "excludePaths": 5,
+      "ignoreErrors": 0
+    },
+    "chain": {
+      "all": {
+        "files": 2619,
+        "declarations": 8764,
+        "methods": 8074,
+        "cc": 33808,
+        "maxCC": 164,
+        "maxDepth": 9,
+        "maxParams": 35,
+        "params": 19613,
+        "public": 6769,
+        "fields": 4432,
+        "methodLines": 149149,
+        "calls": 49201,
+        "wide": 490,
+        "forwarded": 2002
+      },
+      "bundle": {
+        "files": 21,
+        "declarations": 125,
+        "methods": 119,
+        "cc": 763,
+        "maxCC": 37,
+        "maxDepth": 6,
+        "maxParams": 16,
+        "params": 311,
+        "public": 75,
+        "fields": 49,
+        "methodLines": 2880,
+        "calls": 1084,
+        "wide": 18,
+        "forwarded": 49
+      },
+      "content": {
+        "files": 130,
+        "declarations": 778,
+        "methods": 762,
+        "cc": 3612,
+        "maxCC": 38,
+        "maxDepth": 7,
+        "maxParams": 24,
+        "params": 1988,
+        "public": 577,
+        "fields": 351,
+        "methodLines": 16184,
+        "calls": 4454,
+        "wide": 77,
+        "forwarded": 363
+      },
+      "render": {
+        "files": 52,
+        "declarations": 206,
+        "methods": 204,
+        "cc": 850,
+        "maxCC": 29,
+        "maxDepth": 5,
+        "maxParams": 19,
+        "params": 493,
+        "public": 155,
+        "fields": 171,
+        "methodLines": 4404,
+        "calls": 1179,
+        "wide": 21,
+        "forwarded": 96
+      },
+      "cursor": {
+        "files": 9,
+        "declarations": 84,
+        "methods": 84,
+        "cc": 576,
+        "maxCC": 37,
+        "maxDepth": 6,
+        "maxParams": 16,
+        "params": 211,
+        "public": 49,
+        "fields": 28,
+        "methodLines": 2109,
+        "calls": 819,
+        "wide": 17,
+        "forwarded": 49
+      },
+      "block": {
+        "files": 13,
+        "declarations": 99,
+        "methods": 99,
+        "cc": 618,
+        "maxCC": 37,
+        "maxDepth": 5,
+        "maxParams": 13,
+        "params": 310,
+        "public": 59,
+        "fields": 8,
+        "methodLines": 3224,
+        "calls": 968,
+        "wide": 21,
+        "forwarded": 89
+      },
+      "editor": {
+        "files": 13,
+        "declarations": 220,
+        "methods": 220,
+        "cc": 827,
+        "maxCC": 37,
+        "maxDepth": 6,
+        "maxParams": 16,
+        "params": 529,
+        "public": 148,
+        "fields": 51,
+        "methodLines": 4064,
+        "calls": 1269,
+        "wide": 20,
+        "forwarded": 60
+      }
+    }
+  },
+  "delta": {
+    "summary": {
+      "imports": 3,
+      "crossImports": 1,
+      "params": -5,
+      "typedParams": -5,
+      "returns": 1,
+      "typedReturns": 1,
+      "methods": 1,
+      "complexity": -3,
+      "ccOver10": -2,
+      "loc": -8,
+      "logical": -27
+    },
+    "packages/bundle": {"imports": 2, "params": -6, "typedParams": -6, "complexity": -5, "ccOver10": -2, "loc": -17, "logical": -31, "maxLoc": -11, "p95Loc": -2},
+    "packages/content": {"imports": 1, "crossImports": 1, "complexity": 1, "loc": 4, "logical": 2},
+    "packages/render": {"params": 1, "typedParams": 1, "returns": 1, "typedReturns": 1, "methods": 1, "complexity": 1, "loc": 5, "logical": 2}
+  },
+  "date": "2027-01-02",
+  "versions": {"PHP": "8.5.13", "PostgreSQL": "17.12", "chromium": "159.0.8154.6", "filament/filament": "v5.12.7", "laravel/framework": "v13.50.0", "livewire/livewire": "v4.4.14"},
+  "probe": {
+    "before": "9f5348e5088db49ef3d791ce6685fc3020036b6c",
+    "cursor": "a2e7a459e44565a9d4e8ca4595a15913cc244852",
+    "old": "d293e588271ff77bdbe4edd91b2f5a9888f0bbde",
+    "oldSQL": [231, 1]
+  },
+  "beforeV2": {
+    "Cost": {
+      "import": {
+        "ms": 441.34,
+        "cpu_us": 183490,
+        "rss_kib": 135984,
+        "sql": 1320,
+        "duplicates": 1214,
+        "result_bytes": 884,
+        "peak": 108003328,
+        "lock_queries": 142,
+        "lock_ms": 20.04,
+        "cursor": 28
+      },
+      "replay": {"ms": 38.67, "cpu_us": 16839, "rss_kib": 135984, "sql": 122, "duplicates": 107, "result_bytes": 884, "peak": 108003328, "lock_queries": 12, "lock_ms": 1.6, "cursor": 0},
+      "warm": {"ms": 40.5, "cpu_us": 16047, "rss_kib": 135984, "sql": 122, "duplicates": 107, "result_bytes": 884, "peak": 108003328, "lock_queries": 12, "lock_ms": 1.87, "cursor": 0},
+      "denied": {"ms": 2.0, "cpu_us": 1014, "rss_kib": 135984, "sql": 6, "duplicates": 1, "result_bytes": 0, "peak": 108003328, "lock_queries": 0, "lock_ms": 0, "cursor": 0}
+    },
+    "Scale": {
+      "import": {
+        "ms": 847.0,
+        "cpu_us": 313595,
+        "rss_kib": 141000,
+        "sql": 2805,
+        "duplicates": 2402,
+        "result_bytes": 2992,
+        "peak": 112197632,
+        "lock_queries": 331,
+        "lock_ms": 46.22,
+        "cursor": 136
+      },
+      "replay": {
+        "ms": 40.75,
+        "cpu_us": 15843,
+        "rss_kib": 141000,
+        "sql": 122,
+        "duplicates": 107,
+        "result_bytes": 2992,
+        "peak": 112197632,
+        "lock_queries": 12,
+        "lock_ms": 1.82,
+        "cursor": 0
+      },
+      "warm": {
+        "ms": 38.1,
+        "cpu_us": 16079,
+        "rss_kib": 141000,
+        "sql": 122,
+        "duplicates": 107,
+        "result_bytes": 2992,
+        "peak": 112197632,
+        "lock_queries": 12,
+        "lock_ms": 1.62,
+        "cursor": 0
+      },
+      "denied": {"ms": 2.02, "cpu_us": 971, "rss_kib": 141000, "sql": 6, "duplicates": 1, "result_bytes": 0, "peak": 112197632, "lock_queries": 0, "lock_ms": 0, "cursor": 0}
+    }
+  },
+  "beforeSmall": {
+    "small": {
+      "sql": 51300,
+      "wall_ms": 15273.14,
+      "cpu_ms": 6075.25,
+      "sql_ms": 10200.04,
+      "rss_kib": 155344,
+      "php_peak": 124780544,
+      "stages": {"uploads": 7500, "author": 12071, "prepare": 9221, "publish": 6894, "worker": 114, "ssr": 5300, "images": 10200}
+    },
+    "live": {
+      "sql": 154579,
+      "wall_ms": 48198.26,
+      "cpu_ms": 17828.13,
+      "sql_ms": 33603.88,
+      "rss_kib": 168340,
+      "php_peak": 139460608,
+      "stages": {
+        "uploads": 7500,
+        "author": 62880,
+        "profile-denial-forbidden": 232,
+        "prepare": 12019,
+        "publish": 9441,
+        "worker": 223,
+        "traffic": 41984,
+        "allRoutes": 8400,
+        "images": 11900
+      }
+    }
+  },
+  "cursorV2": {
+    "Cost": {
+      "import": {
+        "ms": 452.26,
+        "cpu_us": 180893,
+        "rss_kib": 135332,
+        "sql": 1312,
+        "duplicates": 1210,
+        "result_bytes": 884,
+        "peak": 108003328,
+        "lock_queries": 142,
+        "lock_ms": 21.65,
+        "cursor": 20
+      },
+      "replay": {
+        "ms": 41.05,
+        "cpu_us": 15987,
+        "rss_kib": 135332,
+        "sql": 122,
+        "duplicates": 107,
+        "result_bytes": 884,
+        "peak": 108003328,
+        "lock_queries": 12,
+        "lock_ms": 1.85,
+        "cursor": 0
+      },
+      "warm": {
+        "ms": 37.92,
+        "cpu_us": 16189,
+        "rss_kib": 135332,
+        "sql": 122,
+        "duplicates": 107,
+        "result_bytes": 884,
+        "peak": 108003328,
+        "lock_queries": 12,
+        "lock_ms": 1.68,
+        "cursor": 0
+      },
+      "denied": {"ms": 2.21, "cpu_us": 1133, "rss_kib": 135332, "sql": 6, "duplicates": 1, "result_bytes": 0, "peak": 108003328, "lock_queries": 0, "lock_ms": 0, "cursor": 0}
+    },
+    "Scale": {
+      "import": {
+        "ms": 883.25,
+        "cpu_us": 329856,
+        "rss_kib": 140484,
+        "sql": 2689,
+        "duplicates": 2344,
+        "result_bytes": 2992,
+        "peak": 112197632,
+        "lock_queries": 331,
+        "lock_ms": 51.17,
+        "cursor": 20
+      },
+      "replay": {
+        "ms": 37.63,
+        "cpu_us": 15677,
+        "rss_kib": 140484,
+        "sql": 122,
+        "duplicates": 107,
+        "result_bytes": 2992,
+        "peak": 112197632,
+        "lock_queries": 12,
+        "lock_ms": 1.58,
+        "cursor": 0
+      },
+      "warm": {
+        "ms": 35.53,
+        "cpu_us": 14269,
+        "rss_kib": 140484,
+        "sql": 122,
+        "duplicates": 107,
+        "result_bytes": 2992,
+        "peak": 112197632,
+        "lock_queries": 12,
+        "lock_ms": 1.61,
+        "cursor": 0
+      },
+      "denied": {"ms": 1.85, "cpu_us": 906, "rss_kib": 140484, "sql": 6, "duplicates": 1, "result_bytes": 0, "peak": 112197632, "lock_queries": 0, "lock_ms": 0, "cursor": 0}
+    }
+  },
+  "cursorSmall": {
+    "small": {
+      "sql": 51300,
+      "wall_ms": 13679.07,
+      "cpu_ms": 5183.52,
+      "sql_ms": 9363.43,
+      "rss_kib": 155088,
+      "php_peak": 124780544,
+      "stages": {"uploads": 7500, "author": 12071, "prepare": 9221, "publish": 6894, "worker": 114, "ssr": 5300, "images": 10200}
+    },
+    "live": {
+      "sql": 154579,
+      "wall_ms": 44760.33,
+      "cpu_ms": 16687.56,
+      "sql_ms": 31056.47,
+      "rss_kib": 168772,
+      "php_peak": 139460608,
+      "stages": {
+        "uploads": 7500,
+        "author": 62880,
+        "profile-denial-forbidden": 232,
+        "prepare": 12019,
+        "publish": 9441,
+        "worker": 223,
+        "traffic": 41984,
+        "allRoutes": 8400,
+        "images": 11900
+      }
+    }
+  },
+  "rights": {"scalar": [1320, 122, 50, 10, 19, false], "batch": [556, 42, 14, 10, 13, true], "split": [747, 62, 23, 10, 22, false]},
+  "trials": {
+    "block": {"wall_ms": 74.87, "cpu_ms": 90.48, "rss_kib": 51676, "peak": 23068672},
+    "block2": {"wall_ms": 54.73, "cpu_ms": 64.49, "rss_kib": 51076, "peak": 20971520},
+    "operation": {"wall_ms": 52.68, "cpu_ms": 62.5, "rss_kib": 49640, "peak": 18874368},
+    "operation2": {"wall_ms": 51.6, "cpu_ms": 65.55, "rss_kib": 49620, "peak": 18874368}
+  },
+  "suite": {
+    "pair": {
+      "commits": ["9f5348e5088db49ef3d791ce6685fc3020036b6c", "e8066c370b88c6b9640c24aa216bd3ab01347b58"],
+      "status": {"ok": 31, "fixture_changed": 1},
+      "fixture_changed": ["import"],
+      "observations": 1,
+      "p95WallMsAndPercent": {
+        "admin": [41.98, 6.82],
+        "login": [-7.37, -1.42],
+        "admin-search": [-26.76, -6.41],
+        "rights": [13.29, 3.3],
+        "operation": [-5.4, -0.87],
+        "discovery": [-40.82, -7.31],
+        "mcp": [10.57, 1.79],
+        "approval": [41.14, 4.75],
+        "draft": [9.01, 6.96],
+        "authoring": [73.53, 23.89],
+        "publication": [-60.45, -8.19],
+        "rollback": [14.71, 2.18],
+        "recovery": [-12.86, -3.01],
+        "outbox": [67.02, 9.4],
+        "fanout": [28.03, 4.95],
+        "relay": [-3.31, -4.1],
+        "import": [9.27, 0.73],
+        "search": [-0.6, -0.54],
+        "settings": [9.63, 8.1],
+        "media": [-7.66, -3.49],
+        "media-gc": [-51.32, -19.43],
+        "media-revoke": [-57.24, -20.34],
+        "render": [2.5, 3.86],
+        "themes": [54.34, 9.85],
+        "seo": [-12.08, -4.65],
+        "forms": [10.34, 8.87],
+        "webhooks": [31.04, 10.38],
+        "chat": [-8.1, -8.86],
+        "extensions": [-106.76, -14.86],
+        "modules": [127.18, 8.03],
+        "octane": [16.03, 4.27],
+        "batch": [-8.24, -4.6]
+      },
+      "max_p95": {
+        "base": {"wall_ms": 1584.44, "cpu_ms": 604.19, "php_peak_bytes": 112197632, "rss_peak_bytes": 147251200},
+        "candidate": {"wall_ms": 1711.62, "cpu_ms": 638.56, "php_peak_bytes": 112197632, "rss_peak_bytes": 147693568}
+      }
+    },
+    "repeat": {
+      "commits": ["9f5348e5088db49ef3d791ce6685fc3020036b6c", "e8066c370b88c6b9640c24aa216bd3ab01347b58"],
+      "status": {"ok": 31, "fixture_changed": 1},
+      "fixture_changed": ["import"],
+      "observations": 1,
+      "p95WallMsAndPercent": {
+        "admin": [-33.6, -5.15],
+        "login": [65.78, 12.82],
+        "admin-search": [1.14, 0.29],
+        "rights": [-18.02, -4.07],
+        "operation": [20.63, 3.52],
+        "discovery": [-24.58, -4.42],
+        "mcp": [-12.57, -2.07],
+        "approval": [-37.57, -4.15],
+        "draft": [0.34, 0.26],
+        "authoring": [-5.13, -1.61],
+        "publication": [19.7, 2.96],
+        "rollback": [-272.55, -28.66],
+        "recovery": [9.3, 2.38],
+        "outbox": [38.74, 5.21],
+        "fanout": [-38.21, -6.11],
+        "relay": [3.51, 4.34],
+        "import": [84.16, 6.83],
+        "search": [-3.31, -3.17],
+        "settings": [6.28, 5.31],
+        "media": [-29.84, -12.67],
+        "media-gc": [-53.96, -20.47],
+        "media-revoke": [-3.44, -1.55],
+        "render": [0.01, 0.02],
+        "themes": [20.72, 3.65],
+        "seo": [5.53, 2.21],
+        "forms": [4.12, 3.68],
+        "webhooks": [7.52, 2.38],
+        "chat": [23.16, 24.68],
+        "extensions": [-67.28, -9.51],
+        "modules": [-198.76, -11.85],
+        "octane": [1.86, 0.5],
+        "batch": [-16.23, -8.12]
+      },
+      "max_p95": {
+        "base": {"wall_ms": 1676.66, "cpu_ms": 578.28, "php_peak_bytes": 112197632, "rss_peak_bytes": 147030016},
+        "candidate": {"wall_ms": 1477.9, "cpu_ms": 624.17, "php_peak_bytes": 112197632, "rss_peak_bytes": 148017152}
+      }
+    },
+    "ab": {
+      "commits": ["9f5348e5088db49ef3d791ce6685fc3020036b6c", "e8066c370b88c6b9640c24aa216bd3ab01347b58"],
+      "status": {"ok": 4, "fixture_changed": 1},
+      "fixture_changed": ["import"],
+      "observations": 5,
+      "p95WallMsAndPercent": {"discovery": [0.02, 0.0], "publication": [-51.35, -6.62], "authoring": [-77.83, -17.88], "import": [-53.04, -3.91], "render": [0.57, 0.88]},
+      "max_p95": {
+        "base": {"wall_ms": 1357.63, "cpu_ms": 637.95, "php_peak_bytes": 112197632, "rss_peak_bytes": 145092608},
+        "candidate": {"wall_ms": 1304.59, "cpu_ms": 625.25, "php_peak_bytes": 112197632, "rss_peak_bytes": 145813504}
+      }
+    },
+    "aa": {
+      "commits": ["e8066c370b88c6b9640c24aa216bd3ab01347b58", "e8066c370b88c6b9640c24aa216bd3ab01347b58"],
+      "status": {"ok": 5},
+      "fixture_changed": [],
+      "observations": 5,
+      "p95WallMsAndPercent": {"discovery": [-30.94, -5.09], "publication": [42.39, 5.68], "authoring": [12.89, 3.3], "import": [140.61, 11.11], "render": [6.2, 9.65]},
+      "max_p95": {
+        "base": {"wall_ms": 1266.19, "cpu_ms": 608.12, "php_peak_bytes": 112197632, "rss_peak_bytes": 145498112},
+        "candidate": {"wall_ms": 1406.8, "cpu_ms": 658.72, "php_peak_bytes": 112197632, "rss_peak_bytes": 145199104}
+      }
+    },
+    "webhooks-ab": {
+      "commits": ["9f5348e5088db49ef3d791ce6685fc3020036b6c", "e8066c370b88c6b9640c24aa216bd3ab01347b58"],
+      "status": {"ok": 2},
+      "fixture_changed": [],
+      "observations": 5,
+      "p95WallMsAndPercent": {"webhooks": [41.18, 10.64], "authoring": [-6.95, -1.87]},
+      "max_p95": {
+        "base": {"wall_ms": 387.1, "cpu_ms": 179.78, "php_peak_bytes": 31457280, "rss_peak_bytes": 66158592},
+        "candidate": {"wall_ms": 428.28, "cpu_ms": 170.0, "php_peak_bytes": 31457280, "rss_peak_bytes": 65773568}
+      }
+    },
+    "webhooks-aa": {
+      "commits": ["e8066c370b88c6b9640c24aa216bd3ab01347b58", "e8066c370b88c6b9640c24aa216bd3ab01347b58"],
+      "status": {"ok": 2},
+      "fixture_changed": [],
+      "observations": 5,
+      "p95WallMsAndPercent": {"webhooks": [48.4, 13.63], "authoring": [-5.57, -1.51]},
+      "max_p95": {
+        "base": {"wall_ms": 369.68, "cpu_ms": 163.55, "php_peak_bytes": 31457280, "rss_peak_bytes": 65814528},
+        "candidate": {"wall_ms": 403.65, "cpu_ms": 169.73, "php_peak_bytes": 31457280, "rss_peak_bytes": 65515520}
+      }
+    },
+    "common": {
+      "commits": ["9f5348e5088db49ef3d791ce6685fc3020036b6c", "dc30268f08344ee60ab64cc63782f282fbffe4e5"],
+      "status": {"ok": 1},
+      "fixture_changed": [],
+      "observations": 5,
+      "p95WallMsAndPercent": {"import": [31.89, 2.49]},
+      "max_p95": {
+        "base": {"wall_ms": 1280.37, "cpu_ms": 616.44, "php_peak_bytes": 108003328, "rss_peak_bytes": 141225984},
+        "candidate": {"wall_ms": 1312.26, "cpu_ms": 615.55, "php_peak_bytes": 108003328, "rss_peak_bytes": 141381632}
+      }
+    }
+  },
+  "editorFields": ["sql", "duplicates", "cpu_ms", "peak_bytes", "output", "status"],
+  "editor": {
+    "ed-base": {
+      "list": [100, 84, 110.776, 12582912, 104583, 200],
+      "editor": [151, 131, 145.898, 14680064, 118126, 200],
+      "drop": [116, 95, 114.305, 10485760, 16971, 200],
+      "retry": [115, 97, 67.208, 10485760, 16970, 200],
+      "conflict": [105, 89, 78.657, 10485760, 6409, 200],
+      "revoked": [13, 3, 51.532, 10485760, 212, 403],
+      "ordinary": [66, 47, 72.07, 10485760, 16973, 200]
+    },
+    "upload-base": {
+      "no-image": [2, 0, 510.942, 25165824, 2265, 200],
+      "list": [100, 84, 117.92, 12582912, 104583, 200],
+      "editor": [151, 131, 146.59, 14680064, 128291, 200],
+      "drop": [76, 57, 69.125, 10485760, 26868, 200],
+      "retry": [73, 56, 62.416, 10485760, 26867, 200],
+      "first": [13, 2, 52.795, 10485760, 2504, 200],
+      "derivative": [17, 10, 63.759, 10485760, 86, 200],
+      "denied-review": [13, 3, 58.089, 10485760, 214, 403],
+      "shared": [14, 2, 50.41, 10485760, 2504, 200]
+    },
+    "editor-1": {
+      "list": [100, 84, 109.911, 12582912, 104583, 200],
+      "editor": [151, 131, 146.584, 14680064, 118126, 200],
+      "drop": [116, 95, 64.083, 10485760, 16971, 200],
+      "retry": [115, 97, 93.38, 10485760, 16970, 200],
+      "conflict": [105, 89, 84.56, 10485760, 6409, 200],
+      "revoked": [13, 3, 75.373, 10485760, 212, 403],
+      "ordinary": [66, 47, 80.775, 10485760, 16973, 200]
+    },
+    "editor-50": {
+      "list": [100, 84, 112.855, 12582912, 162695, 200],
+      "editor": [151, 131, 127.314, 14680064, 131054, 200],
+      "drop": [116, 95, 72.651, 10485760, 30095, 200],
+      "retry": [115, 97, 96.453, 10485760, 30094, 200],
+      "conflict": [105, 89, 68.681, 10485760, 6409, 200],
+      "revoked": [13, 3, 88.446, 10485760, 212, 403],
+      "ordinary": [66, 47, 68.962, 10485760, 30097, 200]
+    },
+    "editor-150": {
+      "list": [100, 84, 123.046, 12582912, 164138, 200],
+      "editor": [151, 131, 132.73, 14680064, 157505, 200],
+      "drop": [116, 95, 79.501, 10485760, 56946, 200],
+      "retry": [115, 97, 74.439, 10485760, 56945, 200],
+      "conflict": [105, 89, 72.571, 10485760, 6409, 200],
+      "revoked": [13, 3, 65.6, 10485760, 212, 403],
+      "ordinary": [66, 47, 65.547, 10485760, 56948, 200]
+    },
+    "cached": {
+      "list": [100, 84, 115.73, 12582912, 104583, 200],
+      "editor": [151, 131, 122.04, 12582912, 118126, 200],
+      "drop": [116, 95, 74.926, 10485760, 16971, 200],
+      "retry": [115, 97, 80.194, 10485760, 16970, 200],
+      "conflict": [105, 89, 64.618, 10485760, 6409, 200],
+      "revoked": [13, 3, 50.196, 10485760, 212, 403],
+      "ordinary": [66, 47, 68.757, 10485760, 16973, 200]
+    },
+    "dam": {
+      "no-image": [2, 0, 468.735, 25165824, 2265, 200],
+      "list": [100, 84, 107.329, 12582912, 104583, 200],
+      "editor": [151, 131, 147.576, 14680064, 128291, 200],
+      "drop": [76, 57, 79.728, 10485760, 26832, 200],
+      "retry": [73, 56, 74.551, 10485760, 26831, 200],
+      "first": [13, 2, 64.484, 10485760, 2504, 200],
+      "derivative": [17, 10, 47.905, 10485760, 86, 200],
+      "denied-review": [13, 3, 72.012, 10485760, 214, 403],
+      "shared": [14, 2, 49.517, 10485760, 2504, 200]
+    },
+    "dam-upload": {
+      "no-image": [2, 0, 460.333, 25165824, 2265, 200],
+      "list": [100, 84, 101.659, 12582912, 104583, 200],
+      "editor": [151, 131, 157.374, 14680064, 128291, 200],
+      "drop": [76, 57, 80.683, 10485760, 26868, 200],
+      "retry": [73, 56, 69.437, 10485760, 26867, 200],
+      "first": [13, 2, 59.039, 10485760, 2504, 200],
+      "derivative": [17, 10, 48.946, 10485760, 86, 200],
+      "denied-review": [13, 3, 65.033, 10485760, 214, 403],
+      "shared": [14, 2, 72.844, 10485760, 2504, 200]
+    }
+  },
+  "http": {
+    "1": {
+      "hot": {"sql": [2], "wall_ms": [57.1, 65.18], "cpu_ms": 49.2, "peak95": 10485760},
+      "conditional": {"sql": [2], "wall_ms": [57.15, 64.26], "cpu_ms": 49.17, "peak95": 10485760},
+      "misses": {"sql": [5], "wall_ms": [61.38, 68.16], "cpu_ms": 47.49, "peak95": 10485760},
+      "concurrent": {"sql": [2], "wall_ms": [57.89, 70.31], "cpu_ms": 50.89, "peak95": 10485760},
+      "after_worker": {"html_bytes": 2927, "gzip_bytes": 967, "total_ms": 468.3072679981706, "cpu_ms": 453.619, "peak_bytes": 25165824, "tables": ["site_bindings", "pub_release_heads"]},
+      "scripts": 0
+    },
+    "100": {
+      "hot": {"sql": [2], "wall_ms": [54.6, 59.94], "cpu_ms": 47.37, "peak95": 10485760},
+      "conditional": {"sql": [2], "wall_ms": [54.5, 64.69], "cpu_ms": 47.03, "peak95": 10485760},
+      "misses": {"sql": [5], "wall_ms": [63.99, 83.21], "cpu_ms": 52.96, "peak95": 10485760},
+      "concurrent": {"sql": [2], "wall_ms": [55.94, 66.83], "cpu_ms": 47.26, "peak95": 10485760},
+      "after_worker": {"html_bytes": 2927, "gzip_bytes": 968, "total_ms": 464.0762389972224, "cpu_ms": 454.324, "peak_bytes": 25165824, "tables": ["site_bindings", "pub_release_heads"]},
+      "scripts": 0
+    }
+  },
+  "bench": {"iterations": 3, "revs": 10, "subjects": 16},
+  "editions": {
+    "platform-core": {
+      "bytes": {"zip": 22599886, "expanded": 73788591},
+      "limits": {"zip": 23276479, "expanded": 75997832},
+      "files": 17311,
+      "tree": "0aa679fc202ef6e36037ceb83c57c2b417dbc3e381eb7abad268b5b281af4868",
+      "zip": "d2118fa2c3b80536fb9353144a05d0ca797a2d2a57805d454909674ddc2a1a5e"
+    },
+    "cms": {
+      "bytes": {"zip": 23666695, "expanded": 77683953},
+      "limits": {"zip": 24351763, "expanded": 79965380},
+      "files": 18229,
+      "tree": "322e803fb6c65b584c649e209290965f98f952c27ad6ee812a749c26e013f58b",
+      "zip": "b61714ff05aecaa3892daba6d5fc39dc1e490edf1a8b02d76b5b38adf2bc29c9"
+    },
+    "agency": {
+      "bytes": {"zip": 23725531, "expanded": 77917237},
+      "limits": {"zip": 24412368, "expanded": 80205663},
+      "files": 18254,
+      "tree": "f2417db8ad5e145707e31e6e8f5c14c72b531b36254d98b771759dfba7f7e029",
+      "zip": "4ae98c57995db9695b5f3fbd57fa4a8d617f6eb794eaecb9cc36fe581ea747b8"
+    }
+  },
+  "toolProbes": {"no-base": 2, "no-junit": 1, "partial-junit": 1, "invalid-sha": 1, "zero": 0, "normal": 0, "move": 0, "block": 0},
+  "chainFiles": {
+    "all": [],
+    "bundle": ["packages/bundle/"],
+    "content": ["packages/content/"],
+    "render": ["packages/render/"],
+    "cursor": [
+      "SiteBundleImporter",
+      "BundleAccess",
+      "ImportProgress",
+      "BundleJobRepository",
+      "BundleImportCommand",
+      "BundleServiceProvider",
+      "BundleManifestV2",
+      "IdRemapper",
+      "SiteBundleImportReport"
+    ],
+    "block": [
+      "MakeBlockCommand",
+      "BlockDefinitionCompiler",
+      "BlockSources",
+      "BlockDiscovery",
+      "CompileBlocks",
+      "ContentServiceProvider",
+      "RenderPage",
+      "BlockPresentation",
+      "OverrideAssetResolver",
+      "IssuePreview",
+      "ReadPublishedPage",
+      "ValidateDocument",
+      "FieldSchemaValidator"
+    ],
+    "editor": [
+      "EditPage",
+      "EditPageRecord",
+      "DraftSaveCoordinator",
+      "SaveDraft",
+      "PageMetadataController",
+      "EditorSessionController",
+      "ContentAuthorizer",
+      "DocumentRows",
+      "ConflictResolutionController",
+      "ReadPublishedPage",
+      "ResolvePage",
+      "WarmPublishedPage",
+      "RenderPage"
+    ]
+  },
+  "ciCode": "https://github.com/axiomasoft/flexcms/actions/runs/53260500719",
+  "rightsFields": ["initial", "repeat", "point", "noImport", "noWrite", "allowedAfterWait"],
+  "trialCommits": ["9f5348e5088db49ef3d791ce6685fc3020036b6c", "096fd5e7c15680dbff848e49f39752d470e55218", "f6eec0ebad6aecb81eea0c0931d37ed66066db98"],
+  "negative": {
+    "block-red": 2,
+    "block-green": 0,
+    "cursor-red": 1,
+    "cursor-green": 0,
+    "utf-red": 2,
+    "bad-sql": 1,
+    "bad-grant": 1,
+    "repaired": 0,
+    "fresh-replay": 0,
+    "fresh-bad": 1,
+    "fresh-fixed": 0,
+    "prefix-red": 1,
+    "prefix-green": 0
+  },
+  "scores": {"block": "22221", "cursor": "22221", "developer": "22211", "ci": "22221", "performance": "21211", "recovery": "21110"},
+  "codeRecheck": {"Cost": [1312, 122, 122, 6], "Scale": [2689, 122, 122, 6], "live": 154579, "small": 51300},
+  "checks": [
+    [
+      "x-pair",
+      0,
+      161,
+      "e8066c370b88c6b9640c24aa216bd3ab01347b58",
+      "python3 tools/performance/suite.py --base 9f5348e5088db49ef3d791ce6685fc3020036b6c --candidate e8066c370b88c6b9640c24aa216bd3ab01347b58 --warmups 0 --samples 1 --json build/x-pair.json"
+    ],
+    ["x-check", 0, 288, "e8066c370b88c6b9640c24aa216bd3ab01347b58", "scripts/run-qa.sh review 9f5348e5088db49ef3d791ce6685fc3020036b6c --check"],
+    ["x-cards", 0, 1, "e8066c370b88c6b9640c24aa216bd3ab01347b58", "scripts/run-qa.sh exec php tools/qa/package-reference.php --check"],
+    [
+      "x-ab",
+      0,
+      168,
+      "e8066c370b88c6b9640c24aa216bd3ab01347b58",
+      "python3 tools/performance/suite.py --base 9f5348e5088db49ef3d791ce6685fc3020036b6c --candidate e8066c370b88c6b9640c24aa216bd3ab01347b58 --workloads discovery,publication,authoring,import,render --warmups 1 --samples 5 --json build/x-ab.json"
+    ],
+    [
+      "x-repeat",
+      0,
+      193,
+      "e8066c370b88c6b9640c24aa216bd3ab01347b58",
+      "python3 tools/performance/suite.py --base 9f5348e5088db49ef3d791ce6685fc3020036b6c --candidate e8066c370b88c6b9640c24aa216bd3ab01347b58 --warmups 0 --samples 1 --json build/x-repeat.json"
+    ],
+    [
+      "x-probes",
+      0,
+      189,
+      "e8066c370b88c6b9640c24aa216bd3ab01347b58",
+      "scripts/run-qa.sh pg --filter test_private_import_cost|test_interleaved_release build/CostTest.php build/ScaleTest.php build/RaceTest.php"
+    ],
+    [
+      "x-topology",
+      0,
+      112,
+      "e8066c370b88c6b9640c24aa216bd3ab01347b58",
+      "scripts/run-qa.sh pg tests/Feature/Core/AssembledDistributedTest.php tests/Feature/Core/AssembledModularBoxTest.php tests/Feature/Core/AssembledOctaneStateTest.php tests/Feature/System/IndependentControlClusterTest.php tests/Feature/Modules/AssembledModuleStateTest.php tests/Feature/Site/StaffCustomerIsolationTest.php tests/Feature/PublicationRaceTest.php tests/Feature/Filament/RevocationDuringOpenTabTest.php tests/Feature/Filament/OptimisticLockBeforeSaveTest.php"
+    ],
+    [
+      "x-aa",
+      0,
+      113,
+      "e8066c370b88c6b9640c24aa216bd3ab01347b58",
+      "python3 tools/performance/suite.py --base e8066c370b88c6b9640c24aa216bd3ab01347b58 --candidate e8066c370b88c6b9640c24aa216bd3ab01347b58 --workloads discovery,publication,authoring,import,render --warmups 1 --samples 5 --json build/x-aa.json"
+    ],
+    [
+      "x-webhooks-ab",
+      0,
+      84,
+      "e8066c370b88c6b9640c24aa216bd3ab01347b58",
+      "python3 tools/performance/suite.py --base 9f5348e5088db49ef3d791ce6685fc3020036b6c --candidate e8066c370b88c6b9640c24aa216bd3ab01347b58 --workloads webhooks,authoring --warmups 1 --samples 5 --json build/x-webhooks-ab.json"
+    ],
+    ["x-small", 0, 95, "e8066c370b88c6b9640c24aa216bd3ab01347b58", "scripts/run-qa.sh pg build/Feature/Publication/DamSmallTest.php"],
+    ["x-profile", 0, 0, "e8066c370b88c6b9640c24aa216bd3ab01347b58", "scripts/run-qa.sh exec php tools/performance/profile.php --profile=small --seed=42 --write"],
+    [
+      "x-media",
+      0,
+      127,
+      "e8066c370b88c6b9640c24aa216bd3ab01347b58",
+      "scripts/run-qa.sh pg tests/Feature/PublicationRaceTest.php tests/Feature/Core/AssembledOutboxDeliveryTest.php tests/Feature/Publication tests/Unit/Publication tests/Feature/Media tests/Feature/PublishReleaseTest.php tests/Feature/Bundle"
+    ],
+    [
+      "x-common",
+      0,
+      97,
+      "dc30268f08344ee60ab64cc63782f282fbffe4e5",
+      "python3 tools/performance/suite.py --base 9f5348e5088db49ef3d791ce6685fc3020036b6c --candidate dc30268f08344ee60ab64cc63782f282fbffe4e5 --workloads import --warmups 1 --samples 5 --json build/x-common.json"
+    ],
+    [
+      "x-webhooks-aa",
+      0,
+      97,
+      "e8066c370b88c6b9640c24aa216bd3ab01347b58",
+      "python3 tools/performance/suite.py --base e8066c370b88c6b9640c24aa216bd3ab01347b58 --candidate e8066c370b88c6b9640c24aa216bd3ab01347b58 --workloads webhooks,authoring --warmups 1 --samples 5 --json build/x-webhooks-aa.json"
+    ],
+    ["x-live", 2, 81, "e8066c370b88c6b9640c24aa216bd3ab01347b58", "scripts/run-qa.sh pg --filter test_small build/Feature/Publication/LiveProfileTest.php"],
+    [
+      "x-bench",
+      0,
+      47,
+      "e8066c370b88c6b9640c24aa216bd3ab01347b58",
+      "flock -w 1100 $HOME/.cache/flexcms-test-pg.lock scripts/run-qa.sh exec vendor/bin/phpbench run --report=default --iterations=3 --revs=10 --output=json"
+    ],
+    ["x-http-1", 0, 12, "e8066c370b88c6b9640c24aa216bd3ab01347b58", "scripts/run-qa.sh http --samples 40 --pages 1 --postgres --diagnostics --browser"],
+    ["x-http-100", 0, 15, "e8066c370b88c6b9640c24aa216bd3ab01347b58", "scripts/run-qa.sh http --samples 40 --pages 100 --postgres --diagnostics --browser"],
+    ["x-live-retry", 0, 52, "e8066c370b88c6b9640c24aa216bd3ab01347b58", "scripts/run-qa.sh pg --filter test_small build/Feature/Publication/LiveProfileTest.php"],
+    ["x-editor-1", 0, 55, "e8066c370b88c6b9640c24aa216bd3ab01347b58", "scripts/run-qa.sh editor 1"],
+    ["x-editor-50", 0, 11, "e8066c370b88c6b9640c24aa216bd3ab01347b58", "scripts/run-qa.sh editor 50"],
+    ["x-editor-150", 0, 12, "e8066c370b88c6b9640c24aa216bd3ab01347b58", "scripts/run-qa.sh editor 150"],
+    ["x-cached", 0, 9, "e8066c370b88c6b9640c24aa216bd3ab01347b58", "scripts/run-qa.sh editor 1 --cached"],
+    ["x-dam", 0, 11, "e8066c370b88c6b9640c24aa216bd3ab01347b58", "scripts/run-qa.sh editor 1 --dam"],
+    ["x-dam-upload", 0, 12, "e8066c370b88c6b9640c24aa216bd3ab01347b58", "scripts/run-qa.sh editor 1 --dam-upload"],
+    [
+      "x-editions",
+      0,
+      33,
+      "e8066c370b88c6b9640c24aa216bd3ab01347b58",
+      "flock -w 1100 $HOME/.cache/flexcms-test-pg.lock scripts/run-qa.sh exec sh -eu -c 'export COMPOSER_CACHE_FILES_DIR=$(composer config cache-files-dir --absolute); php tools/release/build-editions.php /tmp/ci-a; php tools/release/build-editions.php /tmp/ci-b; php tools/release/compare-editions.php /tmp/ci-a/editions /tmp/ci-b/editions; php tools/performance/artifacts.php /tmp/ci-a/editions'"
+    ],
+    ["x-composition", 0, 5, "e8066c370b88c6b9640c24aa216bd3ab01347b58", "scripts/run-qa.sh exec php tools/performance/composition.php 1"]
+  ],
+  "phpunit": {
+    "x-check": [[650, 8872], [80, 1808], [16, 3188], [3, 38], [431, 11452]],
+    "x-topology": [[17, 1342]],
+    "x-media": [[141, 3704]],
+    "x-live-retry": [[1, 4140]],
+    "x-small": [[1, 3411]],
+    "x-probes": [[3, 121]]
+  },
+  "ciArtifact": {"digest": "sha256:734a64cdcc64570c2a06ebadf6d53dbde67ad433be5e7b1b366bcd60e7ffd17c", "expired": false, "id": 18451066065, "name": "phpbench-results"},
+  "ciRevisions": {
+    "base": "9f5348e5088db49ef3d791ce6685fc3020036b6c",
+    "head": "e8066c370b88c6b9640c24aa216bd3ab01347b58",
+    "tested": "b04b06efecb830225e2ff288dc420a1441e787f1",
+    "tree": "39ac61e27aa96f5522b173334af82fbf161eb7d7"
+  },
+  "trialNames": ["block", "operation", "block2", "operation2"],
+  "trialDiffs": {
+    "block": "cfaee9f3b564adaf7defea46ee8a6a75cce072468d4805f23b3e87fb44e15613",
+    "operation": "663b148eb078c17f94d4c4dab382b1c5e2606caf36364843811b92a02309371d",
+    "block2": "0de624d18b9344dfbc7de8baaf301b5240b3b052e219958b4d0121188d56efde",
+    "operation2": "83dba38207b0c8be9c95d3dc1e7d419e1c78cd73d6d860680d8a17bfc7827ab3"
+  },
+  "probeFiles": {
+    "CostTest.php": "b3be4aab6a06dc1e8c5bb26fa5520c7fd3250130dc41f38c27218f0d7042cf13",
+    "DamSmallTest.php": "c7ab7dec42c5d561593a12826eb3cd68960ab269acb63f5f80809eb947313fd6",
+    "LiveProfileTest.php": "e07a0ef9092426bb492af28c5cb6915928407633de79045ac8ebd25508affbd8",
+    "RaceTest.php": "99902e0c9ebaaf9af7a0f76249f77d2d6991c9b61f31958b5c6767b354794fd7",
+    "ScaleTest.php": "cec1b6ffd2f594ab6c07eb9e5d1e581c0534aa06d297d4511fb76f5949aa95fb"
+  },
+  "independentTask": {
+    "sha": "f6eec0ebad6aecb81eea0c0931d37ed66066db98",
+    "patch": "532e7284f6a5c57833cc54de57227ae1a83a336309179d70bf71d9de52941e53",
+    "beforeBytes": [114, 160, 158],
+    "checks": [0, 1, 0]
+  }
+}
