@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Flex\Outbox\DirtySet;
 
 use Closure;
-use Flex\Outbox\Consumer\EqualJitterBackoff;
+use Flex\Kernel\Retry\EqualJitterBackoff;
 use InvalidArgumentException;
 
 /**

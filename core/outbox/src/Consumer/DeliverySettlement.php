@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Outbox\Consumer;
 
 use Closure;
+use Flex\Kernel\Retry\EqualJitterBackoff;
 use Flex\Outbox\Contracts\ConsumedDelivery;
 use Flex\Outbox\Support\ErrorRedactor;
 use Flex\Wire\WireError;
