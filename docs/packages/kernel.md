@@ -48,7 +48,7 @@ $kopeks = $price->minorUnits(); // 1990
 Миграций в пакете нет.
 
 <details>
-<summary>Связанные тесты (49)</summary>
+<summary>Связанные тесты (50)</summary>
 
 - [`tests/Acceptance/EcosystemUnificationAcceptanceTest.php`](../../tests/Acceptance/EcosystemUnificationAcceptanceTest.php)
 - [`tests/Arch/OctaneSafetyArchTest.php`](../../tests/Arch/OctaneSafetyArchTest.php)
@@ -58,6 +58,7 @@ $kopeks = $price->minorUnits(); // 1990
 - [`tests/Feature/Core/AssembledOctaneStateTest.php`](../../tests/Feature/Core/AssembledOctaneStateTest.php)
 - [`tests/Feature/Core/AssembledOutboxDeliveryTest.php`](../../tests/Feature/Core/AssembledOutboxDeliveryTest.php)
 - [`tests/Feature/Core/AssembledRuntimeConfigTest.php`](../../tests/Feature/Core/AssembledRuntimeConfigTest.php)
+- [`tests/Feature/Core/AssembledWebhookOutboxTest.php`](../../tests/Feature/Core/AssembledWebhookOutboxTest.php)
 - [`tests/Feature/Core/ClassicOutboxPg17Test.php`](../../tests/Feature/Core/ClassicOutboxPg17Test.php)
 - [`tests/Feature/Core/PartitionedOutboxAndIntentPg17Test.php`](../../tests/Feature/Core/PartitionedOutboxAndIntentPg17Test.php)
 - [`tests/Feature/Core/WireCommandStorePg17Test.php`](../../tests/Feature/Core/WireCommandStorePg17Test.php)

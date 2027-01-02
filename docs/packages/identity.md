@@ -48,7 +48,7 @@ $actor = $lookup->findActiveById($installationId, $principalId);
 | [`2026_12_30_000120_create_agent_tokens.php`](../../core/identity/database/migrations/2026_12_30_000120_create_agent_tokens.php) | `idn_agent_tokens` |
 
 <details>
-<summary>Связанные тесты (25)</summary>
+<summary>Связанные тесты (26)</summary>
 
 - [`tests/Acceptance/EcosystemUnificationAcceptanceTest.php`](../../tests/Acceptance/EcosystemUnificationAcceptanceTest.php)
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
@@ -60,6 +60,7 @@ $actor = $lookup->findActiveById($installationId, $principalId);
 - [`tests/Feature/Core/AssembledDistributedTest.php`](../../tests/Feature/Core/AssembledDistributedTest.php)
 - [`tests/Feature/Core/AssembledModularBoxTest.php`](../../tests/Feature/Core/AssembledModularBoxTest.php)
 - [`tests/Feature/Core/AssembledOutboxDeliveryTest.php`](../../tests/Feature/Core/AssembledOutboxDeliveryTest.php)
+- [`tests/Feature/Core/AssembledWebhookOutboxTest.php`](../../tests/Feature/Core/AssembledWebhookOutboxTest.php)
 - [`tests/Feature/Core/IdentityTenancyOrderTest.php`](../../tests/Feature/Core/IdentityTenancyOrderTest.php)
 - [`tests/Feature/Extensions/AssembledExtensionWorkerTest.php`](../../tests/Feature/Extensions/AssembledExtensionWorkerTest.php)
 - [`tests/Feature/Filament/AdminKitMakeCommandsTest.php`](../../tests/Feature/Filament/AdminKitMakeCommandsTest.php)

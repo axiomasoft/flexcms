@@ -5,16 +5,21 @@
 ## Доказательство
 
 - [`WebhookFanout::accept`](../../../core/webhooks/src/Internal/WebhookFanout.php) единственный способ создать доставку из события.
-- Его вызывает только [`WebhookMessagePublisher`](../../../core/webhooks/src/Internal/WebhookMessagePublisher.php), на который нет ссылок.
+- Его вызывает только `WebhookMessagePublisher`, на который нет ссылок.
 - Реализацию `DurableMessagePublisher` никто в репозитории не привязывает.
 
 При включённой возможности можно создать подписку через API, но собранное приложение не создаст для неё доставку. Вывод получен чтением регистраций. Сквозного теста от outbox до доставки нет.
 
 Forms решил ту же задачу рядом: своя подпись, адрес, разрешение DNS и отправка в [`DeliverFormSubmissionConsumer`](../../../packages/forms/src/Events/DeliverFormSubmissionConsumer.php), около 90 строк, с повтором через outbox, но без журнала доставок, `WebhookEgressPolicy` и ручного повтора. Это прямой пример локального решения при неподключённом общем механизме.
 
+## Статус
+
+- **Шаг 1 (выполнен в `ca-09-webhook-producer`):** `core/webhooks` подключён к outbox (`WebhooksModule`, `WebhookOutboxConsumer`, общий `MessageEnvelopeMapper::fromOutboxEvent()`/`eventVersion()`, `HostNamedWorkPrincipal`, `WebhookTopicCatalogue::has`, проверка топика и эпохи до `Inbox::claim()`, удалён `WebhookMessagePublisher`).
+- **Шаг 2 (ожидает решения владельца):** перевод `notifyConfig.webhook` в `packages/forms` на подписки.
+
 ## Минимальное изменение
 
-**Шаг 1, подключение.** Сначала красный сквозной тест: подписка, событие `forms.submission.received`, одна запись доставки. Затем потребитель outbox в `core/webhooks`, который передаёт событие в `WebhookFanout`. Ему нужны события любого типа, поэтому он реализует `OutboxEventConsumer`, а не типизированный `handle()`. Регистрация имеет ловушку: у пакета нет `ModuleDefinition`, а [`OutboxEventProcessor`](../../../core/foundation/src/Messaging/OutboxEventProcessor.php) отбрасывает потребителей, чей модуль неактивен. Рекомендуется объявить модуль с `WithEvents`. Запись от имени `flexcms/foundation` скроет настоящего владельца. Разбор `ClassicOutboxEvent` в `MessageEnvelope` уже есть в [`DistributedBrokerPublisherConsumer`](../../../core/foundation/src/Messaging/Internal/DistributedBrokerPublisherConsumer.php). Вынести его в Foundation: появляются два независимых потребителя. `WebhookMessagePublisher` удалить.
+**Шаг 1, подключение (сделано).** Сначала красный сквозной тест: подписка, событие `forms.submission.received`, одна запись доставки. Затем потребитель outbox в `core/webhooks`, который передаёт событие в `WebhookFanout`. Ему нужны события любого типа, поэтому он реализует `OutboxEventConsumer`, а не типизированный `handle()`. Добавлен `WebhooksModule` (`whk`, `WithSchema`), потребитель регистрируется программно провайдером `WebhookBindingsRegistrar` (при выключенной capability — 0 SQL). Разбор `ClassicOutboxEvent` в `MessageEnvelope` вынесен в `MessageEnvelopeMapper::fromOutboxEvent()`/`eventVersion()` со строгими проверками. `WebhookMessagePublisher` удалён.
 
 События без объявленной темы пропускать до `Inbox::claim`. Сейчас `WebhookTopicCatalogue::get` вызывается для каждого сообщения.
 

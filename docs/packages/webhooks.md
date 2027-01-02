@@ -30,7 +30,9 @@ $permitted = $policy->allows($scope, $destination);
 | --- | --- |
 | Composer | [`flexcms/webhooks`](../../core/webhooks/composer.json) · `platform` · `module` |
 | Провайдеры Laravel | [`Flex\Webhooks\WebhooksServiceProvider`](../../core/webhooks/src/WebhooksServiceProvider.php) |
-| Модуль Packman | — |
+| Модуль Packman | [`Flex\Webhooks\WebhooksModule`](../../core/webhooks/src/WebhooksModule.php) |
+| Префикс модуля | `whk` |
+| Фасеты | `WithSchema` |
 | Зависит от | [foundation](foundation.md) `^2.0`, [kernel](kernel.md) `^2.0`, [operations](operations.md) `^2.0`, [outbox](outbox.md) `^2.0` |
 | Нужен пакетам | [forms](forms.md) |
 | Остальные требования | `axiomasoft/packman ^0.1`, `axiomasoft/packman-modules ^0.1.1`, `axiomasoft/packman-schema ^0.1`, `ext-filter *`, `illuminate/auth ^13.0`, `illuminate/console ^13.0`, `illuminate/contracts ^13.0`, `illuminate/database ^13.0`, `illuminate/http ^13.0`, `illuminate/support ^13.0`, `illuminate/validation ^13.0`, `php >=8.5 <8.7`, `psr/clock ^1.0` |
@@ -51,9 +53,10 @@ $permitted = $policy->allows($scope, $destination);
 | [`tenant/2026_12_31_060040_scope_sys_api_webhook_subscriptions.php`](../../core/webhooks/database/migrations/tenant/2026_12_31_060040_scope_sys_api_webhook_subscriptions.php) | — |
 
 <details>
-<summary>Связанные тесты (5)</summary>
+<summary>Связанные тесты (6)</summary>
 
 - [`tests/Feature/Access/SecurityHardeningRegressionTest.php`](../../tests/Feature/Access/SecurityHardeningRegressionTest.php)
+- [`tests/Feature/Core/AssembledWebhookOutboxTest.php`](../../tests/Feature/Core/AssembledWebhookOutboxTest.php)
 - [`tests/Feature/Core/WebhooksHardeningPg17Test.php`](../../tests/Feature/Core/WebhooksHardeningPg17Test.php)
 - [`tests/Feature/Forms/FormIdempotencyAndRetentionTest.php`](../../tests/Feature/Forms/FormIdempotencyAndRetentionTest.php)
 - [`tests/Unit/Core/CoreStandardizationTest.php`](../../tests/Unit/Core/CoreStandardizationTest.php)

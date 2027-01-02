@@ -2835,9 +2835,9 @@
             "description": "Flex application foundation \u2014 tenant context, settings, audit and messaging on Packman modules and schema.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/220ee6fda8dc59f1853f096e544361e6a6c955280e3d7107862967f89d81fcc6.zip",
+                "url": "file:///dist/6fc5faf4d615d383a57832010e834edcc7f65411f1656f4647375b5fbbc3748a.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "544214df97818444f3de9933a97a3c8d04c7870d"
+                "shasum": "8e7a7081041b8c6d671740ea75dcfcfc306cdc2c"
             },
             "extra": {
                 "laravel": {
