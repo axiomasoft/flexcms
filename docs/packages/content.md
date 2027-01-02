@@ -78,7 +78,7 @@ $revision = $documents->read($site, $revisionKey);
 | [`tenant/2026_12_30_000100_create_cms_content_tables.php`](../../packages/content/database/migrations/tenant/2026_12_30_000100_create_cms_content_tables.php) | `cms_blueprints`, `cms_documents`, `cms_document_variants`, `cms_revisions`, `cms_drafts`, `cms_references` |
 
 <details>
-<summary>Связанные тесты (55)</summary>
+<summary>Связанные тесты (56)</summary>
 
 - [`tests/Acceptance/EcosystemUnificationAcceptanceTest.php`](../../tests/Acceptance/EcosystemUnificationAcceptanceTest.php)
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
@@ -111,6 +111,7 @@ $revision = $documents->read($site, $revisionKey);
 - [`tests/Feature/Publication/ImpactNoHistoricalLeakTest.php`](../../tests/Feature/Publication/ImpactNoHistoricalLeakTest.php)
 - [`tests/Feature/Publication/LostOutboxOriginFreshTest.php`](../../tests/Feature/Publication/LostOutboxOriginFreshTest.php)
 - [`tests/Feature/Publication/RedirectDeferredTriggerTest.php`](../../tests/Feature/Publication/RedirectDeferredTriggerTest.php)
+- [`tests/Feature/Publication/SiteSettingsReleaseTest.php`](../../tests/Feature/Publication/SiteSettingsReleaseTest.php)
 - [`tests/Feature/PublicationRaceTest.php`](../../tests/Feature/PublicationRaceTest.php)
 - [`tests/Feature/PublishReleaseTest.php`](../../tests/Feature/PublishReleaseTest.php)
 - [`tests/Feature/Render/BlockReleaseCommandTest.php`](../../tests/Feature/Render/BlockReleaseCommandTest.php)

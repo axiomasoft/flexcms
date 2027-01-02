@@ -6,7 +6,7 @@
 
 ## Что одобряет сотрудник
 
-Запрос `cms.release.request_approval` фиксирует текущую голову, точную карту запечатанных ревизий с учётом регистра, тему, сборку, установку, tenant, приложение, тип и ID области, изоляцию, язык и эпоху восстановления. Канал запроса допускает переход из MCP в панель. Сотруднику для решения и исполнения нужно действующее `cms.publication.publish` в той же области. При смене контекста требуется новое решение. Заявки прежнего формата перевыпускают после сверки, исторические хеши сохраняют.
+Запрос `cms.release.request_approval` фиксирует текущую голову, точную карту запечатанных ревизий с учётом регистра, тему, сборку, канонический домен, языки, установку, tenant, приложение, тип и ID области, изоляцию, язык и эпоху восстановления. Канал запроса допускает переход из MCP в панель. Сотруднику для решения и исполнения нужно действующее `cms.publication.publish` в той же области. При смене контекста, домена или языков требуется новое решение. Заявки прежнего формата перевыпускают после сверки, исторические хеши сохраняют.
 
 Это одобрение конкретных ревизий. Для картинки допустима только сохранённая квитанция текущего выпуска с действующими файлом и версией. Подстановка новой картинки, ревизии, переопределений текста или маршрутов отклоняется. Для нового размещения нужен обычный выпуск уполномоченным издателем. Исполнение сверяет одобренную строку под блокировкой с фактическим составом выпуска и разрешённой командой. При потере права, истечении срока во время ожидания или отзыве размещения транзакция откатывает расходование одобрения, переключение головы и исходящее событие.
 
@@ -14,7 +14,7 @@
 
 ## Выпуск с изображением
 
-В `ChangeSet` указывайте только то, что меняется. Тема, сборка блоков, языки и домен берутся из действующего выпуска, а при первом выпуске — из настроек сайта и собранного реестра. Сайт без активного канонического домена получит отказ `canonical_domain_missing`.
+В `ChangeSet` указывайте только то, что меняется. Тема и сборка блоков берутся из действующего выпуска, а при первом выпуске — из собранного реестра. Канонический домен, языки и язык по умолчанию при обычной публикации берутся из настроек сайта (`site_sites`, `site_bindings`) и попадают в новый неизменяемый выпуск; прежний домен добавляется в `domainAliases` и перенаправляет с кодом 301, пока его привязка активна. Откат восстанавливает домен, языки и язык по умолчанию целевого выпуска, проверяя наличие активной корневой привязки. Сайт без активного канонического домена получит отказ `canonical_domain_missing`, не-корневой `path_prefix` — `canonical_path_prefix_unsupported`, удаление языка с опубликованными страницами — `locale_has_published_pages` со списком страниц.
 
 ```php
 $changes = new ChangeSet($manager->currentHead($scope)->releaseNo, [$pageId => ['ru' => 3]]);
@@ -108,7 +108,7 @@ $etag = $result->headers['ETag'] ?? null;
 | [`tenant/2026_12_30_000200_create_pub_release_tables.php`](../../packages/publication/database/migrations/tenant/2026_12_30_000200_create_pub_release_tables.php) | `pub_releases`, `pub_release_heads`, `pub_routes`, `pub_redirects`, `pub_preview_tokens` |
 
 <details>
-<summary>Связанные тесты (47)</summary>
+<summary>Связанные тесты (48)</summary>
 
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
 - [`tests/Arch/AuthorizationStrictnessArchTest.php`](../../tests/Arch/AuthorizationStrictnessArchTest.php)
@@ -135,6 +135,7 @@ $etag = $result->headers['ETag'] ?? null;
 - [`tests/Feature/Publication/LostOutboxOriginFreshTest.php`](../../tests/Feature/Publication/LostOutboxOriginFreshTest.php)
 - [`tests/Feature/Publication/RedirectDeferredTriggerTest.php`](../../tests/Feature/Publication/RedirectDeferredTriggerTest.php)
 - [`tests/Feature/Publication/RouteKeyBoundAndLocaleTest.php`](../../tests/Feature/Publication/RouteKeyBoundAndLocaleTest.php)
+- [`tests/Feature/Publication/SiteSettingsReleaseTest.php`](../../tests/Feature/Publication/SiteSettingsReleaseTest.php)
 - [`tests/Feature/PublicationRaceTest.php`](../../tests/Feature/PublicationRaceTest.php)
 - [`tests/Feature/PublishReleaseTest.php`](../../tests/Feature/PublishReleaseTest.php)
 - [`tests/Feature/Render/BlockReleaseCommandTest.php`](../../tests/Feature/Render/BlockReleaseCommandTest.php)

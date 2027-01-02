@@ -168,8 +168,9 @@ final readonly class ResolvePage
                     generationLabel: 'r'.$pinnedRel,
                 );
             }
-            $supportedLocales = $manifest->supportedLocales !== [] ? $manifest->supportedLocales : [$ctx->locale];
-            $locale = CompileRoutes::detectLocale($normalizedPath, $ctx->locale, $supportedLocales);
+            $defaultLocale = $manifest->locale !== '' ? $manifest->locale : $ctx->locale;
+            $supportedLocales = $manifest->supportedLocales !== [] ? $manifest->supportedLocales : [$defaultLocale];
+            $locale = CompileRoutes::detectLocale($normalizedPath, $defaultLocale, $supportedLocales);
             $route = $this->releases->resolveRoute($ctx, $locale, $normalizedPath, $pinnedRel);
             if ($manifest->canonicalDomain === '') {
                 return new PageView(

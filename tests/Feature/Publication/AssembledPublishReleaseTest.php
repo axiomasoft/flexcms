@@ -489,6 +489,7 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         $keep = $this->createPageWithHeading($scope, $staff, 'keep', 'Остаётся', 'keep');
         $drop = $this->createPageWithHeading($scope, $staff, 'drop', 'Снимается', 'drop');
         $manager = $this->app->make(PublicationManager::class);
+        DB::table('site_sites')->where('site_id', $this->siteId)->update(['enabled_locales' => '["en", "ru"]']);
         $manager->publishChanges($scope, $staff, new ChangeSet(
             null, [$keep => ['ru' => 1], $drop => ['ru' => 1]], theme: 'showcase', release: 'r1', canonicalDomain: 'main.example.test', supportedLocales: ['ru', 'en'],
         ), 'first');
@@ -1039,6 +1040,7 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         $grant = $this->app->make(PreparePagePlacements::class)->prepareForFile($scope, $asset->id, $node, new ImageLocation('ru', 'welcome', 'image'));
         self::assertNotNull($grant);
         $manager = $this->app->make(PublicationManager::class);
+        DB::table('site_sites')->where('site_id', $scope->scope->scopeId)->update(['enabled_locales' => '["en", "ru"]']);
         $changes = new ChangeSet(null, [$node => ['ru' => 1]], grants: [$grant], theme: 'agency', release: 'r1', canonicalDomain: $host, supportedLocales: ['en', 'ru']);
 
         return [$scope, $staff, $manager, $manager->prepare($scope, $staff, $changes, 'dam-1'), $asset];

@@ -99,7 +99,15 @@ final readonly class PublishReleaseToolOperation
         $resolvedReleaseId = $releaseId !== null && $releaseId !== '' ? $releaseId : $batchReleaseId;
 
         $impact = $this->impact->handle($ctx);
-        $items = RequestReleaseApprovalOperation::buildApprovalItems($ctx, $impact, $resolvedTheme, $resolvedReleaseId, $batchNote);
+        $items = RequestReleaseApprovalOperation::buildApprovalItems(
+            ctx: $ctx,
+            impact: $impact,
+            theme: $resolvedTheme,
+            releaseId: $resolvedReleaseId,
+            summaryNote: $batchNote,
+            canonicalDomain: $impact['canonicalDomain'],
+            supportedLocales: $impact['supportedLocales'],
+        );
         $livePayloadHash = ApprovalBatchRepository::computePayloadHash($items);
 
         if ($expectedPayloadHash !== null && $expectedPayloadHash !== '' && ! hash_equals($expectedPayloadHash, $livePayloadHash)) {

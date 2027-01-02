@@ -163,7 +163,12 @@ final readonly class ApprovalBatchController
         try {
             $result = ($this->executeRelease)($context, $staff, $batch->id, $theme, $releaseId, $payloadHash);
         } catch (PublicationException|ApprovalBatchException $e) {
-            return $this->problem($e->httpStatus, $e->errorCode, $e->getMessage());
+            return $this->problem(
+                $e->httpStatus,
+                $e->errorCode,
+                $e->getMessage(),
+                $e instanceof PublicationException ? $e->details : [],
+            );
         }
 
         return new JsonResponse($result, 200, self::SECURITY_HEADERS);
@@ -200,14 +205,22 @@ final readonly class ApprovalBatchController
         return $batch;
     }
 
-    private function problem(int $status, string $code, string $detail): JsonResponse
+    /**
+     * @param  array<string, mixed>  $details
+     */
+    private function problem(int $status, string $code, string $detail, array $details = []): JsonResponse
     {
-        return new JsonResponse([
+        $body = [
             'type' => 'urn:flexcms:problem:'.str_replace('_', '-', $code),
             'title' => $code,
             'status' => $status,
             'code' => $code,
             'detail' => $detail,
-        ], $status, self::SECURITY_HEADERS + ['Content-Type' => 'application/problem+json']);
+        ];
+        if ($details !== []) {
+            $body['details'] = $details;
+        }
+
+        return new JsonResponse($body, $status, self::SECURITY_HEADERS + ['Content-Type' => 'application/problem+json']);
     }
 }

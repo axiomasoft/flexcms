@@ -22,8 +22,10 @@ use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\ChangeSet;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Data\ReleaseRef;
+use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Filament\Clusters\PublicationCluster;
 use Flex\Publication\Internal\DocumentNames;
+use Flex\Publication\Internal\ReleaseDefaults;
 use Flex\Publication\PublicationManager;
 use Illuminate\Contracts\Auth\Guard;
 use Illuminate\Support\Facades\Session;
@@ -50,6 +52,10 @@ final class PublicationPage extends Page implements HasTable
     #[\Override]
     protected string $view = 'publication-admin::filament.publication-page';
 
+    private ?Manifest $cachedActiveManifest = null;
+
+    private bool $activeManifestLoaded = false;
+
     public static function getNavigationLabel(): string
     {
         return self::trans('admin.publication.navigation');
@@ -68,9 +74,7 @@ final class PublicationPage extends Page implements HasTable
             return ['releaseNo' => null, 'generation' => null, 'theme' => null, 'release' => null, 'pagesCount' => 0];
         }
 
-        $rows = app(ReleaseRepository::class);
-        $head = $rows->head($scope);
-        $manifest = $head->releaseNo === null ? null : $rows->load($scope, $head);
+        $manifest = $this->activeManifest($scope);
 
         return [
             'releaseNo' => $manifest?->releaseNo,
@@ -79,6 +83,25 @@ final class PublicationPage extends Page implements HasTable
             'release' => $manifest?->release,
             'pagesCount' => $manifest instanceof Manifest ? count($manifest->documents) : 0,
         ];
+    }
+
+    /**
+     * @return array{
+     *     hasChanges: bool,
+     *     domain: ?array{from: string, to: string},
+     *     localesAdded: list<string>,
+     *     localesRemoved: list<string>,
+     *     error: ?string,
+     * }
+     */
+    public function pendingSiteChanges(): array
+    {
+        $scope = $this->resolveScope();
+        if (! $scope instanceof ExecutionContext) {
+            return ['hasChanges' => false, 'domain' => null, 'localesAdded' => [], 'localesRemoved' => [], 'error' => null];
+        }
+
+        return app(ReleaseDefaults::class)->pendingSiteChanges($scope, $this->activeManifest($scope));
     }
 
     /**
@@ -100,12 +123,30 @@ final class PublicationPage extends Page implements HasTable
             return ['revisions' => [], 'added' => 0, 'updated' => 0, 'removed' => 0, 'unchanged' => 0, 'pendingCount' => 0];
         }
 
-        $rows = app(ReleaseRepository::class);
-        $base = $rows->load($scope, $rows->head($scope));
+        $base = $this->activeManifest($scope);
         $baseDocs = $base instanceof Manifest ? $base->documents : [];
-        $revisions = app()->bound(DocumentRepository::class)
-            ? DocumentNames::merge($appDocuments = app(DocumentRepository::class), $scope, $baseDocs, $appDocuments->latestPageRevisions($scope, sealedOnly: true))
-            : $baseDocs;
+        $revisions = $baseDocs;
+        if (app()->bound(DocumentRepository::class)) {
+            $appDocuments = app(DocumentRepository::class);
+            $latest = $appDocuments->latestPageRevisions($scope, sealedOnly: true);
+            if (app()->bound(ReleaseDefaults::class)) {
+                try {
+                    $enabledSet = array_fill_keys(app(ReleaseDefaults::class)->locales($scope, $base), true);
+                    $filtered = [];
+                    foreach ($latest as $nodeId => $locales) {
+                        foreach ($locales as $locale => $rev) {
+                            if (isset($enabledSet[$locale])) {
+                                $filtered[$nodeId][$locale] = $rev;
+                            }
+                        }
+                    }
+                    $latest = $filtered;
+                } catch (PublicationException) {
+                    // Leave unfiltered so PublishRelease surfaces the invalid site locale explicitly.
+                }
+            }
+            $revisions = DocumentNames::merge($appDocuments, $scope, $baseDocs, $latest);
+        }
 
         $summary = ImpactPreviewSlideOver::summarize($baseDocs, $revisions);
 
@@ -159,7 +200,15 @@ final class PublicationPage extends Page implements HasTable
                     if (! $viewer instanceof Principal) {
                         return;
                     }
-                    app(PublicationManager::class)->publishChanges($scope, $viewer, $changes, Session::getId());
+                    try {
+                        app(PublicationManager::class)->publishChanges($scope, $viewer, $changes, Session::getId());
+                    } catch (PublicationException $e) {
+                        self::notifyPublicationFailure($e);
+
+                        return;
+                    }
+
+                    $this->activeManifestLoaded = false;
 
                     Notification::make()
                         ->success()
@@ -214,12 +263,20 @@ final class PublicationPage extends Page implements HasTable
                             return;
                         }
 
-                        app(PublicationManager::class)->rollbackTo(
-                            scope: $scope,
-                            viewer: $viewer,
-                            targetReleaseNo: $source->releaseNo,
-                            sessionId: Session::getId(),
-                        );
+                        try {
+                            app(PublicationManager::class)->rollbackTo(
+                                scope: $scope,
+                                viewer: $viewer,
+                                targetReleaseNo: $source->releaseNo,
+                                sessionId: Session::getId(),
+                            );
+                        } catch (PublicationException $e) {
+                            self::notifyPublicationFailure($e);
+
+                            return;
+                        }
+
+                        $this->activeManifestLoaded = false;
 
                         Notification::make()
                             ->success()
@@ -258,6 +315,47 @@ final class PublicationPage extends Page implements HasTable
         }
 
         return $out;
+    }
+
+    private function activeManifest(ExecutionContext $scope): ?Manifest
+    {
+        if (! $this->activeManifestLoaded) {
+            $rows = app(ReleaseRepository::class);
+            $head = $rows->head($scope);
+            $this->cachedActiveManifest = $head->releaseNo === null ? null : $rows->load($scope, $head);
+            $this->activeManifestLoaded = true;
+        }
+
+        return $this->cachedActiveManifest;
+    }
+
+    private static function notifyPublicationFailure(PublicationException $exception): void
+    {
+        $body = null;
+        $pages = $exception->details['pages'] ?? null;
+        if (is_array($pages) && $pages !== []) {
+            $formatted = [];
+            foreach ($pages as $page) {
+                if (! is_array($page)) {
+                    continue;
+                }
+                $nodeId = is_string($page['nodeId'] ?? null) ? $page['nodeId'] : '';
+                $locale = is_string($page['locale'] ?? null) ? $page['locale'] : '';
+                $slug = is_string($page['slug'] ?? null) ? $page['slug'] : '';
+                $formatted[] = $slug !== '' ? "{$nodeId} ({$locale}: {$slug})" : "{$nodeId} ({$locale})";
+            }
+            if ($formatted !== []) {
+                $body = implode(', ', $formatted);
+            }
+        }
+
+        $notification = Notification::make()
+            ->danger()
+            ->title($exception->getMessage());
+        if ($body !== null) {
+            $notification->body($body);
+        }
+        $notification->send();
     }
 
     private function resolveScope(): ?ExecutionContext

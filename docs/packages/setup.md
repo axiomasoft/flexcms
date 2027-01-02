@@ -55,6 +55,7 @@ $plan = $planner->handle($intent);
 - [`tests/Feature/Core/BackgroundScheduleTest.php`](../../tests/Feature/Core/BackgroundScheduleTest.php)
 - [`tests/Feature/Modules/AssembledModuleStateTest.php`](../../tests/Feature/Modules/AssembledModuleStateTest.php)
 - [`tests/Feature/Publication/AssembledPublishReleaseTest.php`](../../tests/Feature/Publication/AssembledPublishReleaseTest.php)
+- [`tests/Feature/Publication/SiteSettingsReleaseTest.php`](../../tests/Feature/Publication/SiteSettingsReleaseTest.php)
 - [`tests/Feature/Setup/FullInstallerTest.php`](../../tests/Feature/Setup/FullInstallerTest.php)
 - [`tests/Feature/Setup/HostReleaseCacheIsolationTest.php`](../../tests/Feature/Setup/HostReleaseCacheIsolationTest.php)
 - [`tests/Feature/Setup/ReleaseProfileTest.php`](../../tests/Feature/Setup/ReleaseProfileTest.php)

@@ -51,6 +51,7 @@ final readonly class RequestReleaseApprovalOperation
      *     pendingCount: int,
      *     candidateRevisions: array<string, array<string, int>>,
      * }  $impact
+     * @param  list<string>  $supportedLocales
      * @return list<array<string, mixed>>
      */
     public static function buildApprovalItems(
@@ -59,7 +60,12 @@ final readonly class RequestReleaseApprovalOperation
         string $theme,
         string $releaseId,
         string $summaryNote = '',
+        ?string $canonicalDomain = null,
+        array $supportedLocales = [],
     ): array {
+        $normalizedLocales = ReleaseDefaults::normalizeLocales($supportedLocales);
+        sort($normalizedLocales, SORT_STRING);
+
         return [[
             'action' => 'publication.release',
             'siteId' => $ctx->scope->scopeId,
@@ -68,6 +74,8 @@ final readonly class RequestReleaseApprovalOperation
             'candidateRevisions' => ChangeSet::normalizeRevisionMap($impact['candidateRevisions']),
             'theme' => $theme,
             'releaseId' => $releaseId,
+            'canonicalDomain' => $canonicalDomain !== null ? ReleaseDefaults::normalizeDomain($canonicalDomain) : null,
+            'supportedLocales' => $normalizedLocales,
             'pendingCount' => $impact['pendingCount'],
             'added' => $impact['added'],
             'updated' => $impact['updated'],
@@ -89,7 +97,9 @@ final readonly class RequestReleaseApprovalOperation
         $impact = $this->impact->handle($ctx);
         $theme = is_string($theme) && trim($theme) !== '' ? trim($theme) : ($impact['theme'] ?? $this->defaults->theme(null));
         $releaseId = is_string($releaseId) && trim($releaseId) !== '' ? trim($releaseId) : ($impact['releaseId'] ?? $this->defaults->release(null));
-        $items = self::buildApprovalItems($ctx, $impact, $theme, $releaseId, $summaryNote);
+        $canonicalDomain = $impact['canonicalDomain'] ?? $this->defaults->canonicalDomain($ctx, null);
+        $supportedLocales = $impact['supportedLocales'];
+        $items = self::buildApprovalItems($ctx, $impact, $theme, $releaseId, $summaryNote, $canonicalDomain, $supportedLocales);
         $payloadHash = ApprovalBatchRepository::computePayloadHash($items);
 
         $batchKey = 'release:'.$ctx->scope->scopeId.':'.($impact['currentReleaseNo'] ?? 0).':'.substr($payloadHash, 0, 12).':'.bin2hex(random_bytes(4));
