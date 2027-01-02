@@ -1,0 +1,1662 @@
+{
+  "task": "CA-12",
+  "base_sha": "0158953440336487f3acb8a8ccc20740c8346002",
+  "sha": "d7d90c9e1e8fe812533d84ceabb483c5c811ca83",
+  "command": "scripts/run-qa.sh http --samples 40 --pages 1 --postgres --diagnostics",
+  "series_per_variant": 5,
+  "total_runs": 55,
+  "environment": {
+    "php": "8.5.13",
+    "opcache": "1",
+    "postgres": {
+      "version": "17.12",
+      "buffers": "128MB",
+      "work_mem": "4MB"
+    },
+    "machine": "Linux-7.0.0-56-generic-x86_64-with-glibc2.39",
+    "cpus": 28,
+    "edition": {
+      "edition": "cms",
+      "enabledCapabilities": [
+        "runtime",
+        "chat"
+      ]
+    },
+    "profile": "1 published page(s), CMS classic, file store, four FPM children"
+  },
+  "experiments": {
+    "e0_revisions": {
+      "base": {
+        "sha": "0158953440336487f3acb8a8ccc20740c8346002",
+        "routes_cached": false,
+        "html_bytes": 2927,
+        "files_p50": 2794,
+        "classes_p50": 2167,
+        "providers": 82,
+        "resolutions": 6113,
+        "peak_bytes_p95": 10485760,
+        "boot_p50_ms": {
+          "median": 41.43,
+          "min": 40.88,
+          "max": 44.73,
+          "values": [
+            40.92,
+            40.88,
+            41.43,
+            44.73,
+            42.15
+          ]
+        },
+        "boot_p95_ms": {
+          "median": 49.87,
+          "min": 49.34,
+          "max": 59.42,
+          "values": [
+            49.35,
+            49.34,
+            59.42,
+            49.87,
+            51.56
+          ]
+        },
+        "ttfb_p50_ms": {
+          "median": 55.64,
+          "min": 53.24,
+          "max": 58.01,
+          "values": [
+            53.24,
+            54.85,
+            55.64,
+            58.01,
+            56.81
+          ]
+        },
+        "ttfb_p95_ms": {
+          "median": 66.93,
+          "min": 63.07,
+          "max": 72.33,
+          "values": [
+            63.07,
+            65.82,
+            72.33,
+            66.97,
+            66.93
+          ]
+        },
+        "cond_304_ttfb_p50_ms": {
+          "median": 55.67,
+          "min": 52.46,
+          "max": 57.2,
+          "values": [
+            54.76,
+            55.67,
+            56.07,
+            57.2,
+            52.46
+          ]
+        },
+        "miss_ttfb_p50_ms": {
+          "median": 60.91,
+          "min": 60.43,
+          "max": 62.01,
+          "values": [
+            62.01,
+            60.91,
+            61.69,
+            60.84,
+            60.43
+          ]
+        },
+        "sql_p50_ms": {
+          "median": 8.79,
+          "min": 7.81,
+          "max": 10.26,
+          "values": [
+            7.81,
+            8.79,
+            8.68,
+            10.26,
+            9.22
+          ]
+        },
+        "cpu_p50_ms": {
+          "median": 47.7,
+          "min": 47.06,
+          "max": 51.15,
+          "values": [
+            47.06,
+            47.07,
+            47.7,
+            51.15,
+            48.74
+          ]
+        }
+      },
+      "exp": {
+        "sha": "d7d90c9e1e8fe812533d84ceabb483c5c811ca83",
+        "routes_cached": false,
+        "html_bytes": 2927,
+        "files_p50": 2794,
+        "classes_p50": 2167,
+        "providers": 82,
+        "resolutions": 6113,
+        "peak_bytes_p95": 10485760,
+        "boot_p50_ms": {
+          "median": 41.99,
+          "min": 41.61,
+          "max": 43.88,
+          "values": [
+            41.61,
+            41.99,
+            41.99,
+            43.88,
+            42.02
+          ]
+        },
+        "boot_p95_ms": {
+          "median": 50.98,
+          "min": 48.07,
+          "max": 52.84,
+          "values": [
+            48.07,
+            52.84,
+            50.92,
+            52.41,
+            50.98
+          ]
+        },
+        "ttfb_p50_ms": {
+          "median": 55.67,
+          "min": 54.61,
+          "max": 59.06,
+          "values": [
+            54.61,
+            56.27,
+            54.82,
+            59.06,
+            55.67
+          ]
+        },
+        "ttfb_p95_ms": {
+          "median": 67.56,
+          "min": 65.02,
+          "max": 69.93,
+          "values": [
+            65.02,
+            69.93,
+            65.76,
+            68.32,
+            67.56
+          ]
+        },
+        "cond_304_ttfb_p50_ms": {
+          "median": 55.0,
+          "min": 54.01,
+          "max": 57.31,
+          "values": [
+            54.01,
+            56.47,
+            55.0,
+            54.62,
+            57.31
+          ]
+        },
+        "miss_ttfb_p50_ms": {
+          "median": 62.48,
+          "min": 59.63,
+          "max": 65.9,
+          "values": [
+            65.9,
+            59.63,
+            61.19,
+            62.48,
+            64.53
+          ]
+        },
+        "sql_p50_ms": {
+          "median": 8.89,
+          "min": 8.05,
+          "max": 10.29,
+          "values": [
+            8.23,
+            9.63,
+            8.05,
+            10.29,
+            8.89
+          ]
+        },
+        "cpu_p50_ms": {
+          "median": 48.29,
+          "min": 47.87,
+          "max": 50.43,
+          "values": [
+            47.87,
+            48.32,
+            48.11,
+            50.43,
+            48.29
+          ]
+        }
+      }
+    },
+    "e1_route_cache": {
+      "uncached": {
+        "sha": "d7d90c9e1e8fe812533d84ceabb483c5c811ca83",
+        "routes_cached": false,
+        "html_bytes": 2927,
+        "files_p50": 2794,
+        "classes_p50": 2167,
+        "providers": 82,
+        "resolutions": 6113,
+        "peak_bytes_p95": 10485760,
+        "boot_p50_ms": {
+          "median": 41.35,
+          "min": 41.23,
+          "max": 44.89,
+          "values": [
+            42.14,
+            41.35,
+            41.3,
+            44.89,
+            41.23
+          ]
+        },
+        "boot_p95_ms": {
+          "median": 50.33,
+          "min": 47.95,
+          "max": 56.2,
+          "values": [
+            56.2,
+            47.95,
+            50.33,
+            51.29,
+            49.49
+          ]
+        },
+        "ttfb_p50_ms": {
+          "median": 56.35,
+          "min": 54.18,
+          "max": 57.94,
+          "values": [
+            57.94,
+            54.18,
+            56.35,
+            57.94,
+            55.16
+          ]
+        },
+        "ttfb_p95_ms": {
+          "median": 67.54,
+          "min": 64.94,
+          "max": 72.59,
+          "values": [
+            72.59,
+            65.05,
+            67.54,
+            67.75,
+            64.94
+          ]
+        },
+        "cond_304_ttfb_p50_ms": {
+          "median": 54.7,
+          "min": 52.74,
+          "max": 55.84,
+          "values": [
+            54.7,
+            55.84,
+            52.92,
+            55.51,
+            52.74
+          ]
+        },
+        "miss_ttfb_p50_ms": {
+          "median": 60.09,
+          "min": 59.51,
+          "max": 60.82,
+          "values": [
+            59.51,
+            60.09,
+            60.72,
+            60.82,
+            60.09
+          ]
+        },
+        "sql_p50_ms": {
+          "median": 8.92,
+          "min": 8.09,
+          "max": 10.82,
+          "values": [
+            10.82,
+            8.69,
+            8.09,
+            9.1,
+            8.92
+          ]
+        },
+        "cpu_p50_ms": {
+          "median": 47.55,
+          "min": 47.1,
+          "max": 50.67,
+          "values": [
+            49.29,
+            47.25,
+            47.55,
+            50.67,
+            47.1
+          ]
+        }
+      },
+      "cached": {
+        "sha": "d7d90c9e1e8fe812533d84ceabb483c5c811ca83",
+        "routes_cached": true,
+        "html_bytes": 2927,
+        "files_p50": 2632,
+        "classes_p50": 2048,
+        "providers": 82,
+        "resolutions": 524,
+        "peak_bytes_p95": 10485760,
+        "boot_p50_ms": {
+          "median": 27.41,
+          "min": 27.25,
+          "max": 30.53,
+          "values": [
+            27.25,
+            30.53,
+            27.41,
+            27.39,
+            27.55
+          ]
+        },
+        "boot_p95_ms": {
+          "median": 37.42,
+          "min": 34.73,
+          "max": 40.17,
+          "values": [
+            37.6,
+            40.17,
+            34.73,
+            36.41,
+            37.42
+          ]
+        },
+        "ttfb_p50_ms": {
+          "median": 42.08,
+          "min": 41.11,
+          "max": 43.65,
+          "values": [
+            41.26,
+            43.65,
+            42.08,
+            42.41,
+            41.11
+          ]
+        },
+        "ttfb_p95_ms": {
+          "median": 51.35,
+          "min": 50.43,
+          "max": 58.2,
+          "values": [
+            54.14,
+            58.2,
+            50.43,
+            51.17,
+            51.35
+          ]
+        },
+        "cond_304_ttfb_p50_ms": {
+          "median": 41.08,
+          "min": 39.63,
+          "max": 42.71,
+          "values": [
+            41.13,
+            42.71,
+            40.56,
+            39.63,
+            41.08
+          ]
+        },
+        "miss_ttfb_p50_ms": {
+          "median": 47.61,
+          "min": 46.3,
+          "max": 48.15,
+          "values": [
+            48.11,
+            47.61,
+            48.15,
+            47.22,
+            46.3
+          ]
+        },
+        "sql_p50_ms": {
+          "median": 8.85,
+          "min": 8.29,
+          "max": 9.63,
+          "values": [
+            9.63,
+            8.47,
+            8.85,
+            9.02,
+            8.29
+          ]
+        },
+        "cpu_p50_ms": {
+          "median": 33.89,
+          "min": 33.53,
+          "max": 37.15,
+          "values": [
+            34.12,
+            37.15,
+            33.85,
+            33.89,
+            33.53
+          ]
+        }
+      }
+    },
+    "e2a_chatom_uncached": {
+      "chat_on": {
+        "sha": "d7d90c9e1e8fe812533d84ceabb483c5c811ca83",
+        "routes_cached": false,
+        "html_bytes": 2927,
+        "files_p50": 2794,
+        "classes_p50": 2167,
+        "providers": 82,
+        "resolutions": 6113,
+        "peak_bytes_p95": 10485760,
+        "boot_p50_ms": {
+          "median": 41.78,
+          "min": 41.22,
+          "max": 42.36,
+          "values": [
+            41.22,
+            41.78,
+            42.36,
+            41.78,
+            41.97
+          ]
+        },
+        "boot_p95_ms": {
+          "median": 49.93,
+          "min": 48.8,
+          "max": 51.07,
+          "values": [
+            48.8,
+            50.19,
+            49.93,
+            49.12,
+            51.07
+          ]
+        },
+        "ttfb_p50_ms": {
+          "median": 56.69,
+          "min": 55.45,
+          "max": 57.44,
+          "values": [
+            55.45,
+            56.69,
+            57.06,
+            57.44,
+            56.58
+          ]
+        },
+        "ttfb_p95_ms": {
+          "median": 65.27,
+          "min": 63.79,
+          "max": 66.35,
+          "values": [
+            66.35,
+            65.97,
+            64.77,
+            63.79,
+            65.27
+          ]
+        },
+        "cond_304_ttfb_p50_ms": {
+          "median": 54.88,
+          "min": 53.94,
+          "max": 56.45,
+          "values": [
+            55.01,
+            53.94,
+            56.45,
+            54.88,
+            54.67
+          ]
+        },
+        "miss_ttfb_p50_ms": {
+          "median": 60.44,
+          "min": 59.73,
+          "max": 62.16,
+          "values": [
+            60.44,
+            62.16,
+            60.16,
+            61.63,
+            59.73
+          ]
+        },
+        "sql_p50_ms": {
+          "median": 8.45,
+          "min": 7.77,
+          "max": 9.43,
+          "values": [
+            8.19,
+            8.45,
+            7.77,
+            8.48,
+            9.43
+          ]
+        },
+        "cpu_p50_ms": {
+          "median": 48.31,
+          "min": 47.72,
+          "max": 49.21,
+          "values": [
+            47.72,
+            48.08,
+            49.1,
+            49.21,
+            48.31
+          ]
+        }
+      },
+      "chat_routes_off": {
+        "sha": "d7d90c9e1e8fe812533d84ceabb483c5c811ca83",
+        "routes_cached": false,
+        "html_bytes": 2927,
+        "files_p50": 2637,
+        "classes_p50": 2057,
+        "providers": 82,
+        "resolutions": 524,
+        "peak_bytes_p95": 10485760,
+        "boot_p50_ms": {
+          "median": 28.13,
+          "min": 27.76,
+          "max": 29.44,
+          "values": [
+            28.63,
+            27.76,
+            27.96,
+            29.44,
+            28.13
+          ]
+        },
+        "boot_p95_ms": {
+          "median": 35.71,
+          "min": 35.58,
+          "max": 43.34,
+          "values": [
+            35.93,
+            35.61,
+            35.58,
+            43.34,
+            35.71
+          ]
+        },
+        "ttfb_p50_ms": {
+          "median": 42.75,
+          "min": 41.71,
+          "max": 42.87,
+          "values": [
+            41.71,
+            42.87,
+            42.75,
+            42.79,
+            41.87
+          ]
+        },
+        "ttfb_p95_ms": {
+          "median": 50.25,
+          "min": 49.0,
+          "max": 59.05,
+          "values": [
+            52.24,
+            50.25,
+            49.0,
+            59.05,
+            49.15
+          ]
+        },
+        "cond_304_ttfb_p50_ms": {
+          "median": 40.81,
+          "min": 39.7,
+          "max": 41.34,
+          "values": [
+            40.81,
+            39.71,
+            40.93,
+            39.7,
+            41.34
+          ]
+        },
+        "miss_ttfb_p50_ms": {
+          "median": 46.4,
+          "min": 45.82,
+          "max": 47.96,
+          "values": [
+            46.4,
+            46.28,
+            45.82,
+            47.95,
+            47.96
+          ]
+        },
+        "sql_p50_ms": {
+          "median": 8.7,
+          "min": 8.33,
+          "max": 9.49,
+          "values": [
+            9.49,
+            8.7,
+            8.97,
+            8.62,
+            8.33
+          ]
+        },
+        "cpu_p50_ms": {
+          "median": 34.92,
+          "min": 33.8,
+          "max": 35.7,
+          "values": [
+            34.92,
+            33.8,
+            35.7,
+            35.04,
+            34.72
+          ]
+        }
+      },
+      "chat_off": {
+        "sha": "d7d90c9e1e8fe812533d84ceabb483c5c811ca83",
+        "routes_cached": false,
+        "html_bytes": 2927,
+        "files_p50": 1998,
+        "classes_p50": 1476,
+        "providers": 74,
+        "resolutions": 422,
+        "peak_bytes_p95": 8388608,
+        "boot_p50_ms": {
+          "median": 14.76,
+          "min": 13.88,
+          "max": 15.68,
+          "values": [
+            13.88,
+            14.76,
+            15.3,
+            14.08,
+            15.68
+          ]
+        },
+        "boot_p95_ms": {
+          "median": 20.17,
+          "min": 19.5,
+          "max": 24.96,
+          "values": [
+            20.06,
+            19.5,
+            24.96,
+            20.17,
+            24.81
+          ]
+        },
+        "ttfb_p50_ms": {
+          "median": 28.58,
+          "min": 26.42,
+          "max": 29.82,
+          "values": [
+            26.42,
+            27.55,
+            28.58,
+            29.11,
+            29.82
+          ]
+        },
+        "ttfb_p95_ms": {
+          "median": 35.59,
+          "min": 34.68,
+          "max": 43.35,
+          "values": [
+            34.68,
+            35.59,
+            41.2,
+            35.08,
+            43.35
+          ]
+        },
+        "cond_304_ttfb_p50_ms": {
+          "median": 28.28,
+          "min": 27.2,
+          "max": 29.12,
+          "values": [
+            28.28,
+            29.12,
+            27.2,
+            29.11,
+            27.7
+          ]
+        },
+        "miss_ttfb_p50_ms": {
+          "median": 35.74,
+          "min": 31.68,
+          "max": 36.6,
+          "values": [
+            31.68,
+            36.6,
+            36.24,
+            35.74,
+            32.84
+          ]
+        },
+        "sql_p50_ms": {
+          "median": 8.82,
+          "min": 8.06,
+          "max": 10.04,
+          "values": [
+            8.06,
+            8.73,
+            8.89,
+            8.82,
+            10.04
+          ]
+        },
+        "cpu_p50_ms": {
+          "median": 20.95,
+          "min": 19.76,
+          "max": 22.8,
+          "values": [
+            19.76,
+            20.8,
+            22.4,
+            20.95,
+            22.8
+          ]
+        }
+      }
+    },
+    "e2b_chatom_cached": {
+      "chat_on": {
+        "sha": "d7d90c9e1e8fe812533d84ceabb483c5c811ca83",
+        "routes_cached": true,
+        "html_bytes": 2927,
+        "files_p50": 2632,
+        "classes_p50": 2048,
+        "providers": 82,
+        "resolutions": 524,
+        "peak_bytes_p95": 10485760,
+        "boot_p50_ms": {
+          "median": 27.83,
+          "min": 26.59,
+          "max": 28.46,
+          "values": [
+            28.46,
+            28.05,
+            27.23,
+            27.83,
+            26.59
+          ]
+        },
+        "boot_p95_ms": {
+          "median": 35.38,
+          "min": 33.24,
+          "max": 40.31,
+          "values": [
+            33.24,
+            35.38,
+            40.31,
+            36.93,
+            34.03
+          ]
+        },
+        "ttfb_p50_ms": {
+          "median": 41.82,
+          "min": 40.34,
+          "max": 43.1,
+          "values": [
+            42.2,
+            40.34,
+            41.82,
+            43.1,
+            41.5
+          ]
+        },
+        "ttfb_p95_ms": {
+          "median": 49.57,
+          "min": 48.6,
+          "max": 53.35,
+          "values": [
+            48.6,
+            49.06,
+            53.35,
+            52.73,
+            49.57
+          ]
+        },
+        "cond_304_ttfb_p50_ms": {
+          "median": 40.65,
+          "min": 39.9,
+          "max": 41.27,
+          "values": [
+            40.65,
+            40.31,
+            39.9,
+            41.16,
+            41.27
+          ]
+        },
+        "miss_ttfb_p50_ms": {
+          "median": 45.69,
+          "min": 43.65,
+          "max": 47.02,
+          "values": [
+            45.69,
+            43.65,
+            47.02,
+            46.42,
+            44.73
+          ]
+        },
+        "sql_p50_ms": {
+          "median": 8.61,
+          "min": 7.95,
+          "max": 10.03,
+          "values": [
+            8.61,
+            8.04,
+            7.95,
+            9.76,
+            10.03
+          ]
+        },
+        "cpu_p50_ms": {
+          "median": 34.46,
+          "min": 33.25,
+          "max": 34.63,
+          "values": [
+            34.56,
+            33.78,
+            34.46,
+            34.63,
+            33.25
+          ]
+        }
+      },
+      "chat_off": {
+        "sha": "d7d90c9e1e8fe812533d84ceabb483c5c811ca83",
+        "routes_cached": true,
+        "html_bytes": 2927,
+        "files_p50": 2000,
+        "classes_p50": 1475,
+        "providers": 74,
+        "resolutions": 422,
+        "peak_bytes_p95": 8388608,
+        "boot_p50_ms": {
+          "median": 14.26,
+          "min": 13.56,
+          "max": 15.81,
+          "values": [
+            15.19,
+            13.99,
+            15.81,
+            14.26,
+            13.56
+          ]
+        },
+        "boot_p95_ms": {
+          "median": 21.36,
+          "min": 18.87,
+          "max": 24.52,
+          "values": [
+            21.36,
+            20.05,
+            24.52,
+            22.42,
+            18.87
+          ]
+        },
+        "ttfb_p50_ms": {
+          "median": 27.84,
+          "min": 27.14,
+          "max": 29.97,
+          "values": [
+            28.1,
+            27.66,
+            29.97,
+            27.84,
+            27.14
+          ]
+        },
+        "ttfb_p95_ms": {
+          "median": 34.78,
+          "min": 33.71,
+          "max": 40.85,
+          "values": [
+            38.82,
+            34.44,
+            40.85,
+            34.78,
+            33.71
+          ]
+        },
+        "cond_304_ttfb_p50_ms": {
+          "median": 27.8,
+          "min": 25.99,
+          "max": 31.42,
+          "values": [
+            31.42,
+            28.52,
+            25.99,
+            27.79,
+            27.8
+          ]
+        },
+        "miss_ttfb_p50_ms": {
+          "median": 33.52,
+          "min": 31.72,
+          "max": 36.36,
+          "values": [
+            36.36,
+            33.52,
+            31.72,
+            33.84,
+            31.84
+          ]
+        },
+        "sql_p50_ms": {
+          "median": 8.36,
+          "min": 8.17,
+          "max": 9.6,
+          "values": [
+            8.36,
+            8.3,
+            9.18,
+            8.17,
+            9.6
+          ]
+        },
+        "cpu_p50_ms": {
+          "median": 20.78,
+          "min": 19.56,
+          "max": 21.91,
+          "values": [
+            21.0,
+            20.78,
+            21.91,
+            20.52,
+            19.56
+          ]
+        }
+      }
+    },
+    "e3_panel_cached": {
+      "stock": {
+        "sha": "d7d90c9e1e8fe812533d84ceabb483c5c811ca83",
+        "routes_cached": true,
+        "html_bytes": 2927,
+        "files_p50": 2632,
+        "classes_p50": 2048,
+        "providers": 82,
+        "resolutions": 524,
+        "peak_bytes_p95": 10485760,
+        "boot_p50_ms": {
+          "median": 27.03,
+          "min": 26.53,
+          "max": 27.12,
+          "values": [
+            26.86,
+            27.03,
+            27.12,
+            26.53,
+            27.11
+          ]
+        },
+        "boot_p95_ms": {
+          "median": 35.36,
+          "min": 31.64,
+          "max": 36.23,
+          "values": [
+            31.64,
+            35.36,
+            36.0,
+            36.23,
+            33.92
+          ]
+        },
+        "ttfb_p50_ms": {
+          "median": 40.17,
+          "min": 39.35,
+          "max": 41.82,
+          "values": [
+            39.47,
+            41.2,
+            41.82,
+            40.17,
+            39.35
+          ]
+        },
+        "ttfb_p95_ms": {
+          "median": 49.78,
+          "min": 48.36,
+          "max": 53.73,
+          "values": [
+            51.1,
+            48.36,
+            49.78,
+            53.73,
+            49.67
+          ]
+        },
+        "cond_304_ttfb_p50_ms": {
+          "median": 39.79,
+          "min": 39.27,
+          "max": 40.85,
+          "values": [
+            39.73,
+            40.21,
+            39.79,
+            39.27,
+            40.85
+          ]
+        },
+        "miss_ttfb_p50_ms": {
+          "median": 46.72,
+          "min": 44.03,
+          "max": 48.48,
+          "values": [
+            48.48,
+            46.29,
+            47.95,
+            44.03,
+            46.72
+          ]
+        },
+        "sql_p50_ms": {
+          "median": 8.85,
+          "min": 8.08,
+          "max": 9.11,
+          "values": [
+            8.27,
+            8.85,
+            8.98,
+            9.11,
+            8.08
+          ]
+        },
+        "cpu_p50_ms": {
+          "median": 32.83,
+          "min": 32.41,
+          "max": 33.54,
+          "values": [
+            32.61,
+            33.54,
+            33.34,
+            32.41,
+            32.83
+          ]
+        }
+      },
+      "no_panel": {
+        "sha": "d7d90c9e1e8fe812533d84ceabb483c5c811ca83",
+        "routes_cached": true,
+        "html_bytes": 2927,
+        "files_p50": 2058,
+        "classes_p50": 1759,
+        "providers": 67,
+        "resolutions": 384,
+        "peak_bytes_p95": 10485760,
+        "boot_p50_ms": {
+          "median": 21.09,
+          "min": 20.87,
+          "max": 22.91,
+          "values": [
+            21.26,
+            21.09,
+            20.9,
+            20.87,
+            22.91
+          ]
+        },
+        "boot_p95_ms": {
+          "median": 30.75,
+          "min": 25.57,
+          "max": 32.17,
+          "values": [
+            31.24,
+            27.55,
+            25.57,
+            32.17,
+            30.75
+          ]
+        },
+        "ttfb_p50_ms": {
+          "median": 35.87,
+          "min": 34.41,
+          "max": 37.39,
+          "values": [
+            37.39,
+            35.97,
+            34.47,
+            34.41,
+            35.87
+          ]
+        },
+        "ttfb_p95_ms": {
+          "median": 45.16,
+          "min": 43.53,
+          "max": 48.66,
+          "values": [
+            45.16,
+            43.53,
+            43.53,
+            45.89,
+            48.66
+          ]
+        },
+        "cond_304_ttfb_p50_ms": {
+          "median": 34.05,
+          "min": 33.4,
+          "max": 36.34,
+          "values": [
+            33.4,
+            33.62,
+            36.34,
+            34.05,
+            35.84
+          ]
+        },
+        "miss_ttfb_p50_ms": {
+          "median": 42.24,
+          "min": 39.28,
+          "max": 47.31,
+          "values": [
+            41.72,
+            47.25,
+            39.28,
+            42.24,
+            47.31
+          ]
+        },
+        "sql_p50_ms": {
+          "median": 9.05,
+          "min": 8.38,
+          "max": 9.79,
+          "values": [
+            9.79,
+            9.5,
+            8.59,
+            8.38,
+            9.05
+          ]
+        },
+        "cpu_p50_ms": {
+          "median": 27.55,
+          "min": 26.95,
+          "max": 29.18,
+          "values": [
+            27.92,
+            27.55,
+            26.99,
+            26.95,
+            29.18
+          ]
+        }
+      }
+    }
+  },
+  "traces": {
+    "e1_uncached": {
+      "routes_cached": false,
+      "config_cached": false,
+      "stages": {
+        "application": {
+          "ms": 1.047448,
+          "used_bytes": 505032,
+          "files": 184,
+          "classes": 348,
+          "providers": 4,
+          "resolutions": 0
+        },
+        "Illuminate\\Foundation\\Bootstrap\\LoadConfiguration": {
+          "ms": 2.733572,
+          "used_bytes": 599480,
+          "files": 305,
+          "classes": 400,
+          "providers": 4,
+          "resolutions": 5
+        },
+        "Illuminate\\Foundation\\Bootstrap\\RegisterProviders": {
+          "ms": 7.355975,
+          "used_bytes": 1877896,
+          "files": 816,
+          "classes": 774,
+          "providers": 77,
+          "resolutions": 40
+        },
+        "Illuminate\\Foundation\\Bootstrap\\BootProviders": {
+          "ms": 48.116757,
+          "used_bytes": 5311776,
+          "files": 2580,
+          "classes": 1992,
+          "providers": 81,
+          "resolutions": 5966
+        },
+        "kernel_ready": {
+          "ms": 48.204793,
+          "used_bytes": 5311392,
+          "files": 2581,
+          "classes": 1993,
+          "providers": 81,
+          "resolutions": 5966
+        },
+        "response": {
+          "ms": 59.186365,
+          "used_bytes": 5744512,
+          "files": 2795,
+          "classes": 2168,
+          "providers": 82,
+          "resolutions": 6113
+        }
+      },
+      "top_file_groups": {
+        "extra/vendors/chatom": 678,
+        "vendor/laravel": 385,
+        "vendor/filament": 278,
+        "extra/vendors/azguard": 191,
+        "extra/vendors/packman": 178,
+        "extra/vendors/vaulter": 133,
+        "vendor/livewire": 102,
+        "vendor/opis": 98,
+        "core/foundation": 84,
+        "vendor/symfony": 65,
+        "packages/publication": 50,
+        "vendor/nesbot": 40,
+        "other": 39,
+        "packages/render": 30,
+        "vendor/spatie": 28
+      },
+      "top_resolutions": {
+        "Chatom\\Spaces\\Internal\\Services\\RegistrySpaceDefinitions": 1120,
+        "Chatom\\Spaces\\Internal\\Services\\ConnectionSpaceTransactions": 696,
+        "Chatom\\Spaces\\Internal\\SpaceRegistry": 495,
+        "Flex\\Chat\\Internal\\FlexTenantContextBridge": 400,
+        "Chatom\\Messages\\Internal\\Reads\\ReadStorage": 279,
+        "Chatom\\Configuration\\Data\\PaginationLimits": 215,
+        "Chatom\\Configuration\\Internal\\Settings\\TenancySettings": 200,
+        "Chatom\\Channels\\Internal\\Reads\\SqlChannelListing": 169,
+        "Chatom\\Spaces\\Internal\\Persistence\\SpaceKeyBinder": 165,
+        "Chatom\\Channels\\Internal\\Persistence\\EloquentChannelRepository": 119,
+        "Chatom\\Capabilities\\Internal\\CapabilityRegistry": 91,
+        "Chatom\\Members\\Internal\\Views\\MemberViewMapper": 87,
+        "Chatom\\Spaces\\Internal\\ScopeResolver": 74,
+        "Chatom\\Plugins\\Internal\\PluginContributions": 66,
+        "Chatom\\Operations\\Internal\\Persistence\\ConnectionIdempotencyReceiptStore": 63
+      },
+      "total_resolutions": 6113,
+      "total_files": 2795,
+      "providers_count": 82
+    },
+    "e1_cached": {
+      "routes_cached": true,
+      "config_cached": false,
+      "stages": {
+        "application": {
+          "ms": 0.70364,
+          "used_bytes": 505032,
+          "files": 184,
+          "classes": 348,
+          "providers": 4,
+          "resolutions": 0
+        },
+        "Illuminate\\Foundation\\Bootstrap\\LoadConfiguration": {
+          "ms": 1.694386,
+          "used_bytes": 599480,
+          "files": 305,
+          "classes": 400,
+          "providers": 4,
+          "resolutions": 5
+        },
+        "Illuminate\\Foundation\\Bootstrap\\RegisterProviders": {
+          "ms": 4.470728,
+          "used_bytes": 1877896,
+          "files": 816,
+          "classes": 774,
+          "providers": 77,
+          "resolutions": 40
+        },
+        "Illuminate\\Foundation\\Bootstrap\\BootProviders": {
+          "ms": 26.584523,
+          "used_bytes": 4834352,
+          "files": 2405,
+          "classes": 1867,
+          "providers": 81,
+          "resolutions": 373
+        },
+        "kernel_ready": {
+          "ms": 26.681757,
+          "used_bytes": 4833968,
+          "files": 2406,
+          "classes": 1868,
+          "providers": 81,
+          "resolutions": 373
+        },
+        "response": {
+          "ms": 36.660379,
+          "used_bytes": 5216712,
+          "files": 2633,
+          "classes": 2049,
+          "providers": 82,
+          "resolutions": 524
+        }
+      },
+      "top_file_groups": {
+        "extra/vendors/chatom": 515,
+        "vendor/laravel": 380,
+        "vendor/filament": 274,
+        "extra/vendors/azguard": 191,
+        "extra/vendors/packman": 178,
+        "extra/vendors/vaulter": 133,
+        "vendor/livewire": 102,
+        "vendor/opis": 98,
+        "core/foundation": 84,
+        "vendor/symfony": 75,
+        "packages/publication": 50,
+        "other": 40,
+        "vendor/nesbot": 40,
+        "packages/render": 30,
+        "vendor/spatie": 28
+      },
+      "top_resolutions": {
+        "Livewire\\Finder\\Finder": 44,
+        "Vaulter\\Configuration\\VaulterOptions": 39,
+        "Vaulter\\Configuration\\TenancyOptions": 36,
+        "Filament\\Support\\Assets\\AlpineComponent": 28,
+        "Packman\\Errors\\Internal\\ProblemContribution": 18,
+        "Packman\\Config\\Internal\\CompiledSections": 8,
+        "Filament\\Support\\Assets\\Js": 7,
+        "Vaulter\\Media\\Configuration\\MediaOptions": 7,
+        "Filament\\Navigation\\NavigationGroup": 6,
+        "AzGuard\\Scopes\\Internal\\ScopeEvaluator": 4,
+        "AzGuard\\Authorization\\Internal\\Pipeline\\Stages\\BoundaryStage": 4,
+        "AzGuard\\Tenancy\\Internal\\TenantMembershipRestriction": 4,
+        "Vaulter\\Media\\Cas\\BlobLock": 4,
+        "Chatom\\Plugins\\Internal\\ChatomPluginActivationGate": 3,
+        "Vaulter\\Modules\\VaulterPluginActivationGate": 3
+      },
+      "total_resolutions": 524,
+      "total_files": 2633,
+      "providers_count": 82
+    },
+    "e2a_chat_routes_off": {
+      "routes_cached": false,
+      "config_cached": false,
+      "stages": {
+        "application": {
+          "ms": 1.10235,
+          "used_bytes": 505032,
+          "files": 184,
+          "classes": 348,
+          "providers": 4,
+          "resolutions": 0
+        },
+        "Illuminate\\Foundation\\Bootstrap\\LoadConfiguration": {
+          "ms": 2.893267,
+          "used_bytes": 605656,
+          "files": 312,
+          "classes": 408,
+          "providers": 4,
+          "resolutions": 5
+        },
+        "Illuminate\\Foundation\\Bootstrap\\RegisterProviders": {
+          "ms": 5.87758,
+          "used_bytes": 1883912,
+          "files": 823,
+          "classes": 782,
+          "providers": 77,
+          "resolutions": 40
+        },
+        "Illuminate\\Foundation\\Bootstrap\\BootProviders": {
+          "ms": 33.086064,
+          "used_bytes": 4990312,
+          "files": 2415,
+          "classes": 1877,
+          "providers": 81,
+          "resolutions": 373
+        },
+        "kernel_ready": {
+          "ms": 33.204512,
+          "used_bytes": 4989928,
+          "files": 2416,
+          "classes": 1878,
+          "providers": 81,
+          "resolutions": 373
+        },
+        "response": {
+          "ms": 50.308162,
+          "used_bytes": 5436904,
+          "files": 2638,
+          "classes": 2058,
+          "providers": 82,
+          "resolutions": 524
+        }
+      },
+      "top_file_groups": {
+        "extra/vendors/chatom": 515,
+        "vendor/laravel": 384,
+        "vendor/filament": 278,
+        "extra/vendors/azguard": 191,
+        "extra/vendors/packman": 178,
+        "extra/vendors/vaulter": 133,
+        "vendor/livewire": 102,
+        "vendor/opis": 98,
+        "core/foundation": 84,
+        "vendor/symfony": 65,
+        "packages/publication": 50,
+        "vendor/nesbot": 40,
+        "other": 39,
+        "packages/render": 30,
+        "vendor/vlucas": 29
+      },
+      "top_resolutions": {
+        "Livewire\\Finder\\Finder": 44,
+        "Vaulter\\Configuration\\VaulterOptions": 39,
+        "Vaulter\\Configuration\\TenancyOptions": 36,
+        "Filament\\Support\\Assets\\AlpineComponent": 28,
+        "Packman\\Errors\\Internal\\ProblemContribution": 18,
+        "Packman\\Config\\Internal\\CompiledSections": 8,
+        "Filament\\Support\\Assets\\Js": 7,
+        "Vaulter\\Media\\Configuration\\MediaOptions": 7,
+        "Filament\\Navigation\\NavigationGroup": 6,
+        "AzGuard\\Scopes\\Internal\\ScopeEvaluator": 4,
+        "AzGuard\\Authorization\\Internal\\Pipeline\\Stages\\BoundaryStage": 4,
+        "AzGuard\\Tenancy\\Internal\\TenantMembershipRestriction": 4,
+        "Vaulter\\Media\\Cas\\BlobLock": 4,
+        "Chatom\\Plugins\\Internal\\ChatomPluginActivationGate": 3,
+        "Vaulter\\Modules\\VaulterPluginActivationGate": 3
+      },
+      "total_resolutions": 524,
+      "total_files": 2638,
+      "providers_count": 82
+    },
+    "e2b_chat_off_cached": {
+      "routes_cached": true,
+      "config_cached": false,
+      "stages": {
+        "application": {
+          "ms": 1.041282,
+          "used_bytes": 505032,
+          "files": 183,
+          "classes": 347,
+          "providers": 4,
+          "resolutions": 0
+        },
+        "Illuminate\\Foundation\\Bootstrap\\LoadConfiguration": {
+          "ms": 2.727553,
+          "used_bytes": 599480,
+          "files": 304,
+          "classes": 399,
+          "providers": 4,
+          "resolutions": 5
+        },
+        "Illuminate\\Foundation\\Bootstrap\\RegisterProviders": {
+          "ms": 5.763875,
+          "used_bytes": 1703160,
+          "files": 714,
+          "classes": 680,
+          "providers": 69,
+          "resolutions": 38
+        },
+        "Illuminate\\Foundation\\Bootstrap\\BootProviders": {
+          "ms": 15.184913,
+          "used_bytes": 3838552,
+          "files": 1770,
+          "classes": 1292,
+          "providers": 73,
+          "resolutions": 272
+        },
+        "kernel_ready": {
+          "ms": 15.23074,
+          "used_bytes": 3838168,
+          "files": 1771,
+          "classes": 1293,
+          "providers": 73,
+          "resolutions": 272
+        },
+        "response": {
+          "ms": 24.720317,
+          "used_bytes": 4209096,
+          "files": 2001,
+          "classes": 1476,
+          "providers": 74,
+          "resolutions": 422
+        }
+      },
+      "top_file_groups": {
+        "vendor/laravel": 377,
+        "vendor/filament": 274,
+        "extra/vendors/azguard": 191,
+        "extra/vendors/packman": 174,
+        "extra/vendors/vaulter": 133,
+        "vendor/livewire": 102,
+        "core/foundation": 84,
+        "vendor/symfony": 75,
+        "packages/publication": 50,
+        "other": 40,
+        "vendor/nesbot": 40,
+        "packages/render": 30,
+        "vendor/spatie": 28,
+        "core/panels": 27,
+        "core/operations": 26
+      },
+      "top_resolutions": {
+        "Livewire\\Finder\\Finder": 44,
+        "Filament\\Support\\Assets\\AlpineComponent": 28,
+        "Vaulter\\Configuration\\VaulterOptions": 15,
+        "Vaulter\\Configuration\\TenancyOptions": 12,
+        "Packman\\Errors\\Internal\\ProblemContribution": 12,
+        "Packman\\Config\\Internal\\CompiledSections": 7,
+        "Filament\\Support\\Assets\\Js": 7,
+        "Vaulter\\Media\\Configuration\\MediaOptions": 7,
+        "Filament\\Navigation\\NavigationGroup": 6,
+        "AzGuard\\Scopes\\Internal\\ScopeEvaluator": 4,
+        "AzGuard\\Authorization\\Internal\\Pipeline\\Stages\\BoundaryStage": 4,
+        "AzGuard\\Tenancy\\Internal\\TenantMembershipRestriction": 4,
+        "Vaulter\\Media\\Cas\\BlobLock": 4,
+        "Flex\\Foundation\\Scheduling\\Data\\WakeupHandlerDefinition": 3,
+        "AzGuard\\Policies\\Internal\\RuntimeInvoker": 3
+      },
+      "total_resolutions": 422,
+      "total_files": 2001,
+      "providers_count": 74
+    },
+    "e3_no_panel_cached": {
+      "routes_cached": true,
+      "config_cached": false,
+      "stages": {
+        "application": {
+          "ms": 0.66861,
+          "used_bytes": 505072,
+          "files": 155,
+          "classes": 331,
+          "providers": 4,
+          "resolutions": 0
+        },
+        "Illuminate\\Foundation\\Bootstrap\\LoadConfiguration": {
+          "ms": 1.660292,
+          "used_bytes": 599520,
+          "files": 276,
+          "classes": 383,
+          "providers": 4,
+          "resolutions": 5
+        },
+        "Illuminate\\Foundation\\Bootstrap\\RegisterProviders": {
+          "ms": 4.068085,
+          "used_bytes": 1778904,
+          "files": 734,
+          "classes": 725,
+          "providers": 62,
+          "resolutions": 27
+        },
+        "Illuminate\\Foundation\\Bootstrap\\BootProviders": {
+          "ms": 20.60336,
+          "used_bytes": 3547568,
+          "files": 1768,
+          "classes": 1562,
+          "providers": 64,
+          "resolutions": 234
+        },
+        "kernel_ready": {
+          "ms": 20.671562,
+          "used_bytes": 3547184,
+          "files": 1769,
+          "classes": 1563,
+          "providers": 64,
+          "resolutions": 234
+        },
+        "response": {
+          "ms": 30.453756,
+          "used_bytes": 4027248,
+          "files": 2059,
+          "classes": 1760,
+          "providers": 67,
+          "resolutions": 384
+        }
+      },
+      "top_file_groups": {
+        "extra/vendors/chatom": 515,
+        "vendor/laravel": 360,
+        "extra/vendors/packman": 160,
+        "extra/vendors/azguard": 154,
+        "extra/vendors/vaulter": 133,
+        "vendor/opis": 98,
+        "core/foundation": 82,
+        "vendor/symfony": 74,
+        "packages/publication": 44,
+        "vendor/nesbot": 40,
+        "other": 39,
+        "packages/render": 30,
+        "core/operations": 26,
+        "vendor/vlucas": 24,
+        "core/dam": 20
+      },
+      "top_resolutions": {
+        "Vaulter\\Configuration\\VaulterOptions": 37,
+        "Vaulter\\Configuration\\TenancyOptions": 34,
+        "Packman\\Errors\\Internal\\ProblemContribution": 17,
+        "Vaulter\\Media\\Configuration\\MediaOptions": 7,
+        "Packman\\Config\\Internal\\CompiledSections": 6,
+        "AzGuard\\Scopes\\Internal\\ScopeEvaluator": 4,
+        "AzGuard\\Authorization\\Internal\\Pipeline\\Stages\\BoundaryStage": 4,
+        "AzGuard\\Tenancy\\Internal\\TenantMembershipRestriction": 4,
+        "Vaulter\\Media\\Cas\\BlobLock": 4,
+        "Chatom\\Plugins\\Internal\\ChatomPluginActivationGate": 3,
+        "Vaulter\\Modules\\VaulterPluginActivationGate": 3,
+        "Flex\\Foundation\\Scheduling\\Data\\WakeupHandlerDefinition": 3,
+        "AzGuard\\Policies\\Internal\\RuntimeInvoker": 3,
+        "AzGuard\\Policies\\Internal\\NativeGateBinding": 3,
+        "AzGuard\\Policies\\Internal\\PolicyDecider": 3
+      },
+      "total_resolutions": 384,
+      "total_files": 2059,
+      "providers_count": 67
+    }
+  }
+}
