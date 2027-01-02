@@ -235,4 +235,12 @@ final class AssembledRecoveryOwnersTest extends AssembledAppTestCase
         self::assertSame(1, $replay('source:'.$file));
         self::assertSame(2, $connection->table('cms_med_placements')->whereNull('revoked_at')->count());
     }
+
+    public function test_operator_recovery_and_release_commands_are_registered(): void
+    {
+        $commands = Artisan::all();
+        self::assertArrayHasKey('flex:recovery:verify', $commands);
+        self::assertArrayHasKey('flex:recovery:reconcile', $commands);
+        self::assertArrayHasKey('flex:release:reconcile', $commands);
+    }
 }
