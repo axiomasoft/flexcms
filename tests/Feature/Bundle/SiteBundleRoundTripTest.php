@@ -285,7 +285,11 @@ final class SiteBundleRoundTripTest extends TestCase
         $documents->create($s1, 'weekly', NodeKind::Section, 'ru', 'weekly', 'Недельный блок', documentId: $weeklyId, status: 'published');
         $documents->create($s1, 'delivery', NodeKind::Page, 'ru', 'delivery', 'Доставка', blueprintKey: 'article', parentId: $homeId, documentId: $deliveryId, status: 'published');
 
-        $dHome = $saveDraft->saveDocument($s1, new DocumentDraftPatch($homeId, 'ru', 0, 's1-home', ['format' => 1, 'schemaVersion' => 1, 'slug' => 'home', 'slots' => []]), $actor);
+        $first = $saveDraft->saveDocument($s1, new DocumentDraftPatch($homeId, 'ru', 0, 's1-home-first', [
+            'format' => 1, 'schemaVersion' => 1, 'slug' => 'home', 'slots' => [], 'seo' => ['title' => 'withdrawn'],
+        ]), $actor);
+        $sealRevision->sealDocument($s1, new RevisionRequest($homeId, 'ru', $first->version), $actor);
+        $dHome = $saveDraft->saveDocument($s1, new DocumentDraftPatch($homeId, 'ru', $first->version, 's1-home', [], ['seo']), $actor);
         $rHome = $sealRevision->sealDocument($s1, new RevisionRequest($homeId, 'ru', $dHome->version), $actor);
 
         $dWeekly = $saveDraft->saveDocument($s1, new DocumentDraftPatch($weeklyId, 'ru', 0, 's1-weekly', ['format' => 1, 'schemaVersion' => 1, 'slug' => 'weekly', 'slots' => []]), $actor);
@@ -362,7 +366,7 @@ final class SiteBundleRoundTripTest extends TestCase
         self::assertSame(1, $report->blueprintsImported);
         self::assertSame(1, $report->mediaFilesImported);
         self::assertSame(3, $report->documentsImported);
-        self::assertSame(3, $report->revisionsImported);
+        self::assertSame(4, $report->revisionsImported);
         self::assertSame(1, $report->placementsImported);
         self::assertSame(1, $report->formsImported);
         self::assertSame(1, $report->redirectsImported);
@@ -378,6 +382,10 @@ final class SiteBundleRoundTripTest extends TestCase
 
         // Verify ALL UUIDv7s are remapped and disjoint from s1
         $newHomeId = $report->documentIdMap[$homeId];
+        $published = $conn->table('cms_revisions')->where('site_id', self::SITE_S2)
+            ->where('document_id', $newHomeId)->where('revision', 2)->value('document');
+        self::assertIsString($published);
+        self::assertStringNotContainsString('withdrawn', $published);
         $newWeeklyId = $report->documentIdMap[$weeklyId];
         $newDeliveryId = $report->documentIdMap[$deliveryId];
         $newFileId = $report->fileIdMap[$uploaded->id];

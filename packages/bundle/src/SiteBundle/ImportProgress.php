@@ -21,6 +21,8 @@ final class ImportProgress
     /** @var array<string, array{count: int, releaseNo?: ?int}> */
     private array $completed = [];
 
+    private string $committedFingerprint = '';
+
     /**
      * @param  ?Closure(string): void  $afterSection
      * @param  Closure(): void  $authorize
@@ -114,7 +116,15 @@ final class ImportProgress
         }
         // A pre-upgrade reader refuses to resume a job with cursors and no legacy checkpoint.
         $this->jobs->recordCursor($this->job->jobId, 'policy', 'private-media-v1');
-        $this->jobs->saveCheckpoint($this->job->jobId, $this->checkpoint());
+        $this->committedFingerprint = $this->persist();
+    }
+
+    private function persist(): string
+    {
+        $checkpoint = $this->checkpoint();
+        $this->jobs->saveCheckpoint($this->job->jobId, $checkpoint);
+
+        return $checkpoint['privateMedia'];
     }
 
     /** @param Closure(): int $write */
@@ -124,11 +134,12 @@ final class ImportProgress
             return;
         }
 
-        $this->jobs->db()->transaction(function () use ($section, $write): void {
+        $this->committedFingerprint = $this->jobs->db()->transaction(function () use ($section, $write): string {
             $this->assertCurrent();
             $this->completed[$section] = ['count' => $write()];
             ($this->authorize)();
-            $this->jobs->saveCheckpoint($this->job->jobId, $this->checkpoint());
+
+            return $this->persist();
         });
 
         if ($this->afterSection instanceof Closure) {
@@ -136,11 +147,23 @@ final class ImportProgress
         }
     }
 
+    public function markFailed(string $errorCode): void
+    {
+        // The failed section may have changed the in-memory maps before it rolled back.
+        $this->jobs->db()->transaction(function () use ($errorCode): void {
+            $job = $this->jobs->lockJob($this->job->jobId);
+            if ($job?->status === 'running'
+                && ($job->report['privateCheckpoint']['privateMedia'] ?? null) === $this->committedFingerprint) {
+                $this->jobs->markFailed($job->jobId, $errorCode);
+            }
+        });
+    }
+
     public function assertCurrent(): void
     {
         $job = $this->jobs->lockJob($this->job->jobId);
         if ($job?->status !== 'running' || ! $this->validCheckpoint(is_array($job->report['privateCheckpoint'] ?? null) ? $job->report['privateCheckpoint'] : [])
-            || ($job->report['privateCheckpoint']['privateMedia'] ?? null) !== $this->checkpoint()['privateMedia']) {
+            || ($job->report['privateCheckpoint']['privateMedia'] ?? null) !== $this->committedFingerprint) {
             throw new BundleException('stale_checkpoint', 409, 'Another attempt changed this job.');
         }
         ($this->authorize)();
@@ -214,7 +237,7 @@ final class ImportProgress
         );
     }
 
-    /** @return array<string, mixed> */
+    /** @return array{privateMedia: string, idMap: array<string, array<string, string>>, completedSections: array<string, array{count: int, releaseNo?: ?int}>, latestRevisions: array<string, array<string, int>>} */
     private function checkpoint(): array
     {
         $data = [

@@ -462,6 +462,14 @@ PHP);
             self::assertSame(0, DB::table('bnd_jobs')->where('site_id', $target)->count());
         }
         $report = $importer->importFromArchive($ctx, $owner, $archive, approvedDigest: $this->approvedDigest);
+        try {
+            $importer->importFromArchive($ctx, $owner, $archive, approvedDigest: $this->approvedDigest);
+            self::fail('Missing job on a published destination must fail before writing another section.');
+        } catch (BundleException $failure) {
+            self::assertSame('target_site_not_empty', $failure->errorCode);
+        }
+        self::assertSame(1, DB::table('bnd_jobs')->where('site_id', $target)->count());
+        self::assertSame(1, DB::table('med_files')->where('scope_id', $target)->count());
         $placement = DB::table('cms_med_placements')->where('site_id', $target)->sole();
         self::assertSame('cms.page', $placement->owner_kind);
         self::assertNull($placement->first_published_at);
@@ -522,6 +530,134 @@ PHP);
             $report = $importer->importFromArchive($ctx, $owner, $archive, $job->jobId, approvedDigest: $this->approvedDigest);
             self::assertSame(1, $report->releaseNo);
         }
+    }
+
+    public function test_a_missing_media_reference_blocks_the_legacy_graph_before_any_write(): void
+    {
+        $owner = $this->createStaff();
+        $target = $this->createSite('missing-file');
+        foreach ([$this->siteId, $target] as $site) {
+            $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $site);
+        }
+        $this->seedAndExportSourceSite($this->siteId, $owner);
+        $source = $this->app->make(ExecutionContext::class);
+        $file = DB::table('med_files')->where('scope_id', $this->siteId)->value('id');
+        self::assertIsString($file);
+        self::assertTrue($this->app->make(AssetManager::class)->delete($source, $file));
+        $archive = $this->tmpDir.'/deleted.zip';
+        $export = $this->app->make(SiteBundleExporter::class)->exportToArchive($source, $archive);
+
+        $this->enterSite($target);
+        try {
+            $this->app->make(SiteBundleImporter::class)->importFromArchive(
+                $this->app->make(ExecutionContext::class), $owner, $archive, approvedDigest: $export['manifest']->bundleDigest,
+            );
+            self::fail('An unmapped reference could pick a local file with the same UUID.');
+        } catch (BundleException $failure) {
+            self::assertSame('missing_remapped_file', $failure->errorCode);
+        }
+        self::assertSame(0, DB::table('bnd_jobs')->where('site_id', $target)->count());
+    }
+
+    public function test_graph_import_cannot_grant_itself_svg_upload_permission(): void
+    {
+        $owner = $this->createStaff();
+        $target = $this->createSite('unsupported-svg');
+        foreach ([$this->siteId, $target] as $site) {
+            $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $site);
+        }
+        $this->enterSite($this->siteId);
+        $source = $this->app->make(ExecutionContext::class);
+        $this->app->make(AssetManager::class)->upload($source, new AssetUpload(
+            'svg', 'logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"><circle cx="10" cy="10" r="8"/></svg>',
+            'image/svg+xml', hasSvgPermission: true,
+        ));
+        $archive = $this->tmpDir.'/svg.zip';
+        $export = $this->app->make(SiteBundleExporter::class)->exportToArchive($source, $archive);
+        $this->enterSite($target);
+        try {
+            $this->app->make(SiteBundleImporter::class)->importFromArchive(
+                $this->app->make(ExecutionContext::class), $owner, $archive, approvedDigest: $export['manifest']->bundleDigest,
+            );
+            self::fail('V2 must reject SVG before staging the import job.');
+        } catch (BundleException $failure) {
+            self::assertSame('unsupported_bundle_media', $failure->errorCode);
+        }
+        self::assertSame(0, DB::table('bnd_jobs')->where('site_id', $target)->count());
+        self::assertSame(0, DB::table('med_files')->where('scope_id', $target)->count());
+    }
+
+    public function test_a_public_upload_receipt_cannot_be_reused_for_private_import(): void
+    {
+        $owner = $this->createStaff();
+        $target = $this->createSite('old-upload');
+        foreach ([$this->siteId, $target] as $site) {
+            $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $site);
+        }
+        $archive = $this->seedAndExportSourceSite($this->siteId, $owner);
+        $file = DB::table('med_files')->where('scope_id', $this->siteId)->value('id');
+        self::assertIsString($file);
+        $this->enterSite($target);
+        $ctx = $this->app->make(ExecutionContext::class);
+        $job = $this->app->make(BundleJobRepository::class)->createJob($ctx, 'import', $this->approvedDigest);
+        $this->app->make(AssetManager::class)->upload($ctx, new AssetUpload(
+            "bundle-{$job->jobId}-{$file}", 'legacy.jpg', $this->makeJpeg(), 'image/jpeg', 'image',
+        ));
+
+        try {
+            $this->app->make(SiteBundleImporter::class)->importFromArchive(
+                $ctx, $owner, $archive, $job->jobId, approvedDigest: $this->approvedDigest,
+            );
+            self::fail('An existing public file cannot become an imported private asset.');
+        } catch (BundleException $failure) {
+            self::assertSame('unsafe_imported_file', $failure->errorCode);
+        }
+        self::assertSame(0, DB::table('cms_documents')->where('site_id', $target)->count());
+        self::assertSame(0, DB::table('pub_releases')->where('site_id', $target)->count());
+    }
+
+    public function test_an_old_failure_cannot_overwrite_another_attempts_checkpoint(): void
+    {
+        $owner = $this->createStaff();
+        $target = $this->createSite('race');
+        foreach ([$this->siteId, $target] as $site) {
+            $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $site);
+        }
+        $archive = $this->seedAndExportSourceSite($this->siteId, $owner);
+        $this->enterSite($target);
+        $ctx = $this->app->make(ExecutionContext::class);
+        $jobs = $this->app->make(BundleJobRepository::class);
+        $importer = $this->app->make(SiteBundleImporter::class);
+        $job = $jobs->createJob($ctx, 'import', $this->approvedDigest);
+
+        try {
+            $importer->importFromArchive($ctx, $owner, $archive, $job->jobId,
+                afterSection: function (string $section) use ($jobs, $importer, $job, $ctx, $owner, $archive): void {
+                    if ($section !== 'blueprints') {
+                        return;
+                    }
+                    // A second attempt commits more work before the older failure is reported.
+                    try {
+                        $importer->importFromArchive($ctx, $owner, $archive, $job->jobId,
+                            afterSection: static fn (string $step): never => throw new RuntimeException($step),
+                            approvedDigest: $this->approvedDigest,
+                        );
+                    } catch (RuntimeException $error) {
+                        self::assertSame('media', $error->getMessage());
+                    }
+                    $jobs->markRunning($job->jobId);
+                    throw new RuntimeException('late_failure');
+                }, approvedDigest: $this->approvedDigest);
+            self::fail('Expected late failure.');
+        } catch (RuntimeException $error) {
+            self::assertSame('late_failure', $error->getMessage());
+        }
+        $active = $jobs->findJob($job->jobId);
+        self::assertSame('running', $active?->status);
+        self::assertSame(1, $active?->report['privateCheckpoint']['completedSections']['media']['count'] ?? null);
+        $report = $importer->importFromArchive($ctx, $owner, $archive, $job->jobId, approvedDigest: $this->approvedDigest);
+        self::assertSame(1, $report->releaseNo);
+        self::assertSame(1, DB::table('med_files')->where('scope_id', $target)->count());
     }
 
     public function test_a_newer_unpublished_revision_is_not_promoted_by_graph_import(): void

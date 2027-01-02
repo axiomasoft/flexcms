@@ -210,8 +210,9 @@ final readonly class BundleJobRepository
         ?string $bundleSha256 = null,
     ): BundleJob {
         $existing = null;
+        $inTransaction = $this->db()->transactionLevel() > 0;
         if ($jobId !== null && $jobId !== '') {
-            $existing = $this->findJob($jobId);
+            $existing = $inTransaction ? $this->lockJob($jobId) : $this->findJob($jobId);
             if (! $existing instanceof BundleJob) {
                 throw new BundleException('job_not_found', 404, "Bundle job '{$jobId}' not found.");
             }
@@ -225,14 +226,20 @@ final readonly class BundleJobRepository
                 throw new BundleException('job_bundle_mismatch', 409, "Bundle job '{$jobId}' belongs to a different bundle archive.");
             }
         } elseif ($direction === 'import' && $bundleSha256 !== null && $bundleSha256 !== '') {
+            // Serialize the initial lookup even when there is no job row to lock yet.
+            if ($inTransaction) {
+                $this->db()->select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', [
+                    'bundle/'.$ctx->installationId.'/'.$ctx->scope->scopeId.'/'.$bundleSha256,
+                ]);
+            }
             $existing = $this->findIncompleteImportJob($ctx, $bundleSha256);
+            if ($inTransaction && $existing instanceof BundleJob) {
+                $existing = $this->lockJob($existing->jobId) ?? throw new BundleException('job_not_found', 404, 'Import job disappeared.');
+            }
         }
 
         if (! $existing instanceof BundleJob) {
             return $this->createJob($ctx, $direction, $bundleSha256, status: 'running');
-        }
-        if ($this->db()->transactionLevel() > 0) {
-            $existing = $this->lockJob($existing->jobId) ?? throw new BundleException('job_not_found', 404, 'Import job disappeared.');
         }
         if ($existing->status === 'completed') {
             return $existing;

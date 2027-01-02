@@ -23,6 +23,7 @@ use Flex\Content\SaveDraft;
 use Flex\Content\SealRevision;
 use Flex\Dam\Contracts\AssetManager;
 use Flex\Dam\Data\AssetUpload;
+use Flex\Dam\Enums\AssetStatus;
 use Flex\Dam\Enums\AssetVisibility;
 use Flex\Forms\FormsRepository;
 use Flex\Foundation\Context\Contracts\Principal;
@@ -430,7 +431,10 @@ final readonly class SiteBundleImporter
         $files = $this->rows($media['files'] ?? null);
         foreach ($files as $meta) {
             if (is_array($meta) && is_string($meta['fileId'] ?? null)) {
-                if (($meta['kind'] ?? null) === 'page-image') {
+                if (($meta['mimeType'] ?? null) === 'image/svg+xml') {
+                    throw new BundleException('unsupported_bundle_media', 422, 'V2 import does not accept SVG files.');
+                }
+                if (($meta['kind'] ?? null) === AssetUpload::PAGE_IMAGE) {
                     throw new BundleException('unverified_page_placement', 422, 'Editor uploads cannot be imported.');
                 }
                 $id = strtolower($meta['fileId']);
@@ -443,7 +447,7 @@ final readonly class SiteBundleImporter
         if ($approvedDigest === null || ! hash_equals($digest, $approvedDigest)) {
             throw new BundleException('unapproved_bundle', 409, 'Require the exact digest approved for publication at the destination.');
         }
-        $this->assertPublishedRevisions($sections);
+        $this->assertPublishedRevisions($sections, $files, $placements);
         $authorize = fn () => $this->access->assertImport($ctx, $actor, publish: true);
         $documents = $this->rows($sections['documents']);
         $forms = $this->rows($sections['forms']);
@@ -454,6 +458,9 @@ final readonly class SiteBundleImporter
             $progress = new ImportProgress($this->jobs, $job, $digest, $afterSection === null ? null : $afterSection(...),
                 $authorize, $ctx, $actor->principalId());
             if ($job->status !== 'completed') {
+                if ($this->releases->head($ctx)->releaseNo !== null) {
+                    throw new BundleException('target_site_not_empty', 409, 'Target site already has a published release.');
+                }
                 $progress->reserveIds($documents, $forms);
             }
             $authorize();
@@ -512,7 +519,7 @@ final readonly class SiteBundleImporter
             });
         } catch (\Throwable $e) {
             if (! $e instanceof BundleException || $e->errorCode !== 'stale_checkpoint') {
-                $this->jobs->markFailed($jobId, $e instanceof BundleException ? $e->errorCode : 'import_failed');
+                $progress->markFailed($e instanceof BundleException ? $e->errorCode : 'import_failed');
             }
             throw $e;
         }
@@ -525,16 +532,66 @@ final readonly class SiteBundleImporter
         return $report;
     }
 
-    /** @param array<string, mixed> $sections */
-    private function assertPublishedRevisions(array $sections): void
+    /**
+     * @param  list<mixed>  $rows
+     * @return array<string, true>
+     */
+    private function sourceIds(array $rows, string $key): array
     {
+        $ids = [];
+        foreach ($rows as $row) {
+            $id = is_array($row) ? $row[$key] ?? null : null;
+            if (! is_string($id) || ! Str::isUuid($id) || $id !== strtolower($id) || isset($ids[$id])) {
+                throw new BundleException('invalid_id_map', 422, 'Each imported object must have a unique canonical UUID.');
+            }
+            $ids[$id] = true;
+        }
+
+        return $ids;
+    }
+
+    /**
+     * @param  array<string, mixed>  $sections
+     * @param  list<mixed>  $files
+     * @param  list<mixed>  $placements
+     */
+    private function assertPublishedRevisions(array $sections, array $files, array $placements): void
+    {
+        $documents = $this->sourceIds($this->rows($sections['documents']), 'documentId');
+        $assets = $this->sourceIds($files, 'fileId');
+        $this->sourceIds($placements, 'placementId');
+        $this->sourceIds($this->rows($sections['forms']), 'id');
+        foreach ($placements as $placement) {
+            if (! is_array($placement) || ! is_string($placement['fileId'] ?? null) || ! isset($assets[$placement['fileId']])
+                || ! is_string($placement['ownerId'] ?? null) || ! isset($documents[$placement['ownerId']])) {
+                throw new BundleException('invalid_id_map', 422, 'Missing placement owner or file.');
+            }
+        }
+
         // V2 re-seals every revision in input order. Never promote an unpublished or ambiguous revision.
         $published = $sections['releases']['activeManifest']['documents'] ?? [];
         $latest = [];
         foreach ($this->rows($sections['revisions']) as $row) {
-            if (! is_array($row) || ! is_string($row['documentId'] ?? null) || ! is_string($row['locale'] ?? null)
+            if (! is_array($row) || ! is_string($row['documentId'] ?? null) || ! isset($documents[$row['documentId']])
+                || ! is_string($row['locale'] ?? null) || ! is_array($row['document'] ?? null)
                 || ($row['revision'] ?? null) !== ($latest[$row['documentId']][$row['locale']] ?? 0) + 1) {
                 throw new BundleException('unverified_revisions', 422, 'Invalid revision sequence.');
+            }
+            foreach (['documentId', 'locale', 'schemaVersion', 'format'] as $field) {
+                if (! isset($row[$field]) || ($row['document'][$field] ?? null) !== $row[$field]) {
+                    throw new BundleException('unverified_revisions', 422, 'Revision does not match the document envelope.');
+                }
+            }
+            foreach ($this->rows($row['references'] ?? null) as $ref) {
+                if (! is_array($ref) || ! is_string($ref['target'] ?? null) || ! is_string($ref['kind'] ?? null)) {
+                    throw new BundleException('invalid_id_map', 422, 'Invalid reference.');
+                }
+                if ($ref['kind'] === 'file' && ! isset($assets[$ref['target']])) {
+                    throw new BundleException('missing_remapped_file', 422, 'The referenced file is missing from this archive.');
+                }
+                if (in_array($ref['kind'], ['node', 'document', 'page', 'section'], true) && ! isset($documents[$ref['target']])) {
+                    throw new BundleException('invalid_id_map', 422, 'The referenced document is missing from this archive.');
+                }
             }
             $latest[$row['documentId']][$row['locale']] = $row['revision'];
         }
@@ -664,11 +721,19 @@ final readonly class SiteBundleImporter
                 focalX: is_numeric($meta['focalX'] ?? null) ? (float) $meta['focalX'] : 0.5,
                 focalY: is_numeric($meta['focalY'] ?? null) ? (float) $meta['focalY'] : 0.5,
                 uploadedBy: $actor->principalId(),
-                hasSvgPermission: true,
                 tagSlugs: $tags,
             );
 
             $record = $this->assets->upload($ctx, $upload);
+            // DAM can return an earlier receipt for this request key. Visibility is not part of that key.
+            if ($record->visibility !== AssetVisibility::Private || $record->status !== AssetStatus::Active
+                || $record->deletedAt instanceof DateTimeImmutable || $record->revokedAt instanceof DateTimeImmutable || $record->blobId === null
+                || $record->sha256 !== $meta['sha256'] || $record->sizeBytes !== strlen($bytes)
+                || $record->installationId !== $ctx->installationId || $record->scopeType !== $ctx->scope->scopeType
+                || $record->scopeId !== $ctx->scope->scopeId || $record->kind !== $upload->kind
+                || $this->assets->isRevoked($ctx, $record->id)) {
+                throw new BundleException('unsafe_imported_file', 409, 'The imported file is not an active private copy.');
+            }
             unset($bytes);
             $remapper->registerExplicit('file', $oldFileId, $record->id);
             $this->jobs->recordCursor($jobId, 'media', $oldFileId);
@@ -696,7 +761,7 @@ final readonly class SiteBundleImporter
             $newDocId = $remapper->map('document', $oldDocId);
             $kind = NodeKind::from(is_string($doc['kind'] ?? null) ? $doc['kind'] : 'page');
             $handle = is_string($doc['handle'] ?? null) ? $doc['handle'] : $newDocId;
-            $parentId = is_string($doc['parentId'] ?? null) ? $remapper->lookup('document', $doc['parentId']) : null;
+            $parentId = is_string($doc['parentId'] ?? null) ? $remapper->remapReferenceTarget('document', $doc['parentId']) : null;
             $blueprintKey = is_string($doc['blueprintKey'] ?? null) ? $doc['blueprintKey'] : null;
             $sortOrder = is_int($doc['sortOrder'] ?? null) ? $doc['sortOrder'] : 0;
 
@@ -774,6 +839,8 @@ final readonly class SiteBundleImporter
         $count = 0;
         /** @var array<string, int> $draftVersions */
         $draftVersions = [];
+        /** @var array<string, list<string>> $previousFields */
+        $previousFields = [];
         /** @var array<string, array<string, int>> $latest */
         $latest = [];
 
@@ -801,10 +868,13 @@ final readonly class SiteBundleImporter
                     expectedVersion: $expectedDraftVer,
                     operationKey: "bundle-{$jobId}-{$oldDocId}-{$locale}-r{$oldRevNo}",
                     patch: $remappedDoc,
+                    // Each archived revision is a full snapshot. Fields removed since the previous one must stay absent.
+                    resetFields: array_values(array_diff($previousFields[$draftKey] ?? [], array_keys($remappedDoc))),
                 ),
                 principal: $actor,
             );
             $draftVersions[$draftKey] = $receipt->version;
+            $previousFields[$draftKey] = array_keys($remappedDoc);
 
             $sealed = $this->sealRevision->sealDocument(
                 ctx: $ctx,
@@ -848,6 +918,9 @@ final readonly class SiteBundleImporter
                 );
             }
 
+            if ($sealed['revision'] !== $oldRevNo) {
+                throw new BundleException('unverified_revisions', 409, 'Target revision sequence changed.');
+            }
             $latest[$newDocId][$locale] = $sealed['revision'];
 
             $this->jobs->recordCursor($jobId, 'revisions', $extKey);
@@ -872,7 +945,7 @@ final readonly class SiteBundleImporter
                 throw new BundleException('missing_remapped_file', 422, "Placement references unknown source file '{$oldFileId}'.");
             }
             $rawOwnerId = is_string($p['ownerId'] ?? null) ? $p['ownerId'] : '';
-            $newOwnerId = $remapper->lookup('document', $rawOwnerId) ?? $rawOwnerId;
+            $newOwnerId = $remapper->remapReferenceTarget('document', $rawOwnerId);
 
             $newPlacementId = $this->placements->recordPlacement(
                 ctx: $ctx,
@@ -1079,7 +1152,6 @@ final readonly class SiteBundleImporter
         $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 
         $conn->transaction(function () use ($ctx, $actor, $jobId, $manifest, $routeMap, $conn, $now): void {
-            $this->releases->ensureHead($ctx);
             $head = $this->releases->lockHead($ctx);
             $this->access->assertImport($ctx, $actor, publish: true);
             if ($head->releaseNo !== null) {

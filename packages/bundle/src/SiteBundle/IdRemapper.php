@@ -104,10 +104,10 @@ final class IdRemapper
     public function remapReferenceTarget(string $kind, string $target): string
     {
         if ($kind === 'file') {
-            return $this->lookup('file', $target) ?? $target;
+            return $this->lookup('file', $target) ?? throw new BundleException('missing_remapped_file', 422, 'Missing imported file.');
         }
         if (in_array($kind, ['node', 'document', 'page', 'section'], true)) {
-            return $this->lookup('document', $target) ?? $target;
+            return $this->lookup('document', $target) ?? throw new BundleException('invalid_id_map', 422, 'Missing imported document.');
         }
 
         return $target;
@@ -127,7 +127,20 @@ final class IdRemapper
             $remapped['siteId'] = strtolower($targetSiteId);
         }
         if (isset($remapped['parentId']) && is_string($remapped['parentId'])) {
-            $remapped['parentId'] = $this->lookup('document', $remapped['parentId']) ?? $remapped['parentId'];
+            $remapped['parentId'] = $this->remapReferenceTarget('document', $remapped['parentId']);
+        }
+        if (is_string($remapped['seo']['ogImageId'] ?? null) && $remapped['seo']['ogImageId'] !== '') {
+            $remapped['seo']['ogImageId'] = $this->remapReferenceTarget('file', $remapped['seo']['ogImageId']);
+        }
+        if (isset($remapped['values']) && is_array($remapped['values'])) {
+            foreach ($remapped['values'] as $key => $value) {
+                if (is_array($value) && is_string($value['fileRef'] ?? null)) {
+                    $remapped['values'][$key]['fileRef'] = $this->remapReferenceTarget('file', $value['fileRef']);
+                }
+            }
+            if (is_string($remapped['values']['preset'] ?? null)) {
+                $remapped['values']['preset'] = $this->remapReferenceTarget('section', $remapped['values']['preset']);
+            }
         }
         if (isset($remapped['slots']) && is_array($remapped['slots'])) {
             $remapped['slots'] = $this->remapSlots($remapped['slots']);
@@ -136,7 +149,7 @@ final class IdRemapper
             $items = [];
             foreach ($remapped['items'] as $item) {
                 if (is_array($item) && isset($item['targetNodeId']) && is_string($item['targetNodeId'])) {
-                    $item['targetNodeId'] = $this->lookup('document', $item['targetNodeId']) ?? $item['targetNodeId'];
+                    $item['targetNodeId'] = $this->remapReferenceTarget('document', $item['targetNodeId']);
                 }
                 $items[] = $item;
             }
@@ -173,17 +186,17 @@ final class IdRemapper
                     $placement['ref']['target'] = $this->remapReferenceTarget($placement['ref']['kind'], $placement['ref']['target']);
                 }
                 if (isset($placement['preset']) && is_string($placement['preset'])) {
-                    $placement['preset'] = $this->lookup('document', $placement['preset']) ?? $placement['preset'];
+                    $placement['preset'] = $this->remapReferenceTarget('document', $placement['preset']);
                 }
                 if (isset($placement['overrides']) && is_array($placement['overrides'])) {
                     $overrides = [];
                     foreach ($placement['overrides'] as $fieldId => $val) {
                         if (is_array($val)) {
                             if (isset($val['fileRef']) && is_string($val['fileRef'])) {
-                                $val['fileRef'] = $this->lookup('file', $val['fileRef']) ?? $val['fileRef'];
+                                $val['fileRef'] = $this->remapReferenceTarget('file', $val['fileRef']);
                             }
                             if (isset($val['nodeId']) && is_string($val['nodeId'])) {
-                                $val['nodeId'] = $this->lookup('document', $val['nodeId']) ?? $val['nodeId'];
+                                $val['nodeId'] = $this->remapReferenceTarget('document', $val['nodeId']);
                             }
                         }
                         $overrides[(string) $fieldId] = $val;
