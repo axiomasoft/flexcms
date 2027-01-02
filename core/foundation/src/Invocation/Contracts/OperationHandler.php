@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace Flex\Foundation\Invocation\Contracts;
 
-use Packman\Attributes\Spi;
-use Packman\Attributes\SpiKind;
+use Packman\Attributes\Internal;
 
 /**
- * Handler of one API operation. Kernel-owned so product modules can ship
- * handlers without depending on flexcms/operations, which dispatches them.
+ * Low-level handler of one API operation for dynamic or gateway dispatch.
+ *
+ * Module operations and declared tools should declare a typed `handle()` method
+ * instead of implementing this internal contract.
  */
-#[Spi(kind: SpiKind::Implement, since: '1.0')]
+#[Internal]
 interface OperationHandler
 {
     /**

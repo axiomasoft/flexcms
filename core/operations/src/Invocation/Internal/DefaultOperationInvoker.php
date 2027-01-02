@@ -23,6 +23,7 @@ use Flex\Operations\Invocation\Contracts\OperationInvoker;
 use Flex\Operations\Invocation\Contracts\TransactionalOperationInvoker;
 use Flex\Operations\Invocation\Data\OperationInvocation;
 use Flex\Operations\Invocation\Data\OperationResult;
+use Flex\Operations\Invocation\Laravel\TypedOperationHandler;
 use Flex\Operations\Metadata\Contracts\MetadataOperation;
 use Illuminate\Contracts\Container\Container;
 use LogicException;

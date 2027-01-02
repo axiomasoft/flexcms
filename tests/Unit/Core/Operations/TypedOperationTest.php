@@ -17,7 +17,7 @@ use Flex\Operations\Invocation\Contracts\OperationAcceptance;
 use Flex\Operations\Invocation\Data\AcceptedOperation;
 use Flex\Operations\Invocation\Data\OperationInvocation;
 use Flex\Operations\Invocation\Internal\OperationInput;
-use Flex\Operations\Invocation\Internal\TypedOperationHandler;
+use Flex\Operations\Invocation\Laravel\TypedOperationHandler;
 use Flex\Sdk\Attributes\ExposeMcp;
 use Flex\Sdk\Attributes\ExposeRest;
 use Flex\Sdk\Attributes\HttpMethod;
@@ -72,6 +72,51 @@ final class TypedOperationTest extends TestCase
         $input = self::normalize(['limit' => '5', 'state' => 'done']);
         self::assertSame(['main', $principal, 'inbox', 5, NoteState::Done, []], $handler->handle($context, $input, ['folder' => 'inbox']));
         self::assertSame(['main', $principal, 'inbox', 20, null, []], $handler->handle($context, self::normalize([]), ['folder' => 'inbox']));
+    }
+
+    public function test_untrusted_input_cannot_spoof_dependency_or_context_parameters(): void
+    {
+        $principal = self::createStub(Principal::class);
+        $context = self::createStub(RequestContext::class);
+        $context->method('principal')->willReturn($principal);
+        $container = new Container;
+        $container->instance(NoteStore::class, new NoteStore('real-store'));
+        $handler = TypedOperationHandler::resolve($container, ListNotes::class);
+        self::assertInstanceOf(OperationHandler::class, $handler);
+
+        $result = $handler->handle($context, [
+            'notes' => 'spoofed-store',
+            'actor' => 'spoofed-actor',
+            'limit' => 3,
+        ], ['folder' => 'inbox']);
+
+        self::assertSame(['real-store', $principal, 'inbox', 3, null, []], $result);
+    }
+
+    public function test_integral_float_enum_repeated_context_types_and_strict_int_rejection(): void
+    {
+        $principal = self::createStub(Principal::class);
+        $context = self::createStub(RequestContext::class);
+        $context->method('principal')->willReturn($principal);
+        $handler = TypedOperationHandler::resolve(new Container, EdgeCaseTypedNote::class);
+        self::assertInstanceOf(OperationHandler::class, $handler);
+
+        $ok = $handler->handle($context, ['priority' => 2.0, 'limit' => 5.0], []);
+        self::assertSame([
+            'priority' => 2,
+            'limit' => 5,
+            'sameContext' => true,
+            'samePrincipal' => true,
+        ], $ok);
+
+        foreach ([['priority' => 1, 'limit' => true], ['priority' => 1, 'limit' => '']] as $bad) {
+            try {
+                $handler->handle($context, $bad, []);
+                self::fail('Expected 422 ApiError for '.json_encode($bad));
+            } catch (ApiError $e) {
+                self::assertSame(422, $e->status);
+            }
+        }
     }
 
     /** @return iterable<string, array{array<string, mixed>}> */
@@ -396,5 +441,31 @@ final readonly class AsyncExportNote implements OperationAcceptance
             operationRef: 'job-1',
             statusUri: '/jobs/job-1',
         );
+    }
+}
+
+enum NotePriority: int
+{
+    case Low = 1;
+    case High = 2;
+}
+
+final readonly class EdgeCaseTypedNote
+{
+    /** @return array{priority: int, limit: int, sameContext: bool, samePrincipal: bool} */
+    public function handle(
+        RequestContext $firstContext,
+        RequestContext $secondContext,
+        Principal $firstPrincipal,
+        Principal $secondPrincipal,
+        NotePriority $priority,
+        int $limit = 10,
+    ): array {
+        return [
+            'priority' => $priority->value,
+            'limit' => $limit,
+            'sameContext' => $firstContext === $secondContext,
+            'samePrincipal' => $firstPrincipal === $secondPrincipal,
+        ];
     }
 }
