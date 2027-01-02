@@ -18,21 +18,11 @@ use Flex\Kernel\Problem\ProblemCategory;
 use Flex\Kernel\Runtime\RuntimeTopology;
 use Flex\Operations\Exceptions\BusInTransactionException;
 use Flex\Operations\Exceptions\TopologyRouteUnavailableException;
-use Flex\Outbox\Consumer\OutOfOrderDeliveryException;
-use Flex\Outbox\Consumer\WorkerLeaseLostException;
-use Flex\Outbox\DirtySet\RuntimePoisonedException;
-use Flex\Outbox\Intent\CustodyCasConflictException;
-use Flex\Outbox\Intent\CustodyDigestMismatchException;
-use Flex\Outbox\Intent\InvalidIntentTransitionException;
 use Flex\Outbox\Writer\OutboxEnvelopeMismatchException;
 use Flex\Outbox\Writer\OutboxIoInTransactionException;
 use Flex\Outbox\Writer\OutboxTransactionRequiredException;
+use Flex\Runtime\RuntimePoisonedException;
 use Flex\Runtime\Tenancy\RecoveryGenerationFence;
-use Flex\Wire\Client\WireTransportException;
-use Flex\Wire\Server\CommandInProgressException;
-use Flex\Wire\Server\PolicyEpochDriftException;
-use Flex\Wire\WireProtocol;
-use Flex\Wire\WireRequest;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -40,7 +30,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Psr\Log\LoggerInterface;
-use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Tenant\Exceptions\Context\ContextDenied;
@@ -61,46 +50,17 @@ final readonly class ProblemExceptionHandler
 {
     private const string TRACEPARENT_PATTERN = '/\A00-(?!0{32}-)([0-9a-f]{32})-(?!0{16}-)[0-9a-f]{16}-[0-9a-f]{2}\z/';
 
-    public const string WIRE_EXECUTION_PHASE_ATTRIBUTE = 'flex_chassis.wire_execution_phase';
-
-    public const string WIRE_PHASE_PRE_DISPATCH = 'pre_dispatch';
-
-    public const string WIRE_PHASE_TX0 = 'tx0';
-
-    public const string WIRE_PHASE_PRE_COMMIT = 'pre_commit';
-
-    public const string WIRE_PHASE_TX1_ROLLED_BACK = 'tx1_rolled_back';
-
-    public const string WIRE_PHASE_READ_ONLY = 'read_only';
-
-    public const string WIRE_PHASE_TX0_POST = 'tx0_post';
-
-    public const string WIRE_PHASE_POST_COMMIT = 'post_commit';
-
-    /** @var array<string, true> */
-    private const array UNCOMMITTED_WIRE_PHASES = [
-        self::WIRE_PHASE_PRE_DISPATCH => true,
-        self::WIRE_PHASE_TX0 => true,
-        self::WIRE_PHASE_PRE_COMMIT => true,
-        self::WIRE_PHASE_TX1_ROLLED_BACK => true,
-        self::WIRE_PHASE_READ_ONLY => true,
-    ];
-
-    /**
-     * @param  null|WireProtocol|(Closure(): ?WireProtocol)  $wire
-     */
     public function __construct(
         private ProblemProjector $projector,
         private string $problemTypePrefix = 'urn:chassis:error:',
         private ?LoggerInterface $logger = null,
-        private null|WireProtocol|Closure $wire = null,
     ) {}
 
     /**
      * Returns whether an exception for this request should render as RFC 9457 Problem JSON.
      * In Classic and ModularBox topologies, HTML Filament/Livewire/CMS routes remain HTML.
      */
-    public static function shouldRenderAsProblem(?Request $request, RuntimeTopology $topology = RuntimeTopology::Distributed): bool
+    public static function shouldRenderAsProblem(?Request $request, RuntimeTopology $topology = RuntimeTopology::Classic): bool
     {
         if ($topology->rendersAllRoutesAsProblem()) {
             return true;
@@ -128,7 +88,7 @@ final readonly class ProblemExceptionHandler
     public static function register(
         Exceptions $exceptions,
         Closure $resolve,
-        RuntimeTopology $topology = RuntimeTopology::Distributed,
+        RuntimeTopology $topology = RuntimeTopology::Classic,
     ): void {
         $exceptions->render(static function (Throwable $failure, Request $request) use ($resolve, $topology): ?Response {
             if (! self::shouldRenderAsProblem($request, $topology)) {
@@ -250,19 +210,6 @@ final readonly class ProblemExceptionHandler
             );
         }
 
-        if ($failure instanceof WireTransportException) {
-            $isTimeout = $failure->status === 504;
-
-            return new DomainProblem(
-                category: $isTimeout ? ProblemCategory::Timeout : ProblemCategory::Unavailable,
-                errorCode: 'wire.transport_failure',
-                detail: 'Wire transport request failed.',
-                retryable: true,
-                httpStatusOverride: $failure->status >= 400 && $failure->status <= 599 ? $failure->status : null,
-                previous: $failure,
-            );
-        }
-
         $spec = match ($failure::class) {
             CrossModuleTransactionException::class => [ProblemCategory::Internal, 'chassis.cross_module_transaction', 'Cross-module port call inside an open transaction is forbidden.', false, null, null],
             DirectStateMutationException::class => [ProblemCategory::Internal, 'chassis.direct_state_mutation', 'Protected state column mutation outside StateMachine scope is forbidden.', false, null, null],
@@ -270,18 +217,11 @@ final readonly class ProblemExceptionHandler
             TenantConnectionLostException::class => [ProblemCategory::Unavailable, 'chassis.tenant_connection_lost', 'Tenant database connection was lost during transaction execution.', true, null, null],
             TenantContextSwitchException::class => [ProblemCategory::Internal, 'chassis.tenant_context_switch', 'Tenant context switch inside an open transaction is forbidden.', false, null, null],
             UnsafeMigrationDownException::class => [ProblemCategory::Internal, 'chassis.unsafe_migration_down', 'Unsafe downward migration was blocked.', false, null, null],
-            OutOfOrderDeliveryException::class => [ProblemCategory::Conflict, 'outbox.out_of_order_delivery', 'Event delivery arrived out of order and was deferred.', true, null, null],
-            WorkerLeaseLostException::class => [ProblemCategory::Conflict, 'outbox.worker_lease_lost', 'Worker lease fencing token is stale or expired.', true, null, null],
             RuntimePoisonedException::class => [ProblemCategory::Unavailable, 'outbox.runtime_poisoned', 'Worker runtime state is poisoned and must recycle.', true, null, null],
-            CustodyCasConflictException::class => [ProblemCategory::Conflict, 'outbox.custody_cas_conflict', 'Outbox custody compare-and-swap lost a concurrent race.', true, null, null],
-            CustodyDigestMismatchException::class => [ProblemCategory::Conflict, 'outbox.custody_digest_mismatch', 'Idempotency key presented a divergent canonical payload digest.', false, null, null],
-            InvalidIntentTransitionException::class => [ProblemCategory::Conflict, 'outbox.invalid_intent_transition', 'Requested custody intent state transition is invalid.', false, null, null],
             OutboxEnvelopeMismatchException::class => [ProblemCategory::Internal, 'outbox.envelope_mismatch', 'Outbox event envelope digest verification failed.', false, null, null],
             OutboxIoInTransactionException::class => [ProblemCategory::Internal, 'outbox.io_in_transaction', 'External I/O inside an open database transaction is forbidden.', false, null, null],
             OutboxTransactionRequiredException::class => [ProblemCategory::Internal, 'outbox.transaction_required', 'Transactional outbox write requires an active database transaction.', false, null, null],
-            DuplicateJsonKeyException::class => [ProblemCategory::Validation, 'wire.duplicate_json_key', 'JSON object contains a duplicate member name.', false, 400, null],
-            CommandInProgressException::class => [ProblemCategory::Conflict, 'wire.command_in_progress', 'A command with this idempotency key is in progress.', true, 409, 1],
-            PolicyEpochDriftException::class => [ProblemCategory::PreconditionFailed, 'wire.policy_epoch_drift', 'The Wire authorization fence changed.', false, 412, null],
+            DuplicateJsonKeyException::class => [ProblemCategory::Validation, 'protocol.duplicate_json_key', 'JSON object contains a duplicate member name.', false, 400, null],
             default => null,
         };
 
@@ -302,15 +242,6 @@ final readonly class ProblemExceptionHandler
         );
     }
 
-    /**
-     * Records the current Wire execution phase on the HTTP request so exception rendering
-     * only signs `not_applied` when no mutation could have committed.
-     */
-    public static function setWireExecutionPhase(Request $request, string $phase): void
-    {
-        $request->attributes->set(self::WIRE_EXECUTION_PHASE_ATTRIBUTE, $phase);
-    }
-
     #[\NoDiscard]
     public function render(Throwable $failure, ?Request $request = null): Response
     {
@@ -318,10 +249,9 @@ final readonly class ProblemExceptionHandler
             return $failure->getResponse();
         }
 
-        $isWire = self::isWireRequest($request);
-        $isMcp = ! $isWire && self::isMcpRequest($request);
+        $isMcp = self::isMcpRequest($request);
 
-        if (! $isWire && ! $isMcp) {
+        if (! $isMcp) {
             $tenancy = ContextRequestBoundaryMiddleware::renderTenancyFailure($failure, $request, $this->problemTypePrefix);
             if ($tenancy !== null) {
                 return $tenancy;
@@ -337,19 +267,7 @@ final readonly class ProblemExceptionHandler
         }
 
         $traceId = self::traceId($request);
-        if ($isWire && $request !== null && self::isUncommittedWirePhase($request)) {
-            $wire = $this->resolveWireProtocol();
-            if ($wire === null) {
-                throw new RuntimeException('WireProtocol is required to project Wire error responses.');
-            }
-            $signed = $this->projector->toSignedWireRejection(
-                $problem,
-                $wire,
-                new WireRequest($request->method(), $request->getPathInfo(), self::wireHeaders($request), $request->getContent()),
-                $traceId,
-            );
-            $response = new Response($signed['body'], $signed['status'], $signed['headers']);
-        } elseif ($isMcp) {
+        if ($isMcp) {
             $headers = ['Cache-Control' => 'no-store'];
             if ($problem->retryAfterSeconds !== null) {
                 $headers['Retry-After'] = (string) max(0, $problem->retryAfterSeconds);
@@ -403,31 +321,6 @@ final readonly class ProblemExceptionHandler
         );
     }
 
-    private function resolveWireProtocol(): ?WireProtocol
-    {
-        return $this->wire instanceof Closure ? ($this->wire)() : $this->wire;
-    }
-
-    private static function isUncommittedWirePhase(Request $request): bool
-    {
-        $phase = $request->attributes->get(self::WIRE_EXECUTION_PHASE_ATTRIBUTE);
-        if (! is_string($phase)) {
-            return false;
-        }
-
-        return isset(self::UNCOMMITTED_WIRE_PHASES[strtolower(trim($phase))]);
-    }
-
-    private static function isWireRequest(?Request $request): bool
-    {
-        if ($request === null) {
-            return false;
-        }
-        $path = $request->getPathInfo();
-
-        return $path === '/internal/v1' || str_starts_with($path, '/internal/v1/');
-    }
-
     private static function isMcpRequest(?Request $request): bool
     {
         if ($request === null) {
@@ -436,26 +329,6 @@ final readonly class ProblemExceptionHandler
         $path = $request->getPathInfo();
 
         return $path === '/mcp' || str_starts_with($path, '/mcp/');
-    }
-
-    /**
-     * @return array<string, list<string>>
-     */
-    private static function wireHeaders(Request $request): array
-    {
-        /** @var array<string, list<string>> $normalized */
-        $normalized = [];
-        foreach ($request->headers->all() as $name => $values) {
-            $items = array_values(array_filter(
-                $values,
-                static fn (?string $item): bool => $item !== null,
-            ));
-            if ($items !== []) {
-                $normalized[(string) $name] = $items;
-            }
-        }
-
-        return $normalized;
     }
 
     /**

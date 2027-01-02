@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Flex\Outbox\DirtySet;
+namespace Flex\Runtime;
 
 use RuntimeException;
 

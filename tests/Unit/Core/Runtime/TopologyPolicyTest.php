@@ -22,7 +22,7 @@ final class TopologyPolicyTest extends TestCase
 
         self::assertTrue(AppBootstrap::topologyPolicy(RuntimeTopology::Classic)->octaneAllowed);
         self::assertFalse(AppBootstrap::topologyPolicy(RuntimeTopology::ModularBox)->octaneAllowed);
-        self::assertFalse(AppBootstrap::topologyPolicy(RuntimeTopology::Distributed)->octaneAllowed);
-        self::assertSame('required', AppBootstrap::topologyPolicy(RuntimeTopology::Distributed)->contextRequestBoundary);
+        self::assertSame('enabled', AppBootstrap::topologyPolicy(RuntimeTopology::ModularBox)->contextRequestBoundary);
+        self::assertSame([RuntimeTopology::Classic, RuntimeTopology::ModularBox], RuntimeTopology::cases());
     }
 }

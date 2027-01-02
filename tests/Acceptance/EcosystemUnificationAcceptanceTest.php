@@ -34,13 +34,11 @@ use Flex\Kernel\Runtime\RuntimeTopology;
 use Flex\Kernel\Scope\ScopeMode;
 use Flex\Operations\Bus\BusInTransactionGuard;
 use Flex\Operations\Bus\BusTransport;
-use Flex\Operations\Bus\CompiledTopologyRouteResolver;
 use Flex\Operations\Definition\Data\Operation;
 use Flex\Operations\Definition\Enums\OperationMode;
 use Flex\Operations\Errors\Enums\OperationsErrorCode;
 use Flex\Operations\Errors\Exceptions\ApiError;
 use Flex\Operations\Exceptions\BusInTransactionException;
-use Flex\Operations\Exceptions\TopologyRouteUnavailableException;
 use Flex\Operations\Idempotency\Enums\IdempotencyRequirement;
 use Flex\Operations\Invocation\Data\OperationInvocation;
 use Flex\Operations\Invocation\Data\OperationResult;
@@ -49,12 +47,6 @@ use Flex\Outbox\Classic\ClassicOutboxDispatcher;
 use Flex\Outbox\Classic\ClassicOutboxDriver;
 use Flex\Outbox\Classic\ClassicOutboxEvent;
 use Flex\Outbox\Classic\ClassicOutboxSchema;
-use Flex\Outbox\Consumer\WorkerLeaseManager;
-use Flex\Outbox\Schema\OutboxRoleMap;
-use Flex\Outbox\Schema\OutboxSchemaConfig;
-use Flex\Outbox\Schema\SchemaDdlBuilder;
-use Flex\Outbox\Writer\OutboxWriter;
-use Flex\Outbox\Writer\PartitionedPgOutboxDriver;
 use Flex\Panels\Data\SlotContext;
 use Flex\Panels\Exceptions\SlotVersionConflictException;
 use Flex\Panels\Registries\NavigationRegistry;
@@ -64,7 +56,6 @@ use Flex\Release\BuildSetup;
 use Flex\Release\SetupSources;
 use Flex\Runtime\Bootstrap\AppBootstrap;
 use Flex\Runtime\Http\ProblemExceptionHandler;
-use Flex\Runtime\Topology\TopologyCompiler;
 use Flex\Sdk\Attributes\AllowInTransaction;
 use Flex\Seo\Admin\SeoMetaTabSlot;
 use Flex\Seo\Admin\SeoOverviewPage;
@@ -99,7 +90,6 @@ use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Str;
-use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -455,35 +445,22 @@ final class EcosystemUnificationAcceptanceTest extends TestCase
 
         $localStub = self::createStub(BusTransport::class);
         $localStub->method('dispatch')->willReturn(new OperationResult(JsonDocuments::capture(['transport' => 'local'])));
-        $wireStub = self::createStub(BusTransport::class);
-        $wireStub->method('dispatch')->willReturn(new OperationResult(JsonDocuments::capture(['transport' => 'wire'])));
-
-        $routes = new CompiledTopologyRouteResolver([
-            'cms.page.save' => 'local',
-            'cms.page.read' => 'local',
-            'cms.page.tx_ok' => 'local',
-            'crm.leads.create' => 'wire:crm-app',
-        ]);
         $exec = self::makeExecContext();
 
-        // Guard rejects both local mutations and wire:* calls inside open TX across ALL topologies.
+        // Guard rejects local mutations inside open TX across all local topologies.
         foreach (RuntimeTopology::cases() as $topology) {
             $bus = new OperationBus(
-                routes: $routes,
                 localTransport: $localStub,
-                wireTransport: $wireStub,
                 transactionGuard: new BusInTransactionGuard(static fn (): array => [$conn], $topology),
             );
 
-            foreach (['cms.page.save', 'crm.leads.create'] as $opId) {
-                try {
-                    $bus->dispatch(self::makeInvocation($opId, OperationMode::Command), $exec);
-                    self::fail("Expected BusInTransactionException for {$opId} in {$topology->value}.");
-                } catch (BusInTransactionException $e) {
-                    self::assertSame(409, $e->status);
-                    self::assertSame('bus_in_transaction', $e->errorCode);
-                    self::assertSame($topology, $e->topology);
-                }
+            try {
+                $bus->dispatch(self::makeInvocation('cms.page.save', OperationMode::Command), $exec);
+                self::fail("Expected BusInTransactionException for cms.page.save in {$topology->value}.");
+            } catch (BusInTransactionException $e) {
+                self::assertSame(409, $e->status);
+                self::assertSame('bus_in_transaction', $e->errorCode);
+                self::assertSame($topology, $e->topology);
             }
 
             $readRes = $bus->dispatch(self::makeInvocation('cms.page.read', OperationMode::Query), $exec);
@@ -493,16 +470,13 @@ final class EcosystemUnificationAcceptanceTest extends TestCase
             self::assertSame(['transport' => 'local'], JsonDocuments::array($txOkRes->data));
         }
 
-        // Outside transaction: transparent dispatch, missing idempotency key (422), unknown route (503).
+        // Outside transaction: local dispatch and missing idempotency key (422).
         $inTx = false;
         $bus = new OperationBus(
-            routes: $routes,
             localTransport: $localStub,
-            wireTransport: $wireStub,
-            transactionGuard: new BusInTransactionGuard(static fn (): array => [$conn], RuntimeTopology::Distributed),
+            transactionGuard: new BusInTransactionGuard(static fn (): array => [$conn], RuntimeTopology::ModularBox),
         );
         self::assertSame(['transport' => 'local'], JsonDocuments::array($bus->dispatch(self::makeInvocation('cms.page.save', OperationMode::Command), $exec)->data));
-        self::assertSame(['transport' => 'wire'], JsonDocuments::array($bus->dispatch(self::makeInvocation('crm.leads.create', OperationMode::Command), $exec)->data));
 
         try {
             $bus->dispatch(self::makeInvocation('cms.page.save', OperationMode::Command, idempotency: IdempotencyRequirement::Required), $exec);
@@ -511,45 +485,9 @@ final class EcosystemUnificationAcceptanceTest extends TestCase
             self::assertSame(422, $e->status);
             self::assertSame(OperationsErrorCode::MissingIdempotencyKey->value, $e->errorCode);
         }
-
-        try {
-            $bus->dispatch(self::makeInvocation('unknown.op', OperationMode::Query), $exec);
-            self::fail('Expected 503 topology_route_unavailable.');
-        } catch (TopologyRouteUnavailableException $e) {
-            self::assertSame(503, $e->status);
-        }
-
-        $compiler = new TopologyCompiler;
-        $compiled = $compiler->compile(
-            topology: RuntimeTopology::Distributed,
-            routes: ['cms.page.read' => 'local', 'crm.leads.*' => 'wire:crm-app'],
-            appSlugs: ['site'],
-            operationHandlers: ['cms.page.read' => AcceptanceAllowInTxHandler::class],
-            profileRoutes: ['classic' => ['cms.page.read' => 'local']],
-        );
-        self::assertTrue(TopologyCompiler::isClosureFree($compiled->toPhpSource()));
-
-        try {
-            $compiler->compile(RuntimeTopology::Distributed, ['crm.leads.create' => 'wire:'.UuidV7::generate()]);
-            self::fail('Expected UUID wire target rejection.');
-        } catch (InvalidArgumentException) {
-            self::addToAssertionCount(1);
-        }
-
-        try {
-            $compiler->compile(
-                topology: RuntimeTopology::Classic,
-                routes: ['cms.page.read' => 'local'],
-                operationHandlers: ['cms.page.read' => AcceptanceAllowInTxHandler::class],
-                profileRoutes: ['distributed' => ['cms.page.read' => 'wire:cms-cell']],
-            );
-            self::fail('Expected #[AllowInTransaction] rejection when routed to wire:*.');
-        } catch (InvalidArgumentException) {
-            self::addToAssertionCount(1);
-        }
     }
 
-    public function test_j05_dual_outbox_classic_and_partitioned_pg17(): void
+    public function test_j05_classic_outbox_pg17(): void
     {
         // Schema 1: ClassicOutboxDriver + ClassicOutboxDispatcher
         $classicSchema = 'p14_ob_cls_'.bin2hex(random_bytes(4));
@@ -600,56 +538,6 @@ final class EcosystemUnificationAcceptanceTest extends TestCase
         });
         self::assertSame(1, $res2->deduplicatedCount);
         self::assertSame([$e1->eventId], $handled);
-
-        // Schema 2: PartitionedPgOutboxDriver + WorkerLeaseManager
-        $partSchema = 'p14_ob_pg_'.bin2hex(random_bytes(4));
-        $this->schemas[] = $partSchema;
-        $userRow = $conn->selectOne('SELECT session_user AS u');
-        self::assertInstanceOf(stdClass::class, $userRow);
-        self::assertIsString($userRow->u);
-        $pgRole = $userRow->u;
-
-        $sql = (new SchemaDdlBuilder)->buildInstallSql(
-            config: new OutboxSchemaConfig(schema: $partSchema),
-            roleMap: new OutboxRoleMap(
-                roleToCellMap: [$pgRole => 'app'],
-                publisherRoles: [$pgRole],
-                workerRoles: [$pgRole],
-                operatorRoles: [$pgRole],
-            ),
-            anchorUtc: new \DateTimeImmutable('now', new \DateTimeZone('UTC')),
-            daysBefore: 1,
-            daysAhead: 2,
-        );
-        /** @var literal-string $sql */
-        $conn->unprepared($sql);
-
-        $writer = new OutboxWriter(schema: $partSchema);
-        $partDriver = new PartitionedPgOutboxDriver($writer);
-        $envelope = $writer->buildEnvelope(
-            eventId: UuidV7::generate(),
-            eventType: 'content.published',
-            producerCell: 'app',
-            routingScope: 'cross_plane',
-            accountId: UuidV7::generate(),
-            scopeId: null,
-            originScopeType: 'account',
-            originScopeId: 'acct-p14',
-            actorType: 'system',
-            actorId: null,
-            activeRoleId: null,
-            orderingKey: 'doc-p14',
-            orderingSeq: 1,
-            revision: 1,
-            traceparent: null,
-            payload: ['doc' => 'home'],
-        );
-        $conn->transaction(static function (Connection $tx) use ($partDriver, $envelope): void {
-            $partDriver->publish($tx, $envelope, ['search']);
-        });
-
-        $lease = (new WorkerLeaseManager($partSchema))->acquire($conn, 'consumer:search', 'w1', 30);
-        self::assertNotNull($lease);
     }
 
     public function test_j06_wire_pg17_idempotency_rls_and_duplicate_key_rejection(): void

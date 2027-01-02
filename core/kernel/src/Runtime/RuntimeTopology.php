@@ -5,20 +5,18 @@ declare(strict_types=1);
 namespace Flex\Kernel\Runtime;
 
 /**
- * Installation-wide deployment topology (K07, ADR-003).
- * Set globally in bootstrap/cache/flex-topology.php, never per app row.
+ * Installation-wide local deployment topology (ADR-013).
  */
 enum RuntimeTopology: string
 {
     case Classic = 'classic';
     case ModularBox = 'modular-box';
-    case Distributed = 'distributed';
 
     public function defaultPmMaxRequests(): int
     {
         return match ($this) {
             self::Classic => 500,
-            self::ModularBox, self::Distributed => 1,
+            self::ModularBox => 1,
         };
     }
 
@@ -29,20 +27,17 @@ enum RuntimeTopology: string
 
     public function defaultStrictBackendAffinity(): bool
     {
-        return $this === self::Distributed;
+        return false;
     }
 
     public function defaultSchedulerLockStore(): string
     {
-        return match ($this) {
-            self::Classic, self::ModularBox => 'database',
-            self::Distributed => 'redis_locks',
-        };
+        return 'database';
     }
 
     public function requiresContextRequestBoundary(): bool
     {
-        return $this === self::Distributed;
+        return false;
     }
 
     public function enablesContextRequestBoundary(): bool
@@ -52,6 +47,6 @@ enum RuntimeTopology: string
 
     public function rendersAllRoutesAsProblem(): bool
     {
-        return $this === self::Distributed;
+        return false;
     }
 }

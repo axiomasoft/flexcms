@@ -32,7 +32,6 @@ final readonly class TopologyPolicy
             contextRequestBoundary: match ($topology) {
                 RuntimeTopology::Classic => 'conditional',
                 RuntimeTopology::ModularBox => 'enabled',
-                RuntimeTopology::Distributed => 'required',
             },
             problemRoutes: $topology->rendersAllRoutesAsProblem() ? 'all' : 'api_wire_only',
         );

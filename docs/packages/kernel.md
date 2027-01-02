@@ -47,7 +47,7 @@ $canonical = (new JcsCanonicalizer)->canonicalize('{"b":2,"a":1}');
 Миграций в пакете нет.
 
 <details>
-<summary>Связанные тесты (50)</summary>
+<summary>Связанные тесты (49)</summary>
 
 - [`tests/Acceptance/EcosystemUnificationAcceptanceTest.php`](../../tests/Acceptance/EcosystemUnificationAcceptanceTest.php)
 - [`tests/Arch/OctaneSafetyArchTest.php`](../../tests/Arch/OctaneSafetyArchTest.php)
@@ -59,7 +59,6 @@ $canonical = (new JcsCanonicalizer)->canonicalize('{"b":2,"a":1}');
 - [`tests/Feature/Core/AssembledRuntimeConfigTest.php`](../../tests/Feature/Core/AssembledRuntimeConfigTest.php)
 - [`tests/Feature/Core/AssembledWebhookOutboxTest.php`](../../tests/Feature/Core/AssembledWebhookOutboxTest.php)
 - [`tests/Feature/Core/ClassicOutboxPg17Test.php`](../../tests/Feature/Core/ClassicOutboxPg17Test.php)
-- [`tests/Feature/Core/PartitionedOutboxAndIntentPg17Test.php`](../../tests/Feature/Core/PartitionedOutboxAndIntentPg17Test.php)
 - [`tests/Feature/Core/WireCommandStorePg17Test.php`](../../tests/Feature/Core/WireCommandStorePg17Test.php)
 - [`tests/Feature/Modules/AssembledModuleStateTest.php`](../../tests/Feature/Modules/AssembledModuleStateTest.php)
 - [`tests/Feature/Tools/TypedDeclaredToolTest.php`](../../tests/Feature/Tools/TypedDeclaredToolTest.php)

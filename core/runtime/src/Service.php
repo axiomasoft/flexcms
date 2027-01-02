@@ -7,13 +7,11 @@ namespace Flex\Runtime;
 use Flex\Runtime\Data\CellDatabaseOptions;
 use Flex\Runtime\Data\CellManifest;
 use Flex\Runtime\Database\DatabaseConfigFactory;
-use Flex\Runtime\Http\ReadyController;
 use Illuminate\Config\Repository;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Foundation\Configuration\ApplicationBuilder;
 use Illuminate\Foundation\Configuration\Middleware;
-use Illuminate\Support\Facades\Route;
 use RuntimeException;
 
 final class Service
@@ -33,9 +31,6 @@ final class Service
                 api: $basePath.'/routes/api.php',
                 commands: $basePath.'/routes/console.php',
                 health: '/up',
-                then: static function (): void {
-                    Route::get('/ready', ReadyController::class);
-                },
             )
             ->withMiddleware(static function (Middleware $middleware): void {
                 // Local proxy policy is pinned even when an inherited environment requests wider trust.

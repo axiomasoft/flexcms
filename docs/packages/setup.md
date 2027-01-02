@@ -48,7 +48,7 @@ $plan = $planner->handle($intent);
 | [`2026_12_15_000020_create_stp_tables.php`](../../core/setup/database/migrations/2026_12_15_000020_create_stp_tables.php) | `stp_steps` |
 
 <details>
-<summary>Связанные тесты (20)</summary>
+<summary>Связанные тесты (21)</summary>
 
 - [`tests/Feature/Core/AmbientContextIsolationTest.php`](../../tests/Feature/Core/AmbientContextIsolationTest.php)
 - [`tests/Feature/Core/AssembledOutboxDeliveryTest.php`](../../tests/Feature/Core/AssembledOutboxDeliveryTest.php)
@@ -62,6 +62,7 @@ $plan = $planner->handle($intent);
 - [`tests/Feature/Setup/HostReleaseCacheIsolationTest.php`](../../tests/Feature/Setup/HostReleaseCacheIsolationTest.php)
 - [`tests/Feature/Setup/ReleaseProfileTest.php`](../../tests/Feature/Setup/ReleaseProfileTest.php)
 - [`tests/Feature/Site/SiteRequestContextTest.php`](../../tests/Feature/Site/SiteRequestContextTest.php)
+- [`tests/Feature/System/RecoveryAndReleaseCliTest.php`](../../tests/Feature/System/RecoveryAndReleaseCliTest.php)
 - [`tests/Feature/Tools/AssembledApprovalBatchExecutionTest.php`](../../tests/Feature/Tools/AssembledApprovalBatchExecutionTest.php)
 - [`tests/Feature/Trust/AssembledTrustRootValidityTest.php`](../../tests/Feature/Trust/AssembledTrustRootValidityTest.php)
 - [`tests/Unit/Core/SetupSchemaCommandCatalogTest.php`](../../tests/Unit/Core/SetupSchemaCommandCatalogTest.php)

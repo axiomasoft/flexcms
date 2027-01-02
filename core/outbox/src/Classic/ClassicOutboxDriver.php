@@ -13,7 +13,6 @@ use Flex\Kernel\Json\JcsDigest;
 use Flex\Kernel\Retry\EqualJitterBackoff;
 use Flex\Outbox\Contracts\EventPublisherInterface;
 use Flex\Outbox\Contracts\OutboxPublishReceipt;
-use Flex\Outbox\Schema\OutboxSchemaConfig;
 use Flex\Outbox\Writer\OutboxEnvelopeMismatchException;
 use Flex\Outbox\Writer\OutboxTransactionRequiredException;
 use Illuminate\Database\ConnectionInterface;
@@ -64,8 +63,8 @@ final readonly class ClassicOutboxDriver implements EventPublisherInterface
 
         $prefix = '';
         if ($schema !== null) {
-            OutboxSchemaConfig::assertIdentifier($schema, 'schema');
-            $prefix = OutboxSchemaConfig::quoteIdentifier($schema).'.';
+            ClassicOutboxSchema::assertIdentifier($schema, 'schema');
+            $prefix = ClassicOutboxSchema::quoteIdentifier($schema).'.';
         }
 
         $this->eventsTable = $prefix.ClassicOutboxSchema::EVENTS_TABLE;

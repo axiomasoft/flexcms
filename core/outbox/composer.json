@@ -1,19 +1,14 @@
 {
     "name": "flexcms/outbox",
-    "description": "Product-neutral dual-mode transactional outbox (classic sys_outbox_events/receipts and partitioned PG with Dirty-Set coordinator, fenced consumer, and 3-phase remote custody intent worker).",
+    "description": "Product-neutral classic transactional outbox (sys_outbox_events and sys_outbox_receipts) for PostgreSQL 17+.",
     "type": "library",
     "license": "MIT",
     "require": {
         "php": ">=8.5 <8.7",
         "ext-hash": "*",
         "ext-json": "*",
-        "ext-pdo": "*",
         "flexcms/kernel": "2.0.0",
-        "flexcms/wire": "2.0.0",
         "illuminate/database": "^13.0"
-    },
-    "suggest": {
-        "ext-redis": "Optional Redis extension required by PhpRedisDirtySetClient for sharded Dirty-Set coordination."
     },
     "autoload": {
         "psr-4": {

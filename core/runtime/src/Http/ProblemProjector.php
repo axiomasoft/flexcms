@@ -6,18 +6,11 @@ namespace Flex\Runtime\Http;
 
 use Flex\Kernel\Problem\DomainProblem;
 use Flex\Kernel\Problem\FieldViolation;
-use Flex\Wire\WireError;
-use Flex\Wire\WireOutcome;
-use Flex\Wire\WireProtocol;
-use Flex\Wire\WireRequest;
 use Illuminate\Http\JsonResponse;
-use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Single multi-channel projector of DomainProblem (ADR-N04, Bug #1):
- * RFC 9457 v2 REST documents, HMAC-signed Wire `not_applied`
- * rejections for 100% of 4xx/5xx and MCP `CallToolResult { isError: true }`.
+ * Projects DomainProblem onto RFC 9457 REST problem documents and MCP `CallToolResult { isError: true }`.
  */
 final readonly class ProblemProjector
 {
@@ -100,50 +93,6 @@ final readonly class ProblemProjector
             headers: $headers,
             options: JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
         );
-    }
-
-    /**
-     * Signs a pre-handler `not_applied` rejection through WireProtocol::rejectRequest(): the caller can
-     * authenticate the answer and never has to treat a 4xx/5xx as `WireOutcome::Unknown` (Bug #1).
-     * `$request` must be the exact received WireRequest so `request_hash` binds method, path, headers, and raw body verbatim.
-     *
-     * @return array{status: int, headers: array<string, string|list<string>>, body: string, outcome: string, trace_id: string}
-     */
-    #[\NoDiscard]
-    public function toSignedWireRejection(
-        DomainProblem $problem,
-        WireProtocol $wire,
-        WireRequest $request,
-        string $traceId,
-    ): array {
-        if (trim($request->method) === '' || trim($request->path) === '') {
-            throw new InvalidArgumentException('WireRequest method and path must not be empty.');
-        }
-
-        $status = $problem->httpStatus();
-        if ($status < 400 || $status > 599) {
-            $status = 500;
-        }
-
-        [, $reason] = explode('.', $problem->errorCode, 2);
-        $detail = self::safeDetail($problem->getMessage(), $reason);
-        if (mb_strlen($detail, 'UTF-8') > 1000) {
-            $detail = mb_substr($detail, 0, 1000, 'UTF-8');
-        }
-        $retryAfter = $problem->retryAfterSeconds === null ? null : min(86_400, max(0, $problem->retryAfterSeconds));
-
-        $response = $wire->rejectRequest(
-            $request,
-            new WireError($problem->errorCode, $status, $detail, $problem->isRetryable(), $retryAfter),
-        );
-
-        return [
-            'status' => $response->status,
-            'headers' => $response->headers,
-            'body' => $response->body,
-            'outcome' => WireOutcome::NotApplied->value,
-            'trace_id' => $traceId,
-        ];
     }
 
     /**

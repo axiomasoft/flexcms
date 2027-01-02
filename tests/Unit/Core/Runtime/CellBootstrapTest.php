@@ -13,18 +13,15 @@ use Flex\Runtime\Data\CellDatabaseOptions;
 use Flex\Runtime\Data\CellManifest;
 use Flex\Runtime\Data\PostgresEndpoint;
 use Flex\Runtime\Database\DatabaseConfigFactory;
-use Flex\Runtime\TenantQueueRegistrar;
 use Illuminate\Config\Repository;
 use Illuminate\Container\Container;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use InvalidArgumentException;
-use LogicException;
 use Packman\Config\Exceptions\InvalidConfiguration;
 use PDO;
 use Pdo\Pgsql;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class CellBootstrapTest extends TestCase
@@ -102,17 +99,6 @@ final class CellBootstrapTest extends TestCase
         $app->make(RuntimeOptions::class);
     }
 
-    public function test_distributed_cell_rejects_disabled_http_boundary(): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-        new AppBootstrapConfig(
-            basePath: dirname(__DIR__, 4),
-            appId: 'orders',
-            topology: RuntimeTopology::Distributed,
-            enableContextRequestBoundary: false,
-        );
-    }
-
     public function test_provisioned_connections_reject_persistent_handles(): void
     {
         $this->expectException(InvalidArgumentException::class);
@@ -127,42 +113,5 @@ final class CellBootstrapTest extends TestCase
             control: new PostgresEndpoint('pool', 6432, 'control', 'orders_control', 'secret'),
             direct: new PostgresEndpoint('db', 5432, 'other', 'orders_migrator', 'secret'),
         );
-    }
-
-    /** @return iterable<string, array{string, mixed}> */
-    public static function unsafeQueues(): iterable
-    {
-        yield 'queued inside transaction' => ['queue.connections.database.after_commit', true];
-        yield 'sync after commit' => ['queue.connections.sync.after_commit', true];
-        yield 'failed jobs on account' => ['queue.failed.database', 'pgsql'];
-        yield 'in-memory store' => ['cache.stores.central.driver', 'array'];
-        yield 'wrong driver in URL' => ['database.connections.central.url', 'mysql://operator@registry/root'];
-        yield 'missing login' => ['database.connections.central.username', null];
-        yield 'wrong central driver' => ['database.connections.central.driver', 'sqlite'];
-        yield 'multiple stores' => ['tenant.central_cache_stores', ['central', 'other']];
-        yield 'unknown store' => ['tenant.central_cache_stores', ['absent']];
-        yield 'cache on account' => ['cache.stores.central.connection', 'pgsql'];
-        yield 'locks on account' => ['cache.stores.central.lock_connection', 'pgsql'];
-    }
-
-    #[DataProvider('unsafeQueues')]
-    public function test_distributed_boot_rejects_unsafe_queue_settings(string $key, mixed $value): void
-    {
-        $config = new Repository;
-        $config->set([
-            'queue.connections.database.after_commit' => false,
-            'queue.connections.sync.after_commit' => false,
-            'queue.failed.database' => 'central',
-            'database.connections.central.driver' => 'pgsql',
-            'database.connections.central.username' => 'registry_runtime',
-            'database.connections.central.database' => 'accounts',
-            'tenant.central_cache_stores' => ['central'],
-            'cache.stores.central' => ['driver' => 'database', 'connection' => 'central'],
-        ]);
-        TenantQueueRegistrar::assertBootInvariants($config);
-
-        $config->set($key, $value);
-        $this->expectException(LogicException::class);
-        TenantQueueRegistrar::assertBootInvariants($config);
     }
 }

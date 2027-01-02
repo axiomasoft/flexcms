@@ -19,7 +19,6 @@
         "flexcms/operations": "2.0.0",
         "flexcms/outbox": "2.0.0",
         "flexcms/sdk": "2.0.0",
-        "flexcms/wire": "2.0.0",
         "laravel/framework": "^13.0"
     },
     "suggest": {
