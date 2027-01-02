@@ -9,6 +9,7 @@ use Flex\Bundle\Data\BundleJob;
 use Flex\Bundle\Exceptions\BundleException;
 use Flex\Bundle\Persistence\BundleJobRepository;
 use Flex\Foundation\Context\ExecutionContext;
+use Generator;
 
 /** @internal One attempt only. On failure reload the last committed checkpoint from bnd_jobs. */
 final class ImportProgress
@@ -127,16 +128,31 @@ final class ImportProgress
         return $checkpoint['privateMedia'];
     }
 
-    /** @param Closure(): int $write */
-    public function commitSection(string $section, Closure $write): void
+    /**
+     * Run the lazy writer only after locking and authorizing the current checkpoint.
+     * Each imported item yields its cursor key. Only the last key survives a section commit.
+     *
+     * @param  Generator<int, string>  $items
+     */
+    public function commitSection(string $section, Generator $items): void
     {
         if (isset($this->completed[$section])) {
             return;
         }
 
-        $this->committedFingerprint = $this->jobs->db()->transaction(function () use ($section, $write): string {
+        $this->committedFingerprint = $this->jobs->db()->transaction(function () use ($section, $items): string {
             $this->assertCurrent();
-            $this->completed[$section] = ['count' => $write()];
+            $count = 0;
+            $lastKey = null;
+            foreach ($items as $key) {
+                $count++;
+                $lastKey = $key;
+            }
+            if ($lastKey !== null) {
+                // V2 stores placement progress in the media cursor.
+                $this->jobs->recordCursor($this->job->jobId, $section === 'placements' ? 'media' : $section, $lastKey);
+            }
+            $this->completed[$section] = ['count' => $count];
             ($this->authorize)();
 
             return $this->persist();
