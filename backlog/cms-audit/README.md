@@ -25,27 +25,35 @@
 | № | Задача | P | Зависит от | Строки `src` (оценка) |
 |---:|---|---|---|---:|
 | | **До первой продажи** | | | |
-| 1 | [CA-19](tasks/CA-19-scheduled-publication.md) Публикация по расписанию в панели | P1 | — | +120…180 |
-| 2 | [CA-22](tasks/CA-22-site-settings.md) Смена домена и языков | P1 | — | +40…70 |
-| 3 | [CA-21](tasks/CA-21-swallowed-errors.md) Скрытые ошибки поиска и виджета | P1 | — | −10…−20 |
-| 4 | [CA-09](tasks/CA-09-webhook-producer.md) Источник вебхуков | P1 | — | −97…+43 |
-| 5 | [CA-12](tasks/CA-12-measure-guest-boot.md) Измерить загрузку | P1 | — | 0 |
+| 1 | ~~CA-19~~ Публикация по расписанию в панели | P1 | — | готово в [done.md](done.md) (PR #74, +655 −26) |
+| 2 | ~~CA-22~~ Смена домена и языков | P1 | — | готово в [done.md](done.md) (PR #59) |
+| 3 | ~~CA-21~~ Скрытые ошибки поиска и виджета | P1 | — | готово в [done.md](done.md) (PR #60, +39 −23) |
+| 4 | ~~CA-09~~ Источник вебхуков (шаги 1 и 2) | P1 | — | готово в [done.md](done.md) (PR #61, +466 −238) |
+| 5 | ~~CA-12~~ Измерить загрузку | P1 | — | готово в [done.md](done.md) (PR #62, 0) |
 | | **Меньше кода и понятий** | | | |
 | 7 | ~~CA-06~~ Удаление кода без ссылок | P1 | — | готово в [done.md](done.md) (PR #75, **−8 206**) |
-| 8 | [CA-15](tasks/CA-15-operation-handler.md) Старый договор операции | P1 | — | −100…−150 |
-| 9 | [CA-07](tasks/CA-07-reachability-signal.md) Сигнал достижимости | P1 | желательно CA-06 | 0 |
-| 10 | [CA-08](tasks/CA-08-distributed-topology.md) Решение о распределённой топологии | P1 | список из CA-07 | не учтено |
-| 11 | [CA-17](tasks/CA-17-container.md) Контейнер Laravel | P2 | — | −300…−600 |
-| 12 | ~~CA-16 Длинные вызовы~~ → [done.md](done.md) | P2 | — | +362 −344 |
-| 13 | [CA-10](tasks/CA-10-operation-policy-owner.md) Запреты ИИ и контекст | P2 | — | −40…−50 |
-| 14 | [CA-14](tasks/CA-14-small-consolidation.md) Мелкие дубли | P3 | CA-06 | −170 |
-| 15 | [CA-23](tasks/CA-23-small-findings.md) Остальные находки | P3 | по строкам | около −270 |
+| 8 | ~~CA-15~~ Старый договор операции | P1 | — | готово в [done.md](done.md) (PR #63, +285 −153) |
+| 9 | [CA-07](tasks/CA-07-reachability-signal.md) Сигнал достижимости (осталось убрать исключение `implements`) | P1 | — | частично в PR #72 |
+| 10 | ~~CA-08~~ Решение о распределённой топологии | P1 | — | принято [ADR-013](../../docs/decisions/ADR-013-local-runtime-topologies.md) (PR #76) |
+| 11 | [CA-17](tasks/CA-17-container.md) Контейнер Laravel (остальные `core/*` и Filament-страницы) | P2 | — | частично в PR #70, #71 |
+| 12 | ~~CA-16~~ Длинные вызовы | P2 | — | готово в [done.md](done.md) (PR #65, +362 −344) |
+| 13 | ~~CA-10~~ Запреты ИИ и контекст | P2 | — | готово в [done.md](done.md) (PR #64, +6 −48) |
+| 14 | [CA-14](tasks/CA-14-small-consolidation.md) Мелкие дубли (остался `positiveInt`) | P3 | — | частично в PR #69 |
+| 15 | [CA-23](tasks/CA-23-small-findings.md) Остальные находки (`Notice`, `studio-pickup-demo`) | P3 | по строкам | частично в PR #68, #77 |
 | | **Скорость** | | | |
-| 16 | [CA-20](tasks/CA-20-release-fixed-cost.md) Постоянная цена выпуска | P2 | — | около 0 |
-| 17 | ~~CA-13 Измерить пределы выпуска~~ → [done.md](done.md) · [отчёт](../../docs/performance/results/publication-limits.md) | P2 | — | 0 |
-| 18 | [CA-24](tasks/CA-24-batch-section-lock.md) Пакетная блокировка разделов | P2 | CA-13 | −5…+15 |
+| 16 | ~~CA-20~~ Постоянная цена выпуска | P2 | — | готово в [done.md](done.md) (PR #73, +42 −17) |
+| 17 | ~~CA-13~~ Измерить пределы выпуска | P2 | — | готово в [done.md](done.md) (PR #66) · [отчёт](../../docs/performance/results/publication-limits.md) |
+| 18 | ~~CA-24~~ Пакетная блокировка разделов | P2 | — | готово в [done.md](done.md) (PR #67, +16 −3) |
+| | **Локальные топологии (ADR-013)** | | | |
+| 19 | ~~CA-25~~ Удалить альтернативный SQL outbox | P1 | ADR-013 | готово в [done.md](done.md) (PR #77, +17 −450) |
+| 20 | [CA-26](tasks/CA-26-recovery-release-cli.md) CLI восстановления и релиза | P1 | ADR-013 | — |
+| 21 | [CA-27](tasks/CA-27-local-only-operations.md) Локальные Operations/Kernel, удалить `config/topology.php` | P1 | CA-26 | — |
+| 22 | [CA-28](tasks/CA-28-remove-cell-runtime.md) Удалить cell runtime/testing | P1 | CA-27 | — |
+| 23 | [CA-29](tasks/CA-29-remove-partitioned-outbox.md) Удалить partitioned `core/outbox` | P1 | CA-25, CA-28 | — |
+| 24 | [CA-30](tasks/CA-30-remove-wire-package.md) Удалить `core/wire` и пересобрать издания | P1 | CA-29 | — |
+| 25 | ~~CA-31~~ Удалить утилиты без потребителя в `core/kernel` | P2 | ADR-013 | готово в [done.md](done.md) (PR #78, −2 239) |
 
-Номера CA-01…CA-05, CA-11 и CA-18 закрыты и перенесены в [done.md](done.md).
+Номера CA-01…CA-06, CA-08…CA-13, CA-15, CA-16, CA-18…CA-22, CA-24, CA-25 и CA-31 закрыты и перенесены в [done.md](done.md).
 
 **Можно вести параллельно:** CA-06, 09, 10, 12, 15, 21. CA-20 и CA-22 меняют подготовку выпуска, их сливать по очереди. CA-17 начинать с пакетов, которых не касается CA-06.
 

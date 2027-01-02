@@ -2692,9 +2692,9 @@
             "description": "Filament 5 and Livewire 4 AdminKit layer with SRI HEAD_END assets, MediaPickerField, JsonSchemaSettingsForm, and FormSlotCoordinator.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/6bdfe2e0353728ac8bc5be445d9c531b33b2ceeb981fd53b3d1a032ee68ee9da.zip",
+                "url": "file:///dist/9b00a95574140e925b32ede139e47889f8cbae785c48783aab77e114508f5e72.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "fb242481d75afef236970739eaa8fcb4fb675b4c"
+                "shasum": "75a8e935f4ebc72cc35fa3286fee03bd2e8afaa4"
             },
             "extra": {
                 "laravel": {
@@ -2744,9 +2744,9 @@
             "description": "Tenant-scoped private media lifecycle primitives for Flex.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/07fd2c7291400e413f20df0dac097445ed40206c6756ec9e3b03056ea2f6a4fb.zip",
+                "url": "file:///dist/240df131b0096954c53068fa8687ccc03b8958d264b3bc44ad13f104fcaff3a9.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "9946017ef15cd3e39dc7a0939864ba8942badcec"
+                "shasum": "14236969645106a2f9ade99bb5f29ae326447201"
             },
             "extra": {
                 "laravel": {
@@ -2835,9 +2835,9 @@
             "description": "Flex application foundation \u2014 tenant context, settings, audit and messaging on Packman modules and schema.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/6fc5faf4d615d383a57832010e834edcc7f65411f1656f4647375b5fbbc3748a.zip",
+                "url": "file:///dist/238461fabd9cc54ffb5726acab88b42b9f85c35e81061ef40392f62b1e56f616.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "8e7a7081041b8c6d671740ea75dcfcfc306cdc2c"
+                "shasum": "ff4c10c845eb9ed57971445e9fc8f1dad3aa6bfd"
             },
             "extra": {
                 "laravel": {
@@ -2962,9 +2962,9 @@
             "description": "Product-neutral platform kernel providing scope descriptors, single-RTT tenant SQL transactions, migration and local port guards, declarative state machines, event/port contracts, and zero-float money arithmetic.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/5f90020dc54162c5c6792869b31f9d082c1df06bf69143dcf5db57040eddc8d4.zip",
+                "url": "file:///dist/8692f47c16e898327e088c842916044ef2411735cdbd9208dc0658d523fc2f52.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "c9d109aeb38318eab352608265f5257029c95c59"
+                "shasum": "2de7460906bd98c762d69a71d1ef5b7ea2478ccf"
             },
             "extra": {
                 "flexcms": {
@@ -3001,9 +3001,9 @@
             "description": "Opt-in module operation dispatch, trusted context contracts and OpenAPI projection for Laravel.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/d0396f64c8d7c6b39cb6fa38271b5ceedb606846795f985f40d321260667088d.zip",
+                "url": "file:///dist/ff2d2d1270d97b7d20c125d9cf2863b550fa495293ede8d09d5761b58215a5c5.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "6a31a118b137ef04e1427b9a71f2aa8d63cbe912"
+                "shasum": "f1008a3fee34fd671afa84626c6d906f7e92d7a2"
             },
             "extra": {
                 "branch-alias": {
@@ -3099,9 +3099,9 @@
             "description": "Product-neutral dual-mode transactional outbox (classic sys_outbox_events/receipts and partitioned PG with Dirty-Set coordinator, fenced consumer, and 3-phase remote custody intent worker).",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/d1b184873c3c1bbdad6e199fea6608d7cbdb16a463a42493965381422d910278.zip",
+                "url": "file:///dist/00570e0dc53acfa406e1395cfe4d16a9435c0ca42b41a11b97e98c4684f806d4.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "f2afe4af84187d793066342c26d502e8cedbe4a5"
+                "shasum": "365b0d75dccae2f9700e1f4b7d3b06626792b8fd"
             },
             "extra": {
                 "flexcms": {
@@ -3137,9 +3137,9 @@
             "description": "Trusted Flex context integration for Packman panels and saved views.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/f704cd043fdfd2271900ee93461a7530ca599a89f3fa254b5705bda213d6e005.zip",
+                "url": "file:///dist/fc837609355cc0435d4ce05b3e84e00303220b131742078247284dc6008cd179.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "a9fbd88887a30c4fd05f1ca7d5b075cf4d46a814"
+                "shasum": "f38a92313b37ce71ca8c9aa228425f1924ebca3f"
             },
             "extra": {
                 "laravel": {
@@ -3202,9 +3202,9 @@
             "description": "Unified Laravel runtime bootstrap, AppDescriptor registry, and topology compiler.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/55a6ff7d8bf5843cb27010dc76d675301bb2f408e86f8fe4abb2ef7ef1e465f9.zip",
+                "url": "file:///dist/d111942a4f8ec04649ebac73de1453842d96ebd205984d6c26e9cd8382dec09d.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "711f7854ee5d080aa5e45815f9bc01faa4af385a"
+                "shasum": "3f793c448e1592b8175c4cf82039ca5bd6fb085a"
             },
             "extra": {
                 "laravel": {
@@ -3331,9 +3331,9 @@
             "description": "Signed cross-cell RPC, canonical JSON and PostgreSQL command idempotency.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/e61a571291347a625d33f4b017d5ff453203adad2114380b0d796253dfa47b30.zip",
+                "url": "file:///dist/e9a6afef0acc6c053e39754dd395d1ea9de402be3b76b481a1594264e5e0cf04.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "d2501412d139022959394999c665b9f7a0e1f688"
+                "shasum": "60d720df23045dbd98a33d5cfd32f8a4283fd1d6"
             },
             "extra": {
                 "flexcms": {

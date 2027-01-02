@@ -10,12 +10,15 @@ use App\Composition\Edition;
 use DateTimeImmutable;
 use DateTimeZone;
 use Flex\Access\GuestPrincipal;
+use Flex\Forms\Data\FormEntry;
+use Flex\Forms\Data\NewForm;
 use Flex\Forms\FormsRepository;
 use Flex\Forms\Operations\SubmitFormOperation;
 use Flex\Forms\Webhooks\FormSubmissionWebhookProjector;
 use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Foundation\Context\Contracts\DataScopeFactory;
 use Flex\Foundation\Context\Contracts\PhysicalBindingVerifier;
+use Flex\Foundation\Context\Contracts\StoredWorkIssuer;
 use Flex\Foundation\Context\Contracts\TenantContextResolver;
 use Flex\Foundation\Context\Data\PhysicalBinding;
 use Flex\Foundation\Context\ExecutionContext;
@@ -24,7 +27,6 @@ use Flex\Foundation\Data\Contracts\DataScopeCodec;
 use Flex\Foundation\Data\Data\DataScope;
 use Flex\Foundation\Data\Data\EntityHandle;
 use Flex\Foundation\Messaging\Contracts\MessageContractRegistry;
-use Flex\Foundation\Messaging\Contracts\Outbox;
 use Flex\Foundation\Messaging\Data\MessageContract;
 use Flex\Foundation\Messaging\Data\MessageEnvelope;
 use Flex\Foundation\Messaging\Data\MessagePayload;
@@ -48,6 +50,7 @@ use Flex\Webhooks\Data\WebhookDestination;
 use Flex\Webhooks\Data\WebhookSubscription;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Config\Repository;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -261,19 +264,23 @@ final class AssembledWebhookOutboxTest extends AssembledAppTestCase
         $this->enterSite($siteA);
         $execA = $this->app->make(ExecutionContext::class);
         $this->app->make(FormsRepository::class)->createForm(
-            scope: $execA,
-            handle: 'contact',
-            title: 'Contact',
-            schemaJson: ['fields' => ['email' => ['type' => 'email', 'required' => true, 'maxLength' => 254]]],
-            notifyConfig: [],
+            $execA,
+            new NewForm(
+                handle: 'contact',
+                title: 'Contact',
+                schemaJson: ['fields' => ['email' => ['type' => 'email', 'required' => true, 'maxLength' => 254]]],
+                notifyConfig: [],
+            ),
         );
         $res = $this->app->make(SubmitFormOperation::class)->handle(
             $execA,
             OperationContext::full(GuestPrincipal::instance(), $execA->scope, 'ru', 'web'),
-            'contact',
-            ['email' => 'guest@example.test'],
-            'ca09-form-1',
-            hash('sha256', 'visitor'),
+            new FormEntry(
+                'contact',
+                ['email' => 'guest@example.test'],
+                'ca09-form-1',
+                hash('sha256', 'visitor'),
+            ),
         );
 
         // Undeclared topic must be skipped before Inbox::claim.
@@ -336,7 +343,7 @@ final class AssembledWebhookOutboxTest extends AssembledAppTestCase
         self::assertSame(0, $retrySummary['failed']);
         self::assertSame(2, DB::table('sys_api_webhook_deliveries')->count());
 
-        // H2 + M6: SqlOutbox::append() workspace event (workspaceId !== bindingId) resumed via StoredWorkRunner::runStored().
+        // H2 + M6: sealed workspace event (workspaceId !== bindingId) resumed via StoredWorkRunner::runStored().
         $this->actingAs($staff, StaffUser::AUTH_GUARD);
         $this->enterSite($siteA);
         $signedScope = $this->app->make(DataScopeFactory::class)->forCurrentPrincipal($this->app->make(TenantContextResolver::class)->current());
@@ -344,7 +351,7 @@ final class AssembledWebhookOutboxTest extends AssembledAppTestCase
         $signedId = (string) Str::uuid7();
         $signedFormId = (string) Str::uuid7();
         DB::transaction(function () use ($signedScope, $signedId, $signedFormId, $now): void {
-            $this->app->make(Outbox::class)->append(
+            $this->appendSealedMessage(
                 connection: DB::connection(),
                 message: new MessageEnvelope(
                     messageId: $signedId,
@@ -379,7 +386,7 @@ final class AssembledWebhookOutboxTest extends AssembledAppTestCase
         $this->actingAs($staff, StaffUser::AUTH_GUARD);
         $tamperedId = (string) Str::uuid7();
         DB::transaction(function () use ($signedScope, $tamperedId, $signedFormId, $now): void {
-            $this->app->make(Outbox::class)->append(
+            $this->appendSealedMessage(
                 connection: DB::connection(),
                 message: new MessageEnvelope(
                     messageId: $tamperedId,
@@ -492,5 +499,20 @@ final class AssembledWebhookOutboxTest extends AssembledAppTestCase
         });
 
         return $eventId;
+    }
+
+    private function appendSealedMessage(ConnectionInterface $connection, MessageEnvelope $message): void
+    {
+        $proof = $this->app->make(StoredWorkIssuer::class)->issue(
+            scope: $message->scope,
+            owner: MessageEnvelope::PROOF_OWNER,
+            reference: $message->digest(),
+        );
+        $envelope = MessageEnvelopeMapper::toEventEnvelope(
+            message: $message,
+            encodedScope: $this->app->make(DataScopeCodec::class)->encode($message->scope),
+            seal: $proof->seal,
+        );
+        $this->app->make(EventPublisherInterface::class)->publish($connection, $envelope);
     }
 }

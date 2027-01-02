@@ -251,6 +251,7 @@ final class EditionCompositionBindingsTest extends TestCase
         } finally {
             (new Filesystem)->deleteDirectory($tempDir);
         }
+    }
 
     public function test_refactored_core_service_dependencies_are_preserved(): void
     {

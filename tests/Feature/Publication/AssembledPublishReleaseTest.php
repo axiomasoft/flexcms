@@ -478,8 +478,8 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         // One unchanged page already needs the full set of batch queries. Thirteen must not add any.
         $report = json_encode($counts, JSON_THROW_ON_ERROR);
         self::assertSame($counts[1], $counts[3], $report);
-        // Fixed per-release SQL budget lowered after CA-20 (was 26 prepare / 78 publish on warm connections).
-        self::assertLessThanOrEqual(20, $counts[1][0], $report);
+        // Fixed per-release SQL budget: 20 (CA-20) + 2 live CA-22 site-settings reads (site_sites + site_bindings); publish stays <= 78.
+        self::assertLessThanOrEqual(22, $counts[1][0], $report);
         self::assertLessThanOrEqual(78, $counts[1][1], $report);
         // A changed page costs the lock and the insert of its own rows, but no separate permission check.
         self::assertLessThanOrEqual($counts[1][0] + 2 * 11, $counts[2][0], $report);
@@ -2088,7 +2088,7 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         $documents = new DocumentManager(DB::connection());
 
         $createSection = static function (string $handle, string $heading) use ($documents, $scope, $save, $seal, $staff): string {
-            $documents->create($scope, $handle, NodeKind::Section, 'ru', $handle, $handle);
+            $documents->create($scope, new NewDocument($handle, NodeKind::Section, 'ru', $handle, $handle));
             $initial = new DraftDocument(1, 1, NodeKind::Section, new DocumentKey($scope, $handle, 'ru'), 0, null, new SectionBody(['heading' => $heading, 'text' => 'Body']));
             $draft = $save->handle($scope, $staff, new DraftPatch($handle, 'ru', 0, 'r1', 'seed-'.$handle, []), $initial);
             $seal->handle($scope, $staff, new SealRequest($handle, 'ru', $draft->version));

@@ -9,6 +9,7 @@ use DateTimeZone;
 use Flex\Access\Laravel\AgentPrincipalIdentity;
 use Flex\Access\Principal as AccessPrincipal;
 use Flex\Content\Documents\DocumentManager;
+use Flex\Content\Documents\NewDocument;
 use Flex\Content\Documents\NodeKind;
 use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Foundation\Context\Contracts\DataScopeFactory;
@@ -465,7 +466,7 @@ final class ScheduledReleaseFlowTest extends AssembledAppTestCase
     private function createSealedPage(ExecutionContext $scope, string $slug, string $title): string
     {
         $dm = new DocumentManager(DB::connection());
-        $dm->create($scope, $slug, NodeKind::Page, 'ru', $slug, $title);
+        $dm->create($scope, new NewDocument($slug, NodeKind::Page, 'ru', $slug, $title));
         $rows = new SeedDocuments(DB::connection());
         $rows->draft($scope, $slug, [
             'slug' => $slug,

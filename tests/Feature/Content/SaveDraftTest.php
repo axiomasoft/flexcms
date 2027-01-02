@@ -354,7 +354,7 @@ final class SaveDraftTest extends AssembledAppTestCase
         $seal = $this->app->make(SealRevision::class);
 
         $seedSection = static function (string $handle) use ($documents, $scope, $save, $staff, $seal): void {
-            $documents->create($scope, $handle, NodeKind::Section, 'ru', $handle, $handle);
+            $documents->create($scope, new NewDocument($handle, NodeKind::Section, 'ru', $handle, $handle));
             $draft = new DraftDocument(
                 1,
                 1,

@@ -230,8 +230,15 @@ class PrepareRelease
             $this->authorizer->assertDocumentsAllowed($scope, $viewer, $affectedRevObjects, 'publish');
         }
 
-        $rawCanonical = $changeSet->canonicalDomain ?? $this->defaults->canonicalDomain($scope, $activeManifest);
-        $canonicalDomain = ReleaseDefaults::normalizeDomain($rawCanonical);
+        $resolvedSettings = $this->defaults->resolveForPrepare(
+            scope: $scope,
+            active: $activeManifest,
+            requestedCanonicalDomain: $changeSet->canonicalDomain,
+            requestedLocales: $changeSet->supportedLocales,
+            requestedDefaultLocale: $changeSet->defaultLocale,
+            purpose: $changeSet->purpose,
+        );
+        $canonicalDomain = $resolvedSettings['canonicalDomain'];
         $previousRoutes = ($changeSet->preservePreviousRoutes && $activeManifest instanceof Manifest) ? $activeManifest->routes : [];
         $previousReservedSubtrees = ($changeSet->preservePreviousRoutes && $activeManifest instanceof Manifest) ? $activeManifest->reservedSubtrees : [];
         $previousCanonical = $activeManifest instanceof Manifest && $activeManifest->canonicalDomain !== ''
@@ -245,25 +252,8 @@ class PrepareRelease
             ]),
             static fn (string $alias): bool => $alias !== '' && $alias !== $canonicalDomain,
         )));
-        $supportedLocales = $changeSet->supportedLocales !== []
-            ? ReleaseDefaults::normalizeLocales($changeSet->supportedLocales)
-            : $this->defaults->locales($scope, $activeManifest);
-        $effectiveLocale = $changeSet->defaultLocale !== null
-            ? ReleaseDefaults::normalizeLocale($changeSet->defaultLocale)
-            : $this->defaults->defaultLocale($scope, $activeManifest);
-        if (! in_array($effectiveLocale, $supportedLocales, true)) {
-            throw new PublicationException(
-                'default_locale_not_enabled',
-                422,
-                "Default locale '{$effectiveLocale}' must be included in enabled locales.",
-                ['defaultLocale' => $effectiveLocale, 'supportedLocales' => $supportedLocales],
-            );
-        }
-        if ($changeSet->purpose === 'publish') {
-            $this->defaults->assertSiteSettingsForPublish($scope, $canonicalDomain, $supportedLocales);
-        } elseif ($changeSet->purpose === 'rollback') {
-            $this->defaults->assertRollbackDomainActive($scope, $canonicalDomain);
-        }
+        $supportedLocales = $resolvedSettings['supportedLocales'];
+        $effectiveLocale = $resolvedSettings['defaultLocale'];
         $this->assertPublishedPageLocalesEnabled($afterRevs, $supportedLocales);
 
         $compileScope = $effectiveLocale === $scope->locale

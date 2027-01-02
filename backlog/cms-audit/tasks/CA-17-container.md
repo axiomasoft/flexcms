@@ -19,7 +19,7 @@
 
 **Эффект (оценка):** −300…−600 строк. Скорость не измерялась.
 
-**Статус:** выполнены безопасные упрощения в CMS-пакетах (`content`, `media`, `seo`, `render`, `publication`, см. [done.md](../done.md)); `core/*` и Filament-страницы остаются.
+**Статус:** выполнены безопасные упрощения в CMS-пакетах (`content`, `media`, `seo`, `render`, `publication` — PR #70) и в `core/dam`, `core/notifications`, `core/scheduler` (PR #71, см. [done.md](../done.md)). Остальные `core/*` и Filament-страницы остаются.
 
 ## Приёмка на пакет
 

@@ -37,8 +37,7 @@ $canonical = (new JcsCanonicalizer)->canonicalize('{"b":2,"a":1}');
 
 ### Интерфейсы
 
-- `Database` · [`ScopedDatabasePort`](../../core/kernel/src/Database/ScopedDatabasePort.php)
-- `Entitlements` · [`LocalEntityCapPort`](../../core/kernel/src/Entitlements/LocalEntityCapPort.php), [`PreparedEntityCap`](../../core/kernel/src/Entitlements/PreparedEntityCap.php), [`TariffGatePort`](../../core/kernel/src/Entitlements/TariffGatePort.php)
+- `Entitlements` · [`TariffGatePort`](../../core/kernel/src/Entitlements/TariffGatePort.php)
 - `Events` · [`DomainEvent`](../../core/kernel/src/Events/DomainEvent.php), [`EventCodec`](../../core/kernel/src/Events/EventCodec.php)
 - `Ports` · [`AuditPort`](../../core/kernel/src/Ports/AuditPort.php), [`McpToolPort`](../../core/kernel/src/Ports/McpToolPort.php), [`PersonalDataMarker`](../../core/kernel/src/Ports/PersonalDataMarker.php), [`RetentionPolicy`](../../core/kernel/src/Ports/RetentionPolicy.php)
 - `Runtime` · [`Resettable`](../../core/kernel/src/Runtime/Resettable.php)
@@ -48,7 +47,7 @@ $canonical = (new JcsCanonicalizer)->canonicalize('{"b":2,"a":1}');
 Миграций в пакете нет.
 
 <details>
-<summary>Связанные тесты (47)</summary>
+<summary>Связанные тесты (50)</summary>
 
 - [`tests/Acceptance/EcosystemUnificationAcceptanceTest.php`](../../tests/Acceptance/EcosystemUnificationAcceptanceTest.php)
 - [`tests/Arch/OctaneSafetyArchTest.php`](../../tests/Arch/OctaneSafetyArchTest.php)
@@ -58,10 +57,12 @@ $canonical = (new JcsCanonicalizer)->canonicalize('{"b":2,"a":1}');
 - [`tests/Feature/Core/AssembledOctaneStateTest.php`](../../tests/Feature/Core/AssembledOctaneStateTest.php)
 - [`tests/Feature/Core/AssembledOutboxDeliveryTest.php`](../../tests/Feature/Core/AssembledOutboxDeliveryTest.php)
 - [`tests/Feature/Core/AssembledRuntimeConfigTest.php`](../../tests/Feature/Core/AssembledRuntimeConfigTest.php)
+- [`tests/Feature/Core/AssembledWebhookOutboxTest.php`](../../tests/Feature/Core/AssembledWebhookOutboxTest.php)
 - [`tests/Feature/Core/ClassicOutboxPg17Test.php`](../../tests/Feature/Core/ClassicOutboxPg17Test.php)
 - [`tests/Feature/Core/PartitionedOutboxAndIntentPg17Test.php`](../../tests/Feature/Core/PartitionedOutboxAndIntentPg17Test.php)
 - [`tests/Feature/Core/WireCommandStorePg17Test.php`](../../tests/Feature/Core/WireCommandStorePg17Test.php)
 - [`tests/Feature/Modules/AssembledModuleStateTest.php`](../../tests/Feature/Modules/AssembledModuleStateTest.php)
+- [`tests/Feature/Tools/TypedDeclaredToolTest.php`](../../tests/Feature/Tools/TypedDeclaredToolTest.php)
 - [`tests/Unit/Core/AdminKit/AdminAssetRegistryMemoTest.php`](../../tests/Unit/Core/AdminKit/AdminAssetRegistryMemoTest.php)
 - [`tests/Unit/Core/ConfigurationTest.php`](../../tests/Unit/Core/ConfigurationTest.php)
 - [`tests/Unit/Core/CorePackagesSmokeTest.php`](../../tests/Unit/Core/CorePackagesSmokeTest.php)
@@ -96,6 +97,7 @@ $canonical = (new JcsCanonicalizer)->canonicalize('{"b":2,"a":1}');
 - [`tests/Unit/Core/Runtime/TopologyPolicyTest.php`](../../tests/Unit/Core/Runtime/TopologyPolicyTest.php)
 - [`tests/Unit/Core/Runtime/WorkerStateRegistryTest.php`](../../tests/Unit/Core/Runtime/WorkerStateRegistryTest.php)
 - [`tests/Unit/Core/Tenancy/IdTokenVerifierAndJwksKeySetTest.php`](../../tests/Unit/Core/Tenancy/IdTokenVerifierAndJwksKeySetTest.php)
+- [`tests/Unit/Core/Webhooks/WebhookOperationTypedTest.php`](../../tests/Unit/Core/Webhooks/WebhookOperationTypedTest.php)
 - [`tests/Unit/Core/Wire/WireProtocolAndSigningTest.php`](../../tests/Unit/Core/Wire/WireProtocolAndSigningTest.php)
 
 </details>

@@ -44,7 +44,7 @@ $canRead = $checker->canOnRecord($principal, 'read', $record);
 Миграций в пакете нет.
 
 <details>
-<summary>Связанные тесты (41)</summary>
+<summary>Связанные тесты (42)</summary>
 
 - [`tests/Acceptance/EcosystemUnificationAcceptanceTest.php`](../../tests/Acceptance/EcosystemUnificationAcceptanceTest.php)
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)

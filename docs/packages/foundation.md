@@ -45,11 +45,11 @@ $result = $runner->runQueueJob($payload, $currentRestoreEpoch, $purpose, $work);
 - `Features` · [`FeatureFlags`](../../core/foundation/src/Features/Contracts/FeatureFlags.php)
 - `Foundation` · [`DeploymentOwners`](../../core/foundation/src/Foundation/Contracts/DeploymentOwners.php), [`DoctorCheck`](../../core/foundation/src/Foundation/Contracts/DoctorCheck.php), [`DoctorWarningCheck`](../../core/foundation/src/Foundation/Contracts/DoctorWarningCheck.php), [`LifecycleInventory`](../../core/foundation/src/Foundation/Contracts/LifecycleInventory.php), [`LifecyclePlans`](../../core/foundation/src/Foundation/Contracts/LifecyclePlans.php), [`ModuleReferences`](../../core/foundation/src/Foundation/Contracts/ModuleReferences.php), [`ModuleTableReferences`](../../core/foundation/src/Foundation/Contracts/ModuleTableReferences.php), [`ProviderRemovalGate`](../../core/foundation/src/Foundation/Contracts/ProviderRemovalGate.php), [`ReferenceAdmission`](../../core/foundation/src/Foundation/Contracts/ReferenceAdmission.php), [`ReferenceCleanup`](../../core/foundation/src/Foundation/Contracts/ReferenceCleanup.php), [`ReferenceExclusion`](../../core/foundation/src/Foundation/Contracts/ReferenceExclusion.php), [`ReferenceOwners`](../../core/foundation/src/Foundation/Contracts/ReferenceOwners.php)
 - `Invocation` · [`OperationHandler`](../../core/foundation/src/Invocation/Contracts/OperationHandler.php), [`RequestContext`](../../core/foundation/src/Invocation/Contracts/RequestContext.php)
-- `Messaging` · [`BrokerDeliverySource`](../../core/foundation/src/Messaging/Contracts/BrokerDeliverySource.php), [`BrokerReceiver`](../../core/foundation/src/Messaging/Contracts/BrokerReceiver.php), [`Cancellable`](../../core/foundation/src/Messaging/Contracts/Cancellable.php), [`CloudEventCodec`](../../core/foundation/src/Messaging/Contracts/CloudEventCodec.php), [`DurableMessagePublisher`](../../core/foundation/src/Messaging/Contracts/DurableMessagePublisher.php), [`DurablePayload`](../../core/foundation/src/Messaging/Contracts/DurablePayload.php), [`Inbox`](../../core/foundation/src/Messaging/Contracts/Inbox.php), [`MessageContractRegistry`](../../core/foundation/src/Messaging/Contracts/MessageContractRegistry.php), [`MessagePublisher`](../../core/foundation/src/Messaging/Contracts/MessagePublisher.php), [`Outbox`](../../core/foundation/src/Messaging/Contracts/Outbox.php), [`OutboxEventConsumer`](../../core/foundation/src/Messaging/Contracts/OutboxEventConsumer.php), [`OutboxHealthReader`](../../core/foundation/src/Messaging/Contracts/OutboxHealthReader.php), [`OutboxRelay`](../../core/foundation/src/Messaging/Contracts/OutboxRelay.php), [`PubSub`](../../core/foundation/src/Messaging/Contracts/PubSub.php), [`TraceContextBridge`](../../core/foundation/src/Messaging/Contracts/TraceContextBridge.php), [`WorkerRuntime`](../../core/foundation/src/Messaging/Contracts/WorkerRuntime.php)
+- `Messaging` · [`BrokerDeliverySource`](../../core/foundation/src/Messaging/Contracts/BrokerDeliverySource.php), [`BrokerReceiver`](../../core/foundation/src/Messaging/Contracts/BrokerReceiver.php), [`Cancellable`](../../core/foundation/src/Messaging/Contracts/Cancellable.php), [`CloudEventCodec`](../../core/foundation/src/Messaging/Contracts/CloudEventCodec.php), [`DurableMessagePublisher`](../../core/foundation/src/Messaging/Contracts/DurableMessagePublisher.php), [`DurablePayload`](../../core/foundation/src/Messaging/Contracts/DurablePayload.php), [`Inbox`](../../core/foundation/src/Messaging/Contracts/Inbox.php), [`MessageContractRegistry`](../../core/foundation/src/Messaging/Contracts/MessageContractRegistry.php), [`MessagePublisher`](../../core/foundation/src/Messaging/Contracts/MessagePublisher.php), [`OutboxEventConsumer`](../../core/foundation/src/Messaging/Contracts/OutboxEventConsumer.php), [`OutboxHealthReader`](../../core/foundation/src/Messaging/Contracts/OutboxHealthReader.php), [`PubSub`](../../core/foundation/src/Messaging/Contracts/PubSub.php), [`TraceContextBridge`](../../core/foundation/src/Messaging/Contracts/TraceContextBridge.php), [`WorkerRuntime`](../../core/foundation/src/Messaging/Contracts/WorkerRuntime.php)
 - `Modules` · [`ModuleStateStore`](../../core/foundation/src/Modules/Contracts/ModuleStateStore.php), [`WithBlocks`](../../core/foundation/src/Modules/Contracts/WithBlocks.php), [`WithBlueprints`](../../core/foundation/src/Modules/Contracts/WithBlueprints.php), [`WithCompileTimeDiscovery`](../../core/foundation/src/Modules/Contracts/WithCompileTimeDiscovery.php), [`WithEvents`](../../core/foundation/src/Modules/Contracts/WithEvents.php), [`WithOperations`](../../core/foundation/src/Modules/Contracts/WithOperations.php), [`WithPanelContributions`](../../core/foundation/src/Modules/Contracts/WithPanelContributions.php), [`WithPermissions`](../../core/foundation/src/Modules/Contracts/WithPermissions.php), [`WithPublicationPolicies`](../../core/foundation/src/Modules/Contracts/WithPublicationPolicies.php), [`WithRoutes`](../../core/foundation/src/Modules/Contracts/WithRoutes.php)
 - `Observability` · [`OperationObserver`](../../core/foundation/src/Observability/Contracts/OperationObserver.php), [`TracePropagation`](../../core/foundation/src/Observability/Contracts/TracePropagation.php)
 - `Recovery` · [`RestoreEpochListener`](../../core/foundation/src/Recovery/Contracts/RestoreEpochListener.php), [`RestrictionOwner`](../../core/foundation/src/Recovery/Contracts/RestrictionOwner.php)
-- `Scheduling` · [`DueWakeupHandler`](../../core/foundation/src/Scheduling/Contracts/DueWakeupHandler.php), [`DueWakeupSource`](../../core/foundation/src/Scheduling/Contracts/DueWakeupSource.php), [`DueWakeupSweeper`](../../core/foundation/src/Scheduling/Contracts/DueWakeupSweeper.php), [`WakeupScheduleHint`](../../core/foundation/src/Scheduling/Contracts/WakeupScheduleHint.php), [`WakeupScheduler`](../../core/foundation/src/Scheduling/Contracts/WakeupScheduler.php)
+- `Scheduling` · [`DueWakeupHandler`](../../core/foundation/src/Scheduling/Contracts/DueWakeupHandler.php), [`DueWakeupSource`](../../core/foundation/src/Scheduling/Contracts/DueWakeupSource.php), [`DueWakeupSweeper`](../../core/foundation/src/Scheduling/Contracts/DueWakeupSweeper.php), [`WakeupReader`](../../core/foundation/src/Scheduling/Contracts/WakeupReader.php), [`WakeupScheduleHint`](../../core/foundation/src/Scheduling/Contracts/WakeupScheduleHint.php), [`WakeupScheduler`](../../core/foundation/src/Scheduling/Contracts/WakeupScheduler.php)
 - `Settings` · [`SettingsRepository`](../../core/foundation/src/Settings/Contracts/SettingsRepository.php)
 - `Storage` · [`TenantStorage`](../../core/foundation/src/Storage/Contracts/TenantStorage.php)
 
@@ -73,7 +73,7 @@ $result = $runner->runQueueJob($payload, $currentRestoreEpoch, $purpose, $work);
 | [`tenant/2026_12_31_010050_add_sys_settings_lookup_indexes.php`](../../core/foundation/database/migrations/tenant/2026_12_31_010050_add_sys_settings_lookup_indexes.php) | — |
 
 <details>
-<summary>Связанные тесты (117)</summary>
+<summary>Связанные тесты (123)</summary>
 
 - [`tests/Acceptance/EcosystemUnificationAcceptanceTest.php`](../../tests/Acceptance/EcosystemUnificationAcceptanceTest.php)
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
@@ -99,9 +99,9 @@ $result = $runner->runQueueJob($payload, $currentRestoreEpoch, $purpose, $work);
 - [`tests/Feature/Core/AssembledOctaneStateTest.php`](../../tests/Feature/Core/AssembledOctaneStateTest.php)
 - [`tests/Feature/Core/AssembledOutboxDeliveryTest.php`](../../tests/Feature/Core/AssembledOutboxDeliveryTest.php)
 - [`tests/Feature/Core/AssembledRuntimeConfigTest.php`](../../tests/Feature/Core/AssembledRuntimeConfigTest.php)
+- [`tests/Feature/Core/AssembledWebhookOutboxTest.php`](../../tests/Feature/Core/AssembledWebhookOutboxTest.php)
 - [`tests/Feature/Core/BackgroundScheduleTest.php`](../../tests/Feature/Core/BackgroundScheduleTest.php)
 - [`tests/Feature/Core/CascadeSettingsSecurityTest.php`](../../tests/Feature/Core/CascadeSettingsSecurityTest.php)
-- [`tests/Feature/Core/ClassicOutboxPg17Test.php`](../../tests/Feature/Core/ClassicOutboxPg17Test.php)
 - [`tests/Feature/Core/EditionCompositionBindingsTest.php`](../../tests/Feature/Core/EditionCompositionBindingsTest.php)
 - [`tests/Feature/Core/OctaneContextLeakTest.php`](../../tests/Feature/Core/OctaneContextLeakTest.php)
 - [`tests/Feature/Core/SearchAndSettingsIndexPlanPg17Test.php`](../../tests/Feature/Core/SearchAndSettingsIndexPlanPg17Test.php)
@@ -112,6 +112,7 @@ $result = $runner->runQueueJob($payload, $currentRestoreEpoch, $purpose, $work);
 - [`tests/Feature/Filament/AzGuardPluginEnabledTest.php`](../../tests/Feature/Filament/AzGuardPluginEnabledTest.php)
 - [`tests/Feature/Filament/OptimisticLockBeforeSaveTest.php`](../../tests/Feature/Filament/OptimisticLockBeforeSaveTest.php)
 - [`tests/Feature/Filament/SingleEntryPointScreensTest.php`](../../tests/Feature/Filament/SingleEntryPointScreensTest.php)
+- [`tests/Feature/Filament/WidgetFaultIsolationTest.php`](../../tests/Feature/Filament/WidgetFaultIsolationTest.php)
 - [`tests/Feature/Forms/FormIdempotencyAndRetentionTest.php`](../../tests/Feature/Forms/FormIdempotencyAndRetentionTest.php)
 - [`tests/Feature/Media/MediaFocalCropAndCacheTest.php`](../../tests/Feature/Media/MediaFocalCropAndCacheTest.php)
 - [`tests/Feature/Media/MediaIsolationAndRevokeTest.php`](../../tests/Feature/Media/MediaIsolationAndRevokeTest.php)
@@ -131,6 +132,7 @@ $result = $runner->runQueueJob($payload, $currentRestoreEpoch, $purpose, $work);
 - [`tests/Feature/Publication/ChannelParityTest.php`](../../tests/Feature/Publication/ChannelParityTest.php)
 - [`tests/Feature/Publication/DynamicPageCacheTest.php`](../../tests/Feature/Publication/DynamicPageCacheTest.php)
 - [`tests/Feature/Publication/RouteKeyBoundAndLocaleTest.php`](../../tests/Feature/Publication/RouteKeyBoundAndLocaleTest.php)
+- [`tests/Feature/Publication/ScheduledReleaseFlowTest.php`](../../tests/Feature/Publication/ScheduledReleaseFlowTest.php)
 - [`tests/Feature/Publication/SiteSettingsReleaseTest.php`](../../tests/Feature/Publication/SiteSettingsReleaseTest.php)
 - [`tests/Feature/PublicationRaceTest.php`](../../tests/Feature/PublicationRaceTest.php)
 - [`tests/Feature/Render/BlockReleaseCommandTest.php`](../../tests/Feature/Render/BlockReleaseCommandTest.php)
@@ -145,6 +147,7 @@ $result = $runner->runQueueJob($payload, $currentRestoreEpoch, $purpose, $work);
 - [`tests/Feature/Tools/AssembledApprovalBatchExecutionTest.php`](../../tests/Feature/Tools/AssembledApprovalBatchExecutionTest.php)
 - [`tests/Feature/Tools/AssembledMcpHttpAuthTest.php`](../../tests/Feature/Tools/AssembledMcpHttpAuthTest.php)
 - [`tests/Feature/Tools/CmsMcpAndCliTest.php`](../../tests/Feature/Tools/CmsMcpAndCliTest.php)
+- [`tests/Feature/Tools/TypedDeclaredToolTest.php`](../../tests/Feature/Tools/TypedDeclaredToolTest.php)
 - [`tests/Unit/Chat/SiteChatContextTest.php`](../../tests/Unit/Chat/SiteChatContextTest.php)
 - [`tests/Unit/Content/BlueprintsAndTypeGenTest.php`](../../tests/Unit/Content/BlueprintsAndTypeGenTest.php)
 - [`tests/Unit/Content/CollectReferencesTest.php`](../../tests/Unit/Content/CollectReferencesTest.php)
@@ -180,6 +183,7 @@ $result = $runner->runQueueJob($payload, $currentRestoreEpoch, $purpose, $work);
 - [`tests/Unit/Core/Search/SearchBatchHydrationAndSqlTest.php`](../../tests/Unit/Core/Search/SearchBatchHydrationAndSqlTest.php)
 - [`tests/Unit/Core/Tenancy/TenancyConfigurationTest.php`](../../tests/Unit/Core/Tenancy/TenancyConfigurationTest.php)
 - [`tests/Unit/Core/Tools/McpHardeningTest.php`](../../tests/Unit/Core/Tools/McpHardeningTest.php)
+- [`tests/Unit/Core/Webhooks/WebhookOperationTypedTest.php`](../../tests/Unit/Core/Webhooks/WebhookOperationTypedTest.php)
 - [`tests/Unit/Extensions/HandlerPolicyTest.php`](../../tests/Unit/Extensions/HandlerPolicyTest.php)
 - [`tests/Unit/Forms/PresentFormTest.php`](../../tests/Unit/Forms/PresentFormTest.php)
 - [`tests/Unit/Media/MediaSecurityUploadTest.php`](../../tests/Unit/Media/MediaSecurityUploadTest.php)
@@ -187,6 +191,7 @@ $result = $runner->runQueueJob($payload, $currentRestoreEpoch, $purpose, $work);
 - [`tests/Unit/Publication/LaravelPageCacheTest.php`](../../tests/Unit/Publication/LaravelPageCacheTest.php)
 - [`tests/Unit/Publication/ManifestMemoTest.php`](../../tests/Unit/Publication/ManifestMemoTest.php)
 - [`tests/Unit/Publication/ModernCmsCapabilitiesTest.php`](../../tests/Unit/Publication/ModernCmsCapabilitiesTest.php)
+- [`tests/Unit/Publication/PublishedPageSearchTest.php`](../../tests/Unit/Publication/PublishedPageSearchTest.php)
 - [`tests/Unit/Publication/RenderedPageResponseAndCachePolicyTest.php`](../../tests/Unit/Publication/RenderedPageResponseAndCachePolicyTest.php)
 - [`tests/Unit/Publication/ScheduledReleaseHandlerTest.php`](../../tests/Unit/Publication/ScheduledReleaseHandlerTest.php)
 - [`tests/Unit/Publication/SnapshotNormalizerTest.php`](../../tests/Unit/Publication/SnapshotNormalizerTest.php)
