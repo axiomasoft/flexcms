@@ -55,7 +55,7 @@ final readonly class IndexPublishedPagesConsumer
         }
         $byLocale[$context->locale] ??= [];
 
-        foreach ($this->projector->projectActiveRelease($context) as $doc) {
+        foreach ($this->projector->projectManifest($context, $manifest) as $doc) {
             $byLocale[$doc->locale][] = [
                 'id' => $doc->id,
                 'scopeId' => $doc->scopeId,

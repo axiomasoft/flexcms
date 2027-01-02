@@ -132,6 +132,7 @@ final readonly class SubmitFormOperation
             $submittedAtIso,
             $opCtx->principalKind()->value,
             $opCtx->principal->principalId(),
+            $scope->restoreEpoch,
         );
 
         $persisted = $conn->transaction(static function () use (

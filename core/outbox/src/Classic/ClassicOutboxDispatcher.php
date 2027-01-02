@@ -53,7 +53,25 @@ final readonly class ClassicOutboxDispatcher
         $leaseLost = 0;
 
         foreach ($events as $event) {
-            $consumers = $resolveConsumers($event);
+            try {
+                $consumers = $resolveConsumers($event);
+            } catch (Throwable $e) {
+                $recorded = $this->driver->fail(
+                    $db,
+                    $event->eventId,
+                    $workerId,
+                    ErrorRedactor::redact($e),
+                    backoffSeconds: $backoffSeconds,
+                    attempt: max(1, $event->attempts),
+                );
+                if ($recorded) {
+                    $failed++;
+                } else {
+                    $leaseLost++;
+                }
+
+                continue;
+            }
             if ($consumers === []) {
                 if ($this->driver->ack($db, $event->eventId, $workerId)) {
                     $sent++;

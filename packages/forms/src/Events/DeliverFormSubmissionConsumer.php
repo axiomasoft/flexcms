@@ -54,13 +54,18 @@ final readonly class DeliverFormSubmissionConsumer
 
     public function handle(ExecutionContext $context, SubmissionReceived $event): void
     {
+        if ($event->restoreEpoch !== null && ! hash_equals($context->restoreEpoch, $event->restoreEpoch)) {
+            return;
+        }
+
+        $submittedAt = new DateTimeImmutable($event->submittedAt);
         $form = $this->forms->findFormByHandle($context, $event->formHandle);
-        if (! $form instanceof FormDefinition) {
+        if (! $form instanceof FormDefinition || $form->id !== $event->formId) {
             return;
         }
 
         $this->deliverNotifications($context, $form, $event->submissionId, $event->actorKind, $event->actorId);
-        $this->deliverWebhook($context, $form, $event->submissionId, new DateTimeImmutable($event->submittedAt));
+        $this->deliverWebhook($context, $form, $event->submissionId, $submittedAt);
     }
 
     private function deliverNotifications(

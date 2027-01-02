@@ -9,6 +9,7 @@ use Flex\Foundation\Messaging\Data\EventConsumerDescriptor;
 use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
 use Flex\Foundation\Modules\Data\ModuleDescriptor;
 use Flex\Foundation\Modules\Discovery\ModuleDiscoverer;
+use UnexpectedValueException;
 
 /**
  * Compile-time-backed registry of outbox event consumers.
@@ -122,8 +123,18 @@ final class EventConsumerRegistry
 
             $payload = $entry['payload'] ?? null;
 
-            if ($event === '' || ! class_exists($handler) || ($payload === null && ! is_a($handler, OutboxEventConsumer::class, true))) {
-                continue;
+            if (
+                $event === ''
+                || ! class_exists($handler)
+                || ($payload === null && ! is_a($handler, OutboxEventConsumer::class, true))
+                || ($payload !== null && ! class_exists($payload))
+            ) {
+                throw new UnexpectedValueException(sprintf(
+                    'Incompatible outbox consumer descriptor "%s" (event "%s") in module "%s". Recompile flex-modules.php.',
+                    $handler,
+                    $event,
+                    $module->name,
+                ));
             }
 
             $name = is_string($consumerName) && $consumerName !== ''

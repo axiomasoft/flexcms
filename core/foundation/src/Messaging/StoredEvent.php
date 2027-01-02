@@ -34,8 +34,13 @@ final readonly class StoredEvent
             ?? throw new LogicException("Declare #[StoredEvent] on {$event}.");
         foreach ($class->getConstructor()?->getParameters() ?? [] as $property) {
             $type = $property->getType();
-            if (! $property->isPromoted() || ! $type instanceof ReflectionNamedType || ! $type->isBuiltin()) {
-                throw new LogicException("Property {$event}::\${$property->name} must be promoted and have a scalar or array type.");
+            if (
+                ! $property->isPromoted()
+                || ! $class->getProperty($property->name)->isPublic()
+                || ! $type instanceof ReflectionNamedType
+                || ! in_array($type->getName(), ['string', 'int', 'float', 'bool', 'array'], true)
+            ) {
+                throw new LogicException("Property {$event}::\${$property->name} must be public, promoted, and have a scalar or array type.");
             }
         }
 
@@ -105,14 +110,25 @@ final readonly class StoredEvent
      */
     private static function handledBy(string $consumer): string
     {
-        $types = method_exists($consumer, 'handle')
-            ? array_map(static fn (ReflectionParameter $parameter): string => (string) $parameter->getType(), (new ReflectionMethod($consumer, 'handle'))->getParameters())
-            : [];
-        $event = $types[1] ?? '';
-        if (($types[0] ?? null) !== ExecutionContext::class || ! class_exists($event)) {
+        if (! method_exists($consumer, 'handle')) {
             throw new LogicException("{$consumer} must declare handle(ExecutionContext \$context, <event class> \$event).");
         }
+        $method = new ReflectionMethod($consumer, 'handle');
+        $params = $method->getParameters();
+        $first = $params[0]->getType() ?? null;
+        $second = $params[1]->getType() ?? null;
+        if (
+            ! $method->isPublic()
+            || $method->getNumberOfRequiredParameters() !== 2
+            || ! $first instanceof ReflectionNamedType
+            || $first->getName() !== ExecutionContext::class
+            || ! $second instanceof ReflectionNamedType
+            || $second->isBuiltin()
+            || ! class_exists($second->getName())
+        ) {
+            throw new LogicException("{$consumer} must declare a public handle(ExecutionContext \$context, <event class> \$event) with exactly two required parameters.");
+        }
 
-        return $event;
+        return $second->getName();
     }
 }

@@ -21,6 +21,7 @@ use Illuminate\Database\ConnectionInterface;
 use InvalidArgumentException;
 use Tenant\Data\Context\Purpose;
 use Tenant\Enums\IsolationMode;
+use UnexpectedValueException;
 
 /**
  * Resolves all subscribed outbox event consumers for claimed rows and runs each
@@ -119,6 +120,25 @@ final readonly class OutboxEventProcessor
         if (is_array($rawContext)) {
             /** @var array<string, mixed> $rawContext */
             $ctx = ExecutionContext::fromScalarProjection($rawContext);
+            $rawEpoch = $ctx->restoreEpoch;
+            if ($ctx->scope->scopeType !== $event->scopeType || $ctx->scope->scopeId !== $event->scopeId) {
+                throw new UnexpectedValueException('Outbox event _context scope does not match event row.');
+            }
+            if ($ctx->tenantId !== $event->installationId) {
+                throw new UnexpectedValueException('Outbox event _context tenantId does not match event row.');
+            }
+            if ($this->installation->isInstalled() && $ctx->installationId !== $this->installation->installationId) {
+                throw new UnexpectedValueException('Outbox event _context installationId does not match installed installation.');
+            }
+            if (array_key_exists('siteId', $event->payload) && $event->payload['siteId'] !== $ctx->scope->scopeId) {
+                throw new UnexpectedValueException('Outbox event payload siteId does not match _context.');
+            }
+            if (array_key_exists('installationId', $event->payload) && $event->payload['installationId'] !== $ctx->installationId) {
+                throw new UnexpectedValueException('Outbox event payload installationId does not match _context.');
+            }
+            if (array_key_exists('restoreEpoch', $event->payload) && $event->payload['restoreEpoch'] !== $rawEpoch) {
+                throw new UnexpectedValueException('Outbox event payload restoreEpoch does not match _context.');
+            }
             if ($this->installation->isInstalled() && $ctx->restoreEpoch !== $this->installation->restoreEpoch) {
                 return new ExecutionContext(
                     installationId: $ctx->installationId,

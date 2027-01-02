@@ -8,6 +8,7 @@ use Flex\Foundation\Messaging\Data\MessageContract;
 use Flex\Foundation\Messaging\Enums\MessageClass;
 use Flex\Foundation\Messaging\Enums\PiiClass;
 use Flex\Foundation\Messaging\StoredEvent;
+use InvalidArgumentException;
 
 /** The new release is active. Consumers compare the epoch: an event from before a restore describes another history. */
 #[StoredEvent(PublicationReleased::CONTRACT_NAME, PublicationReleased::CONTRACT_VERSION)]
@@ -22,7 +23,20 @@ final readonly class PublicationReleased
         public int $releaseNo,
         public string $manifestHash,
         public string $restoreEpoch,
-    ) {}
+    ) {
+        if ($releaseNo < 1) {
+            throw new InvalidArgumentException('PublicationReleased releaseNo must be >= 1.');
+        }
+        if ($previousReleaseNo !== null && $previousReleaseNo < 1) {
+            throw new InvalidArgumentException('PublicationReleased previousReleaseNo must be null or >= 1.');
+        }
+        if (trim($manifestHash) === '') {
+            throw new InvalidArgumentException('PublicationReleased manifestHash must be non-empty.');
+        }
+        if (trim($restoreEpoch) === '') {
+            throw new InvalidArgumentException('PublicationReleased restoreEpoch must be non-empty.');
+        }
+    }
 
     public static function contract(string $owner): MessageContract
     {

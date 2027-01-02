@@ -607,4 +607,53 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
 
         return $nodeId;
     }
+
+    public function test_corrupt_context_event_fails_alone_without_blocking_sibling_event(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $badId = (string) Str::uuid7();
+        $badPayload = [
+            '_context' => ['siteId' => 'mismatched'] + $scope->toScalarProjection(),
+            '_eventVersion' => 1,
+            'installationId' => $scope->installationId,
+            'siteId' => 'other-site',
+            'restoreEpoch' => $scope->restoreEpoch,
+        ];
+        $badCanonical = (new JcsCanonicalizer)->canonicalize(json_encode(
+            $badPayload,
+            JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION,
+        ));
+        DB::transaction(function () use ($scope, $badId, $badPayload, $badCanonical): void {
+            $this->app->make(EventPublisherInterface::class)->publish(DB::connection(), new EventEnvelope(
+                eventId: $badId,
+                eventType: 'forms.submission.received',
+                schemaVersion: 1,
+                occurredAt: new DateTimeImmutable('now', new DateTimeZone('UTC')),
+                producerCell: 'test',
+                routingScope: 'intra_account',
+                accountId: $scope->tenantId,
+                scopeId: $scope->scope->scopeId,
+                originScopeType: 'site',
+                originScopeId: $scope->scope->scopeId,
+                actorType: 'system',
+                actorId: null,
+                activeRoleId: null,
+                orderingKey: 'bad:'.$badId,
+                orderingSeq: 1,
+                revision: 0,
+                payloadSha256: JcsDigest::ofCanonical($badCanonical)->value,
+                traceparent: null,
+                causationId: null,
+                correlationId: $badId,
+                payload: $badPayload,
+            ));
+        });
+        $goodId = $this->publishTestEvent($scope, 'test.unsubscribed', 1);
+
+        $exit = Artisan::call('flex:events:work', ['--once' => true, '--json' => true]);
+        self::assertSame(Command::SUCCESS, $exit, Artisan::output());
+        self::assertSame('sent', DB::table('sys_outbox_events')->where('event_id', $goodId)->value('status'));
+        self::assertSame(1, (int) DB::table('sys_outbox_events')->where('event_id', $badId)->value('attempts'));
+        self::assertNotNull(DB::table('sys_outbox_events')->where('event_id', $badId)->value('last_error'));
+    }
 }

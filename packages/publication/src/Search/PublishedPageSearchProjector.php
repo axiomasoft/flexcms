@@ -42,6 +42,14 @@ final readonly class PublishedPageSearchProjector
             return [];
         }
 
+        return $this->projectManifest($ctx, $manifest, $localeFilter);
+    }
+
+    /**
+     * @return list<PublishedSearchDocument>
+     */
+    public function projectManifest(ExecutionContext $ctx, Manifest $manifest, ?string $localeFilter = null): array
+    {
         $routes = $this->releases->listRoutesForRelease($ctx, $manifest->releaseNo);
         $docs = [];
 

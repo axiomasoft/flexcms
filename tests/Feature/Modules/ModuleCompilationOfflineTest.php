@@ -142,6 +142,36 @@ final class ModuleCompilationOfflineTest extends TestCase
         CompiledModules::fromArray(['schemaVersion' => CompiledModules::SCHEMA_VERSION - 1]);
     }
 
+    public function test_incompatible_consumer_descriptor_without_payload_throws(): void
+    {
+        $tmpDir = sys_get_temp_dir().'/flexcms_mod_compat_'.bin2hex(random_bytes(4));
+        mkdir($tmpDir, 0700, true);
+        try {
+            $cacheFile = $tmpDir.'/flex-modules.php';
+            $module = new ModuleDescriptor(
+                'flexcms/bad-consumer',
+                \stdClass::class,
+                DiscoverySource::Core,
+                events: [
+                    'consumers' => [[
+                        'event' => 'forms.submission.received',
+                        'version' => 1,
+                        'handler' => \Flex\Forms\Events\DeliverFormSubmissionConsumer::class,
+                    ]],
+                ],
+            );
+            $store = new CompiledRegistryStore($cacheFile);
+            $store->write(new CompiledModules(CompiledModules::SCHEMA_VERSION, 1, false, DiscoverySource::orderedValues(), [$module]));
+            $registry = new \Flex\Foundation\Messaging\EventConsumerRegistry($store, new \Flex\Foundation\Modules\Discovery\ModuleDiscoverer);
+
+            $this->expectException(UnexpectedValueException::class);
+            $registry->forEvent('forms.submission.received', 1);
+        } finally {
+            @unlink($tmpDir.'/flex-modules.php');
+            @rmdir($tmpDir);
+        }
+    }
+
     public function test_module_activation_gate_is_fail_closed_and_accepts_no_user_parameter(): void
     {
         $method = new ReflectionMethod(ModuleActivationGate::class, 'check');
