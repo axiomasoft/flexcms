@@ -38,6 +38,7 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\Factory as ViewFactory;
 use RuntimeException;
 use Tenant\Enums\IsolationMode;
+use Tests\Support\CompilesCmsBlocks;
 use Tests\Support\TestEnvironment;
 
 /**
@@ -47,6 +48,8 @@ use Tests\Support\TestEnvironment;
  */
 final class CmsMcpAndCliTest extends TestCase
 {
+    use CompilesCmsBlocks;
+
     private ?Connection $connection = null;
 
     private string $schemaName = '';
@@ -183,7 +186,7 @@ final class CmsMcpAndCliTest extends TestCase
         $app->instance(ReleaseRepository::class, $releaseStub);
 
         $docStub = self::createStub(DocumentRepository::class);
-        $docStub->method('pageKeys')->willReturn([]);
+        $docStub->method('latestPageRevisions')->willReturn([]);
         $app->instance(DocumentRepository::class, $docStub);
 
         $app->make(BlueprintRegistry::class)->register(new TypeDefinition(
@@ -270,6 +273,8 @@ final class CmsMcpAndCliTest extends TestCase
         self::assertSame('application/problem+json', $publishBlocked['headers']['Content-Type'] ?? null);
         self::assertSame('ai_action_forbidden', $publishBlocked['body']['code'] ?? null);
 
+        // The approval names the block release that staff will publish.
+        $this->compileCmsBlocks($this->tmpDir);
         // 6. AI agent requests URL-mode Elicitation approval -> persists pending ApprovalBatch in PG 17
         $approvalReq = $server->dispatchJson(
             rawJson: json_encode([
@@ -282,14 +287,21 @@ final class CmsMcpAndCliTest extends TestCase
             principalId: $staffId,
             agentClientId: 'claude-code-test',
         );
-        self::assertSame(200, $approvalReq['httpStatus']);
+        self::assertSame(200, $approvalReq['httpStatus'], json_encode($approvalReq['body'] ?? $approvalReq, JSON_THROW_ON_ERROR));
         $elicitation = $approvalReq['body']['result']['structuredContent']['elicitation'] ?? [];
         self::assertIsArray($elicitation);
-        self::assertSame('url', $elicitation['mode'] ?? null);
+        self::assertSame('url', $elicitation['mode'] ?? null, json_encode($approvalReq['body'] ?? $approvalReq, JSON_THROW_ON_ERROR));
         $batchId = (string) ($elicitation['batchId'] ?? '');
         $token = (string) ($elicitation['elicitationToken'] ?? '');
         $payloadHash = (string) ($elicitation['payloadHash'] ?? '');
         self::assertNotSame('', $batchId);
+
+        // tools/list must omit empty "properties" instead of emitting JSON array [],
+        // and expose optional idempotencyKey on idempotent tools.
+        $toolsList = $server->dispatchJson(json_encode(['jsonrpc' => '2.0', 'id' => 71, 'method' => 'tools/list', 'params' => []], JSON_THROW_ON_ERROR));
+        self::assertStringNotContainsString('"properties":[]', json_encode($toolsList['body'] ?? [], JSON_THROW_ON_ERROR));
+        $toolsByName = array_column($toolsList['body']['result']['tools'] ?? [], null, 'name');
+        self::assertArrayHasKey('idempotencyKey', $toolsByName['cms.release.request_approval']['inputSchema']['properties'] ?? []);
         self::assertNotSame('', $token);
         self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $payloadHash);
 

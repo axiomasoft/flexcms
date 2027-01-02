@@ -7,9 +7,8 @@ namespace Flex\Publication;
 use DateTimeImmutable;
 use DateTimeZone;
 use Flex\Content\Contracts\DocumentRepository;
-use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\PageBody;
-use Flex\Content\Documents\RevisionKey;
+use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\Slot;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
@@ -71,18 +70,10 @@ final readonly class PrepareExtensionFallback
             throw new PublicationException('release_not_found', 404, 'Active manifest missing.');
         }
 
-        $revs = [];
-        $revHashes = [];
-        foreach ($active->documents as $nodeId => $locales) {
-            foreach ($locales as $locale => $revNum) {
-                $rev = $this->documentRows->read(
-                    $scope,
-                    new RevisionKey(new DocumentKey($scope, $nodeId, $locale), $revNum),
-                );
-                $revs[$nodeId][$locale] = $rev;
-                $revHashes[$nodeId][$locale] = $rev->documentHash;
-            }
-        }
+        $revs = $this->documentRows->readMany($scope, $active->documents);
+        $revHashes = array_map(static fn (array $locales): array => array_map(
+            static fn (Revision $revision): string => $revision->documentHash, $locales,
+        ), $revs);
 
         // T11-R1-15: Reject packages not present in activeExtensions OR having zero published placements!
         $packageBlockTypes = [];

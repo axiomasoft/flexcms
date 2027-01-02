@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace Tests\Feature\Content;
 
 use Flex\Access\Contracts\AccessChecker;
+use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DocumentManager;
 use Flex\Content\Documents\NodeKind;
-use Flex\Content\Editing\DocumentDraftPatch;
+use Flex\Content\Documents\PageBody;
+use Flex\Content\Editing\PageSeoPatch;
 use Flex\Content\Exceptions\ContentException;
-use Flex\Content\SaveDraft;
+use Flex\Content\Internal\ContentAuthorizer;
+use Flex\Content\Internal\DocumentRows;
+use Flex\Content\SavePageSeo;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\Enums\PrincipalType;
 use Flex\Foundation\Context\ExecutionContext;
@@ -25,6 +29,7 @@ use Illuminate\Support\Str;
 use Packman\Schema\Laravel\PackmanMigration;
 use PHPUnit\Framework\TestCase;
 use Tenant\Enums\IsolationMode;
+use Tests\Support\SeedDocuments;
 use Tests\Support\TestEnvironment;
 
 final class DraftRoundTripTest extends TestCase
@@ -75,7 +80,7 @@ final class DraftRoundTripTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_preserves_unknown_fields_null_false_zero_empty_list_and_cas_replay(): void
+    public function test_seo_keeps_the_other_fields_and_follows_cas_replay_and_rights(): void
     {
         $conn = $this->connection ?? throw new \LogicException('No DB connection.');
         $vector = json_decode(
@@ -125,99 +130,33 @@ final class DraftRoundTripTest extends TestCase
                 return (bool) $this->state->allow;
             }
         };
-        $saver = SaveDraft::forConnection($conn, $checker);
+        $rows = new DocumentRows($conn);
+        $saver = new SavePageSeo($rows, new ContentAuthorizer($checker));
+        $before = (new SeedDocuments($conn))->draft($ctx, $docId, array_intersect_key($docVector, ['slug' => 1, 'seo' => 1, 'slots' => 1]));
+        $patch = static fn (int $version, string $key, ?string $title): PageSeoPatch => new PageSeoPatch($docId, $docId, 'ru', $version, $key, ['title' => $title, 'description' => null]);
 
-        // Version 1: initial draft matching golden vector
-        $r1 = $saver->saveDocument($ctx, new DocumentDraftPatch(
-            documentId: $docId,
-            locale: 'ru',
-            expectedVersion: 0,
-            operationKey: 'op-initial-1',
-            patch: [
-                'unknownPreservedField' => $docVector['unknownPreservedField'],
-                'explicitNull' => $docVector['explicitNull'],
-                'explicitFalse' => $docVector['explicitFalse'],
-                'explicitZero' => $docVector['explicitZero'],
-                'explicitEmptyList' => $docVector['explicitEmptyList'],
-                'title' => 'Как получить заказ',
-                'resettable' => 'initial-value',
-            ],
-        ), $principal);
-        self::assertSame(1, $r1->version);
-        self::assertFalse($r1->replayed);
+        $saved = $saver->handle($ctx, $principal, $patch(1, 'op-save-2', 'Обновлённая доставка'));
+        self::assertSame(2, $saved->version);
+        self::assertInstanceOf(PageBody::class, $saved->body);
+        self::assertEquals(['seo' => $saved->body->seo] + $before->body->toArray(), $saved->body->toArray());
+        self::assertEquals(['title' => 'Обновлённая доставка', 'description' => null] + $docVector['seo'], $saved->body->seo);
 
-        // Version 2: form updates title and resets `resettable`, WITHOUT touching unknown/null/false/0/[]
-        $patch2 = new DocumentDraftPatch(
-            documentId: $docId,
-            locale: 'ru',
-            expectedVersion: 1,
-            operationKey: 'op-save-2',
-            patch: [
-                'title' => 'Обновлённая доставка',
-                'explicitNull' => null,
-            ],
-            resetFields: ['resettable'],
-        );
-        $r2 = $saver->saveDocument($ctx, $patch2, $principal);
-        self::assertSame(2, $r2->version);
-        self::assertFalse($r2->replayed);
-        self::assertSame('keep-me', $r2->document['unknownPreservedField']);
-        self::assertArrayHasKey('explicitNull', $r2->document);
-        self::assertNull($r2->document['explicitNull']);
-        self::assertFalse($r2->document['explicitFalse']);
-        self::assertSame(0, $r2->document['explicitZero']);
-        self::assertSame([], $r2->document['explicitEmptyList']);
-        self::assertArrayNotHasKey('resettable', $r2->document, 'reset must remove key, distinct from explicit null.');
+        // An exact replay returns the accepted version.
+        self::assertSame(2, $saver->handle($ctx, $principal, $patch(1, 'op-save-2', 'Обновлённая доставка'))->version);
 
-        // Exact replay of op-save-2 returns same version (2) without incrementing!
-        $replay = $saver->saveDocument($ctx, $patch2, $principal);
-        self::assertSame(2, $replay->version);
-        self::assertTrue($replay->replayed);
-
-        // Same operation_key with mutated payload -> 409 idempotency_conflict
-        try {
-            $saver->saveDocument($ctx, new DocumentDraftPatch(
-                documentId: $docId,
-                locale: 'ru',
-                expectedVersion: 1,
-                operationKey: 'op-save-2',
-                patch: ['title' => 'Mutated payload'],
-            ), $principal);
-            self::fail('Expected 409 idempotency_conflict.');
-        } catch (ContentException $e) {
-            self::assertSame('idempotency_conflict', $e->errorCode);
-            self::assertSame(409, $e->httpStatus);
-        }
-
-        // Stale expectedVersion with new operation_key -> 409 version_conflict
-        try {
-            $saver->saveDocument($ctx, new DocumentDraftPatch(
-                documentId: $docId,
-                locale: 'ru',
-                expectedVersion: 1,
-                operationKey: 'op-stale-3',
-                patch: ['title' => 'Stale tab'],
-            ), $principal);
-            self::fail('Expected 409 version_conflict.');
-        } catch (ContentException $e) {
-            self::assertSame('version_conflict', $e->errorCode);
-            self::assertSame(409, $e->httpStatus);
-        }
-
-        // Revoked rights -> 403 forbidden
-        $gate->allow = false;
-        try {
-            $saver->saveDocument($ctx, new DocumentDraftPatch(
-                documentId: $docId,
-                locale: 'ru',
-                expectedVersion: 2,
-                operationKey: 'op-denied-4',
-                patch: ['title' => 'Unauthorized'],
-            ), $principal);
-            self::fail('Expected 403 forbidden.');
-        } catch (ContentException $e) {
-            self::assertSame('forbidden', $e->errorCode);
-            self::assertSame(403, $e->httpStatus);
+        foreach ([
+            ['idempotency_conflict', 409, $patch(1, 'op-save-2', 'Mutated payload')],
+            ['version_conflict', 409, $patch(1, 'op-stale-3', 'Stale tab')],
+            ['forbidden', 403, $patch(2, 'op-denied-4', 'Unauthorized')],
+        ] as [$code, $status, $rejected]) {
+            $gate->allow = $code !== 'forbidden';
+            try {
+                $saver->handle($ctx, $principal, $rejected);
+                self::fail("Expected {$code}.");
+            } catch (ContentException $e) {
+                self::assertSame([$code, $status], [$e->errorCode, $e->httpStatus]);
+            }
+            self::assertSame(2, $rows->readDraft($ctx, new DocumentKey($ctx, $docId, 'ru'))?->version);
         }
         $gate->allow = true;
 
@@ -235,6 +174,88 @@ final class DraftRoundTripTest extends TestCase
 
         $manager->delete($ctx, $docId);
         self::assertNull($manager->findById($ctx, $docId));
+    }
+
+    public function test_seo_rejects_overlong_operation_key_and_allows_save_after_discard(): void
+    {
+        $conn = $this->connection ?? throw new \LogicException('No DB connection.');
+        $ctx = $this->makeContext('01950000-0000-7000-8000-000000000001', '01950000-0000-7000-8000-000000000003');
+        $principal = $this->makePrincipal('01950000-0000-7000-8000-000000000099');
+        $manager = new DocumentManager($conn);
+        $created = $manager->create(
+            ctx: $ctx,
+            handle: 'seo-discard',
+            kind: NodeKind::Page,
+            locale: 'ru',
+            slug: 'seo-discard',
+            title: 'SEO Discard',
+        );
+        $docId = (string) $created['documentId'];
+
+        $seed = new SeedDocuments($conn, $principal->principalId());
+        $seed->sealed($ctx, $docId, [
+            'format' => 1,
+            'schemaVersion' => 1,
+            'slug' => 'seo-discard',
+            'seo' => ['title' => 'Initial'],
+            'slots' => [],
+        ], 'seo-discard-seed');
+
+        $rows = new DocumentRows($conn);
+        $checker = new readonly class implements AccessChecker
+        {
+            public function allowed(Principal $p, string $entityKey, string $action): bool
+            {
+                return true;
+            }
+
+            public function canOnRecord(Principal $p, string $action, object $record): bool
+            {
+                return true;
+            }
+        };
+        $seo = new SavePageSeo($rows, new ContentAuthorizer($checker));
+
+        try {
+            $seo->handle($ctx, $principal, new PageSeoPatch(
+                nodeId: $docId,
+                documentId: $docId,
+                locale: 'ru',
+                expectedVersion: 0,
+                operationKey: str_repeat('k', 129),
+                fields: ['title' => 'Too Long'],
+            ));
+            self::fail('Expected 422 for >128 byte operationKey.');
+        } catch (ContentException $e) {
+            self::assertSame('invalid_operation_key', $e->errorCode);
+            self::assertSame(422, $e->httpStatus);
+        }
+
+        $first = $seo->handle($ctx, $principal, new PageSeoPatch(
+            nodeId: $docId,
+            documentId: $docId,
+            locale: 'ru',
+            expectedVersion: 1,
+            operationKey: 'seo-op-1',
+            fields: ['title' => 'Draft Title'],
+        ));
+        self::assertSame(2, $first->version);
+
+        $key = new DocumentKey($ctx, $docId, 'ru');
+        $rows->discardDraft($ctx, $key, 2, $principal->principalId(), 'seo-discard-op', str_repeat('a', 64));
+
+        // After discard, logical version is 0 again; saving with expectedVersion=0 continues the sealed revision.
+        $afterDiscard = $seo->handle($ctx, $principal, new PageSeoPatch(
+            nodeId: $docId,
+            documentId: $docId,
+            locale: 'ru',
+            expectedVersion: 0,
+            operationKey: 'seo-op-2',
+            fields: ['title' => 'After Discard'],
+        ));
+        self::assertSame(4, $afterDiscard->version);
+        self::assertInstanceOf(PageBody::class, $afterDiscard->body);
+        self::assertSame('After Discard', $afterDiscard->body->seo['title'] ?? null);
     }
 
     private function makeContext(string $installationId, string $siteId): ExecutionContext

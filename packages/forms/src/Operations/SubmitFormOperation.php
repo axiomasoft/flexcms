@@ -9,18 +9,15 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Flex\Forms\Data\FormDefinition;
 use Flex\Forms\Data\SubmissionResult;
-use Flex\Forms\Events\FormSubmissionReceived;
+use Flex\Forms\Events\SubmissionReceived;
 use Flex\Forms\Exceptions\FormException;
 use Flex\Forms\FormsRepository;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Kernel\Events\EventEnvelope;
-use Flex\Kernel\Json\JcsCanonicalizer;
-use Flex\Kernel\Json\JcsDigest;
+use Flex\Foundation\Messaging\EventOutbox;
 use Flex\Operations\Errors\Enums\OperationsErrorCode;
 use Flex\Operations\Invocation\Data\OperationContext;
 use Flex\Operations\Invocation\Enums\ExecutionMode;
 use Flex\Operations\Invocation\LocalOperationExecutor;
-use Flex\Outbox\Contracts\EventPublisherInterface;
 use Flex\Sdk\Attributes\IdempotencyPolicy;
 use Flex\Sdk\Attributes\Operation;
 use Illuminate\Contracts\Events\Dispatcher;
@@ -39,10 +36,6 @@ final readonly class SubmitFormOperation
 {
     public const string OPERATION_ID = 'forms.submit';
 
-    public const string EVENT_SUBMISSION_RECEIVED = 'forms.submission.received';
-
-    public const int EVENT_VERSION = 1;
-
     public const int MAX_SCHEMALESS_FIELDS = 100;
 
     public const int MAX_SCHEMALESS_VALUE_BYTES = 4000;
@@ -53,10 +46,10 @@ final readonly class SubmitFormOperation
     public function __construct(
         private FormsRepository $forms,
         private Closure $rateLimitGuard,
+        private EventOutbox $outbox,
         private ?ClockInterface $clock = null,
         private ?Dispatcher $events = null,
         private ?LocalOperationExecutor $executor = null,
-        private ?EventPublisherInterface $eventPublisher = null,
     ) {}
 
     /**
@@ -131,9 +124,16 @@ final readonly class SubmitFormOperation
         $timestamp = $utcNow->format('Y-m-d H:i:s.uP');
         $submittedAtIso = $utcNow->format(DATE_ATOM);
         $conn = $this->forms->connection();
-        $eventPublisher = $this->eventPublisher;
-        $actorKind = $opCtx->principalKind()->value;
-        $actorId = $opCtx->principal->principalId();
+        $outbox = $this->outbox;
+        $received = static fn (string $id): SubmissionReceived => new SubmissionReceived(
+            $id,
+            $form->id,
+            $form->handle,
+            $submittedAtIso,
+            $opCtx->principalKind()->value,
+            $opCtx->principal->principalId(),
+            $scope->restoreEpoch,
+        );
 
         $persisted = $conn->transaction(static function () use (
             $conn,
@@ -146,10 +146,8 @@ final readonly class SubmitFormOperation
             $canonicalJson,
             $timestamp,
             $utcNow,
-            $submittedAtIso,
-            $eventPublisher,
-            $actorKind,
-            $actorId,
+            $outbox,
+            $received,
             $beforePersist,
         ): SubmissionResult {
             if ($beforePersist instanceof Closure) {
@@ -182,49 +180,14 @@ final readonly class SubmitFormOperation
             );
 
             if ($inserted !== []) {
-                $outboxEventId = null;
-                if ($eventPublisher instanceof EventPublisherInterface) {
-                    $eventPayload = [
-                        '_context' => $scope->toScalarProjection(),
-                        '_eventVersion' => self::EVENT_VERSION,
-                        'installationId' => $scope->installationId,
-                        'siteId' => $siteId,
-                        'formId' => $form->id,
-                        'formHandle' => $form->handle,
-                        'submissionId' => $id,
-                        'actorKind' => $actorKind,
-                        'actorId' => $actorId,
-                        'submittedAt' => $submittedAtIso,
-                    ];
-                    $canonicalPayload = (new JcsCanonicalizer)->canonicalize(json_encode(
-                        $eventPayload,
-                        JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION,
-                    ));
-                    $envelope = new EventEnvelope(
-                        eventId: $id,
-                        eventType: self::EVENT_SUBMISSION_RECEIVED,
-                        schemaVersion: self::EVENT_VERSION,
-                        occurredAt: $utcNow,
-                        producerCell: 'flexcms.forms',
-                        routingScope: 'intra_account',
-                        accountId: $scope->tenantId,
-                        scopeId: $siteId,
-                        originScopeType: 'site',
-                        originScopeId: $siteId,
-                        actorType: 'system',
-                        actorId: null,
-                        activeRoleId: null,
-                        orderingKey: 'frm.form:'.$form->id,
-                        orderingSeq: 1,
-                        revision: 0,
-                        payloadSha256: JcsDigest::ofCanonical($canonicalPayload)->value,
-                        traceparent: null,
-                        causationId: null,
-                        correlationId: $id,
-                        payload: $eventPayload,
-                    );
-                    $outboxEventId = $eventPublisher->publish($conn, $envelope)->eventId;
-                }
+                // No stream: one unavailable recipient must not hold the other submissions of the form.
+                $outboxEventId = $outbox->publish(
+                    $conn,
+                    $scope,
+                    $received($id),
+                    eventId: $id,
+                    occurredAt: $utcNow,
+                )->eventId;
 
                 return new SubmissionResult(
                     submissionId: $id,
@@ -269,14 +232,7 @@ final readonly class SubmitFormOperation
         });
 
         if (! $persisted->replayed) {
-            $this->events?->dispatch(new FormSubmissionReceived(
-                installationId: $scope->installationId,
-                siteId: $siteId,
-                receipt: $persisted->submissionId,
-                pageId: $form->handle,
-                formId: $form->id,
-                submittedAt: $submittedAtIso,
-            ));
+            $this->events?->dispatch($received($persisted->submissionId));
         }
 
         return $persisted;

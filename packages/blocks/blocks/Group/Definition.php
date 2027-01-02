@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace Flex\Blocks\Group;
 
+use Flex\Render\Blocks\Block;
+use Flex\Render\Blocks\Field;
+
 final class Definition
 {
-    /** @return array<string, mixed> */
-    public static function describe(): array
+    public static function describe(): Block
     {
-        return [
-            'key' => 'core.group', 'schemaVersion' => 1, 'viewContract' => 1, 'slot' => 'main',
-            'childSlots' => ['main'],
-            'requiredSlots' => ['label'],
-            'fields' => ['label' => ['type' => 'text', 'max' => 120, 'default' => '']],
-            'variants' => ['default' => ['view' => 'views/default.blade.php', 'css' => []]],
-            'baseCss' => ['assets/default.css'],
-            'publicData' => ['required' => ['label'], 'decorative' => true],
-        ];
+        return Block::make('core.group')
+            ->fields(
+                Field::text('label', max: 120)->default(''),
+            )
+            ->children('main')
+            ->data(optional: ['slots'])
+            ->decorative();
     }
 }

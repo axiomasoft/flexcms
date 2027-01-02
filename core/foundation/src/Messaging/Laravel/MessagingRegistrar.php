@@ -7,7 +7,6 @@ namespace Flex\Foundation\Messaging\Laravel;
 use Flex\Foundation\Config\Data\CoreOptions;
 use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Foundation\Context\Contracts\CurrentWorkScope;
-use Flex\Foundation\Context\Contracts\StoredWorkIssuer;
 use Flex\Foundation\Context\ExecutionContextRunner;
 use Flex\Foundation\Data\Contracts\DataScopeCodec;
 use Flex\Foundation\Messaging\Contracts\BrokerReceiver;
@@ -24,6 +23,7 @@ use Flex\Foundation\Messaging\Contracts\WorkerRuntime;
 use Flex\Foundation\Messaging\Data\EventConsumerDescriptor;
 use Flex\Foundation\Messaging\Enums\PubSubDriver;
 use Flex\Foundation\Messaging\EventConsumerRegistry;
+use Flex\Foundation\Messaging\EventOutbox;
 use Flex\Foundation\Messaging\Internal\ArrayMessageContractRegistry;
 use Flex\Foundation\Messaging\Internal\DatabasePollPubSub;
 use Flex\Foundation\Messaging\Internal\DefaultWorkerRuntime;
@@ -39,9 +39,7 @@ use Flex\Foundation\Messaging\Internal\SqlOutbox;
 use Flex\Foundation\Messaging\Internal\SqlOutboxHealthReader;
 use Flex\Foundation\Messaging\Internal\SqlOutboxRelay;
 use Flex\Foundation\Messaging\OutboxEventProcessor;
-use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
 use Flex\Foundation\Modules\Contracts\ModuleStateStore;
-use Flex\Foundation\Modules\Discovery\ModuleDiscoverer;
 use Flex\Kernel\Runtime\RuntimeTopology;
 use Flex\Outbox\Classic\ClassicOutboxDispatcher;
 use Flex\Outbox\Classic\ClassicOutboxDriver;
@@ -83,19 +81,10 @@ final class MessagingRegistrar implements PackageRegistrar
                 RuntimeTopology::Distributed => $app->make(PartitionedPgOutboxDriver::class),
             },
         );
-        $app->singletonIf(
-            ClassicOutboxDispatcher::class,
-            static fn (Application $app): ClassicOutboxDispatcher => new ClassicOutboxDispatcher(
-                driver: $app->make(ClassicOutboxDriver::class),
-            ),
-        );
-        $app->singletonIf(
-            EventConsumerRegistry::class,
-            static fn (Application $app): EventConsumerRegistry => new EventConsumerRegistry(
-                compiledStore: $app->make(CompiledRegistryStore::class),
-                discoverer: $app->make(ModuleDiscoverer::class),
-            ),
-        );
+        // Bound explicitly: an optional dependency on an unbound class would silently be null.
+        $app->singletonIf(EventOutbox::class);
+        $app->singletonIf(ClassicOutboxDispatcher::class);
+        $app->singletonIf(EventConsumerRegistry::class);
         $app->afterResolving(EventConsumerRegistry::class, static function (EventConsumerRegistry $registry, Application $app): void {
             if ($app->bound(DurableMessagePublisher::class)) {
                 $registry->register(new EventConsumerDescriptor(
@@ -132,22 +121,9 @@ final class MessagingRegistrar implements PackageRegistrar
             static fn (): ArrayMessageContractRegistry => new ArrayMessageContractRegistry(contracts: []),
         );
         $app->scoped(BrokerReceiver::class, static fn (): DurableBrokerReceiver => new DurableBrokerReceiver(ApplicationLocator::current(...)));
-        $app->scoped(CloudEventCodec::class, static fn (Application $app): JsonCloudEventCodec => new JsonCloudEventCodec(
-            scopes: $app->make(DataScopeCodec::class),
-            contracts: $app->make(MessageContractRegistry::class),
-        ));
+        $app->scoped(CloudEventCodec::class, JsonCloudEventCodec::class);
         $app->instance(TraceContextBridge::class, new NullTraceContextBridge);
-        $app->scoped(
-            Outbox::class,
-            static fn (Application $app): SqlOutbox => new SqlOutbox(
-                current: $app->make(CurrentWorkScope::class),
-                issuer: $app->make(StoredWorkIssuer::class),
-                contracts: $app->make(MessageContractRegistry::class),
-                scopes: $app->make(DataScopeCodec::class),
-                traces: $app->make(TraceContextBridge::class),
-                publisher: $app->make(EventPublisherInterface::class),
-            ),
-        );
+        $app->scoped(Outbox::class, SqlOutbox::class);
         $app->scoped(
             OutboxRelay::class,
             static fn (Application $app): SqlOutboxRelay => new SqlOutboxRelay(

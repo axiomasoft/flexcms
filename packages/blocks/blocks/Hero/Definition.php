@@ -4,27 +4,21 @@ declare(strict_types=1);
 
 namespace Flex\Blocks\Hero;
 
+use Flex\Render\Blocks\Block;
+use Flex\Render\Blocks\Field;
+
 final class Definition
 {
-    /** @return array<string, mixed> */
-    public static function describe(): array
+    public static function describe(): Block
     {
-        return [
-            'key' => 'core.hero',
-            'schemaVersion' => 1,
-            'viewContract' => 1,
-            'slot' => 'main',
-            'fields' => [
-                'eyebrow' => ['type' => 'text', 'max' => 80, 'nullable' => true],
-                'heading' => ['type' => 'text', 'max' => 160, 'required' => true],
-                'subtitle' => ['type' => 'text', 'max' => 500, 'nullable' => true],
-                'ctaLabel' => ['type' => 'text', 'max' => 80, 'nullable' => true],
-                'ctaHref' => ['type' => 'url', 'nullable' => true],
-                'image' => ['type' => 'image-use', 'nullable' => true],
-            ],
-            'variants' => ['default' => ['view' => 'views/default.blade.php', 'css' => []]],
-            'baseCss' => ['assets/default.css'],
-            'publicData' => ['required' => ['heading'], 'optional' => ['eyebrow', 'subtitle', 'ctaLabel', 'ctaHref', 'image']],
-        ];
+        return Block::make('core.hero')
+            ->fields(
+                Field::text('eyebrow', max: 80),
+                Field::text('heading', max: 160)->required(),
+                Field::text('subtitle', max: 500),
+                Field::text('ctaLabel', max: 80),
+                Field::url('ctaHref'),
+                Field::image('image'),
+            );
     }
 }

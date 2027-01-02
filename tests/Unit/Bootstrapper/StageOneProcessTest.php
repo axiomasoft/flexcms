@@ -123,6 +123,29 @@ final class StageOneProcessTest extends TestCase
         self::assertLessThanOrEqual(65_536 + 1024, strlen($result->sanitizedOutput));
     }
 
+    public function test_failed_child_reports_its_output_without_secrets(): void
+    {
+        [$releaseLock, $lock, $location, $tree, $config] = $this->fixture();
+
+        try {
+            (new StageOne($releaseLock, timeoutSeconds: 10.0))->start(
+                tree: $tree,
+                operationId: 'op-stage1-test',
+                config: $config,
+                location: $location,
+                lock: $lock,
+                scrubber: new SecretScrubber(['top-secret-value']),
+                overrideCommand: [PHP_BINARY, '-r', 'echo "fpm_unavailable top-secret-value"; exit(7);'],
+            );
+            self::fail('Expected stage1_execution_failed BootstrapException.');
+        } catch (BootstrapException $e) {
+            self::assertSame('stage1_execution_failed', $e->errorCode);
+            self::assertSame(7, $e->context['exitCode'] ?? null);
+            self::assertStringContainsString('fpm_unavailable', (string) ($e->context['output'] ?? ''));
+            self::assertStringNotContainsString('top-secret-value', (string) ($e->context['output'] ?? ''));
+        }
+    }
+
     public function test_sleeping_child_ends_with_stage1_timeout(): void
     {
         [$releaseLock, $lock, $location, $tree, $config] = $this->fixture();

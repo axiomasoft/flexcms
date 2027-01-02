@@ -30,8 +30,8 @@ final readonly class ScheduledReleasePlanner
         DataScope $dataScope,
         DateTimeImmutable $publishAt,
         string $actorId,
-        string $theme = 'agency',
-        string $releaseId = 'b1',
+        ?string $theme = null,
+        ?string $releaseId = null,
         ?string $documentId = null,
     ): ScheduleResult {
         $utc = $publishAt->setTimezone(new DateTimeZone('UTC'));
@@ -61,8 +61,8 @@ final readonly class ScheduledReleasePlanner
         string $documentId,
         DateTimeImmutable $unpublishAt,
         string $actorId,
-        string $theme = 'agency',
-        string $releaseId = 'b1',
+        ?string $theme = null,
+        ?string $releaseId = null,
     ): ScheduleResult {
         $utc = $unpublishAt->setTimezone(new DateTimeZone('UTC'));
         $requestKey = $this->buildRequestKey('unpub', $ctx->scope->scopeId, $documentId, $utc);

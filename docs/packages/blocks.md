@@ -30,7 +30,7 @@ $level = $block['fields']['level']['default']; // h2
 | Composer | [`flexcms/blocks`](../../packages/blocks/composer.json) · `cms` · `module` |
 | Провайдеры Laravel | [`Flex\Blocks\BlocksServiceProvider`](../../packages/blocks/src/BlocksServiceProvider.php) |
 | Модуль Packman | [`Flex\Blocks\BlocksModule`](../../packages/blocks/src/BlocksModule.php) |
-| Зависит от | — |
+| Зависит от | [render](render.md) `self.version` |
 | Нужен пакетам | — |
 | Остальные требования | `axiomasoft/packman-modules ^0.1`, `illuminate/support ^13.0`, `php >=8.5 <8.7` |
 | Блоки | [`Breadcrumbs`](../../packages/blocks/blocks/Breadcrumbs/Definition.php), [`CtaBanner`](../../packages/blocks/blocks/CtaBanner/Definition.php), [`Divider`](../../packages/blocks/blocks/Divider/Definition.php), [`FaqAccordion`](../../packages/blocks/blocks/FaqAccordion/Definition.php), [`FeatureGrid`](../../packages/blocks/blocks/FeatureGrid/Definition.php), [`Gallery`](../../packages/blocks/blocks/Gallery/Definition.php), [`Group`](../../packages/blocks/blocks/Group/Definition.php), [`Heading`](../../packages/blocks/blocks/Heading/Definition.php), [`Hero`](../../packages/blocks/blocks/Hero/Definition.php), [`Image`](../../packages/blocks/blocks/Image/Definition.php), [`Link`](../../packages/blocks/blocks/Link/Definition.php), [`RichText`](../../packages/blocks/blocks/RichText/Definition.php), [`Stats`](../../packages/blocks/blocks/Stats/Definition.php), [`Testimonial`](../../packages/blocks/blocks/Testimonial/Definition.php), [`Text`](../../packages/blocks/blocks/Text/Definition.php), [`TextMedia`](../../packages/blocks/blocks/TextMedia/Definition.php) |

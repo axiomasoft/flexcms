@@ -12,7 +12,6 @@ use Flex\Outbox\DirtySet\RuntimePoisonedException;
 use Flex\Runtime\Bootstrap\OperationRuntimeBindings;
 use Flex\Runtime\Bootstrap\RuntimePlatformBindings;
 use Flex\Runtime\Console\CompileTopologyCommand;
-use Flex\Runtime\Fpm\FpmChildHygieneGuard;
 use Flex\Runtime\Http\ContextRequestBoundaryMiddleware;
 use Flex\Runtime\Topology\TopologyCompiler;
 use Flex\Runtime\Worker\WorkerLifecycleManager;
@@ -35,14 +34,7 @@ final class RuntimeServiceProvider extends ServiceProvider
         OperationRuntimeBindings::register($this->app);
         $this->app->singleton(TopologyCompiler::class);
         $this->app->singletonIf(WorkerStateRegistry::class);
-        $this->app->singletonIf(
-            WorkerLifecycleManager::class,
-            static fn (Application $app): WorkerLifecycleManager => new WorkerLifecycleManager(
-                stateRegistry: $app->make(WorkerStateRegistry::class),
-                connectionHygiene: $app->bound(ConnectionHygiene::class) ? $app->make(ConnectionHygiene::class) : null,
-                hygieneGuard: $app->bound(FpmChildHygieneGuard::class) ? $app->make(FpmChildHygieneGuard::class) : null,
-            ),
-        );
+        $this->app->singletonIf(WorkerLifecycleManager::class);
         $this->app->afterResolving(StateMachineSqlGuard::class, static function (StateMachineSqlGuard $guard, Application $app): void {
             if ($app->bound(WorkerStateRegistry::class)) {
                 $app->make(WorkerStateRegistry::class)->register($guard);

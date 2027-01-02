@@ -34,12 +34,12 @@ $response = $forms->respond($site, $pageView, $next);
 | Права | `forms.read`, `forms.manage`, `submissions.read`, `submissions.delete` |
 | Публикует | `forms.submission.received.v1` |
 | Обработчики | `DeliverFormSubmissionConsumer` |
-| Маршрут модуля | `POST /api/v1/forms/submit` |
+| Маршрут модуля | `POST /api/v1/forms/{handle}/submit` |
 | Зависит от | [access](access.md) `^2.0`, [content](content.md) `self.version`, [foundation](foundation.md) `^2.0`, [kernel](kernel.md) `^2.0`, [notifications](notifications.md) `^2.0`, [operations](operations.md) `^2.0`, [outbox](outbox.md) `^2.0`, [panels](panels.md) `^2.0`, [publication](publication.md) `self.version`, [render](render.md) `self.version`, [scheduler](scheduler.md) `^2.0`, [sdk](sdk.md) `^2.0`, [site](site.md) `self.version`, [webhooks](webhooks.md) `^2.0` |
 | Нужен пакетам | [bundle](bundle.md) |
 | Остальные требования | `axiomasoft/packman ^0.1`, `axiomasoft/packman-modules ^0.1`, `axiomasoft/packman-schema ^0.1`, `filament/filament ^5.0`, `php >=8.5 <8.7` |
 | Конфигурация | [`flexcms.forms`](../../packages/forms/src/Config/FormsConfigSection.php) |
-| Файлы Events | [`DeliverFormSubmissionConsumer`](../../packages/forms/src/Events/DeliverFormSubmissionConsumer.php), [`FormSubmissionReceived`](../../packages/forms/src/Events/FormSubmissionReceived.php) |
+| Файлы Events | [`DeliverFormSubmissionConsumer`](../../packages/forms/src/Events/DeliverFormSubmissionConsumer.php), [`SubmissionReceived`](../../packages/forms/src/Events/SubmissionReceived.php) |
 | Блоки | [`Contact`](../../packages/forms/blocks/Contact/Definition.php) |
 
 ### Операции
@@ -55,7 +55,7 @@ $response = $forms->respond($site, $pageView, $next);
 | [`2026_12_30_000400_create_frm_tables.php`](../../packages/forms/database/migrations/2026_12_30_000400_create_frm_tables.php) | `frm_forms`, `frm_submissions` |
 
 <details>
-<summary>Связанные тесты (13)</summary>
+<summary>Связанные тесты (15)</summary>
 
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
 - [`tests/Arch/AuthorizationStrictnessArchTest.php`](../../tests/Arch/AuthorizationStrictnessArchTest.php)
@@ -68,6 +68,8 @@ $response = $forms->respond($site, $pageView, $next);
 - [`tests/Feature/Filament/AdminPanelProgressiveDisclosureTest.php`](../../tests/Feature/Filament/AdminPanelProgressiveDisclosureTest.php)
 - [`tests/Feature/Filament/AdminPanelSmokeTest.php`](../../tests/Feature/Filament/AdminPanelSmokeTest.php)
 - [`tests/Feature/Forms/FormIdempotencyAndRetentionTest.php`](../../tests/Feature/Forms/FormIdempotencyAndRetentionTest.php)
+- [`tests/Feature/Modules/ModuleCompilationOfflineTest.php`](../../tests/Feature/Modules/ModuleCompilationOfflineTest.php)
+- [`tests/Unit/Core/Outbox/StoredEventTest.php`](../../tests/Unit/Core/Outbox/StoredEventTest.php)
 - [`tests/Unit/Core/Panels/PanelContributionRegistryTest.php`](../../tests/Unit/Core/Panels/PanelContributionRegistryTest.php)
 - [`tests/Unit/Forms/PresentFormTest.php`](../../tests/Unit/Forms/PresentFormTest.php)
 

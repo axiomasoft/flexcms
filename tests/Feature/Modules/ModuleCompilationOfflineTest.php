@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Modules;
 
 use Closure;
+use Flex\Forms\Events\DeliverFormSubmissionConsumer;
+use Flex\Foundation\Messaging\EventConsumerRegistry;
 use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
 use Flex\Foundation\Modules\Compiler\ModuleCompiler;
 use Flex\Foundation\Modules\Data\CompiledModules;
 use Flex\Foundation\Modules\Data\ModuleDescriptor;
+use Flex\Foundation\Modules\Discovery\ModuleDiscoverer;
 use Flex\Foundation\Modules\Enums\DiscoverySource;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Console\Kernel;
@@ -140,6 +143,40 @@ final class ModuleCompilationOfflineTest extends TestCase
     {
         $this->expectException(UnexpectedValueException::class);
         CompiledModules::fromArray(['schemaVersion' => CompiledModules::SCHEMA_VERSION - 1]);
+    }
+
+    public function test_incompatible_consumer_descriptor_without_payload_throws(): void
+    {
+        $tmpDir = sys_get_temp_dir().'/flexcms_mod_compat_'.bin2hex(random_bytes(4));
+        mkdir($tmpDir, 0700, true);
+        try {
+            $cacheFile = $tmpDir.'/flex-modules.php';
+            $module = new ModuleDescriptor(
+                'flexcms/bad-consumer',
+                \stdClass::class,
+                DiscoverySource::Core,
+                events: [
+                    'consumers' => [[
+                        'event' => 'forms.submission.received',
+                        'version' => 1,
+                        'handler' => DeliverFormSubmissionConsumer::class,
+                    ]],
+                ],
+            );
+            $store = new CompiledRegistryStore($cacheFile);
+            $store->write(new CompiledModules(CompiledModules::SCHEMA_VERSION, 1, false, DiscoverySource::orderedValues(), [$module]));
+            $registry = new EventConsumerRegistry($store, new ModuleDiscoverer);
+
+            // Registry keeps descriptor without throwing globally (so disabled modules cannot break unrelated events);
+            // OutboxEventProcessor validates compatibility only for active modules.
+            $descriptors = $registry->forEvent('forms.submission.received', 1);
+            self::assertCount(1, $descriptors);
+            self::assertNull($descriptors[0]->payload);
+            self::assertSame([], $registry->forEvent('unrelated.event', 1));
+        } finally {
+            @unlink($tmpDir.'/flex-modules.php');
+            @rmdir($tmpDir);
+        }
     }
 
     public function test_module_activation_gate_is_fail_closed_and_accepts_no_user_parameter(): void

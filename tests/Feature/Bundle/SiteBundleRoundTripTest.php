@@ -18,13 +18,13 @@ use Flex\Content\Blueprints\BlueprintRepository;
 use Flex\Content\Blueprints\Compiler\CompileType;
 use Flex\Content\Blueprints\Field;
 use Flex\Content\Blueprints\TypeDefinition;
+use Flex\Content\Documents\CollectReferences;
 use Flex\Content\Documents\DocumentManager;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\ReferenceEntry;
-use Flex\Content\Editing\DocumentDraftPatch;
-use Flex\Content\Editing\RevisionRequest;
-use Flex\Content\SaveDraft;
-use Flex\Content\SealRevision;
+use Flex\Content\ImportRevision;
+use Flex\Content\Internal\ContentAuthorizer;
+use Flex\Content\Internal\DocumentRows;
 use Flex\Dam\Dam\SqlAssetManager;
 use Flex\Dam\Data\AssetUpload;
 use Flex\Dam\Enums\AssetVisibility;
@@ -59,6 +59,7 @@ use Illuminate\Support\Str;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
 use Tenant\Enums\IsolationMode;
+use Tests\Support\SeedDocuments;
 use Tests\Support\TestEnvironment;
 use Vaulter\Configuration\DatabaseOptions;
 use Vaulter\Configuration\IdsOptions;
@@ -239,8 +240,9 @@ final class SiteBundleRoundTripTest extends TestCase
                 return true;
             }
         };
-        $saveDraft = SaveDraft::forConnection($conn, $allowAll);
-        $sealRevision = SealRevision::forConnection($conn, $allowAll);
+        $seed = new SeedDocuments($conn, self::ACTOR_ID);
+        $rows = new DocumentRows($conn);
+        $importRevision = new ImportRevision($rows, new ContentAuthorizer($allowAll), new CollectReferences);
         $placements = new PlacementRepository($conn);
         $releases = new ReleaseRows($conn);
         $redirects = new RedirectRepository($conn);
@@ -285,17 +287,14 @@ final class SiteBundleRoundTripTest extends TestCase
         $documents->create($s1, 'weekly', NodeKind::Section, 'ru', 'weekly', 'Недельный блок', documentId: $weeklyId, status: 'published');
         $documents->create($s1, 'delivery', NodeKind::Page, 'ru', 'delivery', 'Доставка', blueprintKey: 'article', parentId: $homeId, documentId: $deliveryId, status: 'published');
 
-        $first = $saveDraft->saveDocument($s1, new DocumentDraftPatch($homeId, 'ru', 0, 's1-home-first', [
+        $seed->sealed($s1, $homeId, [
             'format' => 1, 'schemaVersion' => 1, 'slug' => 'home', 'slots' => [], 'seo' => ['title' => 'withdrawn'],
-        ]), $actor);
-        $sealRevision->sealDocument($s1, new RevisionRequest($homeId, 'ru', $first->version), $actor);
-        $dHome = $saveDraft->saveDocument($s1, new DocumentDraftPatch($homeId, 'ru', $first->version, 's1-home', [], ['seo']), $actor);
-        $rHome = $sealRevision->sealDocument($s1, new RevisionRequest($homeId, 'ru', $dHome->version), $actor);
+        ], 's1-home-first');
+        $rHome = $seed->sealed($s1, $homeId, ['seo' => []], 's1-home');
 
-        $dWeekly = $saveDraft->saveDocument($s1, new DocumentDraftPatch($weeklyId, 'ru', 0, 's1-weekly', ['format' => 1, 'schemaVersion' => 1, 'slug' => 'weekly', 'slots' => []]), $actor);
-        $rWeekly = $sealRevision->sealDocument($s1, new RevisionRequest($weeklyId, 'ru', $dWeekly->version), $actor);
+        $rWeekly = $seed->sealed($s1, $weeklyId, ['format' => 1, 'schemaVersion' => 1, 'values' => ['title' => 'Weekly']], 's1-weekly');
 
-        $dDelivery = $saveDraft->saveDocument($s1, new DocumentDraftPatch($deliveryId, 'ru', 0, 's1-delivery', [
+        $rDelivery = $seed->sealed($s1, $deliveryId, [
             'format' => 1,
             'schemaVersion' => 1,
             'slug' => 'delivery',
@@ -306,8 +305,7 @@ final class SiteBundleRoundTripTest extends TestCase
                     ['instance' => 'img-1', 'type' => 'core.text-media', 'schemaVersion' => 1, 'overrides' => ['image' => ['fileRef' => $uploaded->id, 'alt' => 'Hero']]],
                 ],
             ],
-        ]), $actor);
-        $rDelivery = $sealRevision->sealDocument($s1, new RevisionRequest($deliveryId, 'ru', $dDelivery->version), $actor);
+        ], 's1-delivery');
         self::assertSame(3, $rDelivery['referenceCount']);
 
         // Record placement & confirm published
@@ -347,7 +345,7 @@ final class SiteBundleRoundTripTest extends TestCase
 
         // Export s1 to SiteBundle v2 archive
         $archivePath = $this->tmpDir.'/s1-bundle.zip';
-        $exporter = new SiteBundleExporter($conn, $jobs, $blueprints, $sealRevision, $assets, $placements, $releases, $redirects, $forms);
+        $exporter = new SiteBundleExporter($conn, $jobs, $blueprints, $rows, $assets, $placements, $releases, $redirects, $forms);
         $exportRes = $exporter->exportToArchive($s1, $archivePath);
 
         self::assertSame(BundleManifestV2::BUNDLE_VERSION, $exportRes['manifest']->bundleVersion);
@@ -359,7 +357,7 @@ final class SiteBundleRoundTripTest extends TestCase
         // Import into clean s2
         $contexts = new ContextStateHolder;
         $contexts->bind($s2);
-        $importer = new SiteBundleImporter($jobs, $blueprints, $compileType, $documents, $saveDraft, $sealRevision, $assets, $placements, $releases, $redirects, $forms, $settings, new BundleAccess($contexts, $allowAll));
+        $importer = new SiteBundleImporter($jobs, $blueprints, $compileType, $documents, $importRevision, $assets, $placements, $releases, $redirects, $forms, $settings, new BundleAccess($contexts, $allowAll));
         $report = $importer->importFromArchive($s2, $actor, $archivePath, approvedDigest: $exportRes['manifest']->bundleDigest);
 
         self::assertTrue($report->referenceMultisetVerified);
@@ -405,7 +403,7 @@ final class SiteBundleRoundTripTest extends TestCase
         self::assertNotNull($s2Delivery);
         self::assertSame($newHomeId, $s2Delivery['parentId']);
 
-        $s2Refs = $sealRevision->readReferences($s2, $newDeliveryId, 'ru', 1);
+        $s2Refs = $rows->readReferences($s2, [$newDeliveryId => ['ru' => 1]])[$newDeliveryId]['ru'];
         self::assertSame(3, $s2Refs->count());
         $targets = array_map(static fn (ReferenceEntry $e): string => "{$e->kind}:{$e->target}", $s2Refs->entries);
         sort($targets);

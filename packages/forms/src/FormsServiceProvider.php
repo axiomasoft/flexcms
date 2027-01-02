@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Flex\Forms;
 
-use Flex\Access\Contracts\AccessChecker;
 use Flex\Forms\Config\FormsConfigSection;
 use Flex\Forms\Events\DeliverFormSubmissionConsumer;
 use Flex\Forms\Http\ContactFormController;
@@ -17,9 +16,9 @@ use Flex\Foundation\Context\Contracts\StaffPrincipalLookup;
 use Flex\Foundation\Context\Contracts\TenantContextResolver;
 use Flex\Foundation\Context\Contracts\WorkScopeRunner;
 use Flex\Foundation\Context\Laravel\WorkAuthentication;
+use Flex\Foundation\Messaging\EventOutbox;
 use Flex\Foundation\Scheduling\Data\WakeupHandlerDefinition;
 use Flex\Notifications\Inbox\Contracts\NotificationCenter;
-use Flex\Outbox\Contracts\EventPublisherInterface;
 use Flex\Panels\Laravel\PanelContributions;
 use Flex\Publication\PublicBlockPresenterRegistry;
 use Flex\Site\Http\SiteRoutes;
@@ -41,20 +40,14 @@ final class FormsServiceProvider extends ServiceProvider
 
         $this->app->scoped(FormsRepository::class);
         $this->app->scoped(PresentForm::class);
-        $this->app->scoped(Inbox::class, static fn (Application $app): Inbox => new Inbox(
-            repository: $app->make(FormsRepository::class),
-            accessChecker: $app->make(AccessChecker::class),
-        ));
-        $this->app->scoped(RetentionPruner::class, static fn (Application $app): RetentionPruner => new RetentionPruner(
-            forms: $app->make(FormsRepository::class),
-            clock: $app->bound(ClockInterface::class) ? $app->make(ClockInterface::class) : null,
-        ));
+        $this->app->scoped(Inbox::class);
+        $this->app->scoped(RetentionPruner::class);
         $this->app->scoped(SubmitFormOperation::class, static fn (Application $app): SubmitFormOperation => new SubmitFormOperation(
             forms: $app->make(FormsRepository::class),
             rateLimitGuard: $app->make(SubmissionRateLimiter::class)->allow(...),
+            outbox: $app->make(EventOutbox::class),
             clock: $app->bound(ClockInterface::class) ? $app->make(ClockInterface::class) : null,
             events: $app->make(Dispatcher::class),
-            eventPublisher: $app->bound(EventPublisherInterface::class) ? $app->make(EventPublisherInterface::class) : null,
         ));
         $this->app->bind(DeliverFormSubmissionConsumer::class, static fn (Application $app): DeliverFormSubmissionConsumer => new DeliverFormSubmissionConsumer(
             forms: $app->make(FormsRepository::class),

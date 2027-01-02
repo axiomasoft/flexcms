@@ -6,6 +6,7 @@ namespace Flex\Publication\Internal;
 
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Access\Contracts\AccessDecider;
+use Flex\Access\Data\AccessDecision;
 use Flex\Content\Documents\Revision;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
@@ -54,15 +55,15 @@ final readonly class PublicationAuthorizer
         string $right = 'publish',
     ): Principal {
         $principal = $this->assertAllowed($scope, $viewer, $right);
-        foreach ($affectedRevisions as $rev) {
-            $allowed = $this->accessChecker instanceof AccessDecider
-                ? $this->accessChecker->decide($principal, 'cms.document', $right, $rev)->isAllowed()
-                : $this->accessChecker->canOnRecord($principal, $right, $rev);
-            if (! $allowed) {
+        $allowed = $this->accessChecker instanceof AccessDecider
+            ? array_map(static fn (AccessDecision $decision): bool => $decision->isAllowed(), $this->accessChecker->decideMany($principal, 'cms.document', $right, $affectedRevisions))
+            : array_map(fn (Revision $revision): bool => $this->accessChecker->canOnRecord($principal, $right, $revision), $affectedRevisions);
+        foreach ($affectedRevisions as $index => $revision) {
+            if ($allowed[$index] !== true) {
                 throw new PublicationException(
                     'forbidden',
                     403,
-                    "Access denied for document '{$rev->key->document->nodeId}' ({$rev->key->document->locale}).",
+                    "Access denied for document '{$revision->key->document->nodeId}' ({$revision->key->document->locale}).",
                 );
             }
         }

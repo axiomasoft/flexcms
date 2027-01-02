@@ -97,7 +97,7 @@ final readonly class DefaultOperationInvoker implements OperationInvoker, Transa
 
         try {
             $effect = function (Closure $admitHandler) use ($invocation, &$calls): OperationResult {
-                $handler = $this->container->make($invocation->operation->handler);
+                $handler = TypedOperationHandler::resolve($this->container, $invocation->operation->handler);
 
                 if (! $handler instanceof OperationHandler) {
                     throw new ApiError(errorCode: CoreErrorCode::InternalError, status: 500, message: 'Operation could not be completed.');
@@ -121,7 +121,8 @@ final readonly class DefaultOperationInvoker implements OperationInvoker, Transa
                     input: JsonDocuments::map($invocation->input),
                     parameters: $invocation->parameters,
                 );
-                $accepted = $handler instanceof OperationAcceptance ? $handler->acceptance(context: $invocation->context, result: $data) : null;
+                $acceptance = $handler instanceof TypedOperationHandler ? $handler->inner() : $handler;
+                $accepted = $acceptance instanceof OperationAcceptance ? $acceptance->acceptance(context: $invocation->context, result: $data) : null;
 
                 if ($invocation->operation->successStatus === 202 && $accepted === null) {
                     throw new ApiError(errorCode: CoreErrorCode::InternalError, status: 500, message: 'Operation acceptance is unavailable.');

@@ -8,11 +8,9 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\Documents\CollectReferences;
-use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\MenuBody;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\Revision;
-use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Documents\ValidateDocument;
 use Flex\Content\Exceptions\ContentException;
 use Flex\Foundation\Context\Contracts\Principal;
@@ -31,10 +29,13 @@ use Flex\Publication\Data\RouteMap;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Internal\CandidateStore;
 use Flex\Publication\Internal\CanonicalJson;
+use Flex\Publication\Internal\DocumentNames;
 use Flex\Publication\Internal\EffectiveValuesResolver;
 use Flex\Publication\Internal\PublicationAuthorizer;
 use Flex\Publication\Internal\PublicationMediaVerifier;
 use Flex\Publication\Internal\PublicationSnapshotBuilder;
+use Flex\Publication\Internal\ReleaseDefaults;
+use Flex\Publication\Internal\ReleaseRevisions;
 use Flex\Publication\Internal\ReleaseStore;
 use Flex\Publication\Routes\CompileRoutes;
 use Flex\Render\Data\BlockRegistry;
@@ -60,6 +61,8 @@ class PrepareRelease
         private readonly BlockRegistry $registry,
         private readonly CandidateStore $candidates,
         private readonly PublicationAuthorizer $authorizer,
+        private readonly ReleaseDefaults $defaults,
+        private readonly ReservedSubtreeRegistry $reservedSubtrees,
         private readonly CollectReferences $collectReferences = new CollectReferences,
         private readonly BuildLayers $buildLayers = new BuildLayers,
         private readonly ?SnapshotVerifier $snapshotVerifier = null,
@@ -83,10 +86,6 @@ class PrepareRelease
         $principal = $this->authorizer->assertAllowed($scope, $viewer, 'publish');
         $permVersion = $this->authorizer->snapshotPermissionVersion($scope, $viewer, 'publish');
 
-        $releaseInfo = $this->verifyReleaseAndTheme($scope, $changeSet->release, $changeSet->theme);
-        /** @var BlockRegistry $pinnedRegistry */
-        $pinnedRegistry = $releaseInfo['registry'];
-
         $head = $this->releases->head($scope);
         if ($head->releaseNo !== $changeSet->baseReleaseNo) {
             throw new PublicationException('stale_base_release_no', 409, sprintf('Expected base release %s but active head is %s.', $changeSet->baseReleaseNo ?? 'null', $head->releaseNo ?? 'null'), ['expectedBase' => $changeSet->baseReleaseNo, 'actualHead' => $head->releaseNo]);
@@ -95,8 +94,15 @@ class PrepareRelease
         $activeManifest = $head->releaseNo !== null ? $this->releases->load($scope, $head) : null;
         $nextReleaseNo = ($head->releaseNo ?? 0) + 1;
 
+        $release = $changeSet->release ?? $this->defaults->release($activeManifest);
+        $theme = $changeSet->theme ?? $this->defaults->theme($activeManifest);
+        $releaseInfo = $this->verifyReleaseAndTheme($scope, $release, $theme);
+        /** @var BlockRegistry $pinnedRegistry */
+        $pinnedRegistry = $releaseInfo['registry'];
+
         $beforeDocMap = $activeManifest instanceof Manifest ? $activeManifest->documents : [];
         $afterDocMap = $beforeDocMap;
+        $changeSet = $this->nameDocuments($scope, $changeSet, $beforeDocMap);
         $explicitRevisionsMap = $changeSet->normalizedRevisions();
         foreach ($explicitRevisionsMap as $nodeId => $locales) {
             foreach ($locales as $locale => $revNum) {
@@ -118,8 +124,13 @@ class PrepareRelease
             throw new PublicationException('empty_candidate', 422, 'Release candidate has no revisions.');
         }
 
-        $beforeRevs = $this->loadRevisions($scope, $beforeDocMap);
-        $afterRevs = $this->loadRevisions($scope, $afterDocMap);
+        try {
+            $revisions = ReleaseRevisions::load($this->documentRows, $scope, $beforeDocMap, $afterDocMap);
+        } catch (ContentException $e) {
+            throw new PublicationException($e->errorCode === 'hidden' ? 'missing_revision' : $e->errorCode, $e->errorCode === 'hidden' ? 404 : $e->httpStatus, "Unable to load the release documents: {$e->getMessage()}", previous: $e);
+        }
+        $beforeRevs = $revisions->before;
+        $afterRevs = $revisions->after;
 
         $explicitRevisionObjects = [];
         foreach ($changeSet->withdrawals as $nodeId => $locales) {
@@ -150,13 +161,20 @@ class PrepareRelease
             }
         }
 
-        $effectiveThemeDefaults = EffectiveValuesResolver::resolveThemeDefaults($pinnedRegistry, $changeSet->theme, $changeSet->themeDefaultsByBlock);
+        $effectiveThemeDefaults = $changeSet->purpose !== 'rollback'
+            && $changeSet->themeDefaultsByBlock === []
+            && $activeManifest instanceof Manifest
+            && $activeManifest->theme === $theme
+            && $activeManifest->release === $release
+                ? $activeManifest->themeDefaults
+                : EffectiveValuesResolver::resolveThemeDefaults($pinnedRegistry, $theme, $changeSet->themeDefaultsByBlock);
         $effectiveLocked = $changeSet->purpose === 'rollback' || $changeSet->lockedValuesByInstance !== []
             ? EffectiveValuesResolver::normalizeNestedMap($changeSet->lockedValuesByInstance)
             : ($activeManifest instanceof Manifest ? $activeManifest->lockedValues : []);
 
+        $aliases = DocumentNames::referenceAliases($this->documentRows, $scope, $afterRevs);
         $sharedValuesByLocale = [];
-        foreach (EffectiveValuesResolver::resolveSectionsFromRevisions($afterRevs) as $locale => $secMap) {
+        foreach (EffectiveValuesResolver::resolveSectionsFromRevisions($afterRevs, $aliases) as $locale => $secMap) {
             foreach ($secMap as $secId => $entry) {
                 $sharedValuesByLocale[$locale][$secId] = $entry['values'];
             }
@@ -172,13 +190,13 @@ class PrepareRelease
             }
         }
 
-        $this->compareImpact->validateGraphIntegrity($afterRevs);
+        $this->compareImpact->validateGraphIntegrity($afterRevs, $aliases);
 
         $manifestPlacements = $this->mediaVerifier->verify(
             $scope, $viewer, $changeSet->grants, $changeSet->purpose === 'rollback' ? null : $activeManifest, $prepareImages,
             $this->mediaVerifier->images($afterRevs, $pinnedRegistry, $sharedValuesByLocale, $effectiveLocked, $effectiveThemeDefaults),
         );
-        $builtSnapshots = $this->snapshotBuilder->build($scope, $viewer, $changeSet, $afterRevs, $activeManifest, $releaseInfo, $manifestPlacements);
+        $builtSnapshots = $this->snapshotBuilder->build($scope, $viewer, $changeSet, $afterRevs, $activeManifest, ['release' => $release.':'.$releaseInfo['releaseDigest'], 'theme' => $theme.':'.$releaseInfo['themeDigest']], $manifestPlacements);
 
         $impact = $this->compareImpact->handle($scope, $viewer, new BeforeAfter(
             baseGeneration: $head->releaseNo,
@@ -188,6 +206,8 @@ class PrepareRelease
             themeDefaultsByBlock: $effectiveThemeDefaults,
             sourceVersions: $builtSnapshots['sourceVersions'],
             verifyIndex: true,
+            beforeLockedValuesByInstance: $activeManifest instanceof Manifest ? $activeManifest->lockedValues : [],
+            beforeThemeDefaultsByBlock: $activeManifest instanceof Manifest ? $activeManifest->themeDefaults : [],
         ));
 
         $affectedRevObjects = [];
@@ -202,8 +222,7 @@ class PrepareRelease
             $this->authorizer->assertDocumentsAllowed($scope, $viewer, $affectedRevObjects, 'publish');
         }
 
-        $canonicalDomain = $changeSet->canonicalDomain
-            ?? ($activeManifest instanceof Manifest && $activeManifest->canonicalDomain !== '' ? $activeManifest->canonicalDomain : 'site.test');
+        $canonicalDomain = $changeSet->canonicalDomain ?? $this->defaults->canonicalDomain($scope, $activeManifest);
         $previousRoutes = ($changeSet->preservePreviousRoutes && $activeManifest instanceof Manifest) ? $activeManifest->routes : [];
         $previousReservedSubtrees = ($changeSet->preservePreviousRoutes && $activeManifest instanceof Manifest) ? $activeManifest->reservedSubtrees : [];
         $mergedAliases = array_values(array_unique(array_map(strtolower(...), [
@@ -212,13 +231,13 @@ class PrepareRelease
         ])));
         $supportedLocales = $changeSet->supportedLocales !== []
             ? $changeSet->supportedLocales
-            : ($activeManifest instanceof Manifest && $activeManifest->supportedLocales !== [] ? $activeManifest->supportedLocales : ['ru', 'en']);
+            : $this->defaults->locales($scope, $activeManifest);
 
         $routeMap = $this->compileRoutes->handle($scope, $afterRevs, new RouteContributions(
             canonicalDomain: $canonicalDomain,
             entries: $changeSet->routeContributions,
             reservedPrefixes: $changeSet->reservedPrefixes,
-            reservedSubtrees: $changeSet->reservedSubtrees,
+            reservedSubtrees: $this->reservedSubtrees->all(),
             goneEntries: $changeSet->goneEntries,
             previousRoutes: $previousRoutes,
             domainAliases: $mergedAliases,
@@ -228,6 +247,7 @@ class PrepareRelease
             previousReservedSubtrees: $previousReservedSubtrees,
             releaseReservedSubtrees: $changeSet->releaseReservedSubtrees,
             releaseNo: $nextReleaseNo,
+            documentAliases: $aliases,
         ));
         $this->validateMenuUrls($afterRevs, $routeMap);
 
@@ -263,8 +283,8 @@ class PrepareRelease
             locale: $scope->locale,
             releaseNo: $nextReleaseNo,
             baseReleaseNo: $head->releaseNo,
-            release: $changeSet->release,
-            theme: $changeSet->theme,
+            release: $release,
+            theme: $theme,
             documents: $afterDocMap,
             routes: $routeMap->entries,
             snapshots: $builtSnapshots['snapshots'],
@@ -291,8 +311,8 @@ class PrepareRelease
             scope: $scope,
             ownerId: $principal->principalId(),
             permissionVersion: $permVersion,
-            release: $changeSet->release,
-            theme: $changeSet->theme,
+            release: $release,
+            theme: $theme,
             baseReleaseNo: $head->releaseNo,
             nextReleaseNo: $nextReleaseNo,
             changeSet: $changeSet,
@@ -311,6 +331,20 @@ class PrepareRelease
         $this->candidates->put($candidate);
 
         return $candidate;
+    }
+
+    /**
+     * A document has a UUID and a handle. The release keeps the name of the active release, otherwise the handle,
+     * so one document never appears twice.
+     *
+     * @param  array<string, array<string, int>>  $active
+     */
+    private function nameDocuments(ExecutionContext $scope, ChangeSet $changeSet, array $active): ChangeSet
+    {
+        $requested = array_map(strval(...), array_keys($changeSet->revisions + $changeSet->withdrawals));
+        $names = DocumentNames::map($this->documentRows, $scope, $active, $requested);
+
+        return $changeSet->renameDocuments($names);
     }
 
     /** @param array<string, array<string, int>> $revisions */
@@ -378,30 +412,6 @@ class PrepareRelease
         }
 
         return $this->registry->releaseId === $releaseId ? $this->registry : null;
-    }
-
-    /**
-     * @param  array<string, array<string, int>>  $docMap
-     * @return array<string, array<string, Revision>>
-     */
-    private function loadRevisions(ExecutionContext $scope, array $docMap): array
-    {
-        $out = [];
-        $nodeIds = array_keys($docMap);
-        sort($nodeIds, SORT_STRING);
-        foreach ($nodeIds as $nodeId) {
-            $locales = $docMap[$nodeId];
-            ksort($locales, SORT_STRING);
-            foreach ($locales as $locale => $revNum) {
-                try {
-                    $out[$nodeId][$locale] = $this->documentRows->read($scope, new RevisionKey(new DocumentKey($scope, $nodeId, $locale), $revNum));
-                } catch (ContentException $e) {
-                    throw new PublicationException($e->errorCode === 'hidden' ? 'missing_revision' : $e->errorCode, $e->errorCode === 'hidden' ? 404 : $e->httpStatus, "Unable to load revision {$nodeId}/{$locale}#{$revNum}: {$e->getMessage()}", ['nodeId' => $nodeId, 'locale' => $locale, 'revision' => $revNum], $e);
-                }
-            }
-        }
-
-        return $out;
     }
 
     /** @param array<string, array<string, Revision>> $revisions */

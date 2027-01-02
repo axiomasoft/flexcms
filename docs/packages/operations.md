@@ -63,7 +63,7 @@ $result = $bus->dispatch($invocation, $executionContext, $idempotencyKey);
 | [`tenant/2026_10_01_050030_create_sys_api_bulk_operations.php`](../../core/operations/database/migrations/tenant/2026_10_01_050030_create_sys_api_bulk_operations.php) | `sys_api_bulk_operations` |
 
 <details>
-<summary>Связанные тесты (27)</summary>
+<summary>Связанные тесты (29)</summary>
 
 - [`tests/Acceptance/EcosystemUnificationAcceptanceTest.php`](../../tests/Acceptance/EcosystemUnificationAcceptanceTest.php)
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
@@ -83,12 +83,14 @@ $result = $bus->dispatch($invocation, $executionContext, $idempotencyKey);
 - [`tests/Feature/Publication/AuthoringAndReleaseJourneyTest.php`](../../tests/Feature/Publication/AuthoringAndReleaseJourneyTest.php)
 - [`tests/Feature/Publication/ChannelParityTest.php`](../../tests/Feature/Publication/ChannelParityTest.php)
 - [`tests/Feature/Tools/CmsMcpAndCliTest.php`](../../tests/Feature/Tools/CmsMcpAndCliTest.php)
+- [`tests/Unit/Content/SavePageDraftOperationTest.php`](../../tests/Unit/Content/SavePageDraftOperationTest.php)
 - [`tests/Unit/Core/CorePackagesSmokeTest.php`](../../tests/Unit/Core/CorePackagesSmokeTest.php)
 - [`tests/Unit/Core/Operations/ApiDiscoveryTest.php`](../../tests/Unit/Core/Operations/ApiDiscoveryTest.php)
 - [`tests/Unit/Core/Operations/JsonCanonicalAndIdempotencyTest.php`](../../tests/Unit/Core/Operations/JsonCanonicalAndIdempotencyTest.php)
 - [`tests/Unit/Core/Operations/OperationBindingTest.php`](../../tests/Unit/Core/Operations/OperationBindingTest.php)
 - [`tests/Unit/Core/Operations/OperationBusReflectionCacheTest.php`](../../tests/Unit/Core/Operations/OperationBusReflectionCacheTest.php)
 - [`tests/Unit/Core/Operations/OperationBusTest.php`](../../tests/Unit/Core/Operations/OperationBusTest.php)
+- [`tests/Unit/Core/Operations/TypedOperationTest.php`](../../tests/Unit/Core/Operations/TypedOperationTest.php)
 - [`tests/Unit/Core/Runtime/AppBootstrapAndTopologyTest.php`](../../tests/Unit/Core/Runtime/AppBootstrapAndTopologyTest.php)
 - [`tests/Unit/Core/Tools/McpHardeningTest.php`](../../tests/Unit/Core/Tools/McpHardeningTest.php)
 - [`tests/Unit/Publication/RenderedPageResponseAndCachePolicyTest.php`](../../tests/Unit/Publication/RenderedPageResponseAndCachePolicyTest.php)

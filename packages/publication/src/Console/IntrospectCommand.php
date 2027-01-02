@@ -131,7 +131,7 @@ final class IntrospectCommand extends Command
     /** @return list<array{key: string, slot: string, schemaVersion: int, source: string}> */
     private function collectBlocks(InspectBlockCatalogOperation $catalog): array
     {
-        $fromRegistry = $catalog->execute();
+        $fromRegistry = $catalog->handle();
         if ($fromRegistry['count'] > 0) {
             $out = [];
             foreach ($fromRegistry['blocks'] as $b) {

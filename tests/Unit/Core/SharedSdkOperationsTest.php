@@ -82,9 +82,9 @@ final class SharedSdkOperationsTest extends TestCase
         yield 'mixed versions' => [static fn () => (new Operation('files.read'))->assertExposures(rest: new ExposeRest(HttpMethod::GET, '/public', 'v2'))];
         yield 'private URL' => [static fn (): ExposeRest => new ExposeRest(HttpMethod::GET, '/internal/v1/files')];
         yield 'traversal' => [static fn (): ExposeRest => new ExposeRest(HttpMethod::GET, '/public/../internal')];
-        yield 'dot requires explicit binding' => [static fn (): ExposeMcp => new ExposeMcp('files.save', 'Save a file')];
-        yield 'tool name mismatch' => [static fn () => (new Operation('files.read'))->assertExposures(mcp: new ExposeMcp('files.other', 'Read', useOperationId: true))];
-        yield 'contradictory hints' => [static fn (): ExposeMcp => new ExposeMcp('files_save', 'Save', true, true)];
+        yield 'dot requires explicit binding' => [static fn (): ExposeMcp => new ExposeMcp('Save a file', 'files.save')];
+        yield 'tool name mismatch' => [static fn () => (new Operation('files.read'))->assertExposures(mcp: new ExposeMcp('Read', 'files.other', useOperationId: true))];
+        yield 'contradictory hints' => [static fn (): ExposeMcp => new ExposeMcp('Save', 'files_save', true, true)];
         yield 'unsupported permission depth' => [static fn (): RequiresPermission => new RequiresPermission('files.archive.history.version.save')];
         yield 'seat without app' => [static fn (): RequiresEntitlement => new RequiresEntitlement('files.archive.enabled', requiresUserSeat: true)];
         yield 'invalid app slot' => [static fn (): RequiresEntitlement => new RequiresEntitlement(appSlot: 'app:files:archive')];
@@ -130,7 +130,7 @@ final class SharedSdkOperationsTest extends TestCase
 #[Operation('files.archive.save', mutation: true, idempotency: IdempotencyPolicy::REQUIRED_JCS_7D, hitl: HitlPolicy::REQUIRED_CONFIRMATION_GATE)]
 #[ExposeRest(HttpMethod::POST, '/files/{recordId}', successStatus: 201)]
 #[ExposeWire('/internal/v1/files/archive/history/save', ['sales'])]
-#[ExposeMcp('files_archive_save', 'Move a document into the archive.')]
+#[ExposeMcp('Move a document into the archive.', 'files_archive_save')]
 #[RequiresPermission('files.archive.history.edit', resourceParam: 'id')]
 #[RequiresEntitlement(featureKey: 'files.archive.enabled', appSlot: 'app:files', requiresUserSeat: true)]
 final readonly class ArchiveRecord

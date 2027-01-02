@@ -9,7 +9,6 @@ use AzGuard\Kernel\Identity\AssignmentScopeRef;
 use DateTimeImmutable;
 use DateTimeZone;
 use FilesystemIterator;
-use Flex\Access\Contracts\AccessChecker;
 use Flex\Bundle\Exceptions\BundleException;
 use Flex\Bundle\Persistence\BundleJobRepository;
 use Flex\Bundle\SiteBundle\BundleAccess;
@@ -20,13 +19,8 @@ use Flex\Content\Blueprints\BlueprintRepository;
 use Flex\Content\Blueprints\Compiler\CompileType;
 use Flex\Content\Blueprints\Field;
 use Flex\Content\Blueprints\TypeDefinition;
-use Flex\Content\Documents\CollectReferences;
 use Flex\Content\Documents\DocumentManager;
 use Flex\Content\Documents\NodeKind;
-use Flex\Content\Editing\DocumentDraftPatch;
-use Flex\Content\Editing\RevisionRequest;
-use Flex\Content\SaveDraft;
-use Flex\Content\SealRevision;
 use Flex\Dam\Contracts\AssetManager;
 use Flex\Dam\Data\AssetUpload;
 use Flex\Dam\Enums\AssetVisibility;
@@ -51,6 +45,7 @@ use RecursiveIteratorIterator;
 use RuntimeException;
 use SplFileInfo;
 use Tests\Support\AssembledAppTestCase;
+use Tests\Support\SeedDocuments;
 use Tests\Support\TestEnvironment;
 use ZipArchive;
 
@@ -799,12 +794,7 @@ PHP);
         $ctx = $this->app->make(ExecutionContext::class);
         $home = DB::table('cms_documents')->where('site_id', $this->siteId)->where('handle', 'home')->value('document_id');
         self::assertIsString($home);
-        $access = $this->app->make(AccessChecker::class);
-        $draft = SaveDraft::forConnection(DB::connection(), $access)->saveDocument($ctx, new DocumentDraftPatch(
-            $home, 'ru', 1, 'secret', ['format' => 1, 'schemaVersion' => 1, 'slug' => 'hidden', 'slots' => []],
-        ), $owner);
-        SealRevision::forConnection(DB::connection(), $access, $this->app->make(CollectReferences::class))
-            ->sealDocument($ctx, new RevisionRequest($home, 'ru', $draft->version), $owner);
+        (new SeedDocuments(DB::connection(), $owner->id))->sealed($ctx, $home, ['slug' => 'hidden']);
         $archive = $this->tmpDir.'/changed.zip';
         $export = $this->app->make(SiteBundleExporter::class)->exportToArchive($ctx, $archive);
         $this->enterSite($target);
@@ -921,8 +911,7 @@ PHP);
         $blueprints = $this->app->make(BlueprintRepository::class);
         $compileType = $this->app->make(CompileType::class);
         $documents = $this->app->make(DocumentManager::class);
-        $saveDraft = SaveDraft::forConnection(DB::connection(), $this->app->make(AccessChecker::class));
-        $sealRevision = SealRevision::forConnection(DB::connection(), $this->app->make(AccessChecker::class), $this->app->make(CollectReferences::class));
+        $seed = new SeedDocuments(DB::connection(), $owner->id);
         $assets = $this->app->make(AssetManager::class);
         $placements = $this->app->make(PlacementRepository::class);
         $releases = $this->app->make(ReleaseRepository::class);
@@ -964,13 +953,11 @@ PHP);
         $documents->create($s1, 'weekly', NodeKind::Section, 'ru', 'weekly', 'Weekly', documentId: $weeklyId, status: 'published');
         $documents->create($s1, 'delivery', NodeKind::Page, 'ru', 'delivery', 'Delivery', blueprintKey: 'article', parentId: $homeId, documentId: $deliveryId, status: 'published');
 
-        $dHome = $saveDraft->saveDocument($s1, new DocumentDraftPatch($homeId, 'ru', 0, 's1-home', ['format' => 1, 'schemaVersion' => 1, 'slug' => 'home', 'slots' => []]), $owner);
-        $rHome = $sealRevision->sealDocument($s1, new RevisionRequest($homeId, 'ru', $dHome->version), $owner);
+        $rHome = $seed->sealed($s1, $homeId, ['format' => 1, 'schemaVersion' => 1, 'slug' => 'home', 'slots' => []], 's1-home');
 
-        $dWeekly = $saveDraft->saveDocument($s1, new DocumentDraftPatch($weeklyId, 'ru', 0, 's1-weekly', ['format' => 1, 'schemaVersion' => 1, 'slug' => 'weekly', 'slots' => []]), $owner);
-        $rWeekly = $sealRevision->sealDocument($s1, new RevisionRequest($weeklyId, 'ru', $dWeekly->version), $owner);
+        $rWeekly = $seed->sealed($s1, $weeklyId, ['format' => 1, 'schemaVersion' => 1, 'values' => ['title' => 'Weekly']], 's1-weekly');
 
-        $dDelivery = $saveDraft->saveDocument($s1, new DocumentDraftPatch($deliveryId, 'ru', 0, 's1-delivery', [
+        $rDelivery = $seed->sealed($s1, $deliveryId, [
             'format' => 1,
             'schemaVersion' => 1,
             'slug' => 'delivery',
@@ -981,8 +968,7 @@ PHP);
                     ['instance' => 'img-1', 'type' => 'core.text-media', 'schemaVersion' => 1, 'overrides' => ['image' => ['fileRef' => $uploaded->id, 'alt' => 'Hero']]],
                 ],
             ],
-        ]), $owner);
-        $rDelivery = $sealRevision->sealDocument($s1, new RevisionRequest($deliveryId, 'ru', $dDelivery->version), $owner);
+        ], 's1-delivery');
 
         $slot = $ownerKind === 'page' ? 'p1:1:ru:img-1:image' : 'img-1';
         $placementId = $placements->recordPlacement($s1, $uploaded->id, 1, $ownerKind, $deliveryId, $slot, AssetVisibility::Public, markPublished: true);
@@ -1024,6 +1010,155 @@ PHP);
         $this->approvedDigest = $this->app->make(SiteBundleExporter::class)->exportToArchive($s1, $archivePath)['manifest']->bundleDigest;
 
         return $archivePath;
+    }
+
+    public function test_import_preserves_nested_menu_links_manifest_metadata_outbox_event_and_draft_edit(): void
+    {
+        $owner = $this->createStaff();
+        $sourceSiteId = $this->siteId;
+        $targetSiteId = $this->createSite('meta-target');
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $sourceSiteId);
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $targetSiteId);
+
+        $this->enterSite($sourceSiteId);
+        $s1 = ExecutionContext::fromScalarProjection(['locale' => 'fr'] + $this->app->make(ExecutionContext::class)->toScalarProjection());
+        $documents = $this->app->make(DocumentManager::class);
+        $seed = new SeedDocuments(DB::connection(), $owner->id);
+        $releases = $this->app->make(ReleaseRepository::class);
+
+        $homeId = (string) Str::uuid7();
+        $childId = (string) Str::uuid7();
+        $menuId = (string) Str::uuid7();
+        $baseSecId = (string) Str::uuid7();
+        $subSecId = (string) Str::uuid7();
+        $uuidHandle = (string) Str::uuid7();
+
+        $documents->create($s1, $uuidHandle, NodeKind::Page, 'fr', 'accueil', 'Accueil', documentId: $homeId, status: 'published');
+        $documents->create($s1, 'tarifs', NodeKind::Page, 'fr', 'tarifs', 'Tarifs', parentId: $homeId, documentId: $childId, status: 'published');
+        $documents->create($s1, 'nav', NodeKind::Menu, 'fr', 'nav', 'Nav', documentId: $menuId, status: 'published');
+        $documents->create($s1, 'base-sec', NodeKind::Section, 'fr', 'base-sec', 'Base Sec', documentId: $baseSecId, status: 'published');
+        $documents->create($s1, 'sub-sec', NodeKind::Section, 'fr', 'sub-sec', 'Sub Sec', documentId: $subSecId, status: 'published');
+
+        $rHome = $seed->sealed($s1, $homeId, ['format' => 1, 'schemaVersion' => 1, 'slug' => 'accueil', 'slots' => []], 'm-home');
+        $rChild = $seed->sealed($s1, $childId, ['format' => 1, 'schemaVersion' => 1, 'slug' => 'tarifs', 'slots' => []], 'm-child');
+        $rMenu = $seed->sealed($s1, $menuId, [
+            'format' => 1,
+            'schemaVersion' => 1,
+            'items' => [[
+                'label' => 'Accueil',
+                'nodeId' => $homeId,
+                'children' => [['label' => 'Tarifs', 'nodeId' => $childId]],
+            ]],
+        ], 'm-menu');
+        $rBaseSec = $seed->sealed($s1, $baseSecId, ['format' => 1, 'schemaVersion' => 1, 'values' => ['title' => 'Base']], 'm-base-sec');
+        $rSubSec = $seed->sealed($s1, $subSecId, ['format' => 1, 'schemaVersion' => 1, 'values' => ['preset' => $baseSecId, 'title' => 'Sub']], 'm-sub-sec');
+
+        $routeEntries = [
+            new RouteEntry($sourceSiteId, 'fr', 1, '/fr', 'cms.content', $homeId, 'canonical', true, 1),
+        ];
+        $routeMap = new RouteMap($routeEntries, ['/fr' => 'fr'], 's1.fr', ['www.s1.fr'], ['/reserved'], [], str_repeat('2', 64));
+        $manifestS1 = Manifest::create(
+            installationId: $this->installationId,
+            siteId: $sourceSiteId,
+            locale: 'fr',
+            releaseNo: 1,
+            baseReleaseNo: null,
+            release: 'b1',
+            theme: 'agency',
+            documents: [
+                strtoupper($homeId) => ['fr' => $rHome['revision']],
+                $childId => ['fr' => $rChild['revision']],
+                $menuId => ['fr' => $rMenu['revision']],
+                $baseSecId => ['fr' => $rBaseSec['revision']],
+                $subSecId => ['fr' => $rSubSec['revision']],
+            ],
+            routes: $routeEntries,
+            themeDefaults: ['core.heading' => ['text' => 'Bonjour']],
+            reservedSubtrees: ['/reserved'],
+            domainAliases: ['www.s1.fr'],
+            canonicalDomain: 's1.fr',
+            supportedLocales: ['fr', 'ru'],
+        );
+        $releases->ensureHead($s1);
+        $releases->insertRelease($s1, $manifestS1, 's1-meta-r1', str_repeat('a', 64), $owner->id, str_repeat('b', 64), (string) Str::uuid7(), new DateTimeImmutable('now', new DateTimeZone('UTC')));
+        $releases->insertRoutes($s1, 1, $routeMap);
+        DB::statement('SET CONSTRAINTS ALL IMMEDIATE');
+        self::assertTrue($releases->advance($s1, new ExpectedHead(null), $manifestS1));
+
+        $archivePath = $this->tmpDir.'/meta-bundle.zip';
+        $digest = $this->app->make(SiteBundleExporter::class)->exportToArchive($s1, $archivePath)['manifest']->bundleDigest;
+
+        $this->enterSite($targetSiteId);
+        $targetCtx = $this->app->make(ExecutionContext::class);
+        $beforeOutbox = DB::table('sys_outbox_events')->where('scope_id', $targetSiteId)->where('event_type', 'publication.released')->count();
+
+        $report = $this->app->make(SiteBundleImporter::class)->importFromArchive($targetCtx, $owner, $archivePath, approvedDigest: $digest);
+        self::assertSame(1, $report->releaseNo);
+
+        $importedManifest = $releases->load($targetCtx, $releases->head($targetCtx));
+        self::assertNotNull($importedManifest);
+        self::assertSame(['fr', 'ru'], $importedManifest->supportedLocales);
+        self::assertSame(['www.s1.fr'], $importedManifest->domainAliases);
+        self::assertSame(['/reserved'], $importedManifest->reservedSubtrees);
+        self::assertSame('Bonjour', $importedManifest->themeDefaults['core.heading']['text'] ?? null);
+        self::assertArrayNotHasKey('registryChecksum', $importedManifest->assets);
+        self::assertSame($beforeOutbox + 1, DB::table('sys_outbox_events')->where('scope_id', $targetSiteId)->where('event_type', 'publication.released')->count());
+
+        // UUID-shaped handle != documentId is preserved verbatim on target.
+        $newHome = $documents->findByHandle($targetCtx, $uuidHandle);
+        self::assertNotNull($newHome);
+        self::assertNotSame($homeId, $newHome['documentId']);
+        // Also confirm the freshly imported page has no draft yet (only sealed revision 1).
+        self::assertSame(0, DB::table('cms_drafts')->where('site_id', $targetSiteId)->where('document_id', $newHome['documentId'])->count());
+    }
+
+    public function test_import_rejects_mismatched_envelope_node_id(): void
+    {
+        $owner = $this->createStaff();
+        $sourceSiteId = $this->siteId;
+        $targetSiteId = $this->createSite('mismatch-target');
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $sourceSiteId);
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $targetSiteId);
+
+        $archivePath = $this->seedAndExportSourceSite($sourceSiteId, $owner);
+        $tamperedPath = $this->tmpDir.'/tampered-nodeid.zip';
+        copy($archivePath, $tamperedPath);
+
+        $zip = new ZipArchive;
+        self::assertTrue($zip->open($tamperedPath) === true);
+        /** @var array<string, mixed> $manifest */
+        $manifest = json_decode((string) $zip->getFromName('manifest.json'), true, flags: JSON_THROW_ON_ERROR);
+        /** @var list<array<string, mixed>> $revs */
+        $revs = json_decode((string) $zip->getFromName('revisions/data.json'), true, flags: JSON_THROW_ON_ERROR);
+        $otherDocId = (string) $revs[1]['documentId'];
+        $revs[0]['document']['nodeId'] = $otherDocId;
+        $newRevsJson = BundleManifestV2::canonicalJson($revs);
+        $zip->addFromString('revisions/data.json', $newRevsJson);
+        $digests = $manifest['sectionDigests'];
+        $digests['revisions'] = hash('sha256', $newRevsJson);
+        $newManifest = BundleManifestV2::create(
+            sourceInstallationId: (string) $manifest['sourceInstallationId'],
+            sourceSiteId: (string) $manifest['sourceSiteId'],
+            sectionDigests: $digests,
+            exportedAt: (string) $manifest['exportedAt'],
+            idRemappingRequired: (bool) $manifest['idRemappingRequired'],
+            verifyReferenceMultiset: (bool) $manifest['verifyReferenceMultiset'],
+        );
+        $zip->addFromString('manifest.json', $newManifest->toJson());
+        $zip->close();
+
+        $this->enterSite($targetSiteId);
+        try {
+            $this->app->make(SiteBundleImporter::class)->importFromArchive(
+                $this->app->make(ExecutionContext::class),
+                $owner,
+                $tamperedPath,
+                approvedDigest: $newManifest->bundleDigest,
+            );
+            self::fail('Expected mismatched envelope nodeId to be rejected.');
+        } catch (\Throwable) {
+            self::assertSame(0, DB::table('cms_revisions')->where('site_id', $targetSiteId)->count());
+        }
     }
 
     private function makeJpeg(): string

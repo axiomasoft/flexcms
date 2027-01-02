@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Access;
 
 use AzGuard\AzGuard;
+use AzGuard\Contracts\Scopes\ProvidesAccessScope;
+use AzGuard\Kernel\Identity\AccessScope;
 use AzGuard\Kernel\Identity\AssignmentScopeRef;
+use AzGuard\Kernel\Identity\TenantRef;
 use Flex\Access\Contracts\AccessDecider;
 use Flex\Access\Data\AccessDecision;
 use Flex\Access\Laravel\AgentPrincipalIdentity;
@@ -21,6 +24,7 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
+use stdClass;
 use Tests\Support\AssembledAppTestCase;
 use Tests\Support\TestEnvironment;
 
@@ -147,6 +151,42 @@ final class AssembledAuthorizationTest extends AssembledAppTestCase
 
         self::assertSame(AccessDecision::Deny, $this->decide($staff, 'cms.document', 'write'));
         self::assertSame(AccessDecision::Deny, $this->decide(Principal::staff($staff->id), 'cms.document', 'write'));
+    }
+
+    public function test_a_batch_keeps_the_order_and_the_answer_of_every_record(): void
+    {
+        $staff = $this->createStaff();
+        $this->enterSite($this->siteId);
+        $decider = $this->app->make(AccessDecider::class);
+        $own = new readonly class(AccessScope::in(TenantRef::global(), AssignmentScopeRef::of('site', $this->siteId))) implements ProvidesAccessScope
+        {
+            public function __construct(private AccessScope $scope) {}
+
+            public function azguardScope(): AccessScope
+            {
+                return $this->scope;
+            }
+        };
+        $foreign = new ($own::class)(AccessScope::in(TenantRef::global(), AssignmentScopeRef::of('site', 'another-site')));
+        $records = [$foreign, $own, new stdClass, $foreign, $own];
+
+        self::assertSame([], $decider->decideMany($staff, 'cms.document', 'write', []));
+        foreach ([false, true] as $granted) {
+            if ($granted) {
+                $this->app->make(AzGuard::class)->panel('admin')->for($staff)
+                    ->grantPermission('cms.document.write', on: AssignmentScopeRef::of('site', $this->siteId));
+            }
+            $this->app->forgetScopedInstances();
+            $decider = $this->app->make(AccessDecider::class);
+            $single = array_map(static fn (object $record): AccessDecision => $decider->decide($staff, 'cms.document', 'write', $record), $records);
+            $answer = $granted ? AccessDecision::Allow : AccessDecision::Deny;
+            self::assertSame([AccessDecision::NotFound, $answer, $answer, AccessDecision::NotFound, $answer], $single);
+            self::assertSame($single, $decider->decideMany($staff, 'cms.document', 'write', $records));
+        }
+        self::assertSame(
+            array_fill(0, 5, AccessDecision::NotFound),
+            $decider->decideMany($staff, 'cms.document', 'undeclared', $records),
+        );
     }
 
     public function test_undeclared_permission_is_not_found(): void

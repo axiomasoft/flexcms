@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace Flex\Publication\Adapters;
 
 use Flex\Content\Contracts\DocumentRepository;
-use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\PageBody;
-use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Documents\Slot;
 use Flex\Extensions\ReadGrant;
 use Flex\Foundation\Context\ExecutionContext;
@@ -40,15 +38,18 @@ final readonly class ExtensionPublicationGuard implements PublicationGuard
             static fn (array $entry): bool => ($entry['blockType'] ?? null) === 'extension.notice',
         ));
 
+        $changed = [];
         foreach ($manifest->nodes as $id => $locales) {
             foreach ($locales as $locale => $number) {
-                if ($sameBindings && ($before->nodes[$id][$locale] ?? null) === $number) {
-                    continue;
+                if (! $sameBindings || ($before->nodes[$id][$locale] ?? null) !== $number) {
+                    $changed[$id][$locale] = $number;
                 }
-                $key = new RevisionKey(new DocumentKey($scope, $id, $locale), $number);
-                $body = $this->documents->read($scope, $key)->body;
-                if ($body instanceof PageBody) {
-                    $this->checkSlots($scope, $body->slots, $bindings);
+            }
+        }
+        foreach ($this->documents->readMany($scope, $changed) as $locales) {
+            foreach ($locales as $revision) {
+                if ($revision->body instanceof PageBody) {
+                    $this->checkSlots($scope, $revision->body->slots, $bindings);
                 }
             }
         }

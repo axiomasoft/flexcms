@@ -5,10 +5,6 @@ declare(strict_types=1);
 namespace Flex\Operations\Cost\Laravel;
 
 use Flex\Foundation\Config\Laravel\Configuration;
-use Flex\Foundation\Context\Contracts\DataScopeFactory;
-use Flex\Foundation\Context\Contracts\ProviderEffectLedger;
-use Flex\Foundation\Context\Contracts\ScopeAdmission;
-use Flex\Foundation\Foundation\Contracts\ReferenceAdmission;
 use Flex\Operations\Cost\Contracts\BudgetExecution;
 use Flex\Operations\Cost\Contracts\OperationBudget;
 use Flex\Operations\Cost\Contracts\OperationCostEstimator;
@@ -58,10 +54,7 @@ final class CostBindingsRegistrar implements PackageRegistrar
             reservationTtlSeconds: $app->make(CostOptions::class)->reservationTtlSeconds,
         ));
         $app->bind(BudgetExecution::class, static fn (Application $app): BudgetExecution => $app->make(BudgetAdmission::class));
-        $app->scoped(BudgetReferences::class, static fn (Application $app): BudgetReferences => new BudgetReferences(
-            scopes: $app->make(DataScopeFactory::class), admission: $app->make(ReferenceAdmission::class), effects: $app->make(ProviderEffectLedger::class),
-            tickets: $app->make(ScopeAdmission::class), clock: $app->make(ClockInterface::class),
-        ));
+        $app->scoped(BudgetReferences::class);
         $app->scoped(BudgetAdmission::class, static fn (Application $app): BudgetAdmission => new BudgetAdmission(
             budget: $app->make(OperationBudget::class),
             estimator: $app->make(OperationCostEstimator::class),

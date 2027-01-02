@@ -7,9 +7,6 @@ namespace Flex\Content\Operations;
 use Flex\Content\Blueprints\BlueprintRegistry;
 use Flex\Content\Blueprints\BlueprintTypeGenerator;
 use Flex\Content\Enums\ContentKind;
-use Flex\Foundation\Invocation\Attributes\OperationSchema;
-use Flex\Foundation\Invocation\Contracts\OperationHandler;
-use Flex\Foundation\Invocation\Contracts\RequestContext;
 use Flex\Sdk\Attributes\ExposeMcp;
 use Flex\Sdk\Attributes\ExposeRest;
 use Flex\Sdk\Attributes\HttpMethod;
@@ -20,27 +17,10 @@ use Flex\Sdk\Attributes\RequiresPermission;
     id: self::OPERATION_ID,
     version: 'v2',
 )]
-#[ExposeRest(method: HttpMethod::GET, path: '/cms/blueprints', version: 'v2')]
+#[ExposeRest(method: HttpMethod::GET, path: '/cms/blueprints')]
 #[RequiresPermission('cms.document.read')]
-#[ExposeMcp(
-    name: self::OPERATION_ID,
-    description: 'Lists all registered code-first FlexCMS Blueprints with field schemas and optional Draft 2020-12 JSON Schemas.',
-    readOnlyHint: true,
-    destructiveHint: false,
-    idempotentHint: true,
-    useOperationId: true,
-)]
-#[OperationSchema(
-    inputSchema: [
-        'type' => 'object',
-        'properties' => [
-            'kind' => ['type' => 'string', 'description' => 'Filter by ContentKind (single|collection|structure|taxonomy|global)'],
-            'includeJsonSchema' => ['type' => 'boolean', 'default' => false],
-        ],
-        'additionalProperties' => false,
-    ],
-)]
-final readonly class InspectBlueprintsOperation implements OperationHandler
+#[ExposeMcp('Lists all registered code-first FlexCMS Blueprints with field schemas and optional Draft 2020-12 JSON Schemas.')]
+final readonly class InspectBlueprintsOperation
 {
     public const string OPERATION_ID = 'cms.blueprint.list';
 
@@ -50,27 +30,12 @@ final readonly class InspectBlueprintsOperation implements OperationHandler
     ) {}
 
     /**
-     * @param  array<string, mixed>  $input
-     * @param  array<string, string>  $parameters
      * @return array{count: int, blueprints: list<array<string, mixed>>}
      */
-    public function handle(RequestContext $context, array $input, array $parameters = []): array
+    public function handle(?ContentKind $kind = null, bool $includeJsonSchema = false): array
     {
-        $kind = is_string($input['kind'] ?? null) ? $input['kind'] : null;
-        $rawInclude = $input['includeJsonSchema'] ?? false;
-        $includeJsonSchema = is_bool($rawInclude) ? $rawInclude : filter_var($rawInclude, FILTER_VALIDATE_BOOLEAN);
-
-        return $this->execute(kind: $kind, includeJsonSchema: $includeJsonSchema);
-    }
-
-    /**
-     * @return array{count: int, blueprints: list<array<string, mixed>>}
-     */
-    public function execute(?string $kind = null, bool $includeJsonSchema = false): array
-    {
-        $parsedKind = $kind !== null && $kind !== '' ? ContentKind::tryFrom(strtolower(trim($kind))) : null;
-        $definitions = $parsedKind instanceof ContentKind
-            ? $this->registry->byKind($parsedKind)
+        $definitions = $kind instanceof ContentKind
+            ? $this->registry->byKind($kind)
             : $this->registry->all();
 
         $items = [];

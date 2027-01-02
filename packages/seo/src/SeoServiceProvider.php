@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace Flex\Seo;
 
-use Flex\Access\Contracts\AccessChecker;
 use Flex\AdminKit\Assets\AdminAssetRegistry;
 use Flex\AdminKit\Events\EntityDeleted;
 use Flex\Content\Operations\SavePageSeoOperation;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Panels\Laravel\PanelContributions;
 use Flex\Panels\Registries\SettingsFormRegistry;
-use Flex\Publication\Operations\UpsertRedirectOperation;
 use Flex\Seo\Admin\SeoMetaTabSlot;
 use Flex\Seo\Admin\SeoPanelContribution;
 use Flex\Seo\Operations\ManageSeoRedirectOperation;
@@ -37,15 +35,9 @@ final class SeoServiceProvider extends ServiceProvider
             connection: $app->make(DatabaseManager::class)->connection(),
         ));
 
-        $this->app->scoped(UpdateSeoMetaOperation::class, static fn (Application $app): UpdateSeoMetaOperation => new UpdateSeoMetaOperation(
-            repository: $app->make(SeoMetaRepository::class),
-            accessChecker: $app->make(AccessChecker::class),
-            savePageSeo: $app->bound(SavePageSeoOperation::class) ? $app->make(SavePageSeoOperation::class) : null,
-        ));
+        $this->app->scoped(UpdateSeoMetaOperation::class);
 
-        $this->app->scoped(ManageSeoRedirectOperation::class, static fn (Application $app): ManageSeoRedirectOperation => new ManageSeoRedirectOperation(
-            upsertRedirect: $app->make(UpsertRedirectOperation::class),
-        ));
+        $this->app->scoped(ManageSeoRedirectOperation::class);
 
         $this->app->scoped(SeoMetaTabSlot::class, static fn (Application $app): SeoMetaTabSlot => new SeoMetaTabSlot(
             repository: $app->make(SeoMetaRepository::class),

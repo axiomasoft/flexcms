@@ -112,7 +112,8 @@ final readonly class StageOne
                 'stage1_execution_failed',
                 "Stage 1 CLI process exited with code {$exitCode}.",
                 'inspect_stage1_diagnostics_and_resume',
-                ['exitCode' => $exitCode],
+                // Without the output an operator cannot tell a wrong password from a missing extension.
+                ['exitCode' => $exitCode, 'output' => mb_strcut($sanitized, -4_000)],
             );
         }
 

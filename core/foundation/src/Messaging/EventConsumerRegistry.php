@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Flex\Foundation\Messaging;
 
-use Flex\Foundation\Messaging\Contracts\OutboxEventConsumer;
 use Flex\Foundation\Messaging\Data\EventConsumerDescriptor;
 use Flex\Foundation\Modules\Compiler\CompiledRegistryStore;
 use Flex\Foundation\Modules\Data\ModuleDescriptor;
 use Flex\Foundation\Modules\Discovery\ModuleDiscoverer;
+use UnexpectedValueException;
 
 /**
  * Compile-time-backed registry of outbox event consumers.
@@ -120,8 +120,14 @@ final class EventConsumerRegistry
             $handler = $entry['handler'];
             $consumerName = $entry['consumer'] ?? null;
 
-            if ($event === '' || ! class_exists($handler) || ! is_a($handler, OutboxEventConsumer::class, true)) {
-                continue;
+            $payload = $entry['payload'] ?? null;
+
+            if ($event === '') {
+                throw new UnexpectedValueException(sprintf(
+                    'Outbox consumer descriptor "%s" in module "%s" has an empty event name.',
+                    $handler,
+                    $module->name,
+                ));
             }
 
             $name = is_string($consumerName) && $consumerName !== ''
@@ -134,6 +140,7 @@ final class EventConsumerRegistry
                 event: $event,
                 version: $version,
                 handler: $handler,
+                payload: $payload,
             );
         }
 

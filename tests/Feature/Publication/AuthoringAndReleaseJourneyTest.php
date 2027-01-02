@@ -7,10 +7,10 @@ namespace Tests\Feature\Publication;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Content\Documents\DocumentManager;
 use Flex\Content\Documents\NodeKind;
-use Flex\Content\Editing\DocumentDraftPatch;
-use Flex\Content\Editing\RevisionRequest;
-use Flex\Content\SaveDraft;
-use Flex\Content\SealRevision;
+use Flex\Content\Editing\PageSeoPatch;
+use Flex\Content\Internal\ContentAuthorizer;
+use Flex\Content\Internal\DocumentRows;
+use Flex\Content\SavePageSeo;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Media\Usage\PlacementRepository;
 use Flex\Operations\Invocation\Data\OperationContext;
@@ -26,6 +26,7 @@ use Flex\Publication\Routes\CompileRoutes;
 use Flex\Publication\Seo\RobotsGenerator;
 use Flex\Publication\Seo\SitemapGenerator;
 use Illuminate\Database\QueryException;
+use Tests\Support\SeedDocuments;
 
 /**
  * Full end-to-end J02 journey test backed by golden vector `document-and-release.json`.
@@ -48,7 +49,7 @@ final class AuthoringAndReleaseJourneyTest extends PublicationTestCase
         $placements = new PlacementRepository($conn);
         $placementId = $placements->recordPlacement($ctx, self::FILE_ID, 1, 'cms.page', $docVec['documentId'], 'hero');
 
-        // Step 2: Create document & save draft d1 -> d2 preserving unknown field, null, false, 0, []
+        // Step 2: Create document & save draft d1 -> d2
         $manager = new DocumentManager($conn);
         $created = $manager->create($ctx, $docVec['handle'], NodeKind::Page, $docVec['locale'], $docVec['slug'], 'Доставка', seoMeta: $docVec['seo'], documentId: $docVec['documentId']);
         $docId = (string) $created['documentId'];
@@ -65,39 +66,20 @@ final class AuthoringAndReleaseJourneyTest extends PublicationTestCase
                 return true;
             }
         };
-        $saver = SaveDraft::forConnection($conn, $allowAll);
-        $d1 = $saver->saveDocument($ctx, new DocumentDraftPatch($docId, 'ru', 0, 'j02-d1', [
-            'slug' => $docVec['slug'],
-            'seo' => $docVec['seo'],
-            'unknownPreservedField' => $docVec['unknownPreservedField'],
-            'explicitNull' => $docVec['explicitNull'],
-            'explicitFalse' => $docVec['explicitFalse'],
-            'explicitZero' => $docVec['explicitZero'],
-            'explicitEmptyList' => $docVec['explicitEmptyList'],
-            'slots' => $docVec['slots'],
-        ]), $principal);
+        $saver = new SavePageSeo(new DocumentRows($conn), new ContentAuthorizer($allowAll));
+        $d1 = (new SeedDocuments($conn))->draft($ctx, $docId, array_intersect_key($docVec, ['slug' => 1, 'seo' => 1, 'slots' => 1]));
         self::assertSame(1, $d1->version);
 
-        $patch2 = new DocumentDraftPatch($docId, 'ru', 1, 'j02-d2', [
-            'seo' => ['title' => 'Как получить заказ', 'index' => true],
-        ]);
-        $d2 = $saver->saveDocument($ctx, $patch2, $principal);
+        $patch2 = new PageSeoPatch($docId, $docId, 'ru', 1, 'j02-d2', ['title' => 'Как получить заказ', 'index' => true]);
+        $d2 = $saver->handle($ctx, $principal, $patch2);
         self::assertSame(2, $d2->version);
-        self::assertSame('keep-me', $d2->document['unknownPreservedField']);
-        self::assertNull($d2->document['explicitNull']);
-        self::assertFalse($d2->document['explicitFalse']);
-        self::assertSame(0, $d2->document['explicitZero']);
-        self::assertSame([], $d2->document['explicitEmptyList']);
 
         // Step 3: Exact replay of d2 returns version = 2 without incrementing
-        $replay = $saver->saveDocument($ctx, $patch2, $principal);
-        self::assertSame(2, $replay->version);
-        self::assertTrue($replay->replayed);
+        self::assertSame(2, $saver->handle($ctx, $principal, $patch2)->version);
 
         // Step 4: Seal r1 and release release_no = 1 (with audit and outbox)
-        $sealer = SealRevision::forConnection($conn, $allowAll);
-        $r1 = $sealer->sealDocument($ctx, new RevisionRequest($docId, 'ru', $d2->version, 'draft'), $principal);
-        $documents = [$docId => ['ru' => ['revision' => $r1['revision'], 'document' => $d2->document, 'kind' => 'page', 'slug' => 'delivery', 'seo' => $docVec['seo']]]];
+        $r1 = $this->sealDraft($ctx, $docId);
+        $documents = [$docId => ['ru' => ['revision' => $r1['revision'], 'document' => $d2->toEnvelopeArray(), 'kind' => 'page', 'slug' => 'delivery', 'seo' => $docVec['seo']]]];
         // No image in the document. An unrelated ID is not a verified placement.
         try {
             $this->publishDocs($ctx, 1, null, $documents, 'pub-rel-0001', [$placementId]);
@@ -118,10 +100,8 @@ final class AuthoringAndReleaseJourneyTest extends PublicationTestCase
         self::assertSame(1, $this->outboxEnvelopes[0]->schemaVersion);
 
         // Step 5: Create d3 ("Обновление"), seal r2; verify readers still see r1 BEFORE PublishRelease
-        $d3 = $saver->saveDocument($ctx, new DocumentDraftPatch($docId, 'ru', 2, 'j02-d3', [
-            'seo' => ['title' => 'Обновление', 'index' => true],
-        ]), $principal);
-        $r2 = $sealer->sealDocument($ctx, new RevisionRequest($docId, 'ru', $d3->version, 'draft'), $principal);
+        $d3 = $saver->handle($ctx, $principal, new PageSeoPatch($docId, $docId, 'ru', 2, 'j02-d3', ['title' => 'Обновление', 'index' => true]));
+        $r2 = $this->sealDraft($ctx, $docId);
 
         $allow = $allowAll;
         $opCtx = OperationContext::localFastRead($principal, $ctx->scope, 'ru', 'web');
@@ -138,7 +118,7 @@ final class AuthoringAndReleaseJourneyTest extends PublicationTestCase
             ctx: $ctx,
             releaseNo: 2,
             baseReleaseNo: 1,
-            documents: [$docId => ['ru' => ['revision' => $r2['revision'], 'document' => $d3->document, 'kind' => 'page', 'slug' => 'delivery', 'seo' => ['title' => 'Обновление', 'index' => true]]]],
+            documents: [$docId => ['ru' => ['revision' => $r2['revision'], 'document' => $d3->toEnvelopeArray(), 'kind' => 'page', 'slug' => 'delivery', 'seo' => ['title' => 'Обновление', 'index' => true]]]],
             operationKey: 'pub-rel-0002',
         );
         self::assertSame(2, $rel2->releaseNo);
@@ -159,7 +139,7 @@ final class AuthoringAndReleaseJourneyTest extends PublicationTestCase
             ctx: $ctx,
             releaseNo: 3,
             baseReleaseNo: 2,
-            documents: [$docId => ['ru' => ['revision' => $r2['revision'], 'document' => $d3->document, 'kind' => 'page', 'slug' => 'delivery', 'seo' => ['title' => 'Обновление', 'index' => true]]]],
+            documents: [$docId => ['ru' => ['revision' => $r2['revision'], 'document' => $d3->toEnvelopeArray(), 'kind' => 'page', 'slug' => 'delivery', 'seo' => ['title' => 'Обновление', 'index' => true]]]],
             operationKey: 'pub-rel-0003',
             routeContributions: [
                 new RouteContribution('ru', '/old-delivery', 'cms.content', $docId, kind: 'redirect', indexable: false, redirectToPath: '/delivery'),

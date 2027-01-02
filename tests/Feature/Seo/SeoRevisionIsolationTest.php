@@ -14,14 +14,12 @@ use Flex\Content\Documents\DocumentManager;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\ValidateDocument;
-use Flex\Content\Editing\DocumentDraftPatch;
 use Flex\Content\Editing\DraftPatch;
 use Flex\Content\Editing\DraftReceipt;
 use Flex\Content\Editing\EditorSlotCoordinator;
 use Flex\Content\Editing\PageDraftMapper;
 use Flex\Content\Editing\PageMetadataInput;
 use Flex\Content\Editing\ResolveField;
-use Flex\Content\Editing\RevisionRequest;
 use Flex\Content\Editing\SharedSections;
 use Flex\Content\Exceptions\ContentException;
 use Flex\Content\Filament\EditPage;
@@ -32,7 +30,7 @@ use Flex\Content\Operations\SavePageSeoOperation;
 use Flex\Content\Preview\BlockPreviewRegistry;
 use Flex\Content\Preview\PreviewTicket;
 use Flex\Content\SaveDraft as ContentSaveDraft;
-use Flex\Content\SealRevision;
+use Flex\Content\SavePageSeo;
 use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
@@ -69,6 +67,7 @@ use RuntimeException;
 use Symfony\Component\Process\Process;
 use Tests\Feature\Publication\PublicationTestCase;
 use Tests\Support\AssertsQueryBudget;
+use Tests\Support\SeedDocuments;
 
 /**
  * End-to-end J03 verification:
@@ -150,7 +149,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
                 return true;
             }
         };
-        $savePageSeo = new SavePageSeoOperation(new ContextStateHolder, $conn, ContentSaveDraft::forConnection($conn, $allowAll));
+        $savePageSeo = new SavePageSeoOperation(new DocumentRows($conn), new SavePageSeo(new DocumentRows($conn), new ContentAuthorizer($allowAll)));
         $updateOp = new UpdateSeoMetaOperation($seoRepo, $allowAll, $savePageSeo);
         $slotHandler = new SeoMetaTabSlot($seoRepo, $updateOp, static fn (): Principal => $app->make(Principal::class), $savePageSeo);
         $slots->registerHandler(SeoMetaTabSlot::SLOT_ID, $slotHandler);
@@ -190,8 +189,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         self::assertSame('Draft SEO Title v2', $draftSeo['seo']['title'] ?? null);
 
         // Seal r2 and publish release 2 -> now live serves "Draft SEO Title v2".
-        $sealer = SealRevision::forConnection($conn, $allowAll, new CollectReferences);
-        $r2 = $sealer->sealDocument($ctx, new RevisionRequest($pageId, 'ru', $draftSeo['version'], 'draft'), $this->makePrincipal());
+        $r2 = $this->sealDraft($ctx, $pageId);
         $this->publishDocs($ctx, 2, 1, [
             $pageId => [
                 'ru' => [
@@ -251,7 +249,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
 
         // 6. Redirects delegate strictly to pub_redirects.
         $redirectOp = new ManageSeoRedirectOperation(
-            new UpsertRedirectOperation(new ContextStateHolder, new RedirectManager(new RedirectRepository($conn))),
+            new UpsertRedirectOperation(new RedirectManager(new RedirectRepository($conn))),
         );
         $redirResult = $redirectOp->handle($ctx, '/old-seo', '/delivery', 301, true, 'ru');
         self::assertSame('/old-seo', $redirResult['sourcePath']);
@@ -320,13 +318,13 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         $authorizer = new ContentAuthorizer($allowAll);
         $rows = new DocumentRows($conn);
         $sharedSections = new SharedSections($rows, $authorizer);
-        $hostSaveDraft = new ContentSaveDraft($rows, $authorizer, $allowAll, $validator, $mapper, $blockRegistry, new CollectReferences);
+        $hostSaveDraft = new ContentSaveDraft($rows, $authorizer, $validator, $mapper, $blockRegistry, new CollectReferences);
 
         $slots = new SlotRegistry;
         (new PanelContributionRegistry(navigation: NavigationRegistry::withCoreGroups(), slots: $slots))
             ->register(SeoPanelContribution::contribution());
         $seoRepo = new SeoMetaRepository($conn);
-        $savePageSeo = new SavePageSeoOperation(new ContextStateHolder, $conn, ContentSaveDraft::forConnection($conn, $allowAll));
+        $savePageSeo = new SavePageSeoOperation(new DocumentRows($conn), new SavePageSeo(new DocumentRows($conn), new ContentAuthorizer($allowAll)));
         $slotHandler = new SeoMetaTabSlot($seoRepo, new UpdateSeoMetaOperation($seoRepo, $allowAll, $savePageSeo), static fn (): Principal => $principal, $savePageSeo);
         $slots->registerHandler(SeoMetaTabSlot::SLOT_ID, $slotHandler);
         $coordinator = new FormSlotCoordinator($slots, $app, new Dispatcher($app));
@@ -364,17 +362,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
             'seo' => ['title' => 'Initial SEO', 'index' => true],
             'slots' => ['main' => []],
         ];
-        ContentSaveDraft::forConnection($conn, $allowAll)->saveDocument(
-            ctx: $ctx,
-            patch: new DocumentDraftPatch(
-                documentId: $pageId,
-                locale: 'ru',
-                expectedVersion: 0,
-                operationKey: 'op-editpage-init',
-                patch: $initialEnvelope,
-            ),
-            principal: $principal,
-        );
+        (new SeedDocuments($conn))->draft($ctx, $pageId, $initialEnvelope);
 
         $editPage = new EditPage;
         $editPage->mount($pageId, 'ru');
@@ -407,17 +395,15 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         $other = new DocumentKey($ctx, self::DOC_PROMO, 'ru');
         (new DocumentManager($this->conn()))->create($ctx, 'replacement', NodeKind::Page, 'ru', 'other', 'Other', documentId: self::DOC_PROMO);
         $app = $this->app ?? throw new \LogicException('App not initialized.');
-        $app->make(ContentSaveDraft::class)->saveDocument($ctx, new DocumentDraftPatch(
-            self::DOC_PROMO, 'ru', 0, 'replacement', [
-                'format' => 1,
-                'schemaVersion' => 1,
-                'nodeId' => self::DOC_PROMO,
-                'locale' => 'ru',
-                'slug' => 'other',
-                'seo' => ['title' => 'Other', 'index' => true],
-                'slots' => ['main' => []],
-            ],
-        ), $this->makePrincipal());
+        (new SeedDocuments($this->conn()))->draft($ctx, self::DOC_PROMO, [
+            'format' => 1,
+            'schemaVersion' => 1,
+            'nodeId' => self::DOC_PROMO,
+            'locale' => 'ru',
+            'slug' => 'other',
+            'seo' => ['title' => 'Other', 'index' => true],
+            'slots' => ['main' => []],
+        ]);
 
         $transfer = function () use ($ctx): void {
             $documents = $this->conn()->table('cms_documents')->where('installation_id', $ctx->installationId)
@@ -576,13 +562,13 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
     {
         [, $rows, $ctx, $contexts] = $this->mountPageEditor();
         $app = $this->app ?? throw new \LogicException('App not initialized.');
-        $slot = new SavePageSeoOperation($contexts, $this->conn(), $app->make(ContentSaveDraft::class));
+        $slot = new SavePageSeoOperation(new DocumentRows($this->conn()), $app->make(SavePageSeo::class));
         $actor = $this->makePrincipal();
         $metadata = new PageMetadataInput;
         foreach (['index' => '0', 'canonical' => "bad\0url", 'ogImageId' => 'invalid', 'robots' => true, 'unknown' => null] as $field => $value) {
             foreach ([
                 fn (): array => $metadata->validate(['seo' => [$field => $value]]),
-                fn (): array => $slot->execute($ctx, self::DOC_DELIVERY, 'ru', [$field => $value], 1, $actor),
+                fn (): array => $slot->handle($ctx, $actor, self::DOC_DELIVERY, [$field => $value], 1, 'ru'),
             ] as $save) {
                 try {
                     $save();
@@ -603,7 +589,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         }
         self::assertSame(1, $rows->readDraft($ctx, new DocumentKey($ctx, self::DOC_DELIVERY, 'ru'))?->version);
         $changes = ['title' => null, 'description' => '0', 'ogTitle' => 'Open Graph', 'ogImageId' => '', 'robots' => str_repeat('r', 65)];
-        $saved = $slot->execute($ctx, self::DOC_DELIVERY, 'ru', $changes, 1, $actor);
+        $saved = $slot->handle($ctx, $actor, self::DOC_DELIVERY, $changes, 1, 'ru');
         self::assertSame(2, $saved['version']);
         self::assertEquals($changes + ['index' => true], $saved['seo']);
     }
@@ -612,13 +598,13 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
     {
         [, , $ctx, $contexts] = $this->mountPageEditor();
         $app = $this->app ?? throw new \LogicException('App not initialized.');
-        $slot = new SavePageSeoOperation($contexts, $this->conn(), $app->make(ContentSaveDraft::class));
+        $slot = new SavePageSeoOperation(new DocumentRows($this->conn()), $app->make(SavePageSeo::class));
         $actor = $this->makePrincipal();
         $edit = ['title' => 'Once'];
-        $first = $slot->execute($ctx, self::DOC_DELIVERY, 'ru', $edit, 1, $actor, 'once');
-        self::assertEquals($first, $slot->execute($ctx, self::DOC_DELIVERY, 'ru', $edit, 1, $actor, 'once'));
+        $first = $slot->handle($ctx, $actor, self::DOC_DELIVERY, $edit, 1, 'ru', 'once');
+        self::assertEquals($first, $slot->handle($ctx, $actor, self::DOC_DELIVERY, $edit, 1, 'ru', 'once'));
         try {
-            $slot->execute($ctx, self::DOC_DELIVERY, 'ru', $edit + ['index' => true], 1, $actor, 'once');
+            $slot->handle($ctx, $actor, self::DOC_DELIVERY, $edit + ['index' => true], 1, 'ru', 'once');
             self::fail('An explicit unchanged value is a different command.');
         } catch (ContentException $error) {
             self::assertSame('idempotency_conflict', $error->errorCode);
@@ -629,9 +615,9 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
             'parentId' => null, 'slug' => 'promo', 'seo' => ['index' => true], 'slots' => ['main' => []],
         ], 'promo');
         $this->conn()->table('cms_drafts')->where('document_id', self::DOC_PROMO)->delete();
-        $first = $slot->execute($ctx, self::DOC_PROMO, 'ru', $edit, 0, $actor, 'resume');
+        $first = $slot->handle($ctx, $actor, self::DOC_PROMO, $edit, 0, 'ru', 'resume');
         self::assertSame(true, $first['seo']['index']);
-        self::assertEquals($first, $slot->execute($ctx, self::DOC_PROMO, 'ru', $edit, 0, $actor, 'resume'));
+        self::assertEquals($first, $slot->handle($ctx, $actor, self::DOC_PROMO, $edit, 0, 'ru', 'resume'));
         self::assertSame(1, $slot->readDraftSeo($ctx, self::DOC_PROMO, 'ru')['version']);
     }
 
@@ -639,13 +625,13 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
     {
         [$editor, , $ctx, $contexts] = $this->mountPageEditor();
         $app = $this->app ?? throw new \LogicException('App not initialized.');
-        $slot = new SavePageSeoOperation($contexts, $this->conn(), $app->make(ContentSaveDraft::class));
+        $slot = new SavePageSeoOperation(new DocumentRows($this->conn()), $app->make(SavePageSeo::class));
         $editor->discardDraft();
         $draft = $this->conn()->table('cms_drafts')->where('document_id', self::DOC_DELIVERY);
         $before = $draft->first();
         self::assertSame(2, $before?->version);
         try {
-            $slot->execute($ctx, self::DOC_DELIVERY, 'ru', ['title' => 'Ghost'], 2, $this->makePrincipal(), 'ghost');
+            $slot->handle($ctx, $this->makePrincipal(), self::DOC_DELIVERY, ['title' => 'Ghost'], 2, 'ru', 'ghost');
             self::fail('The marker is not a writable draft.');
         } catch (SlotVersionConflictException $error) {
             self::assertSame(0, $error->actualVersion);
@@ -658,32 +644,26 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
     {
         [, , $ctx, $contexts] = $this->mountPageEditor();
         $app = $this->app ?? throw new \LogicException('App not initialized.');
-        $save = $app->make(ContentSaveDraft::class);
-        $slot = new SavePageSeoOperation($contexts, $this->conn(), $save);
+        $slot = new SavePageSeoOperation(new DocumentRows($this->conn()), $app->make(SavePageSeo::class));
         $actor = $this->makePrincipal();
         $edit = ['title' => 'Accepted'];
-        $legacy = new DocumentDraftPatch(self::DOC_DELIVERY, 'ru', 1, 'legacy', ['seo' => $edit + ['index' => true]]);
-        $save->saveDocument($ctx, $legacy, $actor);
+        $slot->handle($ctx, $actor, self::DOC_DELIVERY, $edit, 1, 'ru', 'legacy');
+        // Releases before 2026-12 stored the hash of the merged document.
+        $this->conn()->table('cms_drafts')->where('document_id', self::DOC_DELIVERY)->update(['input_hash' => str_repeat('a', 64)]);
         try {
-            $slot->execute($ctx, self::DOC_DELIVERY, 'ru', $edit, 1, $actor, 'legacy');
+            $slot->handle($ctx, $actor, self::DOC_DELIVERY, $edit, 1, 'ru', 'legacy');
             self::fail('The merged hash cannot prove which keys the client supplied.');
         } catch (ContentException $error) {
             self::assertSame('idempotency_conflict', $error->errorCode);
         }
-        self::assertTrue($save->saveDocument($ctx, $legacy, $actor)->replayed);
-        $slot->execute($ctx, self::DOC_DELIVERY, 'ru', $edit, 2, $actor, 'new');
-        try {
-            $save->saveDocument($ctx, new DocumentDraftPatch(self::DOC_DELIVERY, 'ru', 2, 'new', $legacy->patch), $actor);
-            self::fail('A rolled back writer must not claim the new receipt.');
-        } catch (ContentException $error) {
-            self::assertSame('idempotency_conflict', $error->errorCode);
-        }
+        $slot->handle($ctx, $actor, self::DOC_DELIVERY, $edit, 2, 'ru', 'new');
+        self::assertSame(3, $slot->handle($ctx, $actor, self::DOC_DELIVERY, $edit, 2, 'ru', 'new')['version']);
         self::assertSame(3, $slot->readDraftSeo($ctx, self::DOC_DELIVERY, 'ru')['version']);
 
         (new DocumentManager($this->conn()))->create($ctx, 'menu', NodeKind::Menu, 'ru', 'menu', 'Menu', documentId: self::DOC_PROMO);
-        $save->saveDocument($ctx, new DocumentDraftPatch(self::DOC_PROMO, 'ru', 0, 'menu', ['items' => []]), $actor);
+        (new SeedDocuments($this->conn()))->draft($ctx, self::DOC_PROMO, ['items' => []]);
         try {
-            $slot->execute($ctx, self::DOC_PROMO, 'ru', $edit, 1, $actor, 'wrong-kind');
+            $slot->handle($ctx, $actor, self::DOC_PROMO, $edit, 1, 'ru', 'wrong-kind');
             self::fail('A menu has no PageBody.');
         } catch (ContentException $error) {
             self::assertSame(404, $error->httpStatus);
@@ -694,17 +674,17 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
     {
         [, $rows, $ctx, $contexts] = $this->mountPageEditor();
         $app = $this->app ?? throw new \LogicException('App not initialized.');
-        $host = new SavePageDraftOperation($contexts, $app->make(ContentSaveDraft::class));
-        $slot = new SavePageSeoOperation($contexts, $this->conn(), $app->make(ContentSaveDraft::class));
+        $host = new SavePageDraftOperation($app->make(ContentSaveDraft::class));
+        $slot = new SavePageSeoOperation(new DocumentRows($this->conn()), $app->make(SavePageSeo::class));
         $actor = $this->makePrincipal();
         $key = new DocumentKey($ctx, self::DOC_DELIVERY, 'ru');
         foreach (['title' => 255, 'description' => 2000] as $field => $limit) {
             $invalid = [$field => str_repeat('я', $limit + 1)];
             foreach ([
-                fn (): array => $host->execute($ctx, $actor, self::DOC_DELIVERY, 'ru', 1, 'b1', 'title', [
+                fn (): array => $host->handle($ctx, $actor, self::DOC_DELIVERY, 1, 'b1', 'title', [
                     ['op' => 'set_page_metadata', 'seo' => $invalid],
-                ]),
-                fn (): array => $slot->execute($ctx, self::DOC_DELIVERY, 'ru', $invalid, 1, $actor),
+                ], 'ru'),
+                fn (): array => $slot->handle($ctx, $actor, self::DOC_DELIVERY, $invalid, 1, 'ru'),
             ] as $save) {
                 try {
                     $save();
@@ -1504,7 +1484,7 @@ final class SeoRevisionIsolationTest extends PublicationTestCase
         };
 
         $seoRepo = new SeoMetaRepository($conn);
-        $savePageSeo = new SavePageSeoOperation(new ContextStateHolder, $conn, ContentSaveDraft::forConnection($conn, $checker));
+        $savePageSeo = new SavePageSeoOperation(new DocumentRows($conn), new SavePageSeo(new DocumentRows($conn), new ContentAuthorizer($checker)));
         $updateOp = new UpdateSeoMetaOperation($seoRepo, $checker, $savePageSeo);
         (new SeoServiceProvider($app))->register();
         $app->instance(SeoMetaRepository::class, $seoRepo);

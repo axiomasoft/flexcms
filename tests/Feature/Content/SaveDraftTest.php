@@ -315,5 +315,32 @@ final class SaveDraftTest extends AssembledAppTestCase
         self::assertFalse($revoke);
         self::assertSame(0, DB::transactionLevel());
         self::assertSame(4, DB::table('cms_drafts')->value('version'));
+
+        // After seal + discard (no draft row content, no initialDocument), SaveDraft resumes from latest sealed revision.
+        $grants->grantPermission('cms.document.write', on: $site);
+        $this->app->make(SealRevision::class)->handle($scope, $staff, new SealRequest($node, 'ru', 4));
+        $save->discardDraft($scope, $staff, $document, 4, 'discard-before-resume');
+        $resumedPatch = new DraftPatch($node, 'ru', 0, 'r1', 'resume-from-sealed', [[
+            'op' => 'set_page_metadata', 'seo' => ['title' => 'Resumed'],
+        ]]);
+        $resumed = $save->handle($scope, $staff, $resumedPatch);
+        self::assertSame(6, $resumed->version);
+        self::assertFalse($resumed->replayed);
+        $replayed = $save->handle($scope, $staff, $resumedPatch);
+        self::assertTrue($replayed->replayed);
+        self::assertSame(6, $replayed->version);
+
+        // Stale baseRevision after discard must fail with stale_draft 409 instead of overwriting newer revision.
+        $this->app->make(SealRevision::class)->handle($scope, $staff, new SealRequest($node, 'ru', 6));
+        $save->discardDraft($scope, $staff, $document, 6, 'discard-stale-base');
+        try {
+            $save->handle($scope, $staff, new DraftPatch($node, 'ru', 0, 'r1', 'stale-base-op', [[
+                'op' => 'set_page_metadata', 'seo' => ['title' => 'Stale'],
+            ]], baseRevision: 1));
+            self::fail('Expected stale_draft for mismatched baseRevision.');
+        } catch (ContentException $e) {
+            self::assertSame('stale_draft', $e->errorCode);
+            self::assertSame(409, $e->httpStatus);
+        }
     }
 }

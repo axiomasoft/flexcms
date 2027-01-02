@@ -16,7 +16,6 @@ use Flex\Foundation\Context\Contracts\ImpersonationService;
 use Flex\Foundation\Context\Laravel\WorkQueueHandlers;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Foundation\Application;
-use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Http\Request;
 use Override;
 use Packman\Attributes\Spi;
@@ -33,7 +32,7 @@ final class AuditRegistrar implements PackageRegistrar
     {
         $app->afterResolving(WorkQueueHandlers::class, static fn (WorkQueueHandlers $handlers) => $handlers->tenant(RecordAuditEntry::class));
         $app->scoped(AuditLogger::class, static fn (Application $app): AuditLogger => ConfiguredImplementation::resolve(app: $app, contract: AuditLogger::class, implementation: $app->make(CoreOptions::class)->auditLogger));
-        $app->scoped(SynchronousAuditWriter::class, static fn (Application $app): SynchronousAuditWriter => new DatabaseSynchronousAuditWriter($app->make(ConnectionResolverInterface::class)));
+        $app->scoped(SynchronousAuditWriter::class, DatabaseSynchronousAuditWriter::class);
         $app->scoped(CurrentActor::class, static fn (Application $app): CurrentActor => new CurrentActor(
             auth: $app->make(AuthFactory::class),
             impersonation: $app->make(ImpersonationService::class),

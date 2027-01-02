@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Flex\Foundation\Time\Laravel;
 
 use Illuminate\Contracts\Foundation\Application;
-use Illuminate\Support\DateFactory;
 use Override;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
@@ -19,9 +18,7 @@ final class TimeRegistrar implements PackageRegistrar
     #[Override]
     public function register(Application $app): void
     {
-        $app->singleton(ClockInterface::class, static fn (Application $app): LaravelClock => new LaravelClock(
-            dates: $app->make(DateFactory::class),
-        ));
+        $app->singleton(ClockInterface::class, LaravelClock::class);
     }
 
     #[Override]

@@ -69,16 +69,30 @@ final readonly class OperationBinding implements JsonSchemaValueObject
         }
 
         $rest = self::attribute($class, ExposeRest::class);
-        if ($rest !== null && ! $class->implementsInterface(OperationHandler::class)) {
+        $schema = self::attribute($class, OperationSchema::class);
+        if ($rest !== null && OperationSignature::supports($handler)) {
+            $schema ??= new OperationSchema;
+            if ($schema->inputSchema !== new OperationSchema()->inputSchema || $schema->inputRules !== []) {
+                throw new InvalidArgumentException("The signature of {$handler}::handle() already declares its input.");
+            }
+            $input = OperationSignature::of($handler)->schema;
+            preg_match_all('/\{(\w+)\??\}/', $rest->path, $placeholders);
+            foreach ($placeholders[1] as $name) {
+                if (! is_array($input['properties'] ?? null) || ! array_key_exists($name, $input['properties'])) {
+                    throw new InvalidArgumentException("Path parameter {{$name}} is not an input of {$handler}::handle().");
+                }
+            }
+            $schema = $schema->withInput($input);
+        } elseif ($rest !== null && ! $class->implementsInterface(OperationHandler::class)) {
             throw new InvalidArgumentException("Invalid platform operation handler {$handler}.");
         }
 
         return new self(
             $handler, $operation,
-            $rest,
+            $rest?->forOperation($operation),
             self::attribute($class, RequiresPermission::class),
-            self::attribute($class, OperationSchema::class),
-            self::attribute($class, ExposeMcp::class),
+            $schema,
+            self::attribute($class, ExposeMcp::class)?->forOperation($operation),
         );
     }
 
@@ -120,7 +134,7 @@ final readonly class OperationBinding implements JsonSchemaValueObject
             ability: $this->permission->permissionKey,
             requestSchema: $schema->inputSchema,
             responseSchema: $schema->outputSchema,
-            rules: $schema->inputRules !== [] ? $schema->inputRules : self::deriveInputRules($schema->inputSchema),
+            rules: $schema->inputRules,
             version: $policy->version,
             successStatus: $this->rest->successStatus,
         );
@@ -199,60 +213,5 @@ final readonly class OperationBinding implements JsonSchemaValueObject
         }
 
         return $result;
-    }
-
-    /**
-     * Derives strict Laravel validation rules from a JSON Schema object when an operation
-     * declares `inputSchema` without explicit `inputRules`.
-     *
-     * @param  array<array-key, mixed>  $schema
-     * @return array<string, list<string>>
-     */
-    private static function deriveInputRules(array $schema): array
-    {
-        $properties = $schema['properties'] ?? null;
-        if (! is_array($properties) || $properties === []) {
-            return [];
-        }
-
-        $requiredList = is_array($schema['required'] ?? null)
-            ? array_values(array_filter($schema['required'], 'is_string'))
-            : [];
-
-        $rules = [];
-        foreach ($properties as $name => $definition) {
-            if (! is_string($name) || ! is_array($definition)) {
-                continue;
-            }
-
-            $fieldRules = [in_array($name, $requiredList, true) ? 'required' : 'sometimes'];
-            $rawType = $definition['type'] ?? null;
-            $types = is_array($rawType)
-                ? array_values(array_filter($rawType, 'is_string'))
-                : (is_string($rawType) ? [$rawType] : []);
-
-            if (in_array('null', $types, true)) {
-                $fieldRules[] = 'nullable';
-            }
-
-            $nonNull = array_values(array_filter($types, static fn (string $t): bool => $t !== 'null'));
-            if (count($nonNull) === 1) {
-                $mapped = match ($nonNull[0]) {
-                    'string' => 'string',
-                    'integer' => 'integer',
-                    'number' => 'numeric',
-                    'boolean' => 'boolean',
-                    'array', 'object' => 'array',
-                    default => null,
-                };
-                if ($mapped !== null) {
-                    $fieldRules[] = $mapped;
-                }
-            }
-
-            $rules[$name] = $fieldRules;
-        }
-
-        return $rules;
     }
 }

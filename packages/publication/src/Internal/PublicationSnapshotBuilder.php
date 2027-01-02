@@ -17,7 +17,6 @@ use Flex\Publication\Contracts\SnapshotVerifier;
 use Flex\Publication\Data\ChangeSet;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Exceptions\PublicationException;
-use Flex\Render\Data\BlockRegistry;
 
 /**
  * Collects required external collections from candidate pages, merges and
@@ -34,7 +33,7 @@ final readonly class PublicationSnapshotBuilder
 
     /**
      * @param  array<string, array<string, Revision>>  $afterRevs
-     * @param  array{registry: BlockRegistry, releaseDigest: string, themeDigest: string, registryChecksum: string}  $releaseInfo
+     * @param  array<string, string>  $sourceVersions
      * @param  list<array<string, mixed>>  $manifestGrants
      * @return array{snapshots: array<string, array<string, mixed>>, sourceVersions: array<string, string>}
      */
@@ -44,7 +43,7 @@ final readonly class PublicationSnapshotBuilder
         ChangeSet $changeSet,
         array $afterRevs,
         ?Manifest $activeManifest,
-        array $releaseInfo,
+        array $sourceVersions,
         array $manifestGrants,
     ): array {
         $requiredCollections = $this->collectRequiredCollections($scope, $afterRevs);
@@ -78,10 +77,6 @@ final readonly class PublicationSnapshotBuilder
         }
 
         $verifiedSnapshots = [];
-        $sourceVersions = [
-            'release' => $changeSet->release.':'.$releaseInfo['releaseDigest'],
-            'theme' => $changeSet->theme.':'.$releaseInfo['themeDigest'],
-        ];
 
         foreach ($mergedSnapshots as $colName => $snap) {
             $normSnap = SnapshotNormalizer::verifyAndNormalize($scope, $snap, $colName);

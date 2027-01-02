@@ -4,16 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Access;
 
-use Flex\Access\Contracts\AccessChecker;
 use Flex\Access\Principal as AccessPrincipal;
 use Flex\Content\Documents\DocumentManager;
 use Flex\Content\Documents\NodeKind;
-use Flex\Content\Editing\DocumentDraftPatch;
-use Flex\Content\Editing\RevisionRequest;
+use Flex\Content\Editing\PageSeoPatch;
 use Flex\Content\Exceptions\ContentException;
+use Flex\Content\ImportRevision;
 use Flex\Content\Internal\ContentAuthorizer;
-use Flex\Content\SaveDraft;
-use Flex\Content\SealRevision;
+use Flex\Content\SavePageSeo;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Publication\Exceptions\PublicationException;
@@ -24,11 +22,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Tests\Support\AssembledAppTestCase;
+use Tests\Support\SeedDocuments;
 use TypeError;
 
 /**
  * R-19 assembled PG17 verification (zero container doubles):
- * - Calling SaveDraft::saveDocument(), SealRevision::sealDocument(), and UpdateSeoMetaOperation::handle()
+ * - Calling SavePageSeo::handle(), ImportRevision::handle(), and UpdateSeoMetaOperation::handle()
  *   without a Principal throws TypeError.
  * - Real AzGuard denies unprivileged staff and ungranted Principal::system() while allowing granted owner.
  */
@@ -59,23 +58,18 @@ final class AssembledAuthorizationEnforcementTest extends AssembledAppTestCase
         $docId = (string) Str::uuid7();
         (new DocumentManager(DB::connection()))->create($ctx, 'auth-test', NodeKind::Page, 'ru', 'auth-test', 'Auth Test', documentId: $docId);
 
-        $saveDraft = SaveDraft::forConnection(DB::connection(), $this->app->make(AccessChecker::class));
-        $sealRevision = SealRevision::forConnection(DB::connection(), $this->app->make(AccessChecker::class));
+        (new SeedDocuments(DB::connection(), $owner->id))->draft($ctx, $docId, ['slug' => 'auth-test', 'seo' => ['title' => 'T', 'index' => true]]);
+        $savePageSeo = $this->app->make(SavePageSeo::class);
+        $importRevision = $this->app->make(ImportRevision::class);
         $updateSeo = $this->app->make(UpdateSeoMetaOperation::class);
 
-        $patch = new DocumentDraftPatch($docId, 'ru', 0, 'r19-op-1', [
-            'format' => 1,
-            'schemaVersion' => 1,
-            'slug' => 'auth-test',
-            'seo' => ['title' => 'T', 'index' => true],
-            'slots' => ['main' => []],
-        ]);
-        $revReq = new RevisionRequest($docId, 'ru', 1, 'draft');
+        $patch = new PageSeoPatch($docId, $docId, 'ru', 1, 'r19-op-1', ['title' => 'Changed']);
+        $envelope = ['format' => 1, 'schemaVersion' => 1, 'nodeId' => 'auth-test', 'locale' => 'ru', 'slug' => 'auth-test', 'seo' => [], 'slots' => []];
 
         // 1. Omitting Principal raises TypeError immediately (ArgumentCountError extends TypeError).
         foreach ([
-            [$saveDraft, 'saveDocument', [$ctx, $patch]],
-            [$sealRevision, 'sealDocument', [$ctx, $revReq]],
+            [$savePageSeo, 'handle', ['scope' => $ctx, 'patch' => $patch]],
+            [$importRevision, 'handle', ['scope' => $ctx, 'revision' => 1, 'envelope' => $envelope, 'source' => 'test']],
             [$updateSeo, 'handle', [$ctx, 'store.product', $docId, 'ru', ['metaTitle' => 'X'], 0]],
         ] as [$target, $method, $args]) {
             try {
@@ -89,15 +83,15 @@ final class AssembledAuthorizationEnforcementTest extends AssembledAppTestCase
         // 2. Unprivileged staff & ungranted Principal::system() are denied by real AzGuard.
         foreach ([$unprivileged, $system] as $deniedPrincipal) {
             try {
-                $saveDraft->saveDocument($ctx, $patch, $deniedPrincipal);
-                self::fail('Expected 403 ContentException from SaveDraft::saveDocument().');
+                $savePageSeo->handle($ctx, $deniedPrincipal, $patch);
+                self::fail('Expected 403 ContentException from SavePageSeo::handle().');
             } catch (ContentException $e) {
                 self::assertSame(403, $e->httpStatus);
             }
 
             try {
-                $sealRevision->sealDocument($ctx, $revReq, $deniedPrincipal);
-                self::fail('Expected 403 ContentException from SealRevision::sealDocument().');
+                $importRevision->handle($ctx, $deniedPrincipal, 1, $envelope, 'test');
+                self::fail('Expected 403 ContentException from ImportRevision::handle().');
             } catch (ContentException $e) {
                 self::assertSame(403, $e->httpStatus);
             }
@@ -124,12 +118,12 @@ final class AssembledAuthorizationEnforcementTest extends AssembledAppTestCase
             }
         }
 
-        // 3. Real granted site owner succeeds across SaveDraft, SealRevision, and UpdateSeoMetaOperation.
-        $saved = $saveDraft->saveDocument($ctx, $patch, $owner);
-        self::assertSame(1, $saved->version);
+        // 3. Real granted site owner succeeds across SavePageSeo, ImportRevision, and UpdateSeoMetaOperation.
+        $saved = $savePageSeo->handle($ctx, $owner, $patch);
+        self::assertSame(2, $saved->version);
 
-        $sealed = $sealRevision->sealDocument($ctx, $revReq, $owner);
-        self::assertSame(1, $sealed['revision']);
+        $importRevision->handle($ctx, $owner, 1, $envelope, 'test');
+        self::assertSame(1, DB::table('cms_revisions')->where('document_id', $docId)->count());
 
         $seo = $updateSeo->handle($ctx, 'store.product', $docId, 'ru', ['metaTitle' => 'Allowed SEO'], 0, $owner);
         self::assertSame(1, $seo['version']);

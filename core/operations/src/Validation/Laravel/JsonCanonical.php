@@ -306,7 +306,8 @@ final class JsonCanonical
             $sorted[(string) $key] = self::sortKeys($value[$key]);
         }
 
-        ksort($sorted);
+        // The default flag compares "10" and "1a" intransitively, so the result would depend on the input order.
+        ksort($sorted, SORT_STRING);
 
         return $sorted;
     }

@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Flex\Media;
 
-use Flex\Access\Contracts\AccessChecker;
-use Flex\Dam\Contracts\AssetConversionResolver;
 use Flex\Dam\Contracts\AssetManager;
 use Flex\Dam\Contracts\AssetPicker;
 use Flex\Dam\Contracts\AssetUsageProvider;
@@ -85,15 +83,7 @@ final class MediaServiceProvider extends ServiceProvider
             );
         });
 
-        $this->app->scoped(MediaController::class, static fn (Application $app): MediaController => new MediaController(
-            assets: $app->make(AssetManager::class),
-            sites: $app->make(MediaSiteContextResolver::class),
-            accessChecker: $app->make(AccessChecker::class),
-            placements: $app->make(PlacementRepository::class),
-            conversions: $app->bound(AssetConversionResolver::class)
-                ? $app->make(AssetConversionResolver::class)
-                : null,
-        ));
+        $this->app->scoped(MediaController::class);
 
         $this->app->singleton(Publication\PlacementRecoveryAdapter::class);
         $this->app->tag(Publication\PlacementRecoveryAdapter::class, RestrictionOwner::class);
@@ -103,21 +93,11 @@ final class MediaServiceProvider extends ServiceProvider
             assets: $app->make(AssetManager::class),
         ));
 
-        $this->app->scoped(ConfirmPlacements::class, static fn (Application $app): ConfirmPlacements => new ConfirmPlacements(
-            placements: $app->make(PlacementRepository::class),
-            assets: $app->make(AssetManager::class),
-            visibility: $app->make(PlacementVisibilityService::class),
-        ));
+        $this->app->scoped(ConfirmPlacements::class);
 
-        $this->app->scoped(PreparePagePlacements::class, static fn (Application $app): PreparePagePlacements => new PreparePagePlacements(
-            assets: $app->make(AssetManager::class),
-            placements: $app->make(PlacementRepository::class),
-        ));
+        $this->app->scoped(PreparePagePlacements::class);
 
-        $this->app->scoped(MediaPicker::class, static fn (Application $app): MediaPicker => new MediaPicker(
-            assets: $app->make(AssetManager::class),
-            placements: $app->make(PlacementRepository::class),
-        ));
+        $this->app->scoped(MediaPicker::class);
         $this->app->scoped(AssetPicker::class, static fn (Application $app): AssetPicker => $app->make(MediaPicker::class));
 
         PanelContributions::register($this->app, MediaModule::class);

@@ -10,7 +10,6 @@ use Flex\Dam\Contracts\ConversionDriver;
 use Flex\Dam\Contracts\MediaPolicy;
 use Flex\Dam\Conversions\Contracts\ConversionOperations;
 use Flex\Dam\Conversions\Laravel\ConversionCoordinator;
-use Flex\Dam\Data\ConversionProfile;
 use Flex\Dam\Files\Contracts\MediaLibrary;
 use Flex\Dam\Files\Laravel\SqlMediaLibrary;
 use Flex\Dam\Internal\ConversionProfiles;
@@ -42,9 +41,6 @@ use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Packman\Foundation\Contracts\PackageRegistrar;
 use Psr\Clock\ClockInterface;
-use Vaulter\Database\VaulterDatabase;
-use Vaulter\Media\Contracts\Cas\BlobPins;
-use Vaulter\Media\Contracts\Cas\BlobStore;
 
 #[Spi(kind: SpiKind::Call, since: '1.0')]
 final class MediaBindingsRegistrar implements PackageRegistrar
@@ -59,7 +55,7 @@ final class MediaBindingsRegistrar implements PackageRegistrar
         $options = $app->make(MediaOptions::class);
 
         $app->singleton(MediaPolicy::class, DenyMediaPolicy::class);
-        $app->scoped(MediaBlobs::class, static fn (Application $app): MediaBlobs => new MediaBlobs(database: $app->make(VaulterDatabase::class), connections: $app->make(DatabaseManager::class), store: $app->make(BlobStore::class), pins: $app->make(BlobPins::class), tenants: $app->make(TenantContextResolver::class), scopes: $app->make(DataScopeFactory::class)));
+        $app->scoped(MediaBlobs::class);
         $app->scoped(MediaOperationStore::class, static fn (Application $app): MediaOperationStore => new MediaOperationStore(connection: $app->make(DatabaseManager::class)->connection(), clock: $app->make(ClockInterface::class), blobs: $app->make(MediaBlobs::class),
             contexts: $app->make(TenantContextResolver::class), scopes: $app->make(DataScopeFactory::class),
             current: $app->make(CurrentWorkScope::class), codec: $app->make(DataScopeCodec::class),
@@ -67,7 +63,7 @@ final class MediaBindingsRegistrar implements PackageRegistrar
         ));
 
         if (extension_loaded('gd')) {
-            $app->singleton(GdThumbnailDriver::class, static fn (Application $app): ConversionDriver => new GdThumbnailDriver($app->make(ConversionProfile::class)));
+            $app->singleton(GdThumbnailDriver::class);
             $app->tag(GdThumbnailDriver::class, $options->conversionDriverTag);
         }
 

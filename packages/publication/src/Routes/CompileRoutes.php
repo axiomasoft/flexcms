@@ -366,7 +366,7 @@ final readonly class CompileRoutes
         foreach ($candidateNodes as $nodeId => $locales) {
             foreach ($locales as $locale => $rev) {
                 if ($rev->body instanceof PageBody) {
-                    $pagesByLocale[$locale][$nodeId] = $rev;
+                    $pagesByLocale[$locale][strval($nodeId)] = $rev;
                 }
             }
         }
@@ -374,12 +374,12 @@ final readonly class CompileRoutes
         sort($locales, SORT_STRING);
         foreach ($locales as $locale) {
             $pages = $pagesByLocale[$locale];
-            $pageIds = array_keys($pages);
+            $pageIds = array_map(strval(...), array_keys($pages));
             sort($pageIds, SORT_STRING);
             foreach ($pageIds as $nodeId) {
                 /** @var PageBody $body */
                 $body = $pages[$nodeId]->body;
-                $path = $this->computePagePath($scope->locale, $locale, $nodeId, $pages);
+                $path = $this->computePagePath($scope->locale, $locale, $nodeId, $pages, $contributions->documentAliases);
                 RouteNormalizer::assertNotSystemPrefix($path, $reservedPrefixes);
                 RouteNormalizer::assertNotReservedSubtree($path, $reservedSubtrees);
                 RouteNormalizer::assertUnambiguousLocale($path, $locale, $scope->locale, $supportedLocales);
@@ -529,12 +529,15 @@ final readonly class CompileRoutes
         return $path;
     }
 
-    /** @param array<string, Revision> $pages */
-    private function computePagePath(string $defaultLocale, string $locale, string $nodeId, array $pages): string
+    /**
+     * @param  array<string, Revision>  $pages
+     * @param  array<string, string>  $aliases
+     */
+    private function computePagePath(string $defaultLocale, string $locale, string $nodeId, array $pages, array $aliases = []): string
     {
         $segments = [];
         $visited = [];
-        $cursor = $nodeId;
+        $cursor = $aliases[$nodeId] ?? $aliases[strtolower($nodeId)] ?? $nodeId;
         while ($cursor !== null) {
             if (isset($visited[$cursor])) {
                 throw new PublicationException('page_cycle', 422, "Cycle detected in page parent chain at '{$cursor}'.");
@@ -548,7 +551,8 @@ final readonly class CompileRoutes
                 break;
             }
             $segments[] = RouteNormalizer::normalizeCmsSegment($rev->body->slug);
-            $cursor = $rev->body->parentId;
+            $parentId = $rev->body->parentId;
+            $cursor = $parentId !== null ? ($aliases[$parentId] ?? $aliases[strtolower($parentId)] ?? $parentId) : null;
         }
         $segments = array_reverse($segments);
         if ($locale !== $defaultLocale) {

@@ -11,8 +11,8 @@ use Flex\Publication\Contracts\PublicationGuard;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\ExpectedHead;
 use Flex\Publication\Data\Manifest;
-use Flex\Publication\Data\PublishedGrantKey;
 use Flex\Publication\Data\ReleaseRef;
+use Flex\Publication\Data\RouteEntry;
 use Flex\Publication\Data\RouteMap;
 use Flex\Publication\Exceptions\PublicationException;
 use Illuminate\Database\ConnectionInterface;
@@ -210,23 +210,18 @@ class ReleaseRows implements ReleaseRepository
 
     public function insertRoutes(ExecutionContext $scope, int $releaseNo, RouteMap $routeMap): void
     {
-        foreach ($routeMap->entries as $entry) {
-            $this->db()->statement(
-                'INSERT INTO pub_routes
-                    (installation_id, site_id, locale, release_no, normalized_path, owner, target, kind, indexable)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                [
-                    $scope->installationId,
-                    $scope->scope->scopeId,
-                    $entry->locale,
-                    $releaseNo,
-                    $entry->normalizedPath,
-                    $entry->owner,
-                    $entry->target,
-                    $entry->kind,
-                    $entry->indexable ? 'true' : 'false',
-                ],
-            );
+        foreach (array_chunk($routeMap->entries, 1_000) as $entries) {
+            $this->db()->table('pub_routes')->insert(array_map(static fn (RouteEntry $entry): array => [
+                'installation_id' => $scope->installationId,
+                'site_id' => $scope->scope->scopeId,
+                'locale' => $entry->locale,
+                'release_no' => $releaseNo,
+                'normalized_path' => $entry->normalizedPath,
+                'owner' => $entry->owner,
+                'target' => $entry->target,
+                'kind' => $entry->kind,
+                'indexable' => $entry->indexable ? 'true' : 'false',
+            ], $entries));
         }
     }
 
@@ -310,51 +305,6 @@ class ReleaseRows implements ReleaseRepository
             'target' => self::str($row->target),
             'canonical_path' => $row->canonical_path !== null ? self::str($row->canonical_path) : null,
         ];
-    }
-
-    public function containsPlacementInActiveHead(ExecutionContext $scope, PublishedGrantKey $key): bool
-    {
-        $row = $this->db()->selectOne(
-            "SELECT h.release_no, g.manifest->'placements' AS placements_json
-               FROM pub_release_heads h
-               LEFT JOIN pub_releases g
-                 ON g.installation_id = h.installation_id
-                AND g.site_id = h.site_id
-                AND g.release_no = h.release_no
-              WHERE h.installation_id = ? AND h.site_id = ?",
-            [$scope->installationId, $scope->scope->scopeId],
-        );
-
-        if ($row === null || $row->release_no === null || $row->placements_json === null) {
-            return false;
-        }
-
-        $placements = json_decode(self::str($row->placements_json), true, flags: JSON_THROW_ON_ERROR);
-        if (! is_array($placements)) {
-            return false;
-        }
-
-        foreach ($placements as $entry) {
-            if (is_string($entry) && $entry === $key->grantId) {
-                return true;
-            }
-            if (! is_array($entry)) {
-                continue;
-            }
-            if (($entry['grantId'] ?? $entry['placementId'] ?? null) !== $key->grantId) {
-                continue;
-            }
-            if (isset($entry['version']) && (int) $entry['version'] !== $key->version) {
-                continue;
-            }
-            if ($key->profile !== null && ($entry['profile'] ?? null) !== $key->profile) {
-                continue;
-            }
-
-            return true;
-        }
-
-        return false;
     }
 
     public function isPlacementRetained(ExecutionContext $scope, string $grantId, int $version): bool

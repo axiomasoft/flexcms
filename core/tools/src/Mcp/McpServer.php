@@ -9,6 +9,7 @@ use Flex\Access\Enums\PrincipalKind;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Operations\Definition\Data\Operation;
 use Flex\Operations\Errors\Exceptions\ApiError;
+use Flex\Operations\Idempotency\Enums\IdempotencyRequirement;
 use Flex\Operations\Validation\Laravel\JsonCanonical;
 use Flex\Tools\Attributes\McpExposure;
 use Flex\Tools\Contracts\McpPromptProvider;
@@ -92,6 +93,18 @@ final class McpServer
 
         /** @var array<string, mixed> $inputSchema */
         $inputSchema = json_decode($operation->requestSchema->canonicalJson, true, 512, JSON_THROW_ON_ERROR);
+        if ($operation->idempotency !== IdempotencyRequirement::Forbidden) {
+            $props = is_array($inputSchema['properties'] ?? null) ? $inputSchema['properties'] : [];
+            if (! array_key_exists('idempotencyKey', $props) && ! array_key_exists('operationKey', $props)) {
+                $props['idempotencyKey'] = [
+                    'type' => 'string',
+                    'minLength' => 1,
+                    'maxLength' => 128,
+                    'description' => 'Optional idempotency key for safe retries.',
+                ];
+                $inputSchema['properties'] = $props;
+            }
+        }
 
         $this->tools[$operation->id] = [
             'exposure' => $exposure,

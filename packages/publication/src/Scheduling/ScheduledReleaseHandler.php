@@ -10,11 +10,10 @@ use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Scheduling\Contracts\DueWakeupHandler;
 use Flex\Foundation\Scheduling\Data\WakeupDelivery;
 use Flex\Foundation\Scheduling\Data\WakeupHandlerDefinition;
-use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\ChangeSet;
 use Flex\Publication\Data\Manifest;
+use Flex\Publication\Internal\DocumentNames;
 use Flex\Publication\PublicationManager;
-use Flex\Publication\ReservedSubtreeRegistry;
 use Override;
 use RuntimeException;
 
@@ -32,9 +31,7 @@ final readonly class ScheduledReleaseHandler implements DueWakeupHandler
 
     public function __construct(
         private PublicationManager $manager,
-        private ReleaseRepository $releases,
         private DocumentRepository $documents,
-        private ?ReservedSubtreeRegistry $reservedSubtrees = null,
     ) {}
 
     /** @return list<WakeupHandlerDefinition> */
@@ -66,80 +63,68 @@ final readonly class ScheduledReleaseHandler implements DueWakeupHandler
         $ctx = ExecutionContext::fromScalarProjection($contextMap);
 
         $actorId = is_string($decoded['actorId'] ?? null) ? $decoded['actorId'] : '';
-        $explicitTheme = is_string($decoded['theme'] ?? null) && $decoded['theme'] !== '' ? $decoded['theme'] : null;
-        $releaseId = is_string($decoded['releaseId'] ?? null) && $decoded['releaseId'] !== '' ? $decoded['releaseId'] : 'b1';
 
         if ($actorId === '') {
             throw new RuntimeException('Scheduled release wakeup requires actorId.');
         }
 
-        $actor = AccessPrincipal::staff($actorId, $ctx->tenantId);
+        AccessPrincipal::staff($actorId, $ctx->tenantId);
 
-        $head = $this->releases->head($ctx);
-        $currentManifest = $head->releaseNo === null ? null : $this->releases->load($ctx, $head);
-        $docMap = $currentManifest instanceof Manifest ? $currentManifest->documents : [];
-        $theme = $explicitTheme ?? ($currentManifest instanceof Manifest && $currentManifest->theme !== '' ? $currentManifest->theme : 'agency');
-        $supportedLocales = $currentManifest instanceof Manifest && $currentManifest->supportedLocales !== []
-            ? $currentManifest->supportedLocales
-            : [$ctx->locale];
+        // The release settings are read when the job runs. A theme change made after planning is kept.
+        $active = $this->manager->loadManifest($ctx);
+        $published = $active instanceof Manifest ? $active->documents : [];
+        $documentId = $this->text($decoded, 'documentId');
+        $theme = $this->text($decoded, 'theme');
+        $releaseId = $this->text($decoded, 'releaseId');
 
+        $revisions = $withdrawals = [];
         if ($delivery->request->kind === self::KIND_UNPUBLISH) {
-            $targetDocId = is_string($decoded['documentId'] ?? null) ? $decoded['documentId'] : '';
-            if ($targetDocId === '' || ! isset($docMap[$targetDocId])) {
-                return;
+            if ($documentId !== null) {
+                $activeKey = DocumentNames::map($this->documents, $ctx, $published, [$documentId])[$documentId] ?? $documentId;
+                $withdrawals = array_intersect_key($published, [$activeKey => true]);
             }
-            unset($docMap[$targetDocId]);
         } else {
-            $latest = $this->collectLatestSealedRevisions($ctx);
-            $targetDocId = is_string($decoded['documentId'] ?? null) && $decoded['documentId'] !== ''
-                ? $decoded['documentId']
-                : null;
-            if ($targetDocId !== null) {
-                if (! isset($latest[$targetDocId])) {
-                    return;
+            $latest = $this->documents->latestPageRevisions($ctx, sealedOnly: true);
+            $publishedByHandle = DocumentNames::align($this->documents, $ctx, $latest, $published);
+            $activeKeys = DocumentNames::map($this->documents, $ctx, $published, array_map(strval(...), array_keys($latest)));
+            $targetHandle = $documentId === null
+                ? null
+                : (DocumentNames::map($this->documents, $ctx, $latest, [$documentId])[$documentId] ?? $documentId);
+            foreach ($targetHandle === null ? $latest : array_intersect_key($latest, [$targetHandle => true]) as $handle => $locales) {
+                $handleKey = strval($handle);
+                if (array_diff_assoc($locales, $publishedByHandle[$handleKey] ?? []) !== []) {
+                    $revisions[$activeKeys[$handleKey] ?? $handleKey] = $locales;
                 }
-                $docMap[$targetDocId] = $latest[$targetDocId];
-            } else {
-                $docMap = $latest;
             }
         }
-
-        if ($docMap === []) {
+        $settingsChanged = $active instanceof Manifest
+            && (($theme !== null && $theme !== $active->theme) || ($releaseId !== null && $releaseId !== $active->release));
+        // A repeated delivery finds its change already published.
+        if ($revisions === [] && $withdrawals === [] && ! $settingsChanged) {
             return;
         }
-
-        $changeSet = new ChangeSet(
-            baseGeneration: $head->releaseNo,
-            revisions: $docMap,
-            snapshots: [],
-            grants: [],
-            theme: $theme,
-            release: $releaseId,
-            reservedSubtrees: $this->reservedSubtrees instanceof ReservedSubtreeRegistry ? $this->reservedSubtrees->all() : [],
-            supportedLocales: $supportedLocales,
-        );
 
         $idempotency = 'scheduler:'.$delivery->idempotencyKey;
         $this->manager->publishChanges(
             scope: $ctx,
-            viewer: $actor,
-            changeSet: $changeSet,
+            viewer: AccessPrincipal::staff($actorId, $ctx->tenantId),
+            changeSet: new ChangeSet(
+                $active?->releaseNo,
+                $revisions,
+                theme: $theme,
+                release: $releaseId,
+                withdrawals: $withdrawals,
+            ),
             sessionId: $idempotency,
             operationKey: $idempotency,
         );
     }
 
-    /** @return array<string, array<string, int>> */
-    private function collectLatestSealedRevisions(ExecutionContext $ctx): array
+    /** @param array<mixed> $payload */
+    private function text(array $payload, string $key): ?string
     {
-        $revisions = [];
-        foreach ($this->documents->pageKeys($ctx) as $key) {
-            $latest = $this->documents->latestRevisionNumber($ctx, $key);
-            if ($latest > 0) {
-                $revisions[$key->nodeId][$key->locale] = $latest;
-            }
-        }
+        $value = $payload[$key] ?? null;
 
-        return $revisions;
+        return is_string($value) && $value !== '' ? $value : null;
     }
 }

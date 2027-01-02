@@ -65,7 +65,8 @@ final readonly class ConflictDetector
 
             foreach ($descriptor->routes as $route) {
                 $method = strtoupper(trim($route['method']));
-                $normalizedPath = self::normalizeRouteUri($route['uri']);
+                // {id} and {handle} match the same requests.
+                $normalizedPath = preg_replace('/\{[^}]*\}/', '{}', self::normalizeRouteUri($route['uri']));
                 $routeKey = $method.' '.$normalizedPath;
                 if (isset($seenRoutes[$routeKey])) {
                     throw new ModuleCompilationException(
@@ -153,8 +154,15 @@ final readonly class ConflictDetector
         }
 
         $prefixed = str_starts_with($trimmed, '/') ? $trimmed : '/'.$trimmed;
-        $parsed = new Uri('https://flexcms.local'.$prefixed);
-        $path = $parsed->getPath();
+        $placeholders = [];
+        $masked = preg_replace_callback('/\{[^{}\/]*\}/', static function (array $match) use (&$placeholders): string {
+            $token = '__FLEX_PARAM_'.count($placeholders).'__';
+            $placeholders[$token] = $match[0];
+
+            return $token;
+        }, $prefixed) ?? $prefixed;
+        $parsed = new Uri('https://flexcms.local'.$masked);
+        $path = strtr($parsed->getPath(), $placeholders);
 
         $collapsed = preg_replace('#/+#', '/', $path);
         $normalized = is_string($collapsed) ? $collapsed : $path;

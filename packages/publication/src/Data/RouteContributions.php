@@ -22,6 +22,7 @@ final readonly class RouteContributions
      * @param  list<string>  $supportedLocales
      * @param  list<string>  $replacedRouteOwners
      * @param  list<string>  $previousReservedSubtrees
+     * @param  array<string, string>  $documentAliases  Lowercased UUID => manifest key.
      */
     public function __construct(
         ?int $generation = null,
@@ -38,6 +39,7 @@ final readonly class RouteContributions
         public array $previousReservedSubtrees = [],
         public bool $releaseReservedSubtrees = false,
         ?int $releaseNo = null,
+        public array $documentAliases = [],
     ) {
         $resolved = $releaseNo ?? $generation ?? 1;
         $this->releaseNo = $resolved;

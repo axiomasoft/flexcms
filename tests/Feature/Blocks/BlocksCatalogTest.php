@@ -68,7 +68,7 @@ final class BlocksCatalogTest extends TestCase
             self::assertFileExists($blockDir.'/lang/ru.php');
             $definition = 'Flex\\Blocks\\'.$name.'\\Definition';
             $expectedDefinitions[] = $definition;
-            $descriptor = $definition::describe();
+            $descriptor = $definition::describe()->toArray();
             self::assertIsString($descriptor['key'] ?? null);
             foreach (['schemaVersion', 'viewContract'] as $version) {
                 self::assertIsInt($descriptor[$version] ?? null);

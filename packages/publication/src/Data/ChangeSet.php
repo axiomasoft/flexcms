@@ -8,6 +8,10 @@ use Flex\Media\Publication\PreparedPlacement;
 use Flex\Publication\Contracts\CatalogRouteAdapter;
 use Flex\Publication\Exceptions\PublicationException;
 
+/**
+ * What changes in the next release. Theme, block release, locales and domain stay as they are
+ * in the active release unless they are named here.
+ */
 final readonly class ChangeSet
 {
     public ?int $baseReleaseNo;
@@ -21,7 +25,6 @@ final readonly class ChangeSet
      * @param  list<array<string, mixed>>  $activeExtensions
      * @param  list<RouteContribution>  $routeContributions
      * @param  list<string>  $reservedPrefixes
-     * @param  list<string>  $reservedSubtrees
      * @param  list<array{path: string, locale: string, owner: string, target: string}>  $goneEntries
      * @param  list<string>  $domainAliases
      * @param  array<string, mixed>  $assets
@@ -34,22 +37,21 @@ final readonly class ChangeSet
         public array $revisions,
         public array $snapshots = [],
         public array $grants = [],
-        public string $theme = 'agency',
-        public string $release = 'b1',
+        public ?string $theme = null,
+        public ?string $release = null,
         public string $purpose = 'publish',
         public array $lockedValuesByInstance = [],
         public array $themeDefaultsByBlock = [],
         public array $activeExtensions = [],
         public array $routeContributions = [],
         public array $reservedPrefixes = [],
-        public array $reservedSubtrees = [],
         public array $goneEntries = [],
         public ?string $canonicalDomain = null,
         public array $domainAliases = [],
         public ?CatalogRouteAdapter $catalogAdapter = null,
         public array $assets = [],
         public bool $preservePreviousRoutes = true,
-        public array $supportedLocales = ['ru', 'en'],
+        public array $supportedLocales = [],
         public array $replacedRouteOwners = [],
         public bool $releaseReservedSubtrees = false,
         public array $withdrawals = [],
@@ -64,6 +66,36 @@ final readonly class ChangeSet
         if ($theme === '' || $release === '') {
             throw new PublicationException('invalid_release_or_theme', 422, 'Theme and release must be non-empty.');
         }
+    }
+
+    /**
+     * @param  array<string, string>  $names  New name by the current one. Others stay.
+     */
+    public function renameDocuments(array $names): self
+    {
+        return $names === [] ? $this : clone($this, [
+            'revisions' => self::renameKeys($this->revisions, $names),
+            'withdrawals' => self::renameKeys($this->withdrawals, $names),
+        ]);
+    }
+
+    /**
+     * @param  array<string, array<string, int>>  $documents
+     * @param  array<string, string>  $names
+     * @return array<string, array<string, int>>
+     */
+    private static function renameKeys(array $documents, array $names): array
+    {
+        $out = [];
+        foreach ($documents as $id => $locales) {
+            $name = $names[$id] ?? $id;
+            if (isset($out[$name])) {
+                throw new PublicationException('duplicate_document', 422, "The change set names document '{$name}' twice.");
+            }
+            $out[$name] = $locales;
+        }
+
+        return $out;
     }
 
     /**
@@ -125,7 +157,6 @@ final readonly class ChangeSet
                 'redirectToPath' => $c->redirectToPath,
             ], $this->routeContributions),
             'reservedPrefixes' => $this->reservedPrefixes,
-            'reservedSubtrees' => $this->reservedSubtrees,
             'goneEntries' => $this->goneEntries,
             'canonicalDomain' => $this->canonicalDomain,
             'domainAliases' => $this->domainAliases,
@@ -203,22 +234,21 @@ final readonly class ChangeSet
             revisions: $revisions,
             snapshots: self::nestedMap($data['snapshots'] ?? null),
             grants: $grants,
-            theme: (string) ($data['theme'] ?? 'agency'),
-            release: (string) ($data['release'] ?? 'b1'),
+            theme: isset($data['theme']) ? (string) $data['theme'] : null,
+            release: isset($data['release']) ? (string) $data['release'] : null,
             purpose: (string) ($data['purpose'] ?? 'publish'),
             lockedValuesByInstance: self::nestedMap($data['lockedValuesByInstance'] ?? null),
             themeDefaultsByBlock: self::nestedMap($data['themeDefaultsByBlock'] ?? null),
             activeExtensions: is_array($data['activeExtensions'] ?? null) ? array_values($data['activeExtensions']) : [],
             routeContributions: $contribs,
             reservedPrefixes: is_array($data['reservedPrefixes'] ?? null) ? array_values($data['reservedPrefixes']) : [],
-            reservedSubtrees: is_array($data['reservedSubtrees'] ?? null) ? array_values($data['reservedSubtrees']) : [],
             goneEntries: is_array($data['goneEntries'] ?? null) ? array_values($data['goneEntries']) : [],
             canonicalDomain: isset($data['canonicalDomain']) ? (string) $data['canonicalDomain'] : null,
             domainAliases: is_array($data['domainAliases'] ?? null) ? array_values($data['domainAliases']) : [],
             catalogAdapter: $catalogAdapter,
             assets: self::stringKeyedArray(is_array($data['assets'] ?? null) ? $data['assets'] : []),
             preservePreviousRoutes: (bool) ($data['preservePreviousRoutes'] ?? true),
-            supportedLocales: is_array($data['supportedLocales'] ?? null) ? array_values($data['supportedLocales']) : ['ru', 'en'],
+            supportedLocales: is_array($data['supportedLocales'] ?? null) ? array_values($data['supportedLocales']) : [],
             replacedRouteOwners: is_array($data['replacedRouteOwners'] ?? null) ? array_values($data['replacedRouteOwners']) : [],
             releaseReservedSubtrees: (bool) ($data['releaseReservedSubtrees'] ?? false),
             withdrawals: $withdrawals,

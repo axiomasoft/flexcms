@@ -6,10 +6,40 @@
 
 Пройдите путь `cms.page.get` от [ContentModule::operations()](../../packages/content/src/ContentModule.php) до [GetPageOperation](../../packages/content/src/Operations/GetPageOperation.php).
 
-1. Задайте уникальный идентификатор и версию в `#[Operation]`. Для управляемого вызова v2 реализуйте [OperationHandler](../../core/foundation/src/Invocation/Contracts/OperationHandler.php). Верните класс обработчика из `operations()` модуля с `WithOperations`. Одиночный `#[Operation]` резервирует имя, для публикации требуются дополнительные декларации.
-2. Объявите `#[RequiresPermission]`, `#[ExposeRest]` и [OperationSchema](../../core/foundation/src/Invocation/Attributes/OperationSchema.php). Задайте обязательные поля, типы, границы значений и поведение дополнительных полей. Явно укажите доступные для чтения и записи поля, когда разные клиенты видят разный набор.
-3. В `handle(RequestContext $context, array $input, array $parameters = []): array` разберите параметры и передайте работу сервису владельца. Получайте область действия из установленного контекста. В примере `nodeId` извлекается из пути или входа, а локаль по умолчанию берётся из контекста.
-4. Для записи изучите [SavePageDraftOperation](../../packages/content/src/Operations/SavePageDraftOperation.php). Укажите `mutation: true` и политику идемпотентности. Согласуйте `expectedVersion`, `schemaRef`, `operationKey` и изменения с доменным сервисом. Проверьте устаревшую версию и повтор запроса отдельно.
+1. Опишите операцию одним классом с методом `handle()`. Верните класс из `operations()` модуля с `WithOperations`.
+
+```php
+#[Operation(id: 'cms.page.get', version: 'v2')]
+#[ExposeRest(method: HttpMethod::GET, path: '/cms/pages/{nodeId}')]
+#[RequiresPermission('cms.document.read')]
+#[ExposeMcp('Reads a page draft or one of its revisions.')]
+final readonly class GetPageOperation
+{
+    public function __construct(private DocumentRepository $documents) {}
+
+    /** @return array<string, mixed> */
+    public function handle(
+        ExecutionContext $ctx,
+        string $nodeId,
+        ?string $locale = null,
+        #[Input(min: 1)] ?int $revision = null,
+    ): array {
+```
+
+2. Сигнатура и есть контракт входа. По ней строятся схема OpenAPI и MCP и проверка запроса ([OperationSignature](../../core/foundation/src/Invocation/Data/OperationSignature.php)).
+
+| Параметр | Что получает |
+| --- | --- |
+| `string`, `int`, `float`, `bool`, `BackedEnum` | Поле запроса или параметр пути. Без значения по умолчанию поле обязательно |
+| `?T` | Допускает `null` |
+| `array` | Поле запроса. Нужен `#[Input(schema: ['type' => 'array', …])]` |
+| `ExecutionContext`, `Principal`, `RequestContext` | Текущая область, вызывающий, сведения о запросе |
+| Любой другой класс | Сервис из контейнера. Клиент не может передать его во входе |
+
+Границы, перечень значений и описание задаёт [`#[Input]`](../../core/foundation/src/Invocation/Attributes/Input.php): `#[Input('Page size.', min: 1, max: 100)] int $limit = 50`. Необъявленное поле отклоняется. Параметр пути, которого нет в сигнатуре, останавливает сборку реестра.
+
+3. Передайте работу сервису владельца. Схему ответа, категорию MCP, аудиторию и видимость полей задаёт необязательный [OperationSchema](../../core/foundation/src/Invocation/Attributes/OperationSchema.php). Вход в нём повторно не объявляется. Если форму входа нельзя выразить сигнатурой, реализуйте [OperationHandler](../../core/foundation/src/Invocation/Contracts/OperationHandler.php) и опишите `inputSchema`.
+4. Для записи изучите [SavePageDraftOperation](../../packages/content/src/Operations/SavePageDraftOperation.php). Укажите `mutation: true` и политику идемпотентности. Согласуйте `expectedVersion`, `schemaRef`, `operationKey` и изменения с доменным сервисом. Проверьте устаревшую версию и повтор запроса отдельно. Изменение сигнатуры меняет отпечаток контракта: незавершённые повторы, начатые до обновления, завершите до него.
 5. [Пересоберите реестры](composition.md). В приложении с привязанным `ExecutionContext` и действующим сотрудником проверьте вызов через [CLI](../../core/operations/src/Laravel/Commands/RunOperationCommand.php). Задайте `STAFF_ID` как UUID этого сотрудника в вашей оболочке.
 
 ```sh
@@ -28,7 +58,7 @@ scripts/run-qa.sh exec php artisan flex:op:run cms.page.list --principal-id="$ST
 
 ## 8. Открыть REST и проверить контракт
 
-1. Для чтения страницы декларация `#[ExposeRest(method: HttpMethod::GET, path: '/cms/pages/{nodeId}', version: 'v2')]` вместе с [настройками маршрутов](../../config/flex-operations.php) даёт `GET /api/v2/cms/pages/{nodeId}`. Включите `nodeId` во входную схему. Не дублируйте этот путь отдельным контроллером.
+1. Для чтения страницы декларация `#[ExposeRest(method: HttpMethod::GET, path: '/cms/pages/{nodeId}')]` вместе с [настройками маршрутов](../../config/flex-operations.php) даёт `GET /api/v2/cms/pages/{nodeId}`. Объявите `nodeId` параметром `handle()`. Не дублируйте этот путь отдельным контроллером.
 2. Выберите аудиторию. По умолчанию действует `OperationAudience::Admin`. Для публичного контракта укажите `audience: OperationAudience::Public`. Индекс `GET /api/v2/openapi.json` раскрывает только публичные пути. Разрешение на исполнение проверяется отдельно.
 3. Запишите [снимок всех установленных контрактов](../../core/operations/src/OpenApi/Internal/Commands/WriteApiSnapshots.php) в новый каталог. Сравните с принятым образцом до его обновления. Параметр `--check` сверяет файлы без перезаписи, поэтому для проверки регрессии передайте каталог согласованной версии.
 4. Протестируйте авторизованный запрос, отказ, неверный ввод и отсутствие административных путей в публичном документе.
@@ -40,7 +70,7 @@ scripts/run-qa.sh pg tests/Feature/Operations/OpenApiSplitAndParityTest.php test
 
 ## 9. Предоставить инструмент MCP
 
-1. В том же обработчике добавьте `#[ExposeMcp]` с именем операции, описанием, флагами чтения, разрушительности и идемпотентности и `useOperationId: true`. Выставьте корректную категорию `mcpCategory` в схеме. Пример для изменения черновика — `draft`.
+1. В том же классе добавьте `#[ExposeMcp('Описание для модели.')]`. Имя инструмента берётся из идентификатора операции, признаки чтения, разрушительности и идемпотентности из `#[Operation]`. Указывайте их явно только при отличии. Категорию `mcpCategory` задаёт схема. Пример для изменения черновика — `draft`.
 2. Проверьте [фабрику CMS](../../packages/publication/src/Mcp/CmsMcpServerFactory.php) и [сервер MCP](../../core/tools/src/Mcp/McpServer.php). Для HTTP отправьте `tools/list` на `POST /mcp/v1` с токеном агента в `Authorization: Bearer …`. [Контроллер](../../packages/publication/src/Http/McpHttpController.php) получает идентичность из проверенного токена. Сеанс сотрудника и заголовки с идентификатором агента его не заменяют.
 3. После обнаружения инструмента отправьте запрос JSON-RPC. Для тестового списка страниц тело выглядит так.
 

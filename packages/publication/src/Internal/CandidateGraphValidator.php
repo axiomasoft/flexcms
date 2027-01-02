@@ -20,103 +20,131 @@ final class CandidateGraphValidator
 {
     /**
      * @param  array<string, array<string, Revision>>  $revs
+     * @param  array<string, string>  $aliases  Handle or lowercased UUID => manifest key in $revs.
      */
-    public function validate(array $revs): void
+    public function validate(array $revs, array $aliases = []): void
     {
         /** @var array<string, array<string, Revision>> $byLocale */
         $byLocale = [];
         foreach ($revs as $nodeId => $locales) {
             foreach ($locales as $locale => $rev) {
-                $byLocale[$locale][$nodeId] = $rev;
+                $byLocale[$locale][strval($nodeId)] = $rev;
             }
         }
+        $resolveId = static fn (string $id): string => $aliases[$id] ?? $aliases[strtolower($id)] ?? $id;
+        /** @param array<string, Revision> $nodes */
+        $lookup = static function (array $nodes, string $id) use ($resolveId): ?Revision {
+            $resolved = $resolveId($id);
+            $hit = $nodes[$id] ?? $nodes[$resolved] ?? null;
+
+            return $hit instanceof Revision ? $hit : null;
+        };
 
         foreach ($byLocale as $locale => $nodes) {
             // 1. Page parent checks (dangling parent + cycle detection).
             foreach ($nodes as $nodeId => $rev) {
+                $nodeKey = strval($nodeId);
                 if (! $rev->body instanceof PageBody) {
                     continue;
                 }
                 if ($rev->body->parentId !== null) {
-                    $parent = $nodes[$rev->body->parentId] ?? null;
-                    if ($parent === null || $parent->kind !== NodeKind::Page) {
+                    $parent = $lookup($nodes, $rev->body->parentId);
+                    if (! $parent instanceof Revision || $parent->kind !== NodeKind::Page) {
                         throw new PublicationException(
                             'dangling_parent',
                             422,
-                            "Page '{$nodeId}' ({$locale}) references missing parent '{$rev->body->parentId}'.",
-                            ['nodeId' => $nodeId, 'locale' => $locale, 'parentId' => $rev->body->parentId],
+                            "Page '{$nodeKey}' ({$locale}) references missing parent '{$rev->body->parentId}'.",
+                            ['nodeId' => $nodeKey, 'locale' => $locale, 'parentId' => $rev->body->parentId],
                         );
                     }
                 }
                 // Cycle check on parent chain.
-                $visited = [$nodeId => true];
-                $cursor = $rev->body->parentId;
+                $visited = [$nodeKey => true];
+                $cursor = $rev->body->parentId !== null ? $resolveId($rev->body->parentId) : null;
                 while ($cursor !== null) {
                     if (isset($visited[$cursor])) {
                         throw new PublicationException(
                             'page_cycle',
                             422,
                             "Cycle detected in page parent chain at '{$cursor}' ({$locale}).",
-                            ['nodeId' => $nodeId, 'locale' => $locale, 'cycleAt' => $cursor],
+                            ['nodeId' => $nodeKey, 'locale' => $locale, 'cycleAt' => $cursor],
                         );
                     }
                     $visited[$cursor] = true;
-                    $parentRev = $nodes[$cursor] ?? null;
-                    $cursor = ($parentRev !== null && $parentRev->body instanceof PageBody) ? $parentRev->body->parentId : null;
+                    $parentRev = $lookup($nodes, $cursor);
+                    $nextParent = ($parentRev instanceof Revision && $parentRev->body instanceof PageBody) ? $parentRev->body->parentId : null;
+                    $cursor = $nextParent !== null ? $resolveId($nextParent) : null;
                 }
 
                 // Placement checks: unique instance IDs, valid preset references, valid internal node links.
                 $seenInstances = [];
-                $this->validatePageSlots($nodeId, $locale, $rev->body->slots, $nodes, $seenInstances);
+                $this->validatePageSlots($nodeKey, $locale, $rev->body->slots, $nodes, $seenInstances, $aliases);
             }
 
             // 2. Section checks (dangling preset + section cycle detection).
             foreach ($nodes as $nodeId => $rev) {
+                $nodeKey = strval($nodeId);
                 if (! $rev->body instanceof SectionBody) {
                     continue;
                 }
-                $visited = [$nodeId => true];
-                $cursor = is_string($rev->body->values['preset'] ?? null) ? $rev->body->values['preset'] : null;
+                $visited = [$nodeKey => true];
+                $rawPreset = is_string($rev->body->values['preset'] ?? null) ? $rev->body->values['preset'] : null;
+                $cursor = $rawPreset !== null ? $resolveId($rawPreset) : null;
                 while ($cursor !== null) {
                     if (isset($visited[$cursor])) {
                         throw new PublicationException(
                             'section_cycle',
                             422,
                             "Cycle detected in shared section chain at '{$cursor}' ({$locale}).",
-                            ['sectionId' => $nodeId, 'locale' => $locale, 'cycleAt' => $cursor],
+                            ['sectionId' => $nodeKey, 'locale' => $locale, 'cycleAt' => $cursor],
                         );
                     }
-                    $targetRev = $nodes[$cursor] ?? null;
-                    if ($targetRev === null || $targetRev->kind !== NodeKind::Section) {
+                    $targetRev = $lookup($nodes, $cursor);
+                    if (! $targetRev instanceof Revision || $targetRev->kind !== NodeKind::Section) {
                         throw new PublicationException(
                             'dangling_section',
                             422,
-                            "Section '{$nodeId}' ({$locale}) references missing section '{$cursor}'.",
-                            ['sectionId' => $nodeId, 'locale' => $locale, 'target' => $cursor],
+                            "Section '{$nodeKey}' ({$locale}) references missing section '{$cursor}'.",
+                            ['sectionId' => $nodeKey, 'locale' => $locale, 'target' => $cursor],
                         );
                     }
                     $visited[$cursor] = true;
-                    $cursor = ($targetRev->body instanceof SectionBody && is_string($targetRev->body->values['preset'] ?? null))
+                    $nextPreset = ($targetRev->body instanceof SectionBody && is_string($targetRev->body->values['preset'] ?? null))
                         ? $targetRev->body->values['preset']
                         : null;
+                    $cursor = $nextPreset !== null ? $resolveId($nextPreset) : null;
                 }
             }
 
-            // 3. Menu checks (menu links must target an existing published page in the candidate!).
+            // 3. Menu checks (menu links and nested children must target an existing published page in the candidate!).
             foreach ($nodes as $nodeId => $rev) {
+                $nodeKey = strval($nodeId);
                 if (! $rev->body instanceof MenuBody) {
                     continue;
                 }
                 foreach ($rev->body->items as $idx => $item) {
                     if ($item->targetNodeId !== null) {
-                        $target = $nodes[$item->targetNodeId] ?? null;
-                        if ($target === null || $target->kind !== NodeKind::Page) {
+                        $target = $lookup($nodes, $item->targetNodeId);
+                        if (! $target instanceof Revision || $target->kind !== NodeKind::Page) {
                             throw new PublicationException(
                                 'dangling_menu_target',
                                 422,
-                                "Menu '{$nodeId}' item {$idx} references unpublished or missing page '{$item->targetNodeId}'.",
-                                ['menuId' => $nodeId, 'locale' => $locale, 'targetNodeId' => $item->targetNodeId],
+                                "Menu '{$nodeKey}' item {$idx} references unpublished or missing page '{$item->targetNodeId}'.",
+                                ['menuId' => $nodeKey, 'locale' => $locale, 'targetNodeId' => $item->targetNodeId],
                             );
+                        }
+                    }
+                    foreach ($item->children as $childIdx => $child) {
+                        if ($child->targetNodeId !== null) {
+                            $target = $lookup($nodes, $child->targetNodeId);
+                            if (! $target instanceof Revision || $target->kind !== NodeKind::Page) {
+                                throw new PublicationException(
+                                    'dangling_menu_target',
+                                    422,
+                                    "Menu '{$nodeKey}' item {$idx} child {$childIdx} references unpublished or missing page '{$child->targetNodeId}'.",
+                                    ['menuId' => $nodeKey, 'locale' => $locale, 'targetNodeId' => $child->targetNodeId],
+                                );
+                            }
                         }
                     }
                 }
@@ -128,6 +156,7 @@ final class CandidateGraphValidator
      * @param  array<string, Slot>  $slots
      * @param  array<string, Revision>  $localeNodes
      * @param  array<string, true>  $seenInstances
+     * @param  array<string, string>  $aliases
      */
     private function validatePageSlots(
         string $nodeId,
@@ -135,7 +164,13 @@ final class CandidateGraphValidator
         array $slots,
         array $localeNodes,
         array &$seenInstances,
+        array $aliases = [],
     ): void {
+        $lookup = static function (string $id) use ($localeNodes, $aliases): ?Revision {
+            $resolved = $aliases[$id] ?? $aliases[strtolower($id)] ?? $id;
+
+            return $localeNodes[$id] ?? $localeNodes[$resolved] ?? null;
+        };
         foreach ($slots as $slot) {
             foreach ($slot->placements as $placement) {
                 if (isset($seenInstances[$placement->instance])) {
@@ -149,8 +184,8 @@ final class CandidateGraphValidator
                 $seenInstances[$placement->instance] = true;
 
                 if ($placement->preset !== null) {
-                    $section = $localeNodes[$placement->preset] ?? null;
-                    if ($section === null || $section->kind !== NodeKind::Section) {
+                    $section = $lookup($placement->preset);
+                    if (! $section instanceof Revision || $section->kind !== NodeKind::Section) {
                         throw new PublicationException(
                             'dangling_section',
                             422,
@@ -162,8 +197,8 @@ final class CandidateGraphValidator
 
                 foreach ($placement->overrides as $fieldId => $val) {
                     if (is_array($val) && is_string($val['nodeId'] ?? null)) {
-                        $target = $localeNodes[$val['nodeId']] ?? null;
-                        if ($target === null || $target->kind !== NodeKind::Page) {
+                        $target = $lookup($val['nodeId']);
+                        if (! $target instanceof Revision || $target->kind !== NodeKind::Page) {
                             throw new PublicationException(
                                 'dangling_node_reference',
                                 422,
@@ -175,7 +210,7 @@ final class CandidateGraphValidator
                 }
 
                 if ($placement->slots !== []) {
-                    $this->validatePageSlots($nodeId, $locale, $placement->slots, $localeNodes, $seenInstances);
+                    $this->validatePageSlots($nodeId, $locale, $placement->slots, $localeNodes, $seenInstances, $aliases);
                 }
             }
         }

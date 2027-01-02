@@ -44,7 +44,7 @@ $canRead = $checker->canOnRecord($principal, 'read', $record);
 Миграций в пакете нет.
 
 <details>
-<summary>Связанные тесты (42)</summary>
+<summary>Связанные тесты (40)</summary>
 
 - [`tests/Acceptance/EcosystemUnificationAcceptanceTest.php`](../../tests/Acceptance/EcosystemUnificationAcceptanceTest.php)
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
@@ -53,12 +53,10 @@ $canRead = $checker->canOnRecord($principal, 'read', $record);
 - [`tests/Feature/Access/AssembledAuthorizationTest.php`](../../tests/Feature/Access/AssembledAuthorizationTest.php)
 - [`tests/Feature/Access/CoreAccessShrinkAndAzGuardTest.php`](../../tests/Feature/Access/CoreAccessShrinkAndAzGuardTest.php)
 - [`tests/Feature/Access/SecurityHardeningRegressionTest.php`](../../tests/Feature/Access/SecurityHardeningRegressionTest.php)
-- [`tests/Feature/Bundle/AssembledBundleImportTest.php`](../../tests/Feature/Bundle/AssembledBundleImportTest.php)
 - [`tests/Feature/Bundle/SiteBundleRoundTripTest.php`](../../tests/Feature/Bundle/SiteBundleRoundTripTest.php)
 - [`tests/Feature/Chat/ChatAuditFixesTest.php`](../../tests/Feature/Chat/ChatAuditFixesTest.php)
 - [`tests/Feature/Chat/ChatStandaloneTest.php`](../../tests/Feature/Chat/ChatStandaloneTest.php)
 - [`tests/Feature/Content/DraftRoundTripTest.php`](../../tests/Feature/Content/DraftRoundTripTest.php)
-- [`tests/Feature/Content/ReferenceMultisetTest.php`](../../tests/Feature/Content/ReferenceMultisetTest.php)
 - [`tests/Feature/Core/AssembledDistributedTest.php`](../../tests/Feature/Core/AssembledDistributedTest.php)
 - [`tests/Feature/Core/AssembledOutboxDeliveryTest.php`](../../tests/Feature/Core/AssembledOutboxDeliveryTest.php)
 - [`tests/Feature/Extensions/AssembledExtensionWorkerTest.php`](../../tests/Feature/Extensions/AssembledExtensionWorkerTest.php)

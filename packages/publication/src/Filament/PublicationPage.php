@@ -23,8 +23,8 @@ use Flex\Publication\Data\ChangeSet;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Data\ReleaseRef;
 use Flex\Publication\Filament\Clusters\PublicationCluster;
+use Flex\Publication\Internal\DocumentNames;
 use Flex\Publication\PublicationManager;
-use Flex\Publication\ReservedSubtreeRegistry;
 use Illuminate\Contracts\Auth\Guard;
 use Illuminate\Support\Facades\Session;
 
@@ -103,17 +103,9 @@ final class PublicationPage extends Page implements HasTable
         $rows = app(ReleaseRepository::class);
         $base = $rows->load($scope, $rows->head($scope));
         $baseDocs = $base instanceof Manifest ? $base->documents : [];
-        $revisions = $baseDocs;
-
-        if (app()->bound(DocumentRepository::class)) {
-            $documents = app(DocumentRepository::class);
-            foreach ($documents->pageKeys($scope) as $pageKey) {
-                $latest = $documents->latestRevisionNumber($scope, $pageKey);
-                if ($latest > 0) {
-                    $revisions[$pageKey->nodeId][$pageKey->locale] = $latest;
-                }
-            }
-        }
+        $revisions = app()->bound(DocumentRepository::class)
+            ? DocumentNames::merge($appDocuments = app(DocumentRepository::class), $scope, $baseDocs, $appDocuments->latestPageRevisions($scope, sealedOnly: true))
+            : $baseDocs;
 
         $summary = ImpactPreviewSlideOver::summarize($baseDocs, $revisions);
 
@@ -139,8 +131,7 @@ final class PublicationPage extends Page implements HasTable
                 ->schema([
                     TextInput::make('theme')
                         ->label('Theme')
-                        ->default(fn (): string => $this->currentSummary()['theme'] ?? 'agency')
-                        ->required(),
+                        ->default(fn (): ?string => $this->currentSummary()['theme']),
                 ])
                 ->action(function (array $data): void {
                     $scope = $this->resolveScope();
@@ -150,7 +141,7 @@ final class PublicationPage extends Page implements HasTable
                     $rows = app(ReleaseRepository::class);
                     $base = $rows->load($scope, $rows->head($scope));
                     $rawTheme = $data['theme'] ?? null;
-                    $theme = trim(is_string($rawTheme) ? $rawTheme : ($base instanceof Manifest ? $base->theme : 'agency'));
+                    $theme = is_string($rawTheme) ? trim($rawTheme) : '';
 
                     $revisions = $this->computePendingImpact()['revisions'];
 
@@ -163,19 +154,7 @@ final class PublicationPage extends Page implements HasTable
                         return;
                     }
 
-                    $reserved = app()->bound(ReservedSubtreeRegistry::class)
-                        ? app(ReservedSubtreeRegistry::class)->all()
-                        : [];
-                    $changes = new ChangeSet(
-                        baseGeneration: $base instanceof Manifest ? $base->releaseNo : null,
-                        revisions: $revisions,
-                        snapshots: $base instanceof Manifest ? $base->snapshots : [],
-                        grants: [],
-                        theme: $theme,
-                        release: $base instanceof Manifest ? $base->release : 'b1',
-                        reservedSubtrees: $reserved,
-                        supportedLocales: $base instanceof Manifest ? $base->supportedLocales : ['ru'],
-                    );
+                    $changes = new ChangeSet($base?->releaseNo, $revisions, theme: $theme === '' ? null : $theme);
                     $viewer = app()->bound(Guard::class) ? app(Guard::class)->user() : null;
                     if (! $viewer instanceof Principal) {
                         return;

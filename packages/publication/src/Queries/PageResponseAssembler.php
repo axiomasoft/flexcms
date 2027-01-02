@@ -270,9 +270,10 @@ final readonly class PageResponseAssembler
 
     /**
      * @param  array<string, Revision>  $revisions
+     * @param  array<string, string>  $aliases  Handle or lowercased UUID => manifest route target key.
      * @return list<array{menuId: string, label: string, href: string, targetNodeId: ?string, openInNewTab?: bool, children?: list<array{label: string, href: string, targetNodeId: ?string, openInNewTab?: bool}>}>
      */
-    public function buildPinnedMenus(Manifest $manifest, string $locale, array $revisions): array
+    public function buildPinnedMenus(Manifest $manifest, string $locale, array $revisions, array $aliases = []): array
     {
         $canonicalPathByNode = [];
         foreach ($manifest->routes as $route) {
@@ -280,6 +281,11 @@ final readonly class PageResponseAssembler
                 $canonicalPathByNode[$route->target] = CompileRoutes::encodeCanonicalPath($route->normalizedPath);
             }
         }
+        $resolvePath = static function (string $target) use ($canonicalPathByNode, $aliases): ?string {
+            return $canonicalPathByNode[$target]
+                ?? $canonicalPathByNode[$aliases[$target] ?? $aliases[strtolower($target)] ?? '']
+                ?? null;
+        };
 
         $links = [];
         foreach ($revisions as $nodeId => $rev) {
@@ -291,7 +297,7 @@ final readonly class PageResponseAssembler
                     continue;
                 }
                 $href = $item->targetNodeId !== null
-                    ? ($canonicalPathByNode[$item->targetNodeId] ?? null)
+                    ? $resolvePath($item->targetNodeId)
                     : $item->href;
                 if ($href === null || $href === '') {
                     continue;
@@ -312,7 +318,7 @@ final readonly class PageResponseAssembler
                             continue;
                         }
                         $childHref = $child->targetNodeId !== null
-                            ? ($canonicalPathByNode[$child->targetNodeId] ?? null)
+                            ? $resolvePath($child->targetNodeId)
                             : $child->href;
                         if ($childHref === null || $childHref === '') {
                             continue;

@@ -19,4 +19,14 @@ interface AccessDecider
 {
     #[NoDiscard]
     public function decide(Principal $p, string $entityKey, string $action, ?object $record = null): AccessDecision;
+
+    /**
+     * Decides about several records against one state of the grants. The number of queries does not
+     * depend on the number of records.
+     *
+     * @param  list<object>  $records
+     * @return list<AccessDecision> In the order of the records.
+     */
+    #[NoDiscard]
+    public function decideMany(Principal $p, string $entityKey, string $action, array $records): array;
 }

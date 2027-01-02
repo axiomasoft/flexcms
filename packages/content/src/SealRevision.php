@@ -4,26 +4,19 @@ declare(strict_types=1);
 
 namespace Flex\Content;
 
-use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
-use Flex\Access\Contracts\AccessChecker;
 use Flex\Content\Documents\CollectReferences;
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\NodeKind;
-use Flex\Content\Documents\ReferenceSet;
 use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Documents\ValidateDocument;
-use Flex\Content\Editing\RevisionRequest;
 use Flex\Content\Exceptions\ContentException;
 use Flex\Content\Internal\ContentAuthorizer;
 use Flex\Content\Internal\DocumentRows;
-use Flex\Content\Internal\RawRevisionPersistence;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Render\Exceptions\BlockReleaseUnavailableException;
-use Illuminate\Database\ConnectionInterface;
 
 /**
  * Seals a validated draft (or restores a fresh copy from a previous revision) into an immutable
@@ -35,67 +28,9 @@ final readonly class SealRevision
     public function __construct(
         private DocumentRows $rows,
         private ContentAuthorizer $authorizer,
-        private AccessChecker $accessChecker,
-        private ?ValidateDocument $validateDocument = null,
+        private ValidateDocument $validateDocument,
         private CollectReferences $collectReferences = new CollectReferences,
     ) {}
-
-    public static function forConnection(
-        ConnectionInterface $connection,
-        AccessChecker $accessChecker,
-        CollectReferences $collectReferences = new CollectReferences,
-    ): self {
-        return new self(
-            rows: new DocumentRows($connection),
-            authorizer: new ContentAuthorizer($accessChecker),
-            accessChecker: $accessChecker,
-            collectReferences: $collectReferences,
-        );
-    }
-
-    /**
-     * Raw-JSON revision sealer: atomically seals a draft into `cms_revisions` +
-     * `cms_references` with monotonic revision numbering and exact multiset verification.
-     *
-     * @param  ?Closure(ReferenceSet): ReferenceSet  $referenceMutator  Optional fault-injection hook for testing multiset guard rollback
-     * @return array{documentId: string, locale: string, revision: int, documentHash: string, referenceCount: int}
-     */
-    public function sealDocument(
-        ExecutionContext $ctx,
-        RevisionRequest $request,
-        Principal $principal,
-        ?Closure $referenceMutator = null,
-    ): array {
-        return (new RawRevisionPersistence($this->rows->db(), $this->accessChecker, $this->collectReferences))
-            ->seal($ctx, $request, $principal, $referenceMutator);
-    }
-
-    public function readReferences(
-        ExecutionContext $ctx,
-        string $documentId,
-        string $locale,
-        int $revision,
-        ?string $sourceKey = null,
-    ): ReferenceSet {
-        return (new RawRevisionPersistence($this->rows->db(), $this->accessChecker, $this->collectReferences))
-            ->readReferences($ctx, $documentId, $locale, $revision, $sourceKey);
-    }
-
-    /**
-     * Exact K07 / DDL-04 CTE query for incoming references scoped strictly to the target release manifest.
-     *
-     * @param  list<array{document_id: string, locale: string, revision: int}>  $revisionMap
-     * @return list<array{document_id: string, locale: string, revision: int, ordinal: int, location: array<string, mixed>, field_id: string}>
-     */
-    public function incomingReferences(
-        ExecutionContext $ctx,
-        string $kind,
-        string $target,
-        array $revisionMap,
-    ): array {
-        return (new RawRevisionPersistence($this->rows->db(), $this->accessChecker, $this->collectReferences))
-            ->incomingReferences($ctx, $kind, $target, $revisionMap);
-    }
 
     /**
      * @param  array<string, array<string, mixed>>  $sharedSections
@@ -110,11 +45,6 @@ final readonly class SealRevision
         array $lockedValuesByInstance = [],
         array $themeDefaultsByBlock = [],
     ): RevisionKey {
-        if (! $this->validateDocument instanceof ValidateDocument) {
-            throw BlockReleaseUnavailableException::missing();
-        }
-        $validateDocument = $this->validateDocument;
-
         $this->authorizer->assertAllowed($scope, $viewer, 'seal', $request->nodeId);
 
         $write = function () use (
@@ -124,7 +54,6 @@ final readonly class SealRevision
             $sharedSections,
             $lockedValuesByInstance,
             $themeDefaultsByBlock,
-            $validateDocument,
         ): RevisionKey {
             $principal = $this->authorizer->assertAllowed($scope, $viewer, 'seal', $request->nodeId);
             $authorId = $principal->principalId();
@@ -162,7 +91,7 @@ final readonly class SealRevision
                 $source = $request->source === 'draft' ? 'draft:d'.$lockedDraft['version'] : $request->source;
             }
 
-            $validated = $validateDocument->handle(
+            $validated = $this->validateDocument->handle(
                 $scope,
                 $viewer,
                 $candidateDoc,

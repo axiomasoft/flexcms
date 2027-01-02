@@ -14,6 +14,17 @@
 
 ## Выпуск с изображением
 
+В `ChangeSet` указывайте только то, что меняется. Тема, сборка блоков, языки и домен берутся из действующего выпуска, а при первом выпуске — из настроек сайта и собранного реестра. Сайт без активного канонического домена получит отказ `canonical_domain_missing`.
+
+```php
+$changes = new ChangeSet($manager->currentHead($scope)->releaseNo, [$pageId => ['ru' => 3]]);
+$receipt = $manager->publishChanges($scope, $staff, $changes, $sessionId, $operationKey);
+```
+
+Чтобы снять страницу, передайте её в `withdrawals`. Если просто не упомянуть документ, он останется в выпуске. `ScheduledReleasePlanner` по умолчанию тоже сохраняет настройки сайта на момент исполнения.
+
+Документ можно назвать `handle` или UUID. Выпуск хранит одно имя: то, что уже есть в активном выпуске, иначе `handle`. Два имени одного документа в одном изменении дают `duplicate_document`.
+
 `PublicationManager::publishChanges` может подготовить новые размещения при прямой публикации. При раздельной подготовке передайте квитанции явно. Выпуск с одобрением отклонит новое размещение, пока одобрение фиксирует только ревизию. При откате нужна исходная версия файла.
 
 При неизвестном результате сохраните исходный `PublishInput` и ключ. Проверьте квитанцию под тем же пользователем. Повторная подготовка после изменения head может сформировать другую команду. [Порядок блокировок и переход между версиями](../performance/results/dam.md) обязательны для всех писателей.
@@ -66,25 +77,25 @@ $etag = $result->headers['ETag'] ?? null;
 | Фасеты | `WithEvents`, `WithOperations`, `WithPanelContributions`, `WithPermissions`, `WithSchema` |
 | Права | `cms.publication.publish`, `cms.publication.disable`, `cms.publication.extensions_disable` |
 | Публикует | `publication.released.v1` |
-| Обработчики | `WarmPublishedPageConsumer`, `IndexPublishedPagesConsumer` |
+| Обработчики | `WarmPublishedPage`, `IndexPublishedPagesConsumer` |
 | Зависит от | [access](access.md) `^2.0`, [content](content.md) `self.version`, [extensions](extensions.md) `^2.0`, [foundation](foundation.md) `^2.0`, [kernel](kernel.md) `^2.0`, [media](media.md) `self.version`, [operations](operations.md) `^2.0`, [outbox](outbox.md) `^2.0`, [panels](panels.md) `^2.0`, [render](render.md) `self.version`, [sdk](sdk.md) `^2.0`, [setup](setup.md) `^2.0`, [site](site.md) `self.version`, [tools](tools.md) `^2.0`, [workflow](workflow.md) `^2.0` |
 | Нужен пакетам | [bundle](bundle.md), [forms](forms.md), [seo](seo.md) |
 | Остальные требования | `axiomasoft/packman ^0.1`, `axiomasoft/packman-modules ^0.1`, `axiomasoft/packman-schema ^0.1`, `filament/filament ^5.0`, `php >=8.5 <8.7` |
 | Конфигурация | [`publication`](../../packages/publication/src/Config/PublicationCacheConfigSection.php) |
-| Файлы Events | [`IndexPublishedPagesConsumer`](../../packages/publication/src/Events/IndexPublishedPagesConsumer.php), [`PublicationChanged`](../../packages/publication/src/Events/PublicationChanged.php), [`PublicationReleased`](../../packages/publication/src/Events/PublicationReleased.php), [`WarmPublishedPage`](../../packages/publication/src/Events/WarmPublishedPage.php), [`WarmPublishedPageConsumer`](../../packages/publication/src/Events/WarmPublishedPageConsumer.php) |
+| Файлы Events | [`IndexPublishedPagesConsumer`](../../packages/publication/src/Events/IndexPublishedPagesConsumer.php), [`PublicationChanged`](../../packages/publication/src/Events/PublicationChanged.php), [`PublicationReleased`](../../packages/publication/src/Events/PublicationReleased.php), [`WarmPublishedPage`](../../packages/publication/src/Events/WarmPublishedPage.php) |
 | Artisan | [`flex:introspect`](../../packages/publication/src/Console/IntrospectCommand.php), [`flex:mcp:serve`](../../packages/publication/src/Console/McpServeCommand.php), [`flex:theme:audit`](../../packages/publication/src/Console/ThemeAuditCommand.php) |
 
 ### Операции
 
 | ID | ExposeRest | ExposeMcp | RequiresPermission |
 | --- | --- | --- | --- |
-| [`cms.seo.audit`](../../packages/publication/src/Operations/AuditSeoOperation.php) | `v2` · `GET /cms/seo/audit` | да | `cms.document.read` |
-| [`cms.block.catalog`](../../packages/publication/src/Operations/InspectBlockCatalogOperation.php) | `v2` · `GET /cms/blocks` | да | `cms.document.read` |
-| [`cms.release.impact`](../../packages/publication/src/Operations/InspectReleaseImpactOperation.php) | `v2` · `GET /cms/releases/impact` | да | `cms.document.read` |
-| [`cms.site.inspect`](../../packages/publication/src/Operations/InspectSiteOperation.php) | `v2` · `GET /cms/site` | да | `cms.document.read` |
-| [`cms.release.publish`](../../packages/publication/src/Operations/PublishReleaseToolOperation.php) | `v2` · `POST /cms/releases/publish` | да | `cms.publication.publish` |
-| [`cms.release.request_approval`](../../packages/publication/src/Operations/RequestReleaseApprovalOperation.php) | `v2` · `POST /cms/releases/approvals` | да | `cms.document.write` |
-| [`cms.redirect.upsert`](../../packages/publication/src/Operations/UpsertRedirectOperation.php) | `v2` · `POST /cms/redirects` | да | `cms.document.write` |
+| [`cms.seo.audit`](../../packages/publication/src/Operations/AuditSeoOperation.php) | — | да | `cms.document.read` |
+| [`cms.block.catalog`](../../packages/publication/src/Operations/InspectBlockCatalogOperation.php) | — | да | `cms.document.read` |
+| [`cms.release.impact`](../../packages/publication/src/Operations/InspectReleaseImpactOperation.php) | — | да | `cms.document.read` |
+| [`cms.site.inspect`](../../packages/publication/src/Operations/InspectSiteOperation.php) | — | да | `cms.document.read` |
+| [`cms.release.publish`](../../packages/publication/src/Operations/PublishReleaseToolOperation.php) | — | да | `cms.publication.publish` |
+| [`cms.release.request_approval`](../../packages/publication/src/Operations/RequestReleaseApprovalOperation.php) | — | да | `cms.document.write` |
+| [`cms.redirect.upsert`](../../packages/publication/src/Operations/UpsertRedirectOperation.php) | — | да | `cms.document.write` |
 
 ### Интерфейсы
 
@@ -97,7 +108,7 @@ $etag = $result->headers['ETag'] ?? null;
 | [`tenant/2026_12_30_000200_create_pub_release_tables.php`](../../packages/publication/database/migrations/tenant/2026_12_30_000200_create_pub_release_tables.php) | `pub_releases`, `pub_release_heads`, `pub_routes`, `pub_redirects`, `pub_preview_tokens` |
 
 <details>
-<summary>Связанные тесты (46)</summary>
+<summary>Связанные тесты (47)</summary>
 
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
 - [`tests/Arch/AuthorizationStrictnessArchTest.php`](../../tests/Arch/AuthorizationStrictnessArchTest.php)
@@ -132,6 +143,7 @@ $etag = $result->headers['ETag'] ?? null;
 - [`tests/Feature/Tools/CmsMcpAndCliTest.php`](../../tests/Feature/Tools/CmsMcpAndCliTest.php)
 - [`tests/Unit/Content/CmsConfigurationTest.php`](../../tests/Unit/Content/CmsConfigurationTest.php)
 - [`tests/Unit/Content/PageCreationTest.php`](../../tests/Unit/Content/PageCreationTest.php)
+- [`tests/Unit/Core/Outbox/StoredEventTest.php`](../../tests/Unit/Core/Outbox/StoredEventTest.php)
 - [`tests/Unit/Core/Runtime/OctaneWorkerIsolationTest.php`](../../tests/Unit/Core/Runtime/OctaneWorkerIsolationTest.php)
 - [`tests/Unit/Forms/PresentFormTest.php`](../../tests/Unit/Forms/PresentFormTest.php)
 - [`tests/Unit/Publication/CanonicalJsonTest.php`](../../tests/Unit/Publication/CanonicalJsonTest.php)

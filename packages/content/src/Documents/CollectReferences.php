@@ -39,6 +39,7 @@ final class CollectReferences
                 );
             }
         } elseif ($doc->body instanceof MenuBody) {
+            // Only top-level menu items are indexed in cms_references until an index backfill migration runs.
             foreach ($doc->body->items as $idx => $item) {
                 if ($item->targetNodeId !== null) {
                     $entries[] = new ReferenceEntry(
@@ -89,13 +90,17 @@ final class CollectReferences
         $items = $document['items'] ?? null;
         if (is_array($items)) {
             foreach (array_values($items) as $idx => $item) {
-                if (is_array($item) && is_string($item['targetNodeId'] ?? null) && $item['targetNodeId'] !== '') {
+                if (! is_array($item)) {
+                    continue;
+                }
+                $target = $item['nodeId'] ?? ($item['targetNodeId'] ?? null);
+                if (is_string($target) && $target !== '') {
                     $entries[] = new ReferenceEntry(
                         sourceKey: $sourceKey,
                         location: ['item' => $idx],
                         fieldId: 'nodeId',
                         kind: 'node',
-                        target: $item['targetNodeId'],
+                        target: $target,
                         ordinal: ++$ordinal,
                     );
                 }

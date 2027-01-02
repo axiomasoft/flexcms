@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Flex\Publication;
 
+use Flex\Content\Contracts\DocumentRepository;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Media\Publication\PreparedPlacement;
@@ -19,6 +20,7 @@ use Flex\Publication\Data\ReleaseReceipt;
 use Flex\Publication\Data\ReleaseRef;
 use Flex\Publication\Data\ReleaseSummary;
 use Flex\Publication\Data\RenderedPageResponse;
+use Flex\Publication\Internal\DocumentNames;
 use Flex\Publication\Queries\ReadPublishedPage;
 use Flex\Publication\Queries\ResolvePage;
 
@@ -34,7 +36,7 @@ final readonly class PublicationManager
         private PublishRelease $publish,
         private ResolvePage $resolvePage,
         private ReadPublishedPage $reader,
-        private ReservedSubtreeRegistry $reservedSubtrees,
+        private DocumentRepository $documents,
     ) {}
 
     public function currentHead(ExecutionContext $scope): ReleaseRef
@@ -134,16 +136,17 @@ final readonly class PublicationManager
             }
         }
 
+        $sourceDocuments = DocumentNames::align($this->documents, $scope, $base->documents, $source->documents);
         $removed = [];
         foreach ($base->documents as $id => $locales) {
-            foreach (array_diff_key($locales, $source->documents[$id] ?? []) as $locale => $revision) {
-                $removed[$id][$locale] = $revision;
+            foreach (array_diff_key($locales, $sourceDocuments[$id] ?? []) as $locale => $revision) {
+                $removed[strval($id)][$locale] = $revision;
             }
         }
 
         $changeSet = new ChangeSet(
             baseGeneration: $base->releaseNo,
-            revisions: $source->documents,
+            revisions: $sourceDocuments,
             snapshots: $source->snapshots,
             grants: array_values($pinned),
             theme: $source->theme,
@@ -151,7 +154,6 @@ final readonly class PublicationManager
             purpose: 'rollback',
             lockedValuesByInstance: $source->lockedValues,
             themeDefaultsByBlock: $source->themeDefaults,
-            reservedSubtrees: $this->reservedSubtrees->all(),
             supportedLocales: $base->supportedLocales,
             withdrawals: $removed,
         );

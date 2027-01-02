@@ -4,22 +4,16 @@ declare(strict_types=1);
 
 namespace Flex\Blocks\Breadcrumbs;
 
+use Flex\Render\Blocks\Block;
+use Flex\Render\Blocks\Field;
+
 final class Definition
 {
-    /** @return array<string, mixed> */
-    public static function describe(): array
+    public static function describe(): Block
     {
-        return [
-            'key' => 'core.breadcrumbs',
-            'schemaVersion' => 1,
-            'viewContract' => 1,
-            'slot' => 'main',
-            'fields' => [
-                'items' => ['type' => 'list', 'maxItems' => 16, 'required' => true],
-            ],
-            'variants' => ['default' => ['view' => 'views/default.blade.php', 'css' => []]],
-            'baseCss' => ['assets/default.css'],
-            'publicData' => ['required' => ['items']],
-        ];
+        return Block::make('core.breadcrumbs')
+            ->fields(
+                Field::list('items', max: 16)->required(),
+            );
     }
 }

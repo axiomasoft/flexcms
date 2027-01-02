@@ -61,13 +61,6 @@ final class HttpRegistrar implements PackageRegistrar
             ),
         );
         $app->bind(
-            DenyImpersonatedWrites::class,
-            static fn (Application $app): DenyImpersonatedWrites => new DenyImpersonatedWrites(
-                impersonation: $app->make(ImpersonationService::class),
-                statusGate: $app->make(StatusGatePolicy::class),
-            ),
-        );
-        $app->bind(
             AccountStatusGate::class,
             static fn (Application $app): AccountStatusGate => new AccountStatusGate(
                 statusGate: $app->make(StatusGatePolicy::class),
@@ -107,12 +100,6 @@ final class HttpRegistrar implements PackageRegistrar
                 accounts: $app->make(AccountRead::class),
                 container: $app,
                 centralConnection: $options->centralConnection,
-            ),
-        );
-        $app->bind(
-            ScopeSessionToTenant::class,
-            static fn (Application $app): ScopeSessionToTenant => new ScopeSessionToTenant(
-                manager: $app->make(TenancyManager::class),
             ),
         );
         $app->bind(

@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Flex\Publication\Events;
 
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Foundation\Messaging\Contracts\OutboxEventConsumer;
-use Flex\Outbox\Classic\ClassicOutboxEvent;
 use Flex\Publication\Contracts\PageCache;
 use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Data\Manifest;
@@ -18,7 +16,7 @@ use Flex\Publication\Search\PublishedPageSearchService;
  * Outbox consumer that projects published indexable pages into PageCache
  * for every locale of the newly activated release.
  */
-final readonly class IndexPublishedPagesConsumer implements OutboxEventConsumer
+final readonly class IndexPublishedPagesConsumer
 {
     public const string CONSUMER_NAME = 'flexcms/publication:index_published_pages';
 
@@ -28,38 +26,25 @@ final readonly class IndexPublishedPagesConsumer implements OutboxEventConsumer
         private PageCache $cache,
     ) {}
 
-    public function consume(ExecutionContext $context, ClassicOutboxEvent $event): void
+    public function handle(ExecutionContext $context, PublicationReleased $event): void
     {
-        $payload = $event->payload;
-        $eventInstall = is_string($payload['installationId'] ?? null) ? $payload['installationId'] : '';
-        $eventSite = is_string($payload['siteId'] ?? null) ? $payload['siteId'] : '';
-        $eventEpoch = is_string($payload['restoreEpoch'] ?? null) ? $payload['restoreEpoch'] : '';
-        $eventReleaseNo = $payload['releaseNo'] ?? null;
-        $eventHash = is_string($payload['manifestHash'] ?? null) ? $payload['manifestHash'] : '';
-
-        if (! is_int($eventReleaseNo) || $eventReleaseNo < 1) {
-            return;
-        }
-        if ($eventInstall !== $context->installationId || $eventSite !== $context->scope->scopeId) {
-            return;
-        }
-        if ($eventEpoch !== $context->restoreEpoch) {
+        if ($event->restoreEpoch !== $context->restoreEpoch) {
             return;
         }
 
         $head = $this->releases->head($context);
-        if ($head->releaseNo !== $eventReleaseNo) {
+        if ($head->releaseNo !== $event->releaseNo) {
             return;
         }
 
-        $manifest = $this->releases->load($context, new ReleaseRef($context->installationId, $context->scope->scopeId, $eventReleaseNo));
-        if (! $manifest instanceof Manifest || ! hash_equals($manifest->manifestHash, $eventHash)) {
+        $manifest = $this->releases->load($context, new ReleaseRef($context->installationId, $context->scope->scopeId, $event->releaseNo));
+        if (! $manifest instanceof Manifest || ! hash_equals($manifest->manifestHash, $event->manifestHash)) {
             return;
         }
 
         /** @var array<string, list<array{id: string, scopeId: string, locale: string, visibility: string, payload: array<string, mixed>}>> $byLocale */
         $byLocale = [];
-        $routes = $this->releases->listRoutesForRelease($context, $eventReleaseNo);
+        $routes = $this->releases->listRoutesForRelease($context, $event->releaseNo);
         foreach ($routes as $route) {
             if (($route['kind'] ?? '') === 'canonical') {
                 $locale = is_string($route['locale'] ?? null) && $route['locale'] !== ''
@@ -70,7 +55,7 @@ final readonly class IndexPublishedPagesConsumer implements OutboxEventConsumer
         }
         $byLocale[$context->locale] ??= [];
 
-        foreach ($this->projector->projectActiveRelease($context) as $doc) {
+        foreach ($this->projector->projectManifest($context, $manifest) as $doc) {
             $byLocale[$doc->locale][] = [
                 'id' => $doc->id,
                 'scopeId' => $doc->scopeId,
@@ -82,9 +67,9 @@ final readonly class IndexPublishedPagesConsumer implements OutboxEventConsumer
 
         foreach ($byLocale as $locale => $documents) {
             $this->cache->put(
-                PublishedPageSearchService::indexCacheKey($context, $eventReleaseNo, $locale),
+                PublishedPageSearchService::indexCacheKey($context, $event->releaseNo, $locale),
                 [
-                    'releaseNo' => $eventReleaseNo,
+                    'releaseNo' => $event->releaseNo,
                     'manifestHash' => $manifest->manifestHash,
                     'documents' => $documents,
                 ],

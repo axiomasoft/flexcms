@@ -19,10 +19,8 @@ use AzGuard\Roles\Attributes\Role;
 use AzGuard\Roles\BaseRole;
 use Flex\Content\Documents\DocumentManager;
 use Flex\Content\Documents\NodeKind;
-use Flex\Content\Editing\DocumentDraftPatch;
 use Flex\Content\Filament\PageResource;
 use Flex\Content\Models\Document;
-use Flex\Content\SaveDraft;
 use Flex\Extensions\Filament\ExtensionResource;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Identity\AzGuard\AdminOwnerGrant;
@@ -46,6 +44,7 @@ use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Support\AssembledAppTestCase;
 use Tests\Support\AssertsQueryBudget;
 use Tests\Support\CompilesCmsBlocks;
+use Tests\Support\SeedDocuments;
 
 /**
  * Verifies T-06 Part 3 on the assembled application:
@@ -426,15 +425,13 @@ final class SingleEntryPointScreensTest extends AssembledAppTestCase
     {
         $scope = $this->app->make(ExecutionContext::class);
         (new DocumentManager(DB::connection()))->create($scope, $handle, NodeKind::Page, 'ru', $handle, 'Active', documentId: $id);
-        $this->app->make(SaveDraft::class)->saveDocument($scope, new DocumentDraftPatch($id, 'ru', 0, 'draft-collision', [
-            'format' => 1,
-            'schemaVersion' => 1,
+        (new SeedDocuments(DB::connection(), $staff->id))->draft($scope, $id, [
             'nodeId' => $handle,
             'locale' => 'ru',
             'slug' => $handle,
             'seo' => ['title' => 'Active', 'index' => true],
             'slots' => ['main' => []],
-        ]), $staff);
+        ]);
     }
 
     private function insertForeignSite(string $installation, string $site): void

@@ -18,6 +18,7 @@ final readonly class ExposeRest
     private const string MIDDLEWARE_PATTERN = '/^[A-Za-z][A-Za-z0-9_.:,\\\\-]*$/D';
 
     /**
+     * @param  string|null  $version  Defaults to the version of the operation.
      * @param  list<string>  $middleware
      *
      * @throws InvalidArgumentException when the exposure violates the REST contract
@@ -25,7 +26,7 @@ final readonly class ExposeRest
     public function __construct(
         public HttpMethod $method,
         public string $path,
-        public string $version = 'v1',
+        public ?string $version = null,
         public int $successStatus = 200,
         public array $middleware = [],
     ) {
@@ -51,7 +52,7 @@ final readonly class ExposeRest
             ));
         }
 
-        if (preg_match(Operation::VERSION_PATTERN, $version) !== 1) {
+        if ($version !== null && preg_match(Operation::VERSION_PATTERN, $version) !== 1) {
             throw new InvalidArgumentException(sprintf('ExposeRest version "%s" must look like "v1".', $version));
         }
 
@@ -69,6 +70,17 @@ final readonly class ExposeRest
         }
 
         self::assertMiddleware($middleware);
+    }
+
+    public function forOperation(Operation $operation): self
+    {
+        return new self(
+            method: $this->method,
+            path: $this->path,
+            version: $this->version ?? $operation->version,
+            successStatus: $this->successStatus,
+            middleware: $this->middleware,
+        );
     }
 
     /**

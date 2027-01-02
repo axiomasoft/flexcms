@@ -10,29 +10,25 @@ use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\Documents\CollectReferences;
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DocumentManager;
-use Flex\Content\Documents\DraftDocument;
 use Flex\Content\Documents\NodeKind;
-use Flex\Content\Documents\PageBody;
-use Flex\Content\Documents\ReferenceSet;
 use Flex\Content\Documents\Revision;
 use Flex\Content\Documents\RevisionKey;
-use Flex\Content\Editing\DocumentDraftPatch;
-use Flex\Content\Editing\RevisionRequest;
-use Flex\Content\Exceptions\ContentException;
-use Flex\Content\SaveDraft;
-use Flex\Content\SealRevision;
+use Flex\Content\Internal\DocumentRows;
 use Flex\Foundation\Audit\Contracts\AuditLogger;
 use Flex\Foundation\Audit\Data\AuditEntry;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\Enums\PrincipalType;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
+use Flex\Foundation\Messaging\EventOutbox;
+use Flex\Foundation\Time\Laravel\SystemClock;
 use Flex\Kernel\Events\EventEnvelope;
 use Flex\Outbox\Contracts\EventPublisherInterface;
 use Flex\Outbox\Contracts\OutboxPublishReceipt;
 use Flex\Publication\CompareImpact;
 use Flex\Publication\Contracts\PublishReleaseObserver;
 use Flex\Publication\Contracts\ReleaseRepository;
+use Flex\Publication\Data\BeforeAfter;
 use Flex\Publication\Data\ChangeSet;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Data\PublishInput;
@@ -67,6 +63,7 @@ use Illuminate\Support\Str;
 use Packman\Schema\Laravel\PackmanMigration;
 use PHPUnit\Framework\TestCase;
 use Tenant\Enums\IsolationMode;
+use Tests\Support\SeedDocuments;
 use Tests\Support\TestEnvironment;
 
 abstract class PublicationTestCase extends TestCase
@@ -259,28 +256,14 @@ abstract class PublicationTestCase extends TestCase
         if ($manager->findById($ctx, $docId) === null) {
             $manager->create($ctx, $handle, $kind, $ctx->locale, $slug, $title, documentId: $docId);
         }
-        $saver = SaveDraft::forConnection($conn, $this->makeAccessChecker());
-        $draftRow = $conn->table('cms_drafts')
-            ->where('installation_id', $ctx->installationId)
-            ->where('site_id', $ctx->scope->scopeId)
-            ->where('document_id', $docId)
-            ->where('locale', $ctx->locale)
-            ->first(['version']);
-        $expectedVersion = is_object($draftRow) && property_exists($draftRow, 'version') && is_numeric($draftRow->version)
-            ? (int) $draftRow->version
-            : 0;
 
-        $draft = $saver->saveDocument($ctx, new DocumentDraftPatch(
-            documentId: $docId,
-            locale: $ctx->locale,
-            expectedVersion: $expectedVersion,
-            operationKey: $opKey,
-            patch: $docArray,
-        ), $this->makePrincipal());
+        return (new SeedDocuments($conn, self::AUTHOR_ID))->sealed($ctx, $docId, $docArray, $opKey);
+    }
 
-        $sealer = SealRevision::forConnection($conn, $this->makeAccessChecker(), new CollectReferences);
-
-        return $sealer->sealDocument($ctx, new RevisionRequest($docId, $ctx->locale, $draft->version, 'draft'), $this->makePrincipal());
+    /** @return array{documentId: string, locale: string, revision: int, documentHash: string, referenceCount: int} */
+    protected function sealDraft(ExecutionContext $ctx, string $docId): array
+    {
+        return (new SeedDocuments($this->conn(), self::AUTHOR_ID))->seal($ctx, $docId);
     }
 
     protected function makeAuditLogger(): AuditLogger
@@ -372,7 +355,6 @@ abstract class PublicationTestCase extends TestCase
         foreach ($documents as $docId => $locales) {
             foreach ($locales as $locale => $entry) {
                 $docMap[strtolower($docId)][$locale] = $entry['revision'];
-                $revHashes[strtolower($docId)][$locale] = hash('sha256', json_encode($entry['document'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
                 if (($entry['kind'] ?? 'page') === 'page') {
                     $pageEntries[strtolower($docId)][$locale] = [
                         'slug' => $entry['slug'] ?? 'delivery',
@@ -391,17 +373,20 @@ abstract class PublicationTestCase extends TestCase
             supportedLocales: ['ru', 'en'],
         ));
 
-        $impact = (new CompareImpact(
-            documentRows: $this->noopDocumentRepo(),
-            collectReferences: new CollectReferences,
-        ))->analyzeRelease(
-            ctx: $ctx,
-            beforeDocs: [],
-            afterDocs: $documents,
-            verifyMultiset: true,
-            connection: $this->conn(),
-            baseReleaseNo: $baseReleaseNo,
-        );
+        $documentRows = $this->makeDocumentRepository();
+        $releases = new ReleaseRows($this->conn());
+        $head = $releases->head($ctx);
+        $after = self::revisions($documentRows, $ctx, $docMap);
+        foreach ($after as $docId => $locales) {
+            foreach ($locales as $locale => $revision) {
+                $revHashes[$docId][$locale] = $revision->documentHash;
+            }
+        }
+        $impact = (new CompareImpact($documentRows, new CollectReferences))->handle($ctx, $this->makePrincipal(), new BeforeAfter(
+            baseGeneration: $baseReleaseNo,
+            beforeRevisions: self::revisions($documentRows, $ctx, $head->releaseNo === null ? [] : $releases->load($ctx, $head)->documents),
+            afterRevisions: $after,
+        ));
 
         $manifest = Manifest::create(
             installationId: $ctx->installationId,
@@ -467,6 +452,22 @@ abstract class PublicationTestCase extends TestCase
         return $candidate;
     }
 
+    /**
+     * @param  array<string, array<string, int>>  $documents
+     * @return array<string, array<string, Revision>>
+     */
+    private static function revisions(DocumentRepository $rows, ExecutionContext $ctx, array $documents): array
+    {
+        $revisions = [];
+        foreach ($documents as $nodeId => $locales) {
+            foreach ($locales as $locale => $number) {
+                $revisions[$nodeId][$locale] = $rows->read($ctx, new RevisionKey(new DocumentKey($ctx, $nodeId, $locale), $number));
+            }
+        }
+
+        return $revisions;
+    }
+
     protected function makePublisher(?ConnectionInterface $conn = null, ?PublishReleaseObserver $observer = null): PublishRelease
     {
         $c = $conn ?? $this->conn();
@@ -474,9 +475,10 @@ abstract class PublicationTestCase extends TestCase
         return new PublishRelease(
             releases: new ReleaseRows($c),
             authorizer: $this->makeAuthorizer(),
-            compareImpact: new CompareImpact($this->noopDocumentRepo(), new CollectReferences),
+            documentRows: $this->makeDocumentRepository($c),
+            compareImpact: new CompareImpact($this->makeDocumentRepository($c), new CollectReferences),
             candidates: $this->candidateStore ?? new CandidateStore(new CacheRepository(new ArrayStore)),
-            eventPublisher: $this->makeOutbox(),
+            events: new EventOutbox($this->makeOutbox(), new SystemClock),
             auditLogger: $this->makeAuditLogger(),
             observer: $observer,
         );
@@ -530,71 +532,7 @@ abstract class PublicationTestCase extends TestCase
     {
         $c = $conn ?? $this->conn();
 
-        return new class($c) implements DocumentRepository
-        {
-            public function __construct(private readonly ConnectionInterface $conn) {}
-
-            public function pageKeys(ExecutionContext $scope): array
-            {
-                return [];
-            }
-
-            public function sectionIds(ExecutionContext $scope): array
-            {
-                return [];
-            }
-
-            public function read(ExecutionContext $scope, RevisionKey $key): Revision
-            {
-                $row = $this->conn->table('cms_revisions')
-                    ->where('installation_id', $scope->installationId)
-                    ->where('site_id', $scope->scope->scopeId)
-                    ->where('document_id', strtolower($key->document->nodeId))
-                    ->where('locale', $key->document->locale)
-                    ->where('revision', $key->revision)
-                    ->first();
-                if (! is_object($row)) {
-                    throw new ContentException('hidden', 404, "Revision {$key->revision} not found for '{$key->document->nodeId}'.");
-                }
-
-                $raw = property_exists($row, 'document') && is_string($row->document) ? $row->document : '{}';
-                $decoded = json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
-                /** @var array<string, mixed> $doc */
-                $doc = is_array($decoded) ? $decoded : [];
-
-                return new Revision(
-                    key: $key,
-                    format: property_exists($row, 'format') && is_numeric($row->format) ? (int) $row->format : 1,
-                    schemaVersion: property_exists($row, 'schema_version') && is_numeric($row->schema_version) ? (int) $row->schema_version : 1,
-                    kind: NodeKind::Page,
-                    body: PageBody::fromArray([
-                        'parentId' => is_string($doc['parentId'] ?? null) ? $doc['parentId'] : null,
-                        'slug' => is_string($doc['slug'] ?? null) ? $doc['slug'] : 'page',
-                        'seo' => is_array($doc['seo'] ?? null) ? $doc['seo'] : [],
-                        'slots' => is_array($doc['slots'] ?? null) ? $doc['slots'] : [],
-                    ]),
-                    authorId: property_exists($row, 'author_id') && is_string($row->author_id) ? $row->author_id : '',
-                    source: property_exists($row, 'source') && is_string($row->source) ? $row->source : 'draft',
-                    documentHash: property_exists($row, 'document_hash') && is_string($row->document_hash) ? $row->document_hash : '',
-                    createdAt: new \DateTimeImmutable(property_exists($row, 'created_at') && is_string($row->created_at) ? $row->created_at : 'now'),
-                );
-            }
-
-            public function readDraft(ExecutionContext $scope, DocumentKey $key): ?DraftDocument
-            {
-                return null;
-            }
-
-            public function latestRevisionNumber(ExecutionContext $scope, DocumentKey $key): int
-            {
-                return 0;
-            }
-
-            public function readReferences(ExecutionContext $scope, RevisionKey $key, NodeKind $kind = NodeKind::Page): ReferenceSet
-            {
-                return new ReferenceSet;
-            }
-        };
+        return new DocumentRows($c);
     }
 
     protected function makeResolver(
@@ -639,51 +577,5 @@ abstract class PublicationTestCase extends TestCase
         );
 
         return $this->makePublisher()->handle($ctx, $this->makePrincipal(), PublishInput::fromCandidate($candidate, $operationKey));
-    }
-
-    protected function noopDocumentRepo(): DocumentRepository
-    {
-        return new class implements DocumentRepository
-        {
-            public function db(): ConnectionInterface
-            {
-                throw new \LogicException('Unused in v2 release path.');
-            }
-
-            public function read(ExecutionContext $scope, RevisionKey $key): Revision
-            {
-                throw new \LogicException('Unused in v2 release path.');
-            }
-
-            public function readDraft(ExecutionContext $scope, DocumentKey $key): ?DraftDocument
-            {
-                return null;
-            }
-
-            public function readReferences(ExecutionContext $scope, RevisionKey $key, ?NodeKind $kind = null): ReferenceSet
-            {
-                return new ReferenceSet([]);
-            }
-
-            public function incomingReferences(ExecutionContext $scope, string $kind, string $target, array $activeSet): array
-            {
-                return [];
-            }
-
-            public function sectionIds(ExecutionContext $scope): array
-            {
-                return [];
-            }
-
-            public function pageKeys(ExecutionContext $scope): array
-            {
-                return [];
-            }
-
-            public function latestRevisionNumber(ExecutionContext $scope, DocumentKey $key): int
-            {
-                return 0;
-            }
-        };
     }
 }

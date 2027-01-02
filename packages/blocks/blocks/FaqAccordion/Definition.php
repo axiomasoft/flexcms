@@ -4,23 +4,17 @@ declare(strict_types=1);
 
 namespace Flex\Blocks\FaqAccordion;
 
+use Flex\Render\Blocks\Block;
+use Flex\Render\Blocks\Field;
+
 final class Definition
 {
-    /** @return array<string, mixed> */
-    public static function describe(): array
+    public static function describe(): Block
     {
-        return [
-            'key' => 'core.faq',
-            'schemaVersion' => 1,
-            'viewContract' => 1,
-            'slot' => 'main',
-            'fields' => [
-                'heading' => ['type' => 'text', 'max' => 120, 'nullable' => true],
-                'items' => ['type' => 'list', 'maxItems' => 50, 'required' => true],
-            ],
-            'variants' => ['default' => ['view' => 'views/default.blade.php', 'css' => []]],
-            'baseCss' => ['assets/default.css'],
-            'publicData' => ['required' => ['items'], 'optional' => ['heading']],
-        ];
+        return Block::make('core.faq')
+            ->fields(
+                Field::text('heading', max: 120),
+                Field::list('items', max: 50)->required(),
+            );
     }
 }

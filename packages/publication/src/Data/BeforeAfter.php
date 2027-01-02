@@ -16,6 +16,8 @@ final readonly class BeforeAfter
      * @param  array<string, array<string, mixed>>  $lockedValuesByInstance
      * @param  array<string, array<string, mixed>>  $themeDefaultsByBlock
      * @param  array<string, string>  $sourceVersions
+     * @param  ?array<string, array<string, mixed>>  $beforeLockedValuesByInstance
+     * @param  ?array<string, array<string, mixed>>  $beforeThemeDefaultsByBlock
      */
     public function __construct(
         public ?int $baseGeneration,
@@ -25,6 +27,8 @@ final readonly class BeforeAfter
         public array $themeDefaultsByBlock = [],
         public array $sourceVersions = [],
         public bool $verifyIndex = true,
+        public ?array $beforeLockedValuesByInstance = null,
+        public ?array $beforeThemeDefaultsByBlock = null,
     ) {
         $this->baseReleaseNo = $baseGeneration;
     }

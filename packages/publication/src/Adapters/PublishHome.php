@@ -6,6 +6,7 @@ namespace Flex\Publication\Adapters;
 
 use Flex\Content\Contracts\DocumentRepository;
 use Flex\Content\CreatePage;
+use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Editing\DraftPatch;
@@ -44,7 +45,7 @@ final readonly class PublishHome implements HomePublisher
     {
         $release = $plan->intent->state->desiredRelease;
         $page = $this->steps->handle($plan, Step::Page, function () use ($plan, $site, $viewer, $release): void {
-            InstallFailure::check($this->documents->pageKeys($site) === [], 'unowned_effect');
+            InstallFailure::check($this->documents->latestPageRevisions($site) === [], 'unowned_effect');
             $node = $this->createPage->handle($site, $viewer, fn (): array => [
                 'operationKey' => $plan->operation.'/home', 'slug' => 'home', 'title' => 'Главная', 'index' => true,
             ]);
@@ -56,13 +57,14 @@ final readonly class PublishHome implements HomePublisher
             ));
             $this->sealRevision->handle($site, $viewer, new SealRequest($node, $site->locale, $draft->version));
         }, function () use ($site, $viewer): array {
-            $keys = $this->documents->pageKeys($site);
-            InstallFailure::check(count($keys) === 1 && $keys[0]->locale === $site->locale, 'page_conflict');
-            $revision = $this->documents->read($site, new RevisionKey($keys[0], 1));
+            $pages = $this->documents->latestPageRevisions($site);
+            $node = (string) array_key_first($pages);
+            InstallFailure::check(count($pages) === 1 && array_keys($pages[$node]) === [$site->locale], 'page_conflict');
+            $revision = $this->documents->read($site, new RevisionKey(new DocumentKey($site, $node, $site->locale), 1));
             InstallFailure::check($revision->authorId === $viewer->principalId()
                 && $revision->body instanceof PageBody && $revision->body->slug === 'home', 'page_conflict');
 
-            return ['node' => $keys[0]->nodeId, 'revision' => 1, 'hash' => $revision->documentHash];
+            return ['node' => $node, 'revision' => 1, 'hash' => $revision->documentHash];
         });
 
         $nodeId = $page['node'];
