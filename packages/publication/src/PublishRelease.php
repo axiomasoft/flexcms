@@ -23,6 +23,7 @@ use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Contracts\SnapshotVerifier;
 use Flex\Publication\Data\ApprovalConsumption;
 use Flex\Publication\Data\BeforeAfter;
+use Flex\Publication\Data\ChangeSet;
 use Flex\Publication\Data\ExpectedHead;
 use Flex\Publication\Data\Manifest;
 use Flex\Publication\Data\PublishInput;
@@ -61,7 +62,6 @@ class PublishRelease
         private readonly ?PublishReleaseObserver $observer = null,
         private readonly ?ApprovalBatchRepository $approvals = null,
         private readonly ?CatalogRouteAdapter $catalogRoutes = null,
-        private readonly ?ReservedSubtreeRegistry $reservedSubtrees = null,
     ) {}
 
     public function handle(
@@ -444,13 +444,12 @@ class PublishRelease
             'releaseId' => $manifest->release,
         ];
         $approved = array_intersect_key($batch->items[0] ?? [], $expected);
-        $allowed = ApprovalConsumption::changes(
-            $scope, $candidate->baseReleaseNo, $manifest->documents, $manifest->theme,
-            $manifest->release, $this->reservedSubtrees?->all() ?? [],
-        );
+        $allowed = new ChangeSet($candidate->baseReleaseNo, $manifest->documents);
+        // The manifest holds the effective theme and block release. They are compared with the approval below.
+        $requested = array_replace($candidate->changeSet->toCacheArray(), ['theme' => null, 'release' => null]);
         if (count($batch->items) !== 1
             || ($candidate->changeSet->catalogAdapter instanceof CatalogRouteAdapter && $candidate->changeSet->catalogAdapter !== $this->catalogRoutes)
-            || $candidate->changeSet->toCacheArray() !== $allowed->toCacheArray()
+            || $requested !== $allowed->toCacheArray()
             || CanonicalJson::encode($approved) !== CanonicalJson::encode($expected)) {
             throw new PublicationException('approval_batch_payload_mismatch', 409, 'Approval does not match the candidate release.');
         }

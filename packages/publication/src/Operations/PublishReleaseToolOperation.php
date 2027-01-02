@@ -11,7 +11,6 @@ use Flex\Publication\Data\ApprovalConsumption;
 use Flex\Publication\Data\ChangeSet;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\PublicationManager;
-use Flex\Publication\ReservedSubtreeRegistry;
 use Flex\Sdk\Attributes\ExposeMcp;
 use Flex\Sdk\Attributes\ExposeRest;
 use Flex\Sdk\Attributes\HttpMethod;
@@ -44,7 +43,6 @@ final readonly class PublishReleaseToolOperation
     public function __construct(
         private PublicationManager $manager,
         private InspectReleaseImpactOperation $impact,
-        private ?ReservedSubtreeRegistry $reservedSubtrees = null,
         private ?ApprovalBatchRepository $approvals = null,
     ) {}
 
@@ -60,7 +58,7 @@ final readonly class PublishReleaseToolOperation
         ?string $payloadHash = null,
     ): array {
         if ($approvalBatchId === null) {
-            return $this->execute($ctx, $actor, $theme ?? 'agency', $releaseId ?? 'b1');
+            return $this->execute($ctx, $actor, $theme, $releaseId);
         }
 
         return $this->executeApproved($ctx, $actor, trim($approvalBatchId), $theme, $releaseId, $payloadHash === null ? null : trim($payloadHash));
@@ -93,8 +91,8 @@ final readonly class PublishReleaseToolOperation
         }
 
         $firstItem = $batch->items[0] ?? [];
-        $batchTheme = is_string($firstItem['theme'] ?? null) && $firstItem['theme'] !== '' ? $firstItem['theme'] : 'agency';
-        $batchReleaseId = is_string($firstItem['releaseId'] ?? null) && $firstItem['releaseId'] !== '' ? $firstItem['releaseId'] : 'b1';
+        $batchTheme = is_string($firstItem['theme'] ?? null) ? $firstItem['theme'] : '';
+        $batchReleaseId = is_string($firstItem['releaseId'] ?? null) ? $firstItem['releaseId'] : '';
         $batchNote = is_string($firstItem['note'] ?? null) ? $firstItem['note'] : '';
 
         $resolvedTheme = $theme !== null && $theme !== '' ? $theme : $batchTheme;
@@ -108,10 +106,7 @@ final readonly class PublishReleaseToolOperation
             throw new PublicationException('approval_batch_payload_mismatch', 409, 'Approval payload hash does not match current release state.');
         }
 
-        $changes = ApprovalConsumption::changes(
-            $ctx, $impact['currentReleaseNo'], $impact['candidateRevisions'], $resolvedTheme,
-            $resolvedReleaseId, $this->reservedSubtrees?->all() ?? [],
-        );
+        $changes = new ChangeSet($impact['currentReleaseNo'], $impact['candidateRevisions'], theme: $resolvedTheme, release: $resolvedReleaseId);
 
         $result = $this->manager->publishChanges(
             scope: $ctx,
@@ -136,21 +131,12 @@ final readonly class PublishReleaseToolOperation
     public function execute(
         ExecutionContext $ctx,
         Principal $actor,
-        string $theme = 'agency',
-        string $releaseId = 'b1',
+        ?string $theme = null,
+        ?string $releaseId = null,
         string $sessionId = 'cli',
     ): array {
         $impact = $this->impact->handle($ctx);
-        $changes = new ChangeSet(
-            baseGeneration: $impact['currentReleaseNo'],
-            revisions: $impact['candidateRevisions'],
-            snapshots: [],
-            grants: [],
-            theme: $theme,
-            release: $releaseId,
-            reservedSubtrees: $this->reservedSubtrees?->all() ?? [],
-            supportedLocales: [$ctx->locale],
-        );
+        $changes = new ChangeSet($impact['currentReleaseNo'], $impact['candidateRevisions'], theme: $theme, release: $releaseId);
 
         $result = $this->manager->publishChanges($ctx, $actor, $changes, $sessionId);
 

@@ -34,7 +34,6 @@ final readonly class PublicationManager
         private PublishRelease $publish,
         private ResolvePage $resolvePage,
         private ReadPublishedPage $reader,
-        private ReservedSubtreeRegistry $reservedSubtrees,
     ) {}
 
     public function currentHead(ExecutionContext $scope): ReleaseRef
@@ -151,7 +150,6 @@ final readonly class PublicationManager
             purpose: 'rollback',
             lockedValuesByInstance: $source->lockedValues,
             themeDefaultsByBlock: $source->themeDefaults,
-            reservedSubtrees: $this->reservedSubtrees->all(),
             supportedLocales: $base->supportedLocales,
             withdrawals: $removed,
         );

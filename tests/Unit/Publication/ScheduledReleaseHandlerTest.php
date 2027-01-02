@@ -34,7 +34,6 @@ use Flex\Publication\PublicationManager;
 use Flex\Publication\PublishRelease;
 use Flex\Publication\Queries\ReadPublishedPage;
 use Flex\Publication\Queries\ResolvePage;
-use Flex\Publication\ReservedSubtreeRegistry;
 use Flex\Publication\Scheduling\ScheduledReleaseHandler;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -42,7 +41,7 @@ use Tenant\Enums\IsolationMode;
 
 final class ScheduledReleaseHandlerTest extends TestCase
 {
-    public function test_unpublish_preserves_manifest_locales_and_theme_and_passes_deterministic_operation_key(): void
+    public function test_unpublish_withdraws_one_document_under_a_deterministic_operation_key(): void
     {
         $ctx = new ExecutionContext(
             installationId: '01950000-0000-7000-8000-000000000001',
@@ -197,9 +196,8 @@ final class ScheduledReleaseHandlerTest extends TestCase
             publish: $publish,
             resolvePage: $resolvePage,
             reader: $reader,
-            reservedSubtrees: new ReservedSubtreeRegistry,
         );
-        $handler = new ScheduledReleaseHandler($manager, $releases, $docs);
+        $handler = new ScheduledReleaseHandler($manager, $docs);
 
         $payload = json_encode([
             'context' => $ctx->toScalarProjection(),
@@ -237,9 +235,9 @@ final class ScheduledReleaseHandlerTest extends TestCase
 
         $cs = $captured['changeSet'];
         self::assertInstanceOf(ChangeSet::class, $cs);
-        self::assertSame('custom-theme', $cs->theme);
-        self::assertSame(['en', 'ru'], $cs->supportedLocales);
-        self::assertSame(['doc-keep' => ['en' => 1, 'ru' => 1]], $cs->revisions);
+        self::assertSame([null, []], [$cs->theme, $cs->supportedLocales], 'The release keeps the settings of the active one.');
+        self::assertSame([], $cs->revisions);
+        self::assertSame(['doc-drop' => ['en' => 2]], $cs->withdrawals);
         self::assertSame('scheduler:idem-abc-123', $captured['sessionId']);
         self::assertSame('scheduler:idem-abc-123', $captured['operationKey']);
     }

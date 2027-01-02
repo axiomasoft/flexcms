@@ -33,6 +33,7 @@ use Flex\Publication\Internal\EffectiveValuesResolver;
 use Flex\Publication\Internal\PublicationAuthorizer;
 use Flex\Publication\Internal\PublicationMediaVerifier;
 use Flex\Publication\Internal\PublicationSnapshotBuilder;
+use Flex\Publication\Internal\ReleaseDefaults;
 use Flex\Publication\Internal\ReleaseRevisions;
 use Flex\Publication\Internal\ReleaseStore;
 use Flex\Publication\Routes\CompileRoutes;
@@ -59,6 +60,8 @@ class PrepareRelease
         private readonly BlockRegistry $registry,
         private readonly CandidateStore $candidates,
         private readonly PublicationAuthorizer $authorizer,
+        private readonly ReleaseDefaults $defaults,
+        private readonly ReservedSubtreeRegistry $reservedSubtrees,
         private readonly CollectReferences $collectReferences = new CollectReferences,
         private readonly BuildLayers $buildLayers = new BuildLayers,
         private readonly ?SnapshotVerifier $snapshotVerifier = null,
@@ -82,10 +85,6 @@ class PrepareRelease
         $principal = $this->authorizer->assertAllowed($scope, $viewer, 'publish');
         $permVersion = $this->authorizer->snapshotPermissionVersion($scope, $viewer, 'publish');
 
-        $releaseInfo = $this->verifyReleaseAndTheme($scope, $changeSet->release, $changeSet->theme);
-        /** @var BlockRegistry $pinnedRegistry */
-        $pinnedRegistry = $releaseInfo['registry'];
-
         $head = $this->releases->head($scope);
         if ($head->releaseNo !== $changeSet->baseReleaseNo) {
             throw new PublicationException('stale_base_release_no', 409, sprintf('Expected base release %s but active head is %s.', $changeSet->baseReleaseNo ?? 'null', $head->releaseNo ?? 'null'), ['expectedBase' => $changeSet->baseReleaseNo, 'actualHead' => $head->releaseNo]);
@@ -93,6 +92,12 @@ class PrepareRelease
 
         $activeManifest = $head->releaseNo !== null ? $this->releases->load($scope, $head) : null;
         $nextReleaseNo = ($head->releaseNo ?? 0) + 1;
+
+        $release = $changeSet->release ?? $this->defaults->release($activeManifest);
+        $theme = $changeSet->theme ?? $this->defaults->theme($activeManifest);
+        $releaseInfo = $this->verifyReleaseAndTheme($scope, $release, $theme);
+        /** @var BlockRegistry $pinnedRegistry */
+        $pinnedRegistry = $releaseInfo['registry'];
 
         $beforeDocMap = $activeManifest instanceof Manifest ? $activeManifest->documents : [];
         $afterDocMap = $beforeDocMap;
@@ -154,7 +159,7 @@ class PrepareRelease
             }
         }
 
-        $effectiveThemeDefaults = EffectiveValuesResolver::resolveThemeDefaults($pinnedRegistry, $changeSet->theme, $changeSet->themeDefaultsByBlock);
+        $effectiveThemeDefaults = EffectiveValuesResolver::resolveThemeDefaults($pinnedRegistry, $theme, $changeSet->themeDefaultsByBlock);
         $effectiveLocked = $changeSet->purpose === 'rollback' || $changeSet->lockedValuesByInstance !== []
             ? EffectiveValuesResolver::normalizeNestedMap($changeSet->lockedValuesByInstance)
             : ($activeManifest instanceof Manifest ? $activeManifest->lockedValues : []);
@@ -182,7 +187,7 @@ class PrepareRelease
             $scope, $viewer, $changeSet->grants, $changeSet->purpose === 'rollback' ? null : $activeManifest, $prepareImages,
             $this->mediaVerifier->images($afterRevs, $pinnedRegistry, $sharedValuesByLocale, $effectiveLocked, $effectiveThemeDefaults),
         );
-        $builtSnapshots = $this->snapshotBuilder->build($scope, $viewer, $changeSet, $afterRevs, $activeManifest, $releaseInfo, $manifestPlacements);
+        $builtSnapshots = $this->snapshotBuilder->build($scope, $viewer, $changeSet, $afterRevs, $activeManifest, ['release' => $release.':'.$releaseInfo['releaseDigest'], 'theme' => $theme.':'.$releaseInfo['themeDigest']], $manifestPlacements);
 
         $impact = $this->compareImpact->handle($scope, $viewer, new BeforeAfter(
             baseGeneration: $head->releaseNo,
@@ -206,8 +211,7 @@ class PrepareRelease
             $this->authorizer->assertDocumentsAllowed($scope, $viewer, $affectedRevObjects, 'publish');
         }
 
-        $canonicalDomain = $changeSet->canonicalDomain
-            ?? ($activeManifest instanceof Manifest && $activeManifest->canonicalDomain !== '' ? $activeManifest->canonicalDomain : 'site.test');
+        $canonicalDomain = $changeSet->canonicalDomain ?? $this->defaults->canonicalDomain($scope, $activeManifest);
         $previousRoutes = ($changeSet->preservePreviousRoutes && $activeManifest instanceof Manifest) ? $activeManifest->routes : [];
         $previousReservedSubtrees = ($changeSet->preservePreviousRoutes && $activeManifest instanceof Manifest) ? $activeManifest->reservedSubtrees : [];
         $mergedAliases = array_values(array_unique(array_map(strtolower(...), [
@@ -216,13 +220,13 @@ class PrepareRelease
         ])));
         $supportedLocales = $changeSet->supportedLocales !== []
             ? $changeSet->supportedLocales
-            : ($activeManifest instanceof Manifest && $activeManifest->supportedLocales !== [] ? $activeManifest->supportedLocales : ['ru', 'en']);
+            : $this->defaults->locales($scope, $activeManifest);
 
         $routeMap = $this->compileRoutes->handle($scope, $afterRevs, new RouteContributions(
             canonicalDomain: $canonicalDomain,
             entries: $changeSet->routeContributions,
             reservedPrefixes: $changeSet->reservedPrefixes,
-            reservedSubtrees: $changeSet->reservedSubtrees,
+            reservedSubtrees: $this->reservedSubtrees->all(),
             goneEntries: $changeSet->goneEntries,
             previousRoutes: $previousRoutes,
             domainAliases: $mergedAliases,
@@ -267,8 +271,8 @@ class PrepareRelease
             locale: $scope->locale,
             releaseNo: $nextReleaseNo,
             baseReleaseNo: $head->releaseNo,
-            release: $changeSet->release,
-            theme: $changeSet->theme,
+            release: $release,
+            theme: $theme,
             documents: $afterDocMap,
             routes: $routeMap->entries,
             snapshots: $builtSnapshots['snapshots'],
@@ -295,8 +299,8 @@ class PrepareRelease
             scope: $scope,
             ownerId: $principal->principalId(),
             permissionVersion: $permVersion,
-            release: $changeSet->release,
-            theme: $changeSet->theme,
+            release: $release,
+            theme: $theme,
             baseReleaseNo: $head->releaseNo,
             nextReleaseNo: $nextReleaseNo,
             changeSet: $changeSet,

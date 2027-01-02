@@ -38,6 +38,7 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\Factory as ViewFactory;
 use RuntimeException;
 use Tenant\Enums\IsolationMode;
+use Tests\Support\CompilesCmsBlocks;
 use Tests\Support\TestEnvironment;
 
 /**
@@ -47,6 +48,8 @@ use Tests\Support\TestEnvironment;
  */
 final class CmsMcpAndCliTest extends TestCase
 {
+    use CompilesCmsBlocks;
+
     private ?Connection $connection = null;
 
     private string $schemaName = '';
@@ -270,6 +273,8 @@ final class CmsMcpAndCliTest extends TestCase
         self::assertSame('application/problem+json', $publishBlocked['headers']['Content-Type'] ?? null);
         self::assertSame('ai_action_forbidden', $publishBlocked['body']['code'] ?? null);
 
+        // The approval names the block release that staff will publish.
+        $this->compileCmsBlocks($this->tmpDir);
         // 6. AI agent requests URL-mode Elicitation approval -> persists pending ApprovalBatch in PG 17
         $approvalReq = $server->dispatchJson(
             rawJson: json_encode([

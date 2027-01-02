@@ -27,13 +27,4 @@ final readonly class ApprovalConsumption
         // A request can originate on MCP and be approved in the staff panel.
         return array_diff_key($scope->toScalarProjection(), ['channel' => true]);
     }
-
-    /**
-     * @param  array<string, array<string, int>>  $revisions
-     * @param  list<string>  $reserved
-     */
-    public static function changes(ExecutionContext $scope, ?int $base, array $revisions, string $theme, string $release, array $reserved): ChangeSet
-    {
-        return new ChangeSet($base, $revisions, theme: $theme, release: $release, reservedSubtrees: $reserved, supportedLocales: [$scope->locale]);
-    }
 }

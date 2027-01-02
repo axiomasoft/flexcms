@@ -35,6 +35,8 @@ final readonly class InspectReleaseImpactOperation
      * @return array{
      *     siteId: string,
      *     currentReleaseNo: ?int,
+     *     theme: ?string,
+     *     releaseId: ?string,
      *     added: int,
      *     updated: int,
      *     removed: int,
@@ -59,6 +61,8 @@ final readonly class InspectReleaseImpactOperation
         return [
             'siteId' => $ctx->scope->scopeId,
             'currentReleaseNo' => $head->releaseNo,
+            'theme' => $base?->theme,
+            'releaseId' => $base?->release,
             'added' => $summary['added'],
             'updated' => $summary['updated'],
             'removed' => $summary['removed'],

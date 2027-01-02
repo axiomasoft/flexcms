@@ -10,6 +10,7 @@ use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Invocation\Attributes\OperationSchema;
 use Flex\Publication\Data\ApprovalConsumption;
 use Flex\Publication\Data\ChangeSet;
+use Flex\Publication\Internal\ReleaseDefaults;
 use Flex\Sdk\Attributes\ExposeMcp;
 use Flex\Sdk\Attributes\ExposeRest;
 use Flex\Sdk\Attributes\HitlPolicy;
@@ -38,6 +39,7 @@ final readonly class RequestReleaseApprovalOperation
     public function __construct(
         private ElicitationUrlIssuer $elicitation,
         private InspectReleaseImpactOperation $impact,
+        private ReleaseDefaults $defaults,
     ) {}
 
     /**
@@ -54,8 +56,8 @@ final readonly class RequestReleaseApprovalOperation
     public static function buildApprovalItems(
         ExecutionContext $ctx,
         array $impact,
-        string $theme = 'agency',
-        string $releaseId = 'b1',
+        string $theme,
+        string $releaseId,
         string $summaryNote = '',
     ): array {
         return [[
@@ -81,10 +83,12 @@ final readonly class RequestReleaseApprovalOperation
         ExecutionContext $ctx,
         Principal $actor,
         string $summaryNote = '',
-        string $theme = 'agency',
-        string $releaseId = 'b1',
+        ?string $theme = null,
+        ?string $releaseId = null,
     ): array {
         $impact = $this->impact->handle($ctx);
+        $theme ??= $impact['theme'] ?? $this->defaults->theme(null);
+        $releaseId ??= $impact['releaseId'] ?? $this->defaults->release(null);
         $items = self::buildApprovalItems($ctx, $impact, $theme, $releaseId, $summaryNote);
         $payloadHash = ApprovalBatchRepository::computePayloadHash($items);
 

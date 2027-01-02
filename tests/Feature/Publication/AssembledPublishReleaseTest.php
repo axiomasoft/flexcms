@@ -43,10 +43,17 @@ use Flex\Foundation\Context\ConfiguredInstallation;
 use Flex\Foundation\Context\Contracts\PhysicalBindingVerifier;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\Contracts\TenantContextResolver;
+use Flex\Foundation\Context\Data\AccountRef;
 use Flex\Foundation\Context\Data\PhysicalBinding;
+use Flex\Foundation\Context\Data\TenantContext;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\Laravel\DatabaseScopeControl;
+use Flex\Foundation\Data\Data\DataScope;
 use Flex\Foundation\Messaging\EventOutbox;
+use Flex\Foundation\Scheduling\Contracts\WakeupScheduler;
+use Flex\Foundation\Scheduling\Data\ScheduleResult;
+use Flex\Foundation\Scheduling\Data\WakeupDelivery;
+use Flex\Foundation\Scheduling\Data\WakeupRequest;
 use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Identity\Models\StaffUser;
 use Flex\Media\Delivery\MediaUrlBuilder;
@@ -61,6 +68,7 @@ use Flex\Publication\Contracts\ReleaseRepository;
 use Flex\Publication\Contracts\SnapshotVerifier;
 use Flex\Publication\Data\ApprovalConsumption;
 use Flex\Publication\Data\ChangeSet;
+use Flex\Publication\Data\Manifest;
 use Flex\Publication\Data\PageRequest;
 use Flex\Publication\Data\PublishInput;
 use Flex\Publication\Data\ReleaseCandidate;
@@ -68,12 +76,14 @@ use Flex\Publication\Data\RouteContribution;
 use Flex\Publication\Exceptions\PublicationException;
 use Flex\Publication\Internal\CandidateStore;
 use Flex\Publication\Internal\PublicationAuthorizer;
+use Flex\Publication\Operations\PublishReleaseToolOperation;
 use Flex\Publication\Operations\RequestReleaseApprovalOperation;
 use Flex\Publication\PrepareRelease;
 use Flex\Publication\PublicationManager;
 use Flex\Publication\PublishRelease;
 use Flex\Publication\Queries\ResolvePage;
-use Flex\Publication\ReservedSubtreeRegistry;
+use Flex\Publication\Scheduling\ScheduledReleaseHandler;
+use Flex\Publication\Scheduling\ScheduledReleasePlanner;
 use Flex\Setup\SetupPhysicalBindingVerifier;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Filesystem\Filesystem;
@@ -463,6 +473,90 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         // A changed page costs the lock and the insert of its own rows, but no separate permission check.
         self::assertLessThanOrEqual($counts[1][0] + 2 * 11, $counts[2][0], $report);
         self::assertLessThanOrEqual($counts[1][1] + 2 * 11, $counts[2][1], $report);
+    }
+
+    public function test_scheduled_and_agent_releases_keep_the_settings_of_the_site(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->grantPublisherStaff();
+        $releases = $this->app->make(ReleaseRepository::class);
+        $keep = $this->createPageWithHeading($scope, $staff, 'keep', 'Остаётся', 'keep');
+        $drop = $this->createPageWithHeading($scope, $staff, 'drop', 'Снимается', 'drop');
+        $manager = $this->app->make(PublicationManager::class);
+        $manager->publishChanges($scope, $staff, new ChangeSet(
+            null, [$keep => ['ru' => 1], $drop => ['ru' => 1]], theme: 'showcase', release: 'r1', canonicalDomain: 'main.example.test', supportedLocales: ['ru', 'en'],
+        ), 'first');
+        $settings = static fn (?Manifest $manifest): array => [$manifest?->theme, $manifest?->release, $manifest?->supportedLocales, $manifest?->canonicalDomain];
+        $expected = ['showcase', 'r1', ['en', 'ru'], 'main.example.test'];
+        self::assertSame($expected, $settings($manager->loadManifest($scope)));
+        $this->get('https://main.example.test/drop')->assertOk();
+
+        $requests = [];
+        $scheduler = self::createStub(WakeupScheduler::class);
+        $scheduler->method('schedule')->willReturnCallback(static function (WakeupRequest $request) use (&$requests): ScheduleResult {
+            $requests[] = $request;
+
+            return new ScheduleResult('created', $request->requestKey, 'wakeup');
+        });
+        $planner = new ScheduledReleasePlanner($scheduler);
+        $data = new DataScope($scope->installationId, $scope->tenantId, $this->siteId, 'b', 1, '1', $scope->restoreEpoch, 'user', $staff->id);
+        $run = function (string $key) use (&$requests, $scope): void {
+            $this->app->make(ScheduledReleaseHandler::class)->handle(new WakeupDelivery(
+                request: array_last($requests) ?? self::fail('Nothing was scheduled.'),
+                context: new TenantContext(new AccountRef($scope->tenantId, '1', 'active', [], []), boxed: true),
+                generation: 1,
+                attempt: 1,
+                idempotencyKey: $key,
+            ));
+        };
+
+        $planner->scheduleUnpublish($scope, $data, $drop, new \DateTimeImmutable, $staff->id);
+        $run('unpublish');
+        $manifest = $manager->loadManifest($scope);
+        self::assertSame([$keep => ['ru' => 1]], $manifest?->documents);
+        self::assertSame($expected, $settings($manifest));
+        $this->get('https://main.example.test/drop')->assertNotFound();
+        // A repeated delivery finds nothing to withdraw.
+        $run('unpublish-again');
+        self::assertSame(2, $releases->head($scope)->releaseNo);
+
+        $this->updateAndSealHeading($scope, $staff, $keep, 2, 'Новый заголовок', 'scheduled');
+        $planner->schedulePublish($scope, $data, new \DateTimeImmutable, $staff->id, documentId: $keep);
+        $run('publish');
+        $run('publish');
+        $manifest = $manager->loadManifest($scope);
+        self::assertSame(3, $manifest?->releaseNo, 'A repeated delivery does not add a release.');
+        self::assertSame([$keep => ['ru' => 2]], $manifest->documents);
+        self::assertSame($expected, $settings($manifest));
+
+        $this->updateAndSealHeading($scope, $staff, $keep, 3, 'Заголовок агента', 'agent');
+        $this->app->make(PublishReleaseToolOperation::class)->handle($scope, $staff);
+        self::assertSame($expected, $settings($manager->loadManifest($scope)));
+    }
+
+    public function test_first_release_takes_its_settings_from_the_site(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->grantPublisherStaff();
+        $page = $this->createPageWithHeading($scope, $staff, 'first', 'Первая', 'first');
+        $manager = $this->app->make(PublicationManager::class);
+        $changes = new ChangeSet(null, [$page => ['ru' => 1]]);
+        DB::table('site_sites')->where('site_id', $this->siteId)->update(['enabled_locales' => '["en", "ru"]']);
+
+        DB::table('site_bindings')->where('site_id', $this->siteId)->update(['is_canonical' => false]);
+        try {
+            $manager->publishChanges($scope, $staff, $changes, 'no-domain');
+            self::fail('A release without a canonical domain was published.');
+        } catch (PublicationException $error) {
+            self::assertSame('canonical_domain_missing', $error->errorCode);
+        }
+        self::assertSame([], $manager->history($scope));
+
+        DB::table('site_bindings')->where('site_id', $this->siteId)->update(['is_canonical' => true]);
+        $manager->publishChanges($scope, $staff, $changes, 'first');
+        $manifest = $manager->loadManifest($scope) ?? self::fail('Nothing was published.');
+        self::assertSame(['agency', 'r1', ['en', 'ru'], 'main.example.test'], [$manifest->theme, $manifest->release, $manifest->supportedLocales, $manifest->canonicalDomain]);
+        $this->get('https://main.example.test/first')->assertOk()->assertSee('https://main.example.test/first', false);
     }
 
     public function test_page_lists_do_not_query_per_page_and_keep_draft_only_pages(): void
@@ -892,7 +986,7 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         $grant = $this->app->make(PreparePagePlacements::class)->prepareForFile($scope, $asset->id, $node, new ImageLocation('ru', 'welcome', 'image'));
         self::assertNotNull($grant);
         $manager = $this->app->make(PublicationManager::class);
-        $changes = new ChangeSet(null, [$node => ['ru' => 1]], grants: [$grant], theme: 'agency', release: 'r1', canonicalDomain: $host);
+        $changes = new ChangeSet(null, [$node => ['ru' => 1]], grants: [$grant], theme: 'agency', release: 'r1', canonicalDomain: $host, supportedLocales: ['en', 'ru']);
 
         return [$scope, $staff, $manager, $manager->prepare($scope, $staff, $changes, 'dam-1'), $asset];
     }
@@ -1349,11 +1443,11 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         [$scope] = $this->prepareImageRelease();
         $revisions = ['Home' => ['ru' => 1], 'home' => ['ru' => 2]];
         $impact = ['currentReleaseNo' => null, 'candidateRevisions' => $revisions, 'added' => 2, 'updated' => 0, 'removed' => 0, 'pendingCount' => 2];
-        $items = RequestReleaseApprovalOperation::buildApprovalItems($scope, $impact);
+        $items = RequestReleaseApprovalOperation::buildApprovalItems($scope, $impact, 'agency', 'b1');
         self::assertSame($revisions, $items[0]['candidateRevisions']);
         foreach (['restoreEpoch' => str_repeat('c', 64), 'appId' => (string) Str::uuid7(), 'tenantId' => (string) Str::uuid7(), 'locale' => 'en'] as $key => $value) {
             $changed = ExecutionContext::fromScalarProjection([$key => $value] + $scope->toScalarProjection());
-            self::assertNotSame($items, RequestReleaseApprovalOperation::buildApprovalItems($changed, $impact));
+            self::assertNotSame($items, RequestReleaseApprovalOperation::buildApprovalItems($changed, $impact, 'agency', 'b1'));
         }
     }
 
@@ -1393,11 +1487,17 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
             self::assertSame(409, $error->httpStatus);
         }
         $altered = new ChangeSet(1, [$node => ['ru' => 2]], release: 'r1',
-            lockedValuesByInstance: ['welcome' => ['heading' => 'Changed']],
-            reservedSubtrees: $this->app->make(ReservedSubtreeRegistry::class)->all(), supportedLocales: ['ru']);
+            lockedValuesByInstance: ['welcome' => ['heading' => 'Changed']]);
         try {
             $manager->publishChanges($scope, $staff, $altered, 'review', 'altered', $approval);
             self::fail('A caller cannot override approved content at the same revision.');
+        } catch (PublicationException $error) {
+            self::assertSame('approval_batch_payload_mismatch', $error->errorCode);
+        }
+        $theme = new ChangeSet(1, [$node => ['ru' => 2]], theme: 'showcase');
+        try {
+            $manager->publishChanges($scope, $staff, $theme, 'review', 'other-theme', $approval);
+            self::fail('A caller cannot replace the approved theme.');
         } catch (PublicationException $error) {
             self::assertSame('approval_batch_payload_mismatch', $error->errorCode);
         }
@@ -1411,6 +1511,7 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         $published = $manager->loadManifest($scope);
         self::assertNotNull($published);
         self::assertSame(2, $published->documents[$node]['ru']);
+        self::assertSame(['en', 'ru'], $published->supportedLocales);
         self::assertEquals($candidate->manifest->placements, $published->placements);
         self::assertSame(1, DB::table('cms_med_placements')->whereNotNull('first_published_at')->count());
         self::assertSame($outbox + 1, DB::table('sys_outbox_events')->count());
@@ -1421,7 +1522,7 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
         [$scope, $staff, $manager, $candidate] = $this->prepareImageRelease();
         $manager->publish($scope, $staff, PublishInput::fromCandidate($candidate, 'image-initial'));
         [$approval] = $this->approveImageRelease($scope, $staff);
-        $changes = new ChangeSet(1, $candidate->manifest->documents, release: 'r1', reservedSubtrees: $this->app->make(ReservedSubtreeRegistry::class)->all(), supportedLocales: ['ru']);
+        $changes = new ChangeSet(1, $candidate->manifest->documents, release: 'r1');
         $pending = $manager->prepare($scope, $staff, $changes, 'review');
         $grant = $pending->manifest->placements[0];
         self::assertIsArray($grant);
