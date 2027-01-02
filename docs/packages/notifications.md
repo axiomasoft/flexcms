@@ -58,10 +58,11 @@ $page = $notifications->inbox($notificationContext, $query);
 | [`tenant/2026_10_01_110995_add_lookup_indexes.php`](../../core/notifications/database/migrations/tenant/2026_10_01_110995_add_lookup_indexes.php) | — |
 
 <details>
-<summary>Связанные тесты (3)</summary>
+<summary>Связанные тесты (4)</summary>
 
 - [`tests/Feature/Core/AmbientContextIsolationTest.php`](../../tests/Feature/Core/AmbientContextIsolationTest.php)
 - [`tests/Feature/Core/AssembledOutboxDeliveryTest.php`](../../tests/Feature/Core/AssembledOutboxDeliveryTest.php)
+- [`tests/Feature/Core/EditionCompositionBindingsTest.php`](../../tests/Feature/Core/EditionCompositionBindingsTest.php)
 - [`tests/Feature/Forms/FormIdempotencyAndRetentionTest.php`](../../tests/Feature/Forms/FormIdempotencyAndRetentionTest.php)
 
 </details>
