@@ -18,6 +18,14 @@ scripts/run-qa.sh exec php artisan flex:op:run cms.page.list --principal-id="$ST
 
 При `operations.context_required` проверьте загрузку контекста в CLI. Для воспроизводимого теста с подготовленными данными используйте [AssembledOperationParityTest](../../tests/Feature/Operations/AssembledOperationParityTest.php).
 
+### Проверка небольшой операции без установки сайта
+
+Начните с `tools/bin/ctx tests operations` и [теста локального вызова](../../tests/Feature/Operations/LocalFastReadDefaultDenyTest.php). Для модуля с нуля нужны `manifest()`, `WithOperations::operations()` и `WithPermissions::permissions()`. Держите ключ права в одной константе обработчика и используйте её в `#[RequiresPermission]` и списке модуля. Проверяйте ожидаемую строку независимо в тесте.
+
+- В [тестовом реестре](../../core/operations/src/Testing/ModuleFixture.php) активируется только `example/notes`. Соберите дескриптор через `ModuleInventory` и `ModuleDiscoverer`. Установите состав до первого разрешения реестра. После смены состава начните новую область запроса.
+- Отсутствие обработчика в каталоге пустой сборки и `404 module_unavailable` при выключении уже установленного модуля проверяются отдельно. На включённом вызовите операцию через шину с выдачей и без неё. Для отказа 403 проверяйте решение `AccessChecker`. Пустой список `abilities` у сотрудника не означает запрет.
+- Для v2 явно оцените требуемую публикацию REST и аудиторию. Не открывайте новый канал только ради теста. Проверяйте вход и при прямом локальном исполнении. Встроенная проверка HTTP не покрывает все вызовы обработчика. Для нового права дополните пример [проверкой реальной выдачи](../../tests/Feature/Access/AssembledAuthorizationTest.php).
+
 ## 8. Открыть REST и проверить контракт
 
 1. Для чтения страницы декларация `#[ExposeRest(method: HttpMethod::GET, path: '/cms/pages/{nodeId}', version: 'v2')]` вместе с [настройками маршрутов](../../config/flex-operations.php) даёт `GET /api/v2/cms/pages/{nodeId}`. Включите `nodeId` во входную схему. Не дублируйте этот путь отдельным контроллером.
