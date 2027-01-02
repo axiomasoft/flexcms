@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Flex\Content\Editing;
 
 use Flex\Content\Documents\DocumentKey;
-use Flex\Content\Documents\DraftDocument;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\RevisionKey;
 use Flex\Content\Documents\SectionBody;
@@ -26,11 +25,7 @@ final readonly class SharedSections
         $this->authorizer->assertAllowed($scope, $viewer, 'read');
         $sections = [];
         foreach ($this->rows->sectionIds($scope) as $id) {
-            $key = new DocumentKey($scope, $id, $locale);
-            if ($this->rows->latestRevisionNumber($scope, $key) === 0 && ! $this->rows->readDraft($scope, $key) instanceof DraftDocument) {
-                continue;
-            }
-            $this->load($scope, $viewer, $locale, $id, $sections, []);
+            $this->load(new DocumentKey($scope, $id, $locale), $viewer, $sections, [], skipMissingLocale: true);
         }
 
         return $sections;
@@ -41,7 +36,7 @@ final readonly class SharedSections
     {
         $this->authorizer->assertAllowed($scope, $viewer, 'read', $id);
         $sections = [];
-        $this->load($scope, $viewer, $locale, $id, $sections, [], $forWrite, $activeDrafts);
+        $this->load(new DocumentKey($scope, $id, $locale), $viewer, $sections, [], $forWrite, $activeDrafts);
 
         return $sections;
     }
@@ -50,8 +45,17 @@ final readonly class SharedSections
      * @param  array<string, array<string, mixed>>  $sections
      * @param  list<string>  $stack
      */
-    private function load(ExecutionContext $scope, Principal $viewer, string $locale, string $id, array &$sections, array $stack, bool $forWrite = false, bool $activeDrafts = false): void
-    {
+    private function load(
+        DocumentKey $key,
+        Principal $viewer,
+        array &$sections,
+        array $stack,
+        bool $forWrite = false,
+        bool $activeDrafts = false,
+        bool $skipMissingLocale = false,
+    ): void {
+        $scope = $key->scope;
+        $id = $key->nodeId;
         $this->authorizer->assertAllowed($scope, $viewer, 'read', $id);
         if (in_array($id, $stack, true)) {
             throw new ContentException('section_cycle', 422, 'Recursive shared section.');
@@ -59,18 +63,20 @@ final readonly class SharedSections
         if (isset($sections[$id])) {
             return;
         }
-        $node = $forWrite ? $this->rows->lockNode($scope, $id) : $this->rows->findNode($scope, $id);
+        $node = $forWrite ? $this->rows->lockNode($scope, $id) : $this->rows->readDraftTarget($scope, $key);
         if ($node === null || $node['kind'] !== NodeKind::Section) {
             throw new ContentException('unknown_section', 422, 'Section is unavailable in this site.');
         }
-        $key = new DocumentKey($scope, $id, $locale);
         $revision = $this->rows->latestRevisionNumber($scope, $key);
         // Write-graph checks follow active drafts. Display/detach retain revision semantics.
         $draft = $forWrite
             ? ($this->rows->lockDraft($scope, $key)['document'] ?? null)
-            : $this->rows->readDraft($scope, $key);
+            : $node['draft'];
         $usesDraft = $draft !== null && ($activeDrafts || $revision === 0);
         $document = $usesDraft ? $draft : ($revision > 0 ? $this->rows->read($scope, new RevisionKey($key, $revision)) : null);
+        if ($revision === 0 && $document === null && $skipMissingLocale) {
+            return;
+        }
         if (! $document?->body instanceof SectionBody) {
             throw new ContentException('unknown_section', 422, 'Section has no document in this language.');
         }
@@ -80,7 +86,7 @@ final readonly class SharedSections
             if (! is_string($parent)) {
                 throw new ContentException('invalid_preset', 422, 'Invalid section reference.');
             }
-            $this->load($scope, $viewer, $locale, $parent, $sections, [...$stack, $id], $forWrite, $activeDrafts);
+            $this->load(new DocumentKey($scope, $parent, $key->locale), $viewer, $sections, [...$stack, $id], $forWrite, $activeDrafts);
             $values = array_replace($sections[$parent]['values'], $values);
         }
         $sections[$id] = ['version' => $usesDraft ? 'd'.$document->version : 'w'.$revision, 'values' => $values];

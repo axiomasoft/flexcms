@@ -47,19 +47,7 @@ final readonly class PageMetadataInput
         if (array_key_exists('seo', $changes)) {
             $seo = StrictJsonDecoder::normalizeMap($changes['seo'], 'invalid_seo', 'SEO must be an object.');
             foreach ($seo as $field => $value) {
-                $valid = match ($field) {
-                    'title' => is_string($value) && mb_strlen($value) <= self::TITLE_LIMIT && ! str_contains($value, "\0"),
-                    'description' => is_string($value) && mb_strlen($value) <= self::DESCRIPTION_LIMIT && ! str_contains($value, "\0"),
-                    'index' => is_bool($value),
-                    'canonical' => $value === null || (is_string($value) && mb_strlen($value) <= 512 && ! str_contains($value, "\0")),
-                    'ogImage' => $value === null || (is_string($value) && mb_strlen($value) <= 512 && ! str_contains($value, "\0")),
-                    'ogImageId' => $value === null || (is_string($value) && preg_match('/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/iD', $value) === 1),
-                    'robots' => $value === null || (is_string($value) && mb_strlen($value) <= 64 && ! str_contains($value, "\0")),
-                    default => false,
-                };
-                if (! $valid) {
-                    throw new ContentException('invalid_seo', 422, 'Invalid page SEO field.', [['field' => 'seo.'.$field, 'code' => 'invalid_seo']]);
-                }
+                PageSeoInput::Metadata->assertValid($field, $value);
             }
             $changes['seo'] = $seo;
         }

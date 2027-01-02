@@ -30,8 +30,11 @@ use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Routing\Route;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Route as Routes;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Livewire\Livewire;
 use Packman\Filament\PackmanFilamentPlugin;
 
 final class AdminPanelProvider extends PanelProvider
@@ -39,6 +42,14 @@ final class AdminPanelProvider extends PanelProvider
     public function register(): void
     {
         parent::register();
+
+        // In the CMS, Livewire serves the staff panel. Select its cookie before web
+        // starts the session, including the first POST from the Filament login form.
+        $this->app->booting(static function (): void {
+            Livewire::setUpdateRoute(static fn (array $handler, string $path): Route => Routes::post($path, $handler)
+                ->middleware([UsePanelSessionCookie::class, 'web'])
+                ->name('default-livewire.update'));
+        });
 
         if (class_exists(AdminKitServiceProvider::class)) {
             $this->app->register(AdminKitServiceProvider::class);

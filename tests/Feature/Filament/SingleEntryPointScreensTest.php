@@ -27,17 +27,21 @@ use Flex\Extensions\Filament\ExtensionResource;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Identity\Models\StaffUser;
+use Flex\Panels\Http\Middleware\UsePanelSessionCookie;
 use Flex\Publication\Filament\RedirectResource;
 use Flex\Site\Models\Site;
 use Flex\Site\Scopes\SiteAssignmentScope;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
+use Livewire\Mechanisms\HandleRequests\RequireLivewireHeaders;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Support\AssembledAppTestCase;
 use Tests\Support\AssertsQueryBudget;
@@ -107,6 +111,26 @@ final class SingleEntryPointScreensTest extends AssembledAppTestCase
     {
         (new Filesystem)->deleteDirectory($this->directory);
         parent::tearDown();
+    }
+
+    public function test_livewire_updates_start_the_same_staff_session_as_the_admin_login(): void
+    {
+        $routes = array_values(array_filter(
+            Route::getRoutes()->getRoutes(),
+            static fn (\Illuminate\Routing\Route $route): bool => $route->named('*livewire.update'),
+        ));
+        self::assertCount(1, $routes);
+        $route = $routes[0];
+        self::assertContains('web', $route->middleware());
+        $middleware = Route::gatherRouteMiddleware($route);
+        self::assertContains(UsePanelSessionCookie::class, $middleware);
+        self::assertContains(StartSession::class, $middleware);
+        self::assertLessThan(
+            array_search(StartSession::class, $middleware, true),
+            array_search(UsePanelSessionCookie::class, $middleware, true),
+        );
+        self::assertContains(RequireLivewireHeaders::class, $middleware);
+        self::assertContains(PreventRequestForgery::class, $middleware);
     }
 
     public function test_deleted_duplicate_classes_and_routes_do_not_exist(): void

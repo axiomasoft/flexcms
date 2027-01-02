@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Flex\Content\Operations;
 
-use Flex\Content\Editing\DocumentDraftPatch;
-use Flex\Content\Editing\PageMetadataInput;
+use Flex\Content\Editing\PageSeoInput;
+use Flex\Content\Editing\PageSeoPatch;
 use Flex\Content\Exceptions\ContentException;
 use Flex\Content\Internal\DocumentRows;
 use Flex\Content\SaveDraft;
@@ -60,21 +60,6 @@ final readonly class SavePageSeoOperation implements OperationHandler
 {
     public const string OPERATION_ID = 'cms.page.save_seo';
 
-    /** @var list<string> */
-    private const array ALLOWED_FIELDS = [
-        'title',
-        'description',
-        'canonical',
-        'ogImage',
-        'ogImageId',
-        'ogTitle',
-        'ogDescription',
-        'ogType',
-        'twitterCard',
-        'robots',
-        'index',
-    ];
-
     public function __construct(
         private ContextStateHolder $contexts,
         private ConnectionInterface $connection,
@@ -101,6 +86,7 @@ final readonly class SavePageSeoOperation implements OperationHandler
             ->where('site_id', $siteId)
             ->where('document_id', $docId)
             ->where('locale', $locale)
+            ->whereRaw("(document->'discarded') IS DISTINCT FROM 'true'::jsonb")
             ->first(['document', 'version', 'base_revision']);
 
         if ($draft instanceof stdClass) {
@@ -178,28 +164,11 @@ final readonly class SavePageSeoOperation implements OperationHandler
     ): array {
         $docId = $this->resolveDocumentId($ctx, $documentId);
         $targetLocale = $locale !== '' ? $locale : $ctx->locale;
-        $validated = $this->validateSeoFields($seoFields);
-
-        $current = $this->readResolvedSeo($ctx, $docId, $targetLocale);
-        $baseDoc = [];
-        $baseRevision = $current['baseRevision'];
-
-        if ($expectedVersion === 0 && $current['version'] === 0 && $baseRevision !== null) {
-            $revRow = $this->connection->table('cms_revisions')
-                ->where('installation_id', $ctx->installationId)
-                ->where('site_id', $ctx->scope->scopeId)
-                ->where('document_id', $docId)
-                ->where('locale', $targetLocale)
-                ->where('revision', $baseRevision)
-                ->first(['document']);
-            if ($revRow instanceof stdClass) {
-                $baseDoc = $this->decodeMap($revRow->document ?? '{}');
-            }
+        $changes = [];
+        foreach ($seoFields as $field => $value) {
+            PageSeoInput::Slot->assertValid($field, $value);
+            $changes[$field] = $value;
         }
-
-        $mergedSeo = array_replace($current['seo'], $validated);
-        $patchPayload = $expectedVersion === 0 ? $baseDoc : [];
-        $patchPayload['seo'] = $mergedSeo;
 
         $opKey = ($operationKey !== null && $operationKey !== '')
             ? $operationKey
@@ -208,18 +177,18 @@ final readonly class SavePageSeoOperation implements OperationHandler
         try {
             $receipt = $this->saveDraft->saveDocument(
                 ctx: $ctx,
-                patch: new DocumentDraftPatch(
+                patch: new PageSeoPatch(
+                    nodeId: $documentId,
                     documentId: $docId,
                     locale: $targetLocale,
                     expectedVersion: $expectedVersion,
                     operationKey: $opKey,
-                    patch: $patchPayload,
-                    baseRevision: $baseRevision,
+                    fields: $changes,
                 ),
                 principal: $actor,
             );
         } catch (ContentException $e) {
-            if ($e->httpStatus === 409) {
+            if ($e->errorCode === 'version_conflict') {
                 $actual = $this->readResolvedSeo($ctx, $docId, $targetLocale)['version'];
 
                 throw SlotVersionConflictException::forSlot('seo', $expectedVersion, $actual);
@@ -230,7 +199,7 @@ final readonly class SavePageSeoOperation implements OperationHandler
 
         $savedSeo = is_array($receipt->document['seo'] ?? null)
             ? $this->normalizeMap($receipt->document['seo'])
-            : $mergedSeo;
+            : $changes;
 
         return [
             'documentId' => $docId,
@@ -238,43 +207,6 @@ final readonly class SavePageSeoOperation implements OperationHandler
             'version' => $receipt->version,
             'seo' => $savedSeo,
         ];
-    }
-
-    /**
-     * @param  array<string, mixed>  $seoFields
-     * @return array<string, mixed>
-     */
-    private function validateSeoFields(array $seoFields): array
-    {
-        // The slot also supports clearing a value with null. Text follows the same rules as the page.
-        $text = array_intersect_key($seoFields, ['title' => true, 'description' => true]);
-        (new PageMetadataInput)->validate(['seo' => array_filter($text, static fn (mixed $value): bool => $value !== null)]);
-        $out = [];
-        foreach ($seoFields as $key => $value) {
-            if (! in_array($key, self::ALLOWED_FIELDS, true)) {
-                throw new ContentException('invalid_seo', 422, "Unsupported SEO field '{$key}'.");
-            }
-            if ($key === 'index') {
-                if (! is_bool($value)) {
-                    throw new ContentException('invalid_seo', 422, 'SEO field index must be boolean.');
-                }
-                $out[$key] = $value;
-
-                continue;
-            }
-            if ($value !== null && ! is_string($value)) {
-                throw new ContentException('invalid_seo', 422, "SEO field '{$key}' must be a string or null.");
-            }
-            if (is_string($value) && str_contains($value, "\0")) {
-                throw new ContentException('invalid_seo', 422, "SEO field '{$key}' must not contain null bytes.");
-            }
-            if ($key === 'ogImageId' && is_string($value) && $value !== '' && ! Str::isUuid($value)) {
-                throw new ContentException('invalid_seo', 422, 'SEO field ogImageId must be a valid UUID.');
-            }
-            $out[$key] = $value;
-        }
-
-        return $out;
     }
 
     private function resolveDocumentId(ExecutionContext $ctx, string $documentId): string

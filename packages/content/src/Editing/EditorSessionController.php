@@ -121,21 +121,26 @@ final readonly class EditorSessionController
         $scope = $context->scope;
         $viewer = $context->viewer;
         $principal = $this->authorizer->assertAllowed($scope, $viewer, 'preview', $page->nodeId);
-        $page->saveKey = 'panel-'.bin2hex(random_bytes(16));
         $target = $this->draftTarget($page, $scope);
+        $page->saveKey = 'panel-'.bin2hex(random_bytes(16));
         $page->mountedDocumentId = $target['documentId'];
         $page->editorBinding = $this->binding($page, $scope, $principal);
 
+        // A menu revision is an unsaved selection. Remount always follows the current draft.
+        $page->resumeRevision = null;
         $draft = $target['draft'];
         if (! $draft instanceof DraftDocument && $target['kind'] === NodeKind::Menu) {
             $this->authorizer->assertAllowed($scope, $viewer, 'write', $page->nodeId);
             $page->form = null;
+            $page->status = 'loaded';
+            $page->hasUnsavedChanges = false;
+            $page->dirtySlotValues = $page->slotValues = $page->slotVersions = [];
 
             return;
         }
 
-        if ($page->resumeRevision !== null || ! $draft instanceof DraftDocument) {
-            $draft = $this->loadServerDraft($page, $scope);
+        if (! $draft instanceof DraftDocument) {
+            throw new ContentException('hidden', 404, "Draft '{$page->nodeId}' not found.");
         }
         $page->sharedSections = array_replace($page->sharedSections, $this->shared->all($scope, $viewer, $page->locale));
         $form = $mapper->toForm(
@@ -216,6 +221,8 @@ final readonly class EditorSessionController
         Principal $viewer,
         SaveDraft $saveDraft,
     ): void {
+        $principal = $this->authorizer->assertAllowed($scope, $viewer, 'write', $page->nodeId);
+        $this->assertBinding($page, $scope, $principal);
         if (! $page->form instanceof FormState || $page->form->expectedVersion < 1) {
             throw new ContentException('stale_draft', 409, 'No active draft.');
         }

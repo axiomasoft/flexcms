@@ -54,7 +54,7 @@ shift || true
 
 # A database has only one installation of ltree. Independent schema names do not
 # isolate migrations that install the extension and drop the owning schema.
-if [[ "${cmd}" == pg || "${cmd}" == http || "${cmd}" == qa ]]; then
+if [[ "${cmd}" == pg || "${cmd}" == editor || "${cmd}" == http || "${cmd}" == qa ]]; then
     exec 9>"${HOME}/.cache/flexcms-test-pg.lock"
     flock -w 1800 9 || { echo "Test PostgreSQL topology is busy" >&2; exit 1; }
 fi
@@ -86,6 +86,10 @@ case "${cmd}" in
             python3 "${REPO_DIR}/scripts/check-workflow-pins.py"
         fi
         ;;
+    editor)
+        ensure_pg >&2
+        bash tools/performance/editor/run.sh "$@"
+        ;;
     http)
         ensure_pg >&2
         python3 tools/performance/public_http.py "$@"
@@ -112,7 +116,7 @@ case "${cmd}" in
         docker_exec "$@"
         ;;
     *)
-        echo "Usage: $0 {qa|http|pg [phpunit-args...]|vendor-verify|exec <cmd...>}" >&2
+        echo "Usage: $0 {qa|http|editor [1|50|150] [--cached]|pg [phpunit-args...]|vendor-verify|exec <cmd...>}" >&2
         exit 2
         ;;
 esac

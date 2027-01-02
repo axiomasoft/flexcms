@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Flex\Content\Internal;
 
 use Flex\Access\Contracts\AccessChecker;
+use Flex\Content\Documents\NodeKind;
 use Flex\Content\Editing\DocumentDraftPatch;
 use Flex\Content\Editing\DocumentDraftReceipt;
+use Flex\Content\Editing\PageSeoPatch;
 use Flex\Content\Exceptions\ContentException;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
@@ -27,7 +29,7 @@ final readonly class RawDraftPersistence
 
     public function save(
         ExecutionContext $ctx,
-        DocumentDraftPatch $patch,
+        DocumentDraftPatch|PageSeoPatch $patch,
         Principal $principal,
     ): DocumentDraftReceipt {
         $this->assertAuthorized($principal);
@@ -43,27 +45,58 @@ final readonly class RawDraftPersistence
 
         /** @var DocumentDraftReceipt $receipt */
         $receipt = $this->connection->transaction(function () use ($ctx, $principal, $siteId, $documentId, $patch, $authorId, $inputHash): DocumentDraftReceipt {
+            if ($patch instanceof PageSeoPatch) {
+                $owner = (new DocumentRows($this->connection))->lockNode($ctx, $patch->nodeId, $documentId);
+                if (($owner['kind'] ?? null) !== NodeKind::Page) {
+                    throw new ContentException('hidden', 404, 'Page is unavailable.');
+                }
+            }
+            $current = $this->connection->table('cms_drafts')
+                ->where('installation_id', $ctx->installationId)
+                ->where('site_id', $siteId)
+                ->where('document_id', $documentId)
+                ->where('locale', $patch->locale)
+                ->lockForUpdate()
+                ->first();
             $this->assertAuthorized($principal);
 
-            if ($patch->expectedVersion === 0) {
-                $existing = $this->connection->table('cms_drafts')
+            if ($current !== null && $current->operation_key === $patch->operationKey) {
+                return $this->replay($current, $patch, $authorId, $inputHash);
+            }
+
+            $version = $current->version ?? 0;
+            if (! is_numeric($version) || (int) $version !== $patch->expectedVersion) {
+                throw new ContentException('version_conflict', 409, 'Draft version does not match the command.');
+            }
+
+            $base = $current;
+            if ($current === null && $patch instanceof PageSeoPatch) {
+                $base = $this->connection->table('cms_revisions')
                     ->where('installation_id', $ctx->installationId)
                     ->where('site_id', $siteId)
                     ->where('document_id', $documentId)
                     ->where('locale', $patch->locale)
-                    ->lockForUpdate()
-                    ->first();
-
-                if ($existing instanceof stdClass) {
-                    return $this->resolveZeroRows($existing, $patch, $authorId, $inputHash);
+                    ->orderByDesc('revision')
+                    ->first(['document', 'revision as base_revision']);
+                if ($base === null) {
+                    throw new ContentException('version_conflict', 409, 'SEO requires a page draft or a sealed revision.');
                 }
+            }
 
-                $merged = $this->mergeDocument([], $patch);
-                $merged['documentId'] = $documentId;
-                $merged['locale'] = $patch->locale;
-                $docJson = json_encode($merged, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-                $docHash = hash('sha256', $docJson);
+            $baseRevision = $patch instanceof DocumentDraftPatch ? $patch->baseRevision : null;
+            if ($base !== null) {
+                $baseRevision = is_numeric($base->base_revision) ? (int) $base->base_revision : null;
+            }
+            $existing = $this->decodeDocument($base->document ?? '{}');
+            if (($existing['discarded'] ?? false) === true) {
+                throw new ContentException('version_conflict', 409, 'The draft was discarded.');
+            }
+            $merged = $this->mergeDocument($existing, $patch);
+            $merged['documentId'] = $documentId;
+            $merged['locale'] = $patch->locale;
+            $docJson = json_encode($merged, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 
+            if ($current === null) {
                 $this->connection->statement(
                     'INSERT INTO cms_drafts
                         (installation_id, site_id, document_id, locale, base_revision, version, document, author_id, operation_key, input_hash, updated_at)
@@ -73,7 +106,7 @@ final readonly class RawDraftPersistence
                         $siteId,
                         $documentId,
                         $patch->locale,
-                        $patch->baseRevision,
+                        $baseRevision,
                         $docJson,
                         $authorId,
                         $patch->operationKey,
@@ -81,99 +114,49 @@ final readonly class RawDraftPersistence
                     ],
                 );
 
-                return new DocumentDraftReceipt(
-                    documentId: $documentId,
-                    locale: $patch->locale,
-                    version: 1,
-                    baseRevision: $patch->baseRevision,
-                    operationKey: $patch->operationKey,
-                    inputHash: $inputHash,
-                    documentHash: $docHash,
-                    replayed: false,
-                    document: $merged,
+            } else {
+                $updatedRows = $this->connection->select(
+                    'UPDATE cms_drafts
+                        SET document = CAST(? AS jsonb),
+                            version = version + 1,
+                            author_id = ?,
+                            operation_key = ?,
+                            input_hash = ?,
+                            updated_at = clock_timestamp()
+                      WHERE installation_id = ?
+                        AND site_id = ?
+                        AND document_id = ?
+                        AND locale = ?
+                        AND version = ?
+                        AND operation_key <> ?
+                      RETURNING version',
+                    [
+                        $docJson,
+                        $authorId,
+                        $patch->operationKey,
+                        $inputHash,
+                        $ctx->installationId,
+                        $siteId,
+                        $documentId,
+                        $patch->locale,
+                        $patch->expectedVersion,
+                        $patch->operationKey,
+                    ],
                 );
-            }
 
-            $current = $this->connection->table('cms_drafts')
-                ->where('installation_id', $ctx->installationId)
-                ->where('site_id', $siteId)
-                ->where('document_id', $documentId)
-                ->where('locale', $patch->locale)
-                ->lockForUpdate()
-                ->first();
-
-            if (! $current instanceof stdClass) {
-                throw new ContentException('version_conflict', 409, "Draft not found for '{$documentId}/{$patch->locale}'.");
-            }
-
-            $existingDoc = $this->decodeDocument($current->document ?? '{}');
-            $merged = $this->mergeDocument($existingDoc, $patch);
-            $merged['documentId'] = $documentId;
-            $merged['locale'] = $patch->locale;
-            $docJson = json_encode($merged, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-            $docHash = hash('sha256', $docJson);
-
-            $this->assertAuthorized($principal);
-
-            $updatedRows = $this->connection->select(
-                'UPDATE cms_drafts
-                    SET document = CAST(? AS jsonb),
-                        version = version + 1,
-                        author_id = ?,
-                        operation_key = ?,
-                        input_hash = ?,
-                        updated_at = clock_timestamp()
-                  WHERE installation_id = ?
-                    AND site_id = ?
-                    AND document_id = ?
-                    AND locale = ?
-                    AND version = ?
-                    AND operation_key <> ?
-                  RETURNING version',
-                [
-                    $docJson,
-                    $authorId,
-                    $patch->operationKey,
-                    $inputHash,
-                    $ctx->installationId,
-                    $siteId,
-                    $documentId,
-                    $patch->locale,
-                    $patch->expectedVersion,
-                    $patch->operationKey,
-                ],
-            );
-
-            if (count($updatedRows) === 0) {
-                $reread = $this->connection->table('cms_drafts')
-                    ->where('installation_id', $ctx->installationId)
-                    ->where('site_id', $siteId)
-                    ->where('document_id', $documentId)
-                    ->where('locale', $patch->locale)
-                    ->lockForUpdate()
-                    ->first();
-
-                $this->assertAuthorized($principal);
-
-                if (! $reread instanceof stdClass) {
-                    throw new ContentException('version_conflict', 409, 'Draft disappeared during CAS update.');
+                if ($updatedRows === []) {
+                    throw new ContentException('version_conflict', 409, 'Draft changed during CAS update.');
                 }
-
-                return $this->resolveZeroRows($reread, $patch, $authorId, $inputHash);
             }
-
-            /** @var object{version: mixed} $row */
-            $row = $updatedRows[0];
-            $newVersion = is_int($row->version) || is_numeric($row->version) ? (int) $row->version : ($patch->expectedVersion + 1);
 
             return new DocumentDraftReceipt(
                 documentId: $documentId,
                 locale: $patch->locale,
-                version: $newVersion,
-                baseRevision: is_int($current->base_revision ?? null) || is_numeric($current->base_revision ?? null) ? (int) $current->base_revision : null,
+                version: $patch->expectedVersion + 1,
+                baseRevision: $baseRevision,
                 operationKey: $patch->operationKey,
                 inputHash: $inputHash,
-                documentHash: $docHash,
+                documentHash: hash('sha256', $docJson),
                 replayed: false,
                 document: $merged,
             );
@@ -182,34 +165,13 @@ final readonly class RawDraftPersistence
         return $receipt;
     }
 
-    private function resolveZeroRows(
+    private function replay(
         stdClass $row,
-        DocumentDraftPatch $patch,
+        DocumentDraftPatch|PageSeoPatch $patch,
         string $authorId,
         string $inputHash,
     ): DocumentDraftReceipt {
-        $storedOpKey = is_string($row->operation_key ?? null) ? $row->operation_key : '';
-        $storedAuthor = is_string($row->author_id ?? null) ? $row->author_id : '';
-        $storedHash = is_string($row->input_hash ?? null) ? $row->input_hash : '';
-        $storedVersion = is_int($row->version ?? null) || is_numeric($row->version ?? null) ? (int) $row->version : 0;
-        $storedDoc = $this->decodeDocument($row->document ?? '{}');
-        $docJson = json_encode($storedDoc, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-
-        if ($storedOpKey === $patch->operationKey) {
-            if ($storedAuthor === $authorId && hash_equals($storedHash, $inputHash)) {
-                return new DocumentDraftReceipt(
-                    documentId: strtolower($patch->documentId),
-                    locale: $patch->locale,
-                    version: $storedVersion,
-                    baseRevision: is_int($row->base_revision ?? null) || is_numeric($row->base_revision ?? null) ? (int) $row->base_revision : null,
-                    operationKey: $storedOpKey,
-                    inputHash: $storedHash,
-                    documentHash: hash('sha256', $docJson),
-                    replayed: true,
-                    document: $storedDoc,
-                );
-            }
-
+        if ($row->author_id !== $authorId || ! is_string($row->input_hash) || ! hash_equals($row->input_hash, $inputHash)) {
             throw new ContentException(
                 'idempotency_conflict',
                 409,
@@ -217,10 +179,19 @@ final readonly class RawDraftPersistence
             );
         }
 
-        throw new ContentException(
-            'version_conflict',
-            409,
-            "Expected draft version {$patch->expectedVersion}, but current version is {$storedVersion}.",
+        $storedDoc = $this->decodeDocument($row->document);
+        $docJson = json_encode($storedDoc, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+
+        return new DocumentDraftReceipt(
+            documentId: strtolower($patch->documentId),
+            locale: $patch->locale,
+            version: is_numeric($row->version) ? (int) $row->version : 0,
+            baseRevision: is_numeric($row->base_revision) ? (int) $row->base_revision : null,
+            operationKey: $patch->operationKey,
+            inputHash: $inputHash,
+            documentHash: hash('sha256', $docJson),
+            replayed: true,
+            document: $storedDoc,
         );
     }
 
@@ -231,8 +202,14 @@ final readonly class RawDraftPersistence
      * @param  array<string, mixed>  $existing
      * @return array<string, mixed>
      */
-    private function mergeDocument(array $existing, DocumentDraftPatch $patch): array
+    private function mergeDocument(array $existing, DocumentDraftPatch|PageSeoPatch $patch): array
     {
+        if ($patch instanceof PageSeoPatch) {
+            $existing['seo'] = array_replace(is_array($existing['seo'] ?? null) ? $existing['seo'] : [], $patch->fields);
+
+            return $existing;
+        }
+
         $merged = $existing;
 
         foreach ($patch->patch as $key => $value) {
