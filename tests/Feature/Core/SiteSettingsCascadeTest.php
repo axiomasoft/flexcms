@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Core;
 
 use Flex\Foundation\Settings\CascadeSettingsStore;
-use Flex\Foundation\Settings\SettingsScope;
 use Flex\Foundation\Settings\Exceptions\SettingValueTooLargeException;
+use Flex\Foundation\Settings\SettingsScope;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\Connection;
 use Illuminate\Events\Dispatcher;

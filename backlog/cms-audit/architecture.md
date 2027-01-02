@@ -126,5 +126,5 @@ HTTP / CLI / MCP ─► OperationInvoker ─► OperationBus (ИИ, маршру
 |---|---|---|
 | `OperationBus`, `OperationBusInvokerAdapter` | − `aiPolicyCheck`, `contextResolver` обязателен | CA-10 |
 | `OperationHandler` | Только для динамических обработчиков | CA-15 |
-| `DocumentManager::create`, `SubmitFormOperation::handle` и другие | Объект предметной области вместо длинного списка | [CA-16](tasks/CA-16-developer-calls.md) |
-| `ContentManager` | Удалить, если владелец не назовёт потребителя | CA-16 |
+| `DocumentManager::create`, `SubmitFormOperation::handle` и другие | Выполнено: объект предметной области вместо длинного списка (CA-16, см. [done.md](done.md)) | [done.md](done.md) |
+| `ContentManager` | Выполнено: удалён, `PageDraftTransfer` переведён на `DocumentRepository` и `SaveDraft` (CA-16) | [done.md](done.md) |

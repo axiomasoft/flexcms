@@ -7,6 +7,7 @@ namespace Tests\Unit\Content;
 use Flex\Access\GuestPrincipal;
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DraftDocument;
+use Flex\Content\Documents\EffectiveValues;
 use Flex\Content\Documents\InternalLink;
 use Flex\Content\Documents\MenuBody;
 use Flex\Content\Documents\NodeKind;
@@ -215,7 +216,7 @@ final class ValidateDocumentTest extends TestCase
 
         $this->assertThrowsCode(
             'section_cycle',
-            fn (): ValidatedDocument => $this->validator()->handle($this->scope(), GuestPrincipal::instance(), $section, new \Flex\Content\Documents\EffectiveValues(sharedSections: ['sec-b' => ['values' => ['preset' => 'sec-a']]])),
+            fn (): ValidatedDocument => $this->validator()->handle($this->scope(), GuestPrincipal::instance(), $section, new EffectiveValues(sharedSections: ['sec-b' => ['values' => ['preset' => 'sec-a']]])),
         );
     }
 

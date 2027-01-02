@@ -11,6 +11,7 @@ use Flex\Blocks\BlocksModule;
 use Flex\Blocks\TextMedia\Definition as TextMediaDefinition;
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DraftDocument;
+use Flex\Content\Documents\EffectiveValues;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\Placement;
@@ -220,7 +221,7 @@ final class ValidateDocumentBench
             scope: $this->scope(),
             viewer: $this->viewer(),
             document: $this->pageDocument(),
-            values: new \Flex\Content\Documents\EffectiveValues(themeDefaults: $this->themeDefaults),
+            values: new EffectiveValues(themeDefaults: $this->themeDefaults),
         );
     }
 

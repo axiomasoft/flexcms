@@ -6,8 +6,8 @@ namespace Tests\Feature\Seo;
 
 use Flex\AdminKit\Components\JsonSchemaSettingsForm;
 use Flex\Foundation\Settings\CascadeSettingsStore;
-use Flex\Foundation\Settings\SettingsScope;
 use Flex\Foundation\Settings\Exceptions\SettingVersionConflictException;
+use Flex\Foundation\Settings\SettingsScope;
 use Flex\Foundation\Settings\SettingsSecretCipher;
 use Flex\Panels\Registries\SettingsFormRegistry;
 use Flex\Seo\Settings\SeoSettingsDto;

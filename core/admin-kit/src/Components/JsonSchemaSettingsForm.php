@@ -11,8 +11,8 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Section;
 use Flex\Foundation\Settings\CascadeSettingsStore;
-use Flex\Foundation\Settings\SettingsScope;
 use Flex\Foundation\Settings\SettingsSchemaRegistry;
+use Flex\Foundation\Settings\SettingsScope;
 use Flex\Panels\Registries\SettingsFormRegistry;
 use Illuminate\Database\ConnectionInterface;
 

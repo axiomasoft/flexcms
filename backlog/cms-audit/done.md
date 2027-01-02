@@ -17,6 +17,7 @@
 | I. Типизированные блоки | `e01eb224` | +425 −254 | Описание блока не повторяет поле трижды |
 | K. Маршруты с параметрами, мёртвый запрос | `e957c6a5`, `8884e9cd` | +5 −100 | Сверка маршрутов работает для настоящих адресов |
 | L. Одно имя документа в выпуске (CA-18) | `cf43e776` | +73 −2 | Один документ не попадает в выпуск дважды |
+| T. Простые вызовы для разработчика (CA-16) | текущая ветка | +362 −344 | `NewDocument`/`DocumentVariantUpdate`, `FormEntry`, `NewForm`, `SettingsScope`, `EffectiveValues`, `ChangeSet::$baseReleaseNo`, удалён `ContentManager` |
 
 Рост в узле I дают два новых класса, 251 строка. Сами описания, компилятор и генератор стали короче на 108 строк.
 
@@ -71,5 +72,12 @@
 | `SiteBundleImporter` | Проверка блоков при импорте отложена (как документировано в `ImportRevision`); `assets.registryChecksum` исходной установки не переносится; начальный выпуск теперь публикует `PublicationReleased` в `sys_outbox_events` при наличии `EventOutbox` |
 | Вложенные ссылки меню | Проверяются при сохранении (`SaveDraft`) и публикации (`CandidateGraphValidator`), переносятся в `IdRemapper`; индексация дочерних ссылок в `cms_references` оставлена за рамками PR, так как требует миграции существующего индекса |
 | Задания расписания, сохранённые до обновления | Содержат `agency` и `b1`. Отменить и запланировать заново |
+| `DocumentManager::create` / `updateVariant` (CA-16) | Передавать `NewDocument` / `DocumentVariantUpdate` вместо списка позиционных параметров |
+| `SubmitFormOperation::handle` / `FormManager::submit` (CA-16) | Передавать `FormEntry` (проверку `$beforePersist` оставлять отдельным аргументом) |
+| `FormsRepository::createForm` / `FormManager::createForm` (CA-16) | Передавать `NewForm` |
+| `CascadeSettingsStore::put` / `JsonSchemaSettingsForm::resetOverride` (CA-16) | Передавать `SettingsScope::global()`, `::tenant(...)` или `::site(...)` |
+| `SaveDraft::handle`, `SealRevision::handle`, `ValidateDocument::handle` (CA-16) | Передавать `EffectiveValues` (по умолчанию пустой) вместо трёх массивов |
+| `ChangeSet` (CA-16) | Использовать `baseReleaseNo` вместо `baseGeneration`; чтение старых кандидатов из кеша по `baseGeneration` сохранено |
+| `ContentManager` (CA-16) | Удалён; вызывать `DocumentRepository`, `SaveDraft`, `SealRevision`, `CreatePage`, `CreateMenu` и `PageWorkspace` напрямую |
 
 Схема базы не менялась. Откат — revert коммитов от последнего к первому, повторная компиляция модулей/блоков и восстановление предыдущих реестров. Обычный revert не вернёт уже отброшенные при импорте или SEO-записи неизвестные верхнеуровневые поля.

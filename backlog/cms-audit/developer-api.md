@@ -62,14 +62,14 @@ $manager->publishChanges($scope, $staff, new ChangeSet($baseReleaseNo, [$pageId 
 
 | Сейчас | Предложение | Задача |
 |---|---|---|
-| `DocumentManager::create`, 13 параметров, 3 рабочих вызова из Bundle | `create(ExecutionContext $ctx, NewDocument $document)` | [CA-16](tasks/CA-16-developer-calls.md) |
-| `SubmitFormOperation::handle`, 8, и второй фасад `FormManager::submit`, 6 | Одна `FormEntry` с полезной нагрузкой, ключом и отправителем | CA-16 |
-| `FormsRepository::createForm`, 9 | `NewForm` | CA-16 |
+| `DocumentManager::create`, 13 параметров, 3 рабочих вызова из Bundle | Выполнено: `create(ExecutionContext $ctx, NewDocument $document)` | [done.md](done.md) |
+| `SubmitFormOperation::handle`, 8, и второй фасад `FormManager::submit`, 6 | Выполнено: одна `FormEntry` с полезной нагрузкой, ключом и отправителем | [done.md](done.md) |
+| `FormsRepository::createForm`, 9 | Выполнено: `NewForm` | [done.md](done.md) |
 | `SavePageDraftOperation::handle`, 8 | Оставить: это входной договор REST и MCP | — |
 | `ChatManager::openThread`, 8 | `ThreadRequest`, если появится второй вызывающий | CA-16 |
-| `CascadeSettingsStore::put`, 11 | `SettingsScope` вместо набора идентификаторов | CA-16 |
-| `ChangeSet::$baseGeneration` и `$baseReleaseNo` | Одно имя `baseReleaseNo` | CA-16 |
-| `SaveDraft::handle`, `SealRevision::handle`: три массива значений | Передавать `EffectiveValues` | CA-16 |
+| `CascadeSettingsStore::put`, 11 | Выполнено: `SettingsScope` вместо набора идентификаторов | [done.md](done.md) |
+| `ChangeSet::$baseGeneration` и `$baseReleaseNo` | Выполнено: одно имя `baseReleaseNo` | [done.md](done.md) |
+| `SaveDraft::handle`, `SealRevision::handle`: три массива значений | Выполнено: передавать `EffectiveValues` | [done.md](done.md) |
 
 Методы восстановления, схемы, RLS и outbox не упрощать ради числа: каждый параметр там участвует в проверке.
 

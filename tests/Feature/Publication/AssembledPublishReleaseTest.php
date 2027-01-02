@@ -18,6 +18,7 @@ use Flex\Content\CreatePage;
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DocumentManager;
 use Flex\Content\Documents\DraftDocument;
+use Flex\Content\Documents\EffectiveValues;
 use Flex\Content\Documents\NewDocument;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\PageBody;
@@ -373,7 +374,7 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
             'op' => 'add', 'slot' => 'main', 'instance' => 'welcome', 'type' => 'core.text-media',
             'variant' => 'default', 'preset' => $section, 'overrides' => ['text' => 'Body'],
         ]]));
-        $seal->handle($scope, $staff, new SealRequest($page, 'ru', $draft->version), new \Flex\Content\Documents\EffectiveValues(sharedSections: [$section => $values]));
+        $seal->handle($scope, $staff, new SealRequest($page, 'ru', $draft->version), new EffectiveValues(sharedSections: [$section => $values]));
         $manager->publishChanges($scope, $staff, new ChangeSet(
             null, [$page => ['ru' => 1], $section => ['ru' => 1]], release: 'r1', canonicalDomain: 'main.example.test',
         ), 'initial');

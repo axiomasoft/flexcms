@@ -2692,9 +2692,9 @@
             "description": "Filament 5 and Livewire 4 AdminKit layer with SRI HEAD_END assets, MediaPickerField, JsonSchemaSettingsForm, and FormSlotCoordinator.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/6bdfe2e0353728ac8bc5be445d9c531b33b2ceeb981fd53b3d1a032ee68ee9da.zip",
+                "url": "file:///dist/edab7f3daeb09fcbb70f52630c3fae2d1e4878a7bfb9cb7fdaf45d892f14660a.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "fb242481d75afef236970739eaa8fcb4fb675b4c"
+                "shasum": "1e2ce760b70169cee06543a2e5cd47ba51f8b600"
             },
             "extra": {
                 "laravel": {
@@ -2835,9 +2835,9 @@
             "description": "Flex application foundation \u2014 tenant context, settings, audit and messaging on Packman modules and schema.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/220ee6fda8dc59f1853f096e544361e6a6c955280e3d7107862967f89d81fcc6.zip",
+                "url": "file:///dist/83bb6463a96d9be6cd1d9396e7850a1bfd2bf39384a8a54a12054a66aadf329c.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "544214df97818444f3de9933a97a3c8d04c7870d"
+                "shasum": "e1d624c73e00e67e4cd5664c9902e25a869911e1"
             },
             "extra": {
                 "laravel": {
@@ -3137,9 +3137,9 @@
             "description": "Trusted Flex context integration for Packman panels and saved views.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/f704cd043fdfd2271900ee93461a7530ca599a89f3fa254b5705bda213d6e005.zip",
+                "url": "file:///dist/fc837609355cc0435d4ce05b3e84e00303220b131742078247284dc6008cd179.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "a9fbd88887a30c4fd05f1ca7d5b075cf4d46a814"
+                "shasum": "f38a92313b37ce71ca8c9aa228425f1924ebca3f"
             },
             "extra": {
                 "laravel": {

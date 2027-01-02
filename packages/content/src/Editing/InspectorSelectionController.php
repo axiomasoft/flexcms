@@ -6,6 +6,7 @@ namespace Flex\Content\Editing;
 
 use Flex\Content\Documents\DocumentKey;
 use Flex\Content\Documents\DraftDocument;
+use Flex\Content\Documents\EffectiveValues;
 use Flex\Content\Documents\PageBody;
 use Flex\Content\Documents\Placement;
 use Flex\Content\Documents\SectionBody;
@@ -254,7 +255,7 @@ final readonly class InspectorSelectionController
                 $scope,
                 $viewer,
                 new DraftPatch($node, $page->locale, $version, $activePreview->releaseId, 'inspector-'.bin2hex(random_bytes(12)), $ops),
-                values: new \Flex\Content\Documents\EffectiveValues(
+                values: new EffectiveValues(
                     locked: $page->lockedValuesByInstance,
                     themeDefaults: $page->themeDefaultsByBlock,
                 ),
