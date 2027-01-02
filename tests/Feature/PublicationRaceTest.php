@@ -6,7 +6,6 @@ namespace Tests\Feature;
 
 use Flex\Content\Documents\NodeKind;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Foundation\Data\Data\DataScope;
 use Flex\Publication\Cache\LaravelPageCache;
 use Flex\Publication\Contracts\PublishReleaseObserver;
 use Flex\Publication\Data\ExpectedHead;
@@ -130,17 +129,14 @@ final class PublicationRaceTest extends PublicationTestCase
         $pages = new ResolvePage($rows, $this->makeAuthorizer(), $this->makeDocumentRepository(), $this->compiledBlockRegistry(), $cache);
         $worker = new WarmPublishedPage($rows, $pages, $this->makeAuthorizer());
 
-        $staleEpoch = str_repeat('b', 64);
-        $staleScope = new DataScope('default', self::TENANT_ID, null, 'default', 1, 'default', $staleEpoch, 'user', self::AUTHOR_ID);
-        $staleEvent = new PublicationReleased($ctx->installationId, $ctx->scope->scopeId, null, 1, $rel1->manifestHash);
-        $staleRes = $worker->handle($ctx, null, $staleEvent->envelope($staleScope, 'm-stale', 'c-1', new \DateTimeImmutable('now', new \DateTimeZone('UTC'))));
+        $event = new PublicationReleased(null, 1, $rel1->manifestHash, $ctx->restoreEpoch);
+        $staleRes = $worker->handle($ctx, new PublicationReleased(null, 1, $rel1->manifestHash, str_repeat('b', 64)));
         self::assertSame('skipped_stale_epoch', $staleRes->status);
         self::assertSame(0, $staleRes->warmedPages);
 
         // Fresh epoch warms cache
-        $freshScope = new DataScope('default', self::TENANT_ID, null, 'default', 1, 'default', $ctx->restoreEpoch, 'user', self::AUTHOR_ID);
         $publisher = ExecutionContext::fromScalarProjection(['channel' => 'cli', 'locale' => 'fr'] + $ctx->toScalarProjection());
-        $freshRes = $worker->handle($publisher, null, $staleEvent->envelope($freshScope, 'm-fresh', 'c-2', new \DateTimeImmutable('now', new \DateTimeZone('UTC'))));
+        $freshRes = $worker->handle($publisher, $event);
         $view = $pages->handle($ctx, null, new PageRequest('/delivery', representation: 'html'));
         self::assertTrue($view->cacheHit);
         self::assertSame($view->manifestHash, $rel1->manifestHash);
@@ -151,7 +147,7 @@ final class PublicationRaceTest extends PublicationTestCase
         $this->publishDocs($ctx, 2, 1, [
             self::DOC_DELIVERY => ['ru' => ['revision' => $r1['revision'], 'document' => $doc1, 'kind' => 'page', 'slug' => 'delivery']],
         ], 'w-r2');
-        $stale = $worker->handle($ctx, null, $staleEvent->envelope($freshScope, 'm-repeat', 'c-3', new \DateTimeImmutable));
+        $stale = $worker->handle($ctx, $event);
         self::assertSame('skipped_stale_release', $stale->status);
         $next = $pages->handle($ctx, null, new PageRequest('/delivery', representation: 'html'));
         self::assertFalse($next->cacheHit);

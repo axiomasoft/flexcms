@@ -23,6 +23,7 @@ use Flex\Foundation\Messaging\Contracts\WorkerRuntime;
 use Flex\Foundation\Messaging\Data\EventConsumerDescriptor;
 use Flex\Foundation\Messaging\Enums\PubSubDriver;
 use Flex\Foundation\Messaging\EventConsumerRegistry;
+use Flex\Foundation\Messaging\EventOutbox;
 use Flex\Foundation\Messaging\Internal\ArrayMessageContractRegistry;
 use Flex\Foundation\Messaging\Internal\DatabasePollPubSub;
 use Flex\Foundation\Messaging\Internal\DefaultWorkerRuntime;
@@ -80,6 +81,8 @@ final class MessagingRegistrar implements PackageRegistrar
                 RuntimeTopology::Distributed => $app->make(PartitionedPgOutboxDriver::class),
             },
         );
+        // Bound explicitly: an optional dependency on an unbound class would silently be null.
+        $app->singletonIf(EventOutbox::class);
         $app->singletonIf(ClassicOutboxDispatcher::class);
         $app->singletonIf(EventConsumerRegistry::class);
         $app->afterResolving(EventConsumerRegistry::class, static function (EventConsumerRegistry $registry, Application $app): void {

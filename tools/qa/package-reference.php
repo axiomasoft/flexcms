@@ -166,8 +166,13 @@ function moduleFacts(string $dir, ?string $class): array
     }
     $events = captures("~'publishes'\\s*=>\\s*\\[([^]]+)\\]~", $code);
     if ($events !== []) {
-        $facts[] = '| Публикует | '.identifiers(captures("~'([^']+)'~", $events[0])).' |';
-        $facts[] = '| Обработчики | '.identifiers(captures("~'handler'\\s*=>\\s*(\\w+)::class~", $code)).' |';
+        $names = [];
+        foreach (captures('~(\w+)::class~', $events[0]) as $event) {
+            $declared = captures("~#\\[StoredEvent\\((?:{$event}::\\w+|'([^']+)')~", source("$dir/src/Events/$event.php"))[0];
+            $names[] = ($declared !== '' ? $declared : captures("~CONTRACT_NAME = '([^']+)'~", source("$dir/src/Events/$event.php"))[0]).'.v1';
+        }
+        $facts[] = '| Публикует | '.identifiers($names).' |';
+        $facts[] = '| Обработчики | '.identifiers(captures('~=> (\\w+)::class~', captures("~'consumers'\\s*=>\\s*\\[([^]]+)\\]~", $code)[0] ?? '')).' |';
     }
     preg_match_all("~'method' => '([A-Z]+)',\\s*'uri' => '([^']+)'~", $code, $routes, PREG_SET_ORDER);
     foreach ($routes as $route) {

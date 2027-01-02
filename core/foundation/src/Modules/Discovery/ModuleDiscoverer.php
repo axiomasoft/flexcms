@@ -6,6 +6,7 @@ namespace Flex\Foundation\Modules\Discovery;
 
 use Flex\Foundation\Invocation\Data\OperationBinding;
 use Flex\Foundation\Invocation\OperationDefinitionValidator;
+use Flex\Foundation\Messaging\StoredEvent;
 use Flex\Foundation\Modules\Contracts\WithBlocks;
 use Flex\Foundation\Modules\Contracts\WithBlueprints;
 use Flex\Foundation\Modules\Contracts\WithCompileTimeDiscovery;
@@ -154,7 +155,7 @@ final readonly class ModuleDiscoverer
 
         $events = [];
         if ($definition instanceof WithEvents) {
-            $events = $definition->events();
+            $events = StoredEvent::expand($definition->events());
         }
 
         $discoverableClasses = [];

@@ -26,7 +26,7 @@ final readonly class ModuleDescriptor
      * @param  list<string>  $operationIds
      * @param  list<string>  $blueprints
      * @param  list<string>  $publicationPolicies
-     * @param  array{publishes?: list<string>, consumers?: list<array{event: string, version: int, handler: class-string, consumer?: string}>, listens?: array<string, list<string>>}  $events
+     * @param  array{publishes?: list<string>, consumers?: list<array{event: string, version: int, handler: class-string, consumer?: string, payload?: class-string}>, listens?: array<string, list<string>>}  $events
      * @param  array<string, list<string>>  $discoverableClasses
      * @param  array<string, array{kind: string, cardinality?: string, shared?: bool}>  $definedSlots
      * @param  list<array{slot: string, id: string, implementation: string, priority?: int, key?: string|null}>  $slotContributions

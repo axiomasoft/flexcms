@@ -14,9 +14,9 @@ use Flex\Foundation\Audit\Enums\ActorType;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Data\Laravel\JsonDocuments;
+use Flex\Foundation\Messaging\EventOutbox;
 use Flex\Media\Publication\ConfirmPlacements;
 use Flex\Media\Publication\PreparedPlacement;
-use Flex\Outbox\Contracts\EventPublisherInterface;
 use Flex\Publication\Contracts\CatalogRouteAdapter;
 use Flex\Publication\Contracts\PublishReleaseObserver;
 use Flex\Publication\Contracts\ReleaseRepository;
@@ -53,7 +53,7 @@ class PublishRelease
         private readonly DocumentRepository $documentRows,
         private readonly CompareImpact $compareImpact,
         private readonly CandidateStore $candidates,
-        private readonly ?EventPublisherInterface $eventPublisher = null,
+        private readonly EventOutbox $events,
         private readonly ?ConfirmPlacements $placements = null,
         private readonly ?SnapshotVerifier $snapshotVerifier = null,
         private readonly ?PrepareRelease $preparer = null,
@@ -193,21 +193,16 @@ class PublishRelease
             $this->observer?->afterHeadAdvance($receipt->releaseNo);
 
             $this->auditLogger?->record($this->auditEntry($candidate, $input->purpose, $receipt, $now));
-            if ($this->eventPublisher instanceof EventPublisherInterface) {
-                $event = new PublicationReleased(
-                    installationId: $scope->installationId,
-                    siteId: $scope->scope->scopeId,
-                    previousReleaseNo: $receipt->baseReleaseNo,
-                    releaseNo: $receipt->releaseNo,
-                    manifestHash: $receipt->manifestHash,
-                );
-                $this->eventPublisher->publish($connection, $event->toEventEnvelope(
-                    scope: $scope,
-                    eventId: $receipt->eventId,
-                    correlationId: $receipt->operationKey,
-                    occurredAt: $now,
-                ));
-            }
+            $this->events->publish(
+                $connection,
+                $scope,
+                new PublicationReleased($receipt->baseReleaseNo, $receipt->releaseNo, $receipt->manifestHash, $scope->restoreEpoch),
+                eventId: $receipt->eventId,
+                stream: 'cms.site:'.$scope->scope->scopeId,
+                revision: $receipt->releaseNo,
+                correlationId: $receipt->operationKey,
+                occurredAt: $now,
+            );
             $this->observer?->afterOutbox($receipt->releaseNo);
 
             return $receipt;

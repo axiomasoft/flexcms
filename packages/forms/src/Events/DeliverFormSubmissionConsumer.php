@@ -19,13 +19,11 @@ use Flex\Foundation\Context\Data\WorkspaceRef;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\Laravel\WorkAuthentication;
 use Flex\Foundation\Data\Data\JsonDocument;
-use Flex\Foundation\Messaging\Contracts\OutboxEventConsumer;
 use Flex\Notifications\Delivery\Data\RecipientReference;
 use Flex\Notifications\Inbox\Contracts\NotificationCenter;
 use Flex\Notifications\Inbox\Data\EntityReference;
 use Flex\Notifications\Inbox\Data\NotificationContext;
 use Flex\Notifications\Inbox\Data\NotificationInput;
-use Flex\Outbox\Classic\ClassicOutboxEvent;
 use Flex\Webhooks\Contracts\WebhookHttpTransport;
 use Flex\Webhooks\Contracts\WebhookSigner;
 use Flex\Webhooks\Data\ValidatedWebhookRequest;
@@ -38,7 +36,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
  * strictly after the submission transaction commits, idempotently per submission.
  * Gracefully skips notification or webhook delivery when the optional package is absent.
  */
-final readonly class DeliverFormSubmissionConsumer implements OutboxEventConsumer
+final readonly class DeliverFormSubmissionConsumer
 {
     public const string CONSUMER_NAME = 'flexcms/forms:deliver_submission';
 
@@ -54,39 +52,15 @@ final readonly class DeliverFormSubmissionConsumer implements OutboxEventConsume
         private ?StaffPrincipalLookup $staffLookup = null,
     ) {}
 
-    public function consume(ExecutionContext $context, ClassicOutboxEvent $event): void
+    public function handle(ExecutionContext $context, SubmissionReceived $event): void
     {
-        $payload = $event->payload;
-        $installationId = is_string($payload['installationId'] ?? null) ? $payload['installationId'] : '';
-        $siteId = is_string($payload['siteId'] ?? null) ? $payload['siteId'] : '';
-        $formHandle = is_string($payload['formHandle'] ?? null) ? $payload['formHandle'] : '';
-        $submissionId = is_string($payload['submissionId'] ?? null) ? $payload['submissionId'] : '';
-
-        if ($formHandle === '' || $submissionId === '') {
-            return;
-        }
-        if ($installationId !== $context->installationId || $siteId !== $context->scope->scopeId) {
-            return;
-        }
-
-        $form = $this->forms->findFormByHandle($context, $formHandle);
+        $form = $this->forms->findFormByHandle($context, $event->formHandle);
         if (! $form instanceof FormDefinition) {
             return;
         }
 
-        $actorKind = is_string($payload['actorKind'] ?? null) && $payload['actorKind'] !== ''
-            ? $payload['actorKind']
-            : 'guest';
-        $actorId = is_string($payload['actorId'] ?? null) && $payload['actorId'] !== ''
-            ? $payload['actorId']
-            : 'guest';
-        $submittedAtRaw = is_string($payload['submittedAt'] ?? null) && $payload['submittedAt'] !== ''
-            ? $payload['submittedAt']
-            : $event->createdAtRaw;
-        $submittedAt = new DateTimeImmutable($submittedAtRaw);
-
-        $this->deliverNotifications($context, $form, $submissionId, $actorKind, $actorId);
-        $this->deliverWebhook($context, $form, $submissionId, $submittedAt);
+        $this->deliverNotifications($context, $form, $event->submissionId, $event->actorKind, $event->actorId);
+        $this->deliverWebhook($context, $form, $event->submissionId, new DateTimeImmutable($event->submittedAt));
     }
 
     private function deliverNotifications(

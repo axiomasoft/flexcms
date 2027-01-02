@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Flex\Forms;
 
 use Flex\Forms\Events\DeliverFormSubmissionConsumer;
+use Flex\Forms\Events\SubmissionReceived;
 use Flex\Forms\Filament\FormsPanelContribution;
 use Flex\Forms\Http\SubmitFormController;
 use Flex\Forms\Operations\SubmitFormOperation;
@@ -97,24 +98,11 @@ final class FormsModule extends ModuleDefinition implements WithBlocks, WithEven
         ];
     }
 
-    /**
-     * @return array{
-     *     publishes: list<string>,
-     *     consumers: list<array{event: string, version: int, handler: class-string, consumer: string}>,
-     * }
-     */
     public function events(): array
     {
         return [
-            'publishes' => ['forms.submission.received.v1'],
-            'consumers' => [
-                [
-                    'event' => SubmitFormOperation::EVENT_SUBMISSION_RECEIVED,
-                    'version' => SubmitFormOperation::EVENT_VERSION,
-                    'handler' => DeliverFormSubmissionConsumer::class,
-                    'consumer' => DeliverFormSubmissionConsumer::CONSUMER_NAME,
-                ],
-            ],
+            'publishes' => [SubmissionReceived::class],
+            'consumers' => [DeliverFormSubmissionConsumer::CONSUMER_NAME => DeliverFormSubmissionConsumer::class],
         ];
     }
 

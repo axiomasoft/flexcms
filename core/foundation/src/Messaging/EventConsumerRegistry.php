@@ -120,7 +120,9 @@ final class EventConsumerRegistry
             $handler = $entry['handler'];
             $consumerName = $entry['consumer'] ?? null;
 
-            if ($event === '' || ! class_exists($handler) || ! is_a($handler, OutboxEventConsumer::class, true)) {
+            $payload = $entry['payload'] ?? null;
+
+            if ($event === '' || ! class_exists($handler) || ($payload === null && ! is_a($handler, OutboxEventConsumer::class, true))) {
                 continue;
             }
 
@@ -134,6 +136,7 @@ final class EventConsumerRegistry
                 event: $event,
                 version: $version,
                 handler: $handler,
+                payload: $payload,
             );
         }
 

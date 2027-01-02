@@ -10,7 +10,7 @@ use Flex\Foundation\Modules\Contracts\WithPanelContributions;
 use Flex\Foundation\Modules\Contracts\WithPermissions;
 use Flex\Publication\Events\IndexPublishedPagesConsumer;
 use Flex\Publication\Events\PublicationReleased;
-use Flex\Publication\Events\WarmPublishedPageConsumer;
+use Flex\Publication\Events\WarmPublishedPage;
 use Flex\Publication\Filament\PublicationPanelContribution;
 use Flex\Publication\Internal\SchemaSets;
 use Flex\Publication\Operations\AuditSeoOperation;
@@ -76,29 +76,13 @@ final class PublicationModule extends ModuleDefinition implements WithEvents, Wi
         ];
     }
 
-    /**
-     * @return array{
-     *     publishes: list<string>,
-     *     consumers: list<array{event: string, version: int, handler: class-string, consumer: string}>,
-     * }
-     */
     public function events(): array
     {
         return [
-            'publishes' => ['publication.released.v1'],
+            'publishes' => [PublicationReleased::class],
             'consumers' => [
-                [
-                    'event' => PublicationReleased::CONTRACT_NAME,
-                    'version' => PublicationReleased::CONTRACT_VERSION,
-                    'handler' => WarmPublishedPageConsumer::class,
-                    'consumer' => WarmPublishedPageConsumer::CONSUMER_NAME,
-                ],
-                [
-                    'event' => PublicationReleased::CONTRACT_NAME,
-                    'version' => PublicationReleased::CONTRACT_VERSION,
-                    'handler' => IndexPublishedPagesConsumer::class,
-                    'consumer' => IndexPublishedPagesConsumer::CONSUMER_NAME,
-                ],
+                WarmPublishedPage::CONSUMER_NAME => WarmPublishedPage::class,
+                IndexPublishedPagesConsumer::CONSUMER_NAME => IndexPublishedPagesConsumer::class,
             ],
         ];
     }

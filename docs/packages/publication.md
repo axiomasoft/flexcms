@@ -66,12 +66,12 @@ $etag = $result->headers['ETag'] ?? null;
 | Фасеты | `WithEvents`, `WithOperations`, `WithPanelContributions`, `WithPermissions`, `WithSchema` |
 | Права | `cms.publication.publish`, `cms.publication.disable`, `cms.publication.extensions_disable` |
 | Публикует | `publication.released.v1` |
-| Обработчики | `WarmPublishedPageConsumer`, `IndexPublishedPagesConsumer` |
+| Обработчики | `WarmPublishedPage`, `IndexPublishedPagesConsumer` |
 | Зависит от | [access](access.md) `^2.0`, [content](content.md) `self.version`, [extensions](extensions.md) `^2.0`, [foundation](foundation.md) `^2.0`, [kernel](kernel.md) `^2.0`, [media](media.md) `self.version`, [operations](operations.md) `^2.0`, [outbox](outbox.md) `^2.0`, [panels](panels.md) `^2.0`, [render](render.md) `self.version`, [sdk](sdk.md) `^2.0`, [setup](setup.md) `^2.0`, [site](site.md) `self.version`, [tools](tools.md) `^2.0`, [workflow](workflow.md) `^2.0` |
 | Нужен пакетам | [bundle](bundle.md), [forms](forms.md), [seo](seo.md) |
 | Остальные требования | `axiomasoft/packman ^0.1`, `axiomasoft/packman-modules ^0.1`, `axiomasoft/packman-schema ^0.1`, `filament/filament ^5.0`, `php >=8.5 <8.7` |
 | Конфигурация | [`publication`](../../packages/publication/src/Config/PublicationCacheConfigSection.php) |
-| Файлы Events | [`IndexPublishedPagesConsumer`](../../packages/publication/src/Events/IndexPublishedPagesConsumer.php), [`PublicationChanged`](../../packages/publication/src/Events/PublicationChanged.php), [`PublicationReleased`](../../packages/publication/src/Events/PublicationReleased.php), [`WarmPublishedPage`](../../packages/publication/src/Events/WarmPublishedPage.php), [`WarmPublishedPageConsumer`](../../packages/publication/src/Events/WarmPublishedPageConsumer.php) |
+| Файлы Events | [`IndexPublishedPagesConsumer`](../../packages/publication/src/Events/IndexPublishedPagesConsumer.php), [`PublicationChanged`](../../packages/publication/src/Events/PublicationChanged.php), [`PublicationReleased`](../../packages/publication/src/Events/PublicationReleased.php), [`WarmPublishedPage`](../../packages/publication/src/Events/WarmPublishedPage.php) |
 | Artisan | [`flex:introspect`](../../packages/publication/src/Console/IntrospectCommand.php), [`flex:mcp:serve`](../../packages/publication/src/Console/McpServeCommand.php), [`flex:theme:audit`](../../packages/publication/src/Console/ThemeAuditCommand.php) |
 
 ### Операции
@@ -97,7 +97,7 @@ $etag = $result->headers['ETag'] ?? null;
 | [`tenant/2026_12_30_000200_create_pub_release_tables.php`](../../packages/publication/database/migrations/tenant/2026_12_30_000200_create_pub_release_tables.php) | `pub_releases`, `pub_release_heads`, `pub_routes`, `pub_redirects`, `pub_preview_tokens` |
 
 <details>
-<summary>Связанные тесты (46)</summary>
+<summary>Связанные тесты (47)</summary>
 
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
 - [`tests/Arch/AuthorizationStrictnessArchTest.php`](../../tests/Arch/AuthorizationStrictnessArchTest.php)
@@ -132,6 +132,7 @@ $etag = $result->headers['ETag'] ?? null;
 - [`tests/Feature/Tools/CmsMcpAndCliTest.php`](../../tests/Feature/Tools/CmsMcpAndCliTest.php)
 - [`tests/Unit/Content/CmsConfigurationTest.php`](../../tests/Unit/Content/CmsConfigurationTest.php)
 - [`tests/Unit/Content/PageCreationTest.php`](../../tests/Unit/Content/PageCreationTest.php)
+- [`tests/Unit/Core/Outbox/StoredEventTest.php`](../../tests/Unit/Core/Outbox/StoredEventTest.php)
 - [`tests/Unit/Core/Runtime/OctaneWorkerIsolationTest.php`](../../tests/Unit/Core/Runtime/OctaneWorkerIsolationTest.php)
 - [`tests/Unit/Forms/PresentFormTest.php`](../../tests/Unit/Forms/PresentFormTest.php)
 - [`tests/Unit/Publication/CanonicalJsonTest.php`](../../tests/Unit/Publication/CanonicalJsonTest.php)

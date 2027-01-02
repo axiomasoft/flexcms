@@ -48,7 +48,7 @@ $receipt = $publisher->publish($db, $envelope, $consumers);
 | [`integration_schema_installer.php`](../../core/outbox/database/migrations/integration_schema_installer.php) | — |
 
 <details>
-<summary>Связанные тесты (15)</summary>
+<summary>Связанные тесты (14)</summary>
 
 - [`tests/Acceptance/EcosystemUnificationAcceptanceTest.php`](../../tests/Acceptance/EcosystemUnificationAcceptanceTest.php)
 - [`tests/Acceptance/Recovery/PitrDisasterRecoveryTest.php`](../../tests/Acceptance/Recovery/PitrDisasterRecoveryTest.php)
@@ -61,7 +61,6 @@ $receipt = $publisher->publish($db, $envelope, $consumers);
 - [`tests/Feature/Core/PartitionedOutboxAndIntentPg17Test.php`](../../tests/Feature/Core/PartitionedOutboxAndIntentPg17Test.php)
 - [`tests/Feature/Forms/FormIdempotencyAndRetentionTest.php`](../../tests/Feature/Forms/FormIdempotencyAndRetentionTest.php)
 - [`tests/Feature/Modules/AssembledModuleStateTest.php`](../../tests/Feature/Modules/AssembledModuleStateTest.php)
-- [`tests/Feature/Publication/AssembledPublishReleaseTest.php`](../../tests/Feature/Publication/AssembledPublishReleaseTest.php)
 - [`tests/Unit/Core/CorePackagesSmokeTest.php`](../../tests/Unit/Core/CorePackagesSmokeTest.php)
 - [`tests/Unit/Core/Outbox/MessagingMigrationTest.php`](../../tests/Unit/Core/Outbox/MessagingMigrationTest.php)
 - [`tests/Unit/Core/Outbox/OutboxSchemaAndStateMachineTest.php`](../../tests/Unit/Core/Outbox/OutboxSchemaAndStateMachineTest.php)

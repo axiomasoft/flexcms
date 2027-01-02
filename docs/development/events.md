@@ -6,9 +6,27 @@
 
 Разберём доставку уведомлений после приёма формы. Подписчикам достаточно знать идентификатор заявки. Значения полей остаются в таблице владельца.
 
-1. Добавьте [WithEvents](../../core/foundation/src/Modules/Contracts/WithEvents.php) в определение модуля. В [FormsModule::events()](../../packages/forms/src/FormsModule.php) список `publishes` содержит контракт `forms.submission.received.v1`. Для публикации используйте имя `forms.submission.received` и отдельное целое значение версии `1`. При несовместимом изменении согласуйте новую версию с подписчиками.
-2. Изучите ветку успешной вставки в [SubmitFormOperation](../../packages/forms/src/Operations/SubmitFormOperation.php). Сформируйте [EventEnvelope](../../core/kernel/src/Events/EventEnvelope.php) с устойчивым `eventId`, версией, временем, источником, областью маршрутизации, идентификатором корреляции и полезной нагрузкой. В примере `_context` хранит скалярную проекцию, `_eventVersion` задаёт версию контракта.
-3. В той же транзакции передайте **то же подключение** в `$eventPublisher->publish($conn, $envelope)`. Проверьте, что в выбранном составе есть [EventPublisherInterface](../../core/outbox/src/Contracts/EventPublisherInterface.php). В примере форм он опционален. Если доставка обязательна, выявляйте отсутствие поставщика до записи.
+1. Опишите событие классом. Свойства конструктора становятся полезной нагрузкой, поэтому допустимы только скаляры, массивы и `null`. Пример — [SubmissionReceived](../../packages/forms/src/Events/SubmissionReceived.php).
+
+```php
+#[StoredEvent('forms.submission.received')]
+final readonly class SubmissionReceived
+{
+    public function __construct(
+        public string $submissionId,
+        public string $formHandle,
+    ) {}
+}
+```
+
+2. Опубликуйте его через [EventOutbox](../../core/foundation/src/Messaging/EventOutbox.php) в той же транзакции и на том же подключении, что и запись. Версию, область, контекст и контрольную сумму добавит ядро.
+
+```php
+$this->outbox->publish($connection, $scope, new SubmissionReceived($id, $form->handle), eventId: $id);
+```
+
+   Передайте `stream`, только если события одной записи нужно доставлять по порядку. Неудачное событие потока задерживает следующие. Внедряйте `EventOutbox` как обязательную зависимость. При `?EventOutbox $outbox = null` пропавшая привязка останется незамеченной, и события исчезнут без ошибки.
+3. Укажите класс в `events()['publishes']` [модуля](../../packages/forms/src/FormsModule.php). Новое необязательное свойство совместимо. Для любого другого изменения задайте `version: 2` и согласуйте переход с подписчиками.
 4. Отделяйте локальный сигнал Laravel после записи от долговечной доставки. При повторном запросе с тем же ключом должна вернуться прежняя заявка без второго события. При откате в базе не должно остаться ни заявки, ни события.
 
 ```sh
@@ -17,19 +35,26 @@ scripts/run-qa.sh pg tests/Feature/Forms/FormIdempotencyAndRetentionTest.php tes
 
 ## 17. Подключить обработчик классического outbox
 
-1. Реализуйте [OutboxEventConsumer](../../core/foundation/src/Messaging/Contracts/OutboxEventConsumer.php) с методом `consume(ExecutionContext $context, ClassicOutboxEvent $event): void`. Выберите стабильное имя подписчика. Смена имени влияет на распознавание повторных доставок.
-2. Добавьте запись в `events()['consumers']` модуля и зарегистрируйте зависимости обработчика в провайдере. Для форм запись соответствует следующей структуре.
+1. Создайте класс с методом `handle()`. Второй параметр определяет событие. Пример — [DeliverFormSubmissionConsumer](../../packages/forms/src/Events/DeliverFormSubmissionConsumer.php).
 
 ```php
-[
-    'event' => SubmitFormOperation::EVENT_SUBMISSION_RECEIVED,
-    'version' => SubmitFormOperation::EVENT_VERSION,
-    'handler' => DeliverFormSubmissionConsumer::class,
-    'consumer' => DeliverFormSubmissionConsumer::CONSUMER_NAME,
-]
+public function handle(ExecutionContext $context, SubmissionReceived $event): void
 ```
 
-3. Перекомпилируйте реестры. [OutboxEventProcessor](../../core/foundation/src/Messaging/OutboxEventProcessor.php) выбирает активные модули по типу и версии события и вызывает каждый обработчик в восстановленном контексте. [DeliverFormSubmissionConsumer](../../packages/forms/src/Events/DeliverFormSubmissionConsumer.php) дополнительно сопоставляет установку, сайт и идентификаторы формы.
+2. Объявите его в модуле. Ключ — стабильное имя подписчика. По нему распознаются повторы, поэтому после переименования сохранённые события придут снова.
+
+```php
+public function events(): array
+{
+    return [
+        'publishes' => [SubmissionReceived::class],
+        'consumers' => ['flexcms/forms:deliver_submission' => DeliverFormSubmissionConsumer::class],
+    ];
+}
+```
+
+   Неверная сигнатура останавливает компиляцию модулей. Нагрузка, которая не подходит классу, считается неудачной доставкой. Если обработчику нужна вся строка outbox, реализуйте [OutboxEventConsumer](../../core/foundation/src/Messaging/Contracts/OutboxEventConsumer.php) и объявите его полной записью с ключами `event`, `version` и `handler`.
+3. Перекомпилируйте реестры. [OutboxEventProcessor](../../core/foundation/src/Messaging/OutboxEventProcessor.php) выбирает активные модули по типу и версии события и вызывает каждый обработчик в восстановленном контексте.
 4. Сделайте внешний эффект идемпотентным по идентификатору события или заявки и адресату. Сбой возможен после внешнего вызова, но до сохранения квитанции. Отдельно проверьте повтор после такого сбоя, временную ошибку транспорта и отказ при несовпадении области.
 5. [Команда доставки](../../core/foundation/src/Messaging/Console/WorkEventsCommand.php) действительно вызывает подписчиков. На тестовой установке с изолированными транспортами выполните один проход. Сопоставьте `claimed`, `sent`, `deduplicated`, `failed` и `leaseLost` с ожидаемыми событиями. Проверяйте эти счётчики даже при `ok=true`.
 

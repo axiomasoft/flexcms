@@ -20,6 +20,8 @@ use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\Enums\PrincipalType;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
+use Flex\Foundation\Messaging\EventOutbox;
+use Flex\Foundation\Time\Laravel\SystemClock;
 use Flex\Kernel\Events\EventEnvelope;
 use Flex\Outbox\Contracts\EventPublisherInterface;
 use Flex\Outbox\Contracts\OutboxPublishReceipt;
@@ -476,7 +478,7 @@ abstract class PublicationTestCase extends TestCase
             documentRows: $this->makeDocumentRepository($c),
             compareImpact: new CompareImpact($this->makeDocumentRepository($c), new CollectReferences),
             candidates: $this->candidateStore ?? new CandidateStore(new CacheRepository(new ArrayStore)),
-            eventPublisher: $this->makeOutbox(),
+            events: new EventOutbox($this->makeOutbox(), new SystemClock),
             auditLogger: $this->makeAuditLogger(),
             observer: $observer,
         );

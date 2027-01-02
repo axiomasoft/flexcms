@@ -13,7 +13,8 @@ use InvalidArgumentException;
 final readonly class EventConsumerDescriptor
 {
     /**
-     * @param  class-string<OutboxEventConsumer>  $handler
+     * @param  class-string  $handler  An {@see OutboxEventConsumer}, or a class with a typed `handle()` when `$payload` is set.
+     * @param  class-string|null  $payload
      */
     public function __construct(
         public string $module,
@@ -21,6 +22,7 @@ final readonly class EventConsumerDescriptor
         public string $event,
         public int $version,
         public string $handler,
+        public ?string $payload = null,
     ) {
         if ($module === '') {
             throw new InvalidArgumentException('EventConsumerDescriptor module must be non-empty.');

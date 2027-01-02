@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Publication;
 
-use DateTimeImmutable;
 use Flex\Access\GuestPrincipal;
 use Flex\Content\Documents\NodeKind;
 use Flex\Content\Documents\Placement;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
-use Flex\Foundation\Data\Data\DataScope;
 use Flex\Publication\BlockSnapshotRegistry;
 use Flex\Publication\Cache\LaravelPageCache;
 use Flex\Publication\Contracts\BlockSnapshotProvider;
@@ -167,11 +165,8 @@ final class DynamicPageCacheTest extends PublicationTestCase
 
     private function warm(PublicationReleased $event): WarmResult
     {
-        $scope = $this->makeContext();
-        $binding = new DataScope('default', self::TENANT_ID, self::SITE_ID, 'default', 1, 'default', $scope->restoreEpoch, 'user', self::AUTHOR_ID);
-        $worker = new WarmPublishedPage(new ReleaseRows($this->conn()), $this->pages, $this->makeAuthorizer());
-
-        return $worker->handle($scope, null, $event->envelope($binding, 'm-1', 'c-1', new DateTimeImmutable), $binding);
+        return (new WarmPublishedPage(new ReleaseRows($this->conn()), $this->pages, $this->makeAuthorizer()))
+            ->handle($this->makeContext(), $event);
     }
 
     /** @return array{string, PublicationReleased} */
@@ -195,7 +190,7 @@ final class DynamicPageCacheTest extends PublicationTestCase
         $receipt = $this->publishDocs($ctx, 1, null, [
             self::DOC_DELIVERY => ['ru' => ['revision' => $sealed['revision'], 'document' => $doc, 'slug' => 'delivery']],
         ], 'publish');
-        $event = new PublicationReleased(self::INSTALL_ID, self::SITE_ID, null, $receipt->releaseNo, $receipt->manifestHash);
+        $event = new PublicationReleased(null, $receipt->releaseNo, $receipt->manifestHash, $ctx->restoreEpoch);
         $key = PageRequest::buildKey($ctx, $receipt->releaseNo, '/delivery', $ctx->locale, 'html', $receipt->manifestHash);
 
         return [$key, $event];

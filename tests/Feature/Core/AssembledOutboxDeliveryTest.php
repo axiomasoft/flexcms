@@ -45,7 +45,7 @@ use Flex\Publication\Contracts\PageCache;
 use Flex\Publication\Data\ChangeSet;
 use Flex\Publication\Data\PublishInput;
 use Flex\Publication\Events\IndexPublishedPagesConsumer;
-use Flex\Publication\Events\WarmPublishedPageConsumer;
+use Flex\Publication\Events\WarmPublishedPage;
 use Flex\Publication\PrepareRelease;
 use Flex\Publication\PublishRelease;
 use Flex\Publication\Search\PublishedPageSearchService;
@@ -284,7 +284,7 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
             ->all();
         self::assertSame([
             IndexPublishedPagesConsumer::CONSUMER_NAME,
-            WarmPublishedPageConsumer::CONSUMER_NAME,
+            WarmPublishedPage::CONSUMER_NAME,
         ], $receipts);
 
         if ($probe instanceof ReleaseProbe) {
@@ -498,13 +498,13 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
         self::assertFalse($res->replayed);
         self::assertSame($res->submissionId, $res->outboxEventId);
         self::assertSame(1, DB::table('frm_submissions')->count());
-        self::assertSame(1, DB::table('sys_outbox_events')->where('event_type', SubmitFormOperation::EVENT_SUBMISSION_RECEIVED)->count());
+        self::assertSame(1, DB::table('sys_outbox_events')->where('event_type', 'forms.submission.received')->count());
         self::assertSame(0, DB::table('ntf_notifications')->count());
 
         // Replay does not insert a second outbox row.
         $replay = $submit->handle($scope, $opCtx, 'contact', $payload, 't04-form-1', $senderHash);
         self::assertTrue($replay->replayed);
-        self::assertSame(1, DB::table('sys_outbox_events')->where('event_type', SubmitFormOperation::EVENT_SUBMISSION_RECEIVED)->count());
+        self::assertSame(1, DB::table('sys_outbox_events')->where('event_type', 'forms.submission.received')->count());
 
         // Worker delivers notification exactly once.
         self::assertSame(Command::SUCCESS, Artisan::call('flex:events:work', ['--once' => true, '--json' => true]));

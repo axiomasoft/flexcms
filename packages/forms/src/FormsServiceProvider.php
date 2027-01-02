@@ -16,9 +16,9 @@ use Flex\Foundation\Context\Contracts\StaffPrincipalLookup;
 use Flex\Foundation\Context\Contracts\TenantContextResolver;
 use Flex\Foundation\Context\Contracts\WorkScopeRunner;
 use Flex\Foundation\Context\Laravel\WorkAuthentication;
+use Flex\Foundation\Messaging\EventOutbox;
 use Flex\Foundation\Scheduling\Data\WakeupHandlerDefinition;
 use Flex\Notifications\Inbox\Contracts\NotificationCenter;
-use Flex\Outbox\Contracts\EventPublisherInterface;
 use Flex\Panels\Laravel\PanelContributions;
 use Flex\Publication\PublicBlockPresenterRegistry;
 use Flex\Site\Http\SiteRoutes;
@@ -47,7 +47,7 @@ final class FormsServiceProvider extends ServiceProvider
             rateLimitGuard: $app->make(SubmissionRateLimiter::class)->allow(...),
             clock: $app->bound(ClockInterface::class) ? $app->make(ClockInterface::class) : null,
             events: $app->make(Dispatcher::class),
-            eventPublisher: $app->bound(EventPublisherInterface::class) ? $app->make(EventPublisherInterface::class) : null,
+            outbox: $app->make(EventOutbox::class),
         ));
         $this->app->bind(DeliverFormSubmissionConsumer::class, static fn (Application $app): DeliverFormSubmissionConsumer => new DeliverFormSubmissionConsumer(
             forms: $app->make(FormsRepository::class),

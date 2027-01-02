@@ -9,6 +9,7 @@ use DateTimeZone;
 use Flex\Access\Contracts\AccessChecker;
 use Flex\Access\GuestPrincipal;
 use Flex\Forms\Events\DeliverFormSubmissionConsumer;
+use Flex\Forms\Events\SubmissionReceived;
 use Flex\Forms\Exceptions\FormException;
 use Flex\Forms\FormsRepository;
 use Flex\Forms\Inbox;
@@ -22,8 +23,11 @@ use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
 use Flex\Foundation\Data\Data\DataScope;
 use Flex\Foundation\Data\Data\JsonDocument;
+use Flex\Foundation\Messaging\EventOutbox;
+use Flex\Foundation\Messaging\StoredEvent;
 use Flex\Foundation\Scheduling\Data\WakeupDelivery;
 use Flex\Foundation\Scheduling\Data\WakeupRequest;
+use Flex\Foundation\Time\Laravel\SystemClock;
 use Flex\Notifications\Inbox\Contracts\NotificationCenter;
 use Flex\Notifications\Inbox\Data\CancelResult;
 use Flex\Notifications\Inbox\Data\InboxPage;
@@ -218,7 +222,7 @@ final class FormIdempotencyAndRetentionTest extends TestCase
         $op = new SubmitFormOperation(
             forms: $repo,
             rateLimitGuard: static fn (): bool => true,
-            eventPublisher: $outboxDriver,
+            outbox: new EventOutbox($outboxDriver, new SystemClock),
         );
         $consumer = new DeliverFormSubmissionConsumer(
             forms: $repo,
@@ -257,6 +261,7 @@ final class FormIdempotencyAndRetentionTest extends TestCase
         $rateLimitedOp = new SubmitFormOperation(
             forms: $repo,
             rateLimitGuard: static fn (): bool => false,
+            outbox: new EventOutbox($outboxDriver, new SystemClock),
         );
         try {
             $rateLimitedOp->handle($ctx, $opCtx, 'contact', ['email' => 'a@example.test', 'message' => 'hi'], 'key-rl', $senderHash);
@@ -298,7 +303,7 @@ final class FormIdempotencyAndRetentionTest extends TestCase
             db: $conn,
             consumer: DeliverFormSubmissionConsumer::CONSUMER_NAME,
             workerId: 'forms-test-worker',
-            handler: static fn (ClassicOutboxEvent $event) => $consumer->consume($ctx, $event),
+            handler: static fn (ClassicOutboxEvent $event) => $consumer->handle($ctx, StoredEvent::restore(SubmissionReceived::class, $event->payload)),
         );
         foreach ([503, null] as $status) {
             $transport->status = $status;
@@ -316,7 +321,7 @@ final class FormIdempotencyAndRetentionTest extends TestCase
             db: $conn,
             consumer: DeliverFormSubmissionConsumer::CONSUMER_NAME,
             workerId: 'forms-test-worker',
-            handler: static fn (ClassicOutboxEvent $event) => $consumer->consume($ctx, $event),
+            handler: static fn (ClassicOutboxEvent $event) => $consumer->handle($ctx, StoredEvent::restore(SubmissionReceived::class, $event->payload)),
         );
         self::assertSame(1, $dispatched->sentCount);
         self::assertCount(1, $notifications->sent);
@@ -347,37 +352,14 @@ final class FormIdempotencyAndRetentionTest extends TestCase
             db: $conn,
             consumer: DeliverFormSubmissionConsumer::CONSUMER_NAME,
             workerId: 'forms-test-worker',
-            handler: static fn (ClassicOutboxEvent $event) => $consumer->consume($ctx, $event),
+            handler: static fn (ClassicOutboxEvent $event) => $consumer->handle($ctx, StoredEvent::restore(SubmissionReceived::class, $event->payload)),
         );
         self::assertCount(1, $notifications->sent);
         self::assertCount(5, $transport->requests);
 
         // 5b. Absent NotificationCenter skips notification delivery gracefully.
         $nullNotifConsumer = new DeliverFormSubmissionConsumer(forms: $repo);
-        $noNotifEvent = new ClassicOutboxEvent(
-            eventId: '01950000-0000-7000-8000-000000009999',
-            seq: 99,
-            installationId: $ctx->tenantId,
-            scopeType: 'site',
-            scopeId: $ctx->scope->scopeId,
-            orderingKey: 'frm.form:contact',
-            eventType: SubmitFormOperation::EVENT_SUBMISSION_RECEIVED,
-            payload: [
-                'installationId' => $ctx->installationId,
-                'siteId' => $ctx->scope->scopeId,
-                'formHandle' => 'contact',
-                'submissionId' => $first->submissionId,
-                'submittedAt' => $now->format(DATE_ATOM),
-            ],
-            status: 'processing',
-            attempts: 1,
-            leaseOwner: 'forms-test-worker',
-            leaseExpiresAtRaw: null,
-            availableAtRaw: $now->format(DATE_ATOM),
-            lastError: null,
-            createdAtRaw: $now->format(DATE_ATOM),
-        );
-        $nullNotifConsumer->consume($ctx, $noNotifEvent);
+        $nullNotifConsumer->handle($ctx, new SubmissionReceived($first->submissionId, 'unused', 'contact', $now->format(DATE_ATOM)));
         self::assertCount(1, $notifications->sent);
 
         // 6. Payload mismatch with same key -> 422 idempotency_payload_mismatch.
@@ -492,7 +474,7 @@ final class FormIdempotencyAndRetentionTest extends TestCase
         );
         $repo->createForm($ctx, 'freeform', 'Freeform', []);
 
-        $submit = new SubmitFormOperation(forms: $repo, rateLimitGuard: static fn (): bool => true);
+        $submit = new SubmitFormOperation(forms: $repo, rateLimitGuard: static fn (): bool => true, outbox: new EventOutbox(new ClassicOutboxDriver(schema: $this->schemaName), new SystemClock));
         $opCtx = OperationContext::full(GuestPrincipal::instance(), $ctx->scope, 'ru', 'web');
         $senderHash = hash('sha256', 'visitor-bounds');
 

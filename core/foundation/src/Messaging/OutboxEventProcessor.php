@@ -75,9 +75,11 @@ final readonly class OutboxEventProcessor
         foreach ($descriptors as $descriptor) {
             $handlers[$descriptor->consumer] = function (ClassicOutboxEvent $claimed) use ($descriptor, $ctx): void {
                 $consumer = $this->container->make($descriptor->handler);
-                if (! $consumer instanceof OutboxEventConsumer) {
+                $typed = $descriptor->payload === null ? null : StoredEvent::restore($descriptor->payload, $claimed->payload);
+                $call = [$consumer, $typed === null ? 'consume' : 'handle'];
+                if (! is_callable($call) || ($typed === null && ! $consumer instanceof OutboxEventConsumer)) {
                     throw new InvalidArgumentException(sprintf(
-                        'Outbox consumer "%s" must implement %s.',
+                        'Outbox consumer "%s" must implement %s or declare a typed handle().',
                         $descriptor->handler,
                         OutboxEventConsumer::class,
                     ));
@@ -86,8 +88,8 @@ final readonly class OutboxEventProcessor
                 $this->contextRunner->run(
                     $ctx,
                     new Purpose('events:consume'),
-                    static function (ExecutionContext $active) use ($consumer, $claimed): void {
-                        $consumer->consume($active, $claimed);
+                    static function (ExecutionContext $active) use ($call, $typed, $claimed): void {
+                        $call($active, $typed ?? $claimed);
                     },
                 );
             };

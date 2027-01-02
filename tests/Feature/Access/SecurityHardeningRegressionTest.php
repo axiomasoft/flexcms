@@ -13,6 +13,7 @@ use Flex\Extensions\Access as ExtensionsAccess;
 use Flex\Extensions\Enums\ExtensionAbility;
 use Flex\Extensions\Exceptions\ExtensionException;
 use Flex\Forms\Events\DeliverFormSubmissionConsumer;
+use Flex\Forms\Events\SubmissionReceived;
 use Flex\Forms\Exceptions\FormException;
 use Flex\Forms\FormsRepository;
 use Flex\Forms\Operations\SubmitFormOperation;
@@ -22,13 +23,15 @@ use Flex\Foundation\Context\ContextStateHolder;
 use Flex\Foundation\Context\Contracts\Principal;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\ScopeDimension;
+use Flex\Foundation\Messaging\EventOutbox;
+use Flex\Foundation\Messaging\StoredEvent;
+use Flex\Foundation\Time\Laravel\SystemClock;
 use Flex\Identity\Models\StaffUser;
 use Flex\Kernel\Events\EventEnvelope;
 use Flex\Media\Delivery\MediaController;
 use Flex\Media\Delivery\MediaSiteContextResolver;
 use Flex\Media\Usage\PlacementRepository;
 use Flex\Operations\Invocation\Data\OperationContext;
-use Flex\Outbox\Classic\ClassicOutboxEvent;
 use Flex\Outbox\Contracts\EventPublisherInterface;
 use Flex\Outbox\Contracts\OutboxPublishReceipt;
 use Flex\Publication\Contracts\ReleaseRepository;
@@ -332,7 +335,7 @@ final class SecurityHardeningRegressionTest extends TestCase
         ));
 
         $limiter = new SubmissionRateLimiter(new RateLimiter(new Repository(new ArrayStore)));
-        $op = new SubmitFormOperation(forms: $repo, rateLimitGuard: $limiter->allow(...), eventPublisher: $outbox);
+        $op = new SubmitFormOperation(forms: $repo, rateLimitGuard: $limiter->allow(...), outbox: new EventOutbox($outbox, new SystemClock));
         $opCtx = OperationContext::full(
             principal: GuestPrincipal::instance(),
             scope: $ctx->scope,
@@ -363,7 +366,7 @@ final class SecurityHardeningRegressionTest extends TestCase
 
         self::assertFalse($result->replayed);
         self::assertCount(1, $queued);
-        self::assertSame(SubmitFormOperation::EVENT_SUBMISSION_RECEIVED, $queued[0]->eventType);
+        self::assertSame('forms.submission.received', $queued[0]->eventType);
 
         // SSRF check: private/loopback webhook destination rejected on consumer delivery path
         $repo->createForm(
@@ -387,27 +390,12 @@ final class SecurityHardeningRegressionTest extends TestCase
             webhookSigner: $signer,
             webhookTransport: self::createStub(WebhookHttpTransport::class),
         );
-        $ssrfEvent = new ClassicOutboxEvent(
-            eventId: $ssrfResult->submissionId,
-            seq: 2,
-            installationId: $ctx->tenantId,
-            scopeType: 'site',
-            scopeId: $ctx->scope->scopeId,
-            orderingKey: 'frm.form:ssrf_form',
-            eventType: SubmitFormOperation::EVENT_SUBMISSION_RECEIVED,
-            payload: $queued[1]->payload,
-            status: 'processing',
-            attempts: 1,
-            leaseOwner: 'sec-worker',
-            leaseExpiresAtRaw: null,
-            availableAtRaw: $queued[1]->occurredAt->format(DATE_ATOM),
-            lastError: null,
-            createdAtRaw: $queued[1]->occurredAt->format(DATE_ATOM),
-        );
+        $ssrfEvent = StoredEvent::restore(SubmissionReceived::class, $queued[1]->payload);
+        self::assertSame($ssrfResult->submissionId, $ssrfEvent->submissionId);
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('webhook_url_forbidden');
-        $consumer->consume($ctx, $ssrfEvent);
+        $consumer->handle($ctx, $ssrfEvent);
     }
 
     public function test_redirect_chain_compression_and_cycle_rejection_on_postgres_17(): void

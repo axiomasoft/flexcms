@@ -46,6 +46,7 @@ use Flex\Foundation\Context\Contracts\TenantContextResolver;
 use Flex\Foundation\Context\Data\PhysicalBinding;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Context\Laravel\DatabaseScopeControl;
+use Flex\Foundation\Messaging\EventOutbox;
 use Flex\Identity\AzGuard\AdminOwnerGrant;
 use Flex\Identity\Models\StaffUser;
 use Flex\Media\Delivery\MediaUrlBuilder;
@@ -54,7 +55,6 @@ use Flex\Media\Publication\ImageLocation;
 use Flex\Media\Publication\PreparedPlacement;
 use Flex\Media\Publication\PreparePagePlacements;
 use Flex\Media\Usage\PlacementRepository;
-use Flex\Outbox\Contracts\EventPublisherInterface;
 use Flex\Publication\CompareImpact;
 use Flex\Publication\Contracts\PublishReleaseObserver;
 use Flex\Publication\Contracts\ReleaseRepository;
@@ -400,6 +400,7 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
             documentRows: $this->app->make(DocumentRepository::class),
             compareImpact: $this->app->make(CompareImpact::class),
             candidates: $store,
+            events: $this->app->make(EventOutbox::class),
             preparer: $this->app->make(PrepareRelease::class),
         );
         $withdraw = $manager->prepare($scope, $staff, new ChangeSet(
@@ -648,7 +649,7 @@ final class AssembledPublishReleaseTest extends AssembledAppTestCase
             documentRows: $this->app->make(DocumentRepository::class),
             compareImpact: $this->app->make(CompareImpact::class),
             candidates: $this->app->make(CandidateStore::class),
-            eventPublisher: $this->app->bound(EventPublisherInterface::class) ? $this->app->make(EventPublisherInterface::class) : null,
+            events: $this->app->make(EventOutbox::class),
             placements: $this->app->make(ConfirmPlacements::class),
             snapshotVerifier: $this->app->bound(SnapshotVerifier::class) ? $this->app->make(SnapshotVerifier::class) : null,
             preparer: $prepare,
