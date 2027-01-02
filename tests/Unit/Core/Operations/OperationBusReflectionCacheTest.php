@@ -18,7 +18,6 @@ use Flex\Foundation\Invocation\Data\InvocationMetadata;
 use Flex\Kernel\Identifiers\UuidV7;
 use Flex\Operations\Bus\BusInTransactionGuard;
 use Flex\Operations\Bus\BusTransport;
-use Flex\Operations\Bus\CompiledTopologyRouteResolver;
 use Flex\Operations\Definition\Data\Operation;
 use Flex\Operations\Definition\Enums\OperationMode;
 use Flex\Operations\Exceptions\BusInTransactionException;
@@ -61,10 +60,6 @@ final class OperationBusReflectionCacheTest extends TestCase
         $transport->method('dispatch')->willReturn(new OperationResult(JsonDocuments::capture(['ok' => true])));
 
         $bus = new OperationBus(
-            routes: new CompiledTopologyRouteResolver([
-                'test.allowed' => 'local',
-                'test.denied' => 'local',
-            ]),
             localTransport: $transport,
             transactionGuard: new BusInTransactionGuard(static fn (): array => [$conn]),
         );

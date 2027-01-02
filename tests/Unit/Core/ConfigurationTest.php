@@ -47,6 +47,16 @@ final class ConfigurationTest extends TestCase
         self::assertSame(RuntimeTopology::Classic, $this->application()->make(RuntimeTopology::class));
     }
 
+    public function test_distributed_topology_is_explicitly_rejected(): void
+    {
+        $app = $this->application();
+        $app['config']->set('runtime.topology', 'distributed');
+
+        $this->expectException(InvalidConfiguration::class);
+        $this->expectExceptionMessage('runtime.topology');
+        $app->make(RuntimeOptions::class);
+    }
+
     public function test_diagnostics_include_all_bad_paths_and_suggest_renamed_keys(): void
     {
         $app = $this->application();

@@ -10,8 +10,6 @@ use Flex\Runtime\Http\ProblemExceptionHandler;
 use Flex\Runtime\Http\ProblemProjector;
 use Flex\Runtime\Http\ProblemProjectorConfig;
 use Flex\Runtime\Json\StrictJsonLexicalGuard;
-use Flex\Wire\WireProtocol;
-use Illuminate\Container\Container;
 use Illuminate\Contracts\Foundation\Application;
 use Psr\Log\LoggerInterface;
 
@@ -37,11 +35,6 @@ final class OperationRuntimeBindings
             $app->make(ProblemProjector::class),
             $app->make(ProblemProjectorConfig::class)->errorUrnPrefix,
             self::logger($app),
-            static function (): ?WireProtocol {
-                $container = Container::getInstance();
-
-                return $container->bound(WireProtocol::class) ? $container->make(WireProtocol::class) : null;
-            },
         ));
     }
 

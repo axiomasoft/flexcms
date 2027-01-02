@@ -12,7 +12,7 @@ use Illuminate\Foundation\Application;
 use InvalidArgumentException;
 
 /**
- * Host-supplied description for AppBootstrap across all three RuntimeTopology profiles (K07).
+ * Host-supplied description for AppBootstrap across local RuntimeTopology profiles (ADR-013).
  */
 final readonly class AppBootstrapConfig
 {
@@ -61,12 +61,6 @@ final readonly class AppBootstrapConfig
 
         if ($this->pmMaxRequests < 1) {
             throw new InvalidArgumentException('AppBootstrapConfig pmMaxRequests must be >= 1.');
-        }
-        if ($this->topology === RuntimeTopology::Distributed && $this->pmMaxRequests !== 1) {
-            throw new InvalidArgumentException('Distributed topology requires pm.max_requests = 1.');
-        }
-        if ($this->topology->requiresContextRequestBoundary() && ! $this->enableContextRequestBoundary) {
-            throw new InvalidArgumentException('A distributed cell must enforce the HTTP context boundary.');
         }
         if ($this->testGuardPrefix !== null && preg_match('/\A[a-z][a-z0-9_]{0,30}\z/', $this->testGuardPrefix) !== 1) {
             throw new InvalidArgumentException('Invalid test guard prefix.');

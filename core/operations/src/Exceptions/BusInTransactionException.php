@@ -12,8 +12,8 @@ use Packman\Errors\Enums\ErrorCategory;
 use Packman\Errors\Exceptions\CodedException;
 
 /**
- * Raised across ALL topologies (classic, modular-box, distributed) when
- * OperationBus::dispatch() is invoked inside an open database transaction (K04, ADR-003).
+ * Raised across local topologies (classic, modular-box) when
+ * OperationBus::dispatch() is invoked inside an open database transaction (ADR-013).
  */
 final class BusInTransactionException extends CodedException implements DescribesError
 {

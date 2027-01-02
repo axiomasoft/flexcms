@@ -11,12 +11,9 @@ use Flex\Kernel\Scope\ScopeContext;
 use Flex\Operations\Audit\OperationAuditLogger;
 use Flex\Operations\Bus\BoxControlPlane;
 use Flex\Operations\Bus\BusInTransactionGuard;
-use Flex\Operations\Bus\CompiledTopologyRouteResolver;
 use Flex\Operations\Bus\Internal\ScopedBusHolder;
 use Flex\Operations\Bus\LocalBusTransport;
 use Flex\Operations\Bus\OperationBusInvokerAdapter;
-use Flex\Operations\Bus\OperationRouteResolver;
-use Flex\Operations\Bus\WireBusTransport;
 use Flex\Operations\Invocation\Contracts\OperationInputAdmission;
 use Flex\Operations\Invocation\Contracts\OperationInvoker;
 use Flex\Operations\Invocation\Data\OperationInvocation;
@@ -32,8 +29,8 @@ use Packman\Modules\Contracts\Registry\ModuleRegistry;
 use Tenant\Enums\IsolationMode;
 
 /**
- * Wires OperationBus and rebinds OperationInvoker onto OperationBusInvokerAdapter
- * so REST and MCP GuardedToolInvoker share identical topology & transaction guards (K04).
+ * Wires local OperationBus and rebinds OperationInvoker onto OperationBusInvokerAdapter
+ * so REST and MCP GuardedToolInvoker share identical AI policy & transaction guards (ADR-013).
  */
 #[Spi(kind: SpiKind::Call, since: '2.0')]
 final class OperationBusRegistrar implements PackageRegistrar
@@ -41,14 +38,6 @@ final class OperationBusRegistrar implements PackageRegistrar
     #[Override]
     public function register(Application $app): void
     {
-        $app->singletonIf(
-            OperationRouteResolver::class,
-            static fn (Application $app): OperationRouteResolver => CompiledTopologyRouteResolver::fromCacheFile(
-                $app->basePath('bootstrap/cache/flex-topology.php'),
-                $app->make(RuntimeTopology::class),
-            ),
-        );
-
         $app->singletonIf(
             BusInTransactionGuard::class,
             static fn (Application $app): BusInTransactionGuard => new BusInTransactionGuard(
@@ -108,21 +97,15 @@ final class OperationBusRegistrar implements PackageRegistrar
 
     private static function buildBus(Application $app, OperationInvoker $inner): OperationBus
     {
-        $wireTransport = $app->bound(WireBusTransport::class)
-            ? $app->make(WireBusTransport::class)
-            : null;
-
         $auditLogger = $app->bound(OperationAuditLogger::class)
             ? $app->make(OperationAuditLogger::class)
             : new OperationAuditLogger(static fn (): ?ConnectionInterface => $app->bound('db') ? $app->make(DatabaseManager::class)->connection() : null);
 
         return new OperationBus(
-            routes: $app->make(OperationRouteResolver::class),
             localTransport: new LocalBusTransport(
                 $inner,
                 $app->make(RuntimeTopology::class) === RuntimeTopology::ModularBox ? $app->make(BoxControlPlane::class) : null,
             ),
-            wireTransport: $wireTransport,
             transactionGuard: $app->make(BusInTransactionGuard::class),
             auditLogger: $auditLogger,
         );
