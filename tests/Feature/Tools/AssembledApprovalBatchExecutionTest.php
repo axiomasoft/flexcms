@@ -19,6 +19,7 @@ use Flex\Identity\Models\StaffUser;
 use Flex\Identity\Tokens\AgentTokenStore;
 use Flex\Publication\Operations\PublishReleaseToolOperation;
 use Flex\Setup\SetupPhysicalBindingVerifier;
+use Flex\Workflow\Approvals\ApprovalBatchRepository;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Filesystem\Filesystem;
@@ -169,6 +170,33 @@ final class AssembledApprovalBatchExecutionTest extends AssembledAppTestCase
             (new Filesystem)->deleteDirectory($this->directory);
         }
         parent::tearDown();
+    }
+
+    public function test_approval_token_for_same_site_id_in_another_installation_cannot_be_reviewed_or_decided(): void
+    {
+        $owner = $this->createStaff();
+        $this->app->make(AdminOwnerGrant::class)->grantSiteOwner($owner, $this->siteId);
+        $this->actingAs($owner, StaffUser::AUTH_GUARD);
+
+        $batch = $this->app->make(ApprovalBatchRepository::class)->createBatch(
+            installationId: (string) Str::uuid7(),
+            scopeType: 'site',
+            scopeId: $this->siteId,
+            batchKey: 'foreign-release',
+            requestedBy: (string) Str::uuid7(),
+            agentClientId: null,
+            items: [['action' => 'publication.release']],
+        );
+        self::assertNotNull($batch->elicitationToken);
+        $url = 'https://main.example.test/admin/approvals/'.$batch->id;
+        $payload = ['token' => $batch->elicitationToken];
+
+        $this->getJson($url.'?token='.$batch->elicitationToken)->assertNotFound();
+        $this->postJson($url.'/decide', $payload + ['decision' => 'approve'])->assertNotFound();
+        $this->postJson($url.'/execute', $payload)->assertNotFound();
+
+        self::assertSame('pending', DB::table('sys_workflow_approvals')->where('id', $batch->id)->value('status'));
+        self::assertSame(0, DB::table('pub_releases')->count());
     }
 
     public function test_approved_mcp_release_executes_once_hashes_token_and_enforces_edge_cases(): void

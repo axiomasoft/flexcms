@@ -181,6 +181,7 @@ final readonly class ApprovalBatchController
         if (! $context instanceof ExecutionContext
             || ! $batch instanceof ApprovalBatch
             || $batch->id !== $batchId
+            || $batch->installationId !== $context->installationId
             || $batch->scopeType !== $context->scope->scopeType
             || $batch->scopeId !== $context->scope->scopeId) {
             return $this->problem(404, 'approval_batch_not_found', 'Approval batch not found.');
