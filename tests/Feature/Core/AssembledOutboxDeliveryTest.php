@@ -808,7 +808,7 @@ final class AssembledOutboxDeliveryTest extends AssembledAppTestCase
         self::assertSame(Command::SUCCESS, $exit, Artisan::output());
         self::assertSame('sent', DB::table('sys_outbox_events')->where('event_id', $staleId)->value('status'));
         self::assertSame('sent', DB::table('sys_outbox_events')->where('event_id', $freshId)->value('status'));
-        self::assertSame(0, (int) DB::table('sys_outbox_events')->whereIn('event_id', [$staleId, $freshId])->whereNotNull('last_error')->count());
+        self::assertSame(0, DB::table('sys_outbox_events')->whereIn('event_id', [$staleId, $freshId])->whereNotNull('last_error')->count());
         self::assertCount(1, $published, 'Broker publisher must emit only the fresh-epoch event and skip stale-epoch events.');
         self::assertSame($freshId, $published[0]->messageId);
         self::assertTrue(DB::table('sys_outbox_receipts')->where('event_id', $freshId)->where('consumer', BrokerPublisherConsumer::CONSUMER_NAME)->exists());
