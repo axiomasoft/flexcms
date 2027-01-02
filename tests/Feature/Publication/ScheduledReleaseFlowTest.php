@@ -6,6 +6,7 @@ namespace Tests\Feature\Publication;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Flex\Access\Laravel\AgentPrincipalIdentity;
 use Flex\Access\Principal as AccessPrincipal;
 use Flex\Content\Documents\DocumentManager;
 use Flex\Content\Documents\NodeKind;
@@ -357,18 +358,20 @@ final class ScheduledReleaseFlowTest extends AssembledAppTestCase
         $scope = $this->app->make(ExecutionContext::class);
         $staff = $this->grantPublisherStaff();
 
-        // Direct AI agent call rejected with 403 ai_action_forbidden.
+        // Direct AI agent call rejected with 403 ai_action_forbidden (both raw and wrapped identities).
         $ai = AccessPrincipal::aiAgent('bot-1', $staff->id, $scope->tenantId);
-        try {
-            $this->app->make(ScheduleReleaseOperation::class)->handle(
-                ctx: $scope,
-                actor: $ai,
-                at: '2027-01-03T10:00:00Z',
-            );
-            self::fail('AI agent must be blocked from scheduling releases.');
-        } catch (PublicationException $e) {
-            self::assertSame(403, $e->httpStatus);
-            self::assertSame('ai_action_forbidden', $e->errorCode);
+        foreach ([$ai, new AgentPrincipalIdentity($ai)] as $agentActor) {
+            try {
+                $this->app->make(ScheduleReleaseOperation::class)->handle(
+                    ctx: $scope,
+                    actor: $agentActor,
+                    at: '2027-01-03T10:00:00Z',
+                );
+                self::fail('AI agent must be blocked from scheduling releases.');
+            } catch (PublicationException $e) {
+                self::assertSame(403, $e->httpStatus);
+                self::assertSame('ai_action_forbidden', $e->errorCode);
+            }
         }
 
         // MCP endpoint blocks AI agent with 403 ai_action_forbidden.
@@ -396,6 +399,43 @@ final class ScheduledReleaseFlowTest extends AssembledAppTestCase
             self::assertSame(422, $e->httpStatus);
             self::assertSame('document_id_required', $e->errorCode);
         }
+    }
+
+    public function test_strict_datetime_dst_validation_and_unambiguous_request_keys(): void
+    {
+        $scope = $this->app->make(ExecutionContext::class);
+        $staff = $this->grantPublisherStaff();
+        $op = $this->app->make(ScheduleReleaseOperation::class);
+
+        // Impossible calendar date and DST spring-forward gap must fail with 422 invalid_schedule_time.
+        foreach ([['2027-02-30T10:00:00', 'UTC'], ['2027-03-28T02:30:00', 'Europe/Berlin']] as [$dt, $tz]) {
+            try {
+                $this->runAsStaff($staff, fn (): array => $op->handle($scope, $staff, at: $dt, timezone: $tz));
+                self::fail("Expected invalid_schedule_time for {$dt} ({$tz}).");
+            } catch (PublicationException $e) {
+                self::assertSame(422, $e->httpStatus);
+                self::assertSame('invalid_schedule_time', $e->errorCode);
+            }
+        }
+
+        // Ambiguous autumn DST wall-clock time without explicit offset must fail with 422 ambiguous_schedule_time.
+        try {
+            $this->runAsStaff($staff, fn (): array => $op->handle($scope, $staff, at: '2027-10-31T02:30:00', timezone: 'Europe/Berlin'));
+            self::fail('Expected ambiguous_schedule_time for autumn DST overlap.');
+        } catch (PublicationException $e) {
+            self::assertSame(422, $e->httpStatus);
+            self::assertSame('ambiguous_schedule_time', $e->errorCode);
+        }
+
+        // Handle "all" must not collide with site-wide publish, and long handles must not truncate timestamps.
+        $siteWide = $this->runAsStaff($staff, fn (): array => $op->handle($scope, $staff, at: '2027-06-01T10:00:00Z'));
+        $docAll = $this->runAsStaff($staff, fn (): array => $op->handle($scope, $staff, at: '2027-06-01T10:00:00Z', documentId: 'all'));
+        self::assertNotSame($siteWide['requestKey'], $docAll['requestKey']);
+
+        $longHandle = str_repeat('a', 96);
+        $first = $this->runAsStaff($staff, fn (): array => $op->handle($scope, $staff, at: '2027-06-01T10:00:00Z', documentId: $longHandle));
+        $second = $this->runAsStaff($staff, fn (): array => $op->handle($scope, $staff, at: '2027-06-01T11:00:00Z', documentId: $longHandle));
+        self::assertNotSame($first['requestKey'], $second['requestKey']);
     }
 
     /**

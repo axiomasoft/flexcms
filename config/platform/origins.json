@@ -948,8 +948,8 @@
         "path": "core/scheduler",
         "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
         "version": "2.0.0",
-        "sha256": "11bfb0fc66224baa502a1328177ac60b8a69cf903f985cb3f696eb1042d144ad",
-        "sha1": "60bef38ffb86550adce44f81af8fda704751ebe1",
+        "sha256": "664043456cbbed5b4e0f17d08d4e50c58f914dd103121cd48682a8d0ffb8f9a6",
+        "sha1": "b39833757594b27f033b47925a0d38f7fd891441",
         "license": "MIT",
         "requires": {
             "axiomasoft/packman": "^0.1",
@@ -964,7 +964,7 @@
             "php": ">=8.5 <8.7",
             "psr/clock": "^1.0"
         },
-        "bytes": 22590
+        "bytes": 22815
     },
     "flexcms/schema": {
         "url": "https://github.com/axiomasoft/flexcms.git",

@@ -22,6 +22,7 @@ use Flex\Foundation\Scheduling\Data\WakeupRequest;
 use Flex\Kernel\Support\TypedValue;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Str;
 use Packman\Attributes\Internal;
 use Psr\Clock\ClockInterface;
@@ -170,38 +171,70 @@ final readonly class SqlWakeupScheduler implements WakeupReader, WakeupScheduler
             $this->current->assert(scope: $scope, connection: $db);
 
             $expectedScope = $this->input->scope($scope);
-            $rows = $db->table('sys_wakeup_requests')
-                ->where('account_id', $scope->accountId)
-                ->where('account_incarnation', $scope->accountIncarnation)
-                ->where('workspace_scope_key', WakeupInput::workspace($scope))
-                ->whereIn('kind', $kinds)
-                ->whereIn('status', ['pending', 'retry-scheduled'])
-                ->orderBy('fire_at')
-                ->orderBy('id')
-                ->limit($capped)
-                ->get(['id', 'kind', 'request_key', 'fire_at', 'status', 'data_scope', 'payload']);
-
             $items = [];
-            foreach ($rows as $row) {
-                $stored = TypedValue::map(json_decode(TypedValue::text($row->data_scope), true, flags: JSON_THROW_ON_ERROR));
-                ksort($stored, SORT_STRING);
-                if ($stored !== $expectedScope) {
-                    continue;
+            $cursorFireAt = null;
+            $cursorId = null;
+            $batchSize = max(100, min($capped * 2, 500));
+
+            while (count($items) < $capped) {
+                $query = $db->table('sys_wakeup_requests')
+                    ->where('account_id', $scope->accountId)
+                    ->where('account_incarnation', $scope->accountIncarnation)
+                    ->where('workspace_scope_key', WakeupInput::workspace($scope))
+                    ->whereIn('kind', $kinds)
+                    ->whereIn('status', ['pending', 'retry-scheduled']);
+
+                if ($cursorFireAt !== null) {
+                    $query->where(static function (Builder $nested) use ($cursorFireAt, $cursorId): void {
+                        $nested->where('fire_at', '>', $cursorFireAt)
+                            ->orWhere(static function (Builder $tie) use ($cursorFireAt, $cursorId): void {
+                                $tie->where('fire_at', '=', $cursorFireAt)
+                                    ->where('id', '>', $cursorId);
+                            });
+                    });
                 }
 
-                $decoded = json_decode(TypedValue::text($row->payload), true, flags: JSON_THROW_ON_ERROR);
-                $data = is_array($decoded) && is_array($decoded['data'] ?? null)
-                    ? TypedValue::map($decoded['data'])
-                    : [];
+                $rows = $query->orderBy('fire_at')
+                    ->orderBy('id')
+                    ->limit($batchSize)
+                    ->get(['id', 'kind', 'request_key', 'fire_at', 'status', 'data_scope', 'payload']);
 
-                $items[] = new ScheduledWakeup(
-                    id: TypedValue::text($row->id),
-                    kind: TypedValue::text($row->kind),
-                    requestKey: TypedValue::text($row->request_key),
-                    fireAt: WakeupInput::instant($row->fire_at),
-                    status: TypedValue::text($row->status),
-                    payload: $data,
-                );
+                if ($rows->isEmpty()) {
+                    break;
+                }
+
+                foreach ($rows as $row) {
+                    $cursorFireAt = TypedValue::text($row->fire_at);
+                    $cursorId = TypedValue::text($row->id);
+
+                    $stored = TypedValue::map(json_decode(TypedValue::text($row->data_scope), true, flags: JSON_THROW_ON_ERROR));
+                    ksort($stored, SORT_STRING);
+                    if ($stored !== $expectedScope) {
+                        continue;
+                    }
+
+                    $decoded = json_decode(TypedValue::text($row->payload), true, flags: JSON_THROW_ON_ERROR);
+                    $data = is_array($decoded) && is_array($decoded['data'] ?? null)
+                        ? TypedValue::map($decoded['data'])
+                        : [];
+
+                    $items[] = new ScheduledWakeup(
+                        id: $cursorId,
+                        kind: TypedValue::text($row->kind),
+                        requestKey: TypedValue::text($row->request_key),
+                        fireAt: WakeupInput::instant($row->fire_at),
+                        status: TypedValue::text($row->status),
+                        payload: $data,
+                    );
+
+                    if (count($items) >= $capped) {
+                        break;
+                    }
+                }
+
+                if ($rows->count() < $batchSize) {
+                    break;
+                }
             }
 
             return $items;

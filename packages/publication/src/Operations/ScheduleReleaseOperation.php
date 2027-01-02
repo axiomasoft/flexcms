@@ -9,6 +9,7 @@ use DateTimeZone;
 use Flex\Access\Enums\PrincipalKind;
 use Flex\Access\Principal as AccessPrincipal;
 use Flex\Foundation\Context\Contracts\Principal;
+use Flex\Foundation\Context\Enums\PrincipalType;
 use Flex\Foundation\Context\ExecutionContext;
 use Flex\Foundation\Invocation\Attributes\OperationSchema;
 use Flex\Publication\Exceptions\PublicationException;
@@ -26,8 +27,8 @@ use Throwable;
 
 /**
  * Schedules or cancels a future release publication or page withdrawal.
- * Marked with `mcpCategory: 'publish'` so `AiAgentPolicyGuard` / `OperationBus` unconditionally blocks
- * `PrincipalKind::AiAgent` with RFC 9457 `403 ai_action_forbidden` (staff only, matching `cms.release.publish`).
+ * Marked with `mcpCategory: 'publish'` so MCP blocks `PrincipalKind::AiAgent` with RFC 9457
+ * `403 ai_action_forbidden` and `OperationBus` rejects the `publish` ability with `403 operations.forbidden`.
  */
 #[Operation(
     id: self::OPERATION_ID,
@@ -63,7 +64,8 @@ final readonly class ScheduleReleaseOperation
         ?string $timezone = null,
         ?string $cancelRequestKey = null,
     ): array {
-        if ($actor instanceof AccessPrincipal && $actor->kind === PrincipalKind::AiAgent) {
+        if ($actor->principalType() === PrincipalType::Agent
+            || ($actor instanceof AccessPrincipal && $actor->kind === PrincipalKind::AiAgent)) {
             throw new PublicationException('ai_action_forbidden', 403, 'AI agents cannot schedule or cancel releases.');
         }
 
@@ -107,12 +109,7 @@ final readonly class ScheduleReleaseOperation
             throw new PublicationException('invalid_timezone', 422, "Invalid timezone '{$tzName}'.", previous: $e);
         }
 
-        try {
-            $parsed = new DateTimeImmutable($rawAt, $tz);
-        } catch (Throwable $e) {
-            throw new PublicationException('invalid_schedule_time', 422, "Invalid datetime '{$rawAt}'.", previous: $e);
-        }
-        $utc = $parsed->setTimezone(new DateTimeZone('UTC'));
+        $utc = $this->parseScheduleTime($rawAt, $tz);
 
         $resolvedTheme = $theme !== null && trim($theme) !== '' ? trim($theme) : null;
         $resolvedRelease = $releaseId !== null && trim($releaseId) !== '' ? trim($releaseId) : null;
@@ -154,5 +151,72 @@ final readonly class ScheduleReleaseOperation
             'withdraw' => $withdraw,
             'documentId' => $docId,
         ];
+    }
+
+    private function parseScheduleTime(string $rawAt, DateTimeZone $tz): DateTimeImmutable
+    {
+        $explicitFormats = [
+            'Y-m-d\TH:i:s.uP',
+            'Y-m-d\TH:i:sP',
+            'Y-m-d\TH:iP',
+            'Y-m-d\TH:i:s.u\Z',
+            'Y-m-d\TH:i:s\Z',
+            'Y-m-d\TH:i\Z',
+        ];
+        foreach ($explicitFormats as $format) {
+            $parsed = DateTimeImmutable::createFromFormat('!'.$format, $rawAt, new DateTimeZone('UTC'));
+            $errors = DateTimeImmutable::getLastErrors();
+            if ($parsed instanceof DateTimeImmutable && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))) {
+                return $parsed->setTimezone(new DateTimeZone('UTC'));
+            }
+        }
+
+        $localFormats = [
+            'Y-m-d\TH:i:s',
+            'Y-m-d\TH:i',
+            'Y-m-d H:i:s',
+            'Y-m-d H:i',
+        ];
+        foreach ($localFormats as $format) {
+            $parsed = DateTimeImmutable::createFromFormat('!'.$format, $rawAt, $tz);
+            $errors = DateTimeImmutable::getLastErrors();
+            if (! $parsed instanceof DateTimeImmutable || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))) {
+                continue;
+            }
+            // Reject DST spring-forward gaps silently normalized by PHP.
+            if ($parsed->format($format) !== $rawAt) {
+                throw new PublicationException('invalid_schedule_time', 422, "Non-existent local datetime '{$rawAt}' in timezone '{$tz->getName()}'.");
+            }
+            // Reject ambiguous autumn DST wall-clock times without an explicit offset.
+            $ts = $parsed->getTimestamp();
+            $transitions = $tz->getTransitions($ts - 7200, $ts + 7200);
+            if (count($transitions) > 1) {
+                $matches = 0;
+                $wall = $parsed->format('Y-m-d H:i:s');
+                $utcBase = DateTimeImmutable::createFromFormat('!'.$format, $rawAt, new DateTimeZone('UTC'));
+                if ($utcBase instanceof DateTimeImmutable) {
+                    $utcTs = $utcBase->getTimestamp();
+                    $seenOffsets = [];
+                    foreach ($transitions as $transition) {
+                        $offset = $transition['offset'];
+                        if (isset($seenOffsets[$offset])) {
+                            continue;
+                        }
+                        $seenOffsets[$offset] = true;
+                        $candidateTs = $utcTs - $offset;
+                        if ((new DateTimeImmutable('@'.$candidateTs))->setTimezone($tz)->format('Y-m-d H:i:s') === $wall) {
+                            $matches++;
+                        }
+                    }
+                    if ($matches > 1) {
+                        throw new PublicationException('ambiguous_schedule_time', 422, "Ambiguous local datetime '{$rawAt}' in timezone '{$tz->getName()}'; include an explicit UTC offset.");
+                    }
+                }
+            }
+
+            return $parsed->setTimezone(new DateTimeZone('UTC'));
+        }
+
+        throw new PublicationException('invalid_schedule_time', 422, "Invalid datetime '{$rawAt}'.");
     }
 }

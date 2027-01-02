@@ -311,12 +311,16 @@ final class PublicationServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if ($this->app->bound(WakeupScheduler::class)) {
-            $this->app->bind(ScheduledReleasePlanner::class, static fn (Application $app): ScheduledReleasePlanner => new ScheduledReleasePlanner(
-                scheduler: $app->make(WakeupScheduler::class),
-                scopeFactory: $app->bound(DataScopeFactory::class) ? $app->make(DataScopeFactory::class) : null,
-                tenantContexts: $app->bound(TenantContextResolver::class) ? $app->make(TenantContextResolver::class) : null,
-                reader: $app->bound(WakeupReader::class) ? $app->make(WakeupReader::class) : null,
-            ));
+            $this->app->bind(ScheduledReleasePlanner::class, static function (Application $app): ScheduledReleasePlanner {
+                $reader = $app->bound(WakeupReader::class) ? $app->make(WakeupReader::class) : null;
+
+                return new ScheduledReleasePlanner(
+                    scheduler: $app->make(WakeupScheduler::class),
+                    scopeFactory: $app->bound(DataScopeFactory::class) ? $app->make(DataScopeFactory::class) : null,
+                    tenantContexts: $app->bound(TenantContextResolver::class) ? $app->make(TenantContextResolver::class) : null,
+                    reader: $reader instanceof WakeupReader ? $reader : null,
+                );
+            });
         }
         if ($this->app->bound('view')) {
             $this->app->make('view')->addNamespace('publication-admin', __DIR__.'/../resources/views');

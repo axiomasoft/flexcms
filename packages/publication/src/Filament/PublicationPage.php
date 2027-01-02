@@ -35,6 +35,7 @@ use Flex\Publication\Scheduling\ScheduledReleasePlanner;
 use Illuminate\Contracts\Auth\Guard;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Support\Facades\Session;
+use Throwable;
 
 final class PublicationPage extends Page implements HasTable
 {
@@ -191,8 +192,7 @@ final class PublicationPage extends Page implements HasTable
                     TextInput::make('documentId')
                         ->label(self::trans('admin.publication.scheduled.document_id')),
                     TextInput::make('theme')
-                        ->label('Theme')
-                        ->default(fn (): ?string => $this->currentSummary()['theme']),
+                        ->label('Theme'),
                 ])
                 ->action(function (array $data): void {
                     $scope = $this->resolveScope();
@@ -207,7 +207,7 @@ final class PublicationPage extends Page implements HasTable
                     $withdraw = ($data['withdraw'] ?? false) === true;
 
                     try {
-                        app(ScheduleReleaseOperation::class)->handle(
+                        $result = app(ScheduleReleaseOperation::class)->handle(
                             ctx: $scope,
                             actor: $viewer,
                             at: is_string($rawAt) ? $rawAt : null,
@@ -225,9 +225,18 @@ final class PublicationPage extends Page implements HasTable
                         return;
                     }
 
+                    if (($result['status'] ?? null) === 'created') {
+                        Notification::make()
+                            ->success()
+                            ->title(self::trans('admin.publication.messages.scheduled'))
+                            ->send();
+
+                        return;
+                    }
+
                     Notification::make()
-                        ->success()
-                        ->title(self::trans('admin.publication.messages.scheduled'))
+                        ->warning()
+                        ->title(self::trans('admin.publication.messages.scheduled').' ('.(is_string($result['status'] ?? null) ? $result['status'] : 'existing').')')
                         ->send();
                 }),
         ];
@@ -270,7 +279,7 @@ final class PublicationPage extends Page implements HasTable
         }
 
         try {
-            app(ScheduleReleaseOperation::class)->handle(
+            $result = app(ScheduleReleaseOperation::class)->handle(
                 ctx: $scope,
                 actor: $viewer,
                 withdraw: $withdraw,
@@ -285,9 +294,19 @@ final class PublicationPage extends Page implements HasTable
             return;
         }
 
+        $status = is_string($result['status'] ?? null) ? $result['status'] : '';
+        if (in_array($status, ['cancelled', 'cancel-requested'], true)) {
+            Notification::make()
+                ->success()
+                ->title(self::trans('admin.publication.messages.schedule_cancelled'))
+                ->send();
+
+            return;
+        }
+
         Notification::make()
-            ->success()
-            ->title(self::trans('admin.publication.messages.schedule_cancelled'))
+            ->warning()
+            ->title(self::trans('admin.publication.messages.schedule_cancelled').($status !== '' ? " ({$status})" : ''))
             ->send();
     }
 
@@ -296,8 +315,17 @@ final class PublicationPage extends Page implements HasTable
         $configured = app()->bound(ConfigRepository::class)
             ? app(ConfigRepository::class)->get('app.timezone')
             : null;
+        if (! is_string($configured) || $configured === '') {
+            return 'UTC';
+        }
 
-        return is_string($configured) && $configured !== '' ? $configured : 'UTC';
+        try {
+            new DateTimeZone($configured);
+
+            return $configured;
+        } catch (Throwable) {
+            return 'UTC';
+        }
     }
 
     public function table(Table $table): Table

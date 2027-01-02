@@ -44,7 +44,7 @@ final readonly class ScheduledReleasePlanner
     ): ScheduleResult {
         $resolvedScope = $this->resolveDataScope($dataScope);
         $utc = $publishAt->setTimezone(new DateTimeZone('UTC'));
-        $requestKey = $this->buildRequestKey('pub', $ctx->scope->scopeId, $documentId, $utc);
+        $requestKey = $this->buildRequestKey('pub', $ctx->installationId, $ctx->scope->scopeId, $documentId, $utc);
         $payload = new JsonDocument(json_encode([
             'context' => $ctx->toScalarProjection(),
             'actorId' => $actorId,
@@ -75,7 +75,7 @@ final readonly class ScheduledReleasePlanner
     ): ScheduleResult {
         $resolvedScope = $this->resolveDataScope($dataScope);
         $utc = $unpublishAt->setTimezone(new DateTimeZone('UTC'));
-        $requestKey = $this->buildRequestKey('unpub', $ctx->scope->scopeId, $documentId, $utc);
+        $requestKey = $this->buildRequestKey('unpub', $ctx->installationId, $ctx->scope->scopeId, $documentId, $utc);
         $payload = new JsonDocument(json_encode([
             'context' => $ctx->toScalarProjection(),
             'actorId' => $actorId,
@@ -145,10 +145,17 @@ final readonly class ScheduledReleasePlanner
         return $this->scopeFactory->forCurrentPrincipal($this->tenantContexts->current());
     }
 
-    private function buildRequestKey(string $prefix, string $siteId, ?string $documentId, DateTimeImmutable $utc): string
+    private function buildRequestKey(string $prefix, string $installationId, string $siteId, ?string $documentId, DateTimeImmutable $utc): string
     {
-        $target = $documentId ?? 'all';
+        $digest = hash('sha256', json_encode([
+            $prefix,
+            $installationId,
+            $siteId,
+            $documentId === null ? 'site' : 'doc',
+            $documentId ?? '',
+            $utc->format('Y-m-d\TH:i:s.u\Z'),
+        ], JSON_THROW_ON_ERROR));
 
-        return substr(sprintf('%s:%s:%s:%s', $prefix, $siteId, $target, $utc->format('YmdHis')), 0, 128);
+        return "{$prefix}:{$digest}";
     }
 }
