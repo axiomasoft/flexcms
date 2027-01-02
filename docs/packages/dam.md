@@ -64,13 +64,14 @@ $page = $assets->list($context, folderId: $folderId, after: $cursor, limit: 30);
 | [`tenant/2026_12_30_100100_create_med_dam_tables.php`](../../core/dam/database/migrations/tenant/2026_12_30_100100_create_med_dam_tables.php) | `med_folders`, `med_tags`, `med_file_tags`, `med_tombstones` |
 
 <details>
-<summary>Связанные тесты (16)</summary>
+<summary>Связанные тесты (17)</summary>
 
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
 - [`tests/Acceptance/Recovery/PitrDisasterRecoveryTest.php`](../../tests/Acceptance/Recovery/PitrDisasterRecoveryTest.php)
 - [`tests/Feature/Access/SecurityHardeningRegressionTest.php`](../../tests/Feature/Access/SecurityHardeningRegressionTest.php)
 - [`tests/Feature/Bundle/AssembledBundleImportTest.php`](../../tests/Feature/Bundle/AssembledBundleImportTest.php)
 - [`tests/Feature/Bundle/SiteBundleRoundTripTest.php`](../../tests/Feature/Bundle/SiteBundleRoundTripTest.php)
+- [`tests/Feature/Core/EditionCompositionBindingsTest.php`](../../tests/Feature/Core/EditionCompositionBindingsTest.php)
 - [`tests/Feature/Media/MediaFocalCropAndCacheTest.php`](../../tests/Feature/Media/MediaFocalCropAndCacheTest.php)
 - [`tests/Feature/Media/MediaGcFiveStageTest.php`](../../tests/Feature/Media/MediaGcFiveStageTest.php)
 - [`tests/Feature/Media/MediaIsolationAndRevokeTest.php`](../../tests/Feature/Media/MediaIsolationAndRevokeTest.php)

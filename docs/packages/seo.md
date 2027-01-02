@@ -56,11 +56,12 @@ $meta = $repository->findRevision($site, $entityType, $entityId, $locale, $revis
 | [`2026_12_31_000100_create_seo_meta_revisions.php`](../../packages/seo/database/migrations/2026_12_31_000100_create_seo_meta_revisions.php) | `seo_meta_revisions` |
 
 <details>
-<summary>Связанные тесты (9)</summary>
+<summary>Связанные тесты (10)</summary>
 
 - [`tests/Acceptance/EcosystemUnificationAcceptanceTest.php`](../../tests/Acceptance/EcosystemUnificationAcceptanceTest.php)
 - [`tests/Arch/AuthorizationStrictnessArchTest.php`](../../tests/Arch/AuthorizationStrictnessArchTest.php)
 - [`tests/Feature/Access/AssembledAuthorizationEnforcementTest.php`](../../tests/Feature/Access/AssembledAuthorizationEnforcementTest.php)
+- [`tests/Feature/Core/EditionCompositionBindingsTest.php`](../../tests/Feature/Core/EditionCompositionBindingsTest.php)
 - [`tests/Feature/Filament/AdminPanelProgressiveDisclosureTest.php`](../../tests/Feature/Filament/AdminPanelProgressiveDisclosureTest.php)
 - [`tests/Feature/Filament/SettingsClusterSearchTest.php`](../../tests/Feature/Filament/SettingsClusterSearchTest.php)
 - [`tests/Feature/Seo/SeoRevisionIsolationTest.php`](../../tests/Feature/Seo/SeoRevisionIsolationTest.php)
