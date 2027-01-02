@@ -17,6 +17,7 @@
 | I. Типизированные блоки | `e01eb224` | +425 −254 | Описание блока не повторяет поле трижды |
 | K. Маршруты с параметрами, мёртвый запрос | `e957c6a5`, `8884e9cd` | +5 −100 | Сверка маршрутов работает для настоящих адресов |
 | L. Одно имя документа в выпуске (CA-18) | `cf43e776` | +73 −2 | Один документ не попадает в выпуск дважды |
+| AC. Публикация по расписанию (CA-19) | PR #74 | +655 −26 | Контракт `WakeupReader` + `ScheduledWakeup` без нарушения владения таблицами, авто-`DataScope` и `listScheduled()` в `ScheduledReleasePlanner`, операция `cms.release.schedule` (запрет ИИ включая `AgentPrincipalIdentity`, строгая проверка дат/DST, UTC в БД), UI и отмена на `PublicationPage` (`ScheduledReleaseFlowTest` 7/7, `AssembledOperationParityTest` + `AdminPanelPluginArchitectureTest` 9/9); запуск `flex:scheduler:sweep` в `schedule:run` приходит из PR #58 (`CA-11`) |
 
 Рост в узле I дают два новых класса, 251 строка. Сами описания, компилятор и генератор стали короче на 108 строк.
 
