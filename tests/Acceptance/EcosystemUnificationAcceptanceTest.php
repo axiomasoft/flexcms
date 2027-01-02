@@ -34,13 +34,11 @@ use Flex\Kernel\Runtime\RuntimeTopology;
 use Flex\Kernel\Scope\ScopeMode;
 use Flex\Operations\Bus\BusInTransactionGuard;
 use Flex\Operations\Bus\BusTransport;
-use Flex\Operations\Bus\CompiledTopologyRouteResolver;
 use Flex\Operations\Definition\Data\Operation;
 use Flex\Operations\Definition\Enums\OperationMode;
 use Flex\Operations\Errors\Enums\OperationsErrorCode;
 use Flex\Operations\Errors\Exceptions\ApiError;
 use Flex\Operations\Exceptions\BusInTransactionException;
-use Flex\Operations\Exceptions\TopologyRouteUnavailableException;
 use Flex\Operations\Idempotency\Enums\IdempotencyRequirement;
 use Flex\Operations\Invocation\Data\OperationInvocation;
 use Flex\Operations\Invocation\Data\OperationResult;
@@ -64,7 +62,6 @@ use Flex\Release\BuildSetup;
 use Flex\Release\SetupSources;
 use Flex\Runtime\Bootstrap\AppBootstrap;
 use Flex\Runtime\Http\ProblemExceptionHandler;
-use Flex\Runtime\Topology\TopologyCompiler;
 use Flex\Sdk\Attributes\AllowInTransaction;
 use Flex\Seo\Admin\SeoMetaTabSlot;
 use Flex\Seo\Admin\SeoOverviewPage;
@@ -99,7 +96,6 @@ use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Str;
-use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -455,35 +451,22 @@ final class EcosystemUnificationAcceptanceTest extends TestCase
 
         $localStub = self::createStub(BusTransport::class);
         $localStub->method('dispatch')->willReturn(new OperationResult(JsonDocuments::capture(['transport' => 'local'])));
-        $wireStub = self::createStub(BusTransport::class);
-        $wireStub->method('dispatch')->willReturn(new OperationResult(JsonDocuments::capture(['transport' => 'wire'])));
-
-        $routes = new CompiledTopologyRouteResolver([
-            'cms.page.save' => 'local',
-            'cms.page.read' => 'local',
-            'cms.page.tx_ok' => 'local',
-            'crm.leads.create' => 'wire:crm-app',
-        ]);
         $exec = self::makeExecContext();
 
-        // Guard rejects both local mutations and wire:* calls inside open TX across ALL topologies.
+        // Guard rejects local mutations inside open TX across all local topologies.
         foreach (RuntimeTopology::cases() as $topology) {
             $bus = new OperationBus(
-                routes: $routes,
                 localTransport: $localStub,
-                wireTransport: $wireStub,
                 transactionGuard: new BusInTransactionGuard(static fn (): array => [$conn], $topology),
             );
 
-            foreach (['cms.page.save', 'crm.leads.create'] as $opId) {
-                try {
-                    $bus->dispatch(self::makeInvocation($opId, OperationMode::Command), $exec);
-                    self::fail("Expected BusInTransactionException for {$opId} in {$topology->value}.");
-                } catch (BusInTransactionException $e) {
-                    self::assertSame(409, $e->status);
-                    self::assertSame('bus_in_transaction', $e->errorCode);
-                    self::assertSame($topology, $e->topology);
-                }
+            try {
+                $bus->dispatch(self::makeInvocation('cms.page.save', OperationMode::Command), $exec);
+                self::fail("Expected BusInTransactionException for cms.page.save in {$topology->value}.");
+            } catch (BusInTransactionException $e) {
+                self::assertSame(409, $e->status);
+                self::assertSame('bus_in_transaction', $e->errorCode);
+                self::assertSame($topology, $e->topology);
             }
 
             $readRes = $bus->dispatch(self::makeInvocation('cms.page.read', OperationMode::Query), $exec);
@@ -493,16 +476,13 @@ final class EcosystemUnificationAcceptanceTest extends TestCase
             self::assertSame(['transport' => 'local'], JsonDocuments::array($txOkRes->data));
         }
 
-        // Outside transaction: transparent dispatch, missing idempotency key (422), unknown route (503).
+        // Outside transaction: local dispatch and missing idempotency key (422).
         $inTx = false;
         $bus = new OperationBus(
-            routes: $routes,
             localTransport: $localStub,
-            wireTransport: $wireStub,
-            transactionGuard: new BusInTransactionGuard(static fn (): array => [$conn], RuntimeTopology::Distributed),
+            transactionGuard: new BusInTransactionGuard(static fn (): array => [$conn], RuntimeTopology::ModularBox),
         );
         self::assertSame(['transport' => 'local'], JsonDocuments::array($bus->dispatch(self::makeInvocation('cms.page.save', OperationMode::Command), $exec)->data));
-        self::assertSame(['transport' => 'wire'], JsonDocuments::array($bus->dispatch(self::makeInvocation('crm.leads.create', OperationMode::Command), $exec)->data));
 
         try {
             $bus->dispatch(self::makeInvocation('cms.page.save', OperationMode::Command, idempotency: IdempotencyRequirement::Required), $exec);
@@ -510,42 +490,6 @@ final class EcosystemUnificationAcceptanceTest extends TestCase
         } catch (ApiError $e) {
             self::assertSame(422, $e->status);
             self::assertSame(OperationsErrorCode::MissingIdempotencyKey->value, $e->errorCode);
-        }
-
-        try {
-            $bus->dispatch(self::makeInvocation('unknown.op', OperationMode::Query), $exec);
-            self::fail('Expected 503 topology_route_unavailable.');
-        } catch (TopologyRouteUnavailableException $e) {
-            self::assertSame(503, $e->status);
-        }
-
-        $compiler = new TopologyCompiler;
-        $compiled = $compiler->compile(
-            topology: RuntimeTopology::Distributed,
-            routes: ['cms.page.read' => 'local', 'crm.leads.*' => 'wire:crm-app'],
-            appSlugs: ['site'],
-            operationHandlers: ['cms.page.read' => AcceptanceAllowInTxHandler::class],
-            profileRoutes: ['classic' => ['cms.page.read' => 'local']],
-        );
-        self::assertTrue(TopologyCompiler::isClosureFree($compiled->toPhpSource()));
-
-        try {
-            $compiler->compile(RuntimeTopology::Distributed, ['crm.leads.create' => 'wire:'.UuidV7::generate()]);
-            self::fail('Expected UUID wire target rejection.');
-        } catch (InvalidArgumentException) {
-            self::addToAssertionCount(1);
-        }
-
-        try {
-            $compiler->compile(
-                topology: RuntimeTopology::Classic,
-                routes: ['cms.page.read' => 'local'],
-                operationHandlers: ['cms.page.read' => AcceptanceAllowInTxHandler::class],
-                profileRoutes: ['distributed' => ['cms.page.read' => 'wire:cms-cell']],
-            );
-            self::fail('Expected #[AllowInTransaction] rejection when routed to wire:*.');
-        } catch (InvalidArgumentException) {
-            self::addToAssertionCount(1);
         }
     }
 

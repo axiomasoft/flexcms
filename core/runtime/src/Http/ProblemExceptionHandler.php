@@ -100,7 +100,7 @@ final readonly class ProblemExceptionHandler
      * Returns whether an exception for this request should render as RFC 9457 Problem JSON.
      * In Classic and ModularBox topologies, HTML Filament/Livewire/CMS routes remain HTML.
      */
-    public static function shouldRenderAsProblem(?Request $request, RuntimeTopology $topology = RuntimeTopology::Distributed): bool
+    public static function shouldRenderAsProblem(?Request $request, RuntimeTopology $topology = RuntimeTopology::Classic): bool
     {
         if ($topology->rendersAllRoutesAsProblem()) {
             return true;
@@ -128,7 +128,7 @@ final readonly class ProblemExceptionHandler
     public static function register(
         Exceptions $exceptions,
         Closure $resolve,
-        RuntimeTopology $topology = RuntimeTopology::Distributed,
+        RuntimeTopology $topology = RuntimeTopology::Classic,
     ): void {
         $exceptions->render(static function (Throwable $failure, Request $request) use ($resolve, $topology): ?Response {
             if (! self::shouldRenderAsProblem($request, $topology)) {

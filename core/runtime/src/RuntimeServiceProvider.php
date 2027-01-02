@@ -6,14 +6,11 @@ namespace Flex\Runtime;
 
 use Flex\Foundation\Config\Data\RuntimeOptions;
 use Flex\Kernel\Database\StateMachineSqlGuard;
-use Flex\Kernel\Runtime\RuntimeTopology;
 use Flex\Kernel\Runtime\WorkerStateRegistry;
 use Flex\Outbox\DirtySet\RuntimePoisonedException;
 use Flex\Runtime\Bootstrap\OperationRuntimeBindings;
 use Flex\Runtime\Bootstrap\RuntimePlatformBindings;
-use Flex\Runtime\Console\CompileTopologyCommand;
 use Flex\Runtime\Http\ContextRequestBoundaryMiddleware;
-use Flex\Runtime\Topology\TopologyCompiler;
 use Flex\Runtime\Worker\WorkerLifecycleManager;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Console\Events\ScheduledTaskFinished;
@@ -21,8 +18,6 @@ use Illuminate\Container\Container;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
-use Illuminate\Database\DatabaseManager;
-use Illuminate\Database\Events\ConnectionEstablished;
 use Illuminate\Support\ServiceProvider;
 use Packman\Schema\Laravel\SchemaExtensions;
 
@@ -32,7 +27,6 @@ final class RuntimeServiceProvider extends ServiceProvider
     {
         RuntimePlatformBindings::register($this->app);
         OperationRuntimeBindings::register($this->app);
-        $this->app->singleton(TopologyCompiler::class);
         $this->app->singletonIf(WorkerStateRegistry::class);
         $this->app->singletonIf(WorkerLifecycleManager::class);
         $this->app->afterResolving(StateMachineSqlGuard::class, static function (StateMachineSqlGuard $guard, Application $app): void {
@@ -51,20 +45,9 @@ final class RuntimeServiceProvider extends ServiceProvider
         }
     }
 
-    public function boot(TenantQueueRegistrar $queues, SqlGuardChain $sql, Dispatcher $events, DatabaseManager $db): void
+    public function boot(Dispatcher $events): void
     {
-        if ($this->app->runningInConsole()) {
-            $this->commands([CompileTopologyCommand::class]);
-        }
-
         $options = $this->app->make(RuntimeOptions::class);
-        if ($options->topology === RuntimeTopology::Distributed) {
-            $queues->register();
-            $events->listen(ConnectionEstablished::class, static fn (ConnectionEstablished $e) => $sql->attach($e->connection));
-            foreach ($db->getConnections() as $connection) {
-                $sql->attach($connection);
-            }
-        }
         $this->callAfterResolving(ExceptionHandler::class, static function (ExceptionHandler $handler) use ($options): void {
             ContextRequestBoundaryMiddleware::registerExceptionRenderer($handler, $options->problemTypePrefix);
         });

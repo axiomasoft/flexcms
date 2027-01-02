@@ -33,7 +33,7 @@ $request = $protocol->request(
 | Провайдеры Laravel | — |
 | Модуль Packman | — |
 | Зависит от | [kernel](kernel.md) `2.0.0` |
-| Нужен пакетам | [operations](operations.md), [outbox](outbox.md), [runtime](runtime.md) |
+| Нужен пакетам | [outbox](outbox.md), [runtime](runtime.md) |
 | Остальные требования | `ext-curl *`, `ext-hash *`, `ext-json *`, `ext-mbstring *`, `ext-pdo *`, `illuminate/database ^13.0`, `illuminate/routing ^13.0`, `php >=8.5 <8.7` |
 
 ### Интерфейсы
@@ -47,14 +47,12 @@ $request = $protocol->request(
 Миграций в пакете нет.
 
 <details>
-<summary>Связанные тесты (8)</summary>
+<summary>Связанные тесты (6)</summary>
 
 - [`tests/Acceptance/EcosystemUnificationAcceptanceTest.php`](../../tests/Acceptance/EcosystemUnificationAcceptanceTest.php)
-- [`tests/Feature/Core/AssembledDistributedTest.php`](../../tests/Feature/Core/AssembledDistributedTest.php)
 - [`tests/Feature/Core/PartitionedOutboxAndIntentPg17Test.php`](../../tests/Feature/Core/PartitionedOutboxAndIntentPg17Test.php)
 - [`tests/Feature/Core/WireCommandStorePg17Test.php`](../../tests/Feature/Core/WireCommandStorePg17Test.php)
 - [`tests/Unit/Core/CorePackagesSmokeTest.php`](../../tests/Unit/Core/CorePackagesSmokeTest.php)
-- [`tests/Unit/Core/Operations/OperationBusTest.php`](../../tests/Unit/Core/Operations/OperationBusTest.php)
 - [`tests/Unit/Core/Webhooks/WebhookSignerAndWireHardeningTest.php`](../../tests/Unit/Core/Webhooks/WebhookSignerAndWireHardeningTest.php)
 - [`tests/Unit/Core/Wire/WireProtocolAndSigningTest.php`](../../tests/Unit/Core/Wire/WireProtocolAndSigningTest.php)
 

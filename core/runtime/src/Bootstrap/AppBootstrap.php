@@ -30,7 +30,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tenant\Laravel\Http\ContextRequestBoundary;
 
 /**
- * Generalized runtime bootstrapper for Classic, ModularBox, and Distributed topologies (K07).
+ * Runtime bootstrapper for local Classic and ModularBox topologies (ADR-013).
  */
 final readonly class AppBootstrap
 {
@@ -104,7 +104,7 @@ final readonly class AppBootstrap
             }
         });
 
-        self::registerScheduler($app, $config->topology, $config->schedulerLockStore);
+        self::registerScheduler($app, $config->schedulerLockStore);
 
         if ($config->enableContextRequestBoundary) {
             $app->booted(static function (Application $app) use ($config): void {
@@ -134,11 +134,8 @@ final readonly class AppBootstrap
         }
     }
 
-    private static function registerScheduler(Application $app, RuntimeTopology $topology, string $lockStore): void
+    private static function registerScheduler(Application $app, string $lockStore): void
     {
-        if ($topology === RuntimeTopology::Distributed) {
-            Schedule::alwaysOnOneServer();
-        }
         $apply = static function (Schedule $schedule) use ($lockStore): void {
             $schedule->useCache($lockStore);
         };

@@ -29,17 +29,14 @@ use Flex\Operations\Authorization\Laravel\DeclaredFieldAuthorizer;
 use Flex\Operations\Bus\BoxControlPlane;
 use Flex\Operations\Bus\BusInTransactionGuard;
 use Flex\Operations\Bus\BusTransport;
-use Flex\Operations\Bus\CompiledTopologyRouteResolver;
 use Flex\Operations\Bus\LocalBusTransport;
 use Flex\Operations\Bus\OperationBusInvokerAdapter;
-use Flex\Operations\Bus\WireBusTransport;
 use Flex\Operations\Definition\Contracts\OperationRegistry;
 use Flex\Operations\Definition\Data\Operation;
 use Flex\Operations\Definition\Enums\OperationMode;
 use Flex\Operations\Errors\Enums\OperationsErrorCode;
 use Flex\Operations\Errors\Exceptions\ApiError;
 use Flex\Operations\Exceptions\BusInTransactionException;
-use Flex\Operations\Exceptions\TopologyRouteUnavailableException;
 use Flex\Operations\Idempotency\Enums\IdempotencyRequirement;
 use Flex\Operations\Invocation\Contracts\OperationInvoker;
 use Flex\Operations\Invocation\Data\OperationInvocation;
@@ -61,15 +58,6 @@ use Flex\Tools\Internal\AiAgentPolicyGuard;
 use Flex\Tools\Internal\GuardedToolInvoker;
 use Flex\Tools\Internal\ToolDescriptorFactory;
 use Flex\Tools\Internal\ToolOperationResolver;
-use Flex\Wire\Client\WireClient;
-use Flex\Wire\Signing\KeyRingInterface;
-use Flex\Wire\Signing\WireContext;
-use Flex\Wire\Signing\WireHeaderConfig;
-use Flex\Wire\Signing\WireKey;
-use Flex\Wire\Testing\ContractDouble;
-use Flex\Wire\Testing\DoubleServer;
-use Flex\Wire\WireOperation;
-use Flex\Wire\WireProtocol;
 use Illuminate\Container\Container;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
@@ -101,35 +89,22 @@ final class TestAllowInTxHandler implements OperationHandler
 
 final class OperationBusTest extends TestCase
 {
-    public function test_bus_in_transaction_rejected_in_classic_and_wire_with_route(): void
+    public function test_bus_in_transaction_rejected_for_mutations_and_allowed_for_queries(): void
     {
-        $inTx = true;
         $conn = self::createStub(ConnectionInterface::class);
-        $conn->method('transactionLevel')->willReturnCallback(static function () use (&$inTx): int {
-            /** @var bool $inTx */
-            return $inTx ? 1 : 0;
-        });
+        $conn->method('transactionLevel')->willReturn(1);
 
         $localStub = self::createStub(BusTransport::class);
         $localStub->method('dispatch')->willReturn(new OperationResult(JsonDocuments::capture(['transport' => 'local'])));
-        $wireStub = self::createStub(BusTransport::class);
-        $wireStub->method('dispatch')->willReturn(new OperationResult(JsonDocuments::capture(['transport' => 'wire'])));
 
         $bus = new OperationBus(
-            routes: new CompiledTopologyRouteResolver([
-                'content.save' => 'local',
-                'content.read' => 'local',
-                'content.tx_ok' => 'local',
-                'leads.submit' => 'wire:lead-svc',
-            ]),
             localTransport: $localStub,
-            wireTransport: $wireStub,
             transactionGuard: new BusInTransactionGuard(static fn (): array => [$conn]),
         );
 
         $exec = self::execContext();
 
-        // 1. Mutating local op inside TX in classic MUST fail with bus_in_transaction (409).
+        // 1. Mutating local op inside TX MUST fail with bus_in_transaction (409).
         try {
             $bus->dispatch(self::invocation('content.save', OperationMode::Command), $exec);
             self::fail('Expected BusInTransactionException for mutating local op inside TX.');
@@ -140,33 +115,13 @@ final class OperationBusTest extends TestCase
             self::assertSame(RuntimeTopology::Classic, $e->topology);
         }
 
-        // 2. wire:* op inside TX MUST fail with bus_in_transaction (409) carrying route.
-        try {
-            $bus->dispatch(self::invocation('leads.submit', OperationMode::Command), $exec);
-            self::fail('Expected BusInTransactionException for wire op inside TX.');
-        } catch (BusInTransactionException $e) {
-            self::assertSame('bus_in_transaction', $e->errorCode);
-            self::assertSame(409, $e->status);
-            self::assertSame('wire:lead-svc', $e->route);
-        }
-
-        // 3. Read-only local query IS allowed inside TX.
+        // 2. Read-only local query IS allowed inside TX.
         $readRes = $bus->dispatch(self::invocation('content.read', OperationMode::Query), $exec);
         self::assertSame(['transport' => 'local'], JsonDocuments::array($readRes->data));
 
-        // 4. #[AllowInTransaction] local mutation IS allowed inside TX.
+        // 3. #[AllowInTransaction] local mutation IS allowed inside TX.
         $txOkRes = $bus->dispatch(self::invocation('content.tx_ok', OperationMode::Command, TestAllowInTxHandler::class), $exec);
         self::assertSame(['transport' => 'local'], JsonDocuments::array($txOkRes->data));
-
-        // 5. Unknown route returns 503 topology_route_unavailable.
-        $inTx = false;
-        try {
-            $bus->dispatch(self::invocation('unknown.op', OperationMode::Query), $exec);
-            self::fail('Expected TopologyRouteUnavailableException.');
-        } catch (TopologyRouteUnavailableException $e) {
-            self::assertSame('topology_route_unavailable', $e->errorCode);
-            self::assertSame(503, $e->status);
-        }
     }
 
     public function test_tool_reference_must_match_the_declaring_module_and_version(): void
@@ -195,56 +150,16 @@ final class OperationBusTest extends TestCase
         self::assertNull($references->resolve(ToolDescriptorFactory::fromDeclaration($api)));
     }
 
-    public function test_mcp_guarded_tool_invoker_routes_through_operation_bus_to_wire(): void
+    public function test_mcp_guarded_tool_invoker_routes_through_local_operation_bus(): void
     {
-        $headersClient = new WireHeaderConfig('X-Flex', 'cms', ['cms', 'lead-svc'], 'lead-svc');
-        $headersServer = new WireHeaderConfig('X-Flex', 'lead-svc', ['cms', 'lead-svc'], 'lead-svc');
-        $key = new WireKey('k1', str_repeat('k', 32));
-        $keys = new readonly class($key) implements KeyRingInterface
-        {
-            public function __construct(private WireKey $key) {}
-
-            public function signingKey(string $issuerCell): WireKey
-            {
-                return $this->key;
-            }
-
-            public function verificationKey(string $issuerCell, string $kid): ?WireKey
-            {
-                return $kid === $this->key->id ? $this->key : null;
-            }
-        };
-        $nowMs = (int) floor(microtime(true) * 1000);
-        $protoClient = new WireProtocol($headersClient, $keys, static fn (): int => $nowMs);
-        $protoServer = new WireProtocol($headersServer, $keys, static fn (): int => $nowMs);
-        $wireOp = new WireOperation('leads.submit', 'POST', '/internal/v1/leads', true, true);
-        $server = new DoubleServer($protoServer, $wireOp);
-        $transport = new ContractDouble($server);
-        $wireClient = new WireClient($protoClient, $transport, static fn (): array => []);
         $actorId = UuidV7::generate();
-        $wireContextFactory = static fn (ExecutionContext $exec, string $targetAppSlug): WireContext => WireContext::fromClaims([
-            'issuer_cell' => 'cms',
-            'audience_cell' => $targetAppSlug,
-            'account_id' => $exec->tenantId,
-            'incarnation' => str_repeat('a', 128),
-            'scope_id' => null,
-            'scope_mode' => ScopeMode::System->value,
-            'actor_id' => $actorId,
-            'active_role_id' => null,
-            'active_role_slug' => null,
-            'role_revision' => 1,
-            'policy_epoch' => 1,
-            'access_epoch' => 1,
-            'org_epoch' => 1,
-            'issued_at_unix_ms' => $nowMs,
-            'nonce' => bin2hex(random_bytes(16)),
-            'hop_count' => 0,
-        ], $headersClient, true);
+        $local = $this->createMock(OperationInvoker::class);
+        $local->expects(self::once())
+            ->method('invoke')
+            ->willReturn(new OperationResult(JsonDocuments::capture(['ok' => true])));
 
         $bus = new OperationBus(
-            routes: new CompiledTopologyRouteResolver(['leads.submit' => 'wire:lead-svc']),
-            localTransport: new LocalBusTransport(self::createStub(OperationInvoker::class)),
-            wireTransport: new WireBusTransport($wireClient, $headersClient, $wireContextFactory),
+            localTransport: new LocalBusTransport($local),
         );
         $adapter = new OperationBusInvokerAdapter(
             bus: $bus,
@@ -320,12 +235,10 @@ final class OperationBusTest extends TestCase
                 expectedContractHash: $tool->contractHash,
                 arguments: new JsonObject('{}'),
                 requestId: UuidV7::generate(),
-                operationKey: 'idem-mcp-wire-1',
+                operationKey: 'idem-mcp-local-1',
             ),
         );
 
-        self::assertCount(1, $transport->calls, 'Tool outcome='.$result->outcome->value.' error='.($result->errorCode ?? 'none'));
-        self::assertNotNull($transport->calls[0]['request']->header($headersClient->context()));
         self::assertSame('committed', $result->outcome->value);
     }
 
@@ -391,7 +304,6 @@ final class OperationBusTest extends TestCase
         $modules->method('get')->willReturn(new CompiledModule($invocation->operation->module, null, 'cms_content', [], [], []));
 
         $bus = new OperationBus(
-            routes: new CompiledTopologyRouteResolver(['cms.page.save' => 'local']),
             localTransport: new LocalBusTransport(
                 invoker: $inner,
                 box: new BoxControlPlane($modules, static fn (): ConnectionInterface => $conn, static fn (): ScopeContext => $scope),
@@ -415,9 +327,7 @@ final class OperationBusTest extends TestCase
             JsonDocuments::capture(['deadline' => $invocation->deadlineMonotonicNs]),
         ));
         $bus = new OperationBus(
-            routes: new CompiledTopologyRouteResolver(['archive.read' => 'wire:archive']),
             localTransport: $transport,
-            wireTransport: $transport,
             monotonicClockNs: static fn (): int => 10_000_000_000,
         );
 
@@ -427,21 +337,14 @@ final class OperationBusTest extends TestCase
         self::assertSame(['deadline' => 10_300_000_000], JsonDocuments::array($bus->dispatch($nested, self::execContext())->data));
     }
 
-    public function test_deadline_admission_enforced_for_local_and_wire_routes(): void
+    public function test_deadline_admission_enforced_for_local_dispatch(): void
     {
         $nowNs = 10_000_000_000;
         $local = self::createStub(BusTransport::class);
         $local->method('dispatch')->willReturn(new OperationResult(JsonDocuments::capture(['transport' => 'local'])));
-        $wire = self::createStub(BusTransport::class);
-        $wire->method('dispatch')->willReturn(new OperationResult(JsonDocuments::capture(['transport' => 'wire'])));
 
         $bus = new OperationBus(
-            routes: new CompiledTopologyRouteResolver([
-                'content.read' => 'local',
-                'leads.submit' => 'wire:lead-svc',
-            ]),
             localTransport: $local,
-            wireTransport: $wire,
             monotonicClockNs: static function () use (&$nowNs): int {
                 /** @var int $nowNs */
                 return $nowNs;
@@ -460,30 +363,12 @@ final class OperationBusTest extends TestCase
             self::assertSame(504, $e->status);
         }
 
-        // Wire route with remaining budget < 151ms -> 504 DeadlineExceeded
-        try {
-            $bus->dispatch(
-                self::invocation('leads.submit', OperationMode::Command, deadlineMonotonicNs: $nowNs + 100_000_000),
-                self::execContext(),
-            );
-            self::fail('Expected ApiError(DeadlineExceeded) for insufficient wire receiver budget.');
-        } catch (ApiError $e) {
-            self::assertSame(OperationsErrorCode::DeadlineExceeded->value, $e->errorCode);
-            self::assertSame(504, $e->status);
-        }
-
-        // Valid budget succeeds on both local and wire routes
+        // Valid budget succeeds
         $localRes = $bus->dispatch(
             self::invocation('content.read', OperationMode::Query, deadlineMonotonicNs: $nowNs + 500_000_000),
             self::execContext(),
         );
         self::assertSame(['transport' => 'local'], JsonDocuments::array($localRes->data));
-
-        $wireRes = $bus->dispatch(
-            self::invocation('leads.submit', OperationMode::Command, deadlineMonotonicNs: $nowNs + 500_000_000),
-            self::execContext(),
-        );
-        self::assertSame(['transport' => 'wire'], JsonDocuments::array($wireRes->data));
     }
 
     public function test_field_projection_enforced_through_operation_bus(): void
@@ -519,7 +404,6 @@ final class OperationBusTest extends TestCase
         );
 
         $bus = new OperationBus(
-            routes: new CompiledTopologyRouteResolver(['cms.page.update' => 'local']),
             localTransport: new LocalBusTransport($invoker),
         );
 
@@ -575,14 +459,11 @@ final class OperationBusTest extends TestCase
         self::assertSame(['title' => 'Public'], JsonDocuments::array($res->data));
     }
 
-    public function test_ai_agent_blocked_across_local_and_wire(): void
+    public function test_ai_agent_blocked_on_local_dispatch(): void
     {
         $local = self::createStub(BusTransport::class);
-        $wire = self::createStub(BusTransport::class);
         $bus = new OperationBus(
-            routes: new CompiledTopologyRouteResolver(['cms.release.publish' => 'wire:pub-svc']),
             localTransport: $local,
-            wireTransport: $wire,
         );
 
         $aiPrincipal = AccessPrincipal::aiAgent(
@@ -618,12 +499,7 @@ final class OperationBusTest extends TestCase
             ->method('dispatch')
             ->willReturn(new OperationResult(JsonDocuments::capture(['ok' => true])));
 
-        $routes = [];
-        foreach (OperationBus::AI_FORBIDDEN_ACTIONS as $action) {
-            $routes["test.{$action}"] = 'local';
-        }
         $bus = new OperationBus(
-            routes: new CompiledTopologyRouteResolver($routes),
             localTransport: $transport,
         );
 

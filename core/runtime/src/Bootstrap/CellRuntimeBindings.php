@@ -6,12 +6,10 @@ namespace Flex\Runtime\Bootstrap;
 
 use Closure;
 use Flex\Foundation\Config\Data\RuntimeOptions;
-use Flex\Foundation\Context\ExecutionContext;
 use Flex\Kernel\Entitlements\TariffGatePort;
 use Flex\Kernel\Identifiers\UuidV7;
 use Flex\Kernel\Json\JcsCanonicalizer;
 use Flex\Kernel\Scope\ScopeContext;
-use Flex\Operations\Bus\WireBusTransport;
 use Flex\Outbox\Schema\OutboxRoleMap;
 use Flex\Runtime\ConnectionHygiene;
 use Flex\Runtime\Entitlements\RedisSignedEntitlementGate;
@@ -23,7 +21,6 @@ use Flex\Wire\Client\CurlWireTransport;
 use Flex\Wire\Client\WireClient;
 use Flex\Wire\Client\WireTransportInterface;
 use Flex\Wire\Server\PgAccessEpochFence;
-use Flex\Wire\Signing\WireContext;
 use Flex\Wire\Signing\WireHeaderConfig;
 use Flex\Wire\WireProtocol;
 use Illuminate\Contracts\Foundation\Application;
@@ -141,18 +138,6 @@ final class CellRuntimeBindings
                 $container->make(DatabaseManager::class)->getConnections(...),
             ),
         );
-
-        $app->scopedIf(WireBusTransport::class, static fn (Application $container): WireBusTransport => new WireBusTransport(
-            $container->make(WireClient::class),
-            $headers,
-            static function (ExecutionContext $execution, string $peer) use ($container): WireContext {
-                if (! $container->bound(ScopeContext::class)) {
-                    throw new RuntimeException('A scoped cell identity is required to call Wire.');
-                }
-
-                return $container->make(MountedWireIdentity::class)->forScope($container->make(ScopeContext::class), $peer);
-            },
-        ));
     }
 
     public static function workerScope(Application $app, string $account, ?string $scopeId): ScopeContext

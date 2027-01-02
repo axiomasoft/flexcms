@@ -25,9 +25,6 @@ final class RuntimeSection implements ConfigSection
     {
         $topology = RuntimeTopology::from($config->oneOf('topology', RuntimeTopology::Classic->value, array_column(RuntimeTopology::cases(), 'value')));
         $maxRequests = $config->int('pm_max_requests', $topology->defaultPmMaxRequests(), 1, PHP_INT_MAX);
-        if ($topology === RuntimeTopology::Distributed && $maxRequests !== 1) {
-            $config->fail('pm_max_requests', 'distributed workers must exit after one request');
-        }
 
         if ($config->bool('octane_allowed', $topology->allowsOctane()) !== $topology->allowsOctane()) {
             $config->fail('octane_allowed', 'must match the deployment topology');

@@ -12,11 +12,9 @@ use Flex\Operations\Audit\OperationAuditLogger;
 use Flex\Operations\Bus\BusInTransactionGuard;
 use Flex\Operations\Bus\BusTransport;
 use Flex\Operations\Bus\LocalBusTransport;
-use Flex\Operations\Bus\OperationRouteResolver;
 use Flex\Operations\Definition\Enums\OperationMode;
 use Flex\Operations\Errors\Enums\OperationsErrorCode;
 use Flex\Operations\Errors\Exceptions\ApiError;
-use Flex\Operations\Exceptions\TopologyRouteUnavailableException;
 use Flex\Operations\Idempotency\Enums\IdempotencyRequirement;
 use Flex\Operations\Invocation\Data\OperationInvocation;
 use Flex\Operations\Invocation\Data\OperationResult;
@@ -24,18 +22,14 @@ use Flex\Sdk\Attributes\AllowInTransaction;
 use ReflectionClass;
 
 /**
- * Location-transparent operation bus (K04, ADR-003).
- *
- * Guarantees identical semantics across `local` and `wire:<appSlug>`:
- * - Enforces AiAgent policy restrictions regardless of transport.
- * - Rejects unknown routes with HTTP 503 `topology_route_unavailable`.
- * - Enforces BusInTransactionGuard (HTTP 409 `bus_in_transaction`) across ALL topologies.
+ * Local operation bus for classic and modular-box topologies (ADR-013):
+ * - Enforces AiAgent policy restrictions.
+ * - Enforces deadline budgets (HTTP 504 `operations.deadline_exceeded`).
+ * - Enforces BusInTransactionGuard (HTTP 409 `bus_in_transaction`).
  * - Enforces HTTP 422 `missing_idempotency_key` when a required key is absent.
  */
 final readonly class OperationBus
 {
-    public const int MIN_WIRE_RECEIVER_BUDGET_MS = 151;
-
     /** @var list<string> */
     public const array AI_FORBIDDEN_ACTIONS = [
         'publish',
@@ -56,9 +50,7 @@ final readonly class OperationBus
      * @param  (Closure(): int)|null  $monotonicClockNs
      */
     public function __construct(
-        private OperationRouteResolver $routes,
         private BusTransport $localTransport,
-        private ?BusTransport $wireTransport = null,
         private BusInTransactionGuard $transactionGuard = new BusInTransactionGuard,
         ?Closure $monotonicClockNs = null,
         private ?OperationAuditLogger $auditLogger = null,
@@ -77,16 +69,11 @@ final readonly class OperationBus
         try {
             $this->enforceAiPolicy($invocation);
 
-            $route = $this->routes->resolve($operationId);
-            if ($route === null) {
-                throw new TopologyRouteUnavailableException($operationId);
-            }
-
             if ($invocation->deadlineMonotonicNs !== null || $operation->defaultTimeoutMs !== null) {
                 $nowNs = $this->monotonicClockNs !== null ? ($this->monotonicClockNs)() : (int) hrtime(true);
                 $invocation = $invocation->withDefaultDeadline($nowNs);
                 $remainingMs = intdiv(($invocation->deadlineMonotonicNs ?? $nowNs) - $nowNs, 1_000_000);
-                if ($remainingMs <= 0 || (str_starts_with($route, 'wire:') && $remainingMs < self::MIN_WIRE_RECEIVER_BUDGET_MS)) {
+                if ($remainingMs <= 0) {
                     throw new ApiError(
                         errorCode: OperationsErrorCode::DeadlineExceeded,
                         status: 504,
@@ -96,13 +83,12 @@ final readonly class OperationBus
             }
 
             $isMutation = $operation->mode !== OperationMode::Query;
-            $allowInTx = $this->routes->isAllowedInTransaction($operationId)
-                || self::handlerAllowsInTransaction($operation->handler);
+            $allowInTx = self::handlerAllowsInTransaction($operation->handler);
             $isNestedLocalHop = $this->localTransport instanceof LocalBusTransport && $this->localTransport->isNestedHop();
 
             $this->transactionGuard->assertDispatchAllowed(
                 operationId: $operationId,
-                route: $route,
+                route: 'local',
                 isMutation: $isMutation,
                 allowInTransaction: $allowInTx,
                 isNestedLocalHop: $isNestedLocalHop,
@@ -117,13 +103,7 @@ final readonly class OperationBus
                 );
             }
 
-            if ($route === 'local') {
-                $result = $this->localTransport->dispatch($invocation, $exec, $route, $effectiveKey);
-            } elseif ($this->wireTransport instanceof BusTransport) {
-                $result = $this->wireTransport->dispatch($invocation, $exec, $route, $effectiveKey);
-            } else {
-                throw new TopologyRouteUnavailableException($operationId);
-            }
+            $result = $this->localTransport->dispatch($invocation, $exec, 'local', $effectiveKey);
         } catch (ApiError $error) {
             $this->auditLogger?->record($invocation, $exec, 'denied', $error->errorCode);
 

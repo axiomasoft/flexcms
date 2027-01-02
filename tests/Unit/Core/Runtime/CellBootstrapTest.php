@@ -102,17 +102,6 @@ final class CellBootstrapTest extends TestCase
         $app->make(RuntimeOptions::class);
     }
 
-    public function test_distributed_cell_rejects_disabled_http_boundary(): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-        new AppBootstrapConfig(
-            basePath: dirname(__DIR__, 4),
-            appId: 'orders',
-            topology: RuntimeTopology::Distributed,
-            enableContextRequestBoundary: false,
-        );
-    }
-
     public function test_provisioned_connections_reject_persistent_handles(): void
     {
         $this->expectException(InvalidArgumentException::class);
