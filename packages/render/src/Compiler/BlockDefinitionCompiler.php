@@ -6,6 +6,7 @@ namespace Flex\Render\Compiler;
 
 use DomainException;
 use Flex\Render\BlockCompilePolicy;
+use Flex\Render\Blocks\Block;
 use Flex\Render\Data\BlockPackageSource;
 use Flex\Render\Data\BlockSpec;
 use Flex\Render\Data\ReleaseInputs;
@@ -86,8 +87,9 @@ final readonly class BlockDefinitionCompiler
             throw new DomainException("missing_definition:{$componentClass}");
         }
 
-        /** @var array<string, mixed> $raw */
-        $raw = $componentClass::describe();
+        /** @var Block|array<string, mixed> $definition An array comes from a package that does not depend on the renderer. */
+        $definition = $componentClass::describe();
+        $raw = $definition instanceof Block ? $definition->toArray() : $definition;
         $key = $raw['key'] ?? '';
         if (! is_string($key) || ! self::acceptsKey($key)) {
             throw new DomainException("invalid_block_key:{$key}");
@@ -110,7 +112,7 @@ final readonly class BlockDefinitionCompiler
         $declaredAssetRelatives = [];
 
         $baseCssEntries = $this->assets->registerPackageAssetList(
-            $raw['baseCss'] ?? [],
+            $raw['baseCss'] ?? (is_file($blockDir.'/assets/default.css') ? ['assets/default.css'] : []),
             $key,
             'base',
             $assetVersion,

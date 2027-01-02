@@ -4,22 +4,17 @@ declare(strict_types=1);
 
 namespace Flex\Blocks\RichText;
 
+use Flex\Render\Blocks\Block;
+use Flex\Render\Blocks\Field;
+
 final class Definition
 {
-    /** @return array<string, mixed> */
-    public static function describe(): array
+    public static function describe(): Block
     {
-        return [
-            'key' => 'core.rich-text',
-            'schemaVersion' => 1,
-            'viewContract' => 1,
-            'slot' => 'main',
-            'fields' => [
-                'markdown' => ['type' => 'richtext', 'max' => 20000, 'required' => true],
-            ],
-            'variants' => ['default' => ['view' => 'views/default.blade.php', 'css' => []]],
-            'baseCss' => ['assets/default.css'],
-            'publicData' => ['required' => ['markdown'], 'optional' => ['nodes']],
-        ];
+        return Block::make('core.rich-text')
+            ->fields(
+                Field::richText('markdown', max: 20000)->required(),
+            )
+            ->data(optional: ['nodes']);
     }
 }

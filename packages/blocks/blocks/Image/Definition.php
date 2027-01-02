@@ -4,19 +4,17 @@ declare(strict_types=1);
 
 namespace Flex\Blocks\Image;
 
+use Flex\Render\Blocks\Block;
+use Flex\Render\Blocks\Field;
+
 final class Definition
 {
-    /** @return array<string, mixed> */
-    public static function describe(): array
+    public static function describe(): Block
     {
-        return [
-            'key' => 'core.image', 'schemaVersion' => 1, 'viewContract' => 1, 'slot' => 'main',
-            'fields' => [
-                'image' => ['type' => 'image-use', 'required' => false],
-            ],
-            'variants' => ['default' => ['view' => 'views/default.blade.php', 'css' => []]],
-            'baseCss' => ['assets/default.css'],
-            'publicData' => ['required' => ['image']],
-        ];
+        return Block::make('core.image')
+            ->fields(
+                Field::image('image'),
+            )
+            ->data(required: ['image']);
     }
 }

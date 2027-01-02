@@ -7,7 +7,18 @@
 Задача — вывести заголовок и текст в слоте `main`. [TextMedia](../../packages/blocks/blocks/TextMedia/Definition.php) показывает минимальный контракт с необязательным изображением.
 
 1. Создайте заготовку командой `scripts/run-qa.sh exec php artisan flex:make:block notice-card --slot=main --json`. [Генератор](../../packages/content/src/Console/MakeBlockCommand.php) по умолчанию пишет `studio/blocks/NoticeCard/`. Для префикса используйте строчные латинские буквы, цифры и дефис, начните с буквы. При `--prefix=site_news` генератор теперь вернёт `invalid_block_key` до создания каталога. Для поставки в модуле укажите `--path=packages/<имя>/blocks` с реальным именем пакета и согласуйте пространство имён класса с PSR-4 пакета.
-2. В `Definition::describe()` задайте уникальный `key`, версии `schemaVersion` и `viewContract`, допустимый слот, поля и варианты. Опишите входы шаблона в `publicData`. Укажите файл `views/default.blade.php` и CSS. Для обязательного поля добавьте тест с отсутствующим значением.
+2. Опишите блок в `Definition::describe()`. Поле необязательно, пока вы не вызвали `required()` или `default()`. Для обязательного поля добавьте тест с отсутствующим значением.
+
+```php
+return Block::make('studio.price-table')
+    ->fields(
+        Field::text('heading', max: 120)->required(),
+        Field::choice('columns', ['2', '3', '4'])->default('3'),
+        Field::image('background'),
+    );
+```
+
+   Этого достаточно, если шаблон лежит в `views/default.blade.php`, а стили — в `assets/default.css`. Остальное укажите только при отличии. Области страницы задаёт `slots()`, второй шаблон — `variant()`. Данные, которых нет среди полей, перечисляет `data()`, чтение записей — `reads()`, версии договора — `version()`. Полный список есть в [Block](../../packages/render/src/Blocks/Block.php) и [Field](../../packages/render/src/Blocks/Field.php).
 3. Подготовьте данные до рендера. Генератор сразу принимает объект `$view`, как [TextMedia](../../packages/blocks/blocks/TextMedia/views/default.blade.php). В прежних заготовках замените `$view['heading']` на `$view->heading`. Для необязательного текста отличайте отсутствие и пустую строку от значения `0`. Не перезаписывайте изменённый шаблон через `--force`. Выводите значения через экранирующие выражения Blade. Не выполняйте SQL, сетевые вызовы и поиск файлов из шаблона. Пример подключения собственного поставщика данных для `forms.contact` есть в [FormsServiceProvider](../../packages/forms/src/FormsServiceProvider.php).
 4. Добавьте класс в `manifest()->components()` по примеру [BlocksModule](../../packages/blocks/src/BlocksModule.php). Если модуль реализует `WithBlocks`, согласуйте ключ и варианты в `blocks()`. [BlockSources](../../packages/render/src/Release/BlockSources.php) выводит корень пакета из файла объявленного компонента. Каталоги `studio/<siteId>/` предназначены для переопределений сайта. Одна заготовка в `studio/blocks` не регистрирует новый пакет.
 5. Пересоберите реестры модулей. Затем в тестовой копии соберите блоки с новым идентификатором. [Команда компиляции](../../packages/render/src/Console/CompileBlocksCommand.php) **активирует** созданный выпуск. Проверьте `ok`, `checksum`, ключ блока и темы в JSON.
@@ -22,7 +33,7 @@ scripts/run-qa.sh pg tests/Feature/Render/BlockReleaseCommandTest.php tests/Feat
 
 Для первой пробы без изменения ядра подойдёт уже загружаемый через PSR-4 [демонстрационный модуль](../../examples/studio-pickup-demo/src/PickupModule.php). В одноразовой копии добавьте определение и Blade в каталог блока и укажите класс определения в списке компонентов. Для блока без стилей оставьте пустой список CSS. Файлы примера не входят в издание.
 
-Для проверки без активации выпуска передайте дескриптор модуля в `BlockSources::discover`, затем в `CompileBlocks`. Проверьте собранный реестр через [ValidateDocument](../../tests/Unit/Content/ValidateDocumentTest.php) и [RenderPage в двух режимах](../../tests/Feature/Render/RenderZeroJsZeroScanTest.php). Обязательное поле объявляют в `fields`, а входы шаблона в `publicData`. Включите строку `0`, пробелы, отсутствующее поле и недопустимый тип. Для `requiredSlots` сначала проверьте автоматический вывод из шаблона.
+Для проверки без активации выпуска передайте дескриптор модуля в `BlockSources::discover`, затем в `CompileBlocks`. Проверьте собранный реестр через [ValidateDocument](../../tests/Unit/Content/ValidateDocumentTest.php) и [RenderPage в двух режимах](../../tests/Feature/Render/RenderZeroJsZeroScanTest.php). Включите строку `0`, пробелы, отсутствующее поле и недопустимый тип. Вызывайте `mustShow()`, только если автоматического вывода из шаблона недостаточно.
 
 ## 12. Изменить палитру или добавить тему
 

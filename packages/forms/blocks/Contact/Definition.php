@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 namespace Flex\Forms\Blocks\Contact;
 
+use Flex\Render\Blocks\Block;
+use Flex\Render\Blocks\Field;
+
 final class Definition
 {
-    /** @return array<string, mixed> */
-    public static function describe(): array
+    public static function describe(): Block
     {
-        return [
-            'key' => 'forms.contact', 'schemaVersion' => 1, 'viewContract' => 1, 'slot' => 'main',
-            'fields' => ['heading' => ['type' => 'text', 'max' => 120, 'required' => true]],
-            'variants' => ['default' => ['view' => 'views/default.blade.php', 'css' => []]],
-            'baseCss' => [], 'publicData' => ['required' => ['heading'], 'optional' => ['action', 'csrf']],
-        ];
+        return Block::make('forms.contact')
+            ->fields(
+                Field::text('heading', max: 120)->required(),
+            )
+            ->data(optional: ['action', 'csrf']);
     }
 }

@@ -3845,10 +3845,11 @@
             "dist": {
                 "type": "path",
                 "url": "packages/blocks",
-                "reference": "b79706e960dad48df1776fe857f9ac3585483f18"
+                "reference": "88739195d40f06b832bed25270759e1498a42e0b"
             },
             "require": {
                 "axiomasoft/packman-modules": "^0.1",
+                "flexcms/render": "self.version",
                 "illuminate/support": "^13.0",
                 "php": ">=8.5 <8.7"
             },

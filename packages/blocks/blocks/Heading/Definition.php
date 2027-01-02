@@ -4,20 +4,18 @@ declare(strict_types=1);
 
 namespace Flex\Blocks\Heading;
 
+use Flex\Render\Blocks\Block;
+use Flex\Render\Blocks\Field;
+
 final class Definition
 {
-    /** @return array<string, mixed> */
-    public static function describe(): array
+    public static function describe(): Block
     {
-        return [
-            'key' => 'core.heading', 'schemaVersion' => 1, 'viewContract' => 1, 'slot' => 'main',
-            'fields' => [
-                'heading' => ['type' => 'text', 'max' => 120, 'required' => true],
-                'level' => ['type' => 'choice', 'values' => ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'], 'default' => 'h2'],
-            ],
-            'variants' => ['default' => ['view' => 'views/default.blade.php', 'css' => []]],
-            'baseCss' => ['assets/default.css'],
-            'publicData' => ['required' => ['heading'], 'optional' => ['level']],
-        ];
+        return Block::make('core.heading')
+            ->fields(
+                Field::text('heading', max: 120)->required(),
+                Field::choice('level', ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'])->default('h2'),
+            )
+            ->data(optional: ['level']);
     }
 }

@@ -4,23 +4,17 @@ declare(strict_types=1);
 
 namespace Flex\Blocks\FeatureGrid;
 
+use Flex\Render\Blocks\Block;
+use Flex\Render\Blocks\Field;
+
 final class Definition
 {
-    /** @return array<string, mixed> */
-    public static function describe(): array
+    public static function describe(): Block
     {
-        return [
-            'key' => 'core.feature-grid',
-            'schemaVersion' => 1,
-            'viewContract' => 1,
-            'slot' => 'main',
-            'fields' => [
-                'heading' => ['type' => 'text', 'max' => 120, 'nullable' => true],
-                'items' => ['type' => 'list', 'maxItems' => 24, 'required' => true],
-            ],
-            'variants' => ['default' => ['view' => 'views/default.blade.php', 'css' => []]],
-            'baseCss' => ['assets/default.css'],
-            'publicData' => ['required' => ['items'], 'optional' => ['heading']],
-        ];
+        return Block::make('core.feature-grid')
+            ->fields(
+                Field::text('heading', max: 120),
+                Field::list('items', max: 24)->required(),
+            );
     }
 }

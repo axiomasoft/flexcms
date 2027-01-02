@@ -78,24 +78,19 @@ declare(strict_types=1);
 
 namespace Studio\\Blocks\\{$studly};
 
+use Flex\\Render\\Blocks\\Block;
+use Flex\\Render\\Blocks\\Field;
+
 final class Definition
 {
-    /** @return array<string, mixed> */
-    public static function describe(): array
+    public static function describe(): Block
     {
-        return [
-            'key' => '{$blockKey}',
-            'schemaVersion' => 1,
-            'viewContract' => 1,
-            'slot' => '{$slot}',
-            'fields' => [
-                'heading' => ['type' => 'text', 'max' => 160, 'required' => true],
-                'body' => ['type' => 'text', 'max' => 1000, 'nullable' => true],
-            ],
-            'variants' => ['default' => ['view' => 'views/default.blade.php', 'css' => []]],
-            'baseCss' => ['assets/default.css'],
-            'publicData' => ['required' => ['heading'], 'optional' => ['body']],
-        ];
+        return Block::make('{$blockKey}')
+            ->slots('{$slot}')
+            ->fields(
+                Field::text('heading', max: 160)->required(),
+                Field::text('body', max: 1000),
+            );
     }
 }
 

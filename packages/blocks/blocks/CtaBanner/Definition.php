@@ -4,25 +4,19 @@ declare(strict_types=1);
 
 namespace Flex\Blocks\CtaBanner;
 
+use Flex\Render\Blocks\Block;
+use Flex\Render\Blocks\Field;
+
 final class Definition
 {
-    /** @return array<string, mixed> */
-    public static function describe(): array
+    public static function describe(): Block
     {
-        return [
-            'key' => 'core.cta',
-            'schemaVersion' => 1,
-            'viewContract' => 1,
-            'slot' => 'main',
-            'fields' => [
-                'heading' => ['type' => 'text', 'max' => 160, 'required' => true],
-                'text' => ['type' => 'text', 'max' => 500, 'nullable' => true],
-                'buttonLabel' => ['type' => 'text', 'max' => 80, 'required' => true],
-                'buttonHref' => ['type' => 'url', 'required' => true],
-            ],
-            'variants' => ['default' => ['view' => 'views/default.blade.php', 'css' => []]],
-            'baseCss' => ['assets/default.css'],
-            'publicData' => ['required' => ['heading', 'buttonLabel', 'buttonHref'], 'optional' => ['text']],
-        ];
+        return Block::make('core.cta')
+            ->fields(
+                Field::text('heading', max: 160)->required(),
+                Field::text('text', max: 500),
+                Field::text('buttonLabel', max: 80)->required(),
+                Field::url('buttonHref')->required(),
+            );
     }
 }

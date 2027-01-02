@@ -5,6 +5,7 @@
     "license": "proprietary",
     "require": {
         "php": ">=8.5 <8.7",
+        "flexcms/render": "self.version",
         "illuminate/support": "^13.0",
         "axiomasoft/packman-modules": "^0.1"
     },
