@@ -1,5 +1,7 @@
 # Runtime topologies
 
+> **Decision ([ADR-013](../decisions/ADR-013-local-runtime-topologies.md)):** FlexCMS core supports only **`classic`** and **`modular-box`**. The `distributed` cell/Wire topology below is deprecated and scheduled for removal via `CA-25`…`CA-31`.
+
 Choose one topology for the deployment with `FLEX_TOPOLOGY`. The application compiles it into `RuntimeOptions` before resolving the bus, event publisher or queue listeners. A service built with `AppBootstrap::create()` takes its topology from `AppBootstrapConfig`.
 
 | Topology | Local operations | Publisher | Default FPM requests |

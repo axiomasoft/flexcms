@@ -36,7 +36,7 @@ app / studio ──► packages (cms) ──► core: platform ──► core: f
 | Вебхуки | Webhooks: подписки и доставка | **Сделано:** отказ получателя повторяется. Открыто: источник и второй путь в Forms, [CA-09](tasks/CA-09-webhook-producer.md) |
 | Фоновая работа | Владелец таблицы | **Сделано (CA-11):** `flex:scheduler:sweep` и `flex:media:sweep` в расписании владельцев с `WriteBarrier`, матрица команд в [`release-checklist.md`](../../docs/release-checklist.md) |
 | Восстановление | System: [`WriteBarrier`](../../core/system/src/Release/WriteBarrier.php), [`ReconcileRecovery`](../../core/system/src/Recovery/ReconcileRecovery.php) | Сохранить. Отсутствие ссылок из приложения не доказывает ненужность |
-| Распределённые ячейки | Wire, Runtime, Outbox, Kernel | Решение владельца, [CA-08](tasks/CA-08-distributed-topology.md) |
+| Распределённые ячейки | Wire, Runtime, Outbox, Kernel | Принято [ADR-013](../../docs/decisions/ADR-013-local-runtime-topologies.md) (вариант C): удаление по `CA-25`…`CA-31` |
 
 ## Сквозные пути
 
