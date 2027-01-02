@@ -46,12 +46,13 @@ $rendered = $renderer->handle($site, $presentation, RenderMode::Public);
 Миграций в пакете нет.
 
 <details>
-<summary>Связанные тесты (27)</summary>
+<summary>Связанные тесты (28)</summary>
 
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
 - [`tests/Arch/PublicationNoServiceLocationArchTest.php`](../../tests/Arch/PublicationNoServiceLocationArchTest.php)
 - [`tests/Feature/Blocks/BlocksCatalogTest.php`](../../tests/Feature/Blocks/BlocksCatalogTest.php)
 - [`tests/Feature/Core/EditionCompositionBindingsTest.php`](../../tests/Feature/Core/EditionCompositionBindingsTest.php)
+- [`tests/Feature/Publication/AssembledPublishReleaseTest.php`](../../tests/Feature/Publication/AssembledPublishReleaseTest.php)
 - [`tests/Feature/Render/BlockReleaseCommandTest.php`](../../tests/Feature/Render/BlockReleaseCommandTest.php)
 - [`tests/Feature/Render/RenderZeroJsZeroScanTest.php`](../../tests/Feature/Render/RenderZeroJsZeroScanTest.php)
 - [`tests/Feature/Render/ResolveVariant15CasesTest.php`](../../tests/Feature/Render/ResolveVariant15CasesTest.php)
