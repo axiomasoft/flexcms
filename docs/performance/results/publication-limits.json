@@ -1,0 +1,1483 @@
+{
+    "meta": {
+        "sha": "d7d90c9e1e8fe812533d84ceabb483c5c811ca83",
+        "phpVersion": "8.5.13",
+        "postgresVersion": "PostgreSQL 17.12 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit",
+        "postgresSettings": {
+            "shared_buffers": "128MB",
+            "work_mem": "4MB",
+            "max_connections": "100",
+            "synchronous_commit": "on",
+            "fsync": "on"
+        },
+        "timestamp": "2027-01-02T17:05:52+00:00",
+        "runsPerPoint": 5
+    },
+    "q1_lock_head": {
+        "sites": [
+            {
+                "pages": 100,
+                "uncontended_tx_ms": {
+                    "n": 5,
+                    "min": 14.862,
+                    "median": 15.455,
+                    "p95": 17.887,
+                    "max": 17.887,
+                    "values": [
+                        14.862,
+                        15.221,
+                        15.455,
+                        16.137,
+                        17.887
+                    ]
+                },
+                "uncontended_lock_head_ms": {
+                    "n": 5,
+                    "min": 0.748,
+                    "median": 0.75,
+                    "p95": 0.777,
+                    "max": 0.777,
+                    "values": [
+                        0.748,
+                        0.75,
+                        0.75,
+                        0.752,
+                        0.777
+                    ]
+                },
+                "concurrency": {
+                    "2": {
+                        "raw_loser_lock_wait_ms": {
+                            "n": 5,
+                            "min": 35.884,
+                            "median": 36.38,
+                            "p95": 49.489,
+                            "max": 49.489,
+                            "values": [
+                                35.884,
+                                36.197,
+                                36.38,
+                                39.703,
+                                49.489
+                            ]
+                        },
+                        "raw_winner_tx_ms": {
+                            "n": 5,
+                            "min": 36.606,
+                            "median": 37.658,
+                            "p95": 50.457,
+                            "max": 50.457,
+                            "values": [
+                                36.606,
+                                37.061,
+                                37.658,
+                                40.477,
+                                50.457
+                            ]
+                        },
+                        "raw_loser_tx_ms": {
+                            "n": 5,
+                            "min": 48.371,
+                            "median": 51.536,
+                            "p95": 67.746,
+                            "max": 67.746,
+                            "values": [
+                                48.371,
+                                48.881,
+                                51.536,
+                                52.896,
+                                67.746
+                            ]
+                        },
+                        "retry_worker_end_to_end_ms": {
+                            "n": 10,
+                            "min": 35.761,
+                            "median": 73.431,
+                            "p95": 127.556,
+                            "max": 127.556,
+                            "values": [
+                                35.761,
+                                40.351,
+                                42.995,
+                                48.431,
+                                50.49,
+                                96.372,
+                                100.888,
+                                108.491,
+                                116.723,
+                                127.556
+                            ]
+                        },
+                        "retry_run_max_end_to_end_ms": {
+                            "n": 5,
+                            "min": 96.372,
+                            "median": 108.491,
+                            "p95": 127.556,
+                            "max": 127.556,
+                            "values": [
+                                96.372,
+                                100.888,
+                                108.491,
+                                116.723,
+                                127.556
+                            ]
+                        },
+                        "retry_total_attempts": 5
+                    },
+                    "4": {
+                        "raw_loser_lock_wait_ms": {
+                            "n": 15,
+                            "min": 36.222,
+                            "median": 58.661,
+                            "p95": 82.079,
+                            "max": 82.079,
+                            "values": [
+                                36.222,
+                                36.556,
+                                46.45,
+                                46.622,
+                                47.966,
+                                50.215,
+                                50.753,
+                                58.661,
+                                59.335,
+                                60.768,
+                                65.241,
+                                69.671,
+                                73.045,
+                                76.618,
+                                82.079
+                            ]
+                        },
+                        "raw_winner_tx_ms": {
+                            "n": 5,
+                            "min": 37.114,
+                            "median": 47.191,
+                            "p95": 51.517,
+                            "max": 51.517,
+                            "values": [
+                                37.114,
+                                37.46,
+                                47.191,
+                                50.895,
+                                51.517
+                            ]
+                        },
+                        "raw_loser_tx_ms": {
+                            "n": 15,
+                            "min": 47.762,
+                            "median": 70.6,
+                            "p95": 94.62,
+                            "max": 94.62,
+                            "values": [
+                                47.762,
+                                48.914,
+                                59.822,
+                                60.511,
+                                61.612,
+                                66.008,
+                                70.472,
+                                70.6,
+                                74.123,
+                                77.721,
+                                77.867,
+                                83.09,
+                                87.56,
+                                88.88,
+                                94.62
+                            ]
+                        },
+                        "retry_worker_end_to_end_ms": {
+                            "n": 20,
+                            "min": 42.247,
+                            "median": 142.233,
+                            "p95": 220.028,
+                            "max": 238.247,
+                            "values": [
+                                42.247,
+                                46.471,
+                                50.63,
+                                59.984,
+                                61.415,
+                                110.934,
+                                117.866,
+                                118.59,
+                                119.304,
+                                129.116,
+                                155.349,
+                                157.82,
+                                163.981,
+                                170.701,
+                                175.247,
+                                193.164,
+                                193.231,
+                                206.179,
+                                220.028,
+                                238.247
+                            ]
+                        },
+                        "retry_run_max_end_to_end_ms": {
+                            "n": 5,
+                            "min": 193.164,
+                            "median": 206.179,
+                            "p95": 238.247,
+                            "max": 238.247,
+                            "values": [
+                                193.164,
+                                193.231,
+                                206.179,
+                                220.028,
+                                238.247
+                            ]
+                        },
+                        "retry_total_attempts": 30
+                    }
+                }
+            },
+            {
+                "pages": 300,
+                "uncontended_tx_ms": {
+                    "n": 5,
+                    "min": 41.095,
+                    "median": 41.36,
+                    "p95": 46.143,
+                    "max": 46.143,
+                    "values": [
+                        41.095,
+                        41.122,
+                        41.36,
+                        42.675,
+                        46.143
+                    ]
+                },
+                "uncontended_lock_head_ms": {
+                    "n": 5,
+                    "min": 0.677,
+                    "median": 0.741,
+                    "p95": 0.855,
+                    "max": 0.855,
+                    "values": [
+                        0.677,
+                        0.732,
+                        0.741,
+                        0.749,
+                        0.855
+                    ]
+                },
+                "concurrency": {
+                    "2": {
+                        "raw_loser_lock_wait_ms": {
+                            "n": 5,
+                            "min": 64.007,
+                            "median": 67.933,
+                            "p95": 88.944,
+                            "max": 88.944,
+                            "values": [
+                                64.007,
+                                66.244,
+                                67.933,
+                                81.155,
+                                88.944
+                            ]
+                        },
+                        "raw_winner_tx_ms": {
+                            "n": 5,
+                            "min": 64.701,
+                            "median": 68.875,
+                            "p95": 89.974,
+                            "max": 89.974,
+                            "values": [
+                                64.701,
+                                67.842,
+                                68.875,
+                                84.777,
+                                89.974
+                            ]
+                        },
+                        "raw_loser_tx_ms": {
+                            "n": 5,
+                            "min": 78.555,
+                            "median": 80.663,
+                            "p95": 105.344,
+                            "max": 105.344,
+                            "values": [
+                                78.555,
+                                79.517,
+                                80.663,
+                                103.198,
+                                105.344
+                            ]
+                        },
+                        "retry_worker_end_to_end_ms": {
+                            "n": 10,
+                            "min": 89.078,
+                            "median": 171.35,
+                            "p95": 264.23,
+                            "max": 264.23,
+                            "values": [
+                                89.078,
+                                93.313,
+                                94.748,
+                                97.21,
+                                128.113,
+                                214.586,
+                                227.136,
+                                228.992,
+                                242.259,
+                                264.23
+                            ]
+                        },
+                        "retry_run_max_end_to_end_ms": {
+                            "n": 5,
+                            "min": 214.586,
+                            "median": 228.992,
+                            "p95": 264.23,
+                            "max": 264.23,
+                            "values": [
+                                214.586,
+                                227.136,
+                                228.992,
+                                242.259,
+                                264.23
+                            ]
+                        },
+                        "retry_total_attempts": 5
+                    },
+                    "4": {
+                        "raw_loser_lock_wait_ms": {
+                            "n": 15,
+                            "min": 73.786,
+                            "median": 116.145,
+                            "p95": 172.652,
+                            "max": 172.652,
+                            "values": [
+                                73.786,
+                                89.017,
+                                91.419,
+                                97.108,
+                                97.314,
+                                107.827,
+                                108.955,
+                                116.145,
+                                119.882,
+                                120.934,
+                                129.668,
+                                135.695,
+                                153.668,
+                                156.137,
+                                172.652
+                            ]
+                        },
+                        "raw_winner_tx_ms": {
+                            "n": 5,
+                            "min": 74.996,
+                            "median": 97.891,
+                            "p95": 124.182,
+                            "max": 124.182,
+                            "values": [
+                                74.996,
+                                95.108,
+                                97.891,
+                                100.969,
+                                124.182
+                            ]
+                        },
+                        "raw_loser_tx_ms": {
+                            "n": 15,
+                            "min": 90.354,
+                            "median": 136.389,
+                            "p95": 191.897,
+                            "max": 191.897,
+                            "values": [
+                                90.354,
+                                109.791,
+                                111.591,
+                                120.025,
+                                121.975,
+                                123.648,
+                                133.605,
+                                136.389,
+                                141.36,
+                                152.555,
+                                154.825,
+                                160.672,
+                                170.307,
+                                177.019,
+                                191.897
+                            ]
+                        },
+                        "retry_worker_end_to_end_ms": {
+                            "n": 20,
+                            "min": 65.576,
+                            "median": 294.571,
+                            "p95": 575.956,
+                            "max": 608.226,
+                            "values": [
+                                65.576,
+                                80.478,
+                                113.979,
+                                121.27,
+                                133.034,
+                                194.41,
+                                226.341,
+                                258.227,
+                                275.325,
+                                294.014,
+                                295.127,
+                                327.979,
+                                392.623,
+                                397.088,
+                                412.16,
+                                425.011,
+                                443.628,
+                                498.06,
+                                575.956,
+                                608.226
+                            ]
+                        },
+                        "retry_run_max_end_to_end_ms": {
+                            "n": 5,
+                            "min": 392.623,
+                            "median": 498.06,
+                            "p95": 608.226,
+                            "max": 608.226,
+                            "values": [
+                                392.623,
+                                425.011,
+                                498.06,
+                                575.956,
+                                608.226
+                            ]
+                        },
+                        "retry_total_attempts": 30
+                    }
+                }
+            },
+            {
+                "pages": 1000,
+                "uncontended_tx_ms": {
+                    "n": 5,
+                    "min": 136.146,
+                    "median": 149.131,
+                    "p95": 156.255,
+                    "max": 156.255,
+                    "values": [
+                        136.146,
+                        140.223,
+                        149.131,
+                        155.083,
+                        156.255
+                    ]
+                },
+                "uncontended_lock_head_ms": {
+                    "n": 5,
+                    "min": 0.698,
+                    "median": 0.757,
+                    "p95": 0.805,
+                    "max": 0.805,
+                    "values": [
+                        0.698,
+                        0.71,
+                        0.757,
+                        0.773,
+                        0.805
+                    ]
+                },
+                "concurrency": {
+                    "2": {
+                        "raw_loser_lock_wait_ms": {
+                            "n": 5,
+                            "min": 154.265,
+                            "median": 173.611,
+                            "p95": 203.036,
+                            "max": 203.036,
+                            "values": [
+                                154.265,
+                                154.319,
+                                173.611,
+                                187.73,
+                                203.036
+                            ]
+                        },
+                        "raw_winner_tx_ms": {
+                            "n": 5,
+                            "min": 155.29,
+                            "median": 175.344,
+                            "p95": 204.505,
+                            "max": 204.505,
+                            "values": [
+                                155.29,
+                                156.201,
+                                175.344,
+                                189.125,
+                                204.505
+                            ]
+                        },
+                        "raw_loser_tx_ms": {
+                            "n": 5,
+                            "min": 171.93,
+                            "median": 190.418,
+                            "p95": 219.497,
+                            "max": 219.497,
+                            "values": [
+                                171.93,
+                                180.285,
+                                190.418,
+                                205.406,
+                                219.497
+                            ]
+                        },
+                        "retry_worker_end_to_end_ms": {
+                            "n": 10,
+                            "min": 173.047,
+                            "median": 373.695,
+                            "p95": 614.674,
+                            "max": 614.674,
+                            "values": [
+                                173.047,
+                                179.557,
+                                181.585,
+                                200.215,
+                                233.296,
+                                514.094,
+                                522.391,
+                                529.935,
+                                545.231,
+                                614.674
+                            ]
+                        },
+                        "retry_run_max_end_to_end_ms": {
+                            "n": 5,
+                            "min": 514.094,
+                            "median": 529.935,
+                            "p95": 614.674,
+                            "max": 614.674,
+                            "values": [
+                                514.094,
+                                522.391,
+                                529.935,
+                                545.231,
+                                614.674
+                            ]
+                        },
+                        "retry_total_attempts": 5
+                    },
+                    "4": {
+                        "raw_loser_lock_wait_ms": {
+                            "n": 15,
+                            "min": 158.672,
+                            "median": 192.669,
+                            "p95": 230.405,
+                            "max": 230.405,
+                            "values": [
+                                158.672,
+                                161.696,
+                                169.298,
+                                172.674,
+                                175.473,
+                                179.065,
+                                184.391,
+                                192.669,
+                                195.841,
+                                196.191,
+                                196.492,
+                                201.347,
+                                209.883,
+                                212.768,
+                                230.405
+                            ]
+                        },
+                        "raw_winner_tx_ms": {
+                            "n": 5,
+                            "min": 159.94,
+                            "median": 174.586,
+                            "p95": 201.689,
+                            "max": 201.689,
+                            "values": [
+                                159.94,
+                                163.348,
+                                174.586,
+                                174.89,
+                                201.689
+                            ]
+                        },
+                        "raw_loser_tx_ms": {
+                            "n": 15,
+                            "min": 176.692,
+                            "median": 211.217,
+                            "p95": 254.101,
+                            "max": 254.101,
+                            "values": [
+                                176.692,
+                                180.984,
+                                190.223,
+                                194.354,
+                                198.458,
+                                198.876,
+                                206.917,
+                                211.217,
+                                214.674,
+                                218.416,
+                                223.094,
+                                224.247,
+                                228.156,
+                                236.049,
+                                254.101
+                            ]
+                        },
+                        "retry_worker_end_to_end_ms": {
+                            "n": 20,
+                            "min": 167.435,
+                            "median": 772.422,
+                            "p95": 1364.874,
+                            "max": 1375.36,
+                            "values": [
+                                167.435,
+                                169.034,
+                                191.201,
+                                195.383,
+                                231.042,
+                                557.745,
+                                583.063,
+                                614.429,
+                                637.605,
+                                640.916,
+                                903.928,
+                                934.26,
+                                973.097,
+                                1004.461,
+                                1015.999,
+                                1277.55,
+                                1285.294,
+                                1321.538,
+                                1364.874,
+                                1375.36
+                            ]
+                        },
+                        "retry_run_max_end_to_end_ms": {
+                            "n": 5,
+                            "min": 1277.55,
+                            "median": 1321.538,
+                            "p95": 1375.36,
+                            "max": 1375.36,
+                            "values": [
+                                1277.55,
+                                1285.294,
+                                1321.538,
+                                1364.874,
+                                1375.36
+                            ]
+                        },
+                        "retry_total_attempts": 30
+                    }
+                }
+            }
+        ],
+        "explain_lock_head": [
+            "LockRows  (cost=0.00..1.05 rows=1 width=14) (actual time=0.007..0.008 rows=1 loops=1)",
+            "  Buffers: shared hit=2",
+            "  ->  Seq Scan on pub_release_heads  (cost=0.00..1.04 rows=1 width=14) (actual time=0.005..0.005 rows=1 loops=1)",
+            "        Filter: ((installation_id = '01950000-0000-7000-8000-000000000001'::uuid) AND (site_id = '01a2d75e-5e72-7428-a887-faee1a2e2e95'::uuid))",
+            "        Rows Removed by Filter: 2",
+            "        Buffers: shared hit=1",
+            "Planning:",
+            "  Buffers: shared hit=22",
+            "Planning Time: 0.094 ms",
+            "Execution Time: 0.015 ms"
+        ],
+        "explain_head": [
+            "Nested Loop Left Join  (cost=0.00..7.45 rows=1 width=73) (actual time=0.013..0.014 rows=1 loops=1)",
+            "  Join Filter: (h.release_no = r.release_no)",
+            "  Buffers: shared hit=6",
+            "  ->  Seq Scan on pub_release_heads h  (cost=0.00..1.04 rows=1 width=40) (actual time=0.003..0.003 rows=1 loops=1)",
+            "        Filter: ((installation_id = '01950000-0000-7000-8000-000000000001'::uuid) AND (site_id = '01a2d75e-5e72-7428-a887-faee1a2e2e95'::uuid))",
+            "        Rows Removed by Filter: 2",
+            "        Buffers: shared hit=1",
+            "  ->  Seq Scan on pub_releases r  (cost=0.00..6.39 rows=1 width=105) (actual time=0.009..0.009 rows=1 loops=1)",
+            "        Filter: ((installation_id = '01950000-0000-7000-8000-000000000001'::uuid) AND (site_id = '01a2d75e-5e72-7428-a887-faee1a2e2e95'::uuid))",
+            "        Rows Removed by Filter: 92",
+            "        Buffers: shared hit=5",
+            "Planning:",
+            "  Buffers: shared hit=50",
+            "Planning Time: 0.172 ms",
+            "Execution Time: 0.021 ms"
+        ]
+    },
+    "q2_storage_growth": {
+        "pages": 300,
+        "releases": 100,
+        "after_r1": {
+            "pub_routes": {
+                "rows": 300,
+                "total_bytes": 229376,
+                "heap_bytes": 49152,
+                "index_bytes": 147456,
+                "toast_bytes": 32768
+            },
+            "pub_releases": {
+                "rows": 1,
+                "total_bytes": 122880,
+                "heap_bytes": 8192,
+                "index_bytes": 49152,
+                "toast_bytes": 65536
+            },
+            "pub_release_heads": {
+                "rows": 1,
+                "total_bytes": 24576,
+                "heap_bytes": 8192,
+                "index_bytes": 16384,
+                "toast_bytes": 0
+            },
+            "sys_audit_log": {
+                "rows": 1,
+                "total_bytes": 196608,
+                "heap_bytes": 8192,
+                "index_bytes": 131072,
+                "toast_bytes": 57344
+            }
+        },
+        "after_r100_raw": {
+            "pub_routes": {
+                "rows": 30000,
+                "total_bytes": 13516800,
+                "heap_bytes": 4472832,
+                "index_bytes": 9011200,
+                "toast_bytes": 32768
+            },
+            "pub_releases": {
+                "rows": 100,
+                "total_bytes": 2228224,
+                "heap_bytes": 40960,
+                "index_bytes": 49152,
+                "toast_bytes": 2138112
+            },
+            "pub_release_heads": {
+                "rows": 1,
+                "total_bytes": 24576,
+                "heap_bytes": 8192,
+                "index_bytes": 16384,
+                "toast_bytes": 0
+            },
+            "sys_audit_log": {
+                "rows": 100,
+                "total_bytes": 1105920,
+                "heap_bytes": 57344,
+                "index_bytes": 131072,
+                "toast_bytes": 917504
+            }
+        },
+        "after_r100_vacuumed": {
+            "pub_routes": {
+                "rows": 30000,
+                "total_bytes": 13524992,
+                "heap_bytes": 4472832,
+                "index_bytes": 9011200,
+                "toast_bytes": 40960
+            },
+            "pub_releases": {
+                "rows": 100,
+                "total_bytes": 2244608,
+                "heap_bytes": 40960,
+                "index_bytes": 49152,
+                "toast_bytes": 2154496
+            },
+            "pub_release_heads": {
+                "rows": 1,
+                "total_bytes": 57344,
+                "heap_bytes": 8192,
+                "index_bytes": 16384,
+                "toast_bytes": 32768
+            },
+            "sys_audit_log": {
+                "rows": 100,
+                "total_bytes": 1122304,
+                "heap_bytes": 57344,
+                "index_bytes": 131072,
+                "toast_bytes": 933888
+            }
+        },
+        "bytes_per_release_routes": 134299,
+        "bytes_per_release_releases": 21432,
+        "bytes_per_release_pub_total": 155731,
+        "bytes_per_route_row_amortized": 447.66,
+        "publish_tx_ms_r2_r100": {
+            "n": 99,
+            "min": 42.174,
+            "median": 48.975,
+            "p95": 59.274,
+            "max": 66.507,
+            "values": [
+                42.174,
+                42.633,
+                43.256,
+                43.396,
+                43.594,
+                43.718,
+                43.777,
+                43.813,
+                43.916,
+                44.098,
+                44.136,
+                44.183,
+                44.71,
+                45.128,
+                45.141,
+                45.365,
+                45.625,
+                45.628,
+                45.639,
+                45.661,
+                45.673,
+                45.7,
+                45.742,
+                46.172,
+                46.277,
+                46.353,
+                46.537,
+                46.565,
+                46.583,
+                46.808,
+                46.845,
+                46.874,
+                46.897,
+                47.057,
+                47.261,
+                47.273,
+                47.31,
+                47.373,
+                47.498,
+                47.552,
+                47.757,
+                47.823,
+                47.881,
+                48.192,
+                48.387,
+                48.393,
+                48.824,
+                48.962,
+                48.97,
+                48.975,
+                49.034,
+                49.06,
+                49.134,
+                49.167,
+                49.235,
+                49.371,
+                49.648,
+                49.942,
+                50.107,
+                50.197,
+                50.282,
+                50.605,
+                51.011,
+                51.047,
+                51.068,
+                51.111,
+                51.138,
+                51.261,
+                51.907,
+                52.338,
+                52.403,
+                52.419,
+                52.59,
+                52.61,
+                52.806,
+                52.908,
+                53.172,
+                53.339,
+                53.765,
+                54.134,
+                54.195,
+                54.389,
+                55.104,
+                55.61,
+                56.288,
+                56.353,
+                56.579,
+                56.906,
+                56.913,
+                57.001,
+                57.758,
+                57.889,
+                58.528,
+                58.941,
+                59.274,
+                61.652,
+                61.774,
+                62.712,
+                66.507
+            ]
+        },
+        "projections_1_year": {
+            "1": {
+                "releases_per_day": 1,
+                "releases_per_year": 365,
+                "bytes_per_year": 56841815,
+                "mib_per_year": 54.21,
+                "gib_per_year": 0.0529
+            },
+            "5": {
+                "releases_per_day": 5,
+                "releases_per_year": 1825,
+                "bytes_per_year": 284209075,
+                "mib_per_year": 271.04,
+                "gib_per_year": 0.2647
+            },
+            "10": {
+                "releases_per_day": 10,
+                "releases_per_year": 3650,
+                "bytes_per_year": 568418150,
+                "mib_per_year": 542.09,
+                "gib_per_year": 0.5294
+            },
+            "20": {
+                "releases_per_day": 20,
+                "releases_per_year": 7300,
+                "bytes_per_year": 1136836300,
+                "mib_per_year": 1084.17,
+                "gib_per_year": 1.0588
+            },
+            "50": {
+                "releases_per_day": 50,
+                "releases_per_year": 18250,
+                "bytes_per_year": 2842090750,
+                "mib_per_year": 2710.43,
+                "gib_per_year": 2.6469
+            }
+        },
+        "explain_resolve_route_r100": [
+            "Nested Loop Left Join  (cost=0.82..17.39 rows=1 width=80) (actual time=0.024..0.025 rows=1 loops=1)",
+            "  Buffers: shared hit=9",
+            "  ->  Nested Loop  (cost=0.41..9.61 rows=1 width=110) (actual time=0.016..0.016 rows=1 loops=1)",
+            "        Buffers: shared hit=5",
+            "        ->  Seq Scan on pub_release_heads h  (cost=0.00..1.01 rows=1 width=40) (actual time=0.006..0.007 rows=1 loops=1)",
+            "              Filter: ((installation_id = '01950000-0000-7000-8000-000000000001'::uuid) AND (site_id = '01a2d75f-33ba-73a5-9f9a-2415af414bf3'::uuid))",
+            "              Buffers: shared hit=1",
+            "        ->  Index Scan using pub_routes_external_uq on pub_routes r  (cost=0.41..8.44 rows=1 width=102) (actual time=0.008..0.008 rows=1 loops=1)",
+            "              Index Cond: ((installation_id = '01950000-0000-7000-8000-000000000001'::uuid) AND (site_id = '01a2d75f-33ba-73a5-9f9a-2415af414bf3'::uuid) AND (release_no = h.release_no) AND (normalized_path = '/item-150'::text))",
+            "              Filter: ((locale)::text = 'ru'::text)",
+            "              Buffers: shared hit=4",
+            "  ->  Index Scan using pub_routes_canonical_uq on pub_routes c  (cost=0.41..7.76 rows=1 width=102) (actual time=0.007..0.007 rows=1 loops=1)",
+            "        Index Cond: ((installation_id = '01950000-0000-7000-8000-000000000001'::uuid) AND (site_id = '01a2d75f-33ba-73a5-9f9a-2415af414bf3'::uuid) AND ((locale)::text = 'ru'::text COLLATE \"C\") AND (release_no = r.release_no) AND ((owner)::text = (r.owner)::text) AND ((target)::text = (r.target)::text))",
+            "        Buffers: shared hit=4",
+            "Planning:",
+            "  Buffers: shared hit=51",
+            "Planning Time: 0.416 ms",
+            "Execution Time: 0.050 ms"
+        ],
+        "explain_load_manifest_r100": [
+            "Seq Scan on pub_releases  (cost=0.00..6.75 rows=1 width=83) (actual time=0.006..0.007 rows=1 loops=1)",
+            "  Filter: ((installation_id = '01950000-0000-7000-8000-000000000001'::uuid) AND (site_id = '01a2d75f-33ba-73a5-9f9a-2415af414bf3'::uuid) AND (release_no = '100'::bigint))",
+            "  Rows Removed by Filter: 99",
+            "  Buffers: shared hit=5",
+            "Planning:",
+            "  Buffers: shared hit=15",
+            "Planning Time: 0.078 ms",
+            "Execution Time: 0.010 ms"
+        ]
+    },
+    "q3_section_locks": {
+        "sites": [
+            {
+                "sections": 10,
+                "uncontended_total_ms": {
+                    "n": 5,
+                    "min": 3.546,
+                    "median": 4.938,
+                    "p95": 11.829,
+                    "max": 11.829,
+                    "values": [
+                        3.546,
+                        4.613,
+                        4.938,
+                        5.569,
+                        11.829
+                    ]
+                },
+                "uncontended_sql_count": {
+                    "n": 5,
+                    "min": 19,
+                    "median": 19,
+                    "p95": 19,
+                    "max": 19,
+                    "values": [
+                        19,
+                        19,
+                        19,
+                        19,
+                        19
+                    ]
+                },
+                "uncontended_sql_ms": {
+                    "n": 5,
+                    "min": 2.52,
+                    "median": 4.02,
+                    "p95": 10,
+                    "max": 10,
+                    "values": [
+                        2.52,
+                        3.63,
+                        4.02,
+                        4.5,
+                        10
+                    ]
+                },
+                "uncontended_lock_sql_ms": {
+                    "n": 5,
+                    "min": 1.55,
+                    "median": 2.58,
+                    "p95": 3.79,
+                    "max": 3.79,
+                    "values": [
+                        1.55,
+                        2.54,
+                        2.58,
+                        2.92,
+                        3.79
+                    ]
+                },
+                "contended_faster_total_ms": {
+                    "n": 5,
+                    "min": 16.623,
+                    "median": 23.769,
+                    "p95": 43.94,
+                    "max": 43.94,
+                    "values": [
+                        16.623,
+                        19.125,
+                        23.769,
+                        25.926,
+                        43.94
+                    ]
+                },
+                "contended_slower_total_ms": {
+                    "n": 5,
+                    "min": 25.63,
+                    "median": 36.205,
+                    "p95": 66.425,
+                    "max": 66.425,
+                    "values": [
+                        25.63,
+                        27.669,
+                        36.205,
+                        37.773,
+                        66.425
+                    ]
+                },
+                "contended_faster_lock_sql_ms": {
+                    "n": 5,
+                    "min": 4.22,
+                    "median": 4.48,
+                    "p95": 13.04,
+                    "max": 13.04,
+                    "values": [
+                        4.22,
+                        4.37,
+                        4.48,
+                        5.54,
+                        13.04
+                    ]
+                },
+                "contended_slower_lock_sql_ms": {
+                    "n": 5,
+                    "min": 11.14,
+                    "median": 18.02,
+                    "p95": 40.21,
+                    "max": 40.21,
+                    "values": [
+                        11.14,
+                        13.04,
+                        18.02,
+                        22.31,
+                        40.21
+                    ]
+                },
+                "contended_slower_sql_ms": {
+                    "n": 5,
+                    "min": 16.53,
+                    "median": 23.61,
+                    "p95": 49.39,
+                    "max": 49.39,
+                    "values": [
+                        16.53,
+                        18.22,
+                        23.61,
+                        28.15,
+                        49.39
+                    ]
+                },
+                "contended_slower_max_lock_query_ms": {
+                    "n": 5,
+                    "min": 7.11,
+                    "median": 11.14,
+                    "p95": 28.59,
+                    "max": 28.59,
+                    "values": [
+                        7.11,
+                        8.88,
+                        11.14,
+                        17.2,
+                        28.59
+                    ]
+                },
+                "contended_slower_sql_count": {
+                    "n": 5,
+                    "min": 19,
+                    "median": 19,
+                    "p95": 19,
+                    "max": 19,
+                    "values": [
+                        19,
+                        19,
+                        19,
+                        19,
+                        19
+                    ]
+                }
+            },
+            {
+                "sections": 100,
+                "uncontended_total_ms": {
+                    "n": 5,
+                    "min": 12.966,
+                    "median": 14.486,
+                    "p95": 20.693,
+                    "max": 20.693,
+                    "values": [
+                        12.966,
+                        14.035,
+                        14.486,
+                        18.862,
+                        20.693
+                    ]
+                },
+                "uncontended_sql_count": {
+                    "n": 5,
+                    "min": 109,
+                    "median": 109,
+                    "p95": 109,
+                    "max": 109,
+                    "values": [
+                        109,
+                        109,
+                        109,
+                        109,
+                        109
+                    ]
+                },
+                "uncontended_sql_ms": {
+                    "n": 5,
+                    "min": 10.94,
+                    "median": 12.27,
+                    "p95": 17.6,
+                    "max": 17.6,
+                    "values": [
+                        10.94,
+                        11.9,
+                        12.27,
+                        16.52,
+                        17.6
+                    ]
+                },
+                "uncontended_lock_sql_ms": {
+                    "n": 5,
+                    "min": 10.06,
+                    "median": 11.22,
+                    "p95": 16.19,
+                    "max": 16.19,
+                    "values": [
+                        10.06,
+                        10.85,
+                        11.22,
+                        12.79,
+                        16.19
+                    ]
+                },
+                "contended_faster_total_ms": {
+                    "n": 5,
+                    "min": 25.911,
+                    "median": 33.932,
+                    "p95": 45.489,
+                    "max": 45.489,
+                    "values": [
+                        25.911,
+                        31.665,
+                        33.932,
+                        44.485,
+                        45.489
+                    ]
+                },
+                "contended_slower_total_ms": {
+                    "n": 5,
+                    "min": 50.369,
+                    "median": 58.046,
+                    "p95": 77.179,
+                    "max": 77.179,
+                    "values": [
+                        50.369,
+                        54.706,
+                        58.046,
+                        69.28,
+                        77.179
+                    ]
+                },
+                "contended_faster_lock_sql_ms": {
+                    "n": 5,
+                    "min": 12.95,
+                    "median": 14.68,
+                    "p95": 28.94,
+                    "max": 28.94,
+                    "values": [
+                        12.95,
+                        14.19,
+                        14.68,
+                        22.59,
+                        28.94
+                    ]
+                },
+                "contended_slower_lock_sql_ms": {
+                    "n": 5,
+                    "min": 36.79,
+                    "median": 45.81,
+                    "p95": 60.99,
+                    "max": 60.99,
+                    "values": [
+                        36.79,
+                        41.11,
+                        45.81,
+                        51.17,
+                        60.99
+                    ]
+                },
+                "contended_slower_sql_ms": {
+                    "n": 5,
+                    "min": 41.94,
+                    "median": 49.24,
+                    "p95": 66.32,
+                    "max": 66.32,
+                    "values": [
+                        41.94,
+                        45.4,
+                        49.24,
+                        59.97,
+                        66.32
+                    ]
+                },
+                "contended_slower_max_lock_query_ms": {
+                    "n": 5,
+                    "min": 19.93,
+                    "median": 28.09,
+                    "p95": 37.11,
+                    "max": 37.11,
+                    "values": [
+                        19.93,
+                        23.96,
+                        28.09,
+                        35.88,
+                        37.11
+                    ]
+                },
+                "contended_slower_sql_count": {
+                    "n": 5,
+                    "min": 109,
+                    "median": 109,
+                    "p95": 109,
+                    "max": 109,
+                    "values": [
+                        109,
+                        109,
+                        109,
+                        109,
+                        109
+                    ]
+                }
+            },
+            {
+                "sections": 500,
+                "uncontended_total_ms": {
+                    "n": 5,
+                    "min": 67.141,
+                    "median": 68.255,
+                    "p95": 93.452,
+                    "max": 93.452,
+                    "values": [
+                        67.141,
+                        68.246,
+                        68.255,
+                        85.322,
+                        93.452
+                    ]
+                },
+                "uncontended_sql_count": {
+                    "n": 5,
+                    "min": 509,
+                    "median": 509,
+                    "p95": 509,
+                    "max": 509,
+                    "values": [
+                        509,
+                        509,
+                        509,
+                        509,
+                        509
+                    ]
+                },
+                "uncontended_sql_ms": {
+                    "n": 5,
+                    "min": 57.53,
+                    "median": 57.67,
+                    "p95": 80.96,
+                    "max": 80.96,
+                    "values": [
+                        57.53,
+                        57.55,
+                        57.67,
+                        66.95,
+                        80.96
+                    ]
+                },
+                "uncontended_lock_sql_ms": {
+                    "n": 5,
+                    "min": 56.19,
+                    "median": 56.4,
+                    "p95": 79.47,
+                    "max": 79.47,
+                    "values": [
+                        56.19,
+                        56.25,
+                        56.4,
+                        63.02,
+                        79.47
+                    ]
+                },
+                "contended_faster_total_ms": {
+                    "n": 5,
+                    "min": 67.974,
+                    "median": 98.543,
+                    "p95": 129.57,
+                    "max": 129.57,
+                    "values": [
+                        67.974,
+                        95.754,
+                        98.543,
+                        115.591,
+                        129.57
+                    ]
+                },
+                "contended_slower_total_ms": {
+                    "n": 5,
+                    "min": 157.967,
+                    "median": 197.182,
+                    "p95": 210.713,
+                    "max": 210.713,
+                    "values": [
+                        157.967,
+                        180.154,
+                        197.182,
+                        199.093,
+                        210.713
+                    ]
+                },
+                "contended_faster_lock_sql_ms": {
+                    "n": 5,
+                    "min": 52.02,
+                    "median": 76.02,
+                    "p95": 97.62,
+                    "max": 97.62,
+                    "values": [
+                        52.02,
+                        74.5,
+                        76.02,
+                        94.11,
+                        97.62
+                    ]
+                },
+                "contended_slower_lock_sql_ms": {
+                    "n": 5,
+                    "min": 137.18,
+                    "median": 170.37,
+                    "p95": 177.95,
+                    "max": 177.95,
+                    "values": [
+                        137.18,
+                        154.74,
+                        170.37,
+                        173.45,
+                        177.95
+                    ]
+                },
+                "contended_slower_sql_ms": {
+                    "n": 5,
+                    "min": 140.65,
+                    "median": 176.96,
+                    "p95": 182.85,
+                    "max": 182.85,
+                    "values": [
+                        140.65,
+                        159.25,
+                        176.96,
+                        179.56,
+                        182.85
+                    ]
+                },
+                "contended_slower_max_lock_query_ms": {
+                    "n": 5,
+                    "min": 61.94,
+                    "median": 88.88,
+                    "p95": 114.03,
+                    "max": 114.03,
+                    "values": [
+                        61.94,
+                        85.51,
+                        88.88,
+                        105.6,
+                        114.03
+                    ]
+                },
+                "contended_slower_sql_count": {
+                    "n": 5,
+                    "min": 509,
+                    "median": 509,
+                    "p95": 509,
+                    "max": 509,
+                    "values": [
+                        509,
+                        509,
+                        509,
+                        509,
+                        509
+                    ]
+                }
+            }
+        ],
+        "explain_section_ids": [
+            "Sort  (cost=72.57..72.95 rows=152 width=8) (actual time=0.104..0.112 rows=500 loops=1)",
+            "  Sort Key: handle COLLATE \"C\"",
+            "  Sort Method: quicksort  Memory: 32kB",
+            "  Buffers: shared hit=15",
+            "  ->  Bitmap Heap Scan on cms_documents  (cost=25.32..67.07 rows=152 width=8) (actual time=0.024..0.059 rows=500 loops=1)",
+            "        Recheck Cond: ((installation_id = '01950000-0000-7000-8000-000000000001'::uuid) AND (site_id = '01a2d75f-885e-7937-affb-0d76bbf56c0b'::uuid))",
+            "        Filter: ((kind)::text = 'section'::text)",
+            "        Heap Blocks: exact=9",
+            "        Buffers: shared hit=15",
+            "        ->  Bitmap Index Scan on cms_documents_pk  (cost=0.00..25.28 rows=500 width=0) (actual time=0.018..0.018 rows=500 loops=1)",
+            "              Index Cond: ((installation_id = '01950000-0000-7000-8000-000000000001'::uuid) AND (site_id = '01a2d75f-885e-7937-affb-0d76bbf56c0b'::uuid))",
+            "              Buffers: shared hit=6",
+            "Planning:",
+            "  Buffers: shared hit=33",
+            "Planning Time: 0.124 ms",
+            "Execution Time: 0.137 ms"
+        ],
+        "explain_lock_node": [
+            "LockRows  (cost=0.28..8.31 rows=1 width=257) (actual time=0.014..0.015 rows=1 loops=1)",
+            "  Buffers: shared hit=4",
+            "  ->  Index Scan using cms_documents_handle_uq on cms_documents  (cost=0.28..8.30 rows=1 width=257) (actual time=0.011..0.012 rows=1 loops=1)",
+            "        Index Cond: ((installation_id = '01950000-0000-7000-8000-000000000001'::uuid) AND (site_id = '01a2d75f-885e-7937-affb-0d76bbf56c0b'::uuid) AND ((handle)::text = 'sec-0000'::text))",
+            "        Buffers: shared hit=3",
+            "Planning:",
+            "  Buffers: shared hit=21",
+            "Planning Time: 0.088 ms",
+            "Execution Time: 0.024 ms"
+        ]
+    }
+}
