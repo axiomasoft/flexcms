@@ -46,7 +46,7 @@
 | 18 | ~~CA-24~~ Пакетная блокировка разделов | P2 | — | готово в [done.md](done.md) (PR #67, +16 −3) |
 | | **Локальные топологии (ADR-013)** | | | |
 | 19 | ~~CA-25~~ Удалить альтернативный SQL outbox | P1 | ADR-013 | готово в [done.md](done.md) (PR #77, +17 −450) |
-| 20 | [CA-26](tasks/CA-26-recovery-release-cli.md) CLI восстановления и релиза | P1 | ADR-013 | — |
+| 20 | ~~CA-26~~ CLI восстановления и релиза | P1 | ADR-013 | готово в [done.md](done.md) |
 | 21 | [CA-27](tasks/CA-27-local-only-operations.md) Локальные Operations/Kernel, удалить `config/topology.php` | P1 | CA-26 | — |
 | 22 | [CA-28](tasks/CA-28-remove-cell-runtime.md) Удалить cell runtime/testing | P1 | CA-27 | — |
 | 23 | [CA-29](tasks/CA-29-remove-partitioned-outbox.md) Удалить partitioned `core/outbox` | P1 | CA-25, CA-28 | — |

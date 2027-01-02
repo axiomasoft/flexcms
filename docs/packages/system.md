@@ -34,7 +34,7 @@ $barrier->assertWritable();
 | Зависит от | [foundation](foundation.md) `^2.0`, [kernel](kernel.md) `^2.0`, [panels](panels.md) `^2.0`, [schema](schema.md) `^2.0`, [setup](setup.md) `^2.0`, [trust](trust.md) `^2.0` |
 | Нужен пакетам | [extensions](extensions.md) |
 | Остальные требования | `axiomasoft/packman-schema ^0.1`, `php >=8.5 <8.7` |
-| Artisan | [`flex:doctor`](../../core/system/src/Release/Console/DoctorCommand.php) |
+| Artisan | [`flex:recovery:reconcile`](../../core/system/src/Recovery/Console/ReconcileRecoveryCommand.php), [`flex:recovery:verify`](../../core/system/src/Recovery/Console/VerifyRecoveryCommand.php), [`flex:doctor`](../../core/system/src/Release/Console/DoctorCommand.php), [`flex:release:reconcile`](../../core/system/src/Release/Console/ReconcileReleaseCommand.php) |
 
 ### Интерфейсы
 
@@ -49,7 +49,7 @@ $barrier->assertWritable();
 | [`tenant/2026_12_15_000030_create_sys_tables.php`](../../core/system/database/migrations/tenant/2026_12_15_000030_create_sys_tables.php) | `sys_installations`, `sys_restrictions` |
 
 <details>
-<summary>Связанные тесты (19)</summary>
+<summary>Связанные тесты (20)</summary>
 
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
 - [`tests/Acceptance/Journey/StageOneInstallAndEditionsTest.php`](../../tests/Acceptance/Journey/StageOneInstallAndEditionsTest.php)
@@ -65,6 +65,7 @@ $barrier->assertWritable();
 - [`tests/Feature/System/AssembledRecoveryOwnersTest.php`](../../tests/Feature/System/AssembledRecoveryOwnersTest.php)
 - [`tests/Feature/System/IndependentControlClusterTest.php`](../../tests/Feature/System/IndependentControlClusterTest.php)
 - [`tests/Feature/System/LeftoverSetupDoctorTest.php`](../../tests/Feature/System/LeftoverSetupDoctorTest.php)
+- [`tests/Feature/System/RecoveryAndReleaseCliTest.php`](../../tests/Feature/System/RecoveryAndReleaseCliTest.php)
 - [`tests/Feature/Trust/AssembledTrustRootValidityTest.php`](../../tests/Feature/Trust/AssembledTrustRootValidityTest.php)
 - [`tests/Unit/Core/Foundation/ModuleInventoryTest.php`](../../tests/Unit/Core/Foundation/ModuleInventoryTest.php)
 - [`tests/Unit/Core/Panels/PanelContributionRegistryTest.php`](../../tests/Unit/Core/Panels/PanelContributionRegistryTest.php)

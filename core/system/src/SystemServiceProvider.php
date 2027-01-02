@@ -12,9 +12,12 @@ use Flex\Setup\Data\DeploymentOptions;
 use Flex\System\Contracts\InstallationMarkerReader;
 use Flex\System\Control\IndependentControlStore;
 use Flex\System\Internal\StoredInstallationMarkerReader;
+use Flex\System\Recovery\Console\ReconcileRecoveryCommand;
+use Flex\System\Recovery\Console\VerifyRecoveryCommand;
 use Flex\System\Recovery\ReplayRestrictions;
 use Flex\System\Recovery\RotateRestoreEpoch;
 use Flex\System\Release\Console\DoctorCommand;
+use Flex\System\Release\Console\ReconcileReleaseCommand;
 use Flex\System\Release\TrustRootsDoctorCheck;
 use Flex\System\Release\WriteBarrier;
 use Flex\System\Release\WriteBarrierMiddleware;
@@ -85,7 +88,12 @@ final class SystemServiceProvider extends ServiceProvider
 
         if ($this->app->runningInConsole()) {
             $dispatcher->listen(ArtisanStarting::class, static function (ArtisanStarting $event): void {
-                $event->artisan->resolveCommands([DoctorCommand::class]);
+                $event->artisan->resolveCommands([
+                    DoctorCommand::class,
+                    VerifyRecoveryCommand::class,
+                    ReconcileRecoveryCommand::class,
+                    ReconcileReleaseCommand::class,
+                ]);
             });
         }
     }
