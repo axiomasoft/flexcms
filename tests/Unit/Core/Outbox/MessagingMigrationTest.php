@@ -19,7 +19,6 @@ use Flex\Kernel\Runtime\RuntimeTopology;
 use Flex\Outbox\Classic\ClassicOutboxDriver;
 use Flex\Outbox\Contracts\EventPublisherInterface;
 use Flex\Outbox\Contracts\OutboxPublishReceipt;
-use Flex\Outbox\Writer\PartitionedPgOutboxDriver;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Foundation\Application;
 use PHPUnit\Framework\TestCase;
@@ -57,10 +56,7 @@ final class MessagingMigrationTest extends TestCase
             (new MessagingRegistrar)->register($app);
 
             $publisher = $app->make(EventPublisherInterface::class);
-            self::assertInstanceOf(
-                $topology === RuntimeTopology::Distributed ? PartitionedPgOutboxDriver::class : ClassicOutboxDriver::class,
-                $publisher,
-            );
+            self::assertInstanceOf(ClassicOutboxDriver::class, $publisher);
             self::assertSame($publisher, $app->make(EventPublisherInterface::class));
         }
     }

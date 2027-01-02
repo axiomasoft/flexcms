@@ -11,16 +11,13 @@ use Flex\Operations\Exceptions\BusInTransactionException;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * Location-transparency guard (K04, ADR-003):
- * Rejects OperationBus::dispatch() while any database connection has an open transaction
- * across ALL topologies (classic, modular-box, distributed) with HTTP 409 `bus_in_transaction`.
+ * Rejects mutating OperationBus::dispatch() calls while any database connection has an open
+ * transaction across local topologies (classic, modular-box) with HTTP 409 `bus_in_transaction`.
  *
  * Allowed exceptions:
- * - Any `wire:*` route is ALWAYS rejected inside an open transaction.
  * - Read-only local queries are allowed inside an open transaction.
  * - Nested local hops are allowed (savepoint reuse).
- * - Operations explicitly marked #[AllowInTransaction] are allowed on `local` only
- *   (TopologyCompiler verifies they are local across all profiles).
+ * - Operations explicitly marked #[AllowInTransaction] are allowed on local dispatch only.
  */
 final readonly class BusInTransactionGuard
 {
@@ -48,19 +45,7 @@ final readonly class BusInTransactionGuard
             return;
         }
 
-        // Wire routes can NEVER execute inside an open DB transaction.
-        if (str_starts_with($route, 'wire:')) {
-            throw new BusInTransactionException($operationId, $route, $this->topology);
-        }
-
-        // Local read-only queries are safe inside an open transaction.
-        if (! $isMutation) {
-            return;
-        }
-
-        // Explicit #[AllowInTransaction] escape hatch (guaranteed local-only by TopologyCompiler)
-        // or nested local hop inside an already-admitted local dispatch.
-        if ($allowInTransaction || $isNestedLocalHop) {
+        if (! $isMutation || $allowInTransaction || $isNestedLocalHop) {
             return;
         }
 

@@ -2769,9 +2769,9 @@
             "description": "Flex application foundation \u2014 tenant context, settings, audit and messaging on Packman modules and schema.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/238461fabd9cc54ffb5726acab88b42b9f85c35e81061ef40392f62b1e56f616.zip",
+                "url": "file:///dist/ea3b0bd2b4bed8f46d1479d62cab2244f9f61b0538c410a6c7777d418e355e57.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "ff4c10c845eb9ed57971445e9fc8f1dad3aa6bfd"
+                "shasum": "62a1ed0fdc3b3b0d12d24818795d8e272bca4292"
             },
             "extra": {
                 "laravel": {
@@ -2896,9 +2896,9 @@
             "description": "Product-neutral platform kernel providing scope descriptors, single-RTT tenant SQL transactions, migration and local port guards, declarative state machines, event/port contracts, and zero-float money arithmetic.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/8692f47c16e898327e088c842916044ef2411735cdbd9208dc0658d523fc2f52.zip",
+                "url": "file:///dist/a14d37fce055bb727c4b63db5b2f5f4a7bc01c55007a729e7230a2ea3043102a.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "2de7460906bd98c762d69a71d1ef5b7ea2478ccf"
+                "shasum": "8defbb6e80410327e6399ae2b55fbb968d4ed9dd"
             },
             "extra": {
                 "flexcms": {
@@ -3005,9 +3005,9 @@
             "description": "Opt-in module operation dispatch, trusted context contracts and OpenAPI projection for Laravel.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/ff2d2d1270d97b7d20c125d9cf2863b550fa495293ede8d09d5761b58215a5c5.zip",
+                "url": "file:///dist/a02b654360f743db3f386478fe3bee5dc58d64024880ce0d79fa2be8bf1c67bd.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "f1008a3fee34fd671afa84626c6d906f7e92d7a2"
+                "shasum": "5e28f04760b981b64ce38d719a78f355783c38f1"
             },
             "extra": {
                 "branch-alias": {
@@ -3070,8 +3070,7 @@
                 "psr/clock": "^1.0",
                 "symfony/http-kernel": "^7.2|^8.0",
                 "flexcms/access": "^2.0",
-                "flexcms/sdk": "^2.0",
-                "flexcms/wire": "^2.0"
+                "flexcms/sdk": "^2.0"
             },
             "require-dev": {
                 "ext-curl": "*",

@@ -73,7 +73,7 @@ $result = $runner->runQueueJob($payload, $currentRestoreEpoch, $purpose, $work);
 | [`tenant/2026_12_31_010050_add_sys_settings_lookup_indexes.php`](../../core/foundation/database/migrations/tenant/2026_12_31_010050_add_sys_settings_lookup_indexes.php) | — |
 
 <details>
-<summary>Связанные тесты (123)</summary>
+<summary>Связанные тесты (124)</summary>
 
 - [`tests/Acceptance/EcosystemUnificationAcceptanceTest.php`](../../tests/Acceptance/EcosystemUnificationAcceptanceTest.php)
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
@@ -144,6 +144,7 @@ $result = $runner->runQueueJob($payload, $currentRestoreEpoch, $purpose, $work);
 - [`tests/Feature/Site/HostHeaderInjectionTest.php`](../../tests/Feature/Site/HostHeaderInjectionTest.php)
 - [`tests/Feature/Site/SiteRequestContextTest.php`](../../tests/Feature/Site/SiteRequestContextTest.php)
 - [`tests/Feature/System/AssembledRecoveryOwnersTest.php`](../../tests/Feature/System/AssembledRecoveryOwnersTest.php)
+- [`tests/Feature/System/RecoveryAndReleaseCliTest.php`](../../tests/Feature/System/RecoveryAndReleaseCliTest.php)
 - [`tests/Feature/Tools/AssembledApprovalBatchExecutionTest.php`](../../tests/Feature/Tools/AssembledApprovalBatchExecutionTest.php)
 - [`tests/Feature/Tools/AssembledMcpHttpAuthTest.php`](../../tests/Feature/Tools/AssembledMcpHttpAuthTest.php)
 - [`tests/Feature/Tools/CmsMcpAndCliTest.php`](../../tests/Feature/Tools/CmsMcpAndCliTest.php)

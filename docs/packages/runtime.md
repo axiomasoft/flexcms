@@ -33,8 +33,8 @@ $prefix = $app->wirePrefix();
 | Зависит от | [foundation](foundation.md) `2.0.0`, [kernel](kernel.md) `2.0.0`, [operations](operations.md) `2.0.0`, [outbox](outbox.md) `2.0.0`, [sdk](sdk.md) `2.0.0`, [wire](wire.md) `2.0.0` |
 | Нужен пакетам | [testing](testing.md) |
 | Остальные требования | `axiomasoft/packman-schema ^0.1`, `axiomasoft/tenant ^1.0`, `axiomasoft/tenant-laravel ^1.0`, `ext-hash *`, `ext-json *`, `ext-mbstring *`, `ext-pdo *`, `ext-pdo_pgsql *`, `ext-sodium *`, `laravel/framework ^13.0`, `php >=8.5 <8.7` |
-| Конфигурация | [`runtime.otel_pii`](../../core/runtime/src/Bootstrap/RedactionSection.php), [`topology`](../../core/runtime/src/Bootstrap/TopologySection.php) |
-| Artisan | [`flex:topology:compile`](../../core/runtime/src/Console/CompileTopologyCommand.php), [`runtime:progress-check`](../../core/runtime/src/ProgressCheckCommand.php) |
+| Конфигурация | [`runtime.otel_pii`](../../core/runtime/src/Bootstrap/RedactionSection.php) |
+| Artisan | [`runtime:progress-check`](../../core/runtime/src/ProgressCheckCommand.php) |
 
 ### Хранение данных
 

@@ -36,12 +36,10 @@ use Flex\Foundation\Messaging\Internal\SqlInbox;
 use Flex\Foundation\Messaging\Internal\SqlOutboxHealthReader;
 use Flex\Foundation\Messaging\OutboxEventProcessor;
 use Flex\Foundation\Modules\Contracts\ModuleStateStore;
-use Flex\Kernel\Runtime\RuntimeTopology;
 use Flex\Outbox\Classic\ClassicOutboxDispatcher;
 use Flex\Outbox\Classic\ClassicOutboxDriver;
 use Flex\Outbox\Classic\ClassicOutboxSchema;
 use Flex\Outbox\Contracts\EventPublisherInterface;
-use Flex\Outbox\Writer\PartitionedPgOutboxDriver;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -71,10 +69,7 @@ final class MessagingRegistrar implements PackageRegistrar
         );
         $app->singletonIf(
             EventPublisherInterface::class,
-            static fn (Application $app): EventPublisherInterface => match ($app->make(RuntimeTopology::class)) {
-                RuntimeTopology::Classic, RuntimeTopology::ModularBox => $app->make(ClassicOutboxDriver::class),
-                RuntimeTopology::Distributed => $app->make(PartitionedPgOutboxDriver::class),
-            },
+            static fn (Application $app): EventPublisherInterface => $app->make(ClassicOutboxDriver::class),
         );
         // Bound explicitly: an optional dependency on an unbound class would silently be null.
         $app->singletonIf(EventOutbox::class);

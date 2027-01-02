@@ -31,7 +31,7 @@ $result = $bus->dispatch($invocation, $executionContext, $idempotencyKey);
 | Composer | [`flexcms/operations`](../../core/operations/composer.json) · `platform` · `module` |
 | Провайдеры Laravel | [`Flex\Operations\OperationsServiceProvider`](../../core/operations/src/OperationsServiceProvider.php) |
 | Модуль Packman | — |
-| Зависит от | [access](access.md) `^2.0`, [foundation](foundation.md) `^2.0`, [kernel](kernel.md) `^2.0`, [sdk](sdk.md) `^2.0`, [wire](wire.md) `^2.0` |
+| Зависит от | [access](access.md) `^2.0`, [foundation](foundation.md) `^2.0`, [kernel](kernel.md) `^2.0`, [sdk](sdk.md) `^2.0` |
 | Нужен пакетам | [extensions](extensions.md), [runtime](runtime.md), [tools](tools.md), [webhooks](webhooks.md), [forms](forms.md), [publication](publication.md) |
 | Остальные требования | `axiomasoft/packman ^0.1`, `axiomasoft/packman-modules ^0.1.1`, `axiomasoft/packman-schema ^0.1`, `ext-filter *`, `ext-mbstring *`, `illuminate/auth ^13.0`, `illuminate/console ^13.0`, `illuminate/contracts ^13.0`, `illuminate/database ^13.0`, `illuminate/http ^13.0`, `illuminate/support ^13.0`, `illuminate/validation ^13.0`, `php >=8.5 <8.7`, `psr/clock ^1.0`, `symfony/http-kernel ^7.2\|^8.0` |
 | Конфигурация | [`flex-operations.php`](../../core/operations/config/flex-operations.php) |
@@ -41,7 +41,7 @@ $result = $bus->dispatch($invocation, $executionContext, $idempotencyKey);
 
 - `Authorization` · [`ClientScopeAuthorizer`](../../core/operations/src/Authorization/Contracts/ClientScopeAuthorizer.php), [`OperationAuthorizer`](../../core/operations/src/Authorization/Contracts/OperationAuthorizer.php), [`OperationFieldAuthorizer`](../../core/operations/src/Authorization/Contracts/OperationFieldAuthorizer.php), [`OperationResourceAuthorizer`](../../core/operations/src/Authorization/Contracts/OperationResourceAuthorizer.php), [`PrincipalResolver`](../../core/operations/src/Authorization/Contracts/PrincipalResolver.php), [`ReplayAuthorizer`](../../core/operations/src/Authorization/Contracts/ReplayAuthorizer.php)
 - `Bulk` · [`BulkDraftFactory`](../../core/operations/src/Bulk/Contracts/BulkDraftFactory.php), [`BulkExecutor`](../../core/operations/src/Bulk/Contracts/BulkExecutor.php), [`BulkOperationStore`](../../core/operations/src/Bulk/Contracts/BulkOperationStore.php), [`BulkOwner`](../../core/operations/src/Bulk/Contracts/BulkOwner.php), [`BulkTargetResolver`](../../core/operations/src/Bulk/Contracts/BulkTargetResolver.php)
-- `Bus` · [`BusTransport`](../../core/operations/src/Bus/BusTransport.php), [`OperationRouteResolver`](../../core/operations/src/Bus/OperationRouteResolver.php)
+- `Bus` · [`BusTransport`](../../core/operations/src/Bus/BusTransport.php)
 - `Cost` · [`BudgetExecution`](../../core/operations/src/Cost/Contracts/BudgetExecution.php), [`BudgetReservation`](../../core/operations/src/Cost/Contracts/BudgetReservation.php), [`DurableOperationBudget`](../../core/operations/src/Cost/Contracts/DurableOperationBudget.php), [`OperationBudget`](../../core/operations/src/Cost/Contracts/OperationBudget.php), [`OperationCostEstimator`](../../core/operations/src/Cost/Contracts/OperationCostEstimator.php)
 - `Definition` · [`OperationRegistry`](../../core/operations/src/Definition/Contracts/OperationRegistry.php), [`SchemaContributor`](../../core/operations/src/Definition/Contracts/SchemaContributor.php)
 - `Errors` · [`ErrorMapping`](../../core/operations/src/Errors/Contracts/ErrorMapping.php), [`ResponseSerializer`](../../core/operations/src/Errors/Contracts/ResponseSerializer.php)
@@ -63,13 +63,12 @@ $result = $bus->dispatch($invocation, $executionContext, $idempotencyKey);
 | [`tenant/2026_10_01_050030_create_sys_api_bulk_operations.php`](../../core/operations/database/migrations/tenant/2026_10_01_050030_create_sys_api_bulk_operations.php) | `sys_api_bulk_operations` |
 
 <details>
-<summary>Связанные тесты (32)</summary>
+<summary>Связанные тесты (30)</summary>
 
 - [`tests/Acceptance/EcosystemUnificationAcceptanceTest.php`](../../tests/Acceptance/EcosystemUnificationAcceptanceTest.php)
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
 - [`tests/Arch/AuthorizationStrictnessArchTest.php`](../../tests/Arch/AuthorizationStrictnessArchTest.php)
 - [`tests/Feature/Access/SecurityHardeningRegressionTest.php`](../../tests/Feature/Access/SecurityHardeningRegressionTest.php)
-- [`tests/Feature/Core/AssembledDistributedTest.php`](../../tests/Feature/Core/AssembledDistributedTest.php)
 - [`tests/Feature/Core/AssembledModularBoxTest.php`](../../tests/Feature/Core/AssembledModularBoxTest.php)
 - [`tests/Feature/Core/AssembledOutboxDeliveryTest.php`](../../tests/Feature/Core/AssembledOutboxDeliveryTest.php)
 - [`tests/Feature/Core/AssembledWebhookOutboxTest.php`](../../tests/Feature/Core/AssembledWebhookOutboxTest.php)
@@ -93,7 +92,6 @@ $result = $bus->dispatch($invocation, $executionContext, $idempotencyKey);
 - [`tests/Unit/Core/Operations/OperationBusReflectionCacheTest.php`](../../tests/Unit/Core/Operations/OperationBusReflectionCacheTest.php)
 - [`tests/Unit/Core/Operations/OperationBusTest.php`](../../tests/Unit/Core/Operations/OperationBusTest.php)
 - [`tests/Unit/Core/Operations/TypedOperationTest.php`](../../tests/Unit/Core/Operations/TypedOperationTest.php)
-- [`tests/Unit/Core/Runtime/AppBootstrapAndTopologyTest.php`](../../tests/Unit/Core/Runtime/AppBootstrapAndTopologyTest.php)
 - [`tests/Unit/Core/Tools/McpHardeningTest.php`](../../tests/Unit/Core/Tools/McpHardeningTest.php)
 - [`tests/Unit/Core/Webhooks/WebhookOperationTypedTest.php`](../../tests/Unit/Core/Webhooks/WebhookOperationTypedTest.php)
 - [`tests/Unit/Publication/RenderedPageResponseAndCachePolicyTest.php`](../../tests/Unit/Publication/RenderedPageResponseAndCachePolicyTest.php)
