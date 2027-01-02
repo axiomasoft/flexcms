@@ -94,7 +94,7 @@ scripts/run-qa.sh exec vendor/bin/phpunit tests/Unit/ArchitectureMetricsTest.php
 |---|---:|---:|---:|---:|
 | [SetupSchemaCommand::handle](../../core/setup/src/Schema/SetupSchemaCommand.php#L56) | 93 | 3 | 19 | 279 |
 | [MigrationStaticAnalyzer::analyzeSqlString](../../core/schema/src/Analysis/MigrationStaticAnalyzer.php#L465) | 97 | 2 | 460 | 250,74 |
-| [PgTableReferenceScanner::scan](../../core/kernel/src/Database/Sql/PgTableReferenceScanner.php#L224) | 164 | 0 | 0 | 164 |
+| `PgTableReferenceScanner::scan` (удалён в `CA-31`) | 164 | 0 | 0 | 164 |
 | [SubmitFormOperation::coerceAndValidateField](../../packages/forms/src/Operations/SubmitFormOperation.php#L344) | 57 | 2 | 86 | 147,34 |
 | [PublicationServiceProvider::register](../../packages/publication/src/PublicationServiceProvider.php#L117) | 38 | 6 | 57 | 144,68 |
 

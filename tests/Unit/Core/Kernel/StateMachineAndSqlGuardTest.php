@@ -6,9 +6,6 @@ namespace Tests\Unit\Core\Kernel;
 
 use Flex\Kernel\Database\DirectStateMutationException;
 use Flex\Kernel\Database\StateMachineSqlGuard;
-use Flex\Kernel\StateMachine\InvalidTransitionException;
-use Flex\Kernel\StateMachine\StateMachine;
-use Flex\Kernel\StateMachine\TransitionGraph;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\SQLiteConnection;
 use PDO;
@@ -18,75 +15,52 @@ use Tests\Unit\Core\Kernel\Support\FakePgConnection;
 
 final class StateMachineAndSqlGuardTest extends TestCase
 {
-    public function test_single_write_path_enforces_graph_and_sql_guard(): void
+    public function test_sql_guard_allows_state_update_only_inside_run_guarded(): void
     {
-        $graph = TransitionGraph::fromArray([
-            'open' => ['review', 'won', 'lost'],
-            'review' => ['open', 'won'],
-            'won' => [],
-            'lost' => ['open'],
-        ]);
-
         $guard = new StateMachineSqlGuard;
         $db = new FakePgConnection;
-        $sm = new StateMachine($graph, $guard, ['crm.deals'], $db);
 
-        $entity = new class
-        {
-            public string $status = 'open';
-        };
-
-        // Direct UPDATE outside StateMachine::fire() MUST be rejected
+        // Direct UPDATE outside runGuarded() MUST be rejected
         $db->beginTransaction();
         try {
-            $guard->assertQueryAllowed("UPDATE crm.deals SET status = 'won' WHERE id = '1'", $db);
-            self::fail('Expected DirectStateMutationException for raw UPDATE status.');
-        } catch (DirectStateMutationException) {
-            self::addToAssertionCount(1);
-        }
+            try {
+                $guard->assertQueryAllowed("UPDATE crm.deals SET status = 'won' WHERE id = '1'", $db);
+                self::fail('Expected DirectStateMutationException for raw UPDATE status.');
+            } catch (DirectStateMutationException) {
+                self::addToAssertionCount(1);
+            }
 
-        // Unrelated non-state UPDATE is permitted
-        $guard->assertQueryAllowed("UPDATE crm.deals SET title = 'Updated Title' WHERE id = '1'", $db);
+            // Unrelated non-state UPDATE is permitted
+            $guard->assertQueryAllowed("UPDATE crm.deals SET title = 'Updated Title' WHERE id = '1'", $db);
 
-        // Authorized transition via StateMachine::fire() activates SQL guard + TX-local GUC token
-        $capturedToken = $sm->fire($entity, 'won', function (object $target, string $next, string $token) use ($entity, $guard, $db): string {
-            self::assertSame($entity, $target);
-            $guard->assertQueryAllowed("UPDATE crm.deals SET status = 'won' WHERE id = '1'", $db);
-            self::assertTrue($guard->isActive($db));
-            self::assertSame($token, $db->transactionGucs[StateMachineSqlGuard::DEFAULT_GUC_NAME] ?? null);
-            $entity->status = $next;
+            // Authorized transition via runGuarded() activates SQL guard + TX-local GUC token
+            $capturedToken = $guard->runGuarded(
+                'won',
+                ['crm.deals'],
+                function (string $token) use ($guard, $db): string {
+                    $guard->assertQueryAllowed("UPDATE crm.deals SET status = 'won' WHERE id = '1'", $db);
+                    self::assertTrue($guard->isActive($db));
+                    self::assertSame($token, $db->transactionGucs[StateMachineSqlGuard::DEFAULT_GUC_NAME] ?? null);
 
-            return $token;
-        });
+                    return $token;
+                },
+                $db,
+            );
 
-        self::assertNotEmpty($capturedToken);
-        self::assertSame('won', $entity->status);
-        self::assertFalse($guard->isActive($db));
-        self::assertSame('', $db->transactionGucs[StateMachineSqlGuard::DEFAULT_GUC_NAME] ?? null);
-
-        // Subsequent direct status mutation in the SAME TX after fire() exits is rejected again!
-        try {
-            $guard->assertQueryAllowed("UPDATE crm.deals SET status = 'open' WHERE id = '1'", $db);
-            self::fail('Expected DirectStateMutationException after StateMachine::fire() left.');
-        } catch (DirectStateMutationException) {
-            self::addToAssertionCount(1);
-        }
-
-        // Disallowed transition ('won' -> 'open') fails before guard or callback runs
-        $caughtInvalid = null;
-        try {
-            $sm->fire($entity, 'open', static function (): never {
-                throw new RuntimeException('Should never execute');
-            });
-        } catch (InvalidTransitionException $e) {
-            $caughtInvalid = $e;
-            self::assertSame('won', $e->fromState);
-            self::assertSame('open', $e->toState);
+            self::assertNotEmpty($capturedToken);
             self::assertFalse($guard->isActive($db));
+            self::assertSame('', $db->transactionGucs[StateMachineSqlGuard::DEFAULT_GUC_NAME] ?? null);
+
+            // Subsequent direct status mutation in the SAME TX after runGuarded() exits is rejected again!
+            try {
+                $guard->assertQueryAllowed("UPDATE crm.deals SET status = 'open' WHERE id = '1'", $db);
+                self::fail('Expected DirectStateMutationException after runGuarded() left.');
+            } catch (DirectStateMutationException) {
+                self::addToAssertionCount(1);
+            }
         } finally {
             $db->rollBack();
         }
-        self::assertInstanceOf(InvalidTransitionException::class, $caughtInvalid, 'Expected InvalidTransitionException.');
     }
 
     public function test_upsert_on_conflict_direct_status_mutation_is_blocked_outside_fire(): void
@@ -178,49 +152,6 @@ final class StateMachineAndSqlGuardTest extends TestCase
             } catch (DirectStateMutationException) {
                 self::addToAssertionCount(1);
             }
-        }
-    }
-
-    public function test_legacy_state_machine_constructor_supports_connection_as_third_argument(): void
-    {
-        $graph = TransitionGraph::fromArray(['open' => ['closed']]);
-        $guard = new StateMachineSqlGuard;
-        $db = new FakePgConnection;
-        $db->beginTransaction();
-
-        try {
-            $legacy = new StateMachine(
-                $graph,
-                $guard,
-                $db,
-                static fn (object $e): string => property_exists($e, 'phase') && is_string($e->phase) ? $e->phase : '',
-                'app.legacy_guc',
-            );
-            $entity = (object) ['phase' => 'open'];
-
-            $token = $legacy->fire($entity, 'closed', function (object $target, string $next, string $token) use ($db, $guard): string {
-                self::assertSame($token, $db->transactionGucs['app.legacy_guc'] ?? null);
-                // Legacy N-1 StateMachine must still NOT authorize arbitrary SQL tables on StateMachineSqlGuard.
-                try {
-                    $guard->assertQueryAllowed("UPDATE sales.deals SET status = 'won'", $db);
-                    self::fail('Legacy unscoped StateMachine must not authorize real SQL tables.');
-                } catch (DirectStateMutationException) {
-                    self::addToAssertionCount(1);
-                }
-
-                return $token;
-            });
-
-            self::assertNotEmpty($token);
-            self::assertSame('', $db->transactionGucs['app.legacy_guc'] ?? null);
-
-            $namedGuc = new StateMachine($graph, $guard, $db, gucName: 'app.named_guc');
-            $namedGuc->fire((object) ['status' => 'open'], 'closed', function () use ($db): void {
-                self::assertNotEmpty($db->transactionGucs['app.named_guc'] ?? '');
-            });
-            self::assertSame('', $db->transactionGucs['app.named_guc'] ?? null);
-        } finally {
-            $db->rollBack();
         }
     }
 }

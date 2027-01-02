@@ -2,24 +2,24 @@
 
 [Все пакеты](README.md) · [`core/kernel`](../../core/kernel)
 
-Общие для всех продуктов идентификаторы, области, события, проверка SQL и точная арифметика. Пересчёт по курсу и форматирование для пользователя находятся в [Intl](intl.md).
+Общие для всех продуктов идентификаторы, области, события, проверка SQL и канонический JSON (JCS). Пересчёт по курсу и форматирование для пользователя находятся в [Intl](intl.md).
 
 ## Пример
 
-Получите целое число копеек из строкового ввода через [`MoneyAmount`](../../core/kernel/src/Money/MoneyAmount.php).
+Канонизируйте JSON по RFC 8785 через [`JcsCanonicalizer`](../../core/kernel/src/Json/JcsCanonicalizer.php).
 
 ```php
-$price = MoneyAmount::fromDecimal('19.90', 'RUB');
-$kopeks = $price->minorUnits(); // 1990
+$canonical = (new JcsCanonicalizer)->canonicalize('{"b":2,"a":1}');
+// '{"a":1,"b":2}'
 ```
 
 ## Типичная ошибка и защита
 
-Промежуточный `float` теряет точность ещё до проверки. Принимайте десятичную строку, обрабатывайте ошибку масштаба или переполнения, храните валюту вместе с суммой. У JPY и RUB разное число дробных знаков.
+Обычный `json_encode` зависит от порядка ключей и форматирования чисел. Для хешей и проверок повтора всегда передавайте строку через `JcsCanonicalizer`.
 
 ## Стоимость
 
-Преобразование выполняется в памяти. В массовом импорте разбирайте цену один раз на строку, затем используйте целые минимальные единицы.
+Канонизация выполняется в памяти без SQL и внешних сервисов.
 
 <!-- package-reference:start -->
 
@@ -48,7 +48,7 @@ $kopeks = $price->minorUnits(); // 1990
 Миграций в пакете нет.
 
 <details>
-<summary>Связанные тесты (49)</summary>
+<summary>Связанные тесты (47)</summary>
 
 - [`tests/Acceptance/EcosystemUnificationAcceptanceTest.php`](../../tests/Acceptance/EcosystemUnificationAcceptanceTest.php)
 - [`tests/Arch/OctaneSafetyArchTest.php`](../../tests/Arch/OctaneSafetyArchTest.php)
@@ -74,8 +74,6 @@ $kopeks = $price->minorUnits(); // 1990
 - [`tests/Unit/Core/Kernel/JcsRfc8785PureFormatterTest.php`](../../tests/Unit/Core/Kernel/JcsRfc8785PureFormatterTest.php)
 - [`tests/Unit/Core/Kernel/LocalPortTransactionGuardTest.php`](../../tests/Unit/Core/Kernel/LocalPortTransactionGuardTest.php)
 - [`tests/Unit/Core/Kernel/MigrationDownGuardTest.php`](../../tests/Unit/Core/Kernel/MigrationDownGuardTest.php)
-- [`tests/Unit/Core/Kernel/MoneyAmountTest.php`](../../tests/Unit/Core/Kernel/MoneyAmountTest.php)
-- [`tests/Unit/Core/Kernel/PgTableReferenceScannerTest.php`](../../tests/Unit/Core/Kernel/PgTableReferenceScannerTest.php)
 - [`tests/Unit/Core/Kernel/ScopeTest.php`](../../tests/Unit/Core/Kernel/ScopeTest.php)
 - [`tests/Unit/Core/Kernel/SqlStatementAnalyzerTest.php`](../../tests/Unit/Core/Kernel/SqlStatementAnalyzerTest.php)
 - [`tests/Unit/Core/Kernel/StateMachineAndSqlGuardTest.php`](../../tests/Unit/Core/Kernel/StateMachineAndSqlGuardTest.php)

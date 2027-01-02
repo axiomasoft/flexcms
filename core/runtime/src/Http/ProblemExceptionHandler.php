@@ -16,7 +16,6 @@ use Flex\Kernel\Problem\DomainProblem;
 use Flex\Kernel\Problem\FieldViolation;
 use Flex\Kernel\Problem\ProblemCategory;
 use Flex\Kernel\Runtime\RuntimeTopology;
-use Flex\Kernel\StateMachine\InvalidTransitionException;
 use Flex\Operations\Exceptions\BusInTransactionException;
 use Flex\Operations\Exceptions\TopologyRouteUnavailableException;
 use Flex\Outbox\Consumer\OutOfOrderDeliveryException;
@@ -271,7 +270,6 @@ final readonly class ProblemExceptionHandler
             TenantConnectionLostException::class => [ProblemCategory::Unavailable, 'chassis.tenant_connection_lost', 'Tenant database connection was lost during transaction execution.', true, null, null],
             TenantContextSwitchException::class => [ProblemCategory::Internal, 'chassis.tenant_context_switch', 'Tenant context switch inside an open transaction is forbidden.', false, null, null],
             UnsafeMigrationDownException::class => [ProblemCategory::Internal, 'chassis.unsafe_migration_down', 'Unsafe downward migration was blocked.', false, null, null],
-            InvalidTransitionException::class => [ProblemCategory::Conflict, 'chassis.invalid_state_transition', 'Requested state transition is not permitted.', false, null, null],
             OutOfOrderDeliveryException::class => [ProblemCategory::Conflict, 'outbox.out_of_order_delivery', 'Event delivery arrived out of order and was deferred.', true, null, null],
             WorkerLeaseLostException::class => [ProblemCategory::Conflict, 'outbox.worker_lease_lost', 'Worker lease fencing token is stale or expired.', true, null, null],
             RuntimePoisonedException::class => [ProblemCategory::Unavailable, 'outbox.runtime_poisoned', 'Worker runtime state is poisoned and must recycle.', true, null, null],
