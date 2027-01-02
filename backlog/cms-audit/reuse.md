@@ -27,7 +27,7 @@
 | Реакция из состава приложения | `EventConsumerRegistry::register` через `afterResolving` | [`MessagingRegistrar`](../../core/foundation/src/Messaging/Laravel/MessagingRegistrar.php) | `module` в descriptor должен быть активен |
 | Выполнить позже | [`WakeupScheduler`](../../core/foundation/src/Scheduling/Contracts/WakeupScheduler.php) | [`ScheduledReleasePlanner`](../../packages/publication/src/Scheduling/ScheduledReleasePlanner.php) | `flex:scheduler:sweep` в расписании (`flex-scheduler.sweep_cron`) |
 | Уведомить сотрудника | [`NotificationCenter`](../../core/notifications/src/Inbox/Contracts/NotificationCenter.php) | `DeliverFormSubmissionConsumer::deliverNotifications` | Устойчивый `requestKey` обязателен |
-| Отправить вебхук | `core/webhooks` | **Готового пути от события нет**, [CA-09](tasks/CA-09-webhook-producer.md) | Не копировать `deliverWebhook` из Forms |
+| Отправить вебхук | `core/webhooks` | `WebhookOutboxConsumer` + `WebhookFanout` (CA-09, PR #61) | Не писать локальную доставку HTTP в модулях |
 | Пауза между повторами | [`Kernel\Retry\EqualJitterBackoff`](../../core/kernel/src/Retry/EqualJitterBackoff.php) | [`ClassicOutboxDriver`](../../core/outbox/src/Classic/ClassicOutboxDriver.php) | Одноимённый класс в Outbox — обёртка |
 | Своя очередь с арендой | Сначала outbox или Wakeup. Иначе таблица у владельца | [`WorkflowIntentStore`](../../core/workflow/src/Execution/Internal/WorkflowIntentStore.php) | Объяснить отличие состояний |
 
@@ -79,5 +79,5 @@
 
 | API | Заменит | Задача |
 |---|---|---|
-| Преобразование `ClassicOutboxEvent` → `MessageEnvelope` | разбор внутри одного потребителя | [CA-09](tasks/CA-09-webhook-producer.md) |
+| Преобразование `ClassicOutboxEvent` → `MessageEnvelope` | `MessageEnvelopeMapper::fromOutboxEvent()` | готово (CA-09, PR #61) |
 | `positiveInt` для разборщиков настроек | восемь закрытых методов | [CA-14](tasks/CA-14-small-consolidation.md) |

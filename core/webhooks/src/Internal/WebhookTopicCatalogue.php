@@ -56,6 +56,13 @@ final readonly class WebhookTopicCatalogue
         $this->topics = $indexed;
     }
 
+    public function has(string $name, int $version): bool
+    {
+        return $version >= 1
+            && isset($this->topics["{$name}.v{$version}"])
+            && $this->contracts->has(name: $name, version: $version);
+    }
+
     public function get(string $name, int $version): WebhookTopic
     {
         $this->declared(name: $name, version: $version);

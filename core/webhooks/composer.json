@@ -103,6 +103,7 @@
             "stability": "stable",
             "profile": "laravel-package",
             "error-prefix": "webhooks",
+            "module": "Flex\\Webhooks\\WebhooksModule",
             "owns": [
                 "Contracts",
                 "Data",

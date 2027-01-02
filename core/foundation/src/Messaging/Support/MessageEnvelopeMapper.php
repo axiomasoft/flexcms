@@ -4,10 +4,20 @@ declare(strict_types=1);
 
 namespace Flex\Foundation\Messaging\Support;
 
+use DateTimeImmutable;
+use Flex\Foundation\Context\ExecutionContext;
+use Flex\Foundation\Data\Contracts\DataScopeCodec;
+use Flex\Foundation\Data\Data\DataScope;
+use Flex\Foundation\Data\Data\EntityHandle;
 use Flex\Foundation\Messaging\Data\MessageEnvelope;
+use Flex\Foundation\Messaging\Data\MessagePayload;
+use Flex\Foundation\Messaging\Enums\PiiClass;
+use Flex\Foundation\Messaging\Exceptions\InvalidMessage;
+use Flex\Foundation\Messaging\Internal\JsonCloudEventCodec;
 use Flex\Kernel\Events\EventEnvelope;
 use Flex\Kernel\Json\JcsCanonicalizer;
 use Flex\Kernel\Json\JcsDigest;
+use Flex\Outbox\Classic\ClassicOutboxEvent;
 use Illuminate\Support\Str;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
@@ -52,6 +62,153 @@ final class MessageEnvelopeMapper
         }
 
         return self::toEventId('account:'.$accountId);
+    }
+
+    public static function eventVersion(ClassicOutboxEvent $event): int
+    {
+        $eventVer = $event->payload['_eventVersion'] ?? null;
+        if (array_key_exists('_eventVersion', $event->payload) && (! is_int($eventVer) || $eventVer < 1)) {
+            throw InvalidMessage::identity('outbox _eventVersion');
+        }
+
+        if (array_key_exists('_messaging', $event->payload) && ! is_array($event->payload['_messaging'])) {
+            throw InvalidMessage::identity('outbox _messaging');
+        }
+
+        $meta = $event->payload['_messaging'] ?? null;
+        $metaVer = null;
+        if (is_array($meta) && array_key_exists('contract_version', $meta)) {
+            $metaVer = $meta['contract_version'];
+            if (! is_int($metaVer) || $metaVer < 1) {
+                throw InvalidMessage::identity('outbox contract_version');
+            }
+        }
+
+        if ($eventVer !== null && $metaVer !== null && $eventVer !== $metaVer) {
+            throw InvalidMessage::identity('conflicting outbox contract version');
+        }
+
+        return $metaVer ?? $eventVer ?? 1;
+    }
+
+    public static function fromOutboxEvent(
+        ExecutionContext $context,
+        ClassicOutboxEvent $event,
+        DataScopeCodec $scopes,
+        string $defaultPrincipalId,
+        ?DataScope $resolvedScope = null,
+    ): MessageEnvelope {
+        $contractVersion = self::eventVersion($event);
+        $payload = $event->payload;
+        $meta = $payload['_messaging'] ?? [];
+        assert(is_array($meta));
+        unset($payload['_messaging'], $payload['_context'], $payload['_eventVersion']);
+
+        $messageId = array_key_exists('message_id', $meta)
+            ? (is_string($meta['message_id']) && $meta['message_id'] !== '' ? $meta['message_id'] : throw InvalidMessage::identity('CloudEvent message_id'))
+            : $event->eventId;
+
+        $source = array_key_exists('source', $meta)
+            ? (is_string($meta['source']) && $meta['source'] !== '' ? $meta['source'] : throw InvalidMessage::identity('CloudEvent source'))
+            : 'urn:flexcms:outbox';
+
+        if (array_key_exists('pii_class', $meta)) {
+            $piiRaw = $meta['pii_class'];
+            $piiClass = is_string($piiRaw) ? PiiClass::tryFrom($piiRaw) : null;
+            if (! $piiClass instanceof PiiClass) {
+                throw InvalidMessage::identity('CloudEvent pii_class');
+            }
+        } else {
+            $piiClass = PiiClass::None;
+        }
+
+        if (array_key_exists('metadata', $meta)) {
+            if (! is_array($meta['metadata'])) {
+                throw InvalidMessage::identity('CloudEvent trace metadata');
+            }
+            JsonCloudEventCodec::assertMetadata($meta['metadata']);
+            /** @var array<string, scalar|null> $metadata */
+            $metadata = $meta['metadata'];
+        } else {
+            $metadata = [];
+        }
+
+        if (array_key_exists('scope', $meta)) {
+            if (! is_array($meta['scope'])) {
+                throw InvalidMessage::identity('CloudEvent scope');
+            }
+            /** @var array<string, scalar|null> $encodedScope */
+            $encodedScope = $meta['scope'];
+            $scope = $scopes->decode($encodedScope);
+        } elseif ($resolvedScope instanceof DataScope) {
+            $scope = $resolvedScope;
+        } else {
+            $scope = new DataScope(
+                deploymentId: $context->installationId,
+                accountId: $context->tenantId,
+                workspaceId: $context->scope->scopeId !== '' ? $context->scope->scopeId : null,
+                bindingId: $event->scopeId,
+                bindingGeneration: 1,
+                accountIncarnation: $context->tenantId,
+                restoreEpoch: $context->restoreEpoch,
+                principalKind: 'service',
+                principalId: $defaultPrincipalId,
+            );
+        }
+
+        if (array_key_exists('occurred_at', $meta)) {
+            if (! is_string($meta['occurred_at'])) {
+                throw InvalidMessage::identity('CloudEvent time');
+            }
+            $occurredAt = JsonCloudEventCodec::parseTime($meta['occurred_at']);
+        } else {
+            $occurredAt = new DateTimeImmutable($event->createdAtRaw);
+        }
+
+        $correlationId = array_key_exists('correlation_id', $meta)
+            ? (is_string($meta['correlation_id']) && $meta['correlation_id'] !== '' ? $meta['correlation_id'] : throw InvalidMessage::identity('CloudEvent correlation_id'))
+            : $event->eventId;
+
+        $causationId = null;
+        if (array_key_exists('causation_id', $meta) && $meta['causation_id'] !== null) {
+            if (! is_string($meta['causation_id']) || $meta['causation_id'] === '') {
+                throw InvalidMessage::identity('CloudEvent causation_id');
+            }
+            $causationId = $meta['causation_id'];
+        }
+
+        $seal = null;
+        if (array_key_exists('seal', $meta) && $meta['seal'] !== null) {
+            if (! is_string($meta['seal']) || $meta['seal'] === '') {
+                throw InvalidMessage::identity('CloudEvent seal');
+            }
+            $seal = $meta['seal'];
+        }
+
+        if (array_key_exists('subject', $meta)) {
+            if (! is_array($meta['subject'])) {
+                throw InvalidMessage::identity('CloudEvent subject');
+            }
+            $subject = JsonCloudEventCodec::subject(json_encode($meta['subject'], JSON_THROW_ON_ERROR));
+        } else {
+            $subject = new EntityHandle($event->scopeType);
+        }
+
+        return new MessageEnvelope(
+            messageId: $messageId,
+            source: $source,
+            name: $event->eventType,
+            contractVersion: $contractVersion,
+            occurredAt: $occurredAt,
+            scope: $scope,
+            payload: new MessagePayload($payload),
+            piiClass: $piiClass,
+            subject: $subject,
+            correlationId: $correlationId,
+            causationId: $causationId,
+            metadata: $metadata,
+            seal: $seal,
+        );
     }
 
     /**
@@ -109,6 +266,10 @@ final class MessageEnvelopeMapper
             ? $traceparentCandidate
             : null;
 
+        $logicalScopeId = $message->scope->workspaceId !== null && $message->scope->workspaceId !== ''
+            ? $message->scope->workspaceId
+            : $message->scope->bindingId;
+
         return new EventEnvelope(
             eventId: self::toEventId($message->messageId),
             eventType: $message->name,
@@ -117,9 +278,9 @@ final class MessageEnvelopeMapper
             producerCell: 'flexcms.core',
             routingScope: 'intra_account',
             accountId: self::toAccountUuid($message->scope->accountId),
-            scopeId: $message->scope->bindingId,
+            scopeId: $logicalScopeId,
             originScopeType: $message->scope->workspaceId !== null ? 'workspace' : 'account',
-            originScopeId: $message->scope->bindingId,
+            originScopeId: $logicalScopeId,
             actorType: 'system',
             actorId: null,
             activeRoleId: null,

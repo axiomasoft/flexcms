@@ -10,6 +10,7 @@ use Flex\Forms\Http\ContactFormController;
 use Flex\Forms\Http\SubmitFormController;
 use Flex\Forms\Operations\SubmitFormOperation;
 use Flex\Forms\Retention\RetentionPruner;
+use Flex\Forms\Webhooks\FormSubmissionWebhookProjector;
 use Flex\Foundation\Config\Laravel\Configuration;
 use Flex\Foundation\Context\Contracts\DataScopeFactory;
 use Flex\Foundation\Context\Contracts\StaffPrincipalLookup;
@@ -22,8 +23,7 @@ use Flex\Notifications\Inbox\Contracts\NotificationCenter;
 use Flex\Panels\Laravel\PanelContributions;
 use Flex\Publication\PublicBlockPresenterRegistry;
 use Flex\Site\Http\SiteRoutes;
-use Flex\Webhooks\Contracts\WebhookHttpTransport;
-use Flex\Webhooks\Contracts\WebhookSigner;
+use Flex\Webhooks\Contracts\WebhookPayloadProjector;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Route;
@@ -52,14 +52,15 @@ final class FormsServiceProvider extends ServiceProvider
         $this->app->bind(DeliverFormSubmissionConsumer::class, static fn (Application $app): DeliverFormSubmissionConsumer => new DeliverFormSubmissionConsumer(
             forms: $app->make(FormsRepository::class),
             notifications: $app->bound(NotificationCenter::class) ? $app->make(NotificationCenter::class) : null,
-            webhookSigner: $app->bound(WebhookSigner::class) ? $app->make(WebhookSigner::class) : null,
-            webhookTransport: $app->bound(WebhookHttpTransport::class) ? $app->make(WebhookHttpTransport::class) : null,
             tenantResolver: $app->bound(TenantContextResolver::class) ? $app->make(TenantContextResolver::class) : null,
             scopeFactory: $app->bound(DataScopeFactory::class) ? $app->make(DataScopeFactory::class) : null,
             workScopeRunner: $app->bound(WorkScopeRunner::class) ? $app->make(WorkScopeRunner::class) : null,
             workAuth: class_exists(WorkAuthentication::class) ? $app->make(WorkAuthentication::class) : null,
             staffLookup: $app->bound(StaffPrincipalLookup::class) ? $app->make(StaffPrincipalLookup::class) : null,
         ));
+        if (interface_exists(WebhookPayloadProjector::class)) {
+            $this->app->bindIf(FormSubmissionWebhookProjector::class);
+        }
         $this->app->bind(FormManager::class);
 
         $this->app->singleton('forms.retention.wakeup_definition', static fn (): WakeupHandlerDefinition => RetentionPruner::handlerDefinition());
