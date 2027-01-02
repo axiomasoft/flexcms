@@ -48,7 +48,7 @@ $actor = $lookup->findActiveById($installationId, $principalId);
 | [`2026_12_30_000120_create_agent_tokens.php`](../../core/identity/database/migrations/2026_12_30_000120_create_agent_tokens.php) | `idn_agent_tokens` |
 
 <details>
-<summary>Связанные тесты (25)</summary>
+<summary>Связанные тесты (26)</summary>
 
 - [`tests/Acceptance/EcosystemUnificationAcceptanceTest.php`](../../tests/Acceptance/EcosystemUnificationAcceptanceTest.php)
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
@@ -69,6 +69,7 @@ $actor = $lookup->findActiveById($installationId, $principalId);
 - [`tests/Feature/Filament/SingleEntryPointScreensTest.php`](../../tests/Feature/Filament/SingleEntryPointScreensTest.php)
 - [`tests/Feature/Operations/AssembledOperationParityTest.php`](../../tests/Feature/Operations/AssembledOperationParityTest.php)
 - [`tests/Feature/Publication/AssembledPublishReleaseTest.php`](../../tests/Feature/Publication/AssembledPublishReleaseTest.php)
+- [`tests/Feature/Publication/ScheduledReleaseFlowTest.php`](../../tests/Feature/Publication/ScheduledReleaseFlowTest.php)
 - [`tests/Feature/Render/BlockReleaseCommandTest.php`](../../tests/Feature/Render/BlockReleaseCommandTest.php)
 - [`tests/Feature/Setup/ReleaseProfileTest.php`](../../tests/Feature/Setup/ReleaseProfileTest.php)
 - [`tests/Feature/Site/SiteRequestContextTest.php`](../../tests/Feature/Site/SiteRequestContextTest.php)

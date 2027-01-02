@@ -21,6 +21,7 @@ use Flex\Sdk\Attributes\HttpMethod;
 use Flex\Sdk\Attributes\IdempotencyPolicy;
 use Flex\Sdk\Attributes\Operation;
 use Flex\Sdk\Attributes\RequiresPermission;
+use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Throwable;
 
 /**
@@ -45,6 +46,7 @@ final readonly class ScheduleReleaseOperation
     public function __construct(
         private PublicationAuthorizer $authorizer,
         private ?ScheduledReleasePlanner $planner = null,
+        private ?ConfigRepository $config = null,
     ) {}
 
     /**
@@ -95,7 +97,7 @@ final readonly class ScheduleReleaseOperation
             throw new PublicationException('document_id_required', 422, 'Parameter "documentId" is required when withdraw is true.');
         }
 
-        $configuredTz = config('app.timezone');
+        $configuredTz = $this->config?->get('app.timezone');
         $tzName = $timezone !== null && trim($timezone) !== ''
             ? trim($timezone)
             : (is_string($configuredTz) && $configuredTz !== '' ? $configuredTz : 'UTC');

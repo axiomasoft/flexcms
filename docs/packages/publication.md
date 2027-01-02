@@ -109,7 +109,7 @@ $etag = $result->headers['ETag'] ?? null;
 | [`tenant/2026_12_30_000200_create_pub_release_tables.php`](../../packages/publication/database/migrations/tenant/2026_12_30_000200_create_pub_release_tables.php) | `pub_releases`, `pub_release_heads`, `pub_routes`, `pub_redirects`, `pub_preview_tokens` |
 
 <details>
-<summary>Связанные тесты (47)</summary>
+<summary>Связанные тесты (48)</summary>
 
 - [`tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php`](../../tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php)
 - [`tests/Arch/AuthorizationStrictnessArchTest.php`](../../tests/Arch/AuthorizationStrictnessArchTest.php)
@@ -136,6 +136,7 @@ $etag = $result->headers['ETag'] ?? null;
 - [`tests/Feature/Publication/LostOutboxOriginFreshTest.php`](../../tests/Feature/Publication/LostOutboxOriginFreshTest.php)
 - [`tests/Feature/Publication/RedirectDeferredTriggerTest.php`](../../tests/Feature/Publication/RedirectDeferredTriggerTest.php)
 - [`tests/Feature/Publication/RouteKeyBoundAndLocaleTest.php`](../../tests/Feature/Publication/RouteKeyBoundAndLocaleTest.php)
+- [`tests/Feature/Publication/ScheduledReleaseFlowTest.php`](../../tests/Feature/Publication/ScheduledReleaseFlowTest.php)
 - [`tests/Feature/PublicationRaceTest.php`](../../tests/Feature/PublicationRaceTest.php)
 - [`tests/Feature/PublishReleaseTest.php`](../../tests/Feature/PublishReleaseTest.php)
 - [`tests/Feature/Render/BlockReleaseCommandTest.php`](../../tests/Feature/Render/BlockReleaseCommandTest.php)
